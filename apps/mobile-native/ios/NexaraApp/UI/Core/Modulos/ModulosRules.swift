@@ -65,7 +65,7 @@ enum ModulosRules {
         )
     }
 
-    /// Los catorce módulos, en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android
+    /// Los quince módulos, en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android
     /// (`ModulosRules.CATALOGO`, la fuente): antes Viáticos, Gastos y Nómina salían de otro tono en iPhone (13-12).
     static let catalogo: [Modulo] = [
         Modulo(
@@ -74,6 +74,7 @@ enum ModulosRules {
         ),
         deExtra(.cotizaciones, familia: .clientesObra, variacion: 0, icono: "doc.text"),
         deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
+        deExtra(.servicios, familia: .clientesObra, variacion: 44, icono: "headset"),
         deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
         deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
@@ -436,6 +437,8 @@ enum ModulosRules {
             return "Actas y acuerdos que te tocan"
         case .usuarios:
             return "Cuentas, puestos y último acceso"
+        case .servicios:
+            return "Tus tickets: entrada, salida y fotos"
         }
     }
 
@@ -489,11 +492,13 @@ enum ModulosRules {
     /// actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña.
     static func vertientes(visibles: [Modulo], tieneActividades: Bool) -> [CuadroVertiente] {
         let proyectos = visibles.first { $0.clave == CoreExtraModule.proyectos.rawValue }
-        let clientes = visibles.first { $0.clave == claveClientes }
-        if proyectos == nil && clientes == nil { return [] }
+        // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
+        let servicios = visibles.first { $0.clave == CoreExtraModule.servicios.rawValue }
+            ?? visibles.first { $0.clave == claveClientes }
+        if proyectos == nil && servicios == nil { return [] }
         var salida: [CuadroVertiente] = []
         if let proyectos { salida.append(CuadroVertiente(vertiente: .proyectos, modulo: proyectos)) }
-        if let clientes { salida.append(CuadroVertiente(vertiente: .servicios, modulo: clientes)) }
+        if let servicios { salida.append(CuadroVertiente(vertiente: .servicios, modulo: servicios)) }
         if tieneActividades { salida.append(CuadroVertiente(vertiente: .operativo, modulo: nil)) }
         return salida
     }

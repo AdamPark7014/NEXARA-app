@@ -193,6 +193,12 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
             return routeUsers(method: method, parts: parts, json: json, now: now)
+        case "servicios":
+            // Tickets de servicio (`DemoFixtures+Servicios`); las fotos llegan en multipart con su `momento`.
+            var cuerpo = json
+            if cuerpo.isEmpty { for (clave, valor) in multipartFields(body) { cuerpo[clave] = valor } }
+            let r = routeServicios(method: method, parts: parts, json: cuerpo)
+            return reply(r.payload, status: r.status)
         case "integra":
             return reply(fxIdentity())
         case "auth":

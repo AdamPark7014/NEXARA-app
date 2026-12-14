@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Folder
@@ -37,6 +38,7 @@ object IconosModulo {
     val Control: ImageVector get() = Icons.Outlined.Tune
     val Reuniones: ImageVector get() = Icons.Outlined.Groups
     val Usuarios: ImageVector get() = Icons.Outlined.ManageAccounts
+    val Servicios: ImageVector get() = Icons.Outlined.SupportAgent
 
     fun de(modulo: CoreExtraModule): ImageVector = when (modulo) {
         CoreExtraModule.COTIZACIONES -> Cotizaciones
@@ -52,5 +54,6 @@ object IconosModulo {
         CoreExtraModule.CONTROL -> Control
         CoreExtraModule.REUNIONES -> Reuniones
         CoreExtraModule.USUARIOS -> Usuarios
+        CoreExtraModule.SERVICIOS -> Servicios
     }
 }

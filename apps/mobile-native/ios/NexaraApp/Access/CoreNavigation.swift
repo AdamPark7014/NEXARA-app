@@ -62,6 +62,8 @@ enum CoreModule: String, CaseIterable, Identifiable, Hashable {
 enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     case cotizaciones = "erp-cotizaciones"
     case proyectos = "erp-proyectos"
+    /// Servicios (`/erp/servicios`, reestructura 14-12): tickets de los clientes de servicio para quien va al sitio.
+    case servicios = "erp-servicios"
     case kpisEquipo = "kpis-equipo"
     case almacen = "erp-almacen"
     case herramientas = "erp-herramientas"
@@ -86,6 +88,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones: return "Cotizaciones"
         case .proyectos: return "Proyectos"
+        case .servicios: return "Servicios"
         case .kpisEquipo: return "Desempeño"
         case .almacen: return "Almacén"
         case .herramientas: return "Herramientas"
@@ -106,6 +109,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones: return "doc.text.fill"                     // RequestQuote
         case .proyectos: return "folder.fill"                          // Folder
+        case .servicios: return "headset"                              // SupportAgent
         case .kpisEquipo: return "chart.line.uptrend.xyaxis"           // Insights
         case .almacen: return "archivebox.fill"                        // Inventory2
         case .herramientas: return "wrench.and.screwdriver.fill"       // Build
@@ -125,6 +129,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones: return "/erp/cotizaciones"
         case .proyectos: return "/erp/proyectos"
+        case .servicios: return "/erp/servicios"
         case .kpisEquipo: return "/erp/asistencias/indicadores"
         case .almacen: return "/erp/almacen"
         case .herramientas: return "/erp/almacen/herramientas"
@@ -144,6 +149,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones: return "Propuestas técnicas: folio, envío y seguimiento."
         case .proyectos: return "Fechas, cronograma, alcance, equipo, presupuesto y documentos."
+        case .servicios: return "Tickets de los clientes de servicio: entrada, salida y fotos."
         case .kpisEquipo: return "Cumplimiento, retardos, uniforme y horas del equipo."
         case .almacen: return "Inventario, entradas y salidas, y reabastecimiento."
         case .herramientas: return "Pide herramienta, revisa tu kit y tus préstamos."
@@ -190,7 +196,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios:
             return summary
         }
     }
@@ -225,7 +231,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
 
     var group: Group {
         switch self {
-        case .cotizaciones, .proyectos, .kpisEquipo, .aprobaciones: return .hoy
+        case .cotizaciones, .proyectos, .servicios, .kpisEquipo, .aprobaciones: return .hoy
         case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
         case .control, .usuarios: return .gobierno

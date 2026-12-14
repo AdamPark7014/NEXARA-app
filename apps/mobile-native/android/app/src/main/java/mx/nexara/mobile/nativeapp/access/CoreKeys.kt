@@ -43,6 +43,9 @@ object CoreKeys {
     /** Usuarios y roles (`/erp/users`), solo consulta en el teléfono. Clave de `me/navigation` (navigation-module-map.ts). */
     const val USUARIOS = "users"
 
+    /** Servicios (`/erp/servicios`): tickets de los clientes de servicio. Clave de `me/navigation`. */
+    const val SERVICIOS = "erp-servicios"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

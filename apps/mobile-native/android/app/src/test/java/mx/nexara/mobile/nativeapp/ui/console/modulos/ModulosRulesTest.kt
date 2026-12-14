@@ -15,8 +15,8 @@ class ModulosRulesTest {
 
     @Test
     fun haceDoceModulosYSusClavesNoSeRepiten() {
-        assertEquals(14, ModulosRules.CATALOGO.size)
-        assertEquals(14, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
+        assertEquals(15, ModulosRules.CATALOGO.size)
+        assertEquals(15, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
         CoreExtraModule.entries.forEach { assertNotNull("${it.label} no está en la lanzadera", ModulosRules.porClave(it.key)) }
     }
 
@@ -127,10 +127,12 @@ class ModulosRulesTest {
             listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.OPERATIVO),
             v.map { it.vertiente },
         )
-        assertEquals(listOf(CoreExtraModule.PROYECTOS.key, ModulosRules.CLAVE_CLIENTES, null), v.map { it.modulo?.clave })
+        // El cuadro Servicios abre el módulo nuevo; Clientes queda abajo.
+        assertEquals(listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, null), v.map { it.modulo?.clave })
         val abajo = ModulosRules.sinVertientes(todos, v).map { it.clave }
         assertFalse(CoreExtraModule.PROYECTOS.key in abajo)
-        assertFalse(ModulosRules.CLAVE_CLIENTES in abajo)
+        assertFalse(CoreExtraModule.SERVICIOS.key in abajo)
+        assertTrue(ModulosRules.CLAVE_CLIENTES in abajo)
         assertEquals(todos.size - 2, abajo.size)
     }
 
@@ -150,5 +152,14 @@ class ModulosRulesTest {
             ModulosRules.vertientes(soloProyectos, tieneActividades = true).map { it.vertiente },
         )
         assertEquals(listOf(ModulosRules.Vertiente.PROYECTOS), ModulosRules.vertientes(soloProyectos, tieneActividades = false).map { it.vertiente })
+    }
+
+    @Test
+    fun sinElModuloServiciosElCuadroAbreClientes() {
+        val conClientes = ModulosRules.visibles(listOf(CoreExtraModule.PROYECTOS), tieneClientes = true)
+        assertEquals(
+            listOf(CoreExtraModule.PROYECTOS.key, ModulosRules.CLAVE_CLIENTES),
+            ModulosRules.vertientes(conClientes, tieneActividades = false).map { it.modulo?.clave },
+        )
     }
 }

@@ -37,11 +37,12 @@ object ModulosRules {
     private fun extra(m: CoreExtraModule, familia: NxFamiliaModulo, variacion: Double, corta: String = m.label) =
         Modulo(m.key, m.label, corta, familia, variacion, m)
 
-    /** Los catorce módulos, en el orden en que se pintan dentro de su familia. */
+    /** Los quince módulos, en el orden en que se pintan dentro de su familia. */
     val CATALOGO: List<Modulo> = listOf(
         Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -28.0, null),
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
         extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 20.0),
+        extra(CoreExtraModule.SERVICIOS, NxFamiliaModulo.CLIENTES_OBRA, 44.0),
         extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -26.0),
         extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 14.0),
         extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, 0.0),
@@ -178,11 +179,13 @@ object ModulosRules {
      */
     fun vertientes(visibles: List<Modulo>, tieneActividades: Boolean): List<CuadroVertiente> {
         val proyectos = visibles.firstOrNull { it.clave == CoreExtraModule.PROYECTOS.key }
-        val clientes = visibles.firstOrNull { it.clave == CLAVE_CLIENTES }
-        if (proyectos == null && clientes == null) return emptyList()
+        // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
+        val servicios = visibles.firstOrNull { it.clave == CoreExtraModule.SERVICIOS.key }
+            ?: visibles.firstOrNull { it.clave == CLAVE_CLIENTES }
+        if (proyectos == null && servicios == null) return emptyList()
         return buildList {
             proyectos?.let { add(CuadroVertiente(Vertiente.PROYECTOS, it)) }
-            clientes?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
+            servicios?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
             if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
         }
     }
