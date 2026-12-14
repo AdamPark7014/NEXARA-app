@@ -227,7 +227,7 @@ export default function MisActividadesPage() {
             {loading
               ? "Cargando tus actividades…"
               : open.length === 0
-                ? "No tienes pendientes por ahora."
+                ? "Todo al día. Lo que te asignen aparece aquí."
                 : `Tienes ${open.length} por hacer. Empieza por la #1.`}
           </p>
         </div>
@@ -246,7 +246,8 @@ export default function MisActividadesPage() {
       {token ? <MotivoDelDia token={token} /> : null}
       <TuDesempeno />
 
-      {data ? (
+      {/* Sin nada por hacer ni hecho hoy, tres ceros no dicen nada: el saludo ya dice «Todo al día». */}
+      {data && (open.length || done.length || seguimiento.length) ? (
         <StatRow cols={seguimiento.length ? 4 : 3} ariaLabel="Resumen de tu día">
           <Stat
             label="Por hacer"
@@ -330,24 +331,7 @@ export default function MisActividadesPage() {
         </Card>
       ) : null}
 
-      {!loading && open.length === 0 && !error ? (
-        <Card id="cola-por-hacer">
-          <EmptyState
-            icon={<CelebrationIcon />}
-            tone="success"
-            titleAs="h2"
-            title="Todo al día"
-            description="Cuando te asignen algo aparecerá aquí."
-            action={
-              data?.canSelfAssign ? (
-                <Button className={c.tap} iconStart={<AddIcon />} onClick={autoAsignarme}>
-                  Auto-asignarme una actividad
-                </Button>
-              ) : undefined
-            }
-          />
-        </Card>
-      ) : null}
+      {/* Sin pendientes no hay tarjeta de «vacío»: el saludo de arriba lo dice una sola vez, con su botón (13-12-2026). */}
 
       {open.length ? (
         <section id="cola-por-hacer" className={m.cola} aria-label="Por hacer">

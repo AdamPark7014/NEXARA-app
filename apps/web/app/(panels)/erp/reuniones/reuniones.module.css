@@ -634,3 +634,25 @@
     order: -1;
   }
 }
+
+/* Corregir el borrador de la minuta. */
+.campoMinuta,
+.temaEdicion {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.temaEdicion {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.campoMinuta textarea,
+.temaEdicion textarea {
+  resize: vertical;
+  line-height: 1.5;
+  font-family: inherit;
+}

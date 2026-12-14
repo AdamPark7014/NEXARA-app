@@ -27,6 +27,7 @@ import {
   type Prioridad,
   type Propuesta,
 } from "@/lib/grabacion-api";
+import EditarMinuta from "./EditarMinuta";
 import NotasEnVivo from "./NotasEnVivo";
 import s from "./reuniones.module.css";
 
@@ -63,6 +64,7 @@ export default function MinutaReunion({
   const [transcripcion, setTranscripcion] = useState<string | null>(null);
   const [verNotas, setVerNotas] = useState(false);
   const [verOtros, setVerOtros] = useState(false);
+  const [editando, setEditando] = useState(false);
 
   const refrescar = useCallback(async () => {
     const r = await estadoGrabacion(token, meetingId);
@@ -152,6 +154,17 @@ export default function MinutaReunion({
       toast.error(formatApiError(e, "No se pudo volver a escribir la minuta."));
     }
   };
+
+  /** Volver a escribirla borra lo corregido a mano: se pregunta antes. */
+  const pedirRegenerar = () =>
+    g.minuta?.editadaAt
+      ? setConfirmar({
+          title: "Volver a escribir la minuta",
+          message: "La IA la escribe de nuevo y se pierden las correcciones que hiciste a mano. ¿Continuar?",
+          confirmLabel: "Volver a escribir",
+          fn: regenerar,
+        })
+      : void regenerar();
 
   const borrar = () =>
     setConfirmar({
@@ -249,6 +262,22 @@ export default function MinutaReunion({
   const sinResponsable = propuestas.filter(faltaResponsable).length;
   const confirmados = Boolean(g.acuerdosConfirmadosAt);
 
+  if (editando) {
+    return (
+      <EditarMinuta
+        token={token}
+        meetingId={meetingId}
+        minuta={m}
+        onCancelar={() => setEditando(false)}
+        onGuardada={(r) => {
+          if (r.existe) setG(r);
+          setEditando(false);
+          void onCambio();
+        }}
+      />
+    );
+  }
+
   return (
     <div className={s.minuta}>
       {dialogoConfirmar}
@@ -257,6 +286,7 @@ export default function MinutaReunion({
           <p className={s.minutaTitle}>Minuta con IA</p>
           <p className={s.hint} style={{ margin: 0 }}>
             {duracionLegible(g.duracionMs)} grabados · {g.palabras.toLocaleString("es-MX")} palabras · costo de IA US${g.usdIa.toFixed(3)}
+            {m.editadaAt ? ` · corregida a mano el ${new Date(m.editadaAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}` : ""}
           </p>
         </div>
         <div className={s.minutaActions}>
@@ -265,6 +295,9 @@ export default function MinutaReunion({
           </Button>
           <Button variant="secondary" onClick={() => void enviar()} loading={enviando}>
             Enviar a asistentes
+          </Button>
+          <Button variant="ghost" onClick={() => setEditando(true)}>
+            Corregir minuta
           </Button>
         </div>
       </div>
@@ -409,7 +442,7 @@ export default function MinutaReunion({
         <Button size="sm" variant="ghost" onClick={() => void verTranscripcion()}>
           {transcripcion !== null ? "Ocultar transcripción" : "Ver transcripción"}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => void regenerar()}>
+        <Button size="sm" variant="ghost" onClick={() => pedirRegenerar()}>
           Volver a escribir la minuta
         </Button>
         <Button size="sm" variant="ghost" onClick={() => void borrar()}>

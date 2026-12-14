@@ -170,10 +170,10 @@ function Tarjeta({
       <Avatar url={persona.avatarUrl} nombre={persona.nombre} className={s.avatar} />
       <span className={s.texto}>
         <span className={s.nombre}>{persona.nombre}</span>
-        {puesto || sinJefe ? (
+        {puesto || (sinJefe && editable) ? (
           <span className={s.puestoFila}>
-            {puesto ? <span className={s.puesto}>{puesto}</span> : null}
-            {sinJefe ? <span className={s.marcaSinJefe}>Sin jefe</span> : null}
+            {puesto ? <span className={s.puesto} title={puesto}>{puesto}</span> : null}
+            {sinJefe && editable ? <span className={s.marcaSinJefe}>Sin jefe</span> : null}
           </span>
         ) : null}
       </span>
@@ -456,6 +456,8 @@ export default function OrgChartView({ canEditOrg, showHrRail = false }: OrgChar
   const [tamano, setTamano] = useState<Medida>({ ancho: 0, alto: 0 });
   const [altoLienzo, setAltoLienzo] = useState<number | null>(null);
   const [estrecho, setEstrecho] = useState(false);
+  // En el teléfono la lista se recorre con el dedo: con más de una docena de personas hace falta buscar.
+  const [busca, setBusca] = useState("");
   /** `null` = encuadre automático (todo el organigrama, director al centro). */
   const [vistaManual, setVistaManual] = useState<Vista | null>(null);
   /** Los botones animan el cambio; el arrastre y la rueda no, o se sentirían con retraso. */
@@ -761,8 +763,19 @@ export default function OrgChartView({ canEditOrg, showHrRail = false }: OrgChar
             </div>
           )
         ) : estrecho ? (
+          <>
+          {roots.length > 12 ? (
+            <input
+              type="search"
+              className={s.buscador}
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar persona o puesto"
+              aria-label="Buscar persona o puesto"
+            />
+          ) : null}
           <ul className={s.lista} aria-label="Organigrama">
-            {centro ? (
+            {centro && !busca.trim() ? (
               <FilaLista
                 persona={centro}
                 porId={porId}
@@ -775,10 +788,14 @@ export default function OrgChartView({ canEditOrg, showHrRail = false }: OrgChar
             ) : null}
             {roots.some((r) => r.id !== centro?.id) ? (
               <li className={s.listaGrupo}>
-                <span className={s.listaRotulo}>Sin jefe asignado</span>
+                <span className={s.listaRotulo}>{canEditOrg ? "Sin jefe asignado" : "Equipo"}</span>
                 <ul className={s.listaSueltos}>
                   {roots
                     .filter((r) => r.id !== centro?.id)
+                    .filter((r) => {
+                      const q = busca.trim().toLowerCase();
+                      return !q || `${r.nombre} ${orgNodeSubtitle(r) ?? ""}`.toLowerCase().includes(q);
+                    })
                     .map((r) => (
                       <FilaLista
                         key={r.id}
@@ -794,6 +811,7 @@ export default function OrgChartView({ canEditOrg, showHrRail = false }: OrgChar
               </li>
             ) : null}
           </ul>
+          </>
         ) : (
           <>
             <div

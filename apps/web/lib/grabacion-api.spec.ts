@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuerposParaGuardar, faltaResponsable, juntarNotas, propuestasDe, type Minuta, type NotasGuardadas } from "./grabacion-api";
+import { aRenglones, cuerposParaGuardar, edicionDe, faltaResponsable, juntarNotas, propuestasDe, type Minuta, type NotasGuardadas } from "./grabacion-api";
 
 const minuta = {
   acuerdos: [
@@ -44,5 +44,33 @@ describe("minuta con IA en la web", () => {
     const n = (desde: number) => ({ desde, hasta: desde + 3 }) as NotasGuardadas;
     expect(juntarNotas([n(1), n(5)], [n(5), n(9)], 1).map((x) => x.desde)).toEqual([1, 5, 9]);
     expect(juntarNotas([n(1)], [], 1).map((x) => x.desde)).toEqual([1]);
+  });
+});
+
+describe("borrador editable de la minuta", () => {
+  it("una lista se edita con un renglón por línea, sin vacíos ni espacios de más", () => {
+    expect(aRenglones(" Usar fibra \n\n  Cerrar alcance\n ")).toEqual(["Usar fibra", "Cerrar alcance"]);
+    expect(aRenglones("")).toEqual([]);
+  });
+
+  it("el formulario arranca con lo que escribió la IA y la conclusión vacía en vez de nula", () => {
+    const m = {
+      resumenEjecutivo: "Resumen",
+      loMasImportante: ["a"],
+      decisiones: [],
+      pendientes: ["p"],
+      preguntasAbiertas: [],
+      proximosPasos: ["x"],
+      temas: [{ titulo: "SAT", resumen: "Req", puntos: ["uno"], conclusion: null }],
+    } as unknown as Minuta;
+    expect(edicionDe(m)).toEqual({
+      resumenEjecutivo: "Resumen",
+      loMasImportante: ["a"],
+      decisiones: [],
+      pendientes: ["p"],
+      preguntasAbiertas: [],
+      proximosPasos: ["x"],
+      temas: [{ titulo: "SAT", resumen: "Req", puntos: ["uno"], conclusion: "" }],
+    });
   });
 });

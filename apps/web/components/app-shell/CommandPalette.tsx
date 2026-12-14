@@ -569,7 +569,7 @@ export default function CommandPalette({
             className={styles.input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar módulo, cliente, folio o persona…"
+            placeholder="Buscar módulo, cliente, folio o persona"
             aria-label="Buscar"
             role="combobox"
             aria-expanded="true"

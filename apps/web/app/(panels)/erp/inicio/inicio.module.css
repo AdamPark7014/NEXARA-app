@@ -108,6 +108,7 @@
   color: var(--ui-fg);
   text-decoration: none;
   text-align: center;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
 .cuadroIcono {
@@ -234,6 +235,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .vertiente,
+  .cuadro,
   .cuadroIcono {
     transition: none;
   }

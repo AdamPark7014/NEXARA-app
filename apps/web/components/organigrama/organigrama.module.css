@@ -175,7 +175,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: var(--ui-fs-label, 13px);
   line-height: 1.3;
   color: var(--ui-fg-2);
 }
@@ -189,11 +189,11 @@
 .tarjetaCompacta .avatar {
   width: 30px;
   height: 30px;
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
 }
 
 .tarjetaCompacta .nombre {
-  font-size: 12px;
+  font-size: var(--ui-fs-label, 13px);
   line-height: 1.2;
 }
 
@@ -202,7 +202,7 @@
 }
 
 .tarjetaCompacta .puesto {
-  font-size: 11px;
+  font-size: var(--ui-fs-label, 13px);
 }
 
 /* El director: la misma tarjeta, un escalón más grande y más marcada. */
@@ -232,7 +232,7 @@
 }
 
 .tarjetaCentro .puesto {
-  font-size: 12px;
+  font-size: var(--ui-fs-label, 13px);
   font-weight: 550;
   color: color-mix(in srgb, var(--area) 78%, var(--ui-fg));
 }
@@ -249,7 +249,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-warning) 12%, var(--ui-surface));
   color: var(--ui-warning-text);
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -479,7 +479,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   margin: 0;
   padding: 6px 8px;
   border: 1px solid transparent;
@@ -515,13 +515,13 @@
 }
 
 .filaPuesto {
-  font-size: 13px;
+  font-size: var(--ui-fs-body, 14px);
   line-height: 1.35;
   color: var(--ui-fg-2);
 }
 
 .filaNota {
-  font-size: 12px;
+  font-size: var(--ui-fs-label, 13px);
   line-height: 1.35;
   color: var(--ui-fg-label, var(--ui-fg-2));
 }
@@ -535,12 +535,24 @@
 .listaRotulo {
   display: block;
   padding: 0 8px 4px;
-  font-size: 12px;
+  font-size: var(--ui-fs-label, 13px);
   font-weight: 600;
   color: var(--ui-warning-text);
 }
 
 @media (max-width: 719px) {
+  /* En el teléfono la lista no va metida en una tarjeta de pantalla y media: va directo sobre el lienzo. */
+  .lienzo {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .lista {
+    padding: 0;
+  }
+
   .editor {
     position: fixed;
     top: auto;
@@ -556,4 +568,17 @@
     min-height: 44px;
     font-size: 16px;
   }
+}
+
+/* Buscador de la lista del teléfono (13-12-2026). */
+.buscador {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font-size: 16px;
 }

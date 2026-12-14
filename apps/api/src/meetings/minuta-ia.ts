@@ -548,6 +548,8 @@ export type Minuta = Omit<MinutaPlan, 'acuerdos' | 'seguimiento' | 'descripcion'
   seguimiento: SeguimientoMinuta[];
   reunionAnterior: ReunionAnterior | null;
   fuente: EntradaMinuta['fuente'];
+  /** Cuándo alguien corrigió a mano el borrador de la IA (ISO); ausente si nadie lo tocó. */
+  editadaAt?: string | null;
 };
 
 const textos = (v: unknown): string[] =>
@@ -701,4 +703,53 @@ export function minutaTexto(m: Minuta): string {
     m.seguimiento.map((s) => `${s.acuerdo}: ${ESTADO_PREVIO_LABEL[s.estado]}${s.detalle ? ` — ${s.detalle}` : ''}`),
   );
   return bloques.join('\n\n');
+}
+
+/** Lo que una persona puede corregir del borrador antes de mandarlo. Lo demás (acuerdos, seguimiento) tiene su propio flujo. */
+export type EdicionMinuta = {
+  resumenEjecutivo?: unknown;
+  loMasImportante?: unknown;
+  decisiones?: unknown;
+  pendientes?: unknown;
+  preguntasAbiertas?: unknown;
+  proximosPasos?: unknown;
+  /** Por posición: se corrigen los temas que ya hay; no se agregan ni se quitan. */
+  temas?: unknown;
+};
+
+const TOPE_RENGLONES = 40;
+const corta = (v: unknown, tope: number): string => String(v ?? '').trim().slice(0, tope);
+const renglones = (v: unknown, previo: string[]): string[] =>
+  Array.isArray(v) ? textos(v).map((t) => t.slice(0, 800)).slice(0, TOPE_RENGLONES) : previo;
+
+/**
+ * Aplica las correcciones hechas a mano sobre el borrador de la IA. No llama a la IA ni cuesta:
+ * solo limpia y guarda. Un campo que no viene se queda como estaba; el resumen no puede quedar vacío.
+ */
+export function aplicarEdicionMinuta(m: Minuta, e: EdicionMinuta, ahora: Date = new Date()): Minuta {
+  const resumen = e.resumenEjecutivo === undefined ? m.resumenEjecutivo : corta(e.resumenEjecutivo, 6000);
+  if (!resumen) throw new Error('El resumen no puede quedar vacío.');
+  const cambiosTemas = Array.isArray(e.temas) ? (e.temas as Array<Record<string, unknown> | null>) : [];
+  const temas = m.temas.map((t, i) => {
+    const c = cambiosTemas[i];
+    if (!c || typeof c !== 'object') return t;
+    return {
+      ...t,
+      titulo: c.titulo === undefined ? t.titulo : corta(c.titulo, 200) || t.titulo,
+      resumen: c.resumen === undefined ? t.resumen : corta(c.resumen, 2000),
+      puntos: renglones(c.puntos, t.puntos),
+      conclusion: c.conclusion === undefined ? t.conclusion : corta(c.conclusion, 1200) || null,
+    };
+  });
+  return {
+    ...m,
+    resumenEjecutivo: resumen,
+    loMasImportante: renglones(e.loMasImportante, m.loMasImportante),
+    temas,
+    decisiones: renglones(e.decisiones, m.decisiones),
+    pendientes: renglones(e.pendientes, m.pendientes),
+    preguntasAbiertas: renglones(e.preguntasAbiertas, m.preguntasAbiertas),
+    proximosPasos: renglones(e.proximosPasos, m.proximosPasos),
+    editadaAt: ahora.toISOString(),
+  };
 }

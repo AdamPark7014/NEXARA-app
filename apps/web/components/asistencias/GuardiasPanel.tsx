@@ -223,9 +223,11 @@ export default function GuardiasPanel({ token }: { token: string }) {
               <section key={primero} className={s.fin} aria-label={`Fin de semana del ${diaCorto(primero)}`}>
                 <header className={s.finHead}>
                   <h3 className={s.finTitulo}>Fin de semana del {diaCorto(primero)}</h3>
-                  <Badge size="sm" tone={total > 0 ? "brand" : "neutral"}>
-                    {total === 0 ? "Sin guardias" : total === 1 ? "1 de guardia" : `${total} de guardia`}
-                  </Badge>
+                  {total > 0 ? (
+                    <Badge size="sm" tone="brand">
+                      {total === 1 ? "1 de guardia" : `${total} de guardia`}
+                    </Badge>
+                  ) : null}
                 </header>
                 <div className={s.dias}>
                   {diasDelFin.map((d) => {

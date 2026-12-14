@@ -7,6 +7,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Put,
   Query,
   Res,
   UploadedFile,
@@ -22,6 +23,7 @@ import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { ReunionVisibleGuard } from './visibilidad.js';
 import { GrabacionService, type AcuerdoConfirmado, type CuerpoParte } from './grabacion.service.js';
+import type { EdicionMinuta } from './minuta-ia.js';
 
 /**
  * Grabación de juntas con notas en vivo y minuta automática. Va fuera de `/reuniones` a
@@ -32,6 +34,7 @@ import { GrabacionService, type AcuerdoConfirmado, type CuerpoParte } from './gr
  *   GET  :id?notasDesde=n&textoDesde=p  estado, notas y texto de whisper nuevos, y la minuta cuando está
  *   POST :id/concluir        «Concluir reunión»: escribe la minuta en segundo plano
  *   POST :id/texto           transcripción o notas pegadas (mismo camino, sin audio)
+ *   PUT  :id/minuta          correcciones a mano sobre el borrador de la IA (no vuelve a llamarla)
  *   POST :id/acuerdos        guarda los acuerdos confirmados (y sus actividades)
  *   GET  :id/pdf · POST :id/enviar · GET :id/transcripcion · POST :id/regenerar · DELETE :id
  */
@@ -75,6 +78,15 @@ export class GrabacionController {
   @Post(':id/regenerar')
   regenerar(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
     return this.grabacion.regenerar(id, companyId);
+  }
+
+  @Put(':id/minuta')
+  editarMinuta(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: EdicionMinuta,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.grabacion.editarMinuta(id, body ?? {}, companyId);
   }
 
   @Post(':id/texto')

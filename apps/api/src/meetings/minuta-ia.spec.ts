@@ -4,6 +4,7 @@ import {
   ESQUEMA_MINUTA,
   ESQUEMA_NOTAS,
   UMBRAL_TRANSCRIPCION_COMPLETA,
+  aplicarEdicionMinuta,
   construirMinuta,
   entradaMinuta,
   fechaLarga,
@@ -267,5 +268,62 @@ describe('minuta final', () => {
   it('una respuesta incompleta no rompe nada', () => {
     const m = construirMinuta({} as MinutaPlan, PERSONAS, [], { anterior: null, fuente: 'transcripcion' });
     expect(m).toMatchObject({ resumenEjecutivo: '', temas: [], acuerdos: [], seguimiento: [] });
+  });
+});
+
+describe('borrador editable de la minuta', () => {
+  const base = () =>
+    construirMinuta(
+      {
+        resumenEjecutivo: 'Se revisó el avance.',
+        loMasImportante: ['a', 'b'],
+        temas: [
+          { titulo: 'Colegio Andes', resumen: 'Levantamiento', puntos: ['Dos edificios'], conclusion: 'Falta uno', estado: 'decidido' },
+          { titulo: 'SAT', resumen: 'Requerimiento', puntos: [], conclusion: null, estado: 'abierto' },
+        ],
+        decisiones: ['Usar fibra'],
+        acuerdos: [{ descripcion: 'Contestar al SAT', responsable: null, fechaCompromiso: null, prioridad: 'alta' }],
+      } as unknown as MinutaPlan,
+      [],
+      [],
+      { anterior: null, fuente: 'transcripcion' },
+    );
+
+  it('guarda lo corregido, limpia espacios y renglones vacíos, y marca cuándo se editó', () => {
+    const m = aplicarEdicionMinuta(
+      base(),
+      { resumenEjecutivo: '  Se revisó el avance y se cerró el alcance. ', loMasImportante: ['a', ' ', 'c'], decisiones: [] },
+      new Date('2026-12-14T01:00:00Z'),
+    );
+    expect(m.resumenEjecutivo).toBe('Se revisó el avance y se cerró el alcance.');
+    expect(m.loMasImportante).toEqual(['a', 'c']);
+    expect(m.decisiones).toEqual([]);
+    expect(m.editadaAt).toBe('2026-12-14T01:00:00.000Z');
+  });
+
+  it('lo que no viene se queda igual: acuerdos, temas y listas sin tocar', () => {
+    const antes = base();
+    const m = aplicarEdicionMinuta(antes, { resumenEjecutivo: 'Otro resumen' });
+    expect(m.acuerdos).toEqual(antes.acuerdos);
+    expect(m.temas).toEqual(antes.temas);
+    expect(m.loMasImportante).toEqual(antes.loMasImportante);
+  });
+
+  it('corrige temas por posición sin agregar, quitar ni perder su estado', () => {
+    const m = aplicarEdicionMinuta(base(), {
+      temas: [null, { titulo: ' ', resumen: 'Requerimiento de octubre', puntos: ['Vence el 28', ''], conclusion: '' }, { titulo: 'Inventado' }],
+    });
+    expect(m.temas).toHaveLength(2);
+    expect(m.temas[0].titulo).toBe('Colegio Andes');
+    expect(m.temas[1]).toMatchObject({ titulo: 'SAT', resumen: 'Requerimiento de octubre', puntos: ['Vence el 28'], conclusion: null, estado: 'abierto' });
+  });
+
+  it('no deja la minuta sin resumen', () => {
+    expect(() => aplicarEdicionMinuta(base(), { resumenEjecutivo: '   ' })).toThrow('El resumen no puede quedar vacío.');
+  });
+
+  it('el texto de la minuta refleja la corrección', () => {
+    const m = aplicarEdicionMinuta(base(), { resumenEjecutivo: 'Resumen corregido a mano.' });
+    expect(minutaTexto(m)).toContain('Resumen corregido a mano.');
   });
 });

@@ -14,7 +14,7 @@
  * El resto del personal abre en **Mis acuerdos**: lo que le toca, no el archivo de juntas.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
@@ -538,6 +538,26 @@ export default function ReunionesPage() {
   // ── Derivados ───────────────────────────────────────────────────────────
 
   const proximas = useMemo(() => reuniones.filter((r) => r.estado === "PROGRAMADA").length, [reuniones]);
+  // Cuatro ceros no dicen nada: sin acuerdos ni reuniones la tira no sale. Se recuerda entre visitas para que la
+  // pantalla no brinque al cargar (se decide antes de pintar).
+  const [sinCifrasAntes, setSinCifrasAntes] = useState(false);
+  useLayoutEffect(() => {
+    try {
+      setSinCifrasAntes(window.localStorage.getItem("reuniones-sin-cifras") === "1");
+    } catch {
+      /* sin almacenamiento: se pinta la tira */
+    }
+  }, []);
+  const todoEnCero = mios.length === 0 && miosVencidos === 0 && proximas === 0 && reuniones.length === 0;
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem("reuniones-sin-cifras", todoEnCero ? "1" : "0");
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [loaded, todoEnCero]);
+  const verCifras = loaded ? !todoEnCero : !sinCifrasAntes;
   const miosVisibles = useMemo(() => (filtroMios === "fuera" ? mios.filter((a) => a.vencido) : mios), [mios, filtroMios]);
 
   const buscarLecciones = async () => {
@@ -596,6 +616,7 @@ export default function ReunionesPage() {
       {/* Adam, 11-12-2026: sin el panel grande de arriba; la grabación se controla desde la islita y el texto va abajo. */}
 
       {/* Siempre en su lugar (con «—» mientras carga): si aparece después, empuja las pestañas (capataz, CLS). */}
+      {verCifras ? (
       <div className={s.metrics}>
         <MetricStrip
           ariaLabel="Resumen de reuniones"
@@ -615,6 +636,7 @@ export default function ReunionesPage() {
           ]}
         />
       </div>
+      ) : null}
 
       <PanelTabs
         ariaLabel="Secciones de reuniones"
@@ -734,7 +756,7 @@ export default function ReunionesPage() {
               description={
                 puedeConvocar
                   ? "Toca «Comenzar a grabar reunión»: la IA toma notas mientras hablan y al concluir escribe la minuta en PDF."
-                  : "Aquí verás las juntas a las que te convoquen."
+                  : "Cuando te convoquen a una junta, llega a esta lista con su acta."
               }
               action={
                 puedeConvocar ? (

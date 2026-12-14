@@ -38,6 +38,8 @@ export default function TuDesempeno() {
   const t = datos.totales;
   const indice = t.cumplimientoPct;
   const e = t.entregas;
+  // Semana sin nada que medir (ni entregas, ni tiempo, ni llegadas): la tarjeta no sale; un «—» grande no dice nada.
+  if (indice == null && !(e && e.medidas > 0) && t.ocupacion?.pct == null && t.asistenciaPuntual?.pct == null) return null;
 
   return (
     <section className={s.tarjeta} aria-label="Tu desempeño de esta semana">

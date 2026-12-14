@@ -2573,7 +2573,7 @@ export function VistaAlmacen({
               <div className={s.carga}>
                 <SkeletonRows rows={4} label="Cargando reservas" />
               </div>
-            ) : (
+            ) : reservations.length === 0 ? null : (
               <DataTable
                 columns={reservationColumns}
                 rows={reservations}

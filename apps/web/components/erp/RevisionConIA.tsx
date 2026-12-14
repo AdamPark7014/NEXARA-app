@@ -24,6 +24,8 @@ export type ResultadoRevision = {
     recomendacion: string | null;
   } | null;
   avisoIa: string | null;
+  /** De dónde sale el veredicto: los casos claros los resuelve una regla y solo los dudosos consultan a la IA. */
+  fuente?: "regla" | "ia" | null;
 };
 
 const VEREDICTO: Record<NonNullable<ResultadoRevision["ia"]>["veredicto"], { texto: string; tono: "success" | "warning" | "danger" }> = {
@@ -71,6 +73,7 @@ export default function RevisionConIA({ activityId }: { activityId: number }) {
             {ia ? (
               <div className={s.veredicto}>
                 <Badge tone={VEREDICTO[ia.veredicto].tono}>{VEREDICTO[ia.veredicto].texto}</Badge>
+                <span className={s.sugerida}>{resultado.fuente === "regla" ? "Según los hechos" : "Opinión de la IA"}</span>
                 {ia.calificacionSugerida != null ? (
                   <span className={s.sugerida}>Calificación sugerida: {ia.calificacionSugerida} de 5</span>
                 ) : null}

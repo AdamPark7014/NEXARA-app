@@ -15,7 +15,7 @@
 
 .titulo {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 600;
 }
 

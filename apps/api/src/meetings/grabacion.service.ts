@@ -34,7 +34,9 @@ import {
   construirMinuta,
   contarPalabras,
   entradaMinuta,
+  aplicarEdicionMinuta,
   minutaTexto,
+  type EdicionMinuta,
   partesNuevas,
   peticionMinuta,
   peticionNotas,
@@ -509,6 +511,29 @@ export class GrabacionService implements OnModuleInit {
     await this.reunion(meetingId, tenantId);
     await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { estado: 'CONCLUYENDO', error: null } });
     await this.jobs.enqueue(MINUTA, { companyId: tenantId, meetingId }, { maxAttempts: 2, jobId: `minuta-${meetingId}-${Date.now()}` });
+    return this.estado(meetingId, companyId);
+  }
+
+  /**
+   * Correcciones a mano sobre el borrador de la IA, antes de bajar el PDF o mandarlo. No llama a
+   * la IA. Si las notas de la reunión eran el texto del borrador tal cual, se ponen al día.
+   */
+  async editarMinuta(meetingId: number, cambios: EdicionMinuta, companyId: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const r = await this.reunion(meetingId, tenantId);
+    const g = await this.grabacionDe(meetingId);
+    if (!g || g.estado !== 'LISTA' || g.minuta == null) throw new BadRequestException('Esta reunión todavía no tiene minuta.');
+    const anterior = g.minuta as unknown as Minuta;
+    let nueva: Minuta;
+    try {
+      nueva = aplicarEdicionMinuta(anterior, cambios ?? {});
+    } catch (e) {
+      throw new BadRequestException(e instanceof Error ? e.message : 'No se pudo guardar la minuta.');
+    }
+    await this.prisma.meetingRecording.update({ where: { id: g.id }, data: { minuta: nueva as object } });
+    if (r.notas != null && r.notas.trim() === minutaTexto(anterior).trim()) {
+      await this.prisma.operationalMeeting.update({ where: { id: meetingId }, data: { notas: minutaTexto(nueva) } });
+    }
     return this.estado(meetingId, companyId);
   }
 

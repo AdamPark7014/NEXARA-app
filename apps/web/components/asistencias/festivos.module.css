@@ -36,7 +36,7 @@
 .frase {
   margin: 28px 16px;
   text-align: center;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 650;
   line-height: 1.4;
   color: var(--ui-fg);
@@ -49,7 +49,7 @@
 
 .aviso {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 650;
   color: var(--ui-fg);
 }
@@ -113,7 +113,7 @@
 
 .fichaMes,
 .fichaSemana {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
 }
 
 .fichaMes {
@@ -285,7 +285,7 @@
 
 .leyenda {
   padding: 0 0 6px;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 700;
   color: var(--ui-fg);
 }
@@ -480,6 +480,11 @@
   }
   .tabla tbody tr.grupo {
     padding: 0;
+  }
+  .tabla tbody tr.grupo th {
+    min-height: 56px;
+    display: flex;
+    align-items: center;
   }
   .tabla td,
   .tabla td:first-child,

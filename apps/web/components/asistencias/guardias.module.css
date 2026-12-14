@@ -18,7 +18,7 @@
 .frase {
   margin: 28px 16px;
   text-align: center;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 650;
   line-height: 1.4;
   color: var(--ui-fg);
@@ -31,7 +31,7 @@
 
 .aviso {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-fs-body, 14px);
   font-weight: 650;
   line-height: 1.4;
   color: var(--ui-fg);

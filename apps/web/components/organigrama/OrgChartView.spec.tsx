@@ -230,9 +230,17 @@ describe("OrgChartView · solo el organigrama, con el director al centro", () =>
     render(<OrgChartView canEditOrg={false} />);
     await screen.findByText("Monica Garcia");
 
+    // La marca «Sin jefe» es un pendiente de quien arma el organigrama: quien solo consulta no la ve.
+    const monica = tarjetas().find((t) => t.dataset.orgId === "8")!;
+    expect(within(monica).queryByText("Sin jefe")).not.toBeInTheDocument();
+    expect(rotuloDeTrazo("Monica Garcia no tiene jefe asignado")).toBeDefined();
+  });
+
+  it("quien arma el organigrama sí ve la marca «Sin jefe»", async () => {
+    render(<OrgChartView canEditOrg />);
+    await screen.findByText("Monica Garcia");
     const monica = tarjetas().find((t) => t.dataset.orgId === "8")!;
     expect(within(monica).getByText("Sin jefe")).toBeInTheDocument();
-    expect(rotuloDeTrazo("Monica Garcia no tiene jefe asignado")).toBeDefined();
   });
 
   it("la leyenda enseña las áreas con su color", async () => {

@@ -99,7 +99,37 @@ export type Minuta = {
   seguimiento: Array<{ ref: string; agreementId: number | null; acuerdo: string; responsable: string | null; estado: EstadoPrevio; detalle: string | null }>;
   reunionAnterior: { id: number; titulo: string; fecha: string } | null;
   fuente: "transcripcion" | "notas";
+  /** Cuándo se corrigió a mano el borrador de la IA; ausente si nadie lo tocó. */
+  editadaAt?: string | null;
 };
+
+/** Lo que se puede corregir del borrador. Los temas van por posición: no se agregan ni se quitan. */
+export type EdicionMinuta = {
+  resumenEjecutivo: string;
+  loMasImportante: string[];
+  decisiones: string[];
+  pendientes: string[];
+  preguntasAbiertas: string[];
+  proximosPasos: string[];
+  temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string }>;
+};
+
+/** Un renglón por línea: así se editan las listas en una sola caja de texto. */
+export const aRenglones = (texto: string): string[] =>
+  texto
+    .split("\n")
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+export const edicionDe = (m: Minuta): EdicionMinuta => ({
+  resumenEjecutivo: m.resumenEjecutivo,
+  loMasImportante: m.loMasImportante,
+  decisiones: m.decisiones,
+  pendientes: m.pendientes,
+  preguntasAbiertas: m.preguntasAbiertas,
+  proximosPasos: m.proximosPasos,
+  temas: m.temas.map((t) => ({ titulo: t.titulo, resumen: t.resumen, puntos: t.puntos, conclusion: t.conclusion ?? "" })),
+});
 
 export type EstadoGrabacion =
   | { disponible: boolean; existe: false }
@@ -154,6 +184,10 @@ export const concluirGrabacion = (token: string, meetingId: number) =>
 
 export const regenerarMinuta = (token: string, meetingId: number) =>
   pedir<EstadoGrabacion>(token, `${base(meetingId)}/regenerar`, { method: "POST" });
+
+/** Guarda las correcciones a mano del borrador. No vuelve a llamar a la IA. */
+export const editarMinuta = (token: string, meetingId: number, cambios: EdicionMinuta) =>
+  pedir<EstadoGrabacion>(token, `${base(meetingId)}/minuta`, { method: "PUT", body: JSON.stringify(cambios) });
 
 export const minutaDesdeTexto = (token: string, meetingId: number, texto: string) =>
   pedir<EstadoGrabacion>(token, `${base(meetingId)}/texto`, { method: "POST", body: JSON.stringify({ texto }) });

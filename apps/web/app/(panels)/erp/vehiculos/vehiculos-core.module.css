@@ -72,7 +72,7 @@
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
   line-height: 1;
   cursor: help;
@@ -93,7 +93,7 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--state-warning-bg);
@@ -118,7 +118,7 @@
 }
 
 .datoLabel {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -156,7 +156,7 @@
 }
 
 .tiraTitulo {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -195,7 +195,7 @@
 .fotoPie {
   display: block;
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 600;
   color: var(--text-secondary);
   text-align: left;
@@ -256,7 +256,7 @@
   height: 18px;
   border-radius: 50%;
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
 }
 
@@ -365,12 +365,12 @@
 }
 
 .slotLabel {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
 }
 
 .slotEstado {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   color: var(--text-secondary);
 }
 
@@ -404,7 +404,7 @@
 }
 
 .campoLabel {
-  font-size: 11px;
+  font-size: var(--ui-fs-meta, 12px);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

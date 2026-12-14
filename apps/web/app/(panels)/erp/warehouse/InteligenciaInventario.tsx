@@ -61,6 +61,19 @@ export default function InteligenciaInventario({
 
   const { kpis } = insights;
 
+  // Almacén sin productos: un solo aviso con el siguiente paso, no un tablero de ceros.
+  if (kpis.skuLocations === 0 && kpis.totalValue === 0) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<Inventory2Outlined />}
+          title="Todavía no hay productos en el almacén"
+          description="Registra la primera entrada y aquí verás el valor, la rotación y qué conviene pedir."
+        />
+      </Card>
+    );
+  }
+
   return (
     <div className={s.resumen} aria-busy={loading}>
       <StatRow ariaLabel="Indicadores del inventario" cols={3}>

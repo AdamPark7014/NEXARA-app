@@ -1326,7 +1326,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
           aria-expanded={paletteOpen}
         >
           <ShellIcon name="search" size={16} />
-          <span className={styles.topSearchLabel}>Buscar módulo, cliente, folio o persona…</span>
+          <span className={styles.topSearchLabel}>Buscar módulo, cliente, folio o persona</span>
           <kbd className={styles.kbd} aria-hidden="true">
             {shortcutLabel}
           </kbd>

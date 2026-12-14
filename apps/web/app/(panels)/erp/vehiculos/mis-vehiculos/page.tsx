@@ -264,15 +264,10 @@ export default function MisVehiculosPage() {
         </Section>
       )}
 
+      {/* Sin solicitudes no hay sección: la pantalla enseña lo que sí hay. */}
+      {(primeraCarga || datos.solicitudes.length > 0) && (
       <Section title="Solicitudes" dense>
         {primeraCarga && <SkeletonRows rows={2} label="Cargando solicitudes" />}
-        {!primeraCarga && datos.solicitudes.length === 0 && (
-          <EmptyState
-            title="Sin solicitudes"
-            description="Cuando pidas un vehículo verás aquí si ya lo aprobaron."
-            variant="compact"
-          />
-        )}
         {!primeraCarga && datos.solicitudes.length > 0 && (
           <ul className={styles.tarjetas} aria-label="Mis solicitudes">
             {datos.solicitudes.map((s) => {
@@ -297,6 +292,7 @@ export default function MisVehiculosPage() {
           </ul>
         )}
       </Section>
+      )}
 
       <Modal
         open={Boolean(captura)}
