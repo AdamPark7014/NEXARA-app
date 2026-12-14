@@ -132,6 +132,18 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   IntegraPersonDeletePending: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
   IntegraPushEvent: A_MANO('Los eventos entran por el sitio autenticado con su token (siteForToken) y se leen con companyId (integra-push.service.ts). La purga y la salud leen sin empresa a propósito (cron y resumen de plataforma).'),
   IntegraDevice: A_MANO('29-11-2026: syncSite exige integraSite.findFirst({ id, companyId }) antes de crear la corrida y compara el sitio resuelto con el pedido; wireDevices, unwireDevices y equiposParaAviso hacen la misma comparación; issueToken y unwire escriben sobre { id, companyId }; el flujo en vivo (IntegraPushService.stream) comprueba { id, companyId } al suscribirse; el NOC (noc/adapters/integra.adapter.ts) filtra sitios y tablas hijas con companyWhere.'),
+
+  // ── Servicios (vertiente 2, 14-12-2026): servicios/servicios.service.ts resuelve la empresa con this.empresa(companyId) y la pone en cada where; el portal usa la de su sesión (servicios-portal.service.ts) ──
+  ServicioCliente: A_MANO('Toda lectura y escritura lleva { id, companyId } o { companyId } (servicios.service.ts); el portal llega con el companyId de su sesión firmada y vigente() lo comprueba en cada petición.'),
+  ServicioSucursal: A_MANO('Se busca por { id, companyId } o por clienteId de un cliente ya validado en la empresa; el correo del portal es único por empresa.'),
+  ServicioTicket: A_MANO('ticketVisible() exige { id, companyId } antes de cualquier acción; ticketsDe() filtra por companyId; el portal además exige clienteId y sucursalId de su sesión.'),
+  ServicioVisita: A_MANO('Se crea con el companyId del ticket ya validado y se lee por ticketId o por el usuario de la sesión.'),
+  ServicioEvidencia: A_MANO('Se crea con el companyId del ticket ya validado y se lee por ticketId.'),
+  ServicioEstancia: A_MANO('Se crea y se lee por clienteId de un cliente ya validado con { id, companyId }.'),
+
+  // ── Operativo y Documentos (14-12-2026, migración 20261214030000) ──
+  ClienteFinal: A_MANO('operativo.service.ts, documentos.service.ts y destino-cotizacion.service.ts leen con { companyId } o { id, companyId }; las ediciones van después de ese findFirst.'),
+  Documento: A_MANO('documentos.service.ts lista con companyId, busca con { id, companyId, deletedAt: null } antes de editar, emitir o borrar, y el folio se calcula por empresa.'),
   IntegraVehicle: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
   IntegraSyncRun: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
 };

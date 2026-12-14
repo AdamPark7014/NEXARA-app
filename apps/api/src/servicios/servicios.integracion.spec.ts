@@ -11,9 +11,15 @@ const URL_DB = process.env.SERVICIOS_DB_URL;
 const d = URL_DB ? describe : describe.skip;
 
 d('Servicios de punta a punta (base desechable)', () => {
-  const prisma = new PrismaClient({ datasources: { db: { url: URL_DB } } });
-  const s = new ServiciosService(prisma as any);
-  const portal = new ServiciosPortalService(prisma as any, new JwtService({ secret: 'solo-prueba' }), s);
+  // Se arma en beforeAll: con describe.skip el cuerpo igual se evalúa y en CI no hay base (SERVICIOS_DB_URL).
+  let prisma: PrismaClient;
+  let s: ServiciosService;
+  let portal: ServiciosPortalService;
+  beforeAll(() => {
+    prisma = new PrismaClient({ datasources: { db: { url: URL_DB } } });
+    s = new ServiciosService(prisma as any);
+    portal = new ServiciosPortalService(prisma as any, new JwtService({ secret: 'solo-prueba' }), s);
+  });
   const EMP = 1;
   const luis = { id: 7, orgRoleKey: 'dir_operaciones' };
   const liz = { id: 68, orgRoleKey: 'coord_admin' };
@@ -30,7 +36,7 @@ d('Servicios de punta a punta (base desechable)', () => {
       await prisma.servicioTicket.deleteMany({ where: { clienteId } });
       await prisma.servicioCliente.delete({ where: { id: clienteId } });
     }
-    await prisma.$disconnect();
+    await prisma?.$disconnect();
   });
 
   it('alta de cliente, sucursal y accesos', async () => {
