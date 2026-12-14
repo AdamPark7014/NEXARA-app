@@ -54,10 +54,10 @@ final class ModulosRulesTests: XCTestCase {
 
     func testElCatalogoTieneLosDoceModulosSinRepetirse() {
         let catalogo = ModulosRules.catalogo
-        XCTAssertEqual(catalogo.count, 15)
-        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 15)
+        XCTAssertEqual(catalogo.count, 16)
+        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 16)
         // Un SF Symbol distinto por módulo.
-        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 15)
+        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 16)
         // Cada módulo de `CoreExtraModule` está, y Clientes es el único que no es un extra.
         XCTAssertEqual(Set(catalogo.compactMap { $0.extra }), Set(CoreExtraModule.allCases))
         XCTAssertEqual(catalogo.filter { $0.extra == nil }.map { $0.clave }, [ModulosRules.claveClientes])
@@ -107,9 +107,9 @@ final class ModulosRulesTests: XCTestCase {
     // MARK: Quién ve qué
 
     func testDireccionVeLosTreceYSinClientesVeDoce() {
-        XCTAssertEqual(todos.count, 15)
+        XCTAssertEqual(todos.count, 16)
         let sinClientes = ModulosRules.visibles(extras: CoreExtraModule.allCases, tieneClientes: false)
-        XCTAssertEqual(sinClientes.count, 14)
+        XCTAssertEqual(sinClientes.count, 15)
         XCTAssertFalse(claves(sinClientes).contains(ModulosRules.claveClientes))
     }
 
@@ -133,8 +133,8 @@ final class ModulosRulesTests: XCTestCase {
     func testLasFamiliasSalenEnOrdenConSusModulos() {
         let grupos = ModulosRules.porFamilia(todos)
         XCTAssertEqual(grupos.map { $0.familia }, [.clientesObra, .equipo, .recursos, .dinero, .plataforma])
-        XCTAssertEqual(grupos.map { $0.modulos.count }, [4, 2, 4, 3, 2])  // Clientes y obra con Servicios; Recursos: Almacén, Herramientas, Vehículos y Reuniones; Plataforma: Usuarios y Control
-        XCTAssertEqual(claves(grupos[0].modulos), ["clientes", "erp-cotizaciones", "erp-proyectos", "erp-servicios"])
+        XCTAssertEqual(grupos.map { $0.modulos.count }, [5, 2, 4, 3, 2])  // Clientes y obra con Servicios y Operativo; Recursos: Almacén, Herramientas, Vehículos y Reuniones; Plataforma: Usuarios y Control
+        XCTAssertEqual(claves(grupos[0].modulos), ["clientes", "erp-cotizaciones", "erp-proyectos", "erp-servicios", "erp-operativo"])
         XCTAssertEqual(NxFamiliaModulo.allCases.map { $0.titulo }, ["Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"])
     }
 
@@ -583,13 +583,17 @@ final class ModulosRulesTests: XCTestCase {
     func testQuienLlevaProyectosYClientesVeLasTresVertientesYNoSeRepitenAbajo() {
         let v = ModulosRules.vertientes(visibles: todos, tieneActividades: true)
         XCTAssertEqual(v.map { $0.vertiente }, [.proyectos, .servicios, .operativo])
-        // El cuadro Servicios abre el módulo nuevo; Clientes queda abajo.
-        XCTAssertEqual(v.map { $0.modulo?.clave }, [CoreExtraModule.proyectos.rawValue, CoreExtraModule.servicios.rawValue, nil])
+        // Servicios y Operativo abren sus módulos nuevos; Clientes queda abajo.
+        XCTAssertEqual(
+            v.map { $0.modulo?.clave },
+            [CoreExtraModule.proyectos.rawValue, CoreExtraModule.servicios.rawValue, CoreExtraModule.operativo.rawValue]
+        )
         let abajo = claves(ModulosRules.sinVertientes(visibles: todos, vertientes: v))
         XCTAssertFalse(abajo.contains(CoreExtraModule.proyectos.rawValue))
         XCTAssertFalse(abajo.contains(CoreExtraModule.servicios.rawValue))
+        XCTAssertFalse(abajo.contains(CoreExtraModule.operativo.rawValue))
         XCTAssertTrue(abajo.contains(ModulosRules.claveClientes))
-        XCTAssertEqual(abajo.count, todos.count - 2)
+        XCTAssertEqual(abajo.count, todos.count - 3)
     }
 
     func testElPersonalDeCampoNoVeVertientesYConservaSusModulos() {

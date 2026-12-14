@@ -15,8 +15,8 @@ class ModulosRulesTest {
 
     @Test
     fun haceDoceModulosYSusClavesNoSeRepiten() {
-        assertEquals(15, ModulosRules.CATALOGO.size)
-        assertEquals(15, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
+        assertEquals(16, ModulosRules.CATALOGO.size)
+        assertEquals(16, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
         CoreExtraModule.entries.forEach { assertNotNull("${it.label} no está en la lanzadera", ModulosRules.porClave(it.key)) }
     }
 
@@ -127,13 +127,17 @@ class ModulosRulesTest {
             listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.OPERATIVO),
             v.map { it.vertiente },
         )
-        // El cuadro Servicios abre el módulo nuevo; Clientes queda abajo.
-        assertEquals(listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, null), v.map { it.modulo?.clave })
+        // Servicios y Operativo abren sus módulos nuevos; Clientes queda abajo.
+        assertEquals(
+            listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, CoreExtraModule.OPERATIVO.key),
+            v.map { it.modulo?.clave },
+        )
         val abajo = ModulosRules.sinVertientes(todos, v).map { it.clave }
         assertFalse(CoreExtraModule.PROYECTOS.key in abajo)
         assertFalse(CoreExtraModule.SERVICIOS.key in abajo)
+        assertFalse(CoreExtraModule.OPERATIVO.key in abajo)
         assertTrue(ModulosRules.CLAVE_CLIENTES in abajo)
-        assertEquals(todos.size - 2, abajo.size)
+        assertEquals(todos.size - 3, abajo.size)
     }
 
     @Test

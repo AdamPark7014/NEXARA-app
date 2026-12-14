@@ -39,6 +39,7 @@ object IconosModulo {
     val Reuniones: ImageVector get() = Icons.Outlined.Groups
     val Usuarios: ImageVector get() = Icons.Outlined.ManageAccounts
     val Servicios: ImageVector get() = Icons.Outlined.SupportAgent
+    val Operativo: ImageVector get() = Icons.Outlined.TaskAlt
 
     fun de(modulo: CoreExtraModule): ImageVector = when (modulo) {
         CoreExtraModule.COTIZACIONES -> Cotizaciones
@@ -55,5 +56,6 @@ object IconosModulo {
         CoreExtraModule.REUNIONES -> Reuniones
         CoreExtraModule.USUARIOS -> Usuarios
         CoreExtraModule.SERVICIOS -> Servicios
+        CoreExtraModule.OPERATIVO -> Operativo
     }
 }

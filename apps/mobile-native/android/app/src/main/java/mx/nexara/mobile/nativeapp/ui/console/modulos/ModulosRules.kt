@@ -43,6 +43,7 @@ object ModulosRules {
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
         extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 20.0),
         extra(CoreExtraModule.SERVICIOS, NxFamiliaModulo.CLIENTES_OBRA, 44.0),
+        extra(CoreExtraModule.OPERATIVO, NxFamiliaModulo.CLIENTES_OBRA, 45.0),
         extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -26.0),
         extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 14.0),
         extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, 0.0),
@@ -182,11 +183,15 @@ object ModulosRules {
         // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
         val servicios = visibles.firstOrNull { it.clave == CoreExtraModule.SERVICIOS.key }
             ?: visibles.firstOrNull { it.clave == CLAVE_CLIENTES }
+        // Como la web (`destinos: ["erp-operativo", "pizarra", "mis-actividades"]`): el módulo Operativo y, si no lo
+        // lleva, Mis actividades (modulo null).
+        val operativo = visibles.firstOrNull { it.clave == CoreExtraModule.OPERATIVO.key }
         if (proyectos == null && servicios == null) return emptyList()
         return buildList {
             proyectos?.let { add(CuadroVertiente(Vertiente.PROYECTOS, it)) }
             servicios?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
-            if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
+            if (operativo != null) add(CuadroVertiente(Vertiente.OPERATIVO, operativo))
+            else if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
         }
     }
 

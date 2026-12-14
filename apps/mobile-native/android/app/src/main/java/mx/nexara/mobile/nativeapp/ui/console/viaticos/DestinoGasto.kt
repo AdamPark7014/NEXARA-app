@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -121,6 +122,7 @@ fun SeccionDestinoGasto(
 }
 
 /** Lista para elegir con buscador cuando son muchas. `opciones` nulo = todavía cargando. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaDeEleccion(
     titulo: String,

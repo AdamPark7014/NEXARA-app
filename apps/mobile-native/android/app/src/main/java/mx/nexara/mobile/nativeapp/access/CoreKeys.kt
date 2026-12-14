@@ -46,6 +46,9 @@ object CoreKeys {
     /** Servicios (`/erp/servicios`): tickets de los clientes de servicio. Clave de `me/navigation`. */
     const val SERVICIOS = "erp-servicios"
 
+    /** Operativo (`/erp/operativo`): tareas de la oficina, actividades comerciales y clientes finales. */
+    const val OPERATIVO = "erp-operativo"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

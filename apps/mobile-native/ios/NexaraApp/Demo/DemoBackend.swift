@@ -199,6 +199,9 @@ extension DemoStore {
             if cuerpo.isEmpty { for (clave, valor) in multipartFields(body) { cuerpo[clave] = valor } }
             let r = routeServicios(method: method, parts: parts, json: cuerpo)
             return reply(r.payload, status: r.status)
+        case "operativo":
+            let r = routeOperativo(method: method, parts: parts, json: json)
+            return reply(r.payload, status: r.status)
         case "integra":
             return reply(fxIdentity())
         case "auth":

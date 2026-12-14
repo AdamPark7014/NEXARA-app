@@ -75,6 +75,7 @@ enum ModulosRules {
         deExtra(.cotizaciones, familia: .clientesObra, variacion: 0, icono: "doc.text"),
         deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
         deExtra(.servicios, familia: .clientesObra, variacion: 44, icono: "headset"),
+        deExtra(.operativo, familia: .clientesObra, variacion: 60, icono: "checklist"),
         deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
         deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
@@ -439,6 +440,8 @@ enum ModulosRules {
             return "Cuentas, puestos y último acceso"
         case .servicios:
             return "Tus tickets: entrada, salida y fotos"
+        case .operativo:
+            return "Tareas de la oficina y clientes finales"
         }
     }
 
@@ -495,11 +498,18 @@ enum ModulosRules {
         // Como la web (`destinos: ["erp-servicios", "erp-clients"]`): el módulo Servicios nuevo y, si no lo lleva, Clientes.
         let servicios = visibles.first { $0.clave == CoreExtraModule.servicios.rawValue }
             ?? visibles.first { $0.clave == claveClientes }
+        // Como la web (`destinos: ["erp-operativo", "pizarra", "mis-actividades"]`): el módulo Operativo y, si no lo
+        // lleva, Mis actividades (modulo nil).
+        let operativo = visibles.first { $0.clave == CoreExtraModule.operativo.rawValue }
         if proyectos == nil && servicios == nil { return [] }
         var salida: [CuadroVertiente] = []
         if let proyectos { salida.append(CuadroVertiente(vertiente: .proyectos, modulo: proyectos)) }
         if let servicios { salida.append(CuadroVertiente(vertiente: .servicios, modulo: servicios)) }
-        if tieneActividades { salida.append(CuadroVertiente(vertiente: .operativo, modulo: nil)) }
+        if let operativo {
+            salida.append(CuadroVertiente(vertiente: .operativo, modulo: operativo))
+        } else if tieneActividades {
+            salida.append(CuadroVertiente(vertiente: .operativo, modulo: nil))
+        }
         return salida
     }
 
