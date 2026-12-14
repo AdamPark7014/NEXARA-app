@@ -16,10 +16,12 @@ import { ProyectoNasService } from './proyecto-nas.service';
 import { ProyectosAvisosModule } from './proyectos-avisos.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 
+import { ProyectoExpedienteService } from './proyecto-expediente.service.js';
+
 @Module({
   imports: [PrismaModule, RealtimeModule, ActivitiesModule, CotizacionesModule, NotificationsModule, ProyectosAvisosModule],
   controllers: [ProjectsController, OperationalProjectsController, ProyectosProfesionalController, CotizacionGanadaController],
-  providers: [ProjectsService, OperationalProjectsService, ProyectosProfesionalService, ProyectoProgramacionService, CotizacionGanadaService, ProyectoNasService],
+  providers: [ProjectsService, OperationalProjectsService, ProyectosProfesionalService, ProyectoProgramacionService, CotizacionGanadaService, ProyectoNasService, ProyectoExpedienteService],
   exports: [ProyectosAvisosModule],
 })
 export class ProjectsModule {}

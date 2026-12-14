@@ -1,0 +1,155 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
+import {
+  claseDeActividad,
+  conversion,
+  cotizacionesDelProyecto,
+  genteDelProyecto,
+  type ActividadFila,
+} from './proyecto-expediente.js';
+
+const TOPE = 300;
+
+/** Solo lectura: junta lo que ya existe alrededor de un proyecto. No crea ni mueve datos. */
+@Injectable()
+export class ProyectoExpedienteService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async expediente(id: number, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const proyecto = await this.prisma.operationalProject.findFirst({
+      where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
+      select: { id: true, companyId: true, clientId: true, cotizacionId: true },
+    });
+    assertCompanyAccess(proyecto as any, tenantId, 'Proyecto');
+    const p = proyecto as NonNullable<typeof proyecto>;
+
+    const [clientesComerciales, actividades] = await Promise.all([
+      this.prisma.salesClient.findMany({ where: { companyId: tenantId, serviceClientId: p.clientId }, select: { id: true } }),
+      this.prisma.activity.findMany({
+        where: { companyId: tenantId, projectId: p.id, deletedAt: null },
+        select: {
+          id: true, titulo: true, estatus: true, coreKind: true, cotizacionId: true, responsableId: true,
+          tiempoEstimadoMin: true, assignees: { select: { userId: true, horasPlan: true, horasReales: true } },
+        },
+        orderBy: { id: 'desc' },
+        take: 1000,
+      }),
+    ]);
+    const salesIds = clientesComerciales.map((c) => c.id);
+    const actividadIds = actividades.map((a) => a.id);
+    const cotPorActividad = new Set(actividades.map((a) => a.cotizacionId).filter((x): x is number => x != null));
+    const idsLigados = [...new Set([...(p.cotizacionId ? [p.cotizacionId] : []), ...cotPorActividad])];
+
+    const cotizaciones = await this.prisma.cotizacion.findMany({
+      where: {
+        companyId: tenantId,
+        deletedAt: null,
+        OR: [...(salesIds.length ? [{ salesClientId: { in: salesIds } }] : []), ...(idsLigados.length ? [{ id: { in: idsLigados } }] : [])],
+      },
+      select: {
+        id: true, status: true, folioEnviado: true, projectName: true, subtotal: true, total: true, currency: true,
+        createdAt: true, updatedAt: true, createdById: true,
+      },
+      orderBy: { updatedAt: 'desc' },
+      take: TOPE,
+    }).then((r) => (salesIds.length || idsLigados.length ? r : []));
+    const cotIds = cotizaciones.map((c) => c.id);
+
+    const [disenos, viaticos, vehiculos] = await Promise.all([
+      salesIds.length || cotIds.length
+        ? this.prisma.cctvDiseno.findMany({
+            where: {
+              companyId: tenantId,
+              archivadoAt: null,
+              OR: [...(salesIds.length ? [{ clienteId: { in: salesIds } }] : []), ...(cotIds.length ? [{ cotizacionId: { in: cotIds } }] : [])],
+            },
+            select: { id: true, nombre: true, estado: true, cotizacionId: true, resumen: true, updatedAt: true, creadoPorId: true },
+            orderBy: { updatedAt: 'desc' },
+            take: TOPE,
+          })
+        : [],
+      this.prisma.viatico.findMany({
+        where: {
+          companyId: tenantId,
+          deletedAt: null,
+          OR: [{ projectId: p.id }, ...(actividadIds.length ? [{ actividadId: { in: actividadIds } }] : [])],
+        },
+        select: {
+          id: true, usuarioId: true, actividadId: true, categoria: true, motivo: true, estatus: true,
+          montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true,
+        },
+        orderBy: { fechaSolicitud: 'desc' },
+        take: TOPE,
+      }),
+      actividadIds.length
+        ? this.prisma.vehicleControl.findMany({
+            where: { actividadId: { in: actividadIds } },
+            select: {
+              id: true, actividadId: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, solicitanteId: true,
+              encargadoId: true, estatusAprobacion: true, fechaInicio: true, fechaFin: true, fechaInicioSolicitada: true,
+              fechaFinSolicitada: true, odometroInicio: true, odometroFin: true,
+            },
+            orderBy: { id: 'desc' },
+            take: TOPE,
+          })
+        : [],
+    ]);
+
+    const userIds = new Set<number>();
+    for (const a of actividades) {
+      userIds.add(a.responsableId);
+      for (const x of a.assignees) userIds.add(x.userId);
+    }
+    for (const c of cotizaciones) if (c.createdById) userIds.add(c.createdById);
+    for (const v of viaticos) userIds.add(v.usuarioId);
+    for (const d of disenos) userIds.add(d.creadoPorId);
+    for (const v of vehiculos) {
+      userIds.add(v.solicitanteId);
+      if (v.encargadoId) userIds.add(v.encargadoId);
+    }
+    const usuarios = userIds.size
+      ? await this.prisma.user.findMany({ where: { id: { in: [...userIds] } }, select: { id: true, nombre: true } })
+      : [];
+    const nombres = new Map(usuarios.map((u) => [u.id, u.nombre]));
+    const tituloDe = new Map(actividades.map((a) => [a.id, a.titulo]));
+
+    const filasCot = cotizacionesDelProyecto(cotizaciones, p.cotizacionId, cotPorActividad, nombres);
+    const delProyecto = filasCot.filter((c) => c.ligada);
+    const acts = actividades as unknown as ActividadFila[];
+    const administrativas = acts.filter((a) => claseDeActividad(a) === 'administrativa').length;
+
+    return {
+      proyectoId: p.id,
+      cotizaciones: {
+        delProyecto,
+        otrasDelCliente: filasCot.filter((c) => !c.ligada),
+        conversion: conversion(delProyecto),
+      },
+      disenos: disenos.map((d) => ({
+        id: d.id, nombre: d.nombre, estado: d.estado, cotizacionId: d.cotizacionId, resumen: d.resumen,
+        hechoPor: nombres.get(d.creadoPorId) ?? null, updatedAt: d.updatedAt,
+      })),
+      viaticos: viaticos.map((v) => ({
+        id: v.id, persona: nombres.get(v.usuarioId) ?? null, categoria: v.categoria, motivo: v.motivo, estatus: v.estatus,
+        actividad: v.actividadId ? tituloDe.get(v.actividadId) ?? null : null,
+        montoSolicitado: Number(v.montoSolicitado ?? 0),
+        montoAprobado: v.montoAprobado == null ? null : Number(v.montoAprobado),
+        montoComprobado: v.montoComprobado == null ? null : Number(v.montoComprobado),
+        fecha: v.fechaSolicitud,
+      })),
+      vehiculos: vehiculos.map((v) => ({
+        id: v.id, vehicleId: v.vehicleId, vehiculo: v.nombreVehiculo, placas: v.placasVehiculo,
+        actividad: tituloDe.get(v.actividadId) ?? null,
+        persona: nombres.get(v.encargadoId ?? v.solicitanteId) ?? null,
+        estatus: v.estatusAprobacion,
+        desde: v.fechaInicio ?? v.fechaInicioSolicitada, hasta: v.fechaFin ?? v.fechaFinSolicitada,
+        km: v.odometroInicio != null && v.odometroFin != null && v.odometroFin >= v.odometroInicio ? v.odometroFin - v.odometroInicio : null,
+      })),
+      gente: genteDelProyecto(acts, nombres),
+      actividades: { total: acts.length, campo: acts.length - administrativas, administrativas },
+    };
+  }
+}

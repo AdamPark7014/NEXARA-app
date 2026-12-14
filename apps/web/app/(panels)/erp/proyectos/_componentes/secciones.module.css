@@ -697,3 +697,35 @@ a.tituloFila:hover {
   padding: 0;
   list-style: none;
 }
+
+/* ─── Expediente del proyecto (cotizaciones, planos, gastos, vehículos, gente) ─── */
+
+.cifraFila {
+  font-size: var(--ui-fs-body);
+  font-weight: var(--ui-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+  white-space: nowrap;
+}
+
+.enlaceAccion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--ui-s3);
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-fs-body);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-brand);
+  text-decoration: none;
+}
+
+.enlaceAccion:hover {
+  background: var(--ui-bg-2, rgba(0, 0, 0, 0.04));
+}
+
+@media (max-width: 640px) {
+  .enlaceAccion {
+    min-height: 44px;
+  }
+}

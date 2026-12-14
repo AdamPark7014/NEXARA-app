@@ -1,0 +1,114 @@
+/**
+ * Expediente del proyecto (Adam, 13-12-2026): «todo lo del proyecto vive dentro del proyecto»:
+ * cotizaciones (aprobadas o no), planos y diseños de cámaras, viáticos y gastos, préstamos de
+ * vehículo y la gente con sus horas. Aquí solo va el armado puro; las consultas están en el servicio.
+ */
+
+export type CotizacionFila = {
+  id: number;
+  status: string;
+  folioEnviado: string | null;
+  projectName: string | null;
+  subtotal: unknown;
+  total: unknown;
+  currency: string;
+  createdAt: Date;
+  updatedAt: Date;
+  createdById: number | null;
+};
+
+export type ActividadFila = {
+  id: number;
+  titulo: string;
+  estatus: string;
+  coreKind: string | null;
+  cotizacionId: number | null;
+  responsableId: number;
+  tiempoEstimadoMin: number | null;
+  assignees: { userId: number; horasPlan: unknown; horasReales: unknown }[];
+};
+
+const num = (v: unknown): number => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Una cotización es «del proyecto» si es la que lo originó o una actividad del proyecto la trabaja. */
+export function cotizacionesDelProyecto(
+  filas: CotizacionFila[],
+  cotizacionOrigenId: number | null,
+  idsPorActividad: Set<number>,
+  nombres: Map<number, string>,
+) {
+  return filas.map((c) => ({
+    id: c.id,
+    folio: c.folioEnviado || `COT-${c.id}`,
+    asunto: c.projectName || null,
+    status: c.status,
+    aprobada: c.status === 'APPROVED',
+    origen: c.id === cotizacionOrigenId,
+    ligada: c.id === cotizacionOrigenId || idsPorActividad.has(c.id),
+    subtotal: num(c.subtotal),
+    total: num(c.total),
+    currency: c.currency,
+    hechaPor: c.createdById ? nombres.get(c.createdById) ?? null : null,
+    createdAt: c.createdAt,
+    updatedAt: c.updatedAt,
+  }));
+}
+
+/** Conversión: de las cotizaciones que ya tuvieron respuesta, cuántas se aprobaron. */
+export function conversion(cotizaciones: { status: string }[]) {
+  const aprobadas = cotizaciones.filter((c) => c.status === 'APPROVED').length;
+  const rechazadas = cotizaciones.filter((c) => c.status === 'REJECTED' || c.status === 'EXPIRED').length;
+  const resueltas = aprobadas + rechazadas;
+  return {
+    total: cotizaciones.length,
+    aprobadas,
+    rechazadas,
+    abiertas: cotizaciones.length - resueltas,
+    porcentaje: resueltas ? Math.round((aprobadas / resueltas) * 100) : null,
+  };
+}
+
+/** Campo o administrativa: cotizar y planear son trabajo de oficina del proyecto. */
+export function claseDeActividad(a: Pick<ActividadFila, 'coreKind' | 'cotizacionId'>): 'campo' | 'administrativa' {
+  if (a.cotizacionId || a.coreKind === 'comercial' || a.coreKind === 'tarea') return 'administrativa';
+  return 'campo';
+}
+
+/** Quién ha trabajado en el proyecto y cuántas horas (plan contra real), de más a menos. */
+export function genteDelProyecto(actividades: ActividadFila[], nombres: Map<number, string>) {
+  const porPersona = new Map<number, { actividades: Set<number>; abiertas: number; horasPlan: number; horasReales: number }>();
+  const de = (id: number) => {
+    let f = porPersona.get(id);
+    if (!f) porPersona.set(id, (f = { actividades: new Set(), abiertas: 0, horasPlan: 0, horasReales: 0 }));
+    return f;
+  };
+  for (const a of actividades) {
+    const abierta = !/finaliz|cancel|rechaz/i.test(a.estatus);
+    const ids = new Set<number>([a.responsableId, ...a.assignees.map((x) => x.userId)]);
+    for (const id of ids) {
+      const f = de(id);
+      if (!f.actividades.has(a.id) && abierta) f.abiertas += 1;
+      f.actividades.add(a.id);
+    }
+    for (const x of a.assignees) {
+      const f = de(x.userId);
+      f.horasPlan += num(x.horasPlan);
+      f.horasReales += num(x.horasReales);
+    }
+    // Sin equipo capturado, el tiempo estimado es del responsable.
+    if (!a.assignees.length && a.tiempoEstimadoMin) de(a.responsableId).horasPlan += a.tiempoEstimadoMin / 60;
+  }
+  return [...porPersona.entries()]
+    .map(([userId, f]) => ({
+      userId,
+      nombre: nombres.get(userId) ?? `Persona ${userId}`,
+      actividades: f.actividades.size,
+      abiertas: f.abiertas,
+      horasPlan: Math.round(f.horasPlan * 10) / 10,
+      horasReales: Math.round(f.horasReales * 10) / 10,
+    }))
+    .sort((a, b) => b.actividades - a.actividades || a.nombre.localeCompare(b.nombre));
+}

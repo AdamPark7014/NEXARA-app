@@ -33,6 +33,7 @@ import { getUploadSubdir } from '../common/upload-paths.js';
 import { ProyectosProfesionalService } from './proyectos-profesional.service.js';
 import { OperationalProjectsService } from './operational-projects.service.js';
 import { ProyectoProgramacionService } from './proyecto-programacion.service.js';
+import { ProyectoExpedienteService } from './proyecto-expediente.service.js';
 import { ProgramarActividadesDto } from './dto/programar-actividades.dto.js';
 import {
   ActualizarProyectoProfesionalDto,
@@ -68,6 +69,7 @@ export class ProyectosProfesionalController {
     private readonly proyectos: ProyectosProfesionalService,
     private readonly operativos: OperationalProjectsService,
     private readonly programador: ProyectoProgramacionService,
+    private readonly expedienteProyecto: ProyectoExpedienteService,
   ) {}
 
   private numero(valor?: string): number | undefined {
@@ -137,6 +139,13 @@ export class ProyectosProfesionalController {
   // ---------------------------------------------------------------------------
   // Alta, cabecera y estado
   // ---------------------------------------------------------------------------
+
+  /** Todo lo que vive dentro del proyecto: cotizaciones, diseños, viáticos, vehículos y gente. Solo lectura. */
+  @Get(':id/expediente')
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  expedienteDelProyecto(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    return this.expedienteProyecto.expediente(id, companyId);
+  }
 
   @Get(':id/actividades-sin-proyecto')
   @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })

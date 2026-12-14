@@ -63,6 +63,7 @@ import SeccionEquipo from "../_componentes/SeccionEquipo";
 import SeccionDocumentos from "../_componentes/SeccionDocumentos";
 import SeccionActividades from "../_componentes/SeccionActividades";
 import SeccionCostos from "../_componentes/SeccionCostos";
+import SeccionExpediente from "../_componentes/SeccionExpediente";
 import { useAccesoCostos } from "@/components/costos/piezas";
 import styles from "../ficha.module.css";
 import { contar } from "@/lib/plural";
@@ -72,9 +73,14 @@ const PESTANAS = [
   { id: "cronograma", titulo: "Cronograma" },
   { id: "alcance", titulo: "Alcance" },
   { id: "requerimientos", titulo: "Requerimientos" },
-  { id: "equipo", titulo: "Equipo" },
-  { id: "documentos", titulo: "Documentos" },
   { id: "actividades", titulo: "Actividades" },
+  { id: "cotizaciones", titulo: "Cotizaciones" },
+  { id: "planos", titulo: "Planos" },
+  { id: "gastos", titulo: "Gastos" },
+  { id: "vehiculos", titulo: "Vehículos" },
+  { id: "equipo", titulo: "Equipo" },
+  { id: "gente", titulo: "Horas" },
+  { id: "documentos", titulo: "Documentos" },
   { id: "costos", titulo: "Costos" },
   { id: "historial", titulo: "Historial" },
 ] as const;
@@ -742,6 +748,8 @@ export default function ProyectoDetallePage() {
             <SeccionEquipo {...seccion} />
           ) : pestana === "documentos" ? (
             <SeccionDocumentos {...seccion} />
+          ) : pestana === "cotizaciones" || pestana === "planos" || pestana === "gastos" || pestana === "vehiculos" || pestana === "gente" ? (
+            <SeccionExpediente proyectoId={p.id} token={seccion.token} vista={pestana} />
           ) : pestana === "costos" ? (
             veCostos ? <SeccionCostos proyecto={p} token={seccion.token} /> : null
           ) : pestana === "historial" ? (

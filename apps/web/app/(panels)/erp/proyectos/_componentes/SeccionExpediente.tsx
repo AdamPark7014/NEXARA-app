@@ -1,0 +1,280 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Alert, Badge, Button, PersonCell, RecordSection } from "@/components/base";
+import { formatApiError } from "@/lib/erp-api";
+import { contar } from "@/lib/plural";
+import { conRegreso } from "@/lib/regreso";
+import {
+  formatoMoneda,
+  obtenerExpediente,
+  type CotizacionDelProyecto,
+  type ExpedienteProyecto,
+} from "@/lib/proyectos-api";
+import styles from "./secciones.module.css";
+
+export type VistaExpediente = "cotizaciones" | "planos" | "gastos" | "vehiculos" | "gente";
+
+const ESTADO_COTIZACION: Record<string, { texto: string; tono: "neutral" | "info" | "success" | "danger" | "warning" }> = {
+  DRAFT: { texto: "Borrador", tono: "neutral" },
+  SENT: { texto: "Enviada", tono: "info" },
+  APPROVED: { texto: "Aprobada", tono: "success" },
+  REJECTED: { texto: "Rechazada", tono: "danger" },
+  EXPIRED: { texto: "Vencida", tono: "warning" },
+};
+
+function dia(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function tonoDeEstatus(estatus: string): "neutral" | "success" | "danger" | "warning" {
+  if (/aprob|comprob|pagad|devuel|finaliz/i.test(estatus)) return "success";
+  if (/rechaz|cancel/i.test(estatus)) return "danger";
+  if (/pend|revis/i.test(estatus)) return "warning";
+  return "neutral";
+}
+
+function FilaCotizacion({ c, regreso }: { c: CotizacionDelProyecto; regreso: string }) {
+  const estado = ESTADO_COTIZACION[c.status] ?? { texto: c.status, tono: "neutral" as const };
+  return (
+    <li className={styles.fila}>
+      <div className={styles.principal}>
+        <Link className={styles.tituloFila} href={conRegreso(`/erp/cotizaciones/${c.id}`, regreso)}>
+          {c.asunto || c.folio}
+        </Link>
+        <span className={styles.meta}>
+          {[c.folio, c.hechaPor ? `La hizo ${c.hechaPor}` : null, dia(c.updatedAt)].filter(Boolean).join(" · ")}
+        </span>
+      </div>
+      <div className={styles.acciones}>
+        {c.total != null ? <strong className={styles.cifraFila}>{formatoMoneda(c.total, c.currency)}</strong> : null}
+        <Badge tone={estado.tono}>{estado.texto}</Badge>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Lo que vive dentro del proyecto y antes estaba regado en otros módulos: cotizaciones, planos y
+ * diseños, viáticos y gastos, vehículos prestados y la gente con sus horas. Solo lectura: cada
+ * renglón abre su registro y regresa aquí.
+ */
+export default function SeccionExpediente({
+  proyectoId,
+  token,
+  vista,
+}: {
+  proyectoId: number;
+  token: string;
+  vista: VistaExpediente;
+}) {
+  const [datos, setDatos] = useState<ExpedienteProyecto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [verOtras, setVerOtras] = useState(false);
+
+  const cargar = useCallback(() => {
+    setError(null);
+    obtenerExpediente(token, proyectoId)
+      .then(setDatos)
+      .catch((e: unknown) => setError(formatApiError(e, "No se pudo leer el expediente del proyecto.")));
+  }, [token, proyectoId]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  if (error) {
+    return (
+      <Alert tone="danger" title="No se pudo cargar">
+        {error}{" "}
+        <Button size="sm" variant="secondary" onClick={cargar}>
+          Reintentar
+        </Button>
+      </Alert>
+    );
+  }
+  if (!datos) return <p className={styles.tenue} role="status">Cargando…</p>;
+
+  const regreso = `/erp/proyectos/${proyectoId}?tab=${vista}`;
+
+  if (vista === "cotizaciones") {
+    const { delProyecto, otrasDelCliente, conversion } = datos.cotizaciones;
+    return (
+      <div className={styles.pila}>
+        <RecordSection
+          title={<>Cotizaciones del proyecto<span className={styles.conteo}>{delProyecto.length}</span></>}
+          subtitle={
+            conversion.porcentaje == null
+              ? "Aprobadas y no aprobadas. Todavía ninguna tiene respuesta."
+              : `${contar(conversion.aprobadas, "aprobada", "aprobadas")} de ${conversion.aprobadas + conversion.rechazadas} con respuesta: ${conversion.porcentaje} % de conversión.`
+          }
+          end={
+            <Link className={styles.enlaceAccion} href={conRegreso(`/erp/cotizaciones/nueva?proyectoId=${proyectoId}`, regreso)}>
+              + Cotización
+            </Link>
+          }
+        >
+          {delProyecto.length === 0 ? (
+            <p className={styles.vacio}>Este proyecto todavía no tiene cotizaciones ligadas.</p>
+          ) : (
+            <ul className={styles.lista}>
+              {delProyecto.map((c) => <FilaCotizacion key={c.id} c={c} regreso={regreso} />)}
+            </ul>
+          )}
+        </RecordSection>
+        {otrasDelCliente.length > 0 ? (
+          <RecordSection
+            title={<>Otras cotizaciones del mismo cliente<span className={styles.conteo}>{otrasDelCliente.length}</span></>}
+            subtitle="Aún no están ligadas a un proyecto."
+            end={
+              <Button size="sm" variant="ghost" aria-expanded={verOtras} onClick={() => setVerOtras((v) => !v)}>
+                {verOtras ? "Ocultar" : "Ver"}
+              </Button>
+            }
+          >
+            {verOtras ? (
+              <ul className={styles.lista}>
+                {otrasDelCliente.map((c) => <FilaCotizacion key={c.id} c={c} regreso={regreso} />)}
+              </ul>
+            ) : null}
+          </RecordSection>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (vista === "planos") {
+    return (
+      <RecordSection
+        title={<>Planos y diseños de cámaras<span className={styles.conteo}>{datos.disenos.length}</span></>}
+        subtitle="Los archivos de plano que se suben a mano están en Documentos."
+      >
+        {datos.disenos.length === 0 ? (
+          <p className={styles.vacio}>Sin diseños de cámaras para este cliente.</p>
+        ) : (
+          <ul className={styles.lista}>
+            {datos.disenos.map((d) => (
+              <li key={d.id} className={styles.fila}>
+                <div className={styles.principal}>
+                  <Link className={styles.tituloFila} href={conRegreso(`/erp/videovigilancia/${d.id}`, regreso)}>
+                    {d.nombre}
+                  </Link>
+                  <span className={styles.meta}>
+                    {[d.hechoPor ? `Lo hizo ${d.hechoPor}` : null, dia(d.updatedAt)].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <div className={styles.acciones}>
+                  <Badge tone={d.estado === "aprobada" ? "success" : d.estado === "enviada" ? "info" : "neutral"}>
+                    {d.estado.charAt(0).toUpperCase() + d.estado.slice(1)}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RecordSection>
+    );
+  }
+
+  if (vista === "gastos") {
+    const conMonto = datos.viaticos.filter((v) => v.montoSolicitado != null);
+    const comprobado = conMonto.reduce((s, v) => s + (v.montoComprobado ?? 0), 0);
+    const aprobado = conMonto.reduce((s, v) => s + (v.montoAprobado ?? v.montoSolicitado ?? 0), 0);
+    return (
+      <RecordSection
+        title={<>Viáticos y gastos<span className={styles.conteo}>{datos.viaticos.length}</span></>}
+        subtitle={
+          conMonto.length
+            ? `${formatoMoneda(aprobado)} entregados o pedidos · ${formatoMoneda(comprobado)} comprobados.`
+            : undefined
+        }
+      >
+        {datos.viaticos.length === 0 ? (
+          <p className={styles.vacio}>Nadie ha pedido ni comprobado gastos en este proyecto.</p>
+        ) : (
+          <ul className={styles.lista}>
+            {datos.viaticos.map((v) => (
+              <li key={v.id} className={styles.fila}>
+                <div className={styles.principal}>
+                  <span className={styles.tituloFila}>{v.motivo || v.categoria || "Viático"}</span>
+                  <span className={styles.meta}>
+                    {[v.persona, v.actividad, dia(v.fecha)].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+                <div className={styles.acciones}>
+                  {v.montoSolicitado != null ? (
+                    <strong className={styles.cifraFila}>{formatoMoneda(v.montoAprobado ?? v.montoSolicitado)}</strong>
+                  ) : null}
+                  <Badge tone={tonoDeEstatus(v.estatus)}>{v.estatus}</Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RecordSection>
+    );
+  }
+
+  if (vista === "vehiculos") {
+    return (
+      <RecordSection title={<>Vehículos usados<span className={styles.conteo}>{datos.vehiculos.length}</span></>}>
+        {datos.vehiculos.length === 0 ? (
+          <p className={styles.vacio}>Ningún vehículo se ha prestado para este proyecto.</p>
+        ) : (
+          <ul className={styles.lista}>
+            {datos.vehiculos.map((v) => (
+              <li key={v.id} className={styles.fila}>
+                <div className={styles.principal}>
+                  <span className={styles.tituloFila}>{[v.vehiculo || "Vehículo", v.placas].filter(Boolean).join(" · ")}</span>
+                  <span className={styles.meta}>
+                    {[v.persona, v.actividad, v.desde ? `${dia(v.desde)}${v.hasta ? ` a ${dia(v.hasta)}` : ""}` : null]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+                <div className={styles.acciones}>
+                  {v.km != null ? <strong className={styles.cifraFila}>{v.km.toLocaleString("es-MX")} km</strong> : null}
+                  <Badge tone={tonoDeEstatus(v.estatus)}>{v.estatus}</Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RecordSection>
+    );
+  }
+
+  return (
+    <RecordSection
+      title={<>Quién ha trabajado aquí<span className={styles.conteo}>{datos.gente.length}</span></>}
+      subtitle={`${contar(datos.actividades.campo, "actividad de campo", "actividades de campo")} y ${contar(datos.actividades.administrativas, "administrativa", "administrativas")} (cotizar y planear).`}
+    >
+      {datos.gente.length === 0 ? (
+        <p className={styles.vacio}>Todavía nadie tiene actividades en este proyecto.</p>
+      ) : (
+        <ul className={styles.lista}>
+          {datos.gente.map((g) => (
+            <li key={g.userId} className={styles.fila}>
+              <div className={styles.principal}>
+                <PersonCell
+                  name={g.nombre}
+                  subtitle={`${contar(g.actividades, "actividad", "actividades")}${g.abiertas ? ` · ${g.abiertas} en curso` : ""}`}
+                  size={32}
+                />
+              </div>
+              <div className={styles.acciones}>
+                <strong className={styles.cifraFila}>
+                  {g.horasReales ? `${g.horasReales} h` : "—"}
+                </strong>
+                <span className={styles.meta}>{g.horasPlan ? `de ${g.horasPlan} h planeadas` : "sin horas planeadas"}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </RecordSection>
+  );
+}

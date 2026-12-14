@@ -712,3 +712,64 @@ export function formatoTamano(bytes?: number | null): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// ---------------------------------------------------------------------------
+// Expediente: lo que vive dentro del proyecto (Adam, 13-12-2026)
+// ---------------------------------------------------------------------------
+
+export type CotizacionDelProyecto = {
+  id: number;
+  folio: string;
+  asunto: string | null;
+  status: string;
+  aprobada: boolean;
+  origen: boolean;
+  ligada: boolean;
+  /** `null` cuando quien mira no ve precios. */
+  subtotal: number | null;
+  total: number | null;
+  currency: string;
+  hechaPor: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ExpedienteProyecto = {
+  proyectoId: number;
+  cotizaciones: {
+    delProyecto: CotizacionDelProyecto[];
+    otrasDelCliente: CotizacionDelProyecto[];
+    conversion: { total: number; aprobadas: number; rechazadas: number; abiertas: number; porcentaje: number | null };
+  };
+  disenos: { id: number; nombre: string; estado: string; cotizacionId: number | null; hechoPor: string | null; updatedAt: string }[];
+  viaticos: {
+    id: number;
+    persona: string | null;
+    categoria: string | null;
+    motivo: string | null;
+    estatus: string;
+    actividad: string | null;
+    montoSolicitado: number | null;
+    montoAprobado: number | null;
+    montoComprobado: number | null;
+    fecha: string;
+  }[];
+  vehiculos: {
+    id: number;
+    vehicleId: number | null;
+    vehiculo: string | null;
+    placas: string | null;
+    actividad: string | null;
+    persona: string | null;
+    estatus: string;
+    desde: string | null;
+    hasta: string | null;
+    km: number | null;
+  }[];
+  gente: { userId: number; nombre: string; actividades: number; abiertas: number; horasPlan: number; horasReales: number }[];
+  actividades: { total: number; campo: number; administrativas: number };
+};
+
+export function obtenerExpediente(token: string, id: number) {
+  return pedir<ExpedienteProyecto>(`proyectos/${id}/expediente`, token);
+}
