@@ -75,7 +75,7 @@ enum ModulosRules {
         deExtra(.cotizaciones, familia: .clientesObra, variacion: 0, icono: "doc.text"),
         deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
         deExtra(.servicios, familia: .clientesObra, variacion: 44, icono: "headset"),
-        deExtra(.operativo, familia: .clientesObra, variacion: 60, icono: "checklist"),
+        deExtra(.operativo, familia: .clientesObra, variacion: -52, icono: "checklist"),
         deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
         deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
