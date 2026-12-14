@@ -497,6 +497,7 @@ describe("edición simultánea: «Hacer responsable» en la pestaña Equipo", ()
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /^Equipo/ }));
     await user.click(await screen.findByRole("button", { name: "Hacer responsable" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hacer responsable" }));

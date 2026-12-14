@@ -89,6 +89,22 @@ const PESTANAS = [
 
 type Pestana = (typeof PESTANAS)[number]["id"];
 
+/**
+ * Las 15 secciones en 5 grupos (capataz, 14-12-2026: tope de 5 pestañas en una tira). Cada grupo abre en su primera
+ * sección; las demás quedan como subpestañas debajo.
+ */
+const GRUPOS: ReadonlyArray<{ id: string; titulo: string; secciones: readonly Pestana[] }> = [
+  { id: "general", titulo: "General", secciones: ["resumen", "alcance", "requerimientos", "historial"] },
+  { id: "plan", titulo: "Plan", secciones: ["planeacion", "cronograma"] },
+  { id: "trabajo", titulo: "Trabajo", secciones: ["actividades", "gente", "equipo"] },
+  { id: "dinero", titulo: "Dinero", secciones: ["cotizaciones", "gastos", "vehiculos", "costos"] },
+  { id: "archivos", titulo: "Archivos", secciones: ["planos", "documentos"] },
+];
+
+function grupoDe(seccion: Pestana) {
+  return GRUPOS.find((g) => g.secciones.includes(seccion)) ?? GRUPOS[0];
+}
+
 /** Color de categoría del icono según el tipo de proyecto (nunca de estado). */
 const KIND_POR_TIPO: Record<string, KindId> = {
   INSTALACION_CCTV: "cctv",
@@ -327,15 +343,15 @@ export default function ProyectoDetallePage() {
 
   /** Flechas, Inicio y Fin mueven entre pestañas, como en cualquier lista de pestañas. */
   function teclaEnPestanas(e: KeyboardEvent<HTMLDivElement>) {
-    const actual = PESTANAS.findIndex((t) => t.id === pestana);
+    const actual = GRUPOS.findIndex((g) => g.id === grupoDe(pestana).id);
     let siguiente = actual;
-    if (e.key === "ArrowRight") siguiente = (actual + 1) % PESTANAS.length;
-    else if (e.key === "ArrowLeft") siguiente = (actual - 1 + PESTANAS.length) % PESTANAS.length;
+    if (e.key === "ArrowRight") siguiente = (actual + 1) % GRUPOS.length;
+    else if (e.key === "ArrowLeft") siguiente = (actual - 1 + GRUPOS.length) % GRUPOS.length;
     else if (e.key === "Home") siguiente = 0;
-    else if (e.key === "End") siguiente = PESTANAS.length - 1;
+    else if (e.key === "End") siguiente = GRUPOS.length - 1;
     else return;
     e.preventDefault();
-    elegirPestana(PESTANAS[siguiente].id);
+    elegirPestana(GRUPOS[siguiente].secciones[0]);
     e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[siguiente]?.focus();
   }
 
@@ -613,18 +629,32 @@ export default function ProyectoDetallePage() {
             </section>
           ) : null}
           <div onKeyDown={teclaEnPestanas} className={styles.pestanas}>
-            <Tabs<Pestana>
+            <Tabs<string>
               ariaLabel="Secciones del proyecto"
-              items={PESTANAS.filter((t) => t.id !== "costos" || veCostos).map((t) => ({
-                id: t.id,
-                label: t.titulo,
-                count: conteoDe(p, t.id),
-              }))}
-              value={pestana}
-              onChange={elegirPestana}
+              items={GRUPOS.map((g) => ({ id: g.id, label: g.titulo }))}
+              value={grupoDe(pestana).id}
+              onChange={(g) => elegirPestana((GRUPOS.find((x) => x.id === g) ?? GRUPOS[0]).secciones[0])}
               todasVisibles
             />
           </div>
+          {(() => {
+            const secciones = grupoDe(pestana).secciones.filter((t) => t !== "costos" || veCostos);
+            return secciones.length > 1 ? (
+              <div className={styles.subpestanas}>
+                <Tabs<Pestana>
+                  ariaLabel={`Partes de ${grupoDe(pestana).titulo}`}
+                  items={secciones.map((t) => ({
+                    id: t,
+                    label: PESTANAS.find((x) => x.id === t)?.titulo ?? t,
+                    count: conteoDe(p, t),
+                  }))}
+                  value={pestana}
+                  onChange={elegirPestana}
+                  todasVisibles
+                />
+              </div>
+            ) : null;
+          })()}
           </>
         }
         asideTop={

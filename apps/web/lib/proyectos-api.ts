@@ -10,6 +10,7 @@
  */
 import type { HiloCobro, HiloFactura } from "./hilo-negocio";
 import { buildApiUrl } from "@/lib/api-base";
+import { getActiveCompanyId } from "@/lib/tenant";
 import type { PeriodoActividad } from "@/lib/actividad-periodo";
 
 // ---------------------------------------------------------------------------
@@ -80,9 +81,9 @@ export const TIPO_ALCANCE_LABEL: Record<TipoAlcance, string> = {
   SUPUESTO: "De qué partimos",
 };
 export const TIPO_ALCANCE_AYUDA: Record<TipoAlcance, string> = {
-  ENTREGABLE: "Lo que el cliente recibe al final: equipos instalados, planos, memoria técnica…",
-  EXCLUSION: "Lo que queda fuera para que no haya malentendidos: obra civil, licencias, energía…",
-  SUPUESTO: "Lo que damos por hecho para poder cumplir: acceso al sitio, horario, canalización…",
+  ENTREGABLE: "Lo que el cliente recibe al final, como equipos instalados, planos y memoria técnica.",
+  EXCLUSION: "Lo que queda fuera para que no haya malentendidos, como obra civil, licencias o energía.",
+  SUPUESTO: "Lo que damos por hecho para poder cumplir, como acceso al sitio, horario y canalización.",
 };
 
 export const ESTADOS_REQUERIMIENTO = ["PENDIENTE", "EN_PROCESO", "CUMPLIDO", "NO_APLICA"] as const;
@@ -410,12 +411,15 @@ function mensajeDeError(payload: unknown, status: number): string {
 
 async function pedir<T>(path: string, token: string, init?: RequestInit): Promise<T> {
   const esFormulario = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const empresa = getActiveCompanyId();
   const res = await fetch(buildApiUrl(path), {
     ...init,
     credentials: "include",
     headers: {
       Authorization: `Bearer ${token}`,
       ...(init?.body && !esFormulario ? { "Content-Type": "application/json" } : {}),
+      // La empresa activa, igual que `apiRequest`: sin ella, quien cambia de empresa ve «Proyecto no encontrado».
+      ...(empresa != null ? { "X-Company-Id": String(empresa) } : {}),
       ...((init?.headers as Record<string, string> | undefined) ?? {}),
     },
   });

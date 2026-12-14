@@ -563,6 +563,30 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     ],
     connects: `gestion-viaticos`,
   },
+  'erp-operativo': {
+    id: 'erp-operativo',
+    summary: `Clientes finales y tareas del día a día que no son de un proyecto ni de un servicio.`,
+    audience: `Dirección, coordinación y el personal que hace las tareas.`,
+    how: `Cada tarea va a un cliente final o es interna; su cotización sale de Cotizaciones con «Mandar a… Operativo».`,
+    steps: [
+      `Da de alta el cliente final`,
+      `Crea la tarea y asígnala`,
+      `Quien la hace la cierra con su evidencia`,
+    ],
+    connects: `erp-cotizaciones, gestion-viaticos`,
+  },
+  'erp-documentos': {
+    id: 'erp-documentos',
+    summary: `Cartas, oficios e informes con la misma portada de las cotizaciones.`,
+    audience: `Dirección, comercial y coordinación.`,
+    how: `Eliges el tipo de documento, a quién va y el texto; sale en PDF con la portada de la empresa.`,
+    steps: [
+      `Elige el tipo de documento`,
+      `Escribe el texto y a quién va`,
+      `Descarga el PDF`,
+    ],
+    connects: `erp-cotizaciones`,
+  },
   'erp-cotizaciones': {
     id: 'erp-cotizaciones',
     summary: `Propuestas técnicas: folio con tu nomenclatura, envío al cliente y seguimiento.`,

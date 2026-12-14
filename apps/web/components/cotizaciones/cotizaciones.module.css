@@ -557,8 +557,11 @@
   max-width: 100%;
 }
 
+/* El nombre completo, en dos renglones si hace falta: nada de «…» (capataz, 14-12-2026). */
 .responsableNombre {
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 .sin {

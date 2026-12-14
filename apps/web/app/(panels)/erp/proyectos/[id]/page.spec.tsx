@@ -225,6 +225,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Plan$/ }));
     await user.click(await screen.findByRole("tab", { name: /Cronograma/ }));
     await user.click(screen.getByRole("button", { name: "Marcar cumplida" }));
 
@@ -274,6 +275,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /Equipo/ }));
     await waitFor(() => expect(screen.getByRole("option", { name: "Beto Ruiz" })).toBeInTheDocument());
     await user.selectOptions(screen.getByLabelText("Persona"), "9");
@@ -308,6 +310,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     const etapas = await screen.findByRole("list", { name: "Etapas a programar" });
@@ -354,6 +357,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });
@@ -386,6 +390,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });
@@ -434,6 +439,7 @@ describe("detalle del proyecto", () => {
     const user = userEvent.setup();
     render(<ProyectoDetallePage />);
 
+    await user.click(await screen.findByRole("tab", { name: /^Trabajo$/ }));
     await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
     await user.click(screen.getByRole("button", { name: "Programar actividades" }));
     await screen.findByRole("list", { name: "Etapas a programar" });

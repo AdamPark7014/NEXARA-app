@@ -170,6 +170,14 @@ export default function SeccionExpediente({
   }
 
   if (vista === "planos") {
+    // Sin planos ni diseños, un solo aviso (capataz: nada de dos «sin datos» apilados).
+    if (planos.length === 0 && datos.disenos.length === 0) {
+      return (
+        <RecordSection title="Planos">
+          <p className={styles.vacio}>Todavía no hay planos ni diseños de cámaras en este proyecto.</p>
+        </RecordSection>
+      );
+    }
     return (
       <div className={styles.pila}>
       <RecordSection title={<>Planos<span className={styles.conteo}>{planos.length}</span></>}>

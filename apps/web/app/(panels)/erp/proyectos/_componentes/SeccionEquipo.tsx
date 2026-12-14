@@ -73,11 +73,12 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
           <ul className={styles.lista}>
             {miembros.map((m) => {
               const esResponsable = m.userId === p.responsableId;
-              const detalle = [m.user.puesto, m.user.email].filter(Boolean).join(" · ") || "—";
               return (
                 <li key={m.id} className={styles.fila}>
                   <div className={styles.principal}>
-                    <PersonCell name={m.user.nombre} subtitle={detalle} size={32} />
+                    <PersonCell name={m.user.nombre} subtitle={m.user.puesto || undefined} size={32} />
+                    {/* El correo en su propio renglón y completo (partido en la @ si no cabe), nunca con «…». */}
+                    {m.user.email ? <span className={`${styles.meta} ${styles.correo}`}>{m.user.email}</span> : null}
                     {m.notas ? <span className={styles.meta}>Notas: {m.notas}</span> : null}
                   </div>
                   <div className={styles.acciones}>

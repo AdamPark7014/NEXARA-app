@@ -166,3 +166,15 @@
   align-items: center;
   font-size: 14px;
 }
+
+/* Subpestañas del grupo elegido: más chicas y pegadas a la tira de grupos. */
+.subpestanas {
+  min-width: 0;
+  margin-top: var(--ui-s2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subpestanas::-webkit-scrollbar {
+  display: none;
+}
