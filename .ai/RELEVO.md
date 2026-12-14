@@ -10,6 +10,14 @@
   - Verificado: prisma validate; migrate deploy en la base local `nexara_servicios` (copia del 12-12); jest `src/servicios` 2 suites y 13 pruebas con base real (`SERVICIOS_DB_URL`); tsc API 0 y web 0 (tras rebase sobre Operativo `ff19f458b`); migrate deploy de las dos migraciones sobre una copia nueva. SIN capataz todavía: la laptop está sin RAM.
   - Datos: Servicios arranca vacío. Propuesta para el hilo de Proyectos/paquete J: alta de SE y TASK US como clientes de servicio; TEKSERVE y NIVEL DIEZ no se migran (o se dan de alta archivados). Nada en producción sin OK.
   - Plataformas: API hecho. Web hecho. Android e iOS pendientes: las lleva el hilo «Homologar las apps» (pantalla del técnico: mis tickets, entrada/salida con GPS, cámara antes/después).
+- **13-12 22:50 México / 14-12 04:50 UTC (claude-code, hilo «Homologar las apps con la web», clon `C:\dev\temporal\nexara-apps-homologar`) — Apps: color por módulo, Asistencia del equipo, Cotización e Inicio. En main, SIN publicar.**
+  - `eb7c4553b`: en la pantalla de cada módulo, su ícono en un cuadro de su color junto al título (iOS `nxBrandNavBar(modulo:)`, Android `NxTopBar(moduloIcono, moduloColor)`); iOS con los mismos tonos que Android (`ModulosRules.catalogo`).
+  - `42b3a9485`: Asistencia del equipo en filas de dos renglones (nombre + estado, horas) y excepciones primero (`AttendanceUx.excepcionesPrimero`); el puesto pasa al detalle.
+  - `9933b4f09`: Cotización sin título ni párrafo sobre «Marcar como enviada»/«La ganamos»; en iPhone los PDF van al menú «PDF» de la barra; otras acciones sin subtítulos.
+  - `072e5df2a`: Inicio: «¿Qué sigue?» solo sin agenda del día; «Mis pendientes» con «Anotar» a un toque. Prueba de capturas busca «Mis pendientes».
+  - Galería de 95 capturas de iPhone para Adam: artifact «Apps NEXARA: capturas al 13-12»; copia en `C:\dev\datos\proyectos-claude\nexara\apps-capturas-2026-12-13`.
+  - Contratos futuros anotados en `C:\dev\.ai\conversaciones\nexara\BITACORA.md` (Desempeño ranking; Viáticos/Vehículos por destino). Aún no en main; las apps los adoptan con la reestructura.
+  - Sin compilar en la laptop (RAM); lo compila el CI. Plataformas: Web no aplica; API no aplica; Android e iOS hechos en código, pendiente CI verde y capturas nuevas.
 
 - **13-12 20:55 México / 14-12 02:55 UTC (claude-code, hilo «Operativo y Documentos», clon `C:\dev\temporal\nexara-operativo-docs`) — API y migración de Operativo, Documentos y «Mandar a…» de Cotizaciones. En main, SIN desplegar.**
   - Pedido (paquetes C y E del plan): Operativo desde cero con clientes finales, ventas sueltas (comercial) y tareas internas; Cotizaciones solo borradores; módulo Documentos con la misma portada que las cotizaciones, ligable a proyecto, cliente de servicio o cliente final.
