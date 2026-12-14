@@ -312,6 +312,15 @@ model OperationalProject {
   /// Referencia en la fuente: para la NAS, la ruta relativa de la carpeta del proyecto
   /// (ej. «INFRAESTRUCTURA/Proyecto IPADE/Migracion Centro de monitoreo»).
   fuenteRef      String?                  @db.VarChar(500)
+  /// Fuera de la ciudad: pide hospedaje, casetas y vehículo. Se decide desde el levantamiento.
+  foraneo        Boolean                  @default(false)
+  /// DIA | NOCHE: el turno pactado con el cliente (IPADE trabaja de noche).
+  turno          String                   @default("DIA") @db.VarChar(10)
+  /// Jornada pactada para este proyecto (8 normal; 10 cuando así se acuerda). Las horas de una actividad
+  /// nunca cuentan fuera de esta jornada.
+  horasPorDia    Int                      @default(8)
+  /// Plan por cantidades: `{ personas, diasPorSemana, partidas: [{ concepto, cantidad, horasPorUnidad }] }`.
+  planeacion     Json?
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   deletedAt      DateTime?

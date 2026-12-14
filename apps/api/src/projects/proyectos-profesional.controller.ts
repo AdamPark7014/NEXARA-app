@@ -15,6 +15,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFiles,
   UseFilters,
@@ -34,6 +35,8 @@ import { ProyectosProfesionalService } from './proyectos-profesional.service.js'
 import { OperationalProjectsService } from './operational-projects.service.js';
 import { ProyectoProgramacionService } from './proyecto-programacion.service.js';
 import { ProyectoExpedienteService } from './proyecto-expediente.service.js';
+import { ProyectoPlaneacionService } from './proyecto-planeacion.service.js';
+import { GuardarPlaneacionDto } from './dto/proyecto-planeacion.dto.js';
 import { ProgramarActividadesDto } from './dto/programar-actividades.dto.js';
 import {
   ActualizarProyectoProfesionalDto,
@@ -70,6 +73,7 @@ export class ProyectosProfesionalController {
     private readonly operativos: OperationalProjectsService,
     private readonly programador: ProyectoProgramacionService,
     private readonly expedienteProyecto: ProyectoExpedienteService,
+    private readonly planeacion: ProyectoPlaneacionService,
   ) {}
 
   private numero(valor?: string): number | undefined {
@@ -145,6 +149,23 @@ export class ProyectosProfesionalController {
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
   expedienteDelProyecto(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
     return this.expedienteProyecto.expediente(id, companyId);
+  }
+
+  /** Plan por cantidades, personas y jornada; con las horas reales dice si va eficiente, en tiempo o deficiente. */
+  @Get(':id/planeacion')
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  leerPlaneacion(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    return this.planeacion.leer(id, companyId);
+  }
+
+  @Put(':id/planeacion')
+  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  guardarPlaneacion(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: GuardarPlaneacionDto,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.planeacion.guardar(id, dto, companyId);
   }
 
   @Get(':id/actividades-sin-proyecto')
