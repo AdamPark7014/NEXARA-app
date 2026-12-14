@@ -12,7 +12,8 @@
   - `ce5926bc9` `configuracionPensamiento`: Opus 5.5 / Fable / Mythos ya no reciben `thinking: disabled` (400).
   - Pruebas en clon limpio: tsc 0 errores; jest completo 708/718 suites, las 10 rojas eran tiempo agotado por carga de la laptop y pasan solas en banda (17 suites, 279 pruebas).
   - Nota: `C:\dev\apps\NEXARA-app\node_modules` perdió `@nestjs/passport`; ahí 26 suites no arrancan. No es del código.
-  - Pendiente: borrador editable de la minuta (toca web), revisión con veredicto por regla (IA-07), acta/triage sin uso (IA-08), lab con companyId 0, eval de cotizar.
+  - `9b9b083bc` «Revisar con IA» (IA-07): casos claros por regla, IA solo en los dudosos; campo nuevo `fuente: regla|ia` (avisado al hilo web para el rótulo).
+  - Pendiente: borrador editable de la minuta (toca web). Acta-ia y triage sin cliente se quedan por ahora (decisión del 14-12). `lab.service.ts` ya no existe.
   - Plataformas: API hecho. Web, Android, iOS no aplican: los campos nuevos (`tipo`, `concepto`, avisos, proyecto propuesto) llegan en respuestas que ya pintan.
 
 - **13-12 17:07 México / 23:07 UTC (claude-code, hilo «Pulir los procesos con IA»): Asignar con IA y Complejidad gastan menos IA y leen mejor los datos. Solo API, SIN DESPLEGAR (Adam: esperar a que todo llegue a 10). Sin migraciones.**
