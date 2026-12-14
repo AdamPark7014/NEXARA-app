@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
+import { MemoriaLecturas } from '../ai/claude/memoria-lecturas.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CROQUIS_SUBDIR } from './croquis-imagen.js';
@@ -24,6 +25,8 @@ function cargarSharp(): any {
 @Injectable()
 export class DigitalizarCctvService {
   private readonly logger = new Logger('DigitalizarCctv');
+  /** Volver a pedir el mismo croquis con la misma nota no se paga otra vez (IA-11). */
+  private readonly memoria = new MemoriaLecturas<ResultadoDigitalizar>(100);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -48,6 +51,10 @@ export class DigitalizarCctvService {
     const original = await fs.readFile(ruta).catch(() => {
       throw new NotFoundException('No encontré ese croquis: súbelo de nuevo.');
     });
+    const nota = typeof cuerpo?.nota === 'string' ? cuerpo.nota : null;
+    const llave = MemoriaLecturas.llave(empresa, 'cctv-digitalizar', original, nota ?? '');
+    const guardada = this.memoria.leer(llave);
+    if (guardada) return { ...guardada, ms: 0 };
     const sharp = cargarSharp();
     const meta = await sharp(original).metadata();
     const anchoPx = Number(meta.width) || 0;
@@ -59,7 +66,6 @@ export class DigitalizarCctvService {
       .jpeg({ quality: 82 })
       .toBuffer();
     const inicio = Date.now();
-    const nota = typeof cuerpo?.nota === 'string' ? cuerpo.nota : null;
     const { datos } = await this.claude.json<Record<string, unknown>>({
       ...peticionDigitalizar({ mediaType: 'image/jpeg', base64: reducida.toString('base64') }, nota),
       proceso: 'cctv-digitalizar',
@@ -67,6 +73,8 @@ export class DigitalizarCctvService {
     });
     const lectura = limpiarLectura(datos, anchoPx, altoPx);
     this.logger.log(`Diseño ${id}: ${lectura.muros.length} muros, ${lectura.areas.length} áreas, ${lectura.camaras.length} cámaras`);
-    return { lectura, anchoPx, altoPx, ms: Date.now() - inicio };
+    const resultado = { lectura, anchoPx, altoPx, ms: Date.now() - inicio };
+    this.memoria.guardar(llave, resultado);
+    return resultado;
   }
 }

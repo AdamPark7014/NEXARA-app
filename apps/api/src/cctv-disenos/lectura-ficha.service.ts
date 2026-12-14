@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ClaudeService } from '../ai/claude/claude.service.js';
+import { MemoriaLecturas } from '../ai/claude/memoria-lecturas.js';
 import { hojasParaImagen, limpiarFicha, MINIMO_TEXTO_FICHA, peticionFicha, type FichaLeida } from './ficha-ia.js';
 import { conPdfTemporal, esPdf, imagenesDeHojas, textoDeHojas } from './ficha-pdf.js';
 import { completarAreas, limpiarSitio, MAX_FRASE_DISENO, MIN_FRASE_DISENO, peticionDescripcion, peticionSitio, type SitioLeido } from './sitio-ia.js';
@@ -25,6 +26,8 @@ function nombreDe(original: unknown): string {
 @Injectable()
 export class LecturaFichaService {
   private readonly logger = new Logger('LecturaFicha');
+  /** La misma ficha subida otra vez no se vuelve a pagar (IA-11). */
+  private readonly memoria = new MemoriaLecturas<ResultadoFicha>();
 
   constructor(private readonly claude: ClaudeService) {}
 
@@ -60,8 +63,11 @@ export class LecturaFichaService {
     if (!this.claude.disponible()) {
       throw new ServiceUnavailableException('La lectura automática no está disponible: captura los datos a mano.');
     }
+    const llave = MemoriaLecturas.llave(companyId, 'cctv-ficha', archivo.buffer);
+    const guardada = this.memoria.leer(llave);
+    if (guardada) return { ...guardada, archivo: nombreDe(archivo.originalname), ms: 0 };
     const inicio = Date.now();
-    return conPdfTemporal(archivo.buffer, async (ruta, carpeta) => {
+    const resultado = await conPdfTemporal(archivo.buffer, async (ruta, carpeta) => {
       let paginas: string[];
       try {
         paginas = await textoDeHojas(ruta);
@@ -84,5 +90,7 @@ export class LecturaFichaService {
       });
       return { ...limpiarFicha(datos, paginas.length), archivo: nombreDe(archivo.originalname), hojas: paginas.length, escaneado, ms: Date.now() - inicio };
     });
+    this.memoria.guardar(llave, resultado);
+    return resultado;
   }
 }
