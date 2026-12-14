@@ -22,8 +22,14 @@ const ACTIVIDAD = {
   evidenceReviews: [],
 };
 
+/** Caso dudoso (aprobada con 3 y sin fotos): solo aquí se pregunta a la IA. */
+const DUDOSA = {
+  ...ACTIVIDAD,
+  evidenceReviews: [{ decision: 'APROBADA', score: 3, notes: '', reviewer: { nombre: 'Luis' } }],
+};
+
 function armar(opts: { disponible?: boolean; actividad?: unknown } = {}) {
-  const prisma = { activity: { findFirst: jest.fn().mockResolvedValue(opts.actividad === undefined ? ACTIVIDAD : opts.actividad) } };
+  const prisma = { activity: { findFirst: jest.fn().mockResolvedValue(opts.actividad === undefined ? DUDOSA : opts.actividad) } };
   const claude = {
     disponible: jest.fn().mockReturnValue(opts.disponible ?? true),
     json: jest.fn().mockResolvedValue({ datos: { veredicto: 'correcta', calificacionSugerida: 5, porque: ['Se entregó a tiempo.'], incidencias: [], recomendacion: null } }),
@@ -76,6 +82,14 @@ describe('RevisionActividadService.revisar', () => {
     expect(claude.json).toHaveBeenCalledWith(expect.objectContaining({ proceso: 'revision-actividad', companyId: 1 }));
     expect(r.avisoIa).toBeNull();
     expect(r.ia).toMatchObject({ veredicto: 'correcta', calificacionSugerida: 5 });
+  });
+
+  it('un caso claro lo decide la regla y no gasta IA', async () => {
+    const { svc, claude } = armar({ actividad: ACTIVIDAD });
+    const r = await svc.revisar(7, 1);
+    expect(claude.json).not.toHaveBeenCalled();
+    expect(r.fuente).toBe('regla');
+    expect(r.ia).toMatchObject({ veredicto: 'revisar', calificacionSugerida: 1 });
   });
 
   it('una actividad que no existe sigue siendo 404', async () => {

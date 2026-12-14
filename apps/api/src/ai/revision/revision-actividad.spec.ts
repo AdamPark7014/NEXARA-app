@@ -75,3 +75,41 @@ describe('peticionRevision y salidaSegura', () => {
     });
   });
 });
+
+describe('veredicto por regla (IA-07)', () => {
+  const { veredictoPorRegla } = jest.requireActual('./revision-actividad') as typeof import('./revision-actividad');
+  const ahora = new Date('2026-11-12T00:00:00Z');
+  const base = {
+    titulo: 'x', tipo: 'tarea', subtipo: null, indicaciones: null, estatus: 'Finalizada',
+    limite: new Date('2026-11-10T00:00:00Z'), entregadaAt: new Date('2026-11-09T20:00:00Z'),
+    tiempoEstimadoMin: null, minutosReales: null,
+    campos: [{ nombre: 'Cámara 1', pedidos: 2, subidos: 2 }], fotosLibres: 0, incidencias: [],
+    revision: { decision: 'APROBADA', calificacion: 5, nota: '', revisor: 'Luis' },
+  };
+
+  it('aprobada, a tiempo y completa: correcta con 5', () => {
+    expect(veredictoPorRegla(base, ahora)).toMatchObject({ veredicto: 'correcta', calificacionSugerida: 5 });
+  });
+  it('aprobada con 5 pero tarde: incorrecta, le corresponde 3', () => {
+    const r = veredictoPorRegla({ ...base, entregadaAt: new Date('2026-11-10T05:00:00Z') }, ahora);
+    expect(r).toMatchObject({ veredicto: 'incorrecta', calificacionSugerida: 3 });
+  });
+  it('devuelta aunque todo estaba bien: incorrecta', () => {
+    const r = veredictoPorRegla({ ...base, revision: { ...base.revision, decision: 'DEVUELTA_PASOS', calificacion: 2 } }, ahora);
+    expect(r?.veredicto).toBe('incorrecta');
+  });
+  it('devuelta y faltan fotos: correcta', () => {
+    const r = veredictoPorRegla({ ...base, campos: [{ nombre: 'Cámara 1', pedidos: 2, subidos: 1 }], revision: { ...base.revision, decision: 'DEVUELTA_PASOS', calificacion: null } }, ahora);
+    expect(r?.veredicto).toBe('correcta');
+  });
+  it('el clima sin resolver no cuenta contra quien la hizo', () => {
+    const r = veredictoPorRegla({ ...base, incidencias: [{ tipo: 'CLIMA', severidad: 'MEDIA', descripcion: '', resuelta: false }] }, ahora);
+    expect(r?.veredicto).toBe('correcta');
+  });
+  it('aprobada con 3 es dudosa: decide la IA', () => {
+    expect(veredictoPorRegla({ ...base, revision: { ...base.revision, calificacion: 3 } }, ahora)).toBeNull();
+  });
+  it('sin calificación: revisar con la sugerida', () => {
+    expect(veredictoPorRegla({ ...base, revision: null }, ahora)).toMatchObject({ veredicto: 'revisar', calificacionSugerida: 5 });
+  });
+});

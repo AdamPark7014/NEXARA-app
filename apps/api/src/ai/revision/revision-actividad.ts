@@ -114,6 +114,41 @@ export function hechosDe(d: DatosRevision, ahora: Date = new Date()): Hecho[] {
   return hechos;
 }
 
+/** Incidencias que no son culpa de quien hizo la actividad. */
+const AJENAS = new Set(['CLIMA', 'ACCESO_DENEGADO', 'RETRASO_CLIENTE']);
+
+/**
+ * El veredicto por regla (auditoría IA-07, 13-12-2026): con los mismos hechos da siempre lo mismo y no gasta IA.
+ * Devuelve null solo en los casos dudosos (aprobada con 3, o devuelta sin problema medible y sin entregar):
+ * ahí la IA lee los hechos y opina.
+ */
+export function veredictoPorRegla(d: DatosRevision, ahora: Date = new Date()): SalidaRevision | null {
+  const problemas: string[] = [];
+  const vencida = !d.entregadaAt && d.limite != null && d.limite.getTime() < ahora.getTime();
+  if (d.entregadaAt && d.limite && d.entregadaAt.getTime() > d.limite.getTime()) problemas.push('Se entregó después del límite.');
+  if (vencida) problemas.push('No se ha entregado y el límite ya venció.');
+  const sinEvidencia = d.campos.length ? d.campos.every((c) => c.subidos === 0) : d.fotosLibres === 0;
+  if (d.campos.length ? d.campos.some((c) => c.subidos < c.pedidos) : d.fotosLibres === 0) {
+    problemas.push(sinEvidencia ? 'No hay fotos de evidencia.' : 'Faltan fotos de evidencia.');
+  }
+  const abiertas = d.incidencias.filter((i) => !i.resuelta && !AJENAS.has(i.tipo));
+  if (abiertas.length) problemas.push(`Hay ${abiertas.length === 1 ? 'una incidencia' : `${abiertas.length} incidencias`} sin resolver.`);
+
+  const sugerida = vencida || sinEvidencia ? 1 : problemas.length === 0 ? 5 : problemas.length === 1 ? 3 : 2;
+  const porque = problemas.length ? problemas.slice(0, 3) : ['Se entregó a tiempo y con la evidencia completa.'];
+  const base = { calificacionSugerida: sugerida, porque, incidencias: problemas.slice(0, 5) };
+
+  const r = d.revision;
+  if (!r) return { ...base, veredicto: 'revisar', recomendacion: `Califícala: según los hechos le corresponde ${sugerida} de 5.` };
+  const buena = r.decision === 'APROBADA' && (r.calificacion == null || r.calificacion >= 4);
+  const mala = r.decision.startsWith('DEVUELTA') || (r.calificacion != null && r.calificacion <= 2);
+  if (buena && !problemas.length) return { ...base, veredicto: 'correcta', recomendacion: null };
+  if (mala && problemas.length) return { ...base, veredicto: 'correcta', recomendacion: null };
+  if (buena) return { ...base, veredicto: 'incorrecta', recomendacion: `Corrige la calificación: los hechos dan ${sugerida} de 5.` };
+  if (mala && d.entregadaAt) return { ...base, veredicto: 'incorrecta', recomendacion: 'Revisa la calificación: se entregó a tiempo y completa.' };
+  return null;
+}
+
 export const ESQUEMA_REVISION: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,

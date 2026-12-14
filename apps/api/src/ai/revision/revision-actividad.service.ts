@@ -6,6 +6,7 @@ import {
   hechosDe,
   peticionRevision,
   salidaSegura,
+  veredictoPorRegla,
   type DatosRevision,
   type Hecho,
   type SalidaRevision,
@@ -19,6 +20,8 @@ export type ResultadoRevision = {
   /** null si la IA no está configurada o falló: los hechos siguen sirviendo. */
   ia: SalidaRevision | null;
   avisoIa: string | null;
+  /** «regla» cuando el código ya decidió (sin gastar IA); «ia» cuando el caso era dudoso. */
+  fuente: 'regla' | 'ia' | null;
 };
 
 /**
@@ -96,18 +99,20 @@ export class RevisionActividadService {
   async revisar(activityId: number, companyId: number): Promise<ResultadoRevision> {
     const datos = await this.datos(activityId, companyId);
     const hechos = hechosDe(datos);
-    if (!this.claude.disponible()) return { hechos, ia: null, avisoIa: AVISO_SIN_IA };
+    const regla = veredictoPorRegla(datos);
+    if (regla) return { hechos, ia: regla, avisoIa: null, fuente: 'regla' };
+    if (!this.claude.disponible()) return { hechos, ia: null, avisoIa: AVISO_SIN_IA, fuente: null };
     try {
       const { datos: salida } = await this.claude.json<SalidaRevision>({
         proceso: 'revision-actividad',
         companyId,
         ...peticionRevision(datos, hechos),
       });
-      return { hechos, ia: salidaSegura(salida), avisoIa: null };
+      return { hechos, ia: salidaSegura(salida), avisoIa: null, fuente: 'ia' };
     } catch (e) {
       // La persona lee una frase fija; el detalle de la excepción solo va al log (antes se pegaba entre paréntesis).
       this.logger.warn(`[revision-actividad] sin respuesta de la IA: ${(e as Error).message}`);
-      return { hechos, ia: null, avisoIa: AVISO_SIN_IA };
+      return { hechos, ia: null, avisoIa: AVISO_SIN_IA, fuente: null };
     }
   }
 }
