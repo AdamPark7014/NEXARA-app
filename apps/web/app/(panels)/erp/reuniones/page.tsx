@@ -162,7 +162,10 @@ export default function ReunionesPage() {
   const [personas, setPersonas] = useState<ApiUserRow[]>([]);
   const puedeConvocar = useMemo(() => canLeadMeetings(resolveV2RoleKey(user)), [user]);
   const [tabElegida, setTabElegida] = useState<Tab | null>(null);
-  const tab: Tab = tabElegida ?? (puedeConvocar ? "reuniones" : "mios");
+  // Adam, 13-12-2026: «solo es una reunión, se lleva la minuta y ya». Sin «Mis acuerdos» ni «Agenda»:
+  // la página abre siempre en la lista de reuniones (programadas y pasadas).
+  void tabElegida;
+  const tab = "reuniones" as Tab;
   const [filtroMios, setFiltroMios] = useState<FiltroMios>("abiertos");
   const [verLecciones, setVerLecciones] = useState(false);
 
@@ -571,7 +574,7 @@ export default function ReunionesPage() {
   };
 
   if (!token) {
-    return <EmptyState title="Inicia sesión" description="Necesitas iniciar sesión para ver tus reuniones y acuerdos." />;
+    return <EmptyState title="Inicia sesión" description="Necesitas iniciar sesión para ver tus reuniones." />;
   }
 
   const primeraCarga = !loaded && loading;
@@ -591,7 +594,7 @@ export default function ReunionesPage() {
     <>
       <PageHeader
         eyebrow="Hoy"
-        title="Reuniones y acuerdos"
+        title="Reuniones"
         subtitle="La diaria de las 10:00, la planeación del lunes, la revisión del miércoles y la junta de cierre del viernes."
         actions={
           puedeConvocar ? (
@@ -615,40 +618,6 @@ export default function ReunionesPage() {
       )}
 
       {/* Adam, 11-12-2026: sin el panel grande de arriba; la grabación se controla desde la islita y el texto va abajo. */}
-
-      {/* Siempre en su lugar (con «—» mientras carga): si aparece después, empuja las pestañas (capataz, CLS). */}
-      {verCifras ? (
-      <div className={s.metrics}>
-        <MetricStrip
-          ariaLabel="Resumen de reuniones"
-          metrics={[
-            { label: "mis acuerdos abiertos", value: loaded ? mios.length : "—", onClick: () => cambiarTab("mios") },
-            {
-              label: "míos fuera de fecha",
-              value: loaded ? miosVencidos : "—",
-              tone: miosVencidos > 0 ? "danger" : "default",
-              onClick: () => {
-                setFiltroMios("fuera");
-                cambiarTab("mios");
-              },
-            },
-            { label: "reuniones programadas", value: loaded ? proximas : "—", onClick: () => cambiarTab("reuniones") },
-            { label: "reuniones registradas", value: loaded ? reuniones.length : "—", onClick: () => cambiarTab("reuniones") },
-          ]}
-        />
-      </div>
-      ) : null}
-
-      <PanelTabs
-        ariaLabel="Secciones de reuniones"
-        value={tab}
-        onChange={cambiarTab}
-        tabs={[
-          { key: "reuniones", label: "Reuniones" },
-          { key: "mios", label: "Mis acuerdos", badge: miosVencidos > 0 ? `${miosVencidos} tarde` : mios.length || undefined },
-          { key: "agenda", label: "Agenda" },
-        ]}
-      />
 
       {tab === "agenda" ? (
         <PersonalCalendar embedded />
@@ -784,7 +753,7 @@ export default function ReunionesPage() {
                     <span className={s.meetingSide}>
                       <Tag variant={MEETING_STATUS_VARIANT[r.estado] ?? "neutral"}>{MEETING_STATUS_LABEL[r.estado]}</Tag>
                       <span className={s.count}>
-                        {plural(r.acuerdos, "acuerdo", "acuerdos")} · {plural(r.asistentes, "persona", "personas")}
+                        {plural(r.asistentes, "persona", "personas")}
                       </span>
                     </span>
                   </button>
