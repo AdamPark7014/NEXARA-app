@@ -15,6 +15,9 @@ export type CotizacionFila = {
   createdAt: Date;
   updatedAt: Date;
   createdById: number | null;
+  /** Proyecto al que ya se mandó (`POST /cotizaciones/:id/destino`). */
+  proyectoId?: number | null;
+  destino?: string | null;
 };
 
 export type ActividadFila = {
@@ -39,7 +42,10 @@ export function cotizacionesDelProyecto(
   cotizacionOrigenId: number | null,
   idsPorActividad: Set<number>,
   nombres: Map<number, string>,
+  proyectoId?: number,
 ) {
+  const esDeAqui = (c: CotizacionFila) =>
+    c.id === cotizacionOrigenId || idsPorActividad.has(c.id) || (proyectoId != null && c.proyectoId === proyectoId);
   return filas.map((c) => ({
     id: c.id,
     folio: c.folioEnviado || `COT-${c.id}`,
@@ -47,7 +53,9 @@ export function cotizacionesDelProyecto(
     status: c.status,
     aprobada: c.status === 'APPROVED',
     origen: c.id === cotizacionOrigenId,
-    ligada: c.id === cotizacionOrigenId || idsPorActividad.has(c.id),
+    ligada: esDeAqui(c),
+    /** Ya vive en otro proyecto, servicio o cliente final: aquí no se ofrece. */
+    enOtroLado: !esDeAqui(c) && Boolean(c.destino),
     subtotal: num(c.subtotal),
     total: num(c.total),
     currency: c.currency,

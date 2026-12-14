@@ -158,6 +158,17 @@ export class ProyectosProfesionalController {
     return this.planeacion.leer(id, companyId);
   }
 
+  /** En qué otros proyectos está una persona antes de sumarla a este, y el atraso que causaría sacarla de allá. */
+  @Get(':id/ocupacion/:userId')
+  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  ocupacionDePersona(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('userId', ParseIntPipe) userId: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.planeacion.ocupacion(id, userId, companyId);
+  }
+
   @Put(':id/planeacion')
   @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
   guardarPlaneacion(

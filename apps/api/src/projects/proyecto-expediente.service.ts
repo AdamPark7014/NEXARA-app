@@ -47,46 +47,61 @@ export class ProyectoExpedienteService {
       where: {
         companyId: tenantId,
         deletedAt: null,
-        OR: [...(salesIds.length ? [{ salesClientId: { in: salesIds } }] : []), ...(idsLigados.length ? [{ id: { in: idsLigados } }] : [])],
+        OR: [{ proyectoId: p.id }, ...(salesIds.length ? [{ salesClientId: { in: salesIds } }] : []), ...(idsLigados.length ? [{ id: { in: idsLigados } }] : [])],
       },
       select: {
         id: true, status: true, folioEnviado: true, projectName: true, subtotal: true, total: true, currency: true,
-        createdAt: true, updatedAt: true, createdById: true,
+        createdAt: true, updatedAt: true, createdById: true, proyectoId: true, destino: true,
       },
       orderBy: { updatedAt: 'desc' },
       take: TOPE,
-    }).then((r) => (salesIds.length || idsLigados.length ? r : []));
+    });
     const cotIds = cotizaciones.map((c) => c.id);
 
+    // Diseños mandados con «Mandar al proyecto»: dejan un plano `cctv-<disenoId>-…pdf` en los documentos del proyecto.
+    const planosCctv = await this.prisma.projectDocument.findMany({
+      where: { projectId: p.id, kind: 'PLANO', fileUrl: { startsWith: '/uploads/project-docs/cctv-' } },
+      select: { fileUrl: true },
+    });
+    const disenoIds = [...new Set(planosCctv.map((d) => Number(/\/cctv-(\d+)-/.exec(d.fileUrl)?.[1])).filter((n) => Number.isInteger(n) && n > 0))];
+
     const [disenos, viaticos, vehiculos] = await Promise.all([
-      salesIds.length || cotIds.length
+      salesIds.length || cotIds.length || disenoIds.length
         ? this.prisma.cctvDiseno.findMany({
             where: {
               companyId: tenantId,
               archivadoAt: null,
-              OR: [...(salesIds.length ? [{ clienteId: { in: salesIds } }] : []), ...(cotIds.length ? [{ cotizacionId: { in: cotIds } }] : [])],
+              OR: [
+                ...(salesIds.length ? [{ clienteId: { in: salesIds } }] : []),
+                ...(cotIds.length ? [{ cotizacionId: { in: cotIds } }] : []),
+                ...(disenoIds.length ? [{ id: { in: disenoIds } }] : []),
+              ],
             },
             select: { id: true, nombre: true, estado: true, cotizacionId: true, resumen: true, updatedAt: true, creadoPorId: true },
             orderBy: { updatedAt: 'desc' },
             take: TOPE,
           })
         : [],
-      this.prisma.viatico.findMany({
-        where: {
-          companyId: tenantId,
-          deletedAt: null,
-          OR: [{ projectId: p.id }, ...(actividadIds.length ? [{ actividadId: { in: actividadIds } }] : [])],
-        },
-        select: {
-          id: true, usuarioId: true, actividadId: true, categoria: true, motivo: true, estatus: true,
-          montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true,
-        },
-        orderBy: { fechaSolicitud: 'desc' },
-        take: TOPE,
-      }),
-      actividadIds.length
+      // `viaticos.projectId` es el proyecto comercial viejo (`sales_projects`); el de esta vertiente es `proyectoId`.
+      // Cuentan los viáticos del proyecto y los de sus actividades.
+      true
+        ? this.prisma.viatico.findMany({
+            where: {
+              companyId: tenantId,
+              deletedAt: null,
+              OR: [{ proyectoId: p.id }, ...(actividadIds.length ? [{ actividadId: { in: actividadIds } }] : [])],
+            },
+            select: {
+              id: true, usuarioId: true, actividadId: true, categoria: true, motivo: true, estatus: true,
+              montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true,
+            },
+            orderBy: { fechaSolicitud: 'desc' },
+            take: TOPE,
+          })
+        : [],
+      true
         ? this.prisma.vehicleControl.findMany({
-            where: { actividadId: { in: actividadIds } },
+            where: { OR: [{ proyectoId: p.id }, ...(actividadIds.length ? [{ actividadId: { in: actividadIds } }] : [])] },
             select: {
               id: true, actividadId: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, solicitanteId: true,
               encargadoId: true, estatusAprobacion: true, fechaInicio: true, fechaFin: true, fechaInicioSolicitada: true,
@@ -116,7 +131,7 @@ export class ProyectoExpedienteService {
     const nombres = new Map(usuarios.map((u) => [u.id, u.nombre]));
     const tituloDe = new Map(actividades.map((a) => [a.id, a.titulo]));
 
-    const filasCot = cotizacionesDelProyecto(cotizaciones, p.cotizacionId, cotPorActividad, nombres);
+    const filasCot = cotizacionesDelProyecto(cotizaciones, p.cotizacionId, cotPorActividad, nombres, p.id);
     const delProyecto = filasCot.filter((c) => c.ligada);
     const acts = actividades as unknown as ActividadFila[];
     const administrativas = acts.filter((a) => claseDeActividad(a) === 'administrativa').length;
@@ -125,7 +140,7 @@ export class ProyectoExpedienteService {
       proyectoId: p.id,
       cotizaciones: {
         delProyecto,
-        otrasDelCliente: filasCot.filter((c) => !c.ligada),
+        otrasDelCliente: filasCot.filter((c) => !c.ligada && !c.enOtroLado),
         conversion: conversion(delProyecto),
       },
       disenos: disenos.map((d) => ({

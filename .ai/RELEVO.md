@@ -2459,3 +2459,17 @@ Encargos escritos sin empezar: `.ai/encargos/2026-11-20-ia-aprendizaje-recurrent
 - Verificado: `nexara-api` y `nexara-web` siguen con la versión `77386132` (`/api/health/live`), login 200.
 - Ojo para el siguiente despliegue: el checkout del servidor ya está en `598088be8`; el script hará pull de lo nuevo y
   construirá desde ahí. El permiso de desplegar se vuelve a pedir cuando todos los módulos tengan 10.
+
+## 14-12-2026 06:10 UTC — hilo «Reestructura» (claude-code): el proyecto completo por dentro y panel de quién hace qué
+
+En main, **sin desplegar** al escribir esto. Verificado: API tsc 0 y jest `src/projects src/costos src/panel-actividades` 31 suites / 488 pruebas; web tsc 0 y vitest proyectos + vehículos + viáticos + panel 20 archivos / 87 pruebas. Sin navegador ni capataz todavía.
+
+- **Planeación del proyecto** (pestaña nueva): personas, horas por día, turno, local o foráneo y cantidades; salen horas, horas por persona y días. `GET/PUT /proyectos/:id/planeacion` (migración `20261214023500_proyecto_planeacion`, solo columnas nuevas). Rendimiento con ±10 %.
+- **Ocupación**: `GET /proyectos/:id/ocupacion/:userId` dice en qué otros proyectos vivos está la persona y los días de atraso si sale de allá. Falta usarlo en la pantalla de Equipo.
+- **Cotizaciones del proyecto**: cuentan las ligadas con `proyectoId`; botón «Ligar aquí» en las otras del cliente (`POST /cotizaciones/:id/destino`).
+- **Planos**: la pestaña lista los documentos `PLANO` (los PDF del diseñador de cámaras) y los diseños, también los mandados con «Mandar al proyecto» aunque el cliente no coincida.
+- **Gastos y vehículos** del proyecto por `proyectoId` (operativo) o por sus actividades. `viaticos.projectId` es el proyecto comercial viejo: no usarlo.
+- **Ganancia solo del dueño**: `veGanancia` en `costos-acceso.ts`; venta y margen llegan `null` a quien no es CEO o superadmin (contadora y coordinación siguen viendo el costo).
+- **Quién hace qué ahora**: `GET /actividades-panel/en-curso` (módulo `panel-actividades`) y pantalla `/erp/actividades/ahora`. Falta ponerle entrada en el menú.
+- **Movimiento de datos** (fuera del repo, `C:\dev\datos\proyectos-claude\nexara\reestructura-2026-12-12\`): orden `servicios-2026-12-14/cargar-se-taskus.sql` → `mover-datos.sql` → `unir-anfora.sql`. Ensayado dos veces en `nexara_ensayo2`: 18 proyectos → 8, 37 cotizaciones a proyecto, 34 a Operativo, 38 borradores, 1,048 actividades y 109 cotizaciones intactas. OK de Adam: 02:26, 02:34 y 03:55 UTC del 14-12.
+- Paridad: Web hecho · API hecho · Android e iOS pendiente (planeación, expediente y panel no están en las apps; las lleva el hilo de apps).

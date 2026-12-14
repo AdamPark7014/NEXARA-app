@@ -6,10 +6,13 @@ import { Alert, Badge, Button, PersonCell, RecordSection } from "@/components/ba
 import { formatApiError } from "@/lib/erp-api";
 import { contar } from "@/lib/plural";
 import { conRegreso } from "@/lib/regreso";
+import { resolveAssetUrl } from "@/lib/evidence-display";
 import {
   formatoMoneda,
+  ligarCotizacionAlProyecto,
   obtenerExpediente,
   type CotizacionDelProyecto,
+  type DocumentoProyecto,
   type ExpedienteProyecto,
 } from "@/lib/proyectos-api";
 import styles from "./secciones.module.css";
@@ -37,7 +40,7 @@ function tonoDeEstatus(estatus: string): "neutral" | "success" | "danger" | "war
   return "neutral";
 }
 
-function FilaCotizacion({ c, regreso }: { c: CotizacionDelProyecto; regreso: string }) {
+function FilaCotizacion({ c, regreso, alLigar, ocupado }: { c: CotizacionDelProyecto; regreso: string; alLigar?: () => void; ocupado?: boolean }) {
   const estado = ESTADO_COTIZACION[c.status] ?? { texto: c.status, tono: "neutral" as const };
   return (
     <li className={styles.fila}>
@@ -52,6 +55,11 @@ function FilaCotizacion({ c, regreso }: { c: CotizacionDelProyecto; regreso: str
       <div className={styles.acciones}>
         {c.total != null ? <strong className={styles.cifraFila}>{formatoMoneda(c.total, c.currency)}</strong> : null}
         <Badge tone={estado.tono}>{estado.texto}</Badge>
+        {alLigar ? (
+          <Button size="sm" variant="secondary" disabled={ocupado} onClick={alLigar} aria-label={`Ligar ${c.asunto || c.folio} a este proyecto`}>
+            Ligar aquí
+          </Button>
+        ) : null}
       </div>
     </li>
   );
@@ -66,14 +74,18 @@ export default function SeccionExpediente({
   proyectoId,
   token,
   vista,
+  planos = [],
 }: {
   proyectoId: number;
   token: string;
   vista: VistaExpediente;
+  /** Documentos del proyecto de tipo plano (los PDF que manda el diseñador de cámaras y los subidos a mano). */
+  planos?: DocumentoProyecto[];
 }) {
   const [datos, setDatos] = useState<ExpedienteProyecto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [verOtras, setVerOtras] = useState(false);
+  const [ligando, setLigando] = useState<number | null>(null);
 
   const cargar = useCallback(() => {
     setError(null);
@@ -85,6 +97,15 @@ export default function SeccionExpediente({
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  const ligar = (cotizacionId: number) => {
+    if (ligando) return;
+    setLigando(cotizacionId);
+    ligarCotizacionAlProyecto(token, cotizacionId, proyectoId)
+      .then(cargar)
+      .catch((e: unknown) => setError(formatApiError(e, "No se pudo ligar la cotización.")))
+      .finally(() => setLigando(null));
+  };
 
   if (error) {
     return (
@@ -128,7 +149,7 @@ export default function SeccionExpediente({
         {otrasDelCliente.length > 0 ? (
           <RecordSection
             title={<>Otras cotizaciones del mismo cliente<span className={styles.conteo}>{otrasDelCliente.length}</span></>}
-            subtitle="Aún no están ligadas a un proyecto."
+            subtitle="Aún no están en ningún proyecto. Liga aquí las que son de este."
             end={
               <Button size="sm" variant="ghost" aria-expanded={verOtras} onClick={() => setVerOtras((v) => !v)}>
                 {verOtras ? "Ocultar" : "Ver"}
@@ -137,7 +158,9 @@ export default function SeccionExpediente({
           >
             {verOtras ? (
               <ul className={styles.lista}>
-                {otrasDelCliente.map((c) => <FilaCotizacion key={c.id} c={c} regreso={regreso} />)}
+                {otrasDelCliente.map((c) => (
+                  <FilaCotizacion key={c.id} c={c} regreso={regreso} ocupado={ligando !== null} alLigar={() => ligar(c.id)} />
+                ))}
               </ul>
             ) : null}
           </RecordSection>
@@ -148,10 +171,28 @@ export default function SeccionExpediente({
 
   if (vista === "planos") {
     return (
-      <RecordSection
-        title={<>Planos y diseños de cámaras<span className={styles.conteo}>{datos.disenos.length}</span></>}
-        subtitle="Los archivos de plano que se suben a mano están en Documentos."
-      >
+      <div className={styles.pila}>
+      <RecordSection title={<>Planos<span className={styles.conteo}>{planos.length}</span></>}>
+        {planos.length === 0 ? (
+          <p className={styles.vacio}>Todavía no hay planos en este proyecto.</p>
+        ) : (
+          <ul className={styles.lista}>
+            {planos.map((d) => (
+              <li key={d.id} className={styles.fila}>
+                <div className={styles.principal}>
+                  <a className={styles.tituloFila} href={resolveAssetUrl(d.fileUrl)} target="_blank" rel="noopener noreferrer">
+                    {d.nombre}
+                  </a>
+                  <span className={styles.meta}>
+                    {[d.uploadedBy?.nombre ? `Lo subió ${d.uploadedBy.nombre}` : null, dia(d.createdAt)].filter(Boolean).join(" · ")}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </RecordSection>
+      <RecordSection title={<>Diseños de cámaras<span className={styles.conteo}>{datos.disenos.length}</span></>}>
         {datos.disenos.length === 0 ? (
           <p className={styles.vacio}>Sin diseños de cámaras para este cliente.</p>
         ) : (
@@ -176,6 +217,7 @@ export default function SeccionExpediente({
           </ul>
         )}
       </RecordSection>
+      </div>
     );
   }
 

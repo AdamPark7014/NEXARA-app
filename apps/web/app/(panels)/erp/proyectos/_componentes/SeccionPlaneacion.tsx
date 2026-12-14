@@ -1,0 +1,180 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Alert, Badge, Button, Field, Input, RecordSection, Select } from "@/components/base";
+import { formatApiError } from "@/lib/erp-api";
+import {
+  guardarPlaneacion,
+  obtenerPlaneacion,
+  type PlaneacionProyecto,
+} from "@/lib/proyectos-api";
+import styles from "./secciones.module.css";
+
+type Fila = { concepto: string; cantidad: string; horasPorUnidad: string };
+
+const RENDIMIENTO: Record<PlaneacionProyecto["rendimiento"]["estado"], { texto: string; tono: "neutral" | "success" | "danger" | "info" }> = {
+  EFICIENTE: { texto: "Eficiente", tono: "success" },
+  EN_TIEMPO: { texto: "En tiempo", tono: "info" },
+  DEFICIENTE: { texto: "Deficiente", tono: "danger" },
+  SIN_PLAN: { texto: "Sin plan", tono: "neutral" },
+};
+
+const numero = (v: string) => {
+  const n = Number(String(v).replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/** El mismo cálculo de la API, para ver el resultado mientras se escribe. La API es la que manda al guardar. */
+export function calcularPlan(filas: Fila[], personas: number, jornada: number) {
+  const horas = filas.reduce((s, f) => s + numero(f.cantidad) * numero(f.horasPorUnidad), 0);
+  const gente = Math.max(1, Math.floor(personas || 1));
+  const dia = Math.min(12, Math.max(1, jornada || 8));
+  return {
+    horas: Math.round(horas * 10) / 10,
+    porPersona: Math.round((horas / gente) * 10) / 10,
+    dias: horas ? Math.ceil(horas / (gente * dia)) : 0,
+  };
+}
+
+/**
+ * Planeación del proyecto (Adam, 13-12-2026): cantidades, cuánta gente y cuántas horas por día; de ahí salen las
+ * horas y los días. Con ±10 % se dice si el proyecto va eficiente, en tiempo o deficiente.
+ */
+export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { proyectoId: number; token: string; puedeEditar: boolean }) {
+  const [plan, setPlan] = useState<PlaneacionProyecto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [guardado, setGuardado] = useState(false);
+  const [filas, setFilas] = useState<Fila[]>([]);
+  const [personas, setPersonas] = useState("1");
+  const [jornada, setJornada] = useState("8");
+  const [turno, setTurno] = useState<"DIA" | "NOCHE">("DIA");
+  const [foraneo, setForaneo] = useState(false);
+
+  const pintar = useCallback((p: PlaneacionProyecto) => {
+    setPlan(p);
+    const base = p.tienePlan ? p.partidas : p.sugeridas;
+    setFilas(base.map((x) => ({ concepto: x.concepto, cantidad: x.cantidad ? String(x.cantidad) : "", horasPorUnidad: String(x.horasPorUnidad) })));
+    setPersonas(String(p.personas));
+    setJornada(String(p.jornada));
+    setTurno(p.turno);
+    setForaneo(p.foraneo);
+  }, []);
+
+  useEffect(() => {
+    setError(null);
+    obtenerPlaneacion(token, proyectoId)
+      .then(pintar)
+      .catch((e: unknown) => setError(formatApiError(e, "No se pudo leer la planeación.")));
+  }, [token, proyectoId, pintar]);
+
+  const vivo = useMemo(() => calcularPlan(filas, Number(personas), Number(jornada)), [filas, personas, jornada]);
+
+  if (!plan) {
+    return error ? <Alert tone="danger" title="No se pudo cargar">{error}</Alert> : <p className={styles.tenue} role="status">Cargando…</p>;
+  }
+
+  const cambiar = (i: number, campo: keyof Fila, valor: string) => {
+    setGuardado(false);
+    setFilas((f) => f.map((x, j) => (j === i ? { ...x, [campo]: valor } : x)));
+  };
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      const nuevo = await guardarPlaneacion(token, proyectoId, {
+        foraneo,
+        turno,
+        horasPorDia: Math.min(12, Math.max(1, Math.round(Number(jornada) || 8))),
+        personas: Math.max(1, Math.round(Number(personas) || 1)),
+        partidas: filas
+          .filter((f) => f.concepto.trim() && numero(f.cantidad) > 0)
+          .map((f) => ({ concepto: f.concepto.trim(), cantidad: numero(f.cantidad), horasPorUnidad: numero(f.horasPorUnidad) })),
+      });
+      pintar(nuevo);
+      setGuardado(true);
+    } catch (err) {
+      setError(formatApiError(err, "No se pudo guardar la planeación."));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const r = RENDIMIENTO[plan.rendimiento.estado];
+  return (
+    <form className={styles.pila} onSubmit={guardar} noValidate>
+      {error ? <Alert tone="danger" title="No se guardó">{error}</Alert> : null}
+      <RecordSection
+        title="Planeación"
+        subtitle={
+          vivo.horas
+            ? `${vivo.horas} horas de trabajo: ${vivo.porPersona} por persona, ${vivo.dias} ${vivo.dias === 1 ? "día" : "días"} de jornada.`
+            : "Escribe las cantidades y sale cuántas horas y días lleva."
+        }
+        end={plan.tienePlan ? <Badge tone={r.tono}>{r.texto}{plan.rendimiento.desviacionPct != null ? ` (${plan.rendimiento.desviacionPct > 0 ? "+" : ""}${plan.rendimiento.desviacionPct} %)` : ""}</Badge> : null}
+      >
+        <div className={styles.campos}>
+          <Field label="Personas">
+            <Input type="number" inputMode="numeric" min={1} max={200} value={personas} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setPersonas(e.target.value); }} />
+          </Field>
+          <Field label="Horas por día">
+            <Input type="number" inputMode="numeric" min={1} max={12} value={jornada} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setJornada(e.target.value); }} />
+          </Field>
+          <Field label="Turno">
+            <Select value={turno} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setTurno(e.target.value as "DIA" | "NOCHE"); }}>
+              <option value="DIA">De día</option>
+              <option value="NOCHE">De noche</option>
+            </Select>
+          </Field>
+          <Field label="Lugar">
+            <Select value={foraneo ? "1" : "0"} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setForaneo(e.target.value === "1"); }}>
+              <option value="0">Local</option>
+              <option value="1">Foráneo (hospedaje y casetas)</option>
+            </Select>
+          </Field>
+        </div>
+      </RecordSection>
+
+      <RecordSection
+        title="Cantidades"
+        subtitle="Horas por unidad: lo que tarda una persona en una pieza o en un metro."
+        end={
+          puedeEditar ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setFilas((f) => [...f, { concepto: "", cantidad: "", horasPorUnidad: "1" }])}>
+              + Concepto
+            </Button>
+          ) : null
+        }
+      >
+        <ul className={styles.lista}>
+          {filas.map((f, i) => (
+            <li key={i} className={styles.filaPlan}>
+              <Input aria-label="Concepto" placeholder="Concepto" value={f.concepto} disabled={!puedeEditar} onChange={(e) => cambiar(i, "concepto", e.target.value)} />
+              <Input aria-label={`Cantidad de ${f.concepto || "concepto"}`} placeholder="Cantidad" type="number" inputMode="decimal" min={0} value={f.cantidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "cantidad", e.target.value)} />
+              <Input aria-label={`Horas por unidad de ${f.concepto || "concepto"}`} placeholder="Horas c/u" type="number" inputMode="decimal" min={0} step="0.05" value={f.horasPorUnidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "horasPorUnidad", e.target.value)} />
+              <span className={styles.cifraFila}>{Math.round(numero(f.cantidad) * numero(f.horasPorUnidad) * 10) / 10} h</span>
+            </li>
+          ))}
+        </ul>
+      </RecordSection>
+
+      {plan.tienePlan ? (
+        <p className={styles.tenue}>
+          Van {plan.horasReales} h trabajadas de {plan.horasPersona} h planeadas. En tiempo es entre {plan.horasMinimas} y {plan.horasMaximas} h.
+        </p>
+      ) : null}
+
+      {puedeEditar ? (
+        <div className={styles.accionesPlan}>
+          <Button type="submit" variant="primary" loading={guardando} disabled={guardando}>
+            Guardar planeación
+          </Button>
+          {guardado ? <span className={styles.tenue} role="status">Guardado.</span> : null}
+        </div>
+      ) : null}
+    </form>
+  );
+}

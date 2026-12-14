@@ -1,7 +1,7 @@
 import { checkUrlAccess } from '../common/rbac/url-matrix';
 import { ROLES } from '../common/rbac/roles.v2';
 import { categoriaPorPuesto } from './categorias-base';
-import { esContadora, puedeLigarHoras, veTodoCostos } from './costos-acceso';
+import { esContadora, puedeLigarHoras, veGanancia, veTodoCostos } from './costos-acceso';
 
 describe('quién ve los sueldos en Costos', () => {
   it('CEO y equivalentes', () => {
@@ -95,5 +95,16 @@ describe('categoría por puesto', () => {
   it('un puesto desconocido no se adivina', () => {
     expect(categoriaPorPuesto('Astronauta')).toBeNull();
     expect(categoriaPorPuesto(null)).toBeNull();
+  });
+});
+
+describe('quién ve la ganancia de un proyecto', () => {
+  it('solo el dueño: ni la contadora ni quien coordina', () => {
+    expect(veGanancia({ roleKey: ROLES.CEO })).toBe(true);
+    expect(veGanancia({ isSuperAdmin: true })).toBe(true);
+    expect(veGanancia({ roleKey: ROLES.CONTABILIDAD })).toBe(false);
+    expect(veGanancia({ roleKey: ROLES.DIR_OPERACIONES })).toBe(false);
+    expect(veGanancia({ roleKey: ROLES.COORD_ADMIN })).toBe(false);
+    expect(veGanancia(null)).toBe(false);
   });
 });

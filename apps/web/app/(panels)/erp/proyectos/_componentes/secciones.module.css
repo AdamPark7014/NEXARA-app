@@ -729,3 +729,49 @@ a.tituloFila:hover {
     min-height: 44px;
   }
 }
+
+/* ─── Planeación por horas ─── */
+
+.filaPlan {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: var(--ui-s2);
+  padding: var(--ui-s2) var(--ui-s3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.filaPlan:last-child {
+  border-bottom: 0;
+}
+
+.filaPlan .cifraFila {
+  text-align: right;
+}
+
+.accionesPlan {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+}
+
+@media (max-width: 640px) {
+  .filaPlan {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4rem;
+  }
+
+  .filaPlan > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .accionesPlan {
+    position: sticky;
+    bottom: var(--nx-tabbar-alto, 0px);
+    padding: var(--ui-s2) 0;
+    background: var(--ui-bg);
+  }
+
+  .accionesPlan > button {
+    flex: 1;
+  }
+}

@@ -15,7 +15,7 @@ import {
   type Rubro,
   type TotalesRubro,
 } from './calculos/libro-costos.js';
-import { puedeLigarHoras, veTodoCostos, type ActorCostos } from './costos-acceso.js';
+import { puedeLigarHoras, veGanancia, veTodoCostos, type ActorCostos } from './costos-acceso.js';
 import { CostosTarifasService } from './costos-tarifas.service.js';
 import { categoriaPorPuesto } from './categorias-base.js';
 import { evaluarCompletitud } from '../projects/proyecto-completitud.js';
@@ -180,6 +180,7 @@ export class CostosProyectoService {
     for (const c of mapa.deProyecto.values()) for (const id of c) ligadas.add(id);
     for (const c of mapa.deCotizacion.values()) for (const id of c) ligadas.add(id);
 
+    const ganancia = veGanancia(actor);
     const filas = proyectos.map((p) => {
       const real = sumarPorRubro([...filasDe(mapa.deProyecto.get(p.id)), ...material.filter((m) => m.activityId != null ? mapa.deProyecto.get(p.id)?.has(m.activityId) : m.projectId === p.id)]);
       const venta = p.budgetAmount != null ? numero(p.budgetAmount) : p.cotizacion ? ventaSinIva(p.cotizacion) : null;
@@ -193,12 +194,12 @@ export class CostosProyectoService {
         estado: p.status,
         cliente: p.client?.name ?? null,
         cotizacion: p.cotizacion?.quoteNumber ?? null,
-        venta,
+        venta: ganancia ? venta : null,
         costo,
         real,
-        margen: margenReal,
-        margenCotizado,
-        semaforoMargen: margenReal?.pct == null ? null : margenReal.pct < 0 ? 'rojo' : margenCotizado?.pct == null ? null : margenReal.pct >= margenCotizado.pct - 5 ? 'verde' : 'ambar',
+        margen: ganancia ? margenReal : null,
+        margenCotizado: ganancia ? margenCotizado : null,
+        semaforoMargen: !ganancia || margenReal?.pct == null ? null : margenReal.pct < 0 ? 'rojo' : margenCotizado?.pct == null ? null : margenReal.pct >= margenCotizado.pct - 5 ? 'verde' : 'ambar',
         sobrecosto: cotizado != null && costo > cotizado,
       };
     });
@@ -347,7 +348,8 @@ export class CostosProyectoService {
 
     return {
       proyecto: { id: p.id, titulo: p.title, cotizacion: p.cotizacion?.quoteNumber ?? null, cotizacionId: p.cotizacionId },
-      venta,
+      // La ganancia es solo del dueño: quien coordina ve el costo, no la venta ni el margen.
+      venta: veGanancia(actor) ? venta : null,
       costoReal: redondear(directoReal + (indirectoReal ?? 0)),
       avance: salud.avance.porcentaje,
       costoAlTerminar: estimarCostoAlTerminar(directoReal + (indirectoReal ?? 0), salud.avance.porcentaje, !ficha.fichaOk),
@@ -365,7 +367,7 @@ export class CostosProyectoService {
       })),
       directo: { cotizado: directoCotizado, real: directoReal },
       indirecto: { pct, cotizado: indirectoCotizado, real: indirectoReal },
-      margen: { cotizado: margenCotizado, hoy: margenHoy },
+      margen: { cotizado: veGanancia(actor) ? margenCotizado : null, hoy: veGanancia(actor) ? margenHoy : null },
       manoDeObra: {
         horas,
         // Por categoría solo con permiso: con una sola persona, el importe delataría su sueldo.

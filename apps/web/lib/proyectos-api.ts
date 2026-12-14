@@ -770,6 +770,59 @@ export type ExpedienteProyecto = {
   actividades: { total: number; campo: number; administrativas: number };
 };
 
+/** Manda una cotización a este proyecto: sale de la lista de borradores de Cotizaciones. */
+export function ligarCotizacionAlProyecto(token: string, cotizacionId: number, proyectoId: number) {
+  return pedir<{ id: number; destino: string | null; a: string | null }>(`cotizaciones/${cotizacionId}/destino`, token, {
+    method: "POST",
+    body: JSON.stringify({ destino: "PROYECTO", proyectoId }),
+  });
+}
+
 export function obtenerExpediente(token: string, id: number) {
   return pedir<ExpedienteProyecto>(`proyectos/${id}/expediente`, token);
+}
+
+// ---------------------------------------------------------------------------
+// Planeación por horas (cantidades, personas y jornada; holgura de ±10 %)
+// ---------------------------------------------------------------------------
+
+export type PartidaPlan = { concepto: string; cantidad: number; horasPorUnidad: number; horas?: number };
+
+export type PlaneacionProyecto = {
+  proyectoId: number;
+  tienePlan: boolean;
+  partidas: PartidaPlan[];
+  sugeridas: PartidaPlan[];
+  personas: number;
+  jornada: number;
+  diasPorSemana: number;
+  turno: "DIA" | "NOCHE";
+  foraneo: boolean;
+  requiere: string[];
+  horasPersona: number;
+  horasPorPersona: number;
+  diasDeTrabajo: number;
+  semanasDeTrabajo: number;
+  horasMinimas: number;
+  horasMaximas: number;
+  horasAsignadas: number;
+  horasReales: number;
+  rendimiento: { estado: "EFICIENTE" | "EN_TIEMPO" | "DEFICIENTE" | "SIN_PLAN"; desviacionPct: number | null };
+};
+
+export type GuardarPlaneacion = {
+  foraneo: boolean;
+  turno: "DIA" | "NOCHE";
+  horasPorDia: number;
+  personas: number;
+  diasPorSemana?: number;
+  partidas: { concepto: string; cantidad: number; horasPorUnidad: number }[];
+};
+
+export function obtenerPlaneacion(token: string, id: number) {
+  return pedir<PlaneacionProyecto>(`proyectos/${id}/planeacion`, token);
+}
+
+export function guardarPlaneacion(token: string, id: number, datos: GuardarPlaneacion) {
+  return pedir<PlaneacionProyecto>(`proyectos/${id}/planeacion`, token, { method: "PUT", body: JSON.stringify(datos) });
 }

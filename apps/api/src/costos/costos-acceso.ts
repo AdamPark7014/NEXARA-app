@@ -48,6 +48,16 @@ export function veTodoCostos(actor: ActorCostos | null | undefined): boolean {
   return esSuperAdmin(actor) || actor.roleKey === ROLES.CEO || isCeoEquivalentEmail(actor.email) || esContadora(actor);
 }
 
+/**
+ * La ganancia (venta contra costo y margen) es solo del dueño (Adam, 12-12-2026: «la ganancia total solamente el
+ * dueño… el project manager nada más ve cuánto cuesta el proyecto a nivel operativo»). Ni la contadora ni quien
+ * coordina: ellos ven el costo, no cuánto se gana.
+ */
+export function veGanancia(actor: ActorCostos | null | undefined): boolean {
+  if (!actor) return false;
+  return esSuperAdmin(actor) || actor.roleKey === ROLES.CEO || isCeoEquivalentEmail(actor.email);
+}
+
 export function puedeLigarHoras(actor: ActorCostos | null | undefined): boolean {
   if (!actor) return false;
   return veTodoCostos(actor) || ROLES_QUE_LIGAN.includes(String(actor.roleKey ?? ''));

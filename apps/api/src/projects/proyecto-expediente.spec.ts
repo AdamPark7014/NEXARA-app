@@ -12,6 +12,14 @@ describe('expediente del proyecto', () => {
     expect(out[0]).toMatchObject({ folio: 'COT-1', total: 116, hechaPor: 'Daniela', aprobada: true });
   });
 
+  it('una cotización mandada a este proyecto es suya; la mandada a otro lado no se ofrece', () => {
+    const out = cotizacionesDelProyecto(
+      [{ ...cot(4, 'DRAFT'), proyectoId: 9, destino: 'PROYECTO' }, { ...cot(5, 'DRAFT'), proyectoId: 2, destino: 'PROYECTO' }, { ...cot(6, 'DRAFT'), destino: 'OPERATIVO' }],
+      null, new Set(), new Map(), 9,
+    );
+    expect(out.map((c) => [c.id, c.ligada, c.enOtroLado])).toEqual([[4, true, false], [5, false, true], [6, false, true]]);
+  });
+
   it('la conversión solo cuenta las cotizaciones con respuesta', () => {
     expect(conversion([cot(1, 'APPROVED'), cot(2, 'DRAFT'), cot(3, 'REJECTED'), cot(4, 'EXPIRED')])).toEqual({
       total: 4, aprobadas: 1, rechazadas: 2, abiertas: 1, porcentaje: 33,

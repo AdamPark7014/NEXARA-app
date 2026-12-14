@@ -64,12 +64,14 @@ import SeccionDocumentos from "../_componentes/SeccionDocumentos";
 import SeccionActividades from "../_componentes/SeccionActividades";
 import SeccionCostos from "../_componentes/SeccionCostos";
 import SeccionExpediente from "../_componentes/SeccionExpediente";
+import SeccionPlaneacion from "../_componentes/SeccionPlaneacion";
 import { useAccesoCostos } from "@/components/costos/piezas";
 import styles from "../ficha.module.css";
 import { contar } from "@/lib/plural";
 
 const PESTANAS = [
   { id: "resumen", titulo: "Resumen" },
+  { id: "planeacion", titulo: "Planeación" },
   { id: "cronograma", titulo: "Cronograma" },
   { id: "alcance", titulo: "Alcance" },
   { id: "requerimientos", titulo: "Requerimientos" },
@@ -749,7 +751,9 @@ export default function ProyectoDetallePage() {
           ) : pestana === "documentos" ? (
             <SeccionDocumentos {...seccion} />
           ) : pestana === "cotizaciones" || pestana === "planos" || pestana === "gastos" || pestana === "vehiculos" || pestana === "gente" ? (
-            <SeccionExpediente proyectoId={p.id} token={seccion.token} vista={pestana} />
+            <SeccionExpediente proyectoId={p.id} token={seccion.token} vista={pestana} planos={p.documents.filter((d) => d.kind === "PLANO")} />
+          ) : pestana === "planeacion" ? (
+            <SeccionPlaneacion proyectoId={p.id} token={seccion.token} puedeEditar />
           ) : pestana === "costos" ? (
             veCostos ? <SeccionCostos proyecto={p} token={seccion.token} /> : null
           ) : pestana === "historial" ? (
