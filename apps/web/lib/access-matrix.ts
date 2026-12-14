@@ -212,6 +212,8 @@ export type ModuleId =
   | "erp-servicios"
   | "erp-cotizaciones"
   | "erp-proyectos"
+  | "erp-operativo"
+  | "erp-documentos"
   | "erp-videovigilancia"
   | "erp-almacen"
   | "erp-herramientas"
@@ -476,6 +478,29 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
       R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL,
       R.SALES_MANAGER, R.PROJECT_MANAGER, R.SENIOR_ENGINEER,
       R.ADMIN_STAFF, R.MAINTENANCE_COORDINATOR,
+    ],
+    group: "Clientes y obra", visible: true,
+  },
+  "erp-operativo": {
+    id: "erp-operativo", panel: PANELS.ERP, path: "/operativo",
+    label: "Operativo", description: "Ventas a clientes finales y tareas internas",
+    icon: "🗂️",
+    // Lo que no es proyecto ni servicio: ventas sueltas a un cliente final y tareas internas (paquete C, 14-12).
+    allowedRoles: [
+      R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL,
+      R.SALES_MANAGER, R.PROJECT_MANAGER, R.SENIOR_ENGINEER,
+      R.ADMIN_STAFF, R.MAINTENANCE_COORDINATOR, R.SALES_REP,
+    ],
+    group: "Clientes y obra", visible: true,
+  },
+  "erp-documentos": {
+    id: "erp-documentos", panel: PANELS.ERP, path: "/documentos",
+    label: "Documentos", description: "Cartas, oficios e informes con la portada de las cotizaciones",
+    icon: "📄",
+    allowedRoles: [
+      R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL,
+      R.SALES_MANAGER, R.PROJECT_MANAGER, R.SENIOR_ENGINEER,
+      R.ADMIN_STAFF, R.MAINTENANCE_COORDINATOR, R.SALES_REP,
     ],
     group: "Clientes y obra", visible: true,
   },

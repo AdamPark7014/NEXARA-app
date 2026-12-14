@@ -46,9 +46,10 @@ import { conRegreso, useRegreso } from "@/lib/regreso";
 import { avisarCotizacionGuardada } from "./eventos";
 import { DialogoGanada, DialogoPerdida } from "../_editor/ComoTermino";
 import DialogoEnvio from "../_editor/DialogoEnvio";
+import MandarA from "./MandarA";
 import s from "./detalle.module.css";
 
-type Dialogo = null | "enviar" | "ganada" | "perdida" | "pasar" | "revisar" | "descartar";
+type Dialogo = null | "enviar" | "ganada" | "perdida" | "pasar" | "revisar" | "descartar" | "mandar";
 
 const ETIQUETA: Record<AccionDeDetalle, string> = {
   enviar: "Enviar al cliente",
@@ -324,15 +325,26 @@ export default function DetalleCotizacion({
             {movil && ETIQUETA_TELEFONO[a] ? ETIQUETA_TELEFONO[a] : etiquetaDe(a)}
           </Button>
         ))}
-        {enMenu.length ? (
+        {/* «Mandar a…» siempre está: Cotizaciones es solo para borradores (paquete C, 14-12). */}
+        {(
           <Desplegable
             etiqueta="Más acciones"
             tituloBoton="Más acciones"
             boton={<Ico nombre="more" size={18} />}
             claseBoton={s.botonMas}
           >
-            {(cerrar) =>
-              enMenu.map((a) => (
+            {(cerrar) => [
+              <OpcionDeMenu
+                key="mandar"
+                icono={<Ico nombre="send" size={16} />}
+                onClick={() => {
+                  cerrar();
+                  setDialogo("mandar");
+                }}
+              >
+                Mandar a proyecto, servicio o cliente final
+              </OpcionDeMenu>,
+              ...enMenu.map((a) => (
                 <OpcionDeMenu
                   key={a}
                   icono={icono(a)}
@@ -344,10 +356,10 @@ export default function DetalleCotizacion({
                 >
                   {etiquetaDe(a)}
                 </OpcionDeMenu>
-              ))
-            }
+              )),
+            ]}
           </Desplegable>
-        ) : null}
+        )}
         {movil ? (
           <div className={s.pasos} role="group" aria-label={`Etapas: ${pasoActual}`}>
             <ol className={s.pasosBarras}>
@@ -647,6 +659,17 @@ export default function DetalleCotizacion({
         </aside>
       </div>
 
+      {dialogo === "mandar" ? (
+        <MandarA
+          id={id}
+          folio={folioCorto(detalle.folio)}
+          onCerrar={() => setDialogo(null)}
+          onMandada={(ruta) => {
+            setDialogo(null);
+            router.push(ruta);
+          }}
+        />
+      ) : null}
       {dialogo === "enviar" ? (
         <DialogoEnvio
           detalle={detalle}

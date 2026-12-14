@@ -19,6 +19,9 @@ export const CORE_OLA1_MODULE_IDS: readonly string[] = [
   'erp-cotizaciones',
   // Proyectos (plan, cronograma, alcance, equipo y documentos), mismo motivo.
   'erp-proyectos',
+  // Operativo (ventas a clientes finales y tareas internas) y Documentos con la portada de las cotizaciones (14-12).
+  'erp-operativo',
+  'erp-documentos',
   // Diseñador de videovigilancia: encargados de área y el arquitecto (`lib/cctv/acceso.ts`).
   'erp-videovigilancia',
   // KPIs del equipo (retardos, uniforme, horas laboradas vs productivas): vive en /erp/asistencias.
