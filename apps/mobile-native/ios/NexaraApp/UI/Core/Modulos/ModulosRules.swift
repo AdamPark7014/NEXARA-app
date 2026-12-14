@@ -65,23 +65,24 @@ enum ModulosRules {
         )
     }
 
-    /// Los doce módulos, en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android.
+    /// Los catorce módulos, en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android
+    /// (`ModulosRules.CATALOGO`, la fuente): antes Viáticos, Gastos y Nómina salían de otro tono en iPhone (13-12).
     static let catalogo: [Modulo] = [
         Modulo(
             clave: claveClientes, etiqueta: "Clientes", etiquetaCorta: "Clientes",
-            familia: .clientesObra, variacion: -26, extra: nil, icono: "person.2"
+            familia: .clientesObra, variacion: -28, extra: nil, icono: "person.2"
         ),
         deExtra(.cotizaciones, familia: .clientesObra, variacion: 0, icono: "doc.text"),
-        deExtra(.proyectos, familia: .clientesObra, variacion: 26, icono: "folder"),
-        deExtra(.aprobaciones, familia: .equipo, variacion: -24, icono: "checkmark.seal"),
-        deExtra(.kpisEquipo, familia: .equipo, variacion: 18, icono: "chart.line.uptrend.xyaxis"),
+        deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
+        deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
+        deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
-        deExtra(.herramientas, familia: .recursos, variacion: -24, icono: "wrench.and.screwdriver"),
-        deExtra(.vehiculos, familia: .recursos, variacion: 16, icono: "car"),
+        deExtra(.herramientas, familia: .recursos, variacion: -18, icono: "wrench.and.screwdriver"),
+        deExtra(.vehiculos, familia: .recursos, variacion: 14, icono: "car"),
         deExtra(.reuniones, familia: .recursos, variacion: 36, icono: "person.3"),
-        deExtra(.gastos, familia: .dinero, variacion: 28, icono: "creditcard"),
-        deExtra(.pagosEmpleados, familia: .dinero, variacion: 2, icono: "dollarsign.circle"),
-        deExtra(.viaticos, familia: .dinero, variacion: 54, icono: "banknote"),
+        deExtra(.gastos, familia: .dinero, variacion: 14, icono: "creditcard"),
+        deExtra(.pagosEmpleados, familia: .dinero, variacion: -8, icono: "dollarsign.circle"),
+        deExtra(.viaticos, familia: .dinero, variacion: -30, icono: "banknote"),
         deExtra(.usuarios, familia: .plataforma, variacion: -30, icono: "person.crop.circle.badge.checkmark"),
         deExtra(.control, familia: .plataforma, variacion: 0, icono: "slider.horizontal.3", corta: "Control"),
     ]

@@ -247,7 +247,7 @@ private struct SeccionViaticosYGastos: View {
         NxAgrupada(titulo: "Viáticos y gastos", subtitulo: "Se aprueban en su propia pantalla.") {
             if viaticos > 0 {
                 NavigationLink {
-                    ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title)
+                    ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title, modulo: CoreExtraModule.viaticos.rawValue)
                 } label: {
                     NxFila(titulo: "Viáticos del equipo", subtitulo: Self.espera(viaticos), chevron: true)
                 }
@@ -256,7 +256,7 @@ private struct SeccionViaticosYGastos: View {
             if viaticos > 0 && gastos > 0 { NxAgrupadaDivisor() }
             if gastos > 0 {
                 NavigationLink {
-                    GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title)
+                    GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title, modulo: CoreExtraModule.gastos.rawValue)
                 } label: {
                     NxFila(titulo: "Gastos", subtitulo: Self.espera(gastos), chevron: true)
                 }

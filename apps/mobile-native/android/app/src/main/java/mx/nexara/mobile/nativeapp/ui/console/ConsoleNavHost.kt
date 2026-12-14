@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -685,9 +686,22 @@ fun ConsoleNavHost(
                     onCampana = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },
                 )
             } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+                // Identidad del módulo (capataz 13-12): en la pantalla raíz de cada módulo, su ícono en su color.
+                val moduloDeRuta = when (currentRoute) {
+                    ConsoleRoutes.Clients -> ModulosRules.CLAVE_CLIENTES
+                    else -> CoreExtraModule.entries.firstOrNull { ConsoleRoutes.forExtra(it) == currentRoute }?.key
+                }
+                val iconoDeModulo = when {
+                    moduloDeRuta == null -> null
+                    moduloDeRuta == ModulosRules.CLAVE_CLIENTES -> mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Clientes
+                    else -> CoreExtraModule.entries.firstOrNull { it.key == moduloDeRuta }
+                        ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
+                }
                 NxTopBar(
                     title = currentTitle,
                     onBack = if (showBack) ({ navController.popBackStack() }) else null,
+                    moduloIcono = iconoDeModulo,
+                    moduloColor = moduloDeRuta?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark).relleno },
                     // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
                     actions = { cabeceraDestino.contenido?.invoke(this) },
                 )

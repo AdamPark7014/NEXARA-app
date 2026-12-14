@@ -234,19 +234,35 @@ fun NxTopBar(
     onBack: (() -> Unit)? = null,
     unreadCount: Int = 0,
     onBell: (() -> Unit)? = null,
+    /** Identidad del módulo (capataz 13-12): su ícono en un cuadro de su color, junto al título. */
+    moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    moduloColor: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Column(modifier) {
         TopAppBar(
             title = {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = NxColors.Slate,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (moduloIcono != null && moduloColor != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(moduloColor, RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(moduloIcono, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = NxColors.Slate,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
             },
             navigationIcon = {
                 if (onBack != null) {

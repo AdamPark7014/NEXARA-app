@@ -733,10 +733,10 @@ struct ModulosView: View {
         switch abierto {
         case .clientes:
             ClientesHomeView()
-                .nxBrandNavBar(title: CoreModule.clientes.title)
+                .nxBrandNavBar(title: CoreModule.clientes.title, modulo: ModulosRules.claveClientes)
         case .modulo(let modulo):
             CoreExtraDestination(module: modulo)
-                .nxBrandNavBar(title: modulo.title)
+                .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
         case .persona(let id, let nombre):
             TeamMemberDetailView(userId: id, nombre: nombre, isSelf: String(id) == session.currentUser?.id)
                 .nxBrandNavBar()

@@ -229,7 +229,7 @@ struct InicioView: View {
         // Un acceso rápido empuja su módulo en la pila de Inicio (con su flecha de volver).
         .navigationDestination(item: $extraAbierto) { modulo in
             CoreExtraDestination(module: modulo)
-                .nxBrandNavBar(title: modulo.title)
+                .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
         }
         .navigationDestination(isPresented: $perfilAbierto) {
             MyProfileView()

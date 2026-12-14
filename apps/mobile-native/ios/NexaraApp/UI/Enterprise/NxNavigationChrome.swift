@@ -105,6 +105,8 @@ private struct NxBrandNavBarModifier: ViewModifier {
     let title: String?
     let showsBell: Bool
     let estilo: NxNavBarEstilo
+    /// Clave del módulo (`ModulosRules`): su ícono en un cuadro de su color junto al título (capataz 13-12).
+    let modulo: String?
     @Environment(\.nxOpenNotifications) private var openNotifications
     @State private var hayOtraDentro = false
 
@@ -126,7 +128,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         .toolbar {
             if muestraTitulo {
                 ToolbarItem(placement: .principal) {
-                    NxBrandNavTitle(text: title ?? "", estilo: estilo)
+                    NxBrandNavTitle(text: title ?? "", estilo: estilo, modulo: modulo)
                 }
             }
             if muestraCampana {
@@ -166,14 +168,25 @@ private struct NxBrandNavBarModifier: ViewModifier {
 private struct NxBrandNavTitle: View {
     let text: String
     let estilo: NxNavBarEstilo
+    var modulo: String? = nil
 
     var body: some View {
-        Text(text)
-            .font(.system(size: estilo.tamanoTitulo, weight: .semibold))
-            .foregroundStyle(estilo.tinta)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 10) {
+            if let modulo, let datos = ModulosRules.porClave(modulo) {
+                Image(systemName: datos.icono)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 28, height: 28)
+                    .background(ModulosRules.tinta(de: datos).relleno, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .font(.system(size: estilo.tamanoTitulo, weight: .semibold))
+                .foregroundStyle(estilo.tinta)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
@@ -193,8 +206,8 @@ extension View {
     /// Regla: lo aplica QUIEN ABRE la pantalla (el shell a sus pestañas y
     /// cubiertas, el hub a sus módulos, cada pantalla a lo que empuja). Si dos lo
     /// aplican a la misma vista no pasa nada: se ve una sola campana.
-    func nxBrandNavBar(title: String? = nil, showsBell: Bool = false, estilo: NxNavBarEstilo = .core) -> some View {
-        modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo))
+    func nxBrandNavBar(title: String? = nil, showsBell: Bool = false, estilo: NxNavBarEstilo = .core, modulo: String? = nil) -> some View {
+        modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo, modulo: modulo))
     }
 
     /// Pestaña raíz con el título GRANDE del sistema (34, el mismo de Chat y Módulos con `NxPantallaGrande`):

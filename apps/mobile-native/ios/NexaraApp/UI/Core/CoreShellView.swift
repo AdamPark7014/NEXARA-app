@@ -346,7 +346,7 @@ struct CoreShellView: View {
                 // Mismo destino que en el hub: un enlace o un push a Vehículos,
                 // Almacén o Proyectos abre su pantalla.
                 CoreExtraDestination(module: module)
-                    .nxBrandNavBar(title: module.title)
+                    .nxBrandNavBar(title: module.title, modulo: module.rawValue)
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
