@@ -221,7 +221,7 @@ enum GastosRules {
     }
 
     /// Bajo el título: UNA línea con la suma de lo que se ve (MXN) y qué pasa al tocar un gasto.
-    /// «Suman $2,775.50 MXN · toca uno para ver su comprobante y aprobarlo.»
+    /// «Suman $2,775.50 MXN»
     static func subtituloLista(_ filtro: Filtro, visibles: [Gasto], puedeDecidir: Bool) -> String {
         if filtro == .rechazados { return "Los rechazados no suman: ya no van a contabilidad." }
         let sumados = visibles.filter { estadoDe($0) != .rechazado }.count
@@ -229,7 +229,8 @@ enum GastosRules {
         if filtro == .sinComprobante {
             return "\(suma) · \(pistaSinComprobante(visibles.count))"
         }
-        return "\(suma) · \(pistaLista(puedeDecidir: puedeDecidir))"
+        // Capataz 13-12: solo la suma; «toca uno para…» era relleno (la paloma de cada fila ya aprueba).
+        return suma
     }
 
     /// La pista de la celda «Sin comprobante», con su concordancia: «todo comprobado», «bloquea el

@@ -36,7 +36,7 @@ final class GastosTextoTests: XCTestCase {
         let uno = [gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg")]
         XCTAssertEqual(
             GastosRules.subtituloLista(.porAutorizar, visibles: uno, puedeDecidir: true),
-            "Suma $100.00 MXN · toca uno para ver su comprobante y aprobarlo."
+            "Suma $100.00 MXN"
         )
 
         let dos = [
@@ -45,7 +45,7 @@ final class GastosTextoTests: XCTestCase {
         ]
         XCTAssertEqual(
             GastosRules.subtituloLista(.porAutorizar, visibles: dos, puedeDecidir: false),
-            "Suman $200.00 MXN · toca uno para ver su comprobante."
+            "Suman $200.00 MXN"
         )
     }
 

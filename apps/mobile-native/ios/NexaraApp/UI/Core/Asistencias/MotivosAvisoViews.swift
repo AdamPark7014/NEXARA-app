@@ -32,10 +32,13 @@ struct MotivoAvisoFranja: View {
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(textoInvitacion(objetado))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Capataz 13-12: solo se escribe algo si el jefe objetó; si no, el botón ya dice qué hacer.
+                if let texto = textoInvitacion(objetado) {
+                    Text(texto)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 NxSecondaryButton(MotivosAvisoRules.boton(aviso), fullWidth: true) {
                     error = nil
                     abierta = true
@@ -55,14 +58,10 @@ struct MotivoAvisoFranja: View {
         .sheet(isPresented: $abierta) { hoja }
     }
 
-    private func textoInvitacion(_ objetado: MotivoAviso?) -> String {
-        if let objetado {
-            let nota = objetado.nota.map { ": «\($0)»" } ?? ""
-            return "Tu jefe objetó tu motivo\(nota). Los avisos siguen."
-        }
-        return aviso == MotivosAvisoRules.sinEntrada
-            ? "¿Hoy no te toca entrar? Deja el motivo para que tu jefe lo revise."
-            : "¿En junta, en traslado o esperando material? Deja el motivo para que tu jefe lo revise."
+    private func textoInvitacion(_ objetado: MotivoAviso?) -> String? {
+        guard let objetado else { return nil }
+        let nota = objetado.nota.map { ": «\($0)»" } ?? ""
+        return "Tu jefe objetó tu motivo\(nota). Los avisos siguen."
     }
 
     private var hoja: some View {

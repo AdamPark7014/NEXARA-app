@@ -111,15 +111,14 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
         if (vigente != null) {
             Text(MotivosAvisoRules.textoVigente(vigente, ::horaCorta), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
         } else {
-            Text(
-                when {
-                    objetado != null -> "Tu jefe objetó tu motivo${objetado.nota?.let { ": «$it»" } ?: ""}. Los avisos siguen."
-                    aviso == MotivosAvisoRules.SIN_ENTRADA -> "¿Hoy no te toca entrar? Deja el motivo para que tu jefe lo revise."
-                    else -> "¿En junta, en traslado o esperando material? Deja el motivo para que tu jefe lo revise."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Fg2,
-            )
+            // Capataz 13-12: solo se escribe algo si el jefe objetó; si no, el botón ya dice qué hacer.
+            if (objetado != null) {
+                Text(
+                    "Tu jefe objetó tu motivo${objetado.nota?.let { ": «$it»" } ?: ""}. Los avisos siguen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Fg2,
+                )
+            }
             NxSecondaryButton(
                 text = MotivosAvisoRules.boton(aviso),
                 onClick = {
