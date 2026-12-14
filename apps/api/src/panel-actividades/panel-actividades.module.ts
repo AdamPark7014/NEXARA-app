@@ -1,4 +1,5 @@
 import { Controller, Get, Injectable, Module, UseGuards } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
@@ -65,5 +66,5 @@ export class PanelActividadesController {
   }
 }
 
-@Module({ controllers: [PanelActividadesController], providers: [PanelActividadesService] })
+@Module({ imports: [PrismaModule], controllers: [PanelActividadesController], providers: [PanelActividadesService] })
 export class PanelActividadesModule {}
