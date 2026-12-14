@@ -43,6 +43,8 @@ vi.mock("@/components/ToolRenewalsTable", () => ({ default: () => <div data-test
 vi.mock("@/components/ToolRequestForm", () => ({ default: () => <div data-testid="tool-form" /> }));
 vi.mock("@/components/ToolUserKitPanel", () => ({ default: () => <div data-testid="kits-equipo" /> }));
 vi.mock("@/components/ToolMyKitPanel", () => ({ default: () => <div data-testid="mi-kit" /> }));
+vi.mock("@/components/almacen/RecoleccionAlmacenPanel", () => ({ default: () => <div data-testid="panel-recoleccion" /> }));
+vi.mock("@/components/almacen/KitInspeccionesPanel", () => ({ default: () => <div data-testid="panel-inspecciones" /> }));
 vi.mock("@/components/almacen/HerramientasPorEtiquetaPanel", () => ({ default: () => <div data-testid="panel-etiquetas" /> }));
 
 const TALADRO = { origen: "herramienta", id: 7, nombre: "Taladro DeWalt", href: "/erp/almacen/herramientas?herramienta=7" };

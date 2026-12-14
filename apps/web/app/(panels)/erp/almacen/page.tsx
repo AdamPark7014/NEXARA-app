@@ -5,18 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import WarehouseOutlined from "@mui/icons-material/WarehouseOutlined";
 import { PageHead, Tabs, type TabItem } from "@/components/base";
 import { useUser } from "@/components/UserContext";
-import { getErpInventorySectionConfig, getOpsTeamSectionConfig } from "@/lib/section-views";
+import { getErpInventorySectionConfig } from "@/lib/section-views";
 import { VistaAlmacen, type WarehouseView } from "../warehouse/VistaAlmacen";
 import ReabastecimientoPanel from "@/components/almacen/ReabastecimientoPanel";
-import RecoleccionAlmacenPanel from "@/components/almacen/RecoleccionAlmacenPanel";
-import KitInspeccionesPanel from "@/components/almacen/KitInspeccionesPanel";
 import ScannerAlmacenPanel from "@/components/almacen/ScannerAlmacenPanel";
-import HerramientasPorEtiquetaPanel from "@/components/almacen/HerramientasPorEtiquetaPanel";
-import ToolRequestsTable from "@/components/ToolRequestsTable";
-import ToolRequestForm from "@/components/ToolRequestForm";
-import ToolUserKitPanel from "@/components/ToolUserKitPanel";
-import ToolMyKitPanel from "@/components/ToolMyKitPanel";
-import ToolInventoryPanel from "@/components/ToolInventoryPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
 import s from "./almacen-portada.module.css";
@@ -32,7 +24,8 @@ import s from "./almacen-portada.module.css";
  * activada la superficie Core.
  */
 
-// Sin íconos: con diez pestañas, así caben todas en una fila hasta en una pantalla de 1280 px.
+// Solo lo del almacén. Herramientas y kits tienen su módulo (`/erp/almacen/herramientas`): Adam, 13-12-2026,
+// «¿por qué en almacén tienes herramientas cuando ya existe un módulo de herramientas?».
 const PESTANAS = [
   { key: "inventario", label: "Inventario" },
   { key: "dashboard", label: "Resumen" },
@@ -42,8 +35,6 @@ const PESTANAS = [
   { key: "conteos", label: "Conteos" },
   { key: "scanner", label: "Escáner" },
   { key: "reabastecimiento", label: "Reabastecimiento" },
-  { key: "herramientas", label: "Herramientas" },
-  { key: "kits", label: "Kits" },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["key"];
@@ -66,18 +57,7 @@ export default function AlmacenPage() {
   const router = useRouter();
   const pathname = usePathname();
   const cfg = useMemo(() => getErpInventorySectionConfig(user, "warehouse"), [user]);
-  const herramientasCfg = useMemo(() => getOpsTeamSectionConfig(user, "tools"), [user]);
-  const gestionaHerramientas =
-    herramientasCfg.viewMode === "manage"
-    || herramientasCfg.viewMode === "manage_execute"
-    || herramientasCfg.canApprove;
-  const puedePedirHerramientas = herramientasCfg.canCreate;
-
-  const [highlightId, setHighlightId] = useState<string | null>(null);
   const [tab, setTab] = useState<Pestana>("inventario");
-  // Cada entrega o devolución por etiqueta vuelve a montar el mostrador de
-  // recolección: su lista de «esperando a que las recojan» no escucha el socket.
-  const [movimientosPorEtiqueta, setMovimientosPorEtiqueta] = useState(0);
   // Abrir un artículo desde la búsqueda rápida vuelve a montar el inventario, que lee
   // `?producto=` al montar (el router no lo vuelve a montar si solo cambia la query).
   const [vueltasInventario, setVueltasInventario] = useState(0);
@@ -96,10 +76,19 @@ export default function AlmacenPage() {
   // Los avisos traen `?tab=`: reabastecimiento, una recolección o una revisión de kit.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const desdeUrl = pestanaValida(params.get("tab"));
+    const pedida = params.get("tab");
+    // Los avisos viejos de herramientas y kits caían aquí: ahora van a su módulo.
+    if (pedida === "herramientas" || pedida === "kits") {
+      const destino = new URLSearchParams();
+      destino.set("tab", pedida === "kits" ? "kits" : "requests");
+      const resaltado = params.get("highlight");
+      if (resaltado) destino.set("highlight", resaltado);
+      router.replace(`/erp/almacen/herramientas?${destino.toString()}`);
+      return;
+    }
+    const desdeUrl = pestanaValida(pedida);
     if (desdeUrl) setTab(desdeUrl);
-    setHighlightId(params.get("highlight"));
-  }, [pathname]);
+  }, [pathname, router]);
 
   // La pestaña queda en la URL para que recargar o compartir el enlace caiga en el mismo sitio.
   const cambiarTab = useCallback(
@@ -175,35 +164,6 @@ export default function AlmacenPage() {
         {tab === "scanner" && <ScannerAlmacenPanel />}
 
         {tab === "reabastecimiento" && <ReabastecimientoPanel />}
-
-        {tab === "herramientas" && (
-          <div className={s.pila}>
-            {gestionaHerramientas && (
-              <>
-                <HerramientasPorEtiquetaPanel
-                  onCambio={() => setMovimientosPorEtiqueta((n) => n + 1)}
-                />
-                <RecoleccionAlmacenPanel key={movimientosPorEtiqueta} />
-                <ToolInventoryPanel />
-                <ToolRequestsTable highlightId={highlightId} />
-              </>
-            )}
-            {puedePedirHerramientas && <ToolRequestForm />}
-            {!gestionaHerramientas && !puedePedirHerramientas && <ToolMyKitPanel />}
-          </div>
-        )}
-
-        {tab === "kits" &&
-          (gestionaHerramientas ? (
-            // Sin banner de ayuda: los títulos de cada bloque ya dicen qué es cada
-            // cosa, y el recuadro solo añadía un rectángulo más a la pantalla.
-            <div className={s.pila}>
-              <KitInspeccionesPanel />
-              <ToolUserKitPanel />
-            </div>
-          ) : (
-            <ToolMyKitPanel />
-          ))}
       </div>
     </>
   );

@@ -23,6 +23,8 @@ import MisPrestamos from "@/components/herramientas/MisPrestamos";
 import ToolRenewalsTable from "@/components/ToolRenewalsTable";
 import ToolRequestForm from "@/components/ToolRequestForm";
 import HerramientasPorEtiquetaPanel from "@/components/almacen/HerramientasPorEtiquetaPanel";
+import RecoleccionAlmacenPanel from "@/components/almacen/RecoleccionAlmacenPanel";
+import KitInspeccionesPanel from "@/components/almacen/KitInspeccionesPanel";
 import BusquedaRapidaInventario from "@/components/almacen/BusquedaRapidaInventario";
 import { esMismaPagina, type ResultadoBusqueda } from "@/lib/busqueda-inventario-api";
 import s from "../almacen-portada.module.css";
@@ -61,6 +63,7 @@ export default function ToolsPage() {
   }, [pathname]);
 
   const [managerTab, setManagerTab] = useState<ManagerTab>("inventory");
+  const [movimientosPorEtiqueta, setMovimientosPorEtiqueta] = useState(0);
   const [loanTab, setLoanTab] = useState<LoanTab>("mykit");
   // Christian/Iván + loan-creator: una familia de tabs a la vez.
   const [pane, setPane] = useState<"manage" | "loan">(() =>
@@ -198,11 +201,19 @@ export default function ToolsPage() {
         {showManagePane && managerTab === "inventory" && (
           <ToolInventoryPanel key={vueltasInventario} busquedaInicial={busquedaInventario} abrirAlta={abrirAlta} />
         )}
-        {showManagePane && managerTab === "kits" && <ToolUserKitPanel />}
+        {showManagePane && managerTab === "kits" && (
+          // Las revisiones de kit vivían en Almacén; son de herramientas (Adam, 13-12-2026).
+          <div className={s.pila}>
+            <KitInspeccionesPanel />
+            <ToolUserKitPanel />
+          </div>
+        )}
         {showManagePane && managerTab === "requests" && (
           // Entregar y recibir con la etiqueta; la tabla de abajo se recarga sola por socket.
           <div className={s.pila}>
-            <HerramientasPorEtiquetaPanel />
+            <HerramientasPorEtiquetaPanel onCambio={() => setMovimientosPorEtiqueta((n) => n + 1)} />
+            {/* Lo que espera a que lo recojan no escucha el socket: se vuelve a montar con cada entrega. */}
+            <RecoleccionAlmacenPanel key={movimientosPorEtiqueta} />
             <ToolRequestsTable highlightId={highlightId} />
           </div>
         )}

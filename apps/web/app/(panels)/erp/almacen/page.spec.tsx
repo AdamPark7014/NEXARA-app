@@ -94,8 +94,6 @@ describe("portada de almacén", () => {
       "Conteos",
       "Escáner",
       "Reabastecimiento",
-      "Herramientas",
-      "Kits",
     ]);
   });
 
@@ -132,7 +130,7 @@ describe("portada de almacén", () => {
   it("fuera de las pestañas de stock no monta la vista de almacén", async () => {
     ponerUrl("");
     render(<AlmacenPage />);
-    await userEvent.click(screen.getByRole("tab", { name: "Herramientas" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Reabastecimiento" }));
     expect(screen.queryByTestId("almacen-stock")).not.toBeInTheDocument();
   });
 
@@ -149,20 +147,19 @@ describe("portada de almacén", () => {
     expect(screen.getByTestId("panel-reabastecimiento")).toBeInTheDocument();
   });
 
-  it("herramientas enseña el mostrador y las solicitudes a quien administra", async () => {
+  // Adam, 13-12-2026: herramientas y kits tienen su módulo; Almacén ya no los repite.
+  it("no repite Herramientas ni Kits: viven en su módulo", () => {
     ponerUrl("");
     render(<AlmacenPage />);
-    await userEvent.click(screen.getByRole("tab", { name: "Herramientas" }));
-    expect(screen.getByTestId("panel-recoleccion")).toBeInTheDocument();
-    expect(screen.getByTestId("tool-requests")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Herramientas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Kits" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tool-requests")).not.toBeInTheDocument();
   });
 
-  it("kits enseña las revisiones y los kits del equipo", async () => {
-    ponerUrl("");
+  it("un aviso viejo con ?tab=herramientas no pinta herramientas aquí", () => {
+    ponerUrl("tab=herramientas&highlight=7");
     render(<AlmacenPage />);
-    await userEvent.click(screen.getByRole("tab", { name: "Kits" }));
-    expect(screen.getByTestId("panel-inspecciones")).toBeInTheDocument();
-    expect(screen.getByTestId("kits-equipo")).toBeInTheDocument();
+    expect(screen.queryByTestId("panel-recoleccion")).not.toBeInTheDocument();
   });
 
   it("una pestaña que no existe no rompe la portada", () => {
@@ -178,7 +175,7 @@ describe("portada de almacén", () => {
     expect(busqueda).toHaveAttribute("data-tipo", "TODOS");
     expect(busqueda).toHaveAttribute("data-foco", "si");
 
-    await userEvent.click(screen.getByRole("tab", { name: "Herramientas" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Conteos" }));
     expect(screen.getByTestId("busqueda-rapida")).toHaveAttribute("data-foco", "no");
 
     await userEvent.click(screen.getByRole("tab", { name: "Escáner" }));
