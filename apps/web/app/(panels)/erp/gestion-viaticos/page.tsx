@@ -1,392 +1,603 @@
 "use client";
 
+/**
+ * Viáticos y gastos operativos: el panel de Liz (Adam, 13-12-2026). Lo que espera su mano (aprobar, pagar con el
+ * comprobante del envío, comprobar), separado en Proyecto, Servicio y Operativo, y asignar un viático en un paso.
+ * Pantalla nueva: no reacomoda la mesa vieja.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import PageChrome from "@/components/ui/PageChrome";
+import PanelTabs from "@/components/ui/PanelTabs";
+import EmptyState from "@/components/ui/EmptyState";
+import Modal from "@/components/ui/Modal";
+import { getApiAssetOrigin } from "@/lib/api-base";
 import { useUser } from "@/components/UserContext";
-import { formatApiError } from "@/lib/erp-api";
-import { approveViatico } from "@/lib/viatics-api";
+import { useSearchParams } from "next/navigation";
 import {
   facturarTicket,
   fetchBandeja,
   fetchPorFacturar,
   revisarTicket,
-  type BandejaResponse,
   type FilaBandeja,
   type TicketViatico,
 } from "@/lib/gestion-viaticos-api";
+import {
+  ETIQUETA_DESTINO,
+  ETIQUETA_ETAPA,
+  asignarViatico,
+  decidirViatico,
+  dinero,
+  fechaCorta,
+  fetchOpcionesDestino,
+  fetchPanelGastos,
+  fetchRubros,
+  fetchServiciosOpciones,
+  pagarViatico,
+  type DestinoGasto,
+  type EtapaViatico,
+  type FilaPanel,
+  type OpcionServicio,
+  type OpcionesDestino,
+  type PanelGastos,
+  type Rubro,
+} from "@/lib/gastos-panel-api";
 import styles from "./gestion-viaticos.module.css";
-import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
-import PageChrome from "@/components/ui/PageChrome";
-import PanelTabs from "@/components/ui/PanelTabs";
-import EmptyState from "@/components/ui/EmptyState";
 
-type Vista = "bandeja" | "tickets" | "por-facturar" | "asignar";
+type Pestana = "TODO" | DestinoGasto;
+type FiltroEtapa = "ABIERTOS" | EtapaViatico | "TICKETS" | "FACTURAR";
 
-const ETIQUETA: Record<string, string> = {
-  ticket_hoy: "Vence hoy",
-  comprobacion: "Comprobación",
-  viatico: "Viático",
-  vehiculo: "Vehículo",
-  multa: "Multa",
-  mantenimiento: "Mantenimiento",
-  sin_responsable: "Falta responsable",
-};
+const ABIERTAS: EtapaViatico[] = ["POR_APROBAR", "POR_PAGAR", "POR_COMPROBAR"];
 
-export default function GestionViaticosPage() {
-  const { token, user } = useUser();
-  const search = useSearchParams();
-  const vistaUrl = search?.get("vista");
-  const vistaIni = (search?.get("vista") as Vista | null) || "bandeja";
-  const [vista, setVista] = useState<Vista>(
-    vistaIni === "por-facturar" || vistaIni === "tickets" ? vistaIni : "bandeja",
-  );
-  const [bandeja, setBandeja] = useState<BandejaResponse | null>(null);
-  const [porFacturar, setPorFacturar] = useState<TicketViatico[]>([]);
-  const [puedeFacturar, setPuedeFacturar] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+function archivo(url: string | null) {
+  if (!url) return null;
+  return /^https?:/i.test(url) ? url : `${getApiAssetOrigin()}${url}`;
+}
+
+export default function ViaticosGastosPage() {
+  const [datos, setDatos] = useState<PanelGastos | null>(null);
+  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  const [motivos, setMotivos] = useState<Record<number, string>>({});
-  const requestId = useRef(0);
-
-  useEffect(() => {
-    if (vistaUrl === "por-facturar" || vistaUrl === "tickets") setVista(vistaUrl);
-  }, [vistaUrl]);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [pestana, setPestana] = useState<Pestana>("TODO");
+  const vistaUrl = useSearchParams()?.get("vista");
+  const [etapa, setEtapa] = useState<FiltroEtapa>(
+    vistaUrl === "por-facturar" ? "FACTURAR" : vistaUrl === "tickets" ? "TICKETS" : "ABIERTOS",
+  );
+  const [ocupado, setOcupado] = useState<number | null>(null);
+  const [asignando, setAsignando] = useState(false);
+  const peticion = useRef(0);
 
   const cargar = useCallback(async () => {
-    if (!token) return;
-    const req = ++requestId.current;
-    setLoading(true);
+    const n = ++peticion.current;
+    setCargando(true);
     setError(null);
     try {
-      if (vista === "por-facturar") {
-        const data = await fetchPorFacturar(token);
-        if (req === requestId.current) {
-          setPorFacturar(data.items ?? []);
-          setPuedeFacturar(data.puedeFacturarTickets === true);
-        }
-      } else {
-        const data = await fetchBandeja(token);
-        if (req === requestId.current) setBandeja(data);
-      }
+      const d = await fetchPanelGastos();
+      if (n === peticion.current) setDatos(d);
     } catch (e) {
-      if (req === requestId.current) setError(formatApiError(e, "No se pudo cargar la mesa."));
+      if (n === peticion.current) setError((e as Error).message);
     } finally {
-      if (req === requestId.current) setLoading(false);
+      if (n === peticion.current) setCargando(false);
     }
-  }, [token, vista]);
+  }, []);
 
   useEffect(() => {
     void cargar();
-    return () => { requestId.current++; };
   }, [cargar]);
 
   const filas = useMemo(() => {
-    if (!bandeja?.items) return [] as FilaBandeja[];
-    if (vista === "tickets") {
-      return bandeja.items.filter((f) => f.clave.startsWith("ticket_"));
-    }
-    return bandeja.items;
-  }, [bandeja, vista]);
+    const todas = datos?.filas ?? [];
+    return todas.filter(
+      (f) =>
+        (pestana === "TODO" || f.destino === pestana) &&
+        (etapa === "ABIERTOS" ? ABIERTAS.includes(f.etapa) : f.etapa === etapa),
+    );
+  }, [datos, pestana, etapa]);
 
-  const actuar = async (fn: () => Promise<unknown>, mensaje: string) => {
-    if (!token || busy) return;
-    setBusy(true);
+  const abiertosDe = (d: DestinoGasto) => datos?.porDestino.find((p) => p.destino === d)?.abiertos ?? 0;
+
+  const actuar = async (id: number, fn: () => Promise<unknown>, ok: string) => {
+    if (ocupado) return;
+    setOcupado(id);
     setError(null);
-    setOk(null);
+    setAviso(null);
     try {
       await fn();
-      setOk(mensaje);
+      setAviso(ok);
       await cargar();
     } catch (e) {
-      setError(formatApiError(e));
+      setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setOcupado(null);
     }
   };
 
-  if (!token) {
-    return (
-      <div className={styles.page}>
-        <PageChrome title="Mesa de viáticos y vehículos" />
-        <EmptyState title="Inicia sesión para ver tu bandeja." />
-      </div>
-    );
-  }
+  const r = datos?.resumen;
 
   return (
     <div className={styles.page}>
       <PageChrome
-        title="Mesa de viáticos y vehículos"
-        subtitle="Todo lo que espera a la gestora, ordenado por urgencia."
-        secondaryActions={
-          <>
-            {filas.length ? (
-              <ExcelExportadorDinamico
-                preferenciaKey="nx-excel-cols-gestion-viaticos"
-                titulo="Mesa de viáticos"
-                filename="gestion-viaticos"
-                rows={filas.map((f) => ({
-                  fecha: String(f.createdAt ?? "").slice(0, 10),
-                  tipo: ETIQUETA[f.urgencia] ?? f.urgencia,
-                  titulo: f.titulo,
-                  resumen: f.resumen,
-                  monto: Number(f.monto ?? 0),
-                  urgencia: f.urgencia,
-                }))}
-                getFecha={(r) => r.fecha || null}
-                getPersonaArea={(r) => `${r.titulo} ${r.resumen}`}
-                estadoKey="urgencia"
-                estados={Object.entries(ETIQUETA).map(([value, label]) => ({ value, label }))}
-                columns={[
-                  { key: "fecha", label: "Fecha" },
-                  { key: "tipo", label: "Tipo" },
-                  { key: "titulo", label: "Título" },
-                  { key: "resumen", label: "Resumen" },
-                  { key: "monto", label: "Monto", tipo: "dinero" as const, total: "suma" as const },
-                  { key: "urgencia", label: "Urgencia" },
-                ]}
-                generadoPor={user?.nombre}
-              />
-            ) : null}
-            {/* Los anticipos y lotes se asignan en Viáticos; aquí solo se atiende lo que llega. */}
-            <Link className={styles.btn} href="/erp/finance/viatics">
-              Asignar anticipo
-            </Link>
-          </>
+        title="Viáticos y gastos operativos"
+        primaryAction={
+          <button type="button" className={styles.primario} onClick={() => setAsignando(true)}>
+            Asignar viático
+          </button>
         }
         context={
-          <PanelTabs
-            ariaLabel="Vistas de la mesa"
-            value={vista === "asignar" ? "bandeja" : vista}
-            onChange={(id) => {
-              requestId.current++;
-              setError(null);
-              setOk(null);
-              setVista(id);
-            }}
+          <PanelTabs<Pestana>
+            ariaLabel="A qué se carga"
+            value={pestana}
+            onChange={setPestana}
             tabs={[
-              { key: "bandeja", label: "Bandeja", badge: bandeja?.conteo?.total || undefined },
-              { key: "tickets", label: "Tickets por revisar" },
-              { key: "por-facturar", label: "Por facturar" },
+              { key: "TODO", label: "Todo" },
+              { key: "PROYECTO", label: "Proyectos", badge: abiertosDe("PROYECTO") || undefined },
+              { key: "SERVICIO", label: "Servicios", badge: abiertosDe("SERVICIO") || undefined },
+              { key: "OPERATIVO", label: "Operativo", badge: abiertosDe("OPERATIVO") || undefined },
             ]}
           />
         }
-      />
-
-      {error ? (
-        <p role="alert" className={styles.alert}>
-          {error}
-          <button type="button" className={styles.btn} disabled={loading} onClick={() => void cargar()}>Reintentar</button>
-        </p>
-      ) : null}
-      {ok ? <p className={styles.ok}>{ok}</p> : null}
-
-      {loading ? <p className={styles.resumen}>Cargando…</p> : null}
-      {/* El aviso de «se muestran hasta N» solo sirve cuando la lista es tan larga que pudo cortarse (el tope más chico es 40). */}
-      {!loading && !error && vista !== "por-facturar" && bandeja?.avisoLimite && (bandeja.items?.length ?? 0) >= 40 ? (
-        <p className={styles.resumen}>{bandeja.avisoLimite}</p>
-      ) : null}
-      {!loading && !error && vista === "por-facturar" && porFacturar.length >= 200 ? (
-        <p className={styles.resumen}>Se muestran hasta 200 tickets, empezando por los de vencimiento más próximo.</p>
-      ) : null}
-
-      {!loading && !error && vista !== "por-facturar" && filas.length === 0 ? (
-        <EmptyState tone="success" title="No hay nada pendiente en esta vista." description="Lo que llegue aparecerá aquí, primero lo que vence hoy." />
-      ) : null}
-
-      {!loading && !error && vista !== "por-facturar" ? (
-        <div className={styles.lista}>
-          {filas.map((fila) => (
-            <article key={fila.clave} className={styles.fila}>
-              <div className={styles.filaHeader}>
-                <strong>{fila.titulo}</strong>
-                <span className={fila.venceHoy ? `${styles.badge} ${styles.badgeHoy}` : styles.badge}>
-                  {ETIQUETA[fila.urgencia] ?? fila.urgencia}
-                </span>
-              </div>
-              <p className={styles.resumen}>{fila.resumen}</p>
-              {fila.fotoUrl ? <a href={fila.fotoUrl} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={styles.foto} src={fila.fotoUrl} alt="Abrir foto del ticket" />
-              </a> : null}
-              <div className={styles.acciones}>
-                {fila.urgencia === "viatico" && fila.puedeRevisar ? (
-                  <>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnPrimary}`}
-                      disabled={busy}
-                      onClick={() =>
-                        actuar(
-                          () => approveViatico(token, fila.entidadId, "approve"),
-                          fila.accion.includes("Christian")
-                            ? "Enviado a Christian."
-                            : "Viático autorizado.",
-                        )
-                      }
-                    >
-                      {fila.accion}
-                    </button>
-                    <input
-                      className={styles.motivo}
-                      placeholder="Motivo si rechazas"
-                      value={motivos[fila.entidadId] ?? ""}
-                      onChange={(e) => setMotivos((m) => ({ ...m, [fila.entidadId]: e.target.value }))}
-                    />
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnDanger}`}
-                      disabled={busy}
-                      onClick={() =>
-                        actuar(
-                          () =>
-                            approveViatico(
-                              token,
-                              fila.entidadId,
-                              "reject",
-                              motivos[fila.entidadId] || "",
-                            ),
-                          "Viático rechazado.",
-                        )
-                      }
-                    >
-                      Rechazar
-                    </button>
-                  </>
-                ) : null}
-
-                {fila.clave.startsWith("ticket_pend") ? (
-                  <>
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnPrimary}`}
-                      disabled={busy}
-                      onClick={() =>
-                        actuar(
-                          () => revisarTicket(token, fila.entidadId, { accion: "aprobar" }),
-                          "Ticket aprobado; pasó a la contadora.",
-                        )
-                      }
-                    >
-                      Aprobar ticket
-                    </button>
-                    <input
-                      className={styles.motivo}
-                      placeholder="Motivo del rechazo"
-                      value={motivos[fila.entidadId] ?? ""}
-                      onChange={(e) => setMotivos((m) => ({ ...m, [fila.entidadId]: e.target.value }))}
-                    />
-                    <button
-                      type="button"
-                      className={`${styles.btn} ${styles.btnDanger}`}
-                      disabled={busy}
-                      onClick={() =>
-                        actuar(
-                          () =>
-                            revisarTicket(token, fila.entidadId, {
-                              accion: "rechazar",
-                              motivo: motivos[fila.entidadId] || "",
-                            }),
-                          "Ticket rechazado.",
-                        )
-                      }
-                    >
-                      Rechazar ticket
-                    </button>
-                  </>
-                ) : null}
-
-                <Link className={styles.btn} href={fila.href}>
-                  Abrir detalle
-                </Link>
-              </div>
-            </article>
-          ))}
+      >
+        <div className={styles.etapas} role="group" aria-label="Qué falta">
+          <BotonEtapa activo={etapa === "ABIERTOS"} onClick={() => setEtapa("ABIERTOS")} titulo="Pendientes" valor={null} />
+          <BotonEtapa
+            activo={etapa === "POR_APROBAR"}
+            onClick={() => setEtapa("POR_APROBAR")}
+            titulo="Por aprobar"
+            valor={r?.porAprobar ?? null}
+          />
+          <BotonEtapa
+            activo={etapa === "POR_PAGAR"}
+            onClick={() => setEtapa("POR_PAGAR")}
+            titulo="Por pagar"
+            valor={r?.porPagar ?? null}
+            detalle={r && r.montoPorPagar > 0 ? dinero(r.montoPorPagar) : undefined}
+          />
+          <BotonEtapa
+            activo={etapa === "POR_COMPROBAR"}
+            onClick={() => setEtapa("POR_COMPROBAR")}
+            titulo="Por comprobar"
+            valor={r?.porComprobar ?? null}
+          />
+          <BotonEtapa activo={etapa === "TICKETS"} onClick={() => setEtapa("TICKETS")} titulo="Tickets" valor={null} />
+          <BotonEtapa activo={etapa === "FACTURAR"} onClick={() => setEtapa("FACTURAR")} titulo="Por facturar" valor={null} />
+          <BotonEtapa activo={etapa === "CERRADO"} onClick={() => setEtapa("CERRADO")} titulo="Cerrados" valor={null} />
         </div>
-      ) : null}
 
-      {!loading && !error && vista === "por-facturar" && porFacturar.length === 0 ? (
-        <EmptyState tone="success" title="No hay tickets por facturar." />
-      ) : null}
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        ) : null}
+        {aviso ? (
+          <p className={styles.ok} role="status">
+            {aviso}
+          </p>
+        ) : null}
 
-      {!loading && !error && vista === "por-facturar" ? (
-        <div className={styles.lista}>
-          {porFacturar.map((t) => (
-            <article key={t.id} className={styles.fila}>
-              <div className={styles.filaHeader}>
-                <strong>
-                  {t.tipo} · ${Number(t.monto).toFixed(2)}
-                </strong>
-                {t.venceHoy ? <span className={`${styles.badge} ${styles.badgeHoy}`}>Vence hoy</span> : null}
-              </div>
-              <p className={styles.resumen}>
-                {t.viatico?.User?.nombre ?? "Técnico"} · {t.estacionComercio || "sin comercio"} ·{" "}
-                {t.viatico?.motivo || "sin motivo"}
-              </p>
-              {t.fotoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className={styles.foto} src={t.fotoUrl} alt={`Ticket ${t.id}`} />
+        {etapa === "TICKETS" || etapa === "FACTURAR" ? (
+          <Tickets modo={etapa} onAviso={setAviso} onError={setError} />
+        ) : cargando && !datos ? (
+          <div className={styles.lista} aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={styles.esqueleto} />
+            ))}
+          </div>
+        ) : filas.length === 0 ? (
+          <EmptyState
+            title={etapa === "ABIERTOS" ? "Nada pendiente" : `Sin viáticos: ${ETIQUETA_ETAPA[etapa as EtapaViatico].toLowerCase()}`}
+            description={etapa === "ABIERTOS" ? "Lo que pidan o asignes aparece aquí hasta que se compruebe." : undefined}
+          />
+        ) : (
+          <ul className={styles.lista}>
+            {filas.map((f) => (
+              <Renglon
+                key={f.id}
+                f={f}
+                ocupado={ocupado === f.id}
+                onAprobar={() => actuar(f.id, () => decidirViatico(f.id, "approve"), `Aprobado el viático de ${f.persona.nombre}`)}
+                onRechazar={() => actuar(f.id, () => decidirViatico(f.id, "reject"), `Rechazado el viático de ${f.persona.nombre}`)}
+                onPagar={(file) => actuar(f.id, () => pagarViatico(f.id, file), `Pagado: ${dinero(f.monto)} a ${f.persona.nombre}`)}
+              />
+            ))}
+          </ul>
+        )}
+      </PageChrome>
+
+      {asignando ? (
+        <AsignarViatico
+          destinoInicial={pestana === "TODO" ? "PROYECTO" : pestana}
+          onCerrar={() => setAsignando(false)}
+          onListo={async (msg) => {
+            setAsignando(false);
+            setAviso(msg);
+            await cargar();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function BotonEtapa(p: { activo: boolean; onClick: () => void; titulo: string; valor: number | null; detalle?: string }) {
+  return (
+    <button type="button" className={p.activo ? styles.etapaActiva : styles.etapa} aria-pressed={p.activo} onClick={p.onClick}>
+      <span className={styles.etapaTitulo}>{p.titulo}</span>
+      {p.valor != null ? <span className={styles.etapaValor}>{p.valor}</span> : null}
+      {p.detalle ? <span className={styles.etapaDetalle}>{p.detalle}</span> : null}
+    </button>
+  );
+}
+
+function Renglon(p: {
+  f: FilaPanel;
+  ocupado: boolean;
+  onAprobar: () => void;
+  onRechazar: () => void;
+  onPagar: (file: File) => void;
+}) {
+  const { f } = p;
+  const input = useRef<HTMLInputElement>(null);
+  const ticket = archivo(f.ticketUrl);
+  const pago = archivo(f.comprobantePagoUrl);
+  return (
+    <li className={styles.renglon}>
+      <div className={styles.quien}>
+        <span className={styles.persona}>{f.persona.nombre}</span>
+        <span className={styles.destino}>
+          <span className={styles[`chip${f.destino ?? "OPERATIVO"}`]}>{ETIQUETA_DESTINO[f.destino ?? "OPERATIVO"]}</span>
+          {f.destino === "OPERATIVO" ? null : <span className={styles.destinoNombre}>{f.destinoNombre}</span>}
+        </span>
+      </div>
+      <div className={styles.que}>
+        <span>
+          {f.rubro}
+          {f.foraneo ? " · foráneo" : ""}
+        </span>
+        {f.motivo ? <span className={styles.motivo}>{f.motivo}</span> : null}
+      </div>
+      <div className={styles.monto}>
+        <span>{dinero(f.monto)}</span>
+        <span className={styles.fecha}>{fechaCorta(f.fecha)}</span>
+      </div>
+      <div className={styles.acciones}>
+        {f.etapa === "POR_APROBAR" ? (
+          <>
+            <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>
+              Rechazar
+            </button>
+            <button type="button" className={styles.primario} disabled={p.ocupado} onClick={p.onAprobar}>
+              Aprobar
+            </button>
+          </>
+        ) : f.etapa === "POR_PAGAR" ? (
+          <>
+            <input
+              ref={input}
+              type="file"
+              accept="image/*,application/pdf"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) p.onPagar(file);
+              }}
+            />
+            <button type="button" className={styles.primario} disabled={p.ocupado} onClick={() => input.current?.click()}>
+              Pagar y subir comprobante
+            </button>
+          </>
+        ) : (
+          <span className={styles[`etapa${f.etapa}`]}>{ETIQUETA_ETAPA[f.etapa]}</span>
+        )}
+        {ticket ? (
+          <a className={styles.enlace} href={ticket} target="_blank" rel="noreferrer">
+            Ticket
+          </a>
+        ) : null}
+        {pago ? (
+          <a className={styles.enlace} href={pago} target="_blank" rel="noreferrer">
+            Comprobante
+          </a>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function AsignarViatico(p: { destinoInicial: DestinoGasto; onCerrar: () => void; onListo: (msg: string) => void }) {
+  const [opciones, setOpciones] = useState<OpcionesDestino | null>(null);
+  const [servicios, setServicios] = useState<OpcionServicio[]>([]);
+  const [rubros, setRubros] = useState<Rubro[]>([]);
+  const [usuarioId, setUsuarioId] = useState("");
+  const [destino, setDestino] = useState<DestinoGasto>(p.destinoInicial);
+  const [proyectoId, setProyectoId] = useState("");
+  const [servicioClienteId, setServicioClienteId] = useState("");
+  const [foraneo, setForaneo] = useState(false);
+  const [categoria, setCategoria] = useState("ALIMENTACION");
+  const [monto, setMonto] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    void fetchOpcionesDestino().then(setOpciones, (e) => setError((e as Error).message));
+    void fetchServiciosOpciones().then(setServicios);
+  }, []);
+
+  useEffect(() => {
+    void fetchRubros(foraneo).then((lista) => {
+      setRubros(lista);
+      setCategoria((c) => (lista.some((r) => r.clave === c) ? c : (lista[0]?.clave ?? "OTROS")));
+    }, () => undefined);
+  }, [foraneo]);
+
+  const persona = opciones?.personas.find((x) => String(x.id) === usuarioId);
+  const listo =
+    Boolean(usuarioId) &&
+    Number(monto) > 0 &&
+    motivo.trim().length > 2 &&
+    (destino !== "PROYECTO" || Boolean(proyectoId)) &&
+    (destino !== "SERVICIO" || Boolean(servicioClienteId));
+
+  const guardar = async () => {
+    if (!listo || guardando) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      await asignarViatico({
+        usuarioId: Number(usuarioId),
+        destino,
+        proyectoId: destino === "PROYECTO" ? Number(proyectoId) : null,
+        servicioClienteId: destino === "SERVICIO" ? Number(servicioClienteId) : null,
+        foraneo,
+        categoria,
+        montoSolicitado: Number(monto),
+        motivo: motivo.trim(),
+      });
+      p.onListo(`Asignado ${dinero(Number(monto))} a ${persona?.nombre ?? "la persona"}`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={p.onCerrar}
+      title="Asignar viático"
+      dirty={Boolean(usuarioId || monto || motivo)}
+      footer={
+        <div className={styles.pie}>
+          <button type="button" className={styles.boton} onClick={p.onCerrar}>
+            Cancelar
+          </button>
+          <button type="button" className={styles.primario} disabled={!listo || guardando} onClick={() => void guardar()}>
+            {guardando ? "Asignando…" : "Asignar"}
+          </button>
+        </div>
+      }
+    >
+      <div className={styles.formulario}>
+        <label className={styles.campo}>
+          <span>Para quién</span>
+          <select value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
+            <option value="">Elige a la persona</option>
+            {opciones?.personas.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <fieldset className={styles.segmento}>
+          <legend>A qué se carga</legend>
+          {(["PROYECTO", "SERVICIO", "OPERATIVO"] as const).map((d) => (
+            <label key={d} className={destino === d ? styles.segmentoActivo : undefined}>
+              <input type="radio" name="destino" value={d} checked={destino === d} onChange={() => setDestino(d)} />
+              {ETIQUETA_DESTINO[d]}
+            </label>
+          ))}
+        </fieldset>
+
+        {destino === "PROYECTO" ? (
+          <label className={styles.campo}>
+            <span>Proyecto</span>
+            <select value={proyectoId} onChange={(e) => setProyectoId(e.target.value)}>
+              <option value="">Elige el proyecto</option>
+              {opciones?.proyectos.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {destino === "SERVICIO" ? (
+          <label className={styles.campo}>
+            <span>Cliente de servicio</span>
+            <select value={servicioClienteId} onChange={(e) => setServicioClienteId(e.target.value)} disabled={!servicios.length}>
+              <option value="">{servicios.length ? "Elige el cliente" : "Aún no hay clientes de servicio"}</option>
+              {servicios.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        <label className={styles.casilla}>
+          <input type="checkbox" checked={foraneo} onChange={(e) => setForaneo(e.target.checked)} />
+          Foráneo (fuera de la ciudad: suma hospedaje y casetas)
+        </label>
+
+        <div className={styles.dos}>
+          <label className={styles.campo}>
+            <span>Rubro</span>
+            <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              {rubros.map((x) => (
+                <option key={x.clave} value={x.clave}>
+                  {x.etiqueta}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.campo}>
+            <span>Monto</span>
+            <input inputMode="decimal" type="number" min="1" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="$0" />
+          </label>
+        </div>
+
+        <label className={styles.campo}>
+          <span>Para qué</span>
+          <input value={motivo} maxLength={250} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. comidas de la semana en obra" />
+        </label>
+
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Tickets que comprueban un viático: Liz los aprueba o rechaza; la contadora los marca facturados (las gasolineras
+ * a veces solo facturan el mismo día). Lo mismo que hacía la mesa vieja, dentro del panel.
+ */
+function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void; onError: (m: string | null) => void }) {
+  const { token } = useUser();
+  const [revisar, setRevisar] = useState<FilaBandeja[] | null>(null);
+  const [facturar, setFacturar] = useState<{ items: TicketViatico[]; puede: boolean } | null>(null);
+  const [ocupado, setOcupado] = useState<number | null>(null);
+  const { onError, onAviso } = p;
+
+  const cargar = useCallback(async () => {
+    if (!token) return;
+    onError(null);
+    try {
+      if (p.modo === "TICKETS") {
+        const b = await fetchBandeja(token);
+        setRevisar((b.items ?? []).filter((f) => f.clave.startsWith("ticket_")));
+      } else {
+        const r = await fetchPorFacturar(token);
+        setFacturar({ items: r.items ?? [], puede: r.puedeFacturarTickets === true });
+      }
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }, [token, p.modo, onError]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  const actuar = async (id: number, fn: () => Promise<unknown>, ok: string) => {
+    if (ocupado) return;
+    setOcupado(id);
+    onError(null);
+    try {
+      await fn();
+      onAviso(ok);
+      await cargar();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setOcupado(null);
+    }
+  };
+
+  if (p.modo === "TICKETS") {
+    if (!revisar) return <div className={styles.esqueleto} aria-busy="true" />;
+    if (!revisar.length) return <EmptyState title="Sin tickets por revisar" />;
+    return (
+      <ul className={styles.lista}>
+        {revisar.map((f) => (
+          <li key={f.clave} className={styles.renglonCorto}>
+            <div className={styles.quien}>
+              <span className={styles.persona}>{f.titulo}</span>
+              <span className={styles.motivo}>{f.resumen}</span>
+            </div>
+            <div className={styles.acciones}>
+              {f.fotoUrl ? (
+                <a className={styles.enlace} href={archivo(f.fotoUrl) ?? undefined} target="_blank" rel="noreferrer">
+                  Ver ticket
+                </a>
               ) : null}
-              {puedeFacturar ? <div className={styles.acciones}>
-                <label className={styles.btn}>
-                  XML
-                  <input
-                    type="file"
-                    disabled={busy}
-                    accept=".xml,application/xml,text/xml"
-                    hidden
-                    onChange={(e) => {
-                      const xml = e.target.files?.[0];
-                      if (!xml) return;
-                      void actuar(
-                        () => facturarTicket(token, t.id, { accion: "facturado" }, { xml }),
-                        "Marcado como facturado.",
-                      );
-                    }}
-                  />
-                </label>
-                <label className={styles.btn}>
-                  PDF
-                  <input
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    disabled={busy}
-                    hidden
-                    onChange={(e) => {
-                      const pdf = e.target.files?.[0];
-                      if (!pdf) return;
-                      void actuar(
-                        () => facturarTicket(token, t.id, { accion: "facturado" }, { pdf }),
-                        "Marcado como facturado.",
-                      );
-                    }}
-                  />
-                </label>
+              {f.puedeRevisar !== false && token ? (
+                <>
+                  <button
+                    type="button"
+                    className={styles.boton}
+                    disabled={ocupado === f.entidadId}
+                    onClick={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "rechazar" }), "Ticket rechazado")}
+                  >
+                    Rechazar
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.primario}
+                    disabled={ocupado === f.entidadId}
+                    onClick={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "aprobar" }), "Ticket aprobado")}
+                  >
+                    Aprobar
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (!facturar) return <div className={styles.esqueleto} aria-busy="true" />;
+  if (!facturar.items.length) return <EmptyState title="Sin tickets por facturar" />;
+  return (
+    <ul className={styles.lista}>
+      {facturar.items.map((t) => (
+        <li key={t.id} className={styles.renglonCorto}>
+          <div className={styles.quien}>
+            <span className={styles.persona}>
+              {t.estacionComercio || t.tipo} · {dinero(t.monto)}
+            </span>
+            <span className={styles.motivo}>
+              {t.viatico?.User?.nombre ?? ""}
+              {t.fechaLimiteFacturacion ? ` · facturar antes del ${fechaCorta(t.fechaLimiteFacturacion)}` : ""}
+            </span>
+          </div>
+          <div className={styles.acciones}>
+            <a className={styles.enlace} href={archivo(t.fotoUrl) ?? undefined} target="_blank" rel="noreferrer">
+              Ver ticket
+            </a>
+            {facturar.puede && token ? (
+              <>
                 <button
                   type="button"
-                  className={styles.btn}
-                  disabled={busy}
-                  onClick={() =>
-                    actuar(
-                      () =>
-                        facturarTicket(token, t.id, {
-                          accion: "no_facturable",
-                          notas: "No facturable",
-                        }),
-                      "Marcado como no facturable.",
-                    )
-                  }
+                  className={styles.boton}
+                  disabled={ocupado === t.id}
+                  onClick={() => actuar(t.id, () => facturarTicket(token, t.id, { accion: "no_facturable" }), "Marcado como no facturable")}
                 >
                   No facturable
                 </button>
-              </div> : <p className={styles.resumen}>La contadora registra la factura de este ticket.</p>}
-            </article>
-          ))}
-        </div>
-      ) : null}
-    </div>
+                <button
+                  type="button"
+                  className={styles.primario}
+                  disabled={ocupado === t.id}
+                  onClick={() => actuar(t.id, () => facturarTicket(token, t.id, { accion: "facturado" }), "Ticket facturado")}
+                >
+                  Facturado
+                </button>
+              </>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

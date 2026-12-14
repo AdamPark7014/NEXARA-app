@@ -182,6 +182,24 @@ const fechaColumna = (fecha: string | null | undefined) => {
 };
 
 /** `2026-10` → el primer instante del mes y el del siguiente, en hora de México. */
+/** Actividades de unas salidas, sin las que ya no cuelgan de una (préstamo por destino, 14-12-2026). */
+function idsDeActividad(cs: ReadonlyArray<{ actividadId?: number | null }>): number[] {
+  return cs.map((c) => c.actividadId).filter((v): v is number => typeof v === 'number');
+}
+
+/**
+ * A dónde va una salida: el préstamo por destino manda (proyecto, servicio u operativo); si no trae, se lee por su
+ * actividad. Servicio y operativo caen en oficina mientras el libro no tenga su propio tipo.
+ */
+function destinoDeSalida(
+  c: { actividadId?: number | null; destino?: string | null; proyectoId?: number | null; proyecto?: { title: string } | null },
+  porActividad: Map<number, Destino>,
+): Destino {
+  if (c.destino === 'PROYECTO' && c.proyectoId) return { tipo: 'PROYECTO', id: c.proyectoId, nombre: c.proyecto?.title ?? null };
+  if (c.destino === 'SERVICIO' || c.destino === 'OPERATIVO') return { tipo: 'OFICINA', id: null, nombre: c.destino === 'SERVICIO' ? 'Servicio' : 'Operativo' };
+  return (c.actividadId ? porActividad.get(c.actividadId) : undefined) ?? { tipo: 'SIN_LIGAR', id: null, nombre: null };
+}
+
 export function limitesDelMes(mes: string): { desde: Date; hasta: Date } {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new BadRequestException('Mes inválido');
   const [anio, m] = mes.split('-').map(Number);
@@ -254,6 +272,9 @@ export class CostosVehiculosService {
           id: true,
           vehicleId: true,
           actividadId: true,
+          destino: true,
+          proyectoId: true,
+          proyecto: { select: { title: true } },
           odometroInicio: true,
           odometroFin: true,
           fechaInicio: true,
@@ -447,7 +468,7 @@ export class CostosVehiculosService {
 
     const cerradas = v.controles.filter((c) => kmDeSalida(c.odometroInicio, c.odometroFin) != null);
     const [destinos, importes] = await Promise.all([
-      this.destinos(tenantId, cerradas.map((c) => c.actividadId)),
+      this.destinos(tenantId, idsDeActividad(cerradas)),
       veCostos ? this.importesDelLibro(tenantId, cerradas.map((c) => c.id)) : Promise.resolve(new Map<number, number>()),
     ]);
     const viajes = cerradas.slice(0, 50).map((c) => {
@@ -456,7 +477,7 @@ export class CostosVehiculosService {
         id: c.id,
         fecha: workDateKey(c.fechaFin ?? c.fechaInicio ?? c.fechaSolicitud),
         actividad: c.actividad ? { id: c.actividad.id, folio: c.actividad.anNumber, titulo: c.actividad.titulo } : null,
-        destino: destinos.get(c.actividadId) ?? { tipo: 'SIN_LIGAR', id: null, nombre: null },
+        destino: destinoDeSalida(c, destinos),
         km: kmViaje,
         importe: veCostos ? (importes.get(c.id) ?? (motor ? redondear(kmViaje * motor.tarifa.total) : null)) : null,
         sinFoto: !c.fotoTableroDevolucionUrl,
@@ -601,7 +622,7 @@ export class CostosVehiculosService {
     };
     const todasDelMes = [...leidos.values()].flatMap((v) => v.controles.filter(delMes));
     const [destinos, importes] = await Promise.all([
-      this.destinos(tenantId, todasDelMes.map((c) => c.actividadId)),
+      this.destinos(tenantId, idsDeActividad(todasDelMes)),
       this.importesDelLibro(tenantId, todasDelMes.map((c) => c.id)),
     ]);
 
@@ -631,7 +652,7 @@ export class CostosVehiculosService {
         for (const c of v.controles.filter(delMes)) {
           const kmViaje = kmDeSalida(c.odometroInicio, c.odometroFin) as number;
           kmConSalida += kmViaje;
-          const tipo = destinos.get(c.actividadId)?.tipo ?? 'SIN_LIGAR';
+          const tipo = destinoDeSalida(c, destinos).tipo;
           reparto[tipo].km += kmViaje;
           reparto[tipo].importe += importes.get(c.id) ?? (m ? kmViaje * m.tarifa.total : 0);
         }

@@ -31,6 +31,18 @@ import {
 } from './viatico-reparto.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { avisarSiNoSeDeshizo } from '../deshacer/aviso-diferido.js';
+import { limpiarDestino, type DestinoLimpio } from './destino-gasto.js';
+
+/** Columnas del destino (proyecto, servicio u operativo) para el alta. */
+function columnasDestino(d: DestinoLimpio | null) {
+  if (!d) return {};
+  return {
+    destino: d.destino,
+    proyectoId: d.proyectoId,
+    foraneo: d.foraneo,
+    ...(d.servicioClienteId ? { servicioClienteId: d.servicioClienteId } : {}),
+  };
+}
 
 /** Cap list endpoints when the client omits limit (mobile dashboard was unbounded). */
 const DEFAULT_LIST_TAKE = 200;
@@ -41,6 +53,7 @@ export const VIATIC_CATEGORIES = [
   'HOSPEDAJE',
   'ALIMENTACION',
   'TRANSPORTE',
+  'HERRAMIENTA',
   'OTROS',
 ] as const;
 
@@ -284,9 +297,10 @@ export class ViaticosService {
     const actividadId = dto.actividadId ? Number(dto.actividadId) : null;
     let projectId = dto.projectId ? Number(dto.projectId) : null;
     projectId = await this.resolveSalesProjectId(actividadId, projectId);
-    if (!actividadId && !projectId) {
+    const destino = limpiarDestino(dto);
+    if (!destino && !actividadId && !projectId) {
       throw new BadRequestException(
-        'La solicitud debe ligarse a una actividad o a un proyecto.',
+        'Di si el gasto es de un proyecto, de un servicio u operativo.',
       );
     }
     const vehicleId = dto.vehicleId ? Number(dto.vehicleId) : null;
@@ -308,6 +322,7 @@ export class ViaticosService {
         companyId: resolvedCompanyId,
         categoria,
         origen: 'SOLICITUD',
+        ...columnasDestino(destino),
         montoSolicitado: dto.montoSolicitado,
         motivo: dto.motivo ?? null,
         ticketEvidenciaUrl: dto.ticketEvidenciaUrl,
@@ -385,9 +400,10 @@ export class ViaticosService {
     const actividadId = dto.actividadId ? Number(dto.actividadId) : null;
     let projectId = dto.projectId ? Number(dto.projectId) : null;
     projectId = await this.resolveSalesProjectId(actividadId, projectId);
-    if (!actividadId && !projectId) {
+    const destino = limpiarDestino(dto);
+    if (!destino && !actividadId && !projectId) {
       throw new BadRequestException(
-        'La asignación debe ligarse a una actividad o a un proyecto.',
+        'Di si el viático es de un proyecto, de un servicio u operativo.',
       );
     }
 
@@ -420,6 +436,7 @@ export class ViaticosService {
         companyId: resolvedCompanyId,
         categoria,
         origen: 'ASIGNACION',
+        ...columnasDestino(destino),
         asignadoPorId: Number(actor.id),
         montoSolicitado: dto.montoSolicitado,
         motivo,
@@ -1051,7 +1068,7 @@ export class ViaticosService {
     return avanzado;
   }
 
-  async markPagado(id: number, actorId?: number, companyId?: number | null) {
+  async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string | null) {
     const viatico = await this.findOne(id, undefined, companyId);
     if (!viatico || viatico.estatus !== 'Aprobado') {
       throw new BadRequestException('Solo viáticos aprobados por CEO pueden marcarse como pagados');
@@ -1085,6 +1102,9 @@ export class ViaticosService {
       where: { id, estatus: viatico.estatus },
       data: {
         estatus: 'Pagado',
+        pagadoAt: new Date(),
+        pagadoPorId: actorId ?? null,
+        ...(comprobantePagoUrl ? { comprobantePagoUrl } : {}),
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `VIAT-${id}-${workDateKey(new Date())}`,
       },

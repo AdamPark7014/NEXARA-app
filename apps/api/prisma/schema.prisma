@@ -343,6 +343,9 @@ model OperationalProject {
   @@index([status])
   @@index([cotizacionId])
   @@unique([companyId, fuente, fuenteRef])
+  viaticosDestino    Viatico[]        @relation("ViaticoProyecto")
+  prestamosVehiculo  VehicleControl[] @relation("PrestamoVehiculoProyecto")
+
   @@map("operational_projects")
 }
 
@@ -1761,7 +1764,18 @@ model ActivityEvidence {
 
 model VehicleControl {
   id                         Int            @id @default(autoincrement())
-  actividadId                Int
+  /// Préstamo viejo: siempre colgaba de una actividad. Desde el 14-12 puede ir directo a un destino.
+  actividadId                Int?
+  /// Para qué se presta (Adam, 13-12-2026): PROYECTO | SERVICIO | OPERATIVO. Nulo = préstamo viejo, se lee por su actividad.
+  destino                    String?        @db.VarChar(12)
+  proyectoId                 Int?
+  servicioClienteId          Int?
+  servicioTicketId           Int?
+  servicioCliente            ServicioCliente? @relation("PrestamoVehiculoServicio", fields: [servicioClienteId], references: [id], onDelete: SetNull)
+  servicioTicket             ServicioTicket?  @relation("PrestamoVehiculoTicket", fields: [servicioTicketId], references: [id], onDelete: SetNull)
+  /// Km recorridos al devolver (odómetro final menos inicial) y lo que costó el uso con la tarifa por km del vehículo.
+  kmRecorridos               Int?
+  costoUso                   Decimal?       @db.Decimal(10, 2)
   vehicleId                  Int?
   solicitanteId              Int
   nombreVehiculo             String?        @db.VarChar(100)
@@ -1825,7 +1839,9 @@ model VehicleControl {
   /// Comparación antes/después con IA: PENDIENTE | LISTO | SIN_IA | ERROR.
   analisisDanosEstatus       String?        @db.VarChar(20)
   analisisDanosEn            DateTime?
-  actividad                  Activity       @relation(fields: [actividadId], references: [id])
+  actividad                  Activity?      @relation(fields: [actividadId], references: [id])
+  proyecto                   OperationalProject? @relation("PrestamoVehiculoProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
+  cargas                     VehiculoCarga[]
   encargado                  User?          @relation("EncargadoVehiculo", fields: [encargadoId], references: [id], onDelete: SetNull)
   hallazgos                  VehicleDamageFinding[]
   incidencias                VehicleIncident[]
@@ -1838,6 +1854,8 @@ model VehicleControl {
   @@index([companyId])
   @@index([entregaEstatus, fechaFinAprobada])
   @@index([actividadId])
+  @@index([proyectoId])
+  @@index([vehicleId, entregaEstatus])
 }
 
 /// Posible daño que la IA vio al comparar la salida con la devolución. Liz lo confirma o lo descarta;
@@ -2059,6 +2077,18 @@ model Viatico {
   fechaComprobacion  DateTime?
   comprobadoPorId    Int?
   deletedAt          DateTime?
+  /// A qué se carga (Adam, 13-12-2026: «separado proyecto, servicio u operativo»): PROYECTO | SERVICIO | OPERATIVO.
+  /// Nulo = viático viejo, se lee por su actividad.
+  destino            String?        @db.VarChar(12)
+  /// Proyecto de la vertiente Proyectos (`OperationalProject`). `projectId` es el proyecto comercial viejo.
+  proyectoId         Int?
+  /// Fuera de la ciudad: solo así entran hospedaje y casetas.
+  foraneo            Boolean        @default(false)
+  /// Comprobante del envío del dinero (transferencia o recibo) que sube Liz al pagar.
+  comprobantePagoUrl String?        @db.VarChar(500)
+  pagadoAt           DateTime?
+  pagadoPorId        Int?
+  proyecto           OperationalProject? @relation("ViaticoProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
   Activity           Activity?      @relation(fields: [actividadId], references: [id])
   User               User           @relation(fields: [usuarioId], references: [id])
   asignadoPor        User?          @relation("ViaticoAsignadoPor", fields: [asignadoPorId], references: [id])
@@ -2086,6 +2116,8 @@ model Viatico {
   @@index([companyId])
   @@index([origen, fechaSolicitud])
   @@index([servicioClienteId])
+  @@index([destino, estatus])
+  @@index([proyectoId])
   @@map("viaticos")
 }
 
@@ -9297,10 +9329,16 @@ model VehiculoCarga {
   tanqueLleno     Boolean  @default(true)
   ticketUrl       String?  @db.VarChar(500)
   tableroUrl      String?  @db.VarChar(500)
+  /// TICKET = foto del ticket; BOMBA = sin ticket, foto de la bomba donde marca lo cargado (Adam, 13-12-2026).
+  evidenciaTipo   String?  @db.VarChar(10)
+  /// Préstamo en el que se cargó: así la gasolina cae en su proyecto, servicio u operativo.
+  controlId       Int?
+  control         VehicleControl? @relation(fields: [controlId], references: [id], onDelete: SetNull)
   registradoPorId Int?
   createdAt       DateTime @default(now())
 
   @@index([companyId, vehicleId, fecha])
+  @@index([controlId])
   @@map("vehiculo_cargas")
 }
 
@@ -9908,6 +9946,7 @@ model ServicioCliente {
   tickets            ServicioTicket[]
   estancias          ServicioEstancia[]
   viaticos           Viatico[]
+  prestamosVehiculo  VehicleControl[]   @relation("PrestamoVehiculoServicio")
   cotizaciones       Cotizacion[]
   documentos         Documento[]
 
@@ -9998,6 +10037,7 @@ model ServicioTicket {
   evidencias        ServicioEvidencia[]
   eventos           ServicioTicketEvento[]
   viaticos          Viatico[]
+  prestamosVehiculo VehicleControl[]     @relation("PrestamoVehiculoTicket")
   documentos        Documento[]
 
   @@unique([clienteId, folio])

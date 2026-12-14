@@ -318,11 +318,11 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'gestion-viaticos': {
     id: 'gestion-viaticos',
-    summary: `Bandeja de la gestora: solicitudes, tickets con foto, facturación del día y flotilla.`,
+    summary: `Viáticos y gastos operativos, separados en proyecto, servicio u operativo: aprobar, pagar con comprobante y comprobar.`,
     audience: `Coordinación administrativa (Liz), dirección y contadora.`,
-    how: `Liz revisa lo pendiente, manda a Christian, aprueba tickets y la contadora factura desde «Por facturar». Los técnicos suben la foto del ticket ligado al viático. API /api/gestion-viaticos.`,
+    how: `Liz asigna o recibe viáticos con su destino, los aprueba, paga subiendo el comprobante del envío y revisa los tickets; la contadora factura desde «Por facturar». Sin foráneo no hay hospedaje ni casetas. API /api/viatics/panel.`,
     steps: [
-      `Gestora: entra a /erp/gestion-viaticos y atiende por urgencia (tickets que vencen hoy primero).`,
+      `Gestora: entra a /erp/gestion-viaticos, elige Proyectos, Servicios u Operativo y atiende Por aprobar, Por pagar y Por comprobar.`,
       `Técnico: con el viático entregado, sube la foto del ticket desde la web o la app.`,
       `Contadora: en «Por facturar» adjunta XML/PDF o marca no facturable.`,
     ],

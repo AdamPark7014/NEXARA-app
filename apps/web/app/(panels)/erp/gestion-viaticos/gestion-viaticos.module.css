@@ -1,253 +1,464 @@
-/* Mesa de viáticos y vehículos. Encabezado y pestañas son las piezas compartidas; aquí solo
-   van los renglones de la bandeja. Solo tokens `--ui-*`: claro y oscuro salen del mismo sitio. */
+/* Viáticos y gastos operativos (panel de Liz). Solo tokens `--ui-*`: claro y oscuro salen del mismo sitio. */
 
 .page {
   display: grid;
   align-content: start;
   gap: var(--ui-s3);
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 1280px;
+  margin-inline: auto;
+  width: 100%;
   color: var(--ui-fg);
 }
 
-.btn {
+/* ── Botones ── */
+.boton,
+.primario {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--ui-s2);
-  min-height: var(--ui-control-h, 36px);
-  padding: 0 14px;
-  border: 1px solid var(--ui-border-strong);
+  min-height: 40px;
+  padding: 0 16px;
   border-radius: var(--ui-radius-md);
-  background: var(--ui-surface);
-  color: var(--ui-fg);
   font: inherit;
   font-size: var(--ui-fs-label);
   font-weight: 600;
-  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background var(--ui-duration-fast) ease,
-    border-color var(--ui-duration-fast) ease;
+  transition: background var(--ui-duration-fast, 120ms) ease;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--ui-hover);
+.boton {
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
 }
 
-.btn:focus-visible {
-  outline: none;
-  box-shadow: var(--ui-ring);
+.boton:hover:not(:disabled) {
+  background: var(--ui-surface-2);
 }
 
-.btn:disabled {
+.primario {
+  border: 1px solid var(--ui-brand);
+  background: var(--ui-brand);
+  color: var(--ui-brand-fg);
+}
+
+.primario:hover:not(:disabled) {
+  background: var(--ui-brand-hover);
+}
+
+.boton:disabled,
+.primario:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.btnPrimary {
-  border-color: transparent;
-  background: var(--ui-brand);
-  color: var(--ui-fg-on-brand, #fff);
+.boton:focus-visible,
+.primario:focus-visible,
+.etapa:focus-visible,
+.etapaActiva:focus-visible,
+.enlace:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
 }
 
-.btnPrimary:hover:not(:disabled) {
-  background: var(--ui-brand-hover);
-}
-
-.btnDanger {
-  border-color: var(--ui-danger-border);
-  background: var(--ui-danger-bg);
-  color: var(--ui-danger-text);
-}
-
-.btnDanger:hover:not(:disabled) {
-  background: var(--ui-danger-bg);
-  border-color: var(--ui-danger);
-}
-
-.alert,
-.ok {
+/* ── Filtro por etapa ── */
+.etapas {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-s2) var(--ui-s3);
+  gap: var(--ui-s2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.etapa,
+.etapaActiva {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: var(--ui-s2);
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.etapaActiva {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.etapaTitulo {
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+}
+
+.etapaValor {
+  font-size: var(--ui-fs-section);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+}
+
+.etapaDetalle {
+  grid-column: 1 / -1;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Avisos ── */
+.error,
+.ok {
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid var(--ui-danger-border);
   border-radius: var(--ui-radius-md);
+  font-size: var(--ui-fs-body);
+}
+
+.error {
+  border: 1px solid var(--ui-danger-border);
   background: var(--ui-danger-bg);
   color: var(--ui-danger-text);
-  font-size: var(--ui-fs-label);
 }
 
 .ok {
-  border-color: var(--ui-success-border);
+  border: 1px solid var(--ui-success-border);
   background: var(--ui-success-bg);
   color: var(--ui-success-text);
 }
 
+/* ── Lista ── */
 .lista {
   display: grid;
-  gap: var(--ui-s3);
-}
-
-.fila {
-  display: grid;
-  gap: var(--ui-s2);
-  padding: var(--ui-s4) var(--ui-s5);
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
-  box-shadow: var(--ui-elev-1);
+  overflow: hidden;
 }
 
-.filaHeader {
-  display: flex;
-  flex-wrap: wrap;
+.esqueleto {
+  height: 64px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  background: linear-gradient(90deg, var(--ui-surface-2), var(--ui-surface), var(--ui-surface-2));
+}
+
+.renglon {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(160px, 1.4fr) 120px minmax(220px, auto);
   align-items: center;
-  gap: var(--ui-s2);
-  font-size: var(--ui-fs-body);
+  gap: var(--ui-s3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+  min-width: 0;
 }
 
-.badge {
-  padding: 2px 9px;
-  border: 1px solid var(--ui-neutral-border, var(--ui-border));
-  border-radius: var(--ui-radius-pill, 999px);
-  background: var(--ui-neutral-bg, var(--ui-surface-2));
-  color: var(--ui-neutral-text, var(--ui-fg-2));
+.renglon:last-child {
+  border-bottom: 0;
+}
+
+.quien,
+.que,
+.monto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.persona {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destino {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+}
+
+.destinoNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipPROYECTO,
+.chipSERVICIO,
+.chipOPERATIVO {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: var(--ui-radius-pill);
   font-size: var(--ui-fs-caption);
   font-weight: 600;
 }
 
-.badgeHoy {
-  border-color: var(--ui-warning-border);
-  background: var(--ui-warning-bg);
-  color: var(--ui-warning-text);
+.chipPROYECTO {
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.chipSERVICIO {
+  background: color-mix(in srgb, var(--ui-accent-sky) 16%, transparent);
+  color: color-mix(in srgb, var(--ui-accent-sky) 70%, var(--ui-fg));
+}
+
+.chipOPERATIVO {
+  background: var(--ui-surface-3);
+  color: var(--ui-fg-2);
+}
+
+.que {
+  font-size: var(--ui-fs-body);
+}
+
+.motivo {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monto {
+  justify-items: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fecha {
+  font-size: var(--ui-fs-meta);
+  font-weight: 400;
+  color: var(--ui-fg-3);
 }
 
 .acciones {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--ui-s2);
-  margin-top: var(--ui-s1);
 }
 
-.resumen {
-  margin: 0;
-  color: var(--ui-fg-2);
+.enlace {
   font-size: var(--ui-fs-label);
-  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ui-brand-text);
+  text-decoration: none;
+  padding: 8px 4px;
 }
 
-.foto {
-  max-width: 160px;
-  max-height: 120px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
-  object-fit: cover;
+.enlace:hover {
+  text-decoration: underline;
 }
 
-.motivo {
-  width: min(320px, 100%);
-  min-height: var(--ui-control-h, 36px);
+.etapaPOR_COMPROBAR,
+.etapaCERRADO,
+.etapaRECHAZADO {
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+}
+
+.etapaPOR_COMPROBAR {
+  color: var(--ui-warning-text);
+}
+
+.etapaCERRADO {
+  color: var(--ui-success-text);
+}
+
+.etapaRECHAZADO {
+  color: var(--ui-danger-text);
+}
+
+/* ── Formulario ── */
+.formulario {
+  display: grid;
+  gap: var(--ui-s3);
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.campo select,
+.campo input {
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
   color: var(--ui-fg);
   font: inherit;
-  font-size: var(--ui-fs-label);
-  box-sizing: border-box;
+  font-weight: 400;
+  font-size: var(--ui-fs-body);
+  min-width: 0;
 }
 
-.motivo::placeholder {
-  color: var(--ui-fg-3);
+.dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ui-s3);
 }
 
-.motivo:focus-visible {
-  outline: none;
-  border-color: var(--ui-brand);
-  box-shadow: var(--ui-ring);
-}
-
-/* En el teléfono los botones se tocan con el pulgar: 44 px. */
-@media (max-width: 640px) {
-  .btn,
-  .motivo {
-    min-height: var(--ui-touch-min, 44px);
-  }
-
-  .fila {
-    padding: var(--ui-s4);
-  }
-}
-
-/* Bandeja en renglones (reestructura, 12-12-2026): antes cada pendiente era una tarjeta alta con un solo botón y
-   19 pendientes medían casi 3,000 px. Ahora es una lista: a la izquierda qué es y de quién, a la derecha qué hacer. */
-.lista {
+.segmento {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0;
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-elev-1);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
   overflow: hidden;
 }
 
-.lista .fila {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--ui-s4);
-  row-gap: 2px;
+.segmento legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  float: left;
+  width: 100%;
+}
+
+.segmento label {
+  display: flex;
   align-items: center;
-  padding: var(--ui-s3) var(--ui-s5);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
+  justify-content: center;
+  min-height: 44px;
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  cursor: pointer;
+  border-right: 1px solid var(--ui-border);
 }
 
-.lista .fila + .fila {
-  border-top: 1px solid var(--ui-border-subtle);
+.segmento label:last-of-type {
+  border-right: 0;
 }
 
-.lista .fila > * {
-  grid-column: 1;
+.segmento input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
-.lista .fila > .acciones {
-  grid-column: 2;
-  grid-row: 1 / span 3;
+.segmentoActivo {
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text) !important;
+}
+
+.segmento label:has(input:focus-visible) {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -2px;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: var(--ui-fs-body);
+  color: var(--ui-fg);
+}
+
+.casilla input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ui-brand);
+}
+
+.pie {
+  display: flex;
   justify-content: flex-end;
-  max-width: min(640px, 56vw);
-  margin-top: 0;
+  gap: var(--ui-s2);
 }
 
-/* Teléfono: cada pendiente vuelve a ser su propia tarjeta, baja, con la acción abajo. */
-@media (max-width: 760px) {
-  .lista {
-    gap: var(--ui-s2);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    overflow: visible;
+/* ── Teléfono y tableta: cada renglón es una tarjeta ── */
+@media (max-width: 900px) {
+  .renglon {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "quien monto"
+      "que que"
+      "acciones acciones";
+    gap: 8px var(--ui-s3);
   }
 
-  .lista .fila {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--ui-s2);
-    padding: var(--ui-s3) var(--ui-s4);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-elev-1);
+  .quien {
+    grid-area: quien;
   }
 
-  .lista .fila + .fila {
-    border-top: 0;
+  .que {
+    grid-area: que;
   }
 
-  .lista .fila > .acciones {
-    grid-column: 1;
-    grid-row: auto;
-    justify-content: flex-start;
-    max-width: none;
+  .monto {
+    grid-area: monto;
+  }
+
+  .acciones {
+    grid-area: acciones;
+    justify-content: stretch;
+  }
+
+  .acciones .primario,
+  .acciones .boton {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .dos {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton,
+  .primario {
+    transition: none;
+  }
+}
+
+.renglonCorto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.renglonCorto:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .renglonCorto {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

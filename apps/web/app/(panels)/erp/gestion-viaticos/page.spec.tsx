@@ -1,89 +1,108 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import GestionViaticosPage from "./page";
+import ViaticosGastosPage from "./page";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/erp/gestion-viaticos",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 vi.mock("@/components/UserContext", () => ({
-  useUser: () => ({ token: "tok", user: { id: 7, nombre: "Liz" } }),
+  useUser: () => ({ token: "tok", user: { id: 7, nombre: "Liz", permissions: [] } }),
 }));
 
-const fetchBandeja = vi.fn();
-const fetchPorFacturar = vi.fn();
-const revisarTicket = vi.fn();
 vi.mock("@/lib/gestion-viaticos-api", () => ({
-  fetchBandeja: (...a: unknown[]) => fetchBandeja(...a),
-  fetchPorFacturar: (...a: unknown[]) => fetchPorFacturar(...a),
-  revisarTicket: (...a: unknown[]) => revisarTicket(...a),
+  fetchBandeja: vi.fn().mockResolvedValue({ items: [] }),
+  fetchPorFacturar: vi.fn().mockResolvedValue({ items: [], puedeFacturarTickets: false }),
+  revisarTicket: vi.fn(),
   facturarTicket: vi.fn(),
 }));
 
-vi.mock("@/lib/viatics-api", () => ({
-  approveViatico: vi.fn(),
-}));
+const fetchPanelGastos = vi.fn();
+const decidirViatico = vi.fn();
+const pagarViatico = vi.fn();
+vi.mock("@/lib/gastos-panel-api", async (orig) => {
+  const real = await orig<typeof import("@/lib/gastos-panel-api")>();
+  return {
+    ...real,
+    fetchPanelGastos: () => fetchPanelGastos(),
+    decidirViatico: (...a: unknown[]) => decidirViatico(...a),
+    pagarViatico: (...a: unknown[]) => pagarViatico(...a),
+    fetchOpcionesDestino: vi.fn().mockResolvedValue({ destinos: [], proyectos: [], personas: [] }),
+    fetchServiciosOpciones: vi.fn().mockResolvedValue([]),
+    fetchRubros: vi.fn().mockResolvedValue([]),
+  };
+});
 
-describe("GestionViaticosPage", () => {
+const fila = (over: Record<string, unknown>) => ({
+  id: 1,
+  persona: { id: 3, nombre: "Erick" },
+  destino: "PROYECTO",
+  destinoNombre: "ANFORA",
+  rubro: "Comidas",
+  motivo: "Comidas de la semana",
+  monto: 900,
+  comprobado: null,
+  etapa: "POR_APROBAR",
+  origen: "SOLICITUD",
+  foraneo: false,
+  fecha: "2026-12-13T18:00:00Z",
+  ticketUrl: null,
+  comprobantePagoUrl: null,
+  ...over,
+});
+
+describe("Viáticos y gastos operativos", () => {
   beforeEach(() => {
-    fetchBandeja.mockReset();
-    fetchPorFacturar.mockReset();
-    revisarTicket.mockReset();
-  });
-
-  it("muestra la bandeja ordenada y deja aprobar un ticket", async () => {
-    fetchBandeja.mockResolvedValue({
-      hoy: "2026-11-16",
-      conteo: { total: 1, ticket_hoy: 0, comprobacion: 0, viatico: 0 },
-      iaTicketsDisponible: false,
-      items: [
-        {
-          clave: "ticket_pend:9",
-          urgencia: "comprobacion",
-          titulo: "Ticket por revisar · gasolina",
-          resumen: "Técnico · $450.00",
-          accion: "Aprobar o rechazar ticket",
-          href: "/erp/gestion-viaticos?vista=tickets",
-          entidadId: 9,
-          createdAt: "2026-11-16T10:00:00Z",
-        },
+    fetchPanelGastos.mockReset();
+    decidirViatico.mockReset();
+    pagarViatico.mockReset();
+    fetchPanelGastos.mockResolvedValue({
+      resumen: { porAprobar: 1, porPagar: 1, porComprobar: 0, montoPorPagar: 450 },
+      porDestino: [
+        { destino: "PROYECTO", monto: 900, abiertos: 1 },
+        { destino: "SERVICIO", monto: 0, abiertos: 0 },
+        { destino: "OPERATIVO", monto: 450, abiertos: 1 },
+      ],
+      filas: [
+        fila({}),
+        fila({ id: 2, persona: { id: 4, nombre: "Ana" }, destino: "OPERATIVO", destinoNombre: "Operativo", etapa: "POR_PAGAR", monto: 450 }),
+        fila({ id: 3, persona: { id: 5, nombre: "Beto" }, etapa: "CERRADO" }),
       ],
     });
-    render(<GestionViaticosPage />);
-    expect(await screen.findByRole("heading", { name: "Mesa de viáticos y vehículos" })).toBeTruthy();
-    expect(await screen.findByText("Ticket por revisar · gasolina")).toBeTruthy();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Aprobar ticket" }));
-    await waitFor(() => expect(revisarTicket).toHaveBeenCalledWith("tok", 9, { accion: "aprobar" }));
   });
 
-  it("muestra vacío cuando no hay filas", async () => {
-    fetchBandeja.mockResolvedValue({
-      hoy: "2026-11-16",
-      conteo: { total: 0 },
-      iaTicketsDisponible: false,
-      items: [],
-    });
-    render(<GestionViaticosPage />);
-    expect(await screen.findByText("No hay nada pendiente en esta vista.")).toBeTruthy();
+  it("enseña lo pendiente con su destino y deja aprobar", async () => {
+    render(<ViaticosGastosPage />);
+    expect(await screen.findByText("Erick")).toBeTruthy();
+    expect(screen.getByText("ANFORA")).toBeTruthy();
+    expect(screen.getByText("Ana")).toBeTruthy();
+    // Lo cerrado no estorba en «Pendientes».
+    expect(screen.queryByText("Beto")).toBeNull();
+    decidirViatico.mockResolvedValue({});
+    await userEvent.click(screen.getByRole("button", { name: "Aprobar" }));
+    await waitFor(() => expect(decidirViatico).toHaveBeenCalledWith(1, "approve"));
   });
 
-  it("muestra el error de la API", async () => {
-    fetchBandeja.mockRejectedValue(new Error("Sin permiso"));
-    render(<GestionViaticosPage />);
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.queryByText("No hay nada pendiente en esta vista.")).toBeNull();
-    fetchBandeja.mockResolvedValue({ items: [], conteo: { total: 0 } });
-    await userEvent.setup().click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByText("No hay nada pendiente en esta vista.")).toBeTruthy();
+  it("separa por destino: en Operativo no sale el viático del proyecto", async () => {
+    render(<ViaticosGastosPage />);
+    await screen.findByText("Erick");
+    await userEvent.click(screen.getByRole("tab", { name: /Operativo/ }));
+    expect(screen.queryByText("Erick")).toBeNull();
+    expect(screen.getByText("Ana")).toBeTruthy();
   });
 
-  it("muestra carga mientras espera al servidor", () => {
-    fetchBandeja.mockReturnValue(new Promise(() => {}));
-    render(<GestionViaticosPage />);
-    expect(screen.getByText("Cargando…")).toBeTruthy();
-    expect(screen.queryByText("No hay nada pendiente en esta vista.")).toBeNull();
+  it("pagar pide el comprobante del envío", async () => {
+    render(<ViaticosGastosPage />);
+    const renglon = (await screen.findByText("Ana")).closest("li")!;
+    expect(within(renglon).getByRole("button", { name: "Pagar y subir comprobante" })).toBeTruthy();
+    const input = renglon.querySelector('input[type="file"]') as HTMLInputElement;
+    pagarViatico.mockResolvedValue({});
+    const archivo = new File(["x"], "spei.pdf", { type: "application/pdf" });
+    await userEvent.upload(input, archivo);
+    await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo));
   });
 });

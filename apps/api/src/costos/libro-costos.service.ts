@@ -148,7 +148,8 @@ export class LibroCostosService {
     for (const v of viajes) {
       const motor = motorVehiculos.get(v.vehicleId as number);
       const km = kmDeSalida(v.odometroInicio, v.odometroFin);
-      if (!motor || km == null) continue;
+      // Los préstamos por destino (sin actividad) se costean con su `costoUso`, no en el libro por actividad.
+      if (!motor || km == null || v.actividadId == null) continue;
       salida.push(
         movimientoDeViaje(
           {

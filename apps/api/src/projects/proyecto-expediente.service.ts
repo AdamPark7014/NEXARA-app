@@ -142,7 +142,7 @@ export class ProyectoExpedienteService {
       })),
       vehiculos: vehiculos.map((v) => ({
         id: v.id, vehicleId: v.vehicleId, vehiculo: v.nombreVehiculo, placas: v.placasVehiculo,
-        actividad: tituloDe.get(v.actividadId) ?? null,
+        actividad: v.actividadId ? tituloDe.get(v.actividadId) ?? null : null,
         persona: nombres.get(v.encargadoId ?? v.solicitanteId) ?? null,
         estatus: v.estatusAprobacion,
         desde: v.fechaInicio ?? v.fechaInicioSolicitada, hasta: v.fechaFin ?? v.fechaFinSolicitada,

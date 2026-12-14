@@ -203,9 +203,10 @@ export class VehiclesController {
     @Body() body: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    const actividadId = Number(body.actividadId);
-    if (!actividadId || Number.isNaN(actividadId)) {
-      throw new BadRequestException('Actividad no válida');
+    // Con destino (proyecto, servicio u operativo) ya no hace falta actividad (Adam, 13-12-2026).
+    const actividadId = Number(body.actividadId) || null;
+    if (!actividadId && !body.destino) {
+      throw new BadRequestException('Di si el vehículo es para un proyecto, un servicio u operativo');
     }
 
     const fechaInicioSolicitada = body.fechaInicioSolicitada ? new Date(body.fechaInicioSolicitada) : null;
@@ -218,6 +219,10 @@ export class VehiclesController {
     return this.vehiclesService.create(
       {
         actividadId,
+        destino: body.destino ?? null,
+        proyectoId: body.proyectoId ?? null,
+        servicioClienteId: body.servicioClienteId ?? null,
+        servicioTicketId: body.servicioTicketId ?? null,
         solicitanteId: user.id,
         vehicleId: body.vehicleId ? Number(body.vehicleId) : null,
         nombreVehiculo: body.nombreVehiculo || null,

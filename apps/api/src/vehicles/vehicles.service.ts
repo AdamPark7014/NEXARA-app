@@ -3,6 +3,8 @@ import { esDestinatarioFinanzas } from '../common/finance-notification-recipient
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { limpiarDestino } from '../viaticos/destino-gasto.js';
+import { VehiculosMotorService } from '../costos/vehiculos/vehiculos-motor.service.js';
 import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
 import {
   errorDeChoque,
@@ -196,21 +198,47 @@ export class VehiclesService {
 
   async create(createVehicleDto: any, companyId?: number | null) {
     const cid = await resolveRequiredCompanyId(this.prisma, companyId);
-    const { companyId: _ignored, encargadoId: encargadoCrudo, ...rest } = createVehicleDto ?? {};
+    const {
+      companyId: _ignored,
+      encargadoId: encargadoCrudo,
+      destino: _d,
+      proyectoId: _p,
+      servicioClienteId: _s,
+      servicioTicketId: _t,
+      foraneo: _f,
+      ...rest
+    } = createVehicleDto ?? {};
+    // Préstamo por destino (Adam, 13-12-2026: «para un servicio, para un proyecto o operativamente»): sin actividad.
+    const destino = limpiarDestino(createVehicleDto ?? {});
+    if (destino) {
+      if (destino.proyectoId) {
+        const p = await this.prisma.operationalProject.findFirst({ where: { id: destino.proyectoId, companyId: cid }, select: { id: true } });
+        if (!p) throw new BadRequestException('Proyecto no encontrado');
+      }
+      Object.assign(rest, {
+        destino: destino.destino,
+        proyectoId: destino.proyectoId,
+        servicioClienteId: destino.servicioClienteId,
+        servicioTicketId: Number(createVehicleDto?.servicioTicketId) > 0 ? Number(createVehicleDto.servicioTicketId) : null,
+      });
+    }
 
-    const activity = await this.prisma.activity.findFirst({
-      where: { id: rest.actividadId, ...companyWhere(cid) },
-      select: { id: true, estatus: true, destino: true },
-    });
-    if (!activity) throw new BadRequestException('Actividad no encontrada');
-    if (ESTATUS_CERRADOS.includes(activity.estatus) && (await capturaGuiadaPrendida(this.prisma))) {
+    const activity = rest.actividadId
+      ? await this.prisma.activity.findFirst({
+          where: { id: Number(rest.actividadId), ...companyWhere(cid) },
+          select: { id: true, estatus: true, destino: true },
+        })
+      : null;
+    if (!activity && !destino) throw new BadRequestException('Di si el vehículo es para un proyecto, un servicio u operativo');
+    if (rest.actividadId && !activity) throw new BadRequestException('Actividad no encontrada');
+    if (activity && ESTATUS_CERRADOS.includes(activity.estatus) && (await capturaGuiadaPrendida(this.prisma))) {
       throw new BadRequestException(MENSAJE_ACTIVIDAD_CERRADA);
     }
     // Usar una unidad pide actividad y encargado: sin dato, el encargado es quien la pide.
     const encargadoId = rest.solicitanteId
       ? await this.encargadoValido(encargadoCrudo, Number(rest.solicitanteId), cid)
       : null;
-    const kmEsperados = kmEsperadosIdaVuelta(this.origenOficina(), activity.destino);
+    const kmEsperados = activity ? kmEsperadosIdaVuelta(this.origenOficina(), activity.destino) : null;
 
     if (rest.vehicleId != null) {
       const asset = await this.prisma['vehicleAsset'].findFirst({
@@ -233,8 +261,8 @@ export class VehiclesService {
       include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
-    // Notify supervisors about vehicle request
-    if (vehicleControl.solicitanteId && vehicleControl.solicitante) {
+    // Notify supervisors about vehicle request (lo que Liz adjudica ya sale aprobado: no se pide aprobación)
+    if (vehicleControl.estatusAprobacion !== 'Aprobado' && vehicleControl.solicitanteId && vehicleControl.solicitante) {
       await this.notificationHierarchy.notifyVehicleRequested(
         vehicleControl.solicitanteId,
         vehicleControl.id,
@@ -750,6 +778,7 @@ export class VehiclesService {
       fotosMeta: this.mezclarMeta(record.fotosMeta, 'devolucion', datos.fotos),
       fotoTableroDevolucionUrl: datos.fotoTableroUrl,
       odometroFin: datos.odometroKm,
+      kmRecorridos: record.odometroInicio != null ? Math.max(0, datos.odometroKm - record.odometroInicio) : null,
       combustibleFinPct: datos.combustiblePct,
       entregaEstatus: 'Devuelto',
       fechaFin: new Date(),
@@ -831,8 +860,29 @@ export class VehiclesService {
       data: this.datosDevolucion(record, datos, alertas),
     });
     await this.liberarUnidad(record, datos);
+    const costoUso = await this.costearUso(actualizado);
     await this.despuesDeDevolver(id, companyId ?? record.companyId, etiqueta, alertas);
-    return actualizado;
+    return costoUso == null ? actualizado : { ...actualizado, costoUso };
+  }
+
+  /**
+   * Desgaste del uso (Adam, 13-12-2026: «cuánto se devalúa el vehículo por el uso en proyecto, servicio u operativo»):
+   * km recorridos por la tarifa por km de la ficha de costo (depreciación, llantas, servicio y gasolina reales).
+   * Se sella al devolver para que un cambio de tarifa no reescriba lo ya cargado al proyecto. Sin ficha, queda vacío.
+   */
+  private async costearUso(control: { id: number; companyId: number; vehicleId: number | null; kmRecorridos?: number | null }) {
+    if (!control.vehicleId || !control.kmRecorridos) return null;
+    try {
+      const motor = await new VehiculosMotorService(this.prisma).motor(control.companyId);
+      const porKm = motor.get(control.vehicleId)?.tarifa.total;
+      if (!porKm || !(porKm > 0)) return null;
+      const costoUso = Math.round(control.kmRecorridos * porKm * 100) / 100;
+      await this.prisma.vehicleControl.update({ where: { id: control.id }, data: { costoUso } });
+      return costoUso;
+    } catch (e) {
+      this.logger.warn(`No se pudo costear el uso ${control.id}: ${String((e as Error)?.message ?? e)}`);
+      return null;
+    }
   }
 
   /**

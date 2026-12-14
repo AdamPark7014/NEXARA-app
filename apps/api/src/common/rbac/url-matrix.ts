@@ -310,6 +310,12 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/viatics/*', methods: ['GET'], scope: 'read' },
   { path: '/api/viatics/*/comprobar', methods: ['PATCH'], scope: 'write' },
   { path: '/api/viatics/*/reparto', methods: ['PUT'], scope: 'write' },
+  // Viáticos y vehículos del personal (paquete G, 14-12-2026): lo suyo, rubros, destinos, préstamo y gasolina.
+  { path: '/api/viatics/panel/mio', methods: ['GET'], scope: 'read' },
+  { path: '/api/viatics/panel/rubros', methods: ['GET'], scope: 'read' },
+  { path: '/api/viatics/panel/destinos', methods: ['GET'], scope: 'read' },
+  { path: '/api/vehicles/prestamos/mio', methods: ['GET'], scope: 'read' },
+  { path: '/api/vehicles/prestamos/*/gasolina', methods: ['POST'], scope: 'write' },
   ...GESTION_VIATICOS_SELF_URL_RULES,
 ];
 

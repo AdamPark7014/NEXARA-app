@@ -8,11 +8,14 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AiModule } from '../ai/ai.module.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
 import { AvisosRetrasoService } from './avisos-retraso.service.js';
+import { VehiculosEstatusController } from './vehiculos-estatus.controller.js';
+import { VehiculosEstatusService } from './vehiculos-estatus.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, UsersModule, NotificationsModule, AiModule],
-  controllers: [VehiclesController],
-  providers: [VehiclesService, DanosVehiculoService, AvisosRetrasoService],
+  // Estatus y préstamos primero: rutas fijas antes que las de `:id`.
+  controllers: [VehiculosEstatusController, VehiclesController],
+  providers: [VehiclesService, DanosVehiculoService, AvisosRetrasoService, VehiculosEstatusService],
   exports: [VehiclesService, DanosVehiculoService],
 })
 export class VehiclesModule {}

@@ -1,0 +1,211 @@
+/**
+ * Panel de viáticos y gastos operativos (el de Liz). Adam, 13-12-2026: «que tenga su panel que solamente sea de temas
+ * de gastos… asignar viáticos o percibir… le cargan su ticket y le ponen de qué proyecto, de qué servicio… o por qué
+ * razón». Una sola lectura resumida: lo que espera a Liz, por destino, y la lista para trabajar.
+ */
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { requireCompanyId } from '../common/tenant/tenant-scope.js';
+import {
+  ETIQUETA_DESTINO,
+  RUBROS_GASTO,
+  esDestino,
+  etapaDe,
+  type DestinoGasto,
+  type EtapaViatico,
+} from './destino-gasto.js';
+
+export type FilaPanel = {
+  id: number;
+  persona: { id: number; nombre: string };
+  destino: DestinoGasto | null;
+  destinoNombre: string;
+  rubro: string;
+  motivo: string | null;
+  monto: number;
+  comprobado: number | null;
+  etapa: EtapaViatico;
+  origen: 'SOLICITUD' | 'ASIGNACION';
+  foraneo: boolean;
+  fecha: string;
+  ticketUrl: string | null;
+  comprobantePagoUrl: string | null;
+};
+
+export type PanelGastos = {
+  resumen: { porAprobar: number; porPagar: number; porComprobar: number; montoPorPagar: number };
+  porDestino: Array<{ destino: DestinoGasto; monto: number; abiertos: number }>;
+  filas: FilaPanel[];
+};
+
+const ETIQUETA_RUBRO = new Map(RUBROS_GASTO.map((r) => [r.clave, r.etiqueta]));
+
+function num(v: unknown): number {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+/** Destino de un viático viejo (sin columna `destino`): por su proyecto o su actividad; si no, operativo. */
+export function destinoDeFila(v: {
+  destino?: string | null;
+  proyecto?: { title: string } | null;
+  project?: { name: string } | null;
+  Activity?: { project?: { title: string } | null } | null;
+}): { destino: DestinoGasto; nombre: string } {
+  if (esDestino(v.destino)) {
+    if (v.destino === 'PROYECTO') return { destino: 'PROYECTO', nombre: v.proyecto?.title ?? 'Proyecto' };
+    if (v.destino === 'SERVICIO') return { destino: 'SERVICIO', nombre: 'Servicio' };
+    return { destino: 'OPERATIVO', nombre: 'Operativo' };
+  }
+  const titulo = v.proyecto?.title ?? v.Activity?.project?.title ?? v.project?.name ?? null;
+  if (titulo) return { destino: 'PROYECTO', nombre: titulo };
+  return { destino: 'OPERATIVO', nombre: 'Operativo' };
+}
+
+@Injectable()
+export class PanelGastosService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private seleccion() {
+    return {
+      id: true,
+      estatus: true,
+      destino: true,
+      categoria: true,
+      motivo: true,
+      origen: true,
+      foraneo: true,
+      montoSolicitado: true,
+      montoAprobado: true,
+      montoComprobado: true,
+      fechaSolicitud: true,
+      ticketEvidenciaUrl: true,
+      comprobantePagoUrl: true,
+      User: { select: { id: true, nombre: true } },
+      proyecto: { select: { title: true } },
+      project: { select: { name: true } },
+      Activity: { select: { project: { select: { title: true } } } },
+    } as const;
+  }
+
+  private fila(v: any): FilaPanel {
+    const d = destinoDeFila(v);
+    return {
+      id: v.id,
+      persona: { id: v.User?.id ?? 0, nombre: v.User?.nombre ?? '—' },
+      destino: d.destino,
+      destinoNombre: d.nombre,
+      rubro: ETIQUETA_RUBRO.get(String(v.categoria ?? 'OTROS')) ?? 'Otros',
+      motivo: v.motivo ?? null,
+      monto: num(v.montoAprobado ?? v.montoSolicitado),
+      comprobado: v.montoComprobado == null ? null : num(v.montoComprobado),
+      etapa: etapaDe(v),
+      origen: v.origen === 'ASIGNACION' ? 'ASIGNACION' : 'SOLICITUD',
+      foraneo: Boolean(v.foraneo),
+      fecha: new Date(v.fechaSolicitud).toISOString(),
+      ticketUrl: v.ticketEvidenciaUrl ?? null,
+      comprobantePagoUrl: v.comprobantePagoUrl ?? null,
+    };
+  }
+
+  /**
+   * Lo abierto (por aprobar, por pagar, por comprobar) completo, y lo cerrado de los últimos 60 días.
+   * Una consulta con tope: el panel no espera a cálculos de toda la historia.
+   */
+  async panel(companyId: number | null, filtro: { destino?: string; etapa?: string }): Promise<PanelGastos> {
+    const cid = requireCompanyId(companyId);
+    const hace60 = new Date(Date.now() - 60 * 86_400_000);
+    const rows = await this.prisma.viatico.findMany({
+      where: {
+        companyId: cid,
+        deletedAt: null,
+        OR: [
+          { estatus: { in: ['Pendiente', 'Aprobado'] } },
+          { estatus: 'Pagado', montoComprobado: null },
+          { fechaSolicitud: { gte: hace60 } },
+        ],
+      },
+      select: this.seleccion(),
+      orderBy: { fechaSolicitud: 'desc' },
+      take: 400,
+    });
+    const todas = rows.map((r) => this.fila(r));
+    const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0 };
+    const acumulado = new Map<DestinoGasto, { monto: number; abiertos: number }>(
+      (['PROYECTO', 'SERVICIO', 'OPERATIVO'] as const).map((d) => [d, { monto: 0, abiertos: 0 }]),
+    );
+    for (const f of todas) {
+      if (f.etapa === 'POR_APROBAR') resumen.porAprobar++;
+      if (f.etapa === 'POR_PAGAR') {
+        resumen.porPagar++;
+        resumen.montoPorPagar = num(resumen.montoPorPagar + f.monto);
+      }
+      if (f.etapa === 'POR_COMPROBAR') resumen.porComprobar++;
+      const a = acumulado.get(f.destino ?? 'OPERATIVO')!;
+      if (f.etapa !== 'RECHAZADO') a.monto = num(a.monto + f.monto);
+      if (f.etapa === 'POR_APROBAR' || f.etapa === 'POR_PAGAR' || f.etapa === 'POR_COMPROBAR') a.abiertos++;
+    }
+    const destino = filtro.destino && esDestino(filtro.destino.toUpperCase()) ? filtro.destino.toUpperCase() : null;
+    const etapa = filtro.etapa ? filtro.etapa.toUpperCase() : null;
+    const filas = todas.filter((f) => (!destino || f.destino === destino) && (!etapa || f.etapa === etapa));
+    return {
+      resumen,
+      porDestino: [...acumulado].map(([d, a]) => ({ destino: d, ...a })),
+      filas,
+    };
+  }
+
+  /** Lo del personal: sus viáticos abiertos, el saldo por comprobar y el vehículo que tiene prestado. */
+  async mio(companyId: number | null, usuarioId: number) {
+    const cid = requireCompanyId(companyId);
+    const hace60 = new Date(Date.now() - 60 * 86_400_000);
+    const [rows, prestamo] = await Promise.all([
+      this.prisma.viatico.findMany({
+        where: {
+          companyId: cid,
+          usuarioId,
+          deletedAt: null,
+          OR: [{ estatus: { in: ['Pendiente', 'Aprobado'] } }, { estatus: 'Pagado', montoComprobado: null }, { fechaSolicitud: { gte: hace60 } }],
+        },
+        select: this.seleccion(),
+        orderBy: { fechaSolicitud: 'desc' },
+        take: 60,
+      }),
+      this.prisma.vehicleControl.findFirst({
+        where: { companyId: cid, solicitanteId: usuarioId, entregaEstatus: { in: ['Pendiente', 'En uso'] }, estatusAprobacion: { not: 'Rechazado' } },
+        orderBy: { fechaSolicitud: 'desc' },
+        select: { id: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, estatusAprobacion: true, entregaEstatus: true, fechaFinAprobada: true },
+      }),
+    ]);
+    const filas = rows.map((r) => this.fila(r));
+    const porComprobar = filas
+      .filter((f) => f.etapa === 'POR_COMPROBAR')
+      .reduce((s, f) => num(s + f.monto), 0);
+    return { porComprobar, filas, vehiculo: prestamo ?? null };
+  }
+
+  /** Proyectos activos para elegir el destino. Los servicios vienen de `GET /servicios/opciones`. */
+  async destinos(companyId: number | null) {
+    const cid = requireCompanyId(companyId);
+    const [proyectos, personas] = await Promise.all([
+      this.prisma.operationalProject.findMany({
+        where: { companyId: cid, status: { in: ['ACTIVE', 'PLANNED'] } },
+        select: { id: true, title: true },
+        orderBy: { title: 'asc' },
+        take: 300,
+      }),
+      // NEXARA es una sola empresa (29-11): la plantilla activa es la gente a quien se le asigna.
+      this.prisma.user.findMany({
+        where: { isActive: true },
+        select: { id: true, nombre: true },
+        orderBy: { nombre: 'asc' },
+        take: 400,
+      }),
+    ]);
+    return {
+      destinos: (['PROYECTO', 'SERVICIO', 'OPERATIVO'] as const).map((d) => ({ clave: d, etiqueta: ETIQUETA_DESTINO[d] })),
+      proyectos,
+      personas,
+    };
+  }
+}

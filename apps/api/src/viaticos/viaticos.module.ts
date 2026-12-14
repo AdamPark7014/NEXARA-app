@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ViaticosService } from './viaticos.service.js';
 import { ViaticosController } from './viaticos.controller.js';
+import { PanelGastosController } from './panel-gastos.controller.js';
+import { PanelGastosService } from './panel-gastos.service.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -19,8 +21,9 @@ import { AuditModule } from '../audit/audit.module.js';
     AccountingModule,
     AuditModule,
   ],
-  controllers: [ViaticosController],
-  providers: [ViaticosService],
+  // El panel va primero: sus rutas fijas (`viatics/panel/...`) antes que `viatics/:id`.
+  controllers: [PanelGastosController, ViaticosController],
+  providers: [ViaticosService, PanelGastosService],
   exports: [ViaticosService],
 })
 export class ViaticosModule {}
