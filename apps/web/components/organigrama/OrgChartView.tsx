@@ -103,7 +103,7 @@ function Avatar({ url, nombre, className }: { url?: string | null; nombre: strin
   const src = url ? resolveAssetUrl(url) : "";
   if (src) {
     // El nombre ya va escrito al lado: la foto es decorativa para el lector de pantalla.
-    return <img src={src} alt="" loading="lazy" draggable={false} className={className} />;
+    return <img src={src} alt="" width={34} height={34} loading="lazy" draggable={false} className={className} />;
   }
   return (
     <span aria-hidden className={className}>

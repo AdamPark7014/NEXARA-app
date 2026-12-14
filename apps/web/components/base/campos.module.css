@@ -591,7 +591,8 @@
 
 .footer {
   position: sticky;
-  bottom: 0;
+  /* En el teléfono la barra inferior es fija: los botones del formulario se quedan arriba de ella, no debajo. */
+  bottom: var(--nx-tabbar-alto, 0px);
   z-index: var(--ui-z-sticky, 20);
   display: flex;
   align-items: center;

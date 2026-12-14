@@ -535,3 +535,10 @@
     padding-inline: var(--ui-s2);
   }
 }
+
+/* Lista seccionada por cliente (13-12-2026). */
+.porCliente { display: flex; flex-direction: column; gap: 20px; }
+.seccionCliente { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cabezaCliente { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 16px; }
+.nombreCliente { margin: 0; font-size: var(--ui-fs-body, 14px); font-weight: 600; color: var(--ui-text, inherit); overflow-wrap: anywhere; }
+.cuentaCliente { font-size: var(--ui-fs-meta, 12px); color: var(--ui-text-muted, #5b6472); margin-right: auto; white-space: nowrap; }

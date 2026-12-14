@@ -493,6 +493,60 @@ export default function ProyectosPage() {
     },
   ];
 
+  /** Proyectos visibles agrupados por cliente: primero quien tiene más vigentes; «Sin cliente» al final. */
+  const secciones = useMemo(() => {
+    const mapa = new Map<string, { clave: string; nombre: string; clienteId: number | null; proyectos: ProyectoFila[] }>();
+    for (const p of visibles) {
+      const id = p.client?.id ?? p.clientId ?? null;
+      const clave = id == null ? "sin-cliente" : String(id);
+      const sec = mapa.get(clave) ?? { clave, nombre: p.client?.name ?? "Sin cliente", clienteId: id == null ? null : Number(id), proyectos: [] };
+      sec.proyectos.push(p);
+      mapa.set(clave, sec);
+    }
+    return [...mapa.values()].sort((a, b) => {
+      if ((a.clienteId == null) !== (b.clienteId == null)) return a.clienteId == null ? 1 : -1;
+      const va = a.proyectos.filter(esVigente).length;
+      const vb = b.proyectos.filter(esVigente).length;
+      return vb - va || a.nombre.localeCompare(b.nombre, "es");
+    });
+  }, [visibles]);
+
+  /** Títulos que se repiten dentro de un mismo cliente: a esos se les enseña su cotización para distinguirlos. */
+  const titulosRepetidos = useMemo(() => {
+    const cuenta = new Map<string, number>();
+    for (const p of visibles) {
+      const k = `${p.client?.id ?? p.clientId ?? ""}|${p.title.trim().toLowerCase()}`;
+      cuenta.set(k, (cuenta.get(k) ?? 0) + 1);
+    }
+    return new Set([...cuenta].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [visibles]);
+
+  // Dentro de la sección el cliente ya está en el encabezado: la columna «Cliente» sobra.
+  const columnasPorCliente = columnas
+    .filter((c) => c.key !== "cliente")
+    .map((c) =>
+      c.key !== "proyecto"
+        ? c
+        : {
+            ...c,
+            render: (p: ProyectoFila) => {
+              const repetido = titulosRepetidos.has(`${p.client?.id ?? p.clientId ?? ""}|${p.title.trim().toLowerCase()}`);
+              return (
+                <span className={styles.celdaProyecto} title={`${p.title} · ${getServiceProjectTypeLabel(p.projectType)}`}>
+                  <Link href={`/erp/proyectos/${p.id}`} className={styles.titulo} onClick={(e) => e.stopPropagation()}>
+                    {p.title}
+                  </Link>
+                  {repetido && p.cotizacion?.quoteNumber ? (
+                    <span className={styles.sub}>Cotización {p.cotizacion.quoteNumber}</span>
+                  ) : (
+                    <span className={`${styles.sub} ${styles.soloTelefono}`}>{getServiceProjectTypeLabel(p.projectType)}</span>
+                  )}
+                </span>
+              );
+            },
+          },
+    );
+
   const tabs = clientes ? (
     <Tabs
       ariaLabel="Vista"
@@ -834,29 +888,47 @@ export default function ProyectosPage() {
               }
       }
     >
-      <DataTable
-        flush
-        className={styles.tabla}
-        ariaLabel="Proyectos"
-        columns={columnas}
-        rows={visibles}
-        rowKey={(p) => p.id}
-        loading={cargando && !primeraCarga}
-        onRowClick={(p) => router.push(`/erp/proyectos/${p.id}`)}
-        rowActionsLabel="Acciones"
-        rowActions={(p) => (
-          <ButtonLink
-            href={`/erp/proyectos/${p.id}`}
-            variant="ghost"
-            size="sm"
-            icon
-            aria-label={`Abrir el proyecto ${p.title}`}
-            title="Abrir proyecto"
-          >
-            <ChevronRightRoundedIcon fontSize="small" />
-          </ButtonLink>
-        )}
-      />
+      {/* Adam, 13-12-2026: «no lo tienes seccionado por clientes». Un bloque por cliente; dentro, sus proyectos. */}
+      <div className={styles.porCliente}>
+        {secciones.map((sec) => (
+          <section key={sec.clave} className={styles.seccionCliente} aria-label={sec.nombre}>
+            <header className={styles.cabezaCliente}>
+              <h2 className={styles.nombreCliente}>{sec.nombre}</h2>
+              <span className={styles.cuentaCliente}>
+                {sec.proyectos.length === 1 ? "1 proyecto" : `${sec.proyectos.length} proyectos`}
+              </span>
+              {sec.clienteId != null ? (
+                <ButtonLink size="sm" variant="ghost" href={`/erp/proyectos/nuevo?clienteId=${sec.clienteId}`} iconStart={<AddRoundedIcon />} aria-label={`Nuevo proyecto para ${sec.nombre}`}>
+                  Proyecto
+                </ButtonLink>
+              ) : null}
+            </header>
+            <DataTable
+              flush
+              className={styles.tabla}
+              ariaLabel={`Proyectos de ${sec.nombre}`}
+              columns={columnasPorCliente}
+              rows={sec.proyectos}
+              rowKey={(p) => p.id}
+              loading={cargando && !primeraCarga}
+              onRowClick={(p) => router.push(`/erp/proyectos/${p.id}`)}
+              rowActionsLabel="Acciones"
+              rowActions={(p) => (
+                <ButtonLink
+                  href={`/erp/proyectos/${p.id}`}
+                  variant="ghost"
+                  size="sm"
+                  icon
+                  aria-label={`Abrir el proyecto ${p.title}`}
+                  title="Abrir proyecto"
+                >
+                  <ChevronRightRoundedIcon fontSize="small" />
+                </ButtonLink>
+              )}
+            />
+          </section>
+        ))}
+      </div>
     </ModulePage>
   );
 }

@@ -188,10 +188,21 @@ export function Tabs<T extends string>({
   }, [masAbierto]);
 
   // Más de seis secciones no se leen de un vistazo: cinco a la vista y el resto en «Más»; la abierta siempre se ve.
-  const conMas = esTab && !todasVisibles && items.length > 6;
-  const primeras = conMas ? items.slice(0, 5) : items;
+  // En el teléfono caben menos: con más de cinco, cuatro a la vista y «Más».
+  const [estrecho, setEstrecho] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const consulta = window.matchMedia("(max-width: 519px)");
+    const leer = () => setEstrecho(consulta.matches);
+    leer();
+    consulta.addEventListener("change", leer);
+    return () => consulta.removeEventListener("change", leer);
+  }, []);
+  const aLaVista = estrecho ? 4 : 5;
+  const conMas = esTab && !todasVisibles && items.length > aLaVista + 1;
+  const primeras = conMas ? items.slice(0, aLaVista) : items;
   const abiertaOculta = conMas && !primeras.some((i) => i.id === value) ? items.find((i) => i.id === value) : undefined;
-  const visibles = abiertaOculta ? [...primeras.slice(0, 4), abiertaOculta] : primeras;
+  const visibles = abiertaOculta ? [...primeras.slice(0, aLaVista - 1), abiertaOculta] : primeras;
   const resto = conMas ? items.filter((i) => !visibles.some((v) => v.id === i.id)) : [];
 
   return (

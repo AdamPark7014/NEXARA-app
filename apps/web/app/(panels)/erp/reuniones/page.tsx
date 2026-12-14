@@ -540,10 +540,11 @@ export default function ReunionesPage() {
   const proximas = useMemo(() => reuniones.filter((r) => r.estado === "PROGRAMADA").length, [reuniones]);
   // Cuatro ceros no dicen nada: sin acuerdos ni reuniones la tira no sale. Se recuerda entre visitas para que la
   // pantalla no brinque al cargar (se decide antes de pintar).
-  const [sinCifrasAntes, setSinCifrasAntes] = useState(false);
+  const [sinCifrasAntes, setSinCifrasAntes] = useState(true);
   useLayoutEffect(() => {
     try {
-      setSinCifrasAntes(window.localStorage.getItem("reuniones-sin-cifras") === "1");
+      // Sin visita anterior no se pinta la tira: si luego hay cifras aparece; quitarla después hacía brincar la lista.
+      setSinCifrasAntes(window.localStorage.getItem("reuniones-sin-cifras") !== "0");
     } catch {
       /* sin almacenamiento: se pinta la tira */
     }

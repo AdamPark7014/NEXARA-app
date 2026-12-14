@@ -217,11 +217,11 @@
   }
 }
 
-/* Tablet y escritorio: las columnas las decide la página al medir; ese instante la cuadrícula espera sin verse. */
-@media (min-width: 520px) {
-  .cuadros:not([data-listo]) {
-    visibility: hidden;
-  }
+/* Las columnas las decide la página al medir y los módulos los confirma el servidor: ese instante la cuadrícula
+   y las vertientes esperan sin verse, para que nada cambie de lugar a la vista. */
+.cuadros:not([data-listo]),
+.vertientes:not([data-listo]) {
+  visibility: hidden;
 }
 
 /* Teléfono: tres cuadros de tamaño fijo por renglón, como la pantalla de inicio de un teléfono. */

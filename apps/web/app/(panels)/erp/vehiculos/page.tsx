@@ -117,6 +117,8 @@ export default function VehiculosPage() {
 
   const [mes, setMes] = useState(() => mesActual());
   const [datosMes, setDatosMes] = useState<FlotillaMes | null>(null);
+  // Mientras llegan las cifras del mes su lugar queda apartado: al aparecer no empujan la lista.
+  const [mesResuelto, setMesResuelto] = useState(false);
   const meses = useMemo(() => mesesRecientes(6), []);
 
   const cargar = useCallback(async () => {
@@ -144,7 +146,8 @@ export default function VehiculosPage() {
     let vivo = true;
     getFlotillaMes(token, mes)
       .then((d) => vivo && setDatosMes(d?.resumen ? d : null))
-      .catch(() => vivo && setDatosMes(null));
+      .catch(() => vivo && setDatosMes(null))
+      .finally(() => vivo && setMesResuelto(true));
     return () => {
       vivo = false;
     };
@@ -183,7 +186,11 @@ export default function VehiculosPage() {
           ...(kpis.fuera > 0
             ? [{ cifra: kpis.fuera, texto: "Fuera de servicio", tono: "warning" as const, alAbrir: filtrar("fuera"), activa: filtro === "fuera" }]
             : []),
-          ...(datosMes?.resumen ? [{ cifra: km(datosMes.resumen.km), texto: "Recorridos en el mes", tono: "default" as const }] : []),
+          ...(datosMes?.resumen
+            ? [{ cifra: km(datosMes.resumen.km), texto: "Recorridos en el mes", tono: "default" as const }]
+            : mesResuelto || sinFlotilla
+              ? []
+              : [{ cifra: "—", texto: "Recorridos en el mes", tono: "default" as const }]),
         ];
 
   const seccionesVisibles: TabItem<SeccionVehiculos>[] = [

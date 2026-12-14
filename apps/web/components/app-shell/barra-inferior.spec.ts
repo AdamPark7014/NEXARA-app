@@ -12,4 +12,14 @@ describe("pestañasInferiores", () => {
     expect(pestañasInferiores(["dashboard", "mis-actividades"]).map((p) => p.moduloId)).toEqual(["dashboard", "mis-actividades"]);
     expect(pestañasInferiores([])).toEqual([]);
   });
+
+  it("quien no lleva Chat ni Asistencia completa la barra con sus módulos de trabajo, hasta tres", () => {
+    const ventas = pestañasInferiores(["pizarra", "erp-cotizaciones", "erp-clients", "erp-vehiculos", "reuniones"]);
+    expect(ventas.map((p) => p.etiqueta)).toEqual(["Actividades", "Cotizaciones", "Clientes"]);
+  });
+
+  it("con la barra ya completa no se agrega nada", () => {
+    const campo = pestañasInferiores(["pizarra", "chat", "asistencias", "erp-vehiculos"]);
+    expect(campo.map((p) => p.clave)).toEqual(["actividades", "chat", "asistencia"]);
+  });
 });

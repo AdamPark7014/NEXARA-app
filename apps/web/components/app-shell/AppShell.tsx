@@ -217,6 +217,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const asignarDisponible = useAsignarDisponible(user?.token, panel === "erp");
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
+  // El menú del servidor puede quitar o agregar módulos: el Inicio de cuadros espera a que llegue para no brincar.
+  const [navResuelta, setNavResuelta] = useState(false);
   /** Dirección o quien tenga gente a su cargo con tipos concedidos: «Mi perfil» pasa a «Perfiles». */
   const [puedePerfiles, setPuedePerfiles] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
@@ -330,9 +332,14 @@ export default function AppShell({ panel, children }: AppShellProps) {
       return;
     }
     let cancelled = false;
-    void fetchMeNavigationAuthed(user.token).then((nav) => {
-      if (!cancelled) setServerNav(nav);
-    });
+    void fetchMeNavigationAuthed(user.token)
+      .then((nav) => {
+        if (!cancelled) setServerNav(nav);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setNavResuelta(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -819,7 +826,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
       })),
     ),
     nombre: (user.nombre || "").trim().split(/\s+/)[0] ?? "",
-    listo: true,
+    listo: navResuelta,
   };
   // La flecha de la barra: al Inicio desde la portada de un módulo; a su módulo desde un registro o subpágina.
   const regreso = regresoDeCuadros(pathname, menuDeCuadros.modulos);

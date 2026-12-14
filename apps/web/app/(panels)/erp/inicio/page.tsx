@@ -12,7 +12,7 @@ import styles from "./inicio.module.css";
  * (ya no hay barra lateral). No pide datos: enseña lo que el AppShell ya decidió que esta persona puede abrir.
  */
 export default function InicioDeCuadros() {
-  const { modulos, nombre } = useMenuDeCuadros();
+  const { modulos, nombre, listo } = useMenuDeCuadros();
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
@@ -48,7 +48,7 @@ export default function InicioDeCuadros() {
       </header>
 
       {vertientes.length > 0 ? (
-        <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length}>
+        <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length} data-listo={listo ? "true" : undefined}>
           {vertientes.map((v) => (
             <li key={v.clave}>
               <Link href={v.url} className={styles.vertiente} data-m={v.tinta}>
@@ -69,7 +69,7 @@ export default function InicioDeCuadros() {
         ref={rejilla}
         className={styles.cuadros}
         aria-label="Módulos"
-        data-listo={ancho > 0 ? "true" : undefined}
+        data-listo={ancho > 0 && listo ? "true" : undefined}
         style={columnas ? { gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` } : undefined}
       >
         {cuadros.map((m) => (
