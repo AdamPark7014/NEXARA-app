@@ -28,8 +28,8 @@ export type Vertiente = {
  */
 export const VERTIENTES: readonly Vertiente[] = [
   { clave: "proyectos", nombre: "Proyectos", frase: "Obra, planeación y cierre", tinta: "proyectos", glifo: "folder", destinos: ["erp-proyectos"] },
-  { clave: "servicios", nombre: "Servicios", frase: "Clientes y sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-clients"] },
-  { clave: "operativo", nombre: "Operativo", frase: "Actividades y tareas", tinta: "almacen", glifo: "task", destinos: ["pizarra", "mis-actividades"] },
+  { clave: "servicios", nombre: "Servicios", frase: "Clientes y sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios", "erp-clients"] },
+  { clave: "operativo", nombre: "Operativo", frase: "Actividades y tareas", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"] },
 ];
 
 /** El tablero de antes se llamaba «Inicio»; ahora el inicio son los cuadros. */
