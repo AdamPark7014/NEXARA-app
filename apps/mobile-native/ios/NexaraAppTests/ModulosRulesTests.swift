@@ -198,18 +198,18 @@ final class ModulosRulesTests: XCTestCase {
     func testLosFavoritosNoSeRepitenAbajoSalvoAlEditar() {
         let favoritos = ModulosRules.favoritos(guardados: nil, visibles: todos)
         let abajo = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: false)
-        XCTAssertEqual(abajo.count, 13)
+        XCTAssertEqual(abajo.count, todos.count - favoritos.count)
         XCTAssertFalse(claves(abajo).contains("erp-aprobaciones"))
         XCTAssertFalse(claves(abajo).contains("erp-cotizaciones"))
         XCTAssertEqual(abajo.first?.clave, "clientes")
 
         // Editando salen todos, para poder marcarlos.
         let editando = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: true)
-        XCTAssertEqual(editando.count, 15)
+        XCTAssertEqual(editando.count, todos.count)
 
         // Sin favoritos, abajo está todo.
         let sinFavoritos = ModulosRules.restantes(visibles: todos, favoritos: [], editando: false)
-        XCTAssertEqual(sinFavoritos.count, 14)
+        XCTAssertEqual(sinFavoritos.count, todos.count)
     }
 
     func testAlternarUnFavoritoConTopeDeCuatro() {

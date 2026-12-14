@@ -73,7 +73,7 @@ object MoreHubRules {
         CoreExtraModule.CONTROL -> "Lo que espera tu aprobación"
         CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"
-        CoreExtraModule.OPERATIVO -> "Tareas de la oficina y clientes finales"
+        CoreExtraModule.OPERATIVO -> "Tareas de oficina y clientes finales"
     }
 
     /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */
