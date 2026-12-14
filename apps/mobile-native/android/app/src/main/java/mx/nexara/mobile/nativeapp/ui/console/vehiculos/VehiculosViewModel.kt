@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -49,6 +51,8 @@ data class FlujoChecklist(
 data class FlujoGasolina(
     val vehicleId: Long,
     val vehiculo: String,
+    /** El préstamo en uso (no un vehículo de inventario): la carga va a él y pide foto del ticket o de la bomba. */
+    val prestamoId: Long? = null,
     val ficha: FichaVehiculoDto? = null,
     val cargando: Boolean = true,
     val errorFicha: String? = null,
@@ -221,8 +225,8 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun abrirGasolina(vehicleId: Long, vehiculo: String) {
-        _state.update { it.copy(gasolina = FlujoGasolina(vehicleId, vehiculo), accionError = null) }
+    fun abrirGasolina(vehicleId: Long, vehiculo: String, prestamoId: Long?) {
+        _state.update { it.copy(gasolina = FlujoGasolina(vehicleId, vehiculo, prestamoId), accionError = null) }
         cargarFichaDeGasolina()
     }
 
@@ -267,7 +271,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun guardarCarga(form: GasolinaRules.FormCarga, ticket: GeoPhoto?, tablero: GeoPhoto?) {
+    fun guardarCarga(form: GasolinaRules.FormCarga, ticket: GeoPhoto?, tablero: GeoPhoto?, evidencia: String) {
         val abierta = _state.value.gasolina ?: return
         if (_state.value.enviando) return
         val odometro = GasolinaRules.aNumero(form.odometro)?.toInt() ?: return
@@ -277,7 +281,12 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    repo.registrarCarga(abierta.vehicleId, odometro, litros, total, form.lleno, ticket, tablero)
+                    val prestamo = abierta.prestamoId
+                    if (prestamo != null && ticket != null) {
+                        repo.gasolinaDelPrestamo(prestamo, odometro, litros, total, form.lleno, ticket, evidencia)
+                    } else {
+                        repo.registrarCarga(abierta.vehicleId, odometro, litros, total, form.lleno, ticket, tablero)
+                    }
                 }
                 _state.update { it.copy(enviando = false, gasolina = null, mensaje = "Carga guardada") }
                 load(refresh = true)
@@ -314,7 +323,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun solicitar(
-        actividadId: Long,
+        destino: DestinoElegido,
         vehicleId: Long,
         motivoUso: String,
         fechaInicio: String,
@@ -326,7 +335,7 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    repo.solicitar(actividadId, vehicleId, motivoUso, fechaInicio, fechaFin)
+                    repo.solicitar(destino, vehicleId, motivoUso, fechaInicio, fechaFin)
                 }
                 _state.update { it.copy(enviando = false, mensaje = "Solicitud enviada") }
                 onListo()

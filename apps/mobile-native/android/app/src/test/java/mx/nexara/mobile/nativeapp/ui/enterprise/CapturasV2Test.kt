@@ -1051,7 +1051,7 @@ class CapturasV2Test {
                     actividad = mx.nexara.mobile.nativeapp.data.api.ActividadDeViajeDto(156, "AN-0156", DatosDeCaptura.ACTIVIDAD_EN_CURSO, DatosDeCaptura.CLIENTE_SANTA_ELENA),
                     odometroInicio = 48_215, combustibleInicioPct = 75, requiereDevolucion = true,
                 ),
-                onAccion = {}, onGasolina = { _, _ -> },
+                onAccion = {}, onGasolina = { _, _, _ -> },
             )
             NxSectionHeader(title = "Disponibles")
             listOf(

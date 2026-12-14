@@ -71,9 +71,11 @@ internal fun CargarGasolinaFlow(
     enviando: Boolean,
     error: String?,
     onCancelar: () -> Unit,
-    onGuardar: (form: FormCarga, ticket: GeoPhoto?, tablero: GeoPhoto?) -> Unit,
+    onGuardar: (form: FormCarga, ticket: GeoPhoto?, tablero: GeoPhoto?, evidencia: String) -> Unit,
     leerTicket: suspend (GeoPhoto) -> TicketLeidoDto?,
     leerTablero: suspend (GeoPhoto) -> TableroLeidoDto?,
+    /** Préstamo en uso: la foto del ticket (o de la bomba, si no dieron) es obligatoria. */
+    pideFoto: Boolean = false,
 ) {
     val veCostos = ficha.acceso?.veCostos == true
     val cargas = remember(ficha) { ficha.cargasPrevias() }
@@ -88,6 +90,8 @@ internal fun CargarGasolinaFlow(
     var aviso by remember { mutableStateOf<String?>(null) }
     var camara by remember { mutableStateOf<FotoCarga?>(null) }
     var confirmaSalir by remember { mutableStateOf(false) }
+    /** Sin ticket: la primera foto es la de la bomba, y no se lee. */
+    var bomba by remember { mutableStateOf(false) }
 
     fun pedirSalir() {
         if ((form.tieneDatos || ticket != null || tablero != null) && !enviando) confirmaSalir = true else onCancelar()
@@ -97,7 +101,7 @@ internal fun CargarGasolinaFlow(
 
     fun tomoTicket(foto: GeoPhoto) {
         ticket = foto
-        if (!permiso.puedeLeer) return
+        if (bomba || !permiso.puedeLeer) return
         leyendoTicket = true
         aviso = null
         scope.launch {
@@ -136,12 +140,14 @@ internal fun CargarGasolinaFlow(
         aviso = aviso,
         error = error,
         enviando = enviando,
+        bomba = bomba,
+        onBomba = if (pideFoto) ({ b: Boolean -> bomba = b; ticket = null }) else null,
         onForm = { form = it },
         onTicket = { permiso.antesDeLaFoto { camara = FotoCarga.TICKET } },
         onTablero = { permiso.antesDeLaFoto { camara = FotoCarga.TABLERO } },
         onGuardar = {
-            val falta = GasolinaRules.faltaEnCarga(form)
-            if (falta != null) aviso = falta else onGuardar(form, ticket, tablero)
+            val falta = GasolinaRules.faltaFotoDelPrestamo(pideFoto, ticket != null) ?: GasolinaRules.faltaEnCarga(form)
+            if (falta != null) aviso = falta else onGuardar(form, ticket, tablero, GasolinaRules.evidencia(bomba))
         },
     )
 
@@ -149,7 +155,7 @@ internal fun CargarGasolinaFlow(
 
     camara?.let { foto ->
         LiveCameraCaptureDialog(
-            title = foto.titulo,
+            title = if (foto == FotoCarga.TICKET && bomba) "Foto de la bomba" else foto.titulo,
             requireLocation = false,
             // La carga no guarda ubicación: no hay por qué pedir el permiso.
             captureLocation = false,
@@ -204,6 +210,9 @@ internal fun CargarGasolinaContenido(
     aviso: String?,
     error: String?,
     enviando: Boolean,
+    bomba: Boolean = false,
+    /** Solo en un préstamo: cambiar la primera foto entre ticket y bomba. */
+    onBomba: ((Boolean) -> Unit)? = null,
     onForm: (FormCarga) -> Unit,
     onTicket: () -> Unit,
     onTablero: () -> Unit,
@@ -222,7 +231,7 @@ internal fun CargarGasolinaContenido(
             EncabezadoVehiculo(titulo = "Cargar gasolina", lineas = listOf(vehiculo))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CasillaFotoVehiculo(
-                    etiqueta = FotoCarga.TICKET.titulo,
+                    etiqueta = if (bomba) "Foto de la bomba" else FotoCarga.TICKET.titulo,
                     icono = Icons.AutoMirrored.Outlined.ReceiptLong,
                     foto = ticket,
                     leyendo = leyendoTicket,
@@ -241,6 +250,15 @@ internal fun CargarGasolinaContenido(
                     modifier = Modifier.weight(1f),
                     habilitada = !enviando,
                 )
+            }
+            if (onBomba != null) {
+                TextButton(
+                    onClick = { onBomba(!bomba) },
+                    enabled = !enviando,
+                    modifier = Modifier.heightIn(min = 44.dp),
+                ) {
+                    Text(if (bomba) "Sí me dieron ticket" else "¿No te dieron ticket? Toma la de la bomba")
+                }
             }
             TarjetaVehiculo {
                 RotuloLectura(

@@ -210,6 +210,15 @@ enum GasolinaRules {
 
     static let avisoTablero = "No se pudo leer el odómetro: escríbelo."
 
+    /// La carga de un préstamo (reestructura 14-12) pide una foto: la del ticket o, si no dieron, la de la bomba.
+    /// Mismo texto que la API. Espejo de `GasolinaRules.kt`.
+    static func faltaFotoDelPrestamo(pideFoto: Bool, hayFoto: Bool) -> String? {
+        pideFoto && !hayFoto ? "Sube la foto del ticket o, si no hay, la de la bomba" : nil
+    }
+
+    /// `evidenciaTipo` de la API.
+    static func evidencia(bomba: Bool) -> String { bomba ? "BOMBA" : "TICKET" }
+
     /// Lo que falta para guardar; `nil` si se puede enviar. Mismo texto que la web.
     static func faltaEnCarga(_ form: FormCarga) -> String? {
         guard aNumero(form.odometro) != nil,

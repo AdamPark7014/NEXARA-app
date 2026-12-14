@@ -99,6 +99,8 @@ struct SeccionDestinoGasto: View {
     /// nil mientras carga.
     let opciones: OpcionesDestino?
     let habilitado: Bool
+    /// Vehículos no lleva «Fuera de la ciudad»: solo lo usan los rubros de viáticos.
+    var conForaneo: Bool = true
 
     @State private var eligiendo = false
 
@@ -135,6 +137,7 @@ struct SeccionDestinoGasto: View {
                     }
                     .disabled(!habilitado)
                 }
+                if conForaneo {
                 NxInsetDivider()
                 Toggle(isOn: $foraneo) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -146,6 +149,7 @@ struct SeccionDestinoGasto: View {
                 .disabled(!habilitado)
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, 8)
+                }
             }
         }
         .sheet(isPresented: $eligiendo) {

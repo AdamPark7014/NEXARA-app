@@ -47,6 +47,8 @@ fun SeccionDestinoGasto(
     opciones: OpcionesDestino?,
     error: String?,
     habilitado: Boolean,
+    /** Vehículos no lleva «Fuera de la ciudad»: solo lo usan los rubros de viáticos. */
+    conForaneo: Boolean = true,
 ) {
     var eligiendo by remember { mutableStateOf(false) }
 
@@ -84,7 +86,7 @@ fun SeccionDestinoGasto(
                 }
             }
         }
-        Row(
+        if (conForaneo) Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
             verticalAlignment = Alignment.CenterVertically,
         ) {

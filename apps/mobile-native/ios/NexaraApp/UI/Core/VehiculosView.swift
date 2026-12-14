@@ -110,6 +110,7 @@ struct VehiculosView: View {
             CargarGasolinaView(
                 vehicleId: req.vehicleId,
                 vehiculo: req.vehiculo,
+                prestamoId: req.prestamoId,
                 onDone: {
                     mensaje = "Carga guardada"
                     Task { await cargar() }
@@ -117,7 +118,7 @@ struct VehiculosView: View {
             )
         }
         .sheet(item: $solicitar) { vehiculo in
-            SolicitarVehiculoSheet(vehiculo: vehiculo, actividades: actividades) {
+            SolicitarVehiculoSheet(vehiculo: vehiculo) {
                 mensaje = "Solicitud enviada"
                 Task { await cargar() }
             }
@@ -289,6 +290,8 @@ private struct GasolinaRequest: Identifiable {
     let vehicleId: Int
     /// «Nissan Frontier · TXA-12-34».
     let vehiculo: String
+    /// El préstamo en uso (no inventario): la carga va a él con foto del ticket o de la bomba.
+    var prestamoId: Int? = nil
 }
 
 // MARK: - Asignación activa
@@ -404,7 +407,11 @@ private struct AsignacionActivaCard: View {
                     }
                     if puedeCargarGasolina {
                         NxSecondaryButton("Cargar gasolina", fullWidth: true) {
-                            onGasolina(GasolinaRequest(vehicleId: vehicleId, vehiculo: nombre))
+                            onGasolina(GasolinaRequest(
+                                vehicleId: vehicleId,
+                                vehiculo: nombre,
+                                prestamoId: activa.esInventario ? nil : activa.id
+                            ))
                         }
                     }
                 }
@@ -718,17 +725,19 @@ private struct AltaDeUnidadSheet: View {
 
 // MARK: - Solicitar
 
-/// `POST vehicles` (Android `SolicitarDialog`): actividad abierta, motivo y
-/// fechas. La aprobación la hace un superior; el 400 del servidor trae en
+/// `POST vehicles` (Android `SolicitarDialog`): para qué es (proyecto, servicio u
+/// operativo), motivo y fechas. La aprobación la hace un superior; el 400 del servidor trae en
 /// español lo que falta y se enseña tal cual.
 private struct SolicitarVehiculoSheet: View {
     let vehiculo: VehiculoFlota
-    let actividades: [MyActivityItem]
     var onDone: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
-    @State private var actividadId: Int?
+    @State private var destino: DestinoGasto?
+    @State private var eleccion: OpcionDestino?
+    @State private var sinForaneo = false
+    @State private var opciones: OpcionesDestino?
     @State private var motivo = ""
     @State private var inicio = NxClock.now
     @State private var fin = NxClock.now.addingTimeInterval(4 * 3600)
@@ -739,26 +748,19 @@ private struct SolicitarVehiculoSheet: View {
 
     /// Por qué «Solicitar» está apagado, dicho en una frase.
     private var falta: String? {
-        if actividadId == nil {
-            return actividades.isEmpty
-                ? "Necesitas una actividad abierta para pedir un vehículo."
-                : "Elige la actividad para la que lo pides."
-        }
+        if let f = DestinoGastoRules.falta(destino, proyectoId: eleccion?.id, clienteId: eleccion?.id), elegido == nil { return f }
         if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe para qué lo necesitas." }
         if fin < inicio { return "La hora de regreso no puede ser antes de la salida." }
         return nil
     }
 
-    private func etiqueta(_ a: MyActivityItem) -> String {
-        let texto = [a.anNumber ?? "", a.titulo ?? ""]
-            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .joined(separator: " · ")
-        return texto.isEmpty ? "Actividad \(a.id)" : texto
-    }
-
-    private var textoActividad: String {
-        if let a = actividades.first(where: { $0.id == actividadId }) { return etiqueta(a) }
-        return actividades.isEmpty ? "Sin actividades abiertas" : "Elegir"
+    private var elegido: DestinoElegido? {
+        DestinoGastoRules.elegido(
+            destino,
+            proyectoId: destino == .proyecto ? eleccion?.id : nil,
+            clienteId: destino == .servicio ? eleccion?.id : nil,
+            foraneo: false
+        )
     }
 
     var body: some View {
@@ -779,30 +781,14 @@ private struct SolicitarVehiculoSheet: View {
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
 
-                NxFormGroup(header: "¿Para qué actividad?") {
-                    NxFormRow("Actividad", trailing: {
-                        Menu {
-                            ForEach(actividades) { a in
-                                Button(etiqueta(a)) { actividadId = a.id }
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(textoActividad)
-                                    .font(NxType.bodyMedium)
-                                    .foregroundStyle(actividades.isEmpty ? NxColors.muted : NxColors.brandText)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.trailing)
-                                Image(systemName: "chevron.up.chevron.down")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(NxColors.muted)
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(maxWidth: 220, minHeight: NxMetrics.minTap, alignment: .trailing)
-                            .contentShape(Rectangle())
-                        }
-                        .disabled(enviando || actividades.isEmpty)
-                    })
-                }
+                SeccionDestinoGasto(
+                    destino: $destino,
+                    eleccion: $eleccion,
+                    foraneo: $sinForaneo,
+                    opciones: opciones,
+                    habilitado: !enviando,
+                    conForaneo: false
+                )
 
                 CampoDelineado(etiqueta: "Motivo", texto: $motivo, habilitado: !enviando, maxLargo: 300)
 
@@ -833,16 +819,17 @@ private struct SolicitarVehiculoSheet: View {
                 }
             }
         }
+        .task { if opciones == nil { opciones = await ViaticosRepository.shared.opcionesDestino() } }
     }
 
     private func enviar() {
-        guard let actividadId, !enviando else { return }
+        guard let elegido, !enviando else { return }
         enviando = true
         error = nil
         Task { @MainActor in
             do {
                 try await VehiculosRepository.shared.solicitar(
-                    actividadId: actividadId,
+                    destino: elegido,
                     vehicleId: vehiculo.id,
                     motivoUso: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
                     fechaInicioSolicitada: inicio,

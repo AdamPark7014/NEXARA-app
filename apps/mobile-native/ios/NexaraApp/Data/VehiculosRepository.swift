@@ -514,23 +514,27 @@ final class VehiculosRepository {
         }
     }
 
-    /// `POST vehicles` — pide un vehículo para una actividad.
+    /// `POST vehicles` — pide un vehículo para un proyecto, un servicio u operativo (reestructura 14-12).
     func solicitar(
-        actividadId: Int,
+        destino: DestinoElegido,
         vehicleId: Int,
         motivoUso: String,
         fechaInicioSolicitada: Date,
         fechaFinSolicitada: Date
     ) async throws {
         struct Body: Encodable {
-            let actividadId: Int
+            let destino: String
+            let proyectoId: Int?
+            let servicioClienteId: Int?
             let vehicleId: Int
             let motivoUso: String
             let fechaInicioSolicitada: String
             let fechaFinSolicitada: String
         }
         let body = Body(
-            actividadId: actividadId,
+            destino: destino.destino.rawValue,
+            proyectoId: destino.proyectoId,
+            servicioClienteId: destino.servicioClienteId,
             vehicleId: vehicleId,
             motivoUso: motivoUso,
             fechaInicioSolicitada: CoreFormat.isoString(fechaInicioSolicitada),
@@ -650,6 +654,32 @@ final class VehiculosRepository {
             fields: campos,
             files: [(field: "foto", data: foto.jpeg, fileName: "foto.jpg", mimeType: "image/jpeg")]
         )
+    }
+
+    /// `POST vehicles/prestamos/:id/gasolina` (reestructura 14-12): la carga del préstamo en uso con una sola foto,
+    /// la del ticket o la de la bomba. Así queda cargada al proyecto, servicio u operativo del préstamo.
+    func gasolinaDelPrestamo(
+        prestamoId: Int,
+        odometro: Int,
+        litros: Double,
+        importe: Double,
+        tanqueLleno: Bool,
+        foto: CapturedGeoPhoto,
+        evidencia: String
+    ) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.uploadMultipartFiles(
+            "vehicles/prestamos/\(prestamoId)/gasolina",
+            fields: [
+                "odometro": String(odometro),
+                "litros": String(litros),
+                "importe": String(importe),
+                "tanqueLleno": tanqueLleno ? "true" : "false",
+                "evidenciaTipo": evidencia,
+            ],
+            files: [(field: "foto", data: foto.jpeg, fileName: "gasolina.jpg", mimeType: "image/jpeg")]
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// `POST vehicles/ficha/:id/cargas`. Las dos fotos son opcionales para el servidor. Igual que

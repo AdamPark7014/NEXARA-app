@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.data.vehicles
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+
 import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -81,7 +83,7 @@ class VehiclesRepository(context: Context) {
     }
 
     suspend fun solicitar(
-        actividadId: Long,
+        destino: DestinoElegido,
         vehicleId: Long,
         motivoUso: String,
         fechaInicioSolicitada: String,
@@ -89,7 +91,9 @@ class VehiclesRepository(context: Context) {
     ) {
         api.solicitar(
             SolicitarVehiculoBody(
-                actividadId = actividadId,
+                destino = destino.destino.clave,
+                proyectoId = destino.proyectoId,
+                servicioClienteId = destino.servicioClienteId,
                 vehicleId = vehicleId,
                 motivoUso = motivoUso.trim(),
                 fechaInicioSolicitada = fechaInicioSolicitada.trim(),
@@ -184,6 +188,28 @@ class VehiclesRepository(context: Context) {
                 ticket?.let { parteFoto("ticket", it) },
                 tablero?.let { parteFoto("tablero", it) },
             ),
+        ).close()
+    }
+
+    /** La carga del préstamo en uso, con una sola foto: la del ticket o la de la bomba (`evidencia`). */
+    suspend fun gasolinaDelPrestamo(
+        prestamoId: Long,
+        odometro: Int,
+        litros: Double,
+        importe: Double,
+        tanqueLleno: Boolean,
+        foto: GeoPhoto,
+        evidencia: String,
+    ) {
+        val parte = parteFoto("foto", foto) ?: throw IllegalStateException("No se pudo leer la foto: tómala otra vez")
+        fichaApi.gasolinaDelPrestamo(
+            id = prestamoId,
+            odometro = odometro.toString().toRequestBody(textMedia),
+            litros = litros.toString().toRequestBody(textMedia),
+            importe = importe.toString().toRequestBody(textMedia),
+            tanqueLleno = tanqueLleno.toString().toRequestBody(textMedia),
+            evidenciaTipo = evidencia.toRequestBody(textMedia),
+            foto = parte,
         ).close()
     }
 

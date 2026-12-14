@@ -11,6 +11,9 @@ struct CargarGasolinaView: View {
     let vehicleId: Int
     /// «Nissan Frontier · TXA-12-34».
     let vehiculo: String
+    /// El préstamo en uso (reestructura 14-12): la carga va a él y pide la foto del ticket o, si no dieron, la de
+    /// la bomba. `nil` para un vehículo de inventario: va a la ficha como antes.
+    var prestamoId: Int? = nil
     /// Se llama cuando el API guardó la carga.
     var onDone: () -> Void
 
@@ -39,6 +42,8 @@ struct CargarGasolinaView: View {
     @State private var error: String?
     @State private var enviando = false
     @State private var confirmaSalir = false
+    /// Sin ticket: la primera foto es la de la bomba, y no se lee.
+    @State private var bomba = false
 
     private var veCostos: Bool { ficha?.veCostos == true }
     private var leyendo: Bool { leyendoTicket || leyendoTablero }
@@ -67,7 +72,8 @@ struct CargarGasolinaView: View {
     private var motivoApagado: String? {
         if leyendo { return "Espera un momento: estamos leyendo la foto." }
         if ficha == nil { return cargandoFicha ? "Cargando los datos del vehículo…" : "No se pudieron cargar los datos del vehículo." }
-        return GasolinaRules.faltaEnCarga(form)
+        return GasolinaRules.faltaFotoDelPrestamo(pideFoto: prestamoId != nil, hayFoto: ticket != nil)
+            ?? GasolinaRules.faltaEnCarga(form)
     }
 
     var body: some View {
@@ -95,7 +101,7 @@ struct CargarGasolinaView: View {
         .task { if ficha == nil { await cargarFicha() } }
         .fullScreenCover(item: $camara) { foto in
             GeoPhotoCaptureView(
-                title: foto.rawValue,
+                title: foto == .ticket && bomba ? "Foto de la bomba" : foto.rawValue,
                 confirmLabel: "Usar esta foto",
                 // La carga no guarda ubicación: una foto sin GPS sirve igual.
                 requireLocation: false,
@@ -148,7 +154,7 @@ struct CargarGasolinaView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: NxSpacing.listGap) {
                 CasillaFotoVehiculo(
-                    etiqueta: FotoCarga.ticket.rawValue,
+                    etiqueta: bomba ? "Foto de la bomba" : FotoCarga.ticket.rawValue,
                     icono: "receipt",
                     foto: ticket?.image,
                     leyendo: leyendoTicket,
@@ -165,6 +171,16 @@ struct CargarGasolinaView: View {
                     habilitada: !enviando,
                     onTomar: { pedirFoto(.tablero) }
                 )
+            }
+            if prestamoId != nil {
+                Button(bomba ? "Sí me dieron ticket" : "¿No te dieron ticket? Toma la de la bomba") {
+                    bomba.toggle()
+                    ticket = nil
+                }
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.brandText)
+                .frame(minHeight: NxMetrics.minTap)
+                .disabled(enviando)
             }
             datos
             tanqueLleno
@@ -296,7 +312,7 @@ struct CargarGasolinaView: View {
 
     private func tomoTicket(_ foto: CapturedGeoPhoto) {
         ticket = foto
-        guard puedeLeer else { return }
+        guard puedeLeer, !bomba else { return }
         leyendoTicket = true
         aviso = nil
         Task { @MainActor in
@@ -328,7 +344,8 @@ struct CargarGasolinaView: View {
 
     private func guardar() {
         cerrarTeclado()
-        if let falta = GasolinaRules.faltaEnCarga(form) {
+        if let falta = GasolinaRules.faltaFotoDelPrestamo(pideFoto: prestamoId != nil, hayFoto: ticket != nil)
+            ?? GasolinaRules.faltaEnCarga(form) {
             aviso = falta
             return
         }
@@ -341,15 +358,27 @@ struct CargarGasolinaView: View {
         aviso = nil
         Task { @MainActor in
             do {
-                try await VehiculosRepository.shared.registrarCarga(
-                    vehicleId: vehicleId,
-                    odometro: Int(odometro),
-                    litros: litros,
-                    importe: total,
-                    tanqueLleno: form.lleno,
-                    ticket: ticket,
-                    tablero: tablero
-                )
+                if let prestamoId, let ticket {
+                    try await VehiculosRepository.shared.gasolinaDelPrestamo(
+                        prestamoId: prestamoId,
+                        odometro: Int(odometro),
+                        litros: litros,
+                        importe: total,
+                        tanqueLleno: form.lleno,
+                        foto: ticket,
+                        evidencia: GasolinaRules.evidencia(bomba: bomba)
+                    )
+                } else {
+                    try await VehiculosRepository.shared.registrarCarga(
+                        vehicleId: vehicleId,
+                        odometro: Int(odometro),
+                        litros: litros,
+                        importe: total,
+                        tanqueLleno: form.lleno,
+                        ticket: ticket,
+                        tablero: tablero
+                    )
+                }
                 enviando = false
                 onDone()
                 dismiss()

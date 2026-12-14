@@ -31,4 +31,12 @@ final class DestinoGastoRulesTests: XCTestCase {
         XCTAssertTrue(AsignarViaticoRules.completo(personaId: 1, destino: op, centavos: 100, motivo: "Gasolina"))
         XCTAssertFalse(AsignarViaticoRules.completo(personaId: 1, destino: nil, centavos: 100, motivo: "Gasolina"))
     }
+
+    func testGasolinaDelPrestamoPideFotoDelTicketODeLaBomba() {
+        XCTAssertEqual(GasolinaRules.faltaFotoDelPrestamo(pideFoto: true, hayFoto: false), "Sube la foto del ticket o, si no hay, la de la bomba")
+        XCTAssertNil(GasolinaRules.faltaFotoDelPrestamo(pideFoto: true, hayFoto: true))
+        XCTAssertNil(GasolinaRules.faltaFotoDelPrestamo(pideFoto: false, hayFoto: false))
+        XCTAssertEqual(GasolinaRules.evidencia(bomba: true), "BOMBA")
+        XCTAssertEqual(GasolinaRules.evidencia(bomba: false), "TICKET")
+    }
 }

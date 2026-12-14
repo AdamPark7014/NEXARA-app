@@ -99,9 +99,11 @@ data class MisVehiculosDto(
     val disponibles: List<VehiculoFlotaDto>? = null,
 )
 
-/** `POST vehicles` — solicitar un vehículo para una actividad. */
+/** `POST vehicles` — solicitar un vehículo para un proyecto, un servicio u operativo (reestructura 14-12). */
 data class SolicitarVehiculoBody(
-    val actividadId: Long,
+    val destino: String,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
     val vehicleId: Long,
     val motivoUso: String,
     val fechaInicioSolicitada: String,
@@ -304,6 +306,22 @@ interface VehiculoFichaApi {
         @Part("tipo") tipo: RequestBody,
         @Part foto: MultipartBody.Part,
     ): TicketLeidoDto
+
+    /**
+     * `POST vehicles/prestamos/:id/gasolina` (reestructura 14-12): la carga del préstamo en uso, con la foto del
+     * ticket o, si no hay, la de la bomba. Así se carga al proyecto, servicio u operativo del préstamo.
+     */
+    @Multipart
+    @POST("vehicles/prestamos/{id}/gasolina")
+    suspend fun gasolinaDelPrestamo(
+        @Path("id") id: Long,
+        @Part("odometro") odometro: RequestBody,
+        @Part("litros") litros: RequestBody,
+        @Part("importe") importe: RequestBody,
+        @Part("tanqueLleno") tanqueLleno: RequestBody,
+        @Part("evidenciaTipo") evidenciaTipo: RequestBody,
+        @Part foto: MultipartBody.Part,
+    ): ResponseBody
 
     /** Devuelve la ficha completa; aquí no hace falta. */
     @Multipart

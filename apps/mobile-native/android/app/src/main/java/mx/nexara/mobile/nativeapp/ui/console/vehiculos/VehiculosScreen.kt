@@ -1,5 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import androidx.compose.runtime.produceState
+import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
+
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
@@ -194,6 +202,7 @@ fun VehiculosScreen(
                     enviando = state.enviando,
                     error = state.accionError,
                     onCancelar = vm::cerrarGasolina,
+                    pideFoto = gasolina.prestamoId != null,
                     onGuardar = vm::guardarCarga,
                     leerTicket = vm::leerTicket,
                     leerTablero = { foto -> vm.leerTablero(foto, ficha.odometro?.km) },
@@ -323,9 +332,9 @@ fun VehiculosScreen(
                 solicitando = null
                 vm.limpiarAccionError()
             },
-            onSolicitar = { actividadId, motivo, inicio, fin ->
+            onSolicitar = { destino, motivo, inicio, fin ->
                 vm.solicitar(
-                    actividadId = actividadId,
+                    destino = destino,
                     vehicleId = vehiculo.id ?: 0L,
                     motivoUso = motivo,
                     fechaInicio = inicio,
@@ -397,7 +406,7 @@ internal fun VehiculoFlotaDto.etiqueta(): String =
 internal fun AsignacionActivaCard(
     activa: AsignacionActivaDto,
     onAccion: (FlujoChecklist) -> Unit,
-    onGasolina: (vehicleId: Long, vehiculo: String) -> Unit,
+    onGasolina: (vehicleId: Long, vehiculo: String, prestamoId: Long?) -> Unit,
 ) {
     val nombre = listOfNotNull(
         activa.vehiculo?.nombre?.takeIf { it.isNotBlank() },
@@ -469,7 +478,8 @@ internal fun AsignacionActivaCard(
             // 8 dp como mínimo entre un botón y el siguiente (antes iban pegados).
             Spacer(Modifier.height(8.dp))
             MoreBotonContorno(
-                onClick = { onGasolina(vehicleId, nombre) },
+                // Un préstamo (no inventario) carga la gasolina a su proyecto, servicio u operativo.
+                onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Cargar gasolina") }
         }
@@ -603,49 +613,43 @@ private fun SolicitarDialog(
     enviando: Boolean,
     error: String?,
     onCerrar: () -> Unit,
-    onSolicitar: (actividadId: Long, motivo: String, inicio: String, fin: String) -> Unit,
+    onSolicitar: (destino: DestinoElegido, motivo: String, inicio: String, fin: String) -> Unit,
 ) {
-    var actividadId by remember { mutableStateOf<Long?>(null) }
-    var menuAbierto by remember { mutableStateOf(false) }
+    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
+    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var motivo by remember { mutableStateOf("") }
     var inicio by remember { mutableStateOf("") }
     var fin by remember { mutableStateOf("") }
 
-    val actividad = state.actividades.firstOrNull { it.id == actividadId }
-    val listo = actividadId != null && motivo.isNotBlank() && inicio.isNotBlank() && fin.isNotBlank()
+    val contexto = LocalContext.current
+    val opciones by produceState<OpcionesDestino?>(initialValue = null) {
+        value = ViaticosRepository(contexto.applicationContext).opcionesDestino()
+    }
+    val elegido = DestinoGastoRules.elegido(
+        destino,
+        proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO },
+        clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO },
+        foraneo = false,
+    )
+    val listo = elegido != null && motivo.isNotBlank() && inicio.isNotBlank() && fin.isNotBlank()
 
     AlertDialog(
         onDismissRequest = { if (!enviando) onCerrar() },
         title = { Text("Solicitar ${vehiculo.etiqueta()}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box {
-                    MoreBotonContorno(
-                        onClick = { menuAbierto = true },
-                        enabled = !enviando && state.actividades.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            actividad?.let { a ->
-                                listOfNotNull(a.anNumber, a.titulo).joinToString(" · ").ifBlank { "Actividad ${a.id}" }
-                            } ?: if (state.actividades.isEmpty()) "Sin actividades abiertas" else "Elegir actividad",
-                            fontSize = 13.sp,
-                        )
-                    }
-                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                        state.actividades.forEach { a ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(listOfNotNull(a.anNumber, a.titulo).joinToString(" · ").ifBlank { "Actividad ${a.id}" })
-                                },
-                                onClick = {
-                                    actividadId = a.id
-                                    menuAbierto = false
-                                },
-                            )
-                        }
-                    }
-                }
+                SeccionDestinoGasto(
+                    destino = destino,
+                    onDestino = { destino = it },
+                    eleccion = eleccion,
+                    onEleccion = { eleccion = it },
+                    foraneo = false,
+                    onForaneo = {},
+                    opciones = opciones,
+                    error = null,
+                    habilitado = !enviando,
+                    conForaneo = false,
+                )
                 NxFormTextField(
                     value = motivo,
                     onValueChange = { motivo = it.take(300) },
@@ -658,7 +662,7 @@ private fun SolicitarDialog(
         },
         confirmButton = {
             MoreBoton(
-                onClick = { onSolicitar(actividadId ?: return@MoreBoton, motivo, inicio, fin) },
+                onClick = { onSolicitar(elegido ?: return@MoreBoton, motivo, inicio, fin) },
                 enabled = listo && !enviando,
             ) { Text(if (enviando) "Enviando…" else "Solicitar") }
         },

@@ -187,6 +187,16 @@ object GasolinaRules {
 
     const val AVISO_TABLERO = "No se pudo leer el odómetro: escríbelo."
 
+    /**
+     * La carga de un préstamo (reestructura 14-12) pide una foto: la del ticket o, si no dieron, la de la bomba.
+     * Mismo texto que la API.
+     */
+    fun faltaFotoDelPrestamo(pideFoto: Boolean, hayFoto: Boolean): String? =
+        if (pideFoto && !hayFoto) "Sube la foto del ticket o, si no hay, la de la bomba" else null
+
+    /** `evidenciaTipo` de la API. */
+    fun evidencia(bomba: Boolean): String = if (bomba) "BOMBA" else "TICKET"
+
     /** Lo que falta para guardar; `null` si se puede enviar. Mismo texto que la web. */
     fun faltaEnCarga(form: FormCarga): String? {
         val litros = aNumero(form.litros)
