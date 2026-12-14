@@ -360,7 +360,8 @@ struct InicioView: View {
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
                 QueSigueSection(
                     onOpenActivity: { onOpenActivity($0, nil) },
-                    onOpenActividades: onOpenActividades
+                    onOpenActividades: onOpenActividades,
+                    hayAgenda: !store.siguientes.isEmpty
                 )
             }
         } else if !tieneAsistencia {

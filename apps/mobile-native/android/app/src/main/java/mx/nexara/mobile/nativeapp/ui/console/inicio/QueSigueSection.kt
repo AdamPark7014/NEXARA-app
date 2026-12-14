@@ -47,6 +47,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 internal fun QueSigueSection(
     onOpenActivity: (Long) -> Unit,
     onOpenActividades: () -> Unit,
+    /** Capataz 13-12: con «Lo que sigue hoy» arriba, las sugerencias repetían la idea; solo quedan los pendientes. */
+    hayAgenda: Boolean = false,
 ) {
     val context = LocalContext.current
     val repo = remember { QueSigueRepository(context.applicationContext) }
@@ -56,6 +58,8 @@ internal fun QueSigueSection(
     var texto by remember { mutableStateOf("") }
     var ocupado by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // El campo para anotar solo aparece al pedirlo: antes era un campo vacío fijo en Inicio.
+    var anotando by remember { mutableStateOf(false) }
 
     suspend fun recargar() {
         datos = repo.queSigue()
@@ -115,7 +119,7 @@ internal fun QueSigueSection(
     val trabado = ocupado != null
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
+        if (!hayAgenda && d.sugerencias.isNotEmpty()) Column(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -137,8 +141,12 @@ internal fun QueSigueSection(
             modifier = Modifier.fillMaxWidth().nxFlotante(shape).clip(shape).background(c.card).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Mis pendientes", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mis pendientes", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, modifier = Modifier.weight(1f))
+                if (!anotando) TextButton(onClick = { anotando = true }) { Text("+ Anotar") }
+            }
+            if (hayAgenda) error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
+            if (anotando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = texto,
                     onValueChange = { texto = it.take(QueSigueRules.LARGO_PENDIENTE) },
@@ -153,16 +161,10 @@ internal fun QueSigueSection(
                         correr("agregar", "No se pudo guardar tu pendiente") {
                             repo.agregar(limpio)
                             texto = ""
+                            anotando = false
                         }
                     },
                 ) { Text("Agregar") }
-            }
-            if (pendientes.isEmpty()) {
-                Text(
-                    "Lo que anotes aquí solo lo ves tú. Palomea lo que ya hiciste, o hazlo actividad con un toque.",
-                    fontSize = 13.sp,
-                    color = c.muted,
-                )
             }
             pendientes.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

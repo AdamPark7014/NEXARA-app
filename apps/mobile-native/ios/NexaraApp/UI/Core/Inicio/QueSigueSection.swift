@@ -5,18 +5,25 @@ import SwiftUI
 struct QueSigueSection: View {
     let onOpenActivity: (Int) -> Void
     let onOpenActividades: () -> Void
+    /// Capataz 13-12: si arriba ya está «Lo que sigue hoy», las sugerencias repetían la idea. Con agenda solo
+    /// quedan tus pendientes; sin agenda, las sugerencias ocupan ese lugar.
+    var hayAgenda: Bool = false
 
     @State private var datos: QueSigueRespuesta?
     @State private var pendientes: [PendientePersonal] = []
     @State private var texto = ""
     @State private var ocupado = false
     @State private var error: String?
+    /// El campo para anotar solo aparece al pedirlo: antes era un campo vacío fijo en Inicio.
+    @State private var anotando = false
 
     var body: some View {
         // Un `Group` vacío no aparece y su `.task` no corre: nunca llegaban los datos.
         VStack(alignment: .leading, spacing: 12) {
             if let datos, datos.aplica {
-                tarjetaSugerencias(datos)
+                if !hayAgenda, !datos.sugerencias.isEmpty {
+                    tarjetaSugerencias(datos)
+                }
                 tarjetaPendientes
             }
         }
@@ -135,9 +142,31 @@ struct QueSigueSection: View {
 
     private var tarjetaPendientes: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Mis pendientes")
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
+            HStack {
+                Text("Mis pendientes")
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
+                Spacer()
+                if !anotando {
+                    Button {
+                        NxHaptics.tick()
+                        anotando = true
+                    } label: {
+                        Label("Anotar", systemImage: "plus")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.brandText)
+                            .frame(minHeight: NxMetrics.minTap)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pendientes-anotar")
+                }
+            }
+            if hayAgenda, let error {
+                Text(error)
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.dangerText)
+            }
+            if anotando {
             // Campo de 50 (como los botones) con el contorno del sistema, y «Agregar» como botón de contorno legible:
             // apagado se lee gris con su borde, no gris sobre gris.
             HStack(spacing: 8) {
@@ -158,11 +187,6 @@ struct QueSigueSection: View {
                     enabled: !(ocupado || !QueSigueRules.pendienteValido(texto))
                 ) { agregar() }
             }
-            if pendientes.isEmpty {
-                Text("Lo que anotes aquí solo lo ves tú. Palomea lo que ya hiciste, o hazlo actividad con un toque.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(pendientes) { p in
                 filaPendiente(p)
@@ -177,7 +201,7 @@ struct QueSigueSection: View {
         let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
         correr(porDefecto: "No se pudo guardar tu pendiente") {
             try await QueSigueRepository.shared.agregar(texto: limpio)
-            await MainActor.run { texto = "" }
+            await MainActor.run { texto = ""; anotando = false }
         }
     }
 

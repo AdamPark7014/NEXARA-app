@@ -372,6 +372,7 @@ fun InicioScreen(
                         QueSigueSection(
                             onOpenActivity = { onOpenActivity(it, null) },
                             onOpenActividades = onOpenActividades,
+                            hayAgenda = siguientes.isNotEmpty(),
                         )
                     }
                 }

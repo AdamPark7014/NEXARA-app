@@ -243,7 +243,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 2)
         numero = 46
-        let queSigue = app.staticTexts["¿Qué sigue?"]
+        // Con agenda del día, «¿Qué sigue?» ya no se repite (capataz 13-12): la sección visible es «Mis pendientes».
+        let queSigue = app.staticTexts["Mis pendientes"]
         var vueltas = 0
         while !(queSigue.exists && queSigue.isHittable), vueltas < 6 {
             app.swipeUp()
