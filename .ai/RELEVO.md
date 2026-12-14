@@ -2473,3 +2473,15 @@ En main, **sin desplegar** al escribir esto. Verificado: API tsc 0 y jest `src/p
 - **Quién hace qué ahora**: `GET /actividades-panel/en-curso` (módulo `panel-actividades`) y pantalla `/erp/actividades/ahora`. Falta ponerle entrada en el menú.
 - **Movimiento de datos** (fuera del repo, `C:\dev\datos\proyectos-claude\nexara\reestructura-2026-12-12\`): orden `servicios-2026-12-14/cargar-se-taskus.sql` → `mover-datos.sql` → `unir-anfora.sql`. Ensayado dos veces en `nexara_ensayo2`: 18 proyectos → 8, 37 cotizaciones a proyecto, 34 a Operativo, 38 borradores, 1,048 actividades y 109 cotizaciones intactas. OK de Adam: 02:26, 02:34 y 03:55 UTC del 14-12.
 - Paridad: Web hecho · API hecho · Android e iOS pendiente (planeación, expediente y panel no están en las apps; las lleva el hilo de apps).
+
+## 14-12-2026 19:00 UTC — claude-code — hilo «Homologar las apps»: apps sobre la reestructura (Servicios, Viáticos, Vehículos, Operativo)
+
+En main, SIN publicar. Compilado solo en el CI de GitHub (la laptop no compila por RAM).
+- `41d460764` Servicios: módulo `erp-servicios` en Android e iOS (mis tickets, entrada y salida con GPS, fotos de antes y después, resolver). La API ahora nombra `erp-servicios` en `me/navigation`.
+- `291a87dc5` Viáticos: pedir y asignar por Proyecto, Servicio u Operativo (`destino`, `proyectoId`, `servicioClienteId`, `foraneo`); rubros de `viatics/panel/rubros` con respaldo local; bloque común `SeccionDestinoGasto` en las dos apps.
+- `c9ab7b56c` Vehículos: pedir con destino (sin actividad); la gasolina de un préstamo en uso va a `vehicles/prestamos/:id/gasolina` con foto del ticket o de la bomba.
+- `23eb1f94c` + `14381d01e` Operativo: módulo `erp-operativo` (Tareas, Comercial, Clientes finales; nueva tarea en dos toques; ficha del cliente con llamar y WhatsApp). El cuadro grande Operativo abre el módulo y, sin él, Mis actividades. Demo de iOS con `operativo/**`.
+- No usados todavía: `viatics/panel/mio` y `vehicles/prestamos/mio` (las pantallas actuales ya listan lo propio).
+- Pendiente: Desempeño (no está en main), capturas nuevas por ios-screenshots y capataz. El CI web rojo viene de `e7fe512ff` (module-guides.ts sin erp-operativo ni erp-documentos), avisado al coordinador.
+- Plataformas: Web no aplica (ya estaba); API una línea de navegación; Android e iOS hechos, pendiente CI verde de `14381d01e`.
+
