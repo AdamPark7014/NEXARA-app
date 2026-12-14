@@ -592,9 +592,9 @@ export default function ProyectoDetallePage() {
             : []),
         ]}
         primaryAction={
-          acciones.length ? (
+          acciones.some((a) => !a.peligro) ? (
             <div className={styles.acciones} role="group" aria-label="Cambiar estado del proyecto">
-              {acciones.map((a) => (
+              {acciones.filter((a) => !a.peligro).map((a) => (
                 <Button
                   key={a.hacia}
                   variant={a.peligro ? "danger-ghost" : esPrincipal(p, a) ? "primary" : "secondary"}
@@ -769,7 +769,19 @@ export default function ProyectoDetallePage() {
           {!seccion ? (
             <p className={styles.tenue}>Inicia sesión para ver el proyecto.</p>
           ) : pestana === "resumen" ? (
-            <SeccionResumen {...seccion} />
+            <>
+              <SeccionResumen {...seccion} />
+              {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
+              {acciones.some((a) => a.peligro) ? (
+                <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">
+                  {acciones.filter((a) => a.peligro).map((a) => (
+                    <Button key={a.hacia} variant="danger-ghost" disabled={ocupado} onClick={() => pedirCambio(a)}>
+                      {a.etiqueta}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+            </>
           ) : pestana === "cronograma" ? (
             <SeccionCronograma {...seccion} />
           ) : pestana === "alcance" ? (

@@ -129,14 +129,15 @@ describe("detalle del proyecto", () => {
     const fechas = screen.getByRole("table");
     expect(within(fechas).getByRole("rowheader", { name: "Inicio" })).toBeInTheDocument();
     expect(within(fechas).getByText("Arrancó 1 día tarde")).toBeInTheDocument();
-    // Solo las transiciones que la API acepta desde «En curso», en el orden del sistema:
-    // la de peligro primero y la principal («Dar por terminado») al final.
+    // Solo las transiciones que la API acepta desde «En curso»: arriba la secundaria y la principal al final;
+    // cancelar (sin vuelta atrás) queda al final del Resumen.
     const acciones = screen.getByRole("group", { name: "Cambiar estado del proyecto" });
     expect(within(acciones).getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Cancelar proyecto",
       "Poner en pausa",
       "Dar por terminado",
     ]);
+    const cierre = screen.getByRole("group", { name: "Cancelar el proyecto" });
+    expect(within(cierre).getByRole("button", { name: "Cancelar proyecto" })).toBeInTheDocument();
   });
 
   it("nacido de una cotización: enseña toda la cadena, de dónde viene, qué falta y qué sigue", async () => {
@@ -246,7 +247,7 @@ describe("detalle del proyecto", () => {
     render(<ProyectoDetallePage />);
 
     await user.click(await screen.findByRole("button", { name: "Cancelar proyecto" }));
-    const panel = screen.getByRole("region", { name: "Cancelar proyecto" });
+    const panel = await screen.findByRole("region", { name: "Cancelar proyecto" });
     await user.click(within(panel).getByRole("button", { name: "Cancelar proyecto" }));
     expect(within(panel).getByRole("alert")).toHaveTextContent("Escribe por qué se cancela");
     expect(llamadas.some((l) => l.method === "PATCH")).toBe(false);

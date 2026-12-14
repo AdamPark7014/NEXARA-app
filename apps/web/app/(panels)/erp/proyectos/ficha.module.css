@@ -178,3 +178,9 @@
 .subpestanas::-webkit-scrollbar {
   display: none;
 }
+
+.zonaCierre {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--ui-s4);
+}
