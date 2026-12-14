@@ -18,12 +18,17 @@ import { cedulaDeEquipos, ejesDelPlano, escalaNormalizada, pasoBarraEscala, revi
 import { COLOR_CABLE, ETIQUETA_CABLE, conexionesDelSistema, type ClaseCable } from "@/lib/cctv/sistema";
 import { areaPoligono, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL, LEYENDA_NIVELES } from "./colores";
+import Cajetin, { MarcoZonas } from "./Cajetin";
 import { SimboloEquipo, colorPlanoEquipo } from "./SimboloEquipo";
 import styles from "./planoTecnico.module.css";
 
 export const HOJA_ANCHO_PX = 1632;
 export const HOJA_ALTO_PX = 1056;
-const DIBUJO_ANCHO = 1196;
+/** Margen del marco: ahí van las marcas de zona (1–8, A–F) como en un plano de ingeniería. */
+export const MARGEN_HOJA = 18;
+const LADO_ANCHO = 436;
+const DIBUJO_ANCHO = HOJA_ANCHO_PX - LADO_ANCHO - 2 * MARGEN_HOJA;
+const DIBUJO_ALTO = HOJA_ALTO_PX - 2 * MARGEN_HOJA;
 const PX_POR_MM = 96 / 25.4;
 
 const OPACIDAD: Readonly<Record<string, number>> = { identificacion: 0.42, reconocimiento: 0.32, observacion: 0.24, deteccion: 0.14, general: 0.08 };
@@ -149,8 +154,6 @@ function lugarDeNombre(x: number, y: number, simbolos: ReadonlyArray<{ x: number
   return { x: mejor.x, y: mejor.y };
 }
 
-const fechaCorta = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
-
 export default function PlanoTecnico({
   raiz,
   plano,
@@ -161,6 +164,9 @@ export default function PlanoTecnico({
   grabacion,
   datos,
   paraCliente,
+  clave,
+  totalHojas,
+  estado,
 }: {
   raiz: Plano;
   plano: Plano;
@@ -173,6 +179,10 @@ export default function PlanoTecnico({
   datos: { proyecto: string; cliente: string | null; elaboro: string | null; fecha: string; version: number };
   /** La revisión del sistema es para quien diseña: en la hoja que recibe el cliente no va. */
   paraCliente?: boolean;
+  /** Dentro del juego de planos: su clave y cuántas hojas lleva el juego. Sin ellos, CCTV-0n de n. */
+  clave?: string;
+  totalHojas?: number;
+  estado?: string | null;
 }) {
   const dibujo = useMemo(() => construirDibujo(plano, coberturas), [plano, coberturas]);
   const cedula = useMemo(() => cedulaDeEquipos(raiz), [raiz]);
@@ -190,13 +200,18 @@ export default function PlanoTecnico({
   const { X, Y, S, den } = dibujo;
   const k = plano.escala.metrosPorPx;
   const paso = pasoBarraEscala(den);
-  const barraX = 520;
-  const barraY = HOJA_ALTO_PX - 58;
+  // Título abajo a la izquierda, barra de escala debajo de él y norte abajo a la derecha: dentro del
+  // dibujo y sin encimarse (la barra se acorta a 4 o 3 tramos si no cabe).
+  const tramos = [5, 4, 3, 2].find((n) => n * paso * S <= 340) ?? 2;
+  const barraX = 30;
+  const barraY = DIBUJO_ALTO - 34;
+  const claveLamina = clave ?? `CCTV-${String(numeroHoja).padStart(2, "0")}`;
   const muros = new Map(plano.muros.map((m) => [m.id, m]));
 
   return (
     <article className={`${styles.hoja} cctv-hoja-plano`} aria-label={`Plano técnico: ${nivel.nombre}`}>
-      <svg className={styles.dibujo} width={DIBUJO_ANCHO} height={HOJA_ALTO_PX} viewBox={`0 0 ${DIBUJO_ANCHO} ${HOJA_ALTO_PX}`} role="img" aria-label={`Planta de ${nivel.nombre} con ejes, cotas, muros, cobertura y cámaras`}>
+      <MarcoZonas />
+      <svg className={styles.dibujo} width={DIBUJO_ANCHO} height={DIBUJO_ALTO} viewBox={`0 0 ${DIBUJO_ANCHO} ${DIBUJO_ALTO}`} role="img" aria-label={`Planta de ${nivel.nombre} con ejes, cotas, muros, cobertura y cámaras`}>
         <defs>
           <pattern id="pt-poche" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width={6} height={6} fill="#2a2f37" />
@@ -207,7 +222,6 @@ export default function PlanoTecnico({
             <line x1={0} y1={0} x2={0} y2={8} stroke="#aab1bb" strokeWidth={0.9} />
           </pattern>
         </defs>
-        <rect x={18} y={18} width={DIBUJO_ANCHO - 36} height={HOJA_ALTO_PX - 36} fill="none" stroke="#14181f" strokeWidth={1.3} />
 
         {/* Ejes y cotas entre ejes */}
         {dibujo.ejes.x.map((e) => (
@@ -314,10 +328,13 @@ export default function PlanoTecnico({
         {plano.camaras.map((c) => {
           const p = aMetros(c.pos, plano.escala);
           const d = dirRumbo(c.rumboDeg);
-          const dx = -d.x * 26;
-          const dy = -d.y * 26;
           const clave = claveCamara(c.numero);
           const w = clave.length * 6 + 12;
+          // La clave va del lado contrario a donde mira; si se saldría del dibujo, se mete.
+          const cx = X(p.x);
+          const cy = Y(p.y);
+          const dx = Math.min(Math.max(-d.x * 26, 8 + w / 2 - cx), DIBUJO_ANCHO - 8 - w / 2 - cx);
+          const dy = Math.min(Math.max(-d.y * 26, 18 - cy), DIBUJO_ALTO - 18 - cy);
           return (
             <g key={c.id} transform={`translate(${X(p.x)} ${Y(p.y)})`}>
               <g transform={`rotate(${c.rumboDeg})`}>
@@ -351,29 +368,29 @@ export default function PlanoTecnico({
         })}
 
         {/* Título, escala y norte */}
-        <text x={40} y={HOJA_ALTO_PX - 62} fontSize={18} fontWeight={700} letterSpacing=".05em" fill="#14181f">
+        <text x={barraX} y={DIBUJO_ALTO - 76} fontSize={18} fontWeight={700} letterSpacing=".05em" fill="#14181f">
           {nivel.nombre.toUpperCase()}
         </text>
-        <text x={40} y={HOJA_ALTO_PX - 42} fontSize={11.5} fill="#5a6370">
+        <text x={barraX} y={DIBUJO_ALTO - 58} fontSize={11.5} fill="#5a6370">
           {equiposSueltos.length ? "Equipos, cableado y cobertura" : "Cámaras y cobertura"} · nivel {nivel.elevacionM >= 0 ? "+" : ""}
-          {nivel.elevacionM.toFixed(2)} m
+          {nivel.elevacionM.toFixed(2)} m · cotas en metros
         </text>
-        {[0, 1, 2, 3, 4].map((i) => (
+        {Array.from({ length: tramos }, (_, i) => (
           <rect key={i} x={barraX + i * paso * S} y={barraY} width={paso * S} height={6} fill={i % 2 ? "#fff" : "#14181f"} stroke="#14181f" strokeWidth={0.8} />
         ))}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {Array.from({ length: tramos + 1 }, (_, i) => (
           <text key={i} x={barraX + i * paso * S} y={barraY - 4} fontSize={9.5} textAnchor="middle" fill="#14181f">
             {i * paso}
           </text>
         ))}
-        <text x={barraX + 5 * paso * S + 16} y={barraY + 7} fontSize={10} fill="#3a4450">
-          metros · ESC. 1:{den}
+        <text x={barraX + tramos * paso * S + 12} y={barraY + 7} fontSize={10} fill="#3a4450">
+          m · ESC. 1:{den}
         </text>
-        <g transform={`translate(${DIBUJO_ANCHO - 72} ${HOJA_ALTO_PX - 70}) rotate(${plano.norteDeg})`}>
-          <circle r={28} fill="none" stroke="#14181f" strokeWidth={1} />
-          <path d="M0,-26 L8.5,12 L0,6 Z" fill="#14181f" />
-          <path d="M0,-26 L-8.5,12 L0,6 Z" fill="#fff" stroke="#14181f" strokeWidth={0.8} />
-          <text y={-33} fontSize={12} fontWeight={700} textAnchor="middle" fill="#14181f">
+        <g transform={`translate(${DIBUJO_ANCHO - 54} ${DIBUJO_ALTO - 58}) rotate(${plano.norteDeg})`}>
+          <circle r={26} fill="#fff" stroke="#14181f" strokeWidth={1} />
+          <path d="M0,-24 L8,11 L0,5.5 Z" fill="#14181f" />
+          <path d="M0,-24 L-8,11 L0,5.5 Z" fill="#fff" stroke="#14181f" strokeWidth={0.8} />
+          <text y={-31} fontSize={12} fontWeight={700} textAnchor="middle" fill="#14181f">
             N
           </text>
         </g>
@@ -381,13 +398,9 @@ export default function PlanoTecnico({
 
       {/* Con muchos equipos la columna no cabe: se aprieta para que la carátula siga en la hoja. */}
       <div className={`${styles.lado} ${cedula.filas.length > 8 ? styles.ladoDenso : ""}`}>
-        <div className={styles.marca}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-nexara.png" alt="NEXARA" />
-          <div>
-            <b>Sistema de videovigilancia</b>
-            <span>Plano de distribución de equipos</span>
-          </div>
+        <div className={styles.disciplina}>
+          <b>CCTV · Videovigilancia</b>
+          <span>Distribución de cámaras</span>
         </div>
         <section className={styles.bloque}>
           <h3>Cédula de equipos</h3>
@@ -529,39 +542,7 @@ export default function PlanoTecnico({
             ))}
           </section>
         )}
-        <div className={styles.caratula}>
-          <div className={styles.ancho}>
-            <small>Proyecto</small>
-            {datos.proyecto}
-          </div>
-          <div className={styles.ancho}>
-            <small>Cliente</small>
-            {datos.cliente ?? "—"}
-          </div>
-          <div>
-            <small>Plano</small>
-            CCTV-{String(numeroHoja).padStart(2, "0")} · {nivel.nombre}
-          </div>
-          <div>
-            <small>Escala</small>
-            1:{den} en doble carta
-          </div>
-          <div>
-            <small>Fecha</small>
-            {fechaCorta.format(new Date(datos.fecha))}
-          </div>
-          <div>
-            <small>Revisión</small>R{datos.version}
-          </div>
-          <div>
-            <small>Elaboró</small>
-            {datos.elaboro ?? "—"}
-          </div>
-          <div>
-            <small>Revisó</small>
-            &nbsp;
-          </div>
-        </div>
+        <Cajetin datos={datos} clave={claveLamina} titulo={`Planta de ${nivel.nombre.toLowerCase()}: cámaras y cobertura`} hoja={numeroHoja} de={totalHojas ?? numeroHoja} escala={`1:${den} en doble carta`} estado={estado} />
       </div>
     </article>
   );
@@ -573,15 +554,15 @@ function construirDibujo(plano: Plano, coberturas: ReadonlyMap<string, PoligonoC
   const anchoM = Math.max(lim.max.x - lim.min.x, 1);
   const altoM = Math.max(lim.max.y - lim.min.y, 1);
   // Lo que queda libre dentro del marco, descontando ejes, título y márgenes.
-  const libreW = DIBUJO_ANCHO - 36 - 96 - 40;
-  const libreH = HOJA_ALTO_PX - 36 - 90 - 110;
+  const libreW = DIBUJO_ANCHO - 78 - 36;
+  const libreH = DIBUJO_ALTO - 76 - 120;
   const den = escalaNormalizada(anchoM, altoM, libreW / PX_POR_MM, libreH / PX_POR_MM);
   const S = (1000 / den) * PX_POR_MM;
-  const ox = 18 + 96 + (libreW - anchoM * S) / 2;
-  const oy = 18 + 90 + (libreH - altoM * S) / 2;
+  const ox = 78 + (libreW - anchoM * S) / 2;
+  const oy = 76 + (libreH - altoM * S) / 2;
   const X = (x: number) => ox + (x - lim.min.x) * S;
   const Y = (y: number) => oy + (y - lim.min.y) * S;
-  return { X, Y, S, den, ejes, topeEjes: 18 + 42, pieEjes: oy + altoM * S + 14, izqEjes: 18 + 42, derEjes: ox + anchoM * S + 14 };
+  return { X, Y, S, den, ejes, topeEjes: 40, pieEjes: oy + altoM * S + 14, izqEjes: 40, derEjes: ox + anchoM * S + 14 };
 }
 
 function Cota({ x1, y1, x2, y2, texto }: { x1: number; y1: number; x2: number; y2: number; texto: string }) {

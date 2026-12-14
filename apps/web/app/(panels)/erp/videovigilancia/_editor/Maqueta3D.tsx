@@ -40,18 +40,10 @@ import { camaraEnMetros, coberturaCamara, tapado, type PoligonoCobertura } from 
 import { COLOR_NIVEL } from "./colores";
 import type { Herramienta } from "./Lienzo";
 import MiniMapa from "./MiniMapa";
-import ControlesHolograma from "./ControlesHolograma";
 import Navegacion, { ICONO } from "./Navegacion";
 import { TIPO_ARRASTRE, leerArrastre } from "./PanelEquipos";
 import { LEYENDA_ATAJOS } from "@/lib/cctv/tecladoLienzo";
-import {
-  encuadrar as encuadrarVista,
-  vistaArriba,
-  vistaDesdeCara,
-  vistaFrente,
-  vistaIsometrica,
-  type CaraCubo,
-} from "@/lib/cctv/maqueta/vistaHolograma";
+import { vistaArriba, vistaFrente, vistaIsometrica } from "@/lib/cctv/maqueta/vistaHolograma";
 import styles from "./editor.module.css";
 
 export type CapasDeMaqueta = {
@@ -1173,41 +1165,20 @@ export default function Maqueta3D({
               <span>
                 <b>Doble clic</b> para ir ahí
               </span>
+              <span>{LEYENDA_ATAJOS}</span>
             </p>
           ) : null}
-          <ControlesHolograma
-            acciones={{
-              girar: (g) => { setOrbitaAuto(false); motor.current?.girarVista(g); },
-              inclinar: (g) => { setOrbitaAuto(false); motor.current?.inclinarVista(g); },
-              desplazar: (dx, dy) => { setOrbitaAuto(false); motor.current?.desplazarVista(dx, dy); },
-              acercar: (f) => { setOrbitaAuto(false); motor.current?.acercar(f); },
-              encuadrar: () => {
-                setOrbitaAuto(false);
-                const base = motor.current?.leerVistaHolograma();
-                if (!base) return;
-                motor.current?.aplicarVistaHolograma(encuadrarVista(base, limitesHolo));
-              },
-              cara: (c: CaraCubo) => {
-                setOrbitaAuto(false);
-                const base = motor.current?.leerVistaHolograma();
-                if (!base) return;
-                motor.current?.aplicarVistaHolograma(vistaDesdeCara(base, c, limitesHolo));
-              },
-              orbita: setOrbitaAuto,
-              orbitaActiva: orbitaAuto,
-            }}
-          />
-          <div className={styles.vistasRapidas} role="group" aria-label="Vistas rápidas">
+          {/* Una sola barra de vistas (14-12-2026): antes había cruceta, vistas rápidas, atajos y botones de
+              vista general/superior encimados unos sobre otros. Girar, inclinar y acercar siguen con el ratón,
+              la brújula y los botones de la esquina. */}
+          <div className={styles.vistasRapidas} role="group" aria-label="Vistas">
             <button type="button" onClick={() => { setOrbitaAuto(false); const b = motor.current?.leerVistaHolograma(); if (b) motor.current?.aplicarVistaHolograma(vistaIsometrica(b, limitesHolo)); }}>Isométrica</button>
-            <button type="button" onClick={() => { setOrbitaAuto(false); const b = motor.current?.leerVistaHolograma(); if (b) motor.current?.aplicarVistaHolograma(vistaArriba(b, limitesHolo)); }}>Arriba</button>
+            <button type="button" onClick={() => { setOrbitaAuto(false); const b = motor.current?.leerVistaHolograma(); if (b) motor.current?.aplicarVistaHolograma(vistaArriba(b, limitesHolo)); }}>Planta</button>
             <button type="button" onClick={() => { setOrbitaAuto(false); const b = motor.current?.leerVistaHolograma(); if (b) motor.current?.aplicarVistaHolograma(vistaFrente(b, limitesHolo)); }}>Frente</button>
-            <button type="button" onClick={() => seleccion?.tipo === "camara" && onVerDesde(seleccion.id)}>Ver lo que ve la cámara</button>
-          </div>
-          <p className={styles.leyendaAtajos}>{LEYENDA_ATAJOS}</p>
-          <div className={styles.controles3d}>
+            <span aria-hidden="true" className={styles.vistasSeparador} />
             <button
               type="button"
-              className={styles.botonRecorrer}
+              className={styles.vistasRecorrer}
               draggable
               title="Entra a caminar por el sitio. También puedes arrastrar el muñeco al lugar donde quieres entrar."
               onDragStart={(e) => {
@@ -1220,12 +1191,6 @@ export default function Maqueta3D({
                 <path d={ICONO_CAMINAR} />
               </svg>
               Recorrer
-            </button>
-            <button type="button" className={styles.boton3d} onClick={() => motor.current?.vistaGeneral()}>
-              <span className={styles.boton3dLargo}>Vista </span>general
-            </button>
-            <button type="button" className={styles.boton3d} onClick={() => motor.current?.vistaSuperior()}>
-              <span className={styles.boton3dLargo}>Vista </span>superior
             </button>
           </div>
           <button

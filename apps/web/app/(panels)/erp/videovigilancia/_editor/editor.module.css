@@ -2722,25 +2722,53 @@
 }
 .vistasRapidas {
   position: absolute;
-  left: var(--ui-s3);
+  left: 50%;
   bottom: var(--ui-s3);
   z-index: 3;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  transform: translateX(-50%);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-2);
 }
 .vistasRapidas button {
-  border: 1px solid var(--hg-border, var(--ui-border));
-  border-radius: 999px;
-  background: var(--hg-glass, color-mix(in srgb, var(--ui-surface) 80%, transparent));
-  color: #e8f7f4;
-  padding: 6px 12px;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  backdrop-filter: blur(12px);
 }
 .vistasRapidas button:hover {
-  border-color: var(--hg-cyan, var(--ui-brand));
+  background: var(--ui-surface-2);
+}
+.vistasRapidas button:focus-visible {
+  outline: var(--ui-focus-outline);
+}
+.vistasRapidas .vistasRecorrer {
+  color: var(--ui-brand-text);
+}
+.vistasRapidas .vistasRecorrer svg {
+  width: 18px;
+  height: 18px;
+}
+.vistasSeparador {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--ui-border);
 }
 .leyendaAtajos {
   position: absolute;
@@ -2903,4 +2931,14 @@
 .asistenteAcciones span {
   flex: 1;
   min-width: 160px;
+}
+
+/* La barra de vistas sube una fila cuando el lienzo no da para ella, la leyenda y la navegación juntas. */
+.pagina[data-lienzo="medio"] .vistasRapidas,
+.pagina[data-lienzo="angosto"] .vistasRapidas,
+.pagina[data-lienzo="celular"] .vistasRapidas {
+  bottom: 66px;
+}
+.pagina[data-lienzo="celular"] .vistasRapidas button {
+  padding: 0 9px;
 }

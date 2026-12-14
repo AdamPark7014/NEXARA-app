@@ -213,18 +213,22 @@ describe("editor del diseñador de videovigilancia", () => {
     expect(screen.getByRole("tab", { name: "Cámaras · 1" })).toBeInTheDocument();
   });
 
-  it("el plano técnico sale del diseño: ejes, cédula, revisión y carátula", () => {
+  it("el juego de planos sale del diseño: planta con cajetín, unifilar y cédula", () => {
     render(<EditorCctv diseno={{ ...diseno(bodega()), resumen: resumenDelPlano(bodega()) }} token="t" onRecargar={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Plano técnico" }));
+    fireEvent.click(screen.getByRole("button", { name: "Planos" }));
     const hoja = screen.getByRole("article", { name: "Plano técnico: Planta baja" });
     expect(hoja).toHaveTextContent("Cédula de equipos");
     expect(hoja).toHaveTextContent("DS-2CD1143G2-LIUF");
     expect(hoja).toHaveTextContent("CAM-01");
     expect(hoja).toHaveTextContent("Concretos Pronto");
     expect(hoja).toHaveTextContent("David Morales");
-    expect(hoja).toHaveTextContent("CCTV-01 · Planta baja");
+    expect(hoja).toHaveTextContent("LáminaCCTV-01");
+    expect(hoja).toHaveTextContent("Hoja1 de 3");
     expect(hoja).toHaveTextContent("Canales del grabador");
-    expect(screen.getByRole("button", { name: "Imprimir plano" })).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Diagrama unifilar del sistema" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Láminas del juego" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mandar al proyecto" })).toBeInTheDocument();
     // En la hoja no estorban las herramientas ni el panel.
     expect(screen.queryByRole("toolbar", { name: "Herramientas del plano" })).toBeNull();
   });
@@ -326,13 +330,13 @@ describe("editor con WebGL", () => {
     expect(screen.getByRole("tab", { name: "Equipos · 2" })).toBeInTheDocument();
   });
 
-  it("el diagrama sale de lo colocado y dice lo que falta", async () => {
+  it("el unifilar sale de lo colocado y marca lo que falta por colocar", async () => {
     render(<EditorCctv diseno={diseno(bodega())} token="t" onRecargar={() => {}} />);
     await screen.findByTestId("maqueta");
-    fireEvent.click(screen.getByRole("button", { name: "Diagrama" }));
-    expect(screen.getByRole("article", { name: "Diagrama del sistema" })).toBeInTheDocument();
-    expect(screen.getByText("1 × Domo")).toBeInTheDocument();
-    expect(screen.getByText("GABINETE, POR COLOCAR")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Planos" }));
+    const unifilar = screen.getByRole("article", { name: "Diagrama unifilar del sistema" });
+    expect(unifilar).toHaveTextContent("CAM-01");
+    expect(unifilar).toHaveTextContent("POR COLOCAR");
   });
 
   it("si se pierde WebGL sigue con la vista sencilla y lo avisa", async () => {

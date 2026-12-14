@@ -17,7 +17,6 @@ import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
-import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import { Alert, Button, Input, Segmented } from "@/components/base";
 import { acomodoDelEditor } from "@/lib/cctv/acomodo";
 import { resolveAssetUrl } from "@/lib/evidence-display";
@@ -68,7 +67,6 @@ import { camaraEnMetros, coberturaCamara, type PoligonoCobertura } from "@/lib/c
 import { ConflictoDeVersion, ETIQUETA_ESTADO_DISENO, guardarDiseno, subirCroquis, type Diseno, type EstadoDiseno } from "@/lib/cctv/api";
 import { LEYENDA_NIVELES, COLOR_NIVEL } from "./colores";
 import { TIPOS_CROQUIS, esOscuro, prepararCroquis } from "./croquis";
-import DiagramaSistema from "./DiagramaSistema";
 import type { DisenoGenerado } from "@/lib/cctv/generarSitio";
 import DialogoEquipo from "./DialogoEquipo";
 import MemoriaTecnica from "./MemoriaTecnica";
@@ -76,7 +74,7 @@ import Inspector, { type Pestana } from "./Inspector";
 import Lienzo, { type Herramienta } from "./Lienzo";
 import Lienzo3D from "./Lienzo3D";
 import PanelEquipos from "./PanelEquipos";
-import PlanoTecnico, { HojaAjustada, IMPRIMIR_HOJA } from "./PlanoTecnico";
+import JuegoDePlanos from "./JuegoDePlanos";
 import VistaCamara from "./VistaCamara";
 import DigitalizarConIA from "./DigitalizarConIA";
 import ExpedienteProyecto from "./ExpedienteProyecto";
@@ -267,7 +265,7 @@ export default function EditorCctv({
   }, [capas.abajo, niveles, nivelActivo.nivel.elevacionM]);
   const [webgl, setWebgl] = useState(() => hayWebGL());
   // Con muros se abre en la maqueta; sin nada todavía, donde se empieza: el dibujo con su croquis.
-  const [modo, setModo] = useState<"2d" | "3d" | "plano" | "diagrama">(() => (webgl && listaNiveles(planoDe(diseno)).some((n) => n.plano.muros.length) ? "3d" : "2d"));
+  const [modo, setModo] = useState<"2d" | "3d" | "planos">(() => (webgl && listaNiveles(planoDe(diseno)).some((n) => n.plano.muros.length) ? "3d" : "2d"));
   const [verDesde, setVerDesde] = useState<string | null>(null);
   const [recorriendo, setRecorriendo] = useState(false);
   const [muebleNuevo, setMuebleNuevo] = useState<TipoMueble>("escritorio");
@@ -700,13 +698,12 @@ export default function EditorCctv({
             setModo(m);
             setVerDesde(null);
             if (m !== "2d" && !webgl) setHerramienta("seleccionar");
-            if (m === "plano" || m === "diagrama") setHerramienta("seleccionar");
+            if (m === "planos") setHerramienta("seleccionar");
           }}
           items={[
-            { id: "3d", label: "Maqueta 3D" },
-            { id: "plano", label: "Plano técnico" },
-            { id: "diagrama", label: "Diagrama" },
             { id: "2d", label: "Dibujo" },
+            { id: "3d", label: "Maqueta 3D" },
+            { id: "planos", label: "Planos" },
           ]}
         />
         <div className={styles.cabezaAcciones}>
@@ -756,45 +753,17 @@ export default function EditorCctv({
       ) : null}
 
       <section className={styles.editor}>
-        {modo === "diagrama" ? (
-          <div className={styles.hojaVista}>
-            <div className={styles.hojaBarra}>
-              <span className={styles.tenue}>Sale solo de lo que está colocado en la maqueta.</span>
-              <Button iconStart={<PrintOutlinedIcon fontSize="small" />} onClick={() => window.print()} title="Sale en doble carta">
-                Imprimir diagrama
-              </Button>
-            </div>
-            <style>{IMPRIMIR_HOJA}</style>
-            <HojaAjustada>
-              <DiagramaSistema raiz={raiz} resumen={resumen} grabacion={meta.grabacion} proyecto={meta.nombre || diseno.nombre} version={version.current} fecha={diseno.updatedAt} />
-            </HojaAjustada>
-          </div>
-        ) : modo === "plano" ? (
-          <div className={styles.hojaVista}>
-            <div className={styles.hojaBarra}>
-              {barraNiveles}
-              <Button
-                iconStart={<PrintOutlinedIcon fontSize="small" />}
-                onClick={() => window.print()}
-                title="Sale en doble carta, a escala"
-              >
-                Imprimir plano
-              </Button>
-            </div>
-            <style>{IMPRIMIR_HOJA}</style>
-            <HojaAjustada>
-              <PlanoTecnico
-                raiz={raiz}
-                plano={plano}
-                nivel={nivelActivo.nivel}
-                numeroHoja={niveles.findIndex((n) => n.nivel.id === nivelActivo.nivel.id) + 1}
-                coberturas={coberturas}
-                resumen={resumen}
-                grabacion={meta.grabacion}
-                datos={{ proyecto: meta.nombre || diseno.nombre, cliente: diseno.clienteNombre, elaboro: diseno.creadoPor?.nombre ?? null, fecha: diseno.updatedAt, version: version.current }}
-              />
-            </HojaAjustada>
-          </div>
+        {modo === "planos" ? (
+          <JuegoDePlanos
+            token={token}
+            disenoId={diseno.id}
+            raiz={raiz}
+            grabacion={meta.grabacion}
+            resumen={resumen}
+            estado={meta.estado}
+            datos={{ proyecto: meta.nombre || diseno.nombre, cliente: diseno.clienteNombre, elaboro: diseno.creadoPor?.nombre ?? null, fecha: diseno.updatedAt, version: version.current }}
+            guardar={guardar}
+          />
         ) : (
           <div className={styles.cuerpo}>
             <PanelEquipos

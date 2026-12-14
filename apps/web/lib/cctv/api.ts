@@ -179,6 +179,31 @@ export function adjuntarPlanoACotizacion(token: string, disenoId: number, png: B
   return pedir(`cctv-disenos/${disenoId}/cotizacion/plano`, token, { method: "POST", body: forma });
 }
 
+/* ── Planos del diseño en su proyecto (14-12-2026) ── */
+
+export type ProyectoParaPlanos = { id: number; nombre: string; cliente: string | null; estado: string };
+export type VinculoProyecto = {
+  proyecto: { id: number; nombre: string; cliente: string | null };
+  documento: { id: number; nombre: string; url: string; enviadoAt: string };
+} | null;
+
+export async function proyectosParaPlanos(token: string): Promise<ProyectoParaPlanos[]> {
+  return (await pedir<ProyectoParaPlanos[]>("cctv-disenos/proyectos-para-planos", token)) ?? [];
+}
+
+export async function vinculoProyecto(token: string, disenoId: number): Promise<VinculoProyecto> {
+  return (await pedir<VinculoProyecto>(`cctv-disenos/${disenoId}/proyecto`, token)) ?? null;
+}
+
+/** Cada lámina en PNG y en orden: la API arma un solo PDF y lo deja en los planos del proyecto. */
+export function enviarPlanosAProyecto(token: string, disenoId: number, proyectoId: number, version: number, laminas: readonly Blob[]): Promise<VinculoProyecto> {
+  const forma = new FormData();
+  laminas.forEach((png, i) => forma.append("files", png, `lamina-${String(i + 1).padStart(2, "0")}.png`));
+  forma.append("proyectoId", String(proyectoId));
+  forma.append("version", String(version));
+  return pedir(`cctv-disenos/${disenoId}/proyecto`, token, { method: "POST", body: forma });
+}
+
 export async function listarCatalogo(token: string): Promise<FilaCatalogo[]> {
   const r = await pedir<{ equipos: FilaCatalogo[] }>("cctv-disenos/catalogo", token);
   return r?.equipos ?? [];

@@ -10,13 +10,14 @@ import {
   Query,
   Req,
   UploadedFile,
+  UploadedFiles,
   UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { PERMISSIONS } from '../common/permissions.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
-import { FileInterceptor } from '../common/files/interceptores-subida.js';
+import { FileInterceptor, FilesInterceptor } from '../common/files/interceptores-subida.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { StaffOnlyGuard } from '../common/security/staff-only.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
@@ -31,6 +32,8 @@ import { CrearDisenoDto } from './dto/crear-diseno.dto.js';
 import { GuardarDisenoDto } from './dto/guardar-diseno.dto.js';
 import { FICHA_MAX_BYTES, LecturaFichaService } from './lectura-ficha.service.js';
 import { DigitalizarCctvService } from './digitalizar.service.js';
+import { LAMINAS_MAX, LAMINA_MAX_BYTES } from './planos-proyecto.js';
+import { PlanosProyectoCctvService } from './planos-proyecto.service.js';
 
 /**
  * Diseñador de videovigilancia (`docs/DISENADOR-CCTV.md` §9).
@@ -48,6 +51,7 @@ export class CctvDisenosController {
     private readonly lectura: LecturaFichaService,
     private readonly existencias: ExistenciasCctvService,
     private readonly digitalizador: DigitalizarCctvService,
+    private readonly planos: PlanosProyectoCctvService,
   ) {}
 
   /** `{ puede }`: la web decide con esto si muestra el módulo. Antes de `:id`. */
@@ -139,6 +143,12 @@ export class CctvDisenosController {
     return this.service.archivarDelCatalogo(this.actor(req), id, companyId);
   }
 
+  /** Proyectos vigentes de la empresa, para mandarles el juego de planos. */
+  @Get('proyectos-para-planos')
+  proyectosParaPlanos(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
+    return this.planos.proyectos(this.actor(req), companyId);
+  }
+
   @Get()
   listar(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
     return this.service.listar(this.actor(req), companyId);
@@ -184,6 +194,26 @@ export class CctvDisenosController {
   async adjuntarPlano(@Req() req: any, @Param('id', ParseIntPipe) id: number, @UploadedFile() file: any, @Body() cuerpo: { nombre?: unknown }, @CurrentCompanyId() companyId: number | null) {
     await this.service.exigirAcceso(this.actor(req));
     return this.existencias.adjuntarPlano(id, file, cuerpo?.nombre, requireCompanyId(companyId));
+  }
+
+  /** El proyecto al que se mandaron por última vez los planos de este diseño (o `null`). */
+  @Get(':id/proyecto')
+  vinculoProyecto(@Req() req: any, @Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    return this.planos.vinculo(this.actor(req), id, companyId);
+  }
+
+  /** Multipart `files`: cada lámina del juego en PNG, en orden; `proyectoId` y `version` en el cuerpo. */
+  @Post(':id/proyecto')
+  @HttpCode(200)
+  @UseInterceptors(FilesInterceptor('files', LAMINAS_MAX, { limits: { fileSize: LAMINA_MAX_BYTES + 512 * 1024, files: LAMINAS_MAX } }))
+  enviarAProyecto(
+    @Req() req: any,
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFiles() files: any[],
+    @Body() cuerpo: { proyectoId?: unknown; version?: unknown },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.planos.enviar(this.actor(req), id, cuerpo ?? {}, files, companyId);
   }
 
   @Post(':id/archivar')

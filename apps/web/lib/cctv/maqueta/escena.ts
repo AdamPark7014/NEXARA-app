@@ -18,7 +18,7 @@ import { camaraEnMetros, distanciaPuntoSegmento, type PoligonoCobertura } from "
 import { crearAnaquel, crearMueble, crearPersona } from "./mobiliario";
 import { crearModelo, inclinarModelo, poste, type TipoModelo } from "./modelos";
 import { crearModeloEquipo, montarEnGabinete, type ParamsEquipo } from "./modelosEquipos";
-import { azarFijo, materialBanqueta, materialFollaje, materialPiso, relieveDeMuro } from "./texturas";
+import { materialPiso, relieveDeMuro } from "./texturas";
 
 export type { Limites };
 
@@ -81,17 +81,15 @@ const rect = (x0: number, y0: number, x1: number, y1: number): Punto[] => [
 
 export const MARGEN_BASE_M = 3;
 
-/** Tono del pasto a gran escala: rompe la repetición de la textura y da manchas de terreno real. */
-function tonoDeTerreno(x: number, z: number): number {
-  const a = Math.sin(x * 0.061 + Math.sin(z * 0.043) * 1.7) * Math.cos(z * 0.052 + Math.sin(x * 0.037) * 1.3);
-  const b = Math.sin(x * 0.17 + 2.1) * Math.sin(z * 0.14 + 0.7);
-  return 0.86 + a * 0.13 + b * 0.05;
-}
-
 /** Hasta dónde llega el suelo: lo lejano lo funde la niebla con el cielo. */
 const RADIO_SUELO_M = 900;
 
-/** Terreno: pasto hasta el horizonte, banqueta, la calle del frente y árboles alrededor. Solo lo lleva el nivel de abajo. */
+/**
+ * Base de la maqueta (14-12-2026): como una maqueta de despacho, gris claro y neutro, con retícula de
+ * 1 m (y 5 m más marcada) alrededor del sitio para leer distancias. Antes llevaba pasto, una calle y
+ * árboles inventados que no eran del sitio: se veía como videojuego y no como plano. Lo que sí es del
+ * sitio (áreas de asfalto, pasto, árboles colocados) sigue saliendo de sus propias capas.
+ */
 export function construirTerreno(plano: Plano, lim: Limites): THREE.Group {
   const g = new THREE.Group();
   const m = MARGEN_BASE_M;
@@ -103,115 +101,33 @@ export function construirTerreno(plano: Plano, lim: Limites): THREE.Group {
   const cz = (y0 + y1) / 2;
   const R = RADIO_SUELO_M;
 
-  const geo = new THREE.PlaneGeometry(2 * R, 2 * R, 120, 120).rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  const colores = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + cx;
-    const z = pos.getZ(i) + cz;
-    uv.setXY(i, x, -z);
-    const t = tonoDeTerreno(x, z);
-    colores.set([t * 1.02, t, t * 0.96], i * 3);
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(colores, 3));
-  const pasto = materialPiso("pasto").clone();
-  pasto.vertexColors = true;
-  const suelo = new THREE.Mesh(geo, pasto);
+  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe9ebee, roughness: 1, metalness: 0 }));
   suelo.position.set(cx, -0.04, cz);
   suelo.receiveShadow = true;
   g.add(suelo);
 
+  // Retícula: solo alrededor del sitio, para que no compita con el dibujo.
+  const extra = 6;
+  const gx0 = Math.floor(x0 - extra);
+  const gx1 = Math.ceil(x1 + extra);
+  const gz0 = Math.floor(y0 - extra);
+  const gz1 = Math.ceil(y1 + extra);
+  const finas: number[] = [];
+  const gruesas: number[] = [];
+  for (let x = gx0; x <= gx1; x++) (x % 5 === 0 ? gruesas : finas).push(x, -0.035, gz0, x, -0.035, gz1);
+  for (let z = gz0; z <= gz1; z++) (z % 5 === 0 ? gruesas : finas).push(gx0, -0.035, z, gx1, -0.035, z);
+  const lineas = (puntos: number[], color: number, opacidad: number) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(puntos, 3));
+    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: opacidad, depthWrite: false }));
+  };
+  g.add(lineas(finas, 0xb8bec6, 0.35), lineas(gruesas, 0x98a0aa, 0.55));
+
   const ed = limitesEdificio(plano);
   if (ed) {
-    g.add(piso(rect(ed.min.x - 1.5, ed.min.y - 1.5, ed.max.x + 1.5, ed.max.y + 1.5), materialBanqueta(), -0.015));
+    g.add(piso(rect(ed.min.x - 0.6, ed.min.y - 0.6, ed.max.x + 0.6, ed.max.y + 0.6), new THREE.MeshStandardMaterial({ color: 0xd9dce0, roughness: 1 }), -0.015));
     g.add(piso(rect(ed.min.x, ed.min.y, ed.max.x, ed.max.y), materialPiso("concreto"), -0.005));
   }
-  // La calle: banqueta, guarnición, asfalto y línea central.
-  const zBanqueta = y1 + 0.6;
-  const zCalle = zBanqueta + 2.4;
-  const ancho = 8.4;
-  g.add(piso(rect(cx - R, zBanqueta, cx + R, zCalle), materialBanqueta(), -0.02));
-  g.add(piso(rect(cx - R, zCalle, cx + R, zCalle + ancho), materialPiso("asfalto"), -0.03));
-  const guarnicion = new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 0.9 });
-  for (const z of [zCalle, zCalle + ancho]) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(2 * R, 0.14, 0.16), guarnicion);
-    c.position.set(cx, 0.03, z);
-    c.castShadow = true;
-    c.receiveShadow = true;
-    g.add(c);
-  }
-  const pintura = new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.7 });
-  const tramos = 60;
-  const linea = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6, 0.13).rotateX(-Math.PI / 2), pintura, tramos);
-  const d = new THREE.Object3D();
-  for (let i = 0; i < tramos; i++) {
-    d.position.set(cx + (i - tramos / 2) * 6.2, -0.022, zCalle + ancho / 2);
-    d.updateMatrix();
-    linea.setMatrixAt(i, d.matrix);
-  }
-  linea.receiveShadow = true;
-  g.add(linea);
-  g.add(construirArboleda(x0, y0, x1, zBanqueta));
-  return g;
-}
-
-/** Árboles alrededor del terreno: dan escala y contexto. Son de ornato: ni se eligen ni estorban a la vista general. */
-function construirArboleda(x0: number, y0: number, x1: number, y1: number): THREE.Group {
-  const g = new THREE.Group();
-  const azar = azarFijo(Math.abs(Math.round(x1 * 7 + y1 * 13)) + 3);
-  const lugares: Array<{ x: number; z: number; alto: number }> = [];
-  const poner = (x: number, z: number) => lugares.push({ x: x + (azar() - 0.5) * 2.4, z: z + (azar() - 0.5) * 2.4, alto: 4.2 + azar() * 2.6 });
-  // Al fondo y a los lados, y en segunda fila más lejos; al frente queda la calle y la vista libre.
-  const paso = 8.4;
-  for (let x = x0 - 6; x <= x1 + 6; x += paso) {
-    poner(x, y0 - 4.5);
-    if (azar() > 0.25) poner(x + paso / 2, y0 - 12);
-  }
-  for (let z = y0; z <= y1 - 2; z += paso) {
-    poner(x1 + 4.5, z);
-    if (azar() > 0.25) poner(x1 + 12, z + paso / 2);
-    if (azar() > 0.35) poner(x0 - 11, z);
-  }
-  // Del otro lado de la calle, ya lejos.
-  for (let x = x0 - 18; x <= x1 + 18; x += paso * 1.5) if (azar() > 0.3) poner(x, y1 + 18 + azar() * 6);
-  const porArbol = 58;
-  const hojas = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), materialFollaje(), lugares.length * porArbol);
-  hojas.castShadow = true;
-  hojas.userData.compartido = false;
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.17, 1, 8), new THREE.MeshStandardMaterial({ color: 0x65523f, roughness: 0.96 }), lugares.length);
-  tronco.castShadow = true;
-  const o = new THREE.Object3D();
-  const tono = new THREE.Color();
-  let k = 0;
-  lugares.forEach((a, i) => {
-    const altoTronco = a.alto * 0.48;
-    o.position.set(a.x, altoTronco / 2, a.z);
-    o.rotation.set(0, 0, 0);
-    o.scale.set(1, altoTronco, 1);
-    o.updateMatrix();
-    tronco.setMatrixAt(i, o.matrix);
-    const radio = a.alto * 0.34;
-    const claro = 0.82 + azar() * 0.34;
-    const calido = azar() * 0.12;
-    for (let j = 0; j < porArbol; j++) {
-      const u = azar() * 2 - 1;
-      const ang = azar() * Math.PI * 2;
-      const r = Math.cbrt(0.35 + azar() * 0.65);
-      const c = Math.sqrt(1 - u * u);
-      o.position.set(a.x + c * Math.cos(ang) * radio * r, a.alto * 0.68 + u * radio * 0.92 * r, a.z + c * Math.sin(ang) * radio * r);
-      o.rotation.set(azar() * Math.PI, azar() * Math.PI, azar() * Math.PI);
-      const t = radio * (0.62 + azar() * 0.38);
-      o.scale.set(t, t, t);
-      o.updateMatrix();
-      hojas.setMatrixAt(k, o.matrix);
-      // Más oscuro abajo: la copa se tapa la luz a sí misma.
-      const luz = claro * (0.74 + (u + 1) * 0.16);
-      hojas.setColorAt(k, tono.setRGB(luz * (1 + calido), luz, luz * (1 - calido)));
-      k += 1;
-    }
-  });
-  g.add(tronco, hojas);
   return g;
 }
 
