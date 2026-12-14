@@ -85,7 +85,7 @@ struct AsistenciasEquipoTab: View {
 
     @ViewBuilder
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
-        let visibles = vm.filter.map { f in rows.filter { $0.estado == f } } ?? rows
+        let visibles = AttendanceUx.excepcionesPrimero(vm.filter.map { f in rows.filter { $0.estado == f } } ?? rows)
         // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde. Las
         // cuentas salen de las MISMAS filas que la lista, así que siempre cuadran con ella.
         NxFilterBar {
@@ -167,33 +167,19 @@ private struct PersonaRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                HStack(alignment: .top, spacing: 12) {
-                    NxAvatar(nombre: row.member.displayName, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.member.displayName)
-                            .font(NxType.titleSmall)
-                            .foregroundStyle(NxColors.fg)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // Solo el puesto, completo (2 líneas si hace falta, nunca «Directora de Operaci…»).
-                        // El departamento va en el detalle.
-                        if !row.member.roleName.isEmpty {
-                            Text(row.member.roleName)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        estadoYHoras
-                            .padding(.top, 4)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // Fila compacta (capataz 13-12: medía ~240 px): nombre y estado en un renglón, horas debajo.
+                // El puesto y el departamento pasan al detalle.
+                HStack(alignment: .center, spacing: 12) {
+                    NxAvatar(nombre: row.member.displayName, size: 36)
+                    estadoYHoras
                     Image(systemName: expandida ? "chevron.up" : "chevron.down")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(NxColors.muted)
-                        .frame(width: 20, height: 40)
+                        .frame(width: 20)
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -215,18 +201,25 @@ private struct PersonaRow: View {
             let ahora = NxClock.resolve(context.date)
             let chip = AttendanceUx.chip(estado: row.estado, entrada: row.checkIn, ahora: ahora)
             let horas = textoHoras(ahora: ahora)
-            AsisFlowLayout(horizontal: 8, vertical: 4) {
-                if let tono = chip.tono {
-                    NxStatusChip(text: chip.texto, tone: tono)
-                } else {
-                    NxChip(text: chip.texto, color: row.estado.textColor)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(row.member.displayName)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let tono = chip.tono {
+                        NxStatusChip(text: chip.texto, tone: tono)
+                    } else {
+                        NxChip(text: chip.texto, color: row.estado.textColor)
+                    }
                 }
                 if let horas {
                     Text(horas)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.fg2)
                         .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,6 +237,12 @@ private struct PersonaRow: View {
 
     private var detalle: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if !row.member.roleName.isEmpty {
+                Text(row.member.roleName)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if !row.member.department.isEmpty {
                 Text("Departamento: \(row.member.department)")
                     .font(NxType.bodySmall)

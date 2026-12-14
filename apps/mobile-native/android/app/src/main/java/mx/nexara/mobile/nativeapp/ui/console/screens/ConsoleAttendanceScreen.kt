@@ -183,7 +183,9 @@ data class AttendanceUiState(
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
     val ausentes: Int get() = personas.count { it.estado == AttendanceEstado.AUSENTE }
     val visibles: List<AttendancePersona>
-        get() = filtro?.let { f -> val ahora = NxReloj.ahora(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas
+        get() = AttendanceUx.excepcionesPrimero(
+            filtro?.let { f -> val ahora = NxReloj.ahora(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas,
+        )
 }
 
 // ── Fechas y formato ─────────────────────────────────────────────────────────
@@ -994,7 +996,6 @@ private fun EquipoTab(
                 item {
                     NxSectionTitle(
                         title = AttendanceUx.tituloLista(state.filtro, state.visibles.size),
-                        subtitle = "Toca una fila para ver fotos, mapa y avisos.",
                     )
                 }
                 if (state.visibles.isEmpty()) {
@@ -1432,43 +1433,37 @@ private fun PersonaRow(
                     onClick = onToggle,
                 )
                 .heightIn(min = NxMedidas.Tactil)
-                .padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
-            verticalAlignment = Alignment.Top,
+                .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 40.dp, semilla = persona.userId.toString())
+            // Fila compacta (capataz 13-12: medía ~240 px): nombre y estado en un renglón, horas debajo.
+            // El puesto pasa al detalle.
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 36.dp, semilla = persona.userId.toString())
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    persona.nombre,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                        maxLines = 2,
+                        persona.nombre,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NxColors.Slate,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                }
-                // El estado: un punto y una palabra, y sus horas al lado (si no caben, bajan).
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
                     NxStatusDot(
                         text = fila.etiqueta,
                         color = fila.color,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
+                }
+                if (fila.detalle.isNotBlank()) {
                     Text(
                         fila.detalle,
                         style = MaterialTheme.typography.bodySmall.cifras(),
                         color = NxColors.Fg2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1476,7 +1471,7 @@ private fun PersonaRow(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = if (expandida) "Ocultar detalle" else "Ver detalle",
                 tint = NxColors.Muted,
-                modifier = Modifier.padding(top = 8.dp).size(24.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
 
@@ -1485,6 +1480,9 @@ private fun PersonaRow(
                 Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+                }
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {
                     // Ni «sin checada» ni horas en cero: el día está justificado.

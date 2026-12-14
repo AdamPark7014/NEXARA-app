@@ -17,6 +17,20 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 object AttendanceUx {
 
     /**
+     * Lo que pide atención primero (capataz 13-12): sin entrada, con avisos; después la falta justificada,
+     * quien está en jornada y quien ya completó. Dentro de cada grupo se respeta el orden del servidor.
+     */
+    fun prioridad(p: AttendancePersona): Int = when (p.estado) {
+        AttendanceEstado.AUSENTE -> 0
+        AttendanceEstado.JUSTIFICADA -> 3
+        AttendanceEstado.PRESENTE -> if ((p.avisosEntrada + p.avisosSalida).isEmpty()) 4 else 2
+        AttendanceEstado.COMPLETO -> if ((p.avisosEntrada + p.avisosSalida).isEmpty()) 5 else 2
+    }
+
+    fun excepcionesPrimero(personas: List<AttendancePersona>): List<AttendancePersona> =
+        personas.sortedBy { prioridad(it) }
+
+    /**
      * Ya no se pinta en la tira (sobraba: el encabezado y la pastilla «Todos»
      * dicen lo mismo), pero la constante se queda porque `estadoDeMetrica`
      * tiene que seguir sabiendo que «total» no filtra por ningún estado.

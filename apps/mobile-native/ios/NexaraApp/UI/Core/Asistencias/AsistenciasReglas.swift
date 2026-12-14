@@ -355,6 +355,24 @@ enum FaltasJustificadas {
 // MARK: - Equipo del día (cifras, filtros y título)
 
 enum AttendanceUx {
+    /// Lo que pide atención primero (capataz 13-12): sin entrada, sin salida, con avisos; después la falta
+    /// justificada, quien está en jornada y quien ya completó. Dentro de cada grupo se respeta el orden del servidor.
+    static func prioridad(_ row: AttendanceDayRow) -> Int {
+        switch row.estado {
+        case .ausente: return 0
+        case .sinSalida: return 1
+        case .justificada: return 3
+        case .presente: return row.avisos.isEmpty ? 4 : 2
+        case .completo: return row.avisos.isEmpty ? 5 : 2
+        }
+    }
+
+    static func excepcionesPrimero(_ rows: [AttendanceDayRow]) -> [AttendanceDayRow] {
+        rows.enumerated()
+            .sorted { (prioridad($0.element), $0.offset) < (prioridad($1.element), $1.offset) }
+            .map(\.element)
+    }
+
     static let metricaEnJornada = "en_jornada"
     static let metricaCompletaron = "completaron"
     static let metricaSinChecada = "sin_checada"
