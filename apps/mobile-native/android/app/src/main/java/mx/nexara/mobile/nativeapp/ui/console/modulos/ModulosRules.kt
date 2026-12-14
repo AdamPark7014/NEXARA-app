@@ -42,7 +42,7 @@ object ModulosRules {
         Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -28.0, null),
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
         extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 20.0),
-        extra(CoreExtraModule.SERVICIOS, NxFamiliaModulo.CLIENTES_OBRA, 44.0),
+        extra(CoreExtraModule.SERVICIOS, NxFamiliaModulo.CLIENTES_OBRA, -48.0),
         extra(CoreExtraModule.OPERATIVO, NxFamiliaModulo.CLIENTES_OBRA, 100.0),
         extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -26.0),
         extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 14.0),
