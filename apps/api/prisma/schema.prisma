@@ -323,6 +323,8 @@ model OperationalProject {
   company             CompanyProfile       @relation(fields: [companyId], references: [id], onDelete: Restrict)
   salesProject        SalesProject?        @relation("SalesOperationalHandoff", fields: [salesProjectId], references: [id], onDelete: SetNull)
   cotizacion          Cotizacion?          @relation("CotizacionProyecto", fields: [cotizacionId], references: [id], onDelete: SetNull)
+  cotizacionesLigadas Cotizacion[]         @relation("CotizacionDeProyecto")
+  documentos          Documento[]
   engineers           ProjectEngineer[]
   members             ProjectMember[]
   milestones          ProjectMilestone[]
@@ -1303,6 +1305,9 @@ model Activity {
   serieClave              String?                  @db.VarChar(40)
   serieDia                Int?
   serieTotal              Int?
+  /// Operativo: cliente final de una venta suelta (Adam, 13-12-2026). Sin proyecto ni cliente de servicio.
+  clienteFinalId          Int?
+  clienteFinal            ClienteFinal?            @relation(fields: [clienteFinalId], references: [id], onDelete: SetNull)
   creador                 User                     @relation("CreadorActividades", fields: [creadoPorId], references: [id])
   responsable             User                     @relation("ResponsableActividades", fields: [responsableId], references: [id])
   project                 OperationalProject?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
@@ -1380,6 +1385,7 @@ model Activity {
   @@index([companyId, responsableId, estatus])
   @@index([estatus, fechaEntregaEsperada])
   @@index([companyId, fechaAsignacion])
+  @@index([clienteFinalId])
   @@index([cotizacionId])
   @@index([projectId])
   @@index([projectMilestoneId])
@@ -2975,6 +2981,17 @@ model Cotizacion {
   createdAt       DateTime                 @default(now())
   updatedAt       DateTime                 @updatedAt
   deletedAt       DateTime?
+  /// A dónde se mandó (Adam, 13-12-2026: «en cuanto una cotización se manda a algún proyecto o servicio… se quita
+  /// del módulo de cotizaciones; solo es para borradores»). PROYECTO | SERVICIO | OPERATIVO; vacío = sigue en Cotizaciones.
+  destino           String?                  @db.VarChar(12)
+  destinoAt         DateTime?
+  destinoPorId      Int?
+  proyectoId        Int?
+  /// Cliente de la vertiente Servicios (tablas `servicio_*`); su llave foránea llega con ese módulo.
+  servicioClienteId Int?
+  clienteFinalId    Int?
+  proyecto          OperationalProject?      @relation("CotizacionDeProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
+  clienteFinal      ClienteFinal?            @relation(fields: [clienteFinalId], references: [id], onDelete: SetNull)
   items           CotizacionItem[]
   versions        CotizacionVersion[]
   supplierOrders  SupplierPurchaseOrder[]
@@ -2996,6 +3013,10 @@ model Cotizacion {
   facturas        Invoice[]                 @relation("FacturaCotizacion")
 
   @@unique([companyId, quoteNumber])
+  @@index([companyId, destino])
+  @@index([proyectoId])
+  @@index([servicioClienteId])
+  @@index([clienteFinalId])
   @@index([salesClientId])
   @@index([opportunityId])
   @@index([companyId])
@@ -9776,4 +9797,65 @@ model ReglaAprobacion {
 
   @@index([companyId, flujo, paso])
   @@map("reglas_aprobacion")
+}
+
+/// Operativo: cliente final (venta suelta, aunque sea una computadora). No es cliente de proyecto ni de servicio:
+/// Adam, 13-12-2026, «cada uno va a tener un cliente distinto». `origenSalesClientId` deja rastro del cliente
+/// comercial del que salió al desarmar la base vieja (paquete J).
+model ClienteFinal {
+  id                  Int          @id @default(autoincrement())
+  companyId           Int
+  nombre              String       @db.VarChar(200)
+  contacto            String?      @db.VarChar(160)
+  telefono            String?      @db.VarChar(40)
+  correo              String?      @db.VarChar(200)
+  rfc                 String?      @db.VarChar(20)
+  notas               String?      @db.Text
+  origenSalesClientId Int?
+  createdById         Int?
+  archivadoAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  actividades         Activity[]
+  cotizaciones        Cotizacion[]
+  documentos          Documento[]
+
+  @@index([companyId, archivadoAt])
+  @@map("clientes_finales")
+}
+
+/// Documento con la misma portada y formato que la cotización, sin ser cotización (carta, oficio, informe…).
+/// Se liga a un proyecto, a un cliente de servicio (y su ticket), a un cliente final, o se queda interno.
+model Documento {
+  id                Int                 @id @default(autoincrement())
+  companyId         Int
+  folio             String              @db.VarChar(30)
+  consecutivo       Int
+  tipo              String              @db.VarChar(20)
+  titulo            String              @db.VarChar(220)
+  destinatario      String?             @db.VarChar(200)
+  atencion          String?             @db.VarChar(180)
+  cuerpo            String              @db.Text
+  estado            String              @default("BORRADOR") @db.VarChar(12)
+  /// PROYECTO | SERVICIO | OPERATIVO | INTERNO
+  destino           String              @default("INTERNO") @db.VarChar(12)
+  proyectoId        Int?
+  /// Cliente y ticket de la vertiente Servicios (tablas `servicio_*`); sus llaves foráneas llegan con ese módulo.
+  servicioClienteId Int?
+  servicioTicketId  Int?
+  clienteFinalId    Int?
+  createdById       Int
+  emitidoAt         DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  deletedAt         DateTime?
+  proyecto          OperationalProject? @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  clienteFinal      ClienteFinal?       @relation(fields: [clienteFinalId], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, folio])
+  @@index([companyId, destino])
+  @@index([proyectoId])
+  @@index([servicioClienteId])
+  @@index([clienteFinalId])
+  @@map("documentos")
 }

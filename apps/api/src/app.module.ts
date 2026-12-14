@@ -110,6 +110,8 @@ import { ActivityFeedModule } from './activity-feed/activity-feed.module.js';
 import { DomainEventsModule } from './domain-events/domain-events.module.js';
 import { CelebrationsModule } from './celebrations/celebrations.module.js';
 import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
+import { OperativoModule } from './operativo/operativo.module.js';
+import { DocumentosModule } from './documentos/documentos.module.js';
 
 @Module({
   imports: [
@@ -209,6 +211,8 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     AsistenteChatModule,
     CelebrationsModule,
     CctvDisenosModule,
+    OperativoModule,
+    DocumentosModule,
     CajaNegraModule, // @Global() — cuenta por hora de los errores
     ReglasNuevasModule, // @Global() — reglas nuevas en modo aprendizaje
     ExpedienteModule, // @Global() — historial de cada registro con su antes y su después

@@ -161,6 +161,14 @@ export const COTIZACIONES_CORE_URL_RULES: UrlRule[] = [
   { path: '/api/cotizaciones/**', methods: ['GET', 'POST', 'PUT', 'PATCH'], scope: 'write' },
   // Catálogo de productos para armar las partidas.
   { path: '/api/smart-quote/search', methods: ['GET'], scope: 'read' },
+  // Operativo (clientes finales, ventas sueltas y tareas) y Documentos: el mismo público que cotiza (13-12-2026).
+  { path: '/erp/operativo', scope: 'write' },
+  { path: '/erp/operativo/**', scope: 'write' },
+  { path: '/api/operativo/**', methods: ['GET', 'POST', 'PATCH'], scope: 'write' },
+  { path: '/erp/documentos', scope: 'write' },
+  { path: '/erp/documentos/**', scope: 'write' },
+  { path: '/api/documentos', methods: ['GET', 'POST'], scope: 'write' },
+  { path: '/api/documentos/**', methods: ['GET', 'POST', 'PATCH', 'DELETE'], scope: 'write' },
 ];
 
 /**

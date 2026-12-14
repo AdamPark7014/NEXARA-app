@@ -1,4 +1,5 @@
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
+import { SOLO_SIN_DESTINO } from './destino-cotizacion.js';
 import {
   BadRequestException,
   ConflictException,
@@ -723,6 +724,8 @@ export class CotizacionesService {
   async listaCore(query: PaginationQueryDto | undefined, companyId?: number | null, actor?: Actor) {
     const where = {
       ...companyWhere(companyId ?? null),
+      // Solo borradores: lo mandado a un proyecto, servicio o cliente final vive allá (`destino-cotizacion.ts`).
+      ...SOLO_SIN_DESTINO,
       ...(actor ? { AND: [whereCotizacionesVisibles(actor)] } : {}),
       ...(query?.search
         ? {

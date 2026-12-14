@@ -31,7 +31,8 @@ export const CORE_EXTRA_MODULES: ReadonlyArray<{ key: string; url: string }> = [
   { key: 'erp-gastos', url: '/erp/finance/expenses' },
   { key: 'erp-aprobaciones', url: '/erp/approvals' },
   { key: 'erp-pagos-empleados', url: '/erp/finance/employee-payments' },
-  { key: 'erp-documentos', url: '/erp/documents' },
+  { key: 'erp-documentos', url: '/erp/documentos' },
+  { key: 'erp-operativo', url: '/erp/operativo' },
   // Perfiles nuevos (Luis / Liz / Tere): menú móvil.
   { key: 'supervision', url: '/erp/supervision' },
   { key: 'gestion-viaticos', url: '/erp/gestion-viaticos' },
@@ -55,6 +56,8 @@ export const PATH_MODULE_HINTS: PathModuleHint[] = [
   // `/erp/almacen/herramientas` (todo el personal) no abre el Almacén.
   { match: /^\/erp\/cotizaciones(\/|$)/, android: ['erp-cotizaciones'], web: ['erp-cotizaciones'] },
   { match: /^\/erp\/proyectos(\/|$)/, android: ['erp-proyectos'], web: ['erp-proyectos'] },
+  { match: /^\/erp\/operativo(\/|$)/, android: ['erp-operativo'], web: ['erp-operativo'] },
+  { match: /^\/erp\/documentos(\/|$)/, android: ['erp-documentos'], web: ['erp-documentos'] },
   { match: /^\/erp\/asistencias\/indicadores(\/|$)/, android: ['kpis-equipo'], web: ['kpis-equipo'] },
   { match: /^\/erp\/almacen(\/\*\*)?$/, android: ['erp-almacen'], web: ['erp-almacen'] },
   { match: /^\/erp\/almacen\/herramientas(\/|$)/, android: ['erp-herramientas'], web: ['erp-herramientas'] },

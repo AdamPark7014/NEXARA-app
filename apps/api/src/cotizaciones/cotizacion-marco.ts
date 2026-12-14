@@ -134,7 +134,19 @@ export type EntradaIndice = { numero: number; titulo: string };
  * Portada: el arte a sangre y encima el texto vivo. El índice es el de esta cotización: crece hacia
  * arriba desde el pie y, con muchos apartados, los renglones se aprietan en lugar de salirse.
  */
-export function dibujarPortada(doc: Doc, o: { version: number; indice: EntradaIndice[] }) {
+export function dibujarPortada(
+  doc: Doc,
+  o: {
+    version: number;
+    indice: EntradaIndice[];
+    /** Renglones del título grande. Por omisión, el de la cotización. Documentos pone el suyo (`documentos/`). */
+    titulo?: readonly string[];
+    /** Leyenda chica del pie, dos renglones. */
+    leyenda?: readonly [string, string];
+    /** Lo que va junto al punto verde. Por omisión `VERSIÓN n.0`. */
+    marca?: string;
+  },
+) {
   // Si el arte faltara en un build, la portada sigue oscura y legible.
   doc.rect(0, 0, ANCHO, ALTO).fill('#04090C');
   const arte = asset('portada-nexara.jpg');
@@ -160,14 +172,14 @@ export function dibujarPortada(doc: Doc, o: { version: number; indice: EntradaIn
   escribir(doc, 'NEXARA', 36, 151, { fuente: F.tituloFuerte, tamano: 49.5, espaciado: 0 });
 
   const titulo = { fuente: F.marca, tamano: 22, espaciado: 1.3 };
-  ['MEMORIA', 'DESCRIPTIVA Y', 'PROPUESTA', 'TÉCNICA-ECONÓMICA'].forEach((linea, i) => {
+  (o.titulo ?? ['MEMORIA', 'DESCRIPTIVA Y', 'PROPUESTA', 'TÉCNICA-ECONÓMICA']).forEach((linea, i) => {
     escribir(doc, linea, 32, 286 + i * 23, titulo);
   });
 
   doc.save();
   doc.circle(38, 431, 3.6).fill(VERDE);
   doc.restore();
-  escribir(doc, `VERSIÓN ${o.version}.0`, 58, 433.6, { fuente: F.titulo, tamano: 7.5 });
+  escribir(doc, o.marca ?? `VERSIÓN ${o.version}.0`, 58, 433.6, { fuente: F.titulo, tamano: 7.5 });
 
   indiceDePortada(doc, o.indice);
 
@@ -177,8 +189,9 @@ export function dibujarPortada(doc: Doc, o: { version: number; indice: EntradaIn
   doc.moveTo(379, 750).lineTo(379, 776).lineWidth(0.7).strokeColor(BLANCO).stroke();
   doc.restore();
   const leyenda = { fuente: F.titulo, tamano: 5.4 };
-  escribir(doc, 'PROPUESTA SUJETA A', 391, 761.5, leyenda);
-  escribir(doc, 'CONTRATACIÓN FORMAL', 391, 768.5, leyenda);
+  const [arriba, abajo] = o.leyenda ?? ['PROPUESTA SUJETA A', 'CONTRATACIÓN FORMAL'];
+  escribir(doc, arriba, 391, 761.5, leyenda);
+  escribir(doc, abajo, 391, 768.5, leyenda);
 }
 
 function indiceDePortada(doc: Doc, indice: EntradaIndice[]) {
