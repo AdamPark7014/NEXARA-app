@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **13-12 19:05 México / 14-12 01:05 UTC (claude-code, hilo «Pulir los procesos con IA») — DESPLEGADO `c6b2e63f` (todo main) a producción. Apps sin publicar.**
+  - Adam (00:54 UTC): «despliega y continúa viendo que falta luego del despliegue y dime q falta por llegar a diez y que ya llegó a diez».
+  - Respaldo: `/root/db-backups/nexara/nexara-20261214-predeploy-c6b2e63f.dump` (167 MB). `/root/deploy-migrar-sin-corte.sh` 00:56–01:04 UTC: «No pending migrations», MIGRADO, API_LISTO, WEB_LISTO.
+  - Verificado: health en `c6b2e63f`, api healthy; 200 en login, `/erp/inicio` y nexara.com.mx. En registros solo los 404 de secciones del sitio sin contenido publicado (ruido de antes) y un 400 por `limit` > 100. Disco 12 GB libres (84 %).
+  - La tanda de la web que aún no estaba en main sale en el siguiente despliegue.
+
 - **13-12 18:40 México / 00:40 UTC 14-12 (claude-code, hilo «Pulir los procesos con IA», clon `C:\dev\temporal\nexara-ia`): segunda tanda de ahorro y calidad de IA. Solo API, SIN DESPLEGAR (Adam: esperar a que todo llegue a 10). Sin migraciones.**
   - `09964d937` viático: el tipo del ticket sale por reglas (litros → gasolina; caseta, estacionamiento, hotel, comida por palabras) antes que por la IA; ya no se voltea.
   - `18e974f67` factura con IA: esquema estricto; desde una cotización se arma por código sin IA; la tasa 0 % ya no se vuelve 16.
