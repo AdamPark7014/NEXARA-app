@@ -134,6 +134,7 @@ const MODULE_ICONS: Record<string, ShellIconName> = {
 
   // ── Clientes y obra ──
   "erp-clients": "users",
+  "erp-servicios": "tool",
   "erp-cotizaciones": "quote",
   "erp-proyectos": "folder",
   "erp-videovigilancia": "cctv",

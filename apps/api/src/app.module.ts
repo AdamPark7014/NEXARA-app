@@ -61,6 +61,7 @@ import { SmartQuoteModule } from './smart-quote/smart-quote.module.js';
 import { ServiceClientsModule } from './service-clients/service-clients.module';
 import { ClientAuthModule } from './client-auth/client-auth.module';
 import { PortalAuthModule } from './portal-auth/portal-auth.module.js';
+import { ServiciosModule } from './servicios/servicios.module.js';
 import { ClientPortalModule } from './client-portal/client-portal.module';
 import { ServiceSheetsModule } from './service-sheets/service-sheets.module';
 import { ClientTicketRequestsModule } from './client-ticket-requests/client-ticket-requests.module';
@@ -164,6 +165,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     ServiceClientsModule,
     ClientAuthModule,
     PortalAuthModule,
+    ServiciosModule,
     ClientPortalModule,
     ServiceSheetsModule,
     ClientTicketRequestsModule,

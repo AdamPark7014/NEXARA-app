@@ -209,6 +209,7 @@ export type ModuleId =
   | "kpis-equipo"
   | "erp-control"
   | "erp-clients"
+  | "erp-servicios"
   | "erp-cotizaciones"
   | "erp-proyectos"
   | "erp-videovigilancia"
@@ -451,6 +452,18 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
       R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL,
       R.ARQUITECTO, R.COORD_OPERACIONES, R.PROJECT_MANAGER, R.MAINTENANCE_COORDINATOR,
       R.SALES_MANAGER, R.ADMIN_STAFF, R.SALES_REP,
+    ],
+    group: "Clientes y obra", visible: true,
+  },
+  "erp-servicios": {
+    id: "erp-servicios", panel: PANELS.ERP, path: "/servicios",
+    label: "Servicios", description: "Clientes con sucursales, tickets con folio, visitas y viáticos",
+    icon: "🛠️",
+    // Vertiente 2 (14-12-2026). Dirección y coordinación gestionan; soporte y campo ven sus tickets.
+    // La API decide qué ve cada quien (`servicios-reglas.ts`).
+    allowedRoles: [
+      R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.COORD_OPERACIONES, R.ADMIN_STAFF,
+      R.MAINTENANCE_COORDINATOR, R.SUPPORT_AGENT, R.FIELD_ENGINEER,
     ],
     group: "Clientes y obra", visible: true,
   },

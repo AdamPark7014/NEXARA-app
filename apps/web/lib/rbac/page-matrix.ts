@@ -116,6 +116,12 @@ export const VIDEOVIGILANCIA_CORE_PATHS: PageRule[] = ['/erp/videovigilancia', '
 export const CLIENTES_CORE_PATHS: PageRule[] = ['/erp/clientes', '/erp/clientes/**'];
 
 /**
+ * Servicios (vertiente 2, 14-12-2026): clientes con sucursales y tickets con folio. Dirección y
+ * coordinación gestionan; soporte y campo solo ven sus tickets (lo decide la API).
+ */
+export const SERVICIOS_CORE_PATHS: PageRule[] = ['/erp/servicios', '/erp/servicios/**'];
+
+/**
  * Recursos de Core para todo el personal interno (espejo de `CORE_RECURSOS_URL_RULES` en la API):
  * herramientas (pedir y ver su kit), vehículos (pedir, entregar y recibir) y el organigrama de
  * lectura. Aprobar lo decide la API; el GPS de vehículos (`/erp/vehiculos/gps`) lo filtra la
@@ -198,6 +204,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── DIR. OPERACIONES — visión global, aprobaciones operativas ────────
   [ROLES.DIR_OPERACIONES]: [
+    ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
@@ -274,6 +281,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── COORD ADMIN — segundo nivel administrativo ───────────────────────
   [ROLES.COORD_ADMIN]: [
+    ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
@@ -345,6 +353,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ADMINISTRATIVO — operación día a día ─────────────────────────────
   [ROLES.ADMINISTRATIVO]: [
+    ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...GESTION_VIATICOS_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
@@ -389,6 +398,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── COORD OPERACIONES — supervisa campo / project manager ────────────
   [ROLES.COORD_OPERACIONES]: [
+    ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...COSTOS_CORE_PATHS,
     ...CORE_RECURSOS_PATHS, ...ALMACEN_CORE_PATHS,
@@ -421,6 +431,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ING. CAMPO — solo lo suyo ────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
+    ...SERVICIOS_CORE_PATHS,
     ...CORE_RECURSOS_PATHS,
     '/ops/**',
     '/ops/chat',
@@ -437,6 +448,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ING. SOPORTE — campo + cuenta ERP operativa ───────────────────────
   [ROLES.ING_SOPORTE]: [
+    ...SERVICIOS_CORE_PATHS,
     ...CORE_RECURSOS_PATHS,
     ...VIDEOVIGILANCIA_CORE_PATHS,
     '/ops/my-activities',
@@ -475,6 +487,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── ENC. SOPORTE — coordina soporte; mismas páginas base que soporte ──
   [ROLES.ENC_SOPORTE]: [
+    ...SERVICIOS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...COTIZACIONES_CORE_PATHS,
     ...COSTOS_CORE_PATHS,

@@ -2072,11 +2072,20 @@ model Viatico {
   repartos           ViaticoReparto[]
   /// Tickets (gasolina, caseta, comida…) que comprueban el anticipo entregado.
   tickets            ViaticoTicket[]
+  /// Servicios (14-12-2026): el viático de un cliente de servicio, de un ticket o de una estancia
+  /// foránea. Sigue el mismo flujo y lo aprueba Liz en su panel.
+  servicioClienteId  Int?
+  servicioTicketId   Int?
+  servicioEstanciaId Int?
+  servicioCliente    ServicioCliente?  @relation(fields: [servicioClienteId], references: [id], onDelete: SetNull)
+  servicioTicket     ServicioTicket?   @relation(fields: [servicioTicketId], references: [id], onDelete: SetNull)
+  servicioEstancia   ServicioEstancia? @relation(fields: [servicioEstanciaId], references: [id], onDelete: SetNull)
 
   @@index([projectId, fechaSolicitud])
   @@index([categoria, fechaSolicitud])
   @@index([companyId])
   @@index([origen, fechaSolicitud])
+  @@index([servicioClienteId])
   @@map("viaticos")
 }
 
@@ -2987,10 +2996,11 @@ model Cotizacion {
   destinoAt         DateTime?
   destinoPorId      Int?
   proyectoId        Int?
-  /// Cliente de la vertiente Servicios (tablas `servicio_*`); su llave foránea llega con ese módulo.
+  /// Cliente de la vertiente Servicios (tablas `servicio_*`).
   servicioClienteId Int?
   clienteFinalId    Int?
   proyecto          OperationalProject?      @relation("CotizacionDeProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
+  servicioCliente   ServicioCliente?         @relation(fields: [servicioClienteId], references: [id], onDelete: SetNull)
   clienteFinal      ClienteFinal?            @relation(fields: [clienteFinalId], references: [id], onDelete: SetNull)
   items           CotizacionItem[]
   versions        CotizacionVersion[]
@@ -9840,7 +9850,7 @@ model Documento {
   /// PROYECTO | SERVICIO | OPERATIVO | INTERNO
   destino           String              @default("INTERNO") @db.VarChar(12)
   proyectoId        Int?
-  /// Cliente y ticket de la vertiente Servicios (tablas `servicio_*`); sus llaves foráneas llegan con ese módulo.
+  /// Cliente y ticket de la vertiente Servicios (tablas `servicio_*`).
   servicioClienteId Int?
   servicioTicketId  Int?
   clienteFinalId    Int?
@@ -9851,6 +9861,8 @@ model Documento {
   deletedAt         DateTime?
   proyecto          OperationalProject? @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
   clienteFinal      ClienteFinal?       @relation(fields: [clienteFinalId], references: [id], onDelete: SetNull)
+  servicioCliente   ServicioCliente?    @relation(fields: [servicioClienteId], references: [id], onDelete: SetNull)
+  servicioTicket    ServicioTicket?     @relation(fields: [servicioTicketId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, folio])
   @@index([companyId, destino])
@@ -9858,4 +9870,220 @@ model Documento {
   @@index([servicioClienteId])
   @@index([clienteFinalId])
   @@map("documentos")
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// SERVICIOS (vertiente 2, 14-12-2026). Base propia y separada de Proyectos y de
+// Operativo: un cliente de servicio es una cadena con sucursales que levanta
+// tickets durante meses (Adam: «cada uno va a tener una base de datos distinta»).
+// No reutiliza `service_clients`, que en realidad es el padrón de todos los clientes.
+// ──────────────────────────────────────────────────────────────────────────────
+
+/// Cliente de servicio: la cuenta corporativa (SE, TASK US…). Tiene su acceso propio al
+/// portal; sus credenciales, archivarlo y borrarlo solo los hacen Christian, Luis y David.
+model ServicioCliente {
+  id                 Int                 @id @default(autoincrement())
+  companyId          Int
+  nombre             String              @db.VarChar(160)
+  razonSocial        String?             @db.VarChar(220)
+  rfc                String?             @db.VarChar(13)
+  contactoNombre     String?             @db.VarChar(160)
+  contactoCorreo     String?             @db.VarChar(200)
+  contactoTelefono   String?             @db.VarChar(40)
+  /// Quién de Nexara lleva la cuenta (por omisión, Luis).
+  encargadoId        Int?
+  /// Prefijo del folio de sus tickets: «TUS» → TUS-0001. Único por empresa.
+  prefijo            String              @db.VarChar(8)
+  /// Contador del folio, propio de cada cliente («cuántos tickets lleva»).
+  ultimoFolio        Int                 @default(0)
+  portalCorreo       String?             @db.VarChar(200)
+  portalHash         String?
+  portalUltimoAcceso DateTime?
+  archivadoEn        DateTime?
+  archivadoPorId     Int?
+  creadoPorId        Int?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  sucursales         ServicioSucursal[]
+  tickets            ServicioTicket[]
+  estancias          ServicioEstancia[]
+  viaticos           Viatico[]
+  cotizaciones       Cotizacion[]
+  documentos         Documento[]
+
+  @@unique([companyId, prefijo])
+  @@unique([companyId, portalCorreo])
+  @@index([companyId, archivadoEn])
+  @@map("servicio_clientes")
+}
+
+/// Sucursal de un cliente de servicio, con su propio acceso para levantar tickets.
+model ServicioSucursal {
+  id                 Int              @id @default(autoincrement())
+  companyId          Int
+  clienteId          Int
+  /// Número o clave que usa el cliente («Tienda 214»).
+  clave              String?          @db.VarChar(40)
+  nombre             String           @db.VarChar(160)
+  direccion          String?          @db.VarChar(260)
+  ciudad             String?          @db.VarChar(120)
+  estado             String?          @db.VarChar(80)
+  latitud            Decimal?         @db.Decimal(10, 7)
+  longitud           Decimal?         @db.Decimal(10, 7)
+  contactoNombre     String?          @db.VarChar(160)
+  contactoTelefono   String?          @db.VarChar(40)
+  portalCorreo       String?          @db.VarChar(200)
+  portalHash         String?
+  portalUltimoAcceso DateTime?
+  activa             Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  cliente            ServicioCliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  tickets            ServicioTicket[]
+
+  @@unique([clienteId, clave])
+  @@unique([companyId, portalCorreo])
+  @@index([companyId])
+  @@map("servicio_sucursales")
+}
+
+enum ServicioTicketEstado {
+  ABIERTO
+  ASIGNADO
+  EN_SITIO
+  RESUELTO
+  CERRADO
+  CANCELADO
+}
+
+enum ServicioPrioridad {
+  BAJA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+/// Ticket de servicio. El folio es por cliente (TUS-0007) y aparte del AN de actividades.
+model ServicioTicket {
+  id                Int                      @id @default(autoincrement())
+  companyId         Int
+  clienteId         Int
+  sucursalId        Int?
+  folio             Int
+  folioTexto        String                   @db.VarChar(20)
+  titulo            String                   @db.VarChar(200)
+  descripcion       String?                  @db.Text
+  /// POS | CCTV | RED | COMPUTO | ACCESO | ELECTRICO | OTRO (por reglas, sin IA).
+  categoria         String                   @default("OTRO") @db.VarChar(20)
+  prioridad         ServicioPrioridad        @default(NORMAL)
+  estado            ServicioTicketEstado     @default(ABIERTO)
+  /// PORTAL_CLIENTE | PORTAL_SUCURSAL | INTERNO
+  origen            String                   @default("INTERNO") @db.VarChar(20)
+  levantadoPorId    Int?
+  levantadoPorNombre String?                 @db.VarChar(160)
+  atiendeId         Int?
+  asignadoEn        DateTime?
+  resueltoEn        DateTime?
+  resolucion        String?                  @db.Text
+  cerradoEn         DateTime?
+  /// Visto bueno del cliente o la sucursal al cierre (1 a 5).
+  calificacion      Int?
+  comentarioCliente String?                  @db.VarChar(600)
+  canceladoMotivo   String?                  @db.VarChar(400)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  cliente           ServicioCliente          @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  sucursal          ServicioSucursal?        @relation(fields: [sucursalId], references: [id], onDelete: SetNull)
+  visitas           ServicioVisita[]
+  evidencias        ServicioEvidencia[]
+  eventos           ServicioTicketEvento[]
+  viaticos          Viatico[]
+  documentos        Documento[]
+
+  @@unique([clienteId, folio])
+  @@index([companyId, estado])
+  @@index([atiendeId, estado])
+  @@index([sucursalId])
+  @@map("servicio_tickets")
+}
+
+/// Entrada y salida de una persona a un ticket, aparte de la asistencia del día:
+/// en un día se pueden atender varios tickets.
+model ServicioVisita {
+  id          Int            @id @default(autoincrement())
+  companyId   Int
+  ticketId    Int
+  usuarioId   Int
+  entradaEn   DateTime       @default(now())
+  entradaLat  Decimal?       @db.Decimal(10, 7)
+  entradaLng  Decimal?       @db.Decimal(10, 7)
+  salidaEn    DateTime?
+  salidaLat   Decimal?       @db.Decimal(10, 7)
+  salidaLng   Decimal?       @db.Decimal(10, 7)
+  nota        String?        @db.VarChar(600)
+  ticket      ServicioTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([usuarioId, salidaEn])
+  @@map("servicio_visitas")
+}
+
+enum ServicioMomento {
+  ANTES
+  DESPUES
+}
+
+/// Foto de antes o después de un ticket.
+model ServicioEvidencia {
+  id          Int             @id @default(autoincrement())
+  companyId   Int
+  ticketId    Int
+  visitaId    Int?
+  momento     ServicioMomento
+  url         String          @db.VarChar(500)
+  nota        String?         @db.VarChar(400)
+  subidoPorId Int?
+  createdAt   DateTime        @default(now())
+  ticket      ServicioTicket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, momento])
+  @@map("servicio_evidencias")
+}
+
+/// Bitácora del ticket: quién lo levantó, asignó, llegó, resolvió o cerró.
+model ServicioTicketEvento {
+  id          Int            @id @default(autoincrement())
+  ticketId    Int
+  tipo        String         @db.VarChar(30)
+  detalle     String?        @db.VarChar(600)
+  autorId     Int?
+  autorNombre String?        @db.VarChar(160)
+  createdAt   DateTime       @default(now())
+  ticket      ServicioTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("servicio_ticket_eventos")
+}
+
+/// Estancia foránea: un equipo se queda días o semanas en otra ciudad atendiendo tickets
+/// del cliente. Genera viáticos diarios o semanales por persona que Liz aprueba en su panel.
+model ServicioEstancia {
+  id              Int             @id @default(autoincrement())
+  companyId       Int
+  clienteId       Int
+  nombre          String          @db.VarChar(160)
+  ciudad          String?         @db.VarChar(120)
+  desde           DateTime        @db.Date
+  hasta           DateTime        @db.Date
+  /// DIARIO | SEMANAL
+  periodicidad    String          @default("DIARIO") @db.VarChar(10)
+  montoPorPeriodo Decimal         @db.Decimal(10, 2)
+  personasIds     Int[]           @default([])
+  creadoPorId     Int?
+  createdAt       DateTime        @default(now())
+  cliente         ServicioCliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  viaticos        Viatico[]
+
+  @@index([clienteId, desde])
+  @@map("servicio_estancias")
 }

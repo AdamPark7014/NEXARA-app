@@ -550,6 +550,19 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     ],
     connects: `mis-actividades`,
   },
+  'erp-servicios': {
+    id: 'erp-servicios',
+    summary: `Clientes de servicio con sus sucursales: cada falla es un ticket con folio, técnico, visita y fotos.`,
+    audience: `Dirección y coordinación gestionan; soporte y campo atienden sus tickets.`,
+    how: `El cliente o su sucursal levanta el ticket en su portal; se asigna, el técnico registra entrada y salida, sube el antes y el después, y el cliente da el visto bueno.`,
+    steps: [
+      `Da de alta el cliente, sus sucursales y su acceso`,
+      `Asigna cada ticket a un técnico`,
+      `El técnico llega, sube las fotos y lo deja resuelto`,
+      `El cliente da el visto bueno desde su portal`,
+    ],
+    connects: `gestion-viaticos`,
+  },
   'erp-cotizaciones': {
     id: 'erp-cotizaciones',
     summary: `Propuestas técnicas: folio con tu nomenclatura, envío al cliente y seguimiento.`,

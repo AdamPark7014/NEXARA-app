@@ -220,6 +220,17 @@ export const COSTOS_PROYECTO_URL_RULES: UrlRule[] = [
  * es de lectura y el alta respondía 403. Quién puede de verdad crear o editar lo sigue decidiendo
  * el controlador (`ACTIVITIES_MANAGE`) y el alcance de equipo del servicio.
  */
+/**
+ * Servicios (vertiente 2, 14-12-2026): clientes con sucursales, tickets con folio, visitas, fotos y
+ * viáticos. Quién gestiona y quién solo ve sus tickets lo decide `servicios-reglas.ts`. El portal del
+ * cliente (`/api/servicios/portal/**`) no pasa por aquí: tiene su propia sesión.
+ */
+export const SERVICIOS_CORE_URL_RULES: UrlRule[] = [
+  { path: '/erp/servicios', scope: 'write' },
+  { path: '/erp/servicios/**', scope: 'write' },
+  { path: '/api/servicios/**', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], scope: 'write' },
+];
+
 export const PROYECTOS_CORE_URL_RULES: UrlRule[] = [
   { path: '/erp/proyectos', scope: 'write' },
   { path: '/erp/proyectos/**', scope: 'write' },
@@ -545,6 +556,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // CEO — ve TODO (lectura) + aprobaciones de tope
   // ─────────────────────────────────────────────────────────────────
   [ROLES.CEO]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     // Dirección también opera el expediente y la importación de RH.
     { path: '/api/hr/expediente/cambios', methods: ['POST'], scope: 'write' },
@@ -664,6 +676,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DIRECTOR DE OPERACIONES — aprueba viáticos/proyectos nivel alto
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DIR_OPERACIONES]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
     // 07-11: el tablero de asistencias de su gente (su modo en `section-views` es gestionar).
@@ -727,6 +740,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // DIRECTOR ADMINISTRATIVO — finanzas, compras, RH (alto nivel)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DIR_ADMIN]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
@@ -778,6 +792,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // COORD ADMINISTRATIVO — segundo nivel de aprobación
   // ─────────────────────────────────────────────────────────────────
   [ROLES.COORD_ADMIN]: [
+    ...SERVICIOS_CORE_URL_RULES,
     // Liz es la gestora de vehículos: aprueba solicitudes, revisa daños e incidencias. Su rol ya trae
     // `vehicles.review` y la cadena de aprobación pasa por ella, pero la matriz le negaba `/api/vehicles`.
     { path: '/api/vehicles/**', scope: 'approve' },
@@ -870,6 +885,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ADMINISTRATIVO — primer nivel (operación día a día)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ADMINISTRATIVO]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
@@ -942,6 +958,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // COORD OPERACIONES — supervisa ing. de campo, project manager
   // ─────────────────────────────────────────────────────────────────
   [ROLES.COORD_OPERACIONES]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
     // 07-11: despacha las solicitudes aprobadas de clientes al asignar una OT.
     { path: '/api/client-ticket-requests', methods: ['GET'], scope: 'read' },
@@ -1008,6 +1025,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // INGENIERO DE CAMPO — solo lo suyo
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
     ...MEETINGS_STAFF_URL_RULES,
@@ -1050,6 +1068,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // INGENIERO DE SOPORTE — tickets, NOC, mantenimiento
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_SOPORTE]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES, ...KPIS_EQUIPO_URL_RULES,
     ...MEETINGS_STAFF_URL_RULES,
@@ -1112,6 +1131,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ENCARGADO DE SOPORTE — coordina soporte (puede asignar OT)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ENC_SOPORTE]: [
+    ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...COSTOS_URL_RULES,

@@ -1,0 +1,266 @@
+/**
+ * Servicios (vertiente 2, 14-12-2026): cliente de la API `/api/servicios`.
+ * La regla de negocio vive en la API (`apps/api/src/servicios/servicios-reglas.ts`); aquí solo
+ * tipos, llamadas y etiquetas.
+ */
+import { apiRequest } from "@/lib/api-base";
+import { erpFetch, formatApiError } from "@/lib/erp-api";
+import { withTenantHeaders } from "@/lib/tenant";
+import type { Tone } from "@/components/base";
+
+export type EstadoTicket = "ABIERTO" | "ASIGNADO" | "EN_SITIO" | "RESUELTO" | "CERRADO" | "CANCELADO";
+export type Prioridad = "BAJA" | "NORMAL" | "ALTA" | "URGENTE";
+export type Categoria = "POS" | "CCTV" | "RED" | "COMPUTO" | "ACCESO" | "ELECTRICO" | "OTRO";
+
+export const ESTADO_ETIQUETA: Record<EstadoTicket, string> = {
+  ABIERTO: "Sin asignar",
+  ASIGNADO: "Asignado",
+  EN_SITIO: "En sitio",
+  RESUELTO: "Resuelto",
+  CERRADO: "Cerrado",
+  CANCELADO: "Cancelado",
+};
+export const ESTADO_TONO: Record<EstadoTicket, Tone> = {
+  ABIERTO: "warning",
+  ASIGNADO: "info",
+  EN_SITIO: "violet",
+  RESUELTO: "success",
+  CERRADO: "neutral",
+  CANCELADO: "neutral",
+};
+export const PRIORIDAD_ETIQUETA: Record<Prioridad, string> = { BAJA: "Baja", NORMAL: "Normal", ALTA: "Alta", URGENTE: "Urgente" };
+export const PRIORIDAD_TONO: Record<Prioridad, Tone> = { BAJA: "neutral", NORMAL: "outline", ALTA: "warning", URGENTE: "danger" };
+export const CATEGORIA_ETIQUETA: Record<Categoria, string> = {
+  POS: "Punto de venta",
+  CCTV: "Cámaras",
+  RED: "Red y cableado",
+  COMPUTO: "Cómputo",
+  ACCESO: "Control de acceso",
+  ELECTRICO: "Eléctrico",
+  OTRO: "Otro",
+};
+export const CATEGORIAS = Object.keys(CATEGORIA_ETIQUETA) as Categoria[];
+export const PRIORIDADES = Object.keys(PRIORIDAD_ETIQUETA) as Prioridad[];
+
+export type Persona = { id: number; nombre: string };
+
+export type ClienteFila = {
+  id: number;
+  nombre: string;
+  prefijo: string;
+  encargado: Persona | null;
+  sucursales: number;
+  tickets: number;
+  abiertos: number;
+  urgentes: number;
+  conAcceso: boolean;
+};
+
+export type TicketFila = {
+  id: number;
+  folio: string;
+  titulo: string;
+  categoria: Categoria;
+  prioridad: Prioridad;
+  estado: EstadoTicket;
+  origen: string;
+  cliente: { id: number; nombre: string };
+  sucursal: { id: number; nombre: string; clave: string | null; ciudad: string | null } | null;
+  atiende: Persona | null;
+  fotos: number;
+  creado: string;
+  resueltoEn: string | null;
+};
+
+export type Panel = {
+  nivel: "gestion" | "tecnico";
+  administraAccesos: boolean;
+  archivados: number;
+  clientes: ClienteFila[];
+  misTickets: TicketFila[];
+};
+
+export type Acceso = { correo: string | null; activo: boolean; ultimoAcceso: string | null };
+
+export type SucursalFila = {
+  id: number;
+  clave: string | null;
+  nombre: string;
+  direccion: string | null;
+  ciudad: string | null;
+  estado: string | null;
+  contactoNombre: string | null;
+  contactoTelefono: string | null;
+  activa: boolean;
+  acceso: Acceso;
+  abiertos: number;
+  tickets: number;
+};
+
+export type ClienteFicha = {
+  id: number;
+  nombre: string;
+  prefijo: string;
+  razonSocial: string | null;
+  rfc: string | null;
+  contactoNombre: string | null;
+  contactoCorreo: string | null;
+  contactoTelefono: string | null;
+  encargado: Persona | null;
+  archivadoEn: string | null;
+  ultimoFolio: number;
+  acceso: Acceso;
+  administraAccesos: boolean;
+  tickets: Partial<Record<EstadoTicket, number>>;
+  viaticos: { cuantos: number; solicitado: number; aprobado: number };
+  sucursales: SucursalFila[];
+};
+
+export type Visita = { id: number; persona: string; usuarioId?: number; entrada: string; salida: string | null; minutos: number; nota: string | null };
+export type Evidencia = { id: number; momento: "ANTES" | "DESPUES"; url: string; nota: string | null; creado: string };
+export type Evento = { tipo: string; detalle: string | null; autor: string | null; fecha: string };
+
+export type TicketDetalle = {
+  id: number;
+  folio: string;
+  titulo: string;
+  descripcion: string | null;
+  categoria: Categoria;
+  prioridad: Prioridad;
+  estado: EstadoTicket;
+  origen: string;
+  levantadoPor: string | null;
+  creado: string;
+  asignadoEn: string | null;
+  resueltoEn: string | null;
+  cerradoEn: string | null;
+  resolucion: string | null;
+  calificacion: number | null;
+  comentarioCliente: string | null;
+  canceladoMotivo: string | null;
+  cliente: { id: number; nombre: string; prefijo: string };
+  sucursal: { id: number; nombre: string; clave: string | null; direccion: string | null; ciudad: string | null } | null;
+  atiende: Persona | null;
+  minutosEnSitio: number;
+  visitas: Visita[];
+  evidencias: Evidencia[];
+  eventos: Evento[];
+  viaticos: Array<{ id: number; monto: number; estatus: string; categoria: string | null; persona: string }>;
+  puedeGestionar?: boolean;
+  miVisitaAbierta?: number | null;
+};
+
+export type ViaticoFila = {
+  id: number;
+  persona: string;
+  origen: string;
+  categoria: string | null;
+  monto: number;
+  aprobado: number | null;
+  comprobado: number | null;
+  estatus: string;
+  motivo: string | null;
+  fecha: string;
+  ticket: { id: number; folio: string } | null;
+  estanciaId: number | null;
+};
+export type Estancia = {
+  id: number;
+  nombre: string;
+  ciudad: string | null;
+  desde: string;
+  hasta: string;
+  periodicidad: "DIARIO" | "SEMANAL";
+  montoPorPeriodo: number;
+  personas: Persona[];
+  porPersona: number;
+};
+
+const json = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+
+export const serviciosApi = {
+  panel: (t: string) => erpFetch<Panel>("/servicios/panel", t),
+  personas: (t: string) => erpFetch<Array<Persona & { rol: string | null }>>("/servicios/personas", t),
+  archivados: (t: string) => erpFetch<Array<{ id: number; nombre: string; prefijo: string; archivadoEn: string; tickets: number }>>("/servicios/archivados", t),
+  crearCliente: (t: string, b: Record<string, unknown>) => erpFetch<{ id: number; prefijo: string }>("/servicios/clientes", t, json(b)),
+  cliente: (t: string, id: number) => erpFetch<ClienteFicha>(`/servicios/clientes/${id}`, t),
+  editarCliente: (t: string, id: number, b: Record<string, unknown>) =>
+    erpFetch(`/servicios/clientes/${id}`, t, { method: "PATCH", body: JSON.stringify(b) }),
+  archivar: (t: string, id: number) => erpFetch(`/servicios/clientes/${id}/archivar`, t, json({})),
+  reactivar: (t: string, id: number) => erpFetch(`/servicios/clientes/${id}/reactivar`, t, json({})),
+  borrar: (t: string, id: number) => erpFetch(`/servicios/clientes/${id}`, t, { method: "DELETE" }),
+  accesoCliente: (t: string, id: number, b: Record<string, unknown>) =>
+    erpFetch(`/servicios/clientes/${id}/acceso`, t, { method: "PUT", body: JSON.stringify(b) }),
+  crearSucursal: (t: string, clienteId: number, b: Record<string, unknown>) =>
+    erpFetch<{ id: number }>(`/servicios/clientes/${clienteId}/sucursales`, t, json(b)),
+  editarSucursal: (t: string, id: number, b: Record<string, unknown>) =>
+    erpFetch(`/servicios/sucursales/${id}`, t, { method: "PATCH", body: JSON.stringify(b) }),
+  accesoSucursal: (t: string, id: number, b: Record<string, unknown>) =>
+    erpFetch(`/servicios/sucursales/${id}/acceso`, t, { method: "PUT", body: JSON.stringify(b) }),
+  tickets: (t: string, q: Record<string, string | number | undefined>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") p.set(k, String(v));
+    return erpFetch<TicketFila[]>(`/servicios/tickets?${p.toString()}`, t);
+  },
+  crearTicket: (t: string, b: Record<string, unknown>) => erpFetch<{ id: number; folio: string }>("/servicios/tickets", t, json(b)),
+  ticket: (t: string, id: number) => erpFetch<TicketDetalle>(`/servicios/tickets/${id}`, t),
+  asignar: (t: string, id: number, atiendeId: number) => erpFetch(`/servicios/tickets/${id}/asignar`, t, json({ atiendeId })),
+  entrada: (t: string, id: number, b: Record<string, unknown>) => erpFetch(`/servicios/tickets/${id}/entrada`, t, json(b)),
+  salida: (t: string, id: number, b: Record<string, unknown>) => erpFetch(`/servicios/tickets/${id}/salida`, t, json(b)),
+  resolver: (t: string, id: number, nota: string) => erpFetch(`/servicios/tickets/${id}/resolver`, t, json({ nota })),
+  accion: (t: string, id: number, accion: "cerrar" | "reabrir" | "cancelar", motivo?: string) =>
+    erpFetch(`/servicios/tickets/${id}/${accion}`, t, json({ motivo })),
+  viaticos: (t: string, clienteId: number) => erpFetch<{ viaticos: ViaticoFila[]; estancias: Estancia[] }>(`/servicios/clientes/${clienteId}/viaticos`, t),
+  crearViatico: (t: string, b: Record<string, unknown>) => erpFetch<{ id: number }>("/servicios/viaticos", t, json(b)),
+  crearEstancia: (t: string, clienteId: number, b: Record<string, unknown>) =>
+    erpFetch<{ id: number; porPersona: number; total: number }>(`/servicios/clientes/${clienteId}/estancias`, t, json(b)),
+  async subirFoto(token: string, ticketId: number, momento: "ANTES" | "DESPUES", archivo: File) {
+    const cuerpo = new FormData();
+    cuerpo.append("momento", momento);
+    cuerpo.append("foto", archivo, archivo.name);
+    const headers = withTenantHeaders({ Authorization: `Bearer ${token}` });
+    const res = await apiRequest(`/servicios/tickets/${ticketId}/evidencias`, { method: "POST", body: cuerpo, headers, credentials: "include" });
+    if (!res.ok) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
+    return (await res.json()) as { id: number; url: string };
+  },
+};
+
+export function mensajeError(e: unknown, porOmision = "No se pudo completar"): string {
+  return formatApiError(e, porOmision);
+}
+
+export const pesos = (n: number) =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n || 0);
+
+export function duracion(minutos: number): string {
+  if (!minutos) return "0 min";
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+
+const hoyMx = () => new Date().toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" });
+
+/** «hoy 14:05», «ayer 09:10» o «12 dic 18:40», en hora de México. */
+export function cuando(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const dia = d.toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" });
+  const hora = d.toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
+  if (dia === hoyMx()) return `hoy ${hora}`;
+  const ayer = new Date(Date.now() - 86400000).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" });
+  if (dia === ayer) return `ayer ${hora}`;
+  return `${d.toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short" })} ${hora}`;
+}
+
+/** Ubicación del teléfono para la entrada y la salida (si la niegan, sigue sin ella). */
+export function ubicacion(): Promise<{ lat?: number; lng?: number }> {
+  return new Promise((ok) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return ok({});
+    navigator.geolocation.getCurrentPosition(
+      (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => ok({}),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+    );
+  });
+}

@@ -13,6 +13,8 @@ export const CORE_OLA1_MODULE_IDS: readonly string[] = [
   // Clientes: el padrón único (proyecto, corporativo y comercial). Quién lo ve en el menú
   // lo decide `shouldShowModuleInSidebar` (quienes llevan actividades comerciales).
   'erp-clients',
+  // Servicios (vertiente 2): clientes con sucursales y tickets con folio.
+  'erp-servicios',
   // Cotizaciones entra a Core: sin esto el módulo existe pero el sidebar lo esconde.
   'erp-cotizaciones',
   // Proyectos (plan, cronograma, alcance, equipo y documentos), mismo motivo.

@@ -1,0 +1,750 @@
+"use client";
+
+/**
+ * Ficha del cliente de servicio: sus tickets, sus sucursales (con acceso), los viáticos que se gastan
+ * en él y sus datos. Todo lo que se decide se valida en la API.
+ */
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardHead,
+  EmptyState,
+  Field,
+  FieldGrid,
+  Input,
+  RecordPage,
+  Select,
+  SkeletonRows,
+  Tabs,
+  Textarea,
+} from "@/components/base";
+import { useUser } from "@/components/UserContext";
+import {
+  CATEGORIA_ETIQUETA,
+  CATEGORIAS,
+  PRIORIDAD_ETIQUETA,
+  PRIORIDADES,
+  mensajeError,
+  pesos,
+  serviciosApi,
+  type ClienteFicha,
+  type Estancia,
+  type Persona,
+  type TicketFila,
+  type ViaticoFila,
+} from "@/lib/servicios-api";
+import { EstadoAcceso, FormAcceso } from "../_acceso";
+import { TablaTickets } from "../_tickets";
+import s from "../servicios.module.css";
+
+type Pestana = "tickets" | "sucursales" | "viaticos" | "datos";
+type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}`;
+
+const CATEGORIAS_VIATICO = [
+  ["COMBUSTIBLE", "Gasolina"],
+  ["CASETA", "Casetas"],
+  ["HOSPEDAJE", "Hospedaje"],
+  ["ALIMENTACION", "Comidas"],
+  ["TRANSPORTE", "Transporte"],
+  ["OTROS", "Otro"],
+] as const;
+
+export default function FichaClienteServicio() {
+  const { id: idTexto } = useParams<{ id: string }>();
+  const id = Number(idTexto);
+  const router = useRouter();
+  const { token } = useUser();
+  const [c, setC] = useState<ClienteFicha | null>(null);
+  const [tickets, setTickets] = useState<TicketFila[] | null>(null);
+  const [viaticos, setViaticos] = useState<{ viaticos: ViaticoFila[]; estancias: Estancia[] } | null>(null);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [pestana, setPestana] = useState<Pestana>("tickets");
+  const [forma, setForma] = useState<Forma>(null);
+  const [verCerrados, setVerCerrados] = useState(false);
+
+  const cargar = useCallback(async () => {
+    if (!token || !Number.isFinite(id)) return;
+    try {
+      const [ficha, ts] = await Promise.all([
+        serviciosApi.cliente(token, id),
+        serviciosApi.tickets(token, { clienteId: id, vista: verCerrados ? "todos" : "abiertos" }),
+      ]);
+      setC(ficha);
+      setTickets(ts);
+      setError(null);
+    } catch (e) {
+      setError(mensajeError(e, "No se pudo abrir el cliente"));
+    }
+  }, [token, id, verCerrados]);
+
+  const cargarViaticos = useCallback(async () => {
+    if (!token) return;
+    try {
+      setViaticos(await serviciosApi.viaticos(token, id));
+    } catch (e) {
+      setError(mensajeError(e, "No se pudieron cargar los viáticos"));
+    }
+  }, [token, id]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  useEffect(() => {
+    if (pestana === "viaticos" && !viaticos) void cargarViaticos();
+  }, [pestana, viaticos, cargarViaticos]);
+  useEffect(() => {
+    if (token) serviciosApi.personas(token).then(setPersonas).catch(() => setPersonas([]));
+  }, [token]);
+
+  const terminar = (mensaje: string) => {
+    setForma(null);
+    setAviso(mensaje);
+    void cargar();
+    if (viaticos) void cargarViaticos();
+  };
+
+  if (error && !c) {
+    return (
+      <RecordPage title="Cliente de servicio" breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }]}>
+        <Alert tone="danger">{error}</Alert>
+      </RecordPage>
+    );
+  }
+  if (!c) {
+    return (
+      <RecordPage title="Cargando…" breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }]}>
+        <SkeletonRows rows={6} />
+      </RecordPage>
+    );
+  }
+
+  const archivado = Boolean(c.archivadoEn);
+  const abiertos = (c.tickets.ABIERTO ?? 0) + (c.tickets.ASIGNADO ?? 0) + (c.tickets.EN_SITIO ?? 0);
+  const porRevisar = c.tickets.RESUELTO ?? 0;
+
+  return (
+    <RecordPage
+      breadcrumbs={[{ label: "Servicios", href: "/erp/servicios" }, { label: c.nombre }]}
+      icon={<StorefrontOutlinedIcon aria-hidden />}
+      code={`${c.prefijo}-####`}
+      badges={archivado ? <Badge tone="neutral">Archivado</Badge> : null}
+      title={c.nombre}
+      meta={[{ label: c.encargado ? `Encargado: ${c.encargado.nombre}` : "Sin encargado" }, { label: <EstadoAcceso acceso={c.acceso} /> }]}
+      primaryAction={
+        archivado ? null : (
+          <Button variant="primary" iconStart={<AddRoundedIcon aria-hidden />} onClick={() => (setPestana("tickets"), setForma("ticket"))}>
+            Nuevo ticket
+          </Button>
+        )
+      }
+      secondaryActions={
+        archivado ? null : (
+          <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
+            Nueva sucursal
+          </Button>
+        )
+      }
+      tabs={
+        <Tabs
+          ariaLabel="Secciones del cliente"
+          value={pestana}
+          onChange={(p) => (setPestana(p), setForma(null))}
+          items={[
+            { id: "tickets", label: "Tickets", count: abiertos },
+            { id: "sucursales", label: "Sucursales", count: c.sucursales.length },
+            { id: "viaticos", label: "Viáticos", count: c.viaticos.cuantos },
+            { id: "datos", label: "Datos y acceso" },
+          ]}
+        />
+      }
+      facts={[
+        { label: "Abiertos", value: abiertos },
+        { label: "Por dar visto bueno", value: porRevisar, hint: porRevisar ? "Resueltos; falta que el cliente los cierre" : undefined },
+        { label: "Cerrados", value: c.tickets.CERRADO ?? 0 },
+        { label: "Viáticos", value: pesos(c.viaticos.aprobado || c.viaticos.solicitado), hint: c.viaticos.aprobado ? "aprobados" : "solicitados" },
+      ]}
+      factsTitle="Resumen"
+    >
+      {aviso ? (
+        <Alert tone="success" role="status" onDismiss={() => setAviso(null)}>
+          {aviso}
+        </Alert>
+      ) : null}
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+
+      {pestana === "tickets" ? (
+        <div className={s.bloque}>
+          {forma === "ticket" ? (
+            <FormTicket token={token!} cliente={c} alCancelar={() => setForma(null)} alCrear={(t) => router.push(`/erp/servicios/tickets/${t.id}`)} />
+          ) : null}
+          <div className={s.fila}>
+            <Button variant="ghost" size="sm" onClick={() => setVerCerrados((v) => !v)}>
+              {verCerrados ? "Ver solo abiertos" : "Ver también cerrados"}
+            </Button>
+          </div>
+          <TablaTickets
+            filas={tickets ?? []}
+            loading={tickets === null}
+            sinCliente
+            vacio={verCerrados ? "Este cliente aún no tiene tickets" : "Sin tickets abiertos"}
+            vacioDescripcion="Los levanta la sucursal desde su portal o tú con «Nuevo ticket»."
+          />
+        </div>
+      ) : null}
+
+      {pestana === "sucursales" ? (
+        <div className={s.bloque}>
+          {forma === "sucursal" ? <FormSucursal token={token!} clienteId={c.id} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
+          {c.sucursales.length ? (
+            <Card pad={false}>
+              <ul className={s.lista}>
+                {c.sucursales.map((su) => (
+                  <li key={su.id} className={s.listaFila} style={{ flexDirection: "column", alignItems: "stretch" }}>
+                    <div className={s.pie}>
+                      <div style={{ minWidth: 0 }}>
+                        <div className={s.titulo}>
+                          {su.clave ? <span className={s.folio}>{su.clave} · </span> : null}
+                          {su.nombre}
+                          {!su.activa ? <Badge tone="neutral"> Inactiva</Badge> : null}
+                        </div>
+                        <div className={s.tenue}>
+                          {[su.direccion, su.ciudad, su.estado].filter(Boolean).join(", ") || "Sin dirección"}
+                          {su.contactoNombre ? ` · ${su.contactoNombre}` : ""}
+                          {su.contactoTelefono ? ` · ${su.contactoTelefono}` : ""}
+                        </div>
+                      </div>
+                      <div className={s.fila}>
+                        <span className={s.tenue}>
+                          {su.abiertos} abiertos · {su.tickets} tickets
+                        </span>
+                        {c.administraAccesos ? (
+                          <Button variant="ghost" size="sm" onClick={() => setForma(forma === `acceso-${su.id}` ? null : `acceso-${su.id}`)}>
+                            Acceso
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <EstadoAcceso acceso={su.acceso} />
+                    {forma === `acceso-${su.id}` ? (
+                      <FormAcceso acceso={su.acceso} guardar={(b) => serviciosApi.accesoSucursal(token!, su.id, b)} alTerminar={terminar} />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : forma !== "sucursal" ? (
+            <EmptyState
+              title="Sin sucursales"
+              description="Agrega cada tienda u oficina para saber dónde es cada ticket y darle su propio acceso."
+              action={
+                archivado ? null : (
+                  <Button variant="primary" onClick={() => setForma("sucursal")}>
+                    Agregar sucursal
+                  </Button>
+                )
+              }
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {pestana === "viaticos" ? (
+        <div className={s.bloque}>
+          {!archivado ? (
+            <div className={s.acciones} style={{ justifyContent: "flex-start" }}>
+              <Button variant="secondary" size="sm" onClick={() => setForma(forma === "viatico" ? null : "viatico")}>
+                Pedir viático
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setForma(forma === "estancia" ? null : "estancia")}>
+                Estancia foránea
+              </Button>
+            </div>
+          ) : null}
+          {forma === "viatico" ? <FormViatico token={token!} clienteId={c.id} personas={personas} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
+          {forma === "estancia" ? <FormEstancia token={token!} clienteId={c.id} personas={personas} alCancelar={() => setForma(null)} alTerminar={terminar} /> : null}
+          {viaticos === null ? (
+            <SkeletonRows rows={4} />
+          ) : viaticos.viaticos.length ? (
+            <Card pad={false}>
+              <ul className={s.lista}>
+                {viaticos.viaticos.map((v) => (
+                  <li key={v.id} className={s.listaFila}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className={s.titulo}>
+                        {v.persona} · {CATEGORIAS_VIATICO.find(([k]) => k === v.categoria)?.[1] ?? "Otro"}
+                      </div>
+                      <div className={s.tenue}>
+                        {v.ticket ? `${v.ticket.folio} · ` : v.estanciaId ? "Estancia · " : ""}
+                        {v.motivo}
+                      </div>
+                    </div>
+                    <div className={s.fila}>
+                      <strong>{pesos(v.aprobado ?? v.monto)}</strong>
+                      <Badge tone={v.estatus === "Pendiente" ? "warning" : /rechaz/i.test(v.estatus) ? "danger" : "success"}>{v.estatus}</Badge>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : (
+            <EmptyState title="Sin viáticos" description="Lo que se pida aquí queda ligado a este cliente y lo aprueba administración." />
+          )}
+        </div>
+      ) : null}
+
+      {pestana === "datos" ? <Datos token={token!} c={c} personas={personas} alTerminar={terminar} alBorrar={() => router.replace("/erp/servicios")} /> : null}
+    </RecordPage>
+  );
+}
+
+/* ─── Formularios ──────────────────────────────────────────────────────────── */
+
+function useEnvio() {
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  async function enviar<T>(fn: () => Promise<T>, siFalla: string): Promise<T | null> {
+    setOcupado(true);
+    setError(null);
+    try {
+      return await fn();
+    } catch (e) {
+      setError(mensajeError(e, siFalla));
+      return null;
+    } finally {
+      setOcupado(false);
+    }
+  }
+  return { error, ocupado, enviar };
+}
+
+function Botones({ ocupado, alCancelar, texto }: { ocupado: boolean; alCancelar: () => void; texto: string }) {
+  return (
+    <div className={s.acciones}>
+      <Button type="button" variant="ghost" onClick={alCancelar} disabled={ocupado}>
+        Cancelar
+      </Button>
+      <Button type="submit" variant="primary" loading={ocupado}>
+        {texto}
+      </Button>
+    </div>
+  );
+}
+
+function FormTicket({ token, cliente, alCancelar, alCrear }: { token: string; cliente: ClienteFicha; alCancelar: () => void; alCrear: (t: { id: number }) => void }) {
+  const [f, setF] = useState({ sucursalId: "", titulo: "", descripcion: "", categoria: "", prioridad: "" });
+  const { error, ocupado, enviar } = useEnvio();
+  const activas = cliente.sucursales.filter((x) => x.activa);
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = await enviar(
+      () =>
+        serviciosApi.crearTicket(token, {
+          clienteId: cliente.id,
+          sucursalId: f.sucursalId ? Number(f.sucursalId) : undefined,
+          titulo: f.titulo,
+          descripcion: f.descripcion,
+          categoria: f.categoria || undefined,
+          prioridad: f.prioridad || undefined,
+        }),
+      "No se pudo levantar el ticket",
+    );
+    if (r) alCrear(r);
+  }
+  return (
+    <form className={s.formulario} onSubmit={guardar}>
+      <CardHead title="Nuevo ticket" subtitle={`Saldrá con el folio ${cliente.prefijo}-${String(cliente.ultimoFolio + 1).padStart(4, "0")}`} />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <FieldGrid columns={2}>
+        <Field label="Sucursal" optional={!activas.length}>
+          <Select value={f.sucursalId} onChange={(e) => setF({ ...f, sucursalId: e.target.value })}>
+            <option value="">{activas.length ? "Elige la sucursal" : "Sin sucursal"}</option>
+            {activas.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.clave ? `${x.clave} · ` : ""}
+                {x.nombre}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Qué pasa" required>
+          <Input value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="No enciende la terminal 2" maxLength={200} required />
+        </Field>
+        <Field label="Detalle" optional fullWidth>
+          <Textarea rows={3} value={f.descripcion} onChange={(e) => setF({ ...f, descripcion: e.target.value })} maxLength={4000} />
+        </Field>
+        <Field label="Tipo" hint="Si lo dejas vacío, el sistema lo clasifica">
+          <Select value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
+            <option value="">Automático</option>
+            {CATEGORIAS.map((k) => (
+              <option key={k} value={k}>
+                {CATEGORIA_ETIQUETA[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Prioridad" hint="Vacío: según lo que se escribió">
+          <Select value={f.prioridad} onChange={(e) => setF({ ...f, prioridad: e.target.value })}>
+            <option value="">Automática</option>
+            {PRIORIDADES.map((k) => (
+              <option key={k} value={k}>
+                {PRIORIDAD_ETIQUETA[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </FieldGrid>
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Levantar ticket" />
+    </form>
+  );
+}
+
+function FormSucursal({ token, clienteId, alCancelar, alTerminar }: { token: string; clienteId: number; alCancelar: () => void; alTerminar: (m: string) => void }) {
+  const [f, setF] = useState({ clave: "", nombre: "", direccion: "", ciudad: "", estado: "", contactoNombre: "", contactoTelefono: "" });
+  const { error, ocupado, enviar } = useEnvio();
+  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = await enviar(() => serviciosApi.crearSucursal(token, clienteId, f), "No se pudo agregar la sucursal");
+    if (r) alTerminar(`Sucursal ${f.nombre} agregada.`);
+  }
+  return (
+    <form className={s.formulario} onSubmit={guardar}>
+      <CardHead title="Nueva sucursal" />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <FieldGrid columns={3}>
+        <Field label="Clave" optional hint="Como la llama el cliente">
+          <Input {...campo("clave")} maxLength={40} />
+        </Field>
+        <Field label="Nombre" required>
+          <Input {...campo("nombre")} maxLength={160} required />
+        </Field>
+        <Field label="Ciudad" optional>
+          <Input {...campo("ciudad")} maxLength={120} />
+        </Field>
+        <Field label="Dirección" optional fullWidth>
+          <Input {...campo("direccion")} maxLength={260} />
+        </Field>
+        <Field label="Estado" optional>
+          <Input {...campo("estado")} maxLength={80} />
+        </Field>
+        <Field label="Contacto" optional>
+          <Input {...campo("contactoNombre")} maxLength={160} />
+        </Field>
+        <Field label="Teléfono" optional>
+          <Input type="tel" {...campo("contactoTelefono")} maxLength={40} />
+        </Field>
+      </FieldGrid>
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Agregar sucursal" />
+    </form>
+  );
+}
+
+function FormViatico({
+  token,
+  clienteId,
+  personas,
+  alCancelar,
+  alTerminar,
+}: {
+  token: string;
+  clienteId: number;
+  personas: Persona[];
+  alCancelar: () => void;
+  alTerminar: (m: string) => void;
+}) {
+  const [f, setF] = useState({ usuarioId: "", categoria: "COMBUSTIBLE", monto: "", motivo: "" });
+  const { error, ocupado, enviar } = useEnvio();
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = await enviar(
+      () =>
+        serviciosApi.crearViatico(token, {
+          clienteId,
+          usuarioId: f.usuarioId ? Number(f.usuarioId) : undefined,
+          categoria: f.categoria,
+          monto: Number(f.monto),
+          motivo: f.motivo,
+        }),
+      "No se pudo pedir el viático",
+    );
+    if (r) alTerminar("Viático pedido; queda pendiente de aprobar.");
+  }
+  return (
+    <form className={s.formulario} onSubmit={guardar}>
+      <CardHead title="Pedir viático" />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <FieldGrid columns={2}>
+        <Field label="Para">
+          <Select value={f.usuarioId} onChange={(e) => setF({ ...f, usuarioId: e.target.value })}>
+            <option value="">Para mí</option>
+            {personas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Concepto">
+          <Select value={f.categoria} onChange={(e) => setF({ ...f, categoria: e.target.value })}>
+            {CATEGORIAS_VIATICO.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Monto" required>
+          <Input type="number" inputMode="decimal" min={1} step="0.01" value={f.monto} onChange={(e) => setF({ ...f, monto: e.target.value })} required />
+        </Field>
+        <Field label="Motivo" optional>
+          <Input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} maxLength={200} />
+        </Field>
+      </FieldGrid>
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Pedir" />
+    </form>
+  );
+}
+
+function FormEstancia({
+  token,
+  clienteId,
+  personas,
+  alCancelar,
+  alTerminar,
+}: {
+  token: string;
+  clienteId: number;
+  personas: Persona[];
+  alCancelar: () => void;
+  alTerminar: (m: string) => void;
+}) {
+  const [f, setF] = useState({ nombre: "", ciudad: "", desde: "", hasta: "", periodicidad: "DIARIO", montoPorPeriodo: "" });
+  const [elegidas, setElegidas] = useState<number[]>([]);
+  const { error, ocupado, enviar } = useEnvio();
+  const dias = useMemo(() => {
+    if (!f.desde || !f.hasta) return 0;
+    const d = Math.round((Date.parse(f.hasta) - Date.parse(f.desde)) / 86400000) + 1;
+    return d > 0 ? d : 0;
+  }, [f.desde, f.hasta]);
+  const periodos = f.periodicidad === "SEMANAL" ? Math.ceil(dias / 7) : dias;
+  const porPersona = periodos * (Number(f.montoPorPeriodo) || 0);
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = await enviar(
+      () => serviciosApi.crearEstancia(token, clienteId, { ...f, montoPorPeriodo: Number(f.montoPorPeriodo), personas: elegidas }),
+      "No se pudo registrar la estancia",
+    );
+    if (r) alTerminar(`Estancia registrada: ${pesos(r.porPersona)} por persona, ${pesos(r.total)} en total.`);
+  }
+  return (
+    <form className={s.formulario} onSubmit={guardar}>
+      <CardHead title="Estancia foránea" subtitle="Genera un viático por persona por todo el periodo" />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <FieldGrid columns={3}>
+        <Field label="Nombre" optional>
+          <Input value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Mantenimiento Monterrey" maxLength={160} />
+        </Field>
+        <Field label="Desde" required>
+          <Input type="date" value={f.desde} onChange={(e) => setF({ ...f, desde: e.target.value })} required />
+        </Field>
+        <Field label="Hasta" required>
+          <Input type="date" value={f.hasta} min={f.desde} onChange={(e) => setF({ ...f, hasta: e.target.value })} required />
+        </Field>
+        <Field label="Ciudad" optional>
+          <Input value={f.ciudad} onChange={(e) => setF({ ...f, ciudad: e.target.value })} maxLength={120} />
+        </Field>
+        <Field label="Se paga">
+          <Select value={f.periodicidad} onChange={(e) => setF({ ...f, periodicidad: e.target.value })}>
+            <option value="DIARIO">Por día</option>
+            <option value="SEMANAL">Por semana</option>
+          </Select>
+        </Field>
+        <Field label={f.periodicidad === "SEMANAL" ? "Monto por semana" : "Monto por día"} required>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min={1}
+            value={f.montoPorPeriodo}
+            onChange={(e) => setF({ ...f, montoPorPeriodo: e.target.value })}
+            required
+          />
+        </Field>
+        <Field label="Quiénes van" fullWidth hint={dias ? `${dias} días · ${pesos(porPersona)} por persona · ${pesos(porPersona * elegidas.length)} en total` : undefined}>
+          <div className={s.fila}>
+            {personas.map((p) => {
+              const si = elegidas.includes(p.id);
+              return (
+                <Button
+                  key={p.id}
+                  type="button"
+                  size="sm"
+                  variant={si ? "tonal" : "ghost"}
+                  aria-pressed={si}
+                  onClick={() => setElegidas(si ? elegidas.filter((x) => x !== p.id) : [...elegidas, p.id])}
+                >
+                  {p.nombre}
+                </Button>
+              );
+            })}
+          </div>
+        </Field>
+      </FieldGrid>
+      <Botones ocupado={ocupado} alCancelar={alCancelar} texto="Registrar estancia" />
+    </form>
+  );
+}
+
+function Datos({
+  token,
+  c,
+  personas,
+  alTerminar,
+  alBorrar,
+}: {
+  token: string;
+  c: ClienteFicha;
+  personas: Persona[];
+  alTerminar: (m: string) => void;
+  alBorrar: () => void;
+}) {
+  const [f, setF] = useState({
+    nombre: c.nombre,
+    prefijo: c.prefijo,
+    razonSocial: c.razonSocial ?? "",
+    rfc: c.rfc ?? "",
+    contactoNombre: c.contactoNombre ?? "",
+    contactoCorreo: c.contactoCorreo ?? "",
+    contactoTelefono: c.contactoTelefono ?? "",
+    encargadoId: c.encargado ? String(c.encargado.id) : "",
+  });
+  const { error, ocupado, enviar } = useEnvio();
+  const campo = (k: keyof typeof f) => ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+  const archivado = Boolean(c.archivadoEn);
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = await enviar(
+      () => serviciosApi.editarCliente(token, c.id, { ...f, encargadoId: f.encargadoId ? Number(f.encargadoId) : null }),
+      "No se pudieron guardar los datos",
+    );
+    if (r) alTerminar("Datos guardados.");
+  }
+
+  return (
+    <div className={s.bloque}>
+      <form className={s.formulario} onSubmit={guardar}>
+        <CardHead title="Datos del cliente" />
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+        <FieldGrid columns={2}>
+          <Field label="Nombre" required>
+            <Input {...campo("nombre")} maxLength={160} required disabled={archivado} />
+          </Field>
+          <Field label="Prefijo del folio" hint={c.ultimoFolio ? "Ya tiene tickets: no se puede cambiar" : undefined}>
+            <Input {...campo("prefijo")} maxLength={6} disabled={archivado || c.ultimoFolio > 0} />
+          </Field>
+          <Field label="Encargado en Nexara">
+            <Select {...campo("encargadoId")} disabled={archivado}>
+              <option value="">Sin encargado</option>
+              {personas.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="RFC" optional>
+            <Input {...campo("rfc")} maxLength={13} disabled={archivado} />
+          </Field>
+          <Field label="Razón social" optional fullWidth>
+            <Input {...campo("razonSocial")} maxLength={220} disabled={archivado} />
+          </Field>
+          <Field label="Contacto" optional>
+            <Input {...campo("contactoNombre")} maxLength={160} disabled={archivado} />
+          </Field>
+          <Field label="Correo del contacto" optional>
+            <Input type="email" {...campo("contactoCorreo")} maxLength={200} disabled={archivado} />
+          </Field>
+          <Field label="Teléfono" optional>
+            <Input type="tel" {...campo("contactoTelefono")} maxLength={40} disabled={archivado} />
+          </Field>
+        </FieldGrid>
+        {!archivado ? (
+          <div className={s.acciones}>
+            <Button type="submit" variant="primary" loading={ocupado}>
+              Guardar
+            </Button>
+          </div>
+        ) : null}
+      </form>
+
+      {c.administraAccesos ? (
+        <>
+          {!archivado ? (
+            <Card>
+              <CardHead title="Acceso del cliente al portal" subtitle="Ve todas sus sucursales, levanta tickets y da el visto bueno" />
+              <EstadoAcceso acceso={c.acceso} />
+              <FormAcceso acceso={c.acceso} guardar={(b) => serviciosApi.accesoCliente(token, c.id, b)} alTerminar={alTerminar} />
+            </Card>
+          ) : null}
+          <ZonaArchivo token={token} c={c} alTerminar={alTerminar} alBorrar={alBorrar} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ZonaArchivo({ token, c, alTerminar, alBorrar }: { token: string; c: ClienteFicha; alTerminar: (m: string) => void; alBorrar: () => void }) {
+  const { error, ocupado, enviar } = useEnvio();
+  const archivado = Boolean(c.archivadoEn);
+  return (
+    <Card>
+      <CardHead
+        title={archivado ? "Cliente archivado" : "Archivar"}
+        subtitle={
+          archivado
+            ? "Sus tickets y viáticos se conservan. Nadie de su lado puede entrar."
+            : "Ya no se atiende: deja de salir en la lista y se le quita el acceso. Se conserva todo su historial."
+        }
+      />
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <div className={s.acciones} style={{ justifyContent: "flex-start" }}>
+        {archivado ? (
+          <Button variant="secondary" loading={ocupado} onClick={async () => (await enviar(() => serviciosApi.reactivar(token, c.id), "No se pudo reactivar")) && alTerminar("Cliente reactivado.")}>
+            Reactivar
+          </Button>
+        ) : (
+          <Button
+            variant="danger-ghost"
+            loading={ocupado}
+            onClick={async () => {
+              if (!window.confirm(`¿Archivar a ${c.nombre}? Se le quita el acceso al portal.`)) return;
+              if (await enviar(() => serviciosApi.archivar(token, c.id), "No se pudo archivar")) alTerminar("Cliente archivado.");
+            }}
+          >
+            Archivar cliente
+          </Button>
+        )}
+        {c.ultimoFolio === 0 ? (
+          <Button
+            variant="danger"
+            disabled={ocupado}
+            onClick={async () => {
+              if (!window.confirm(`¿Borrar a ${c.nombre}? Solo se puede porque no tiene tickets. No se puede deshacer.`)) return;
+              if (await enviar(() => serviciosApi.borrar(token, c.id), "No se pudo borrar")) alBorrar();
+            }}
+          >
+            Borrar
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
