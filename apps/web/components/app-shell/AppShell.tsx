@@ -1726,7 +1726,7 @@ function Breadcrumbs({
     .filter(Boolean)
     .slice(1); // saltamos el slug del panel
 
-  // Título de la pestaña del navegador con la miga actual («Pizarra · NEXARA Core»): todas las
+  // Título de la pestaña del navegador con la miga actual («Pizarra · NEXARA»): todas las
   // pantallas decían el título del sitio público (auditoría 29-10).
   const ultimoSegmento = segments[segments.length - 1];
   const tituloPestana = ultimoSegmento
@@ -1734,7 +1734,7 @@ function Breadcrumbs({
       (/^\d+$/.test(ultimoSegmento) ? "Detalle" : humanize(ultimoSegmento))
     : PANEL_META[panel].name;
   useEffect(() => {
-    document.title = `${tituloPestana} · NEXARA Core`;
+    document.title = `${tituloPestana} · NEXARA`;
   }, [tituloPestana]);
 
   // Cuadros: una sola miga. En un registro («/proyectos/25») no se repite «Detalle»: la flecha dice el módulo y

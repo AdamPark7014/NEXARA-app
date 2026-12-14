@@ -69,7 +69,7 @@ export const PANEL_META: Record<PanelId, PanelMeta> = {
   [PANELS.ERP]: {
     id: PANELS.ERP,
     publicSubdomain: "app",
-    name: "NEXARA Core",
+    name: "NEXARA",
     tagline: "Gobierno, inventario y operación administrativa",
     // Verde de Core (28-10): el mismo de `--ui-brand`. Antes era el azul viejo #2563EB.
     accent: "#168570",

@@ -3,7 +3,7 @@ import SessionLoadingScreen, { SESSION_SLOW_MS, sessionLoadingCaption } from "./
 
 describe("sessionLoadingCaption", () => {
   it("no repite NEXARA cuando el panel ya lo dice", () => {
-    expect(sessionLoadingCaption("NEXARA Core")).toBe("NEXARA Core");
+    expect(sessionLoadingCaption("NEXARA")).toBe("NEXARA");
   });
 
   it("antepone NEXARA a un panel sin marca", () => {
@@ -20,7 +20,7 @@ describe("SessionLoadingScreen", () => {
   afterEach(() => vi.useRealTimers());
 
   it("anuncia la carga y ofrece reintentar solo si tarda", () => {
-    render(<SessionLoadingScreen title="Cargando tu sesión…" panelName="NEXARA Core" />);
+    render(<SessionLoadingScreen title="Cargando tu sesión…" panelName="NEXARA" />);
     expect(screen.getByRole("status")).toHaveTextContent("Cargando tu sesión…");
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
 

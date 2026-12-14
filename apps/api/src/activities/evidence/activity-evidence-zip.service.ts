@@ -293,7 +293,7 @@ export class ActivityEvidenceZipService {
     }
 
     l.push('');
-    l.push(`Generado el ${fecha(new Date())} desde NEXARA Core.`);
+    l.push(`Generado el ${fecha(new Date())} desde NEXARA.`);
     return l.join('\r\n');
   }
 }

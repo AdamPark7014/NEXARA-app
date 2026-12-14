@@ -114,7 +114,7 @@ describe("la grabación vive en todo el sistema", () => {
     api.concluirGrabacion.mockResolvedValue({ ok: true });
     api.estadoGrabacion.mockResolvedValue({ disponible: true, existe: true, estado: "GRABANDO", notas: [], notasDesde: 0, listas: 0, pendientes: 0, duracionMs: 60_000, ultima: 3 });
     mic.listarMicrofonos.mockResolvedValue([]);
-    document.title = "Clientes · NEXARA Core";
+    document.title = "Clientes · NEXARA";
   });
 
   it("cambiar de módulo no la corta: el micrófono sigue abierto y aparece la barra", async () => {
@@ -137,7 +137,7 @@ describe("la grabación vive en todo el sistema", () => {
     expect(await screen.findByRole("region", { name: /Grabación de la reunión en curso/ })).toBeInTheDocument();
     expect(screen.getByText("Junta de operaciones")).toBeInTheDocument();
     // Y la pestaña lo dice aunque estés en otra.
-    await waitFor(() => expect(document.title).toMatch(/^● .* · Clientes · NEXARA Core$/));
+    await waitFor(() => expect(document.title).toMatch(/^● .* · Clientes · NEXARA$/));
     // Nota para retomar si la página se recarga.
     expect(leerNota()).toMatchObject({ meetingId: 7, titulo: "Junta de operaciones" });
   });
@@ -193,7 +193,7 @@ describe("la grabación vive en todo el sistema", () => {
     expect(await screen.findByRole("link", { name: "Ver minuta" })).toHaveAttribute("href", "/erp/reuniones?reunion=7");
     expect(stream.pista.stop).toHaveBeenCalled();
     expect(leerNota()).toBeNull();
-    expect(document.title).toBe("Clientes · NEXARA Core");
+    expect(document.title).toBe("Clientes · NEXARA");
   });
 
   it("tras recargar la página se retoma sola, donde iba", async () => {

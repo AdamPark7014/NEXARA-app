@@ -34,7 +34,7 @@ function pair(key: string, label: string, team: string, self: string): AccessTre
 const FULL_ACCESS_TREE: AccessTreePanel[] = [
   {
     id: 'core',
-    label: 'NEXARA Core',
+    label: 'NEXARA',
     modules: [
       toggle('pizarra', 'Actividades'),
       toggle('asistencias', 'Asistencias'),

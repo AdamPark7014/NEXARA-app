@@ -3,12 +3,12 @@ import { RETOMAR_SOLA_MS, borrarNota, esReciente, guardarNota, leerNota, tituloC
 
 describe("el título de la pestaña", () => {
   it("lleva el reloj una sola vez y se quita al terminar", () => {
-    const una = tituloConGrabacion("Clientes · NEXARA Core", "12:34", false);
-    expect(una).toBe("● 12:34 · Clientes · NEXARA Core");
-    expect(tituloConGrabacion(una, "12:35", false)).toBe("● 12:35 · Clientes · NEXARA Core");
-    expect(tituloConGrabacion(una, "12:35", true)).toBe("⏸ 12:35 · Clientes · NEXARA Core");
-    expect(tituloSinGrabacion(tituloConGrabacion(una, "12:35", true))).toBe("Clientes · NEXARA Core");
-    expect(tituloSinGrabacion("Clientes · NEXARA Core")).toBe("Clientes · NEXARA Core");
+    const una = tituloConGrabacion("Clientes · NEXARA", "12:34", false);
+    expect(una).toBe("● 12:34 · Clientes · NEXARA");
+    expect(tituloConGrabacion(una, "12:35", false)).toBe("● 12:35 · Clientes · NEXARA");
+    expect(tituloConGrabacion(una, "12:35", true)).toBe("⏸ 12:35 · Clientes · NEXARA");
+    expect(tituloSinGrabacion(tituloConGrabacion(una, "12:35", true))).toBe("Clientes · NEXARA");
+    expect(tituloSinGrabacion("Clientes · NEXARA")).toBe("Clientes · NEXARA");
   });
 });
 

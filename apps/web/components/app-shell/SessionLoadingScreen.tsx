@@ -21,7 +21,7 @@ type Props = {
   panelName: string;
 };
 
-/** «NEXARA Core» ya dice NEXARA; no lo repetimos como «NEXARA · NEXARA Core». */
+/** El nombre del panel ya dice NEXARA: no se repite como «NEXARA · NEXARA». */
 export function sessionLoadingCaption(panelName: string): string {
   const name = panelName.trim();
   if (!name) return "NEXARA";

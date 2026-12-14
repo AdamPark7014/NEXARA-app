@@ -189,7 +189,7 @@ export class EstadosFinancierosService {
     const balanza = await this.saldos(tenantId, er.periodo.from, er.periodo.to);
 
     const libro = new ExcelJS.Workbook();
-    libro.creator = 'NEXARA Core · Mesa contable';
+    libro.creator = 'NEXARA · Mesa contable';
     libro.created = new Date();
     libro.company = 'NEXARA';
     const idLogo = registrarLogo(libro);

@@ -13,7 +13,7 @@ export const OTRA_PESTANA_CADUCA_MS = 15_000;
 
 const PREFIJO = /^(● |⏸ )[^·]*· /;
 
-/** «● 12:34 · Clientes · NEXARA Core». Sin importar cuántas veces se le ponga, queda uno solo. */
+/** «● 12:34 · Clientes · NEXARA». Sin importar cuántas veces se le ponga, queda uno solo. */
 export function tituloConGrabacion(actual: string, reloj: string, pausado: boolean): string {
   return `${pausado ? "⏸" : "●"} ${reloj} · ${tituloSinGrabacion(actual)}`;
 }
