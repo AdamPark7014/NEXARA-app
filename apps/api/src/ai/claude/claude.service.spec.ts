@@ -38,6 +38,9 @@ describe('ClaudeService', () => {
   it('apaga el razonamiento con la forma de cada modelo', () => {
     expect(configuracionPensamiento('claude-haiku-5-5', false)).toEqual({ type: 'disabled' });
     expect(configuracionPensamiento('claude-sonnet-5-5', false)).toEqual({ type: 'between_tools' });
+    expect(configuracionPensamiento('claude-opus-5-5', false)).toBeUndefined();
+    expect(configuracionPensamiento('claude-fable-5-2', false)).toBeUndefined();
+    expect(configuracionPensamiento('claude-opus-5', false)).toEqual({ type: 'disabled' });
     expect(configuracionPensamiento('claude-haiku-5-5', true)).toBeUndefined();
     expect(configuracionPensamiento('claude-haiku-5-5', undefined)).toBeUndefined();
   });

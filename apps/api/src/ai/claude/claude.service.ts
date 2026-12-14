@@ -141,6 +141,8 @@ export function configuracionPensamiento(
   pensar: boolean | undefined,
 ): Anthropic.ThinkingConfigParam | undefined {
   if (pensar !== false) return undefined;
+  // Opus 5.5, Fable y Mythos no dejan apagarlo: `disabled` da 400 (IA-09). Ahí manda el esfuerzo.
+  if (/^claude-(opus-5-5|fable|mythos)/.test(modelo)) return undefined;
   return modelo.startsWith('claude-sonnet-5-5') ? { type: 'between_tools' } : { type: 'disabled' };
 }
 
