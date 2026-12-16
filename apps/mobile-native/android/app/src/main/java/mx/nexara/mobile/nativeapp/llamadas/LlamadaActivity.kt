@@ -12,6 +12,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberReducirMovimiento
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.key
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +42,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,9 +50,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +68,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +81,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +104,7 @@ import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 
 /**
  * Pantalla de llamada (16-12-2026): la que entra (también con el teléfono bloqueado) y la que está en curso, con el
- * mismo lenguaje que la web: fondo casi negro, cuadros de cristal, botones redondos estilo iOS. Lo que pasa en la
+ * mismo lenguaje que la web: tinta plana, cuadros neutros y botones redondos. Lo que pasa en la
  * llamada lo decide el servidor; aquí solo se pide y se muestra.
  */
 class LlamadaActivity : ComponentActivity() {
@@ -263,21 +279,52 @@ class LlamadaActivity : ComponentActivity() {
 }
 
 // ── Piezas ────────────────────────────────────────────────────────────────
+// Visual (Adam, 16-12-2026, maqueta «Videollamada en curso» aprobada, igual que la web en
+// apps/web/components/llamadas/llamadas.module.css): tinta plana con retícula tenue, tarjetas y cuadros neutros con
+// borde blanco al 10 %, iniciales sobre gris, un aro verde solo en quien habla, contestar en verde de acción,
+// rechazar y colgar en coral, botón encendido claro con ícono oscuro. Nada de degradados ni luz de marca.
 
-private val Noche = Color(0xFF07090C)
-private val Cristal = Color(0x14FFFFFF)
-private val Filo = Color(0x22FFFFFF)
-private val Tenue = Color(0x99FFFFFF)
-private val Verde = Color(0xFF30D158)
-private val Rojo = Color(0xFFFF453A)
-private val Acento = Color(0xFF1F9E84)
+private val Tinta = Color(0xFF07090C)
+internal val Superficie = Color(0xFF10141A)
+private val CuadroFondo = Color(0xFF121923)
+private val AvatarFondo = Color(0xFF1D2734)
+private val AvatarTexto = Color(0xFFE8EDF3)
+private val Vidrio = Color(0x1AFFFFFF)
+private val Linea = Color(0x1AFFFFFF)
+private val Linea2 = Color(0x26FFFFFF)
+private val Texto = Color(0xFFEEF2F7)
+private val Tenue = Color(0xFFA3ACBA)
+private val Tenue2 = Color(0xFF8D97A8)
+private val Habla = Color(0xFF2FAE92)
+private val Accion = Color(0xFF17806A)
+private val Coral = Color(0xFFE0694A)
+private val CoralTexto = Color(0xFFF29478)
+private val Claro = Color(0xFFEEF2F7)
+private val ChipNombre = Color(0xB804070B)
+private val Cifras = TextStyle(fontFeatureSettings = "tnum")
+private val Mono = FontFamily.Monospace
 
 @Composable
 internal fun Fondo(contenido: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B1418), Noche, Noche)))
+            .background(Tinta)
+            .drawBehind {
+                // Retícula de 64 dp al 2 %, como la web: se nota apenas, no compite con los cuadros.
+                val paso = 64.dp.toPx()
+                val linea = Color(0x06FFFFFF)
+                var x = 0f
+                while (x < size.width) {
+                    drawLine(linea, Offset(x, 0f), Offset(x, size.height), 1f)
+                    x += paso
+                }
+                var y = 0f
+                while (y < size.height) {
+                    drawLine(linea, Offset(0f, y), Offset(size.width, y), 1f)
+                    y += paso
+                }
+            }
             .systemBarsPadding(),
     ) { contenido() }
 }
@@ -288,54 +335,169 @@ private fun Avatar(nombre: String, tam: Int, hablando: Boolean = false) {
         Modifier
             .size(tam.dp)
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(Color(0xFF1F9E84), Color(0xFF0E5D73))))
-            .border(if (hablando) 3.dp else 1.dp, if (hablando) Verde else Filo, CircleShape),
+            .background(AvatarFondo)
+            .then(if (hablando) Modifier.border(2.dp, Habla, CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(LlamadaTextos.iniciales(nombre), color = Color.White, fontSize = (tam / 2.6).sp, fontWeight = FontWeight.SemiBold)
+        Text(LlamadaTextos.iniciales(nombre), color = AvatarTexto, fontSize = (tam / 3.0).sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
     }
 }
 
+/** Dos anillos finos y neutros alrededor de quien llama; mientras suena se abren despacio (quietos con movimiento reducido). */
 @Composable
-private fun BotonRedondo(icono: ImageVector, etiqueta: String, fondo: Color, tam: Int = 64, habilitado: Boolean = true, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Halo(tam: Int, contenido: @Composable () -> Unit) {
+    val reducir = rememberReducirMovimiento()
+    val fase = if (reducir) {
+        0.35f
+    } else {
+        val t = rememberInfiniteTransition(label = "halo")
+        val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "fase")
+        v
+    }
+    Box(
+        Modifier
+            .size((tam * 1.6f).dp)
+            .drawBehind {
+                val base = tam.dp.toPx() / 2
+                val extra = size.minDimension / 2 - base
+                for (i in 0..1) {
+                    val p = (fase + i * 0.5f) % 1f
+                    drawCircle(Color.White.copy(alpha = 0.12f * (1f - p)), radius = base + extra * p, style = Stroke(1.dp.toPx()))
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) { contenido() }
+}
+
+/** Etiqueta de arriba: mayúsculas monoespaciadas con tracking, como las etiquetas de la plataforma. */
+@Composable
+private fun Etiqueta(texto: String) {
+    Text(texto.uppercase(), color = Tenue2, fontSize = 11.sp, letterSpacing = 1.6.sp, fontFamily = Mono, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun BotonRedondo(
+    icono: ImageVector,
+    etiqueta: String,
+    fondo: Color,
+    tam: Int = 64,
+    habilitado: Boolean = true,
+    tinta: Color = Texto,
+    /** Sin etiqueta (barra lateral en pantalla baja): el nombre sigue en la descripción para lectores de pantalla. */
+    conEtiqueta: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Box(
             Modifier
                 .size(tam.dp)
                 .clip(CircleShape)
-                .background(if (habilitado) fondo else fondo.copy(alpha = 0.4f))
+                .background(if (habilitado) fondo else fondo.copy(alpha = fondo.alpha * 0.4f))
                 .clickable(enabled = habilitado, onClick = onClick)
                 .semantics { contentDescription = etiqueta },
             contentAlignment = Alignment.Center,
-        ) { Icon(icono, contentDescription = null, tint = Color.White, modifier = Modifier.size((tam * 0.42).dp)) }
-        Text(etiqueta, color = Tenue, fontSize = 12.sp)
+        ) { Icon(icono, contentDescription = null, tint = if (habilitado) tinta else tinta.copy(alpha = 0.5f), modifier = Modifier.size((tam * 0.42).dp)) }
+        if (conEtiqueta) Text(etiqueta, color = Tenue, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
+}
+
+/** Acostada (teléfono horizontal, tableta o pantalla de sala): la llamada se reparte a lo ancho en vez de apilarse. */
+@Composable
+private fun acostada(): Boolean {
+    val c = LocalConfiguration.current
+    return c.screenWidthDp > c.screenHeightDp
 }
 
 @Composable
 internal fun Entrante(de: String, nota: String?, video: Boolean, ocupado: Boolean, aviso: String?, contestar: () -> Unit, rechazar: () -> Unit) {
+    val acostada = acostada()
+    val baja = LocalConfiguration.current.screenHeightDp < 600
+    val rechazarBoton = @Composable { BotonRedondo(Icons.Filled.CallEnd, "Rechazar", Coral, 76, !ocupado, tinta = Color.White, onClick = rechazar) }
+    val contestarBoton = @Composable { BotonRedondo(if (video) Icons.Filled.Videocam else Icons.Filled.Call, "Contestar", Accion, 76, !ocupado, tinta = Color.White, onClick = contestar) }
+    if (acostada) {
+        // Quién llama a la izquierda y los dos botones a la derecha, a mano del pulgar; nada se corta con 390 dp de alto.
+        Row(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                IdentidadEntrante(de, nota, video, aviso, if (baja) 84 else 112)
+            }
+            Spacer(Modifier.width(32.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(if (baja) 20.dp else 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                contestarBoton()
+                rechazarBoton()
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(64.dp))
-        Text(if (video) "VIDEOLLAMADA · NEXARA" else "LLAMADA · NEXARA", color = Tenue, fontSize = 12.sp, letterSpacing = 1.6.sp)
-        Spacer(Modifier.height(28.dp))
-        Avatar(de, 112)
-        Spacer(Modifier.height(20.dp))
-        Text(de, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        nota?.takeIf { it.isNotBlank() }?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, color = Tenue, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        aviso?.let {
-            Spacer(Modifier.height(16.dp))
-            Text(it, color = Rojo, fontSize = 14.sp, textAlign = TextAlign.Center)
-        }
+        Spacer(Modifier.height(48.dp))
+        IdentidadEntrante(de, nota, video, aviso, 112)
         Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            BotonRedondo(Icons.Filled.CallEnd, "Rechazar", Rojo, 76, !ocupado, rechazar)
-            BotonRedondo(if (video) Icons.Filled.Videocam else Icons.Filled.Call, "Contestar", Verde, 76, !ocupado, contestar)
+        Row(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 28.dp, vertical = 28.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            rechazarBoton()
+            contestarBoton()
         }
     }
 }
+
+@Composable
+private fun IdentidadEntrante(de: String, nota: String?, video: Boolean, aviso: String?, tam: Int) {
+    Etiqueta(if (video) "Videollamada · Nexara" else "Llamada · Nexara")
+    Spacer(Modifier.height(if (tam < 100) 8.dp else 20.dp))
+    Halo(tam) { Avatar(de, tam) }
+    // «Cliente · Sucursal»: el nombre grande y la sucursal debajo, para que el punto no quede colgando al partir.
+    val principal = de.substringBefore(" · ")
+    val segunda = de.substringAfter(" · ", "").takeIf { it.isNotBlank() }
+    Text(
+        principal,
+        color = Texto,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.6).sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    segunda?.let {
+        Spacer(Modifier.height(4.dp))
+        Text(it, color = Tenue, fontSize = 18.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    nota?.takeIf { it.isNotBlank() }?.let {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            it,
+            color = Tenue,
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(16.dp)).background(Superficie).border(1.dp, Linea2, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+    aviso?.let {
+        Spacer(Modifier.height(16.dp))
+        Text(it, color = CoralTexto, fontSize = 14.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * Columnas del mosaico. De pie: 1 columna hasta 2 personas y 2 de ahí en adelante. Acostada: todos en una fila
+ * hasta 3; con más, 2 filas (o 1 sola fila de 4 si la pantalla es baja, para que quepan sin desplazar).
+ */
+internal fun columnasMosaico(cuantos: Int, acostada: Boolean, baja: Boolean): Int = when {
+    !acostada -> if (cuantos <= 2) 1 else 2
+    cuantos <= 3 -> cuantos.coerceAtLeast(1)
+    baja && cuantos == 4 -> 4
+    else -> (cuantos + 1) / 2
+}.coerceAtMost(4)
+
+/** Cuántos cuadros van en cada fila. La última fila incompleta se centra con el mismo ancho (tres: dos arriba, uno abajo). */
+internal fun filasMosaico(cuantos: Int, columnas: Int): List<Int> =
+    if (cuantos <= 0) emptyList() else (0 until cuantos).chunked(columnas.coerceAtLeast(1)).map { it.size }
+
+/** «Solo tú por ahora» o «3 en la llamada», igual que la web. */
+internal fun enLaLlamada(cuantos: Int): String = if (cuantos <= 1) "Solo tú por ahora" else "$cuantos en la llamada"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -352,6 +514,11 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
     var agregar by remember { mutableStateOf(false) }
     val yoId = remember { repo.yoId() }
     val titulo = l?.let { LlamadaTextos.titulo(it, yoId) } ?: "Llamada"
+    val cuadros = sesion.mosaico.ifEmpty {
+        l?.participantes.orEmpty().filter { it.estado == "DENTRO" || it.estado == "SONANDO" }
+            .map { Cuadro((it.id ?: 0).toString(), if (it.userId == yoId) "Tú" else it.nombre ?: "", null, it.userId == yoId, false) }
+    }
+    val enCurso = sesion.error == null && aviso == null && !ocupado && !sesion.conectando && !sesion.reconectando && !sesion.terminada && l?.estado != "SONANDO"
     val subtitulo = when {
         sesion.error != null -> sesion.error
         aviso != null -> aviso
@@ -362,76 +529,166 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
         sesion.contestadaMs != null -> LlamadaTextos.cronometro((ahora - sesion.contestadaMs) / 1000)
         else -> "En llamada"
     }
+    // Junto al reloj: cuántos están, como en la web.
+    val linea = if (enCurso) "$subtitulo · ${enLaLlamada(cuadros.size)}" else subtitulo
+    val acostada = acostada()
+    val baja = LocalConfiguration.current.screenHeightDp < 600
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(LlamadaTextos.tipo(l?.origen, l?.carril, l?.video == true).uppercase(), color = Tenue, fontSize = 11.sp, letterSpacing = 1.4.sp)
+    val cabecera = @Composable {
+        Column(Modifier.fillMaxWidth().padding(top = if (baja && acostada) 0.dp else 8.dp, bottom = if (baja && acostada) 8.dp else 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!(baja && acostada)) {
+                Etiqueta(LlamadaTextos.tipo(l?.origen, l?.carril, l?.video == true))
+                Spacer(Modifier.height(10.dp))
+            }
+            Text(titulo, color = Texto, fontSize = if (baja && acostada) 20.sp else 24.sp, letterSpacing = (-0.6).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(titulo, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitulo, color = if (sesion.error != null || aviso != null) Rojo else Tenue, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(
+                linea,
+                color = if (sesion.error != null || aviso != null) CoralTexto else Tenue,
+                fontSize = 13.sp,
+                fontFamily = Mono,
+                style = Cifras,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             l?.yo?.nota?.takeIf { it.isNotBlank() }?.let {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     "Te la presentan: $it",
-                    color = Color.White,
+                    color = Texto,
                     fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Cristal).padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Superficie).border(1.dp, Linea2, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                 )
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val sala = LlamadaEnCurso.salaActual()
-            val cuadros = sesion.mosaico.ifEmpty {
-                l?.participantes.orEmpty().filter { it.estado == "DENTRO" || it.estado == "SONANDO" }
-                    .map { Cuadro((it.id ?: 0).toString(), if (it.userId == yoId) "Tú" else it.nombre ?: "", null, it.userId == yoId, false) }
-            }
-            LazyVerticalGrid(columns = GridCells.Fixed(if (cuadros.size <= 2) 1 else 2), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(cuadros, key = { it.clave }) { c -> CuadroVista(c, sala, if (cuadros.size <= 2) 1.2f else 0.8f) }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-            BotonRedondo(if (sesion.microfono) Icons.Filled.Mic else Icons.Filled.MicOff, if (sesion.microfono) "Silenciar" else "Activar", if (sesion.microfono) Cristal else Color(0xFF3A3A3C), 56, sesion.conectado) { LlamadaEnCurso.alternarMicrofono() }
-            BotonRedondo(if (sesion.camara) Icons.Filled.Videocam else Icons.Filled.VideocamOff, "Cámara", if (sesion.camara) Acento else Cristal, 56, sesion.conectado) { LlamadaEnCurso.alternarCamara() }
-            if (sesion.camara) BotonRedondo(Icons.Filled.Cameraswitch, "Voltear", Cristal, 56, sesion.conectado) { LlamadaEnCurso.voltearCamara() }
-            if (l?.origen != "REUNION") BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Cristal, 56, sesion.conectado) { agregar = true }
-            BotonRedondo(Icons.Filled.CallEnd, "Colgar", Rojo, 56) {
-                LlamadaEnCurso.colgar(ctx)
-                onCerrar()
             }
         }
     }
 
+    // El mosaico llena todo el alto libre: cada fila toma su parte y la última incompleta se centra con el mismo ancho.
+    val mosaico = @Composable { modifier: Modifier ->
+        BoxWithConstraints(modifier) {
+            val sala = LlamadaEnCurso.salaActual()
+            val columnas = columnasMosaico(cuadros.size, acostada, baja)
+            val filas = filasMosaico(cuadros.size, columnas)
+            val hueco = 10.dp
+            val ancho = (maxWidth - hueco * (columnas - 1)) / columnas
+            val alto = (maxHeight - hueco * (filas.size - 1).coerceAtLeast(0)) / filas.size.coerceAtLeast(1)
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(hueco)) {
+                var inicio = 0
+                filas.forEach { n ->
+                    val fila = cuadros.subList(inicio, inicio + n)
+                    inicio += n
+                    Row(Modifier.fillMaxWidth().height(alto), horizontalArrangement = Arrangement.spacedBy(hueco, Alignment.CenterHorizontally)) {
+                        fila.forEach { c -> key(c.clave) { CuadroVista(c, sala, Modifier.width(ancho).fillMaxHeight()) } }
+                    }
+                }
+            }
+        }
+    }
+
+    // Controles en una tarjeta; encendido = relleno claro con ícono oscuro. Acostada la barra va de pie a la derecha.
+    val controles = @Composable { vertical: Boolean ->
+        val forma = RoundedCornerShape(28.dp)
+        val botones = @Composable {
+            val silenciado = !sesion.microfono
+            val tam = if (vertical && baja) 46 else 54
+            BotonRedondo(
+                if (sesion.microfono) Icons.Filled.Mic else Icons.Filled.MicOff,
+                if (sesion.microfono) "Silenciar" else "Activar",
+                if (silenciado) Claro else Vidrio,
+                tam,
+                sesion.conectado,
+                tinta = if (silenciado) Tinta else Texto,
+                conEtiqueta = !(vertical && baja),
+            ) { LlamadaEnCurso.alternarMicrofono() }
+            BotonRedondo(
+                if (sesion.camara) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+                "Cámara",
+                if (sesion.camara) Claro else Vidrio,
+                tam,
+                sesion.conectado,
+                tinta = if (sesion.camara) Tinta else Texto,
+                conEtiqueta = !(vertical && baja),
+            ) { LlamadaEnCurso.alternarCamara() }
+            if (sesion.camara) BotonRedondo(Icons.Filled.Cameraswitch, "Voltear", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { LlamadaEnCurso.voltearCamara() }
+            if (l?.origen != "REUNION") BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { agregar = true }
+            BotonRedondo(Icons.Filled.CallEnd, "Colgar", Coral, tam, tinta = Color.White, conEtiqueta = !(vertical && baja)) {
+                LlamadaEnCurso.colgar(ctx)
+                onCerrar()
+            }
+        }
+        if (vertical) {
+            Column(
+                Modifier.fillMaxHeight().clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { botones() }
+        } else {
+            Row(
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(top = 14.dp, bottom = 6.dp).clip(forma).background(Superficie).border(1.dp, Linea, forma).padding(vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Top,
+            ) { botones() }
+        }
+    }
+
+    if (acostada) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                cabecera()
+                mosaico(Modifier.weight(1f).fillMaxWidth())
+            }
+            Spacer(Modifier.width(16.dp))
+            controles(true)
+        }
+    } else {
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            cabecera()
+            // En una tableta de pie el mosaico no se estira más allá de lo que se lee bien.
+            mosaico(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth())
+            controles(false)
+        }
+    }
+
     if (agregar && l?.id != null) {
-        ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = Color(0xFF15181D)) {
+        ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = Superficie, scrimColor = Color(0x99000000), sheetMaxWidth = 640.dp) {
             AgregarPersona(l.id, l.participantes.orEmpty().mapNotNull { it.userId }.toSet(), repo) { agregar = false }
         }
     }
 }
 
 @Composable
-private fun CuadroVista(c: Cuadro, sala: Room?, proporcion: Float) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(proporcion)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Cristal)
-            .border(if (c.hablando) 2.dp else 1.dp, if (c.hablando) Verde else Filo, RoundedCornerShape(22.dp)),
+private fun CuadroVista(c: Cuadro, sala: Room?, modifier: Modifier) {
+    val forma = RoundedCornerShape(16.dp)
+    BoxWithConstraints(
+        modifier
+            .clip(forma)
+            .background(CuadroFondo)
+            .border(if (c.hablando) 2.dp else 1.dp, if (c.hablando) Habla else Linea, forma),
         contentAlignment = Alignment.Center,
     ) {
         if (c.video != null && sala != null) {
             Video(c.video, sala, espejo = c.local, modifier = Modifier.fillMaxSize())
         } else {
-            Avatar(c.nombre, 84, c.hablando)
+            // Como la web: el avatar mide un tercio del lado corto del cuadro, entre 44 y 112.
+            val lado = if (maxWidth < maxHeight) maxWidth else maxHeight
+            Avatar(c.nombre, (lado.value * 0.34f).toInt().coerceIn(44, 112))
         }
-        Text(
-            c.nombre,
-            color = Color.White,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)).padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ChipNombre)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (c.hablando) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Habla))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(c.nombre, color = Texto, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -456,6 +713,34 @@ private fun Video(track: VideoTrack, sala: Room, espejo: Boolean, modifier: Modi
     AndroidView(factory = { vista }, modifier = modifier)
 }
 
+/** Botón en pastilla de la llamada: claro (principal), vidrio o solo borde. Sin verde de marca. */
+@Composable
+private fun Pastilla(texto: String, relleno: Color, tinta: Color, borde: Color? = null, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 40.dp)
+            .clip(CircleShape)
+            .background(relleno)
+            .then(if (borde != null) Modifier.border(1.dp, borde, CircleShape) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(texto, color = tinta, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+@Composable
+private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = Texto,
+    unfocusedTextColor = Texto,
+    focusedBorderColor = Tenue2,
+    unfocusedBorderColor = Linea2,
+    cursorColor = Texto,
+    focusedPlaceholderColor = Tenue,
+    unfocusedPlaceholderColor = Tenue,
+    focusedContainerColor = Tinta,
+    unfocusedContainerColor = Tinta,
+)
+
 @Composable
 internal fun AgregarPersona(
     llamadaId: Long,
@@ -474,25 +759,37 @@ internal fun AgregarPersona(
     LaunchedEffect(Unit) { if (colegas == null) colegas = runCatching { repo.colegas() }.getOrElse { aviso = "No se pudo cargar al equipo."; emptyList() } }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-        Text("Agregar o pasar la llamada", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(value = buscar, onValueChange = { buscar = it }, placeholder = { Text("Buscar persona") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        aviso?.let { Text(it, color = Rojo, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+        Text("Agregar o pasar la llamada", color = Texto, fontSize = 20.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(
+            value = buscar,
+            onValueChange = { buscar = it },
+            placeholder = { Text("Buscar persona") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Tenue) },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            colors = coloresCampo(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        aviso?.let { Text(it, color = CoralTexto, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
         val lista = colegas.orEmpty().filter { it.id != null && it.id !in yaEstan && (buscar.isBlank() || it.nombre.orEmpty().contains(buscar, ignoreCase = true)) }.take(40)
+        Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
             items(lista, key = { it.id!! }) { c ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(c.nombre.orEmpty(), 40)
+                    Avatar(c.nombre.orEmpty(), 42)
                     Spacer(Modifier.width(12.dp))
-                    Text(c.nombre.orEmpty(), color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = {
+                    Text(c.nombre.orEmpty(), color = Texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(8.dp))
+                    Pastilla("Agregar", Vidrio, Texto) {
                         alcance.launch {
                             runCatching { repo.sumar(llamadaId, c.id!!) }
                                 .onSuccess { cerrar() }
                                 .onFailure { aviso = LlamadaTextos.error(it.message) }
                         }
-                    }) { Text("Agregar") }
-                    TextButton(onClick = { pasarA = c }) { Text("Pasar") }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Pastilla("Pasar", Color.Transparent, Texto, Linea2) { pasarA = c }
                 }
             }
         }
@@ -502,29 +799,40 @@ internal fun AgregarPersona(
         var nota by remember(c.id) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { pasarA = null },
-            title = { Text("Pasar a ${c.nombre.orEmpty().substringBefore(' ')}") },
+            containerColor = Superficie,
+            shape = RoundedCornerShape(28.dp),
+            titleContentColor = Texto,
+            textContentColor = Tenue,
+            title = { Text("Pasar a ${c.nombre.orEmpty().substringBefore(' ')}", fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp) },
             text = {
                 Column {
-                    Text("«Presentar primero»: sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.")
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = nota, onValueChange = { nota = it.take(300) }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Nota para quien recibe (opcional)") })
+                    Text("«Presentar primero»: sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.", fontSize = 15.sp, lineHeight = 21.sp)
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = nota,
+                        onValueChange = { nota = it.take(300) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = coloresCampo(),
+                        placeholder = { Text("Nota para quien recibe (opcional)") },
+                    )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                Pastilla("Presentar primero", Claro, Tinta) {
                     pasarA = null
                     alcance.launch {
                         runCatching { repo.pasar(llamadaId, c.id!!, directo = false, nota = nota) }.onSuccess { cerrar() }.onFailure { aviso = LlamadaTextos.error(it.message) }
                     }
-                }) { Text("Presentar primero") }
+                }
             },
             dismissButton = {
-                TextButton(onClick = {
+                Pastilla("Pasar directo", Color.Transparent, Texto, Linea2) {
                     pasarA = null
                     alcance.launch {
                         runCatching { repo.pasar(llamadaId, c.id!!, directo = true, nota = nota) }.onSuccess { cerrar() }.onFailure { aviso = LlamadaTextos.error(it.message) }
                     }
-                }) { Text("Pasar directo") }
+                }
             },
         )
     }

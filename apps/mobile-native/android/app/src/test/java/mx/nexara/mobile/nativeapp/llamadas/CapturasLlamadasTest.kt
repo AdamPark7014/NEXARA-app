@@ -98,7 +98,10 @@ class CapturasLlamadasTest {
     )
 
     @Test
-    fun entrante() = capturar("01-entrante.png") {
+    fun entrante() = capturar("01-entrante.png") { pantallaEntrante() }
+
+    @Composable
+    private fun pantallaEntrante() {
         Fondo {
             Entrante(
                 de = "Farmacias Aurora · Sucursal 102",
@@ -120,7 +123,10 @@ class CapturasLlamadasTest {
     }
 
     @Test
-    fun vozEnCurso() = capturar("02-voz-en-curso.png") {
+    fun vozEnCurso() = capturar("02-voz-en-curso.png") { pantallaVoz() }
+
+    @Composable
+    private fun pantallaVoz() {
         Fondo {
             EnCurso(
                 SesionLlamada(
@@ -145,7 +151,10 @@ class CapturasLlamadasTest {
     }
 
     @Test
-    fun videoMosaico() = capturar("03-video-mosaico.png") {
+    fun videoMosaico() = capturar("03-video-mosaico.png") { pantallaVideo() }
+
+    @Composable
+    private fun pantallaVideo() {
         Fondo {
             EnCurso(
                 SesionLlamada(
@@ -170,6 +179,28 @@ class CapturasLlamadasTest {
         }
     }
 
+    // Acostada: teléfono horizontal (844 × 390), tableta (1280 × 800) y pantalla de sala (1920 × 1080).
+    @Test @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
+    fun entranteHorizontal() = capturar("07-horizontal-entrante.png") { pantallaEntrante() }
+
+    @Test @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
+    fun vozHorizontal() = capturar("07-horizontal-voz.png") { pantallaVoz() }
+
+    @Test @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
+    fun videoHorizontal() = capturar("07-horizontal-video.png") { pantallaVideo() }
+
+    @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi", application = android.app.Application::class)
+    fun entranteTableta() = capturar("08-tableta-entrante.png") { pantallaEntrante() }
+
+    @Test @Config(sdk = [35], qualifiers = "w1280dp-h800dp-xhdpi", application = android.app.Application::class)
+    fun videoTableta() = capturar("08-tableta-video.png") { pantallaVideo() }
+
+    @Test @Config(sdk = [35], qualifiers = "w1920dp-h1080dp-mdpi", application = android.app.Application::class)
+    fun vozSala() = capturar("09-sala-voz.png") { pantallaVoz() }
+
+    @Test @Config(sdk = [35], qualifiers = "w800dp-h1280dp-xhdpi", application = android.app.Application::class)
+    fun videoTabletaDePie() = capturar("08-tableta-de-pie-video.png") { pantallaVideo() }
+
     private val equipo = listOf(
         ColegaDto(id = 910, nombre = "Teresa Ruiz"),
         ColegaDto(id = 911, nombre = "Antonio Gómez"),
@@ -193,7 +224,7 @@ class CapturasLlamadasTest {
             Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
                 Column(
                     Modifier
-                        .background(Color(0xFF15181D), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .background(Superficie, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                         .padding(top = 28.dp),
                 ) {
                     AgregarPersona(llamadaId = 41, yaEstan = setOf(900L, 901L), repo = LlamadasRepository(compose.activity), colegasIniciales = equipo, pasarInicial = pasar) {}
@@ -205,7 +236,7 @@ class CapturasLlamadasTest {
         ModalBottomSheet(
             onDismissRequest = {},
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF15181D),
+            containerColor = Superficie,
         ) {
             AgregarPersona(
                 llamadaId = 41,
