@@ -447,7 +447,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
         </div>
       </div>
 
-      <div className={styles.composerWrap}>
+      <div className={`${styles.composerWrap} ${a.pieRedactor}`}>
         {aviso ? (
           <div className={a.nota} role="status">
             {aviso}
@@ -476,7 +476,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
             <span className={styles.composerHint}>Enter envía · Shift + Enter salto de línea</span>
             <button
               type="button"
-              className={`${styles.sendBtn} ${styles.tipLeft} ${styles.tipUp}`}
+              className={`${styles.sendBtn} ${styles.tipLeft} ${styles.tipUp} ${a.enviar}`}
               aria-label="Preguntar"
               data-tip="Preguntar"
               disabled={esperando || !texto.trim()}

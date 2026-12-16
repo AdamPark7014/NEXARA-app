@@ -387,3 +387,207 @@
     padding: 4px 0;
   }
 }
+
+/* ── Estilo de las maquetas aprobadas (Adam, 16-12-2026: «más visual, futurista, limpio y tech tipo Apple»; maquetas
+   aprobadas a las 16:10 UTC, fichas en /mnt/project-files/maquetas/tokens-estilo.json). Solo la conversación del
+   asistente: fondo de tinta con retícula fina, tarjetas con filo de 1 px, títulos en Inter Tight, etiquetas en mono
+   y el botón principal oscuro sobre claro (claro sobre oscuro). El único elemento vivo sigue siendo el orbe. ── */
+.raiz {
+  --as-ink: #f3f4f6;
+  --as-grid: rgba(15, 23, 42, 0.035);
+  --as-card: #ffffff;
+  --as-line: rgba(15, 23, 42, 0.09);
+  --as-line2: rgba(15, 23, 42, 0.18);
+  --as-tx: #0b1220;
+  --as-mu: #4b5568;
+  --as-mu2: #5a6578;
+  --as-pri: #0b1220;
+  --as-pritx: #ffffff;
+  --as-sel: rgba(15, 23, 42, 0.06);
+  --as-acc: #0b7a63;
+  --as-sombra: 0 1px 2px rgba(15, 23, 42, 0.05), 0 14px 30px -20px rgba(15, 23, 42, 0.22);
+  --as-vidrio: rgba(255, 255, 255, 0.78);
+  background: var(--as-ink);
+  color: var(--as-tx);
+}
+:global(body.dark) .raiz {
+  --as-ink: #07090c;
+  --as-grid: rgba(255, 255, 255, 0.022);
+  --as-card: #10141a;
+  --as-line: rgba(255, 255, 255, 0.08);
+  --as-line2: rgba(255, 255, 255, 0.15);
+  --as-tx: #eef2f7;
+  --as-mu: #a3acba;
+  --as-mu2: #8d97a8;
+  --as-pri: #eef2f7;
+  --as-pritx: #07090c;
+  --as-sel: rgba(255, 255, 255, 0.07);
+  --as-acc: #4cc7ab;
+  --as-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --as-vidrio: rgba(16, 20, 26, 0.72);
+}
+
+/* Cabecera de vidrio: deja ver la retícula al pasar los mensajes por debajo. */
+.raiz > header {
+  position: relative;
+  z-index: 2;
+  background: var(--as-vidrio);
+  box-shadow: inset 0 -1px 0 var(--as-line);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.raiz > header [class*="cvSub"] {
+  color: var(--as-mu);
+}
+.titulo {
+  font-family: var(--ui-font-display, var(--ui-font));
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--as-tx, var(--ui-fg));
+}
+/* «IA» como etiqueta técnica: mono, mayúsculas, separada; en la lista y en los canales también. */
+.ia {
+  padding: 2px 7px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--as-acc, var(--ui-brand-text));
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+}
+
+.raiz .hilo {
+  background-color: var(--as-ink);
+  background-image:
+    linear-gradient(var(--as-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--as-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+.raiz .hiloDentro {
+  gap: 10px;
+}
+
+.raiz .bienvenida h3 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--as-tx);
+}
+.raiz .bienvenida p {
+  color: var(--as-mu);
+}
+
+.raiz .chip {
+  min-height: 34px;
+  padding: 0 14px;
+  background: var(--as-card);
+  box-shadow: inset 0 0 0 1px var(--as-line2);
+  color: var(--as-tx);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.raiz .chip:hover:not(:disabled) {
+  background: var(--as-card);
+  box-shadow: inset 0 0 0 1px var(--as-tx);
+  color: var(--as-tx);
+}
+
+/* Respuestas: tarjeta con filo; lo de la persona: el principal oscuro (claro en el tema oscuro). */
+.raiz .globo {
+  padding: 10px 14px;
+  border-radius: 18px;
+  border-bottom-left-radius: 6px;
+  background: var(--as-card);
+  box-shadow: 0 0 0 1px var(--as-line), var(--as-sombra);
+  color: var(--as-tx);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.raiz .mio .globo {
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 6px;
+  background: var(--as-pri);
+  box-shadow: none;
+  color: var(--as-pritx);
+}
+.raiz .texto a {
+  color: var(--as-acc);
+  text-decoration-thickness: 1px;
+}
+.raiz .pie {
+  margin-top: 4px;
+  color: var(--as-mu2);
+  font-size: 11px;
+}
+.raiz .mio .pie {
+  color: color-mix(in srgb, var(--as-pritx) 64%, transparent);
+}
+/* «Respondido con datos de NEXARA»: etiqueta técnica, no prosa. */
+.raiz .fuente {
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.raiz .pensando {
+  color: var(--as-mu);
+}
+.raiz .contacto,
+.raiz .reintentar {
+  border-radius: 12px;
+  background: var(--as-card);
+  box-shadow: inset 0 0 0 1px var(--as-line2);
+  color: var(--as-tx);
+}
+
+/* Redactor: una cápsula con filo sobre la tinta; el botón de preguntar es un círculo del color principal. */
+.pieRedactor {
+  background: var(--as-ink);
+  box-shadow: inset 0 1px 0 var(--as-line);
+}
+.raiz .nota {
+  color: var(--as-mu);
+}
+.raiz .redactor {
+  border-radius: 18px;
+  background: var(--as-card);
+  box-shadow: 0 0 0 1px var(--as-line2), var(--as-sombra);
+  transition: box-shadow 0.15s ease;
+}
+.raiz .redactor:focus-within {
+  box-shadow: 0 0 0 1px var(--as-acc), 0 0 0 4px color-mix(in srgb, var(--as-acc) 18%, transparent);
+}
+.raiz .redactor textarea {
+  color: var(--as-tx);
+}
+.raiz .redactor textarea::placeholder {
+  color: var(--as-mu2);
+}
+.raiz .enviar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--as-pri);
+  color: var(--as-pritx);
+}
+.raiz .enviar:disabled {
+  background: var(--as-sel);
+  color: var(--as-mu2);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raiz .chip,
+  .raiz .redactor {
+    transition: none;
+  }
+}
+.raiz .enviar:hover:not(:disabled) {
+  background: var(--as-pri);
+  filter: brightness(1.15);
+}
