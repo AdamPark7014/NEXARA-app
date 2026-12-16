@@ -9,6 +9,8 @@ enum ActividadesRuta: Hashable {
     case actividad(id: Int, tab: String?)
     case persona(id: Int, nombre: String)
     case formatos
+    /// Los traslados de hoy del equipo (maqueta «Traslados en vivo», 16-12-2026).
+    case traslados
 
     @MainActor @ViewBuilder
     func destino(myId: Int?) -> some View {
@@ -22,6 +24,9 @@ enum ActividadesRuta: Hashable {
         case .formatos:
             FormatosView()
                 .nxBrandNavBar(title: "Asignar actividad")
+        case .traslados:
+            TrasladosEquipoDestino()
+                .nxBrandNavBar(title: "Traslados de hoy")
         }
     }
 }
@@ -143,7 +148,8 @@ struct ActividadesHomeView: View {
                 onOpenPerson: { user in ruta = .persona(id: user.id, nombre: user.nombre) },
                 onOpenActivity: { id in ruta = .actividad(id: id, tab: nil) },
                 // «Revisar» abre Evidencias, donde se aprueba o devuelve.
-                onReview: { id in ruta = .actividad(id: id, tab: ActividadesUx.tabEvidencias) }
+                onReview: { id in ruta = .actividad(id: id, tab: ActividadesUx.tabEvidencias) },
+                onTraslados: { ruta = .traslados }
             )
         }
     }
@@ -197,6 +203,8 @@ struct TeamBoardView: View {
     let onOpenPerson: (TeamBoardUser) -> Void
     let onOpenActivity: (Int) -> Void
     var onReview: (Int) -> Void = { _ in }
+    /// Abre los traslados de hoy del equipo (solo con «Hoy»).
+    var onTraslados: (() -> Void)? = nil
 
     /// Aro elegido en la barra; nil = todos.
     @State private var filtro: ActividadesAro?
@@ -281,6 +289,17 @@ struct TeamBoardView: View {
             // «Desde hace cuánto» es de hoy: con otros rangos el panel no aplica (web).
             if rango == .hoy {
                 AtencionEquipoPanel(users: users, onOpenPerson: onOpenPerson)
+                if let onTraslados {
+                    NxAgrupada {
+                        NxFila(
+                            titulo: "Traslados de hoy",
+                            subtitulo: "Quién va en camino, quién se salió de la ruta y sus pasajes",
+                            chevron: true,
+                            onClick: onTraslados
+                        )
+                    }
+                    .accessibilityIdentifier("equipo-traslados")
+                }
             }
             personas
         }
@@ -1384,5 +1403,18 @@ struct ActividadesFlow: Layout {
             altoFila = max(altoFila, t.height)
         }
         return (puntos, tamanos, CGSize(width: anchoMax, height: y + altoFila))
+    }
+}
+
+/// Traslados del equipo dentro de la pila de Actividades: «Abrir la actividad» empuja su ficha en la misma pila.
+private struct TrasladosEquipoDestino: View {
+    @State private var actividad: Int?
+
+    var body: some View {
+        TrasladosEquipoView(onOpenActivity: { actividad = $0 })
+            .navigationDestination(item: $actividad) { id in
+                ActivityCoreDetailView(activityId: id, initialTab: nil)
+                    .nxBrandNavBar()
+            }
     }
 }
