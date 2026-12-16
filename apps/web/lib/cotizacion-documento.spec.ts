@@ -358,3 +358,17 @@ describe("documento y autoguardado", () => {
     expect(formatoFecha(null)).toBe("—");
   });
 });
+
+/** Punto 8.2 (Adam, 13-12-2026): toda cotización sale para un proyecto, un cliente de servicio o un cliente final. */
+describe("para enviarla hay que decir para qué es", () => {
+  const lista = { ...documentoVacio(), clientName: "Hotel Centro", salesClientId: 9, partidas: [{ ...documentoVacio().partidas[0], name: "Cámara" }] };
+
+  it("si el servidor dice que le falta destino, sale entre lo que falta", () => {
+    expect(faltaParaEnviar(lista as never, { faltaDestino: true })).toEqual(["decir para qué es con «Mandar a…» (proyecto, cliente de servicio o cliente final)"]);
+  });
+
+  it("si no lo dice, o con un servidor anterior, no estorba", () => {
+    expect(faltaParaEnviar(lista as never, { faltaDestino: false })).toEqual([]);
+    expect(faltaParaEnviar(lista as never)).toEqual([]);
+  });
+});

@@ -99,13 +99,16 @@ export class ParametrosService {
     seguimiento1Dias: number;
     seguimiento2Dias: number;
     alertaCostoPct: number;
+    /** 1 = no sale al cliente ni se aprueba sin destino (proyecto, servicio o cliente final); 0 = no se exige. */
+    exigirDestino: number;
   }> {
-    const [borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct] = await Promise.all(
-      ['cotizaciones.borrador_aviso_h', 'cotizaciones.seguimiento_1_dias', 'cotizaciones.seguimiento_2_dias', 'cotizaciones.alerta_costo_pct'].map(
-        (clave) => this.numero(clave, companyId),
-      ),
+    const [borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct, exigirDestino] = await Promise.all(
+      [
+        'cotizaciones.borrador_aviso_h', 'cotizaciones.seguimiento_1_dias', 'cotizaciones.seguimiento_2_dias',
+        'cotizaciones.alerta_costo_pct', 'cotizaciones.exigir_destino',
+      ].map((clave) => this.numero(clave, companyId)),
     );
-    return { borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct };
+    return { borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct, exigirDestino };
   }
 
   /**

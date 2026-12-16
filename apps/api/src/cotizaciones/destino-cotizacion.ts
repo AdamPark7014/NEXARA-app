@@ -34,6 +34,23 @@ export function limpiarDestino(e: DestinoEntrada): { error: string } | { datos: 
   return { datos: { destino, proyectoId, servicioClienteId, clienteFinalId } };
 }
 
+/** Ya se dijo para qué es: un proyecto, un cliente de servicio o un cliente final. */
+export function tieneDestino(c: { destino?: unknown } | null | undefined): boolean {
+  return DESTINOS_COTIZACION.includes(String(c?.destino ?? '').toUpperCase() as DestinoCotizacion);
+}
+
+/** Para la pantalla: ¿le falta decir para qué es antes de poder salir? */
+export function faltaDestinoPara(c: { destino?: unknown } | null | undefined, exige: boolean, dioOrigenAProyecto: boolean): boolean {
+  return exige && !tieneDestino(c) && !dioOrigenAProyecto;
+}
+
+/**
+ * Lo que se le dice a quien quiere mandarla al cliente o aprobarla sin destino (Adam, 13-12-2026: «tienen que a
+ * fuerzas generar su flujo para cotizarlo para un proyecto o un servicio, o un cliente final»; punto 8.2).
+ */
+export const MENSAJE_FALTA_DESTINO =
+  'Antes di para qué es: un proyecto, un cliente de servicio o un cliente final. Ábrela y usa «Mandar a…».';
+
 /**
  * La lista de Cotizaciones: solo las que no se han mandado a ningún lado. Las que dieron origen a un proyecto también
  * cuentan como mandadas aunque aún no lleven destino (el alta de proyecto desde la cotización no lo escribe).

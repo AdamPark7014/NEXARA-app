@@ -49,6 +49,9 @@ const borrador = (extra: Record<string, unknown> = {}) => ({
   createdById: 15,
   clientCompany: 'Hotel Sol',
   items: [{ id: 1 }],
+  // Ya se dijo para qué es (regla del punto 8.2, probada en `destino-al-enviar.spec.ts`).
+  destino: 'OPERATIVO',
+  clienteFinalId: 3,
   ...extra,
 });
 

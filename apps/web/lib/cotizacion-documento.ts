@@ -859,11 +859,13 @@ export function faltaParaGuardar(doc: DocumentoCotizacion): string | null {
 }
 
 /** Qué falta para enviarla al cliente. */
-export function faltaParaEnviar(doc: DocumentoCotizacion): string[] {
+export function faltaParaEnviar(doc: DocumentoCotizacion, servidor?: { faltaDestino?: boolean | null }): string[] {
   const faltas: string[] = [];
   if (!doc.partidas.some((p) => p.name.trim())) faltas.push("al menos una partida en 04 Cotización");
   if (!doc.clientName.trim()) faltas.push("el cliente");
   else if (!doc.salesClientId) faltas.push("elegir o crear el cliente");
+  // Punto 8.2: la regla (y si la empresa la tiene prendida) vive en el servidor; aquí solo se dice.
+  if (servidor?.faltaDestino) faltas.push("decir para qué es con «Mandar a…» (proyecto, cliente de servicio o cliente final)");
   return faltas;
 }
 

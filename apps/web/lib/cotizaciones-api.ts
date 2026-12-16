@@ -267,6 +267,8 @@ export type CotizacionDetalle = {
   aceptadaAt?: string | null;
   /** En qué va el negocio después de ganarla. */
   hilo?: HiloNegocio | null;
+  /** La empresa exige decir para qué es (proyecto, cliente de servicio o cliente final) y esta todavía no lo dice. */
+  faltaDestino?: boolean;
   sentToEmail?: string | null;
   clientName?: string | null;
   clientCompany?: string | null;

@@ -1,5 +1,5 @@
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
-import { SOLO_SIN_DESTINO } from './destino-cotizacion.js';
+import { MENSAJE_FALTA_DESTINO, SOLO_SIN_DESTINO, faltaDestinoPara, tieneDestino } from './destino-cotizacion.js';
 import {
   BadRequestException,
   ConflictException,
@@ -173,6 +173,28 @@ export class CotizacionesService {
   private async umbralDeCosto(companyId?: number | null): Promise<number> {
     const reglas = await this.parametros?.cotizaciones(companyId ?? null).catch(() => null);
     return umbralAvisoDesde(reglas?.alertaCostoPct);
+  }
+
+  /**
+   * ¿Esta empresa exige decir para qué es la cotización antes de que salga? (Parámetros › Cotizaciones, punto 8.2).
+   * De fábrica sí; si Parámetros no está o falla, también.
+   */
+  async exigeDestino(companyId?: number | null): Promise<boolean> {
+    const reglas = await this.parametros?.cotizaciones(companyId ?? null).catch(() => null);
+    return reglas ? Number(reglas.exigirDestino) !== 0 : true;
+  }
+
+  /**
+   * No sale al cliente ni se aprueba sin destino: un proyecto, un cliente de servicio o un cliente final. La que
+   * dio origen a un proyecto ya lo tiene aunque no lo lleve escrito (el alta de proyecto desde la cotización no lo
+   * escribe). El borrador sigue libre en Cotizaciones.
+   */
+  private async exigirDestinoParaSalir(quote: { id: number; destino?: unknown; companyId?: number | null }) {
+    if (tieneDestino(quote)) return;
+    if (!(await this.exigeDestino(quote.companyId ?? null))) return;
+    const nacidos = await this.db.operationalProject.count({ where: { cotizacionId: quote.id, deletedAt: null } });
+    if (nacidos > 0) return;
+    throw new BadRequestException(MENSAJE_FALTA_DESTINO);
   }
 
   private get db() {
@@ -609,7 +631,7 @@ export class CotizacionesService {
     const estado = estadoDesdeDb(quote.status);
     const segmento = normalizarSegmento(quote.segmento);
 
-    const [participantes, actividades, cadena, planos, autor, hilo] = await Promise.all([
+    const [participantes, actividades, cadena, planos, autor, hilo, exigeDestino] = await Promise.all([
       this.core.participantesParaApi(quote.id),
       this.actividadesLigadas(quote.id),
       this.core.cadenaDeParticipantes(quote.id, quote.createdById ?? null),
@@ -617,6 +639,7 @@ export class CotizacionesService {
       quote.createdById ? this.core.claveDePersona(quote.createdById) : Promise.resolve(null),
       // La cadena adorna la pantalla: si falla, la cotización se abre igual.
       this.hiloDe(quote.id).catch(() => ({ proyecto: null, ...FACTURACION_VACIA })),
+      this.exigeDestino(quote.companyId).catch(() => true),
     ]);
     const vigenciaDias = diasDeVigencia(quote.issueDate, quote.validUntil);
     const opciones = normalizarOpciones(quote.opciones);
@@ -661,6 +684,8 @@ export class CotizacionesService {
         : null,
       cadenaParticipantes: cadena,
       hilo,
+      /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. La web lo pone entre «lo que falta». */
+      faltaDestino: faltaDestinoPara(quote, exigeDestino, !!hilo?.proyecto),
       // Envío interno: a quién le toca ahora, quién se la pasó y con qué nota. No va en el PDF.
       asignadoA: quote.asignadoA
         ? {
@@ -865,6 +890,12 @@ export class CotizacionesService {
      */
     if (esFinal(existing.status)) {
       throw new BadRequestException(motivoTransicionInvalida(existing.status, ESTADO.BORRADOR));
+    }
+
+    // Salir al cliente o quedar aprobada pide destino también por esta puerta (punto 8.2), y antes de escribir nada.
+    const estadoPedido = normalizeStatus(dto.status);
+    if ((estadoPedido === CotizacionStatus.SENT || estadoPedido === CotizacionStatus.APPROVED) && estadoPedido !== existing.status) {
+      await this.exigirDestinoParaSalir({ id, destino: (existing as { destino?: unknown }).destino, companyId: existing.companyId });
     }
 
     // Edición simultánea: antes de escribir nada (ni la versión enviada ni el alta del cliente). `versionEsperada`
@@ -1559,6 +1590,7 @@ export class CotizacionesService {
     if (!quote.salesClientId) {
       throw new BadRequestException('Elige o crea el cliente antes de enviar la cotización.');
     }
+    await this.exigirDestinoParaSalir({ id, destino: quote.destino, companyId: quote.companyId });
     // Si la empresa fijó un tope y esta cotización lo supera, sale solo con la autorización de dirección.
     await this.aprobacionPorMonto?.exigir({
       tipo: 'COTIZACION',
@@ -2148,6 +2180,7 @@ export class CotizacionesService {
     if (!transicionPermitida(quote.status, ESTADO.APROBADA)) {
       throw new BadRequestException(motivoTransicionInvalida(quote.status, ESTADO.APROBADA));
     }
+    await this.exigirDestinoParaSalir({ id, destino: (quote as { destino?: unknown }).destino, companyId: quote.companyId });
     await this.aprobacionPorMonto?.exigir({
       tipo: 'COTIZACION',
       entityId: id,

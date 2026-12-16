@@ -662,7 +662,7 @@ export default function EditorCotizacion({
   // Solo estorba a quien puede escribir: una cotización ganada o bloqueada no usa estas listas.
   const listasCaidas = editable && (cargaPlantillas.noCargo || cargaPaquetes.noCargo);
   const version = `${Math.max(1, (detalle?.revision ?? 1) + (detalle?.sentAt && detalle.estado === "BORRADOR" ? 1 : 0))}.0`;
-  const faltasEnvio = faltaParaEnviar(doc);
+  const faltasEnvio = faltaParaEnviar(doc, { faltaDestino: detalle?.faltaDestino });
 
   const siglasUsuario = useMemo(() => {
     if (!detalle || !user) return undefined;
