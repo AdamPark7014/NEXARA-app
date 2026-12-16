@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 04:44 México / 16-12 10:44 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Revisión visual: las burbujas ya no tapan «Siguiente» en los formularios con pie pegado.**
+  - Adam (16-12 06:44 UTC): «que no se encimen botones». Visto en `/erp/proyectos/nuevo` a 1440 y a 390 px: la burbuja del chat y el orbe del asistente quedaban encima del botón principal «Siguiente» del pie pegado.
+  - Hecho: `components/base/barra-acciones.ts` con `useAltoDeBarraDeAcciones(ref)` (exportado en `components/base`); `FormFooter` publica su alto en `--nx-barra-acciones-alto` en `<html>` mientras está montado (con varias barras manda la más alta; al irse se quita). Mismo trato que `--nx-avisos-alto` y `--nx-tabbar-alto`.
+  - Archivo del hilo del chat de IA, avisado ANTES de tocarlo (una sola regla, aditiva): `components/chat/ChatBurbuja.module.css`, `.burbuja, .orbe { margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-alto, 0px)) }`. Sin pie la variable no existe y todo queda igual.
+  - Visto después del cambio: escritorio y teléfono, las burbujas quedan arriba del pie y «Siguiente» se ve y se toca completo.
+  - ABIERTO: otras barras pegadas abajo que no usan `FormFooter` (`saveBarFija` de Mi perfil, `edicionPie` de Clientes, `pie` de Formatos, `accionesFijas` de Vehículos en teléfono, `barraHost` de Cotizaciones): se revisan una por una en pantalla y, si se enciman, adoptan el mismo hook. En teléfono el pie del alta de proyecto ocupa tres renglones (~130 px): queda para el pase de maquetas.
+  - Hilo de maquetas (10:43 UTC, informativo): publicó «Tanda 7 · Lo nuevo de los 87 puntos, en su pantalla» (150 tableros en 7 páginas) con mis piezas chicas, la ficha de actividad con traslado y el flujo de ocho pasos de Proyectos. Adam aún no aprueba el estilo: nada de eso se construye todavía.
+  - Pruebas (vistas fallar primero): `campos.spec` +2. Web: base, chat, ToolRequestForm y alta de proyecto, 22 archivos y 228 pruebas en verde; `tsc` 0. API sin cambios.
+  - Paridad: Web hecho · API no aplica · Android e iOS no aplica (no tienen burbuja flotante sobre un pie de formulario de la web).
+  - Siguiente acción literal: sembrar datos de ensayo por la interfaz (cliente, proyecto, cotización con destino, vehículo con carga, herramienta) y seguir la revisión pantalla por pantalla.
 - **16-12 04:36 México / 16-12 10:36 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Revisión visual por perfil: tres arreglos en «Lo tuyo hoy» (6.6) y ensayo de migraciones.**
   - Orden vigente de Adam (16-12 04:30 UTC): «Arma los 87 a la perfección y despliégalo todo». Lectura: construir y revisar en pantalla todas las filas y luego UN despliegue de noche.
   - Ensayo: `prisma migrate deploy` sobre la base de ensayo de la nube aplicó limpias las 11 migraciones del 16-12 de todos los hilos (de `20261216042202_herramienta_proposito` a `20261216084500_llamadas_resumen_cliente`).

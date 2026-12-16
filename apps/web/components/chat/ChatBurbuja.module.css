@@ -200,7 +200,9 @@
    para que el último botón no quede debajo de la burbuja. */
 .burbuja,
 .orbe {
-  margin-bottom: var(--nx-avisos-alto, 0px);
+  /* También encima del pie pegado de un formulario (--nx-barra-acciones-alto lo pone FormFooter): las burbujas
+     tapaban «Siguiente» en «Nuevo proyecto». Sin pie la variable no existe y vale 0. */
+  margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-alto, 0px));
 }
 :global(html):has(.burbuja) :global(#nx-main) {
   padding-bottom: calc(var(--nx-tabbar-alto, 0px) + 96px);

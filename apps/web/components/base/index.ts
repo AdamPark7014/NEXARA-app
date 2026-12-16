@@ -111,3 +111,4 @@ export {
 } from "./campos";
 export { Historial, type HistorialProps } from "./Historial";
 export { default as tabla } from "./tabla.module.css";
+export { useAltoDeBarraDeAcciones } from "./barra-acciones";

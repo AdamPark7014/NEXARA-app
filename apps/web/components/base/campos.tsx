@@ -6,6 +6,7 @@ import {
   Fragment,
   isValidElement,
   useId,
+  useRef,
   type CSSProperties,
   type InputHTMLAttributes,
   type ReactElement,
@@ -15,6 +16,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import s from "./campos.module.css";
+import { useAltoDeBarraDeAcciones } from "./barra-acciones";
 
 /**
  * Campos del sistema (v2): 36 px, borde fuerte de 1 px, foco con anillo de marca,
@@ -346,8 +348,11 @@ export function FormSection({
  * acciones a la derecha (peligro · cancelar · secundario · primario).
  */
 export function FormFooter({ start, children, className }: { start?: ReactNode; children: ReactNode; className?: string }) {
+  const barra = useRef<HTMLDivElement>(null);
+  // Lo que flota en la esquina (chat, asistente) sube por encima de este pie: no tapa «Siguiente» ni «Guardar».
+  useAltoDeBarraDeAcciones(barra);
   return (
-    <div className={clases(s.footer, className)}>
+    <div ref={barra} className={clases(s.footer, className)}>
       {start ? <div className={s.footerStart}>{start}</div> : null}
       <div className={s.footerActions}>{children}</div>
     </div>
