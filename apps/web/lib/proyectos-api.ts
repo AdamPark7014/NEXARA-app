@@ -787,7 +787,7 @@ export function obtenerExpediente(token: string, id: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Planeación por horas (cantidades, personas y jornada; holgura de ±10 %)
+// Planeación por horas (cantidades, personas y jornada; holgura de ±10 % de fábrica, ajustable en Parámetros)
 // ---------------------------------------------------------------------------
 
 export type PartidaPlan = { concepto: string; cantidad: number; horasPorUnidad: number; horas?: number };
@@ -799,6 +799,10 @@ export type PlaneacionProyecto = {
   sugeridas: PartidaPlan[];
   personas: number;
   jornada: number;
+  /** Parámetros › Proyectos. Opcionales: una API anterior a la ola del 15-12 no los manda y rigen 8 h, 12 h y ±10 %. */
+  jornadaNormal?: number;
+  jornadaMaxima?: number;
+  holguraPct?: number;
   diasPorSemana: number;
   turno: "DIA" | "NOCHE";
   foraneo: boolean;

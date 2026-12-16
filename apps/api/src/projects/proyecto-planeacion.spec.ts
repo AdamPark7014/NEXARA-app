@@ -1,4 +1,6 @@
-import { horasDeJornadaEntre, impactoDeCambiarPersonas, jornadaDe, planear, rendimiento } from './proyecto-planeacion';
+import {
+  REGLAS_PLANEACION_FABRICA, horasDeJornadaEntre, impactoDeCambiarPersonas, jornadaDe, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
+} from './proyecto-planeacion';
 
 describe('planeación del proyecto por horas', () => {
   it('cinco días no son 120 horas: solo cuenta la jornada', () => {
@@ -43,5 +45,64 @@ describe('planeación del proyecto por horas', () => {
   it('quitar gente atrasa la entrega', () => {
     expect(impactoDeCambiarPersonas(160, 4, 2)).toBe(5);
     expect(impactoDeCambiarPersonas(160, 2, 4)).toBe(-5);
+  });
+
+  describe('con las reglas de Parámetros › Proyectos', () => {
+    const reglas = reglasPlaneacionDesde({ jornadaH: 9, jornadaMaximaH: 10, diasSemana: 5, holguraPct: 20 });
+
+    it('sin reglas guardadas rigen las de fábrica: 8 h, tope de 12 h, 6 días y ±10 %', () => {
+      expect(reglasPlaneacionDesde()).toEqual(REGLAS_PLANEACION_FABRICA);
+      expect(REGLAS_PLANEACION_FABRICA).toEqual({ jornadaNormalH: 8, jornadaMaximaH: 12, diasPorSemana: 6, holgura: 0.1 });
+    });
+
+    it('acota basura y nunca deja la jornada normal arriba de la máxima', () => {
+      expect(reglasPlaneacionDesde({ jornadaH: NaN, jornadaMaximaH: 99, diasSemana: 0, holguraPct: -5 })).toEqual({
+        jornadaNormalH: 8, jornadaMaximaH: 12, diasPorSemana: 1, holgura: 0,
+      });
+      expect(reglasPlaneacionDesde({ jornadaH: 12, jornadaMaximaH: 9 }).jornadaNormalH).toBe(9);
+    });
+
+    it('la jornada por omisión y su tope salen de las reglas', () => {
+      expect(jornadaDe(undefined, reglas)).toBe(9);
+      expect(jornadaDe(24, reglas)).toBe(10);
+      expect(horasDeJornadaEntre(5, undefined, reglas)).toBe(45);
+    });
+
+    it('planea con los días por semana y la holgura de la empresa', () => {
+      const plan = planear({ partidas: [{ concepto: 'Cámaras', cantidad: 60, horasPorUnidad: 1.5 }], personas: 1 }, reglas);
+      expect(plan.jornada).toBe(9);
+      expect(plan.diasDeTrabajo).toBe(10);
+      expect(plan.semanasDeTrabajo).toBe(2);
+      expect([plan.horasMinimas, plan.horasMaximas]).toEqual([72, 108]);
+    });
+
+    it('lo que el proyecto pactó manda sobre los días por semana de la empresa', () => {
+      const plan = planear({ partidas: [{ concepto: 'x', cantidad: 63, horasPorUnidad: 1 }], personas: 1, diasPorSemana: 7 }, reglas);
+      expect(plan.semanasDeTrabajo).toBe(1);
+    });
+
+    it('con holgura de 20 %, 15 % arriba sigue en tiempo', () => {
+      expect(rendimiento(100, 115, reglas).estado).toBe('EN_TIEMPO');
+      expect(rendimiento(100, 115).estado).toBe('DEFICIENTE');
+      expect(rendimiento(100, 75, reglas).estado).toBe('EFICIENTE');
+    });
+
+    it('el atraso por quitar gente usa la jornada de la empresa', () => {
+      expect(impactoDeCambiarPersonas(180, 4, 2, undefined, reglas)).toBe(5);
+    });
+  });
+
+  describe('partidas sugeridas', () => {
+    it('sin rendimientos guardados propone los de arranque', () => {
+      expect(partidasSugeridas().map((p) => [p.concepto, p.horasPorUnidad])).toEqual([
+        ['Cámaras', 1.5], ['Tubería (metros)', 0.2], ['Cable (metros)', 0.05], ['Monitores', 1], ['NVR y racks', 4],
+      ]);
+    });
+
+    it('usa los rendimientos de la empresa y descarta los que no sirven', () => {
+      const s = partidasSugeridas({ camara: 2, tuberiaM: 0.25, cableM: 0, monitor: NaN, nvrRack: 6 });
+      expect(s.map((p) => p.horasPorUnidad)).toEqual([2, 0.25, 0.05, 1, 6]);
+      expect(s.every((p) => p.cantidad === 0)).toBe(true);
+    });
   });
 });

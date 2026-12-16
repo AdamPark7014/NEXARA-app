@@ -71,6 +71,33 @@ export class ParametrosService {
   }
 
   /**
+   * Reglas de planeación de proyectos (Parámetros › Proyectos) y rendimientos de arranque. La holgura es la de
+   * Desempeño: una sola regla de «en tiempo» para la persona y para el proyecto. Crudas: `reglasPlaneacionDesde` las acota.
+   */
+  async planeacionProyectos(companyId: number | null): Promise<{
+    jornadaH: number;
+    jornadaMaximaH: number;
+    diasSemana: number;
+    holguraPct: number;
+    rendimientos: { camara: number; tuberiaM: number; cableM: number; monitor: number; nvrRack: number };
+  }> {
+    const [jornadaH, jornadaMaximaH, diasSemana, holguraPct, camara, tuberiaM, cableM, monitor, nvrRack] = await Promise.all(
+      [
+        'proyectos.jornada_h',
+        'proyectos.jornada_maxima_h',
+        'proyectos.dias_semana',
+        'desempeno.holgura_pct',
+        'proyectos.h_camara',
+        'proyectos.h_tuberia_m',
+        'proyectos.h_cable_m',
+        'proyectos.h_monitor',
+        'proyectos.h_nvr_rack',
+      ].map((clave) => this.numero(clave, companyId)),
+    );
+    return { jornadaH, jornadaMaximaH, diasSemana, holguraPct, rendimientos: { camara, tuberiaM, cableM, monitor, nvrRack } };
+  }
+
+  /**
    * Pesos del índice de desempeño y metas de Rendimiento (Parámetros › Desempeño). Si los cuatro pesos quedan en 0
    * regresa null y rigen los aprobados (un índice sin pesos no dice nada).
    */

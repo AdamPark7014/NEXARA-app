@@ -24,11 +24,16 @@ const numero = (v: string) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
+export type JornadaEmpresa = { normal: number; maxima: number };
+
+/** De fábrica; la empresa los cambia en Parámetros › Proyectos y llegan con la planeación. */
+export const JORNADA_FABRICA: JornadaEmpresa = { normal: 8, maxima: 12 };
+
 /** El mismo cálculo de la API, para ver el resultado mientras se escribe. La API es la que manda al guardar. */
-export function calcularPlan(filas: Fila[], personas: number, jornada: number) {
+export function calcularPlan(filas: Fila[], personas: number, jornada: number, empresa: JornadaEmpresa = JORNADA_FABRICA) {
   const horas = filas.reduce((s, f) => s + numero(f.cantidad) * numero(f.horasPorUnidad), 0);
   const gente = Math.max(1, Math.floor(personas || 1));
-  const dia = Math.min(12, Math.max(1, jornada || 8));
+  const dia = Math.min(empresa.maxima, Math.max(1, jornada || empresa.normal));
   return {
     horas: Math.round(horas * 10) / 10,
     porPersona: Math.round((horas / gente) * 10) / 10,
@@ -38,7 +43,7 @@ export function calcularPlan(filas: Fila[], personas: number, jornada: number) {
 
 /**
  * Planeación del proyecto (Adam, 13-12-2026): cantidades, cuánta gente y cuántas horas por día; de ahí salen las
- * horas y los días. Con ±10 % se dice si el proyecto va eficiente, en tiempo o deficiente.
+ * horas y los días. Con la holgura de la empresa (±10 % de fábrica) se dice si va eficiente, en tiempo o deficiente.
  */
 export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { proyectoId: number; token: string; puedeEditar: boolean }) {
   const [plan, setPlan] = useState<PlaneacionProyecto | null>(null);
@@ -68,7 +73,11 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
       .catch((e: unknown) => setError(formatApiError(e, "No se pudo leer la planeación.")));
   }, [token, proyectoId, pintar]);
 
-  const vivo = useMemo(() => calcularPlan(filas, Number(personas), Number(jornada)), [filas, personas, jornada]);
+  const empresa = useMemo<JornadaEmpresa>(
+    () => ({ normal: plan?.jornadaNormal ?? JORNADA_FABRICA.normal, maxima: plan?.jornadaMaxima ?? JORNADA_FABRICA.maxima }),
+    [plan?.jornadaNormal, plan?.jornadaMaxima],
+  );
+  const vivo = useMemo(() => calcularPlan(filas, Number(personas), Number(jornada), empresa), [filas, personas, jornada, empresa]);
 
   if (!plan) {
     return error ? <Alert tone="danger" title="No se pudo cargar">{error}</Alert> : <p className={styles.tenue} role="status">Cargando…</p>;
@@ -88,7 +97,7 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
       const nuevo = await guardarPlaneacion(token, proyectoId, {
         foraneo,
         turno,
-        horasPorDia: Math.min(12, Math.max(1, Math.round(Number(jornada) || 8))),
+        horasPorDia: Math.min(empresa.maxima, Math.max(1, Math.round(Number(jornada) || empresa.normal))),
         personas: Math.max(1, Math.round(Number(personas) || 1)),
         partidas: filas
           .filter((f) => f.concepto.trim() && numero(f.cantidad) > 0)
@@ -121,7 +130,7 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
             <Input type="number" inputMode="numeric" min={1} max={200} value={personas} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setPersonas(e.target.value); }} />
           </Field>
           <Field label="Horas por día">
-            <Input type="number" inputMode="numeric" min={1} max={12} value={jornada} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setJornada(e.target.value); }} />
+            <Input type="number" inputMode="numeric" min={1} max={empresa.maxima} value={jornada} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setJornada(e.target.value); }} />
           </Field>
           <Field label="Turno">
             <Select value={turno} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setTurno(e.target.value as "DIA" | "NOCHE"); }}>

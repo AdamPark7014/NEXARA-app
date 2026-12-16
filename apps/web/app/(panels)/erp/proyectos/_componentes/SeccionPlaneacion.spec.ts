@@ -14,4 +14,10 @@ describe("planeación en pantalla", () => {
   it("nunca cuenta más de 12 horas por día ni menos de una persona", () => {
     expect(calcularPlan([{ concepto: "x", cantidad: "48", horasPorUnidad: "1" }], 0, 24)).toEqual({ horas: 48, porPersona: 48, dias: 4 });
   });
+
+  it("respeta la jornada y el tope de la empresa cuando vienen de Parámetros", () => {
+    const filas = [{ concepto: "x", cantidad: "90", horasPorUnidad: "1" }];
+    expect(calcularPlan(filas, 1, 24, { normal: 9, maxima: 10 }).dias).toBe(9);
+    expect(calcularPlan(filas, 1, 0, { normal: 9, maxima: 10 }).dias).toBe(10);
+  });
 });

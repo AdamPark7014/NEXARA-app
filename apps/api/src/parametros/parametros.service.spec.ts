@@ -55,4 +55,16 @@ describe('ParametrosService', () => {
     const { s } = armar([]);
     await expect(s.guardar(1, 'avisos.plan_hora', '16:00', 7)).rejects.toThrow(/todavía está fijo/);
   });
+
+  it('junta las reglas de planeación de proyectos, con la holgura que ya rige en Desempeño', async () => {
+    const { s } = armar([
+      { key: 'proyectos.jornada_h', value: '9', companyId: 1 },
+      { key: 'proyectos.h_camara', value: '2', companyId: 1 },
+      { key: 'desempeno.holgura_pct', value: '15', companyId: 1 },
+    ]);
+    expect(await s.planeacionProyectos(1)).toEqual({
+      jornadaH: 9, jornadaMaximaH: 12, diasSemana: 6, holguraPct: 15,
+      rendimientos: { camara: 2, tuberiaM: 0.2, cableM: 0.05, monitor: 1, nvrRack: 4 },
+    });
+  });
 });

@@ -11,7 +11,7 @@ export type DefParametro = {
   clave: string;
   etiqueta: string;
   ayuda: string;
-  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño';
+  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos';
   tipo: TipoParametro;
   porOmision: string | number;
   min?: number;
@@ -48,7 +48,7 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'desempeno.meta_campo', activo: true, etiqueta: 'Meta de Rendimiento en campo', ayuda: 'Horas estándar ganadas ÷ horas en jornada que se esperan de quien sale a campo.', grupo: 'Desempeño', tipo: 'entero', porOmision: 60, min: 20, max: 100, unidad: '%' },
   { clave: 'desempeno.meta_oficina', activo: true, etiqueta: 'Meta de Rendimiento en oficina', ayuda: 'Lo mismo para quien trabaja en oficina.', grupo: 'Desempeño', tipo: 'entero', porOmision: 70, min: 20, max: 100, unidad: '%' },
   // Ranking de Desempeño (Adam, 12 y 13-12-2026): contra lo planeado, por rango. Todo lo que era fijo se ajusta aquí.
-  { clave: 'desempeno.holgura_pct', activo: true, etiqueta: 'Holgura de «en tiempo»', ayuda: 'Cuánto arriba o abajo de las horas planeadas todavía cuenta como en tiempo. Menos es alto rendimiento; más, bajo.', grupo: 'Desempeño', tipo: 'entero', porOmision: 10, min: 0, max: 50, unidad: '%' },
+  { clave: 'desempeno.holgura_pct', activo: true, etiqueta: 'Holgura de «en tiempo»', ayuda: 'Cuánto arriba o abajo de las horas planeadas todavía cuenta como en tiempo. Menos es alto rendimiento; más, bajo. Rige igual para el ranking de personas y para el avance de cada proyecto.', grupo: 'Desempeño', tipo: 'entero', porOmision: 10, min: 0, max: 50, unidad: '%' },
   { clave: 'desempeno.minimo_actividades', activo: true, etiqueta: 'Actividades para entrar al ranking', ayuda: 'Cuántas actividades medidas hacen falta en el periodo para tener lugar.', grupo: 'Desempeño', tipo: 'entero', porOmision: 3, min: 1, max: 50 },
   { clave: 'desempeno.castigo_no_cumplida', activo: true, etiqueta: 'Peso de una «No cumplida»', ayuda: 'Cuenta como si hubiera tardado estas veces lo planeado (2 = el doble). Con 1 no castiga.', grupo: 'Desempeño', tipo: 'decimal', porOmision: 2, min: 1, max: 10, unidad: 'veces' },
   { clave: 'desempeno.tope_actividad', activo: true, etiqueta: 'Tope por actividad', ayuda: 'Una sola actividad no cuenta más de estas veces su plan ni menos de esa fracción: un dato raro no mueve el ranking.', grupo: 'Desempeño', tipo: 'decimal', porOmision: 3, min: 1.5, max: 10, unidad: 'veces' },
@@ -72,6 +72,16 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
       { valor: 'contabilidad', etiqueta: 'Contabilidad' },
     ],
   },
+  // Planeación de proyectos (ola del 15-12-2026): lo que rige cuando el proyecto no pacta otra cosa. La holgura de
+  // «en tiempo» es la misma de Desempeño (`desempeno.holgura_pct`): una sola regla para la persona y para el proyecto.
+  { clave: 'proyectos.jornada_h', activo: true, etiqueta: 'Jornada de un proyecto', ayuda: 'Horas por día con las que se planea un proyecto que no pactó otra jornada.', grupo: 'Proyectos', tipo: 'entero', porOmision: 8, min: 4, max: 12, unidad: 'h' },
+  { clave: 'proyectos.jornada_maxima_h', activo: true, etiqueta: 'Tope de horas por día', ayuda: 'Ningún proyecto se planea con más horas por día que estas (12 es el tope legal de trabajo continuo).', grupo: 'Proyectos', tipo: 'entero', porOmision: 12, min: 8, max: 12, unidad: 'h' },
+  { clave: 'proyectos.dias_semana', activo: true, etiqueta: 'Días de trabajo por semana', ayuda: 'Con cuántos días por semana se calculan las semanas de un proyecto que no dijo otra cosa.', grupo: 'Proyectos', tipo: 'entero', porOmision: 6, min: 1, max: 7, unidad: 'días' },
+  { clave: 'proyectos.h_camara', activo: true, etiqueta: 'Horas por cámara', ayuda: 'Horas-persona que se proponen por cada cámara al planear. Cada proyecto las puede cambiar.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 1.5, min: 0.1, max: 24, unidad: 'h' },
+  { clave: 'proyectos.h_tuberia_m', activo: true, etiqueta: 'Horas por metro de tubería', ayuda: 'Horas-persona que se proponen por cada metro de tubería.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 0.2, min: 0.01, max: 5, unidad: 'h' },
+  { clave: 'proyectos.h_cable_m', activo: true, etiqueta: 'Horas por metro de cable', ayuda: 'Horas-persona que se proponen por cada metro de cable.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 0.05, min: 0.005, max: 5, unidad: 'h' },
+  { clave: 'proyectos.h_monitor', activo: true, etiqueta: 'Horas por monitor', ayuda: 'Horas-persona que se proponen por cada monitor.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 1, min: 0.1, max: 24, unidad: 'h' },
+  { clave: 'proyectos.h_nvr_rack', activo: true, etiqueta: 'Horas por grabador o rack', ayuda: 'Horas-persona que se proponen por cada NVR o rack.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 4, min: 0.1, max: 48, unidad: 'h' },
   { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
 ];
 

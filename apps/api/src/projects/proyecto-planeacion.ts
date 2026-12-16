@@ -18,9 +18,9 @@ export type PartidaPlan = {
 export type EntradaPlan = {
   partidas: PartidaPlan[];
   personas: number;
-  /** Jornada pactada para este proyecto; por omisión 8. Tope legal de trabajo continuo: 12. */
-  horasPorDia?: number;
-  /** Días de la semana que se trabajan (1 a 7); por omisión 6. */
+  /** Jornada pactada para este proyecto; por omisión la de la empresa (8 de fábrica). Tope legal de trabajo continuo: 12. */
+  horasPorDia?: number | null;
+  /** Días de la semana que se trabajan (1 a 7); por omisión los de la empresa (6 de fábrica). */
   diasPorSemana?: number;
   foraneo?: boolean;
   turno?: Turno;
@@ -30,23 +30,82 @@ export const HOLGURA = 0.1;
 export const JORNADA_NORMAL_H = 8;
 export const JORNADA_MAXIMA_H = 12;
 
+/**
+ * Reglas de planeación que dirección ajusta en Parámetros › Proyectos. Lo que cada proyecto pacta (horas por día,
+ * días por semana) sigue mandando sobre estas; aquí solo vive lo que rige cuando el proyecto no dice nada.
+ */
+export type ReglasPlaneacion = {
+  jornadaNormalH: number;
+  jornadaMaximaH: number;
+  diasPorSemana: number;
+  /** Fracción (0.1 = ±10 %). Es la misma holgura del ranking de Desempeño. */
+  holgura: number;
+};
+
+export const REGLAS_PLANEACION_FABRICA: ReglasPlaneacion = {
+  jornadaNormalH: JORNADA_NORMAL_H,
+  jornadaMaximaH: JORNADA_MAXIMA_H,
+  diasPorSemana: 6,
+  holgura: HOLGURA,
+};
+
+const acotar = (valor: unknown, min: number, max: number, siNo: number) => {
+  const n = Number(valor);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : siNo;
+};
+
+/** De lo guardado en Parámetros a reglas seguras: la basura vuelve a fábrica y la jornada normal nunca pasa de la máxima. */
+export function reglasPlaneacionDesde(
+  crudas?: { jornadaH?: number; jornadaMaximaH?: number; diasSemana?: number; holguraPct?: number } | null,
+): ReglasPlaneacion {
+  const f = REGLAS_PLANEACION_FABRICA;
+  const jornadaMaximaH = acotar(crudas?.jornadaMaximaH, 1, JORNADA_MAXIMA_H, f.jornadaMaximaH);
+  return {
+    jornadaNormalH: Math.min(jornadaMaximaH, acotar(crudas?.jornadaH, 1, JORNADA_MAXIMA_H, f.jornadaNormalH)),
+    jornadaMaximaH,
+    diasPorSemana: Math.floor(acotar(crudas?.diasSemana, 1, 7, f.diasPorSemana)),
+    holgura: acotar(crudas?.holguraPct, 0, 50, f.holgura * 100) / 100,
+  };
+}
+
+/** Horas-persona por unidad con las que arranca un proyecto sin plan (Parámetros › Proyectos). */
+export type RendimientosSugeridos = { camara: number; tuberiaM: number; cableM: number; monitor: number; nvrRack: number };
+
+export const RENDIMIENTOS_FABRICA: RendimientosSugeridos = { camara: 1.5, tuberiaM: 0.2, cableM: 0.05, monitor: 1, nvrRack: 4 };
+
+/** Partidas que se proponen a un proyecto sin plan: las cantidades que Adam nombró, con los rendimientos de la empresa. */
+export function partidasSugeridas(r?: Partial<RendimientosSugeridos> | null): PartidaPlan[] {
+  const h = (valor: unknown, siNo: number) => {
+    const n = Number(valor);
+    return Number.isFinite(n) && n > 0 ? n : siNo;
+  };
+  const f = RENDIMIENTOS_FABRICA;
+  return [
+    { concepto: 'Cámaras', cantidad: 0, horasPorUnidad: h(r?.camara, f.camara) },
+    { concepto: 'Tubería (metros)', cantidad: 0, horasPorUnidad: h(r?.tuberiaM, f.tuberiaM) },
+    { concepto: 'Cable (metros)', cantidad: 0, horasPorUnidad: h(r?.cableM, f.cableM) },
+    { concepto: 'Monitores', cantidad: 0, horasPorUnidad: h(r?.monitor, f.monitor) },
+    { concepto: 'NVR y racks', cantidad: 0, horasPorUnidad: h(r?.nvrRack, f.nvrRack) },
+  ];
+}
+
 const redondear = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
-export function jornadaDe(horasPorDia?: number): number {
+export function jornadaDe(horasPorDia?: number | null, reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA): number {
   const h = Number(horasPorDia);
-  if (!Number.isFinite(h) || h <= 0) return JORNADA_NORMAL_H;
-  return Math.min(JORNADA_MAXIMA_H, h);
+  if (!Number.isFinite(h) || h <= 0) return reglas.jornadaNormalH;
+  return Math.min(reglas.jornadaMaximaH, h);
 }
 
 /** Horas que de verdad se trabajan entre dos días (ambos incluidos): días hábiles × jornada, nunca 24 h por día. */
-export function horasDeJornadaEntre(dias: number, horasPorDia?: number): number {
-  return Math.max(0, Math.floor(dias)) * jornadaDe(horasPorDia);
+export function horasDeJornadaEntre(dias: number, horasPorDia?: number | null, reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA): number {
+  return Math.max(0, Math.floor(dias)) * jornadaDe(horasPorDia, reglas);
 }
 
-export function planear(e: EntradaPlan) {
+export function planear(e: EntradaPlan, reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA) {
   const personas = Math.max(1, Math.floor(e.personas || 1));
-  const jornada = jornadaDe(e.horasPorDia);
-  const diasPorSemana = Math.min(7, Math.max(1, Math.floor(e.diasPorSemana ?? 6)));
+  const jornada = jornadaDe(e.horasPorDia, reglas);
+  const diasPorSemana = Math.min(7, Math.max(1, Math.floor(e.diasPorSemana ?? reglas.diasPorSemana)));
   const partidas = e.partidas
     .filter((p) => p.cantidad > 0 && p.horasPorUnidad > 0)
     .map((p) => ({ ...p, horas: redondear(p.cantidad * p.horasPorUnidad) }));
@@ -66,26 +125,36 @@ export function planear(e: EntradaPlan) {
     horasPorPersona: redondear(horasPersona / personas),
     diasDeTrabajo,
     semanasDeTrabajo,
-    horasMinimas: redondear(horasPersona * (1 - HOLGURA)),
-    horasMaximas: redondear(horasPersona * (1 + HOLGURA)),
+    horasMinimas: redondear(horasPersona * (1 - reglas.holgura)),
+    horasMaximas: redondear(horasPersona * (1 + reglas.holgura)),
   };
 }
 
 export type Rendimiento = 'EFICIENTE' | 'EN_TIEMPO' | 'DEFICIENTE' | 'SIN_PLAN';
 
-/** Compara lo trabajado contra lo planeado con la holgura de ±10 %. */
-export function rendimiento(horasPlan: number, horasReales: number): { estado: Rendimiento; desviacionPct: number | null } {
+/** Compara lo trabajado contra lo planeado con la holgura de la empresa (±10 % de fábrica). */
+export function rendimiento(
+  horasPlan: number,
+  horasReales: number,
+  reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA,
+): { estado: Rendimiento; desviacionPct: number | null } {
   if (!(horasPlan > 0)) return { estado: 'SIN_PLAN', desviacionPct: null };
   const desviacion = (horasReales - horasPlan) / horasPlan;
   const desviacionPct = Math.round(desviacion * 100);
-  if (desviacion < -HOLGURA) return { estado: 'EFICIENTE', desviacionPct };
-  if (desviacion > HOLGURA) return { estado: 'DEFICIENTE', desviacionPct };
+  if (desviacion < -reglas.holgura) return { estado: 'EFICIENTE', desviacionPct };
+  if (desviacion > reglas.holgura) return { estado: 'DEFICIENTE', desviacionPct };
   return { estado: 'EN_TIEMPO', desviacionPct };
 }
 
 /** Días que se recorre la entrega si cambian las personas (quitar gente atrasa; sumar adelanta). */
-export function impactoDeCambiarPersonas(horasRestantes: number, personasAntes: number, personasDespues: number, horasPorDia?: number): number {
-  const jornada = jornadaDe(horasPorDia);
+export function impactoDeCambiarPersonas(
+  horasRestantes: number,
+  personasAntes: number,
+  personasDespues: number,
+  horasPorDia?: number | null,
+  reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA,
+): number {
+  const jornada = jornadaDe(horasPorDia, reglas);
   const dias = (n: number) => (n > 0 ? Math.ceil(horasRestantes / (n * jornada)) : Infinity);
   return dias(personasDespues) - dias(personasAntes);
 }
