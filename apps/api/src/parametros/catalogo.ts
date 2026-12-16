@@ -82,6 +82,12 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'proyectos.h_cable_m', activo: true, etiqueta: 'Horas por metro de cable', ayuda: 'Horas-persona que se proponen por cada metro de cable.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 0.05, min: 0.005, max: 5, unidad: 'h' },
   { clave: 'proyectos.h_monitor', activo: true, etiqueta: 'Horas por monitor', ayuda: 'Horas-persona que se proponen por cada monitor.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 1, min: 0.1, max: 24, unidad: 'h' },
   { clave: 'proyectos.h_nvr_rack', activo: true, etiqueta: 'Horas por grabador o rack', ayuda: 'Horas-persona que se proponen por cada NVR o rack.', grupo: 'Proyectos', tipo: 'decimal', porOmision: 4, min: 0.1, max: 48, unidad: 'h' },
+  // Insistencia de los avisos (ola del 15-12-2026). De fábrica, lo que Adam aprobó el 03-12 («presionar con insistencia»).
+  { clave: 'avisos.sin_actividad_cada_min', activo: true, etiqueta: 'Repetir «sin actividad»', ayuda: 'Después de los avisos de los 5 y 10 minutos, cada cuánto se le repite a quien está en jornada sin una actividad corriendo.', grupo: 'Avisos', tipo: 'entero', porOmision: 10, min: 5, max: 120, unidad: 'min' },
+  { clave: 'avisos.sin_actividad_tope_dia', activo: true, etiqueta: 'Tope de avisos «sin actividad» al día', ayuda: 'Cuántos avisos de «sin actividad» recibe una persona en un día, como máximo.', grupo: 'Avisos', tipo: 'entero', porOmision: 60, min: 1, max: 200 },
+  { clave: 'avisos.por_vencer_cada_min', activo: true, etiqueta: 'Repetir «por vencer»', ayuda: 'Cada cuánto se insiste a quien tiene una actividad por vencer o vencida sin entregar.', grupo: 'Avisos', tipo: 'entero', porOmision: 30, min: 10, max: 240, unidad: 'min' },
+  { clave: 'avisos.jefe_sin_actividad_desde', activo: true, etiqueta: 'Avisar al jefe: sin actividad', ayuda: 'Desde qué aviso sin respuesta se entera el jefe directo de que su persona sigue sin actividad.', grupo: 'Avisos', tipo: 'entero', porOmision: 4, min: 1, max: 20, unidad: 'avisos' },
+  { clave: 'avisos.jefe_sin_entrada_min', activo: true, etiqueta: 'Avisar al jefe: sin entrada', ayuda: 'Minutos después de su hora de entrada, sin checar ni dejar motivo, a los que se entera el jefe directo.', grupo: 'Avisos', tipo: 'entero', porOmision: 30, min: 5, max: 240, unidad: 'min' },
   { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
 ];
 

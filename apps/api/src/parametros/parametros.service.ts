@@ -70,6 +70,26 @@ export class ParametrosService {
     return { holguraPct, minimoMedidas, castigoNoCumplida, tope, rolesCampo: roles.split(',').map((r) => r.trim()).filter(Boolean) };
   }
 
+  /** Insistencia de los avisos (Parámetros › Avisos). Crudas: `reglasInsistenciaDesde` las acota. */
+  async insistencia(companyId: number | null): Promise<{
+    cadaSinActividadMin: number;
+    topeSinActividadDia: number;
+    cadaPorVencerMin: number;
+    jefeSinActividadDesde: number;
+    jefeSinEntradaTrasMin: number;
+  }> {
+    const [cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin] = await Promise.all(
+      [
+        'avisos.sin_actividad_cada_min',
+        'avisos.sin_actividad_tope_dia',
+        'avisos.por_vencer_cada_min',
+        'avisos.jefe_sin_actividad_desde',
+        'avisos.jefe_sin_entrada_min',
+      ].map((clave) => this.numero(clave, companyId)),
+    );
+    return { cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin };
+  }
+
   /**
    * Reglas de planeación de proyectos (Parámetros › Proyectos) y rendimientos de arranque. La holgura es la de
    * Desempeño: una sola regla de «en tiempo» para la persona y para el proyecto. Crudas: `reglasPlaneacionDesde` las acota.

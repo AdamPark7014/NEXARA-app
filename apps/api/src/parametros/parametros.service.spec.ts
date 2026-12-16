@@ -67,4 +67,11 @@ describe('ParametrosService', () => {
       rendimientos: { camara: 2, tuberiaM: 0.2, cableM: 0.05, monitor: 1, nvrRack: 4 },
     });
   });
+
+  it('junta las reglas de insistencia de los avisos', async () => {
+    const { s } = armar([{ key: 'avisos.jefe_sin_entrada_min', value: '45', companyId: 1 }]);
+    expect(await s.insistencia(1)).toEqual({
+      cadaSinActividadMin: 10, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 45,
+    });
+  });
 });

@@ -25,6 +25,7 @@ import {
 import { leerFestivos } from '../festivos/festivos-datos.js';
 import { comoLeToca, type Festivo } from '../festivos/festivos-reglas.js';
 import { JEFE_SIN_ENTRADA_TRAS_MIN, avisoJefeSinEntrada, callados } from './motivos-aviso.js';
+import { reglasInsistenciaDesde } from '../activities/recordatorios-jornada.js';
 
 /** El «buenos días» es la única fila del día: así se sabe a quién ya se saludó. */
 const TIPO = 'ATTENDANCE_ABSENCE';
@@ -66,6 +67,12 @@ export class RecordatorioEntradaService {
     @Optional() private readonly horarioSvc?: HorarioService,
     @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Parámetros › Avisos: a los cuántos minutos sin entrada se entera el jefe. Sin lectura, lo de fábrica. */
+  private async jefeTrasMin(companyId: number | null): Promise<number> {
+    const crudas = await this.parametros?.insistencia(companyId).catch(() => null);
+    return crudas ? reglasInsistenciaDesde(crudas).jefeSinEntradaTrasMin : JEFE_SIN_ENTRADA_TRAS_MIN;
+  }
 
   @Cron('* * * * *', { name: 'asistencia-recordatorio-entrada' })
   async correr() {
@@ -248,7 +255,7 @@ export class RecordatorioEntradaService {
             icon: 'entrada_tarde',
           });
           enviados.sinEntrada.push(c.id);
-          if (c.managerId && c.managerId !== c.id && toca.minutosTarde >= JEFE_SIN_ENTRADA_TRAS_MIN) {
+          if (c.managerId && c.managerId !== c.id && toca.minutosTarde >= (await this.jefeTrasMin(c.companyId))) {
             await this.avisarAlJefe(c, horario, toca.minutosTarde);
           }
         }

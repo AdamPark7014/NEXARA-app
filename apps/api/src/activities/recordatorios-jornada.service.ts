@@ -10,13 +10,16 @@ import { workDateColumn, workDateKey, workDayStart } from '../common/time/workda
 import { ACTIVITY_STATUS, statusVariants } from './activity-status.js';
 import { limiteDeEntrega } from './semaforo-actividad.js';
 import { QUE_SIGUE_EN_AVISOS } from '../me/que-sigue.js';
-import { JEFE_SIN_ACTIVIDAD_DESDE_AVISO, avisoJefeSinActividad, callados } from '../attendance/motivos-aviso.js';
+import { avisoJefeSinActividad, callados } from '../attendance/motivos-aviso.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { primerNombre } from '../celebrations/celebraciones.js';
 import {
   avisosDeLaRacha,
   avisoPorVencer,
   avisoSinActividad,
-  CADA_POR_VENCER_MIN,
+  INSISTENCIA_FABRICA,
+  reglasInsistenciaDesde,
+  type ReglasInsistencia,
   ejecutoresDeActividad,
   horarioDeRecordatorios,
   minutosAlLimite,
@@ -47,7 +50,22 @@ export class RecordatoriosJornadaService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     @Optional() private readonly moduleRef?: ModuleRef,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Parámetros › Avisos de cada empresa en jornada; si no se pueden leer rigen las de fábrica (el aviso no se cae). */
+  private async insistenciaPorEmpresa(empresas: Iterable<number>): Promise<(companyId: number) => ReglasInsistencia> {
+    const reglas = new Map<number, ReglasInsistencia>();
+    if (this.parametros) {
+      await Promise.all(
+        [...new Set(empresas)].map(async (id) => {
+          const crudas = await this.parametros!.insistencia(id).catch(() => null);
+          if (crudas) reglas.set(id, reglasInsistenciaDesde(crudas));
+        }),
+      );
+    }
+    return (companyId) => reglas.get(companyId) ?? INSISTENCIA_FABRICA;
+  }
 
   /** La sugerencia de «¿Qué sigue?» para este aviso. Si no hay o algo falla, dice lo de siempre. */
   private async textoSinActividad(userId: number, companyId: number, abiertas: number, enviadosHoy: number) {
@@ -223,6 +241,8 @@ export class RecordatoriosJornadaService {
       })
       .catch((error: unknown) => this.logger.warn(`No se quitaron avisos resueltos: ${(error as Error).message}`));
 
+    const insistencia = await this.insistenciaPorEmpresa(enJornada.values());
+
     let sinActividad = 0;
     for (const [userId, companyId] of enJornada) {
       if (!necesitaActividad({ enJornada: true, enComida: enComida.has(userId), relojCorriendo: conReloj.has(userId) })) {
@@ -230,7 +250,8 @@ export class RecordatoriosJornadaService {
       }
       if (conMotivo.has(userId)) continue;
       const desde = sinRelojDesde.get(userId) ?? inicioDelDia;
-      if (!tocaAvisoSinActividad({ desde, enviadosHoy: avisadosHoy.get(userId) ?? [], ahora })) continue;
+      const reglas = insistencia(companyId);
+      if (!tocaAvisoSinActividad({ desde, enviadosHoy: avisadosHoy.get(userId) ?? [], ahora }, reglas)) continue;
       const texto = await this.textoSinActividad(userId, companyId, abiertasDe.get(userId) ?? 0, avisadosHoy.get(userId)?.length ?? 0);
       const { title, relatedUrl } = texto;
       const racha = avisosDeLaRacha(desde, avisadosHoy.get(userId) ?? []) + 1;
@@ -256,7 +277,7 @@ export class RecordatoriosJornadaService {
         companyId,
       });
       if (ok) sinActividad += 1;
-      if (ok && racha >= JEFE_SIN_ACTIVIDAD_DESDE_AVISO) await this.avisarAlJefe(userId, companyId, racha, desde, ahora);
+      if (ok && racha >= reglas.jefeSinActividadDesde) await this.avisarAlJefe(userId, companyId, racha, desde, ahora);
     }
 
     let vence = 0;
@@ -277,7 +298,7 @@ export class RecordatoriosJornadaService {
         collapseKey: `nx_vence_${v.a.id}_u${v.userId}`,
         reemplazar: true,
         entrega: 'recordatorio',
-        dedupeSeconds: (CADA_POR_VENCER_MIN - 1) * 60,
+        dedupeSeconds: (insistencia(v.companyId).cadaPorVencerMin - 1) * 60,
         companyId: v.companyId,
       });
       if (ok) vence += 1;

@@ -272,8 +272,9 @@ function baseFalsa() {
   const pushes: Array<{ userId: number; payload: Fila }> = [];
   const push = { sendToUser: async (userId: number, payload: Fila) => void pushes.push({ userId, payload }) };
   const reloj = { ahora: new Date() };
-  const instancia = () => new RecordatorioEntradaService(prisma as any, notifications as any, push as any);
-  return { db, avisos, pushes, reloj, instancia };
+  const empresa: { parametros?: unknown } = {};
+  const instancia = () => new RecordatorioEntradaService(prisma as any, notifications as any, push as any, undefined, empresa.parametros as any);
+  return { db, avisos, pushes, reloj, instancia, empresa };
 }
 
 function equipo() {
@@ -439,6 +440,21 @@ describe('recordatorio de entrada: motivos y jefe (Adam, 03-12-2026)', () => {
     const alJefe = b.avisos.filter((a) => a.userId === 3 && a.entityType === 'SinEntradaJefe');
     // Dos llamadas (10:30 y 10:32): el dedupe de 12 h de `createNotification` deja una sola fila.
     expect(alJefe[0]).toMatchObject({ relatedEntityId: 1, triggerUserId: 1, dedupeSeconds: 43200, title: 'Ana no ha registrado su entrada' });
+  });
+
+  it('Parámetros › Avisos: si la empresa da 45 min antes de avisar al jefe, a los 30 todavía no le llega', async () => {
+    const b = equipo();
+    b.db.users[0].managerId = 3;
+    b.empresa.parametros = {
+      jornada: async () => ({ entrada: '10:00', salida: '18:00', graciaMin: 15 }),
+      insistencia: async () => ({ cadaSinActividadMin: 10, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 45 }),
+    };
+    await minuto(b, JUEVES, '10:00');
+    await minuto(b, JUEVES, '10:30');
+    await minuto(b, JUEVES, '10:32');
+    expect(b.avisos.filter((a) => a.userId === 3)).toHaveLength(0);
+    await minuto(b, JUEVES, '10:46');
+    expect(b.avisos.filter((a) => a.userId === 3 && a.entityType === 'SinEntradaJefe').length).toBeGreaterThan(0);
   });
 });
 

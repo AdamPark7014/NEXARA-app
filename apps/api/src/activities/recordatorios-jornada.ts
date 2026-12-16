@@ -1,6 +1,7 @@
 import { workClock } from '../common/time/workday.js';
 import { chainExecutorIds, type ChainMember } from './activity-superiors.js';
 import { UMBRAL_POR_VENCER_MIN } from './semaforo-actividad.js';
+import { JEFE_SIN_ACTIVIDAD_DESDE_AVISO, JEFE_SIN_ENTRADA_TRAS_MIN } from '../attendance/motivos-aviso.js';
 
 /**
  * Recordatorios durante la jornada (Adam, 29-10-2026; espaciados el 01-11, Programa Velocidad Core):
@@ -23,6 +24,46 @@ export const CADA_POR_VENCER_MIN = 30;
 /** Desde cuánto antes del límite se insiste: lo mismo que pinta el semáforo en ámbar. */
 export const VENTANA_POR_VENCER_MIN = UMBRAL_POR_VENCER_MIN;
 
+/**
+ * Lo que dirección ajusta en Parámetros › Avisos (ola del 15-12-2026). De fábrica es lo que Adam aprobó el 03-12;
+ * los dos primeros escalones (5 y 10 min) no se mueven.
+ */
+export type ReglasInsistencia = {
+  /** Después de los dos primeros avisos, cada cuánto se repite «sin actividad». */
+  cadaSinActividadMin: number;
+  topeSinActividadDia: number;
+  cadaPorVencerMin: number;
+  /** Desde qué aviso de la racha sin respuesta se entera su jefe. */
+  jefeSinActividadDesde: number;
+  /** Minutos después de su hora de entrada, sin checar ni dejar motivo, a los que se entera su jefe. */
+  jefeSinEntradaTrasMin: number;
+};
+
+export const INSISTENCIA_FABRICA: ReglasInsistencia = {
+  cadaSinActividadMin: CADA_SIN_ACTIVIDAD_MIN,
+  topeSinActividadDia: TOPE_SIN_ACTIVIDAD_DIA,
+  cadaPorVencerMin: CADA_POR_VENCER_MIN,
+  jefeSinActividadDesde: JEFE_SIN_ACTIVIDAD_DESDE_AVISO,
+  jefeSinEntradaTrasMin: JEFE_SIN_ENTRADA_TRAS_MIN,
+};
+
+/** De lo guardado a reglas seguras: la basura vuelve a fábrica y nada insiste más seguido que cada 5 min ni sin tope. */
+export function reglasInsistenciaDesde(crudas?: Partial<ReglasInsistencia> | null): ReglasInsistencia {
+  const f = INSISTENCIA_FABRICA;
+  const acotar = (valor: unknown, min: number, max: number, siNo: number) => {
+    const n = Number(valor);
+    return Number.isFinite(n) ? Math.round(Math.min(max, Math.max(min, n))) : siNo;
+  };
+  if (!crudas) return f;
+  return {
+    cadaSinActividadMin: acotar(crudas.cadaSinActividadMin ?? f.cadaSinActividadMin, 5, 120, f.cadaSinActividadMin),
+    topeSinActividadDia: acotar(crudas.topeSinActividadDia ?? f.topeSinActividadDia, 1, 200, f.topeSinActividadDia),
+    cadaPorVencerMin: acotar(crudas.cadaPorVencerMin ?? f.cadaPorVencerMin, 10, 240, f.cadaPorVencerMin),
+    jefeSinActividadDesde: acotar(crudas.jefeSinActividadDesde ?? f.jefeSinActividadDesde, 1, 20, f.jefeSinActividadDesde),
+    jefeSinEntradaTrasMin: acotar(crudas.jefeSinEntradaTrasMin ?? f.jefeSinEntradaTrasMin, 5, 240, f.jefeSinEntradaTrasMin),
+  };
+}
+
 /** Lunes a sábado, de 7:00 a 20:00 (hora de México): fuera de eso no se manda nada. */
 export function horarioDeRecordatorios(ahora: Date): boolean {
   const { weekday, hour } = workClock(ahora);
@@ -38,18 +79,23 @@ export function necesitaActividad(p: { enJornada: boolean; enComida: boolean; re
  * ¿Toca avisar? `desde` = desde cuándo no tiene reloj (su entrada, el último reloj que cerró o su
  * regreso de comer); `enviadosHoy` = los avisos de hoy. Empezar una actividad reinicia los escalones.
  */
-export function tocaAvisoSinActividad(p: { desde: Date; enviadosHoy: Date[]; ahora: Date }): boolean {
-  if (p.enviadosHoy.length >= TOPE_SIN_ACTIVIDAD_DIA) return false;
+export function tocaAvisoSinActividad(
+  p: { desde: Date; enviadosHoy: Date[]; ahora: Date },
+  reglas: ReglasInsistencia = INSISTENCIA_FABRICA,
+): boolean {
+  if (p.enviadosHoy.length >= reglas.topeSinActividadDia) return false;
   const minutos = (p.ahora.getTime() - p.desde.getTime()) / 60_000;
   const enEstaRacha = p.enviadosHoy.filter((e) => e.getTime() >= p.desde.getTime()).length;
-  return minutos >= minutoDelAviso(enEstaRacha);
+  return minutos >= minutoDelAviso(enEstaRacha, reglas);
 }
 
 /** A qué minuto de la racha toca el aviso número `n` (desde 0): 5, 10, 20, 30, 40… */
-export function minutoDelAviso(n: number): number {
+export function minutoDelAviso(n: number, reglas?: ReglasInsistencia | unknown): number {
+  // Se usa también como `.map(minutoDelAviso)`: el índice que manda `map` no es una regla.
+  const cada = (typeof reglas === 'object' && reglas ? (reglas as ReglasInsistencia) : INSISTENCIA_FABRICA).cadaSinActividadMin;
   const ultimo = ESCALONES_SIN_ACTIVIDAD_MIN.length - 1;
   if (n <= ultimo) return ESCALONES_SIN_ACTIVIDAD_MIN[n];
-  return ESCALONES_SIN_ACTIVIDAD_MIN[ultimo] + (n - ultimo) * CADA_SIN_ACTIVIDAD_MIN;
+  return ESCALONES_SIN_ACTIVIDAD_MIN[ultimo] + (n - ultimo) * cada;
 }
 
 /** Avisos de esta racha (desde que dejó de tener reloj). */
