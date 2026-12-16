@@ -381,6 +381,8 @@ struct ChatConversationView: View {
     @State private var scrollToTop = 0
     /// «Crear actividad desde este mensaje».
     @State private var crearOrigen: ChatActividadOrigen?
+    /// Llamadas (16-12-2026): «Llamar» y «Videollamada» en el menú Opciones, solo con el módulo encendido.
+    @State private var llamadasActivas = false
 
     private var channel: ChatChannelRow? { store.selectedChannel }
     private var title: String { channel.map(ChatChannelKind.title) ?? "" }
@@ -457,6 +459,7 @@ struct ChatConversationView: View {
             ToolbarItem(placement: .principal) { header }
             ToolbarItem(placement: .topBarTrailing) { trailingButtons }
         }
+        .task { llamadasActivas = await LlamadasRepository.shared.activo() }
         // La conversación es una pantalla de detalle: la barra de pestañas se va mientras está a la vista.
         .nxOcultaBarraInferior()
         .modifier(ChatAttachmentPresenter(viewer: viewer, uploading: store.uploading))
@@ -591,8 +594,33 @@ struct ChatConversationView: View {
         .accessibilityLabel("Opciones")
     }
 
+    /// A quién le suena si llamas desde aquí (regla igual que la web y Android).
+    private var aQuienLlamar: [Int64] {
+        guard let channel else { return [] }
+        return LlamadaTextos.destinatarios(
+            kind: channel.kind,
+            peerId: store.interlocutorId,
+            miembros: store.channelDetail?.members.map { $0.id },
+            yoId: store.currentUserId,
+            supervisada: channel.supervised || channel.readOnly || store.channelDetail?.supervised == true
+        )
+    }
+
     @ViewBuilder
     private var channelMenu: some View {
+        if llamadasActivas, !aQuienLlamar.isEmpty {
+            Button {
+                LlamadasCentro.shared.llamar(aQuienLlamar, video: false)
+            } label: {
+                Label("Llamar", systemImage: "phone")
+            }
+            Button {
+                LlamadasCentro.shared.llamar(aQuienLlamar, video: true)
+            } label: {
+                Label("Videollamada", systemImage: "video")
+            }
+            Divider()
+        }
         Button {
             store.toggleSearch()
         } label: {

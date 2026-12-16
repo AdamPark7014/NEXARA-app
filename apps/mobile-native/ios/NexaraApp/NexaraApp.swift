@@ -15,6 +15,8 @@ struct NexaraApp: App {
                     .environmentObject(appState)
             }
             .environmentObject(session)
+            // Llamadas y videollamadas: la pantalla de llamada encima de todo.
+            .llamadasCapa()
             // Tamaño de letra propio («Mi perfil»): se suma al del sistema para todo el texto que sigue Dynamic Type.
             .nxTamanoDeLetra()
             // Solo el demo de las capturas puede forzar el tema (`NEXARA_DEMO_TEMA`); fuera de él es `nil` y manda el sistema.

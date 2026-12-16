@@ -63,6 +63,8 @@
     <key>UIBackgroundModes</key>
     <array>
         <string>remote-notification</string>
+        <!-- Llamadas: el audio sigue con la pantalla apagada o en otra app. -->
+        <string>audio</string>
     </array>
     <key>NSAppTransportSecurity</key>
     <dict>

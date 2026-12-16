@@ -39,6 +39,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // Dejó de sonar (contestó otro, colgó): se quita el aviso y la pantalla de llamada entrante.
+        if (userInfo["event"] as? String) == "llamada-cancelada" {
+            let id = (userInfo["relatedEntityId"] as? String).flatMap { Int64($0) }
+            Task { @MainActor in
+                if let id { LlamadasCentro.shared.cancelada(id) }
+                completionHandler(.newData)
+            }
+            return
+        }
         guard (userInfo["event"] as? String) == "gps-latido" else {
             completionHandler(.noData)
             return

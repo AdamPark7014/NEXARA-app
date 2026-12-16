@@ -43,6 +43,10 @@ packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
     from: 11.0.0
+  # Llamadas y videollamadas (16-12-2026): cliente de nuestro servidor LiveKit (código abierto).
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    from: 2.0.0
 
 targets:
   NexaraApp:
@@ -77,6 +81,8 @@ targets:
         product: SocketIO
       - package: Firebase
         product: FirebaseMessaging
+      - package: LiveKit
+        product: LiveKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.nexara.mobile.NexaraApp

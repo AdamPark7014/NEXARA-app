@@ -53,6 +53,15 @@ struct ReunionDetalleView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(padding: NxSpacing.screenH)
 
+        if r.videollamada == true, r.estado != "REALIZADA", r.estado != "CANCELADA" {
+            Button {
+                LlamadasCentro.shared.entrarReunion(Int64(r.id))
+            } label: {
+                Label("Entrar a la videollamada", systemImage: "video.fill")
+            }
+            .buttonStyle(NxPrimaryButtonStyle())
+            .accessibilityIdentifier("reunion-videollamada")
+        }
         if r.estado == "REALIZADA" {
             Button { Task { await verActa() } } label: {
                 if bajandoActa { ProgressView().tint(.white) } else { Label("Ver el acta (PDF)", systemImage: "doc.richtext") }

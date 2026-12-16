@@ -74,6 +74,8 @@ struct ReunionDetalle: Decodable, Hashable {
     var asistentes: [AsistenteReunion]?
     var invitadosExternos: [InvitadoExterno]?
     var acuerdos: [AcuerdoReunion]?
+    /// Reunión con videollamada (llamadas, 16-12-2026): se entra desde aquí.
+    var videollamada: Bool?
 }
 
 struct MisAcuerdos: Decodable, Hashable {

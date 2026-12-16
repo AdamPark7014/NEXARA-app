@@ -1,0 +1,117 @@
+import Foundation
+
+// Llamadas y videollamadas (16-12-2026). Espejo de `apps/api/src/llamadas/llamadas.controller.ts`, de
+// `apps/web/lib/llamadas-api.ts` y de `LlamadasApi.kt`. La regla de quién entra, a quién le suena y qué se graba
+// vive en el servidor; la app solo la consume. Todo opcional: un campo que el servidor deje de mandar no tumba la
+// pantalla. Sin cola sin conexión: contestar o colgar tarde sería un error.
+
+struct LlamadasEstadoDto: Decodable {
+    let activo: Bool?
+    let video: Bool?
+    let minuta: Bool?
+}
+
+struct LlamadaPaseDto: Decodable, Equatable {
+    let url: String?
+    let token: String?
+}
+
+struct LlamadaYoDto: Decodable, Equatable {
+    let estado: String?
+    let rol: String?
+    let nota: String?
+}
+
+struct LlamadaParticipanteDto: Decodable, Equatable, Identifiable {
+    let id: Int64?
+    let userId: Int64?
+    let nombre: String?
+    let puesto: String?
+    let foto: String?
+    let rol: String?
+    let estado: String?
+
+    var idEstable: String { "\(id ?? -1)" }
+}
+
+struct LlamadaDto: Decodable, Equatable, Identifiable {
+    let id: Int64?
+    /// INTERNA · CLIENTE · REUNION
+    let origen: String?
+    /// SOPORTE · COMERCIAL · DIRECCION
+    let carril: String?
+    /// RECEPCION · SONANDO · EN_CURSO · TERMINADA · PERDIDA
+    let estado: String?
+    let video: Bool?
+    let motivo: String?
+    let ticketFolio: String?
+    let cliente: String?
+    let meetingId: Int64?
+    let contestadaAt: String?
+    let yo: LlamadaYoDto?
+    let participantes: [LlamadaParticipanteDto]?
+    let pase: LlamadaPaseDto?
+}
+
+struct LlamadaColegaDto: Decodable, Identifiable, Equatable {
+    let id: Int64?
+    let nombre: String?
+    let avatarUrl: String?
+}
+
+final class LlamadasRepository {
+    static let shared = LlamadasRepository()
+    private let api = ApiClient.shared
+    private init() {}
+
+    private struct Vacio: Encodable {}
+
+    /// ¿Está encendido el módulo? Cualquier fallo = no (no se muestran botones de llamar).
+    func activo() async -> Bool {
+        guard let data = try? await api.get("llamadas/estado"),
+              let e = try? JSONDecoder().decode(LlamadasEstadoDto.self, from: data) else { return false }
+        return e.activo == true
+    }
+
+    func activas() async throws -> [LlamadaDto] {
+        try JSONDecoder().decode([LlamadaDto].self, from: try await api.get("llamadas/activas"))
+    }
+
+    func llamar(_ userIds: [Int64], video: Bool) async throws -> LlamadaDto {
+        struct Cuerpo: Encodable { let userIds: [Int64]; let video: Bool }
+        return try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas", body: Cuerpo(userIds: userIds, video: video)))
+    }
+
+    func contestar(_ id: Int64) async throws -> LlamadaDto { try await accion(id, "contestar") }
+    func rechazar(_ id: Int64) async throws -> LlamadaDto { try await accion(id, "rechazar") }
+    func colgar(_ id: Int64) async throws -> LlamadaDto { try await accion(id, "colgar") }
+
+    private func accion(_ id: Int64, _ que: String) async throws -> LlamadaDto {
+        try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/\(id)/\(que)", body: Vacio()))
+    }
+
+    func sumar(_ id: Int64, userId: Int64) async throws -> LlamadaDto {
+        struct Cuerpo: Encodable { let userId: Int64 }
+        return try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/\(id)/sumar", body: Cuerpo(userId: userId)))
+    }
+
+    /// `directo`: sales cuando contesta. Si no, «Presentar primero»: sigues hasta despedirte.
+    func pasar(_ id: Int64, userId: Int64, directo: Bool, nota: String?) async throws -> LlamadaDto {
+        struct Cuerpo: Encodable { let userId: Int64; let modo: String; let nota: String? }
+        let limpia = nota?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cuerpo = Cuerpo(userId: userId, modo: directo ? "directo" : "presentar", nota: (limpia?.isEmpty ?? true) ? nil : limpia)
+        return try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/\(id)/pasar", body: cuerpo))
+    }
+
+    func pase(_ id: Int64) async throws -> LlamadaPaseDto {
+        try JSONDecoder().decode(LlamadaPaseDto.self, from: try await api.get("llamadas/\(id)/pase"))
+    }
+
+    func entrarReunion(_ meetingId: Int64) async throws -> LlamadaDto {
+        try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/reuniones/\(meetingId)/entrar", body: Vacio()))
+    }
+
+    func colegas() async throws -> [LlamadaColegaDto] {
+        try JSONDecoder().decode([LlamadaColegaDto].self, from: try await api.get("chat/colleagues", query: ["todos": "1"]))
+    }
+}

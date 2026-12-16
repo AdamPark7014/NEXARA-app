@@ -175,6 +175,13 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
             completionHandler([])
             return
         }
+        // Llamada que entra con la app abierta: la pantalla de llamada, no un banner.
+        if Self.text(content.userInfo, "event") == "llamada-entrante" {
+            let datos = content.userInfo
+            Task { @MainActor in LlamadasCentro.shared.entrante(userInfo: datos) }
+            completionHandler([.sound])
+            return
+        }
         // La campana del shell se refresca con cada push, no solo cada 45 s.
         Task { @MainActor in await NotificationsBadgeStore.shared.refresh() }
         if Self.isChat(content.userInfo),
@@ -195,6 +202,11 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let content = response.notification.request.content
         let userInfo = content.userInfo
+        if Self.text(userInfo, "event") == "llamada-entrante" {
+            Task { @MainActor in LlamadasCentro.shared.entrante(userInfo: userInfo) }
+            completionHandler()
+            return
+        }
         Task { @MainActor in await NotificationsBadgeStore.shared.refresh() }
         var destination = NotificationDeepLinkResolver.resolve(userInfo: userInfo)
         if Self.isChat(userInfo), Self.lacksChatChannel(destination) {
