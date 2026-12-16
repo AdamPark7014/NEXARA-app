@@ -19,6 +19,15 @@ const RE_NO_DINERO =
 /** Contenedores cuyo contenido numérico es todo dinero aunque la clave no lo diga (`totales.semana`). */
 const RE_CONTENEDOR_DINERO = /^(totales|montos|costos|saldos|tarifas|importes|precios|presupuesto|finanzas|financiero)$/i;
 
+/**
+ * Lo que es costo de operación y no venta (Adam, 12-12-2026: el project manager «nada más ve cuánto cuesta el
+ * proyecto a nivel operativo»). Solo se usa con `dejarCostos`; todo lo demás que suene a dinero sigue oculto,
+ * así un campo nuevo de venta no se escapa.
+ */
+const RE_COSTO = /(costo|cost(?!umbre)|gasto|expense|egreso)/i;
+/** Listas y bloques que son puro costo: viáticos y gastos del proyecto. */
+const RE_CONTENEDOR_COSTO = /^(viaticos|gastos|costos)$/i;
+
 /** Contenedores donde `total` es el total en dinero (la cotización del proyecto). */
 const RE_CONTENEDOR_CON_TOTAL = /^(cotizacion|cotizacionGanada|quote|cotizaciones|quotes|venta|ventas|orden|order|factura|invoice)$/i;
 
@@ -55,8 +64,9 @@ const PROFUNDIDAD_MAX = 12;
  * Devuelve una copia con los montos en `null` (no muta la entrada: la respuesta puede venir de caché).
  * Un objeto que perdió al menos un monto lleva `montosOcultos: true`.
  */
-export function ocultarMontos<T>(valor: T): T {
+export function ocultarMontos<T>(valor: T, opciones: { dejarCostos?: boolean } = {}): T {
   const vistos = new WeakMap<object, unknown>();
+  const dejarCostos = Boolean(opciones.dejarCostos);
 
   const recorrer = (v: unknown, padre: string | null, todoEsDinero: boolean, nivel: number): unknown => {
     if (nivel > PROFUNDIDAD_MAX) return v;
@@ -82,6 +92,11 @@ export function ocultarMontos<T>(valor: T): T {
         esNumerico(x) &&
         !RE_NO_DINERO.test(k) &&
         (esClaveDeDinero(k) || (k === 'total' && totalEsDinero) || (todoEsDinero && !/^(id|.*Id)$/.test(k)));
+      // Quien lleva la operación de un proyecto ve lo que cuesta; lo que se cobra sigue oculto.
+      if (dejarCostos && (RE_CONTENEDOR_COSTO.test(k) || (RE_COSTO.test(k) && (x == null || esNumerico(x))))) {
+        copia[k] = x;
+        continue;
+      }
       if (dinero) {
         copia[k] = null;
         oculto = true;

@@ -41,7 +41,7 @@ import { CostosLigaService, PERIODOS, type Periodo } from './costos-liga.service
 import { CostosProyectoService } from './costos-proyecto.service.js';
 import { CostosTarifasService } from './costos-tarifas.service.js';
 import { LibroCostosService } from './libro-costos.service.js';
-import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
+import { MontosPorProyecto, OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 
 class ParametrosDto {
   /** Fracción: 0.25 = 25 %. */
@@ -317,12 +317,14 @@ export class CostosController {
 
   @Get('proyectos')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  @MontosPorProyecto('costo')
   async lista(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Query('resumen') resumen?: string) {
     return this.proyectos.lista(companyId, await this.actor(user), resumen === '1');
   }
 
   @Get('proyectos/:id')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  @MontosPorProyecto('costo')
   async proyecto(
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,

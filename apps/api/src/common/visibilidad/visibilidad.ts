@@ -115,18 +115,24 @@ export type ProyectoDeQuien = {
 
 /**
  * Lleva el proyecto: su responsable (project manager), quien hizo su cotización (la ganada o cualquiera
- * ligada) y quien lo vendió. Ellos ven el dinero de ESE proyecto aunque no tengan «Ver precios».
+ * ligada) y quien lo vendió. Qué dinero ve cada uno lo separa `pusoElPrecio`.
  * No depende del interruptor: quien lo consulta decide si aplica.
  */
 export function llevaElProyecto(actor: Actor | null | undefined, p: ProyectoDeQuien): boolean {
   const id = actor?.id;
   if (!id) return false;
-  return (
-    p.responsableId === id ||
-    p.vendorId === id ||
-    p.cotizacion?.createdById === id ||
-    Boolean(p.cotizacionesLigadas?.some((c) => c.createdById === id))
-  );
+  return p.responsableId === id || pusoElPrecio(actor, p);
+}
+
+/**
+ * Puso el precio: quien hizo la cotización (la ganada o cualquiera ligada) o quien vendió el proyecto. Ellos ven
+ * lo que se cobra en ESE proyecto. El responsable que no lo cotizó ve lo que cuesta, no lo que se cobra
+ * (Adam, 12-12-2026: «solo pueda ver las ganancias el dueño… los demás solamente ven el costo operativo»).
+ */
+export function pusoElPrecio(actor: Actor | null | undefined, p: ProyectoDeQuien): boolean {
+  const id = actor?.id;
+  if (!id) return false;
+  return p.vendorId === id || p.cotizacion?.createdById === id || Boolean(p.cotizacionesLigadas?.some((c) => c.createdById === id));
 }
 
 /** El mismo criterio como filtro de Prisma, para saber de un golpe qué proyectos lleva alguien. */

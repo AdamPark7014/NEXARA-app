@@ -1,6 +1,7 @@
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ProyectosProfesionalController } from './proyectos-profesional.controller';
 import { ProyectosProfesionalService } from './proyectos-profesional.service';
+import { CostosController } from '../costos/costos.controller';
 import { AccesosController } from '../common/visibilidad/accesos.controller';
 import { MONTOS_POR_PROYECTO } from '../common/visibilidad/ocultar-montos.interceptor';
 import { ProyectoVisibleGuard } from '../common/visibilidad/proyecto-visible.guard';
@@ -19,7 +20,13 @@ describe('/proyectos · quién ve qué', () => {
   it('todas las rutas del proyecto pasan por el guardia de visibilidad y el dinero se decide por proyecto', () => {
     const guardias = Reflect.getMetadata(GUARDS_METADATA, ProyectosProfesionalController) as unknown[];
     expect(guardias).toContain(ProyectoVisibleGuard);
-    expect(Reflect.getMetadata(MONTOS_POR_PROYECTO, ProyectosProfesionalController)).toBe(true);
+    expect(Reflect.getMetadata(MONTOS_POR_PROYECTO, ProyectosProfesionalController)).toBe('venta');
+  });
+
+  it('en Costos, la lista por proyecto y la ficha de un proyecto dejan pasar el costo a quien lo lleva', () => {
+    expect(Reflect.getMetadata(MONTOS_POR_PROYECTO, CostosController.prototype.lista)).toBe('costo');
+    expect(Reflect.getMetadata(MONTOS_POR_PROYECTO, CostosController.prototype.proyecto)).toBe('costo');
+    expect(Reflect.getMetadata(MONTOS_POR_PROYECTO, CostosController)).toBeUndefined();
   });
 
   it('la lista le pasa al servicio el filtro de quien la pide', () => {
