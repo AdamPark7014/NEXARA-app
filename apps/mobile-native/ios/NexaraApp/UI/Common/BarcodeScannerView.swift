@@ -57,6 +57,7 @@ final class BarcodeScannerViewController: UIViewController, AVCaptureMetadataOut
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         previewLayer?.frame = view.bounds
+        if let previewLayer { NxGiroCamara.enderezar(previewLayer, en: view) }
     }
 
     override func viewWillAppear(_ animated: Bool) {

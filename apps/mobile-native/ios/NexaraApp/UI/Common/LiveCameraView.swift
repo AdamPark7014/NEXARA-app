@@ -107,6 +107,8 @@ final class CameraSessionController: NSObject, ObservableObject {
 
     /// Dispara cuando el usuario ya encuadró. `completion` llega en el hilo principal.
     func capture(_ completion: @escaping (UIImage?) -> Void) {
+        // Como está la pantalla al disparar (vertical u horizontal): la foto sale derecha.
+        let angulo = Thread.isMainThread ? MainActor.assumeIsolated { NxGiroCamara.actual } : 90
         queue.async { [weak self] in
             guard let self, self.videoInput != nil, self.session.isRunning else {
                 DispatchQueue.main.async { completion(nil) }
@@ -114,7 +116,7 @@ final class CameraSessionController: NSObject, ObservableObject {
             }
             self.photoCallback = completion
             if let connection = self.photoOutput.connection(with: .video) {
-                self.applyOrientation(to: connection)
+                self.applyOrientation(to: connection, angulo: angulo)
             }
             self.photoOutput.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
         }
@@ -159,12 +161,9 @@ final class CameraSessionController: NSObject, ObservableObject {
         }
     }
 
-    /// Vertical siempre (la app solo corre en vertical) y la frontal en espejo,
-    /// para que la foto salga como se vio en pantalla.
-    private func applyOrientation(to connection: AVCaptureConnection) {
-        if connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90
-        }
+    /// Según la pantalla (vertical por omisión) y la frontal en espejo, para que la foto salga como se vio.
+    private func applyOrientation(to connection: AVCaptureConnection, angulo: CGFloat = 90) {
+        NxGiroCamara.aplicar(angulo, a: connection)
         if connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = position == .front
@@ -194,6 +193,12 @@ final class CameraPreviewUIView: UIView {
     var previewLayer: AVCaptureVideoPreviewLayer {
         // `layerClass` garantiza el tipo.
         layer as! AVCaptureVideoPreviewLayer
+    }
+
+    /// Al girar la pantalla (o al entrar en una ventana de iPad) la vista previa se endereza.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        NxGiroCamara.enderezar(previewLayer, en: self)
     }
 }
 

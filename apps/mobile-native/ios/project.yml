@@ -86,11 +86,13 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: mx.nexara.mobile.NexaraApp
-        # Solo iPhone ("1"). Apple revisó la 1.0 en un iPad Air porque el binario
-        # declaraba iPhone + iPad ("1,2") sin que la interfaz se hubiera diseñado
-        # ni probado para iPad. Se vuelve a "1,2" solo cuando exista versión de
-        # iPad; hasta entonces, iPhone-only.
-        TARGETED_DEVICE_FAMILY: "1"
+        # iPhone + iPad ("1,2") desde el 16-12-2026 (Adam: que se adapte a pantallas anchas
+        # y en horizontal). Antes era solo iPhone porque Apple revisó la 1.0 en un iPad Air
+        # sin que la interfaz estuviera pensada para iPad. Ahora todo va en una columna de
+        # lectura centrada (`nxColumnaLegible`), gira en las cuatro orientaciones y la cámara
+        # sigue a la pantalla (`NxGiroCamara`). OJO al publicar: con iPad la tienda pide
+        # capturas de iPad y Apple no deja quitar el iPad después.
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # `INFOPLIST_FILE` en vez del bloque `info:` a propósito. Con `info:`,

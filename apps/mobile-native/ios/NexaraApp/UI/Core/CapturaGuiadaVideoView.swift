@@ -125,8 +125,11 @@ final class VueltaCamaraControlador: NSObject, ObservableObject, AVCaptureFileOu
         let destino = FileManager.default.temporaryDirectory
             .appendingPathComponent("vuelta-\(UUID().uuidString)")
             .appendingPathExtension("mov")
+        let angulo = Thread.isMainThread ? MainActor.assumeIsolated { NxGiroCamara.actual } : 90
         cola.async { [weak self] in
             guard let self, self.session.isRunning, !self.salida.isRecording else { return }
+            // El video sale derecho aunque la pantalla esté en horizontal.
+            NxGiroCamara.aplicar(angulo, a: self.salida.connection(with: .video))
             self.salida.startRecording(to: destino, recordingDelegate: self)
         }
     }

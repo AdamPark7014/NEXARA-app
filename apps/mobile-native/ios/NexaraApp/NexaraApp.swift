@@ -116,6 +116,8 @@ struct RootView: View {
                 }
             }
         }
+        // iPad y horizontal (16-12-2026): la app en una columna centrada, sin estirarse de orilla a orilla.
+        .nxColumnaLegible()
         // El aviso de sesión expirada envuelve la app entera, como el
         // `SessionExpiredHost` de Android: la expiración se confirma en cualquier
         // petición y hay que explicarla esté donde esté la persona.
