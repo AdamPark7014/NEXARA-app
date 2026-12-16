@@ -795,6 +795,8 @@ model Department {
 
 model User {
   asistenteMensajes AsistenteMensaje[] @relation("AsistenteMensajeUsuario")
+  soporteCasos SoporteCaso[] @relation("SoporteCasoAutor")
+  soporteCasosAtendidos SoporteCaso[] @relation("SoporteCasoAtiende")
   planesDiariosAutor PlanDiario[] @relation("PlanesDiariosAutor")
   planesDiariosSupervisor PlanDiario[] @relation("PlanesDiariosSupervisor")
   cierresDiarios CierreDiario[] @relation("CierresDiariosSupervisor")
@@ -3853,6 +3855,8 @@ enum NotificationType {
   VIATICO_TICKET_APROBADO
   VIATICO_TICKET_VENCE_HOY
   VEHICLE_REQUEST_NEXT_STEP
+  /// Falla real o probable que el Asistente NEXARA comprobó contra los registros (para quien administra la plataforma).
+  SOPORTE_CASO
 }
 
 model Notification {
@@ -6757,6 +6761,7 @@ model CompanyProfile {
   asistenteMensajes AsistenteMensaje[]
   asistenteConocimiento AsistenteConocimiento[]
   asistentePublicoMensajes AsistentePublicoMensaje[]
+  soporteCasos SoporteCaso[]
   planesDiarios PlanDiario[]
   medidasDisciplinarias MedidaDisciplinaria[]
   cargosPorPerdida CargoPorPerdida[]
@@ -7385,6 +7390,50 @@ model AsistentePublicoMensaje {
   @@index([companyId, createdAt])
   @@index([sesion])
   @@map("asistente_publico_mensajes")
+}
+
+/// Lo que el personal le reporta o le sugiere al Asistente NEXARA. Un reporte de falla se comprueba contra los
+/// registros (bitácora de mutaciones, asistencias, evidencias) y aquí queda el veredicto con lo que se encontró,
+/// para la bandeja de quien administra la plataforma. Ninguna IA cambia código con esto: el caso se copia para que
+/// lo atienda una persona (Adam, 16-12-2026: «Avisarme y mi Claude corrige»).
+model SoporteCaso {
+  id            Int            @id @default(autoincrement())
+  companyId     Int
+  userId        Int
+  /// falla | sugerencia
+  tipo          String         @db.VarChar(12)
+  /// asistencia | evidencia | actividad | viaticos | cotizacion | app | otro
+  tema          String         @db.VarChar(20)
+  /// falla: registrado | rechazado | falla-servidor | sin-rastro. sugerencia: mejora | quita-control
+  veredicto     String         @db.VarChar(20)
+  /// Lo que escribió la persona.
+  texto         String         @db.Text
+  /// Lo que le contestó el asistente.
+  respuesta     String         @db.Text
+  /// Una línea de lo que se encontró.
+  resumen       String         @db.VarChar(500)
+  /// Lo que se encontró en los registros: horas, rutas, estados y códigos. Nunca el cuerpo de una petición.
+  evidencia     Json?
+  /// Lo que la persona agregó al insistir (hora, teléfono).
+  detalle       String?        @db.Text
+  insistio      Boolean        @default(false)
+  /// Se le avisó a quien administra la plataforma.
+  avisado       Boolean        @default(false)
+  /// nuevo | atendido | descartado
+  estado        String         @default("nuevo") @db.VarChar(12)
+  nota          String?        @db.VarChar(1000)
+  atendidoPorId Int?
+  atendidoAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  company       CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user          User           @relation("SoporteCasoAutor", fields: [userId], references: [id], onDelete: Cascade)
+  atendidoPor   User?          @relation("SoporteCasoAtiende", fields: [atendidoPorId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, estado, createdAt])
+  @@index([companyId, userId, createdAt])
+  @@index([companyId, tema, createdAt])
+  @@map("soporte_casos")
 }
 
 /// Webhooks outbound — integración enterprise (Stripe/Atlassian-style)

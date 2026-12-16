@@ -33,6 +33,8 @@ import { AsistenteConocimientoService } from './asistente-conocimiento.service.j
 import { audienciasDe, type Audiencia } from './conocimiento.js';
 import { TURNOS_DE_MEMORIA, transcripcion, type Turno } from './conversacion.js';
 import { destinoEnGrupo, foliosComoLigas } from './destino-respuesta.js';
+import { SoporteService } from './soporte/soporte.service.js';
+import { CONTROLES_PROTEGIDOS } from './soporte/controles-protegidos.js';
 
 export type PropuestaChat = {
   resumen: string;
@@ -121,6 +123,7 @@ export class AsistenteChatService {
     private readonly memoria: AsistenteMemoriaService,
     private readonly conocimiento: AsistenteConocimientoService,
     private readonly parametros: ParametrosService,
+    private readonly soporte: SoporteService,
   ) {}
 
   /** Cuántas respondió el código y cuántas la IA hoy (para medir que la IA sea la excepción). */
@@ -246,7 +249,6 @@ export class AsistenteChatService {
    */
   private async enGrupo(pregunta: string, user: Actor, tenantId: number, canalId: number): Promise<RespuestaAsistenteChat> {
     const intencion = detectarIntencion(pregunta);
-    const destino = destinoEnGrupo(intencion.tipo);
     const respuesta =
       intencion.tipo === 'folios'
         ? await this.foliosEnGrupo(user, tenantId, intencion.folios)
@@ -255,6 +257,8 @@ export class AsistenteChatService {
       respuesta.intencion === 'fuera-de-tema' ||
       (respuesta.intencion === 'ia' && (respuesta.fuente === 'codigo' || respuesta.texto === FUERA_DE_TEMA));
     if (esAviso) return { ...respuesta, id: null, publicado: false, privado: true, aviso: AVISO_SISTEMA, contacto: null };
+    // El destino sale de lo que se contestó: el seguimiento de un reporte llega como pregunta abierta y es privado.
+    const destino = destinoEnGrupo(respuesta.intencion);
     if (!destino.publicar) {
       const guardado = await this.memoria.guardarIntercambio(tenantId, user.id, {
         pregunta,
@@ -304,6 +308,12 @@ export class AsistenteChatService {
       sugerencias,
       accion: null,
     });
+    // «Sí la registré, a las 8:50»: si la persona tiene un reporte abierto de hace minutos, esto lo continúa.
+    if (intencion.tipo === 'ia' || intencion.tipo === 'mi-asistencia') {
+      // Si esa búsqueda falla, la pregunta de siempre se contesta igual.
+      const sigue = await this.soporte.seguimiento(user, tenantId, pregunta).catch((e) => this.sinSoporte('seguimiento', e));
+      if (sigue) return { intencion: 'reporte-falla', fuente: 'codigo', texto: sigue.texto, sugerencias: [], accion: null };
+    }
     switch (intencion.tipo) {
       case 'saludo':
         return de(`¡Hola${user.nombre ? `, ${user.nombre.split(' ')[0]}` : ''}! ¿En qué te ayudo con NEXARA?`);
@@ -320,6 +330,8 @@ export class AsistenteChatService {
             '• Tu asistencia de hoy.',
             '• El estado de una actividad o cotización: escribe su folio (AN-0351, NEX-…).',
             '• Cómo hacer algo o dónde está: «¿cómo pido viáticos?», «¿dónde veo mis retardos?».',
+            '• Si algo te falló («registré mi entrada y no se ve»), lo reviso contra los registros, te digo qué pasó y lo dejo anotado en soporte.',
+            '• Sugerencias para mejorar la plataforma: las anoto para quien la administra.',
             ...(ctx.modo ? ['• Dudas del trabajo: reglas de la empresa que estén escritas aquí y dudas técnicas de CCTV, accesos y redes.'] : []),
             ...(isChainTopAuthority(user) ? ['• Asignar trabajo: «asígnale a Raúl revisar las cámaras mañana a las 10» (te pido confirmación).'] : []),
           ].join('\n'),
@@ -340,10 +352,31 @@ export class AsistenteChatService {
         return de(await this.folios(user, tenantId, intencion.folios), []);
       case 'asignar':
         return this.asignar(pregunta, user, tenantId);
+      case 'reporte-falla':
+        // Sin poder leer los registros no hay veredicto: se dice tal cual, nunca «no hay nada tuyo».
+        return de(
+          (await this.soporte.reporte(user, tenantId, pregunta, intencion.reporte).catch((e) => this.sinSoporte('reporte', e)))?.texto ??
+            'No pude revisar tus registros en este momento. Escríbemelo de nuevo en unos minutos; si urge, avísale a tu jefe para que no te afecte.',
+          [],
+        );
+      case 'sugerencia': {
+        const control = CONTROLES_PROTEGIDOS.find((c) => c.id === intencion.control) ?? null;
+        return de(
+          (await this.soporte.sugerencia(user, tenantId, pregunta, control).catch((e) => this.sinSoporte('sugerencia', e)))?.texto ??
+            'No pude guardar tu sugerencia en este momento. Escríbemela de nuevo en unos minutos.',
+          [],
+        );
+      }
       case 'ia':
       default:
         return ctx.modo ? this.conIAv2(pregunta, user, tenantId, ctx.modo, ctx.previos) : this.conIA(pregunta, user, tenantId);
     }
+  }
+
+  /** Soporte no pudo leer o guardar: queda en el log del servidor y quien llama decide qué contestar. */
+  private sinSoporte(paso: string, e: unknown): null {
+    this.logger.warn(`soporte (${paso}) falló: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+    return null;
   }
 
   // ─────────────────────────── consultas (sin IA) ───────────────────────────

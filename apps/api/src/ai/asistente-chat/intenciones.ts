@@ -9,6 +9,8 @@
  */
 import { temaSeguro } from './ayuda-core.js';
 import { normalizarTexto } from './texto.js';
+import type { ControlProtegido } from './soporte/controles-protegidos.js';
+import { detectarReporte, detectarSugerencia, type ReporteDetectado } from './soporte/soporte-intencion.js';
 
 export type CuandoPendientes = 'hoy' | 'manana' | 'vencidas' | 'todas';
 
@@ -22,6 +24,10 @@ export type Intencion =
   | { tipo: 'folios'; folios: string[] }
   | { tipo: 'ayuda'; temaId: string }
   | { tipo: 'asignar' }
+  /** Dice que algo le falló: se comprueba contra los registros (`soporte/`). */
+  | { tipo: 'reporte-falla'; reporte: ReporteDetectado }
+  /** Propone algo para la plataforma; `control` si lo que pide es quitar un control. */
+  | { tipo: 'sugerencia'; control: ControlProtegido['id'] | null }
   | { tipo: 'fuera-de-tema' }
   | { tipo: 'ia' };
 
@@ -78,6 +84,12 @@ export function detectarIntencion(pregunta: string): Intencion {
   const palabras = n.split(' ').length;
 
   if (ASIGNAR.test(n)) return { tipo: 'asignar' };
+
+  // Soporte va antes que los folios y la guía: «no me deja finalizar AN-0351» es un reporte, no una consulta.
+  const sugerencia = detectarSugerencia(pregunta);
+  if (sugerencia) return { tipo: 'sugerencia', control: sugerencia.control?.id ?? null };
+  const reporte = detectarReporte(pregunta);
+  if (reporte) return { tipo: 'reporte-falla', reporte };
 
   // Con un folio, lo útil es su estado y su tarjeta, aunque pregunten «¿cómo va…?».
   const folios = foliosEnTexto(pregunta);

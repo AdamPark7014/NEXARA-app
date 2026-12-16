@@ -44,6 +44,13 @@ export const AUDIT_EXCLUDED = new Set<string>([
 export const PILOTO_SIN_AUDITORIA_NI_AVISO = new Set<string>(['HistorialRegistro', 'PilotoHallazgo', 'ReglaNuevaConteo']);
 
 /**
+ * La conversación de cada persona con el Asistente NEXARA (y la de los visitantes del sitio). Es privada y la tabla
+ * misma es el registro: copiarla a audit_logs la dejaría a la vista de quien consulta la auditoría y «Borrar
+ * conversación» no borraría nada. Tampoco se difunde por tiempo real: la respuesta ya viaja en la propia petición.
+ */
+export const CONVERSACION_CON_ASISTENTE = new Set<string>(['AsistenteMensaje', 'AsistentePublicoMensaje']);
+
+/**
  * Modelos que escribe solo la sincronización del catálogo de CT y de INTEGRA. Sin una persona detrás, su registro es
  * la tabla misma: el 28-11-2026 eran 4.1 M de las 4.25 M de filas de audit_logs (96.5 %), todas con `userId` nulo y
  * los UPSERT sin siquiera guardar qué cambió. Cada escritura sin autor ni se audita ni se avisa por tiempo real
@@ -178,7 +185,9 @@ export function decidirEscritura(
   result: unknown,
   autorId?: number | null,
 ): { avisar: boolean; auditar: boolean } {
-  if (model === 'AuditLog' || PILOTO_SIN_AUDITORIA_NI_AVISO.has(model)) return { avisar: false, auditar: false };
+  if (model === 'AuditLog' || PILOTO_SIN_AUDITORIA_NI_AVISO.has(model) || CONVERSACION_CON_ASISTENTE.has(model)) {
+    return { avisar: false, auditar: false };
+  }
   const ruido = isAuditNoise(model, action, args, result, autorId);
   return { avisar: !ruido, auditar: !ruido && !AUDIT_EXCLUDED.has(model) };
 }

@@ -115,3 +115,39 @@ describe('parte de IA', () => {
     });
   });
 });
+
+describe('soporte: reportes de falla y sugerencias (Adam, 16-12-2026)', () => {
+  it('un reporte de falla va a revisión contra los registros, no a la guía ni a la IA', () => {
+    expect(detectarIntencion('registré mi entrada, pero no se vio en la plataforma')).toMatchObject({
+      tipo: 'reporte-falla',
+      reporte: { tema: 'asistencia', marca: 'entrada' },
+    });
+    expect(detectarIntencion('mi app se trabó y mi evidencia no sé qué')).toMatchObject({ tipo: 'reporte-falla', reporte: { tema: 'evidencia' } });
+  });
+
+  it('con folio sigue siendo un reporte: lo que importa es que algo falló', () => {
+    expect(detectarIntencion('no me deja finalizar la actividad AN-0351')).toMatchObject({ tipo: 'reporte-falla', reporte: { tema: 'actividad' } });
+  });
+
+  it('una sugerencia dice si quiere quitar un control', () => {
+    expect(detectarIntencion('quita la geolocalización')).toEqual({ tipo: 'sugerencia', control: 'geolocalizacion' });
+    expect(detectarIntencion('sugiero que la app muestre la ruta en camión')).toEqual({ tipo: 'sugerencia', control: null });
+  });
+
+  it.each([
+    ['¿Cómo subo evidencias?', 'ayuda'],
+    ['¿Quién no ha checado?', 'jornada'],
+    ['asígnale a Raúl revisar las cámaras mañana', 'asignar'],
+    ['mis pendientes de hoy', 'pendientes'],
+  ])('«%s» sigue siendo %s', (texto, tipo) => {
+    expect(detectarIntencion(texto).tipo).toBe(tipo);
+  });
+
+  it.each(['¿debería checar salida si salgo a comer?', '¿se quita el retardo si justifico?', '¿dónde veo las sugerencias?'])(
+    'una duda («%s») no se toma por sugerencia ni por reporte',
+    (texto) => {
+      expect(['reporte-falla', 'sugerencia']).not.toContain(detectarIntencion(texto).tipo);
+    },
+  );
+});
+

@@ -27,7 +27,8 @@ function armar(opts: { canal?: unknown; asignadas?: unknown[]; alcance?: { isOmn
     texto: jest.fn().mockResolvedValue('privado, grupos'),
     numero: jest.fn().mockResolvedValue(20),
   } as any;
-  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros);
+  const soporte = { reporte: jest.fn(), sugerencia: jest.fn(), seguimiento: jest.fn().mockResolvedValue(null) } as any;
+  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros, soporte);
   return { svc, prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros };
 }
 

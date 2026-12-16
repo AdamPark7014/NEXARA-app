@@ -9,6 +9,7 @@ import type { ActorLiga } from '../../chat/ligas/ligas.service.js';
 import { AsistenteChatService } from './asistente-chat.service.js';
 import { AsistenteMemoriaService } from './asistente-memoria.service.js';
 import { AsistenteConocimientoService } from './asistente-conocimiento.service.js';
+import { SoporteService } from './soporte/soporte.service.js';
 
 type Sesion = ActorLiga & { nombre?: string | null; email?: string | null; roleKey?: string | null };
 
@@ -24,6 +25,7 @@ export class AsistenteChatController {
     private readonly asistente: AsistenteChatService,
     private readonly memoria: AsistenteMemoriaService,
     private readonly conocimiento: AsistenteConocimientoService,
+    private readonly soporte: SoporteService,
   ) {}
 
   /** Qué está encendido (chat privado, grupos), si hay IA y cuántas preguntas abiertas le quedan hoy. */
@@ -33,6 +35,8 @@ export class AsistenteChatController {
       ...(await this.asistente.estado(user, companyId)),
       /** Puede escribir los textos de la empresa (dirección y RH): la web le enseña la pantalla. */
       administra: this.conocimiento.ambitosDe(user).length > 0,
+      /** Ve la bandeja de soporte (dirección y quien administra la plataforma) y cuántos casos esperan. */
+      ...(this.soporte.puedeVerBandeja(user) && companyId ? { soporte: { nuevos: await this.soporte.nuevos(companyId) } } : {}),
     };
   }
 
@@ -64,6 +68,28 @@ export class AsistenteChatController {
   @Delete('conversacion')
   borrarConversacion(@CurrentUser() user: Sesion, @CurrentCompanyId() companyId: number | null) {
     return this.memoria.borrar(requireCompanyId(companyId), user.id);
+  }
+
+  // ── Bandeja de soporte: lo que el personal reportó o sugirió y lo que el asistente encontró en los registros. ──
+
+  @Get('casos')
+  casos(
+    @CurrentUser() user: Sesion,
+    @CurrentCompanyId() companyId: number | null,
+    @Query('estado') estado?: string,
+    @Query('tipo') tipo?: string,
+  ) {
+    return this.soporte.bandeja(user, requireCompanyId(companyId), { estado, tipo });
+  }
+
+  @Patch('casos/:id')
+  marcarCaso(
+    @CurrentUser() user: Sesion,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { estado?: string; nota?: string },
+  ) {
+    return this.soporte.marcar(user, requireCompanyId(companyId), id, body ?? {});
   }
 
   // ── Textos de la empresa (lo que el asistente sabe de reglas y políticas). Dirección; RH, lo del personal. ──

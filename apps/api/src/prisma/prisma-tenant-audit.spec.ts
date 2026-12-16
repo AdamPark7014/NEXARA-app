@@ -279,6 +279,17 @@ describe('decidirEscritura', () => {
     });
   });
 
+  it('la conversación con el asistente ni se audita ni se difunde: es privada y la tabla misma es el registro', () => {
+    for (const modelo of ['AsistenteMensaje', 'AsistentePublicoMensaje']) {
+      expect(decidirEscritura(modelo, 'create', {}, { id: 1 }, 7)).toEqual({ avisar: false, auditar: false });
+      // «Borrar conversación» tampoco deja copia de lo borrado.
+      expect(decidirEscritura(modelo, 'deleteMany', {}, { count: 12 }, 7)).toEqual({ avisar: false, auditar: false });
+    }
+    // Lo que administra dirección (casos de soporte, textos de la empresa) sí deja constancia de quién lo cambió.
+    expect(decidirEscritura('SoporteCaso', 'update', {}, { id: 1 }, 7)).toEqual({ avisar: true, auditar: true });
+    expect(decidirEscritura('AsistenteConocimiento', 'update', {}, { id: 1 }, 7)).toEqual({ avisar: true, auditar: true });
+  });
+
   it('una masiva que no tocó filas no avisa ni se audita', () => {
     expect(decidirEscritura('ChatChannelMember', 'updateMany', {}, { count: 0 })).toEqual({
       avisar: false,

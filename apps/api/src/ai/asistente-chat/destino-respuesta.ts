@@ -18,9 +18,13 @@ const PERSONALES: ReadonlySet<Intencion['tipo']> = new Set(['pendientes', 'mi-as
 
 export const AVISO_PERSONAL = 'Solo tú ves esta respuesta: son datos tuyos y no los pongo en el grupo.';
 export const AVISO_ACCION = 'Solo tú ves esta propuesta: una asignación la confirmas tú, no el grupo.';
+export const AVISO_REPORTE = 'Solo tú ves esta respuesta: revisé tus registros y eso no va en el grupo.';
+export const AVISO_SUGERENCIA = 'Solo tú ves esta respuesta: tu sugerencia va a quien administra la plataforma, no al grupo.';
 
 export function destinoEnGrupo(tipo: Intencion['tipo']): DestinoRespuesta {
   if (tipo === 'asignar') return { publicar: false, motivo: 'accion', aviso: AVISO_ACCION };
+  if (tipo === 'reporte-falla') return { publicar: false, motivo: 'personal', aviso: AVISO_REPORTE };
+  if (tipo === 'sugerencia') return { publicar: false, motivo: 'personal', aviso: AVISO_SUGERENCIA };
   if (PERSONALES.has(tipo)) return { publicar: false, motivo: 'personal', aviso: AVISO_PERSONAL };
   return { publicar: true };
 }

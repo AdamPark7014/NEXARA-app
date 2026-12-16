@@ -152,6 +152,7 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   AsistenteMensaje: A_MANO('asistente-memoria.service.ts es el único que la toca y toda consulta lleva { companyId, userId } de la sesión: nadie lee la conversación de otra persona.'),
   AsistenteConocimiento: A_MANO('asistente-conocimiento.service.ts lista y lee con companyId, y edita o borra con { id, companyId }; paraIA() filtra además por ámbito, activo y audiencia.'),
   AsistentePublicoMensaje: A_MANO('asistente-publico.service.ts escribe con la empresa pública resuelta en el servidor y la lista de dirección filtra por companyId.'),
+  SoporteCaso: A_MANO('soporte.service.ts es el único que la toca: guarda con la empresa de la sesión, la bandeja lista y cuenta por companyId, y marcar() busca con { id, companyId } antes de actualizar.'),
   Documento: A_MANO('documentos.service.ts lista con companyId, busca con { id, companyId, deletedAt: null } antes de editar, emitir o borrar, y el folio se calcula por empresa.'),
   IntegraVehicle: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
   IntegraSyncRun: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),

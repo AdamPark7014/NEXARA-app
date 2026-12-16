@@ -15,6 +15,13 @@ describe('destinoEnGrupo: qué se publica cuando arroban al asistente en un grup
     if (!d.publicar) expect(d.aviso).toMatch(/solo tú/i);
   });
 
+  it.each(['reporte-falla', 'sugerencia'] as const)('soporte («%s») nunca sale al grupo: lleva sus registros o va a quien administra', (tipo) => {
+    const d = destinoEnGrupo(tipo);
+    expect(d.publicar).toBe(false);
+    expect(d).toMatchObject({ motivo: 'personal' });
+    if (!d.publicar) expect(d.aviso).toMatch(/solo tú/i);
+  });
+
   it('una asignación nunca se propone a la vista del grupo', () => {
     expect(destinoEnGrupo('asignar')).toMatchObject({ publicar: false, motivo: 'accion' });
   });

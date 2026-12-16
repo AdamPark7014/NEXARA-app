@@ -17,6 +17,7 @@ function armar(
     rh?: { id: number; nombre: string } | null;
     conocimiento?: string;
     tarjetas?: Record<string, unknown>;
+    seguimiento?: { texto: string; veredicto: string; casoId: number; avisado: boolean } | null;
   } = {},
 ) {
   const persona =
@@ -61,8 +62,13 @@ function armar(
     texto: jest.fn().mockResolvedValue(opts.donde ?? 'privado, grupos'),
     numero: jest.fn().mockResolvedValue(opts.tope ?? 20),
   } as any;
-  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros);
-  return { svc, prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros };
+  const soporte = {
+    reporte: jest.fn().mockResolvedValue({ texto: 'Revisé los registros de la plataforma: hoy no hay ninguna entrada tuya.', veredicto: 'sin-rastro', casoId: 41, avisado: false }),
+    sugerencia: jest.fn().mockResolvedValue({ texto: 'Gracias, quedó anotada tu sugerencia.', veredicto: 'mejora', casoId: 42, avisado: false }),
+    seguimiento: jest.fn().mockResolvedValue(opts.seguimiento ?? null),
+  } as any;
+  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros, soporte);
+  return { svc, prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros, soporte };
 }
 
 const yo = { id: 5, nombre: 'Laura Méndez', email: 'laura@nexara.com.mx', roleKey: 'ing_campo', permissions: [] };
@@ -270,3 +276,87 @@ describe('AsistenteChatService · interruptor y compatibilidad', () => {
     expect(memoria.guardarIntercambio).not.toHaveBeenCalled();
   });
 });
+
+describe('AsistenteChatService · soporte (Adam, 16-12-2026)', () => {
+  const REPORTE = 'registré mi entrada pero no se vio en la plataforma';
+
+  it('en privado, un reporte se comprueba contra los registros y no gasta IA', async () => {
+    const { svc, soporte, claude, memoria } = armar();
+    const r = await svc.responder(yo, 1, { texto: REPORTE, modo: 'privado' });
+    expect(r).toMatchObject({ intencion: 'reporte-falla', fuente: 'codigo', privado: true });
+    expect(r.texto).toContain('Revisé los registros de la plataforma');
+    expect(soporte.reporte).toHaveBeenCalledWith(yo, 1, REPORTE, expect.objectContaining({ tema: 'asistencia', marca: 'entrada' }));
+    expect(claude.json).not.toHaveBeenCalled();
+    expect(memoria.guardarIntercambio).toHaveBeenCalledWith(1, 5, expect.objectContaining({ intencion: 'reporte-falla' }));
+  });
+
+  it('en un grupo, el reporte se contesta solo a quien lo dijo', async () => {
+    const { svc, chat } = armar();
+    const r = await svc.responder(yo, 1, { texto: `@asistente ${REPORTE}`, modo: 'grupo', channelId: 77 });
+    expect(r).toMatchObject({ intencion: 'reporte-falla', publicado: false, privado: true });
+    expect(r.aviso).toMatch(/solo tú/i);
+    expect(chat.publicarComoAsistente).not.toHaveBeenCalled();
+  });
+
+  it('una sugerencia queda anotada y tampoco sale al grupo', async () => {
+    const { svc, soporte, chat } = armar();
+    const r = await svc.responder(yo, 1, { texto: '@asistente sugiero que la app muestre la ruta en camión', modo: 'grupo', channelId: 77 });
+    expect(r).toMatchObject({ intencion: 'sugerencia', publicado: false, privado: true });
+    expect(soporte.sugerencia).toHaveBeenCalledWith(yo, 1, 'sugiero que la app muestre la ruta en camión', null);
+    expect(chat.publicarComoAsistente).not.toHaveBeenCalled();
+  });
+
+  it('quitar un control llega al servicio con ese control', async () => {
+    const { svc, soporte } = armar();
+    await svc.responder(yo, 1, { texto: 'quita la geolocalización', modo: 'privado' });
+    expect(soporte.sugerencia.mock.calls[0][3]).toMatchObject({ id: 'geolocalizacion' });
+  });
+
+  it('la respuesta a «dime a qué hora» sigue el reporte abierto en vez de ir a la IA', async () => {
+    const { svc, soporte, claude } = armar({ seguimiento: { texto: 'Anotado: dices que fue a las 8:50.', veredicto: 'sin-rastro', casoId: 41, avisado: true } });
+    const r = await svc.responder(yo, 1, { texto: 'sí la registré, a las 8:50 desde mi Samsung', modo: 'privado' });
+    expect(r).toMatchObject({ intencion: 'reporte-falla', fuente: 'codigo', texto: 'Anotado: dices que fue a las 8:50.' });
+    expect(soporte.seguimiento).toHaveBeenCalled();
+    expect(claude.json).not.toHaveBeenCalled();
+  });
+
+  it('un seguimiento dicho en un grupo tampoco se publica', async () => {
+    const { svc, chat } = armar({ seguimiento: { texto: 'Anotado.', veredicto: 'sin-rastro', casoId: 41, avisado: true } });
+    const r = await svc.responder(yo, 1, { texto: '@asistente sí la registré a las 8:50', modo: 'grupo', channelId: 77 });
+    expect(r).toMatchObject({ publicado: false, privado: true });
+    expect(chat.publicarComoAsistente).not.toHaveBeenCalled();
+  });
+
+  it('sin reporte abierto, una pregunta abierta sigue yendo a la IA', async () => {
+    const { svc, claude } = armar();
+    await svc.responder(yo, 1, { texto: ABIERTA, modo: 'privado' });
+    expect(claude.json).toHaveBeenCalled();
+  });
+
+  it('si buscar el reporte abierto falla, la pregunta de siempre se contesta igual', async () => {
+    const { svc, soporte, claude } = armar();
+    soporte.seguimiento.mockRejectedValue(new Error('base caída'));
+    const r = await svc.responder(yo, 1, { texto: ABIERTA, modo: 'privado' });
+    expect(r.intencion).toBe('ia');
+    expect(claude.json).toHaveBeenCalled();
+  });
+
+  it('si no se pueden leer los registros, lo dice y no inventa un veredicto ni truena', async () => {
+    const { svc, soporte } = armar();
+    soporte.reporte.mockRejectedValue(new Error('base caída'));
+    const r = await svc.responder(yo, 1, { texto: REPORTE, modo: 'privado' });
+    expect(r).toMatchObject({ intencion: 'reporte-falla', fuente: 'codigo' });
+    expect(r.texto).toContain('No pude revisar tus registros');
+    expect(r.texto).not.toMatch(/no hay ninguna|sí quedó|falló/i);
+  });
+
+  it('si la sugerencia no se pudo guardar, no dice que quedó anotada', async () => {
+    const { svc, soporte } = armar();
+    soporte.sugerencia.mockRejectedValue(new Error('base caída'));
+    const r = await svc.responder(yo, 1, { texto: 'sugiero que la app muestre la ruta en camión', modo: 'privado' });
+    expect(r.intencion).toBe('sugerencia');
+    expect(r.texto).toContain('No pude guardar tu sugerencia');
+    expect(r.texto).not.toMatch(/quedó anotada/i);
+  });
+});
+

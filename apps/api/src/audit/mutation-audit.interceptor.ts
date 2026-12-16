@@ -32,6 +32,18 @@ export function skipsMutationAudit(path: string): boolean {
 }
 
 /**
+ * Rutas donde la petición ES una conversación con el asistente. La fila se guarda (ruta, resultado y duración sirven
+ * para soporte), pero sin el cuerpo: lo que alguien le pregunta en privado no se copia a una tabla que leen los
+ * visores de auditoría, y «Borrar conversación» borra de verdad. La conversación vive en su propia tabla.
+ */
+const RUTAS_SIN_CUERPO = new Set(['/api/chat/asistente', '/api/asistente-publico']);
+
+/** ¿De esta ruta se guarda la fila pero no lo que traía la petición? */
+export function omiteCuerpoEnBitacora(path: string): boolean {
+  return RUTAS_SIN_CUERPO.has(path.replace(/\/+$/, ''));
+}
+
+/**
  * El JSON `changes` de una fila de la bitácora de mutaciones. Un rechazo (`status: 'error'`) suma lo
  * que ya sabía el filtro de excepciones: `httpStatus` (422, 409, 500…), `codigo` (el `code` propio,
  * `JORNADA_NO_ABIERTA`…), `errorCode` y `interno` (qué falló y dónde, sin valores entre comillas
@@ -169,7 +181,7 @@ export class MutationAuditInterceptor implements NestInterceptor {
             errorCode: input.errorCode,
             error: input.error,
             interno: input.interno,
-            requestSanitizado: this.sanitizeBody(input.requestBody),
+            requestSanitizado: omiteCuerpoEnBitacora(input.path) ? null : this.sanitizeBody(input.requestBody),
           }),
           ipAddress: input.ipAddress,
           userAgent: input.userAgent,

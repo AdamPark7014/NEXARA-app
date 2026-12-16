@@ -9,15 +9,17 @@ import { AsistenteChatService } from './asistente-chat.service.js';
 import { AsistenteMemoriaService } from './asistente-memoria.service.js';
 import { AsistenteConocimientoService } from './asistente-conocimiento.service.js';
 import { ParametrosModule } from '../../parametros/parametros.module.js';
+import { NotificationsModule } from '../../notifications/notifications.module.js';
+import { SoporteService } from './soporte/soporte.service.js';
 
 /**
  * Módulo propio del asistente del chat: no toca `AiModule` (su `ClaudeService` exportado se comparte,
  * con el mismo tope diario) y provee aquí el asistente de actividades que reusa para «asígnale a…».
  */
 @Module({
-  imports: [PrismaModule, UsersModule, ChatModule, AiModule, ParametrosModule],
+  imports: [PrismaModule, UsersModule, ChatModule, AiModule, ParametrosModule, NotificationsModule],
   controllers: [AsistenteChatController],
-  providers: [AsistenteChatService, AsistenteActividadesService, AsistenteMemoriaService, AsistenteConocimientoService],
+  providers: [AsistenteChatService, AsistenteActividadesService, AsistenteMemoriaService, AsistenteConocimientoService, SoporteService],
   // El asistente público (página de clientes) lee de aquí lo que dirección escribió para los clientes.
   exports: [AsistenteConocimientoService],
 })

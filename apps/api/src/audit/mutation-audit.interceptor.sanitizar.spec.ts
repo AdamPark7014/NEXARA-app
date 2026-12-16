@@ -1,5 +1,5 @@
 import { lastValueFrom, of } from 'rxjs';
-import { MutationAuditInterceptor, sanitizarCuerpoParaBitacora } from './mutation-audit.interceptor';
+import { MutationAuditInterceptor, omiteCuerpoEnBitacora, sanitizarCuerpoParaBitacora } from './mutation-audit.interceptor';
 
 describe('bitácora de mutaciones · lo que queda de la petición (changes.request)', () => {
   it('las coordenadas no se guardan: la tabla de ubicaciones ya es su registro', () => {
@@ -174,5 +174,49 @@ describe('bitácora de mutaciones · lo que queda de la petición (changes.reque
       titulo: 'Entrada',
     });
     expect(JSON.stringify(fila.changes)).not.toContain('AAAA');
+  });
+});
+
+describe('bitácora de mutaciones · la conversación con el asistente no se copia', () => {
+  it('lo que alguien le pregunta al asistente (privado, en grupo o desde el sitio) queda fuera', () => {
+    expect(omiteCuerpoEnBitacora('/api/chat/asistente')).toBe(true);
+    expect(omiteCuerpoEnBitacora('/api/chat/asistente/')).toBe(true);
+    expect(omiteCuerpoEnBitacora('/api/asistente-publico')).toBe(true);
+  });
+
+  it('lo demás del asistente y del resto de la plataforma sigue guardando su petición', () => {
+    for (const ruta of [
+      '/api/chat/asistente/conocimiento',
+      '/api/chat/asistente/conocimiento/3',
+      '/api/chat/asistente/casos/4',
+      '/api/asistente-publico/contacto',
+      '/api/chat/channels/3/messages',
+      '/api/attendance',
+    ]) {
+      expect(`${ruta}: ${omiteCuerpoEnBitacora(ruta)}`).toBe(`${ruta}: false`);
+    }
+  });
+
+  it('la fila conserva ruta, resultado y duración (sirven para soporte), sin el texto de la pregunta', async () => {
+    const log = jest.fn().mockResolvedValue(undefined);
+    const interceptor = new MutationAuditInterceptor({ log } as any);
+    const contexto = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          originalUrl: '/api/chat/asistente',
+          headers: {},
+          user: { id: 9 },
+          body: { modo: 'privado', texto: '¿Cuántos días de vacaciones me quedan?' },
+        }),
+      }),
+    } as any;
+    await lastValueFrom(interceptor.intercept(contexto, { handle: () => of({ texto: 'respuesta' }) } as any));
+    await new Promise((listo) => setImmediate(listo));
+    const fila = log.mock.calls[0]![0];
+    expect(fila.action).toBe('POST_OK');
+    expect(fila.changes).toMatchObject({ path: '/api/chat/asistente', method: 'POST', status: 'ok' });
+    expect(fila.changes.request).toBeUndefined();
+    expect(JSON.stringify(fila)).not.toContain('vacaciones');
   });
 });
