@@ -116,6 +116,8 @@ describe('quién ve qué · precios y accesos', () => {
       'cotizaciones.ver_todas',
     ]);
     expect(normalizarAccesos('precios.ver')).toEqual([]);
+    // «También vende» (9.1): el perfil de vendedor que se le suma a cualquier puesto.
+    expect(normalizarAccesos(['ventas.vender', 'ventas.todo'])).toEqual(['ventas.vender']);
   });
 });
 

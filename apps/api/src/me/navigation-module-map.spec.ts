@@ -36,6 +36,7 @@ describe('deriveModuleKeysFromPaths', () => {
       '/erp/documents',
       '/erp/documentos/**',
       '/erp/operativo/**',
+      '/erp/ventas/**',
       '/erp/servicios/**',
       '/erp/videovigilancia/**',
       '/erp/supervision/**',

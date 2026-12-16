@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { reglasDeVentasPara } from '../crm/crm-reglas.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import {
@@ -59,6 +60,13 @@ export class MeService {
           ...listAllowedUrls(roleKey),
           ...(canManageAlmacen(profile?.email) ? ALMACEN_POR_CORREO_URL_RULES : []),
           ...(canUsarMesaContable(profile?.email) ? MESA_CONTABLE_POR_CORREO_URL_RULES : []),
+          // Ventas por el acceso «También vende» (9.1): le abre el módulo sin cambiarle el puesto.
+          ...reglasDeVentasPara({
+            id: userId,
+            roleKey: roleKeyRaw ?? null,
+            isSuperAdmin: roleKey === 'super_admin',
+            accesos: Array.isArray((profile as any)?.accesos) ? (profile as any).accesos : [],
+          }),
         ]
       : [];
     const paths = rules.map((r) => r.path);

@@ -4,6 +4,7 @@ import {
   CORE_SURFACE_ONLY,
   NON_CORE_SUBDOMAINS,
   CORE_HOME_PATH,
+  PUERTA_DE_SUBDOMINIO,
   coreSurfaceRedirect,
 } from '@/lib/core-surface';
 
@@ -297,7 +298,7 @@ export function middleware(request: NextRequest) {
       url.hostname = 'app.nexara.com.mx';
       url.port = '';
       if (!requestPathname.startsWith('/erp') && requestPathname !== '/login') {
-        url.pathname = CORE_HOME_PATH;
+        url.pathname = PUERTA_DE_SUBDOMINIO[sub] ?? CORE_HOME_PATH;
       }
       return applySecurityHeaders(NextResponse.redirect(url, 308));
     }

@@ -121,6 +121,12 @@ export const COSTOS_CORE_PATHS: PageRule[] = ['/erp/costos', '/erp/costos/**'];
 export const VIDEOVIGILANCIA_CORE_PATHS: PageRule[] = ['/erp/videovigilancia', '/erp/videovigilancia/**'];
 
 /**
+ * Ventas (`/erp/ventas`, 9.1): vendedor y coordinación de ventas por su puesto. A quien tiene «También vende» se lo
+ * abre `canUserAccessPath` (`lib/ventas-acceso.ts`). Espejo de `VENTAS_URL_RULES` en la API.
+ */
+export const VENTAS_CORE_PATHS: PageRule[] = ['/erp/ventas', '/erp/ventas/**'];
+
+/**
  * Clientes en Core (`/erp/clientes`): coordinación, gerencia y comercial.
  * Ingenieros y operativos no tienen estas páginas; el alta la confirma el API.
  */
@@ -543,6 +549,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── COORD VENTAS — gerente comercial ─────────────────────────────────
   [ROLES.COORD_VENTAS]: [
+    ...VENTAS_CORE_PATHS,
     ...SUPERVISION_PAGE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     ...CORE_RECURSOS_PATHS,
@@ -576,6 +583,7 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
 
   // ─── VENDEDOR — su pipeline ──────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    ...VENTAS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     // 07-11: cotiza (`ROLES_QUE_COTIZAN` y la API ya se lo daban; la web lo rebotaba).
     ...COTIZACIONES_CORE_PATHS,

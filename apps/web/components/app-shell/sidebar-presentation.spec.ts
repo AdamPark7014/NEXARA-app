@@ -132,7 +132,7 @@ describe("el menú de cada persona", () => {
     expect(menu("ceo")).toEqual({
       Inicio: ["Inicio", "Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
+      "Clientes y obra": ["Ventas", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Nómina y pagos", "Facturar"],
       Personas: ["Usuarios", "Incidencias y sanciones", "Organigrama"],

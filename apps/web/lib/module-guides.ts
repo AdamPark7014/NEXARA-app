@@ -563,6 +563,18 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     ],
     connects: `gestion-viaticos`,
   },
+  'erp-ventas': {
+    id: 'erp-ventas',
+    summary: `Prospectos y embudo de quien vende: desde el primer contacto hasta que se gana o se pierde.`,
+    audience: `Vendedores, coordinación de ventas, dirección y quien tenga prendido «También vende».`,
+    how: `Cada quien ve lo suyo y lo que nadie ha tomado. Si el prospecto ya es cliente, se manda directo a su proyecto o a su servicio.`,
+    steps: [
+      `Da de alta al prospecto o toma uno que llegó del sitio`,
+      `Cuando va en serio, conviértelo en oportunidad`,
+      `Muévela de etapa hasta ganarla o perderla (con su motivo)`,
+    ],
+    connects: `erp-cotizaciones, erp-proyectos, erp-servicios`,
+  },
   'erp-operativo': {
     id: 'erp-operativo',
     summary: `Clientes finales y tareas del día a día que no son de un proyecto ni de un servicio.`,

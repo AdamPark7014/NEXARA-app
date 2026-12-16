@@ -33,6 +33,7 @@ export const CORE_EXTRA_MODULES: ReadonlyArray<{ key: string; url: string }> = [
   { key: 'erp-pagos-empleados', url: '/erp/finance/employee-payments' },
   { key: 'erp-documentos', url: '/erp/documentos' },
   { key: 'erp-operativo', url: '/erp/operativo' },
+  { key: 'erp-ventas', url: '/erp/ventas' },
   { key: 'erp-servicios', url: '/erp/servicios' },
   // Perfiles nuevos (Luis / Liz / Tere): menú móvil.
   { key: 'supervision', url: '/erp/supervision' },
@@ -58,6 +59,7 @@ export const PATH_MODULE_HINTS: PathModuleHint[] = [
   { match: /^\/erp\/cotizaciones(\/|$)/, android: ['erp-cotizaciones'], web: ['erp-cotizaciones'] },
   { match: /^\/erp\/proyectos(\/|$)/, android: ['erp-proyectos'], web: ['erp-proyectos'] },
   { match: /^\/erp\/operativo(\/|$)/, android: ['erp-operativo'], web: ['erp-operativo'] },
+  { match: /^\/erp\/ventas(\/|$)/, android: ['erp-ventas'], web: ['erp-ventas'] },
   { match: /^\/erp\/servicios(\/|$)/, android: ['erp-servicios'], web: ['erp-servicios'] },
   { match: /^\/erp\/documentos(\/|$)/, android: ['erp-documentos'], web: ['erp-documentos'] },
   // Desempeño (14-12-2026): su propia pantalla, para todo el personal.

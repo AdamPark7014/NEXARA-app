@@ -6,6 +6,7 @@
  */
 import { esInicioDeCuadros } from "@/lib/inicio-cuadros";
 import { canManageAlmacen, esRutaDeAlmacen } from "@/lib/almacen-access";
+import { esRutaDeVentas, puedeVender } from '@/lib/ventas-acceso';
 import {
   canUsarMesaContable,
   canUsarNominaPorCorreo,
@@ -74,6 +75,8 @@ export type UserAccessInput = RoleMappingUserInput & {
   email?: string | null;
   isPlatformOwner?: boolean;
   moduleAccess?: Record<string, string> | null;
+  /** Accesos por persona (`User.accesos`), p. ej. «También vende». */
+  accesos?: readonly string[] | null;
 };
 
 const V2_PANEL_TO_ID: Record<PanelKey, PanelId> = {
@@ -119,6 +122,12 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   if (esRutaDeMesaPorCorreo(pathname) && canUsarMesaContable(user.email)) return true;
   // Nómina por correo: Paulina (finanzas@); Mónica/Daniela no.
   if (esRutaDeNominaPorCorreo(pathname) && canUsarNominaPorCorreo(user.email)) return true;
+
+  // Ventas: por puesto o por el acceso «También vende», sin cambiarle el rol (`lib/ventas-acceso.ts`).
+  if (esRutaDeVentas(pathname)) {
+    const rol = resolveV2RoleKey(user);
+    return rol !== ROLES.CLIENTE && puedeVender({ ...user, roleKey: rol ?? user.roleKey });
+  }
 
   const v2 = resolveV2RoleKey(user);
   if (v2) return canOpenPage(v2, pathname);

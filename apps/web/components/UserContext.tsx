@@ -19,6 +19,8 @@ export interface User {
 	roleKey?: string | null;
 	/** Overrides de menú por módulo (IAM). */
 	moduleAccess?: Record<string, string> | null;
+	/** Accesos por persona (`User.accesos`): «Ver precios», «También vende»… */
+	accesos?: string[];
 	nivelAutoridad?: number;
 	roleFlags?: {
 		accesoConsole?: boolean;
@@ -119,6 +121,9 @@ const normalizeUser = (value: unknown): User | null => {
 		orgRoleKey: candidate.orgRoleKey ?? null,
 		roleKey: candidate.roleKey ?? null,
 		moduleAccess: (candidate as { moduleAccess?: Record<string, string> | null }).moduleAccess ?? null,
+		accesos: Array.isArray((candidate as { accesos?: unknown }).accesos)
+			? ((candidate as { accesos: unknown[] }).accesos.filter((a): a is string => typeof a === 'string'))
+			: [],
 		nivelAutoridad: Number(candidate.nivelAutoridad || 0),
 		roleFlags: candidate.roleFlags,
 		department: candidate.department || '',

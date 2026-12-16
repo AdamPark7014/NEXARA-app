@@ -30,6 +30,8 @@ export function fijarCompartimentada(valor: boolean): void {
 export const ACCESOS = {
   PRECIOS_VER: 'precios.ver',
   COTIZACIONES_VER_TODAS: 'cotizaciones.ver_todas',
+  /** «También vende» (9.1): entra a Ventas aunque su puesto sea otro. La regla vive en `crm/crm-reglas.ts`. */
+  VENTAS_VENDER: 'ventas.vender',
 } as const;
 export type ClaveAcceso = (typeof ACCESOS)[keyof typeof ACCESOS];
 export const CLAVES_ACCESO: readonly ClaveAcceso[] = Object.values(ACCESOS);

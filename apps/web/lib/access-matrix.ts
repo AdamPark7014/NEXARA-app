@@ -213,6 +213,7 @@ export type ModuleId =
   | "erp-cotizaciones"
   | "erp-proyectos"
   | "erp-operativo"
+  | "erp-ventas"
   | "erp-documentos"
   | "erp-videovigilancia"
   | "erp-almacen"
@@ -477,6 +478,14 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
       R.SALES_MANAGER, R.PROJECT_MANAGER, R.SENIOR_ENGINEER,
       R.ADMIN_STAFF, R.MAINTENANCE_COORDINATOR,
     ],
+    group: "Clientes y obra", visible: true,
+  },
+  "erp-ventas": {
+    id: "erp-ventas", panel: PANELS.ERP, path: "/ventas",
+    label: "Ventas", description: "Prospectos y embudo de quien vende",
+    icon: "🤝",
+    // Entra quien vende por su puesto o por el acceso «También vende» (`lib/ventas-acceso.ts`); la API es la autoridad.
+    allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL, R.SALES_MANAGER, R.SALES_REP],
     group: "Clientes y obra", visible: true,
   },
   "erp-operativo": {

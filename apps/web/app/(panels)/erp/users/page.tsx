@@ -38,6 +38,7 @@ import FilterToolbar from "@/components/FilterToolbar";
 import { exportToExcel } from "@/lib/export-excel";
 import { DashGrid, DashCol, DashPanel, DashPill } from "@/components/dashboard/DashKit";
 import { defaultModesFromWebModuleIds, normalizeModuleAccess, type ModuleAccessMap } from "@/lib/access-tree";
+import { ACCESOS_PERSONA, accesosCambiaron } from "@/lib/accesos-persona";
 
 const UserAccessTree = dynamic(() => import("@/components/UserAccessTree"), {
   ssr: false,
@@ -178,15 +179,6 @@ const inp: React.CSSProperties = {
   borderRadius: 8, background: "var(--surface)", color: "var(--foreground)",
   boxSizing: "border-box", minHeight: 40,
 };
-
-/** Quién ve qué: accesos que se prenden por persona (claves de `User.accesos`). */
-const ACCESOS_PERSONA = [
-  { clave: "precios.ver", etiqueta: "Ver precios" },
-  { clave: "cotizaciones.ver_todas", etiqueta: "Ver todas las cotizaciones" },
-] as const;
-function accesosCambiaron(a: string[], b: string[]): boolean {
-  return a.length !== b.length || a.some((x) => !b.includes(x));
-}
 
 const checkRow: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: "var(--ui-text-base)", cursor: "pointer",
@@ -1803,7 +1795,10 @@ export default function UsersPage() {
                       })
                     }
                   />
-                  {a.etiqueta}
+                  <span style={{ display: "flex", flexDirection: "column" }}>
+                    <span>{a.etiqueta}</span>
+                    <span style={{ fontSize: "var(--ui-text-xs)", color: "var(--ui-fg-3)" }}>{a.ayuda}</span>
+                  </span>
                 </label>
               ))}
             </FormField>

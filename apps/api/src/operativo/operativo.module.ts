@@ -12,6 +12,6 @@ import { ServiciosModule } from '../servicios/servicios.module.js';
   imports: [PrismaModule, ActivitiesModule, ProjectsModule, ServiciosModule],
   controllers: [OperativoController],
   providers: [OperativoService, ProspectosService],
-  exports: [OperativoService],
+  exports: [OperativoService, ProspectosService],
 })
 export class OperativoModule {}

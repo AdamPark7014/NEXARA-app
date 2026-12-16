@@ -114,6 +114,7 @@ import { DomainEventsModule } from './domain-events/domain-events.module.js';
 import { CelebrationsModule } from './celebrations/celebrations.module.js';
 import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
 import { OperativoModule } from './operativo/operativo.module.js';
+import { CrmModule } from './crm/crm.module.js';
 import { PanelActividadesModule } from './panel-actividades/panel-actividades.module.js';
 import { DocumentosModule } from './documentos/documentos.module.js';
 
@@ -219,6 +220,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     CelebrationsModule,
     CctvDisenosModule,
     OperativoModule,
+    CrmModule,
     PanelActividadesModule,
     DocumentosModule,
     CajaNegraModule, // @Global() — cuenta por hora de los errores

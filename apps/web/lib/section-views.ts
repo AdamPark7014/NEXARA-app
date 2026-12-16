@@ -14,6 +14,7 @@ import { PERMISSIONS } from '@/lib/permissions';
 import { canCreateToolLoan, canManageTools } from '@/lib/tools-access';
 import { canManageAlmacen } from '@/lib/almacen-access';
 import { veDisenadorCctv } from '@/lib/cctv/acceso';
+import { puedeVender } from '@/lib/ventas-acceso';
 
 export type SectionViewMode = 'manage' | 'execute' | 'manage_execute';
 
@@ -268,6 +269,9 @@ export function shouldShowModuleInSidebar(
       // vive en su vertiente: Proyectos, Servicios u Operativo (clientes finales). Las páginas `/erp/clientes` no se
       // borran: la ficha sigue abriendo por enlace desde una cotización, un proyecto o el buscador.
       return false;
+    case 'erp-ventas':
+      // Ventas: quien vende por su puesto o por «También vende» (9.1).
+      return puedeVender(user ? { ...user, roleKey: v2 } : null);
     case 'erp-videovigilancia':
       // Encargados de área y el arquitecto; soporte solo su encargado (`lib/cctv/acceso.ts`).
       return veDisenadorCctv(user);

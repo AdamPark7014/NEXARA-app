@@ -19,7 +19,10 @@ import {
 } from "@/lib/operativo-api";
 import s from "../operativo.module.css";
 
-type Envio = { prospecto: ProspectoFila; cliente: ClienteReconocido };
+export type Envio = { prospecto: ProspectoFila; cliente: ClienteReconocido };
+
+/** Quién hace el envío: Operativo usa su ruta; Ventas pasa la suya. */
+export type EnviarProspecto = typeof mandarProspecto;
 
 /**
  * Prospectos que siguen esperando. A quien ya es cliente se le manda directo a un proyecto o a un ticket de
@@ -86,7 +89,17 @@ export default function ListaProspectos({ filas, puedes, onMandado }: { filas: P
   );
 }
 
-function MandarProspecto({ envio, onCerrar, onMandado }: { envio: Envio; onCerrar: () => void; onMandado: () => void }) {
+export function MandarProspecto({
+  envio,
+  onCerrar,
+  onMandado,
+  enviar = mandarProspecto,
+}: {
+  envio: Envio;
+  onCerrar: () => void;
+  onMandado: () => void;
+  enviar?: EnviarProspecto;
+}) {
   const { token } = useUser();
   const router = useRouter();
   const { prospecto, cliente } = envio;
@@ -101,7 +114,7 @@ function MandarProspecto({ envio, onCerrar, onMandado }: { envio: Envio; onCerra
     setGuardando(true);
     setError(null);
     try {
-      const r = await mandarProspecto(token, prospecto.id, { destino: cliente.vertiente, clienteId: cliente.id, titulo: titulo.trim() });
+      const r = await enviar(token, prospecto.id, { destino: cliente.vertiente, clienteId: cliente.id, titulo: titulo.trim() });
       toast.success(aProyecto ? `Proyecto abierto para ${cliente.nombre}.` : `Ticket ${r.folio ? `${r.folio} ` : ""}levantado para ${cliente.nombre}.`);
       onMandado();
       router.push(r.ruta);

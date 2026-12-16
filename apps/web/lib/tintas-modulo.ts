@@ -47,6 +47,7 @@ const TINTA_POR_MODULO: Readonly<Record<string, TintaModulo>> = {
   "erp-cotizaciones": "cotizaciones",
   "erp-proyectos": "proyectos",
   "erp-operativo": "almacen",
+  "erp-ventas": "clientes",
   "erp-documentos": "cotizaciones",
   "erp-videovigilancia": "camaras",
   // Equipo

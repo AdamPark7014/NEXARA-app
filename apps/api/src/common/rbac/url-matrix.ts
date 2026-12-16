@@ -155,6 +155,16 @@ export const MEETINGS_LEAD_URL_RULES: UrlRule[] = [
  * Quien cotiza necesita escribir, no solo leer: sin esto, un director podía abrir la lista pero no
  * crear ni enviar, porque su única regla sobre `/api/**` es de lectura.
  */
+/**
+ * Ventas (`/erp/ventas`, 9.1): prospectos y embudo de quien vende. Vendedor y coordinación de ventas lo traen por
+ * su puesto; a cualquier otra persona se lo abre el acceso «También vende» (`crm/crm-reglas.ts`, `me.service.ts`).
+ * La API de Ventas (`/api/crm/**`) no pasa por esta matriz: la cuida `VendedorGuard`.
+ */
+export const VENTAS_URL_RULES: UrlRule[] = [
+  { path: '/erp/ventas', scope: 'write' },
+  { path: '/erp/ventas/**', scope: 'write' },
+];
+
 export const COTIZACIONES_CORE_URL_RULES: UrlRule[] = [
   { path: '/erp/cotizaciones', scope: 'write' },
   { path: '/erp/cotizaciones/**', scope: 'write' },
@@ -1207,6 +1217,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // COORD VENTAS — gerente comercial
   // ─────────────────────────────────────────────────────────────────
   [ROLES.COORD_VENTAS]: [
+    ...VENTAS_URL_RULES,
     ...SUPERVISION_URL_RULES,
     ...COSTOS_PROYECTO_URL_RULES,
     ...USERS_ASSIGNABLE_URL_RULES,
@@ -1250,6 +1261,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // VENDEDOR — CRM (sus leads, clientes, cotizaciones)
   // ─────────────────────────────────────────────────────────────────
   [ROLES.VENDEDOR]: [
+    ...VENTAS_URL_RULES,
     ...COSTOS_PROYECTO_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
     // 07-11: cotiza desde Core (`ROLES_QUE_COTIZAN`); la página `/erp/cotizaciones` le faltaba.

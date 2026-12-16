@@ -37,12 +37,13 @@ export class ProspectosService {
     @Optional() private readonly servicios?: ServiciosService,
   ) {}
 
-  private puedes(actor: ActorProspectos) {
+  /** A qué puede mandar un prospecto quien mira: proyecto pide gestionar actividades; servicio, gestión de Servicios. */
+  puedes(actor: ActorProspectos) {
     return { proyecto: puedeGestionarActividades(actor), servicio: nivelServicio(actor) === 'gestion' };
   }
 
   /** Clientes de proyecto (los que ya tienen un proyecto) y de servicio (los no archivados). */
-  private async clientesConocidos(company: number): Promise<ClienteConocido[]> {
+  async clientesConocidos(company: number): Promise<ClienteConocido[]> {
     const [deProyecto, deServicio] = await Promise.all([
       this.prisma.serviceClient.findMany({
         where: { companyId: company, isActive: true, operationalProjects: { some: { deletedAt: null } } },

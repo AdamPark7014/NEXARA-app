@@ -21,6 +21,8 @@ export const CORE_OLA1_MODULE_IDS: readonly string[] = [
   'erp-proyectos',
   // Operativo (ventas a clientes finales y tareas internas) y Documentos con la portada de las cotizaciones (14-12).
   'erp-operativo',
+  // Ventas (prospectos y embudo): quien vende por su puesto o por «También vende» (`lib/ventas-acceso.ts`).
+  'erp-ventas',
   'erp-documentos',
   // Diseñador de videovigilancia: encargados de área y el arquitecto (`lib/cctv/acceso.ts`).
   'erp-videovigilancia',
@@ -79,6 +81,9 @@ const MOVED_TO_CORE: ReadonlyArray<[RegExp, (m: RegExpMatchArray) => string]> = 
   [/^\/ops\/(?:tools|herramientas)(?:\/.*)?$/, () => '/erp/almacen/herramientas'],
   [/^\/erp\/warehouse(?:\/.*)?$/, () => '/erp/almacen'],
   [/^\/erp\/hr\/orgchart(?:\/.*)?$/, () => '/erp/organigrama'],
+  // Ventas (9.1): prospectos y embudo viven en /erp/ventas; la ruta corta y las del CRM anterior la abren.
+  [/^\/(?:ventas|sales|crm)$/, () => '/erp/ventas'],
+  [/^\/(?:ventas|sales|crm)\/(?:leads|prospectos|pipeline|embudo|opportunities|oportunidades)(?:\/.*)?$/, () => '/erp/ventas'],
   // CRM ola1 ya vive en Core: sin este mapa, /crm/quotes cae en la pizarra.
   [/^\/crm\/(?:quotes|cotizaciones)(?:\/(\d+))?(?:\/.*)?$/, (m) => (m[1] ? `/erp/cotizaciones/${m[1]}` : '/erp/cotizaciones')],
   [/^\/crm\/(?:clients|clientes)(?:\/(\d+))?(?:\/.*)?$/, (m) => (m[1] ? `/erp/clientes/${m[1]}` : '/erp/clientes')],
@@ -145,4 +150,10 @@ export function coreSurfaceRedirect(
   if (/^\/ops\/(my-activities|mis-actividades)$/.test(clean)) return '/erp/mis-actividades';
   return CORE_HOME_PATH;
 }
+/**
+ * Subdominios que son la puerta de un módulo (9.1: «su subdominio de ventas, como ventas.nexara.com.mx»).
+ * La plataforma vive en un solo host, así que la puerta lleva a su pantalla dentro de app. con la sesión de siempre.
+ */
+export const PUERTA_DE_SUBDOMINIO: Readonly<Record<string, string>> = { ventas: '/erp/ventas', sales: '/erp/ventas', crm: '/erp/ventas' };
+
 export const NON_CORE_SUBDOMAINS: string[] = ['sales', 'crm', 'ventas', 'ops', 'operacion', 'studio', 'web', 'lab', 'dev', 'integra', 'people', 'rh', 'hr', 'contabilidad', 'finance'];

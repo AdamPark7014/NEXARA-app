@@ -1,0 +1,224 @@
+/* Ventas: prospectos en renglones tocables y el embudo en columnas que en el teléfono se apilan. */
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista > li + li {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.prospecto {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+}
+
+.texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.titulo {
+  overflow-wrap: anywhere;
+  font-weight: var(--ui-fw-medium);
+}
+
+.secundario {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.mensaje {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--ui-fg-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Filtros de la barra: a quién veo y en qué estado. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Embudo */
+.embudo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.suma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.suma strong {
+  color: var(--ui-fg);
+  font-weight: var(--ui-fw-semibold);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(200px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-2);
+}
+
+.columnaCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.columnaTitulo {
+  margin: 0;
+  font-size: var(--ui-fs-label);
+  font-weight: var(--ui-fw-semibold);
+}
+
+.columnaSuma {
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+}
+
+.tarjetaValor {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ui-fw-semibold);
+}
+
+.cierre[data-vencida] {
+  color: var(--ui-danger-text);
+  font-weight: var(--ui-fw-medium);
+}
+
+.mover {
+  margin-top: 6px;
+}
+
+.sinTarjetas {
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+/* Cajones */
+.pista {
+  flex: 1;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.dosCampos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.datos {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.datos dt {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 900px) {
+  .columnas {
+    grid-template-columns: 1fr;
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .prospecto,
+  .embudo {
+    padding: 12px;
+  }
+
+  .acciones > button {
+    flex: 1 1 100%;
+  }
+
+  .dosCampos {
+    grid-template-columns: 1fr;
+  }
+}

@@ -6,7 +6,7 @@ import { CurrentCompanyId } from '../tenant/current-company.decorator.js';
 import { CLAVES_ACCESO, esSuperAdmin, normalizarAccesos } from './visibilidad.js';
 
 /**
- * Accesos por persona («Ver precios», «Ver todas las cotizaciones»). Solo superadmin los cambia; se
+ * Accesos por persona («Ver precios», «Ver todas las cotizaciones», «También vende»). Solo superadmin los cambia; se
  * eligen en la ficha de Usuarios, nunca con correos o ids en el código.
  */
 @Controller('users')
@@ -18,7 +18,7 @@ export class AccesosController {
   catalogo() {
     return {
       claves: CLAVES_ACCESO,
-      etiquetas: { 'precios.ver': 'Ver precios', 'cotizaciones.ver_todas': 'Ver todas las cotizaciones' },
+      etiquetas: { 'precios.ver': 'Ver precios', 'cotizaciones.ver_todas': 'Ver todas las cotizaciones', 'ventas.vender': 'También vende (entra a Ventas)' },
     };
   }
 
