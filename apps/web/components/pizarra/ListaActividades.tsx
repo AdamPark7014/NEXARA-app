@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, ButtonLink, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
-import { VER_ACTIVIDADES, contarPorVer, filtrarRenglones, type RenglonActividad, type TonoRenglon, type VerActividades } from "@/lib/actividades-lista";
+import { NOMBRE_DE_QUE_ES, VER_ACTIVIDADES, contarPorVer, deQueEsDe, filtrarRenglones, type RenglonActividad, type TonoRenglon, type VerActividades } from "@/lib/actividades-lista";
 import s from "./ListaActividades.module.css";
 
 const TONO: Record<TonoRenglon, Tone> = { bad: "danger", warn: "warning", ok: "success", info: "info", neutral: "neutral" };
@@ -129,6 +129,12 @@ export default function ListaActividades({
                   {r.titulo}
                 </span>
                 <span className={s.linea}>{r.linea}</span>
+                {r.clase || deQueEsDe(r) ? (
+                  <span className={s.etiquetas}>
+                    {r.clase ? <Badge tone="neutral">{r.clase === "campo" ? "De campo" : "Administrativa"}</Badge> : null}
+                    {deQueEsDe(r) ? <Badge tone="neutral">{NOMBRE_DE_QUE_ES[deQueEsDe(r)!]}</Badge> : null}
+                  </span>
+                ) : null}
               </div>
               <Badge tone={TONO[r.tono]}>{r.estado}</Badge>
               <ButtonLink href={r.href} size="sm" variant="secondary" aria-label={`${boton} ${r.titulo}`}>

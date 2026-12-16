@@ -66,11 +66,20 @@ describe('quién hace qué', () => {
     it('junta clase, vertiente y lugar de una actividad tal como sale de la base', () => {
       expect(
         dondeVive({ projectId: 3, clientId: 5, coreKind: 'obra', cotizacionId: 9, project: { title: ' IPADE ' }, client: { name: 'IPADE AC' } }),
-      ).toEqual({ clase: 'administrativa', vertiente: 'PROYECTO', lugar: 'Proyecto IPADE' });
-      expect(dondeVive({ projectId: null, clientId: null, coreKind: 'tarea' })).toEqual({ clase: 'administrativa', vertiente: 'OPERATIVO', lugar: 'Operativo' });
+      ).toEqual({ clase: 'administrativa', vertiente: 'PROYECTO', deQueEs: 'PROYECTO', lugar: 'Proyecto IPADE' });
+      expect(dondeVive({ projectId: null, clientId: null, coreKind: 'tarea' })).toEqual({ clase: 'administrativa', vertiente: 'OPERATIVO', deQueEs: 'TAREA', lugar: 'Operativo' });
       expect(dondeVive({ projectId: null, clientId: 5, coreKind: 'servicio', client: { name: 'TaskUs' } })).toEqual({
-        clase: 'campo', vertiente: 'SERVICIO', lugar: 'Servicio de TaskUs',
+        clase: 'campo', vertiente: 'SERVICIO', deQueEs: 'SERVICIO', lugar: 'Servicio de TaskUs',
       });
+    });
+
+    // Adam (16-12-2026): «que si se desglosen por proyecto o servicio o traslados o tareas».
+    it('un traslado se cuenta como traslado aunque viva en su proyecto, y dice de cuál', () => {
+      expect(dondeVive({ titulo: 'Traslado Tlaxcala', projectId: 3, coreKind: 'tarea', project: { title: 'Planta Tlaxcala' } })).toEqual({
+        clase: 'campo', vertiente: 'PROYECTO', deQueEs: 'TRASLADO', lugar: 'Traslado del proyecto Planta Tlaxcala',
+      });
+      expect(dondeVive({ titulo: 'Traslado a oficina', projectId: null, coreKind: 'tarea' })).toMatchObject({ clase: 'campo', deQueEs: 'TRASLADO', lugar: 'Traslado' });
+      expect(dondeVive({ titulo: 'Traslado IPADE', projectId: null, clientId: 5, client: { name: 'IPADE' } })).toMatchObject({ deQueEs: 'TRASLADO', lugar: 'Traslado de IPADE' });
     });
   });
 });

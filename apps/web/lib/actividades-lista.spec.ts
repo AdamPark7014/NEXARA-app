@@ -77,10 +77,17 @@ describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)
     expect(filtrarRenglones(equipo(), "", null, "administrativa").map((f) => f.id).sort()).toEqual([2, 3]);
   });
 
-  it("filtra por vertiente", () => {
+  it("filtra por de qué es; sin el dato, lo operativo cuenta como tarea", () => {
     expect(filtrarRenglones(equipo(), "", null, "PROYECTO").map((f) => f.id).sort()).toEqual([1, 2]);
     expect(filtrarRenglones(equipo(), "", null, "SERVICIO").map((f) => f.id)).toEqual([4]);
-    expect(filtrarRenglones(equipo(), "", null, "OPERATIVO").map((f) => f.id)).toEqual([3]);
+    expect(filtrarRenglones(equipo(), "", null, "TAREA").map((f) => f.id)).toEqual([3]);
+  });
+
+  it("un traslado que la API marca como tal se separa de su proyecto", () => {
+    const filas = renglonesDeHoy([u(1, "Israel", [a(7, "Traslado Tlaxcala", { clase: "campo", vertiente: "PROYECTO", deQueEs: "TRASLADO", lugar: "Traslado del proyecto Planta" })])]);
+    expect(filas[0]).toMatchObject({ deQueEs: "TRASLADO", vertiente: "PROYECTO" });
+    expect(filtrarRenglones(filas, "", null, "TRASLADO")).toHaveLength(1);
+    expect(filtrarRenglones(filas, "", null, "PROYECTO")).toHaveLength(0);
   });
 
   it("el filtro se suma a la búsqueda y a la persona", () => {
@@ -95,7 +102,7 @@ describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)
   });
 
   it("cuenta cuántas hay de cada tipo y en cada vertiente", () => {
-    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, OPERATIVO: 1 });
+    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, TRASLADO: 0, TAREA: 1 });
   });
 
   it("las terminadas también llevan su clase, vertiente y lugar", () => {

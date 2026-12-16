@@ -3,7 +3,7 @@
  * («Luis le asignó a Genaro», «Salvador se autoasignó»), cómo va y lleva un solo botón. Reglas puras.
  */
 import { estadoDeActividad } from "@/components/pizarra/equipo-estado";
-import type { ClaseActividad, TeamBoardUser, VertienteActividad, WorkflowBucketItem } from "@/lib/team-board-api";
+import type { ClaseActividad, DeQueEsActividad, TeamBoardUser, VertienteActividad, WorkflowBucketItem } from "@/lib/team-board-api";
 import { horaMx } from "@/lib/inicio-campo";
 
 export type TonoRenglon = "bad" | "warn" | "ok" | "info" | "neutral";
@@ -21,28 +21,40 @@ export type RenglonActividad = {
   /** De campo o administrativa y en qué vertiente vive (6.2, 6.3). Con una API vieja no vienen. */
   clase?: ClaseActividad;
   vertiente?: VertienteActividad;
+  /** Proyecto, servicio, traslado o tarea (Adam, 16-12-2026). Con una API anterior se deduce de la vertiente. */
+  deQueEs?: DeQueEsActividad;
 };
 
-/** Qué parte de la lista se quiere ver: todo, un tipo de trabajo o una vertiente. */
-export type VerActividades = "todas" | ClaseActividad | VertienteActividad;
+/** Qué parte de la lista se quiere ver: todo, un tipo de trabajo o de qué es. */
+export type VerActividades = "todas" | ClaseActividad | DeQueEsActividad;
+
+export const NOMBRE_DE_QUE_ES: Record<DeQueEsActividad, string> = { PROYECTO: "Proyecto", SERVICIO: "Servicio", TRASLADO: "Traslado", TAREA: "Tarea" };
+
+/** De qué es un renglón: lo que dice la API o, si es anterior, lo que se deduce de su vertiente. */
+export function deQueEsDe(r: Pick<RenglonActividad, "deQueEs" | "vertiente">): DeQueEsActividad | undefined {
+  if (r.deQueEs) return r.deQueEs;
+  if (!r.vertiente) return undefined;
+  return r.vertiente === "OPERATIVO" ? "TAREA" : r.vertiente;
+}
 
 export const VER_ACTIVIDADES: ReadonlyArray<{ grupo: string; opciones: ReadonlyArray<{ valor: Exclude<VerActividades, "todas">; nombre: string }> }> = [
   { grupo: "Tipo de trabajo", opciones: [{ valor: "campo", nombre: "De campo" }, { valor: "administrativa", nombre: "Administrativas" }] },
   {
-    grupo: "Dónde vive",
-    opciones: [{ valor: "PROYECTO", nombre: "Proyectos" }, { valor: "SERVICIO", nombre: "Servicios" }, { valor: "OPERATIVO", nombre: "Operativo" }],
+    grupo: "De qué es",
+    opciones: (["PROYECTO", "SERVICIO", "TRASLADO", "TAREA"] as const).map((valor) => ({ valor, nombre: NOMBRE_DE_QUE_ES[valor] })),
   },
 ];
 
-const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente">, ver: VerActividades): boolean =>
-  ver === "todas" || r.clase === ver || r.vertiente === ver;
+const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente" | "deQueEs">, ver: VerActividades): boolean =>
+  ver === "todas" || r.clase === ver || deQueEsDe(r) === ver;
 
 /** Cuántas actividades hay de cada tipo y en cada vertiente, para decirlo junto a cada opción. */
 export function contarPorVer(lista: readonly RenglonActividad[]): Record<VerActividades, number> {
-  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, OPERATIVO: 0 };
+  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, TRASLADO: 0, TAREA: 0 };
   for (const r of lista) {
     if (r.clase) n[r.clase] += 1;
-    if (r.vertiente) n[r.vertiente] += 1;
+    const de = deQueEsDe(r);
+    if (de) n[de] += 1;
   }
   return n;
 }
@@ -105,6 +117,7 @@ export function renglonesDeHoy(users: readonly TeamBoardUser[]): RenglonActivida
           id: a.id, titulo: a.titulo, estado, tono, personas: [{ id: u.id, nombre: u.nombre }], href: `/erp/actividades/${a.id}`, peso,
           ...(a.clase ? { clase: a.clase } : {}),
           ...(a.vertiente ? { vertiente: a.vertiente } : {}),
+          ...(a.deQueEs ? { deQueEs: a.deQueEs } : {}),
         },
         asignadoPor: a.asignadoPor ?? null,
         cuando: [cuando, a.lugar].filter(Boolean).join(" · "),
@@ -137,6 +150,7 @@ export function renglonesTerminados(items: readonly WorkflowBucketItem[]): Rengl
         peso: 0,
         ...(i.clase ? { clase: i.clase } : {}),
         ...(i.vertiente ? { vertiente: i.vertiente } : {}),
+        ...(i.deQueEs ? { deQueEs: i.deQueEs } : {}),
       };
     });
 }

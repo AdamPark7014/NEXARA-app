@@ -29,6 +29,8 @@ export type TeamBoardActivity = {
 
 export type ClaseActividad = "campo" | "administrativa";
 export type VertienteActividad = "PROYECTO" | "SERVICIO" | "OPERATIVO";
+/** De qué es (Adam, 16-12-2026): proyecto, servicio, traslado o tarea. Un traslado vive en su proyecto pero se cuenta aparte. */
+export type DeQueEsActividad = "PROYECTO" | "SERVICIO" | "TRASLADO" | "TAREA";
 
 export type TeamBoardOpenActivity = {
   id: number;
@@ -41,6 +43,7 @@ export type TeamBoardOpenActivity = {
   /** De campo o administrativa, vertiente y lugar («Proyecto IPADE»), puntos 6.2 y 6.3. API vieja: no vienen. */
   clase?: ClaseActividad;
   vertiente?: VertienteActividad;
+  deQueEs?: DeQueEsActividad;
   lugar?: string;
   assignmentCharge?: string | null;
   fechaFinalizacion: string | null;
@@ -234,6 +237,7 @@ export type WorkflowBucketItem = {
   /** API vieja o rechazos entre compañeros: no vienen. */
   clase?: ClaseActividad;
   vertiente?: VertienteActividad;
+  deQueEs?: DeQueEsActividad;
   lugar?: string;
 };
 

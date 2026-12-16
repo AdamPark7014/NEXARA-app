@@ -2,6 +2,7 @@
  * Panel general de Actividades (Adam, 13-12-2026): «que te diga qué está haciendo cada quien y de qué proyecto…
  * "Daniela está haciendo una cotización del proyecto de IPADE"… y cuánto tiempo». Armado puro; el servicio consulta.
  */
+import { esTraslado } from '../activities/traslado-destino.js';
 
 export type Vertiente = 'PROYECTO' | 'SERVICIO' | 'OPERATIVO';
 
@@ -22,6 +23,9 @@ export type ActividadEnCurso = {
 export type SesionAbierta = { userId: number; activityId: number; startedAt: Date };
 
 export type ClaseActividad = 'campo' | 'administrativa';
+
+/** De qué es (Adam, 16-12-2026: «que si se desglosen por proyecto o servicio o traslados o tareas»). */
+export type DeQueEs = 'PROYECTO' | 'SERVICIO' | 'TRASLADO' | 'TAREA';
 
 /**
  * En qué vertiente vive una actividad (punto 6.3): con proyecto, Proyectos; de un cliente de servicio (o de tipo
@@ -48,6 +52,7 @@ export function lugarDe(vertiente: Vertiente, proyecto: string | null | undefine
 }
 
 export type ActividadConLugar = {
+  titulo?: string | null;
   projectId?: number | null;
   clientId?: number | null;
   coreKind?: string | null;
@@ -58,9 +63,17 @@ export type ActividadConLugar = {
 };
 
 /** Clase, vertiente y lugar de una actividad tal como sale de la base. Una sola regla para tablero, panel y apps. */
-export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertiente: Vertiente; lugar: string } {
+export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertiente: Vertiente; deQueEs: DeQueEs; lugar: string } {
   const vertiente = vertienteDe(a);
-  return { clase: claseDe(a), vertiente, lugar: lugarDe(vertiente, a.project?.title, a.client?.name) };
+  if (esTraslado(a.titulo)) {
+    // Un traslado es trabajo de campo y vive en su proyecto o servicio; en la lista se cuenta aparte.
+    const p = a.project?.title?.trim();
+    const c = a.client?.name?.trim();
+    const lugar = p ? `Traslado del proyecto ${p}` : c ? `Traslado de ${c}` : 'Traslado';
+    return { clase: 'campo', vertiente, deQueEs: 'TRASLADO', lugar };
+  }
+  const deQueEs: DeQueEs = vertiente === 'OPERATIVO' ? 'TAREA' : vertiente;
+  return { clase: claseDe(a), vertiente, deQueEs, lugar: lugarDe(vertiente, a.project?.title, a.client?.name) };
 }
 
 /** «Daniela está haciendo la cotización de IPADE»: una frase corta, sin tecnicismos. */

@@ -14,10 +14,11 @@ const r = (id: number, titulo: string, o: Partial<RenglonActividad> = {}): Rengl
 });
 
 const RENGLONES = [
-  r(1, "Instalar cámaras", { clase: "campo", vertiente: "PROYECTO" }),
-  r(2, "Cotizar CCTV", { clase: "administrativa", vertiente: "PROYECTO" }),
-  r(3, "Buscar licitaciones", { clase: "administrativa", vertiente: "OPERATIVO" }),
-  r(4, "Preventivo", { clase: "campo", vertiente: "SERVICIO" }),
+  r(1, "Instalar cámaras", { clase: "campo", vertiente: "PROYECTO", deQueEs: "PROYECTO" }),
+  r(2, "Cotizar CCTV", { clase: "administrativa", vertiente: "PROYECTO", deQueEs: "PROYECTO" }),
+  r(3, "Buscar licitaciones", { clase: "administrativa", vertiente: "OPERATIVO", deQueEs: "TAREA" }),
+  r(4, "Preventivo", { clase: "campo", vertiente: "SERVICIO", deQueEs: "SERVICIO" }),
+  r(5, "Traslado Tlaxcala", { clase: "campo", vertiente: "PROYECTO", deQueEs: "TRASLADO" }),
 ];
 
 function montar(renglones: RenglonActividad[] = RENGLONES) {
@@ -31,14 +32,31 @@ describe("lista de actividades: campo, administrativas y vertiente", () => {
     montar();
 
     expect([...queVer().querySelectorAll("option")].map((o) => o.textContent)).toEqual([
-      "Todas (4)",
-      "De campo (2)",
+      "Todas (5)",
+      "De campo (3)",
       "Administrativas (2)",
-      "Proyectos (2)",
-      "Servicios (1)",
-      "Operativo (1)",
+      "Proyecto (2)",
+      "Servicio (1)",
+      "Traslado (1)",
+      "Tarea (1)",
     ]);
-    expect([...queVer().querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Tipo de trabajo", "Dónde vive"]);
+    expect([...queVer().querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Tipo de trabajo", "De qué es"]);
+  });
+
+  // Adam (16-12-2026): «que si se desglosen por proyecto o servicio o traslados o tareas».
+  it("cada renglón dice si es de campo y de qué es; un traslado se separa de su proyecto", () => {
+    montar();
+    fireEvent.change(queVer(), { target: { value: "TRASLADO" } });
+    expect(titulos()).toEqual(["Traslado Tlaxcala"]);
+    const renglon = within(screen.getByRole("list", { name: "Actividades de hoy" })).getByRole("listitem");
+    expect(within(renglon).getByText("De campo")).toBeInTheDocument();
+    expect(within(renglon).getByText("Traslado")).toBeInTheDocument();
+  });
+
+  it("con una API que aún no dice «de qué es», lo deduce de la vertiente", () => {
+    montar([r(1, "Buscar licitaciones", { clase: "administrativa", vertiente: "OPERATIVO" })]);
+    fireEvent.change(queVer(), { target: { value: "TAREA" } });
+    expect(titulos()).toEqual(["Buscar licitaciones"]);
   });
 
   it("al elegir «Administrativas» solo quedan esas", () => {

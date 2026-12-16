@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 11:55 México / 16-12 17:55 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Actividades por proyecto, servicio, traslado y tarea.**
+  - Adam 16-12 16:33 UTC: «en operativo está bien que te aparezcan actividades, pero que si se desglosen por proyecto o servicio o traslados o tareas». Maqueta «ActividadesFiltro» (Tanda 7) del hilo de maquetas.
+  - API `panel-actividades/quien-hace-que.ts` `dondeVive` devuelve `deQueEs` (PROYECTO | SERVICIO | TRASLADO | TAREA): un título con «traslado» es TRASLADO y de campo, con lugar «Traslado del proyecto X»; OPERATIVO pasa a TAREA. Lo llevan el tablero del equipo (`openActivities`) y los baldes de terminadas.
+  - Web `lib/actividades-lista.ts`: el menú «Ver» cambia «Dónde vive» (Proyectos/Servicios/Operativo) por «De qué es» (Proyecto/Servicio/Traslado/Tarea); con API anterior se deduce de la vertiente. `ListaActividades` pone en cada renglón «De campo/Administrativa» y «de qué es».
+  - Verde: API 800 suites / 11,231; web 457 / 3,908; tsc 0.
+  - Paridad: Web y API hecho. Android e iOS: pendiente usar `deQueEs` en sus listas; avisado.
 - **16-12 11:48 México / 16-12 17:48 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — traslados con su proyecto: el título lo propone y el pasaje entra a ese proyecto.**
   - Adam 16-12 16:22 UTC: «el tema de traslado sí déjalo en operativo, pero que sí tengan que ponerle… de qué proyecto es o de qué servicio… le pongan el título traslado, Tlaxcala, y que en automático la IA detecte qué cliente es y puedan cambiarlo si está mal».
   - API `activities/traslado-destino.ts`: `esTraslado` (palabra «traslado(s)») y `proponerDestinoDeTraslado` (palabras del título contra proyectos abiertos, su cliente, ciudad y estado; sin ganador claro no adivina; determinista, sin costo de IA). `ActivitiesService.create`: un traslado sin proyecto ni cliente se liga solo al proyecto propuesto; si solo el cliente es claro pide cuál de sus proyectos; sin pista pide el proyecto. Aplica a web, apps (`me/activities`) y asistente.

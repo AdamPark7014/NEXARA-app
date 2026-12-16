@@ -63,6 +63,13 @@
   color: var(--ui-danger-text, #b91c1c);
 }
 
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 @media (max-width: 640px) {
   .renglon {
     grid-template-columns: minmax(0, 1fr) auto;

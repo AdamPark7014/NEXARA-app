@@ -30,7 +30,7 @@ import {
 } from '../activities/sessions/activity-sessions.service.js';
 import { estadoDeTrabajo, type MotivoFinSesion } from '../activities/sessions/sesiones-trabajo.js';
 import { limiteDeEntrega, type MotivoSemaforo } from '../activities/semaforo-actividad.js';
-import { dondeVive, type ClaseActividad, type Vertiente } from '../panel-actividades/quien-hace-que.js';
+import { dondeVive, type ClaseActividad, type DeQueEs, type Vertiente } from '../panel-actividades/quien-hace-que.js';
 import {
   calculaActividad,
   enRango,
@@ -103,6 +103,8 @@ export type TeamBoardOpenActivity = {
   clase: ClaseActividad;
   /** Dónde vive (punto 6.3): proyecto, servicio u operativo, y el lugar en palabras («Proyecto IPADE»). */
   vertiente: Vertiente;
+  /** Proyecto, servicio, traslado o tarea: el desglose de Operativo › Actividades (Adam, 16-12-2026). */
+  deQueEs: DeQueEs;
   lugar: string;
   assignmentCharge: string | null;
   fechaFinalizacion: Date | null;
@@ -282,6 +284,7 @@ export type WorkflowBucketItem = {
   /** De campo o administrativa, vertiente y lugar (puntos 6.2 y 6.3). No vienen en `peerRejected`. */
   clase?: ClaseActividad;
   vertiente?: Vertiente;
+  deQueEs?: DeQueEs;
   lugar?: string;
 };
 
