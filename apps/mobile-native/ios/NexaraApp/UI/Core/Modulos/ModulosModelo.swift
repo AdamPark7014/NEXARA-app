@@ -52,6 +52,8 @@ final class ModulosModelo: ObservableObject {
     /// Dato vivo de los favoritos que lo tienen, por clave de módulo.
     @Published private(set) var cifras: [String: ModulosRules.Cifra] = [:]
     @Published private(set) var cargandoCifras = false
+    /// Las tres cifras de cada cuadro grande (1.3). Lo que no llega no tiene cifra: el cuadro dice su frase.
+    @Published private(set) var cifrasVertientes: [ModulosRules.Vertiente: CifrasDeVertientes.Cifras] = [:]
     @Published private(set) var buscando = false
     @Published private(set) var remotos: [ModulosRules.Resultado] = []
 
@@ -97,6 +99,25 @@ final class ModulosModelo: ObservableObject {
             nuevas[CoreExtraModule.cotizaciones.rawValue] = ModulosRules.cifraCotizaciones(lista: lista)
         }
         cifras = nuevas
+    }
+
+    /// Pide en paralelo lo de cada cuadro que se ve (proyectos, panel de Servicios, tablero del equipo). Un 403 o un
+    /// error deja ese cuadro sin cifras, nunca en cero.
+    func cargarVertientes(_ vertientes: [ModulosRules.Vertiente]) async {
+        guard !vertientes.isEmpty else { return }
+        async let proyectos: [ProyectoResumenFila]? = vertientes.contains(.proyectos)
+            ? (try? await CoreExtrasRepository.shared.proyectos()) : nil
+        async let panel: ServiciosPanel? = vertientes.contains(.servicios)
+            ? (try? await ServiciosRepository.shared.panel()) : nil
+        async let tablero: TeamBoardResponse? = vertientes.contains(.operativo)
+            ? (try? await CoreRepository.shared.teamBoard()) : nil
+        let (p, s, t) = await (proyectos, panel, tablero)
+        if Task.isCancelled { return }
+        var nuevas = cifrasVertientes
+        if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
+        if let s, let cifras = CifrasDeVertientes.servicios(s) { nuevas[.servicios] = cifras }
+        if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t) }
+        cifrasVertientes = nuevas
     }
 
     /// «Jalar para actualizar»: suelta las listas guardadas y vuelve a pedir las cifras.

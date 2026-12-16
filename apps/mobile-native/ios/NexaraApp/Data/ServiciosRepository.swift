@@ -34,6 +34,14 @@ struct ServiciosPanel: Decodable {
     /// gestion · tecnico
     var nivel: String?
     var misTickets: [ServicioTicketFila]?
+    /// Cifras del cuadro Servicios en «Módulos» (1.3): clientes vigentes con sus tickets abiertos (solo `gestion`) y
+    /// cuántos están archivados. nil con una API vieja o para el técnico: sin dato no hay número.
+    var archivados: Int?
+    var clientes: [ClienteDelPanel]?
+
+    struct ClienteDelPanel: Decodable {
+        var abiertos: Int?
+    }
 }
 
 struct ServicioVisita: Decodable, Hashable, Identifiable {

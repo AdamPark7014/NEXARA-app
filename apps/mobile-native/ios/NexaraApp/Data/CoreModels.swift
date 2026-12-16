@@ -712,6 +712,8 @@ struct TeamBoardOpenActivity: Decodable, Identifiable, Hashable {
     /// se cuenta aparte. nil con una API anterior: se deduce de la vertiente (`ClaseDeActividad.deQueEs`).
     var deQueEs: String? = nil
     var lugar: String? = nil
+    /// Ya pasó su hora de entrega (cuenta «van tarde» del cuadro Operativo, 1.3). nil con una API vieja.
+    var atrasada: Bool? = nil
 
     var sesion: SesionActividad {
         SesionActividad(

@@ -103,13 +103,19 @@ struct ModulosView: View {
     var body: some View {
         NxPantallaGrande(
             titulo: "Módulos",
-            refrescar: { await modelo.refrescar(favoritos: clavesFavoritas, extras: modules) },
+            refrescar: {
+                await modelo.refrescar(favoritos: clavesFavoritas, extras: modules)
+                await modelo.cargarVertientes(vertientes.map(\.vertiente))
+            },
             accesorio: { avatarPerfil },
             content: { contenido }
         )
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $destino) { abierto in
             vistaDestino(abierto)
+        }
+        .task(id: vertientes.map(\.id).joined(separator: ",")) {
+            await modelo.cargarVertientes(vertientes.map(\.vertiente))
         }
         .task(id: claveDeCifras) {
             await modelo.cargarCifras(favoritos: clavesFavoritas, extras: modules)
@@ -197,6 +203,7 @@ struct ModulosView: View {
 
     private func filaDeVertiente(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
         let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
+        let cifras = modelo.cifrasVertientes[cuadro.vertiente]
         return Button {
             NxHaptics.tick()
             if let modulo = cuadro.modulo {
@@ -212,11 +219,21 @@ struct ModulosView: View {
                         .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                    Text(cuadro.vertiente.frase)
+                    // 1.3: las tres cifras del cuadro, como la web; sin dato, la frase de siempre.
+                    Text(cifras?.linea ?? cuadro.vertiente.frase)
                         .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
+                        .foregroundStyle(cifras == nil ? NxColors.muted : NxColors.fg2)
+                        .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                    if let detalle = cifras?.detalle {
+                        Text(detalle)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
@@ -231,7 +248,7 @@ struct ModulosView: View {
         }
         .buttonStyle(NxPressableStyle())
         .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
-        .accessibilityLabel("\(cuadro.vertiente.titulo), \(cuadro.vertiente.frase)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(cifras.map { [$0.linea, $0.detalle].compactMap { $0 }.joined(separator: ", ") } ?? cuadro.vertiente.frase)")
         .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
