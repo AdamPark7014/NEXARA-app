@@ -38,6 +38,7 @@ function armar(opciones: { prospecto?: Record<string, unknown> | null; reclamado
       ]),
       findFirst: jest.fn().mockResolvedValue({ id: 7, nombre: 'TaskUs', archivadoEn: null }),
     },
+    operationalProject: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
   };
   const proyectos = { crear: jest.fn().mockResolvedValue({ id: 88, title: 'CCTV bodega norte' }) };
   const servicios = { crearTicketInterno: jest.fn().mockResolvedValue({ id: 41, folio: 'TUS-0012' }) };
@@ -115,6 +116,31 @@ describe('ProspectosService', () => {
   });
 
   describe('mandar a proyecto', () => {
+    it('el proyecto guarda de qué prospecto nació, para el flujo completo (3.1)', async () => {
+      const { prisma, servicio } = armar();
+      await servicio.mandar(DAVID, EMPRESA, 5, { destino: 'proyecto', clienteId: 1, titulo: 'CCTV bodega norte' });
+
+      expect(prisma.operationalProject.updateMany).toHaveBeenCalledWith({
+        where: { id: 88, companyId: EMPRESA },
+        data: { fuente: 'PROSPECTO', fuenteRef: '5' },
+      });
+    });
+
+    it('si no se pudo anotar el origen, el proyecto igual queda abierto', async () => {
+      const { prisma, servicio } = armar();
+      prisma.operationalProject.updateMany.mockRejectedValue(new Error('sin conexión'));
+      const r = await servicio.mandar(DAVID, EMPRESA, 5, { destino: 'proyecto', clienteId: 1, titulo: 'CCTV bodega norte' });
+
+      expect(r).toMatchObject({ destino: 'proyecto', id: 88 });
+    });
+
+    it('un ticket de servicio no toca proyectos', async () => {
+      const { prisma, servicio } = armar();
+      await servicio.mandar(DANIELA, EMPRESA, 5, { destino: 'servicio', clienteId: 7, titulo: 'Cámaras piso 3' });
+
+      expect(prisma.operationalProject.updateMany).not.toHaveBeenCalled();
+    });
+
     it('abre el proyecto del cliente, planeado y a nombre de quien lo manda', async () => {
       const { prisma, proyectos, servicio } = armar();
       const r = await servicio.mandar(DAVID, EMPRESA, 5, { destino: 'proyecto', clienteId: 1, titulo: 'CCTV bodega norte' });

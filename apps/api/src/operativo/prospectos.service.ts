@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { puedeGestionarActividades } from '../activities/puede-gestionar.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ProyectosProfesionalService } from '../projects/proyectos-profesional.service.js';
+import { FUENTE_PROSPECTO } from '../projects/proyecto-flujo.js';
 import { ServiciosService } from '../servicios/servicios.service.js';
 import { nivelServicio } from '../servicios/servicios-reglas.js';
 import type { ActorOperativo } from './operativo.service.js';
@@ -140,6 +141,13 @@ export class ProspectosService {
         .updateMany({ where: { id, companyId: company, status: 'CONVERTED' }, data: { status: p.status as never, ownerId: p.ownerId } })
         .catch(() => undefined);
       throw e;
+    }
+
+    // El proyecto guarda de qué prospecto nació: de ahí sale el primer paso de su flujo (punto 3.1).
+    if (destino === 'proyecto') {
+      await this.prisma.operationalProject
+        .updateMany({ where: { id: creado.id, companyId: company }, data: { fuente: FUENTE_PROSPECTO, fuenteRef: String(id) } })
+        .catch(() => undefined);
     }
 
     const rastro =

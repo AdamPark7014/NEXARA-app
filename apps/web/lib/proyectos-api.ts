@@ -755,8 +755,31 @@ export type FacturaDelProyecto = {
   currency: string;
 };
 
+/** Un paso del flujo completo del proyecto (punto 3.1). Lo calcula el servidor con lo que ya existe; no lleva montos. */
+export type PasoFlujoProyecto = {
+  clave: "prospecto" | "levantamiento" | "cotizacion" | "aprobacion" | "planos" | "cronologia" | "cierre";
+  titulo: string;
+  /** `saltado`: un paso posterior ya se hizo y de este no quedó registro. `no_aplica`: se abrió sin prospecto. */
+  estado: "hecho" | "actual" | "pendiente" | "saltado" | "no_aplica";
+  /** Qué lo prueba o qué falta, en una frase. */
+  detalle: string;
+  /** La pestaña del proyecto donde se resuelve. */
+  pestana: string;
+};
+
+export type FlujoProyecto = {
+  pasos: PasoFlujoProyecto[];
+  /** El paso que toca; `null` cuando ya se cerró o se canceló. */
+  actual: PasoFlujoProyecto["clave"] | null;
+  /** Ya es un proyecto anterior (cerrado o cancelado). */
+  anterior: boolean;
+  cancelado: boolean;
+};
+
 export type ExpedienteProyecto = {
   proyectoId: number;
+  /** Puede faltar contra una API que aún no lo manda. */
+  flujo?: FlujoProyecto;
   cotizaciones: {
     delProyecto: CotizacionDelProyecto[];
     otrasDelCliente: CotizacionDelProyecto[];

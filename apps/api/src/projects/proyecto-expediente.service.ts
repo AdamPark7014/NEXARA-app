@@ -16,6 +16,7 @@ import {
   type FacturaFila,
   type SesionFila,
 } from './proyecto-expediente.js';
+import { FUENTE_PROSPECTO, flujoDelProyecto } from './proyecto-flujo.js';
 
 const TOPE = 300;
 
@@ -33,7 +34,10 @@ export class ProyectoExpedienteService {
     const tenantId = requireCompanyId(companyId);
     const proyecto = await this.prisma.operationalProject.findFirst({
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
-      select: { id: true, companyId: true, clientId: true, cotizacionId: true },
+      select: {
+        id: true, companyId: true, clientId: true, cotizacionId: true, status: true, fuente: true, fuenteRef: true,
+        milestones: { select: { plannedDate: true, status: true } },
+      },
     });
     assertCompanyAccess(proyecto as any, tenantId, 'Proyecto');
     const p = proyecto as NonNullable<typeof proyecto>;
@@ -43,7 +47,7 @@ export class ProyectoExpedienteService {
       this.prisma.activity.findMany({
         where: { companyId: tenantId, projectId: p.id, deletedAt: null },
         select: {
-          id: true, titulo: true, estatus: true, coreKind: true, cotizacionId: true, responsableId: true,
+          id: true, titulo: true, estatus: true, ticketTypeCustom: true, coreKind: true, cotizacionId: true, responsableId: true,
           tiempoEstimadoMin: true, assignees: { select: { userId: true, horasPlan: true, horasReales: true } },
         },
         orderBy: { id: 'desc' },
@@ -71,10 +75,12 @@ export class ProyectoExpedienteService {
     const cotIds = cotizaciones.map((c) => c.id);
 
     // Diseños mandados con «Mandar al proyecto»: dejan un plano `cctv-<disenoId>-…pdf` en los documentos del proyecto.
-    const planosCctv = await this.prisma.projectDocument.findMany({
-      where: { projectId: p.id, kind: 'PLANO', fileUrl: { startsWith: '/uploads/project-docs/cctv-' } },
-      select: { fileUrl: true },
+    // De paso salen los planos y las actas del proyecto, que son dos pasos de su flujo (punto 3.1).
+    const planosYActas = await this.prisma.projectDocument.findMany({
+      where: { projectId: p.id, kind: { in: ['PLANO', 'ACTA'] } },
+      select: { kind: true, fileUrl: true },
     });
+    const planosCctv = planosYActas.filter((d) => d.kind === 'PLANO' && d.fileUrl.startsWith('/uploads/project-docs/cctv-'));
     const disenoIds = [...new Set(planosCctv.map((d) => Number(/\/cctv-(\d+)-/.exec(d.fileUrl)?.[1])).filter((n) => Number.isInteger(n) && n > 0))];
 
     const [disenos, viaticos, vehiculos, herramientas, sesiones] = await Promise.all([
@@ -228,8 +234,30 @@ export class ProyectoExpedienteService {
     }
     const administrativas = acts.filter((a) => claseDeActividad(a) === 'administrativa').length;
 
+    // El flujo completo, del prospecto al cierre (punto 3.1). Solo cuenta lo que es de este proyecto.
+    const refProspecto = p.fuente === FUENTE_PROSPECTO ? Number(p.fuenteRef) : NaN;
+    const prospecto =
+      Number.isInteger(refProspecto) && refProspecto > 0
+        ? await this.prisma.salesLead.findFirst({ where: { id: refProspecto, companyId: tenantId }, select: { id: true, name: true, company: true } })
+        : null;
+    const cotizacionesLigadas = new Set(delProyecto.map((c) => c.id));
+    const disenosMandados = new Set(disenoIds);
+    const flujo = flujoDelProyecto({
+      status: p.status,
+      prospecto: prospecto
+        ? { id: prospecto.id, nombre: [prospecto.name?.trim(), prospecto.company?.trim() ? `(${prospecto.company.trim()})` : ''].filter(Boolean).join(' ') || null }
+        : null,
+      actividades: actividades.map((a) => ({ titulo: a.titulo, estatus: a.estatus, subtipo: a.ticketTypeCustom })),
+      cotizaciones: cotizaciones.filter((c) => cotizacionesLigadas.has(c.id)).map((c) => ({ id: c.id, status: c.status, folio: c.folioEnviado })),
+      planos: planosYActas.filter((d) => d.kind === 'PLANO').length - planosCctv.length,
+      disenos: disenos.filter((d) => disenosMandados.has(d.id) || (d.cotizacionId != null && cotizacionesLigadas.has(d.cotizacionId))).length,
+      etapas: (p.milestones ?? []).filter((h) => h.status !== 'CANCELADO'),
+      actas: planosYActas.filter((d) => d.kind === 'ACTA').length,
+    });
+
     return {
       proyectoId: p.id,
+      flujo,
       cotizaciones: {
         delProyecto,
         otrasDelCliente: filasCot.filter((c) => !c.ligada && !c.enOtroLado),
