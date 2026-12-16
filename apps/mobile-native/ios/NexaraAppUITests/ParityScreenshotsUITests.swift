@@ -1435,20 +1435,23 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testLlamadaAgregarPersona() throws {
         numero = 152
         guard abrirLlamadaDemo("agregar") else { cerrarRecorrido(); return }
-        let pasar = app.buttons.matching(NSPredicate(format: "label == %@", "Pasar")).firstMatch
-        guard pasar.waitForExistence(timeout: 10) else {
-            omitir("llamada-agregar: no se abrió «Agregar o pasar»")
+        // «Pasar llamada a…»: el equipo por área y quién está libre; al elegir a alguien salen la nota y los dos botones.
+        let fila = app.buttons.matching(identifier: "colega-fila").firstMatch
+        guard fila.waitForExistence(timeout: 10) else {
+            adjuntarJerarquia("dbg-llamada-pasar")
+            omitir("llamada-agregar: no se abrió «Pasar llamada a…»")
             cerrarRecorrido()
             return
         }
         Thread.sleep(forTimeInterval: 0.8)
         capturar("llamada-agregar-o-pasar")
-        tocar(pasar)
-        if app.alerts.firstMatch.waitForExistence(timeout: 5) {
+        tocar(fila)
+        let presentar = app.buttons.matching(NSPredicate(format: "label == %@", "Presentar primero")).firstMatch
+        if presentar.waitForExistence(timeout: 5), presentar.isEnabled {
             Thread.sleep(forTimeInterval: 0.6)
             capturar("llamada-presentar-o-directo")
         } else {
-            omitir("llamada-presentar: no apareció la pregunta")
+            omitir("llamada-presentar: «Presentar primero» no se activó")
         }
         cerrarRecorrido()
     }

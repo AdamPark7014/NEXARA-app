@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 11:35 México / 16-12 17:35 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — iOS: la pantalla de llamada con el mismo estilo que la web (a90c31a). En `main`, sin publicar. NO se compiló aquí: lo dice el CI.**
+  - `LlamadaPantalla.swift` reescrita: tinta #07090C con retícula, iniciales sobre gris neutro, Contestar #17806A, Rechazar/Colgar coral #E0694A, botón encendido claro con ícono oscuro, barra con reloj, «N en la llamada» y el orbe (`PresenciaAsistente`) cuando la llamada lleva minuta (`llamadas/estado`.minuta).
+  - El mosaico llena el escenario (`LlamadaTextos.filasMosaico`: de pie 1/1, 2+1 centrado, 2×2…; acostado hasta 4 en una fila). Teléfono acostado (`verticalSizeClass == .compact`): botones en una columna a la derecha; la llamada que entra pone a quien llama a la izquierda. iPad: el mosaico ancho va en una fila.
+  - «Agregar» y «Pasar» son dos botones (Pasar no en reuniones) y abren «Agregar a la llamada» / «Pasar llamada a…»: el equipo por área y quién está libre (`GET /llamadas/colegas`, con respaldo a `chat/colleagues` en un API anterior), se elige a alguien y abajo sale «Llamar a X ahora» o la nota con «Presentar primero» / «Pasar directo». Ya no es una alerta.
+  - Demo: `llamadas/colegas` con seis personas; `NEXARA_DEMO_LLAMADA=agregar` abre «Pasar llamada a…». UI test 153-154 actualizado (fila `colega-fila`, botón «Presentar primero»). Pruebas nuevas en `LlamadaTextosTests` (filas del mosaico, grupos por área, detalle del colega).
+
 - **16-12 11:10 México / 16-12 17:10 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — Web: la llamada con el estilo aprobado de la plataforma (maqueta «Videollamada en curso»). En `main`, sin desplegar.**
   - Adam (16:40 UTC): «que se vea igual de futurista, tech y limpio, como tipo Apple, que toda la plataforma».
   - API: `GET /llamadas/colegas` (personal activo menos quien pide, con su área de las filas de Parámetros › Llamadas y si está en otra llamada). Integración 27/27.

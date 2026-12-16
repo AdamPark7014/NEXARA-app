@@ -53,10 +53,17 @@ struct LlamadaDto: Decodable, Equatable, Identifiable {
     let pase: LlamadaPaseDto?
 }
 
+/// Alguien del equipo para «Agregar» o «Pasar». `GET /llamadas/colegas` (16-12-2026) trae también el área de llamadas
+/// donde está y si ya está en otra llamada; con un API anterior se usa `chat/colleagues` y esos campos llegan vacíos.
 struct LlamadaColegaDto: Decodable, Identifiable, Equatable {
     let id: Int64?
     let nombre: String?
     let avatarUrl: String?
+    var puesto: String? = nil
+    /// SOPORTE · COMERCIAL · DIRECCION, o nada si no está en ninguna fila de Parámetros › Llamadas.
+    var area: String? = nil
+    var areaNombre: String? = nil
+    var enLlamada: Bool? = nil
 }
 
 final class LlamadasRepository {
@@ -71,6 +78,13 @@ final class LlamadasRepository {
         guard let data = try? await api.get("llamadas/estado"),
               let e = try? JSONDecoder().decode(LlamadasEstadoDto.self, from: data) else { return false }
         return e.activo == true
+    }
+
+    /// ¿Las llamadas llevan minuta? (Parámetros › Llamadas). Cualquier fallo = no se anuncia.
+    func minuta() async -> Bool {
+        guard let data = try? await api.get("llamadas/estado"),
+              let e = try? JSONDecoder().decode(LlamadasEstadoDto.self, from: data) else { return false }
+        return e.minuta == true
     }
 
     func activas() async throws -> [LlamadaDto] {
@@ -111,7 +125,12 @@ final class LlamadasRepository {
         try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/reuniones/\(meetingId)/entrar", body: Vacio()))
     }
 
+    /// El equipo por área y con quién está libre. Si el API todavía no tiene `llamadas/colegas`, la lista de siempre.
     func colegas() async throws -> [LlamadaColegaDto] {
-        try JSONDecoder().decode([LlamadaColegaDto].self, from: try await api.get("chat/colleagues", query: ["todos": "1"]))
+        if let data = try? await api.get("llamadas/colegas"),
+           let lista = try? JSONDecoder().decode([LlamadaColegaDto].self, from: data) {
+            return lista
+        }
+        return try JSONDecoder().decode([LlamadaColegaDto].self, from: try await api.get("chat/colleagues", query: ["todos": "1"]))
     }
 }

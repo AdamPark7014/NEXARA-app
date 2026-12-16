@@ -34,6 +34,67 @@ enum LlamadaTextos {
         return otros.isEmpty ? "Llamada" : otros.joined(separator: ", ")
     }
 
+    /// Cuántos cuadros van en cada fila del mosaico (como la web). De pie: dos personas una sobre otra, luego de dos en
+    /// dos y desde siete de tres en tres. Acostado: hasta cuatro en una sola fila, luego de tres en tres. Una fila con
+    /// menos cuadros va centrada y con el mismo ancho que las demás.
+    static func filasMosaico(_ total: Int, acostado: Bool) -> [Int] {
+        let n = max(0, min(total, 9))
+        if n == 0 { return [] }
+        let porFila: Int
+        if acostado {
+            porFila = n <= 4 ? n : 3
+        } else {
+            porFila = n <= 2 ? 1 : (n <= 6 ? 2 : 3)
+        }
+        var filas: [Int] = []
+        var resto = n
+        while resto > 0 {
+            filas.append(min(porFila, resto))
+            resto -= porFila
+        }
+        return filas
+    }
+
+    /// Las personas para «Agregar» o «Pasar», como la web: primero Soporte, Clientes y cotizaciones y Dirección; luego
+    /// «Todo el equipo». Sin quien ya está en la llamada; la búsqueda ignora acentos y mira nombre, puesto y área.
+    static func gruposColegas(_ colegas: [LlamadaColegaDto], buscar: String, excluir: Set<Int64>) -> [GrupoColegas] {
+        let orden = ["SOPORTE": 0, "COMERCIAL": 1, "DIRECCION": 2]
+        let limpio: (String) -> String = { $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX")) }
+        let filtro = limpio(buscar.trimmingCharacters(in: .whitespacesAndNewlines))
+        let lista = colegas.enumerated()
+            .filter { _, c in
+                guard let id = c.id, !excluir.contains(id) else { return false }
+                return filtro.isEmpty || limpio("\(c.nombre ?? "") \(c.puesto ?? "") \(c.areaNombre ?? "")").contains(filtro)
+            }
+            .sorted { a, b in
+                let oa = orden[a.element.area ?? ""] ?? 9, ob = orden[b.element.area ?? ""] ?? 9
+                return oa != ob ? oa < ob : a.offset < b.offset
+            }
+            .map { $0.element }
+        var grupos: [GrupoColegas] = []
+        for c in lista {
+            let titulo = c.areaNombre ?? "Todo el equipo"
+            if let i = grupos.firstIndex(where: { $0.titulo == titulo }) {
+                grupos[i].gente.append(c)
+            } else {
+                grupos.append(GrupoColegas(titulo: titulo, gente: [c]))
+            }
+        }
+        return grupos
+    }
+
+    /// «Ingeniero de Campo · libre» o «· en otra llamada». Con un API anterior no se sabe quién está libre: solo el puesto.
+    static func detalleColega(_ c: LlamadaColegaDto) -> String {
+        let estado: String? = c.enLlamada.map { $0 ? "en otra llamada" : "libre" }
+        let puesto = c.puesto?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [puesto, estado].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// «3 en la llamada» junto al reloj.
+    static func cuantosEnLlamada(_ n: Int) -> String {
+        n <= 1 ? "Solo tú por ahora" : "\(n) en la llamada"
+    }
+
     /// «02:14» o «1:00:05».
     static func cronometro(_ segundos: Int) -> String {
         let s = max(0, segundos)
@@ -86,4 +147,11 @@ enum LlamadaTextos {
         default: return "No se pudo. Intenta de nuevo."
         }
     }
+}
+
+/// Un área con su gente, para la lista de «Agregar» y «Pasar».
+struct GrupoColegas: Identifiable {
+    let titulo: String
+    var gente: [LlamadaColegaDto]
+    var id: String { titulo }
 }
