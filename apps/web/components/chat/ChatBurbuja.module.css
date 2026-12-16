@@ -25,30 +25,16 @@
   outline: 3px solid var(--ui-focus, #93c5fd);
   outline-offset: 3px;
 }
-/* Apertura rápida del Asistente NEXARA (16-12-2026): el orbe vive a la izquierda de la burbuja, en su misma fila,
-   para no tapar más página que ella. 44 px de toque; el orbe mismo es la figura, sin caja alrededor. */
-.orbe {
-  position: fixed;
-  z-index: 60;
-  right: calc(20px + 56px + 12px);
-  bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 20px + 6px);
-  width: 44px;
-  height: 44px;
+/* Una sola burbuja (Adam, 16-12-2026): con el asistente encendido es su orbe, con los no leídos del chat encima.
+   El orbe mismo es la figura: sin caja, borde ni sombra de botón alrededor. */
+.burbujaOrbe {
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
   background: transparent;
-  cursor: pointer;
-  transition: transform 0.15s ease;
+  box-shadow: none;
   -webkit-tap-highlight-color: transparent;
 }
-.orbe:hover {
-  transform: translateY(-2px);
-}
-.orbe:focus-visible {
-  outline: 3px solid var(--ui-focus, #93c5fd);
+.burbujaOrbe:focus-visible {
   outline-offset: 4px;
 }
 .conteo {
@@ -82,7 +68,8 @@
   border: 1px solid var(--ui-border, #e2e8f0);
   box-shadow: var(--ui-elev-pop, 0 16px 48px rgba(15, 23, 42, 0.28));
 }
-.ventana[hidden] {
+.ventana[hidden],
+.cuerpo[hidden] {
   display: none;
 }
 .barra {
@@ -101,28 +88,46 @@
 .hueco {
   flex: 1;
 }
-/* «Chat del equipo»: la otra mitad de la burbuja, a un toque desde el asistente. */
-.cambio {
+/* «Asistente» | «Chats»: dos mitades de la misma ventana, como un control segmentado. La que se ve va en blanco. */
+.pestanas {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: -8px;
+  padding: 3px;
+  border-radius: var(--ui-radius-pill, 999px);
+  /* Riel apenas tintado con el color del texto: se ve igual de sutil en claro y en oscuro. */
+  background: color-mix(in srgb, var(--ui-fg, #0f172a) 7%, transparent);
+}
+.pestana {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  margin-left: -8px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-pill, 999px);
   background: transparent;
   color: var(--ui-fg-2, #475569);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
-.cambio:hover {
-  background: var(--ui-hover, rgba(15, 23, 42, 0.06));
+.pestana:hover {
   color: var(--ui-fg, #0f172a);
 }
-.cambio:focus-visible,
+.pestana[aria-pressed="true"] {
+  /* La que se ve sube un peldaño: superficie elevada, filo de 1 px y sombra corta. */
+  background: var(--ui-surface-raised, var(--ui-surface, #fff));
+  color: var(--ui-fg, #0f172a);
+  box-shadow:
+    0 0 0 1px var(--ui-border, #e2e8f0),
+    0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.pestana:focus-visible,
 .icono:focus-visible {
   outline: 3px solid var(--ui-focus, #93c5fd);
   outline-offset: 1px;
@@ -172,34 +177,29 @@
     right: 16px;
     bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 16px);
   }
-  .orbe {
-    right: calc(16px + 56px + 12px);
-    bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 16px + 6px);
-  }
 }
 @media (pointer: coarse) {
   .icono {
     width: 44px;
     height: 44px;
   }
-  .cambio {
-    min-height: 44px;
+  .pestana {
+    min-height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .burbuja,
-  .orbe {
+  .pestana {
     transition: none;
   }
-  .orbe:hover {
+  .burbuja:hover {
     transform: none;
   }
 }
 
 /* Encima de un aviso de permiso abierto (--nx-avisos-alto lo pone AvisoPermiso) y con aire abajo en la página
    para que el último botón no quede debajo de la burbuja. */
-.burbuja,
-.orbe {
+.burbuja {
   /* También encima del pie pegado de un formulario (--nx-barra-acciones-alto lo pone FormFooter): las burbujas
      tapaban «Siguiente» en «Nuevo proyecto». Sin pie la variable no existe y vale 0. */
   margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-alto, 0px));
@@ -212,8 +212,7 @@
 
 /* Teléfono acostado (poco alto): la burbuja taparía la mitad de la pantalla; el chat sigue en /erp/chat. */
 @media (max-height: 480px) and (max-width: 1024px) {
-  .burbuja,
-  .orbe {
+  .burbuja {
     display: none;
   }
 }

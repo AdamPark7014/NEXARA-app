@@ -80,6 +80,8 @@ type Props = {
   currentUserName?: string;
   /** En la burbuja de la esquina: una columna a la vez (lista o conversación), como en el teléfono. */
   compacta?: boolean;
+  /** En la burbuja el asistente tiene su propia pestaña: su fila fijada lleva allá en vez de abrir otra copia aquí. */
+  onAsistente?: () => void;
 };
 
 export default function WorkspaceChat({
@@ -87,6 +89,7 @@ export default function WorkspaceChat({
   currentUserId,
   currentUserName = "Tú",
   compacta = false,
+  onAsistente,
 }: Props) {
   const enTelefono = useAnchoMenorQue(641);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -1962,7 +1965,7 @@ export default function WorkspaceChat({
           <ChatSidebar
             channels={channels}
             activeId={asistenteAbierto ? null : activeId}
-            asistente={estadoAsist?.privado ? { abierto: asistenteAbierto, onAbrir: abrirAsistente } : null}
+            asistente={estadoAsist?.privado ? { abierto: asistenteAbierto, onAbrir: onAsistente ?? abrirAsistente } : null}
             loading={loadingChannels}
             presence={presence}
             starredIds={starredIds}

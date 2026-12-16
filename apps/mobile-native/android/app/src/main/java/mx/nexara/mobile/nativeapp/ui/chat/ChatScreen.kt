@@ -1944,6 +1944,13 @@ fun ChatScreen(
     onConversacion: (Boolean) -> Unit = {},
     /** «Crear actividad desde este mensaje»: abre «Asignar con IA» con el texto (null = la cuenta no lo tiene). */
     onCrearActividad: ((String) -> Unit)? = null,
+    /**
+     * Entrar directo al chat privado del Asistente NEXARA (la burbuja de tabletas, como la burbuja única de la web:
+     * «a primera instancia te abra el chat con la IA», Adam 16-12-2026). Se abre en cuanto el estado dice que la
+     * persona lo tiene; sin él se queda la lista. [onAsistenteAbierto] avisa para que quien aloja apague su bandera.
+     */
+    abrirAsistente: Boolean = false,
+    onAsistenteAbierto: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1962,6 +1969,12 @@ fun ChatScreen(
     val enConversacion = state.selectedChannel != null || state.asistenteAbierto
     LaunchedEffect(enConversacion) { onConversacion(enConversacion) }
     DisposableEffect(Unit) { onDispose { onConversacion(false) } }
+
+    LaunchedEffect(abrirAsistente, state.asistenteEstado?.privado) {
+        if (!abrirAsistente || state.asistenteEstado?.privado != true) return@LaunchedEffect
+        vm.abrirAsistente()
+        onAsistenteAbierto()
+    }
 
     LaunchedEffect(initialChannelId, state.channels) {
         val channelId = initialChannelId ?: return@LaunchedEffect

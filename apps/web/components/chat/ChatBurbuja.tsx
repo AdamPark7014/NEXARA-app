@@ -10,26 +10,45 @@ import Presencia from "@/components/asistente/Presencia";
 import { estadoAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
 import s from "./ChatBurbuja.module.css";
 
-// El chat completo solo se baja cuando alguien abre la burbuja.
+// El chat completo solo se baja cuando alguien abre «Chats».
 const WorkspaceChat = dynamic(() => import("@/components/WorkspaceChat"), { ssr: false });
-// La conversación del asistente sola pesa mucho menos que el chat: es lo que abre el orbe.
+// La conversación del asistente sola pesa mucho menos que el chat: es lo que abre la burbuja.
 const cargarAsistente = () => import("./AsistenteRapido");
 const AsistenteRapido = dynamic(cargarAsistente, { ssr: false });
 
 const CLAVE_ABIERTA = "nx-chat-burbuja-abierta";
+/** Si esta persona tiene el asistente: así la burbuja sale con su cara correcta al cambiar de página. */
+const CLAVE_ASISTENTE = "nx-chat-burbuja-asistente";
+/** Si el estado del asistente no llega en este tiempo, la burbuja sale como chat: nunca se queda nadie sin chat. */
+const ESPERA_MAXIMA_MS = 3000;
 
 type Vista = "chat" | "asistente";
 /** Lo que se guarda por pestaña: `1` es el chat (como siempre), `asistente` su conversación, `0` cerrada. */
 const CLAVE_DE: Record<Vista, string> = { chat: "1", asistente: "asistente" };
 
+function leer(clave: string): string | null {
+  try {
+    return sessionStorage.getItem(clave);
+  } catch {
+    return null;
+  }
+}
+
+function escribir(clave: string, valor: string) {
+  try {
+    sessionStorage.setItem(clave, valor);
+  } catch {
+    /* sin almacenamiento: no pasa nada */
+  }
+}
+
 /**
- * Chat del equipo en la esquina, como los chatbots (Adam, 11-12-2026): una burbuja abajo a la derecha que abre una
- * ventana compacta (lista o conversación, una a la vez). En el teléfono la ventana ocupa la pantalla. «Abrir en grande»
- * lleva a /erp/chat, que sigue existiendo para las ligas de los avisos.
- *
- * Apertura rápida del asistente (Adam, 16-12-2026: «eso era una burbujita… y en específico el de AI debe ser la
- * apertura rápida»): junto a la burbuja vive el orbe del Asistente NEXARA. Un toque abre su conversación privada sola,
- * sin pasar por la lista ni bajar el chat. Solo aparece si el chat privado está encendido para esa persona.
+ * Una sola burbuja en la esquina (Adam, 16-12-2026: «la burbuja debe ser la única… que todo se lleve en la burbuja y a
+ * primera instancia te abra el chat con la IA, pero puedas abrir tus chats con los demás como los tenemos
+ * estructurados»). Con el chat privado encendido, la burbuja es el orbe del Asistente NEXARA con los no leídos del
+ * chat; al tocarla abre la conversación con el asistente, y la pestaña «Chats» trae la lista y las conversaciones de
+ * siempre (una columna a la vez, como en el teléfono). Sin el asistente, la burbuja es el chat como antes.
+ * «Abrir en grande» lleva a /erp/chat, que sigue existiendo para las ligas de los avisos.
  */
 export default function ChatBurbuja({
   token,
@@ -42,168 +61,207 @@ export default function ChatBurbuja({
   nombre: string;
   sinLeer: number;
 }) {
-  const [abierta, setAbierta] = useState<Vista | null>(null);
+  const [abierta, setAbierta] = useState(false);
+  const [vista, setVista] = useState<Vista>("asistente");
   const [montadas, setMontadas] = useState<Record<Vista, boolean>>({ chat: false, asistente: false });
   const [estado, setEstado] = useState<EstadoAsistenteChat | null>(null);
-  const [sobreElOrbe, setSobreElOrbe] = useState(false);
-  const abiertaRef = useRef<Vista | null>(null);
-  /** Al cerrar, el foco vuelve al botón que abrió. Los botones no existen mientras la ventana está abierta. */
-  const devolverFocoA = useRef<Vista | null>(null);
-  const botonRef = useRef<HTMLButtonElement>(null);
-  const orbeRef = useRef<HTMLButtonElement>(null);
-
-  const guardar = (v: Vista | null) => {
-    try {
-      sessionStorage.setItem(CLAVE_ABIERTA, v ? CLAVE_DE[v] : "0");
-    } catch {
-      /* sin almacenamiento: no pasa nada */
-    }
-  };
+  /** null mientras no se sabe si esta persona tiene asistente: así la burbuja no cambia de cara frente a ella. */
+  const [conAsistente, setConAsistente] = useState<boolean | null>(null);
+  const [sobreLaBurbuja, setSobreLaBurbuja] = useState(false);
+  const abiertaRef = useRef(false);
+  /** Al cerrar, el foco vuelve a la burbuja. No existe mientras la ventana está abierta. */
+  const devolverFoco = useRef(false);
+  const burbujaRef = useRef<HTMLButtonElement>(null);
 
   const mostrar = (v: Vista) => {
-    abiertaRef.current = v;
-    setAbierta(v);
+    abiertaRef.current = true;
+    setAbierta(true);
+    setVista(v);
     setMontadas((m) => (m[v] ? m : { ...m, [v]: true }));
+    escribir(CLAVE_ABIERTA, CLAVE_DE[v]);
   };
 
-  const cambiar = (v: Vista | null) => {
-    if (v) mostrar(v);
-    else {
-      devolverFocoA.current = abiertaRef.current;
-      abiertaRef.current = null;
-      setAbierta(null);
-    }
-    guardar(v);
+  const cerrar = () => {
+    devolverFoco.current = true;
+    abiertaRef.current = false;
+    setAbierta(false);
+    escribir(CLAVE_ABIERTA, "0");
   };
 
   useEffect(() => {
     let vivo = true;
-    let recordada: string | null = null;
-    try {
-      recordada = sessionStorage.getItem(CLAVE_ABIERTA);
-    } catch {
-      /* sin almacenamiento: arranca cerrada */
-    }
+    const recordada = leer(CLAVE_ABIERTA);
+    const sabido = leer(CLAVE_ASISTENTE);
+    if (sabido === "1" || sabido === "0") setConAsistente(sabido === "1");
     if (recordada === CLAVE_DE.chat) mostrar("chat");
-    // El orbe depende de que el chat privado esté encendido. Si el estado no llega, el chat sigue como siempre.
+
+    const decidir = (con: boolean) => {
+      setConAsistente(con);
+      escribir(CLAVE_ASISTENTE, con ? "1" : "0");
+    };
+    const tope = setTimeout(() => {
+      if (vivo) setConAsistente((c) => c ?? false);
+    }, ESPERA_MAXIMA_MS);
+
     estadoAsistente(token)
       .then((e) => {
         if (!vivo) return;
         setEstado(e);
+        const con = e?.disponible !== false && e?.privado === true;
+        decidir(con);
         if (recordada !== CLAVE_DE.asistente) return;
         // Solo si la persona no abrió otra cosa mientras llegaba la respuesta.
-        if (e?.disponible !== false && e?.privado === true) {
-          if (abiertaRef.current == null) mostrar("asistente");
-        } else guardar(null);
+        if (con) {
+          if (!abiertaRef.current) mostrar("asistente");
+        } else escribir(CLAVE_ABIERTA, "0");
       })
       .catch(() => {
-        if (vivo && recordada === CLAVE_DE.asistente) guardar(null);
-      });
+        if (!vivo) return;
+        decidir(false);
+        if (recordada === CLAVE_DE.asistente) escribir(CLAVE_ABIERTA, "0");
+      })
+      .finally(() => clearTimeout(tope));
     return () => {
       vivo = false;
+      clearTimeout(tope);
     };
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!abierta) {
-      const a = devolverFocoA.current;
-      devolverFocoA.current = null;
-      if (a) (a === "asistente" ? (orbeRef.current ?? botonRef.current) : botonRef.current)?.focus();
+      if (devolverFoco.current) burbujaRef.current?.focus();
+      devolverFoco.current = false;
       return;
     }
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role='dialog'][aria-modal='true']")) cambiar(null);
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[role='dialog'][aria-modal='true']")) cerrar();
     };
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
   }, [abierta]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const hayAsistente = estado?.disponible !== false && estado?.privado === true;
+  const hayAsistente = conAsistente === true;
+  // Sin asistente solo hay chat, aunque la pestaña recordara otra cosa.
+  const visible: Vista = hayAsistente ? vista : "chat";
   const conteo = sinLeer > 99 ? "99+" : String(sinLeer);
-  /** El orbe se baja en cuanto la persona se acerca a él, para que el toque abra sin espera. */
-  const precargar = () => void cargarAsistente().catch(() => undefined);
+  const noLeidos = sinLeer > 0 ? `, ${sinLeer} sin leer` : "";
+  /** La conversación del asistente se baja en cuanto la persona se acerca a la burbuja, para que abra sin espera. */
+  const precargar = () => {
+    if (hayAsistente) void cargarAsistente().catch(() => undefined);
+  };
+  /** «A primera instancia» el asistente (Adam): cada vez que se abre la burbuja. «Chats» está a un toque. */
+  const abrir = () => mostrar(hayAsistente ? "asistente" : "chat");
 
   return (
     <>
-      {montadas.chat ? (
-        <section className={s.ventana} hidden={abierta !== "chat"} aria-label="Chat del equipo" data-chat-burbuja="">
+      {montadas.chat || (montadas.asistente && hayAsistente) ? (
+        <section
+          className={s.ventana}
+          hidden={!abierta}
+          aria-label={hayAsistente ? "Asistente NEXARA y chats" : "Chat del equipo"}
+          data-chat-burbuja={visible}
+        >
           <header className={s.barra}>
-            <strong className={s.titulo}>Chat</strong>
-            <Link href="/erp/chat" className={s.icono} aria-label="Abrir el chat en grande" title="Abrir en grande" onClick={() => cambiar(null)}>
-              <OpenInFullIcon fontSize="small" />
-            </Link>
-            <button type="button" className={s.icono} aria-label="Cerrar el chat" title="Cerrar" onClick={() => cambiar(null)}>
-              <CloseIcon fontSize="small" />
-            </button>
-          </header>
-          <div className={s.cuerpo}>
-            <WorkspaceChat token={token} currentUserId={userId} currentUserName={nombre} compacta />
-          </div>
-        </section>
-      ) : null}
-      {montadas.asistente ? (
-        <section className={s.ventana} hidden={abierta !== "asistente"} aria-label="Asistente NEXARA" data-chat-burbuja="asistente">
-          <header className={s.barra}>
-            <button
-              type="button"
-              className={s.cambio}
-              onClick={() => cambiar("chat")}
-              aria-label={sinLeer > 0 ? `Chat del equipo, ${sinLeer} sin leer` : "Chat del equipo"}
-            >
-              <ChatBubbleOutlineIcon fontSize="small" aria-hidden="true" />
-              <span>Chat del equipo</span>
-              {sinLeer > 0 ? (
-                <span className={s.cambioConteo} aria-hidden="true">
-                  {conteo}
-                </span>
-              ) : null}
-            </button>
+            {hayAsistente ? (
+              <div className={s.pestanas} role="group" aria-label="Qué ver">
+                <button
+                  type="button"
+                  className={s.pestana}
+                  aria-pressed={visible === "asistente"}
+                  aria-label="Asistente"
+                  onClick={() => mostrar("asistente")}
+                >
+                  <Presencia talla={20} quieta />
+                  <span>Asistente</span>
+                </button>
+                <button
+                  type="button"
+                  className={s.pestana}
+                  aria-pressed={visible === "chat"}
+                  aria-label={`Chats${noLeidos}`}
+                  onClick={() => mostrar("chat")}
+                >
+                  <ChatBubbleOutlineIcon fontSize="small" aria-hidden="true" />
+                  <span>Chats</span>
+                  {sinLeer > 0 ? (
+                    <span className={s.cambioConteo} aria-hidden="true">
+                      {conteo}
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+            ) : (
+              <strong className={s.titulo}>Chat</strong>
+            )}
             <span className={s.hueco} />
             <Link
-              href="/erp/chat?asistente=1"
+              href={visible === "asistente" ? "/erp/chat?asistente=1" : "/erp/chat"}
               className={s.icono}
-              aria-label="Abrir el asistente en grande"
+              aria-label={hayAsistente ? "Abrir en grande" : "Abrir el chat en grande"}
               title="Abrir en grande"
-              onClick={() => cambiar(null)}
+              onClick={() => cerrar()}
             >
               <OpenInFullIcon fontSize="small" />
             </Link>
-            <button type="button" className={s.icono} aria-label="Cerrar el asistente" title="Cerrar" onClick={() => cambiar(null)}>
+            <button
+              type="button"
+              className={s.icono}
+              aria-label={hayAsistente ? "Cerrar" : "Cerrar el chat"}
+              title="Cerrar"
+              onClick={() => cerrar()}
+            >
               <CloseIcon fontSize="small" />
             </button>
           </header>
-          <div className={s.cuerpo}>
-            <AsistenteRapido token={token} estadoInicial={estado} onChat={() => cambiar("chat")} onCerrar={() => cambiar(null)} />
-          </div>
+          {montadas.asistente && hayAsistente ? (
+            <div className={s.cuerpo} hidden={visible !== "asistente"}>
+              <AsistenteRapido token={token} estadoInicial={estado} onChat={() => mostrar("chat")} onCerrar={() => cerrar()} />
+            </div>
+          ) : null}
+          {montadas.chat ? (
+            <div className={s.cuerpo} hidden={visible !== "chat"}>
+              <WorkspaceChat
+                token={token}
+                currentUserId={userId}
+                currentUserName={nombre}
+                compacta
+                onAsistente={hayAsistente ? () => mostrar("asistente") : undefined}
+              />
+            </div>
+          ) : null}
         </section>
       ) : null}
-      {!abierta ? (
-        <>
-          {hayAsistente ? (
-            <button
-              ref={orbeRef}
-              type="button"
-              className={s.orbe}
-              onClick={() => cambiar("asistente")}
-              onPointerEnter={() => {
-                setSobreElOrbe(true);
-                precargar();
-              }}
-              onPointerLeave={() => setSobreElOrbe(false)}
-              onFocus={precargar}
-              aria-label="Abrir el Asistente NEXARA"
-              title="Asistente NEXARA"
-              aria-expanded={false}
-            >
-              <Presencia talla={44} estado={sobreElOrbe ? "atento" : "reposo"} />
-            </button>
-          ) : null}
+      {!abierta && conAsistente !== null ? (
+        hayAsistente ? (
           <button
-            ref={botonRef}
+            ref={burbujaRef}
+            type="button"
+            className={`${s.burbuja} ${s.burbujaOrbe}`}
+            onClick={abrir}
+            onPointerEnter={() => {
+              setSobreLaBurbuja(true);
+              precargar();
+            }}
+            onPointerLeave={() => setSobreLaBurbuja(false)}
+            onFocus={precargar}
+            aria-label={`Abrir el Asistente NEXARA y tus chats${noLeidos}`}
+            title="Asistente NEXARA y chats"
+            aria-expanded={false}
+          >
+            <Presencia talla={56} estado={sobreLaBurbuja ? "atento" : "reposo"} />
+            {sinLeer > 0 ? (
+              <span className={s.conteo} aria-hidden="true">
+                {conteo}
+              </span>
+            ) : null}
+          </button>
+        ) : (
+          <button
+            ref={burbujaRef}
             type="button"
             className={s.burbuja}
-            onClick={() => cambiar("chat")}
-            aria-label={sinLeer > 0 ? `Abrir el chat, ${sinLeer} sin leer` : "Abrir el chat"}
+            onClick={abrir}
+            aria-label={`Abrir el chat${noLeidos}`}
             aria-expanded={false}
           >
             <ChatBubbleOutlineIcon />
@@ -213,7 +271,7 @@ export default function ChatBurbuja({
               </span>
             ) : null}
           </button>
-        </>
+        )
       ) : null}
     </>
   );
