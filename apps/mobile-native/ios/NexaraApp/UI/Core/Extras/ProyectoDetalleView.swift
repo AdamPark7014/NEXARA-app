@@ -200,6 +200,8 @@ struct ProyectoDetalleView: View {
     @State private var errorCambio: String?
     /// «Nueva actividad» del siguiente paso: el alta con el proyecto ya elegido.
     @State private var nuevaActividad = false
+    /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
+    @State private var reparto: RepartoDelPlan?
 
     /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
     private var puedeCambiarEstado: Bool {
@@ -310,6 +312,18 @@ struct ProyectoDetalleView: View {
                 NxFila(titulo: "Solo está quien lo lleva", subtitulo: "Falta el equipo de trabajo.")
             }
             .id("equipo")
+        }
+        let yo = Int(SessionStore.shared.currentUser?.id ?? "")
+        let deCadaQuien = ProyectoDetalleRules.repartoVisible(reparto, yo: yo)
+        if let r = reparto, !deCadaQuien.isEmpty, !ProyectoDetalleRules.cerrado(p.status) {
+            NxAgrupadaLista(deCadaQuien, titulo: "Lo que le toca a cada quien", subtitulo: ProyectoDetalleRules.pieDelReparto(r)) { x in
+                Renglon(
+                    titulo: x.userId == yo ? "Tú" : (x.nombre ?? "Persona"),
+                    detalle: ProyectoDetalleRules.unir(ProyectoDetalleRules.horasDe(x), ProyectoDetalleRules.partidasDe(x).nilSiVacio),
+                    estado: x.pasaLaJornada == true ? "No cabe en su jornada" : nil,
+                    tono: .warning
+                )
+            }
         }
         if let documentos = p.documents, !documentos.isEmpty {
             NxAgrupadaLista(documentos, titulo: "Documentos") { d in
@@ -515,8 +529,12 @@ struct ProyectoDetalleView: View {
     private func cargar() async {
         cargando = true
         do {
+            let repartoTarea = Task { () -> RepartoDelPlan? in
+                try? await CoreExtrasRepository.shared.repartoDelPlan(proyectoId: proyectoId)
+            }
             proyecto = try await CoreExtrasRepository.shared.proyecto(id: proyectoId)
             error = nil
+            reparto = await repartoTarea.value
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo abrir el proyecto")
         }

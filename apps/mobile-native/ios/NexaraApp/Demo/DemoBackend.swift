@@ -168,6 +168,9 @@ extension DemoStore {
                     ["salesClientId": id - 4000, "serviceClientId": id, "grupo": "ACTUAL", "motivo": NSNull(), "texto": NSNull()]
                 })
             }
+            if isGet, parts.count == 3, parts[2] == "planeacion", let id = intAt(parts, 1) {
+                return reply(["reparto": id == 7001 ? fxRepartoDelPlan() : NSNull()])
+            }
             if isGet, let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())
         case "stock":

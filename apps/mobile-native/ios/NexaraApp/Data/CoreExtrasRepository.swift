@@ -609,6 +609,32 @@ struct ProyectoResumenSalud: Decodable, Hashable {
     }
 }
 
+/// `planeacion.reparto` (`proyecto-reparto.ts` › `leerReparto`): por persona, cuánto de cada partida, sus horas y
+/// cuánto le toca por día para acabar en los días estipulados.
+struct RepartoDelPlan: Decodable, Hashable {
+    var origen: String?
+    var dias: Int?
+    var personas: [PersonaDelReparto]?
+    var completo: Bool?
+}
+
+struct PersonaDelReparto: Decodable, Hashable, Identifiable {
+    let userId: Int
+    var nombre: String?
+    var partidas: [PartidaDeLaPersona]?
+    var horas: Double?
+    var horasPorDia: Double?
+    var pasaLaJornada: Bool?
+    var id: Int { userId }
+}
+
+struct PartidaDeLaPersona: Decodable, Hashable {
+    let concepto: String
+    var cantidad: Double?
+    var horas: Double?
+    var porDia: Double?
+}
+
 /// Una fila de `proyectos/clientes/situacion`. `serviceClientId` es el cliente de los proyectos (`client.id`).
 struct SituacionClienteApi: Decodable, Hashable {
     var salesClientId: Int?
@@ -954,6 +980,14 @@ final class CoreExtrasRepository {
     func situacionDeClientes() async throws -> [SituacionClienteApi] {
         let data = try await api.get("proyectos/clientes/situacion")
         return (try? ApiClient.decodeList(data)) ?? []
+    }
+
+    /// `GET proyectos/:id/planeacion` → `reparto` (reestructura 3.5): cuánto del plan le toca a cada persona y cuánto
+    /// por día. nil si el plan aún no tiene partidas, si la API es vieja o si no hay permiso de consola.
+    func repartoDelPlan(proyectoId: Int) async throws -> RepartoDelPlan? {
+        let data = try await api.get("proyectos/\(proyectoId)/planeacion")
+        struct Envoltura: Decodable { let reparto: RepartoDelPlan? }
+        return (try? JSONDecoder().decode(Envoltura.self, from: data))?.reparto
     }
 
     /// `GET proyectos/:id`: etapas, alcance, requerimientos, equipo, documentos y actividades.

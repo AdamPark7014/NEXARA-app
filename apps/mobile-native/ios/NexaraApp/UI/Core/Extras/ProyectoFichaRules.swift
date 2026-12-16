@@ -193,6 +193,48 @@ extension ProyectoDetalleRules {
         return falta
     }
 
+    // MARK: Reparto del plan por persona (reestructura 3.5)
+
+    /// «4,5» · «4»: sin ceros de más, con coma como en México.
+    static func numero(_ n: Double) -> String {
+        let redondo = (n * 10).rounded() / 10
+        if redondo == redondo.rounded() { return String(Int(redondo)) }
+        return String(format: "%.1f", redondo).replacingOccurrences(of: ".", with: ",")
+    }
+
+    /// Las personas con algo repartido; quien entra va primero.
+    static func repartoVisible(_ r: RepartoDelPlan?, yo: Int?) -> [PersonaDelReparto] {
+        let conAlgo = (r?.personas ?? []).filter { ($0.horas ?? 0) > 0 || ($0.partidas ?? []).contains { ($0.cantidad ?? 0) > 0 } }
+        guard let yo else { return conAlgo }
+        return conAlgo.filter { $0.userId == yo } + conAlgo.filter { $0.userId != yo }
+    }
+
+    /// «12 h en total · 3 h por día» · «12 h en total».
+    static func horasDe(_ p: PersonaDelReparto) -> String {
+        let total = "\(numero(p.horas ?? 0)) h en total"
+        guard let dia = p.horasPorDia else { return total }
+        return "\(total) · \(numero(dia)) h por día"
+    }
+
+    /// «Cámaras: 8 (2 por día) · Cableado: 40 (10 por día)». Solo lo que sí le tocó.
+    static func partidasDe(_ p: PersonaDelReparto) -> String {
+        (p.partidas ?? []).compactMap { x in
+            guard let c = x.cantidad, c > 0 else { return nil }
+            let dia = x.porDia.map { " (\(numero($0)) por día)" } ?? ""
+            return "\(x.concepto): \(numero(c))\(dia)"
+        }
+        .joined(separator: " · ")
+    }
+
+    /// Debajo del título: de dónde sale y si falta repartir algo.
+    static func pieDelReparto(_ r: RepartoDelPlan) -> String {
+        var partes: [String] = []
+        if let d = r.dias, d > 0 { partes.append(d == 1 ? "Para acabar en 1 día de trabajo" : "Para acabar en \(d) días de trabajo") }
+        partes.append(r.origen == "AJUSTADO" ? "Ajustado por quien lleva el proyecto" : "Repartido parejo")
+        if r.completo == false { partes.append("Falta repartir parte del plan") }
+        return partes.joined(separator: ". ") + "."
+    }
+
     /// A qué parte de la ficha lleva tocar un pendiente de la API.
     static func dondeDe(_ clave: String) -> DondeFalta {
         switch clave {

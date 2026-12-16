@@ -739,6 +739,21 @@ extension DemoStore {
     /// aulas una (AN-0146) y la planta textil tres (AN-0145, AN-0148 y AN-0154). La planta textil sigue activa
     /// y «en riesgo» porque AN-0145 va atrasada (antes estaba «Terminada» con tres actividades corriendo).
     /// Los cerrados son el de las oficinas de Atlixco. Todas las fechas son de este año.
+    /// `proyectos/7001/planeacion` › `reparto` (3.5): dos personas de campo, ajustado, con una que no cabe en su día.
+    func fxRepartoDelPlan() -> DemoJSON {
+        [
+            "origen": "AJUSTADO", "dias": 4, "completo": false,
+            "personas": [
+                ["userId": 101, "nombre": "Mariana López Herrera", "horas": 30, "horasPorDia": 7.5, "pasaLaJornada": false,
+                 "partidas": [["concepto": "Cámaras", "cantidad": 8, "horas": 16, "porDia": 2],
+                              ["concepto": "Cableado (m)", "cantidad": 140, "horas": 14, "porDia": 35]]],
+                ["userId": 108, "nombre": "Luis Fernando Torres", "horas": 38, "horasPorDia": 9.5, "pasaLaJornada": true,
+                 "partidas": [["concepto": "Cámaras", "cantidad": 12, "horas": 24, "porDia": 3],
+                              ["concepto": "Cableado (m)", "cantidad": 140, "horas": 14, "porDia": 35]]],
+            ],
+        ]
+    }
+
     func fxProyectos() -> [DemoJSON] {
         [
             projectRow(id: 7001, title: "Modernización eléctrica · Torre A", clientId: 4101, responsible: 101, team: 5,
