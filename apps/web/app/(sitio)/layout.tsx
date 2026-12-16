@@ -9,6 +9,7 @@ import Recorrido from "@/components/sitio/Recorrido";
 import Interaccion from "@/components/sitio/Interaccion";
 import Mira from "@/components/sitio/Mira";
 import BarraContacto from "@/components/sitio/BarraContacto";
+import AsistenteSitio from "@/components/sitio/AsistenteSitio";
 import ExtrasSitio from "@/components/sitio/ExtrasSitio";
 import Paleta from "@/components/sitio/Paleta";
 
@@ -40,6 +41,8 @@ export default function SitioLayout({ children }: Readonly<{ children: React.Rea
       {children}
       <Pie />
       <BarraContacto />
+      {/* Va justo después de la barra de contacto: su hoja de estilos sube el botón cuando esa barra está a la vista. */}
+      <AsistenteSitio />
       <Aparecer />
       <Interaccion />
       <Mira />

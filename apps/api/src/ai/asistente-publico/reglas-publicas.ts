@@ -1,12 +1,13 @@
 /**
- * Lo que el asistente público contesta sin IA: saludos, contacto, precios, hablar con una persona y lo que no es
- * de NEXARA. Son las preguntas más comunes de un visitante y no cuestan nada. Lo que no cae aquí va a la IA. Puro.
+ * Lo que el asistente público contesta sin IA: saludos, contacto, precios, hablar con una persona, lo que no es
+ * de NEXARA y las dos preguntas generales de los botones (qué servicios y dónde atienden). Son las más comunes de
+ * un visitante y no cuestan nada. Lo que no cae aquí va a la IA. Puro.
  */
 import { normalizarTexto } from '../asistente-chat/texto.js';
 import { CORREO_PUBLICO, TELEFONO_PUBLICO, type ClaveRuta } from './guia-publica.js';
 
 export type RespuestaRegla = {
-  regla: 'saludo' | 'gracias' | 'precio' | 'contacto' | 'persona' | 'empleo' | 'cliente-actual' | 'vacia';
+  regla: 'saludo' | 'gracias' | 'precio' | 'contacto' | 'persona' | 'empleo' | 'cliente-actual' | 'servicios' | 'cobertura' | 'vacia';
   texto: string;
   enlace: ClaveRuta | null;
   /** Ofrecer dejar nombre y WhatsApp para que ventas lo contacte. */
@@ -26,6 +27,10 @@ const PERSONA = /\b(?:asesor|asesora|ejecutivo|vendedor|humano|persona real|una 
 const CONTACTO = /\b(?:telefono|whatsapp|whats|numero|correo|email|mail|direccion|donde estan|ubicacion|ubicados|oficina|oficinas|horario|horarios|contacto|contactarlos|contactar)\b/;
 const EMPLEO = /\b(?:vacante|vacantes|empleo|trabajo con ustedes|trabajar con ustedes|trabajar en nexara|bolsa de trabajo|curriculum|cv|reclutamiento|estan contratando)\b/;
 const CLIENTE_ACTUAL = /\b(?:mi ticket|mi factura|mi poliza|mi servicio contratado|ya soy cliente|soy cliente|no me han atendido|mi camara no|mis camaras no|se cayo mi|mi dvr|mi nvr|mi grabador|garantia de mi)\b/;
+
+/** Solo la pregunta general, completa: con un giro o una ciudad dicha («para hoteles», «en Monterrey») contesta la IA. */
+const SERVICIOS_GENERAL = /^(?:(?:que|cuales) servicios (?:ofrecen|tienen|dan|manejan|brindan|prestan)|cuales son sus servicios|que (?:ofrecen|hacen|venden)|a que se dedican|servicios)$/;
+const COBERTURA_GENERAL = /^(?:(?:atienden|llegan|trabajan|dan servicio) (?:en|a) mi (?:ciudad|estado|zona)|(?:en )?donde (?:atienden|trabajan|dan servicio)|que (?:zonas|ciudades|estados) (?:cubren|atienden)|cobertura|atienden (?:en )?todo (?:el pais|mexico))$/;
 
 export function reglaPublica(pregunta: string): RespuestaRegla | null {
   const t = normalizarTexto(pregunta);
@@ -68,6 +73,26 @@ export function reglaPublica(pregunta: string): RespuestaRegla | null {
       texto: `Claro. Déjame tu nombre y tu WhatsApp y una persona del equipo te contacta, por lo general en menos de un día hábil. Si lo prefieres, escríbenos directo por WhatsApp al ${TELEFONO_PUBLICO}.`,
       enlace: null,
       pedirDatos: true,
+      sugerencias: [],
+    };
+  }
+  if (SERVICIOS_GENERAL.test(t)) {
+    return {
+      regla: 'servicios',
+      texto:
+        'Integramos seguridad electrónica e infraestructura de TI para empresas e instituciones: videovigilancia y control de acceso, redes y Wi‑Fi empresarial, infraestructura y cómputo, soporte TI con mesa de ayuda y plataformas a la medida. Un solo responsable, del diagnóstico a la operación. ¿Cuál necesitas?',
+      enlace: 'servicios',
+      pedirDatos: false,
+      sugerencias: ['¿Qué incluye la videovigilancia?', '¿Cómo trabajan?', 'Quiero una cotización'],
+    };
+  }
+  if (COBERTURA_GENERAL.test(t)) {
+    return {
+      regla: 'cobertura',
+      texto:
+        'Tenemos base en Puebla y la Ciudad de México. Ahí y en el centro del país el diagnóstico es en persona; en el resto de la República se programa como primera fase del proyecto, y hacemos proyectos multisede en todo el país. ¿En qué ciudad está tu sitio?',
+      enlace: 'cobertura',
+      pedirDatos: false,
       sugerencias: [],
     };
   }

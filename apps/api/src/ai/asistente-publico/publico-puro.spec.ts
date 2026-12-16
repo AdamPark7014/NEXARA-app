@@ -24,6 +24,10 @@ describe('reglas del asistente público (sin IA)', () => {
     ['horario de oficina', 'contacto'],
     ['¿tienen vacantes?', 'empleo'],
     ['ya soy cliente y mi cámara no graba', 'cliente-actual'],
+    ['¿Qué servicios ofrecen?', 'servicios'],
+    ['a qué se dedican', 'servicios'],
+    ['¿Atienden en mi ciudad?', 'cobertura'],
+    ['¿En dónde atienden?', 'cobertura'],
   ])('«%s» → %s', (pregunta, regla) => {
     expect(reglaPublica(pregunta)?.regla).toBe(regla);
   });
@@ -32,6 +36,15 @@ describe('reglas del asistente público (sin IA)', () => {
     for (const p of ['¿Qué incluye el servicio de redes?', '¿Atienden en Querétaro?', '¿Qué marcas de cámaras manejan?', '¿Cómo es el diagnóstico?']) {
       expect(reglaPublica(p)).toBeNull();
     }
+  });
+
+  it('las dos preguntas de los botones se contestan sin IA, con su página; con una ciudad dicha va a la IA', () => {
+    expect(reglaPublica('¿Qué servicios ofrecen?')).toMatchObject({ enlace: 'servicios', pedirDatos: false });
+    expect(reglaPublica('¿Qué servicios ofrecen?')!.texto).toMatch(/videovigilancia/i);
+    expect(reglaPublica('¿Atienden en mi ciudad?')).toMatchObject({ enlace: 'cobertura', pedirDatos: false });
+    expect(reglaPublica('¿Atienden en mi ciudad?')!.texto).toMatch(/Puebla y la Ciudad de México/);
+    expect(reglaPublica('¿Qué servicios ofrecen para hoteles?')).toBeNull();
+    expect(reglaPublica('¿Atienden en Monterrey?')).toBeNull();
   });
 
   it('precio y «una persona» piden los datos; ninguna regla da una cifra', () => {
