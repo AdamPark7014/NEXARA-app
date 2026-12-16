@@ -7181,6 +7181,7 @@ model ChatChannel {
   createdBy          User?               @relation("ChatChannelCreator", fields: [createdById], references: [id])
   members            ChatChannelMember[]
   messages           ChatMessage[]
+  audiencias         ChatAudiencia[]
 
   @@unique([companyId, slug])
   @@unique([companyId, dmKey])
@@ -7228,8 +7229,12 @@ model ChatMessage {
   /// Respuesta del Asistente NEXARA publicada en el canal. `authorId` es quien lo arrobó (la llave foránea
   /// necesita una persona); la API la entrega con autor «Asistente NEXARA» y nadie la puede editar.
   asistente      Boolean               @default(false)
+  /// Quién puede ver el mensaje dentro del canal (16-12-2026): null = todo el canal; si no, solo los miembros de esa
+  /// audiencia (carril o hilo de una sala de cliente) y dirección. Las respuestas heredan la del mensaje que contestan.
+  audienciaId    Int?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
+  audiencia      ChatAudiencia?        @relation(fields: [audienciaId], references: [id], onDelete: Restrict)
   channel        ChatChannel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
   author         User                  @relation("ChatMessageAuthor", fields: [authorId], references: [id])
   pinnedBy       User?                 @relation("ChatMessagePinner", fields: [pinnedById], references: [id], onDelete: SetNull)
@@ -7246,6 +7251,7 @@ model ChatMessage {
   @@index([channelId, pinnedAt])
   @@index([companyId])
   @@index([deletedById])
+  @@index([audienciaId])
   @@map("chat_messages")
 }
 
@@ -7260,6 +7266,42 @@ model ChatMessageReaction {
 
   @@unique([messageId, userId, emoji])
   @@map("chat_message_reactions")
+}
+
+/// Audiencia dentro de un canal (16-12-2026, acordado entre los hilos del portal de clientes y del chat de IA): un
+/// carril de la sala de un cliente (cliente, sucursales, campo, administración) o un hilo privado (una sucursal, un
+/// prospecto). Un mensaje con audiencia solo lo ven sus miembros y dirección; el filtro vive en `chat/chat-audiencias.ts`.
+model ChatAudiencia {
+  id          Int                    @id @default(autoincrement())
+  companyId   Int
+  channelId   Int
+  /// 'carril' | 'hilo'
+  tipo        String                 @db.VarChar(10)
+  /// Clave estable dentro del canal: cliente, sucursales, campo, administracion, sucursal:<id>, lead:<id>…
+  clave       String                 @db.VarChar(60)
+  nombre      String                 @db.VarChar(120)
+  creadoPorId Int?
+  createdAt   DateTime               @default(now())
+  channel     ChatChannel            @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  miembros    ChatAudienciaMiembro[]
+  mensajes    ChatMessage[]
+
+  @@unique([channelId, clave])
+  @@index([companyId])
+  @@map("chat_audiencias")
+}
+
+model ChatAudienciaMiembro {
+  id            Int           @id @default(autoincrement())
+  audienciaId   Int
+  userId        Int
+  agregadoPorId Int?
+  createdAt     DateTime      @default(now())
+  audiencia     ChatAudiencia @relation(fields: [audienciaId], references: [id], onDelete: Cascade)
+
+  @@unique([audienciaId, userId])
+  @@index([userId])
+  @@map("chat_audiencia_miembros")
 }
 
 /// Quién ya tiene un mensaje y cuándo lo vio.

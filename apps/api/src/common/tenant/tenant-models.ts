@@ -115,6 +115,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'BankReconciliation',
   'ChatMessage',
   'ChatMessageRead',
+  // Carriles e hilos privados de un canal (16-12-2026, chat/chat-audiencias.ts).
+  'ChatAudiencia',
   'ServiceSheet',
   'WarehouseLocation',
   'StockLevel',

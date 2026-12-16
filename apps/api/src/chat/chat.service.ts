@@ -25,6 +25,7 @@ import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
 import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
+import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -67,6 +68,8 @@ export type PostMessageInput = {
   attachmentName?: string | null;
   /** Duración de la nota de voz en ms (opcional; solo se guarda si el adjunto es un audio). */
   duracionMs?: unknown;
+  /** Carril o hilo privado del canal (`chat-audiencias.ts`). Una respuesta hereda el de su padre. */
+  audienciaId?: number | null;
 };
 
 @Injectable()
@@ -117,7 +120,11 @@ export class ChatService {
    * No leídos de varios canales en UNA consulta (antes era un COUNT por canal).
    * Cada canal cuenta lo posterior a su `lastReadAt` (o `joinedAt`), sin lo propio ni respuestas.
    */
-  private async contarNoLeidos(userId: number, desde: Array<{ channelId: number; since: Date }>): Promise<Map<number, number>> {
+  private async contarNoLeidos(
+    userId: number,
+    desde: Array<{ channelId: number; since: Date }>,
+    audiencia: Prisma.ChatMessageWhereInput = {},
+  ): Promise<Map<number, number>> {
     const mapa = new Map<number, number>();
     if (!desde.length) return mapa;
     const filas = await this.prisma.chatMessage.groupBy({
@@ -127,6 +134,7 @@ export class ChatService {
         parentId: null,
         authorId: { not: userId },
         OR: desde.map((d) => ({ channelId: d.channelId, createdAt: { gt: d.since } })),
+        AND: [audiencia],
       },
       _count: { _all: true },
     });
@@ -148,7 +156,7 @@ export class ChatService {
     const desde = miembros
       .filter((m) => !(m.mutedUntil && m.mutedUntil.getTime() > ahora))
       .map((m) => ({ channelId: m.channelId, since: m.lastReadAt ?? m.joinedAt }));
-    const mapa = await this.contarNoLeidos(userId, desde);
+    const mapa = await this.contarNoLeidos(userId, desde, await this.filtroPara(userId, cid));
     let total = 0;
     for (const n of mapa.values()) total += n;
     return { total };
@@ -358,6 +366,106 @@ export class ChatService {
     return { isOmniscient, reportIds };
   }
 
+  /** Dirección: ve todos los carriles e hilos privados (`chat-audiencias.ts`). */
+  private async veTodoElChat(userId: number, companyId?: number | null): Promise<boolean> {
+    return (await this.resolveChatScope(userId, companyId)).isOmniscient;
+  }
+
+  /**
+   * ¿La empresa ya tiene carriles? Mientras no tenga ninguno, el chat lee como siempre, sin consultas de más. Una vez
+   * que tiene, se queda en «sí» para este proceso. Toda audiencia se crea con `crearAudiencia` (este mismo servicio),
+   * que lo marca al momento: no hay ventana en que un carril recién creado se lea sin filtro.
+   */
+  private readonly empresasConAudiencias = new Set<number>();
+  private readonly sinAudienciasRevisado = new Map<number, number>();
+
+  private async empresaUsaAudiencias(companyId: number | null | undefined): Promise<boolean> {
+    if (companyId == null) return true;
+    if (this.empresasConAudiencias.has(companyId)) return true;
+    const revisado = this.sinAudienciasRevisado.get(companyId);
+    if (revisado != null && Date.now() - revisado < 60_000) return false;
+    const modelo = (this.prisma as unknown as { chatAudiencia?: { findFirst: Function } }).chatAudiencia;
+    if (!modelo) return false;
+    const una = await this.prisma.chatAudiencia.findFirst({ where: { companyId }, select: { id: true } });
+    if (una) this.empresasConAudiencias.add(companyId);
+    else this.sinAudienciasRevisado.set(companyId, Date.now());
+    return Boolean(una);
+  }
+
+  /** Filtro de audiencia para leer mensajes; vacío si la empresa aún no usa carriles. */
+  private async filtroPara(userId: number, companyId: number | null | undefined, veTodo?: boolean): Promise<Prisma.ChatMessageWhereInput> {
+    if (!(await this.empresaUsaAudiencias(companyId))) return {};
+    return filtroAudiencia(userId, veTodo ?? (await this.veTodoElChat(userId, companyId)));
+  }
+
+  /** Crea (o devuelve) un carril o hilo privado del canal y sus miembros. Única puerta para crear audiencias. */
+  async crearAudiencia(input: {
+    channelId: number;
+    companyId: number;
+    tipo: 'carril' | 'hilo';
+    clave: string;
+    nombre: string;
+    miembros: number[];
+    creadoPorId?: number | null;
+  }) {
+    this.empresasConAudiencias.add(input.companyId);
+    const a = await this.prisma.chatAudiencia.upsert({
+      where: { channelId_clave: { channelId: input.channelId, clave: input.clave } },
+      create: {
+        companyId: input.companyId,
+        channelId: input.channelId,
+        tipo: input.tipo,
+        clave: input.clave.slice(0, 60),
+        nombre: input.nombre.slice(0, 120),
+        creadoPorId: input.creadoPorId ?? null,
+      },
+      update: { nombre: input.nombre.slice(0, 120) },
+    });
+    await this.ponerEnAudiencia(a.id, input.miembros, input.creadoPorId ?? null);
+    return a;
+  }
+
+  async ponerEnAudiencia(audienciaId: number, userIds: number[], agregadoPorId: number | null = null) {
+    const ids = [...new Set(userIds.filter((x) => Number.isInteger(x) && x > 0))];
+    if (!ids.length) return;
+    await this.prisma.chatAudienciaMiembro.createMany({
+      data: ids.map((userId) => ({ audienciaId, userId, agregadoPorId })),
+      skipDuplicates: true,
+    });
+  }
+
+  async sacarDeAudiencia(audienciaId: number, userId: number) {
+    await this.prisma.chatAudienciaMiembro.deleteMany({ where: { audienciaId, userId } });
+  }
+
+  private async audienciaDe(audienciaId: number | null | undefined) {
+    if (audienciaId == null) return null;
+    const a = await this.prisma.chatAudiencia.findUnique({
+      where: { id: audienciaId },
+      select: { id: true, channelId: true, nombre: true, miembros: { select: { userId: true } } },
+    });
+    return a ? { id: a.id, channelId: a.channelId, nombre: a.nombre, miembros: a.miembros.map((m) => m.userId) } : null;
+  }
+
+  /** Un mensaje leído por id: si es de un carril donde la persona no está (y no es dirección), no existe para ella. */
+  private async exigirMensajeVisible(message: { audienciaId: number | null }, userId: number, companyId?: number | null) {
+    if (message.audienciaId == null) return;
+    const a = await this.audienciaDe(message.audienciaId);
+    if (a?.miembros.includes(userId)) return;
+    if (await this.veTodoElChat(userId, companyId)) return;
+    throw new NotFoundException('Mensaje no encontrado');
+  }
+
+  /** Aviso en vivo de un mensaje: a la sala del canal si es de todos; si es de un carril, solo a sus miembros. */
+  private async emitirMensaje(channelId: number, evento: string, payload: unknown, audienciaId: number | null | undefined) {
+    if (audienciaId == null) {
+      this.realtime.emitToRoom(this.room(channelId), evento, payload);
+      return;
+    }
+    const a = await this.audienciaDe(audienciaId);
+    for (const uid of a?.miembros ?? []) this.realtime.emitToUser(uid, evento, payload);
+  }
+
   private async assertChannelAccess(
     channelId: number,
     userId: number,
@@ -470,7 +578,7 @@ export class ChatService {
       const since = membership?.lastReadAt ?? membership?.joinedAt ?? null;
       if (since && membership) desde.push({ channelId: ch.id, since });
     }
-    const noLeidos = await this.contarNoLeidos(userId, desde);
+    const noLeidos = await this.contarNoLeidos(userId, desde, await this.filtroPara(userId, cid, scope.isOmniscient));
 
     const withCounts = await Promise.all(
       channels.map(async (ch) => {
@@ -703,6 +811,7 @@ export class ChatService {
     const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
     const limit = Math.min(Math.max(opts?.limit ?? 50, 1), 100);
     const parentId = opts?.parentId === undefined ? null : opts.parentId;
+    const audiencia = await this.filtroPara(userId, access.channel.companyId);
 
     const include = messageGraph;
 
@@ -713,6 +822,7 @@ export class ChatService {
         channelId,
         deletedAt: null,
         parentId,
+        AND: [audiencia],
       };
       const [olderOrEq, newer] = await Promise.all([
         this.prisma.chatMessage.findMany({
@@ -739,6 +849,7 @@ export class ChatService {
       channelId,
       deletedAt: null,
       parentId,
+      AND: [audiencia],
       ...(opts?.beforeId ? { id: { lt: opts.beforeId } } : {}),
     };
 
@@ -774,6 +885,7 @@ export class ChatService {
     author: { id: number; nombre: string; email: string };
     /** Respuesta del Asistente publicada en el canal (ver `asistente-autor.ts`). */
     asistente?: boolean | null;
+    audienciaId?: number | null;
     reactions: Array<{
       emoji: string;
       userId: number;
@@ -823,6 +935,7 @@ export class ChatService {
       createdAt: m.createdAt,
       author: delAsistente ? { ...AUTOR_ASISTENTE } : m.author,
       asistente: delAsistente,
+      audienciaId: m.audienciaId ?? null,
       pedidoPor: delAsistente ? { id: m.author?.id ?? m.authorId, nombre: m.author?.nombre ?? '' } : null,
       replyCount: m._count?.replies ?? 0,
       reactions: [...reactionMap.values()],
@@ -847,11 +960,24 @@ export class ChatService {
     if (!duracion.ok) throw new BadRequestException(duracion.error);
 
     let parentId: number | null = input.parentId ?? null;
+    let parent: { audienciaId: number | null } | null = null;
     if (parentId) {
-      const parent = await this.prisma.chatMessage.findFirst({
+      parent = await this.prisma.chatMessage.findFirst({
         where: { id: parentId, channelId, deletedAt: null, parentId: null },
+        select: { audienciaId: true },
       });
       if (!parent) throw new BadRequestException('Hilo padre no válido');
+    }
+    const destino = audienciaParaGuardar({ pedida: input.audienciaId, padre: parent });
+    if ('error' in destino) throw new BadRequestException(destino.error);
+    const audiencia = await this.audienciaDe(destino.audienciaId);
+    if (destino.audienciaId != null) {
+      if (!audiencia || audiencia.channelId !== channelId) throw new BadRequestException('Ese carril no es de este canal');
+      if (!audiencia.miembros.includes(userId) && !(await this.veTodoElChat(userId, channel.companyId))) {
+        // Contestar en un carril ajeno = el padre no existe para quien escribe.
+        if (parent) throw new BadRequestException('Hilo padre no válido');
+        throw new ForbiddenException('No estás en ese carril');
+      }
     }
 
     const message = await this.prisma.chatMessage.create({
@@ -864,6 +990,7 @@ export class ChatService {
         attachmentUrl: input.attachmentUrl ?? null,
         attachmentName: input.attachmentName ?? null,
         duracionMs: duracionParaGuardar(duracion.valor, input),
+        audienciaId: destino.audienciaId,
         companyId: channel.companyId,
       },
       include: {
@@ -876,7 +1003,7 @@ export class ChatService {
         where: { id: channelId },
         data: {
           lastMessageAt: message.createdAt,
-          lastMessagePreview: this.preview(message.body),
+          lastMessagePreview: this.preview(vistaPreviaPublica(message.body, destino.audienciaId, audiencia?.nombre)),
         },
       });
     }
@@ -886,10 +1013,13 @@ export class ChatService {
       data: { lastReadAt: new Date() },
     });
 
-    const members = await this.prisma.chatChannelMember.findMany({
+    const todos = await this.prisma.chatChannelMember.findMany({
       where: { channelId, user: { isActive: true } },
       select: { userId: true },
     });
+    // En un carril, solo sus miembros reciben el mensaje, el aviso y el conteo (`chat-audiencias.ts`).
+    const pueden = new Set(destinatariosDeAudiencia(todos.map((m) => m.userId), audiencia));
+    const members = todos.filter((m) => pueden.has(m.userId));
     const recipientCount = members.filter((m) => m.userId !== userId).length;
     const payload = {
       ...this.serializeMessage(message),
@@ -900,7 +1030,7 @@ export class ChatService {
         recipientCount,
       },
     };
-    this.realtime.emitToRoom(this.room(channelId), 'chat:message', payload);
+    await this.emitirMensaje(channelId, 'chat:message', payload, destino.audienciaId);
     // Also nudge members who aren't in the room yet
     for (const m of members) {
       this.realtime.emitToUser(m.userId, 'chat:channel-activity', {
@@ -921,6 +1051,8 @@ export class ChatService {
       messageId: message.id,
       authorId: userId,
       authorName: message.author?.nombre ?? 'Alguien',
+      // Arrobar a alguien fuera del carril no le abre el carril ni le manda el texto.
+      soloA: audiencia ? pueden : undefined,
     }).catch(() => undefined);
 
     void this.pushNewMessage({
@@ -929,6 +1061,7 @@ export class ChatService {
       authorId: userId,
       // Los mencionados ya reciben «te mencionó»: no les llegan dos avisos del mismo mensaje.
       excluir: mencionados,
+      soloA: audiencia ? pueden : undefined,
     }).catch(() => undefined);
 
     return payload;
@@ -940,12 +1073,26 @@ export class ChatService {
    * (`asistente`), sale con autor «Asistente NEXARA» y avisa a los demás miembros como cualquier mensaje.
    * Qué se puede publicar lo decide quien llama (`ai/asistente-chat/destino-respuesta.ts`).
    */
-  async publicarComoAsistente(channelId: number, pedidoPorId: number, texto: string, companyId?: number | null) {
+  async publicarComoAsistente(
+    channelId: number,
+    pedidoPorId: number,
+    texto: string,
+    companyId?: number | null,
+    /** El carril del mensaje que lo arrobó: la respuesta no sale de ahí (`chat-audiencias.ts`). */
+    audienciaId: number | null = null,
+  ) {
     const access = await this.assertChannelAccess(channelId, pedidoPorId, { write: true }, companyId);
     const channel = access.channel;
     const body = (texto ?? '').trim();
     if (!body) throw new BadRequestException('El mensaje no puede estar vacío');
     if (body.length > 8000) throw new BadRequestException('Mensaje demasiado largo');
+    const audiencia = await this.audienciaDe(audienciaId);
+    if (audienciaId != null) {
+      if (!audiencia || audiencia.channelId !== channelId) throw new BadRequestException('Ese carril no es de este canal');
+      if (!audiencia.miembros.includes(pedidoPorId) && !(await this.veTodoElChat(pedidoPorId, channel.companyId))) {
+        throw new ForbiddenException('No estás en ese carril');
+      }
+    }
 
     const message = await this.prisma.chatMessage.create({
       data: {
@@ -954,21 +1101,27 @@ export class ChatService {
         kind: ChatMessageKind.TEXT,
         body,
         asistente: true,
+        audienciaId: audiencia?.id ?? null,
         companyId: channel.companyId,
       },
       include: { ...messageGraph },
     });
     await this.prisma.chatChannel.update({
       where: { id: channelId },
-      data: { lastMessageAt: message.createdAt, lastMessagePreview: this.preview(`${NOMBRE_ASISTENTE}: ${message.body}`) },
+      data: {
+        lastMessageAt: message.createdAt,
+        lastMessagePreview: this.preview(vistaPreviaPublica(`${NOMBRE_ASISTENTE}: ${message.body}`, audiencia?.id ?? null, audiencia?.nombre)),
+      },
     });
 
     const payload = { ...this.serializeMessage(message), receipt: null as ChatReceipt | null };
-    this.realtime.emitToRoom(this.room(channelId), 'chat:message', payload);
-    const members = await this.prisma.chatChannelMember.findMany({
+    await this.emitirMensaje(channelId, 'chat:message', payload, audiencia?.id ?? null);
+    const todos = await this.prisma.chatChannelMember.findMany({
       where: { channelId, user: { isActive: true } },
       select: { userId: true },
     });
+    const pueden = new Set(destinatariosDeAudiencia(todos.map((m) => m.userId), audiencia));
+    const members = todos.filter((m) => pueden.has(m.userId));
     for (const m of members) {
       this.realtime.emitToUser(m.userId, 'chat:channel-activity', {
         channelId,
@@ -986,6 +1139,7 @@ export class ChatService {
       authorId: pedidoPorId,
       senderId: AUTOR_ASISTENTE.id,
       excluir: new Set<number>(),
+      soloA: audiencia ? pueden : undefined,
     }).catch(() => undefined);
     return payload;
   }
@@ -1009,6 +1163,8 @@ export class ChatService {
     /** Quién firma el aviso cuando no es `authorId` (el asistente: 0). */
     senderId?: number;
     excluir: Set<number>;
+    /** Mensaje de un carril: solo sus miembros reciben el aviso. */
+    soloA?: Set<number>;
   }) {
     const { channel, message } = opts;
     const ahora = new Date();
@@ -1020,7 +1176,9 @@ export class ChatService {
       },
       select: { userId: true },
     });
-    const destinatarios = miembros.map((m) => m.userId).filter((id) => !opts.excluir.has(id));
+    const destinatarios = miembros
+      .map((m) => m.userId)
+      .filter((id) => !opts.excluir.has(id) && (!opts.soloA || opts.soloA.has(id)));
     if (destinatarios.length === 0) return;
 
     const autor = message.author?.nombre || 'Alguien';
@@ -1090,13 +1248,15 @@ export class ChatService {
     messageId: number;
     authorId: number;
     authorName: string;
+    /** Mensaje de un carril: solo se avisa a quien lo puede ver. */
+    soloA?: Set<number>;
   }) {
     const ids = new Set<number>();
     const re = /\]\(user:(\d+)\)/g;
     let match: RegExpExecArray | null;
     while ((match = re.exec(opts.body))) {
       const id = Number(match[1]);
-      if (Number.isFinite(id) && id > 0 && id !== opts.authorId) ids.add(id);
+      if (Number.isFinite(id) && id > 0 && id !== opts.authorId && (!opts.soloA || opts.soloA.has(id))) ids.add(id);
     }
     if (ids.size === 0) return;
 
@@ -1166,11 +1326,12 @@ export class ChatService {
       throw new ForbiddenException('Solo quien envió el mensaje puede ver quién lo leyó');
     }
     await this.assertChannelAccess(message.channelId, userId, undefined, companyId);
+    const audiencia = await this.audienciaDe(message.audienciaId);
 
     const members = await this.prisma.chatChannelMember.findMany({
       where: {
         channelId: message.channelId,
-        userId: { not: userId },
+        userId: audiencia ? { not: userId, in: audiencia.miembros } : { not: userId },
         user: { isActive: true },
       },
       include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
@@ -1223,6 +1384,7 @@ export class ChatService {
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     if (companyId != null) assertCompanyAccess(message, companyId, 'Mensaje');
     await this.assertChannelAccess(message.channelId, userId, { write: true }, companyId);
+    await this.exigirMensajeVisible(message, userId, companyId);
 
     const existing = await this.prisma.chatMessageReaction.findUnique({
       where: {
@@ -1246,7 +1408,7 @@ export class ChatService {
     });
     if (!refreshed) throw new NotFoundException('Mensaje no encontrado');
     const payload = this.serializeMessage(refreshed);
-    this.realtime.emitToRoom(this.room(message.channelId), 'chat:message-updated', payload);
+    await this.emitirMensaje(message.channelId, 'chat:message-updated', payload, message.audienciaId);
     return payload;
   }
 
@@ -1435,6 +1597,7 @@ export class ChatService {
       throw new ForbiddenException('Los mensajes solo se pueden editar durante la primera hora');
     }
     await this.assertChannelAccess(message.channelId, userId, { write: true }, companyId);
+    await this.exigirMensajeVisible(message, userId, companyId);
 
     const updated = await this.prisma.chatMessage.update({
       where: { id: messageId },
@@ -1449,7 +1612,7 @@ export class ChatService {
         where: { channelId: updated.channelId, deletedAt: null, parentId: null },
         orderBy: { createdAt: 'desc' },
       });
-      if (latest?.id === updated.id) {
+      if (latest?.id === updated.id && updated.audienciaId == null) {
         await this.prisma.chatChannel.update({
           where: { id: updated.channelId },
           data: { lastMessagePreview: this.preview(clean) },
@@ -1458,7 +1621,7 @@ export class ChatService {
     }
 
     const payload = this.serializeMessage(updated);
-    this.realtime.emitToRoom(this.room(updated.channelId), 'chat:message-updated', payload);
+    await this.emitirMensaje(updated.channelId, 'chat:message-updated', payload, updated.audienciaId);
     return payload;
   }
 
@@ -1556,12 +1719,13 @@ export class ChatService {
   }
 
   async listPinnedMessages(channelId: number, userId: number, companyId?: number | null) {
-    await this.assertChannelAccess(channelId, userId, undefined, companyId);
+    const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
     const rows = await this.prisma.chatMessage.findMany({
       where: {
         channelId,
         deletedAt: null,
         pinnedAt: { not: null },
+        AND: [await this.filtroPara(userId, access.channel.companyId)],
       },
       include: {
         ...messageGraph,
@@ -1583,6 +1747,7 @@ export class ChatService {
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     if (companyId != null) assertCompanyAccess(message, companyId, 'Mensaje');
     await this.assertChannelAccess(message.channelId, userId, { write: true }, companyId);
+    await this.exigirMensajeVisible(message, userId, companyId);
 
     const updated = await this.prisma.chatMessage.update({
       where: { id: messageId },
@@ -1595,7 +1760,7 @@ export class ChatService {
     });
 
     const payload = this.serializeMessage(updated);
-    this.realtime.emitToRoom(this.room(message.channelId), 'chat:message-updated', payload);
+    await this.emitirMensaje(message.channelId, 'chat:message-updated', payload, message.audienciaId);
     return payload;
   }
 
@@ -1650,9 +1815,9 @@ export class ChatService {
           companyId: cid,
         },
         orderBy: { createdAt: 'desc' },
-        select: { body: true, createdAt: true },
+        select: { body: true, createdAt: true, audienciaId: true, audiencia: { select: { nombre: true } } },
       });
-      lastMessagePreview = latest ? this.preview(latest.body) : null;
+      lastMessagePreview = latest ? this.preview(vistaPreviaPublica(latest.body, latest.audienciaId, latest.audiencia?.nombre)) : null;
       lastMessageAt = latest?.createdAt ? latest.createdAt.toISOString() : null;
       await this.prisma.chatChannel.update({
         where: { id: message.channelId },
@@ -1722,6 +1887,7 @@ export class ChatService {
         channelId: { in: ids },
         deletedAt: null,
         body: { contains: query, mode: 'insensitive' },
+        AND: [await this.filtroPara(userId, companyId ?? null, scope.isOmniscient)],
       },
       include: {
         ...messageGraph,
@@ -1772,6 +1938,7 @@ export class ChatService {
         deletedAt: null,
         authorId: { not: userId },
         companyId: cid,
+        AND: [await this.filtroPara(userId, cid)],
       },
       select: { id: true, authorId: true },
     });

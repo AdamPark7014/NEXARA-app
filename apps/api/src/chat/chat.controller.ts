@@ -172,6 +172,8 @@ export class ChatController {
       attachmentName?: string | null;
       /** Nota de voz: duración en ms (opcional). */
       duracionMs?: number | null;
+      /** Carril o hilo privado del canal (opcional; una respuesta hereda el de su padre). */
+      audienciaId?: number | null;
     },
   ) {
     return this.chat.postMessage(id, user.id, body, companyId);
