@@ -143,6 +143,9 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
 
   // ── Operativo y Documentos (14-12-2026, migración 20261214030000) ──
   ClienteFinal: A_MANO('operativo.service.ts, documentos.service.ts y destino-cotizacion.service.ts leen con { companyId } o { id, companyId }; las ediciones van después de ese findFirst.'),
+  AsistenteMensaje: A_MANO('asistente-memoria.service.ts es el único que la toca y toda consulta lleva { companyId, userId } de la sesión: nadie lee la conversación de otra persona.'),
+  AsistenteConocimiento: A_MANO('asistente-conocimiento.service.ts lista y lee con companyId, y edita o borra con { id, companyId }; paraIA() filtra además por ámbito, activo y audiencia.'),
+  AsistentePublicoMensaje: A_MANO('asistente-publico.service.ts escribe con la empresa pública resuelta en el servidor y la lista de dirección filtra por companyId.'),
   Documento: A_MANO('documentos.service.ts lista con companyId, busca con { id, companyId, deletedAt: null } antes de editar, emitir o borrar, y el folio se calcula por empresa.'),
   IntegraVehicle: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
   IntegraSyncRun: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),

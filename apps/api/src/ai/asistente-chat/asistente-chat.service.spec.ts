@@ -21,14 +21,20 @@ function armar(opts: { canal?: unknown; asignadas?: unknown[]; alcance?: { isOmn
     json: jest.fn().mockResolvedValue({ datos: { fueraDeTema: false, tema: 'perfil', respuesta: 'Pídeselo a tu jefe.' } }),
   } as any;
   const actividades = { interpretar: jest.fn() } as any;
-  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades);
-  return { svc, prisma, chat, ligas, claude, actividades };
+  const memoria = { recientes: jest.fn().mockResolvedValue([]), guardarIntercambio: jest.fn() } as any;
+  const conocimiento = { paraIA: jest.fn().mockResolvedValue('') } as any;
+  const parametros = {
+    texto: jest.fn().mockResolvedValue('privado, grupos'),
+    numero: jest.fn().mockResolvedValue(20),
+  } as any;
+  const svc = new AsistenteChatService(prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros);
+  return { svc, prisma, chat, ligas, claude, actividades, memoria, conocimiento, parametros };
 }
 
 const yo = { id: 5, nombre: 'Laura Méndez', email: 'laura@nexara.com.mx', roleKey: 'tecnico', permissions: [] };
 
 describe('AsistenteChatService', () => {
-  it('solo responde en #general', async () => {
+  it('solo responde en un canal de su empresa donde la persona es miembro', async () => {
     const { svc } = armar({ canal: null });
     await expect(svc.responder(yo, 1, { texto: '@asistente hola', channelId: 99 })).rejects.toBeInstanceOf(
       BadRequestException,

@@ -23,6 +23,7 @@ import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCom
 import { appUrls } from '../common/app-urls.js';
 import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
+import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 
 type UploadedChatFile = {
@@ -771,6 +772,8 @@ export class ChatService {
     editedAt: Date | null;
     createdAt: Date;
     author: { id: number; nombre: string; email: string };
+    /** Respuesta del Asistente publicada en el canal (ver `asistente-autor.ts`). */
+    asistente?: boolean | null;
     reactions: Array<{
       emoji: string;
       userId: number;
@@ -803,10 +806,12 @@ export class ChatService {
       });
       reactionMap.set(r.emoji, cur);
     }
+    const delAsistente = m.asistente === true;
     return {
       id: m.id,
       channelId: m.channelId,
-      authorId: m.authorId,
+      // El autor visible de una respuesta del asistente es el asistente; quien la pidió va en `pedidoPor`.
+      authorId: delAsistente ? AUTOR_ASISTENTE.id : m.authorId,
       parentId: m.parentId,
       kind: m.kind,
       body: m.body,
@@ -816,7 +821,9 @@ export class ChatService {
       pinnedAt: m.pinnedAt ?? null,
       editedAt: m.editedAt,
       createdAt: m.createdAt,
-      author: m.author,
+      author: delAsistente ? { ...AUTOR_ASISTENTE } : m.author,
+      asistente: delAsistente,
+      pedidoPor: delAsistente ? { id: m.author?.id ?? m.authorId, nombre: m.author?.nombre ?? '' } : null,
       replyCount: m._count?.replies ?? 0,
       reactions: [...reactionMap.values()],
       replyTo: citaDeRespuesta(m.parentId, m.parent),
@@ -928,6 +935,62 @@ export class ChatService {
   }
 
   /**
+   * Publica en el canal la respuesta del Asistente NEXARA a quien lo arrobó (`pedidoPorId`). Esa persona debe
+   * poder escribir ahí: el asistente no entra a ningún canal por su cuenta. El mensaje queda marcado
+   * (`asistente`), sale con autor «Asistente NEXARA» y avisa a los demás miembros como cualquier mensaje.
+   * Qué se puede publicar lo decide quien llama (`ai/asistente-chat/destino-respuesta.ts`).
+   */
+  async publicarComoAsistente(channelId: number, pedidoPorId: number, texto: string, companyId?: number | null) {
+    const access = await this.assertChannelAccess(channelId, pedidoPorId, { write: true }, companyId);
+    const channel = access.channel;
+    const body = (texto ?? '').trim();
+    if (!body) throw new BadRequestException('El mensaje no puede estar vacío');
+    if (body.length > 8000) throw new BadRequestException('Mensaje demasiado largo');
+
+    const message = await this.prisma.chatMessage.create({
+      data: {
+        channelId,
+        authorId: pedidoPorId,
+        kind: ChatMessageKind.TEXT,
+        body,
+        asistente: true,
+        companyId: channel.companyId,
+      },
+      include: { ...messageGraph },
+    });
+    await this.prisma.chatChannel.update({
+      where: { id: channelId },
+      data: { lastMessageAt: message.createdAt, lastMessagePreview: this.preview(`${NOMBRE_ASISTENTE}: ${message.body}`) },
+    });
+
+    const payload = { ...this.serializeMessage(message), receipt: null as ChatReceipt | null };
+    this.realtime.emitToRoom(this.room(channelId), 'chat:message', payload);
+    const members = await this.prisma.chatChannelMember.findMany({
+      where: { channelId, user: { isActive: true } },
+      select: { userId: true },
+    });
+    for (const m of members) {
+      this.realtime.emitToUser(m.userId, 'chat:channel-activity', {
+        channelId,
+        messageId: message.id,
+        authorId: AUTOR_ASISTENTE.id,
+        preview: this.preview(message.body),
+        at: message.createdAt,
+        kind: channel.kind,
+      });
+    }
+    void this.pushNewMessage({
+      channel,
+      message: { ...message, author: { ...AUTOR_ASISTENTE } },
+      // Quien preguntó tiene el chat abierto: el aviso al teléfono es para los demás.
+      authorId: pedidoPorId,
+      senderId: AUTOR_ASISTENTE.id,
+      excluir: new Set<number>(),
+    }).catch(() => undefined);
+    return payload;
+  }
+
+  /**
    * Aviso al teléfono de cada mensaje, como WhatsApp: a todos los miembros menos el autor y
    * quienes silenciaron la conversación. Sin fila en la campana (el mensaje ya está en el chat).
    * En directos el título es quien escribe; en grupos, «Luis en #obras».
@@ -943,6 +1006,8 @@ export class ChatService {
       author: { id: number; nombre: string | null; avatarUrl: string | null } | null;
     };
     authorId: number;
+    /** Quién firma el aviso cuando no es `authorId` (el asistente: 0). */
+    senderId?: number;
     excluir: Set<number>;
   }) {
     const { channel, message } = opts;
@@ -979,7 +1044,7 @@ export class ChatService {
           relatedEntityId: message.id,
           tag: `nx_chat_${channel.id}`,
           kind: 'chat',
-          senderId: opts.authorId,
+          senderId: opts.senderId ?? opts.authorId,
           senderName: autor,
           senderAvatar: message.author?.avatarUrl ?? null,
           threadId: `chat-${channel.id}`,
@@ -1363,6 +1428,7 @@ export class ChatService {
     });
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     if (companyId != null) assertCompanyAccess(message, companyId, 'Mensaje');
+    if (message.asistente) throw new ForbiddenException('Las respuestas del asistente no se editan');
     if (message.authorId !== userId) throw new ForbiddenException('Solo puedes editar tus mensajes');
     const editDeadline = message.createdAt.getTime() + 60 * 60 * 1000;
     if (Date.now() > editDeadline) {

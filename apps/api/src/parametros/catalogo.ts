@@ -11,7 +11,7 @@ export type DefParametro = {
   clave: string;
   etiqueta: string;
   ayuda: string;
-  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos' | 'Cotizaciones';
+  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos' | 'Cotizaciones' | 'Asistente';
   tipo: TipoParametro;
   porOmision: string | number;
   min?: number;
@@ -99,6 +99,21 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   // Punto 8.2 (Adam, 13-12-2026): «tienen que a fuerzas… cotizarlo para un proyecto o un servicio, o un cliente final». El borrador sigue libre.
   { clave: 'cotizaciones.exigir_destino', activo: true, etiqueta: 'Exigir para qué es antes de enviar', ayuda: 'Con 1, una cotización no sale al cliente ni se aprueba sin decir si es de un proyecto, de un cliente de servicio o de un cliente final; el borrador sigue libre. Con 0 no se exige.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 1, min: 0, max: 1, publico: true },
   { clave: 'avisos.cierre_hora', activo: true, etiqueta: 'Aviso de cierre del día', ayuda: 'Hora, de lunes a viernes, en que se le recuerda al supervisor que falta entregar el cierre del día a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
+  // Asistente NEXARA (Adam, 16-12-2026): dónde contesta y cuánto puede gastar. La página pública nace apagada: se
+  // enciende aquí cuando dirección ya revisó lo que el asistente dice a los clientes.
+  {
+    clave: 'asistente.donde', activo: true, etiqueta: 'Dónde contesta el asistente',
+    ayuda: 'El chat privado «Asistente NEXARA» de cada persona, la mención @Asistente en los grupos y el panel para clientes de la página pública. Lo que no esté marcado queda apagado.',
+    grupo: 'Asistente', tipo: 'lista', porOmision: 'privado, grupos',
+    opciones: [
+      { valor: 'privado', etiqueta: 'Chat privado del personal' },
+      { valor: 'grupos', etiqueta: '@Asistente en los grupos' },
+      { valor: 'publico', etiqueta: 'Página pública (clientes)' },
+    ],
+  },
+  { clave: 'asistente.tope_persona_dia', activo: true, etiqueta: 'Preguntas abiertas por persona al día', ayuda: 'Cuántas preguntas de cada persona pueden ir a la IA en un día. Lo que contestan las reglas (pendientes, asistencia, folios, cómo se hace algo) no cuenta.', grupo: 'Asistente', tipo: 'entero', porOmision: 20, min: 5, max: 200 },
+  { clave: 'asistente.publico_tope_visitante_dia', activo: true, etiqueta: 'Preguntas por visitante al día', ayuda: 'Cuántas preguntas puede hacer un mismo visitante de la página pública en un día. Al llegar al tope se le ofrece WhatsApp.', grupo: 'Asistente', tipo: 'entero', porOmision: 25, min: 5, max: 200 },
+  { clave: 'asistente.publico_tope_dia', activo: true, etiqueta: 'Preguntas de la página pública al día', ayuda: 'Tope de todas las preguntas de visitantes en un día: protege el gasto si alguien abusa. Al llegar al tope el panel solo ofrece WhatsApp y el formulario.', grupo: 'Asistente', tipo: 'entero', porOmision: 400, min: 50, max: 5000 },
 ];
 
 export const CLAVES_PARAMETROS = new Set(CATALOGO_PARAMETROS.map((p) => p.clave));

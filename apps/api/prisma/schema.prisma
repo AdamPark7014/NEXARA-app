@@ -794,6 +794,7 @@ model Department {
 }
 
 model User {
+  asistenteMensajes AsistenteMensaje[] @relation("AsistenteMensajeUsuario")
   planesDiariosAutor PlanDiario[] @relation("PlanesDiariosAutor")
   planesDiariosSupervisor PlanDiario[] @relation("PlanesDiariosSupervisor")
   cierresDiarios CierreDiario[] @relation("CierresDiariosSupervisor")
@@ -6753,6 +6754,9 @@ model KbArticle {
 // ============================================================================
 
 model CompanyProfile {
+  asistenteMensajes AsistenteMensaje[]
+  asistenteConocimiento AsistenteConocimiento[]
+  asistentePublicoMensajes AsistentePublicoMensaje[]
   planesDiarios PlanDiario[]
   medidasDisciplinarias MedidaDisciplinaria[]
   cargosPorPerdida CargoPorPerdida[]
@@ -7221,6 +7225,9 @@ model ChatMessage {
   deletedAt      DateTime?
   /// Quién lo borró. Solo el CEO (usuario 1) puede llenar este campo.
   deletedById    Int?
+  /// Respuesta del Asistente NEXARA publicada en el canal. `authorId` es quien lo arrobó (la llave foránea
+  /// necesita una persona); la API la entrega con autor «Asistente NEXARA» y nadie la puede editar.
+  asistente      Boolean               @default(false)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   channel        ChatChannel           @relation(fields: [channelId], references: [id], onDelete: Cascade)
@@ -7274,6 +7281,68 @@ model ChatMessageRead {
   @@index([userId])
   @@index([companyId])
   @@map("chat_message_reads")
+}
+
+/// Chat privado de cada persona con el Asistente NEXARA. No es un canal: los canales los puede leer el jefe
+/// por supervisión y esto solo lo ve quien pregunta. `canalId`: la respuesta salió de una mención en ese
+/// canal y no se pudo publicar ahí.
+model AsistenteMensaje {
+  id        Int            @id @default(autoincrement())
+  companyId Int
+  userId    Int
+  /// persona | asistente
+  rol       String         @db.VarChar(10)
+  texto     String         @db.Text
+  /// codigo | ia (solo en las del asistente)
+  fuente    String?        @db.VarChar(10)
+  intencion String?        @db.VarChar(30)
+  canalId   Int?
+  createdAt DateTime       @default(now())
+  company   CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User           @relation("AsistenteMensajeUsuario", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, userId, id])
+  @@map("asistente_mensajes")
+}
+
+/// Lo que el Asistente sabe de la empresa, escrito por dirección o RH. `ambito` PERSONAL lo usa el asistente
+/// del personal y CLIENTES el de la página pública. `audiencia` (TODOS | JEFES | RH | DIRECCION) decide a
+/// quién se le contesta con ese texto; en un grupo solo entra lo de TODOS.
+model AsistenteConocimiento {
+  id               Int            @id @default(autoincrement())
+  companyId        Int
+  ambito           String         @default("PERSONAL") @db.VarChar(10)
+  titulo           String         @db.VarChar(160)
+  contenido        String         @db.Text
+  audiencia        String         @default("TODOS") @db.VarChar(12)
+  activo           Boolean        @default(true)
+  creadoPorId      Int?
+  actualizadoPorId Int?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  company          CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, ambito, activo])
+  @@map("asistente_conocimiento")
+}
+
+/// Bitácora del asistente de la página pública: qué preguntan los clientes y qué se les contestó. Sin nombre,
+/// correo ni IP: `sesion` es un identificador al azar del navegador.
+model AsistentePublicoMensaje {
+  id            Int            @id @default(autoincrement())
+  companyId     Int
+  sesion        String         @db.VarChar(40)
+  pregunta      String         @db.Text
+  respuesta     String         @db.Text
+  fueraDeTema   Boolean        @default(false)
+  quiereCotizar Boolean        @default(false)
+  pagina        String?        @db.VarChar(300)
+  createdAt     DateTime       @default(now())
+  company       CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+  @@index([sesion])
+  @@map("asistente_publico_mensajes")
 }
 
 /// Webhooks outbound — integración enterprise (Stripe/Atlassian-style)

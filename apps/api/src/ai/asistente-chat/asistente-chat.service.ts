@@ -13,8 +13,26 @@ import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { AsistenteActividadesService } from '../asistente/asistente-actividades.service.js';
 import { TEMAS_AYUDA } from './ayuda-core.js';
 import { detectarIntencion, type CuandoPendientes, type Intencion } from './intenciones.js';
-import { limpiarSalida, peticionAsistenteChat, type SalidaAsistenteChat } from './asistente-chat-ia.js';
+import {
+  LARGO_PREGUNTA,
+  UMBRAL_PREGUNTA_LARGA,
+  limpiarSalida,
+  limpiarSalidaV2,
+  peticionAsistenteChat,
+  peticionAsistenteV2,
+  type BaseRespuesta,
+  type ModoAsistente,
+  type SalidaAsistenteChat,
+  type SalidaAsistenteV2,
+} from './asistente-chat-ia.js';
 import { preguntaLimpia } from './texto.js';
+import { ROLES } from '../../common/rbac/roles.v2.js';
+import { ParametrosService } from '../../parametros/parametros.service.js';
+import { AsistenteMemoriaService } from './asistente-memoria.service.js';
+import { AsistenteConocimientoService } from './asistente-conocimiento.service.js';
+import { audienciasDe, type Audiencia } from './conocimiento.js';
+import { TURNOS_DE_MEMORIA, transcripcion, type Turno } from './conversacion.js';
+import { destinoEnGrupo, foliosComoLigas } from './destino-respuesta.js';
 
 export type PropuestaChat = {
   resumen: string;
@@ -37,21 +55,56 @@ export type RespuestaAsistenteChat = {
   sugerencias: string[];
   /** «Asígnale a…»: propuestas que la persona confirma antes de crear nada. */
   accion: { tipo: 'crear-actividades'; propuestas: PropuestaChat[] } | null;
+  // ── Desde el 16-12-2026 (chat privado y grupos). Solo vienen cuando se pide con `modo`; una app anterior no los recibe.
+  /** Id de la respuesta en la conversación privada (`null` si no se guardó). */
+  id?: number | null;
+  /** En un grupo: la respuesta se publicó en el canal (viene en `mensaje`). */
+  publicado?: boolean;
+  /** Solo la ve quien preguntó. */
+  privado?: boolean;
+  /** Por qué no se publicó en el grupo, para pintarlo junto a la respuesta. */
+  aviso?: string | null;
+  /** El mensaje publicado en el grupo, igual que llega por el socket. */
+  mensaje?: unknown;
+  /** A quién preguntarle cuando el asistente no tiene el dato (abre un mensaje directo). */
+  contacto?: { id: number; nombre: string; motivo: 'jefe' | 'rh' } | null;
+  /** De dónde salió una respuesta de la IA: la plataforma, los textos de la empresa, el oficio o sus datos. */
+  base?: BaseRespuesta | null;
 };
+
+/** Con qué se contesta: `modo` nulo es una app anterior (respuesta privada, sin guardar, IA de la versión 1). */
+type Contexto = { modo: ModoAsistente | null; previos: Turno[] };
+const SIN_MODO: Contexto = { modo: null, previos: [] };
+
+/** Dónde puede estar encendido el asistente (Parámetros › Asistente › «Dónde contesta»). */
+export type LugarAsistente = 'privado' | 'grupos' | 'publico';
+
+/** Preguntas largas al modelo grande, por persona y día. Pasado el tope contesta el modelo chico. */
+const TOPE_LARGAS_POR_PERSONA = 5;
+
+const AVISO_SISTEMA = 'Solo tú ves este aviso.';
 
 const SUGERENCIAS_BASE = ['Mis pendientes de hoy', '¿Quién está en jornada?', '¿Cómo subo evidencias?'];
 
 const FUERA_DE_TEMA =
   'Solo te ayudo con NEXARA: actividades, asistencia, cotizaciones, clientes, proyectos, viáticos, reuniones y el chat. Pregúntame algo de eso.';
 
-/** Por persona y día: las preguntas abiertas que van a la IA (lo demás no tiene tope). */
+/** Por persona y día: las preguntas abiertas que van a la IA (lo demás no tiene tope). Lo ajusta Parámetros. */
 const TOPE_IA_POR_PERSONA = 20;
+
+const SIN_CUPO =
+  'Por hoy se acabaron las preguntas abiertas. Las comunes siguen funcionando: tus pendientes, quién está en jornada, tu asistencia, un folio o «¿cómo hago…?».';
+const SIN_DATO = 'No tengo ese dato; pregúntale a tu jefe o a Recursos Humanos.';
 
 type Actor = ActorLiga & { nombre?: string | null; email?: string | null; roleKey?: string | null };
 
 /**
- * Asistente de NEXARA dentro de #general. Responde solo a quien pregunta (la web lo pinta como
- * «solo tú lo ves»): nada se publica en el canal, así nadie ve datos que su rol no alcanza.
+ * Asistente NEXARA del chat interno. Tres formas de preguntarle (`modo`):
+ *   - `privado`: su chat fijado. La conversación se guarda y solo la ve esa persona (ni su jefe por supervisión).
+ *   - `grupo`: lo arroban en un canal. Se publica lo que todos pueden ver; lo que sale de los datos de quien
+ *     pregunta, las acciones y los avisos van solo a esa persona.
+ *   - sin modo (apps anteriores): responde solo a quien pregunta y nada se publica ni se guarda.
+ * Las reglas contestan primero con la base y los permisos de quien pregunta; la IA es solo para lo demás.
  */
 @Injectable()
 export class AsistenteChatService {
@@ -65,11 +118,18 @@ export class AsistenteChatService {
     private readonly ligas: LigasService,
     private readonly claude: ClaudeService,
     private readonly asistenteActividades: AsistenteActividadesService,
+    private readonly memoria: AsistenteMemoriaService,
+    private readonly conocimiento: AsistenteConocimientoService,
+    private readonly parametros: ParametrosService,
   ) {}
 
   /** Cuántas respondió el código y cuántas la IA hoy (para medir que la IA sea la excepción). */
-  estado(user: Actor) {
+  async estado(user: Actor, companyId?: number | null) {
     const dia = workDateKey(new Date());
+    const tenantId = companyId != null && companyId > 0 ? companyId : null;
+    const lugares = tenantId ? await this.lugares(tenantId) : new Set<LugarAsistente>(['grupos']);
+    const tope = tenantId ? await this.topePersona(tenantId) : TOPE_IA_POR_PERSONA;
+    const usadas = tenantId ? (this.usoIA.get(`${tenantId}:${user.id}:${dia}`) ?? 0) : 0;
     const hoy = [...this.conteo.entries()].filter(([k]) => k.endsWith(`:${dia}`)).map(([, v]) => v);
     const total = hoy.reduce(
       (acc, v) => {
@@ -83,35 +143,142 @@ export class AsistenteChatService {
     return {
       disponible: true,
       ia: this.claude.disponible(),
+      /** El chat privado «Asistente NEXARA» (fijado arriba del chat). */
+      privado: lugares.has('privado'),
+      /** `@Asistente` en cualquier grupo, con respuesta a la vista del grupo. */
+      grupos: lugares.has('grupos'),
+      /** Preguntas abiertas (las que van a la IA) que le quedan hoy a esta persona. */
+      tope,
+      restantes: Math.max(0, tope - usadas),
       ...(isChainTopAuthority(user) ? { hoy: total } : {}),
     };
+  }
+
+  /** Dónde está encendido (Parámetros). Una clave desconocida no enciende nada. */
+  async lugares(tenantId: number): Promise<Set<LugarAsistente>> {
+    const crudo = await this.parametros.texto('asistente.donde', tenantId);
+    const validos: LugarAsistente[] = ['privado', 'grupos', 'publico'];
+    return new Set(
+      String(crudo ?? '')
+        .split(',')
+        .map((x) => x.trim().toLowerCase())
+        .filter((x): x is LugarAsistente => (validos as string[]).includes(x)),
+    );
+  }
+
+  private async topePersona(tenantId: number): Promise<number> {
+    const n = Math.trunc(Number(await this.parametros.numero('asistente.tope_persona_dia', tenantId)));
+    return Number.isFinite(n) && n > 0 ? n : TOPE_IA_POR_PERSONA;
+  }
+
+  private async exigirEncendido(tenantId: number, lugar: LugarAsistente) {
+    if ((await this.lugares(tenantId)).has(lugar)) return;
+    throw new BadRequestException(
+      lugar === 'privado'
+        ? 'El chat privado del asistente está apagado. Lo enciende dirección en Parámetros.'
+        : 'El asistente está apagado en los grupos. Lo enciende dirección en Parámetros.',
+    );
   }
 
   async responder(
     user: Actor,
     companyId: number | null | undefined,
-    body: { texto?: unknown; channelId?: unknown },
+    body: { texto?: unknown; channelId?: unknown; modo?: unknown },
   ): Promise<RespuestaAsistenteChat> {
     const tenantId = requireCompanyId(companyId);
-    await this.asegurarGeneral(Number(body?.channelId), user.id, tenantId);
-    const pregunta = preguntaLimpia(String(body?.texto ?? '')).slice(0, 600);
-    const intencion = detectarIntencion(pregunta);
-    const respuesta = await this.contestar(intencion, pregunta, user, tenantId);
+    const modo: ModoAsistente | null = body?.modo === 'privado' || body?.modo === 'grupo' ? body.modo : null;
+    const pregunta = preguntaLimpia(String(body?.texto ?? '')).slice(0, modo ? LARGO_PREGUNTA[modo] : 600);
+    let respuesta: RespuestaAsistenteChat;
+    if (modo === 'privado') {
+      await this.exigirEncendido(tenantId, 'privado');
+      respuesta = await this.enPrivado(pregunta, user, tenantId);
+    } else {
+      // Con mención en un canal: el de la versión nueva publica (`grupo`); una app anterior, sin `modo`, recibe la
+      // respuesta en privado como siempre. Las dos piden lo mismo: el canal es de su empresa y la persona es miembro.
+      await this.exigirEncendido(tenantId, 'grupos');
+      const canal = await this.asegurarCanal(Number(body?.channelId), user.id, tenantId);
+      respuesta =
+        modo === 'grupo'
+          ? await this.enGrupo(pregunta, user, tenantId, canal.id)
+          : await this.contestar(detectarIntencion(pregunta), pregunta, user, tenantId, SIN_MODO);
+    }
     this.contar(tenantId, respuesta);
     return respuesta;
   }
 
-  /** Solo en #general de su empresa y siendo miembro. */
-  private async asegurarGeneral(channelId: number, userId: number, tenantId: number) {
+  /** El canal es de su empresa, está vivo y la persona es miembro (no basta verlo por supervisión). */
+  private async asegurarCanal(channelId: number, userId: number, tenantId: number) {
     if (!Number.isInteger(channelId) || channelId <= 0) {
-      throw new BadRequestException('El asistente solo responde en #general.');
+      throw new BadRequestException('Falta el canal donde se mencionó al asistente.');
     }
     const canal = await this.prisma.chatChannel.findFirst({
-      where: { id: channelId, companyId: tenantId, slug: 'general', isArchived: false },
+      where: { id: channelId, companyId: tenantId, isArchived: false },
       select: { id: true, members: { where: { userId }, select: { userId: true }, take: 1 } },
     });
-    if (!canal) throw new BadRequestException('El asistente solo responde en #general.');
-    if (!canal.members.length) throw new BadRequestException('No eres miembro de #general.');
+    if (!canal) throw new BadRequestException('Ese canal no existe o está archivado.');
+    if (!canal.members.length) throw new BadRequestException('El asistente te contesta en los canales donde eres miembro.');
+    return canal;
+  }
+
+  // ─────────────────────────── chat privado y grupos ───────────────────────────
+
+  /** El chat privado «Asistente NEXARA»: pregunta y respuesta quedan guardadas, solo para esa persona. */
+  private async enPrivado(pregunta: string, user: Actor, tenantId: number): Promise<RespuestaAsistenteChat> {
+    if (!pregunta) throw new BadRequestException('Escribe tu pregunta.');
+    const intencion = detectarIntencion(pregunta);
+    // La conversación solo se lee cuando hace falta: las reglas contestan sin contexto.
+    const previos = intencion.tipo === 'ia' ? await this.memoria.recientes(tenantId, user.id, TURNOS_DE_MEMORIA) : [];
+    const respuesta = await this.contestar(intencion, pregunta, user, tenantId, { modo: 'privado', previos });
+    const guardado = await this.memoria.guardarIntercambio(tenantId, user.id, {
+      pregunta,
+      respuesta: respuesta.texto,
+      fuente: respuesta.fuente,
+      intencion: respuesta.intencion,
+      canalId: null,
+    });
+    return { ...respuesta, id: guardado.respuestaId, privado: true, publicado: false, aviso: null };
+  }
+
+  /**
+   * `@Asistente` en un grupo. Se publica lo que todos pueden ver (uso de la plataforma, textos para todo el personal,
+   * folios como liga sin datos). Lo que sale de los datos de quien pregunta y las acciones van solo a esa persona y
+   * quedan en su chat privado. Un aviso (fuera de tema, IA caída, tope) no ensucia el grupo ni se guarda.
+   */
+  private async enGrupo(pregunta: string, user: Actor, tenantId: number, canalId: number): Promise<RespuestaAsistenteChat> {
+    const intencion = detectarIntencion(pregunta);
+    const destino = destinoEnGrupo(intencion.tipo);
+    const respuesta =
+      intencion.tipo === 'folios'
+        ? await this.foliosEnGrupo(user, tenantId, intencion.folios)
+        : await this.contestar(intencion, pregunta, user, tenantId, { modo: 'grupo', previos: [] });
+    const esAviso =
+      respuesta.intencion === 'fuera-de-tema' ||
+      (respuesta.intencion === 'ia' && (respuesta.fuente === 'codigo' || respuesta.texto === FUERA_DE_TEMA));
+    if (esAviso) return { ...respuesta, id: null, publicado: false, privado: true, aviso: AVISO_SISTEMA, contacto: null };
+    if (!destino.publicar) {
+      const guardado = await this.memoria.guardarIntercambio(tenantId, user.id, {
+        pregunta,
+        respuesta: respuesta.texto,
+        fuente: respuesta.fuente,
+        intencion: respuesta.intencion,
+        canalId,
+      });
+      return { ...respuesta, id: guardado.respuestaId, publicado: false, privado: true, aviso: destino.aviso };
+    }
+    const mensaje = await this.chat.publicarComoAsistente(canalId, user.id, respuesta.texto, tenantId);
+    return { ...respuesta, id: null, publicado: true, privado: false, aviso: null, contacto: null, sugerencias: [], mensaje };
+  }
+
+  /** En un grupo el folio va como liga sola: la tarjeta la arma el cliente de cada quien con sus permisos. */
+  private async foliosEnGrupo(user: Actor, tenantId: number, folios: string[]): Promise<RespuestaAsistenteChat> {
+    const refs = folios.map((f) => `folio:${f}`);
+    const tarjetas = await this.ligas.resolver(user, tenantId, refs);
+    // Solo los que quien pregunta sí alcanza: un folio ajeno no se confirma delante del grupo.
+    const ligas = refs.flatMap((ref, i) => {
+      const t = tarjetas[ref];
+      return t && t.acceso && t.href ? [{ folio: t.folio ?? folios[i], href: t.href }] : [];
+    });
+    return { intencion: 'folios', fuente: 'codigo', texto: foliosComoLigas(ligas), sugerencias: [], accion: null };
   }
 
   private contar(tenantId: number, r: RespuestaAsistenteChat) {
@@ -128,6 +295,7 @@ export class AsistenteChatService {
     pregunta: string,
     user: Actor,
     tenantId: number,
+    ctx: Contexto = SIN_MODO,
   ): Promise<RespuestaAsistenteChat> {
     const de = (texto: string, sugerencias = SUGERENCIAS_BASE): RespuestaAsistenteChat => ({
       intencion: intencion.tipo,
@@ -144,12 +312,15 @@ export class AsistenteChatService {
       case 'capacidades':
         return de(
           [
-            'Te ayudo con NEXARA aquí mismo (solo tú ves mis respuestas):',
+            ctx.modo === 'grupo'
+              ? 'Te ayudo con NEXARA. En un grupo contesto a la vista de todos lo que es de todos; lo tuyo te lo contesto solo a ti:'
+              : 'Te ayudo con NEXARA aquí mismo (solo tú ves mis respuestas):',
             '• Tus pendientes de hoy, de mañana o los vencidos.',
             '• Quién está en jornada o quién no ha checado (si tienes equipo).',
             '• Tu asistencia de hoy.',
             '• El estado de una actividad o cotización: escribe su folio (AN-0351, NEX-…).',
             '• Cómo hacer algo o dónde está: «¿cómo pido viáticos?», «¿dónde veo mis retardos?».',
+            ...(ctx.modo ? ['• Dudas del trabajo: reglas de la empresa que estén escritas aquí y dudas técnicas de CCTV, accesos y redes.'] : []),
             ...(isChainTopAuthority(user) ? ['• Asignar trabajo: «asígnale a Raúl revisar las cámaras mañana a las 10» (te pido confirmación).'] : []),
           ].join('\n'),
         );
@@ -171,7 +342,7 @@ export class AsistenteChatService {
         return this.asignar(pregunta, user, tenantId);
       case 'ia':
       default:
-        return this.conIA(pregunta, user, tenantId);
+        return ctx.modo ? this.conIAv2(pregunta, user, tenantId, ctx.modo, ctx.previos) : this.conIA(pregunta, user, tenantId);
     }
   }
 
@@ -353,13 +524,18 @@ export class AsistenteChatService {
   // ─────────────────────────── IA (lo que el código no resolvió) ───────────────────────────
 
   /** Cuenta una pregunta abierta contra el cupo de la persona y el de la empresa (día de México). `false` = ya no hay. */
-  private registrarUsoIA(user: Actor, tenantId: number, dia: string = workDateKey(new Date())): boolean {
+  private registrarUsoIA(
+    user: Actor,
+    tenantId: number,
+    dia: string = workDateKey(new Date()),
+    topePersona: number = TOPE_IA_POR_PERSONA,
+  ): boolean {
     const persona = `${tenantId}:${user.id}:${dia}`;
     const empresa = `${tenantId}:*:${dia}`;
     const topeEmpresa = Math.max(1, Number(process.env.CHAT_ASISTENTE_TOPE_DIARIO) || 150);
     const usadasPersona = this.usoIA.get(persona) ?? 0;
     const usadasEmpresa = this.usoIA.get(empresa) ?? 0;
-    if (usadasPersona >= TOPE_IA_POR_PERSONA || usadasEmpresa >= topeEmpresa) return false;
+    if (usadasPersona >= topePersona || usadasEmpresa >= topeEmpresa) return false;
     for (const k of this.usoIA.keys()) if (!k.endsWith(`:${dia}`)) this.usoIA.delete(k);
     this.usoIA.set(persona, usadasPersona + 1);
     this.usoIA.set(empresa, usadasEmpresa + 1);
@@ -385,13 +561,8 @@ export class AsistenteChatService {
     }
     // El mismo día para contar y para devolver, aunque la llamada cruce la medianoche de México.
     const dia = workDateKey(new Date());
-    if (!this.registrarUsoIA(user, tenantId, dia)) {
-      return {
-        ...base,
-        fuente: 'codigo',
-        texto:
-          'Por hoy se acabaron las preguntas abiertas. Las comunes siguen funcionando: tus pendientes, quién está en jornada, tu asistencia, un folio o «¿cómo hago…?».',
-      };
+    if (!this.registrarUsoIA(user, tenantId, dia, await this.topePersona(tenantId))) {
+      return { ...base, fuente: 'codigo', texto: SIN_CUPO };
     }
     let salida: SalidaAsistenteChat;
     try {
@@ -416,4 +587,162 @@ export class AsistenteChatService {
     const texto = salida.respuesta || (tema ? tema.respuesta : 'No tengo esa información; pregúntale a tu jefe o a administración.');
     return { ...base, fuente: 'ia', texto: tema ? `${texto}\n[Abrir ${tema.titulo}](${tema.ruta})` : texto, sugerencias: [] };
   }
+
+  // ─────────────────────────── IA del chat privado y de los grupos ───────────────────────────
+
+  /** Las preguntas largas van al modelo grande hasta un tope por persona y día; pasado el tope contesta el chico. */
+  private registrarLarga(user: Actor, tenantId: number, dia: string): boolean {
+    const clave = `largas:${tenantId}:${user.id}:${dia}`;
+    const usadas = this.usoIA.get(clave) ?? 0;
+    if (usadas >= TOPE_LARGAS_POR_PERSONA) return false;
+    this.usoIA.set(clave, usadas + 1);
+    return true;
+  }
+
+  /**
+   * Lo que el asistente sabe de quien pregunta: su puesto, su área, su jefe directo y su antigüedad. Es lo mismo que
+   * la persona ve en su perfil; nada de terceros. De aquí salen también las audiencias de los textos de la empresa.
+   */
+  private async perfilDe(user: Actor, tenantId: number) {
+    const [fila, alcance] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { id: user.id, companyMemberships: { some: { companyId: tenantId } } },
+        select: {
+          nombre: true,
+          puesto: true,
+          fechaIngreso: true,
+          department: { select: { nombre: true } },
+          manager: {
+            select: {
+              id: true,
+              nombre: true,
+              isActive: true,
+              companyMemberships: { where: { companyId: tenantId }, select: { companyId: true }, take: 1 },
+            },
+          },
+        },
+      }),
+      this.chat.resolveChatScope(user.id, tenantId),
+    ]);
+    const rol = String(user.roleKey ?? '');
+    const esDireccion =
+      Boolean(user.isSuperAdmin) || isChainTopAuthority(user) || ([ROLES.CEO, ROLES.DIR_ADMIN, ROLES.SUPER_ADMIN] as string[]).includes(rol);
+    const jefe =
+      fila?.manager && fila.manager.isActive && fila.manager.companyMemberships.length
+        ? { id: fila.manager.id, nombre: fila.manager.nombre }
+        : null;
+    const renglones = [
+      `- Nombre: ${(fila?.nombre ?? user.nombre ?? '').split(' ')[0] || 'sin dato'}`,
+      ...(fila?.puesto ? [`- Puesto: ${fila.puesto}`] : []),
+      ...(fila?.department?.nombre ? [`- Área: ${fila.department.nombre}`] : []),
+      ...(jefe ? [`- Jefe directo: ${jefe.nombre}`] : []),
+      ...(fila?.fechaIngreso ? [`- Fecha de ingreso: ${fechaLarga(fila.fechaIngreso)} (${antiguedad(fila.fechaIngreso)})`] : []),
+    ];
+    return {
+      audiencias: audienciasDe({ esDireccion, esRh: rol === ROLES.RH, tieneEquipo: alcance.reportIds.length > 0 }),
+      ficha: renglones.join('\n'),
+      jefe,
+    };
+  }
+
+  /** A quién mandarle la duda: su jefe directo, o la persona de Recursos Humanos de su empresa. */
+  private async contactoDe(
+    derivar: SalidaAsistenteV2['derivar'],
+    jefe: { id: number; nombre: string } | null,
+    user: Actor,
+    tenantId: number,
+  ): Promise<RespuestaAsistenteChat['contacto']> {
+    if (derivar === 'jefe') return jefe ? { ...jefe, motivo: 'jefe' } : null;
+    if (derivar !== 'rh') return null;
+    const rh = await this.prisma.user.findFirst({
+      where: { roleKey: ROLES.RH, isActive: true, id: { not: user.id }, companyMemberships: { some: { companyId: tenantId } } },
+      orderBy: { id: 'asc' },
+      select: { id: true, nombre: true },
+    });
+    return rh ? { id: rh.id, nombre: rh.nombre, motivo: 'rh' } : null;
+  }
+
+  private async conIAv2(
+    pregunta: string,
+    user: Actor,
+    tenantId: number,
+    modo: ModoAsistente,
+    previos: Turno[],
+  ): Promise<RespuestaAsistenteChat> {
+    const base = { intencion: 'ia' as const, sugerencias: [] as string[], accion: null, contacto: null, base: null };
+    if (!this.claude.disponible()) {
+      return { ...base, fuente: 'codigo', texto: 'Esa no la sé contestar sin la IA, y ahora no está disponible. Prueba con «¿qué puedes hacer?».' };
+    }
+    const dia = workDateKey(new Date());
+    if (!this.registrarUsoIA(user, tenantId, dia, await this.topePersona(tenantId))) {
+      return { ...base, fuente: 'codigo', texto: SIN_CUPO };
+    }
+    const privado = modo === 'privado';
+    // En un grupo la respuesta la lee todo el grupo: solo los textos para todos, sin datos ni conversación de nadie.
+    const perfil = privado ? await this.perfilDe(user, tenantId) : null;
+    const audiencias: Audiencia[] = perfil ? perfil.audiencias : ['TODOS'];
+    const entrada = {
+      pregunta,
+      rol: user.roleKey ?? null,
+      modo,
+      ficha: perfil?.ficha ?? null,
+      conversacion: privado ? transcripcion(previos) : null,
+      conocimiento: await this.conocimiento.paraIA(tenantId, 'PERSONAL', audiencias),
+    };
+    const larga = privado && pregunta.length >= UMBRAL_PREGUNTA_LARGA && this.registrarLarga(user, tenantId, dia);
+    const pedir = async (conModeloGrande: boolean) => {
+      const peticion = peticionAsistenteV2({ ...entrada, largo: conModeloGrande });
+      const { datos } = await this.claude.json<SalidaAsistenteV2>({
+        ...peticion,
+        proceso: privado ? 'chat-asistente-privado' : 'chat-asistente-grupo',
+        companyId: tenantId,
+        modelo:
+          (conModeloGrande ? process.env.CHAT_ASISTENTE_MODELO_LARGO : process.env.CHAT_ASISTENTE_MODELO) || peticion.modelo,
+        // Después de un intento fallido con el modelo grande ya se esperó: el chico va con un solo intento.
+        ...(larga && !conModeloGrande ? { reintentos: 0 } : {}),
+      });
+      return limpiarSalidaV2(datos, modo);
+    };
+    let salida: SalidaAsistenteV2;
+    try {
+      try {
+        salida = await pedir(larga);
+      } catch (e) {
+        if (!larga) throw e;
+        this.logger.warn(`[chat-asistente] el modelo grande no respondió; contesta el chico: ${e instanceof Error ? e.message : e}`);
+        salida = await pedir(false);
+      }
+    } catch (e) {
+      if (e instanceof IaNoDisponibleException && e.sinCosto) this.liberarUsoIA(user, tenantId, dia);
+      const motivo = e instanceof ServiceUnavailableException ? e.message : 'La IA no respondió: intenta de nuevo.';
+      this.logger.warn(`[chat-asistente] sin respuesta de la IA (${modo}): ${motivo}`);
+      return { ...base, fuente: 'codigo', texto: motivo };
+    }
+    if (salida.fueraDeTema) return { ...base, fuente: 'ia', texto: FUERA_DE_TEMA, sugerencias: SUGERENCIAS_BASE };
+    const tema = salida.tema ? TEMAS_AYUDA.find((t) => t.id === salida.tema) : null;
+    const texto = salida.respuesta || (tema ? tema.respuesta : SIN_DATO);
+    return {
+      ...base,
+      fuente: 'ia',
+      texto: tema ? `${texto}\n[Abrir ${tema.titulo}](${tema.ruta})` : texto,
+      base: salida.base,
+      contacto: perfil ? await this.contactoDe(salida.derivar, perfil.jefe, user, tenantId) : null,
+    };
+  }
+}
+
+function fechaLarga(d: Date): string {
+  return d.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** «2 años 9 meses», «5 meses», «menos de un mes». */
+function antiguedad(desde: Date, hoy: Date = new Date()): string {
+  const meses = Math.max(0, (hoy.getFullYear() - desde.getFullYear()) * 12 + hoy.getMonth() - desde.getMonth() - (hoy.getDate() < desde.getDate() ? 1 : 0));
+  const anios = Math.floor(meses / 12);
+  const resto = meses % 12;
+  const partes = [
+    ...(anios ? [`${anios} ${anios === 1 ? 'año' : 'años'}`] : []),
+    ...(resto ? [`${resto} ${resto === 1 ? 'mes' : 'meses'}`] : []),
+  ];
+  return partes.length ? partes.join(' ') : 'menos de un mes';
 }
