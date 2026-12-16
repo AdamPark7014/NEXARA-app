@@ -273,7 +273,7 @@ private val Rojo = Color(0xFFFF453A)
 private val Acento = Color(0xFF1F9E84)
 
 @Composable
-private fun Fondo(contenido: @Composable () -> Unit) {
+internal fun Fondo(contenido: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
@@ -313,7 +313,7 @@ private fun BotonRedondo(icono: ImageVector, etiqueta: String, fondo: Color, tam
 }
 
 @Composable
-private fun Entrante(de: String, nota: String?, video: Boolean, ocupado: Boolean, aviso: String?, contestar: () -> Unit, rechazar: () -> Unit) {
+internal fun Entrante(de: String, nota: String?, video: Boolean, ocupado: Boolean, aviso: String?, contestar: () -> Unit, rechazar: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(64.dp))
         Text(if (video) "VIDEOLLAMADA · NEXARA" else "LLAMADA · NEXARA", color = Tenue, fontSize = 12.sp, letterSpacing = 1.6.sp)
@@ -339,7 +339,7 @@ private fun Entrante(de: String, nota: String?, video: Boolean, ocupado: Boolean
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, repo: LlamadasRepository, onCerrar: () -> Unit) {
+internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, repo: LlamadasRepository, onCerrar: () -> Unit) {
     val ctx = LocalContext.current
     val l = sesion.llamada
     var ahora by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -457,13 +457,21 @@ private fun Video(track: VideoTrack, sala: Room, espejo: Boolean, modifier: Modi
 }
 
 @Composable
-private fun AgregarPersona(llamadaId: Long, yaEstan: Set<Long>, repo: LlamadasRepository, cerrar: () -> Unit) {
+internal fun AgregarPersona(
+    llamadaId: Long,
+    yaEstan: Set<Long>,
+    repo: LlamadasRepository,
+    // Solo para capturas en la JVM: equipo ya cargado y la ventana de «Pasar» abierta. En la app van nulos.
+    colegasIniciales: List<ColegaDto>? = null,
+    pasarInicial: ColegaDto? = null,
+    cerrar: () -> Unit,
+) {
     val alcance = rememberCoroutineScope()
-    var colegas by remember { mutableStateOf<List<ColegaDto>?>(null) }
+    var colegas by remember { mutableStateOf(colegasIniciales) }
     var buscar by remember { mutableStateOf("") }
-    var pasarA by remember { mutableStateOf<ColegaDto?>(null) }
+    var pasarA by remember { mutableStateOf(pasarInicial) }
     var aviso by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { colegas = runCatching { repo.colegas() }.getOrElse { aviso = "No se pudo cargar al equipo."; emptyList() } }
+    LaunchedEffect(Unit) { if (colegas == null) colegas = runCatching { repo.colegas() }.getOrElse { aviso = "No se pudo cargar al equipo."; emptyList() } }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text("Agregar o pasar la llamada", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)

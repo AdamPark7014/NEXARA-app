@@ -1,0 +1,325 @@
+package mx.nexara.mobile.nativeapp.llamadas
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AColor
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import java.io.File
+import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
+import mx.nexara.mobile.nativeapp.data.api.ChatPeerDto
+import mx.nexara.mobile.nativeapp.data.api.ColegaDto
+import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
+import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
+import mx.nexara.mobile.nativeapp.ui.chat.ChatCabeceraTitulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCoreTopAppBarColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Llamadas pintadas en la JVM, sin sesión, sin red y sin LiveKit, para enseñarlas antes de subir. No corre en las
+ * pruebas normales: `./gradlew :app:testDebugUnitTest -Pcapturas=true --tests "*CapturasLlamadasTest*"`.
+ * Deja los PNG en `app/build/capturas/llamadas/`. La pantalla de llamada siempre es oscura (como la del teléfono);
+ * el chat y Reuniones se pintan en claro y oscuro. El menú del chat y la tarjeta de Reuniones se arman con las mismas
+ * piezas que la pantalla real (la pantalla completa necesita su ViewModel y el servidor).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi", application = android.app.Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CapturasLlamadasTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val ahora = System.currentTimeMillis()
+
+    private val llamadaCliente = LlamadaDto(
+        id = 41,
+        origen = "CLIENTE",
+        carril = "SOPORTE",
+        estado = "EN_CURSO",
+        video = false,
+        motivo = "La cámara 4 no graba desde ayer",
+        cliente = "Farmacias Aurora",
+        participantes = listOf(
+            ParticipanteDto(id = 1, userId = 900, nombre = "Luis Hernández", estado = "DENTRO"),
+            ParticipanteDto(id = 2, userId = 901, nombre = "Rosa Méndez", empresa = "Farmacias Aurora", estado = "DENTRO"),
+        ),
+    )
+
+    private val llamadaReunion = LlamadaDto(
+        id = 42,
+        origen = "REUNION",
+        estado = "EN_CURSO",
+        video = true,
+        motivo = "Revisión semanal de proyectos",
+        meetingId = 7,
+    )
+
+    @Test
+    fun entrante() = capturar("01-entrante.png") {
+        Fondo {
+            Entrante(
+                de = "Farmacias Aurora · Sucursal 102",
+                nota = "Soporte · La cámara 4 no graba desde ayer",
+                video = false,
+                ocupado = false,
+                aviso = null,
+                contestar = {},
+                rechazar = {},
+            )
+        }
+    }
+
+    @Test
+    fun entranteVideo() = capturar("01b-entrante-video.png") {
+        Fondo {
+            Entrante(de = "Luis Hernández", nota = null, video = true, ocupado = false, aviso = null, contestar = {}, rechazar = {})
+        }
+    }
+
+    @Test
+    fun vozEnCurso() = capturar("02-voz-en-curso.png") {
+        Fondo {
+            EnCurso(
+                SesionLlamada(
+                    llamadaId = 41,
+                    llamada = llamadaCliente,
+                    conectado = true,
+                    microfono = true,
+                    camara = false,
+                    contestadaMs = ahora - 134_000,
+                    mosaico = listOf(
+                        Cuadro("yo", "Tú", null, local = true, hablando = false),
+                        Cuadro("900", "Luis Hernández", null, local = false, hablando = true),
+                        Cuadro("901", "Rosa Méndez · Farmacias Aurora", null, local = false, hablando = false),
+                    ),
+                ),
+                ocupado = false,
+                aviso = null,
+                repo = LlamadasRepository(compose.activity),
+                onCerrar = {},
+            )
+        }
+    }
+
+    @Test
+    fun videoMosaico() = capturar("03-video-mosaico.png") {
+        Fondo {
+            EnCurso(
+                SesionLlamada(
+                    llamadaId = 42,
+                    llamada = llamadaReunion,
+                    conectado = true,
+                    microfono = false,
+                    camara = true,
+                    contestadaMs = ahora - 1_265_000,
+                    mosaico = listOf(
+                        Cuadro("yo", "Tú", null, local = true, hablando = false),
+                        Cuadro("900", "Luis Hernández", null, local = false, hablando = true),
+                        Cuadro("902", "Teresa Ruiz", null, local = false, hablando = false),
+                        Cuadro("903", "Antonio Gómez", null, local = false, hablando = false),
+                    ),
+                ),
+                ocupado = false,
+                aviso = null,
+                repo = LlamadasRepository(compose.activity),
+                onCerrar = {},
+            )
+        }
+    }
+
+    private val equipo = listOf(
+        ColegaDto(id = 910, nombre = "Teresa Ruiz"),
+        ColegaDto(id = 911, nombre = "Antonio Gómez"),
+        ColegaDto(id = 912, nombre = "Liz Paredes"),
+        ColegaDto(id = 913, nombre = "Miguel Ángel Torres"),
+        ColegaDto(id = 914, nombre = "Daniela Cruz"),
+    )
+
+    @Test
+    fun agregarPersona() = capturar("04-agregar-persona.png") { hojaAgregar(pasar = null) }
+
+    @Test
+    fun pasarLlamada() = capturar("04b-pasar-presentar-o-directo.png") { hojaAgregar(pasar = equipo[0]) }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun hojaAgregar(pasar: ColegaDto?) {
+        Fondo { Box(Modifier.fillMaxSize()) }
+        if (pasar != null) {
+            // Hoja y diálogo a la vez no quedan quietos en la JVM: la hoja se pinta en su sitio, sin su ventana.
+            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                Column(
+                    Modifier
+                        .background(Color(0xFF15181D), androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .padding(top = 28.dp),
+                ) {
+                    AgregarPersona(llamadaId = 41, yaEstan = setOf(900L, 901L), repo = LlamadasRepository(compose.activity), colegasIniciales = equipo, pasarInicial = pasar) {}
+                }
+            }
+            return
+        }
+        // Igual que EnCurso: la hoja oscura sobre la llamada.
+        ModalBottomSheet(
+            onDismissRequest = {},
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color(0xFF15181D),
+        ) {
+            AgregarPersona(
+                llamadaId = 41,
+                yaEstan = setOf(900L, 901L),
+                repo = LlamadasRepository(compose.activity),
+                colegasIniciales = equipo,
+                pasarInicial = pasar,
+            ) {}
+        }
+    }
+
+    @Test
+    fun chatMenuClaro() = capturar("05-chat-menu-llamar-claro.png", tema = false) { chatMenu() }
+
+    @Test
+    fun chatMenuOscuro() = capturar("05-chat-menu-llamar-oscuro.png", tema = true) { chatMenu() }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun chatMenu() {
+        Column(Modifier.fillMaxSize().background(NxTheme.colors.surface)) {
+            TopAppBar(
+                colors = NxCoreTopAppBarColors(),
+                title = {
+                    ChatCabeceraTitulo(
+                        ChatChannelDto(id = 3, name = "Luis Hernández", kind = "DIRECT", peer = ChatPeerDto(id = 900, nombre = "Luis Hernández")),
+                        "Mensaje directo",
+                    )
+                },
+                navigationIcon = { IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+                actions = {
+                    Box {
+                        IconButton(onClick = {}) { Icon(Icons.Default.Call, "Llamar") }
+                        DropdownMenu(expanded = true, onDismissRequest = {}) {
+                            DropdownMenuItem(text = { Text("Llamada") }, leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) }, onClick = {})
+                            DropdownMenuItem(text = { Text("Videollamada") }, leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) }, onClick = {})
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    @Test
+    fun reunionClaro() = capturar("06-reunion-entrar-claro.png", tema = false) { reunion() }
+
+    @Test
+    fun reunionOscuro() = capturar("06-reunion-entrar-oscuro.png", tema = true) { reunion() }
+
+    @Composable
+    private fun reunion() {
+        Column(
+            Modifier.fillMaxSize().background(NxTheme.colors.surface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MoreTarjeta {
+                Text("Revisión semanal de proyectos", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+                Text("mié 17 dic · 10:00 a. m.", style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+                NxStatusChip("Programada", NxTone.Info)
+                Text("Conduce: Luis Hernández", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+            NxPrimaryButton(text = "Entrar a la videollamada", onClick = {}, icon = Icons.Outlined.Videocam)
+        }
+    }
+
+    /** Pinta la pantalla y encima las ventanas que abrió (menú, hoja, diálogo), como se verían en el teléfono. */
+    private fun capturar(nombre: String, tema: Boolean = true, contenido: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        // Directo en la actividad: el diálogo de «Pasar» trae un campo con cursor que nunca deja la prueba «quieta».
+        compose.activity.setContent { NexaraTheme(darkTheme = tema) { contenido() } }
+        repeat(6) {
+            compose.mainClock.advanceTimeBy(400)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        val base = compose.activity.window.decorView.rootView
+        val ancho = base.width
+        val alto = base.height
+        val bitmap = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888)
+        val lienzo = Canvas(bitmap)
+        base.draw(lienzo)
+        for ((vista, p) in ventanasEncima(base)) {
+            if (vista.width == 0 || vista.height == 0) continue
+            if (p.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0) {
+                lienzo.drawColor(AColor.argb((p.dimAmount * 255).toInt(), 0, 0, 0))
+            }
+            val h = p.gravity and Gravity.HORIZONTAL_GRAVITY_MASK
+            val v = p.gravity and Gravity.VERTICAL_GRAVITY_MASK
+            val x = when {
+                vista.width >= ancho -> 0
+                h == Gravity.CENTER_HORIZONTAL -> (ancho - vista.width) / 2 + p.x
+                h == Gravity.RIGHT || h == Gravity.END -> ancho - vista.width - p.x
+                else -> p.x
+            }
+            val y = when {
+                vista.height >= alto -> 0
+                v == Gravity.CENTER_VERTICAL -> (alto - vista.height) / 2 + p.y
+                v == Gravity.BOTTOM -> alto - vista.height - p.y
+                else -> p.y
+            }
+            lienzo.save()
+            lienzo.translate(x.toFloat(), y.toFloat())
+            vista.draw(lienzo)
+            lienzo.restore()
+        }
+        val dir = File("build/capturas/llamadas").apply { mkdirs() }
+        File(dir, nombre).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun ventanasEncima(base: View): List<Pair<View, WindowManager.LayoutParams>> {
+        val clase = Class.forName("android.view.WindowManagerGlobal")
+        val global = clase.getMethod("getInstance").invoke(null)
+        val vistas = clase.getDeclaredField("mViews").apply { isAccessible = true }.get(global) as List<View>
+        val params = clase.getDeclaredField("mParams").apply { isAccessible = true }.get(global) as List<WindowManager.LayoutParams>
+        return vistas.zip(params).filter { it.first !== base }
+    }
+}
