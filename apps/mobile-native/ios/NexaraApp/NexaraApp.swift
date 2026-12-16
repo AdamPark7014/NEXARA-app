@@ -113,7 +113,7 @@ struct RootView: View {
                     })
                     .nxColumnaLegible(NxColumna.anchoBienvenida)
                 case .core:
-                    // Core trae su propio acomodo ancho: menú lateral y contenido con tope (`CoreShellView`).
+                    // Core trae su propio acomodo ancho: riel y contenido con tope (`CoreShellView`).
                     CoreShellView()
                 case .portal:
                     PortalNavView(onExit: { AuthRepository.shared.logout() })

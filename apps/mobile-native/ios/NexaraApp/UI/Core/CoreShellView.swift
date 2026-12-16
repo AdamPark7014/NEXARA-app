@@ -98,11 +98,10 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
 struct CoreShellView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.scenePhase) private var scenePhase
-    /// iPad y pantallas anchas (16-12-2026): barra inferior, riel o menú lateral según el ancho (`NxAcomodo`).
+    /// iPad y pantallas anchas (16-12-2026): barra inferior o riel según el ancho (`NxAcomodo`).
     @State private var acomodo: NxAcomodo = .barraInferior
     /// Inicio en dos columnas (acostada o 840 pt de contenido), como Android.
     @State private var dosColumnas = false
-    @ObservedObject private var modulosNav = ModulosNavegacion.shared
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -140,13 +139,7 @@ struct CoreShellView: View {
     /// Pantalla ancha: menú a la izquierda y contenido centrado con tope, como la web de escritorio.
     private var conMenuLateral: Bool { acomodo != .barraInferior }
 
-    /// Las familias de módulos del menú lateral: lo mismo que abre la lanzadera «Módulos».
-    private var gruposDeModulos: [ModulosRules.Grupo] {
-        let nativos = extraModules.filter { CoreExtraDestination.tienePantallaNativa($0) }
-        return ModulosRules.porFamilia(ModulosRules.visibles(extras: nativos, tieneClientes: modules.contains(.clientes)))
-    }
-
-    /// Los destinos, iguales en la barra inferior y en el menú lateral.
+    /// Los destinos, iguales en la barra inferior y en el riel.
     private var destinos: [NxBottomBarItem] {
         tabs.map { tab in
             NxBottomBarItem(
@@ -165,20 +158,10 @@ struct CoreShellView: View {
         HStack(spacing: 0) {
             if conMenuLateral {
                 NxBarraLateral(
-                    modo: acomodo,
                     items: destinos,
                     selectedId: selected.rawValue,
-                    grupos: acomodo == .lateral && tabs.contains(.mas) ? gruposDeModulos : [],
-                    moduloAbierto: modulosNav.abierto,
                     onSelect: { id in
-                        guard let tab = CoreShellTab(rawValue: id) else { return }
-                        // «Módulos» desde el menú vuelve a la lanzadera aunque hubiera un módulo abierto.
-                        if tab == .mas { modulosNav.pedido = nil; modulosNav.abierto = nil; modulosNav.volver = true }
-                        selected = tab
-                    },
-                    onModulo: { modulo in
-                        selected = .mas
-                        modulosNav.pedido = modulo.extra.map { ModulosDestino.modulo($0) } ?? .clientes
+                        if let tab = CoreShellTab(rawValue: id) { selected = tab }
                     }
                 )
             }
@@ -277,7 +260,7 @@ struct CoreShellView: View {
                 esInicio: selected != .mas,
                 onAbrir: { id in present(.activity(id: id, tab: nil)) }
             )
-            // Con menú lateral los destinos ya están a la izquierda: abajo solo queda el mini-reproductor.
+            // Con riel los destinos ya están a la izquierda: abajo solo queda el mini-reproductor.
             if !conMenuLateral {
                 NxBottomBar(
                     items: destinos,
@@ -303,12 +286,7 @@ struct CoreShellView: View {
     private func medir(_ tamano: CGSize) {
         let nuevo = NxAcomodo.para(ancho: tamano.width, alto: tamano.height)
         acomodo = nuevo
-        let lado: CGFloat
-        switch nuevo {
-        case .barraInferior: lado = 0
-        case .riel: lado = NxBarraLateral.anchoRiel
-        case .lateral: lado = NxBarraLateral.ancho
-        }
+        let lado: CGFloat = nuevo == .riel ? NxBarraLateral.anchoRiel : 0
         let contenido = min(NxColumna.anchoContenido, tamano.width - lado)
         dosColumnas = nuevo != .barraInferior
             && NxColumna.dosColumnas(anchoContenido: contenido, ancho: tamano.width, alto: tamano.height)

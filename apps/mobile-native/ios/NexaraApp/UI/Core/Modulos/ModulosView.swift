@@ -111,20 +111,6 @@ struct ModulosView: View {
         .navigationDestination(item: $destino) { abierto in
             vistaDestino(abierto)
         }
-        // Menú lateral de iPad (16-12-2026): abre un módulo aquí, o vuelve a la lanzadera, y dice cuál está abierto.
-        .onReceive(ModulosNavegacion.shared.$pedido) { pedido in
-            guard let pedido else { return }
-            destino = pedido
-            ModulosNavegacion.shared.pedido = nil
-        }
-        .onReceive(ModulosNavegacion.shared.$volver) { volver in
-            guard volver else { return }
-            destino = nil
-            ModulosNavegacion.shared.volver = false
-        }
-        .onChange(of: destino) { _, nuevo in
-            ModulosNavegacion.shared.abierto = ModulosNavegacion.clave(de: nuevo)
-        }
         .task(id: claveDeCifras) {
             await modelo.cargarCifras(favoritos: clavesFavoritas, extras: modules)
         }
