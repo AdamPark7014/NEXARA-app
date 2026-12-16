@@ -122,6 +122,12 @@ struct CoreActivityFormView: View {
     @State private var fotos = 4
     @State private var nextAn = ""
     @State private var projects: [CoreProjectOption] = []
+    /// Traslados (16-12-2026): el proyecto que propone el título y el que la persona elige (`TrasladoDestinoRules`).
+    @State private var trasladoRespuesta: PropuestaDeTrasladoApi?
+    @State private var trasladoProyectoId: Int?
+    @State private var trasladoTocado = false
+    @State private var trasladoVerTodos = false
+    @State private var trasladoTarea: Task<Void, Never>?
     @State private var sectorClients: [CoreSectorClientOption] = []
     @State private var loaded = false
     @State private var saving = false
@@ -314,13 +320,20 @@ struct CoreActivityFormView: View {
                         aplicarTextoInicial()
                         refrescarComplejidad()
                     }
-                    .onChange(of: titulo) { _, _ in refrescarComplejidad() }
+                    .onChange(of: titulo) { _, _ in
+                        refrescarComplejidad()
+                        refrescarTraslado()
+                    }
             } header: {
                 Text("Datos de la actividad")
             } footer: {
                 Text(kind.withProject
                      ? "Elige proyecto, prioridad y agenda. El cliente sale del proyecto."
                      : (needsClientPicker ? "Elige el cliente de este padrón." : "Trabajo del día sin proyecto."))
+            }
+
+            if muestraTraslado, let respuesta = trasladoRespuesta {
+                trasladoSection(respuesta)
             }
 
             if fueraDeFechasProyecto {
@@ -1013,6 +1026,66 @@ struct CoreActivityFormView: View {
         }
     }
 
+    // MARK: Traslado
+
+    /// Como la web: solo en el alta sin proyecto en el formulario, y si el título dice «traslado».
+    private var muestraTraslado: Bool {
+        !kind.withProject && TrasladoDestinoRules.pareceTraslado(titulo) && trasladoRespuesta?.esTraslado == true
+    }
+
+    private var trasladoElegido: CoreProjectOption? {
+        guard let trasladoProyectoId else { return nil }
+        return activeProjects.first { $0.id == trasladoProyectoId }
+    }
+
+    @ViewBuilder
+    private func trasladoSection(_ respuesta: PropuestaDeTrasladoApi) -> some View {
+        let lista = TrasladoDestinoRules.lista(activeProjects, respuesta: respuesta, verTodos: trasladoVerTodos)
+        Section {
+            Picker("Proyecto", selection: Binding(
+                get: { trasladoProyectoId },
+                set: { nuevo in
+                    trasladoTocado = true
+                    trasladoProyectoId = nuevo
+                }
+            )) {
+                Text("Elige el proyecto").tag(Int?.none)
+                ForEach(lista) { proyecto in
+                    Text(proyecto.clientName.isEmpty ? proyecto.title : "\(proyecto.title) · \(proyecto.clientName)")
+                        .tag(Int?.some(proyecto.id))
+                }
+            }
+            .accessibilityIdentifier("traslado-proyecto")
+            if TrasladoDestinoRules.soloCliente(respuesta, verTodos: trasladoVerTodos) {
+                Button("Otro cliente…") { trasladoVerTodos = true }
+            }
+        } header: {
+            Text(respuesta.exigir ? "\(TrasladoDestinoRules.titulo) *" : TrasladoDestinoRules.titulo)
+        } footer: {
+            Text(TrasladoDestinoRules.nota(respuesta, elegido: trasladoElegido, tocado: trasladoTocado))
+        }
+    }
+
+    /// Pregunta a la API ~500 ms después de la última tecla. Solo el título dispara otra consulta.
+    private func refrescarTraslado() {
+        trasladoTarea?.cancel()
+        let texto = coreClean(titulo)
+        guard !kind.withProject, TrasladoDestinoRules.pareceTraslado(texto) else {
+            trasladoRespuesta = nil
+            return
+        }
+        trasladoTarea = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: TrasladoDestinoRules.esperaNs)
+            guard !Task.isCancelled else { return }
+            let r = try? await CoreRepository.shared.propuestaDeTraslado(titulo: texto)
+            guard !Task.isCancelled else { return }
+            trasladoRespuesta = r
+            if let r, !trasladoTocado, let id = TrasladoDestinoRules.preelegido(r, proyectos: activeProjects) {
+                trasladoProyectoId = id
+            }
+        }
+    }
+
     @MainActor
     private func loadMeta() async {
         let sectors = ClientSector.forActivityKind(kind, email: session.currentUser?.email)
@@ -1100,6 +1173,8 @@ struct CoreActivityFormView: View {
             return
         }
         let project = selectedProject
+        // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió (web igual).
+        let trasladoProyecto = !kind.withProject && TrasladoDestinoRules.pareceTraslado(title) ? trasladoElegido : nil
         if kind.withProject && project == nil {
             error = "Selecciona un proyecto"
             return
@@ -1134,8 +1209,8 @@ struct CoreActivityFormView: View {
             ticketType: type == "INVENTARIO" ? "PREVENTIVO" : type,
             ticketTypeCustom: type == "OTRO" ? custom : nil,
             workType: type == "INVENTARIO" ? "PREVENTIVE_INVENTORY" : "ISSUE",
-            projectId: project?.id,
-            clientId: kind.withProject ? (project?.clientId ?? clientId) : clientId,
+            projectId: project?.id ?? trasladoProyecto?.id,
+            clientId: kind.withProject ? (project?.clientId ?? clientId) : (project == nil ? trasladoProyecto?.clientId : nil) ?? clientId,
             responsableId: responsableId,
             tiempoEstimadoMin: {
                 let total = estimadoHoras * 60 + estimadoMinutos
