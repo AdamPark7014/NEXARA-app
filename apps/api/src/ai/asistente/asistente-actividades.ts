@@ -16,7 +16,7 @@
 import { claveDeTipo, type Complejidad } from '../complejidad/tiempos-tipicos.js';
 import { cantidadDelTitulo, estandarDeLectura, tipoDelTitulo } from '../../activities/tiempo-entrega.js';
 import { elegirCliente, mencionaAlCliente, mismoNombreDeCliente } from './elegir-cliente.js';
-import { avisoCantidadPorConfirmar, camposDeElementos, lineaAlcanceEvidencia } from './elementos.js';
+import { avisoCantidadPorConfirmar, camposDeElementos, lineaAlcanceEvidencia, type ElementoPlan } from './elementos.js';
 import { motivoDe, ordenarPorProbabilidad, tieneRespaldo, type ActividadPasada } from './elegir-persona.js';
 import { inferirAyudantes, inferirCupo, inferirHerramientas } from './inferencias-asignacion.js';
 import {
@@ -83,7 +83,7 @@ export type AccionPlan = {
   complejidad?: Complejidad | null;
   cantidad?: number | null;
   /** Equipos/elementos a documentar (salida `elem` de la IA). */
-  elementos?: { nombre: string; cantidad: number }[] | null;
+  elementos?: ElementoPlan[] | null;
 };
 
 export type PlanAsistente = {
@@ -113,8 +113,8 @@ export type AccionIA = {
   encargo: 'ejecucion' | 'despacho' | null;
   comp: Complejidad | null;
   cant: number | null;
-  /** [{n,c}] equipos a documentar; null si no hay. */
-  elem: { n: string; c: number }[] | null;
+  /** [{n,c,u,f}] lo que se documenta: nombre, cantidad, unidad (piezas o metros) y la foto que lo comprueba; null si no hay. */
+  elem: { n: string; c: number; u?: 'pza' | 'm'; f?: string | null }[] | null;
 };
 export type SalidaIA = { acciones: AccionIA[]; aclaracion: string | null };
 
@@ -155,8 +155,8 @@ export const ESQUEMA_PLAN: Record<string, unknown> = {
                 items: {
                   type: 'object',
                   additionalProperties: false,
-                  required: ['n', 'c'],
-                  properties: { n: { type: 'string' }, c: { type: 'integer' } },
+                  required: ['n', 'c', 'u', 'f'],
+                  properties: { n: { type: 'string' }, c: { type: 'integer' }, u: { type: 'string', enum: ['pza', 'm'] }, f: textoONulo },
                 },
               },
               { type: 'null' },
@@ -202,9 +202,14 @@ export function planDeSalida(salida: unknown): PlanAsistente {
       complejidad: (a.comp as Complejidad | null | undefined) ?? null,
       cantidad: typeof a.cant === 'number' ? a.cant : null,
       elementos: Array.isArray(a.elem)
-        ? (a.elem as Array<{ n?: unknown; c?: unknown }>)
+        ? (a.elem as Array<{ n?: unknown; c?: unknown; u?: unknown; f?: unknown }>)
             .filter((x) => typeof x?.n === 'string' && typeof x?.c === 'number')
-            .map((x) => ({ nombre: String(x.n), cantidad: Number(x.c) }))
+            .map((x) => ({
+              nombre: String(x.n),
+              cantidad: Number(x.c),
+              ...(x.u === 'm' ? { unidad: 'm' as const } : {}),
+              ...(typeof x.f === 'string' && x.f.trim() ? { nota: x.f.trim() } : {}),
+            }))
         : null,
     };
   });
@@ -242,7 +247,9 @@ Campos:
 - min: duración en minutos, solo si la dijeron («hora y media» 90, «media hora» 30, «jornadas de 8 horas» o «todo el día» 480), máximo 720. Si no la dijeron, null: no la calcules.
 - comp: complejidad comparada con lo normal de ese trabajo. BASICA: rutina de un solo punto. ESTANDAR: lo normal (si no hay señales). COMPLEJA: varios equipos o sitios, o falla sin causa clara. CRITICA: el cliente está detenido o el sistema caído.
 - cant: cuántas unidades se cuentan si lo dijeron, con número o palabra («dos cámaras» 2, «50 productos» 50); si no, null.
-- elem: equipos o elementos que se instalan, revisan o documentan, con su cantidad si la dijeron ([{n:«Cámara»,c:4}]); null si no hay.
+- elem: lo que se instala, revisa o documenta, con su cantidad si la dijeron: [{n:«Cámara»,c:4,u:«pza»,f:null}]; null si no hay. Incluye todo lo que nombraron, aunque no sea equipo.
+  u: «m» cuando la cantidad son metros de un recorrido (tubería, cable, canaleta, fibra, charola, manguera): «70 m de tubería» es {n:«Tubería»,c:70,u:«m»,f:null}. En lo demás, «pza».
+  f: solo para un trabajo que no es equipo de seguridad ni de redes (pintar, resanar, mover o armar muebles, limpiar, soldar): qué foto lo comprueba, en una línea «Antes: … · Después: …», con lo que dijeron. En equipos y recorridos, null.
 - prio: Alta si es urgente, ya, cuanto antes o algo está caído; Baja si sin prisa; si no, Media.
 - encargo: despacho solo si debe mandar a alguien de su equipo o repartir el trabajo («que mande a su gente»); mandar un documento no lo es. Si no, ejecucion.
 - titulo: infinitivo + qué + dónde, máximo 80 caracteres («Revisar DVR que no graba en Angelópolis»).
@@ -898,6 +905,8 @@ export type ContextoPropuesta = {
   elegidas?: Map<string, PersonaAsignable>;
   /** Lo que puede asignar quien escribe (`tiposQueCrea`); sin dato, todo. */
   tiposPermitidos?: readonly TipoActividad[];
+  /** Largo máximo del tramo de cable o tubería de la empresa (Parámetros › Evidencias); sin dato, 30 m. */
+  tramoMaxM?: number;
 };
 
 /** Todas las propuestas de una instrucción (el servicio y el eval mandan exactamente lo mismo). */
@@ -1301,6 +1310,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     { titulo: tituloFinal, indicaciones, elementos: accion.elementos },
     tipo,
     subParaCampos,
+    { tramoMaxM: contexto.tramoMaxM },
   );
   const avisoCantidad = avisoCantidadPorConfirmar(camposEvidencia);
   if (avisoCantidad) avisos.push(avisoCantidad);

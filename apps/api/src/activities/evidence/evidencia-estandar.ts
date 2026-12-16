@@ -8,12 +8,22 @@
  * mismos «campos de evidencia» de siempre (`evidence-fields.helpers.ts`): la web los propone y las apps los
  * llenan sin cambiar nada. Módulo PURO.
  */
-import { MAX_CAMPOS, type Momento } from './evidence-fields.helpers.js';
+import { MAX_CAMPOS } from './evidence-fields.helpers.js';
+import {
+  TRAMO_MAX_FABRICA_M,
+  camposDeElementos,
+  momentosDe,
+  puntosDe,
+  tramoMaxDesde,
+  type CampoEvidenciaPropuesto,
+  type ElementoPlan,
+} from '../../ai/asistente/elementos.js';
 
-/** Largo máximo de un tramo de cable o tubería. Ajustable en Parámetros › Evidencias. */
-export const TRAMO_MAX_FABRICA_M = 30;
-export const TRAMO_MIN_M = 5;
-export const TRAMO_TOPE_M = 100;
+/**
+ * El estándar es uno solo y vive en `ai/asistente/elementos.ts` (Adam, 15-12-2026: «homologa los estándares»):
+ * «Por cantidades» y «Asignar con IA» arman los mismos campos, con los mismos nombres, momentos y notas.
+ */
+export { TRAMO_MAX_FABRICA_M, TRAMO_MIN_M, TRAMO_TOPE_M, tramoMaxDesde } from '../../ai/asistente/elementos.js';
 
 export type CantidadesEvidencia = {
   camaras?: number | null;
@@ -23,9 +33,7 @@ export type CantidadesEvidencia = {
   racks?: number | null;
 };
 
-export type CampoEstandar = { nombre: string; momentos: Momento[]; notas: string | null };
-
-const ANTES_Y_DESPUES: Momento[] = ['ANTES', 'DESPUES'];
+export type CampoEstandar = CampoEvidenciaPropuesto;
 
 /** Tope de piezas o metros que se aceptan: evita listas absurdas por un dedazo. */
 const TOPE_CANTIDAD = 5000;
@@ -35,47 +43,45 @@ function entero(v: unknown): number {
   return Number.isFinite(n) && n > 0 ? Math.min(n, TOPE_CANTIDAD) : 0;
 }
 
-export function tramoMaxDesde(v: unknown): number {
-  const n = Math.floor(Number(v));
-  return Number.isFinite(n) && n >= TRAMO_MIN_M && n <= TRAMO_TOPE_M ? n : TRAMO_MAX_FABRICA_M;
-}
-
-function piezas(nombre: string, cuantas: number, notas: string): CampoEstandar[] {
-  return Array.from({ length: cuantas }, (_, i) => ({ nombre: `${nombre} ${i + 1}`, momentos: [...ANTES_Y_DESPUES], notas }));
-}
-
-function tramos(nombre: string, metros: number, tramoMaxM: number, notas: string): CampoEstandar[] {
-  const salida: CampoEstandar[] = [];
-  for (let desde = 0, i = 1; desde < metros; desde += tramoMaxM, i += 1) {
-    const hasta = Math.min(desde + tramoMaxM, metros);
-    salida.push({ nombre: `${nombre} · tramo ${i} (${desde} a ${hasta} m)`, momentos: [...ANTES_Y_DESPUES], notas });
-  }
-  return salida;
-}
-
 /**
- * Los puntos a fotografiar para esas cantidades, en el orden del trabajo: tubería, cable, cámaras, NVR y racks.
- * Si no caben en una actividad (tope de campos), se dice cuántos pide y cuántos caben; la lista sale recortada al
- * tope para poder verla, pero `cabe: false` y el aviso mandan dividir el trabajo en más actividades.
+ * Los puntos a fotografiar para esas cantidades, en el orden del trabajo: tubería, cable, cámaras, NVR y racks,
+ * y al final el cierre del estándar (grabador si hay cámaras y no se dijo, pruebas y entrega). Sin tipo de
+ * actividad se toma como instalación: antes, durante y después; con `tipo` y `subtipo` rigen los momentos de ese
+ * trabajo (un mantenimiento pide antes y después). Si no caben en una actividad (tope de campos), se dice cuántos
+ * pide y cuántos caben, y `cabe: false` y el aviso mandan dividir el trabajo en más actividades.
  */
-export function camposEstandar(cantidades: CantidadesEvidencia, opciones: { tramoMaxM?: unknown } = {}) {
+export function camposEstandar(
+  cantidades: CantidadesEvidencia,
+  opciones: { tramoMaxM?: unknown; tipo?: string | null; subtipo?: string | null } = {},
+) {
   const tramoMaxM = tramoMaxDesde(opciones.tramoMaxM ?? TRAMO_MAX_FABRICA_M);
-  const todos: CampoEstandar[] = [
-    ...tramos('Tubería', entero(cantidades?.tuberiaM), tramoMaxM, 'Antes: por dónde va a pasar. Después: el tramo ya colocado, de extremo a extremo.'),
-    ...tramos('Cable', entero(cantidades?.cableM), tramoMaxM, 'Antes: el recorrido sin cable. Después: el tramo ya tendido, de extremo a extremo.'),
-    ...piezas('Cámara', entero(cantidades?.camaras), 'Antes: el punto donde va. Después: la cámara ya colocada.'),
-    ...piezas('NVR', entero(cantidades?.nvr), 'Antes: el lugar donde va. Después: el equipo conectado.'),
-    ...piezas('Rack', entero(cantidades?.racks), 'Antes: el lugar o el rack como estaba. Después: el rack armado y peinado.'),
-  ];
-  const cabe = todos.length <= MAX_CAMPOS;
+  const elementos: ElementoPlan[] = [
+    { nombre: 'Tubería', cantidad: entero(cantidades?.tuberiaM), unidad: 'm' as const },
+    { nombre: 'Cable', cantidad: entero(cantidades?.cableM), unidad: 'm' as const },
+    { nombre: 'Cámara', cantidad: entero(cantidades?.camaras) },
+    { nombre: 'NVR', cantidad: entero(cantidades?.nvr) },
+    { nombre: 'Rack', cantidad: entero(cantidades?.racks) },
+  ].filter((e) => e.cantidad > 0);
+  if (!elementos.length) return { tramoMaxM, total: 0, tope: MAX_CAMPOS, cabe: true, campos: [] as CampoEstandar[], aviso: null };
+  const puntos = puntosDe(elementos, tramoMaxM);
+  const cabe = puntos <= MAX_CAMPOS;
+  // Un tipo que no documenta equipos (administrativa, junta) no tiene momentos propios: si alguien pidió cantidades,
+  // es una instalación.
+  const conMomentos = !!opciones.tipo && momentosDe(opciones.tipo, opciones.subtipo).length > 0;
+  const campos = camposDeElementos(
+    { elementos },
+    conMomentos ? opciones.tipo! : 'proyecto',
+    conMomentos ? opciones.subtipo ?? null : null,
+    { tramoMaxM },
+  );
   return {
     tramoMaxM,
-    total: todos.length,
+    total: cabe ? campos.length : puntos,
     tope: MAX_CAMPOS,
     cabe,
-    campos: cabe ? todos : todos.slice(0, MAX_CAMPOS),
+    campos,
     aviso: cabe
       ? null
-      : `Son ${todos.length} puntos y en una actividad caben ${MAX_CAMPOS}: divide el trabajo en más actividades (por día o por persona).`,
+      : `Son ${puntos} puntos y en una actividad caben ${MAX_CAMPOS}: divide el trabajo en más actividades (por día o por persona).`,
   };
 }

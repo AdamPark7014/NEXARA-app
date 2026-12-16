@@ -107,3 +107,18 @@ describe("generar puntos por cantidades", () => {
     expect(nombres()).toEqual(["Rack"]);
   });
 });
+
+/** Un solo estándar (Adam, 15-12-2026): los momentos los pone el tipo de actividad, igual que en «Asignar con IA». */
+describe("el tipo de actividad viaja con las cantidades", () => {
+  it("manda el tipo y el subtipo para que un mantenimiento pida antes y después", async () => {
+    proponerCamposEstandar.mockResolvedValue({ tramoMaxM: 30, total: 1, tope: 40, cabe: true, aviso: null, campos: [{ nombre: "Cámara", momentos: ["ANTES", "DESPUES"], notas: null }] });
+    function ConTipo() {
+      const [filas, setFilas] = useState<CampoBorrador[]>([]);
+      return <EvidenciaCamposEditor value={filas} onChange={setFilas} tipo="tarea" subtipo="Mantenimiento preventivo" />;
+    }
+    render(<ConTipo />);
+    await userEvent.type(screen.getByLabelText("Cámaras"), "1");
+    await userEvent.click(screen.getByRole("button", { name: "Generar puntos" }));
+    expect(proponerCamposEstandar).toHaveBeenCalledWith("jwt", expect.objectContaining({ camaras: 1 }), { tipo: "tarea", subtipo: "Mantenimiento preventivo" });
+  });
+});

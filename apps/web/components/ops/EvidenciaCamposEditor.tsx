@@ -33,6 +33,9 @@ type Props = {
   /** Errores de la validación completa; `null` mientras no se intente guardar. */
   errores?: ErroresCampos | null;
   disabled?: boolean;
+  /** Tipo y subtipo de la actividad, para que «Por cantidades» pida los momentos de ese trabajo. Sin tipo: instalación. */
+  tipo?: string | null;
+  subtipo?: string | null;
 };
 
 /** Las cantidades del día, en el orden en que se dictan. La regla de los tramos vive en el servidor. */
@@ -55,7 +58,7 @@ const aNumero = (v: string): number => {
  * Editor de «qué hay que fotografiar»: una fila por cosa (Cámara 1, Rack…) con los momentos
  * en que se pide foto. Controlado: el padre guarda la lista y decide cuándo mandarla.
  */
-export default function EvidenciaCamposEditor({ value, onChange, errores, disabled = false }: Props) {
+export default function EvidenciaCamposEditor({ value, onChange, errores, disabled = false, tipo, subtipo }: Props) {
   const idBase = useId();
   const [enfocar, setEnfocar] = useState<string | null>(null);
   const lleno = value.length >= MAX_CAMPOS;
@@ -78,7 +81,9 @@ export default function EvidenciaCamposEditor({ value, onChange, errores, disabl
     setGenerando(true);
     setResultado(null);
     try {
-      const propuesta = await proponerCamposEstandar(token, pedidas);
+      const propuesta = tipo
+        ? await proponerCamposEstandar(token, pedidas, { tipo, subtipo: subtipo ?? null })
+        : await proponerCamposEstandar(token, pedidas);
       if (!propuesta.cabe) {
         setResultado({ tono: "error", texto: propuesta.aviso ?? "Son más puntos de los que caben en una actividad." });
         return;

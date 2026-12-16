@@ -204,10 +204,12 @@ export function fechasLaborablesEnRango(
 export function repartirCamposPorDia<T extends { nombre: string }>(campos: T[], cantidades: number[]): T[][] {
   if (!cantidades.length) return [campos.slice()];
   const numerados: { campo: T; n: number }[] = [];
+  const tramos: T[] = [];
   const otros: T[] = [];
   for (const c of campos) {
     const m = /^(.+?)\s+(\d+)$/.exec(c.nombre.trim());
     if (m) numerados.push({ campo: c, n: Number(m[2]) });
+    else if (/ · tramo \d+ \(\d+ a \d+ m\)$/.test(c.nombre.trim())) tramos.push(c);
     else otros.push(c);
   }
   numerados.sort((x, y) => x.n - y.n);
@@ -220,6 +222,18 @@ export function repartirCamposPorDia<T extends { nombre: string }>(campos: T[], 
   while (i < numerados.length) {
     grupos[cantidades.length - 1]!.push(numerados[i]!.campo);
     i++;
+  }
+  // Los tramos de cable y tubería (estándar de evidencia) se reparten parejo entre los días, en su orden, y van
+  // antes que los equipos de ese día. Igual que en el servidor.
+  if (tramos.length) {
+    const base = Math.floor(tramos.length / cantidades.length);
+    const sobran = tramos.length % cantidades.length;
+    let t = 0;
+    for (let d = 0; d < cantidades.length; d++) {
+      const cuantos = base + (d < sobran ? 1 : 0);
+      grupos[d] = [...tramos.slice(t, t + cuantos), ...grupos[d]!];
+      t += cuantos;
+    }
   }
   if (grupos[0]) grupos[0] = [...otros, ...grupos[0]];
   else if (otros.length) return [otros];

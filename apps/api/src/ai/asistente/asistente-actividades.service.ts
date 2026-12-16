@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UsersService } from '../../users/users.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { ClaudeService, type UsoClaude } from '../claude/claude.service.js';
 import { ComplejidadService } from '../complejidad/complejidad.service.js';
+import { ParametrosService } from '../../parametros/parametros.service.js';
+import { TRAMO_MAX_FABRICA_M } from './elementos.js';
 import {
   CONFIG_ASISTENTE,
   construirPropuestas,
@@ -63,6 +65,7 @@ export class AsistenteActividadesService {
     private readonly users: UsersService,
     private readonly claude: ClaudeService,
     private readonly complejidad: ComplejidadService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /** Todo mando con gente a cargo y dirección (`quien-asigna.ts`). */
@@ -101,11 +104,16 @@ export class AsistenteActividadesService {
     const datos = planDeSalida(salida);
     // Sin las medianas la tabla sigue dando un tiempo: no vale la pena fallar por eso.
     const medianas = await this.complejidad.medianas(tenantId).catch(() => new Map<string, number>());
+    // El tramo de cable y tubería es regla de la empresa (Parámetros › Evidencias); si no se puede leer, el de fábrica.
+    const tramoMaxM = this.parametros
+      ? await this.parametros.numero('evidencias.tramo_max_m', tenantId).catch(() => TRAMO_MAX_FABRICA_M)
+      : TRAMO_MAX_FABRICA_M;
     const propuestas = construirPropuestas(datos.acciones, catalogos, {
       creadoPorId: Number(user.id),
       ahora,
       instruccion,
       medianas,
+      tramoMaxM,
       tiposPermitidos: tiposQueCrea(user?.email, user?.roleKey),
     });
     // Se guarda lo propuesto para comparar con lo que de verdad se crea (`aprendizaje.ts`). Si falla no estorba.

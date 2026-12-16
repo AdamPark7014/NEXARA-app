@@ -2061,6 +2061,8 @@ export default function OpsActivityForm({
                     onChange={setCampos}
                     errores={camposIntentado ? erroresCampos : null}
                     disabled={saving}
+                    tipo={coreKind || null}
+                    subtipo={coreKind === "tarea" ? form.ticketTypeCustom || null : coreKind === "servicio" ? form.ticketType || null : null}
                   />
                 </section>
               ) : null}

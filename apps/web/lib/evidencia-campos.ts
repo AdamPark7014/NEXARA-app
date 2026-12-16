@@ -304,10 +304,15 @@ export type PropuestaEstandar = {
  * Evidencia estándar (Adam, 14-12-2026): antes y después por cámara, cable y tubería por tramo, NVR y racks.
  * La regla vive en el servidor (`POST activities/evidencia-estandar`); no guarda nada.
  */
-export async function proponerCamposEstandar(token: string, cantidades: CantidadesEvidencia): Promise<PropuestaEstandar> {
+export async function proponerCamposEstandar(
+  token: string,
+  cantidades: CantidadesEvidencia,
+  /** Tipo y subtipo de la actividad: de ahí salen los momentos (un mantenimiento pide antes y después). */
+  actividad?: { tipo: string; subtipo: string | null },
+): Promise<PropuestaEstandar> {
   const data = await erpFetch<PropuestaEstandar | null>("activities/evidencia-estandar", token, {
     method: "POST",
-    body: JSON.stringify(cantidades),
+    body: JSON.stringify(actividad ? { ...cantidades, tipo: actividad.tipo, subtipo: actividad.subtipo } : cantidades),
   });
   if (!data || !Array.isArray(data.campos)) throw new Error("No se pudieron generar los puntos.");
   return data;

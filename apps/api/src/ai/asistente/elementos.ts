@@ -7,10 +7,27 @@
  * 16-11: cada campo lleva `notas` con la foto exacta pedida por momento; cierre «Pruebas y entrega»
  * (y Grabador si faltó); lo vago sin cantidad también sale completo.
  * 17-11: ningún tipo queda sin secuencia (admin/junta/campo o instalación sin equipos).
+ * 15-12: un solo estándar para toda la plataforma (Adam: «homologa los estándares y adaptabilidad de la
+ * asignación con IA… tubería y racks… si ponen algo distinto, la IA lo interprete a la perfección»). Lo que se
+ * mide en metros (tubería, cable, canaleta, fibra, charola o lo que diga la IA con `unidad: 'm'`) va por tramos
+ * del largo que fije la empresa (Parámetros › Evidencias, 30 m de fábrica), y un trabajo fuera del catálogo
+ * lleva la nota de foto que mandó la IA. «Por cantidades» (`activities/evidence/evidencia-estandar.ts`) arma
+ * sus campos con esta misma función: no hay un segundo estándar.
  */
 export type MomentoEvidencia = 'ANTES' | 'EN_PROGRESO' | 'DESPUES';
 export type CampoEvidenciaPropuesto = { nombre: string; momentos: MomentoEvidencia[]; notas: string };
-export type ElementoPlan = { nombre: string; cantidad: number };
+/** `unidad: 'm'`: la cantidad son metros y se documenta por tramos. `nota`: qué foto lo comprueba (fuera de catálogo). */
+export type ElementoPlan = { nombre: string; cantidad: number; unidad?: 'm'; nota?: string | null };
+
+/** Largo máximo de un tramo de cable o tubería. Ajustable en Parámetros › Evidencias (`evidencias.tramo_max_m`). */
+export const TRAMO_MAX_FABRICA_M = 30;
+export const TRAMO_MIN_M = 5;
+export const TRAMO_TOPE_M = 100;
+
+export function tramoMaxDesde(v: unknown): number {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= TRAMO_MIN_M && n <= TRAMO_TOPE_M ? n : TRAMO_MAX_FABRICA_M;
+}
 
 const MAX_CAMPOS = 40;
 const MAX_NOMBRE = 120;
@@ -26,7 +43,7 @@ const NUMEROS: Record<string, number> = {
 
 /** Raíz sin acentos (en minúsculas) → nombre como se escribe en el campo. El orden importa: lo largo primero. */
 const EQUIPOS: Array<[string, string]> = [
-  ['camaras? (?:ip|domo|bala|ptz)?', 'Cámara'],
+  ['camaras?(?: (?:ip|domo|bala|ptz))?', 'Cámara'],
   ['control(?:es)? de acceso', 'Control de acceso'],
   ['paneles? de alarma', 'Panel de alarma'],
   ['chapas? magneticas?', 'Chapa magnética'],
@@ -45,6 +62,25 @@ const EQUIPOS: Array<[string, string]> = [
   ['nvrs?', 'NVR'],
   ['dvrs?', 'DVR'],
 ];
+
+/** Lo que se mide en metros. Raíz sin acentos → nombre del campo. */
+const LINEALES: Array<[string, string]> = [
+  ['tuberias?|tubos?|conduit|ductos?', 'Tubería'],
+  ['cable(?:ado|s)?(?: (?:utp|ftp|coaxial|de red|estructurado))?', 'Cable'],
+  ['canaletas?', 'Canaleta'],
+  ['fibra(?: optica)?', 'Fibra óptica'],
+  ['charolas?|escalerillas?', 'Charola'],
+];
+const METROS = '(?:m|mts?|metros?)(?: lineales)?';
+/** «40 metros de tubería» y «cableado de 15 mts». */
+const PATRONES_LINEALES = LINEALES.map(([raiz, nombre]) => ({
+  nombre,
+  res: [
+    new RegExp(`\\b(\\d{1,5})\\s*${METROS}\\s+de\\s+(?:${raiz})\\b`, 'g'),
+    new RegExp(`\\b(?:${raiz})\\s+de\\s+(\\d{1,5})\\s*${METROS}\\b`, 'g'),
+  ],
+  propio: new RegExp(`^(?:${raiz})\\b`),
+}));
 
 const CANTIDAD = `(\\d{1,3}|${Object.keys(NUMEROS).join('|')})`;
 const PATRONES = EQUIPOS.map(([raiz, nombre]) => ({ re: new RegExp(`\\b${CANTIDAD}\\s+(?:${raiz})\\b`, 'g'), nombre }));
@@ -133,6 +169,28 @@ const NOTAS_MANTENIMIENTO: Record<string, string> = {
   _:
     'Antes: estado en que se encontró el equipo (sucio, flojo, con falla o alarma). · Después: limpio, ajustado y funcionando.',
 };
+
+/** Notas de un tramo (lo que se mide en metros). `_` sirve para cualquier otro recorrido. */
+const NOTAS_TRAMO_INSTALACION: Record<string, string> = {
+  Tubería:
+    'Antes: por dónde va a pasar, sin intervenir. · Durante: tubería presentada con sus soportes o abrazaderas. · Después: el tramo ya fijo, de extremo a extremo.',
+  Cable:
+    'Antes: el recorrido sin cable. · Durante: cable a medio tender por su canalización. · Después: el tramo ya tendido, sujeto y etiquetado, de extremo a extremo.',
+  _: 'Antes: el recorrido sin intervenir. · Durante: a medio colocar, con sus fijaciones. · Después: el tramo terminado, de extremo a extremo.',
+};
+const NOTA_TRAMO_MANTENIMIENTO =
+  'Antes: cómo se encontró el tramo (suelto, dañado o desordenado). · Después: el tramo corregido, de extremo a extremo.';
+
+function notaDeTramo(nombre: string, momentos: MomentoEvidencia[]): string {
+  if (!momentos.includes('EN_PROGRESO')) return NOTA_TRAMO_MANTENIMIENTO;
+  return NOTAS_TRAMO_INSTALACION[nombre] ?? NOTAS_TRAMO_INSTALACION._!;
+}
+
+/** Nombre de catálogo de algo lineal («tubo conduit» → «Tubería»); si no es de catálogo, se queda como vino. */
+function nombreLineal(nombre: string): string {
+  const limpio = sinAcentos(nombre).trim();
+  return PATRONES_LINEALES.find((p) => p.propio.test(limpio))?.nombre ?? nombre;
+}
 
 const NOTA_GRABADOR =
   'Antes: lugar del rack/gabinete y cableado de red/energía listos. · Después: NVR configurado, cámaras en vivo y grabando.';
@@ -238,7 +296,18 @@ export function elementosDelTexto(...textos: Array<string | null | undefined>): 
       if (n >= 1) suma.set(nombre, (suma.get(nombre) ?? 0) + n);
     }
   }
-  return [...suma].map(([nombre, cantidad]) => ({ nombre, cantidad }));
+  const piezas: ElementoPlan[] = [...suma].map(([nombre, cantidad]) => ({ nombre, cantidad }));
+  const metros = new Map<string, number>();
+  for (const { res, nombre } of PATRONES_LINEALES) {
+    for (const re of res) {
+      re.lastIndex = 0;
+      for (const m of texto.matchAll(re)) {
+        const n = Number(m[1]);
+        if (n >= 1) metros.set(nombre, (metros.get(nombre) ?? 0) + n);
+      }
+    }
+  }
+  return [...piezas, ...[...metros].map(([nombre, cantidad]) => ({ nombre, cantidad, unidad: 'm' as const }))];
 }
 
 /**
@@ -314,32 +383,92 @@ export function camposPorDefecto(tipo: string, subtipo?: string | null): CampoEv
   return [campo('Trabajo realizado', TODOS, NOTAS_TRABAJO._!)];
 }
 
-/** Los campos por elemento: «Cámara 1…N» si son varios; si no hay equipos, secuencia por defecto (nunca vacío). */
+const ES_METROS = /^(m|mts?|metros?)$/i;
+
+/** Lo que mandó la IA, ya limpio: nombre, cantidad entera, metros o piezas y su nota de foto. */
+function elementosDeIa(elementos: ElementoPlan[] | null | undefined): ElementoPlan[] {
+  return (elementos ?? [])
+    .map((e) => {
+      const enMetros = ES_METROS.test(String((e as { unidad?: unknown })?.unidad ?? ''));
+      const crudo = String(e?.nombre ?? '').trim();
+      const nota = typeof e?.nota === 'string' && e.nota.trim() ? e.nota.trim().slice(0, MAX_NOTAS) : null;
+      return {
+        nombre: (enMetros ? nombreLineal(crudo) : crudo).slice(0, MAX_NOMBRE - 6),
+        cantidad: Math.floor(Number(e?.cantidad)),
+        ...(enMetros ? { unidad: 'm' as const } : {}),
+        ...(nota ? { nota } : {}),
+      };
+    })
+    .filter((e) => e.nombre && e.cantidad >= 1);
+}
+
+/**
+ * Junta lo de la IA con lo que el texto dice en metros: si la IA mandó «Cable, 120» sin decir que son metros y el
+ * texto dice «120 m de cable», son metros; y un recorrido dicho en el texto que la IA no listó no se pierde.
+ */
+function conMetrosDelTexto(deIa: ElementoPlan[], delTexto: ElementoPlan[]): ElementoPlan[] {
+  const lineales = delTexto.filter((e) => e.unidad === 'm');
+  const salida = deIa.map((e) => {
+    if (e.unidad === 'm') return e;
+    const canon = nombreLineal(e.nombre);
+    return lineales.some((l) => l.nombre === canon && l.cantidad === e.cantidad) ? { ...e, nombre: canon, unidad: 'm' as const } : e;
+  });
+  for (const l of lineales) if (!salida.some((e) => e.unidad === 'm' && e.nombre === l.nombre)) salida.push(l);
+  return salida;
+}
+
+/** Cuántos puntos a fotografiar piden esos elementos, sin contar el cierre (grabador, pruebas y entrega). */
+export function puntosDe(elementos: ElementoPlan[], tramoMaxM: unknown = TRAMO_MAX_FABRICA_M): number {
+  const tramo = tramoMaxDesde(tramoMaxM);
+  return elementos.reduce((n, e) => n + (e.unidad === 'm' ? Math.ceil(e.cantidad / tramo) : Math.max(1, e.cantidad)), 0);
+}
+
+/**
+ * Los campos por elemento: «Cámara 1…N» si son varios y «Cable · tramo 2 (30 a 60 m)» para lo que va en metros;
+ * si no hay equipos, secuencia por defecto (nunca vacío). El orden es el del trabajo: primero los recorridos
+ * (canalización y cable) y después los equipos.
+ */
 export function camposDeElementos(
   accion: { titulo?: string | null; indicaciones?: string | null; elementos?: ElementoPlan[] | null },
   tipo: string,
   subtipo?: string | null,
+  opciones: { tramoMaxM?: unknown } = {},
 ): CampoEvidenciaPropuesto[] {
   const momentos = momentosDe(tipo, subtipo);
   if (!momentos.length) return camposPorDefecto(tipo, subtipo);
-  const deIa = (accion.elementos ?? [])
-    .map((e) => ({ nombre: String(e?.nombre ?? '').trim().slice(0, MAX_NOMBRE - 6), cantidad: Math.floor(Number(e?.cantidad)) }))
-    .filter((e) => e.nombre && e.cantidad >= 1);
-  let elementos = deIa.length ? deIa : elementosDelTexto(accion.titulo, accion.indicaciones);
+  const tramoMaxM = tramoMaxDesde(opciones.tramoMaxM);
+  const deIa = elementosDeIa(accion.elementos);
+  const delTexto = elementosDelTexto(accion.titulo, accion.indicaciones);
+  let elementos: ElementoPlan[] = deIa.length ? conMetrosDelTexto(deIa, delTexto) : delTexto;
   if (!elementos.length) {
     elementos = equiposSinCantidad(accion.titulo, accion.indicaciones).map((e) => ({ nombre: e.nombre, cantidad: e.plural ? 0 : 1 }));
   }
+  elementos = [...elementos.filter((e) => e.unidad === 'm'), ...elementos.filter((e) => e.unidad !== 'm')];
   const salida: CampoEvidenciaPropuesto[] = [];
   for (const el of elementos) {
     if (salida.length >= MAX_CAMPOS) break;
     const nombre = el.nombre[0]!.toUpperCase() + el.nombre.slice(1);
-    if (el.cantidad === 0) {
-      salida.push(campo(`${plural(nombre)} (cantidad por confirmar)`, momentos));
+    if (el.unidad === 'm') {
+      const notas = notaDeTramo(nombre, momentos);
+      const cuantos = Math.ceil(el.cantidad / tramoMaxM);
+      if (salida.length + cuantos > MAX_CAMPOS) {
+        salida.push(campo(`${nombre} (${el.cantidad} m, una foto cada ${tramoMaxM} m)`, momentos, notas));
+        continue;
+      }
+      for (let desde = 0, i = 1; desde < el.cantidad; desde += tramoMaxM, i += 1) {
+        salida.push(campo(`${nombre} · tramo ${i} (${desde} a ${Math.min(desde + tramoMaxM, el.cantidad)} m)`, momentos, notas));
+      }
       continue;
     }
-    if (el.cantidad === 1) salida.push(campo(nombre, momentos));
-    else if (salida.length + el.cantidad > MAX_CAMPOS) salida.push(campo(`${plural(nombre)} (${el.cantidad})`, momentos));
-    else for (let i = 1; i <= el.cantidad; i++) salida.push(campo(`${nombre} ${i}`, momentos));
+    // Fuera del catálogo manda la nota de la IA; un equipo del catálogo conserva la de la empresa.
+    const notas = el.nota && claveEquipo(nombre) === '_' ? el.nota : undefined;
+    if (el.cantidad === 0) {
+      salida.push(campo(`${plural(nombre)} (cantidad por confirmar)`, momentos, notas));
+      continue;
+    }
+    if (el.cantidad === 1) salida.push(campo(nombre, momentos, notas));
+    else if (salida.length + el.cantidad > MAX_CAMPOS) salida.push(campo(`${plural(nombre)} (${el.cantidad})`, momentos, notas));
+    else for (let i = 1; i <= el.cantidad; i++) salida.push(campo(`${nombre} ${i}`, momentos, notas));
   }
   if (!salida.length) return camposPorDefecto(tipo, subtipo);
   agregarCierreProfesional(salida, tipo, subtipo);
@@ -352,6 +481,19 @@ export function avisoCantidadPorConfirmar(campos: CampoEvidenciaPropuesto[]): st
   if (/^C[aá]maras?\b/i.test(vago.nombre)) return 'No dijiste cuántas cámaras: ajusta los campos de evidencia.';
   const base = vago.nombre.replace(/\s*\(cantidad por confirmar\)\s*/i, '').trim() || 'equipos';
   return `No dijiste la cantidad de ${base.toLowerCase()}: ajusta los campos de evidencia.`;
+}
+
+const ES_TRAMO = /^(.+) · tramo \d+ \(\d+ a \d+ m\)$/;
+
+/** «tubería en 3 tramos y cable en 4 tramos»: los recorridos se cuentan, no se listan. */
+function resumenDeTramos(campos: CampoEvidenciaPropuesto[]): string | null {
+  const cuenta = new Map<string, number>();
+  for (const c of campos) {
+    const m = ES_TRAMO.exec(c.nombre);
+    if (m) cuenta.set(m[1]!, (cuenta.get(m[1]!) ?? 0) + 1);
+  }
+  if (!cuenta.size) return null;
+  return [...cuenta].map(([nombre, n]) => `${nombre.toLowerCase()} en ${n} tramo${n === 1 ? '' : 's'}`).join(' y ');
 }
 
 export function lineaAlcanceEvidencia(campos: CampoEvidenciaPropuesto[]): string | null {
@@ -369,6 +511,7 @@ export function lineaAlcanceEvidencia(campos: CampoEvidenciaPropuesto[]): string
       : 'Alcance: trabajo en campo. Evidencia: fotos claras del trabajo antes y después (no solo el lugar).';
   }
   const pruebas = campos.some((c) => c.nombre === 'Pruebas y entrega');
+  const tramos = resumenDeTramos(campos);
   const vagoCam = campos.find((c) => /^C[aá]maras?\b/i.test(c.nombre) && /cantidad por confirmar/i.test(c.nombre));
   if (vagoCam) {
     return `Alcance: cámaras (cantidad por confirmar). Evidencia: foto antes, durante y después de cada una; ajusta la cantidad.${pruebas ? ' Más pruebas y entrega.' : ''}`;
@@ -379,13 +522,10 @@ export function lineaAlcanceEvidencia(campos: CampoEvidenciaPropuesto[]): string
     const cola = pruebas
       ? 'Evidencia: foto antes, durante y después de cada una, más pruebas y entrega.'
       : 'Evidencia: foto antes, durante y después de cada una.';
-    return `Alcance: ${n} cámara${n === 1 ? '' : 's'} (Cámara 1–${n}). ${cola}`;
+    return `Alcance: ${n} cámara${n === 1 ? '' : 's'} (Cámara 1–${n})${tramos ? ` y ${tramos}` : ''}. ${cola}`;
   }
-  const principales = campos.filter((c) => c.nombre !== 'Pruebas y entrega' && !/^Grabador\b/i.test(c.nombre));
-  const resumen = principales
-    .slice(0, 4)
-    .map((c) => c.nombre)
-    .join(', ');
+  const principales = campos.filter((c) => c.nombre !== 'Pruebas y entrega' && !/^Grabador\b/i.test(c.nombre) && !ES_TRAMO.test(c.nombre));
+  const resumen = [...principales.slice(0, 4).map((c) => c.nombre), ...(tramos ? [tramos] : [])].join(', ');
   const cola = pruebas ? ', más pruebas y entrega' : '';
   return `Alcance: ${resumen || 'equipos'}. Evidencia: foto de cada momento pedido${cola}.`;
 }
