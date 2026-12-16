@@ -811,6 +811,8 @@ export type FlujoProyecto = {
   cancelado: boolean;
 };
 
+export type ActividadDelDiseno = { id: number; titulo: string; estatus: string; horasPlan: number; horasReales: number };
+
 export type ExpedienteProyecto = {
   proyectoId: number;
   /** Puede faltar contra una API que aún no lo manda. */
@@ -820,7 +822,11 @@ export type ExpedienteProyecto = {
     otrasDelCliente: CotizacionDelProyecto[];
     conversion: { total: number; aprobadas: number; rechazadas: number; abiertas: number; porcentaje: number | null };
   };
-  disenos: { id: number; nombre: string; estado: string; cotizacionId: number | null; hechoPor: string | null; updatedAt: string }[];
+  disenos: {
+    id: number; nombre: string; estado: string; cotizacionId: number | null; hechoPor: string | null; updatedAt: string;
+    /** La actividad de la que sale el diseño, con su tiempo (3.16, 8.6). */
+    actividad?: ActividadDelDiseno | null;
+  }[];
   viaticos: {
     id: number;
     persona: string | null;

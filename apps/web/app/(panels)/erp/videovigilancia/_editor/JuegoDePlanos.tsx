@@ -11,8 +11,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import Modal from "@/components/ui/Modal";
-import { Alert, Button, Input } from "@/components/base";
-import { enviarPlanosAProyecto, proyectosParaPlanos, vinculoProyecto, type ProyectoParaPlanos, type VinculoProyecto } from "@/lib/cctv/api";
+import { Alert, Button, Field, Input, Select } from "@/components/base";
+import {
+  actividadesParaPlano,
+  enviarPlanosAProyecto,
+  proyectosParaPlanos,
+  vinculoProyecto,
+  type ActividadParaPlano,
+  type ProyectoParaPlanos,
+  type VinculoProyecto,
+} from "@/lib/cctv/api";
 import type { ResumenDiseno } from "@/lib/cctv/editor";
 import type { Grabacion } from "@/lib/cctv/infraestructura";
 import { laminasDelJuego } from "@/lib/cctv/juegoPlanos";
@@ -190,7 +198,7 @@ export default function JuegoDePlanos({
   );
 }
 
-function MandarAProyecto({
+export function MandarAProyecto({
   token,
   disenoId,
   version,
@@ -214,6 +222,9 @@ function MandarAProyecto({
   const [proyectos, setProyectos] = useState<ProyectoParaPlanos[] | null>(null);
   const [buscar, setBuscar] = useState("");
   const [elegido, setElegido] = useState<number | null>(actual);
+  // Armar el plano cuenta como actividad (3.16, 8.6): quien lo manda dice de cuál de las suyas sale. Es opcional.
+  const [actividades, setActividades] = useState<ActividadParaPlano[] | null>(null);
+  const [actividadId, setActividadId] = useState<number | null>(null);
   const [paso, setPaso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -226,6 +237,20 @@ function MandarAProyecto({
       vigente = false;
     };
   }, [token]);
+
+  useEffect(() => {
+    setActividades(null);
+    setActividadId(null);
+    if (!elegido) return;
+    let vigente = true;
+    actividadesParaPlano(token, elegido)
+      .then((a) => vigente && setActividades(a))
+      // Sin la lista no se liga actividad, pero los planos se mandan igual.
+      .catch(() => vigente && setActividades(null));
+    return () => {
+      vigente = false;
+    };
+  }, [token, elegido]);
 
   const q = buscar.trim().toLowerCase();
   const visibles = (proyectos ?? []).filter((p) => !q || `${p.nombre} ${p.cliente ?? ""}`.toLowerCase().includes(q));
@@ -243,7 +268,7 @@ function MandarAProyecto({
         pngs.push(await elementoAPng(lista[i], HOJA_ANCHO_PX, HOJA_ALTO_PX, 1.5));
       }
       setPaso("Mandando al proyecto…");
-      onHecho(await enviarPlanosAProyecto(token, disenoId, elegido, version, pngs));
+      onHecho(await enviarPlanosAProyecto(token, disenoId, elegido, version, pngs, actividadId));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudieron mandar los planos.");
       setPaso(null);
@@ -284,6 +309,27 @@ function MandarAProyecto({
           </label>
         ))}
       </div>
+      {elegido && actividades?.length ? (
+        <Field label="Actividad de la que sale este plano" hint="Opcional. La actividad queda ligada a este plano y al proyecto, con su tiempo.">
+          <Select
+            aria-label="Actividad de la que sale este plano"
+            value={actividadId ?? ""}
+            disabled={Boolean(paso)}
+            onChange={(e) => setActividadId(Number(e.target.value) || null)}
+          >
+            <option value="">Ninguna: solo mandar los planos</option>
+            {actividades.map((a) => (
+              <option key={a.id} value={a.id}>
+                {[a.folio, a.titulo].filter(Boolean).join(" · ")}
+                {a.delProyecto ? "" : " (aún sin proyecto)"}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
+      {elegido && actividades && !actividades.length ? (
+        <p className={l.tenue}>No tienes actividades abiertas de este proyecto. Los planos se mandan igual; si armarlos fue una actividad, ábrela y vuelve a mandarlos para ligarla.</p>
+      ) : null}
     </Modal>
   );
 }

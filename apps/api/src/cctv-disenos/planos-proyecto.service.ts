@@ -15,6 +15,9 @@ export type VinculoProyecto = {
 } | null;
 
 const PROYECTOS_MAX = 300;
+const ACTIVIDADES_MAX = 50;
+
+export type ActividadParaPlano = { id: number; folio: string; titulo: string; delProyecto: boolean };
 
 /** El juego de planos de un diseño, guardado en los planos de su proyecto. */
 @Injectable()
@@ -37,6 +40,32 @@ export class PlanosProyectoCctvService {
     return filas.map((p) => ({ id: p.id, nombre: p.title, cliente: p.client?.name ?? null, estado: p.status }));
   }
 
+  /**
+   * Mis actividades abiertas de ese proyecto (o aún sin proyecto): de una de ellas sale el plano. Armar un plano
+   * cuenta como actividad del proyecto, con su tiempo (puntos 3.16 y 8.6), igual que armar una cotización.
+   */
+  private whereMisActividades(actor: ActorCctv, proyectoId: number, empresa: number) {
+    return {
+      companyId: empresa,
+      deletedAt: null,
+      fechaFinalizacion: null,
+      OR: [{ responsableId: actor.id }, { assignees: { some: { userId: actor.id } } }],
+      AND: [{ OR: [{ projectId: proyectoId }, { projectId: null }] }],
+    };
+  }
+
+  async actividadesParaPlano(actor: ActorCctv, proyectoId: number, companyId: number | null): Promise<ActividadParaPlano[]> {
+    await this.disenos.exigirAcceso(actor);
+    const empresa = requireCompanyId(companyId);
+    const filas = await this.prisma.activity.findMany({
+      where: this.whereMisActividades(actor, proyectoId, empresa),
+      select: { id: true, anNumber: true, titulo: true, projectId: true },
+      orderBy: [{ projectId: 'desc' }, { id: 'desc' }],
+      take: ACTIVIDADES_MAX,
+    });
+    return filas.map((a) => ({ id: a.id, folio: a.anNumber, titulo: a.titulo, delProyecto: a.projectId === proyectoId }));
+  }
+
   /** A qué proyecto se mandaron por última vez los planos de este diseño. */
   async vinculo(actor: ActorCctv, disenoId: number, companyId: number | null): Promise<VinculoProyecto> {
     await this.disenos.exigirAcceso(actor);
@@ -47,7 +76,7 @@ export class PlanosProyectoCctvService {
   async enviar(
     actor: ActorCctv,
     disenoId: number,
-    cuerpo: { proyectoId?: unknown; version?: unknown },
+    cuerpo: { proyectoId?: unknown; version?: unknown; actividadId?: unknown },
     archivos: Array<{ buffer?: Buffer }> | undefined,
     companyId: number | null,
   ): Promise<VinculoProyecto> {
@@ -60,6 +89,20 @@ export class PlanosProyectoCctvService {
     if (!diseno) throw new NotFoundException('Ese diseño no existe o se archivó.');
     const proyecto = await this.prisma.operationalProject.findFirst({ where: { id: proyectoId, companyId: empresa, deletedAt: null }, select: { id: true } });
     if (!proyecto) throw new NotFoundException('Ese proyecto no existe.');
+    // La actividad de la que sale el plano (opcional): tiene que ser mía, estar abierta y ser de este proyecto o no
+    // tener proyecto todavía. Se comprueba antes de escribir nada.
+    const actividadId = Number(cuerpo?.actividadId);
+    const pideActividad = cuerpo?.actividadId != null && cuerpo.actividadId !== '';
+    let actividad: { id: number; projectId: number | null } | null = null;
+    if (pideActividad) {
+      actividad = Number.isInteger(actividadId) && actividadId > 0
+        ? await this.prisma.activity.findFirst({
+            where: { ...this.whereMisActividades(actor, proyectoId, empresa), id: actividadId },
+            select: { id: true, projectId: true },
+          })
+        : null;
+      if (!actividad) throw new BadRequestException('Esa actividad no es tuya, ya se cerró o es de otro proyecto.');
+    }
     const laminas = revisarLaminas(archivos);
     const nombre = nombreDocumento(diseno.nombre, version);
     const pdf = await pdfDeLaminas(laminas, nombre);
@@ -77,6 +120,12 @@ export class PlanosProyectoCctvService {
         data: { projectId: proyectoId, kind: 'PLANO', nombre, fileUrl: url, mimeType: 'application/pdf', fileSizeBytes: pdf.length, uploadedById: actor.id || null },
       }),
     ]);
+    if (actividad) {
+      await this.prisma.activity.update({
+        where: { id: actividad.id },
+        data: { cctvDisenoId: disenoId, ...(actividad.projectId == null ? { projectId: proyectoId } : {}) },
+      });
+    }
     return this.buscarVinculo(disenoId, empresa);
   }
 

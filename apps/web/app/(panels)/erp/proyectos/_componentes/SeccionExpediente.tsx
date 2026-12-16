@@ -17,6 +17,7 @@ import {
   type DocumentoProyecto,
   type ExpedienteProyecto,
   type FacturaDelProyecto,
+  type ActividadDelDiseno,
 } from "@/lib/proyectos-api";
 import styles from "./secciones.module.css";
 
@@ -86,6 +87,21 @@ const TONO_PRESTAMO: Record<string, "neutral" | "info" | "success" | "danger" | 
   DAMAGED: "danger",
   REJECTED: "danger",
 };
+
+/** «Actividad: Armar planos (En Proceso) · 3.5 h de 2 h planeadas»: el plano cuenta como actividad (3.16, 8.6). */
+export function fraseActividadDelDiseno(a?: ActividadDelDiseno | null): string | null {
+  if (!a) return null;
+  const h = (n: number) => `${n} h`;
+  const tiempo =
+    a.horasReales > 0 && a.horasPlan > 0
+      ? `${h(a.horasReales)} de ${h(a.horasPlan)} planeadas`
+      : a.horasReales > 0
+        ? h(a.horasReales)
+        : a.horasPlan > 0
+          ? `${h(a.horasPlan)} ${a.horasPlan === 1 ? "planeada" : "planeadas"}`
+          : null;
+  return [`Actividad: ${a.titulo} (${a.estatus})`, tiempo].filter(Boolean).join(" · ");
+}
 
 function tonoDeEstatus(estatus: string): "neutral" | "success" | "danger" | "warning" {
   if (/aprob|comprob|pagad|devuel|finaliz/i.test(estatus)) return "success";
@@ -324,6 +340,7 @@ export default function SeccionExpediente({
                   <span className={styles.meta}>
                     {[d.hechoPor ? `Lo hizo ${d.hechoPor}` : null, dia(d.updatedAt)].filter(Boolean).join(" · ")}
                   </span>
+                  {d.actividad ? <span className={styles.meta}>{fraseActividadDelDiseno(d.actividad)}</span> : null}
                 </div>
                 <div className={styles.acciones}>
                   <Badge tone={d.estado === "aprobada" ? "success" : d.estado === "enviada" ? "info" : "neutral"}>

@@ -143,6 +143,12 @@ export class CctvDisenosController {
     return this.service.archivarDelCatalogo(this.actor(req), id, companyId);
   }
 
+  /** Mis actividades abiertas de ese proyecto: de una de ellas sale el plano (puntos 3.16 y 8.6). Va antes de `:id`. */
+  @Get('actividades-para-plano')
+  actividadesParaPlano(@Req() req: any, @Query('proyectoId', ParseIntPipe) proyectoId: number, @CurrentCompanyId() companyId: number | null) {
+    return this.planos.actividadesParaPlano(this.actor(req), proyectoId, companyId);
+  }
+
   /** Proyectos vigentes de la empresa, para mandarles el juego de planos. */
   @Get('proyectos-para-planos')
   proyectosParaPlanos(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
@@ -210,7 +216,7 @@ export class CctvDisenosController {
     @Req() req: any,
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() files: any[],
-    @Body() cuerpo: { proyectoId?: unknown; version?: unknown },
+    @Body() cuerpo: { proyectoId?: unknown; version?: unknown; actividadId?: unknown },
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.planos.enviar(this.actor(req), id, cuerpo ?? {}, files, companyId);

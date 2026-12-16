@@ -195,12 +195,30 @@ export async function vinculoProyecto(token: string, disenoId: number): Promise<
   return (await pedir<VinculoProyecto>(`cctv-disenos/${disenoId}/proyecto`, token)) ?? null;
 }
 
-/** Cada lámina en PNG y en orden: la API arma un solo PDF y lo deja en los planos del proyecto. */
-export function enviarPlanosAProyecto(token: string, disenoId: number, proyectoId: number, version: number, laminas: readonly Blob[]): Promise<VinculoProyecto> {
+/** Una actividad abierta de quien manda los planos: armar el plano cuenta como esa actividad (3.16, 8.6). */
+export type ActividadParaPlano = { id: number; folio: string | null; titulo: string; delProyecto: boolean };
+
+export async function actividadesParaPlano(token: string, proyectoId: number): Promise<ActividadParaPlano[]> {
+  return (await pedir<ActividadParaPlano[]>(`cctv-disenos/actividades-para-plano?proyectoId=${proyectoId}`, token)) ?? [];
+}
+
+/**
+ * Cada lámina en PNG y en orden: la API arma un solo PDF y lo deja en los planos del proyecto. Con `actividadId`,
+ * esa actividad queda ligada al diseño y al proyecto.
+ */
+export function enviarPlanosAProyecto(
+  token: string,
+  disenoId: number,
+  proyectoId: number,
+  version: number,
+  laminas: readonly Blob[],
+  actividadId?: number | null,
+): Promise<VinculoProyecto> {
   const forma = new FormData();
   laminas.forEach((png, i) => forma.append("files", png, `lamina-${String(i + 1).padStart(2, "0")}.png`));
   forma.append("proyectoId", String(proyectoId));
   forma.append("version", String(version));
+  if (actividadId) forma.append("actividadId", String(actividadId));
   return pedir(`cctv-disenos/${disenoId}/proyecto`, token, { method: "POST", body: forma });
 }
 

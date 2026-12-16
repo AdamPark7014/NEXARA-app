@@ -27,6 +27,8 @@ export type ActividadFila = {
   estatus: string;
   coreKind: string | null;
   cotizacionId: number | null;
+  /** Diseño de cámaras que esta actividad está armando (3.16, 8.6). */
+  cctvDisenoId?: number | null;
   responsableId: number;
   tiempoEstimadoMin: number | null;
   assignees: { userId: number; horasPlan: unknown; horasReales: unknown }[];
@@ -246,10 +248,25 @@ export function conversion(cotizaciones: { status: string }[]) {
   };
 }
 
-/** Campo o administrativa: cotizar y planear son trabajo de oficina del proyecto. */
-export function claseDeActividad(a: Pick<ActividadFila, 'coreKind' | 'cotizacionId'>): 'campo' | 'administrativa' {
-  if (a.cotizacionId || a.coreKind === 'comercial' || a.coreKind === 'tarea') return 'administrativa';
+/** Campo o administrativa: cotizar, armar planos y planear son trabajo de oficina del proyecto. */
+export function claseDeActividad(a: Pick<ActividadFila, 'coreKind' | 'cotizacionId' | 'cctvDisenoId'>): 'campo' | 'administrativa' {
+  if (a.cotizacionId || a.cctvDisenoId || a.coreKind === 'comercial' || a.coreKind === 'tarea') return 'administrativa';
   return 'campo';
+}
+
+/** Las horas de una actividad: lo planeado y lo real de su gente; sin reparto por persona, el tiempo estimado. */
+export function horasDeActividad(a: Pick<ActividadFila, 'tiempoEstimadoMin' | 'assignees'>): { horasPlan: number; horasReales: number } {
+  const redondea = (n: number) => Math.round(n * 10) / 10;
+  if (!a.assignees.length) return { horasPlan: redondea((a.tiempoEstimadoMin ?? 0) / 60), horasReales: 0 };
+  return {
+    horasPlan: redondea(a.assignees.reduce((t, x) => t + num(x.horasPlan), 0)),
+    horasReales: redondea(a.assignees.reduce((t, x) => t + num(x.horasReales), 0)),
+  };
+}
+
+/** La actividad de la que sale un diseño de cámaras, con su tiempo, para verla junto al plano dentro del proyecto. */
+export function actividadDelDiseno(a?: Pick<ActividadFila, 'id' | 'titulo' | 'estatus' | 'tiempoEstimadoMin' | 'assignees'> | null) {
+  return a ? { id: a.id, titulo: a.titulo, estatus: a.estatus, ...horasDeActividad(a) } : null;
 }
 
 /** Quién ha trabajado en el proyecto y cuántas horas (plan contra real), de más a menos. */

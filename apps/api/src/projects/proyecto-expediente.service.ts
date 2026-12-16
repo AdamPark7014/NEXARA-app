@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
+  actividadDelDiseno,
   asistenciasDelProyecto,
   conEntradaYSalida,
   claseDeActividad,
@@ -47,7 +48,7 @@ export class ProyectoExpedienteService {
       this.prisma.activity.findMany({
         where: { companyId: tenantId, projectId: p.id, deletedAt: null },
         select: {
-          id: true, titulo: true, estatus: true, ticketTypeCustom: true, coreKind: true, cotizacionId: true, responsableId: true,
+          id: true, titulo: true, estatus: true, ticketTypeCustom: true, coreKind: true, cotizacionId: true, cctvDisenoId: true, responsableId: true,
           tiempoEstimadoMin: true, assignees: { select: { userId: true, horasPlan: true, horasReales: true } },
         },
         orderBy: { id: 'desc' },
@@ -81,7 +82,15 @@ export class ProyectoExpedienteService {
       select: { kind: true, fileUrl: true },
     });
     const planosCctv = planosYActas.filter((d) => d.kind === 'PLANO' && d.fileUrl.startsWith('/uploads/project-docs/cctv-'));
-    const disenoIds = [...new Set(planosCctv.map((d) => Number(/\/cctv-(\d+)-/.exec(d.fileUrl)?.[1])).filter((n) => Number.isInteger(n) && n > 0))];
+    // Diseños «del proyecto»: los que ya se mandaron como planos y los que una actividad del proyecto está armando (3.16, 8.6).
+    const actividadDeDiseno = new Map<number, (typeof actividades)[number]>();
+    for (const a of actividades) if (a.cctvDisenoId != null && !actividadDeDiseno.has(a.cctvDisenoId)) actividadDeDiseno.set(a.cctvDisenoId, a);
+    const disenoIds = [
+      ...new Set([
+        ...planosCctv.map((d) => Number(/\/cctv-(\d+)-/.exec(d.fileUrl)?.[1])).filter((n) => Number.isInteger(n) && n > 0),
+        ...actividadDeDiseno.keys(),
+      ]),
+    ];
 
     const [disenos, viaticos, vehiculos, herramientas, sesiones] = await Promise.all([
       salesIds.length || cotIds.length || disenoIds.length
@@ -266,6 +275,7 @@ export class ProyectoExpedienteService {
       disenos: disenos.map((d) => ({
         id: d.id, nombre: d.nombre, estado: d.estado, cotizacionId: d.cotizacionId, resumen: d.resumen,
         hechoPor: nombres.get(d.creadoPorId) ?? null, updatedAt: d.updatedAt,
+        actividad: actividadDelDiseno(actividadDeDiseno.get(d.id)),
       })),
       viaticos: viaticos.map((v) => ({
         id: v.id, persona: nombres.get(v.usuarioId) ?? null, categoria: v.categoria, motivo: v.motivo, estatus: v.estatus,

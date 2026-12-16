@@ -37,8 +37,13 @@ describe('planos del diseño al proyecto: piezas', () => {
 
 describe('PlanosProyectoCctvService.enviar', () => {
   const actor = { id: 20, roleKey: 'coord_operaciones', isSuperAdmin: false, email: null };
-  function armar(extra: { diseno?: unknown; proyecto?: unknown } = {}) {
+  function armar(extra: { diseno?: unknown; proyecto?: unknown; actividad?: unknown } = {}) {
     const prisma = {
+      activity: {
+        findMany: jest.fn().mockResolvedValue([{ id: 55, anNumber: 'AN-0055', titulo: 'Plano de cámaras bodega norte', projectId: 9 }]),
+        findFirst: jest.fn().mockResolvedValue('actividad' in extra ? extra.actividad : { id: 55, projectId: null }),
+        update: jest.fn().mockResolvedValue({}),
+      },
       cctvDiseno: { findFirst: jest.fn().mockResolvedValue('diseno' in extra ? extra.diseno : { id: 3, nombre: 'CCTV test' }) },
       operationalProject: { findFirst: jest.fn().mockResolvedValue('proyecto' in extra ? extra.proyecto : { id: 9 }), findMany: jest.fn() },
       projectDocument: {
@@ -76,5 +81,56 @@ describe('PlanosProyectoCctvService.enviar', () => {
   it('pide el proyecto', async () => {
     const { svc } = armar();
     await expect(svc.enviar(actor, 3, {}, [{ buffer: PNG }], 1)).rejects.toThrow('Elige el proyecto.');
+  });
+
+  /**
+   * Puntos 3.16 y 8.6 (Adam, 13-12-2026): «Cuando hace un plano uno de los arquitectos para un proyecto… tiene que
+   * poder llenarlo en el sistema… y tiene que verse dentro de cada proyecto», contado como actividad con su tiempo.
+   * Igual que la cotización: el plano se liga a la actividad de quien lo hizo.
+   */
+  describe('el plano cuenta como actividad (3.16, 8.6)', () => {
+    const MIAS_Y_ABIERTAS = {
+      companyId: 1,
+      deletedAt: null,
+      fechaFinalizacion: null,
+      OR: [{ responsableId: 20 }, { assignees: { some: { userId: 20 } } }],
+    };
+
+    it('ofrece mis actividades abiertas de ese proyecto, o sin proyecto, para decir de cuál sale el plano', async () => {
+      const { prisma, svc } = armar();
+      const r = await svc.actividadesParaPlano(actor, 9, 1);
+      expect(prisma.activity.findMany.mock.calls[0][0].where).toEqual({ ...MIAS_Y_ABIERTAS, AND: [{ OR: [{ projectId: 9 }, { projectId: null }] }] });
+      expect(r).toEqual([{ id: 55, folio: 'AN-0055', titulo: 'Plano de cámaras bodega norte', delProyecto: true }]);
+    });
+
+    it('al mandar los planos con su actividad, la actividad queda ligada al diseño y al proyecto', async () => {
+      const { prisma, svc } = armar();
+      await svc.enviar(actor, 3, { proyectoId: '9', version: '5', actividadId: '55' }, [{ buffer: PNG }], 1);
+      expect(prisma.activity.findFirst.mock.calls[0][0].where).toEqual({ ...MIAS_Y_ABIERTAS, id: 55, AND: [{ OR: [{ projectId: 9 }, { projectId: null }] }] });
+      expect(prisma.activity.update).toHaveBeenCalledWith({ where: { id: 55 }, data: { cctvDisenoId: 3, projectId: 9 } });
+    });
+
+    it('una actividad que ya es del proyecto no cambia de proyecto', async () => {
+      const { prisma, svc } = armar({ actividad: { id: 55, projectId: 9 } });
+      await svc.enviar(actor, 3, { proyectoId: 9, actividadId: 55 }, [{ buffer: PNG }], 1);
+      expect(prisma.activity.update).toHaveBeenCalledWith({ where: { id: 55 }, data: { cctvDisenoId: 3 } });
+    });
+
+    it('una actividad ajena, cerrada o de otro proyecto se rechaza antes de escribir nada', async () => {
+      const { prisma, svc } = armar({ actividad: null });
+      await expect(svc.enviar(actor, 3, { proyectoId: 9, actividadId: 55 }, [{ buffer: PNG }], 1)).rejects.toThrow(
+        'Esa actividad no es tuya, ya se cerró o es de otro proyecto.',
+      );
+      expect(mockWriteFile).not.toHaveBeenCalled();
+      expect(prisma.activity.update).not.toHaveBeenCalled();
+    });
+
+    it('sin actividad los planos se mandan igual que antes', async () => {
+      const { prisma, svc } = armar();
+      await svc.enviar(actor, 3, { proyectoId: 9 }, [{ buffer: PNG }], 1);
+      expect(prisma.activity.findFirst).not.toHaveBeenCalled();
+      expect(prisma.activity.update).not.toHaveBeenCalled();
+      expect(mockWriteFile).toHaveBeenCalledTimes(1);
+    });
   });
 });

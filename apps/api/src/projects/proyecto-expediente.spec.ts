@@ -43,6 +43,11 @@ describe('expediente del proyecto', () => {
     expect(claseDeActividad({ coreKind: 'comercial', cotizacionId: null })).toBe('administrativa');
   });
 
+  it('armar un plano también es administrativa (3.16, 8.6)', () => {
+    expect(claseDeActividad({ coreKind: 'obra', cotizacionId: null, cctvDisenoId: 12 })).toBe('administrativa');
+    expect(claseDeActividad({ coreKind: 'obra', cotizacionId: null, cctvDisenoId: null })).toBe('campo');
+  });
+
   it('suma gente y horas sin contar dos veces a quien es responsable y asignado', () => {
     const gente = genteDelProyecto(
       [

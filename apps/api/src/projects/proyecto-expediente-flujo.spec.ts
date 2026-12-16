@@ -117,4 +117,67 @@ describe('flujo del proyecto en el expediente (3.1)', () => {
     expect(r.flujo.anterior).toBe(true);
     expect(detalle(r, 'cierre')).toBe('Cerrado, con acta de entrega');
   });
+
+  describe('el plano cuenta como actividad del proyecto (3.16, 8.6)', () => {
+    const actividadDelPlano = {
+      id: 31, titulo: 'Armar planos de la bodega', estatus: 'En Proceso', ticketTypeCustom: null, coreKind: 'obra', cotizacionId: null,
+      cctvDisenoId: 40, responsableId: 1, tiempoEstimadoMin: 120,
+      assignees: [{ userId: 1, horasPlan: '2', horasReales: '3.5' }],
+    };
+    const conPlanoPorActividad = () =>
+      build({ cotizacionId: null }, {
+        activity: { findMany: jest.fn().mockResolvedValue([actividadDelPlano]) },
+        cotizacion: { findMany: jest.fn().mockResolvedValue([]) },
+        projectDocument: { findMany: jest.fn().mockResolvedValue([]) },
+        cctvDiseno: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 40, nombre: 'Bodega norte', estado: 'BORRADOR', cotizacionId: null, resumen: null, updatedAt: new Date(0), creadoPorId: 1 },
+          ]),
+        },
+      });
+
+    it('trae el diseño que una actividad del proyecto está armando, aunque todavía no se mande', async () => {
+      const { service, prisma } = conPlanoPorActividad();
+      await service.expediente(9, EMPRESA, {});
+
+      const where = (prisma.cctvDiseno.findMany as jest.Mock).mock.calls[0][0].where;
+      expect(where.companyId).toBe(EMPRESA);
+      expect(where.OR).toContainEqual({ id: { in: [40] } });
+    });
+
+    it('cada diseño dice de qué actividad sale y cuántas horas lleva', async () => {
+      const { service } = conPlanoPorActividad();
+      const r: any = await service.expediente(9, EMPRESA, {});
+
+      expect(r.disenos[0].actividad).toEqual({ id: 31, titulo: 'Armar planos de la bodega', estatus: 'En Proceso', horasPlan: 2, horasReales: 3.5 });
+    });
+
+    it('un diseño sin actividad queda sin ella', async () => {
+      const { service } = build();
+      const r: any = await service.expediente(9, EMPRESA, {});
+
+      expect(r.disenos[0].actividad).toBeNull();
+    });
+
+    it('ese diseño cuenta en el paso de planos del flujo', async () => {
+      const { service } = conPlanoPorActividad();
+      const r: any = await service.expediente(9, EMPRESA, {});
+
+      expect(detalle(r, 'planos')).toBe('1 diseño de cámaras');
+    });
+
+    it('sin horas por persona, el plan sale del tiempo estimado de la actividad', async () => {
+      const { service } = build({ cotizacionId: null }, {
+        activity: { findMany: jest.fn().mockResolvedValue([{ ...actividadDelPlano, assignees: [] }]) },
+        cctvDiseno: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 40, nombre: 'Bodega norte', estado: 'BORRADOR', cotizacionId: null, resumen: null, updatedAt: new Date(0), creadoPorId: 1 },
+          ]),
+        },
+      });
+      const r: any = await service.expediente(9, EMPRESA, {});
+
+      expect(r.disenos[0].actividad).toMatchObject({ horasPlan: 2, horasReales: 0 });
+    });
+  });
 });
