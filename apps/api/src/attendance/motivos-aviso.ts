@@ -228,7 +228,7 @@ export function avisoJefeSinEntrada(p: { nombre: string; horario: string; minuto
 } {
   return {
     title: `${p.nombre} no ha registrado su entrada`,
-    message: `Su horario empezó a las ${p.horario} (van ${p.minutosTarde} min) y no ha dejado motivo. Ya recibe avisos cada 2 minutos.`,
+    message: `Su horario empezó a las ${p.horario} (van ${p.minutosTarde} min) y no ha dejado motivo. Le seguirán llegando avisos hasta que la registre.`,
   };
 }
 

@@ -77,17 +77,19 @@ export class ParametrosService {
     cadaPorVencerMin: number;
     jefeSinActividadDesde: number;
     jefeSinEntradaTrasMin: number;
+    cadaSinEntradaMin: number;
   }> {
-    const [cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin] = await Promise.all(
+    const [cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin, cadaSinEntradaMin] = await Promise.all(
       [
         'avisos.sin_actividad_cada_min',
         'avisos.sin_actividad_tope_dia',
         'avisos.por_vencer_cada_min',
         'avisos.jefe_sin_actividad_desde',
         'avisos.jefe_sin_entrada_min',
+        'avisos.sin_entrada_cada_min',
       ].map((clave) => this.numero(clave, companyId)),
     );
-    return { cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin };
+    return { cadaSinActividadMin, topeSinActividadDia, cadaPorVencerMin, jefeSinActividadDesde, jefeSinEntradaTrasMin, cadaSinEntradaMin };
   }
 
   /**

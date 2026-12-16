@@ -34,17 +34,17 @@ describe('reglas de los recordatorios de jornada', () => {
     expect(necesitaActividad({ enJornada: false, enComida: false, relojCorriendo: false })).toBe(false);
   });
 
-  it('«sin actividad» muele (Adam, 03-12): 5 y 10 min y luego cada 10, hasta el tope de 60 al día', () => {
+  it('«sin actividad» (Adam, 03-12 y 16-12 «cada hora»): 5 y 10 min y luego cada hora, hasta el tope de 60 al día', () => {
     const desde = minDespues(-600);
     const ahora = (m: number) => new Date(desde.getTime() + m * 60_000);
     const tras = (...min: number[]) => min.map(ahora);
-    expect([0, 1, 2, 3, 4].map(minutoDelAviso)).toEqual([5, 10, 20, 30, 40]);
+    expect([0, 1, 2, 3, 4].map(minutoDelAviso)).toEqual([5, 10, 70, 130, 190]);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(4) })).toBe(false);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(5) })).toBe(true);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5), ahora: ahora(9) })).toBe(false);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5), ahora: ahora(10) })).toBe(true);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(15) })).toBe(false);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(20) })).toBe(true);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(69) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(70) })).toBe(true);
     // Los de antes de esta racha no cuentan para el escalón, sí para el tope.
     expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(5, 10, 20), ahora: ahora(95) })).toBe(true);
     const tope = Array.from({ length: TOPE_SIN_ACTIVIDAD_DIA }, (_, i) => ahora(i));
@@ -281,9 +281,9 @@ describe('RecordatoriosJornadaService', () => {
   });
 
   it('desde el segundo aviso ofrece dejar motivo; desde el cuarto de la racha, avisa a su jefe una vez', async () => {
-    // Entró hace una hora (persona): con 3 avisos en esta racha, a los 60 min le toca el cuarto.
+    // Entró hace una hora (persona): con «cada 10 min» y 3 avisos en esta racha, a los 60 min le toca el cuarto.
     const tres = [-55, -50, -40].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
-    const { service, notifications } = armar({ dias: [persona(7)], avisados: tres, jefe: 3 });
+    const { service, notifications } = armar({ dias: [persona(7)], avisados: tres, jefe: 3, insistencia: { cadaSinActividadMin: 10 } });
     await service.revisar(AHORA);
     expect(notifications.createNotification).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 7, message: expect.stringContaining('registra tu motivo') }),
@@ -329,9 +329,10 @@ describe('RecordatoriosJornadaService', () => {
     expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ type: 'ACTIVITY_OVERDUE', dedupeSeconds: 59 * 60 }));
   });
 
-  it('si Parámetros no se puede leer, insiste con las reglas de fábrica', async () => {
-    const tres = [-55, -50, -40].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
-    const { prisma, notifications } = armar({ dias: [persona(7)], avisados: tres, jefe: 3 });
+  it('si Parámetros no se puede leer, insiste con las reglas de fábrica (5, 10 y cada hora)', async () => {
+    // Entró hace 200 min: avisos a los 5, 10 y 70; el cuarto toca a los 130 y con él se entera su jefe.
+    const tres = [-195, -190, -130].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
+    const { prisma, notifications } = armar({ dias: [{ ...persona(7), lastEntryAt: minDespues(-200) }], avisados: tres, jefe: 3 });
     const roto = { insistencia: jest.fn().mockRejectedValue(new Error('sin tabla')) };
     await new RecordatoriosJornadaService(prisma as never, notifications as never, undefined, roto as never).revisar(AHORA);
     expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 3, entityType: 'SinActividadJefe' }));
@@ -342,14 +343,14 @@ describe('reglas de insistencia ajustables (Parámetros › Avisos)', () => {
   it('sin nada guardado rigen las de fábrica', () => {
     expect(reglasInsistenciaDesde()).toEqual(INSISTENCIA_FABRICA);
     expect(INSISTENCIA_FABRICA).toEqual({
-      cadaSinActividadMin: 10, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 30,
+      cadaSinActividadMin: 60, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 30, cadaSinEntradaMin: 60,
     });
   });
 
   it('con «cada 20 min» el tercer aviso toca a los 30 min de la racha, no a los 20', () => {
     const r = reglasInsistenciaDesde({ cadaSinActividadMin: 20 });
     expect([minutoDelAviso(0, r), minutoDelAviso(1, r), minutoDelAviso(2, r), minutoDelAviso(3, r)]).toEqual([5, 10, 30, 50]);
-    expect(minutoDelAviso(2)).toBe(20);
+    expect(minutoDelAviso(2)).toBe(70);
   });
 
   it('el tope del día de la empresa manda', () => {
@@ -362,7 +363,9 @@ describe('reglas de insistencia ajustables (Parámetros › Avisos)', () => {
   it('acota basura: nunca más seguido que cada 5 min ni sin tope', () => {
     expect(
       reglasInsistenciaDesde({ cadaSinActividadMin: 0, topeSinActividadDia: 9999, cadaPorVencerMin: 1, jefeSinActividadDesde: 0, jefeSinEntradaTrasMin: -3 }),
-    ).toEqual({ cadaSinActividadMin: 5, topeSinActividadDia: 200, cadaPorVencerMin: 10, jefeSinActividadDesde: 1, jefeSinEntradaTrasMin: 5 });
-    expect(reglasInsistenciaDesde({ cadaSinActividadMin: NaN }).cadaSinActividadMin).toBe(10);
+    ).toEqual({ cadaSinActividadMin: 5, topeSinActividadDia: 200, cadaPorVencerMin: 10, jefeSinActividadDesde: 1, jefeSinEntradaTrasMin: 5, cadaSinEntradaMin: 60 });
+    expect(reglasInsistenciaDesde({ cadaSinActividadMin: NaN }).cadaSinActividadMin).toBe(60);
+    expect(reglasInsistenciaDesde({ cadaSinEntradaMin: 0 }).cadaSinEntradaMin).toBe(2);
+    expect(reglasInsistenciaDesde({ cadaSinEntradaMin: 500 }).cadaSinEntradaMin).toBe(120);
   });
 });

@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
+  avisoJefeSinEntrada,
   CATEGORIAS,
   TOPE_MOTIVOS_POR_DIA,
   callados,
@@ -189,5 +190,12 @@ describe('MotivosAvisoService', () => {
     const libre = pedido({ categoria: 'dia_libre_otorgado', detalle: 'Me dio el día por cubrir el sábado en la obra' });
     await service.registrar({ id: 7 }, libre, 1, mx('10:20'));
     expect(creadas[0]).toMatchObject({ autorizoId: 3 });
+  });
+});
+
+describe('aviso al jefe sin entrada (16-12-2026: los avisos ya no son cada 2 minutos)', () => {
+  it('no promete una frecuencia que ya no rige', () => {
+    const { message } = avisoJefeSinEntrada({ nombre: 'Ana', horario: '10:00 a. m.', minutosTarde: 30 });
+    expect(message).toBe('Su horario empezó a las 10:00 a. m. (van 30 min) y no ha dejado motivo. Le seguirán llegando avisos hasta que la registre.');
   });
 });

@@ -49,8 +49,25 @@ describe('recordatorio de entrada: la regla', () => {
     });
   });
 
-  it('el turno cambia cada 2 minutos: dos corridas del mismo turno no son dos avisos', () => {
+  // Adam (16-12-2026): «que les lleguen notificaciones de aún no registrado tu asistencia cada hora en la aplicación».
+  it('el aviso al jefe no espera a la siguiente hora: su minuto también es turno', () => {
+    const turno = (hm: string) => avisoQueToca(mx(JUEVES, hm), dia(), SALUDADO, 60, [30])?.turno;
+    expect(turno('10:29')).toBe('2026-10-29 10:15');
+    expect(turno('10:30')).toBe('2026-10-29 10:30');
+    expect(turno('11:14')).toBe('2026-10-29 10:30');
+    expect(turno('11:15')).toBe('2026-10-29 11:15');
+  });
+
+  it('de fábrica el aviso se repite cada hora', () => {
     const turno = (hm: string) => avisoQueToca(mx(JUEVES, hm), dia(), SALUDADO)?.turno;
+    expect(turno('10:15')).toBe('2026-10-29 10:15');
+    expect(turno('11:14')).toBe('2026-10-29 10:15');
+    expect(turno('11:15')).toBe('2026-10-29 11:15');
+    expect(avisoSinEntrada({ horario: '10:00 a. m.', minutosTarde: 75 }).message).toContain('este aviso se repite cada hora');
+  });
+
+  it('con «cada 2 min» en Parámetros el turno cambia cada 2 minutos: dos corridas del mismo turno no son dos avisos', () => {
+    const turno = (hm: string) => avisoQueToca(mx(JUEVES, hm), dia(), SALUDADO, 2)?.turno;
     expect(turno('10:15')).toBe('2026-10-29 10:15');
     expect(turno('10:16')).toBe('2026-10-29 10:15');
     expect(turno('10:17')).toBe('2026-10-29 10:17');
@@ -87,8 +104,8 @@ describe('recordatorio de entrada: la regla', () => {
 
   it('la gracia de cada quien manda: con 0 min la insistencia empieza a las 10:02', () => {
     const sinGracia = dia({ horario: horarioDePersona('office_hours', { graciaMin: 0 }) });
-    expect(avisoQueToca(mx(JUEVES, '10:01'), sinGracia, SALUDADO)?.turno).toBe('2026-10-29 10:00');
-    expect(avisoQueToca(mx(JUEVES, '10:02'), sinGracia, SALUDADO)?.turno).toBe('2026-10-29 10:02');
+    expect(avisoQueToca(mx(JUEVES, '10:01'), sinGracia, SALUDADO, 2)?.turno).toBe('2026-10-29 10:00');
+    expect(avisoQueToca(mx(JUEVES, '10:02'), sinGracia, SALUDADO, 2)?.turno).toBe('2026-10-29 10:02');
   });
 
   it('nada con falta justificada, permiso o vacaciones, ni a dirección (24/7)', () => {
@@ -147,7 +164,7 @@ describe('recordatorio de entrada: la regla', () => {
       title: 'Buenos días ☀️',
       message: 'Aún no registras tu entrada (tu horario empezó a las 10:00 a. m.): regístrala en la app.',
     });
-    expect(avisoSinEntrada({ horario: '10:00 a. m.', minutosTarde: 75 })).toEqual({
+    expect(avisoSinEntrada({ horario: '10:00 a. m.', minutosTarde: 75, cadaMin: 2 })).toEqual({
       title: 'No has registrado tu entrada',
       message:
         'Tu horario empezó a las 10:00 a. m. (van 1 h 15 min). Regístrala en la app o no se contará el día; este aviso se repite cada 2 minutos hasta que la registres o dejes un motivo válido.',
@@ -320,7 +337,8 @@ describe('recordatorio de entrada: el servicio', () => {
 
     await minuto(b, JUEVES, '08:15');
     await minuto(b, JUEVES, '08:16');
-    await minuto(b, JUEVES, '08:17');
+    await minuto(b, JUEVES, '09:14');
+    await minuto(b, JUEVES, '09:15');
     expect(b.pushes.map((p) => p.userId)).toEqual([2, 2]);
     expect(b.pushes[0].payload).toMatchObject({ title: 'No has registrado tu entrada', reemplazar: true, collapseKey: 'nx_entrada_u2' });
 

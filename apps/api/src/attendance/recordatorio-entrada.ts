@@ -2,9 +2,11 @@
  * Recordatorio de entrada (Adam, 29-10-2026): «que la misma plataforma les vaya comentando a todos
  * como de buenos días, ¿ya registraste tu entrada?… notificación push cada dos minutos a cada
  * integrante… de que no han registrado entrada».
+ * Adam, 16-12-2026: «que les lleguen notificaciones de aún no registrado tu asistencia cada hora en la aplicación.
+ * Hasta que la registre». Desde entonces, de fábrica, cada hora.
  *
  * - A su hora de entrada, un «buenos días» por persona y por día (la única fila de la campana).
- * - Desde su entrada más la tolerancia, mientras no cheque, un push cada 2 minutos con «No has
+ * - Desde su entrada más la tolerancia, mientras no cheque, un push cada hora (antes 2 min; Parámetros) con «No has
  *   registrado tu entrada». Solo push: no deja filas. Con la tolerancia, igual que el retardo: oficina
  *   desde las 10:15, cuadrilla desde las 08:15 (29-10-2026, aprobado por Adam).
  * - Para al checar, al llegar su hora de salida, con falta justificada, permiso o vacaciones, y en su
@@ -23,7 +25,8 @@ import { diaDeLaSemana, esSabadoODomingo } from '../guardias/guardias-reglas.js'
 import type { HorarioKpi } from '../me/kpis-equipo.js';
 import type { ComoLeToca } from '../festivos/festivos-reglas.js';
 
-export const CADA_MIN_SIN_ENTRADA = 2;
+/** De fábrica cada hora (Adam, 16-12-2026); Parámetros › Avisos «Repetir «sin entrada»» lo cambia. */
+export const CADA_MIN_SIN_ENTRADA = 60;
 
 /**
  * Último turno avisado de cada persona (`AAAA-MM-DD HH:MM`), en `user_preferences`: una fila por
@@ -92,12 +95,15 @@ export type AvisoDeEntrada = {
  *   los dos a la vez.
  * - Entre su entrada y su salida, quien aún no recibió el «buenos días» lo recibe primero, aunque
  *   el servidor haya arrancado tarde.
- * - Desde la entrada más la tolerancia, un «sin entrada» por turno de 2 min.
+ * - Desde la entrada más la tolerancia, un «sin entrada» por turno (de fábrica, cada hora).
  */
 export function avisoQueToca(
   ahora: Date,
   d: DiaDeLaPersona,
   estado: { yaEntro: boolean; yaSaludado: boolean },
+  cadaMin: number = CADA_MIN_SIN_ENTRADA,
+  /** Minutos tras la hora de entrada que también son turno (el aviso al jefe no espera a la siguiente hora). */
+  marcas: readonly number[] = [],
 ): AvisoDeEntrada | null {
   if (estado.yaEntro || !seLeEsperaHoy(d)) return null;
   const propio = d.festivo?.horario ?? null;
@@ -117,7 +123,9 @@ export function avisoQueToca(
     return { aviso: 'buenos-dias', turno: `${d.fecha} ${hhmm(ahoraMin)}`, ...base };
   }
   if (ahoraMin < inicio) return null;
-  const turno = inicio + Math.floor((ahoraMin - inicio) / CADA_MIN_SIN_ENTRADA) * CADA_MIN_SIN_ENTRADA;
+  const cada = Math.max(1, Math.round(cadaMin));
+  const regular = inicio + Math.floor((ahoraMin - inicio) / cada) * cada;
+  const turno = Math.max(regular, ...marcas.map((m) => entrada + Math.round(m)).filter((m) => m > inicio && m <= ahoraMin));
   return { aviso: 'sin-entrada', turno: `${d.fecha} ${hhmm(turno)}`, ...base };
 }
 
@@ -152,11 +160,13 @@ export function avisoBuenosDias(p: {
   return { title, message: `¿Ya registraste tu entrada? Tu horario empieza a las ${p.horario}` };
 }
 
-export function avisoSinEntrada(p: { horario: string; minutosTarde: number }): { title: string; message: string } {
+export function avisoSinEntrada(p: { horario: string; minutosTarde: number; cadaMin?: number }): { title: string; message: string } {
+  const cada = Math.max(1, Math.round(p.cadaMin ?? CADA_MIN_SIN_ENTRADA));
+  const repite = cada === 60 ? 'cada hora' : cada % 60 === 0 ? `cada ${cada / 60} horas` : `cada ${cada} minutos`;
   return {
     title: 'No has registrado tu entrada',
     message:
       `Tu horario empezó a las ${p.horario} (van ${duracion(p.minutosTarde)}). Regístrala en la app o no se contará el día; ` +
-      `este aviso se repite cada ${CADA_MIN_SIN_ENTRADA} minutos hasta que la registres o dejes un motivo válido.`,
+      `este aviso se repite ${repite} hasta que la registres o dejes un motivo válido.`,
   };
 }

@@ -74,7 +74,7 @@ describe('ParametrosService', () => {
   it('junta las reglas de insistencia de los avisos', async () => {
     const { s } = armar([{ key: 'avisos.jefe_sin_entrada_min', value: '45', companyId: 1 }]);
     expect(await s.insistencia(1)).toEqual({
-      cadaSinActividadMin: 10, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 45,
+      cadaSinActividadMin: 60, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 45, cadaSinEntradaMin: 60,
     });
   });
 

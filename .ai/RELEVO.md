@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 12:01 México / 16-12 18:01 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — avisos de entrada y de actividad cada hora.**
+  - Adam 16-12 16:33 UTC: «que les lleguen notificaciones de aún no registrado tu asistencia cada hora en la aplicación. Hasta que la registre… Y de la actividad es lo mismo».
+  - «No has registrado tu entrada»: antes cada 2 min, ahora de fábrica cada hora (Parámetros › Avisos nuevo `avisos.sin_entrada_cada_min`, 60, 2–120). El minuto del aviso al jefe (`avisos.jefe_sin_entrada_min`) también es turno: el jefe se entera a los 30 min aunque el siguiente aviso de la persona sea a la hora. El texto dice «cada hora».
+  - «Sin actividad»: los escalones de 5 y 10 min siguen; luego cada hora (`avisos.sin_actividad_cada_min` de fábrica 60, antes 10). Con el cuarto aviso de la racha se entera el jefe (ahora a los 130 min; Parámetros lo baja).
+  - Texto al jefe sin «cada 2 minutos». Pendiente de este pedido: la IA que lee la justificación libre (pasa a Adam o pide ser proactivo); hoy siguen el motivo de lista cerrada y el visto bueno del jefe.
+  - Verde: API 800 suites / 11,233 (antes del arreglo de texto; las suites de avisos, parámetros y asistencia se repitieron en verde). Sin migración. Apps: no aplica (el push sale del servidor).
 - **16-12 11:55 México / 16-12 17:55 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Actividades por proyecto, servicio, traslado y tarea.**
   - Adam 16-12 16:33 UTC: «en operativo está bien que te aparezcan actividades, pero que si se desglosen por proyecto o servicio o traslados o tareas». Maqueta «ActividadesFiltro» (Tanda 7) del hilo de maquetas.
   - API `panel-actividades/quien-hace-que.ts` `dondeVive` devuelve `deQueEs` (PROYECTO | SERVICIO | TRASLADO | TAREA): un título con «traslado» es TRASLADO y de campo, con lugar «Traslado del proyecto X»; OPERATIVO pasa a TAREA. Lo llevan el tablero del equipo (`openActivities`) y los baldes de terminadas.

@@ -18,7 +18,10 @@ import { JEFE_SIN_ACTIVIDAD_DESDE_AVISO, JEFE_SIN_ENTRADA_TRAS_MIN } from '../at
 
 export const ESCALONES_SIN_ACTIVIDAD_MIN = [5, 10];
 /** Después del último escalón, cada cuánto se repite. */
-export const CADA_SIN_ACTIVIDAD_MIN = 10;
+/** Adam, 16-12-2026: «cada hora… hasta que la registre», también para la actividad. Antes 10. */
+export const CADA_SIN_ACTIVIDAD_MIN = 60;
+/** «Aún no registras tu asistencia» cada hora (Adam, 16-12-2026). Antes cada 2 min. */
+export const CADA_SIN_ENTRADA_MIN = 60;
 export const TOPE_SIN_ACTIVIDAD_DIA = 60;
 export const CADA_POR_VENCER_MIN = 30;
 /** Desde cuánto antes del límite se insiste: lo mismo que pinta el semáforo en ámbar. */
@@ -37,6 +40,8 @@ export type ReglasInsistencia = {
   jefeSinActividadDesde: number;
   /** Minutos después de su hora de entrada, sin checar ni dejar motivo, a los que se entera su jefe. */
   jefeSinEntradaTrasMin: number;
+  /** Cada cuánto se repite «No has registrado tu entrada». */
+  cadaSinEntradaMin: number;
 };
 
 export const INSISTENCIA_FABRICA: ReglasInsistencia = {
@@ -45,6 +50,7 @@ export const INSISTENCIA_FABRICA: ReglasInsistencia = {
   cadaPorVencerMin: CADA_POR_VENCER_MIN,
   jefeSinActividadDesde: JEFE_SIN_ACTIVIDAD_DESDE_AVISO,
   jefeSinEntradaTrasMin: JEFE_SIN_ENTRADA_TRAS_MIN,
+  cadaSinEntradaMin: CADA_SIN_ENTRADA_MIN,
 };
 
 /** De lo guardado a reglas seguras: la basura vuelve a fábrica y nada insiste más seguido que cada 5 min ni sin tope. */
@@ -61,6 +67,7 @@ export function reglasInsistenciaDesde(crudas?: Partial<ReglasInsistencia> | nul
     cadaPorVencerMin: acotar(crudas.cadaPorVencerMin ?? f.cadaPorVencerMin, 10, 240, f.cadaPorVencerMin),
     jefeSinActividadDesde: acotar(crudas.jefeSinActividadDesde ?? f.jefeSinActividadDesde, 1, 20, f.jefeSinActividadDesde),
     jefeSinEntradaTrasMin: acotar(crudas.jefeSinEntradaTrasMin ?? f.jefeSinEntradaTrasMin, 5, 240, f.jefeSinEntradaTrasMin),
+    cadaSinEntradaMin: acotar(crudas.cadaSinEntradaMin ?? f.cadaSinEntradaMin, 2, 120, f.cadaSinEntradaMin),
   };
 }
 
@@ -89,7 +96,7 @@ export function tocaAvisoSinActividad(
   return minutos >= minutoDelAviso(enEstaRacha, reglas);
 }
 
-/** A qué minuto de la racha toca el aviso número `n` (desde 0): 5, 10, 20, 30, 40… */
+/** A qué minuto de la racha toca el aviso número `n` (desde 0): 5, 10 y luego cada hora (70, 130…). */
 export function minutoDelAviso(n: number, reglas?: ReglasInsistencia | unknown): number {
   // Se usa también como `.map(minutoDelAviso)`: el índice que manda `map` no es una regla.
   const cada = (typeof reglas === 'object' && reglas ? (reglas as ReglasInsistencia) : INSISTENCIA_FABRICA).cadaSinActividadMin;

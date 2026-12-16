@@ -15,6 +15,7 @@ import { HorarioService } from './horario/horario.service.js';
 import { esSabadoODomingo } from '../guardias/guardias-reglas.js';
 import { primerNombre } from '../celebrations/celebraciones.js';
 import {
+  CADA_MIN_SIN_ENTRADA,
   PREF_RECORDATORIO_ENTRADA,
   avisoBuenosDias,
   avisoQueToca,
@@ -45,7 +46,7 @@ type Candidato = {
 };
 
 /**
- * Cada minuto, solo a quien no ha checado: «buenos días» a su hora de entrada y un push cada 2 min
+ * Cada minuto, solo a quien no ha checado: «buenos días» a su hora de entrada y un push cada hora (Parámetros)
  * desde su entrada más la tolerancia hasta su salida. Reglas en `recordatorio-entrada.ts`. En cuanto
  * checa lo toma `activities/recordatorios-jornada.service.ts` («sin actividad», «por vencer»).
  *
@@ -67,6 +68,15 @@ export class RecordatorioEntradaService {
     @Optional() private readonly horarioSvc?: HorarioService,
     @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Parámetros › Avisos: cada cuánto se repite «sin entrada» (de fábrica cada hora). Una lectura por empresa y vuelta. */
+  private async cadaSinEntrada(companyId: number | null, cache: Map<number | null, number>): Promise<number> {
+    if (!cache.has(companyId)) {
+      const crudas = await this.parametros?.insistencia(companyId).catch(() => null);
+      cache.set(companyId, crudas ? reglasInsistenciaDesde(crudas).cadaSinEntradaMin : CADA_MIN_SIN_ENTRADA);
+    }
+    return cache.get(companyId)!;
+  }
 
   /** Parámetros › Avisos: a los cuántos minutos sin entrada se entera el jefe. Sin lectura, lo de fábrica. */
   private async jefeTrasMin(companyId: number | null): Promise<number> {
@@ -196,7 +206,9 @@ export class RecordatorioEntradaService {
     const saludados = new Set(saludos.map((n) => n.userId));
     const turnoPrevio = new Map(prefs.map((p) => [p.userId, p.value]));
 
+    const cadaPorEmpresa = new Map<number | null, number>();
     for (const c of candidatos) {
+      const cadaMin = await this.cadaSinEntrada(c.companyId, cadaPorEmpresa);
       const toca = avisoQueToca(
         ahora,
         {
@@ -208,6 +220,8 @@ export class RecordatorioEntradaService {
           festivo: c.festivo ? comoLeToca(c.festivo, { userId: c.id, conGuardia: conGuardia.has(c.id) }) : null,
         },
         { yaEntro: yaEntraron.has(c.id), yaSaludado: saludados.has(c.id) },
+        cadaMin,
+        c.managerId && c.managerId !== c.id ? [await this.jefeTrasMin(c.companyId)] : [],
       );
       if (!toca) continue;
       if (!(await this.reclamar(c.id, toca.turno, turnoPrevio.get(c.id)))) continue;
@@ -234,9 +248,9 @@ export class RecordatorioEntradaService {
           });
           if (fila) enviados.buenosDias.push(c.id);
         } else {
-          const { title, message } = avisoSinEntrada({ horario, minutosTarde: toca.minutosTarde });
+          const { title, message } = avisoSinEntrada({ horario, minutosTarde: toca.minutosTarde, cadaMin });
           const llave = llaveDeTarjeta(c.id);
-          // Solo push: repetirlo cada 2 min no deja filas en la campana.
+          // Solo push: repetirlo cada turno no deja filas en la campana.
           await this.push.sendToUser(c.id, {
             title,
             body: message,
@@ -290,7 +304,7 @@ export class RecordatorioEntradaService {
 
   /**
    * Una vez al día (dedupe de 12 h por persona), a los 30 min de su entrada, a su jefe directo: que se entere de
-   * quién no ha llegado ni dejó motivo. Va a la campana (una fila), no se repite cada 2 min.
+   * quién no ha llegado ni dejó motivo. Va a la campana (una fila), no se repite cada turno.
    */
   private async avisarAlJefe(c: Candidato, horario: string, minutosTarde: number) {
     const { title, message } = avisoJefeSinEntrada({ nombre: primerNombre(c.nombre) || 'Alguien de tu equipo', horario, minutosTarde });
