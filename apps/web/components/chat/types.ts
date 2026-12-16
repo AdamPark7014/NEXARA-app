@@ -82,6 +82,10 @@ export type Message = {
   replyTo?: { id: number; deleted: true; body: string } | null;
   /** Marcador local del hilo abierto: el original ya no está en la lista. */
   deleted?: boolean;
+  /** Respuesta del Asistente NEXARA publicada en el canal: su autor visible es el asistente (id 0). */
+  asistente?: boolean;
+  /** Quién arrobó al asistente para que contestara esto. */
+  pedidoPor?: { id: number; nombre: string } | null;
   /** Optimistic client id until server ack */
   clientMsgId?: string;
   pending?: boolean;

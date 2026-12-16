@@ -51,7 +51,9 @@ import { ChatIcon } from "./chat/ChatIcons";
 import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
 import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
-import { ID_ASISTENTE, MENCION_ASISTENTE, preguntarAsistente } from "@/lib/asistente-chat-api";
+import AsistenteChat from "./chat/AsistenteChat";
+import Presencia from "@/components/asistente/Presencia";
+import { ID_ASISTENTE, MENCION_ASISTENTE, estadoAsistente, preguntarAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
 import {
   ColleaguesDialog,
   EntityPickerDialog,
@@ -86,7 +88,6 @@ export default function WorkspaceChat({
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Channel | null>(null);
-  /** El asistente de NEXARA solo vive en #general. */
   const esGeneral = detail?.slug === "general";
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -169,8 +170,18 @@ export default function WorkspaceChat({
   const [entityPickerOpen, setEntityPickerOpen] = useState(false);
   const [entityKind, setEntityKind] = useState<MentionEntity["kind"]>("ACTIVITY");
   const [entityTarget, setEntityTarget] = useState<"main" | "thread">("main");
-  /** Conversación con el asistente en #general: solo en esta pestaña, nunca en el canal. */
-  const [asistente, setAsistente] = useState<ItemAsistente[]>([]);
+  /** Lo que el asistente contestó en privado dentro de un canal: solo en esta pestaña, nunca en el canal. */
+  const [asistente, setAsistente] = useState<Array<ItemAsistente & { canalId: number }>>([]);
+  /**
+   * Qué tiene encendido el asistente (Parámetros › Asistente). `null`: aún no se sabe o el API es anterior; entonces
+   * queda lo de siempre (`@asistente` en #general, con respuesta privada y sin publicar).
+   */
+  const [estadoAsist, setEstadoAsist] = useState<EstadoAsistenteChat | null>(null);
+  /** La conversación privada con el asistente ocupa el lugar del canal. */
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false);
+  const asistenteAbiertoRef = useRef(false);
+  /** Canales donde el asistente está contestando una mención (para el «está contestando…»). */
+  const [asistenteContesta, setAsistenteContesta] = useState<number[]>([]);
   const [entityQ, setEntityQ] = useState("");
   const [entityResults, setEntityResults] = useState<MentionEntity[]>([]);
   const [entityLoading, setEntityLoading] = useState(false);
@@ -203,8 +214,11 @@ export default function WorkspaceChat({
   const syncChatUrl = useCallback((channelId: number | null, msgId?: number | null) => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (channelId != null) url.searchParams.set("channel", String(channelId));
-    else url.searchParams.delete("channel");
+    if (channelId != null) {
+      url.searchParams.set("channel", String(channelId));
+      // Un canal abierto y el asistente abierto no van juntos en la dirección.
+      url.searchParams.delete("asistente");
+    } else url.searchParams.delete("channel");
     if (msgId != null) url.searchParams.set("msg", String(msgId));
     else url.searchParams.delete("msg");
     const next = `${url.pathname}${url.search}${url.hash}`;
@@ -221,7 +235,35 @@ export default function WorkspaceChat({
     const msg = Number(sp.get("msg"));
     if (Number.isFinite(ch) && ch > 0) deepChannelRef.current = ch;
     if (Number.isFinite(msg) && msg > 0) deepMsgRef.current = msg;
+    // `?asistente=1`: se recargó (o se llegó por liga) con la conversación del asistente abierta.
+    if (!deepChannelRef.current && sp.get("asistente") === "1") {
+      asistenteAbiertoRef.current = true;
+      setAsistenteAbierto(true);
+      setMobilePane("chat");
+    }
   }, []);
+
+  const refrescarEstadoAsistente = useCallback(async () => {
+    if (!token) return;
+    try {
+      const e = await estadoAsistente(token);
+      if (e && typeof e === "object" && typeof e.grupos === "boolean") setEstadoAsist(e);
+    } catch {
+      // API anterior o sin red: se queda lo que ya se sabía.
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void refrescarEstadoAsistente();
+  }, [refrescarEstadoAsistente]);
+
+  // En cuanto un canal queda abierto (por la lista, una liga, una búsqueda o un directo), el asistente se cierra.
+  useEffect(() => {
+    if (activeId != null && asistenteAbiertoRef.current) {
+      asistenteAbiertoRef.current = false;
+      setAsistenteAbierto(false);
+    }
+  }, [activeId]);
 
   useEffect(() => {
     activeIdRef.current = activeId;
@@ -593,6 +635,30 @@ export default function WorkspaceChat({
     syncChatUrl(id, null);
   }, [activeId, draft, persistDrafts, syncChatUrl]);
 
+  /** Abre la conversación privada con el Asistente NEXARA en el lugar del canal. */
+  const abrirAsistente = useCallback(() => {
+    if (activeId != null) {
+      draftsRef.current[activeId] = draft;
+      persistDrafts();
+    }
+    asistenteAbiertoRef.current = true;
+    setAsistenteAbierto(true);
+    setActiveId(null);
+    setDraft("");
+    setThreadRoot(null);
+    setInfoOpen(false);
+    setSinAcceso(null);
+    setMobilePane("chat");
+    deepMsgRef.current = null;
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("channel");
+      url.searchParams.delete("msg");
+      url.searchParams.set("asistente", "1");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [activeId, draft, persistDrafts]);
+
   const loadChannels = useCallback(async () => {
     if (!token) return;
     setLoadingChannels(true);
@@ -614,6 +680,8 @@ export default function WorkspaceChat({
           return deep;
         }
         if (prev && list.some((c) => c.id === prev)) return prev;
+        // Con el asistente abierto no se elige un canal por la persona.
+        if (asistenteAbiertoRef.current) return null;
         const general = list.find((c) => c.slug === "general");
         const next = general?.id ?? list[0]?.id ?? null;
         if (next) syncChatUrl(next, deepMsgRef.current);
@@ -790,7 +858,8 @@ export default function WorkspaceChat({
             c.id === msg.channelId ? { ...c, lastReadAt: msg.createdAt || new Date().toISOString() } : c,
           ),
         );
-        if (!isMine && !isMuted) {
+        // La respuesta del asistente que yo pedí no me suena como mensaje de otra persona.
+        if (!isMine && !isMuted && msg.pedidoPor?.id !== currentUserId) {
           playPingRef.current();
           notifyRef.current(msg);
         }
@@ -1074,35 +1143,79 @@ export default function WorkspaceChat({
     else setAttachment(result);
   };
 
+  const nuevoItemAsistente = (texto: string, canalId: number, publicada = false) => {
+    const id = `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setAsistente((prev) => [...prev.slice(-19), { id, pregunta: texto, estado: "esperando", canalId, publicada }]);
+    return id;
+  };
+  const errorDelAsistente = (e: unknown) => (e instanceof Error && e.message ? e.message : "El asistente no respondió: intenta de nuevo.");
+
+  /**
+   * Pregunta privada desde un canal: el `@asistente` de siempre en #general (API anterior) y las sugerencias del
+   * panel. No se publica nada; la respuesta se pinta en el panel de arriba del redactor, solo para quien pregunta.
+   * Con el chat privado encendido también queda guardada en su conversación con el asistente.
+   */
+  const preguntar = async (texto: string) => {
+    if (!activeId) return;
+    const canalId = activeId;
+    const id = nuevoItemAsistente(texto, canalId);
+    try {
+      const respuesta = estadoAsist?.privado
+        ? await preguntarAsistente(token, texto, null, "privado")
+        : await preguntarAsistente(token, texto, canalId);
+      setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "listo", respuesta } : it)));
+      void refrescarEstadoAsistente();
+    } catch (e) {
+      setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "error", error: errorDelAsistente(e) } : it)));
+    }
+  };
+
+  /**
+   * `@asistente` en un canal, con los grupos encendidos: el mensaje ya se publicó como cualquiera. Lo que el
+   * asistente puede decirle a todos lo publica él en el canal; lo personal llega aquí, en privado, con el porqué.
+   */
+  const preguntarEnGrupo = async (texto: string, canalId: number) => {
+    setAsistenteContesta((prev) => [...prev, canalId]);
+    try {
+      const r = await preguntarAsistente(token, texto, canalId, "grupo");
+      if (r.publicado && r.mensaje) {
+        const publicado = r.mensaje as Message;
+        // Suele llegar antes por el socket: si ya está, no se repite.
+        if (activeIdRef.current === canalId) {
+          setMessages((prev) => (prev.some((m) => m.id === publicado.id) ? prev : [...prev, publicado]));
+          nearBottomRef.current = true;
+        }
+      } else {
+        const id = nuevoItemAsistente(texto, canalId, true);
+        setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "listo", respuesta: r } : it)));
+      }
+      void refrescarEstadoAsistente();
+    } catch (e) {
+      const id = nuevoItemAsistente(texto, canalId, true);
+      setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "error", error: errorDelAsistente(e) } : it)));
+    } finally {
+      setAsistenteContesta((prev) => {
+        const i = prev.indexOf(canalId);
+        return i < 0 ? prev : [...prev.slice(0, i), ...prev.slice(i + 1)];
+      });
+    }
+  };
+
   /**
    * `bodyOverride` lo usa el sticker: manda su emoji de una vez sin pasar por el
    * borrador, así que tampoco lo vacía ni se lleva el adjunto que estuviera
    * esperando.
    */
-  /**
-   * `@asistente` en #general: la pregunta va al asistente y no se publica. La respuesta se pinta en el
-   * panel de arriba del redactor, solo para quien pregunta.
-   */
-  const preguntar = async (texto: string) => {
-    if (!activeId) return;
-    const id = `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setAsistente((prev) => [...prev.slice(-19), { id, pregunta: texto, estado: "esperando" }]);
-    try {
-      const respuesta = await preguntarAsistente(token, texto, activeId);
-      setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "listo", respuesta } : it)));
-    } catch (e) {
-      const error = e instanceof Error && e.message ? e.message : "El asistente no respondió: intenta de nuevo.";
-      setAsistente((prev) => prev.map((it) => (it.id === id ? { ...it, estado: "error", error } : it)));
-    }
-  };
-
   const send = async (parentId?: number | null, bodyOverride?: string) => {
     if (!activeId || sending) return;
     const suelto = bodyOverride != null;
     const text = (suelto ? bodyOverride : parentId ? threadDraft : draft).trim();
     const att = suelto ? null : parentId ? threadAttachment : attachment;
     if (!text && !att) return;
-    if (!parentId && !suelto && !att && esGeneral && MENCION_ASISTENTE.test(text)) {
+    const canalId = activeId;
+    const mencionaAsistente = !parentId && !suelto && !att && MENCION_ASISTENTE.test(text);
+    // API anterior (o el estado no llegó): en #general la pregunta va al asistente y no se publica.
+    if (mencionaAsistente && estadoAsist == null && esGeneral) {
       setDraft("");
       if (activeId != null) {
         draftsRef.current[activeId] = "";
@@ -1174,6 +1287,8 @@ export default function WorkspaceChat({
       } else {
         setMessages(replaceOptimistic);
       }
+      // Con los grupos encendidos el mensaje ya está en el canal; ahora sí se le pregunta al asistente.
+      if (mencionaAsistente && estadoAsist?.grupos) void preguntarEnGrupo(text, canalId);
       setChannels((prev) =>
         prev.map((c) =>
           c.id === activeId
@@ -1510,6 +1625,13 @@ export default function WorkspaceChat({
     if (nearBottomRef.current) setShowJump(false);
   };
 
+  // El panel privado del asistente le quita alto a la conversación: si se estaba al final, se queda al final.
+  useEffect(() => {
+    if (!nearBottomRef.current) return;
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [asistente, asistenteContesta]);
+
   const mentionCandidates = useMemo(() => {
     const pool = detail?.members?.length
       ? detail.members
@@ -1521,12 +1643,21 @@ export default function WorkspaceChat({
       .filter((u) => u.id !== currentUserId)
       .filter((u) => !q || u.nombre.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
       .slice(0, 6);
-    // En #general el asistente va primero: `@asis…` lo deja como pastilla `[@Asistente](user:0)`.
+    // Donde se le puede arrobar, el asistente va primero: `@asis…` lo deja como pastilla `[@Asistente](user:0)`.
     const asistenteCoincide = !q || "asistente".startsWith(q) || "nexara".startsWith(q);
-    return detail?.slug === "general" && asistenteCoincide
-      ? [{ id: ID_ASISTENTE, nombre: "Asistente", email: "Pregúntale de NEXARA · solo tú ves la respuesta" }, ...personas.slice(0, 5)]
+    const enGrupos = estadoAsist?.grupos === true;
+    const deSiempre = estadoAsist == null && detail?.slug === "general";
+    return (enGrupos || deSiempre) && asistenteCoincide
+      ? [
+          {
+            id: ID_ASISTENTE,
+            nombre: "Asistente",
+            email: enGrupos ? "Contesta aquí lo que todos pueden ver; lo tuyo, en privado" : "Pregúntale de NEXARA · solo tú ves la respuesta",
+          },
+          ...personas.slice(0, 5),
+        ]
       : personas;
-  }, [detail?.members, detail?.slug, colleagues, mentionQ, currentUserId]);
+  }, [detail?.members, detail?.slug, colleagues, mentionQ, currentUserId, estadoAsist]);
 
   /**
    * El borrador guarda markdown; el disparador `@` se busca sobre el texto
@@ -1743,7 +1874,11 @@ export default function WorkspaceChat({
 
   const sinConversaciones = Boolean(fallaCanales) && channels.length === 0 && !loadingChannels;
   const channelLabel = `Mensaje a ${channelPrefix(detail?.kind ?? "PUBLIC")}${detail?.name ?? "canal"}`;
-  const channelPlaceholder = esGeneral ? `${channelLabel} · escribe @asistente para preguntarle a NEXARA` : channelLabel;
+  /** En este canal se puede arrobar al asistente: en todos con los grupos encendidos; con un API anterior, en #general. */
+  const asistenteEnCanal = estadoAsist ? estadoAsist.grupos : esGeneral;
+  const channelPlaceholder = asistenteEnCanal ? `${channelLabel} · escribe @asistente para preguntarle a NEXARA` : channelLabel;
+  const asistenteDelCanal = asistente.filter((it) => it.canalId === activeId);
+  const asistenteContestaAqui = activeId != null && asistenteContesta.includes(activeId);
 
   const peerEstado: EstadoPunto =
     detail?.kind === "DIRECT" && detail.peer
@@ -1760,7 +1895,8 @@ export default function WorkspaceChat({
         <div className={shellClass} ref={shellRef}>
           <ChatSidebar
             channels={channels}
-            activeId={activeId}
+            activeId={asistenteAbierto ? null : activeId}
+            asistente={estadoAsist?.privado ? { abierto: asistenteAbierto, onAbrir: abrirAsistente } : null}
             loading={loadingChannels}
             presence={presence}
             starredIds={starredIds}
@@ -1779,7 +1915,19 @@ export default function WorkspaceChat({
           />
 
           <section className={styles.main} aria-label="Conversación">
-            {sinConversaciones ? (
+            {asistenteAbierto ? (
+              <AsistenteChat
+                token={token}
+                estado={estadoAsist}
+                onVolver={() => setMobilePane("list")}
+                onAbrirDm={(userId) => void openDm(userId)}
+                onRespondio={() => void refrescarEstadoAsistente()}
+                nombreDeCanal={(id) => {
+                  const c = channels.find((x) => x.id === id);
+                  return c ? `${channelPrefix(c.kind)}${c.name}` : null;
+                }}
+              />
+            ) : sinConversaciones ? (
               <div className={styles.emptyMain} role="alert">
                 <div>
                   <div className={`${styles.emptyMark} ${styles.emptyMarkFalla}`} aria-hidden="true">
@@ -1964,7 +2112,12 @@ export default function WorkspaceChat({
                         </div>
                       )}
                       <div className={styles.typingLine} aria-live="polite">
-                        {typingLabel ? (
+                        {asistenteContestaAqui ? (
+                          <>
+                            <Presencia talla={18} estado="pensando" />
+                            Asistente NEXARA está contestando…
+                          </>
+                        ) : typingLabel ? (
                           <>
                             <span className={styles.typingDots}>
                               <span />
@@ -1980,14 +2133,13 @@ export default function WorkspaceChat({
                           <InlineAlert variant="danger" dense message={error} onDismiss={() => setError(null)} />
                         </div>
                       )}
-                      {esGeneral ? (
-                        <AsistentePanel
-                          items={asistente}
-                          token={token}
-                          onSugerencia={(t) => void preguntar(`[@Asistente](user:${ID_ASISTENTE}) ${t}`)}
-                          onCerrar={() => setAsistente([])}
-                        />
-                      ) : null}
+                      <AsistentePanel
+                        items={asistenteDelCanal}
+                        token={token}
+                        onSugerencia={(t) => void preguntar(estadoAsist?.privado ? t : `[@Asistente](user:${ID_ASISTENTE}) ${t}`)}
+                        onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
+                        onAbrirDm={(userId) => void openDm(userId)}
+                      />
                       <Composer
                         variant="main"
                         textareaRef={composerRef}
@@ -2024,7 +2176,7 @@ export default function WorkspaceChat({
                                   className={`${styles.mentionItem} ${i === mentionIndex ? styles.mentionItemOn : ""}`}
                                   onClick={() => insertMention(u)}
                                 >
-                                  <Avatar user={u} size={28} />
+                                  {u.id === ID_ASISTENTE ? <Presencia talla={28} quieta /> : <Avatar user={u} size={28} />}
                                   <span>
                                     <strong>{u.nombre}</strong>
                                     <small>{u.email}</small>

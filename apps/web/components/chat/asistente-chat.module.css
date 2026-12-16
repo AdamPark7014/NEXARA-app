@@ -1,0 +1,346 @@
+/*
+ * El Asistente NEXARA dentro del chat del equipo: su conversación privada (AsistenteChat.tsx), su fila fijada en la
+ * lista, el distintivo «IA» y lo que acompaña a sus respuestas en un canal. Va con las fichas del chat (`--ui-*`,
+ * `--chat-bg`, `--bubble-in`, `--bubble-out`), así que sigue el tema claro y el oscuro sin nada propio.
+ */
+
+/* Distintivo «IA»: junto al nombre del asistente, para que nunca pase por una persona. */
+.ia {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+/* ── Fila fijada en la lista de conversaciones ── */
+.filaAsistente {
+  margin-bottom: 4px;
+  box-shadow: inset 0 -1px 0 var(--ui-border);
+}
+
+.filaAsistente > button {
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+/* ── Sus respuestas publicadas en un canal ── */
+.autorAsistente {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-brand-text);
+}
+
+.pedidoPor {
+  margin-right: auto;
+  padding-right: 12px;
+  color: var(--ui-fg-3);
+}
+
+/* Por qué una respuesta no salió al grupo. */
+.avisoPrivado {
+  margin-bottom: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.contacto {
+  margin-top: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contacto:hover {
+  background: var(--ui-hover);
+}
+
+.contacto:focus-visible,
+.chip:focus-visible,
+.reintentar:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: var(--ui-focus-offset);
+}
+
+/* ── Conversación privada ── */
+.raiz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.candado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hilo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hiloDentro {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 16px;
+}
+
+/* Bienvenida: la presencia grande, quién es y por dónde empezar. */
+.bienvenida {
+  margin: auto;
+  max-width: 460px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 12px 8px;
+  text-align: center;
+}
+
+.bienvenida h3 {
+  margin: 12px 0 0;
+  font-family: var(--ui-font-display, var(--ui-font));
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ui-fg);
+}
+
+.bienvenida p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bienvenida .chips {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-fg-2);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Un mensaje: el de la persona a la derecha; el del asistente a la izquierda, con su presencia en el último. */
+.mensaje {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 78%;
+}
+
+.mio {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.cara {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.globo {
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border-bottom-left-radius: 6px;
+  background: var(--bubble-in);
+  box-shadow: var(--bubble-sh);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ui-fg);
+}
+
+.mio .globo {
+  background: var(--bubble-out);
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 6px;
+}
+
+.texto {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.texto a {
+  color: var(--ui-brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.mio .pie {
+  color: var(--ui-fg-2);
+}
+
+.fuente {
+  margin-right: auto;
+}
+
+.pensando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-fg-3);
+}
+
+.falla {
+  align-self: flex-end;
+  max-width: 78%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger-text);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+}
+
+.fallaCarga {
+  align-self: center;
+}
+
+.reintentar {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cargando {
+  align-self: center;
+  margin: auto;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+/* Lo que avisa encima del redactor (preguntas que quedan, sin IA). */
+.nota {
+  padding: 0 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+}
+
+.menuLiga {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .hiloDentro {
+    padding: 12px 12px 8px;
+  }
+
+  /* Sin la pista de teclas, el botón de preguntar iba solo en su renglón: en el teléfono va junto a la caja. */
+  .redactor {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
+  }
+
+  .redactor > textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+  }
+
+  .mensaje,
+  .falla {
+    max-width: 92%;
+  }
+}
+
+@media (pointer: coarse) {
+  .chip,
+  .contacto,
+  .reintentar {
+    min-height: 44px;
+  }
+}

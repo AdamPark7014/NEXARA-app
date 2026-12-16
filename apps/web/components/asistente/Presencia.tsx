@@ -15,6 +15,8 @@ type Props = {
   /** Diámetro en px. Todo lo demás (halo, emblema, desenfoques) sale de esta medida. */
   talla: number;
   estado?: EstadoPresencia;
+  /** Sin movimiento: para donde hay muchas a la vez (cada respuesta suya en un canal). */
+  quieta?: boolean;
   className?: string;
 };
 
@@ -25,7 +27,7 @@ type Props = {
  *
  * El movimiento vive en la hoja de estilos y se apaga si la persona pidió menos movimiento o puso el sitio en pausa.
  */
-export default function Presencia({ talla, estado = "reposo", className }: Props) {
+export default function Presencia({ talla, estado = "reposo", quieta = false, className }: Props) {
   // `useId` trae «:»; en un `url(#…)` es más seguro sin ellos.
   const uid = `pres${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
@@ -33,6 +35,7 @@ export default function Presencia({ talla, estado = "reposo", className }: Props
       className={[p.orbe, className].filter(Boolean).join(" ")}
       data-presencia=""
       data-estado={estado}
+      data-quieta={quieta ? "" : undefined}
       aria-hidden="true"
       style={{ "--talla": `${talla}px` } as CSSProperties}
     >

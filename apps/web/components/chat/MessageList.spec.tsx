@@ -97,3 +97,40 @@ describe("MessageList · nota de voz", () => {
     expect(screen.getByText("—:—")).toBeInTheDocument();
   });
 });
+
+describe("MessageList · respuesta del Asistente NEXARA publicada en un grupo", () => {
+  const delAsistente = (o: Partial<Message> = {}) =>
+    mensaje({
+      id: 400,
+      replyCount: 0,
+      authorId: 0,
+      author: { id: 0, nombre: "Asistente NEXARA", email: "" },
+      body: "Para pedir viáticos entra a Viáticos › Nueva solicitud.",
+      asistente: true,
+      pedidoPor: { id: 6, nombre: "Laura Méndez" },
+      ...o,
+    });
+
+  it("lleva la presencia viva, el distintivo de IA y quién la pidió", () => {
+    const { container } = render(<MessageList list={[delAsistente()]} ctx={ctx(() => {})} />);
+    const fila = container.querySelector("#msg-400") as HTMLElement;
+    // En la conversación va quieta: puede haber muchas respuestas suyas a la vista.
+    expect(fila.querySelector("[data-presencia]")).toHaveAttribute("data-quieta");
+    expect(screen.getByText("Asistente NEXARA")).toBeInTheDocument();
+    expect(screen.getByText("IA")).toBeInTheDocument();
+    expect(screen.getByText("Lo pidió Laura Méndez · lo ve todo el grupo")).toBeInTheDocument();
+  });
+
+  it("a quien la pidió se lo dice de tú, y no es un mensaje suyo: no se edita ni tiene «Visto por»", () => {
+    render(<MessageList list={[delAsistente({ pedidoPor: { id: 5, nombre: "Adam Pozos" } })]} ctx={{ ...ctx(() => {}), readOnly: false }} />);
+    expect(screen.getByText("Lo pediste tú · lo ve todo el grupo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Visto por" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
+  });
+
+  it("un mensaje de una persona no lleva nada de eso", () => {
+    const { container } = render(<MessageList list={[mensaje({ id: 401, replyCount: 0 })]} ctx={ctx(() => {})} />);
+    expect(container.querySelector("[data-presencia]")).toBeNull();
+    expect(screen.queryByText("IA")).not.toBeInTheDocument();
+  });
+});

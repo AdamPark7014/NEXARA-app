@@ -8,6 +8,8 @@ import { SECTIONS_KEY, formatClock, loadJson, readableChatPreview, saveJson } fr
 import { agruparConversaciones, horaDeFila, vistaPreviaDeFila, type FiltroLista } from "./chat-visual";
 import { highlightMatches } from "./rich-text";
 import type { Channel, Message } from "./types";
+import Presencia from "@/components/asistente/Presencia";
+import a from "./asistente-chat.module.css";
 
 export type SectionId = "fijados" | "recientes" | "supervision" | "anteriores";
 
@@ -36,6 +38,8 @@ type Props = {
   onToggleStar: (id: number) => void;
   onNewChannel: () => void;
   onNewDm: () => void;
+  /** El chat privado con el Asistente NEXARA, fijado arriba de todo. `null`: está apagado o aún no se sabe. */
+  asistente?: { abierto: boolean; onAbrir: () => void } | null;
 };
 
 function badgeText(n: number) {
@@ -128,6 +132,7 @@ export default function ChatSidebar({
   onToggleStar,
   onNewChannel,
   onNewDm,
+  asistente = null,
 }: Props) {
   const [plegados, setPlegados] = useState<Partial<Record<SectionId, boolean>>>(() =>
     ({ ...PLEGADAS_DE_INICIO, ...loadJson<Partial<Record<SectionId, boolean>>>(SECTIONS_KEY, {}) }),
@@ -239,6 +244,13 @@ export default function ChatSidebar({
       </div>
     );
   };
+
+  // El asistente es una conversación de uno a uno: sale en «Todos» y «Directos», y al buscarlo por su nombre.
+  const q = consulta.trim().toLowerCase();
+  const asistenteALaVista =
+    asistente != null &&
+    (filtro === "todos" || filtro === "directos") &&
+    (!q || "asistente nexara".includes(q) || "nexara asistente ia".includes(q));
 
   const nota = useMemo(() => {
     if (loading || falla) return null;
@@ -366,6 +378,29 @@ export default function ChatSidebar({
             <span>{falla.mensaje}</span>
             <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={falla.reintentar}>
               Reintentar
+            </button>
+          </div>
+        ) : null}
+        {asistenteALaVista && asistente ? (
+          <div className={[styles.fila, a.filaAsistente, asistente.abierto ? styles.filaOn : ""].filter(Boolean).join(" ")}>
+            <button
+              type="button"
+              className={styles.filaMain}
+              onClick={asistente.onAbrir}
+              aria-current={asistente.abierto ? "page" : undefined}
+            >
+              <span className={styles.filaCara} aria-hidden="true">
+                <Presencia talla={40} />
+              </span>
+              <span className={styles.filaTxt}>
+                <span className={styles.filaNombre}>
+                  <span>Asistente NEXARA</span>
+                  <span className={a.ia}>IA</span>
+                </span>
+                <span className={styles.filaPrev}>
+                  <span>Pregúntale lo que necesites · solo tú lo ves</span>
+                </span>
+              </span>
             </button>
           </div>
         ) : null}

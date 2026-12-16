@@ -27,6 +27,8 @@ import {
 } from "./chat-visual";
 import { duracionDeMensaje } from "./chat-duracion";
 import { isJumboEmoji } from "@/lib/chat-emoji";
+import Presencia from "@/components/asistente/Presencia";
+import a from "./asistente-chat.module.css";
 import type { Message } from "./types";
 
 export type MessageListCtx = {
@@ -173,6 +175,8 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const textoVisible =
     m.body && m.body !== `Archivo: ${m.attachmentName}` ? m.body : "";
   const mostrarAutor = !mine && !compact;
+  /** Respuesta del Asistente NEXARA publicada en el grupo: no es de nadie del canal, y dice quién la pidió. */
+  const delAsistente = m.asistente === true;
 
   const moreItem = (label: string, onClick: () => void, opts?: { danger?: boolean; title?: string }) => (
     <button
@@ -219,7 +223,11 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
       id={`msg-${m.id}`}
       {...(!mine && m.id > 0 ? { "data-incoming-msg": String(m.id), "data-channel-id": String(m.channelId) } : {})}
     >
-      {mine ? null : compact ? <span className={styles.msgCara} /> : <span className={styles.msgCara}><Avatar user={m.author} size={32} /></span>}
+      {mine ? null : compact ? (
+        <span className={styles.msgCara} />
+      ) : (
+        <span className={styles.msgCara}>{delAsistente ? <Presencia talla={32} quieta /> : <Avatar user={m.author} size={32} />}</span>
+      )}
       <div className={`${styles.bub} ${esImagen ? styles.bubFoto : ""}`}>
         {!m.deleted && (!readOnly || canDeleteMessages) ? (
           <div className={styles.mtool} data-emoji-picker role="toolbar" aria-label="Acciones del mensaje">
@@ -313,7 +321,16 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
             Fijado
           </div>
         ) : null}
-        {mostrarAutor ? <span className={`${styles.bubAutor} ${styles[`autor${indiceAutor(m.authorId)}` as keyof typeof styles]}`}>{m.author.nombre}</span> : null}
+        {mostrarAutor ? (
+          delAsistente ? (
+            <span className={`${styles.bubAutor} ${a.autorAsistente}`}>
+              {m.author.nombre}
+              <span className={a.ia}>IA</span>
+            </span>
+          ) : (
+            <span className={`${styles.bubAutor} ${styles[`autor${indiceAutor(m.authorId)}` as keyof typeof styles]}`}>{m.author.nombre}</span>
+          )
+        ) : null}
 
         {m.replyTo?.deleted && !m.deleted ? <div className={styles.replyCite}>Mensaje eliminado</div> : null}
 
@@ -432,6 +449,11 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
 
         {!m.deleted ? (
           <div className={styles.bubPie}>
+            {delAsistente && m.pedidoPor ? (
+              <span className={a.pedidoPor}>
+                {m.pedidoPor.id === currentUserId ? "Lo pediste tú" : `Lo pidió ${m.pedidoPor.nombre}`} · lo ve todo el grupo
+              </span>
+            ) : null}
             {m.editedAt ? <span className={styles.editado}>editado</span> : null}
             <time dateTime={m.createdAt} title={formatMexicoDateTime(m.createdAt)}>
               {horaMensaje(m.createdAt)}

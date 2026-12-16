@@ -192,7 +192,14 @@
   :global(html[data-pausa]) .orbe .luz,
   :global(html[data-pausa]) .orbe .luz2,
   :global(html[data-pausa]) .orbe .giro,
-  :global(html[data-pausa]) .orbe .marca {
+  :global(html[data-pausa]) .orbe .marca,
+  .orbe[data-quieta],
+  .orbe[data-quieta]::before,
+  .orbe[data-quieta]::after,
+  .orbe[data-quieta] .luz,
+  .orbe[data-quieta] .luz2,
+  .orbe[data-quieta] .giro,
+  .orbe[data-quieta] .marca {
     animation: none;
   }
 }

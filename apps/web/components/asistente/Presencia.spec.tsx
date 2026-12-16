@@ -30,4 +30,16 @@ describe("Presencia (el orbe vivo del Asistente NEXARA)", () => {
       for (const pieza of orbe.querySelectorAll("path[fill^='url']")) expect(propios.has(pieza.getAttribute("fill")!)).toBe(true);
     }
   });
+
+  it("quieta lo dice, para que la hoja de estilos le quite el movimiento; viva, no lleva la marca", () => {
+    const { container } = render(
+      <>
+        <Presencia talla={32} quieta />
+        <Presencia talla={32} />
+      </>,
+    );
+    const orbes = container.querySelectorAll("[data-presencia]");
+    expect(orbes[0]).toHaveAttribute("data-quieta");
+    expect(orbes[1]).not.toHaveAttribute("data-quieta");
+  });
 });

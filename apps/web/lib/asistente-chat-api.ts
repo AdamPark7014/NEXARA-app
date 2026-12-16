@@ -1,10 +1,14 @@
 /**
- * Asistente de NEXARA en #general (API `chat/asistente`).
+ * Asistente NEXARA del chat interno (API `chat/asistente`). Tres maneras de hablarle:
  *
- * Se le habla con `@asistente` en #general. La respuesta es solo para quien pregunta: nada se publica
- * en el canal. Casi todo lo contesta el código con la base (pendientes, jornada, folios, cómo hago…);
- * solo lo demás va a la IA. «Asígnale a…» (CEO) trae propuestas que se crean solo al confirmar,
- * con `POST /activities` y los permisos de siempre.
+ *  - Chat privado «Asistente NEXARA» (`modo: "privado"`): fijado arriba de la lista. La conversación se guarda y
+ *    solo la ve esa persona.
+ *  - `@asistente` en un canal (`modo: "grupo"`): el mensaje se publica como cualquiera y el asistente contesta a la
+ *    vista del grupo solo lo que todos pueden ver; lo personal llega en privado, con el porqué.
+ *  - Sin `modo` (web y apps anteriores): contesta en privado y no publica ni guarda nada.
+ *
+ * Casi todo lo contesta el código con la base (pendientes, jornada, folios, cómo hago…); solo lo demás va a la IA.
+ * «Asígnale a…» trae propuestas que se crean solo al confirmar, con `POST /activities` y los permisos de siempre.
  */
 import { buildApiUrl } from "@/lib/api-base";
 
@@ -24,12 +28,79 @@ export type PropuestaChat = {
   payload: Record<string, unknown>;
 };
 
+export type ModoAsistente = "privado" | "grupo";
+
 export type RespuestaAsistenteChat = {
   intencion: string;
   fuente: "codigo" | "ia";
   texto: string;
   sugerencias: string[];
   accion: { tipo: "crear-actividades"; propuestas: PropuestaChat[] } | null;
+  // Solo vienen cuando se pregunta con `modo`.
+  /** Id de la respuesta en la conversación privada (`null` si no se guardó). */
+  id?: number | null;
+  /** En un grupo: la respuesta se publicó en el canal (viene en `mensaje`). */
+  publicado?: boolean;
+  privado?: boolean;
+  /** Por qué no se publicó en el grupo. */
+  aviso?: string | null;
+  /** El mensaje publicado en el grupo, igual que llega por el socket. */
+  mensaje?: unknown;
+  /** A quién preguntarle cuando el asistente no tiene el dato. */
+  contacto?: { id: number; nombre: string; motivo: "jefe" | "rh" } | null;
+  /** De dónde salió una respuesta de la IA. */
+  base?: "plataforma" | "empresa" | "oficio" | "datos" | null;
+};
+
+export type EstadoAsistenteChat = {
+  disponible: boolean;
+  /** Hay IA para lo que las reglas no contestan. */
+  ia: boolean;
+  /** El chat privado está encendido (Parámetros › Asistente). */
+  privado: boolean;
+  /** `@asistente` en los canales está encendido. */
+  grupos: boolean;
+  /** Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy. */
+  tope: number;
+  restantes: number;
+  /** Puede escribir los textos de la empresa (dirección y Recursos Humanos). */
+  administra: boolean;
+};
+
+export type MensajeAsistente = {
+  id: number;
+  rol: "persona" | "asistente";
+  texto: string;
+  fuente: string | null;
+  intencion: string | null;
+  /** Se preguntó con una mención en este canal y se contestó en privado. */
+  canalId: number | null;
+  createdAt: string;
+};
+
+export type AmbitoTexto = "PERSONAL" | "CLIENTES";
+export type AudienciaTexto = "TODOS" | "JEFES" | "RH" | "DIRECCION";
+
+/** Un texto que la empresa le da al asistente: una política, una regla, una respuesta para clientes. */
+export type TextoAsistente = {
+  id: number;
+  ambito: AmbitoTexto;
+  titulo: string;
+  contenido: string;
+  audiencia: AudienciaTexto;
+  activo: boolean;
+  updatedAt?: string;
+};
+
+export type PreguntaPublica = {
+  id: number;
+  sesion: string;
+  pregunta: string;
+  respuesta: string;
+  fueraDeTema: boolean;
+  quiereCotizar: boolean;
+  pagina: string | null;
+  createdAt: string;
 };
 
 /** Lo que la web espera como mucho: el API corta la IA a los ~16 s (8 s × 2 intentos). */
@@ -55,13 +126,21 @@ async function pedir<T>(token: string, path: string, init?: RequestInit): Promis
   return (await res.json()) as T;
 }
 
-export async function preguntarAsistente(token: string, texto: string, channelId: number) {
+export function estadoAsistente(token: string) {
+  return pedir<EstadoAsistenteChat>(token, "chat/asistente/estado");
+}
+
+/**
+ * Pregunta al asistente. Sin `modo` es la de siempre (respuesta privada, sin guardar). Con `"privado"` va a su chat
+ * privado (el canal no cuenta); con `"grupo"` es una mención en `channelId` y puede publicarse ahí.
+ */
+export async function preguntarAsistente(token: string, texto: string, channelId: number | null, modo?: ModoAsistente) {
   const senal =
     typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ESPERA_ASISTENTE_MS) : undefined;
   try {
     return await pedir<RespuestaAsistenteChat>(token, "chat/asistente", {
       method: "POST",
-      body: JSON.stringify({ texto, channelId }),
+      body: JSON.stringify({ texto, ...(channelId != null && modo !== "privado" ? { channelId } : {}), ...(modo ? { modo } : {}) }),
       signal: senal,
     });
   } catch (e) {
@@ -70,6 +149,44 @@ export async function preguntarAsistente(token: string, texto: string, channelId
     }
     throw e;
   }
+}
+
+/** Su conversación privada, del mensaje más viejo al más nuevo. `antesDe`: id del más viejo ya cargado. */
+export function conversacionAsistente(token: string, antesDe?: number | null) {
+  return pedir<{ mensajes: MensajeAsistente[]; hayMas: boolean }>(
+    token,
+    `chat/asistente/conversacion${antesDe ? `?antesDe=${antesDe}` : ""}`,
+  );
+}
+
+export function borrarConversacionAsistente(token: string) {
+  return pedir<{ borrados: number }>(token, "chat/asistente/conversacion", { method: "DELETE" });
+}
+
+// ── Textos de la empresa (dirección; Recursos Humanos, los del personal) ──
+
+export function textosAsistente(token: string) {
+  return pedir<{ ambitos: AmbitoTexto[]; tope: number; textos: TextoAsistente[] }>(token, "chat/asistente/conocimiento");
+}
+
+/** Con `id` edita (el ámbito no cambia al editar); sin `id` crea. */
+export function guardarTextoAsistente(token: string, texto: Omit<TextoAsistente, "id" | "updatedAt"> & { id?: number }) {
+  const { id, ambito, ...resto } = texto;
+  return id
+    ? pedir<TextoAsistente>(token, `chat/asistente/conocimiento/${id}`, { method: "PATCH", body: JSON.stringify(resto) })
+    : pedir<TextoAsistente>(token, "chat/asistente/conocimiento", { method: "POST", body: JSON.stringify({ ambito, ...resto }) });
+}
+
+export function borrarTextoAsistente(token: string, id: number) {
+  return pedir<{ ok: boolean }>(token, `chat/asistente/conocimiento/${id}`, { method: "DELETE" });
+}
+
+/** Para dirección: lo que han preguntado los visitantes de la página pública. */
+export function preguntasPublicas(token: string, antesDe?: number | null) {
+  return pedir<{ mensajes: PreguntaPublica[]; hayMas: boolean; hoy: number }>(
+    token,
+    `chat/asistente/publico/conversaciones${antesDe ? `?antesDe=${antesDe}` : ""}`,
+  );
 }
 
 export function crearActividadPropuesta(token: string, payload: Record<string, unknown>) {

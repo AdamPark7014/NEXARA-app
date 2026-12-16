@@ -191,3 +191,51 @@ describe("ChatSidebar · estados", () => {
     expect(reintentar).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ChatSidebar · Asistente NEXARA fijado arriba", () => {
+  const filaAsistente = () => screen.queryByRole("button", { name: /^Asistente NEXARA/ });
+
+  it("sin su entrada no pinta la fila", () => {
+    pintar();
+    expect(filaAsistente()).not.toBeInTheDocument();
+  });
+
+  it("va antes que cualquier conversación, con su presencia viva, y al pulsarla avisa", () => {
+    const onAbrir = vi.fn();
+    pintar({ asistente: { abierto: false, onAbrir } });
+    const fila = filaAsistente() as HTMLElement;
+    expect(fila).toHaveAccessibleName("Asistente NEXARA IA Pregúntale lo que necesites · solo tú lo ves");
+    expect(fila.querySelector("[data-presencia]")).not.toBeNull();
+    expect(fila).not.toHaveAttribute("aria-current");
+    const botones = within(screen.getByRole("navigation", { name: "Lista de conversaciones" })).getAllByRole("button");
+    expect(botones[0]).toBe(fila);
+
+    fireEvent.click(fila);
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("abierta, es la fila marcada", () => {
+    pintar({ asistente: { abierto: true, onAbrir: vi.fn() }, activeId: null });
+    expect(filaAsistente()).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /^Canal general/ })).not.toHaveAttribute("aria-current");
+  });
+
+  it("se quita al buscar otra cosa o al filtrar canales y no leídos; buscándolo, se queda", () => {
+    const asistente = { abierto: false, onAbrir: vi.fn() };
+    const { rerender, props } = pintar({ asistente, consulta: "ven" });
+    expect(filaAsistente()).not.toBeInTheDocument();
+    rerender(<ChatSidebar {...props} consulta="asis" />);
+    expect(filaAsistente()).toBeInTheDocument();
+    rerender(<ChatSidebar {...props} consulta="" filtro="canales" />);
+    expect(filaAsistente()).not.toBeInTheDocument();
+    rerender(<ChatSidebar {...props} consulta="" filtro="noleidos" />);
+    expect(filaAsistente()).not.toBeInTheDocument();
+    rerender(<ChatSidebar {...props} consulta="" filtro="directos" />);
+    expect(filaAsistente()).toBeInTheDocument();
+  });
+
+  it("aunque la persona no tenga conversaciones, el asistente sí está", () => {
+    pintar({ asistente: { abierto: false, onAbrir: vi.fn() }, channels: [] });
+    expect(filaAsistente()).toBeInTheDocument();
+  });
+});

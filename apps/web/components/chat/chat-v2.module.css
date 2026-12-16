@@ -2632,15 +2632,6 @@ button.cvTema:hover {
   font-size: var(--ui-text-sm);
   box-shadow: inset 0 -1px 0 var(--ui-border);
 }
-.asistIcon {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: var(--ui-brand-soft);
-  color: var(--ui-brand-text);
-}
 .asistBadge {
   padding: 2px 8px;
   border-radius: 999px;
@@ -3216,6 +3207,12 @@ button.cvTema:hover {
 .listSearch:focus-within,
 .composer:focus-within {
   border-color: var(--ui-brand);
+}
+
+/* El foco del redactor lo marca su caja (borde de marca y aro): el aro general de los campos, encima, se veía doble. */
+.composer .composerTextarea:focus-visible {
+  box-shadow: none;
+  border-radius: 0;
 }
 
 /* Segundo renglón de la tarjeta de lo ligado: más tinta (3.2:1 sobre las burbujas en oscuro no alcanza). */
