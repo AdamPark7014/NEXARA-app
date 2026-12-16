@@ -147,7 +147,7 @@ internal fun InicioCeoContenido(
 
     // Cada bloque aparte: en vertical van uno bajo otro; con el teléfono acostado se reparten en dos columnas
     // (lo que resume el día a la izquierda, lo que hay que decidir a la derecha) para que no se pierda bajo el pliegue.
-    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
     val bloqueFrase: @Composable () -> Unit = {
         // 1 · La frase del día.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

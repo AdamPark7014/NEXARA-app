@@ -427,7 +427,7 @@ internal fun InicioHeader(
 ) {
     val c = NxTheme.colors
     // Teléfono acostado: una sola línea de 56 («Hola, Valeria · viernes 4 de diciembre»), no los ~100 dp de la vertical.
-    if (mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()) {
+    if (mx.nexara.mobile.nativeapp.ui.enterprise.nxCabeceraCompacta()) {
         Row(
             modifier = Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,

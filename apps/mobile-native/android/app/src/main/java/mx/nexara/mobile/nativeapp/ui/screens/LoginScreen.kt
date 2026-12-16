@@ -57,6 +57,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.R
 import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAdaptable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
@@ -106,6 +108,8 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // Pantalla ancha u horizontal: la tarjeta de entrar no se estira, va centrada.
+                .nxTopeLegible(NxAdaptable.TOPE_FORMULARIO)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = NxMedidas.MargenLateral),
             horizontalAlignment = Alignment.CenterHorizontally,

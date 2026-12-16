@@ -106,6 +106,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
@@ -666,8 +667,9 @@ fun ConsoleNavHost(
     // Una sola barra de título para toda la app: título 22, flecha de volver en detalle y campana
     // (contorno + insignia numérica) solo en las pantallas raíz. Sin franja de colores debajo.
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
-    // Teléfono horizontal: la navegación pasa a un riel a la izquierda (la barra inferior se comería 80 dp de 390).
-    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
+    // Acostado o pantalla ancha (tableta, pantallas Android de la oficina): la navegación pasa a un riel a la
+    // izquierda; la barra inferior se comería 80 dp de alto o se estiraría de orilla a orilla.
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel()
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,
@@ -747,8 +749,8 @@ fun ConsoleNavHost(
             navController = navController,
             startDestination = startRoute,
             // Lo que ya rellenan las barras no se vuelve a sumar dentro (el dock
-            // del detalle y la cabecera de Inicio piden sus propios márgenes).
-            modifier = Modifier.weight(1f),
+            // del detalle y la cabecera de Inicio piden sus propios márgenes). En pantalla ancha, centrado con tope.
+            modifier = Modifier.weight(1f).nxTopeLegible(),
         ) {
             nxComposable(ConsoleRoutes.Inicio) {
                 InicioScreen(

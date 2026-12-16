@@ -171,7 +171,7 @@ internal fun AhoraTarjeta(
     val pie = listOfNotNull(InicioRules.pieBanda(a), evidencia).joinToString(" · ").ifEmpty { null }
         ?: if (segundos == null) "Programada para hoy" else null
 
-    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable).
             Row(

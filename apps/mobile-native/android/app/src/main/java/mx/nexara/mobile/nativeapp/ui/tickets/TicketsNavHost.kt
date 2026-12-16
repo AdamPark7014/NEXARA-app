@@ -21,6 +21,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTopeLegible
+import androidx.compose.foundation.layout.fillMaxSize
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBrandTopAppBarColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLightStatusBarIcons
 import androidx.compose.material3.MaterialTheme
@@ -145,7 +147,8 @@ fun TicketsNavHost(
         NavHost(
             navController = navController,
             startDestination = TicketsRoutes.Portal,
-            modifier = Modifier.padding(inner),
+            // Pantalla ancha: el portal centrado con tope, no de orilla a orilla.
+            modifier = Modifier.padding(inner).fillMaxSize().nxTopeLegible(),
         ) {
             nxComposable(TicketsRoutes.Portal) {
                 TicketsPortalScreen(

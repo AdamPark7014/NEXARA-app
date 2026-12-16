@@ -12,6 +12,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -60,6 +64,94 @@ private const val NxNavAnimMs = 220
 fun nxEsHorizontalCompacto(): Boolean {
     val c = androidx.compose.ui.platform.LocalConfiguration.current
     return c.screenWidthDp > c.screenHeightDp && c.screenWidthDp < 900
+}
+
+/**
+ * Pantallas anchas (Adam, 16-12-2026: «las pantallas que tenemos tienen Android… se ven bien raras porque no tienen
+ * adaptabilidad»). Reglas puras en dp para probarlas sin Android (`NxAdaptableTest`):
+ * - el riel lateral sustituye a la barra inferior en todo lo acostado y en todo lo que mida 600 dp o más (tableta,
+ *   pantalla de la oficina), no solo en el teléfono acostado;
+ * - Inicio reparte en dos columnas con el teléfono acostado y en cualquier pantalla de 840 dp o más;
+ * - la cabecera se compacta solo cuando falta alto (acostado y menos de 500 dp), no en una pantalla grande;
+ * - cuando sobran más de 80 dp sobre el tope (1000 dp en módulos, 560 en formularios), el contenido no se estira
+ *   de orilla a orilla: va centrado con ese ancho legible.
+ */
+object NxAdaptable {
+    const val ANCHO_RIEL = 600
+    const val ANCHO_DOS_COLUMNAS = 840
+    const val ALTO_CORTO = 500
+    /** Lo que tiene que sobrar sobre el tope para centrar; menos que eso se ve mejor a todo lo ancho. */
+    const val HOLGURA_TOPE = 80
+    /** El ancho máximo del contenido de los módulos en una pantalla ancha. */
+    const val TOPE_CONTENIDO = 1000
+    /** El de las pantallas de un solo formulario (entrar). */
+    const val TOPE_FORMULARIO = 560
+    /** La bienvenida: cada hoja con su ilustración. */
+    const val TOPE_BIENVENIDA = 640
+
+    fun usaRiel(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_RIEL
+    fun dosColumnas(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_DOS_COLUMNAS
+    fun cabeceraCompacta(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp && altoDp < ALTO_CORTO
+    /** null = ocupa todo el ancho (teléfono y tableta chica). */
+    fun tope(anchoDp: Int, tope: Int = TOPE_CONTENIDO): Int? = if (anchoDp >= tope + HOLGURA_TOPE) tope else null
+}
+
+@Composable
+fun nxUsaRiel(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return NxAdaptable.usaRiel(c.screenWidthDp, c.screenHeightDp)
+}
+
+@Composable
+fun nxDosColumnas(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return NxAdaptable.dosColumnas(c.screenWidthDp, c.screenHeightDp)
+}
+
+@Composable
+fun nxCabeceraCompacta(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return NxAdaptable.cabeceraCompacta(c.screenWidthDp, c.screenHeightDp)
+}
+
+/**
+ * El contenido centrado con un ancho legible en pantallas anchas; en el teléfono no cambia nada. El fondo de los
+ * lados es el de la app, así que se ve como una columna, igual que la web en un monitor.
+ */
+@Composable
+fun NxAnchoLegible(
+    modifier: Modifier = Modifier,
+    tope: Int = NxAdaptable.TOPE_CONTENIDO,
+    content: @Composable () -> Unit,
+) {
+    val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val t = NxAdaptable.tope(ancho, tope)
+    if (t == null) {
+        androidx.compose.foundation.layout.Box(modifier) { content() }
+    } else {
+        androidx.compose.foundation.layout.Box(modifier, contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = t.dp)
+                    .fillMaxWidth(),
+            ) { content() }
+        }
+    }
+}
+
+/**
+ * Lo mismo que [NxAnchoLegible] como modificador, para un `NavHost` que ya vive en una fila: ocupa su lugar y, en
+ * una pantalla ancha, se queda centrado con el tope.
+ */
+@Composable
+fun Modifier.nxTopeLegible(tope: Int = NxAdaptable.TOPE_CONTENIDO): Modifier {
+    val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val t = NxAdaptable.tope(ancho, tope) ?: return this
+    return this
+        .wrapContentWidth(androidx.compose.ui.Alignment.CenterHorizontally)
+        .widthIn(max = t.dp)
+        .fillMaxWidth()
 }
 
 /** Tope de la escala de letra de las etiquetas de la barra inferior (ver [NxBottomTabBar]): 5 pestañas de 78 dp no admiten más. */

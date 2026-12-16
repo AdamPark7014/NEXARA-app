@@ -208,11 +208,12 @@ class CapturasV2Test {
                     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                         Column(Modifier.fillMaxWidth().height(altoActual.intValue.dp)) {
                             BarraDeEstadoDeCaptura()
-                            if (nxEsHorizontalCompacto()) {
-                                // Teléfono acostado: riel a la izquierda (como ConsoleNavHost) y la pantalla sin barra inferior.
+                            if (nxUsaRiel()) {
+                                // Acostado o pantalla ancha: riel a la izquierda (como ConsoleNavHost), la pantalla sin
+                                // barra inferior y, si sobra ancho, centrada con su tope.
                                 androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
                                     NxRailTabs(tabs = pestanasCon(chatSinLeer(tecnico), actividadesAbiertas(tecnico)), isSelected = { it == pestana }, onTabSelected = {})
-                                    Column(Modifier.weight(1f)) { contenido() }
+                                    Column(Modifier.weight(1f).nxTopeLegible()) { contenido() }
                                 }
                             } else {
                                 contenido()
@@ -262,8 +263,8 @@ class CapturasV2Test {
 
     @Composable
     private fun BarraInferior(seleccionada: String, tecnico: Boolean = false, chat: Int? = chatSinLeer(tecnico)) {
-        // Acostado la navegación es el riel lateral: no hay barra inferior.
-        if (nxEsHorizontalCompacto()) return
+        // Acostado o en pantalla ancha la navegación es el riel lateral: no hay barra inferior.
+        if (nxUsaRiel()) return
         NxBottomTabBar(tabs = pestanasCon(chat, actividadesAbiertas(tecnico)), isSelected = { it == seleccionada }, onTabSelected = {})
     }
 
@@ -1127,6 +1128,27 @@ class CapturasV2Test {
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
     @Test fun conversacionHorizontal() { sesionDeDireccion(); capturar("12-horizontal-conversacion", false, alto = 390, pestana = "chat") { ChatConversacion() } }
+
+
+    // Pantallas Android anchas de la oficina (Adam, 16-12-2026): 1920×1080 a 1.5× = 1280×720 dp.
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun tecnicoPantallaAncha() = capturar("12-ancha-tecnico", false, alto = 720, pestana = "inicio", tecnico = true) { InicioTecnico() }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun directorPantallaAncha() = capturar("12-ancha-director", false, alto = 720, pestana = "inicio") { InicioDirector() }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun directorPantallaAnchaOscuro() = capturar("12-ancha-director", true, alto = 720, pestana = "inicio") { InicioDirector() }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun chatPantallaAncha() = capturar("12-ancha-chat", false, alto = 720, pestana = "chat") { ChatLista() }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun modulosPantallaAncha() = capturar("12-ancha-modulos", false, alto = 720, pestana = "mas") { Modulos() }
+
+    // Tableta en vertical (800×1280 dp): también riel, Inicio en dos columnas.
+    @Config(sdk = [35], qualifiers = "w800dp-h1280dp-mdpi", application = android.app.Application::class)
+    @Test fun directorTableta() = capturar("12-tableta-director", false, alto = 1280, pestana = "inicio") { InicioDirector() }
 
 
     // ── 13 · Estados: cargando, error, sin conexión, vacío ───────────────────
