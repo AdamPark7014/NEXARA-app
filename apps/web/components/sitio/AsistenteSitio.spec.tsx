@@ -298,8 +298,12 @@ describe("AsistenteSitio (asistente de la página pública)", () => {
       await screen.findByRole("button", { name: /Pregúntale a NEXARA/ });
       const raiz = document.querySelector<HTMLElement>("[data-asistente-sitio]")!;
       const hero = document.getElementById("hero")!;
-      await ver(hero, true);
-      expect(raiz).toHaveAttribute("data-en-hero");
+      // El observador se registra en un efecto: con la máquina cargada puede llegar después del botón, así que se
+      // repite el aviso hasta que haya quien lo escuche (falló 1 vez en la corrida completa del 16-12).
+      await waitFor(async () => {
+        await ver(hero, true);
+        expect(raiz).toHaveAttribute("data-en-hero");
+      });
       expect(raiz.style.getPropertyValue("--asistente-sube")).toBe("0px");
       await ver(hero, false);
       expect(raiz).not.toHaveAttribute("data-en-hero");
