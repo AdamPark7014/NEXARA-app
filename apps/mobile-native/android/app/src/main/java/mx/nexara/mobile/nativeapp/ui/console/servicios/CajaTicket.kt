@@ -160,6 +160,17 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: CajaAcciones) {
                             vm.tapar(sec.id)
                         }
                     }
+                    val finSlot: (@Composable () -> Unit)? = if (vista2 != null) {
+                        {
+                            IconButton(onClick = { copiarSensible(contexto, sec.etiqueta ?: "Contraseña", vista2) }) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar contraseña")
+                            }
+                        }
+                    } else if (!abierta) {
+                        { Icon(Icons.Outlined.Lock, contentDescription = null, tint = NxColors.Muted) }
+                    } else {
+                        null
+                    }
                     NxFila(
                         principal = sec.etiqueta?.ifBlank { null } ?: "Sin nombre",
                         secundario = listOfNotNull(
@@ -170,15 +181,7 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: CajaAcciones) {
                         separador = i < g.secretos.lastIndex,
                         negrita = false,
                         onClick = if (abierta && vista2 == null) ({ vm.ver(sec.id) }) else null,
-                        fin = when {
-                            vista2 != null -> @Composable {
-                                IconButton(onClick = { copiarSensible(contexto, sec.etiqueta ?: "Contraseña", vista2) }) {
-                                    Icon(Icons.Outlined.ContentCopy, contentDescription = "Copiar contraseña")
-                                }
-                            }
-                            !abierta -> @Composable { Icon(Icons.Outlined.Lock, contentDescription = null, tint = NxColors.Muted) }
-                            else -> null
-                        },
+                        fin = finSlot,
                     )
                 }
             }
