@@ -4,7 +4,8 @@ import SwiftUI
 // Mismos cortes que Android (hilo «Llevar la app Android a 10», 87b3a026) y que la web:
 //  - menos de 600 pt y en vertical: barra inferior (el iPhone de siempre);
 //  - de 600 a 899 pt, o cualquier pantalla acostada más angosta: riel de íconos con el nombre debajo;
-//  - desde 900 pt (el corte de la web): barra lateral fija de 264 pt con el logo, las pestañas y los módulos
+//  - desde 900 pt de ancho Y 500 de alto (el corte de la web; un teléfono acostado es bajito y se queda con el riel):
+//    barra lateral fija de 264 pt con el logo, las pestañas y los módulos
 //    agrupados por familia como el hub, cada uno con su cuadrito de color.
 // El contenido llega hasta `NxColumna.anchoContenido` (1000) y se centra.
 
@@ -12,7 +13,7 @@ enum NxAcomodo: Equatable {
     case barraInferior, riel, lateral
 
     static func para(ancho: CGFloat, alto: CGFloat) -> NxAcomodo {
-        if ancho >= 900 { return .lateral }
+        if ancho >= 900 && alto >= 500 { return .lateral }
         if ancho >= 600 || ancho > alto { return .riel }
         return .barraInferior
     }

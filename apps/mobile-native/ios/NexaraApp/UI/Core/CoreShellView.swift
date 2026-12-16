@@ -100,6 +100,8 @@ struct CoreShellView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// iPad y pantallas anchas (16-12-2026): barra inferior, riel o menú lateral según el ancho (`NxAcomodo`).
     @State private var acomodo: NxAcomodo = .barraInferior
+    /// Inicio en dos columnas (acostada o 840 pt de contenido), como Android.
+    @State private var dosColumnas = false
     @ObservedObject private var modulosNav = ModulosNavegacion.shared
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
@@ -189,6 +191,7 @@ struct CoreShellView: View {
                             .tag(tab)
                     }
                 }
+                .environment(\.nxDosColumnas, dosColumnas)
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
                 .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
                 .frame(maxWidth: .infinity)
@@ -202,8 +205,8 @@ struct CoreShellView: View {
         .background {
             GeometryReader { geo in
                 Color.clear
-                    .onAppear { acomodo = NxAcomodo.para(ancho: geo.size.width, alto: geo.size.height) }
-                    .onChange(of: geo.size) { _, nuevo in acomodo = NxAcomodo.para(ancho: nuevo.width, alto: nuevo.height) }
+                    .onAppear { medir(geo.size) }
+                    .onChange(of: geo.size) { _, nuevo in medir(nuevo) }
             }
         }
         .environment(\.nxOpenNotifications, abrirNotificaciones)
@@ -294,6 +297,21 @@ struct CoreShellView: View {
     /// algo de fuera (el portal, una hoja del sistema) la dejó en blanco. Ver `NxStatusBar`.
     private func actualizarBarraDeEstado() {
         NxStatusBar.textoBlanco(false)
+    }
+
+    /// Acomodo y columnas de Inicio según el tamaño de la pantalla (se llama al aparecer y al girar).
+    private func medir(_ tamano: CGSize) {
+        let nuevo = NxAcomodo.para(ancho: tamano.width, alto: tamano.height)
+        acomodo = nuevo
+        let lado: CGFloat
+        switch nuevo {
+        case .barraInferior: lado = 0
+        case .riel: lado = NxBarraLateral.anchoRiel
+        case .lateral: lado = NxBarraLateral.ancho
+        }
+        let contenido = min(NxColumna.anchoContenido, tamano.width - lado)
+        dosColumnas = nuevo != .barraInferior
+            && NxColumna.dosColumnas(anchoContenido: contenido, ancho: tamano.width, alto: tamano.height)
     }
 
     private func badgeCount(_ tab: CoreShellTab) -> Int {

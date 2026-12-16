@@ -28,3 +28,67 @@ extension View {
             .background(NxColors.surface.ignoresSafeArea())
     }
 }
+
+// MARK: - Dos columnas (Inicio en pantallas anchas, mismos números que Android)
+
+private struct NxDosColumnasKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Verdadero cuando el contenido cabe en dos columnas: pantalla acostada, o 840 pt o más de ancho de contenido.
+    /// Lo pone `CoreShellView`; en el iPhone en vertical siempre es falso.
+    var nxDosColumnas: Bool {
+        get { self[NxDosColumnasKey.self] }
+        set { self[NxDosColumnasKey.self] = newValue }
+    }
+}
+
+extension NxColumna {
+    /// Cuándo Inicio va en dos columnas (Android: acostada o 840 dp de ancho).
+    static func dosColumnas(anchoContenido: CGFloat, ancho: CGFloat, alto: CGFloat) -> Bool {
+        ancho > alto || anchoContenido >= 840
+    }
+}
+
+/// Dos vistas lado a lado. Con `derechaFija` la derecha mide eso y la izquierda toma lo que sobra; si no, la izquierda
+/// mide `fraccion` del ancho útil. `abajo` alinea la derecha con el pie de la izquierda (las acciones de una tarjeta).
+struct NxDosColumnas: Layout {
+    var fraccion: CGFloat = 0.42
+    var derechaFija: CGFloat? = nil
+    var espacio: CGFloat = 16
+    var abajo = false
+
+    private func anchos(_ total: CGFloat) -> (CGFloat, CGFloat) {
+        let util = max(0, total - espacio)
+        if let fija = derechaFija {
+            let derecha = min(fija, util)
+            return (util - derecha, derecha)
+        }
+        let izquierda = (util * fraccion).rounded(.down)
+        return (izquierda, util - izquierda)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let total = proposal.width ?? 0
+        let (a, b) = anchos(total)
+        let alturas = zip(subviews, [a, b]).map { vista, ancho in
+            vista.sizeThatFits(ProposedViewSize(width: ancho, height: nil)).height
+        }
+        return CGSize(width: total, height: alturas.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (a, b) = anchos(bounds.width)
+        guard let izquierda = subviews.first else { return }
+        izquierda.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: a, height: nil))
+        guard subviews.count > 1 else { return }
+        let derecha = subviews[1]
+        let x = bounds.minX + a + espacio
+        if abajo {
+            derecha.place(at: CGPoint(x: x, y: bounds.maxY), anchor: .bottomLeading, proposal: ProposedViewSize(width: b, height: nil))
+        } else {
+            derecha.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: b, height: nil))
+        }
+    }
+}

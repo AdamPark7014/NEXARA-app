@@ -24,6 +24,8 @@ struct InicioDirectorV2Contenido: View {
     @StateObject private var modelo = InicioDirectorModelo()
     @State private var hoja: HojaAbierta?
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+    /// iPad o acostada: cifras y equipo a la izquierda (42 %), «Esperan tu aprobación» a la derecha, como Android.
+    @Environment(\.nxDosColumnas) private var dosColumnas
 
     init(
         store: InicioStore,
@@ -93,9 +95,21 @@ struct InicioDirectorV2Contenido: View {
         if let aviso = modelo.avisoActualizar {
             NxRefreshErrorBanner(message: aviso, onRetry: { Task { await modelo.reintentar() } })
         }
-        panelDelDia
-        seccionEsperas
-        seccionEquipo
+        if dosColumnas {
+            NxDosColumnas(fraccion: 0.42, espacio: 16) {
+                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                    panelDelDia
+                    seccionEquipo
+                }
+                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                    seccionEsperas
+                }
+            }
+        } else {
+            panelDelDia
+            seccionEsperas
+            seccionEquipo
+        }
         // Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
     }
 

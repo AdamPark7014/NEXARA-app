@@ -113,6 +113,7 @@ private struct InicioAhoraContenido: View {
     let onNota: () -> Void
 
     @Environment(\.dynamicTypeSize) private var tamanoLetra
+    @Environment(\.nxDosColumnas) private var dosColumnas
     @Environment(\.openURL) private var openURL
 
     private var acciones: InicioTecnicoV2Rules.AccionesAhora { InicioTecnicoV2Rules.acciones(item) }
@@ -125,26 +126,54 @@ private struct InicioAhoraContenido: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            encabezado
-            if let lugar { lugarFila(lugar) }
-            tiempo
-            evidenciaFila
-            if let error {
-                Text(error)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if dosColumnas {
+                // iPad o acostada (como Android): la información a la izquierda y las acciones en una columna fija de
+                // 240 a la derecha, alineadas abajo.
+                NxDosColumnas(derechaFija: 240, espacio: 16, abajo: true) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        informacion
+                        cierreFila
+                        notaFila
+                    }
+                    botonesEnColumna
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    informacion
+                    botones
+                    cierreFila
+                    notaFila
+                }
             }
-            botones
-            cierreFila
-            notaFila
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-ahora")
+    }
+
+    @ViewBuilder
+    private var informacion: some View {
+        encabezado
+        if let lugar { lugarFila(lugar) }
+        tiempo
+        evidenciaFila
+        if let error {
+            Text(error)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.dangerText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// En dos columnas los botones se apilan a lo ancho de su columna.
+    private var botonesEnColumna: some View {
+        VStack(spacing: 10) {
+            botonPrincipal(acciones.principal)
+            if acciones.pausar { botonPausar }
+        }
     }
 
     // MARK: Cabecera: estado, semáforo y título (toda la fila abre la actividad)
