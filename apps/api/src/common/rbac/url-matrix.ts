@@ -244,7 +244,9 @@ export const SERVICIOS_CORE_URL_RULES: UrlRule[] = [
 export const PROYECTOS_CORE_URL_RULES: UrlRule[] = [
   { path: '/erp/proyectos', scope: 'write' },
   { path: '/erp/proyectos/**', scope: 'write' },
-  { path: '/api/proyectos/**', methods: ['GET', 'POST', 'PATCH', 'DELETE'], scope: 'write' },
+  // PUT: la planeación (3.10/3.11) y el reparto por persona (3.5) se guardan así; sin él, quien edita el proyecto
+  // recibía 403 en «Guardar planeación».
+  { path: '/api/proyectos/**', methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], scope: 'write' },
 ];
 
 /**
