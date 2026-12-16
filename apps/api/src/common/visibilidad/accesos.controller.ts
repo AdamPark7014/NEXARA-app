@@ -18,7 +18,12 @@ export class AccesosController {
   catalogo() {
     return {
       claves: CLAVES_ACCESO,
-      etiquetas: { 'precios.ver': 'Ver precios', 'cotizaciones.ver_todas': 'Ver todas las cotizaciones', 'ventas.vender': 'También vende (entra a Ventas)' },
+      etiquetas: {
+        'precios.ver': 'Ver precios',
+        'cotizaciones.ver_todas': 'Ver todas las cotizaciones',
+        'ventas.vender': 'También vende (entra a Ventas)',
+        'proyectos.ver_todos': 'Ver todos los proyectos',
+      },
     };
   }
 

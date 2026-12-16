@@ -222,7 +222,8 @@ export class ProyectosProfesionalService {
     };
   }
 
-  async listar(filtros: FiltrosProyecto, companyId?: number | null) {
+  /** `visibles`: el filtro de «quién ve qué» de quien pide la lista (vacío = sin restricción). */
+  async listar(filtros: FiltrosProyecto, companyId?: number | null, visibles?: Prisma.OperationalProjectWhereInput) {
     const tenantId = requireCompanyId(companyId);
     const where: Prisma.OperationalProjectWhereInput = {
       ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput),
@@ -242,6 +243,8 @@ export class ProyectosProfesionalService {
         { client: { name: { contains: q, mode: 'insensitive' } } },
       ];
     }
+    // Va en AND para no pisar el OR de la búsqueda.
+    if (visibles && Object.keys(visibles).length) where.AND = [visibles];
 
     const filas = await this.prisma.operationalProject.findMany({
       where,

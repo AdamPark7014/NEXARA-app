@@ -53,7 +53,9 @@ import {
   UpdateProjectRequirementDto,
   UpdateProjectScopeItemDto,
 } from './dto/proyecto-profesional.dto.js';
-import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
+import { MontosPorProyecto, OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
+import { ProyectoVisibleGuard } from '../common/visibilidad/proyecto-visible.guard.js';
+import { whereProyectosVisibles } from '../common/visibilidad/visibilidad.js';
 
 const DOCS_SUBDIR = 'project-docs';
 const MAX_DOC_BYTES = 25 * 1024 * 1024;
@@ -64,9 +66,12 @@ function nombreEnDisco(original: string): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}${ext}`;
 }
 
+// Quién ve qué (Adam, 16-12-2026): el proyecto lo abren quien lo lleva, su equipo y dirección general; el dinero
+// lo ve quien lo lleva (responsable, quien cotizó, quien vendió) o quien tiene «Ver precios».
 @Controller('proyectos')
-@UseGuards(RbacGuard)
+@UseGuards(RbacGuard, ProyectoVisibleGuard)
 @UseInterceptors(OcultarMontosInterceptor)
+@MontosPorProyecto()
 export class ProyectosProfesionalController {
   constructor(
     private readonly proyectos: ProyectosProfesionalService,
@@ -103,6 +108,7 @@ export class ProyectosProfesionalController {
   @Get()
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
   listar(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('clientId') clientId?: string,
     @Query('vendorId') vendorId?: string,
@@ -125,6 +131,7 @@ export class ProyectosProfesionalController {
         incompletos: incompletos === '1' || incompletos === 'true',
       },
       companyId,
+      whereProyectosVisibles(user),
     );
   }
 

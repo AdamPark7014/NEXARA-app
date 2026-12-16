@@ -32,6 +32,8 @@ export const ACCESOS = {
   COTIZACIONES_VER_TODAS: 'cotizaciones.ver_todas',
   /** «También vende» (9.1): entra a Ventas aunque su puesto sea otro. La regla vive en `crm/crm-reglas.ts`. */
   VENTAS_VENDER: 'ventas.vender',
+  /** Ve todos los proyectos aunque no los lleve ni esté en su equipo (16-12-2026). El dinero sigue pidiendo «Ver precios». */
+  PROYECTOS_VER_TODOS: 'proyectos.ver_todos',
 } as const;
 export type ClaveAcceso = (typeof ACCESOS)[keyof typeof ACCESOS];
 export const CLAVES_ACCESO: readonly ClaveAcceso[] = Object.values(ACCESOS);
@@ -96,6 +98,73 @@ export function cotizacionVisible(
     c.asignadoAId === actor.id ||
     Boolean(c.participantes?.some((p) => p.userId === actor.id))
   );
+}
+
+// ── Proyectos (Adam, 16-12-2026) ──────────────────────────────────────────────
+// «en el caso de proyectos, el project manager del proyecto y quien hizo la cotización… y el CEO».
+
+/** Lo que la regla necesita saber de un proyecto. */
+export type ProyectoDeQuien = {
+  responsableId?: number | null;
+  createdById?: number | null;
+  vendorId?: number | null;
+  cotizacion?: { createdById?: number | null } | null;
+  cotizacionesLigadas?: Array<{ createdById?: number | null }> | null;
+  members?: Array<{ userId: number }> | null;
+};
+
+/**
+ * Lleva el proyecto: su responsable (project manager), quien hizo su cotización (la ganada o cualquiera
+ * ligada) y quien lo vendió. Ellos ven el dinero de ESE proyecto aunque no tengan «Ver precios».
+ * No depende del interruptor: quien lo consulta decide si aplica.
+ */
+export function llevaElProyecto(actor: Actor | null | undefined, p: ProyectoDeQuien): boolean {
+  const id = actor?.id;
+  if (!id) return false;
+  return (
+    p.responsableId === id ||
+    p.vendorId === id ||
+    p.cotizacion?.createdById === id ||
+    Boolean(p.cotizacionesLigadas?.some((c) => c.createdById === id))
+  );
+}
+
+/** El mismo criterio como filtro de Prisma, para saber de un golpe qué proyectos lleva alguien. */
+export function whereProyectosQueLlevo(actorId: number): Prisma.OperationalProjectWhereInput {
+  return {
+    OR: [
+      { responsableId: actorId },
+      { vendorId: actorId },
+      { cotizacion: { createdById: actorId } },
+      { cotizacionesLigadas: { some: { createdById: actorId } } },
+    ],
+  };
+}
+
+export function veTodosLosProyectos(actor: Actor | null | undefined): boolean {
+  if (!reglasActivas()) return true;
+  return esSuperAdmin(actor) || tieneAcceso(actor, ACCESOS.PROYECTOS_VER_TODOS);
+}
+
+/**
+ * Proyectos que el actor puede abrir: los que lleva, los que dio de alta y aquellos en cuyo equipo está
+ * (el equipo lo ve sin montos). Dirección general y «Ver todos los proyectos» ven todos.
+ */
+export function whereProyectosVisibles(actor: Actor | null | undefined): Prisma.OperationalProjectWhereInput {
+  if (!reglasActivas()) return {};
+  if (!actor?.id) return NADA;
+  if (veTodosLosProyectos(actor)) return {};
+  return {
+    OR: [...(whereProyectosQueLlevo(actor.id).OR as Prisma.OperationalProjectWhereInput[]), { createdById: actor.id }, { members: { some: { userId: actor.id } } }],
+  };
+}
+
+/** Lo mismo sobre una fila ya leída. */
+export function proyectoVisible(actor: Actor | null | undefined, p: ProyectoDeQuien): boolean {
+  if (!reglasActivas()) return true;
+  if (!actor?.id) return false;
+  if (veTodosLosProyectos(actor)) return true;
+  return llevaElProyecto(actor, p) || p.createdById === actor.id || Boolean(p.members?.some((m) => m.userId === actor.id));
 }
 
 export type PersonaOrganigrama = {
