@@ -140,6 +140,9 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   ServicioVisita: A_MANO('Se crea con el companyId del ticket ya validado y se lee por ticketId o por el usuario de la sesión.'),
   ServicioEvidencia: A_MANO('Se crea con el companyId del ticket ya validado y se lee por ticketId.'),
   ServicioEstancia: A_MANO('Se crea y se lee por clienteId de un cliente ya validado con { id, companyId }.'),
+  // ── Caja fuerte de clientes (16-12-2026): servicios/boveda.service.ts ──
+  ServicioSecreto: A_MANO('Se lee por { id, companyId } o por clienteId de un cliente ya validado con { id, companyId }; el portal además exige portalAlcanza() con el cliente y la sucursal de su sesión. Cifrado atado a companyId y clienteId (AAD).'),
+  ServicioBovedaEvento: A_MANO('Se escribe con el companyId del cliente ya validado y se lee con { companyId, clienteId } (y sucursalId en el portal de una sucursal).'),
 
   // ── Operativo y Documentos (14-12-2026, migración 20261214030000) ──
   ClienteFinal: A_MANO('operativo.service.ts, documentos.service.ts y destino-cotizacion.service.ts leen con { companyId } o { id, companyId }; las ediciones van después de ese findFirst.'),
