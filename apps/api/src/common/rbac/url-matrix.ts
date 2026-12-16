@@ -600,6 +600,9 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...COTIZACIONES_CORE_URL_RULES,
     ...CCTV_DISENOS_URL_RULES,
     ...PROYECTOS_CORE_URL_RULES,
+    // Alta y corrección de clientes: el servicio ya deja a dirección (`client-permissions.ts`); sin esto la matriz
+    // regresaba 403 al dar de alta un cliente desde «Nuevo proyecto» o al cotizar (cuenta `ceo` sin correo de dirección).
+    ...CLIENT_ADMIN_WRITE_URL_RULES,
     ...MEETINGS_LEAD_URL_RULES,
     ...ACTIVITY_SUPERIOR_URL_RULES,
     // Eliminar actividad: la matriz solo abre el DELETE al CEO. El servicio vuelve

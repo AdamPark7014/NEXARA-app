@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 04:49 México / 16-12 10:49 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Revisión con datos de ensayo: una cuenta `ceo` ya puede dar de alta un cliente desde «Nuevo proyecto».**
+  - Visto al recorrer el alta de proyecto con la cuenta demo de dirección (rol `ceo`, no super administradora por correo): «Dar de alta un cliente» › «Crear y usar» respondía «No se pudo crear el cliente». La API registraba `[v2 DENY] role=ceo POST /api/ventas/clientes` y `/parecidos`.
+  - Causa: dos capas en desacuerdo. `ventas/client-permissions.ts` (`CLIENT_ADMIN_ROLE_KEYS`) deja al `ceo` agregar y corregir clientes; la matriz de URLs del `ceo` solo traía lectura de `/api/**`. Las cuentas reales de dirección saltan la matriz por correo, por eso no se veía; la cuenta de revisión de las tiendas sí la pisa.
+  - Hecho: `...CLIENT_ADMIN_WRITE_URL_RULES` en `URL_MATRIX[ROLES.CEO]` (POST alta, POST parecidos, PATCH, GET permisos). Nueva `common/rbac/clientes-alta-dos-capas.spec.ts`: cada rol de `CLIENT_ADMIN_ROLE_KEYS` pasa la matriz para lo que el servicio le deja (falló solo `ceo`; ahora los 11 en verde) y campo/diseño siguen sin editar el padrón.
+  - Pruebas: API completa 794 suites, 11,160 pruebas en verde (253 omitidas de siempre); `tsc` 0. Comprobado en la plataforma de ensayo: el cliente se crea y el alta sigue hasta «Revisar y crear».
+  - Paridad: API hecho · Web no aplica (ya ofrecía el alta) · Android e iOS no aplica (consumen la misma API; nada que cambiar).
+  - Siguiente acción literal: crear el proyecto de ensayo y revisar ficha, planeación, reparto por persona y planos; luego cotización con destino, vehículo con carga y herramienta con propósito.
 - **16-12 04:49 México / 16-12 10:49 UTC (claude-code, nube, cuenta principal, hilo «Crear chat de IA para clientes y personal») — Android: chat privado del Asistente NEXARA, `@asistente` en grupos, el orbe con el emblema y los prospectos por hilo. En `main`, SIN desplegar y sin publicar en tienda.**
   - Lo que pidió Adam: (15-12 23:14 México) «…en la app móvil y web embebido en el chat que tenemos como un chat extra o en los grupos con arrobados como en WhatsApp»; (16-12 00:21 México) «una burbuja que respira… con el logo… como una Siri»; (16-12 00:50 México) cada cliente «un hilo», que se le responda ahí «y le mande su WhatsApp», que el hilo lo vean solo el CEO y quien responde.
   - Qué se hizo (Android, `ui/chat`), con las mismas reglas y palabras que la web:
