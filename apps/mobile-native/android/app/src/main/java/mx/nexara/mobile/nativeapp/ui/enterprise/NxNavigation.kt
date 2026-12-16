@@ -71,6 +71,8 @@ fun nxEsHorizontalCompacto(): Boolean {
  * adaptabilidad»). Reglas puras en dp para probarlas sin Android (`NxAdaptableTest`):
  * - el riel lateral sustituye a la barra inferior en todo lo acostado y en todo lo que mida 600 dp o más (tableta,
  *   pantalla de la oficina), no solo en el teléfono acostado;
+ * - desde 900 dp, el mismo corte que la web, el riel crece a la barra lateral de la web (Adam, 16-12-2026: «que se
+ *   deforme muy acorde a la web… en tabletas o en pantallas»): logo, pestañas y módulos con su nombre, por grupos;
  * - Inicio reparte en dos columnas con el teléfono acostado y en cualquier pantalla de 840 dp o más;
  * - la cabecera se compacta solo cuando falta alto (acostado y menos de 500 dp), no en una pantalla grande;
  * - cuando sobran más de 80 dp sobre el tope (1000 dp en módulos, 560 en formularios), el contenido no se estira
@@ -78,6 +80,10 @@ fun nxEsHorizontalCompacto(): Boolean {
  */
 object NxAdaptable {
     const val ANCHO_RIEL = 600
+    /** El corte de la web (`AppShell.module.scss`, 900px): desde aquí la barra lateral fija con nombres. */
+    const val ANCHO_BARRA_LATERAL = 900
+    /** El ancho de la barra lateral de la web (`--shell-sidebar-w`). */
+    const val BARRA_LATERAL_DP = 264
     const val ANCHO_DOS_COLUMNAS = 840
     const val ALTO_CORTO = 500
     /** Lo que tiene que sobrar sobre el tope para centrar; menos que eso se ve mejor a todo lo ancho. */
@@ -90,6 +96,8 @@ object NxAdaptable {
     const val TOPE_BIENVENIDA = 640
 
     fun usaRiel(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_RIEL
+    /** Un teléfono grande acostado (915 × 412) pasa de 900 de ancho pero es bajito: ese sigue con riel. */
+    fun barraLateral(anchoDp: Int, altoDp: Int): Boolean = anchoDp >= ANCHO_BARRA_LATERAL && altoDp >= ALTO_CORTO
     fun dosColumnas(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_DOS_COLUMNAS
     fun cabeceraCompacta(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp && altoDp < ALTO_CORTO
     /** null = ocupa todo el ancho (teléfono y tableta chica). */
@@ -100,6 +108,12 @@ object NxAdaptable {
 fun nxUsaRiel(): Boolean {
     val c = androidx.compose.ui.platform.LocalConfiguration.current
     return NxAdaptable.usaRiel(c.screenWidthDp, c.screenHeightDp)
+}
+
+@Composable
+fun nxBarraLateral(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return NxAdaptable.barraLateral(c.screenWidthDp, c.screenHeightDp)
 }
 
 @Composable

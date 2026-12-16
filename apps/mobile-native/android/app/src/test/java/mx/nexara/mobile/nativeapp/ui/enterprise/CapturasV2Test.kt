@@ -208,7 +208,20 @@ class CapturasV2Test {
                     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                         Column(Modifier.fillMaxWidth().height(altoActual.intValue.dp)) {
                             BarraDeEstadoDeCaptura()
-                            if (nxUsaRiel()) {
+                            if (nxBarraLateral()) {
+                                // Pantalla ancha (900 dp o más): la barra lateral de la web, con logo, pestañas y módulos.
+                                androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
+                                    mx.nexara.mobile.nativeapp.ui.console.NxBarraLateral(
+                                        pestanas = pestanasCon(chatSinLeer(tecnico), actividadesAbiertas(tecnico)),
+                                        extras = modulosDeBarra(tecnico),
+                                        pestanaActual = pestana,
+                                        rutaActual = null,
+                                        onPestana = {},
+                                        onModulo = {},
+                                    )
+                                    Column(Modifier.weight(1f).nxTopeLegible()) { contenido() }
+                                }
+                            } else if (nxUsaRiel()) {
                                 // Acostado o pantalla ancha: riel a la izquierda (como ConsoleNavHost), la pantalla sin
                                 // barra inferior y, si sobra ancho, centrada con su tope.
                                 androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
@@ -260,6 +273,11 @@ class CapturasV2Test {
             acciones = acciones,
         )
     }
+
+    /** Los módulos de la barra lateral: los de dirección, o los de un técnico. */
+    private fun modulosDeBarra(tecnico: Boolean): List<CoreExtraModule> =
+        if (tecnico) listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS)
+        else CoreExtraModule.entries.filter { it != CoreExtraModule.CONTROL }
 
     @Composable
     private fun BarraInferior(seleccionada: String, tecnico: Boolean = false, chat: Int? = chatSinLeer(tecnico)) {
