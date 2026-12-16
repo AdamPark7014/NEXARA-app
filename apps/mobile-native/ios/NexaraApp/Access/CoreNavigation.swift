@@ -342,8 +342,9 @@ enum CoreNavigation {
         return RolePanelMatrix.isExternalRole(canonical)
     }
 
-    /// Menú del shell = Core ∩ `GET me/navigation`. Como el sidebar web
-    /// (`shouldShowModuleInSidebar`), Clientes solo aparece con sector asignado.
+    /// Menú del shell = Core ∩ `GET me/navigation`. Clientes ya no sale en el menú de nadie (reestructura 2.1, 16-12,
+    /// como `shouldShowModuleInSidebar` de la web): los clientes viven en Servicios y en Operativo. Sus pantallas siguen
+    /// abriendo por liga (avisos y ligas viejas).
     /// Actividades y Mi perfil nunca faltan; sin respuesta de navegación se
     /// usan los módulos de Core que la web da a todo el personal.
     static func modules(for user: SessionUser?) -> [CoreModule] {
@@ -352,7 +353,7 @@ enum CoreNavigation {
         // dir_admin) le llegan comodines (`/erp/**`) y sus `moduleKeys` no traen `chat` ni
         // `asistencias`, así que filtrar por claves le escondía Chat y Asistencia.
         if user.isSuperAdmin {
-            return CoreModule.allCases.filter { $0 != .clientes || !ClientSector.sectors(for: user.email).isEmpty }
+            return CoreModule.allCases.filter { $0 != .clientes }
         }
         if let paths = user.navPaths, !paths.isEmpty {
             return CoreModule.allCases.filter { module in
@@ -360,7 +361,7 @@ enum CoreNavigation {
                 case .actividades, .perfil:
                     return true
                 case .clientes:
-                    return !ClientSector.sectors(for: user.email).isEmpty && routeAllows(paths, module)
+                    return false
                 case .asistencias, .chat:
                     return routeAllows(paths, module)
                 }
@@ -376,10 +377,7 @@ enum CoreNavigation {
             case .actividades, .perfil:
                 return true
             case .clientes:
-                // Como el sidebar web: hace falta sector por correo Y que
-                // `GET me/navigation` conceda `erp-clients`.
-                return !ClientSector.sectors(for: user.email).isEmpty
-                    && !module.navigationKeys.isDisjoint(with: nav)
+                return false
             case .asistencias, .chat:
                 return allowedByNavigation(module)
             }

@@ -32,6 +32,8 @@ struct ViaticosView: View {
     @State private var avisoAbierto = false
     /// La mesa de la gestora (13-12-2026): se esconde si el servidor contesta 403.
     @State private var veMesa = ViaticoSesion.veMesa
+    /// «Tu saldo de viáticos» (reestructura 7.3); nil = no se pudo leer y no se enseña.
+    @State private var saldo: SaldoViaticos?
 
     /// `Int` no es `Identifiable`, y `navigationDestination(item:)` lo exige.
     private struct ViaticoDestino: Identifiable, Hashable {
@@ -121,6 +123,10 @@ struct ViaticosView: View {
 
                     if cargando && vacio {
                         NxSkeletonList(itemCount: 4, itemHeight: 96)
+                    }
+
+                    if !enEquipo, !ViaticoSesion.administra, let saldo {
+                        TiraSaldoViaticos(saldo: saldo)
                     }
 
                     if enEquipo {
@@ -267,6 +273,10 @@ struct ViaticosView: View {
 
     private func cargar() async {
         if todos.isEmpty { cargando = true }
+        // El saldo va a la par de la lista; si falla se queda el último (o no sale).
+        let saldoEnCamino = Task { () -> SaldoViaticos? in
+            ViaticoSesion.administra ? nil : await ViaticosRepository.shared.miSaldo()
+        }
         do {
             todos = try await ViaticosRepository.shared.lista()
             error = nil
@@ -275,6 +285,7 @@ struct ViaticosView: View {
             // Se conserva lo que ya estaba: el aviso va arriba, no en su lugar.
             self.error = error.toUserMessage(fallback: "No se pudieron cargar tus viáticos")
         }
+        if let nuevo = await saldoEnCamino.value { saldo = nuevo }
         cargando = false
     }
 }
@@ -350,5 +361,51 @@ private struct TarjetaViatico: View {
         }
         .accessibilityLabel(descripcion)
         .accessibilityHint("Abre el viático")
+    }
+}
+
+
+/// «Tu saldo de viáticos» (reestructura 7.3, espejo de la tira web): lo que tiene para gastar en grande y, al lado, lo
+/// que está por recibir y por aprobar, que todavía no se puede gastar.
+struct TiraSaldoViaticos: View {
+    let saldo: SaldoViaticos
+
+    var body: some View {
+        let cifras = SaldoViaticosRules.cifras(saldo)
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            Text("Tu saldo de viáticos")
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.muted)
+            HStack(alignment: .top, spacing: NxSpacing.m) {
+                ForEach(Array(cifras.enumerated()), id: \.offset) { indice, cifra in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cifra.titulo)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        Text(cifra.monto)
+                            .font(.system(size: indice == 0 ? 22 : 16, weight: .bold).monospacedDigit())
+                            .foregroundStyle(indice == 0 ? NxColors.brandText : NxColors.fg)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        if let detalle = cifra.detalle {
+                            Text(detalle)
+                                .font(NxV2Type.secundario)
+                                .foregroundStyle(NxColors.muted)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(NxSpacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                .fill(NxColors.card)
+        )
     }
 }

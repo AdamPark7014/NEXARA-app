@@ -71,6 +71,17 @@ enum FlotillaRules {
         return GasolinaRules.agrupado(String(format: "%.0f", valor)) + " km"
     }
 
+    /// Reestructura 7.5, misma frase que la web: «En los últimos 3 tanques (1,290 km) gastó $3,675.00 de gasolina; al
+    /// rendimiento oficial habrían sido $2,654.00: $1,021.00 de más.»
+    static func gasolinaContraOficial(_ g: GasolinaContraOficial) -> String {
+        let tanques = g.tanques == 1 ? "En el último tanque" : "En los últimos \(g.tanques) tanques"
+        let base = "\(tanques) (\(km(g.km))) gastó \(pesos(g.gastoReal)) de gasolina; al rendimiento oficial habrían sido \(pesos(g.gastoEsperado))"
+        let diferencia = (g.diferencia * 100).rounded() / 100
+        if diferencia > 0 { return base + ": \(pesos(diferencia)) de más." }
+        if diferencia < 0 { return base + ": \(pesos(-diferencia)) de menos." }
+        return base + ": lo mismo."
+    }
+
     static func kmPorLitro(_ valor: Double?) -> String {
         guard let valor else { return "—" }
         return String(format: "%.1f km/L", valor)

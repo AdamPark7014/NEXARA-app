@@ -766,6 +766,13 @@ extension DemoStore {
         if parts[1] == "panel", method == "GET" {
             // Reestructura 14-12: a qué se carga el gasto y los rubros (hospedaje y casetas solo foráneo).
             switch parts.count > 2 ? parts[2] : "" {
+            case "mio":
+                // Reestructura 7.3: el saldo del técnico (en pesos).
+                return reply(dj(["saldo": dj([
+                    "paraGastar": 1850.0, "porComprobar": 2,
+                    "porRecibir": 600.0, "porRecibirCuantos": 1,
+                    "porAprobar": 420.0, "porAprobarCuantos": 1,
+                ])]))
             case "destinos":
                 return reply(dj(["proyectos": [
                     dj(["id": 31, "title": "CCTV Plaza Angelópolis"]),

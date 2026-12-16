@@ -405,6 +405,17 @@ struct FichaDireccionView: View {
             }
         }
         NxAgrupada(titulo: "Gasolina") {
+            if let g = f.gasolina {
+                // 7.5: el versus en dinero contra el rendimiento oficial (solo llega a quien ve costos).
+                Text(FlotillaRules.gasolinaContraOficial(g))
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(g.diferencia > 0 ? NxColors.warningText : NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s + 2)
+                if !f.cargas.isEmpty { NxAgrupadaDivisor() }
+            }
             if f.cargas.isEmpty { TextoVacio(texto: "Sin cargas todavía.") }
             ForEach(Array(f.cargas.enumerated()), id: \.offset) { indice, c in
                 if indice > 0 { NxAgrupadaDivisor() }

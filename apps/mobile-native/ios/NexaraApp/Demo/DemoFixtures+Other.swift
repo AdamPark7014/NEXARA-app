@@ -964,6 +964,9 @@ extension DemoStore {
                 dj(["id": 1, "fecha": iso(-20 * 1440), "concepto": "Cambio de aceite", "costo": 1800, "proveedor": "Taller Norte"]),
             ],
             "proximoServicio": dj(["faltanKm": 7540, "estado": "OK"]),
+            // Reestructura 7.5: el versus de gasolina en dinero (solo a quien ve costos).
+            "gasolina": dj(["tanques": 3, "km": 1290, "litrosReales": 150, "litrosEsperados": 108.4,
+                            "gastoReal": 3675, "gastoEsperado": 2654, "diferencia": 1021]),
             "costos": dj([
                 "porKm": 6.64,
                 "desglose": [

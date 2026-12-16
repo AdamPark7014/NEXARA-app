@@ -310,6 +310,13 @@ final class ViaticosRepository {
         )
     }
 
+    /// Reestructura 7.3: «Tu saldo de viáticos» de `GET viatics/panel/mio`. nil si no se pudo leer (la pantalla sigue
+    /// igual que antes).
+    func miSaldo() async -> SaldoViaticos? {
+        struct Panel: Decodable { let saldo: SaldoViaticos? }
+        return await leer(Panel.self, "viatics/panel/mio")?.saldo
+    }
+
     private func leer<T: Decodable>(_ tipo: T.Type, _ ruta: String) async -> T? {
         guard let data = try? await api.get(ruta) else { return nil }
         return try? JSONDecoder().decode(tipo, from: data)
@@ -550,5 +557,74 @@ struct BandejaMesa: Decodable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         items = (try? c.decode([FilaMesa].self, forKey: .items)) ?? []
+    }
+}
+
+
+/// `saldo` de `viatics/panel/mio` (reestructura 7.3), en pesos. Lo que tiene para gastar es lo ya entregado que aún no
+/// comprueba; lo aprobado sin entregar y lo pedido sin aprobar van aparte porque todavía no se puede gastar.
+struct SaldoViaticos: Decodable, Equatable {
+    var paraGastar: Double = 0
+    var porComprobar: Int = 0
+    var porRecibir: Double = 0
+    var porRecibirCuantos: Int = 0
+    var porAprobar: Double = 0
+    var porAprobarCuantos: Int = 0
+
+    init(paraGastar: Double = 0, porComprobar: Int = 0, porRecibir: Double = 0, porRecibirCuantos: Int = 0,
+         porAprobar: Double = 0, porAprobarCuantos: Int = 0) {
+        self.paraGastar = paraGastar
+        self.porComprobar = porComprobar
+        self.porRecibir = porRecibir
+        self.porRecibirCuantos = porRecibirCuantos
+        self.porAprobar = porAprobar
+        self.porAprobarCuantos = porAprobarCuantos
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        paraGastar = (try? c.decode(Double.self, forKey: .paraGastar)) ?? 0
+        porComprobar = (try? c.decode(Int.self, forKey: .porComprobar)) ?? 0
+        porRecibir = (try? c.decode(Double.self, forKey: .porRecibir)) ?? 0
+        porRecibirCuantos = (try? c.decode(Int.self, forKey: .porRecibirCuantos)) ?? 0
+        porAprobar = (try? c.decode(Double.self, forKey: .porAprobar)) ?? 0
+        porAprobarCuantos = (try? c.decode(Int.self, forKey: .porAprobarCuantos)) ?? 0
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case paraGastar, porComprobar, porRecibir, porRecibirCuantos, porAprobar, porAprobarCuantos
+    }
+}
+
+/// Las tres cifras de la tira «Tu saldo de viáticos» (espejo de `cifrasDeMiSaldo` de la web).
+enum SaldoViaticosRules {
+    struct Cifra: Equatable {
+        let titulo: String
+        let monto: String
+        let detalle: String?
+    }
+
+    static func cifras(_ s: SaldoViaticos) -> [Cifra] {
+        [
+            Cifra(
+                titulo: "Tienes para gastar",
+                monto: Dinero.pesos(Dinero.deApi(s.paraGastar)),
+                detalle: s.porComprobar > 0 ? cuantos(s.porComprobar, "por comprobar") : nil
+            ),
+            Cifra(
+                titulo: "Por recibir",
+                monto: Dinero.pesos(Dinero.deApi(s.porRecibir)),
+                detalle: s.porRecibirCuantos > 0 ? cuantos(s.porRecibirCuantos, "aprobado", "aprobados") : nil
+            ),
+            Cifra(
+                titulo: "Por aprobar",
+                monto: Dinero.pesos(Dinero.deApi(s.porAprobar)),
+                detalle: s.porAprobarCuantos > 0 ? cuantos(s.porAprobarCuantos, "pedido", "pedidos") : nil
+            ),
+        ]
+    }
+
+    private static func cuantos(_ n: Int, _ uno: String, _ varios: String? = nil) -> String {
+        "\(n) \(n == 1 ? uno : (varios ?? uno))"
     }
 }

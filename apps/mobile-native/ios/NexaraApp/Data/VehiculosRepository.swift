@@ -443,9 +443,12 @@ struct FichaDireccion: Decodable {
     var servicios: [ServicioFicha] = []
     var proximoServicio: ProximoServicioFicha?
     var costos: CostosFicha?
+    /// Reestructura 7.5: lo que gastó de gasolina contra lo que habría gastado al rendimiento oficial. Solo llega a
+    /// quien ve costos (a los demás `null`).
+    var gasolina: GasolinaContraOficial?
 
     private enum CodingKeys: String, CodingKey {
-        case odometro, rendimiento, cargas, viajes, servicios, proximoServicio, costos
+        case odometro, rendimiento, cargas, viajes, servicios, proximoServicio, costos, gasolina
     }
 
     init(from decoder: Decoder) throws {
@@ -457,7 +460,17 @@ struct FichaDireccion: Decodable {
         servicios = (try? c.decode([ServicioFicha].self, forKey: .servicios)) ?? []
         proximoServicio = try? c.decode(ProximoServicioFicha.self, forKey: .proximoServicio)
         costos = try? c.decode(CostosFicha.self, forKey: .costos)
+        gasolina = try? c.decode(GasolinaContraOficial.self, forKey: .gasolina)
     }
+}
+
+/// `gasolina` de `vehicles/ficha/:id` (`gasolinaContraOficial` de la API): mismos km y precio, cambia el rendimiento.
+struct GasolinaContraOficial: Decodable, Equatable {
+    var tanques: Int
+    var km: Double
+    var gastoReal: Double
+    var gastoEsperado: Double
+    var diferencia: Double
 }
 
 private struct FlotillaLista: Decodable {
