@@ -200,12 +200,16 @@ struct TeamBoardView: View {
 
     /// Aro elegido en la barra; nil = todos.
     @State private var filtro: ActividadesAro?
+    /// «Qué actividades ver» (reestructura 6.2 y 6.3).
+    @State private var clase: ClaseDeActividad = .todas
 
     private var estado: ActividadesPantalla {
         .de(cargando: loading, error: error, hayDatos: !users.isEmpty)
     }
 
-    private var visibles: [TeamBoardUser] { ActividadesEquipo.filtrar(users, filtro) }
+    private var visibles: [TeamBoardUser] {
+        ActividadesEquipo.filtrar(ActividadesEquipo.filtrar(users, filtro), clase: clase)
+    }
 
     private var rangoIndice: Int { ActividadesRango.allCases.firstIndex(of: rango) ?? 0 }
 
@@ -287,24 +291,27 @@ struct TeamBoardView: View {
     private var personas: some View {
         if visibles.isEmpty {
             NxEmptyState(
-                title: "Nadie en «\(filtro?.etiqueta ?? "")»",
-                subtitle: "Nadie de tu equipo está en ese estado ahora.",
+                title: clase == .todas ? "Nadie en «\(filtro?.etiqueta ?? "")»" : "Nadie con actividades «\(clase.etiqueta.lowercased())»",
+                subtitle: clase == .todas ? "Nadie de tu equipo está en ese estado ahora." : "Nadie de tu equipo tiene abierta una actividad de ese tipo.",
                 systemImage: "person.2",
                 actionLabel: "Ver a todos",
-                onAction: { filtro = nil }
+                onAction: { filtro = nil; clase = .todas }
             )
         } else {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // Sin la cuenta: «de 10 en el equipo» ya está en la tira de cifras.
                 NxDenseSectionHeader(
                     title: "Personas",
-                    hint: filtro.map { "Solo: \($0.etiqueta.lowercased())" }
+                    hint: pistaDeFiltros
                 ) {
-                    if filtro != nil {
-                        Button("Ver a todos") { filtro = nil }
-                            .font(NxType.labelLarge)
-                            .foregroundStyle(NxColors.brandText)
-                            .nxTapTarget()
+                    HStack(spacing: NxSpacing.s) {
+                        selectorDeClase
+                        if filtro != nil {
+                            Button("Ver a todos") { filtro = nil }
+                                .font(NxType.labelLarge)
+                                .foregroundStyle(NxColors.brandText)
+                                .nxTapTarget()
+                        }
                     }
                 }
                 NxAgrupadaLista(visibles) { user in
@@ -314,6 +321,37 @@ struct TeamBoardView: View {
                     .buttonStyle(NxPressableStyle())
                 }
             }
+        }
+    }
+
+    private var pistaDeFiltros: String? {
+        let partes = [filtro.map { $0.etiqueta.lowercased() }, clase == .todas ? nil : clase.etiqueta.lowercased()]
+            .compactMap { $0 }
+        return partes.isEmpty ? nil : "Solo: " + partes.joined(separator: " · ")
+    }
+
+    /// «Qué actividades ver»: un menú con la cuenta de cada clase. Con una API vieja (sin `clase`) no sale.
+    @ViewBuilder
+    private var selectorDeClase: some View {
+        let cuentas = ActividadesEquipo.cuentasPorClase(users)
+        if !cuentas.isEmpty {
+            Menu {
+                Picker("Qué actividades ver", selection: $clase) {
+                    ForEach(cuentas, id: \.clase) { fila in
+                        Text(fila.clase == .todas ? "Todas · \(fila.cuantas)" : "\(fila.clase.etiqueta) · \(fila.cuantas)")
+                            .tag(fila.clase)
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(clase.etiqueta)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
+                }
+                .font(NxType.labelLarge)
+                .foregroundStyle(NxColors.brandText)
+                .nxTapTarget()
+            }
+            .accessibilityLabel("Qué actividades ver: \(clase.etiqueta)")
         }
     }
 
@@ -725,6 +763,13 @@ private struct PersonBoardCard: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                // 6.2 y 6.3: dónde vive esa actividad («Proyecto IPADE», «Servicio de TaskUs», «Operativo»).
+                if let lugar = ActividadesEquipo.lugar(user) {
+                    Text(lugar)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                }
                 // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
                 ForEach(Array(lineasContexto.enumerated()), id: \.offset) { indice, linea in
                     let tarde = aro == .atrasado && indice == lineasContexto.count - 1

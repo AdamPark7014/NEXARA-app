@@ -578,6 +578,9 @@ struct ProyectoResumenSalud: Decodable, Hashable {
     /// Sin ficha completa (`false`) o en curso sin plan: va a «Datos por llenar», como en la web.
     var fichaOk: Bool?
     var planOk: Bool?
+    /// Lo que la API dice que le falta (`completitud.faltantes`, 3.9 incluye «Equipo con su papel»). nil con una API
+    /// que no lo manda: la ficha cae a su regla local.
+    var faltantes: [ProyectoFaltanteApi]?
 
     private enum CodingKeys: String, CodingKey {
         case salud, etiqueta, enRiesgo, diasDeRetraso, diasRestantes, motivo, avance, requerimientos, completitud
@@ -586,6 +589,7 @@ struct ProyectoResumenSalud: Decodable, Hashable {
     private struct Completitud: Decodable {
         let fichaOk: Bool?
         let planOk: Bool?
+        let faltantes: [ProyectoFaltanteApi]?
     }
 
     init(from decoder: Decoder) throws {
@@ -601,7 +605,15 @@ struct ProyectoResumenSalud: Decodable, Hashable {
         let completitud = try? c.decode(Completitud.self, forKey: .completitud)
         fichaOk = completitud?.fichaOk
         planOk = completitud?.planOk
+        faltantes = completitud?.faltantes
     }
+}
+
+/// Un pendiente de `completitud.faltantes` (`proyecto-completitud.ts`): clave, qué falta y cómo se completa.
+struct ProyectoFaltanteApi: Decodable, Hashable {
+    let clave: String
+    let etiqueta: String
+    var ayuda: String?
 }
 
 struct ProyectoEtapa: Decodable, Identifiable, Hashable {

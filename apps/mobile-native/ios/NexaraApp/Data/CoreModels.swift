@@ -704,6 +704,11 @@ struct TeamBoardOpenActivity: Decodable, Identifiable, Hashable {
     let pausadaPor: MyActivityAssigner?
     let motivoPausa: String?
     let sesionAbiertaDesde: String?
+    /// Reestructura 6.2 y 6.3 (`quien-hace-que.ts`): CAMPO | ADMINISTRATIVA, PROYECTO | SERVICIO | OPERATIVO y dónde
+    /// vive («Proyecto IPADE», «Servicio de TaskUs», «Operativo»). nil con una API vieja.
+    var clase: String? = nil
+    var vertiente: String? = nil
+    var lugar: String? = nil
 
     var sesion: SesionActividad {
         SesionActividad(

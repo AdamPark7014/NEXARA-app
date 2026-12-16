@@ -267,6 +267,19 @@ extension DemoStore {
         ])
         if let state { json["evidenceStatus"] = state.status }
         json.merge(sesionJSON(a)) { _, sesion in sesion }
+        // Reestructura 6.2 y 6.3: clase, vertiente y dónde vive (`quien-hace-que.ts`).
+        let administrativa = ["comercial", "tarea", "administrativa"].contains(a.kind)
+        json["clase"] = administrativa ? "ADMINISTRATIVA" : "CAMPO"
+        if let pid = a.projectId, let p = DemoData.projects.first(where: { $0.id == pid }) {
+            json["vertiente"] = "PROYECTO"
+            json["lugar"] = "Proyecto \(p.title)"
+        } else if a.kind == "servicio" {
+            json["vertiente"] = "SERVICIO"
+            json["lugar"] = "Servicio de \(DemoData.client(serviceId: a.clientServiceId)?.name ?? "cliente")"
+        } else {
+            json["vertiente"] = "OPERATIVO"
+            json["lugar"] = "Operativo"
+        }
         return json
     }
 

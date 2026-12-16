@@ -1202,6 +1202,54 @@ enum ActividadesEquipo {
         guard let aro else { return users }
         return users.filter { self.aro($0.status) == aro }
     }
+
+    /// Reestructura 6.2 y 6.3: «Qué actividades ver», el mismo selector que la web (Todas, De campo, Administrativas,
+    /// Proyectos, Servicios, Operativo). Deja a las personas con al menos una actividad abierta de esa clase.
+    static func filtrar(_ users: [TeamBoardUser], clase: ClaseDeActividad) -> [TeamBoardUser] {
+        guard clase != .todas else { return users }
+        return users.filter { ($0.openActivities ?? []).contains(where: clase.coincide) }
+    }
+
+    /// Cuántas actividades abiertas hay de cada clase; vacío si la API aún no manda `clase` (el selector no sale).
+    static func cuentasPorClase(_ users: [TeamBoardUser]) -> [(clase: ClaseDeActividad, cuantas: Int)] {
+        let abiertas = users.flatMap { $0.openActivities ?? [] }
+        guard abiertas.contains(where: { $0.clase != nil || $0.vertiente != nil }) else { return [] }
+        return ClaseDeActividad.allCases.map { c in (c, abiertas.filter(c.coincide).count) }
+    }
+
+    /// Dónde vive la actividad que se ve en la tarjeta («Proyecto IPADE»); nil si no lo dice.
+    static func lugar(_ user: TeamBoardUser) -> String? {
+        ActividadesTexto.limpio(user.openActivities?.first?.lugar)
+    }
+}
+
+/// Las seis maneras de ver las actividades del equipo (web `FILTROS_CLASE`).
+enum ClaseDeActividad: String, CaseIterable, Identifiable {
+    case todas, campo, administrativas, proyectos, servicios, operativo
+
+    var id: String { rawValue }
+
+    var etiqueta: String {
+        switch self {
+        case .todas: return "Todas"
+        case .campo: return "De campo"
+        case .administrativas: return "Administrativas"
+        case .proyectos: return "Proyectos"
+        case .servicios: return "Servicios"
+        case .operativo: return "Operativo"
+        }
+    }
+
+    func coincide(_ a: TeamBoardOpenActivity) -> Bool {
+        switch self {
+        case .todas: return true
+        case .campo: return a.clase?.uppercased() == "CAMPO"
+        case .administrativas: return a.clase?.uppercased() == "ADMINISTRATIVA"
+        case .proyectos: return a.vertiente?.uppercased() == "PROYECTO"
+        case .servicios: return a.vertiente?.uppercased() == "SERVICIO"
+        case .operativo: return a.vertiente?.uppercased() == "OPERATIVO"
+        }
+    }
 }
 
 // MARK: - KPI de una persona (Android `BoardKpis`)

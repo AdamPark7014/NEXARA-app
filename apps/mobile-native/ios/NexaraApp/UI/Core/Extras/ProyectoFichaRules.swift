@@ -170,17 +170,36 @@ extension ProyectoDetalleRules {
     struct Faltante: Equatable, Identifiable {
         let etiqueta: String
         let donde: DondeFalta
+        var ayuda: String? = nil
         var id: String { etiqueta }
     }
 
-    /// Lo que todavía no se ha capturado. Quien lo lleva cuenta como una persona: «equipo» es que haya otra.
+    /// Lo que todavía no se ha capturado. Si la API manda `completitud.faltantes` (Android hace lo mismo), manda ella:
+    /// ahí viene «Equipo con su papel» (3.9) con a quién le falta decir qué hará. Si no, la regla local de siempre:
+    /// quien lo lleva cuenta como una persona y «equipo» es que haya otra.
     static func faltantes(_ p: ProyectoDetalle) -> [Faltante] {
         if cerrado(p.status) { return [] }
+        if let deApi = p.resumen?.faltantes {
+            var vistos = Set<String>()
+            return deApi.compactMap { f in
+                guard vistos.insert(f.etiqueta).inserted else { return nil }
+                return Faltante(etiqueta: f.etiqueta, donde: dondeDe(f.clave), ayuda: f.ayuda?.nilSiVacio)
+            }
+        }
         var falta: [Faltante] = []
         if (p.endDate ?? "").trimmingCharacters(in: .whitespaces).isEmpty { falta.append(Faltante(etiqueta: "Fecha de entrega", donde: .resumen)) }
         if (p.members ?? []).count <= 1 { falta.append(Faltante(etiqueta: "Equipo de trabajo", donde: .equipo)) }
         if (p.requirements ?? []).isEmpty { falta.append(Faltante(etiqueta: "Requerimientos del sitio", donde: .requerimientos)) }
         return falta
+    }
+
+    /// A qué parte de la ficha lleva tocar un pendiente de la API.
+    static func dondeDe(_ clave: String) -> DondeFalta {
+        switch clave {
+        case "equipo_con_papel", "equipo": return .equipo
+        case "requerimientos": return .requerimientos
+        default: return .resumen
+        }
     }
 
     /// Hoy en México como AAAA-MM-DD (lo que la persona llama «hoy»).

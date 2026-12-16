@@ -254,7 +254,7 @@ struct ProyectoDetalleView: View {
             NxAgrupada(titulo: faltan.count == 1 ? "Al plan le falta 1 cosa" : "Al plan le falta \(faltan.count) cosas") {
                 ForEach(Array(faltan.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { NxAgrupadaDivisor() }
-                    NxFila(titulo: f.etiqueta, chevron: true, onClick: {
+                    NxFila(titulo: f.etiqueta, subtitulo: f.ayuda, chevron: true, onClick: {
                         switch f.donde {
                         case .resumen: ir("resumen")
                         case .equipo: ir("equipo")
