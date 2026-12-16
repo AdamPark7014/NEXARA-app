@@ -149,7 +149,21 @@ class KpisEquipoViewModel(app: Application) : CargaViewModel<KpisEquipoDto>(app)
 class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumenDto>>(app) {
     override val mensajeDeFallo = "No se pudieron cargar los proyectos"
 
-    override suspend fun cargar(): List<ProyectoResumenDto> = repo.proyectos()
+    override suspend fun cargar(): List<ProyectoResumenDto> {
+        // Actuales y anteriores (2.3, 2.7) se leen aparte: si fallan, la lista de siempre se ve igual.
+        runCatching { repo.situacionClientes() }.onSuccess { _situaciones.value = ProyectosRules.situaciones(it) }
+        return repo.proyectos()
+    }
+
+    /** Situación de cada cliente de proyecto, por su id de operación. Vacío: aún no llega o no llegó. */
+    private val _situaciones = MutableStateFlow<Map<Long, ProyectosRules.Situacion>>(emptyMap())
+    val situaciones: StateFlow<Map<Long, ProyectosRules.Situacion>> = _situaciones
+
+    /** Los clientes abren en los actuales; los anteriores viven en su chip (Adam, 13-12-2026). */
+    private val _grupo = MutableStateFlow(ProyectosRules.GrupoCliente.ACTUAL)
+    val grupo: StateFlow<ProyectosRules.GrupoCliente> = _grupo
+
+    fun elegirGrupo(g: ProyectosRules.GrupoCliente) { _grupo.value = g }
 
     private val _filtro = MutableStateFlow(ProyectosRules.Filtro.VIGENTES)
     val filtro: StateFlow<ProyectosRules.Filtro> = _filtro

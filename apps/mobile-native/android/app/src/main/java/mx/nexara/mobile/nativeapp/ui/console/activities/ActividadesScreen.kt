@@ -337,7 +337,10 @@ internal fun TeamBoardContent(
 ) {
     /** Aro elegido en la barra; null = todos. */
     var filtro by rememberSaveable { mutableStateOf<EquipoAro?>(null) }
-    val visibles = EquipoEstado.filtrar(users, filtro)
+    /** Tipo de trabajo o vertiente (6.2, 6.3); null = todo. */
+    var ver by rememberSaveable { mutableStateOf<EquipoEstado.Ver?>(null) }
+    val opcionesVer = EquipoEstado.opcionesVer(users)
+    val visibles = EquipoEstado.filtrarVer(EquipoEstado.filtrar(users, filtro), ver.takeIf { v -> opcionesVer.any { it.first == v } })
     val metricas = EquipoEstado.metricas(users)
     val estado = nxEstadoPantalla(cargando = loading, error = error, hayDatos = users.isNotEmpty())
     // Los «hace X min» se cuentan contra el último refresco de la pizarra (cada 30 s), como en la web.
@@ -422,13 +425,30 @@ internal fun TeamBoardContent(
                                 }
                             }
                         }
+                        // Tipo de trabajo y vertiente (6.2, 6.3): solo si la API ya los manda; cada pastilla dice
+                        // cuántas actividades abiertas hay de esa clase.
+                        if (opcionesVer.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                                    opcionesVer.forEach { (v, n) ->
+                                        NxFilterPill(
+                                            label = v.etiqueta,
+                                            count = n,
+                                            color = null,
+                                            selected = ver == v,
+                                            onClick = { ver = if (ver == v) null else v },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         if (visibles.isEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 NxEmptyState(
-                                    title = "Nadie en «${filtro?.etiqueta.orEmpty()}»",
-                                    subtitle = "Nadie de tu equipo está en ese estado ahora.",
+                                    title = "Nadie en «${listOfNotNull(filtro?.etiqueta, ver?.etiqueta).joinToString(" · ")}»",
+                                    subtitle = "Nadie de tu equipo está así ahora.",
                                     actionLabel = "Ver a todos",
-                                    onAction = { filtro = null },
+                                    onAction = { filtro = null; ver = null },
                                     icon = Icons.Outlined.Groups,
                                 )
                             }
@@ -775,8 +795,9 @@ private fun PersonBoardCard(
                 overflow = TextOverflow.Ellipsis,
             )
             // Folio, encargo y situación (o la entrada y el «sin nada hace»): una sola línea de datos.
-            val contexto = EquipoEstado.contexto(user, ahora).lines()
-                .filter { it != CoreActivityRules.boardStatusLabel("activo") }
+            // Dónde vive lo que hace (6.3) va primero: «Proyecto IPADE · AN-1042 · Atrasado 20 min».
+            val contexto = (listOfNotNull(EquipoEstado.lugar(user)) + EquipoEstado.contexto(user, ahora).lines())
+                .filter { it.isNotBlank() && it != CoreActivityRules.boardStatusLabel("activo") }
                 .joinToString(" · ")
             if (contexto.isNotBlank()) {
                 Text(

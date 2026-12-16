@@ -614,6 +614,16 @@ internal fun FichaDireccionContenido(
             item(key = "gasolina") {
                 val cargas = f.cargas.orEmpty()
                 NxGrupo(titulo = "Gasolina") {
+                    // 7.5: cuánto gastó contra lo que habría gastado al rendimiento oficial (solo llega a quien ve costos).
+                    FlotillaRules.gastoContraOficial(f.gasolina)?.let { linea ->
+                        NxFila(
+                            principal = linea,
+                            negrita = false,
+                            flecha = false,
+                            maxLineasPrincipal = 4,
+                            separador = cargas.isNotEmpty(),
+                        )
+                    }
                     if (cargas.isEmpty()) FilaVacia("Sin cargas todavía.")
                     cargas.forEachIndexed { i, c ->
                         FilaImporte(

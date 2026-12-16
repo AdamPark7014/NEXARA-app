@@ -276,6 +276,19 @@ data class FichaDireccionDto(
     val servicios: List<ServicioFichaDto>? = null,
     val proximoServicio: ProximoServicioDto? = null,
     val costos: CostosFichaDto? = null,
+    /** Punto 7.5: gasto real de gasolina contra el que habría tenido al rendimiento oficial. `null` a quien no ve costos. */
+    val gasolina: GasolinaContraOficialDto? = null,
+)
+
+/** `ficha.gasolina` (7.5): sobre los mismos tanques medidos de la gráfica (hasta 8), mismo precio por litro. */
+data class GasolinaContraOficialDto(
+    val tanques: Int? = null,
+    val km: Double? = null,
+    val litrosReales: Double? = null,
+    val litrosEsperados: Double? = null,
+    val gastoReal: Double? = null,
+    val gastoEsperado: Double? = null,
+    val diferencia: Double? = null,
 )
 
 /**

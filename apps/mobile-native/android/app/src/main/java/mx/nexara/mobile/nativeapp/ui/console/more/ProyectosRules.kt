@@ -94,6 +94,37 @@ object ProyectosRules {
         }
     }
 
+    // ── Actuales y anteriores (2.3, 2.7) ────────────────────────────────────
+
+    enum class GrupoCliente { ACTUAL, ANTERIOR }
+
+    /** Por qué un cliente es anterior («Su proyecto ya terminó», «Archivado»); null si es actual. */
+    data class Situacion(val grupo: GrupoCliente, val texto: String?)
+
+    private val ACTUAL = Situacion(GrupoCliente.ACTUAL, null)
+
+    /**
+     * Lo que contestó `proyectos/clientes/situacion`, por el cliente de operación (el que llevan los proyectos). Lo que
+     * no es una situación se ignora. Un «archivado» que ya no lo está lo corrige la siguiente lectura.
+     */
+    fun situaciones(filas: List<mx.nexara.mobile.nativeapp.data.api.SituacionClienteDto>): Map<Long, Situacion> =
+        filas.mapNotNull { f ->
+            val id = f.serviceClientId ?: return@mapNotNull null
+            val grupo = when (f.grupo) {
+                "ACTUAL" -> GrupoCliente.ACTUAL
+                "ANTERIOR" -> GrupoCliente.ANTERIOR
+                else -> return@mapNotNull null
+            }
+            id to Situacion(grupo, f.texto?.trim()?.ifEmpty { null })
+        }.toMap()
+
+    /** Sin dato de la API, el cliente queda en actuales: nunca se esconde a alguien por una lectura que no llegó. */
+    fun situacionDe(mapa: Map<Long, Situacion>, clienteId: Long): Situacion = mapa[clienteId] ?: ACTUAL
+
+    /** Cuántos clientes hay en cada grupo. */
+    fun porGrupo(clientes: List<ClienteDeProyecto>, mapa: Map<Long, Situacion>): Map<GrupoCliente, Int> =
+        GrupoCliente.entries.associateWith { g -> clientes.count { situacionDe(mapa, it.id).grupo == g } }
+
     /** Un cliente de proyecto con lo que tiene abierto (la vista «Clientes de proyecto» de la web). */
     data class ClienteDeProyecto(val id: Long, val nombre: String, val abiertos: Int, val enRiesgo: Int, val total: Int)
 

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
+import mx.nexara.mobile.nativeapp.data.api.SaldoViaticosDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
@@ -53,6 +54,8 @@ data class ViaticosUiState(
     val mesaError: String? = null,
     /** La fila que se está aprobando o rechazando: sus botones se apagan (doble toque). */
     val mesaOcupada: String? = null,
+    /** «Tu saldo de viáticos» (7.3). `null` mientras no llega o si la API aún no lo manda: no se inventan ceros. */
+    val saldo: SaldoViaticosDto? = null,
 ) {
     /** Cuántos del equipo esperan una decisión: es la insignia de la pestaña. */
     val porAutorizar: Int get() = delEquipo.count { it.estaPendiente() }
@@ -89,6 +92,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
+                if (_state.value.pideViaticos) cargarSaldo()
                 val todos = withContext(Dispatchers.IO) { repo.lista() }
                 val yo = _state.value.miUsuarioId
                 _state.update {
@@ -110,6 +114,14 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             }
+        }
+    }
+
+    /** Aparte de la lista: si el saldo falla, la lista se ve igual y la tira simplemente no sale. */
+    private fun cargarSaldo() {
+        viewModelScope.launch {
+            val saldo = withContext(Dispatchers.IO) { runCatching { repo.miSaldo() }.getOrNull() }
+            if (saldo != null) _state.update { it.copy(saldo = saldo) }
         }
     }
 

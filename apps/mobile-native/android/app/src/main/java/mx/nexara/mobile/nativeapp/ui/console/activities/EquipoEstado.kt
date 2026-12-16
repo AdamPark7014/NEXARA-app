@@ -282,6 +282,38 @@ object EquipoEstado {
     fun filtrar(users: List<TeamBoardUserDto>, aro: EquipoAro?): List<TeamBoardUserDto> =
         if (aro == null) users else users.filter { aro(it.status) == aro }
 
+    // ── Tipo de trabajo y vertiente (puntos 6.2 y 6.3) ───────────────────────
+
+    /** Lo mismo que `VER_ACTIVIDADES` de la web: un tipo de trabajo o una vertiente. */
+    enum class Ver(val clave: String, val etiqueta: String) {
+        CAMPO("campo", "De campo"),
+        ADMINISTRATIVA("administrativa", "Administrativas"),
+        PROYECTO("PROYECTO", "Proyectos"),
+        SERVICIO("SERVICIO", "Servicios"),
+        OPERATIVO("OPERATIVO", "Operativo"),
+    }
+
+    private fun cumple(a: mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto, ver: Ver): Boolean =
+        a.clase == ver.clave || a.vertiente == ver.clave
+
+    /**
+     * Cuántas actividades abiertas hay de cada tipo y en cada vertiente. Vacío con una API que aún no manda `clase`
+     * (no se ofrece un filtro que no filtraría nada) y sin las opciones en cero.
+     */
+    fun opcionesVer(users: List<TeamBoardUserDto>): List<Pair<Ver, Int>> {
+        val abiertas = users.flatMap { it.openActivities.orEmpty() }
+        if (abiertas.none { it.clase != null || it.vertiente != null }) return emptyList()
+        return Ver.entries.map { v -> v to abiertas.count { cumple(it, v) } }.filter { it.second > 0 }
+    }
+
+    /** Quien trae abierta al menos una actividad de ese tipo o vertiente; `null` = todos. */
+    fun filtrarVer(users: List<TeamBoardUserDto>, ver: Ver?): List<TeamBoardUserDto> =
+        if (ver == null) users else users.filter { u -> u.openActivities.orEmpty().any { cumple(it, ver) } }
+
+    /** Dónde vive lo que está haciendo («Proyecto IPADE»): la primera abierta, que es la que dice [queHace]. */
+    fun lugar(user: TeamBoardUserDto): String? =
+        user.openActivities.orEmpty().firstOrNull()?.lugar?.trim()?.takeIf { it.isNotEmpty() }
+
     // ── Horas y fechas en hora de México ────────────────────────────────────
 
     private fun instante(iso: String?): Instant? = CoreActivityRules.parseInstant(iso, MX)

@@ -201,7 +201,28 @@ data class OpcionesServicioDto(val clientes: List<ClienteServicioDto>? = null)
 
 data class ClienteServicioDto(val id: Long, val nombre: String? = null)
 
+/**
+ * `GET viatics/panel/mio` (punto 7.3): lo que el personal trae para gastar. Solo se lee `saldo`; una API anterior no
+ * lo manda y entonces la pantalla se queda con lo de siempre.
+ */
+data class PanelMioDto(val saldo: SaldoViaticosDto? = null)
+
+data class SaldoViaticosDto(
+    /** Ya entregado y sin comprobar, en pesos. */
+    val paraGastar: Double? = null,
+    val porComprobar: Int? = null,
+    /** Aprobado, todavía sin entregar. */
+    val porRecibir: Double? = null,
+    val porRecibirCuantos: Int? = null,
+    /** Pedido y sin respuesta. */
+    val porAprobar: Double? = null,
+    val porAprobarCuantos: Int? = null,
+)
+
 interface ViaticosApi {
+
+    @GET("viatics/panel/mio")
+    suspend fun mio(): PanelMioDto
 
     /**
      * `GET viatics` — sin `limit`, el API devuelve el arreglo completo (tope de

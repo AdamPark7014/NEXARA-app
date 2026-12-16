@@ -32,6 +32,10 @@ interface CoreExtrasApi {
     @GET("proyectos")
     suspend fun proyectos(): List<ProyectoResumenDto>
 
+    /** Clientes actuales y anteriores (2.3, 2.7). Va antes de `proyectos/{id}` en la API; sin nombres ni montos. */
+    @GET("proyectos/clientes/situacion")
+    suspend fun situacionClientes(): List<SituacionClienteDto>
+
     /** Todo el proyecto: etapas, alcance, requerimientos, equipo, documentos y actividades. */
     @GET("proyectos/{id}")
     suspend fun proyecto(@Path("id") id: Long): ProyectoDetalleDto
@@ -514,4 +518,16 @@ data class StockLevelDto(
     val product: StockProductoDto? = null,
     val warehouse: StockAlmacenDto? = null,
     val location: StockUbicacionDto? = null,
+)
+
+/**
+ * `GET proyectos/clientes/situacion`, una fila por cliente del padrón. `grupo`: ACTUAL | ANTERIOR. `motivo`: ARCHIVADO |
+ * PROYECTOS_TERMINADOS | COTIZACION_RECHAZADA. `serviceClientId` es el cliente de operación que llevan los proyectos.
+ */
+data class SituacionClienteDto(
+    val salesClientId: Long? = null,
+    val serviceClientId: Long? = null,
+    val grupo: String? = null,
+    val motivo: String? = null,
+    val texto: String? = null,
 )

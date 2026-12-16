@@ -59,6 +59,13 @@ class CoreActivitiesRepository(context: Context) {
         tokenProvider = { authRepo.token() },
         companyIdProvider = { authRepo.companyId() },
     ).create(CoreActivitiesApi::class.java)
+    private val perfilApi: mx.nexara.mobile.nativeapp.data.api.PerfilUnicoApi = ApiClient.authed(
+        tokenProvider = { authRepo.token() },
+        companyIdProvider = { authRepo.companyId() },
+    ).create(mx.nexara.mobile.nativeapp.data.api.PerfilUnicoApi::class.java)
+
+    /** «Lo tuyo hoy» (6.6): `GET me/perfil`, una sola llamada para las seis partes. */
+    suspend fun miPerfilUnico(): mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto = perfilApi.miPerfil()
 
     // ── Mis actividades ─────────────────────────────────────────────────────
 

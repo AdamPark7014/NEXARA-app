@@ -36,6 +36,9 @@ class CoreExtrasRepository(context: Context) {
     suspend fun proyectos(): List<ProyectoResumenDto> =
         withContext(Dispatchers.IO) { api.proyectos() }
 
+    suspend fun situacionClientes(): List<mx.nexara.mobile.nativeapp.data.api.SituacionClienteDto> =
+        withContext(Dispatchers.IO) { api.situacionClientes() }
+
     suspend fun proyecto(id: Long): ProyectoDetalleDto =
         withContext(Dispatchers.IO) { api.proyecto(id) }
 

@@ -56,6 +56,8 @@ data class InicioUiState(
     val festivos: FestivosMioDto? = null,
     /** La unidad que traigo asignada (`GET vehicles/mis-vehiculos`, la «activa»); null sin unidad, sin permiso de Vehículos o sin señal. */
     val vehiculoFuera: AsignacionActivaDto? = null,
+    /** «Lo tuyo hoy» (6.6, `GET me/perfil`); null si falló, la API aún no lo tiene o no es de campo. */
+    val perfil: mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto? = null,
 ) {
     val actual: MyActivityItemDto? get() = InicioRules.actividadActual(open)
     val siguientes: List<MyActivityItemDto> get() = InicioRules.siguientes(open, actual)
@@ -127,6 +129,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         cargarVehiculo()
+        cargarPerfil(enVivo)
         viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) { repo.myActivities() }
@@ -162,6 +165,20 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) { runCatching { vehiculosRepo.misVehiculos().activa } }
             r.onSuccess { activa -> _state.update { it.copy(vehiculoFuera = activa) } }
+        }
+    }
+
+    /** El perfil se mueve con las actividades, pero no hace falta a cada aviso: uno cada 60 s basta. */
+    private var perfilCargadoMs = 0L
+
+    private fun cargarPerfil(enVivo: Boolean) {
+        val ahora = System.currentTimeMillis()
+        if (enVivo && ahora - perfilCargadoMs < 60_000) return
+        perfilCargadoMs = ahora
+        viewModelScope.launch {
+            val p = withContext(Dispatchers.IO) { runCatching { repo.miPerfilUnico() }.getOrNull() }
+            // Si falla se queda lo último: la tira no se borra por un tropiezo de señal.
+            if (p != null) _state.update { it.copy(perfil = p) }
         }
     }
 

@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -164,6 +166,8 @@ fun InicioScreen(
     onOpenPerfil: (() -> Unit)? = null,
     /** «Registrar regreso» de la unidad que sigue fuera: abre Vehículos directo en el checklist de regreso; null = el rol no abre Vehículos. */
     onRegistrarRegreso: (() -> Unit)? = null,
+    /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo (actividades, viáticos, vehículo, herramienta, kit, rendimiento). */
+    onAbrirParteDelPerfil: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -366,6 +370,15 @@ fun InicioScreen(
                     }
                 }
                 if (!state.isLoading && !accesosPuestos) item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                // «Lo tuyo hoy» (6.6): el perfil único de instaladores y soporte, una sola llamada a `me/perfil`.
+                state.perfil?.takeIf { PerfilUnicoRules.mostrar(it) }?.let { perfil ->
+                    item(key = "lo-tuyo") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionTitle("Lo tuyo hoy")
+                            NxMetricStrip(items = PerfilUnicoRules.tarjetas(perfil), onSelect = onAbrirParteDelPerfil)
+                        }
+                    }
+                }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
                     item(key = "que-sigue") {

@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.BandejaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.RevisarTicketBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.SetRepartoBody
+import mx.nexara.mobile.nativeapp.data.api.SaldoViaticosDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoParteBody
 import mx.nexara.mobile.nativeapp.data.api.ViaticosApi
@@ -82,6 +83,9 @@ class ViaticosRepository(context: Context) {
     }
 
     suspend fun lista(): List<ViaticoDto> = api.lista()
+
+    /** El saldo del personal (7.3). `null` si la API aún no lo manda. */
+    suspend fun miSaldo(): SaldoViaticosDto? = api.mio().saldo
 
     /**
      * ¿Le enseñamos la pestaña «Mesa»? La gestora (coord. administrativa), dirección y la contadora, como la web

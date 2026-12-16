@@ -38,6 +38,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
@@ -154,6 +155,22 @@ fun ViaticosScreen(
                                 onAction = { vm.cargar(refresh = true) },
                             ),
                         )
+                    }
+                }
+
+                // «Tu saldo de viáticos» (7.3): solo en lo mío; quien administra lo del equipo no cambia.
+                if (!enEquipo) {
+                    state.saldo?.let { saldo ->
+                        item(key = "saldo") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    "Tu saldo de viáticos",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = NxColors.Slate,
+                                )
+                                NxMetricStrip(items = SaldoViaticosRules.cifras(saldo))
+                            }
+                        }
                     }
                 }
 

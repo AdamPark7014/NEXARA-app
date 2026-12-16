@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 
@@ -786,6 +787,19 @@ fun ConsoleNavHost(
                     onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                     onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                     onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
+                    onAbrirParteDelPerfil = { parte ->
+                        val modulo = when (parte) {
+                            PerfilUnicoRules.VIATICOS -> CoreExtraModule.VIATICOS
+                            PerfilUnicoRules.VEHICULO -> CoreExtraModule.VEHICULOS
+                            PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.KIT -> CoreExtraModule.HERRAMIENTAS
+                            else -> null
+                        }
+                        when {
+                            parte == PerfilUnicoRules.ACTIVIDADES && CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
+                            parte == PerfilUnicoRules.RENDIMIENTO -> navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true }
+                            modulo != null && modulo in extras -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
+                        }
+                    },
                 )
             }
             nxComposable(ConsoleRoutes.Activities) {

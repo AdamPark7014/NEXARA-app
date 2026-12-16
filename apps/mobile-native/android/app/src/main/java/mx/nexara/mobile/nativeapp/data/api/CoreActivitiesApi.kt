@@ -202,6 +202,12 @@ data class TeamBoardOpenActivityDto(
     val id: Long,
     val anNumber: String? = null,
     val titulo: String? = null,
+    /** De campo o administrativa (6.2): `campo` | `administrativa`. API vieja: no viene. */
+    val clase: String? = null,
+    /** Dónde vive (6.3): `PROYECTO` | `SERVICIO` | `OPERATIVO`. */
+    val vertiente: String? = null,
+    /** El lugar en palabras: «Proyecto IPADE», «Servicio de TaskUs», «Operativo». */
+    val lugar: String? = null,
     val estatus: String? = null,
     val evidenceStatus: String? = null,
     val progressPct: Double? = null,

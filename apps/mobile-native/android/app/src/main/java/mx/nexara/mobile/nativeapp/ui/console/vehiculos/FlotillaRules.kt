@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.data.api.GasolinaContraOficialDto
 import java.time.LocalDate
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
@@ -125,6 +126,25 @@ object FlotillaRules {
 
     /** Sin dato es «—», no cero. */
     fun pesos(valor: Double?): String = pesos2(valor)
+
+    /** Pesos sin centavos, como `pesos` de la web: la comparación de gasolina se lee de un vistazo. */
+    fun pesos0(valor: Double): String = "$${numero(valor, 0)}"
+
+    /**
+     * La línea de la web (`gastoContraOficial`, 7.5): «En los últimos 3 tanques (1,290 km) gastó $3,675 de gasolina; al
+     * rendimiento oficial habrían sido $2,654: $1,021 de más.». `null` sin datos completos.
+     */
+    fun gastoContraOficial(g: GasolinaContraOficialDto?): String? {
+        if (g == null) return null
+        val tanques = g.tanques ?: return null
+        val recorrido = g.km ?: return null
+        val real = g.gastoReal ?: return null
+        val esperado = g.gastoEsperado ?: return null
+        val diferencia = g.diferencia ?: (real - esperado)
+        val tramo = if (tanques == 1) "En el último tanque" else "En los últimos $tanques tanques"
+        val cierre = if (diferencia > 0) "${pesos0(diferencia)} de más" else "rinde igual o mejor que el oficial"
+        return "$tramo (${km(recorrido)}) gastó ${pesos0(real)} de gasolina; al rendimiento oficial habrían sido ${pesos0(esperado)}: $cierre."
+    }
 
     fun pesos2(valor: Double?): String = if (valor == null) "—" else "$${numero(valor, 2)}"
 
