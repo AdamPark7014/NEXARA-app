@@ -168,6 +168,14 @@ final class ChatStore: ObservableObject {
 
     // MARK: Envío
     @Published private(set) var sending = false
+
+    // MARK: Sala del cliente (`ChatSala.swift`)
+    /// Carriles de la sala abierta que la persona ve (vacío fuera de una sala).
+    @Published private(set) var carriles: [ChatCarril] = []
+    /// Carril elegido; `nil` = «Todo».
+    @Published var carrilActivo: Int64?
+    /// Un envío que el guardia detuvo, esperando «Enviar así».
+    @Published var guardiaPendiente: ChatGuardiaPendiente?
     @Published private(set) var uploading = false
     /// Mensajes y notas de voz que todavía no están en el servidor (sin señal, subiendo o con error).
     @Published private(set) var pendientes: [ChatPendiente] = []
@@ -281,8 +289,26 @@ final class ChatStore: ObservableObject {
     /// El asistente solo vive en #general.
     var isGeneral: Bool { channelSlug?.lowercased() == ChatAsistente.slugGeneral }
 
+    /// Sala de un cliente de servicio (`servicio-<id>`).
+    var esSala: Bool { ChatSalaRules.esSala(channelSlug) }
+
+    /// Donde cae un mensaje nuevo: el carril elegido o, con «Todo», el inicial.
+    var carrilDeEnvio: ChatCarril? {
+        guard esSala, !carriles.isEmpty else { return nil }
+        let id = carrilActivo ?? ChatSalaRules.carrilInicial(carriles)
+        return carriles.first(where: { $0.id == id })
+    }
+
+    private func cargarCarriles(channelId: Int64) async {
+        guard let lista = try? await ChatRepository.shared.audiencias(channelId: channelId),
+              selectedChannel?.id == channelId else { return }
+        carriles = lista
+        carrilActivo = ChatSalaRules.carrilInicial(lista)
+    }
+
     var conversationItems: [ChatConversationItem] {
-        var items = ChatConversationItem.build(messages, currentUserId: currentUserId, unreadBoundaryAt: unreadBoundaryAt)
+        let visibles = esSala ? ChatSalaRules.filtrar(messages, carril: carrilActivo) : messages
+        var items = ChatConversationItem.build(visibles, currentUserId: currentUserId, unreadBoundaryAt: unreadBoundaryAt)
         // Lo pendiente de ESTE canal va al final, con su reloj (las respuestas de hilo se ven en el hilo).
         for pendiente in pendientes where pendiente.channelId == selectedChannel?.id && pendiente.parentId == nil {
             items.append(.pendiente(pendiente))
@@ -447,6 +473,10 @@ final class ChatStore: ObservableObject {
         searchError = nil
         jumpTargetId = nil
         channelActionError = nil
+        carriles = []
+        carrilActivo = nil
+        guardiaPendiente = nil
+        if ChatSalaRules.esSala(channel.slug) { Task { await cargarCarriles(channelId: channel.id) } }
         if screenActive { ActiveConversation.shared.set(channel.id) }
         Task {
             if let around = aroundMessageId, around > 0 {
@@ -731,11 +761,19 @@ final class ChatStore: ObservableObject {
     /// Envía el texto. Sin `parentId` explícito va al hilo abierto o a la
     /// respuesta apuntada. Devuelve `false` si no salió (el borrador se repone).
     @discardableResult
-    func send(_ text: String, parentId: Int64? = nil) async -> Bool {
+    func send(_ text: String, parentId: Int64? = nil, confirmado: Bool = false) async -> Bool {
         guard let channel = selectedChannel else { return false }
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return false }
         let effectiveParent = parentId ?? threadRoot?.id ?? replyTo?.id
+        // Sala del cliente: un mensaje nuevo cae en el carril elegido; una respuesta hereda el de su padre (API).
+        let carril = effectiveParent == nil ? carrilDeEnvio : nil
+        if let carril, carril.externa, !confirmado,
+           let motivos = try? await ChatRepository.shared.guardiaCliente(texto: clean), !motivos.isEmpty {
+            // Si la revisión previa falla, la API igual la hace al enviar y lo detiene.
+            guardiaPendiente = ChatGuardiaPendiente(texto: clean, parentId: effectiveParent, carril: carril, motivos: motivos)
+            return false
+        }
         // `@asistente` en #general no se publica: va al asistente y solo lo ve
         // quien pregunta. Si falla, el texto vuelve al redactor (`draftRestore`).
         if ChatAsistente.debePreguntar(clean, slug: channelSlug, parentId: effectiveParent, conAdjunto: false) {
@@ -744,13 +782,17 @@ final class ChatStore: ObservableObject {
         }
         sending = true
         do {
-            let msg = try await ChatRepository.shared.postMessage(channelId: channel.id, body: clean, parentId: effectiveParent)
+            let msg = try await ChatRepository.shared.postMessage(
+                channelId: channel.id, body: clean, parentId: effectiveParent,
+                audienciaId: carril?.id, confirmarGuardia: confirmado
+            )
             if msg.id <= 0 {
                 // Sin señal: `ApiClient` lo guardó en la cola y lo manda al volver la conexión. Se ve en la
                 // conversación con su reloj; no se recarga (sin red solo daría un error encima).
                 agregarPendiente(ChatPendiente(
                     id: UUID(), channelId: channel.id, parentId: effectiveParent, tipo: .texto, texto: clean,
-                    archivo: nil, nombreArchivo: "", duracionMs: 0, estado: .enCola, creadoEn: NxClock.now
+                    archivo: nil, nombreArchivo: "", duracionMs: 0, estado: .enCola, creadoEn: NxClock.now,
+                    audienciaId: carril?.id
                 ))
                 replyTo = nil
                 sending = false
@@ -765,6 +807,15 @@ final class ChatStore: ObservableObject {
             messagesError = error.toUserMessage()
             return false
         }
+    }
+
+    /// «Enviar así» en el aviso del guardia: manda el texto detenido tal cual, ya confirmado.
+    @discardableResult
+    func enviarPeseAlGuardia() async -> Bool {
+        guard let pendiente = guardiaPendiente else { return false }
+        guardiaPendiente = nil
+        // El aviso es modal: el carril elegido sigue siendo el del texto detenido.
+        return await send(pendiente.texto, parentId: pendiente.parentId, confirmado: true)
     }
 
     // MARK: Pendientes y notas de voz (dirección v2)
@@ -804,7 +855,8 @@ final class ChatStore: ObservableObject {
             nombreArchivo: ChatV2Rules.nombreDeArchivo(ahoraMs: ahoraMs, duracionMs: nota.duracionMs),
             duracionMs: nota.duracionMs,
             estado: .enviando,
-            creadoEn: NxClock.now
+            creadoEn: NxClock.now,
+            audienciaId: (threadRoot?.id ?? replyTo?.id) == nil ? carrilDeEnvio?.id : nil
         )
         agregarPendiente(pendiente)
         replyTo = nil
@@ -822,7 +874,8 @@ final class ChatStore: ObservableObject {
             Task {
                 do {
                     let msg = try await ChatRepository.shared.postMessage(
-                        channelId: pendiente.channelId, body: pendiente.texto, parentId: pendiente.parentId
+                        channelId: pendiente.channelId, body: pendiente.texto, parentId: pendiente.parentId,
+                        audienciaId: pendiente.audienciaId
                     )
                     if msg.id > 0 {
                         quitarPendiente(id)
@@ -863,7 +916,8 @@ final class ChatStore: ObservableObject {
                 parentId: pendiente.parentId,
                 attachmentUrl: subida.url,
                 attachmentName: subida.name,
-                duracionMs: duracion ?? subida.duracionMs
+                duracionMs: duracion ?? subida.duracionMs,
+                audienciaId: pendiente.audienciaId
             )
             quitarPendiente(id)
             if msg.id > 0 { applySent(msg, parentId: pendiente.parentId) }
@@ -918,7 +972,8 @@ final class ChatStore: ObservableObject {
                 body: text,
                 parentId: effectiveParent,
                 attachmentUrl: upload.url,
-                attachmentName: upload.name
+                attachmentName: upload.name,
+                audienciaId: effectiveParent == nil ? carrilDeEnvio?.id : nil
             )
             applySent(msg, parentId: effectiveParent)
             uploading = false

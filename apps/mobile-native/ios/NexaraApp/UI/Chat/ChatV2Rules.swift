@@ -37,6 +37,8 @@ struct ChatPendiente: Identifiable, Equatable {
     let duracionMs: Int
     var estado: Estado
     let creadoEn: Date
+    /// Carril de la sala del cliente donde va (`ChatSala.swift`); `nil` fuera de una sala o en un hilo.
+    var audienciaId: Int64? = nil
 }
 
 /// Una nota de voz recién grabada, lista para subir.

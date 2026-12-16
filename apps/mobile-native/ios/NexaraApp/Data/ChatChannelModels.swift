@@ -158,6 +158,8 @@ struct ChatMessageRow: Identifiable, Equatable {
     var reactions: [ChatReactionRow]
     /// Las palomitas de un mensaje PROPIO (`receipt` de la API); `nil` en los ajenos y con una API anterior.
     var receipt: ChatReceiptRow? = nil
+    /// Carril de la sala del cliente donde vive el mensaje (`nil` = todo el canal). Ver `ChatSala.swift`.
+    var audienciaId: Int64? = nil
 
     var isPinned: Bool { !pinnedAt.isEmpty }
     var isEdited: Bool { !editedAt.isEmpty }
@@ -185,6 +187,8 @@ struct ChatMessageRow: Identifiable, Equatable {
             .map(ChatReactionRow.init)
             .filter { !$0.emoji.isEmpty }
         receipt = (raw["receipt"] as? [String: Any]).map { ChatReceiptRow(raw: $0) }
+        let audiencia = StockParse.int64(raw["audienciaId"]) ?? 0
+        audienciaId = audiencia > 0 ? audiencia : nil
     }
 }
 

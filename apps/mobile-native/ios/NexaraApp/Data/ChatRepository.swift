@@ -14,14 +14,22 @@ struct ChatMensajeCuerpo: Encodable, Equatable {
     let attachmentUrl: String?
     let attachmentName: String?
     let duracionMs: Int?
+    /// Carril de la sala del cliente (`ChatSala.swift`). Una respuesta hereda el de su padre en la API.
+    let audienciaId: Int64?
+    /// Quien escribe ya vio el aviso del guardia y lo manda así.
+    let confirmarGuardia: Bool?
 
     init(
         body: String,
         parentId: Int64?,
         attachmentUrl: String?,
         attachmentName: String?,
-        duracionMs: Int?
+        duracionMs: Int?,
+        audienciaId: Int64? = nil,
+        confirmarGuardia: Bool? = nil
     ) {
+        self.audienciaId = audienciaId
+        self.confirmarGuardia = confirmarGuardia == true ? true : nil
         self.body = body.trimmingCharacters(in: .whitespacesAndNewlines)
         self.parentId = parentId
         self.attachmentUrl = attachmentUrl
@@ -191,7 +199,9 @@ final class ChatRepository {
         parentId: Int64? = nil,
         attachmentUrl: String? = nil,
         attachmentName: String? = nil,
-        duracionMs: Int? = nil
+        duracionMs: Int? = nil,
+        audienciaId: Int64? = nil,
+        confirmarGuardia: Bool = false
     ) async throws -> ChatMessageRow {
         let data = try await api.postJSON(
             "chat/channels/\(channelId)/messages",
@@ -200,10 +210,26 @@ final class ChatRepository {
                 parentId: parentId,
                 attachmentUrl: attachmentUrl,
                 attachmentName: attachmentName,
-                duracionMs: duracionMs
+                duracionMs: duracionMs,
+                audienciaId: audienciaId,
+                confirmarGuardia: confirmarGuardia
             )
         )
         return ChatMessageRow(raw: ConsoleHelpers.decodeMap(data))
+    }
+
+    /// GET `chat/channels/:id/audiencias`: los carriles de la sala del cliente que la persona ve.
+    func audiencias(channelId: Int64) async throws -> [ChatCarril] {
+        ApiClient.decodeMapList(try await api.get("chat/channels/\(channelId)/audiencias"))
+            .map(ChatCarril.init(raw:))
+            .filter { $0.id > 0 }
+    }
+
+    /// POST `chat/guardia-cliente`: qué detendría el guardia en este texto (solo revisa, no envía).
+    func guardiaCliente(texto: String) async throws -> [ChatMotivoGuardia] {
+        struct Body: Encodable { let texto: String }
+        let raw = ConsoleHelpers.decodeMap(try await api.postJSON("chat/guardia-cliente", body: Body(texto: texto)))
+        return ((raw["motivos"] as? [[String: Any]]) ?? []).map(ChatMotivoGuardia.init(raw:))
     }
 
     /// POST `chat/messages/:id/reactions`: pone o quita la reacción y devuelve el

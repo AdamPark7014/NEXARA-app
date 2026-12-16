@@ -429,8 +429,15 @@ struct ChatConversationView: View {
             .onDisappear { grabador.cancelar() }
     }
 
+    private var guardiaVisible: Binding<Bool> {
+        Binding(get: { store.guardiaPendiente != nil }, set: { if !$0 { store.guardiaPendiente = nil } })
+    }
+
     private var screen: some View {
         VStack(spacing: 0) {
+            if store.esSala, !store.carriles.isEmpty {
+                ChatSalaBarra(carriles: store.carriles, activo: store.carrilActivo) { store.carrilActivo = $0 }
+            }
             if store.showSearch {
                 ChatSearchPanel(store: store)
             }
@@ -520,6 +527,16 @@ struct ChatConversationView: View {
             }
             .sheet(item: cotizacionBinding) { item in
                 ChatCotizacionSheet(item: item) { ligaSheets.cotizacion = nil }
+            }
+            .alert("Esto lo ve el cliente", isPresented: guardiaVisible, presenting: store.guardiaPendiente) { _ in
+                Button("Corregir", role: .cancel) { store.guardiaPendiente = nil }
+                Button("Enviar así", role: .destructive) {
+                    let visible = draft
+                    draft = ""
+                    Task { if !(await store.enviarPeseAlGuardia()) && draft.isEmpty { draft = visible } }
+                }
+            } message: { pendiente in
+                Text(pendiente.mensaje)
             }
             .alert("Salir de \(channel?.name ?? "")", isPresented: $confirmLeave) {
                 Button("Salir", role: .destructive) {
@@ -641,6 +658,9 @@ struct ChatConversationView: View {
             }
             if store.isGeneral {
                 ChatAsistentePanel(store: store)
+            }
+            if store.replyTo == nil, let carril = store.carrilDeEnvio {
+                ChatSalaDondeEscribes(carril: carril)
             }
             if let reply = store.replyTo {
                 ChatReplyPreviewBar(
