@@ -229,7 +229,21 @@ describe("AsistenteChat · conversación privada con el Asistente NEXARA", () =>
     pintar({ estado: { ...estado, administra: true } });
     await screen.findByTestId("asistente-bienvenida");
     fireEvent.click(screen.getByRole("button", { name: "Opciones del asistente" }));
-    expect(screen.getByRole("menuitem", { name: "Lo que sabe el asistente" })).toHaveAttribute("href", "/erp/chat/asistente");
+    expect(screen.getByRole("menuitem", { name: "Lo que sabe el asistente" })).toHaveAttribute("href", "/erp/chat/asistente?tab=textos");
+    expect(screen.queryByRole("menuitem", { name: /^Soporte/ })).not.toBeInTheDocument();
+  });
+
+  it("a quien ve la bandeja de soporte le da la entrada, con cuántos casos esperan", async () => {
+    const { unmount } = pintar({ estado: { ...estado, soporte: { nuevos: 3 } } });
+    await screen.findByTestId("asistente-bienvenida");
+    fireEvent.click(screen.getByRole("button", { name: "Opciones del asistente" }));
+    expect(screen.getByRole("menuitem", { name: "Soporte · 3 por atender" })).toHaveAttribute("href", "/erp/chat/asistente?tab=soporte");
+    unmount();
+
+    pintar({ estado: { ...estado, soporte: { nuevos: 0 } } });
+    await screen.findByTestId("asistente-bienvenida");
+    fireEvent.click(screen.getByRole("button", { name: "Opciones del asistente" }));
+    expect(screen.getByRole("menuitem", { name: "Soporte" })).toBeInTheDocument();
   });
 
   it("avisa cuando ya no quedan preguntas abiertas hoy y cuando no hay IA", async () => {

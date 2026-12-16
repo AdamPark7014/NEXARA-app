@@ -3,9 +3,11 @@ import {
   abrirDirecto,
   borrarConversacionAsistente,
   borrarTextoAsistente,
+  casosSoporte,
   conversacionAsistente,
   estadoAsistente,
   guardarTextoAsistente,
+  marcarCaso,
   preguntarAsistente,
   textosAsistente,
 } from "./asistente-chat-api";
@@ -64,6 +66,22 @@ describe("API del Asistente NEXARA del chat", () => {
     expect(await abrirDirecto("t", 7)).toEqual({ id: 31 });
     expect(llamadas[0]).toMatchObject({ metodo: "POST", cuerpo: { userId: 7 } });
     expect(llamadas[0].url).toMatch(/chat\/dm$/);
+  });
+
+  it("la bandeja de soporte se pide entera (los filtros son de la pantalla) y trae cuántos casos esperan", async () => {
+    respuesta = { casos: [{ id: 12, veredicto: "falla-servidor", paraClaude: "Caso de soporte #12" }], nuevos: 1 };
+    await expect(casosSoporte("tkn")).resolves.toMatchObject({ nuevos: 1, casos: [{ id: 12 }] });
+    expect(llamadas[0]).toMatchObject({ metodo: "GET" });
+    expect(llamadas[0].url).toMatch(/chat\/asistente\/casos$/);
+  });
+
+  it("marcar un caso manda el estado; la nota solo si se escribió", async () => {
+    await marcarCaso("tkn", 12, "atendido");
+    expect(llamadas[0]).toMatchObject({ metodo: "PATCH", cuerpo: { estado: "atendido" } });
+    expect(llamadas[0].cuerpo).not.toHaveProperty("nota");
+    expect(llamadas[0].url).toMatch(/chat\/asistente\/casos\/12$/);
+    await marcarCaso("tkn", 12, "descartado", "  Ya lo había visto  ");
+    expect(llamadas[1]).toMatchObject({ metodo: "PATCH", cuerpo: { estado: "descartado", nota: "Ya lo había visto" } });
   });
 
   it("los textos de la empresa: crear manda POST, editar manda PATCH al id, borrar manda DELETE", async () => {

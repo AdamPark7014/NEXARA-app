@@ -1,6 +1,7 @@
 import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
 import { AsistentePublicoService } from './asistente-publico.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
+import { workDayStart } from '../../common/time/workday.js';
 
 function armar(opts: { donde?: string; topeVisitante?: number; topeDia?: number; adicional?: string; bitacora?: any[] } = {}) {
   const prisma = {
@@ -161,5 +162,15 @@ describe('AsistentePublicoService', () => {
       expect(await bot.svc.contacto('9.9.9.9', { nombre: 'Bot', telefono: '2221234567', sesion: 'abc12345', sitio: 'http://x' })).toMatchObject({ ok: true });
       expect(bot.contactos.crearProspectoDeAsistente).not.toHaveBeenCalled();
     });
+  });
+  it('para dirección: «hoy» cuenta lo que quedó guardado hoy en la base, no el tope de la IA que vive en memoria', async () => {
+    const { svc, prisma } = armar({ bitacora: [{ id: 9 }, { id: 8 }] });
+    prisma.asistentePublicoMensaje.count = jest.fn().mockResolvedValue(7);
+    const r = await svc.conversaciones(2, { limite: 1 });
+    expect(r).toMatchObject({ hayMas: true, hoy: 7 });
+    expect(r.mensajes).toEqual([{ id: 9 }]);
+    const where = prisma.asistentePublicoMensaje.count.mock.calls[0][0].where;
+    expect(where.companyId).toBe(2);
+    expect(where.createdAt.gte).toEqual(workDayStart(new Date()));
   });
 });

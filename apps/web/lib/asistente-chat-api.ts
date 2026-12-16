@@ -65,6 +65,8 @@ export type EstadoAsistenteChat = {
   restantes: number;
   /** Puede escribir los textos de la empresa (dirección y Recursos Humanos). */
   administra: boolean;
+  /** Solo para quien ve la bandeja de soporte (dirección y quien administra la plataforma): casos que esperan. */
+  soporte?: { nuevos: number };
 };
 
 export type MensajeAsistente = {
@@ -179,6 +181,71 @@ export function guardarTextoAsistente(token: string, texto: Omit<TextoAsistente,
 
 export function borrarTextoAsistente(token: string, id: number) {
   return pedir<{ ok: boolean }>(token, `chat/asistente/conocimiento/${id}`, { method: "DELETE" });
+}
+
+// ── Bandeja de soporte: lo que el personal reportó o sugirió y lo que el asistente encontró en los registros ──
+
+export type EstadoCaso = "nuevo" | "atendido" | "descartado";
+
+export type IntentoCaso = {
+  hora: string;
+  ruta: string;
+  metodo: string;
+  ok: boolean;
+  httpStatus: number | null;
+  codigo: string | null;
+  mensaje: string | null;
+  /** Qué falló y dónde, como lo anotó el servidor. Solo para quien lo arregla. */
+  interno?: string | null;
+};
+
+/** Lo que el servidor guardó de esa persona ese día, tal como lo encontró el asistente. */
+export type EvidenciaCaso = {
+  dia: string;
+  registros: Array<{ hora: string; texto: string; nota: string | null }>;
+  intentos: IntentoCaso[];
+  rechazos: Array<{ hora: string; motivo: string; detalle: string | null }>;
+  general: { errores: number; personas: number };
+  otrosReportes: number;
+};
+
+export type CasoSoporte = {
+  id: number;
+  tipo: "falla" | "sugerencia";
+  tema: string;
+  /** registrado | rechazado | falla-servidor | sin-rastro | mejora | quita-control */
+  veredicto: string;
+  /** Lo que la persona escribió. */
+  texto: string;
+  /** Lo que el asistente le contestó. */
+  respuesta: string;
+  resumen: string;
+  evidencia: EvidenciaCaso | null;
+  /** Lo que agregó cuando insistió. */
+  detalle: string | null;
+  insistio: boolean;
+  /** Se le avisó a quien administra la plataforma. */
+  avisado: boolean;
+  estado: EstadoCaso;
+  nota: string | null;
+  createdAt: string;
+  atendidoAt: string | null;
+  persona: { id: number; nombre: string; puesto: string | null };
+  /** El texto que «Copiar para Claude» pone en el portapapeles. */
+  paraClaude: string;
+};
+
+/** Hasta 100 casos, los avisados primero. Los filtros son de la pantalla: así cambian al instante y con cuentas. */
+export function casosSoporte(token: string) {
+  return pedir<{ casos: CasoSoporte[]; nuevos: number }>(token, "chat/asistente/casos");
+}
+
+export function marcarCaso(token: string, id: number, estado: EstadoCaso, nota?: string) {
+  const limpia = nota?.trim();
+  return pedir<{ id: number; estado: EstadoCaso; nota: string | null; atendidoAt: string | null }>(token, `chat/asistente/casos/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ estado, ...(limpia ? { nota: limpia } : {}) }),
+  });
 }
 
 /** Para dirección: lo que han preguntado los visitantes de la página pública. */

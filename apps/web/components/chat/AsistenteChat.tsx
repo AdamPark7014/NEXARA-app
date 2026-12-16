@@ -320,8 +320,13 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
                 }
               }}
             >
+              {estado?.soporte ? (
+                <a role="menuitem" className={`${styles.menuItem} ${a.menuLiga}`} href="/erp/chat/asistente?tab=soporte">
+                  {estado.soporte.nuevos > 0 ? `Soporte · ${estado.soporte.nuevos} por atender` : "Soporte"}
+                </a>
+              ) : null}
               {estado?.administra ? (
-                <a role="menuitem" className={`${styles.menuItem} ${a.menuLiga}`} href="/erp/chat/asistente">
+                <a role="menuitem" className={`${styles.menuItem} ${a.menuLiga}`} href="/erp/chat/asistente?tab=textos">
                   Lo que sabe el asistente
                 </a>
               ) : null}

@@ -1,0 +1,527 @@
+/* Pantalla del Asistente NEXARA para dirección y RH (/erp/chat/asistente): bandeja de soporte, textos de la
+   empresa y preguntas del sitio. Solo tokens del sistema (`app/ui-tokens.scss`), claro y oscuro. */
+
+/* La ruta vive bajo /erp/chat, que el armazón pinta a toda la ventana y sin desplazamiento (así va el chat).
+   Esta pantalla sí es una página: trae su propio desplazamiento y los márgenes de cualquier módulo. */
+.pagina {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ui-bg);
+}
+.dentro {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  /* Aire abajo: la última tarjeta se puede subir por encima de los avisos («Caso 12 copiado», «Deshacer»). */
+  padding: 24px 32px 120px;
+}
+@media (max-width: 900px) {
+  .dentro {
+    padding: 16px 16px 104px;
+  }
+}
+
+.titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── Bandeja de soporte ── */
+.bandeja {
+  display: grid;
+  gap: 16px;
+}
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.casos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.caso {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 20px 20px 16px 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1, 0 1px 2px rgba(16, 24, 40, 0.04));
+  scroll-margin: 24px;
+}
+/* El tono del veredicto como un filo a la izquierda: se lee de un vistazo cuál es falla real. */
+.caso::before {
+  content: "";
+  position: absolute;
+  inset: 16px auto 16px 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ui-border-strong);
+}
+.caso[data-tono="danger"]::before {
+  background: var(--ui-danger);
+}
+.caso[data-tono="warning"]::before {
+  background: var(--ui-warning);
+}
+.caso[data-tono="info"]::before {
+  background: var(--ui-info, #2563eb);
+}
+.caso[data-tono="success"]::before {
+  background: var(--ui-success);
+}
+.caso[data-tono="brand"]::before {
+  background: var(--ui-brand);
+}
+.caso[data-destacado] {
+  border-color: var(--ui-brand);
+  box-shadow: var(--ui-ring);
+}
+.casoCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.casoMeta {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+  white-space: nowrap;
+}
+.quien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.quienTexto {
+  min-width: 0;
+}
+.nombre {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+.puesto {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+}
+.dicho {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ui-surface-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.resumen {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+.nota {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.verMas {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-brand-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.verMas:hover {
+  background: var(--ui-hover);
+}
+.verMas:focus-visible {
+  outline: 0;
+  box-shadow: var(--ui-ring);
+}
+.flecha {
+  transition: transform 0.15s ease;
+}
+.verMas[aria-expanded="true"] .flecha {
+  transform: rotate(180deg);
+}
+
+.aMano {
+  display: grid;
+  gap: 6px;
+}
+.aManoAviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-warning-text);
+}
+.aManoTexto {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+  color: var(--ui-fg);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  resize: vertical;
+}
+
+.detalle {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border-subtle, var(--ui-border));
+}
+.explica {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+}
+.bloque {
+  display: grid;
+  gap: 8px;
+}
+.bloqueTitulo {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--ui-fg-3);
+}
+.respuesta {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ui-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rastro {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.rastro li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ui-fg);
+}
+.rastro li[data-falla] {
+  background: var(--ui-danger-bg);
+}
+.hora {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+.intento {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.intento code {
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+.resultado {
+  font-weight: 600;
+}
+.rastro li[data-falla] .resultado {
+  color: var(--ui-danger-text);
+}
+.interno {
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+.apagado {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+.contexto {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+}
+
+/* ── Textos de la empresa ── */
+.textos {
+  display: grid;
+  gap: 16px;
+}
+.textosBarra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.textosExplica {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-fg-2);
+}
+.textosLista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.textoFila {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.textoFila:hover {
+  border-color: var(--ui-border-strong);
+  box-shadow: var(--ui-elev-1, 0 1px 2px rgba(16, 24, 40, 0.06));
+}
+.textoFila:focus-visible {
+  outline: 0;
+  border-color: var(--ui-brand);
+  box-shadow: var(--ui-ring);
+}
+.textoCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.textoTitulo {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.textoFila[data-apagado] .textoTitulo,
+.textoFila[data-apagado] .textoExtracto {
+  color: var(--ui-fg-3);
+}
+.textoExtracto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+.textoFecha {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+.sugeridos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.sugerido {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sugerido:hover {
+  background: var(--ui-hover);
+}
+.sugerido:focus-visible {
+  outline: 0;
+  box-shadow: var(--ui-ring);
+}
+.editor {
+  display: grid;
+  gap: 16px;
+}
+.cuenta {
+  margin: -10px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ui-fg-3);
+}
+.cuenta[data-pasado] {
+  color: var(--ui-danger-text);
+  font-weight: 600;
+}
+.cajonPie {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cajonPieFin {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* ── Preguntas del sitio ── */
+.preguntas {
+  display: grid;
+  gap: 16px;
+}
+.preguntasLista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.pregunta {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+}
+.preguntaCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.preguntaMarcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preguntaTexto {
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+.preguntaRespuesta {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ui-fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preguntasMas {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .textoFila {
+    padding: 14px 16px;
+  }
+  .sugerido {
+    min-height: 44px;
+  }
+  .caso {
+    padding: 16px 16px 12px 20px;
+  }
+  .casoMeta {
+    margin-left: 0;
+    width: 100%;
+    white-space: normal;
+  }
+  /* En el teléfono: copiar a todo lo ancho (es lo principal), atender y descartar a la mitad cada uno, y el detalle
+     abajo. Nada se encima y todo se toca con el pulgar. */
+  .acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .acciones > * {
+    width: 100%;
+    justify-content: center;
+    min-width: 0;
+  }
+  /* A todo lo ancho: el primero (copiar), el detalle, y «Regresar a por atender» cuando va solo entre los dos. */
+  .acciones > :first-child,
+  .acciones > .verMas,
+  .acciones > :nth-child(2):nth-last-child(2) {
+    grid-column: 1 / -1;
+  }
+  .verMas {
+    margin-left: 0;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flecha {
+    transition: none;
+  }
+}

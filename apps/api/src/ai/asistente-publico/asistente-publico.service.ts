@@ -2,7 +2,7 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, Not
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { resolvePublicCompanyId } from '../../common/tenant/tenant-scope.js';
 import { withTenantBypassAsync } from '../../common/tenant/tenant-context.js';
-import { workDateKey } from '../../common/time/workday.js';
+import { workDateKey, workDayStart } from '../../common/time/workday.js';
 import { ParametrosService } from '../../parametros/parametros.service.js';
 import { ContactMessagesService } from '../../contact-messages/contact-messages.service.js';
 import { ClaudeService } from '../claude/claude.service.js';
@@ -260,11 +260,9 @@ export class AsistentePublicoService {
       take: limite + 1,
       select: { id: true, sesion: true, pregunta: true, respuesta: true, fueraDeTema: true, quiereCotizar: true, pagina: true, createdAt: true },
     });
-    return {
-      mensajes: filas.slice(0, limite),
-      hayMas: filas.length > limite,
-      hoy: this.topes.usadasHoy(companyId, workDateKey(new Date())),
-    };
+    // «Hoy» es lo guardado hoy (día de México), no el tope en memoria: ese solo cuenta lo que va a la IA y se reinicia con el proceso.
+    const hoy = await this.prisma.asistentePublicoMensaje.count({ where: { companyId, createdAt: { gte: workDayStart(new Date()) } } });
+    return { mensajes: filas.slice(0, limite), hayMas: filas.length > limite, hoy };
   }
 }
 
