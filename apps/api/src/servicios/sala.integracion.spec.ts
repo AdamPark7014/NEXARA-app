@@ -116,6 +116,13 @@ d('Sala del cliente de punta a punta (base desechable)', () => {
     await expect(sala.sumarAlCarril(EMP, clienteId, 'administracion', 9)).rejects.toThrow('Solo se entra así');
   });
 
+  it('un mensaje sin carril (app vieja) cae en el carril interno de quien escribe', async () => {
+    const campo = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'campo' } });
+    const m = await chat.postMessage(canal, 9, { body: 'Desde la app vieja' }, EMP);
+    expect(m.audienciaId).toBe(campo!.id);
+    expect((await sala.verPortal(cliente())).mensajes.some((x) => x.cuerpo === 'Desde la app vieja')).toBe(false);
+  });
+
   it('el guardia detiene un precio para el cliente salvo que se confirme', async () => {
     const cli = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'cliente' } });
     await expect(chat.postMessage(canal, 7, { body: 'Te sale en $2,450', audienciaId: cli!.id }, EMP)).rejects.toThrow('Esto lo ve el cliente');

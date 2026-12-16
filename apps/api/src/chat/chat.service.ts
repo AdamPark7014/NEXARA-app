@@ -29,6 +29,7 @@ import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
 import { SIN_HILO_EN_MESA, exigeHilo } from '../ai/mesa-clientes/mesa-clientes.js';
+import { carrilPorOmision, esSlugDeSala } from '../servicios/sala-reglas.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -982,8 +983,18 @@ export class ChatService {
       });
       if (!parent) throw new BadRequestException('Hilo padre no válido');
     }
-    const destino = audienciaParaGuardar({ pedida: input.audienciaId, padre: parent });
-    if ('error' in destino) throw new BadRequestException(destino.error);
+    const pedido = audienciaParaGuardar({ pedida: input.audienciaId, padre: parent });
+    if ('error' in pedido) throw new BadRequestException(pedido.error);
+    const destino = { audienciaId: pedido.audienciaId };
+    // Sala del cliente: un mensaje sin carril no queda para todo el canal (lo leerían técnicos de otros carriles).
+    if (destino.audienciaId == null && esSlugDeSala(channel.slug)) {
+      const carriles = await this.prisma.chatAudiencia.findMany({
+        where: { channelId, clave: { in: ['campo', 'administracion'] } },
+        select: { id: true, clave: true, miembros: { select: { userId: true } } },
+      });
+      destino.audienciaId = carrilPorOmision(carriles.map((c) => ({ id: c.id, clave: c.clave, miembros: c.miembros.map((m) => m.userId) })), userId);
+      if (destino.audienciaId == null) throw new BadRequestException('Elige en qué carril de la sala escribes.');
+    }
     // Mesa de clientes: un mensaje suelto lo vería todo el canal, no solo quienes atienden a ese prospecto.
     if (destino.audienciaId == null && exigeHilo(channel.slug)) throw new BadRequestException(SIN_HILO_EN_MESA);
     const audiencia = await this.audienciaDe(destino.audienciaId);

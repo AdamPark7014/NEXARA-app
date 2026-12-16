@@ -1,4 +1,4 @@
-import { carrilesDeLaSala, clavesQueVeElPortal } from './sala-reglas.js';
+import { carrilesDeLaSala, clavesQueVeElPortal, carrilPorOmision, esSlugDeSala } from './sala-reglas.js';
 
 const sucursales = [
   { id: 19, clave: '214', nombre: 'Puebla Centro' },
@@ -24,5 +24,20 @@ describe('sala del cliente: carriles', () => {
     expect([...clavesQueVeElPortal({ tipo: 'sucursal', sucursalId: 20 }, carriles)]).toEqual(['sucursal:20']);
     // Una sucursal apagada (sin hilo) no ve nada, ni el carril del cliente.
     expect([...clavesQueVeElPortal({ tipo: 'sucursal', sucursalId: 99 }, carriles)]).toEqual([]);
+  });
+
+  it('un mensaje sin carril en la sala va al carril interno de quien escribe, nunca al del cliente', () => {
+    const carriles = [
+      { id: 1, clave: 'cliente', miembros: [7, 9] },
+      { id: 2, clave: 'campo', miembros: [7, 9] },
+      { id: 3, clave: 'administracion', miembros: [7, 1] },
+    ];
+    expect(carrilPorOmision(carriles, 9)).toBe(2);
+    expect(carrilPorOmision(carriles, 1)).toBe(3);
+    expect(carrilPorOmision(carriles, 50)).toBeNull();
+    expect(esSlugDeSala('servicio-12')).toBe(true);
+    expect(esSlugDeSala('servicio-')).toBe(false);
+    expect(esSlugDeSala('general')).toBe(false);
+    expect(esSlugDeSala(null)).toBe(false);
   });
 });

@@ -82,7 +82,8 @@ describe('Mesa de clientes · nada se escribe fuera del hilo de un prospecto', (
   });
 
   it('en cualquier otro canal un mensaje suelto sale igual que siempre', async () => {
-    for (const slug of ['general', 'servicio-4', null]) {
+    // La sala del cliente (servicio-<id>) tiene su propia regla: `carrilPorOmision` en servicios/sala-reglas.ts.
+    for (const slug of ['general', null]) {
       const { service, prisma } = armar(slug);
       await service.postMessage(3, 5, { body: 'hola' }, 7);
       expect(prisma.chatMessage.create.mock.calls[0][0].data).toMatchObject({ body: 'hola', audienciaId: null });

@@ -15,6 +15,21 @@ export type CarrilSala = {
 
 export const slugDeSala = (clienteId: number) => `servicio-${clienteId}`;
 
+/** ¿Este canal es la sala de un cliente? */
+export const esSlugDeSala = (slug: string | null | undefined) => typeof slug === 'string' && /^servicio-\d+$/.test(slug);
+
+/**
+ * Un mensaje sin carril en la sala (apps viejas sin carriles, respuesta desde la notificación) no se queda para todo el
+ * canal: va al carril interno de quien escribe, «Campo» si está ahí y si no «Administración». Nunca a uno del cliente.
+ */
+export function carrilPorOmision(carriles: Array<{ id: number; clave: string; miembros: number[] }>, userId: number): number | null {
+  for (const clave of ['campo', 'administracion']) {
+    const c = carriles.find((x) => x.clave === clave && x.miembros.includes(userId));
+    if (c) return c.id;
+  }
+  return null;
+}
+
 export function claveSucursal(sucursalId: number) {
   return `sucursal:${sucursalId}`;
 }
