@@ -239,7 +239,7 @@ class CapturasLlamadasTest {
                 actions = {
                     Box {
                         IconButton(onClick = {}) { Icon(Icons.Default.Call, "Llamar") }
-                        DropdownMenu(expanded = true, onDismissRequest = {}) {
+                        DropdownMenu(expanded = true, onDismissRequest = {}, containerColor = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                             DropdownMenuItem(text = { Text("Llamada") }, leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) }, onClick = {})
                             DropdownMenuItem(text = { Text("Videollamada") }, leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) }, onClick = {})
                         }

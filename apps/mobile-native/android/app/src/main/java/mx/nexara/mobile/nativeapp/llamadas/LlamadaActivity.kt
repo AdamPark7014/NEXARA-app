@@ -507,7 +507,7 @@ internal fun AgregarPersona(
                 Column {
                     Text("«Presentar primero»: sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.")
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = nota, onValueChange = { nota = it.take(300) }, placeholder = { Text("Nota para quien recibe (opcional)") })
+                    OutlinedTextField(value = nota, onValueChange = { nota = it.take(300) }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Nota para quien recibe (opcional)") })
                 }
             },
             confirmButton = {

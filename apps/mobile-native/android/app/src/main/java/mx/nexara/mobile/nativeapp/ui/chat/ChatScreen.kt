@@ -2217,7 +2217,13 @@ fun ChatScreen(
                                 IconButton(onClick = { menuLlamar = true }) {
                                     Icon(Icons.Default.Call, "Llamar")
                                 }
-                                DropdownMenu(expanded = menuLlamar, onDismissRequest = { menuLlamar = false }) {
+                                DropdownMenu(
+                                    expanded = menuLlamar,
+                                    onDismissRequest = { menuLlamar = false },
+                                    // En claro el contenedor por omisión (surfaceContainer = fondo) se pierde contra la pantalla.
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
                                     DropdownMenuItem(
                                         text = { Text("Llamada") },
                                         leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) },
