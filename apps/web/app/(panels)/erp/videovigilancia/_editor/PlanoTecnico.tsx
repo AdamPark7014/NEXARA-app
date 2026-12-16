@@ -8,13 +8,13 @@
  * La hoja mide 17 × 11 pulgadas a 96 px por pulgada; quien la muestra la ajusta en pantalla y al
  * imprimirse sale a su tamaño, así la escala del plano es cierta en el papel.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ETIQUETA_TIPO_EQUIPO, modeloPorId } from "@/lib/cctv/catalogo";
 import type { ResumenDiseno } from "@/lib/cctv/editor";
 import type { Grabacion } from "@/lib/cctv/infraestructura";
 import { claveCamara, claveEquipo, limitesSitio } from "@/lib/cctv/medidas";
 import { aMetros, dirRumbo, hojasPuerta, type Abertura, type CamaraPlano, type Muro, type Nivel, type Plano, type Punto, type TipoMueble } from "@/lib/cctv/plano";
-import { cedulaDeEquipos, ejesDelPlano, escalaNormalizada, pasoBarraEscala, revisionDelSistema } from "@/lib/cctv/planoTecnico";
+import { acomodarClaves, candidatosDeCamara, candidatosDeEquipo, cedulaDeEquipos, ejesDelPlano, escalaNormalizada, pasoBarraEscala, revisionDelSistema } from "@/lib/cctv/planoTecnico";
 import { COLOR_CABLE, ETIQUETA_CABLE, conexionesDelSistema, type ClaseCable } from "@/lib/cctv/sistema";
 import { areaPoligono, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL, LEYENDA_NIVELES } from "./colores";
@@ -164,6 +164,7 @@ export default function PlanoTecnico({
   grabacion,
   datos,
   paraCliente,
+  sinRevision,
   clave,
   totalHojas,
   estado,
@@ -179,6 +180,8 @@ export default function PlanoTecnico({
   datos: { proyecto: string; cliente: string | null; elaboro: string | null; fecha: string; version: number };
   /** La revisión del sistema es para quien diseña: en la hoja que recibe el cliente no va. */
   paraCliente?: boolean;
+  /** En el juego de planos la revisión va en la lámina del unifilar, junto al balance: aquí estorba a la carátula. */
+  sinRevision?: boolean;
   /** Dentro del juego de planos: su clave y cuántas hojas lleva el juego. Sin ellos, CCTV-0n de n. */
   clave?: string;
   totalHojas?: number;
@@ -193,11 +196,53 @@ export default function PlanoTecnico({
   const clasesCable = useMemo(() => [...new Set(conexiones.map((c) => c.clase))] as ClaseCable[], [conexiones]);
   const equiposSueltos = useMemo(() => (plano.equipos ?? []).filter((e) => !e.gabineteId), [plano.equipos]);
   const tiposEquipo = useMemo(() => [...new Set(equiposSueltos.map((e) => e.tipo))], [equiposSueltos]);
-  const simbolos = [...plano.camaras, ...equiposSueltos].map((e) => {
-    const p = aMetros(e.pos, plano.escala);
-    return { x: dibujo.X(p.x), y: dibujo.Y(p.y) };
-  });
+  const simbolos = useMemo(
+    () =>
+      [...plano.camaras, ...equiposSueltos].map((e) => {
+        const p = aMetros(e.pos, plano.escala);
+        return { x: dibujo.X(p.x), y: dibujo.Y(p.y) };
+      }),
+    [plano.camaras, plano.escala, equiposSueltos, dibujo],
+  );
   const { X, Y, S, den } = dibujo;
+  // Nombres de las áreas: si caen sobre un equipo, se recorren para no taparlo.
+  const nombres = useMemo(
+    () =>
+      (plano.areas ?? []).flatMap((a) => {
+        if (!a.nombre || a.puntos.length < 3) return [];
+        const pts = a.puntos.map((p) => aMetros(p, plano.escala));
+        const cx = pts.reduce((t, p) => t + p.x, 0) / pts.length;
+        const cy = pts.reduce((t, p) => t + p.y, 0) / pts.length;
+        const xs = pts.map((p) => dibujo.X(p.x));
+        const ys = pts.map((p) => dibujo.Y(p.y));
+        const lugar = lugarDeNombre(dibujo.X(cx), dibujo.Y(cy), simbolos, { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+        return [{ id: a.id, nombre: a.nombre, m2: areaPoligono(pts), x: lugar.x, y: lugar.y }];
+      }),
+    [plano.areas, plano.escala, simbolos, dibujo],
+  );
+  // Dónde va la clave de cada cosa, para que CAM-09 no quede debajo de SI-01 ni sobre un nombre.
+  const lugares = useMemo(() => {
+    const anchoClave = (t: string) => t.length * 6 + 12;
+    return acomodarClaves(
+      [
+        ...plano.camaras.map((c) => {
+          const p = aMetros(c.pos, plano.escala);
+          const ancho = anchoClave(claveCamara(c.numero));
+          return { id: c.id, x: dibujo.X(p.x), y: dibujo.Y(p.y), ancho, candidatos: candidatosDeCamara(dirRumbo(c.rumboDeg), ancho) };
+        }),
+        ...equiposSueltos.map((e) => {
+          const p = aMetros(e.pos, plano.escala);
+          const ancho = anchoClave(claveEquipo(e));
+          return { id: e.id, x: dibujo.X(p.x), y: dibujo.Y(p.y), ancho, candidatos: candidatosDeEquipo(ancho) };
+        }),
+      ],
+      { ancho: DIBUJO_ANCHO, alto: DIBUJO_ALTO },
+      nombres.map((n) => {
+        const w = anchoNombre(n.nombre);
+        return { x0: n.x - w / 2, y0: n.y - 12, x1: n.x + w / 2, y1: n.y + 16 };
+      }),
+    );
+  }, [plano.camaras, plano.escala, equiposSueltos, dibujo, nombres]);
   const k = plano.escala.metrosPorPx;
   const paso = pasoBarraEscala(den);
   // Título abajo a la izquierda, barra de escala debajo de él y norte abajo a la derecha: dentro del
@@ -221,6 +266,9 @@ export default function PlanoTecnico({
             <rect width={8} height={8} fill="#eef0f3" />
             <line x1={0} y1={0} x2={0} y2={8} stroke="#aab1bb" strokeWidth={0.9} />
           </pattern>
+          <clipPath id="pt-sitio">
+            <rect x={dibujo.izqEjes} y={dibujo.topeEjes} width={dibujo.derEjes - dibujo.izqEjes} height={dibujo.pieEjes - dibujo.topeEjes} />
+          </clipPath>
         </defs>
 
         {/* Ejes y cotas entre ejes */}
@@ -299,17 +347,9 @@ export default function PlanoTecnico({
           return m ? <HuecoPlano key={h.id} hueco={h} muro={m} plano={plano} X={X} Y={Y} S={S} /> : null;
         })}
 
-        {/* Nombres: si caen sobre un equipo, se recorren para no taparlo */}
-        {(plano.areas ?? []).map((a) => {
-          if (!a.nombre || a.puntos.length < 3) return null;
-          const pts = a.puntos.map((p) => aMetros(p, plano.escala));
-          const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-          const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-          const xs = pts.map((p) => X(p.x));
-          const ys = pts.map((p) => Y(p.y));
-          const lugar = lugarDeNombre(X(cx), Y(cy), simbolos, { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
-          return <NombreArea key={a.id} x={lugar.x} y={lugar.y} nombre={a.nombre} m2={areaPoligono(pts)} />;
-        })}
+        {nombres.map((n) => (
+          <NombreArea key={n.id} x={n.x} y={n.y} nombre={n.nombre} m2={n.m2} />
+        ))}
         {plano.etiquetas.map((e) => (
           <NombreArea key={e.id} x={X(e.pos.x * k)} y={Y(e.pos.y * k)} nombre={e.texto} />
         ))}
@@ -321,7 +361,8 @@ export default function PlanoTecnico({
         {equiposSueltos.map((e) => {
           if ((e.tipo !== "sirena" && e.tipo !== "sismica") || !e.datos.alcanceM) return null;
           const p = aMetros(e.pos, plano.escala);
-          return <circle key={`alc-${e.id}`} cx={X(p.x)} cy={Y(p.y)} r={e.datos.alcanceM * S} fill="none" stroke={colorPlanoEquipo(e.tipo)} strokeWidth={0.7} strokeOpacity={0.5} strokeDasharray="5 5" />;
+          // Recortado al sitio: un alcance de 60 m no debe cruzar el título, la escala ni el norte.
+          return <circle key={`alc-${e.id}`} clipPath="url(#pt-sitio)" cx={X(p.x)} cy={Y(p.y)} r={e.datos.alcanceM * S} fill="none" stroke={colorPlanoEquipo(e.tipo)} strokeWidth={0.7} strokeOpacity={0.5} strokeDasharray="5 5" />;
         })}
 
         {/* Cámaras: símbolo girado a su rumbo y clave del lado contrario */}
@@ -330,11 +371,12 @@ export default function PlanoTecnico({
           const d = dirRumbo(c.rumboDeg);
           const clave = claveCamara(c.numero);
           const w = clave.length * 6 + 12;
-          // La clave va del lado contrario a donde mira; si se saldría del dibujo, se mete.
+          // La clave va del lado contrario a donde mira, salvo que ahí tape otra; si se saldría del dibujo, se mete.
           const cx = X(p.x);
           const cy = Y(p.y);
-          const dx = Math.min(Math.max(-d.x * 26, 8 + w / 2 - cx), DIBUJO_ANCHO - 8 - w / 2 - cx);
-          const dy = Math.min(Math.max(-d.y * 26, 18 - cy), DIBUJO_ALTO - 18 - cy);
+          const lugar = lugares.get(c.id) ?? { dx: -d.x * 26, dy: -d.y * 26 };
+          const dx = Math.min(Math.max(lugar.dx, 8 + w / 2 - cx), DIBUJO_ANCHO - 8 - w / 2 - cx);
+          const dy = Math.min(Math.max(lugar.dy, 18 - cy), DIBUJO_ALTO - 18 - cy);
           return (
             <g key={c.id} transform={`translate(${X(p.x)} ${Y(p.y)})`}>
               <g transform={`rotate(${c.rumboDeg})`}>
@@ -355,12 +397,13 @@ export default function PlanoTecnico({
           const color = colorPlanoEquipo(e.tipo);
           const clave = claveEquipo(e);
           const w = clave.length * 6 + 12;
+          const { dx, dy } = lugares.get(e.id) ?? { dx: 20, dy: -24 };
           return (
             <g key={e.id} transform={`translate(${X(p.x)} ${Y(p.y)})`}>
               <SimboloEquipo tipo={e.tipo} color={color} />
-              <line x1={0} y1={0} x2={20} y2={-24} stroke={color} strokeWidth={0.8} />
-              <rect x={20 - w / 2} y={-32} width={w} height={16} rx={8} fill={color} />
-              <text x={20} y={-20.4} fontSize={9.6} fontWeight={700} textAnchor="middle" fill="#fff">
+              <line x1={0} y1={0} x2={dx} y2={dy} stroke={color} strokeWidth={0.8} />
+              <rect x={dx - w / 2} y={dy - 8} width={w} height={16} rx={8} fill={color} />
+              <text x={dx} y={dy + 3.6} fontSize={9.6} fontWeight={700} textAnchor="middle" fill="#fff">
                 {clave}
               </text>
             </g>
@@ -402,149 +445,174 @@ export default function PlanoTecnico({
           <b>CCTV · Videovigilancia</b>
           <span>Distribución de cámaras</span>
         </div>
-        <section className={styles.bloque}>
-          <h3>Cédula de equipos</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Clave</th>
-                <th>Equipo</th>
-                <th className={styles.n}>Cant.</th>
-                <th className={styles.n}>PoE (W)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cedula.filas.map((f) => (
-                <tr key={`${f.clave}-${f.modelo}`}>
-                  <td>
-                    <b>{f.clave}</b>
-                  </td>
-                  <td>
-                    {f.tipo} <span className={styles.tenue}>· {f.modelo}</span>
-                  </td>
-                  <td className={styles.n}>{f.cantidad}</td>
-                  <td className={styles.n}>{f.watts.toFixed(1)}</td>
-                </tr>
-              ))}
-              {!cedula.filas.length ? (
-                <tr>
-                  <td colSpan={4} className={styles.tenue}>
-                    Aún no hay equipos colocados.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={2}>Totales</td>
-                <td className={styles.n}>{cedula.total}</td>
-                <td className={styles.n}>{cedula.watts.toFixed(1)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </section>
-        <section className={styles.bloque}>
-          <h3>Simbología</h3>
-          <div className={styles.simbolos}>
-            {NOMBRE_SIMBOLO.filter(([t]) => tipos.has(t)).map(([t, n]) => (
-              <span key={t}>
-                <svg width={30} height={30} viewBox="-15 -15 30 30" aria-hidden="true">
-                  <SimboloCamara tipo={t} escala={0.92} />
-                </svg>
-                {n}
-              </span>
-            ))}
-            {tiposEquipo.map((t) => (
-              <span key={t}>
-                <svg width={30} height={30} viewBox="-17 -17 34 34" aria-hidden="true">
-                  <SimboloEquipo tipo={t} />
-                </svg>
-                {ETIQUETA_TIPO_EQUIPO[t]}
-              </span>
-            ))}
-            {clasesCable.map((c) => (
-              <span key={c}>
-                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                  <line x1={0} y1={7} x2={30} y2={7} stroke={COLOR_CABLE[c]} strokeWidth={2} />
-                </svg>
-                {ETIQUETA_CABLE[c]}
-              </span>
-            ))}
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <rect width={30} height={14} fill="url(#pt-poche)" stroke="#14181f" />
-              </svg>
-              Muro
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <line x1={0} y1={2} x2={30} y2={2} stroke="#14181f" />
-                <line x1={0} y1={7} x2={30} y2={7} stroke="#2a7fbf" strokeWidth={2} />
-                <line x1={0} y1={12} x2={30} y2={12} stroke="#14181f" />
-              </svg>
-              Ventana
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <rect width={30} height={14} fill="url(#pt-anaquel)" stroke="#5a6370" />
-              </svg>
-              Obstáculo
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <line x1={0} y1={7} x2={30} y2={7} stroke="#c34b4b" strokeDasharray="10 3 2 3" />
-              </svg>
-              Eje
-            </span>
-          </div>
-        </section>
-        <section className={styles.bloque}>
-          <h3>Cobertura calculada</h3>
-          {cob ? (
-            <>
-              <p className={styles.grande}>
-                <b>{cob.cubierto.toFixed(1)} %</b> <span>del interior · IEC 62676-4</span>
-              </p>
-              <div className={styles.barra}>
-                <i style={{ width: `${cob.identificacion}%`, background: COLOR_NIVEL.identificacion }} />
-                <i style={{ width: `${cob.reconocimiento}%`, background: COLOR_NIVEL.reconocimiento }} />
-                <i style={{ width: `${cob.observacion}%`, background: COLOR_NIVEL.observacion }} />
-                <i style={{ width: `${cob.deteccion}%`, background: COLOR_NIVEL.deteccion }} />
-              </div>
-              <div className={styles.niveles}>
-                {LEYENDA_NIVELES.map((n) => (
-                  <span key={n.nivel}>
-                    <i style={{ background: COLOR_NIVEL[n.nivel] }} />
-                    {n.etiqueta} ({n.ppm})
-                    <b>{(cob[n.nivel as keyof typeof cob] as number).toFixed(1)} %</b>
-                  </span>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className={styles.tenue}>Se calcula al guardar, con muros y cámaras en el plano.</p>
-          )}
-        </section>
-        {paraCliente ? null : (
+        <CuerpoLado>
           <section className={styles.bloque}>
-            <h3>Revisión del sistema</h3>
-            {revision.map((r) => (
-              <div key={r.titulo} className={styles.revision}>
-                <span className={r.ok ? styles.bien : styles.alerta} aria-label={r.ok ? "Bien" : "Por revisar"}>
-                  {r.ok ? "✓" : "!"}
-                </span>
-                <span>
-                  <b>{r.titulo}</b>
-                  <br />
-                  <span className={styles.tenue}>{r.detalle}</span>
-                </span>
-              </div>
-            ))}
+            <h3>Cédula de equipos</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Clave</th>
+                  <th>Equipo</th>
+                  <th className={styles.n}>Cant.</th>
+                  <th className={styles.n}>PoE (W)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cedula.filas.map((f) => (
+                  <tr key={`${f.clave}-${f.modelo}`}>
+                    <td>
+                      <b>{f.clave}</b>
+                    </td>
+                    <td>
+                      {f.tipo} <span className={styles.tenue}>· {f.modelo}</span>
+                    </td>
+                    <td className={styles.n}>{f.cantidad}</td>
+                    <td className={styles.n}>{f.watts.toFixed(1)}</td>
+                  </tr>
+                ))}
+                {!cedula.filas.length ? (
+                  <tr>
+                    <td colSpan={4} className={styles.tenue}>
+                      Aún no hay equipos colocados.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={2}>Totales</td>
+                  <td className={styles.n}>{cedula.total}</td>
+                  <td className={styles.n}>{cedula.watts.toFixed(1)}</td>
+                </tr>
+              </tfoot>
+            </table>
           </section>
-        )}
+          <section className={styles.bloque}>
+            <h3>Simbología</h3>
+            <div className={styles.simbolos}>
+              {NOMBRE_SIMBOLO.filter(([t]) => tipos.has(t)).map(([t, n]) => (
+                <span key={t}>
+                  <svg width={30} height={30} viewBox="-15 -15 30 30" aria-hidden="true">
+                    <SimboloCamara tipo={t} escala={0.92} />
+                  </svg>
+                  {n}
+                </span>
+              ))}
+              {tiposEquipo.map((t) => (
+                <span key={t}>
+                  <svg width={30} height={30} viewBox="-17 -17 34 34" aria-hidden="true">
+                    <SimboloEquipo tipo={t} />
+                  </svg>
+                  {ETIQUETA_TIPO_EQUIPO[t]}
+                </span>
+              ))}
+              {clasesCable.map((c) => (
+                <span key={c}>
+                  <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                    <line x1={0} y1={7} x2={30} y2={7} stroke={COLOR_CABLE[c]} strokeWidth={2} />
+                  </svg>
+                  {ETIQUETA_CABLE[c]}
+                </span>
+              ))}
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <rect width={30} height={14} fill="url(#pt-poche)" stroke="#14181f" />
+                </svg>
+                Muro
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <line x1={0} y1={2} x2={30} y2={2} stroke="#14181f" />
+                  <line x1={0} y1={7} x2={30} y2={7} stroke="#2a7fbf" strokeWidth={2} />
+                  <line x1={0} y1={12} x2={30} y2={12} stroke="#14181f" />
+                </svg>
+                Ventana
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <rect width={30} height={14} fill="url(#pt-anaquel)" stroke="#5a6370" />
+                </svg>
+                Obstáculo
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <line x1={0} y1={7} x2={30} y2={7} stroke="#c34b4b" strokeDasharray="10 3 2 3" />
+                </svg>
+                Eje
+              </span>
+            </div>
+          </section>
+          <section className={styles.bloque}>
+            <h3>Cobertura calculada</h3>
+            {cob ? (
+              <>
+                <p className={styles.grande}>
+                  <b>{cob.cubierto.toFixed(1)} %</b> <span>del interior · IEC 62676-4</span>
+                </p>
+                <div className={styles.barra}>
+                  <i style={{ width: `${cob.identificacion}%`, background: COLOR_NIVEL.identificacion }} />
+                  <i style={{ width: `${cob.reconocimiento}%`, background: COLOR_NIVEL.reconocimiento }} />
+                  <i style={{ width: `${cob.observacion}%`, background: COLOR_NIVEL.observacion }} />
+                  <i style={{ width: `${cob.deteccion}%`, background: COLOR_NIVEL.deteccion }} />
+                </div>
+                <div className={styles.niveles}>
+                  {LEYENDA_NIVELES.map((n) => (
+                    <span key={n.nivel}>
+                      <i style={{ background: COLOR_NIVEL[n.nivel] }} />
+                      {n.etiqueta} ({n.ppm})
+                      <b>{(cob[n.nivel as keyof typeof cob] as number).toFixed(1)} %</b>
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className={styles.tenue}>Se calcula al guardar, con muros y cámaras en el plano.</p>
+            )}
+          </section>
+          {paraCliente || sinRevision ? null : (
+            <section className={styles.bloque}>
+              <h3>Revisión del sistema</h3>
+              {revision.map((r) => (
+                <div key={r.titulo} className={styles.revision}>
+                  <span className={r.ok ? styles.bien : styles.alerta} aria-label={r.ok ? "Bien" : "Por revisar"}>
+                    {r.ok ? "✓" : "!"}
+                  </span>
+                  <span>
+                    <b>{r.titulo}</b>
+                    <br />
+                    <span className={styles.tenue}>{r.detalle}</span>
+                  </span>
+                </div>
+              ))}
+            </section>
+          )}
+        </CuerpoLado>
         <Cajetin datos={datos} clave={claveLamina} titulo={`Planta de ${nivel.nombre.toLowerCase()}: cámaras y cobertura`} hoja={numeroHoja} de={totalHojas ?? numeroHoja} escala={`1:${den} en doble carta`} estado={estado} />
       </div>
     </article>
+  );
+}
+
+/**
+ * Lo que va entre el rótulo de la disciplina y la carátula. Si no cabe (muchos equipos distintos), se
+ * achica parejo hasta caber: la carátula nunca se sale de la hoja.
+ */
+export function CuerpoLado({ children }: { children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const dentro = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const c = caja.current;
+    const d = dentro.current;
+    if (!c || !d) return;
+    d.style.zoom = "";
+    const libre = c.clientHeight;
+    const pide = d.scrollHeight;
+    if (libre > 0 && pide > libre) d.style.zoom = String(Math.max(0.5, libre / pide));
+  });
+  return (
+    <div ref={caja} className={styles.cuerpoLado}>
+      <div ref={dentro}>{children}</div>
+    </div>
   );
 }
 
@@ -586,9 +654,11 @@ function Cota({ x1, y1, x2, y2, texto }: { x1: number; y1: number; x2: number; y
   );
 }
 
+const anchoNombre = (nombre: string) => nombre.length * 6.6 + 16;
+
 function NombreArea({ x, y, nombre, m2 }: { x: number; y: number; nombre: string; m2?: number }) {
   const t = nombre.toUpperCase();
-  const w = t.length * 6.6 + 16;
+  const w = anchoNombre(t);
   const alto = m2 != null ? 28 : 18;
   return (
     <g>

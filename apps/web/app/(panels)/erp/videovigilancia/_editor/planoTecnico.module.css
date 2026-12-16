@@ -37,6 +37,13 @@
   height: 1020px;
 }
 
+/* Lo que va arriba de la carátula: ocupa lo que sobra y nunca la empuja fuera de la hoja. */
+.cuerpoLado {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .marca {
   display: flex;
   align-items: center;

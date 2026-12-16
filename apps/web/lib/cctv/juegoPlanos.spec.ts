@@ -79,6 +79,16 @@ describe("unifilarDelSistema", () => {
   });
 });
 
+describe("unifilarDelSistema con equipos colocados", () => {
+  it("no repite los puertos ni los canales que el modelo ya dice", () => {
+    const equipo = (tipo: "switch" | "nvr", modelo: string, datos: Record<string, number>) => ({ id: tipo, numero: 1, tipo, nombre: modelo, modelo, pos: { x: 5, y: 5 }, rumboDeg: 0, alturaM: 1, datos });
+    const plano = { ...vacio([camara(1, 10)]), equipos: [equipo("switch", "Switch PoE 24 puertos", { puertos: 24, poeTotalW: 370 }), equipo("nvr", "DS-7616NXI-K2", { canales: 16 })] } as Plano;
+    const u = unifilarDelSistema(plano, GRABACION_POR_OMISION);
+    expect(u.switchPoe.detalle).toBe("Switch PoE 24 puertos · 370 W PoE");
+    expect(u.grabador.detalle).toBe("DS-7616NXI-K2 · 16 canales");
+  });
+});
+
 describe("notasGenerales", () => {
   it("dice la retención real y avisa si falta el gabinete", () => {
     const n = notasGenerales({ ...GRABACION_POR_OMISION, retencionDias: 15 }, false);

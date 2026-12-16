@@ -10,9 +10,9 @@ import type { ResumenDiseno } from "@/lib/cctv/editor";
 import type { Grabacion } from "@/lib/cctv/infraestructura";
 import { unifilarDelSistema, type NodoUnifilar } from "@/lib/cctv/juegoPlanos";
 import type { Plano } from "@/lib/cctv/plano";
-import { balanceDelSistema, conexionesDelSistema } from "@/lib/cctv/sistema";
+import { balanceDelSistema, conexionesDelSistema, revisionDelSistema } from "@/lib/cctv/sistema";
 import Cajetin, { MarcoZonas, type DatosCajetin } from "./Cajetin";
-import { SimboloCamara } from "./PlanoTecnico";
+import { CuerpoLado, SimboloCamara } from "./PlanoTecnico";
 import styles from "./planoTecnico.module.css";
 
 const W = 1160;
@@ -62,6 +62,7 @@ export default function LaminaUnifilar({
 }) {
   const u = useMemo(() => unifilarDelSistema(raiz, grabacion), [raiz, grabacion]);
   const balance = useMemo(() => balanceDelSistema(raiz, resumen, conexionesDelSistema(raiz)), [raiz, resumen]);
+  const revision = useMemo(() => revisionDelSistema(raiz, resumen, grabacion), [raiz, resumen, grabacion]);
 
   // Renglones: un rótulo por nivel y una cámara por renglón; se aprietan para caber en la hoja.
   const renglones = u.ramas.flatMap((r) => [{ nivel: r.nivel }, ...r.camaras.map((c) => ({ camara: c }))]);
@@ -79,7 +80,7 @@ export default function LaminaUnifilar({
   const primero = camaras[0]?.y ?? arriba;
   const ultimo = camaras[camaras.length - 1]?.y ?? arriba;
   const centro = (primero + ultimo) / 2 + alto / 2;
-  const bus = 470;
+  const bus = 440;
   const sw = { x: 520, y: centro - 30, w: 260, h: 60 };
   const nvr = { x: 850, y: centro - 30, w: 260, h: 60 };
   // Las salidas del grabador van en columna debajo de él; si no caben, arriba.
@@ -125,7 +126,7 @@ export default function LaminaUnifilar({
         )}
         {camaras.length ? <line x1={bus} y1={primero + alto / 2} x2={bus} y2={ultimo + alto / 2} stroke={VERDE} strokeWidth={2.2} /> : null}
         <line x1={bus} y1={centro} x2={sw.x} y2={centro} stroke={VERDE} strokeWidth={2.2} />
-        <text x={(bus + sw.x) / 2} y={centro - 6} fontSize={9.5} textAnchor="middle" fill={GRIS}>
+        <text x={bus + 7} y={centro + 14} fontSize={9.5} fill={GRIS}>
           {camaras.length} × Cat6 PoE
         </text>
         <Caja {...sw} nodo={u.switchPoe} />
@@ -157,64 +158,81 @@ export default function LaminaUnifilar({
           <b>CCTV · Videovigilancia</b>
           <span>Sistema</span>
         </div>
-        <section className={styles.bloque}>
-          <h3>Simbología</h3>
-          <div className={styles.simbolos}>
-            <span>
-              <svg width={30} height={30} viewBox="-15 -15 30 30" aria-hidden="true">
-                <SimboloCamara tipo="domo" escala={0.92} />
-              </svg>
-              Cámara IP
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <line x1={0} y1={7} x2={30} y2={7} stroke={VERDE} strokeWidth={2} />
-              </svg>
-              Cat6 con PoE
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <line x1={0} y1={7} x2={30} y2={7} stroke="#3b5bd9" strokeWidth={2} />
-              </svg>
-              Red y video
-            </span>
-            <span>
-              <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
-                <rect x={1} y={1} width={28} height={12} fill="none" stroke={TINTA} strokeDasharray="4 3" />
-              </svg>
-              Por colocar
-            </span>
-          </div>
-        </section>
-        <section className={styles.bloque}>
-          <h3>Balance del sistema</h3>
-          <table>
-            <tbody>
-              <tr>
-                <td>Cámaras</td>
-                <td className={styles.n}>{balance.camaras}</td>
-              </tr>
-              <tr>
-                <td>Consumo PoE</td>
-                <td className={styles.n}>
-                  {balance.poeW.toFixed(1)} W{balance.poeDisponibleW != null ? ` de ${balance.poeDisponibleW} W` : ""}
-                </td>
-              </tr>
-              <tr>
-                <td>Ancho de banda al grabador</td>
-                <td className={styles.n}>{Math.ceil(balance.mbps)} Mbps</td>
-              </tr>
-              <tr>
-                <td>Almacenamiento a {grabacion.retencionDias} días</td>
-                <td className={styles.n}>{balance.tb.toFixed(1)} TB</td>
-              </tr>
-              <tr>
-                <td>Cable UTP Cat6</td>
-                <td className={styles.n}>{balance.cableM ? `${Math.ceil(balance.cableM)} m · ${balance.bobinas} bobina${balance.bobinas === 1 ? "" : "s"}` : "Al colocar el gabinete"}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
+        <CuerpoLado>
+          <section className={styles.bloque}>
+            <h3>Simbología</h3>
+            <div className={styles.simbolos}>
+              <span>
+                <svg width={30} height={30} viewBox="-15 -15 30 30" aria-hidden="true">
+                  <SimboloCamara tipo="domo" escala={0.92} />
+                </svg>
+                Cámara IP
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <line x1={0} y1={7} x2={30} y2={7} stroke={VERDE} strokeWidth={2} />
+                </svg>
+                Cat6 con PoE
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <line x1={0} y1={7} x2={30} y2={7} stroke="#3b5bd9" strokeWidth={2} />
+                </svg>
+                Red y video
+              </span>
+              <span>
+                <svg width={30} height={14} viewBox="0 0 30 14" aria-hidden="true">
+                  <rect x={1} y={1} width={28} height={12} fill="none" stroke={TINTA} strokeDasharray="4 3" />
+                </svg>
+                Por colocar
+              </span>
+            </div>
+          </section>
+          <section className={styles.bloque}>
+            <h3>Balance del sistema</h3>
+            <table>
+              <tbody>
+                <tr>
+                  <td>Cámaras</td>
+                  <td className={styles.n}>{balance.camaras}</td>
+                </tr>
+                <tr>
+                  <td>Consumo PoE</td>
+                  <td className={styles.n}>
+                    {balance.poeW.toFixed(1)} W{balance.poeDisponibleW != null ? ` de ${balance.poeDisponibleW} W` : ""}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Ancho de banda al grabador</td>
+                  <td className={styles.n}>{Math.round(balance.mbps)} Mbps</td>
+                </tr>
+                <tr>
+                  <td>Almacenamiento a {grabacion.retencionDias} días</td>
+                  <td className={styles.n}>{balance.tb.toFixed(1)} TB</td>
+                </tr>
+                <tr>
+                  <td>Cable UTP Cat6</td>
+                  <td className={styles.n}>{balance.cableM ? `${Math.round(balance.cableM)} m · ${balance.bobinas} bobina${balance.bobinas === 1 ? "" : "s"}` : "Al colocar el gabinete"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section className={styles.bloque}>
+            <h3>Revisión del sistema</h3>
+            {revision.map((r) => (
+              <div key={r.titulo} className={styles.revision}>
+                <span className={r.ok ? styles.bien : styles.alerta} aria-label={r.ok ? "Bien" : "Por revisar"}>
+                  {r.ok ? "✓" : "!"}
+                </span>
+                <span>
+                  <b>{r.titulo}</b>
+                  <br />
+                  <span className={styles.tenue}>{r.detalle}</span>
+                </span>
+              </div>
+            ))}
+          </section>
+        </CuerpoLado>
         <Cajetin datos={datos} clave={clave} titulo="Diagrama unifilar del sistema de videovigilancia" hoja={hoja} de={de} escala="Sin escala" estado={estado} />
       </div>
     </article>

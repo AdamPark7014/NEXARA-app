@@ -157,6 +157,7 @@ export default function JuegoDePlanos({
                       resumen={resumen ?? calculo.resumen}
                       grabacion={grabacion}
                       datos={datos}
+                      sinRevision
                     />
                   ) : x.tipo === "unifilar" ? (
                     <LaminaUnifilar raiz={raiz} resumen={resumen ?? calculo.resumen} grabacion={grabacion} datos={datos} clave={x.clave} hoja={hoja} de={de} estado={estado} />

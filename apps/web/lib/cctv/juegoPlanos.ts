@@ -148,6 +148,14 @@ export type Unifilar = {
   salidas: NodoUnifilar[];
 };
 
+/** Une el modelo con sus datos sin decir dos veces lo mismo: «Switch PoE 24 puertos» ya trae los puertos. */
+function sinRepetir(partes: Array<string | null>): string {
+  const [modelo, ...datos] = partes.filter((x): x is string => Boolean(x));
+  if (!modelo) return "";
+  const dicho = modelo.toLowerCase();
+  return [modelo, ...datos.filter((d) => !dicho.includes(d.toLowerCase()))].join(" · ");
+}
+
 /**
  * Cámaras por nivel → switch PoE → grabador → monitor, red y acceso remoto. El switch y el grabador
  * son los colocados en el plano; si falta alguno se propone con lo mínimo que pide el diseño (puertos,
@@ -175,11 +183,11 @@ export function unifilarDelSistema(raiz: Plano, grabacion: Grabacion): Unifilar 
   const nvr = equipos.find((e) => e.tipo === "nvr");
   const puertosMin = camaras.length <= 4 ? 4 : camaras.length <= 8 ? 8 : camaras.length <= 16 ? 16 : 24;
   const switchPoe: NodoUnifilar = sw
-    ? { clave: claveEquipo(sw), titulo: "Switch PoE", detalle: [sw.modelo.replace(/^HIKVISION\s+/i, ""), sw.datos.puertos ? `${sw.datos.puertos} puertos` : null, sw.datos.poeTotalW ? `${sw.datos.poeTotalW} W PoE` : null].filter(Boolean).join(" · "), porColocar: false }
+    ? { clave: claveEquipo(sw), titulo: "Switch PoE", detalle: sinRepetir([sw.modelo.replace(/^HIKVISION\s+/i, ""), sw.datos.puertos ? `${sw.datos.puertos} puertos` : null, sw.datos.poeTotalW ? `${sw.datos.poeTotalW} W PoE` : null]), porColocar: false }
     : { clave: null, titulo: "Switch PoE", detalle: `Mínimo ${puertosMin} puertos · ${Math.ceil(watts * 1.2)} W PoE`, porColocar: true };
   const mbps = camaras.reduce((s, c) => s + mbpsCamara(megapixeles(c), grabacion.codec, grabacion.fps), 0);
   const grabador: NodoUnifilar = nvr
-    ? { clave: claveEquipo(nvr), titulo: "Grabador NVR", detalle: [nvr.modelo.replace(/^HIKVISION\s+/i, ""), nvr.datos.canales ? `${nvr.datos.canales} canales` : null].filter(Boolean).join(" · "), porColocar: false }
+    ? { clave: claveEquipo(nvr), titulo: "Grabador NVR", detalle: sinRepetir([nvr.modelo.replace(/^HIKVISION\s+/i, ""), nvr.datos.canales ? `${nvr.datos.canales} canales` : null]), porColocar: false }
     : { clave: null, titulo: "Grabador NVR", detalle: `Mínimo ${canalesNvr(camaras.length)} canales · ${Math.ceil(mbps)} Mbps de entrada`, porColocar: true };
   const salidas: NodoUnifilar[] = [
     { clave: null, titulo: "Monitor de guardia", detalle: "Salida HDMI del grabador", porColocar: false },

@@ -224,8 +224,12 @@ describe("editor del diseñador de videovigilancia", () => {
     expect(hoja).toHaveTextContent("David Morales");
     expect(hoja).toHaveTextContent("LáminaCCTV-01");
     expect(hoja).toHaveTextContent("Hoja1 de 3");
-    expect(hoja).toHaveTextContent("Canales del grabador");
-    expect(screen.getByRole("article", { name: "Diagrama unifilar del sistema" })).toBeInTheDocument();
+    // La revisión del sistema va con el balance, en el unifilar: en la planta empujaba la carátula fuera de la hoja.
+    expect(hoja).not.toHaveTextContent("Canales del grabador");
+    const unifilar = screen.getByRole("article", { name: "Diagrama unifilar del sistema" });
+    expect(unifilar).toHaveTextContent("Revisión del sistema");
+    expect(unifilar).toHaveTextContent("Canales del grabador");
+    expect(unifilar).toHaveTextContent("LáminaCCTV-02");
     expect(screen.getByRole("navigation", { name: "Láminas del juego" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Imprimir" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mandar al proyecto" })).toBeInTheDocument();

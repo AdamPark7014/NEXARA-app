@@ -121,3 +121,84 @@ export function cedulaDeEquipos(raiz: Plano): { filas: FilaCedula[]; total: numb
 }
 
 export { revisionDelSistema, type RenglonRevision } from "./sistema";
+
+/* ── Claves sin encimarse ────────────────────────────────────────────────────────── */
+
+export type ClavePorAcomodar = {
+  id: string;
+  /** Dónde está el símbolo, en px del dibujo. */
+  x: number;
+  y: number;
+  /** Ancho de la pastilla de la clave. */
+  ancho: number;
+  /** Corrimientos del centro de la pastilla respecto al símbolo, del preferido al último recurso. */
+  candidatos: ReadonlyArray<{ dx: number; dy: number }>;
+};
+
+const ALTO_CLAVE = 16;
+const RADIO_SIMBOLO = 11;
+
+export type Caja = { x0: number; y0: number; x1: number; y1: number };
+const seTocan = (a: Caja, b: Caja) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/**
+ * Lugar de cada clave (CAM-01, SI-02…) en la lámina. Va en orden: cada una toma su primer lugar que no
+ * tape otra clave ya puesta ni el símbolo de otro equipo, y que quepa en el dibujo. Si ninguno queda
+ * limpio se queda con el que menos estorba; nunca se omite una clave. `rotulos` son los nombres de las
+ * áreas ya puestos: tampoco se tapan si hay otro lugar.
+ */
+export function acomodarClaves(claves: readonly ClavePorAcomodar[], limite: { ancho: number; alto: number }, rotulos: readonly Caja[] = []): Map<string, { dx: number; dy: number }> {
+  const puestas: Caja[] = [];
+  const salida = new Map<string, { dx: number; dy: number }>();
+  const simbolo = (c: ClavePorAcomodar): Caja => ({ x0: c.x - RADIO_SIMBOLO, y0: c.y - RADIO_SIMBOLO, x1: c.x + RADIO_SIMBOLO, y1: c.y + RADIO_SIMBOLO });
+  for (const c of claves) {
+    let mejor: { dx: number; dy: number; costo: number } | null = null;
+    for (const cand of c.candidatos) {
+      const caja: Caja = { x0: c.x + cand.dx - c.ancho / 2 - 1, y0: c.y + cand.dy - ALTO_CLAVE / 2 - 1, x1: c.x + cand.dx + c.ancho / 2 + 1, y1: c.y + cand.dy + ALTO_CLAVE / 2 + 1 };
+      let costo = 0;
+      if (caja.x0 < 6 || caja.y0 < 6 || caja.x1 > limite.ancho - 6 || caja.y1 > limite.alto - 6) costo += 100;
+      for (const p of puestas) if (seTocan(caja, p)) costo += 10;
+      for (const o of claves) if (o !== c && seTocan(caja, simbolo(o))) costo += 4;
+      for (const r of rotulos) if (seTocan(caja, r)) costo += 3;
+      if (!mejor || costo < mejor.costo) mejor = { dx: cand.dx, dy: cand.dy, costo };
+      if (!costo) break;
+    }
+    const lugar = mejor ?? { dx: 0, dy: -24 };
+    salida.set(c.id, { dx: lugar.dx, dy: lugar.dy });
+    puestas.push({ x0: c.x + lugar.dx - c.ancho / 2, y0: c.y + lugar.dy - ALTO_CLAVE / 2, x1: c.x + lugar.dx + c.ancho / 2, y1: c.y + lugar.dy + ALTO_CLAVE / 2 });
+  }
+  return salida;
+}
+
+/** Lugares para la clave de una cámara: primero del lado contrario a donde mira, luego girando y más lejos. */
+export function candidatosDeCamara(dir: { x: number; y: number }, ancho: number): Array<{ dx: number; dy: number }> {
+  const base = Math.atan2(-dir.y, -dir.x);
+  const lista = [{ dx: -dir.x * 26, dy: -dir.y * 26 }];
+  for (const lejos of [1, 1.55]) {
+    for (const giro of [50, -50, 100, -100, 0, 150, -150]) {
+      if (lejos === 1 && giro === 0) continue;
+      const a = base + (giro * Math.PI) / 180;
+      lista.push({ dx: Math.cos(a) * (14 + ancho / 2) * lejos, dy: Math.sin(a) * 26 * lejos });
+    }
+  }
+  return lista;
+}
+
+/** Lugares para la clave de un equipo: arriba a la derecha, como siempre, y luego las otras esquinas. */
+export function candidatosDeEquipo(ancho: number): Array<{ dx: number; dy: number }> {
+  const lado = 14 + ancho / 2;
+  return [
+    { dx: 20, dy: -24 },
+    { dx: -20, dy: -24 },
+    { dx: 20, dy: 24 },
+    { dx: -20, dy: 24 },
+    { dx: lado, dy: 0 },
+    { dx: -lado, dy: 0 },
+    { dx: 0, dy: -40 },
+    { dx: 0, dy: 40 },
+    { dx: lado, dy: -40 },
+    { dx: -lado, dy: -40 },
+    { dx: lado, dy: 40 },
+    { dx: -lado, dy: 40 },
+  ];
+}

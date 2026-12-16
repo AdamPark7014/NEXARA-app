@@ -1552,6 +1552,12 @@ export class MotorMaqueta {
     this.brillo.dispose();
     this.escena.environment?.dispose();
     this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    // El contexto solo se suelta cuando el lienzo ya salió de la página. En desarrollo React monta,
+    // desmonta y vuelve a montar sobre el mismo lienzo: soltarlo ahí dejaba al segundo motor sin WebGL
+    // y el editor caía siempre a la vista sencilla.
+    const { renderer, lienzo } = this;
+    setTimeout(() => {
+      if (!lienzo.isConnected) renderer.forceContextLoss();
+    }, 0);
   }
 }
