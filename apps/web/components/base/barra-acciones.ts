@@ -20,11 +20,15 @@ function publicar() {
   else raiz.removeProperty(VARIABLE);
 }
 
-/** Mientras `ref` esté en pantalla, su alto cuenta para lo que flota. Con varias barras manda la más alta. */
-export function useAltoDeBarraDeAcciones(ref: RefObject<HTMLElement | null>) {
+/**
+ * Mientras `ref` esté en pantalla, su alto cuenta para lo que flota. Con varias barras manda la más alta.
+ * `activa` es para la barra que solo a veces se pega abajo (Mi perfil, solo con cambios por guardar): en su lugar no
+ * tapa nada y lo flotante no tiene por qué subir.
+ */
+export function useAltoDeBarraDeAcciones(ref: RefObject<HTMLElement | null>, activa = true) {
   useEffect(() => {
     const barra = ref.current;
-    if (!barra) return;
+    if (!barra || !activa) return;
     const medir = () => {
       barras.set(barra, barra.offsetHeight);
       publicar();
@@ -37,5 +41,5 @@ export function useAltoDeBarraDeAcciones(ref: RefObject<HTMLElement | null>) {
       barras.delete(barra);
       publicar();
     };
-  }, [ref]);
+  }, [ref, activa]);
 }

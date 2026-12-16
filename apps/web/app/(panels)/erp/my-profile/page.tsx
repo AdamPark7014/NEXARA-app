@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
@@ -15,6 +15,7 @@ import { formatApiError } from "@/lib/erp-api";
 import PhoneField from "@/components/PhoneField";
 import DosPasos from "@/components/seguridad/DosPasos";
 import PerfilUnicoResumen from "@/components/perfil/PerfilUnicoResumen";
+import { useAltoDeBarraDeAcciones } from "@/components/base/barra-acciones";
 import s from "./profile.module.css";
 
 interface Profile {
@@ -114,6 +115,9 @@ export default function MyProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Con cambios por guardar la barra se pega abajo: el orbe y la burbuja del chat suben y no tapan su aviso.
+  const barraGuardar = useRef<HTMLDivElement>(null);
+  useAltoDeBarraDeAcciones(barraGuardar, dirty || saving);
   const [identity, setIdentity] = useState<MyIdentity | null>(null);
   const [hybrid, setHybrid] = useState<HybridSelf | null>(null);
 
@@ -375,7 +379,7 @@ export default function MyProfilePage() {
 
           {saveErr && <InlineAlert variant="danger" message={saveErr} onDismiss={() => setSaveErr(null)} />}
 
-          <div className={dirty || saving ? `${s.saveBar} ${s.saveBarFija}` : s.saveBar}>
+          <div ref={barraGuardar} className={dirty || saving ? `${s.saveBar} ${s.saveBarFija}` : s.saveBar}>
             <Button variant="primary" onClick={() => void save()} loading={saving} disabled={!dirty || saving}>
               Guardar cambios
             </Button>

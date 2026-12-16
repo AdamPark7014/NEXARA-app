@@ -205,7 +205,9 @@
   margin-bottom: calc(var(--nx-avisos-alto, 0px) + var(--nx-barra-acciones-alto, 0px));
 }
 :global(html):has(.burbuja) :global(#nx-main) {
-  padding-bottom: calc(var(--nx-tabbar-alto, 0px) + 96px);
+  /* Con un pie pegado las burbujas suben su alto: el final de la página también, para que al llegar abajo el pie
+     (ya en su lugar) no quede debajo de ellas (Mi perfil a 390 px: «Tienes cambios sin guardar» bajo el orbe). */
+  padding-bottom: calc(var(--nx-tabbar-alto, 0px) + 96px + var(--nx-barra-acciones-alto, 0px));
 }
 
 /* Teléfono acostado (poco alto): la burbuja taparía la mitad de la pantalla; el chat sigue en /erp/chat. */

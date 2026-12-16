@@ -2762,7 +2762,9 @@ fun ChatScreen(
                             }
                         }
                     }
-                    if (ChatAsistente.filaFijada(state.asistenteEstado, listQuery, listFilter == ChatListFilter.TODOS)) {
+                    // Si la búsqueda nombra al asistente, su fila ya es la coincidencia: sin «Sin coincidencias» debajo.
+                    val filaAsistente = ChatAsistente.filaFijada(state.asistenteEstado, listQuery, listFilter == ChatListFilter.TODOS)
+                    if (filaAsistente) {
                         item(key = "asistente") {
                             NxGrupo { FilaAsistente(onClick = { vm.abrirAsistente() }) }
                         }
@@ -2777,7 +2779,7 @@ fun ChatScreen(
                                 onAction = { showNewConversation = true },
                             )
                         }
-                        state.channels.isNotEmpty() && canalesVisibles.isEmpty() -> item(key = "empty-filter") {
+                        state.channels.isNotEmpty() && canalesVisibles.isEmpty() && !filaAsistente -> item(key = "empty-filter") {
                             NxEmptyState(
                                 icon = Icons.Default.Search,
                                 title = "Sin coincidencias",
