@@ -609,6 +609,15 @@ struct ProyectoResumenSalud: Decodable, Hashable {
     }
 }
 
+/// Una fila de `proyectos/clientes/situacion`. `serviceClientId` es el cliente de los proyectos (`client.id`).
+struct SituacionClienteApi: Decodable, Hashable {
+    var salesClientId: Int?
+    var serviceClientId: Int?
+    var grupo: String?
+    var motivo: String?
+    var texto: String?
+}
+
 /// Un pendiente de `completitud.faltantes` (`proyecto-completitud.ts`): clave, qué falta y cómo se completa.
 struct ProyectoFaltanteApi: Decodable, Hashable {
     let clave: String
@@ -938,6 +947,13 @@ final class CoreExtrasRepository {
     func proyectos() async throws -> [ProyectoResumenFila] {
         let data = try await api.get("proyectos")
         return try ApiClient.decodeList(data)
+    }
+
+    /// `GET proyectos/clientes/situacion` (reestructura 2.3/2.7): quién es cliente de proyecto actual y quién anterior,
+    /// con el porqué («Archivado», «Sus proyectos ya terminaron»…). La regla la calcula la API, como en la web.
+    func situacionDeClientes() async throws -> [SituacionClienteApi] {
+        let data = try await api.get("proyectos/clientes/situacion")
+        return (try? ApiClient.decodeList(data)) ?? []
     }
 
     /// `GET proyectos/:id`: etapas, alcance, requerimientos, equipo, documentos y actividades.

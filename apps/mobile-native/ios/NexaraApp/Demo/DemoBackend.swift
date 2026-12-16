@@ -162,6 +162,12 @@ extension DemoStore {
             if let binario = r.binario { return DemoReply(status: r.status, data: binario) }
             return reply(r.payload, status: r.status)
         case "proyectos":
+            if isGet, parts.count == 3, parts[1] == "clientes", parts[2] == "situacion" {
+                // Todos los clientes de la demo tienen algo abierto: actuales, como diría la API.
+                return reply([4101, 4102, 4103, 4104, 4105].map { id -> DemoJSON in
+                    ["salesClientId": id - 4000, "serviceClientId": id, "grupo": "ACTUAL", "motivo": NSNull(), "texto": NSNull()]
+                })
+            }
             if isGet, let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())
         case "stock":

@@ -16,6 +16,9 @@ struct ProyectosView: View {
     @State private var vista = 0
     /// El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo.
     @State private var cliente: ProyectosRules.ClienteDeProyecto?
+    /// Reestructura 2.3/2.7: actuales y anteriores los decide la API (`proyectos/clientes/situacion`).
+    @State private var situacion: [Int: SituacionClienteApi] = [:]
+    @State private var verAnteriores = false
 
     private var todos: [ProyectoResumenFila] { estado.datos ?? [] }
 
@@ -26,7 +29,9 @@ struct ProyectosView: View {
             id: resaltarId
         )
         let conteos = ProyectosRules.conteos(cliente.map { c in todos.filter { $0.client?.id == c.id } } ?? todos)
-        let clientes = ProyectosRules.clientes(todos)
+        let clientes = ProyectosRules.clientes(todos, situacion: situacion)
+        let anteriores = ProyectosRules.delGrupo(clientes, anteriores: true)
+        let grupo = ProyectosRules.delGrupo(clientes, anteriores: !anteriores.isEmpty && verAnteriores)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if !clientes.isEmpty {
@@ -34,7 +39,18 @@ struct ProyectosView: View {
                 }
                 if vista == 1 {
                     MoreCabecera(titulo: "Clientes de proyecto")
-                    NxAgrupadaLista(clientes) { c in
+                    if !anteriores.isEmpty {
+                        FilaDePastillasDeConsulta(
+                            pastillas: [
+                                PastillaDeConsulta(etiqueta: "Actuales", conteo: clientes.count - anteriores.count,
+                                                   seleccionada: !verAnteriores, onClick: { verAnteriores = false }),
+                                PastillaDeConsulta(etiqueta: "Anteriores", conteo: anteriores.count,
+                                                   seleccionada: verAnteriores, onClick: { verAnteriores = true }),
+                            ],
+                            alBorde: true
+                        )
+                    }
+                    NxAgrupadaLista(grupo) { c in
                         Button {
                             cliente = c
                             filtro = .vigentes
@@ -136,7 +152,12 @@ struct ProyectosView: View {
     private func cargar() async {
         estado.empezar()
         do {
+            // La situación de los clientes va en paralelo y no tumba la lista si falla (API vieja o sin permiso).
+            let situacionTarea = Task { () -> [SituacionClienteApi] in
+                (try? await CoreExtrasRepository.shared.situacionDeClientes()) ?? []
+            }
             estado.exito(try await CoreExtrasRepository.shared.proyectos())
+            situacion = ProyectosRules.situaciones(await situacionTarea.value)
         } catch {
             estado.fallo(error.toUserMessage(fallback: "No se pudieron cargar los proyectos"))
         }
@@ -329,17 +350,39 @@ enum ProyectosRules {
         let nombre: String
         let abiertos: Int
         let enRiesgo: Int
+        /// Reestructura 2.3/2.7: la API lo puso en «Anteriores» (archivado, proyectos terminados, cotización rechazada).
+        var anterior = false
+        /// Por qué es anterior, con las palabras de la API («Archivado», «Sus proyectos ya terminaron»).
+        var porQue: String? = nil
+    }
+
+    /// `proyectos/clientes/situacion` por id del cliente de los proyectos (`serviceClientId`). Lo que no es una
+    /// situación se ignora; sin respuesta todos quedan en actuales, como en la web.
+    static func situaciones(_ filas: [SituacionClienteApi]) -> [Int: SituacionClienteApi] {
+        var mapa: [Int: SituacionClienteApi] = [:]
+        for f in filas {
+            guard let id = f.serviceClientId, f.grupo == "ACTUAL" || f.grupo == "ANTERIOR" else { continue }
+            mapa[id] = f
+        }
+        return mapa
+    }
+
+    /// Los clientes de un grupo: `anteriores` false = actuales.
+    static func delGrupo(_ clientes: [ClienteDeProyecto], anteriores: Bool) -> [ClienteDeProyecto] {
+        clientes.filter { $0.anterior == anteriores }
     }
 
     /// Los clientes que ya tienen proyecto: primero los que tienen algo en riesgo, luego los de más abiertos.
-    static func clientes(_ proyectos: [ProyectoResumenFila]) -> [ClienteDeProyecto] {
+    static func clientes(_ proyectos: [ProyectoResumenFila], situacion: [Int: SituacionClienteApi] = [:]) -> [ClienteDeProyecto] {
         let porCliente = Dictionary(grouping: proyectos.filter { ($0.client?.id ?? 0) > 0 && !cancelado($0) }) { $0.client!.id }
         return porCliente.map { id, lista in
             ClienteDeProyecto(
                 id: id,
                 nombre: lista.compactMap { $0.client?.name.nilSiVacio }.first ?? "Cliente sin nombre",
                 abiertos: lista.filter { salud($0.resumen?.salud) != .terminado && $0.status != "COMPLETED" }.count,
-                enRiesgo: lista.filter { cumple($0, .enRiesgo) }.count
+                enRiesgo: lista.filter { cumple($0, .enRiesgo) }.count,
+                anterior: situacion[id]?.grupo == "ANTERIOR",
+                porQue: situacion[id]?.grupo == "ANTERIOR" ? situacion[id]?.texto?.nilSiVacio : nil
             )
         }
         .sorted { a, b in
@@ -351,13 +394,16 @@ enum ProyectosRules {
 
     /// «2 abiertos · 1 en riesgo» · «Sin proyectos abiertos».
     static func resumenCliente(_ c: ClienteDeProyecto) -> String {
+        if c.anterior, c.abiertos == 0 { return c.porQue ?? "Cliente anterior" }
         let abiertos: String
         switch c.abiertos {
         case 0: abiertos = "Sin proyectos abiertos"
         case 1: abiertos = "1 abierto"
         default: abiertos = "\(c.abiertos) abiertos"
         }
-        return c.enRiesgo > 0 ? "\(abiertos) · \(c.enRiesgo) en riesgo" : abiertos
+        let base = c.enRiesgo > 0 ? "\(abiertos) · \(c.enRiesgo) en riesgo" : abiertos
+        if c.anterior, let porQue = c.porQue { return "\(base) · \(porQue)" }
+        return base
     }
 
     /// Filtro + búsqueda por título, cliente o responsable, ya ordenado.
