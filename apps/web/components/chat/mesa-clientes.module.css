@@ -424,7 +424,7 @@
 }
 
 /* ───────── dos columnas: la lista a la izquierda y el hilo siempre a la vista ───────── */
-@container mesa (min-width: 680px) {
+@container mesa (min-width: 640px) {
   .lista,
   .raiz[data-abierto="true"] .lista {
     display: flex;

@@ -173,7 +173,8 @@ describe('MesaClientesService', () => {
       await svc.quitar(CEO, 2, 41, 9);
       expect(chat.sacarDeAudiencia).toHaveBeenCalledWith(500, 9);
       expect(prisma.chatChannelMember.deleteMany).toHaveBeenCalledWith({ where: { channelId: 70, userId: 9 } });
-      expect(prisma.salesLead.updateMany).toHaveBeenCalledWith({ where: { id: 41, companyId: 2, ownerId: 9 }, data: { ownerId: null } });
+      // Solo si el prospecto sigue sin moverse en Ventas: a quien ya lo trabaja en el CRM no se le quita por salir del hilo.
+      expect(prisma.salesLead.updateMany).toHaveBeenCalledWith({ where: { id: 41, companyId: 2, ownerId: 9, status: 'NEW' }, data: { ownerId: null } });
     });
 
     it('si sigue en otro hilo, conserva el chat', async () => {

@@ -259,7 +259,8 @@ export class MesaClientesService {
     await this.chat.sacarDeAudiencia(h.audienciaId, userId);
     const otros = await this.prisma.chatAudienciaMiembro.count({ where: { userId, audiencia: { channelId: h.channelId } } });
     if (otros === 0) await this.prisma.chatChannelMember.deleteMany({ where: { channelId: h.channelId, userId } });
-    await this.prisma.salesLead.updateMany({ where: { id: leadId, companyId, ownerId: userId }, data: { ownerId: null } });
+    // Solo mientras el prospecto sigue nuevo: si ya lo trabaja en Ventas (lo tomó o le cambió el estado), el CRM manda.
+    await this.prisma.salesLead.updateMany({ where: { id: leadId, companyId, ownerId: userId, status: 'NEW' }, data: { ownerId: null } });
     return { ok: true };
   }
 }
