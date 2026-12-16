@@ -16,9 +16,10 @@ struct ProyectosView: View {
     @State private var vista = 0
     /// El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo.
     @State private var cliente: ProyectosRules.ClienteDeProyecto?
-    /// Reestructura 2.3/2.7: actuales y anteriores los decide la API (`proyectos/clientes/situacion`).
+    /// Reestructura 2.3/2.7: actuales, programados y anteriores los decide la API (`proyectos/clientes/situacion`).
     @State private var situacion: [Int: SituacionClienteApi] = [:]
-    @State private var verAnteriores = false
+    /// nil = el primer grupo con alguien (`grupoInicial`).
+    @State private var verGrupo: ProyectosRules.GrupoDeCliente?
 
     private var todos: [ProyectoResumenFila] { estado.datos ?? [] }
 
@@ -30,8 +31,9 @@ struct ProyectosView: View {
         )
         let conteos = ProyectosRules.conteos(cliente.map { c in todos.filter { $0.client?.id == c.id } } ?? todos)
         let clientes = ProyectosRules.clientes(todos, situacion: situacion)
-        let anteriores = ProyectosRules.delGrupo(clientes, anteriores: true)
-        let grupo = ProyectosRules.delGrupo(clientes, anteriores: !anteriores.isEmpty && verAnteriores)
+        let grupoVisto = verGrupo ?? ProyectosRules.grupoInicial(clientes)
+        let grupo = ProyectosRules.delGrupo(clientes, grupo: grupoVisto)
+        let pastillasDeGrupo = ProyectosRules.gruposConPastilla(clientes)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if !clientes.isEmpty {
@@ -39,14 +41,12 @@ struct ProyectosView: View {
                 }
                 if vista == 1 {
                     MoreCabecera(titulo: "Clientes de proyecto")
-                    if !anteriores.isEmpty {
+                    if pastillasDeGrupo.count > 1 {
                         FilaDePastillasDeConsulta(
-                            pastillas: [
-                                PastillaDeConsulta(etiqueta: "Actuales", conteo: clientes.count - anteriores.count,
-                                                   seleccionada: !verAnteriores, onClick: { verAnteriores = false }),
-                                PastillaDeConsulta(etiqueta: "Anteriores", conteo: anteriores.count,
-                                                   seleccionada: verAnteriores, onClick: { verAnteriores = true }),
-                            ],
+                            pastillas: pastillasDeGrupo.map { g in
+                                PastillaDeConsulta(etiqueta: g.titulo, conteo: ProyectosRules.delGrupo(clientes, grupo: g).count,
+                                                   seleccionada: g == grupoVisto, onClick: { verGrupo = g })
+                            },
                             alBorde: true
                         )
                     }
@@ -350,10 +350,30 @@ enum ProyectosRules {
         let nombre: String
         let abiertos: Int
         let enRiesgo: Int
-        /// Reestructura 2.3/2.7: la API lo puso en «Anteriores» (archivado, proyectos terminados, cotización rechazada).
-        var anterior = false
-        /// Por qué es anterior, con las palabras de la API («Archivado», «Sus proyectos ya terminaron»).
+        /// Reestructura 2.3/2.7: el grupo que le puso la API (sin respuesta, actual).
+        var grupo: GrupoDeCliente = .actual
+        /// Por qué está en ese grupo, con las palabras de la API («Archivado», «Su proyecto arranca el 5 ene 2027»).
         var porQue: String? = nil
+
+        /// La API lo puso en «Anteriores» (archivado, proyectos terminados, cotización rechazada).
+        var anterior: Bool { grupo == .anterior }
+    }
+
+    /// Los grupos de «Clientes de proyecto», en el orden de la web: Actuales, Programados, Anteriores.
+    /// Programado (16-12-2026): su único proyecto vivo está planeado y no arranca, o tiene una cotización aprobada
+    /// sin proyecto.
+    enum GrupoDeCliente: String, CaseIterable {
+        case actual = "ACTUAL"
+        case programado = "PROGRAMADO"
+        case anterior = "ANTERIOR"
+
+        var titulo: String {
+            switch self {
+            case .actual: return "Actuales"
+            case .programado: return "Programados"
+            case .anterior: return "Anteriores"
+            }
+        }
     }
 
     /// `proyectos/clientes/situacion` por id del cliente de los proyectos (`serviceClientId`). Lo que no es una
@@ -361,15 +381,25 @@ enum ProyectosRules {
     static func situaciones(_ filas: [SituacionClienteApi]) -> [Int: SituacionClienteApi] {
         var mapa: [Int: SituacionClienteApi] = [:]
         for f in filas {
-            guard let id = f.serviceClientId, f.grupo == "ACTUAL" || f.grupo == "ANTERIOR" else { continue }
+            guard let id = f.serviceClientId, GrupoDeCliente(rawValue: f.grupo ?? "") != nil else { continue }
             mapa[id] = f
         }
         return mapa
     }
 
-    /// Los clientes de un grupo: `anteriores` false = actuales.
-    static func delGrupo(_ clientes: [ClienteDeProyecto], anteriores: Bool) -> [ClienteDeProyecto] {
-        clientes.filter { $0.anterior == anteriores }
+    /// Los clientes de un grupo.
+    static func delGrupo(_ clientes: [ClienteDeProyecto], grupo: GrupoDeCliente) -> [ClienteDeProyecto] {
+        clientes.filter { $0.grupo == grupo }
+    }
+
+    /// Abre en Actuales; sin actuales, en el primer grupo con alguien.
+    static func grupoInicial(_ clientes: [ClienteDeProyecto]) -> GrupoDeCliente {
+        GrupoDeCliente.allCases.first { !delGrupo(clientes, grupo: $0).isEmpty } ?? .actual
+    }
+
+    /// Las pastillas que se ven: Actuales siempre, y Programados o Anteriores solo si tienen a alguien.
+    static func gruposConPastilla(_ clientes: [ClienteDeProyecto]) -> [GrupoDeCliente] {
+        GrupoDeCliente.allCases.filter { $0 == .actual || !delGrupo(clientes, grupo: $0).isEmpty }
     }
 
     /// Los clientes que ya tienen proyecto: primero los que tienen algo en riesgo, luego los de más abiertos.
@@ -381,8 +411,8 @@ enum ProyectosRules {
                 nombre: lista.compactMap { $0.client?.name.nilSiVacio }.first ?? "Cliente sin nombre",
                 abiertos: lista.filter { salud($0.resumen?.salud) != .terminado && $0.status != "COMPLETED" }.count,
                 enRiesgo: lista.filter { cumple($0, .enRiesgo) }.count,
-                anterior: situacion[id]?.grupo == "ANTERIOR",
-                porQue: situacion[id]?.grupo == "ANTERIOR" ? situacion[id]?.texto?.nilSiVacio : nil
+                grupo: GrupoDeCliente(rawValue: situacion[id]?.grupo ?? "") ?? .actual,
+                porQue: situacion[id]?.grupo == "ACTUAL" ? nil : situacion[id]?.texto?.nilSiVacio
             )
         }
         .sorted { a, b in
@@ -395,6 +425,8 @@ enum ProyectosRules {
     /// «2 abiertos · 1 en riesgo» · «Sin proyectos abiertos».
     static func resumenCliente(_ c: ClienteDeProyecto) -> String {
         if c.anterior, c.abiertos == 0 { return c.porQue ?? "Cliente anterior" }
+        // Programado: lo que importa es cuándo arranca («Su proyecto arranca el 5 ene 2027»).
+        if c.grupo == .programado { return c.porQue ?? "Proyecto programado" }
         let abiertos: String
         switch c.abiertos {
         case 0: abiertos = "Sin proyectos abiertos"
