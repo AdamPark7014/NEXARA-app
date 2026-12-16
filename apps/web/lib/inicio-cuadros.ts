@@ -28,7 +28,7 @@ export type Vertiente = {
  */
 export const VERTIENTES: readonly Vertiente[] = [
   { clave: "proyectos", nombre: "Proyectos", frase: "Obra, planeación y cierre", tinta: "proyectos", glifo: "folder", destinos: ["erp-proyectos"] },
-  { clave: "servicios", nombre: "Servicios", frase: "Clientes y sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios", "erp-clients"] },
+  { clave: "servicios", nombre: "Servicios", frase: "Clientes y sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios"] },
   { clave: "operativo", nombre: "Operativo", frase: "Actividades y tareas", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"] },
 ];
 

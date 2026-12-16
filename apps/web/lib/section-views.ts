@@ -10,7 +10,6 @@ import { canUsarMesaContable, canUsarNominaPorCorreo } from '@/lib/mesa-por-corr
 import { ROLES, ROLE_TIER, type RoleKey } from '@/lib/rbac/roles';
 import { resolveV2RoleKey, type UserAccessInput } from '@/lib/rbac/role-mapping';
 import { isAdvancedOnlyModuleId, isNavAdvanced } from '@/lib/nav-mode';
-import { puedeVerModuloClientes } from '@/lib/client-sectors';
 import { PERMISSIONS } from '@/lib/permissions';
 import { canCreateToolLoan, canManageTools } from '@/lib/tools-access';
 import { canManageAlmacen } from '@/lib/almacen-access';
@@ -265,10 +264,10 @@ export function shouldShowModuleInSidebar(
       // Vive dentro de Actividades (pestaña «Mis actividades»); no va suelto en el menú.
       return false;
     case 'erp-clients':
-      // De vuelta en el menú para quien lleva actividades comerciales: ahí mantienen los
-      // datos de sus clientes recurrentes, incluidos los que se dieron de alta rápido en
-      // una actividad, una cotización o un proyecto. Quién es lo decide `activity-kinds.ts`.
-      return puedeVerModuloClientes(user);
+      // Fuera del menú (Adam, 13-12-2026, punto 2.1: «El módulo de clientes pues lo vamos a quitar»). Cada cliente
+      // vive en su vertiente: Proyectos, Servicios u Operativo (clientes finales). Las páginas `/erp/clientes` no se
+      // borran: la ficha sigue abriendo por enlace desde una cotización, un proyecto o el buscador.
+      return false;
     case 'erp-videovigilancia':
       // Encargados de área y el arquitecto; soporte solo su encargado (`lib/cctv/acceso.ts`).
       return veDisenadorCctv(user);

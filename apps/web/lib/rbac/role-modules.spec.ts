@@ -99,7 +99,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'documents',
     'employee-payments',
     'erp-almacen',
-    'erp-clients',
     'erp-contabilidad',
     'erp-control',
     'erp-costos',
@@ -214,7 +213,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'documents',
     'employee-payments',
     'erp-almacen',
-    'erp-clients',
     'erp-contabilidad',
     'erp-costos',
     'erp-cotizaciones',
@@ -314,6 +312,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-vehiculos',
@@ -384,6 +383,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-servicios',
@@ -533,6 +533,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-servicios',
@@ -580,6 +581,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-costos',
     'erp-cotizaciones',
     'erp-documentos',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-servicios',
@@ -612,6 +614,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-servicios',
@@ -743,6 +746,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-servicios',
     'erp-vehiculos',
@@ -807,6 +811,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-cotizaciones',
     'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-vehiculos',
@@ -838,6 +843,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'crm-quotes',
     'erp-cotizaciones',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
     'erp-vehiculos',
@@ -1009,8 +1015,7 @@ describe('modulos visibles por rol', () => {
     // `ops-my-*` son bandejas de otro; evidencias y contratos viven como pestana
     // dentro de Actividades y Mantenimiento; el ejecutivo sustituye al dashboard.
     // Tareas/Proyectos/Servicios y «Mis actividades» se consolidaron en la Pizarra;
-    // Clientes volvió al menú, pero no por rol: lo ve quien lleva actividades comerciales
-    // (`activity-kinds.ts`). Por rol solo le toca a dirección; el resto se prueba por persona abajo.
+    // Clientes salió del menú de todos (Adam, 13-12-2026, punto 2.1): cada cliente vive en su vertiente.
     // `accounting` (pólizas) ya no es entrada de menú: vive en /erp/contabilidad/polizas.
     const shown = new Set(EXPECTED_MODULES.super_admin);
     expect(ALL_MODULES.filter((m) => !shown.has(m.id)).map((m) => m.id).sort()).toEqual([
@@ -1019,6 +1024,7 @@ describe('modulos visibles por rol', () => {
       'activities-projects',
       'activities-services',
       'dashboard',
+      'erp-clients',
       'mis-actividades',
       'ops-evidences',
       'ops-maintenance-contracts',
@@ -1333,16 +1339,20 @@ describe('Clientes en el menu: quien lleva actividades comerciales', () => {
     ['Paulina', 'finanzas@nexara.com.mx', ROLES.ADMINISTRATIVO],
   ];
 
-  it.each(COMERCIALES)('%s ve Clientes junto a Cotizaciones y Proyectos', (_nombre, email, role) => {
+  // Adam, 13-12-2026 (lista del 14-12, punto 2.1): «El módulo de clientes pues lo vamos a quitar». Los clientes
+  // viven en su vertiente (Proyectos, Servicios, Operativo); el padrón viejo ya no está en el menú de nadie, pero
+  // sus páginas siguen abriendo por enlace (desde una cotización, un proyecto o el buscador).
+  it.each(COMERCIALES)('%s ya no tiene Clientes en el menú; la ficha del cliente le sigue abriendo por enlace', (_nombre, email, role) => {
     const menu = menuDe(email, role);
-    expect(menu).toContain('erp-clients');
+    expect(menu).not.toContain('erp-clients');
+    expect(menu).toContain('erp-cotizaciones');
     expect(canOpenPage(role, '/erp/clientes')).toBe(true);
     expect(canOpenPage(role, '/erp/clientes/12')).toBe(true);
   });
 
-  it('Christian y la cuenta de desarrollo tambien', () => {
-    expect(menuDe(ORG_EMAILS.ceo, ROLES.CEO)).toContain('erp-clients');
-    expect(menuDe(ORG_EMAILS.developer, ROLES.SUPER_ADMIN, { isSuperAdmin: true })).toContain('erp-clients');
+  it('tampoco Christian ni la cuenta de desarrollo', () => {
+    expect(menuDe(ORG_EMAILS.ceo, ROLES.CEO)).not.toContain('erp-clients');
+    expect(menuDe(ORG_EMAILS.developer, ROLES.SUPER_ADMIN, { isSuperAdmin: true })).not.toContain('erp-clients');
   });
 
   it('quien solo lleva tareas, proyectos o servicios no lo ve, aunque su rol abra la pagina', () => {

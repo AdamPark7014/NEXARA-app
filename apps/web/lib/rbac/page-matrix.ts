@@ -90,7 +90,15 @@ export const GESTION_VIATICOS_PAGE_PATHS: PageRule[] = [
  * No entra en `CORE_OLA1_PAGE_PATHS` a propósito: eso lo abriría para todo el personal de campo, y
  * aquí se ven precios de compra, márgenes y la cartera de clientes.
  */
-export const COTIZACIONES_CORE_PATHS: PageRule[] = ['/erp/cotizaciones', '/erp/cotizaciones/**'];
+export const COTIZACIONES_CORE_PATHS: PageRule[] = [
+  '/erp/cotizaciones',
+  '/erp/cotizaciones/**',
+  // Operativo (clientes finales y ventas sueltas): el mismo público que cotiza, igual que en el servidor
+  // (`COTIZACIONES_CORE_URL_RULES`, 13-12-2026). Sin esto solo dirección lo tenía en el menú y, al quitar el
+  // módulo Clientes (punto 2.1), quien cotiza se quedaba sin dónde ver a sus clientes finales.
+  '/erp/operativo',
+  '/erp/operativo/**',
+];
 
 /**
  * Proyectos en Core (`/erp/proyectos`): fechas, cronograma, alcance, equipo, presupuesto y

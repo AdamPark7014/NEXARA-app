@@ -80,6 +80,8 @@ describe("presentSidebarGroups (menú simple, 11-12-2026)", () => {
   });
 });
 
+// Punto 2.1 (Adam, 13-12-2026): el módulo Clientes sale del menú. Quien cotiza encuentra a sus clientes finales en
+// Operativo, que el servidor ya le abría (`COTIZACIONES_CORE_URL_RULES`) y la web no le ponía en el menú.
 describe("el menú de cada persona", () => {
   const usuario = (roleKey: string, email = "persona@nexara.com.mx") =>
     ({ id: 1, nombre: "x", email, roleKey, role: roleKey, orgRoleKey: roleKey }) as never;
@@ -109,7 +111,7 @@ describe("el menú de cada persona", () => {
     expect(menu("administrativo", ORG_EMAILS.daniela)).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Documentos"],
+      "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Facturar"],
       Personas: ["Organigrama"],
@@ -120,7 +122,7 @@ describe("el menú de cada persona", () => {
     expect(menu("coord_operaciones", ORG_EMAILS.david)).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Documentos"],
+      "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
       Personas: ["Organigrama"],
     });
@@ -130,7 +132,7 @@ describe("el menú de cada persona", () => {
     expect(menu("ceo")).toEqual({
       Inicio: ["Inicio", "Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
+      "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Nómina y pagos", "Facturar"],
       Personas: ["Usuarios", "Incidencias y sanciones", "Organigrama"],

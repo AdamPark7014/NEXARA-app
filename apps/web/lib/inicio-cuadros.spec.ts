@@ -11,13 +11,18 @@ describe("Inicio de cuadros", () => {
     expect(esInicioDeCuadros(null)).toBe(false);
   });
 
-  it("a quien lleva proyectos y clientes, cada vertiente le abre su módulo", () => {
-    const v = cuadrosDeVertiente([m("pizarra"), m("erp-proyectos"), m("erp-clients")]);
+  it("a quien lleva proyectos y servicios, cada vertiente le abre su módulo", () => {
+    const v = cuadrosDeVertiente([m("pizarra"), m("erp-proyectos"), m("erp-servicios")]);
     expect(v.map((x) => [x.clave, x.url])).toEqual([
       ["proyectos", "/erp/erp-proyectos"],
-      ["servicios", "/erp/erp-clients"],
+      ["servicios", "/erp/erp-servicios"],
       ["operativo", "/erp/pizarra"],
     ]);
+  });
+
+  it("el padrón viejo de Clientes ya no abre el cuadro de Servicios (punto 2.1)", () => {
+    const v = cuadrosDeVertiente([m("pizarra"), m("erp-proyectos"), m("erp-clients")]);
+    expect(v.map((x) => x.clave)).toEqual(["proyectos", "operativo"]);
   });
 
   it("quien lleva proyectos pero no clientes ve dos cuadros grandes, no tres", () => {
