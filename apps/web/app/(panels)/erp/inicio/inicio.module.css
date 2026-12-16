@@ -330,8 +330,14 @@
   margin-bottom: 0;
 }
 
+/* Todas las tarjetas de un renglón miden lo mismo, aunque un nombre ocupe dos líneas («Diseño de cámaras»). */
+.cuadros > li {
+  display: flex;
+}
+
 .cuadro {
   position: relative;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
