@@ -28,6 +28,7 @@ import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
+import { SIN_HILO_EN_MESA, exigeHilo } from '../ai/mesa-clientes/mesa-clientes.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -983,6 +984,8 @@ export class ChatService {
     }
     const destino = audienciaParaGuardar({ pedida: input.audienciaId, padre: parent });
     if ('error' in destino) throw new BadRequestException(destino.error);
+    // Mesa de clientes: un mensaje suelto lo vería todo el canal, no solo quienes atienden a ese prospecto.
+    if (destino.audienciaId == null && exigeHilo(channel.slug)) throw new BadRequestException(SIN_HILO_EN_MESA);
     const audiencia = await this.audienciaDe(destino.audienciaId);
     if (destino.audienciaId != null) {
       if (!audiencia || audiencia.channelId !== channelId) throw new BadRequestException('Ese carril no es de este canal');

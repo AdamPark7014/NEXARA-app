@@ -9,6 +9,16 @@ export const SLUG_MESA = 'mesa-clientes';
 /** «Clientes» ya es la sección del chat que junta las salas de cada cliente: este canal va ahí como «Prospectos». */
 export const NOMBRE_MESA = 'Prospectos';
 
+/**
+ * En este canal no existe el mensaje suelto: cada uno va en el hilo de un prospecto (o contesta un mensaje de ese
+ * hilo, que lo hereda). Lo revisa el servidor al guardar, porque una app que aún no trae la vista por prospecto abre
+ * el canal como cualquier otro y un mensaje suelto lo leerían quienes atienden a otros prospectos.
+ */
+export const exigeHilo = (slug: string | null | undefined): boolean => slug === SLUG_MESA;
+
+export const SIN_HILO_EN_MESA =
+  'En Prospectos cada mensaje va dentro del hilo de un prospecto, para que solo lo vean quienes lo atienden. Responde al mensaje de ese prospecto o ábrelo desde la web.';
+
 /** Clave de la audiencia (hilo) de un prospecto dentro del canal. */
 export const claveDeLead = (leadId: number) => `lead:${leadId}`;
 
