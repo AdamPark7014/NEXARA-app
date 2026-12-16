@@ -32,6 +32,7 @@ import {
   PRIORIDADES,
   mensajeError,
   pesos,
+  cajaNexara,
   serviciosApi,
   type ClienteFicha,
   type Estancia,
@@ -39,11 +40,12 @@ import {
   type TicketFila,
   type ViaticoFila,
 } from "@/lib/servicios-api";
+import CajaFuerte from "@/components/servicios/CajaFuerte";
 import { EstadoAcceso, FormAcceso } from "../_acceso";
 import { TablaTickets } from "../_tickets";
 import s from "../servicios.module.css";
 
-type Pestana = "tickets" | "sucursales" | "viaticos" | "datos";
+type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
 type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}`;
 
 const CATEGORIAS_VIATICO = [
@@ -161,6 +163,7 @@ export default function FichaClienteServicio() {
             { id: "tickets", label: "Tickets", count: abiertos },
             { id: "sucursales", label: "Sucursales", count: c.sucursales.length },
             { id: "viaticos", label: "Viáticos", count: c.viaticos.cuantos },
+            { id: "caja", label: "Caja fuerte" },
             { id: "datos", label: "Datos y acceso" },
           ]}
         />
@@ -300,9 +303,17 @@ export default function FichaClienteServicio() {
         </div>
       ) : null}
 
+      {pestana === "caja" ? <CajaDelCliente token={token!} clienteId={c.id} /> : null}
+
       {pestana === "datos" ? <Datos token={token!} c={c} personas={personas} alTerminar={terminar} alBorrar={() => router.replace("/erp/servicios")} /> : null}
     </RecordPage>
   );
+}
+
+/** El adaptador se arma una vez por cliente: la caja guarda su estado (abierta, reloj) mientras no cambie. */
+function CajaDelCliente({ token, clienteId }: { token: string; clienteId: number }) {
+  const api = useMemo(() => cajaNexara(token, clienteId), [token, clienteId]);
+  return <CajaFuerte api={api} />;
 }
 
 /* ─── Formularios ──────────────────────────────────────────────────────────── */

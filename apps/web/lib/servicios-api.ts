@@ -7,6 +7,7 @@ import { apiRequest } from "@/lib/api-base";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import { withTenantHeaders } from "@/lib/tenant";
 import type { Tone } from "@/components/base";
+import type { CajaApi, EventoCaja, Ficha, VistaCaja } from "@/lib/caja-fuerte";
 
 export type EstadoTicket = "ABIERTO" | "ASIGNADO" | "EN_SITIO" | "RESUELTO" | "CERRADO" | "CANCELADO";
 export type Prioridad = "BAJA" | "NORMAL" | "ALTA" | "URGENTE";
@@ -224,6 +225,31 @@ export const serviciosApi = {
     return (await res.json()) as { id: number; url: string };
   },
 };
+
+/**
+ * Caja fuerte del cliente, del lado de Nexara. La ficha de 5 minutos viaja en el cuerpo, nunca en la URL; los errores
+ * llegan ya en palabras para la pantalla.
+ */
+export function cajaNexara(t: string, clienteId: number): CajaApi {
+  const base = `/servicios/clientes/${clienteId}/caja`;
+  const en = <T,>(p: Promise<T>) => p.catch((e: unknown) => Promise.reject(new Error(mensajeError(e, "No se pudo completar"))));
+  const envia = <T,>(ruta: string, cuerpo: unknown, metodo = "POST") => en(erpFetch<T>(ruta, t, { method: metodo, body: JSON.stringify(cuerpo) }));
+  return {
+    modo: "nexara",
+    vista: () => en(erpFetch<VistaCaja>(base, t)),
+    bitacora: () => en(erpFetch<EventoCaja[]>(`${base}/bitacora`, t)),
+    pedirCodigo: (contrasena) => envia("/servicios/caja/codigo", { contrasena }),
+    confirmarCodigo: (codigo) => envia<Ficha>("/servicios/caja/abrir", { codigo }),
+    ver: (id, ficha) => envia(`/servicios/caja/secretos/${id}/ver`, { ficha }),
+    acceso: (b, ficha) => envia(`${base}/acceso`, { ...b, ficha }, "PUT"),
+    activar: (b, ficha) => envia(`${base}/activar`, { ...b, ficha }),
+    equipo: (b, ficha) => envia(`${base}/equipos`, { ...b, ficha }),
+    cambiarEquipo: (id, b, ficha) => envia(`/servicios/caja/secretos/${id}`, { ...b, ficha }, "PATCH"),
+    borrarEquipo: (id, ficha) => envia(`/servicios/caja/secretos/${id}/borrar`, { ficha }),
+    altaPrevia: (texto) => envia(`${base}/alta/previa`, { texto }),
+    alta: (filas, ficha) => envia(`${base}/alta`, { filas, ficha }),
+  };
+}
 
 export function mensajeError(e: unknown, porOmision = "No se pudo completar"): string {
   return formatApiError(e, porOmision);

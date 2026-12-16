@@ -6,11 +6,13 @@
  * el token vive en este navegador y la API lo revisa en cada petición.
  */
 import Image from "next/image";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
 import { apiRequest } from "@/lib/api-base";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
+import CajaFuerte from "@/components/servicios/CajaFuerte";
+import type { CajaApi } from "@/lib/caja-fuerte";
 import s from "./portal.module.css";
 
 const LLAVE = "nexara_servicio_portal";
@@ -94,14 +96,21 @@ export default function PortalServicio() {
   const [token, setToken] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   const [yo, setYo] = useState<Yo | null>(null);
-  const [vista, setVista] = useState<"lista" | "nuevo" | number>("lista");
+  const [vista, setVista] = useState<"lista" | "nuevo" | "caja" | number>("lista");
   const [aviso, setAviso] = useState<string | null>(null);
+  // Enlace del correo de recuperación: /servicio?caja=<ficha>. Se usa con la sesión del cliente iniciada.
+  const [restablecer, setRestablecer] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       setToken(window.localStorage.getItem(LLAVE));
     } catch {
       /* sin almacenamiento: pedirá entrar */
+    }
+    const caja = new URLSearchParams(window.location.search).get("caja");
+    if (caja) {
+      setRestablecer(caja);
+      setVista("caja");
     }
     setListo(true);
   }, []);
@@ -114,7 +123,7 @@ export default function PortalServicio() {
     }
     setToken(null);
     setYo(null);
-    setVista("lista");
+    setVista((v) => (v === "caja" ? "caja" : "lista"));
     setAviso(motivo ?? null);
   }, []);
 
@@ -160,11 +169,22 @@ export default function PortalServicio() {
             <span>{yo?.sucursal ? yo.cliente.nombre : `Servicio de ${yo?.proveedor ?? "NEXARA"}`}</span>
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => salir()}>
-          Salir
-        </Button>
+        <div className={s.barraAcciones}>
+          {vista === "caja" ? (
+            <Button variant="ghost" size="sm" onClick={() => setVista("lista")}>
+              Tickets
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={() => setVista("caja")}>
+              Caja fuerte
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => salir()}>
+            Salir
+          </Button>
+        </div>
       </header>
-      <main className={s.cuerpo}>
+      <main className={vista === "caja" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
         {aviso ? (
           <Alert tone="success" role="status" onDismiss={() => setAviso(null)}>
             {aviso}
@@ -172,6 +192,17 @@ export default function PortalServicio() {
         ) : null}
         {!yo ? (
           <SkeletonRows rows={5} />
+        ) : vista === "caja" ? (
+          <CajaPortal
+            token={token}
+            tipo={yo.tipo}
+            fallo={fallo}
+            restablecer={restablecer}
+            alRestablecer={() => {
+              setRestablecer(null);
+              window.history.replaceState(null, "", window.location.pathname);
+            }}
+          />
         ) : vista === "lista" ? (
           <Lista token={token} yo={yo} fallo={fallo} abrir={setVista} />
         ) : vista === "nuevo" ? (
@@ -191,6 +222,44 @@ export default function PortalServicio() {
       </main>
     </div>
   );
+}
+
+/** La caja fuerte vista desde el portal: el cliente ve todo lo suyo; cada sucursal, solo lo suyo. */
+function CajaPortal({
+  token,
+  tipo,
+  fallo,
+  restablecer,
+  alRestablecer,
+}: {
+  token: string;
+  tipo: Yo["tipo"];
+  fallo: (e: unknown) => string;
+  restablecer: string | null;
+  alRestablecer: () => void;
+}) {
+  const api = useMemo<CajaApi>(() => {
+    // `fallo` cierra la sesión si venció; el mensaje sigue hacia la pantalla.
+    const en = <T,>(p: Promise<T>) => p.catch((e: unknown) => Promise.reject(new Error(fallo(e))));
+    const envia = <T,>(ruta: string, cuerpo: unknown, metodo = "POST") => en(llamar<T>(`/caja${ruta}`, token, { method: metodo, body: JSON.stringify(cuerpo) }));
+    return {
+      modo: tipo,
+      vista: () => en(llamar("/caja", token)),
+      bitacora: () => en(llamar("/caja/bitacora", token)),
+      abrirPortal: (contrasena) => envia("/abrir", { contrasena }),
+      configurar: tipo === "cliente" ? (b) => envia("/configurar", b) : undefined,
+      recuperar: tipo === "cliente" ? () => envia("/recuperar", {}) : undefined,
+      restablecer: tipo === "cliente" ? (b) => envia("/restablecer", b) : undefined,
+      ver: (id, ficha) => envia(`/secretos/${id}/ver`, { ficha }),
+      acceso: (b, ficha) => envia("/acceso", { ...b, ficha }, "PUT"),
+      activar: (b, ficha) => envia("/activar", { ...b, ficha }),
+      equipo: (b, ficha) => envia("/equipos", { ...b, ficha }),
+      cambiarEquipo: (id, b, ficha) => envia(`/secretos/${id}`, { ...b, ficha }, "PATCH"),
+      borrarEquipo: (id, ficha) => envia(`/secretos/${id}/borrar`, { ficha }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, tipo]);
+  return <CajaFuerte api={api} tokenRestablecer={restablecer} alRestablecer={alRestablecer} />;
 }
 
 function Entrar({ aviso, alEntrar }: { aviso: string | null; alEntrar: (token: string, yo: Yo) => void }) {

@@ -290,3 +290,14 @@
   gap: var(--ui-s2);
   font-size: var(--ui-fs-meta);
 }
+
+/* Caja fuerte (16-12-2026): necesita más ancho que los tickets para su rejilla y su columna lateral. */
+.cuerpoAncho {
+  max-width: 1320px;
+}
+
+.barraAcciones {
+  display: flex;
+  gap: var(--ui-s2);
+  align-items: center;
+}

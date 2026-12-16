@@ -281,7 +281,7 @@ export class BovedaService {
         nombre: c.nombre,
         prefijo: c.prefijo,
         encargadoId: c.encargadoId,
-        acceso: { correo: c.portalCorreo, activo: Boolean(c.portalHash && c.portalActivo), ultimoAcceso: c.portalUltimoAcceso },
+        acceso: { correo: c.portalCorreo, activo: Boolean(c.portalHash && c.portalActivo), encendido: c.portalActivo, ultimoAcceso: c.portalUltimoAcceso },
         cajaConfigurada: Boolean(c.bovedaHash),
         secretos: soloSucursal ? [] : de(null),
       },
@@ -291,7 +291,7 @@ export class BovedaService {
         nombre: s.nombre,
         ciudad: s.ciudad,
         activa: s.activa,
-        acceso: { correo: s.portalCorreo, activo: Boolean(s.portalHash && s.portalActivo && s.activa), ultimoAcceso: s.portalUltimoAcceso },
+        acceso: { correo: s.portalCorreo, activo: Boolean(s.portalHash && s.portalActivo && s.activa), encendido: s.portalActivo, ultimoAcceso: s.portalUltimoAcceso },
         secretos: de(s.id),
       })),
     };
