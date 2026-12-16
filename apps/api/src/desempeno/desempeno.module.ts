@@ -7,5 +7,7 @@ import { DesempenoService } from './desempeno.service.js';
   imports: [PrismaModule],
   controllers: [DesempenoController],
   providers: [DesempenoService],
+  // El perfil único (6.6) enseña el resumen de cada persona con estas mismas reglas.
+  exports: [DesempenoService],
 })
 export class DesempenoModule {}

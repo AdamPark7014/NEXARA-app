@@ -309,3 +309,8 @@
     transition: inline-size var(--ui-duration-base) var(--ui-ease-out);
   }
 }
+
+/* Perfil único (6.6) bajo las actividades de la persona. */
+.loQueTrae {
+  margin-block-start: var(--ui-space-4);
+}

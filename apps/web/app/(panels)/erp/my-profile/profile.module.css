@@ -145,3 +145,8 @@
     font-size: 13px;
   }
 }
+
+/* Perfil único (6.6): separa la tira de «Lo tuyo hoy» de los datos del perfil. */
+.perfilUnico {
+  margin-bottom: 20px;
+}

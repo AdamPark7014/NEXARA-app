@@ -24,7 +24,8 @@ import { AuditModule } from '../audit/audit.module.js';
   // El panel va primero: sus rutas fijas (`viatics/panel/...`) antes que `viatics/:id`.
   controllers: [PanelGastosController, ViaticosController],
   providers: [ViaticosService, PanelGastosService],
-  exports: [ViaticosService],
+  // `PanelGastosService` lo usa el perfil único (6.6) para «lo mío»: lo que falta comprobar y el vehículo que trae.
+  exports: [ViaticosService, PanelGastosService],
 })
 export class ViaticosModule {}
 

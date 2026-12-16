@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Alert, Avatar, Badge, Button, Card, EmptyState, PageHead, SkeletonRows } from "@/components/base";
+import PerfilUnicoResumen from "@/components/perfil/PerfilUnicoResumen";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
 import {
@@ -142,6 +143,9 @@ export default function DesempenoPersonaPage() {
           )}
         </>
       ) : null}
+
+      {/* Perfil único (6.6): lo que trae la persona. Si no es de su gente la API lo niega y la tarjeta no aparece. */}
+      {token && Number.isFinite(userId) ? <PerfilUnicoResumen token={token} userId={userId} soloCampo className={s.loQueTrae} /> : null}
     </div>
   );
 }
