@@ -1,0 +1,61 @@
+/* Usuarios y accesos (fila 1.6): lo que da el puesto arriba, lo propio debajo, como en la maqueta aprobada. */
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+  padding: var(--ui-s3);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-2);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--ui-fs-label);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--ui-fs-label);
+  color: var(--ui-fg-3);
+}
+
+.cuadros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cuadro {
+  padding: 4px 10px;
+  border-radius: var(--ui-radius-xs);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  font-size: var(--ui-fs-label);
+  color: var(--ui-fg-2);
+}
+
+.accesos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leido {
+  font-size: var(--ui-fs-body);
+  color: var(--ui-fg);
+}
+
+.leidoAyuda {
+  display: block;
+  font-size: var(--ui-fs-label);
+  color: var(--ui-fg-3);
+}

@@ -39,6 +39,8 @@ import { exportToExcel } from "@/lib/export-excel";
 import { DashGrid, DashCol, DashPanel, DashPill } from "@/components/dashboard/DashKit";
 import { defaultModesFromWebModuleIds, normalizeModuleAccess, type ModuleAccessMap } from "@/lib/access-tree";
 import { ACCESOS_PERSONA, accesosCambiaron } from "@/lib/accesos-persona";
+import { cuadrosDelPuesto, resumenDeAccesos, tieneAccesosPropios, type CuadroDelPuesto } from "@/lib/usuarios-accesos";
+import AccesosDePersona from "@/components/usuarios/AccesosDePersona";
 
 const UserAccessTree = dynamic(() => import("@/components/UserAccessTree"), {
   ssr: false,
@@ -77,6 +79,8 @@ interface ApiUser {
   riskLevel?: "low" | "medium" | "high";
   riskFactors?: string[];
   activeSessions?: number;
+  /** Accesos propios encima del puesto (`User.accesos`). */
+  accesos?: string[] | null;
 }
 
 interface ApiRole { id: number; nombre: string; orgRoleKey?: string }
@@ -429,6 +433,9 @@ export default function UsersPage() {
   /** Quién ve qué (20-11-2026): accesos por persona; solo superadmin los ve y cambia. */
   const [accesos, setAccesos] = useState<string[] | null>(null);
   const [accesosOriginales, setAccesosOriginales] = useState<string[]>([]);
+  /** Panel de la persona (fila 1.6): cuadros que le da su puesto y accesos propios que se cambian ahí mismo. */
+  const [drawerCuadros, setDrawerCuadros] = useState<CuadroDelPuesto[] | null>(null);
+  const [guardandoAccesos, setGuardandoAccesos] = useState(false);
   const [roleDefaultModes, setRoleDefaultModes] = useState<ModuleAccessMap>(() => defaultModesFromWebModuleIds([]));
   const [pwForm, setPwForm] = useState({ newPassword: "", confirm: "" });
   const [createdCreds, setCreatedCreds] = useState<{
@@ -581,11 +588,45 @@ export default function UsersPage() {
     }
   };
 
+  /** Prende o apaga un acceso propio desde el panel; se deshace desde el aviso (maqueta: «se puede deshacer»). */
+  const cambiarAccesos = async (u: ApiUser, siguientes: string[], deshaciendo = false) => {
+    const anteriores = u.accesos ?? [];
+    setGuardandoAccesos(true);
+    try {
+      const r = (await apiFetch(`users/${u.id}/accesos`, token, { method: "PATCH", body: JSON.stringify({ accesos: siguientes }) })) as
+        | { accesos?: string[] }
+        | null;
+      const guardados = Array.isArray(r?.accesos) ? r!.accesos! : siguientes;
+      setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, accesos: guardados } : x)));
+      setDrawerUser((d) => (d && d.id === u.id ? { ...d, accesos: guardados } : d));
+      if (!deshaciendo) {
+        toast.success({
+          message: `Accesos de ${u.nombre} guardados: ${resumenDeAccesos(guardados).toLowerCase()}.`,
+          durationMs: 10000,
+          onUndo: () => void cambiarAccesos({ ...u, accesos: guardados }, anteriores, true),
+        });
+      }
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudieron guardar los accesos"));
+    } finally {
+      setGuardandoAccesos(false);
+    }
+  };
+
   const openDrawer = async (u: ApiUser, tab: DrawerTab = "sessions") => {
     setDrawerUser(u);
     setDrawerTab(tab);
     setDrawerLoading(true);
     setIntegraSchedule(null);
+    setDrawerCuadros(null);
+    const roleId = userRoleId(u);
+    if (roleId) {
+      void (apiFetch(`roles/${roleId}/nav-preview`, token) as Promise<{ webModuleIds?: string[] } | null>)
+        .then((d) => setDrawerCuadros(cuadrosDelPuesto(Array.isArray(d?.webModuleIds) ? d!.webModuleIds! : [])))
+        .catch(() => setDrawerCuadros([]));
+    } else {
+      setDrawerCuadros([]);
+    }
     try {
       const [sess, act, sched] = await Promise.all([
         apiFetch(`users/${u.id}/sessions`, token),
@@ -957,6 +998,7 @@ export default function UsersPage() {
     else if (filterActive === "inactive") list = list.filter((u) => !u.isActive);
     else if (filterActive === "never") list = list.filter((u) => u.isActive && !u.lastLoginAt);
     else if (filterActive === "locked") list = list.filter(isLocked);
+    else if (filterActive === "propios") list = list.filter(tieneAccesosPropios);
     else if (filterActive === "stale") {
       const d30 = Date.now() - 30 * 86_400_000;
       list = list.filter((u) => u.isActive && u.lastLoginAt && new Date(u.lastLoginAt).getTime() < d30);
@@ -1053,6 +1095,7 @@ export default function UsersPage() {
             <span className={`${styles.sub} ${styles.soloTelefono}`}>
               {enFrase(userRoleLabel(u))}{u.department?.nombre ? ` · ${u.department.nombre}` : ""}
             </span>
+            <span className={styles.sub}>{resumenDeAccesos(u.accesos)}</span>
           </div>
         </div>
       ),
@@ -1241,6 +1284,7 @@ export default function UsersPage() {
                 { value: "never", label: "Nunca han entrado" },
                 { value: "stale", label: "Sin entrar en 30 días" },
                 { value: "locked", label: "Bloqueadas" },
+                { value: "propios", label: "Con accesos propios" },
               ],
               allowAll: true,
               allLabel: "Todas",
@@ -1585,6 +1629,16 @@ export default function UsersPage() {
                 </Link>
               </div>
             )}
+
+            <AccesosDePersona
+              key={drawerUser.id}
+              puesto={enFrase(userRoleLabel(drawerUser))}
+              cuadros={drawerCuadros}
+              accesos={drawerUser.accesos ?? []}
+              puedeCambiar={Boolean(currentUser?.isSuperAdmin)}
+              guardando={guardandoAccesos}
+              onCambiar={(siguientes) => void cambiarAccesos(drawerUser, siguientes)}
+            />
 
             {drawerUser.riskFactors && drawerUser.riskFactors.length > 0 && (
               <div style={{ padding: 12, borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
