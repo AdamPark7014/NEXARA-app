@@ -3,18 +3,128 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ModuloTile from "@/components/ui/ModuloTile";
+import { ShellIcon } from "@/components/app-shell/ShellIcons";
 import { useMenuDeCuadros } from "@/components/app-shell/menu-context";
-import { ANCHO_CUADROS_FLUIDOS, columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo } from "@/lib/inicio-cuadros";
+import { useUser } from "@/components/UserContext";
+import { ANCHO_CUADROS_FLUIDOS, columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente } from "@/lib/inicio-cuadros";
+import { atajosDeVertiente } from "@/lib/inicio-atajos";
+import {
+  cifrasDeOperativo,
+  cifrasDeProyectos,
+  cifrasDeServicios,
+  type CifrasOperativo,
+  type CifrasProyectos,
+  type CifrasServicios,
+} from "@/lib/inicio-cifras";
+import { listarProyectos } from "@/lib/proyectos-api";
+import { serviciosApi } from "@/lib/servicios-api";
+import { fetchTeamBoard } from "@/lib/team-board-api";
+import { listMyPendingApprovals } from "@/lib/workflow-api";
 import styles from "./inicio.module.css";
 
 /**
- * Inicio de cuadros: tres vertientes grandes y, debajo, los módulos de la persona. Es el menú de Core
- * (ya no hay barra lateral). No pide datos: enseña lo que el AppShell ya decidió que esta persona puede abrir.
+ * Inicio de cuadros (fila 1.3, maqueta «Inicio» aprobada por Adam el 16-12-2026): tres cuadros grandes con sus tres
+ * cifras y cuatro atajos, lo que te toca decidir arriba y, debajo, los módulos de tu puesto. Es el menú de Core (no
+ * hay barra lateral). Las cifras salen de las mismas llamadas que ya usa cada módulo; cada una falla sola y, si no
+ * llega, su cuadro se queda sin números en vez de enseñar un cero que no es.
  */
+
+type Cifra = { valor: number | string; etiqueta: string; tono?: "alerta" | "peligro" };
+
+type Cifras = {
+  proyectos?: CifrasProyectos | null;
+  servicios?: CifrasServicios | null;
+  servicioGestiona?: boolean;
+  operativo?: CifrasOperativo | null;
+  asistencia?: { presentes: number; total: number } | null;
+  decidir?: number | null;
+};
+
+const callado = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
+
+function useCifras(token: string | null | undefined, vertientes: readonly CuadroDeVertiente[]): Cifras {
+  const [cifras, setCifras] = useState<Cifras>({});
+  const claves = vertientes.map((v) => v.clave).join(",");
+  useEffect(() => {
+    if (!token || !claves) return;
+    let vivo = true;
+    const poner = (parte: Cifras) => vivo && setCifras((c) => ({ ...c, ...parte }));
+    if (claves.includes("proyectos")) {
+      void callado(listarProyectos(token)).then((filas) => poner({ proyectos: Array.isArray(filas) ? cifrasDeProyectos(filas) : null }));
+    }
+    if (claves.includes("servicios")) {
+      void callado(serviciosApi.panel(token)).then((p) => poner({ servicios: cifrasDeServicios(p), servicioGestiona: p?.nivel === "gestion" }));
+    }
+    if (claves.includes("operativo")) {
+      void callado(fetchTeamBoard(token)).then((b) => {
+        const usuarios = b?.users ?? [];
+        poner({
+          operativo: cifrasDeOperativo(b),
+          asistencia: b && usuarios.length ? { presentes: usuarios.filter((u) => u.entradaHoyAt).length, total: usuarios.length } : null,
+        });
+      });
+    }
+    void callado(listMyPendingApprovals(token)).then((r) => poner({ decidir: Array.isArray(r) ? r.length : null }));
+    return () => {
+      vivo = false;
+    };
+  }, [token, claves]);
+  return cifras;
+}
+
+function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null {
+  if (clave === "proyectos" && c.proyectos) {
+    return [
+      { valor: c.proyectos.enObra, etiqueta: "en obra" },
+      { valor: c.proyectos.porCerrar, etiqueta: "por cerrar" },
+      { valor: c.proyectos.enRiesgo, etiqueta: "en riesgo", tono: c.proyectos.enRiesgo ? "peligro" : undefined },
+    ];
+  }
+  if (clave === "servicios" && c.servicios) {
+    return [
+      { valor: c.servicios.clientes, etiqueta: "clientes" },
+      { valor: c.servicios.ticketsAbiertos, etiqueta: "tickets abiertos" },
+      { valor: c.servicios.anteriores, etiqueta: "anteriores" },
+    ];
+  }
+  if (clave === "operativo" && c.operativo) {
+    return [
+      { valor: c.operativo.actividades, etiqueta: "actividades" },
+      { valor: c.operativo.porRevisar, etiqueta: "por revisar", tono: c.operativo.porRevisar ? "alerta" : undefined },
+      { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined },
+    ];
+  }
+  return null;
+}
+
+function cifraDeAtajo(clave: CuadroDeVertiente["clave"], cifra: string | undefined, c: Cifras): number | null {
+  if (!cifra) return null;
+  if (clave === "proyectos" && c.proyectos) return (c.proyectos as Record<string, number>)[cifra] ?? null;
+  if (clave === "servicios" && c.servicios) return (c.servicios as Record<string, number>)[cifra] ?? null;
+  if (clave === "operativo" && c.operativo) return (c.operativo.porTipo as Record<string, number>)[cifra] ?? null;
+  return null;
+}
+
+function fraseDelDia(decidir: number | null | undefined): string {
+  if (decidir == null) return "";
+  if (decidir === 0) return "Nada te espera por decidir. Todo va en orden.";
+  return decidir === 1 ? "Una decisión te espera. Lo demás va en orden." : `${decidir} decisiones te esperan. Lo demás va en orden.`;
+}
+
+/** Lo que llegó sin cuadro propio (maqueta: «Lo nuevo, sin cuadros nuevos»). */
+const LO_NUEVO = [
+  { titulo: "Asistente, chat y mesa de clientes", donde: "En la burbuja de la esquina", glifo: "chat" },
+  { titulo: "Llamadas, reuniones y minutas", donde: "En Reuniones y en cada chat", glifo: "calendar" },
+  { titulo: "Portal, sala y caja fuerte", donde: "Dentro de cada cliente", glifo: "shield" },
+  { titulo: "Traslados con mapa", donde: "En tu actividad y en Vehículos", glifo: "truck" },
+] as const;
+
 export default function InicioDeCuadros() {
+  const { token } = useUser();
   const { modulos, nombre, listo } = useMenuDeCuadros();
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
+  const cifras = useCifras(token, vertientes);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
   const [ahora, setAhora] = useState<Date | null>(null);
   useEffect(() => setAhora(new Date()), []);
@@ -34,35 +144,126 @@ export default function InicioDeCuadros() {
   const columnas = ancho >= ANCHO_CUADROS_FLUIDOS ? columnasDeCuadros(cuadros.length, ancho) : null;
 
   const fecha = ahora
-    ? new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long" }).format(ahora)
+    ? new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(ahora)
     : "";
+
+  const urlDe = (id: string) => modulos.find((m) => m.id === id)?.url;
+  const chips: Array<{ clave: string; valor: string; etiqueta: string; glifo: "task" | "clock" | "eye"; tono: string; url?: string }> = [];
+  if (cifras.decidir) chips.push({ clave: "decidir", valor: String(cifras.decidir), etiqueta: "te toca decidir", glifo: "task", tono: "decidir", url: "/erp/approvals" });
+  if (cifras.asistencia) {
+    chips.push({
+      clave: "asistencia",
+      valor: `${cifras.asistencia.presentes} / ${cifras.asistencia.total}`,
+      etiqueta: "asistencia",
+      glifo: "clock",
+      tono: "asistencia",
+      url: urlDe("asistencias"),
+    });
+  }
+  if (cifras.operativo?.porRevisar) {
+    chips.push({ clave: "revisar", valor: String(cifras.operativo.porRevisar), etiqueta: "evidencias por revisar", glifo: "eye", tono: "revisar", url: "/erp/pizarra?vista=revision" });
+  }
 
   return (
     <div className={styles.pagina}>
       <header className={styles.cabeza}>
-        <h1 className={styles.saludo}>
-          {ahora ? saludo(ahora.getHours()) : "Hola"}
-          {nombre ? `, ${nombre}` : ""}
-        </h1>
-        <p className={styles.fecha}>{fecha || " "}</p>
+        <div className={styles.cabezaTexto}>
+          <p className={styles.fecha}>{fecha || " "}</p>
+          <h1 className={styles.saludo}>
+            {ahora ? saludo(ahora.getHours()) : "Hola"}
+            {nombre ? `, ${nombre}.` : "."}
+          </h1>
+          <p className={styles.frase}>{fraseDelDia(cifras.decidir)}</p>
+        </div>
+        {chips.length ? (
+          <ul className={styles.chips} aria-label="Lo que te espera hoy">
+            {chips.map((c) => {
+              const dentro = (
+                <>
+                  <span className={styles.chipIcono} data-tono={c.tono}>
+                    <ShellIcon name={c.glifo} size={16} />
+                  </span>
+                  <span className={styles.chipTexto}>
+                    <strong>{c.valor}</strong>
+                    <span>{c.etiqueta}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={c.clave}>
+                  {c.url ? (
+                    <Link href={c.url} className={styles.chip}>
+                      {dentro}
+                    </Link>
+                  ) : (
+                    <span className={styles.chip}>{dentro}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </header>
 
       {vertientes.length > 0 ? (
         <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length} data-listo={listo ? "true" : undefined}>
-          {vertientes.map((v) => (
-            <li key={v.clave}>
-              <Link href={v.url} className={styles.vertiente} data-m={v.tinta}>
-                <span className={styles.vertienteIcono}>
-                  <ModuloTile tinta={v.tinta} glifo={v.glifo} size={44} />
-                </span>
-                <span className={styles.vertienteTexto}>
-                  <span className={styles.vertienteNombre}>{v.nombre}</span>
-                  <span className={styles.vertienteFrase}>{v.frase}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+          {vertientes.map((v) => {
+            const numeros = cifrasDe(v.clave, cifras);
+            const atajos = atajosDeVertiente(v.clave, modulos, { gestiona: cifras.servicioGestiona });
+            const tituloId = `vertiente-${v.clave}`;
+            return (
+              <li key={v.clave}>
+                <section className={styles.vertiente} data-m={v.tinta} aria-labelledby={tituloId}>
+                  <Link href={v.url} className={styles.vertienteCabeza}>
+                    <span className={styles.vertienteIcono}>
+                      <ModuloTile tinta={v.tinta} glifo={v.glifo} size={44} />
+                    </span>
+                    <span className={styles.vertienteTexto}>
+                      <span id={tituloId} className={styles.vertienteNombre}>{v.nombre}</span>
+                      <span className={styles.vertienteFrase}>{v.frase}</span>
+                    </span>
+                    <span className={styles.flecha} aria-hidden="true">
+                      <ShellIcon name="right" size={18} />
+                    </span>
+                  </Link>
+                  {numeros ? (
+                    <dl className={styles.cifras}>
+                      {numeros.map((n) => (
+                        <div key={n.etiqueta} className={styles.cifra} data-tono={n.tono}>
+                          <dt>{n.etiqueta}</dt>
+                          <dd>{n.valor}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {atajos.length ? (
+                    <ul className={styles.atajos}>
+                      {atajos.map((a) => {
+                        const n = cifraDeAtajo(v.clave, a.cifra, cifras);
+                        return (
+                          <li key={a.clave}>
+                            <Link href={a.url} className={styles.atajo}>
+                              <span>{a.label}</span>
+                              {n != null ? <span className={styles.atajoCuenta}>{n}</span> : null}
+                              <ShellIcon name="right" size={14} />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </section>
+              </li>
+            );
+          })}
         </ul>
+      ) : null}
+
+      {vertientes.length > 0 ? (
+        <div className={styles.seccion}>
+          <h2>Módulos</h2>
+          <span>Solo aparecen los que usa tu puesto</span>
+        </div>
       ) : null}
 
       <ul
@@ -77,13 +278,32 @@ export default function InicioDeCuadros() {
             <Link href={m.url} className={styles.cuadro}>
               <span className={styles.cuadroIcono}>
                 <ModuloTile moduleId={m.id} size={44} />
-                {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
               </span>
+              {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
               <span className={styles.cuadroNombre}>{m.label}</span>
             </Link>
           </li>
         ))}
       </ul>
+
+      {vertientes.length > 0 ? (
+        <aside className={styles.nuevo} aria-label="Lo nuevo, sin cuadros nuevos">
+          <p className={styles.nuevoTitulo}>Lo nuevo, sin cuadros nuevos</p>
+          <ul>
+            {LO_NUEVO.map((n) => (
+              <li key={n.titulo}>
+                <span className={styles.nuevoIcono}>
+                  <ShellIcon name={n.glifo} size={16} />
+                </span>
+                <span>
+                  <strong>{n.titulo}</strong>
+                  <span>{n.donde}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      ) : null}
     </div>
   );
 }

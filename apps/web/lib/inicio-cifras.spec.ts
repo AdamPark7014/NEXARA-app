@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { cifrasDeOperativo, cifrasDeProyectos, cifrasDeServicios } from "./inicio-cifras";
+
+const proyecto = (status: string, extra: { enRiesgo?: boolean; salud?: string; porcentaje?: number | null } = {}) => ({
+  status,
+  resumen: { enRiesgo: extra.enRiesgo ?? false, salud: extra.salud ?? "EN_TIEMPO", avance: { porcentaje: extra.porcentaje ?? 10 } },
+});
+
+describe("cifrasDeProyectos", () => {
+  it("cuenta en obra, por cerrar (90 % o más) y en riesgo, solo de los activos", () => {
+    const c = cifrasDeProyectos([
+      proyecto("ACTIVE"),
+      proyecto("ACTIVE", { porcentaje: 95 }),
+      proyecto("ACTIVE", { enRiesgo: true }),
+      proyecto("ACTIVE", { salud: "RETRASADO" }),
+      proyecto("PLANNED", { enRiesgo: true }),
+      proyecto("COMPLETED", { porcentaje: 100 }),
+    ]);
+    expect(c).toEqual({ enObra: 4, porCerrar: 1, enRiesgo: 2, programados: 1 });
+  });
+});
+
+describe("cifrasDeOperativo", () => {
+  it("cuenta las abiertas una sola vez aunque las lleven varios, las tardes y por tipo", () => {
+    const c = cifrasDeOperativo({
+      users: [
+        {
+          enEsperaAprobacion: 2,
+          openActivities: [
+            { id: 1, deQueEs: "PROYECTO", atrasada: true },
+            { id: 2, deQueEs: "TRASLADO" },
+          ],
+        },
+        { enEsperaAprobacion: 1, openActivities: [{ id: 1, deQueEs: "PROYECTO", atrasada: true }, { id: 3, deQueEs: "TAREA" }] },
+        { openActivities: [{ id: 4 }] },
+      ],
+    });
+    expect(c).toEqual({
+      actividades: 4,
+      porRevisar: 3,
+      vanTarde: 1,
+      porTipo: { PROYECTO: 1, SERVICIO: 0, TRASLADO: 1, TAREA: 2 },
+    });
+  });
+
+  it("sin pizarra no inventa ceros", () => {
+    expect(cifrasDeOperativo(null)).toBeNull();
+  });
+});
+
+describe("cifrasDeServicios", () => {
+  it("cuenta clientes, tickets abiertos y anteriores", () => {
+    expect(
+      cifrasDeServicios({ archivados: 2, clientes: [{ abiertos: 3 }, { abiertos: 0 }] }),
+    ).toEqual({ clientes: 2, ticketsAbiertos: 3, anteriores: 2 });
+  });
+
+  it("sin panel no inventa ceros", () => {
+    expect(cifrasDeServicios(null)).toBeNull();
+  });
+});

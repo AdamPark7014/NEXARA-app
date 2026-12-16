@@ -160,6 +160,7 @@ export default function PizarraPage() {
   };
 
   const [muestra, setMuestra] = useState(false);
+  const [deInicial, setDeInicial] = useState<"PROYECTO" | "SERVICIO" | "TRASLADO" | "TAREA" | null>(null);
   useEffect(() => {
     setMuestra(new URLSearchParams(window.location.search).has("muestra"));
   }, []);
@@ -172,6 +173,9 @@ export default function PizarraPage() {
       const q = params.get("vista");
       const valida = (v: string | null): v is Vista => v != null && (VISTAS as readonly string[]).includes(v);
       if (params.get("ver") === "revisadas") setVerRevisiones("revisadas");
+      // ?de=PROYECTO|SERVICIO|TRASLADO|TAREA: desde el Inicio, la lista del equipo ya filtrada por tipo.
+      const de = params.get("de");
+      if (de === "PROYECTO" || de === "SERVICIO" || de === "TRASLADO" || de === "TAREA") setDeInicial(de);
       if (valida(q)) {
         setVista(q);
         return;
@@ -687,6 +691,8 @@ export default function PizarraPage() {
       >
         {verEquipo ? (
           <ListaActividades
+            key={deInicial ?? "todas"}
+            verInicial={deInicial ?? "todas"}
             renglones={renglonesHoy}
             cargando={loading}
             error={error}

@@ -19,6 +19,7 @@ export default function ListaActividades({
   vacio,
   boton = "Abrir",
   etiqueta,
+  verInicial = "todas",
 }: {
   renglones: RenglonActividad[] | null;
   cargando: boolean;
@@ -27,11 +28,13 @@ export default function ListaActividades({
   vacio: string;
   boton?: string;
   etiqueta: string;
+  /** Con qué filtro abre (desde el Inicio: «Traslados 4» abre solo traslados). */
+  verInicial?: VerActividades;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const [persona, setPersona] = useState<number | null>(null);
   // Campo y administrativas separadas, y cada actividad en su vertiente (6.2, 6.3). Solo si la API ya lo dice.
-  const [ver, setVer] = useState<VerActividades>("todas");
+  const [ver, setVer] = useState<VerActividades>(verInicial);
   const conteo = useMemo(() => contarPorVer(renglones ?? []), [renglones]);
   const sabeDondeVive = useMemo(() => (renglones ?? []).some((r) => r.clase || r.vertiente), [renglones]);
   const verActivo: VerActividades = sabeDondeVive ? ver : "todas";

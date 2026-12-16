@@ -24,6 +24,11 @@ export default function ServiciosPage() {
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>("clientes");
   const [buscar, setBuscar] = useState("");
+  // ?vista=abiertos|mios: el atajo «Tickets» del Inicio abre directo en los tickets.
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("vista");
+    if (v === "abiertos" || v === "mios") setVista(v);
+  }, []);
 
   const cargar = useCallback(async () => {
     if (!token) return;

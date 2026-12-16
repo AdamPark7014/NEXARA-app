@@ -53,6 +53,13 @@ describe("lista de actividades: campo, administrativas y vertiente", () => {
     expect(within(renglon).getByText("Traslado")).toBeInTheDocument();
   });
 
+  // Desde el Inicio: «Traslados 4» abre la lista ya filtrada.
+  it("puede abrir ya filtrada por tipo", () => {
+    render(<ListaActividades renglones={RENGLONES} cargando={false} error={null} onReintentar={vi.fn()} vacio="Nada" etiqueta="Actividades de hoy" verInicial="TRASLADO" />);
+    expect(titulos()).toEqual(["Traslado Tlaxcala"]);
+    expect((queVer() as HTMLSelectElement).value).toBe("TRASLADO");
+  });
+
   it("con una API que aún no dice «de qué es», lo deduce de la vertiente", () => {
     montar([r(1, "Buscar licitaciones", { clase: "administrativa", vertiente: "OPERATIVO" })]);
     fireEvent.change(queVer(), { target: { value: "TAREA" } });

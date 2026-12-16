@@ -1,35 +1,111 @@
-/* Inicio de cuadros de Core. Mucho aire, pocos elementos: tres vertientes y los módulos de la persona. */
+/* Inicio de cuadros de Core (fila 1.3, maqueta «Inicio» aprobada el 16-12-2026): saludo con lo que te espera, tres
+   cuadros grandes con sus cifras y atajos, los módulos de tu puesto en tarjetas y «Lo nuevo» al pie. */
 .pagina {
-  max-width: 1040px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 24px 0 48px;
 }
 
+/* ── Saludo y lo que te espera ─────────────────────────────────────────── */
 .cabeza {
-  margin-bottom: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 
-/* Mismo tamaño que el título de las demás pantallas de Core (22 px): la escala no cambia entre páginas. */
-.saludo {
-  font-size: 22px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ui-fg);
-  margin: 0;
+.cabezaTexto {
+  min-width: 0;
 }
 
 .fecha {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--ui-fg-3);
-  min-height: 20px;
-}
-
-.fecha::first-letter {
+  margin: 0 0 6px;
+  min-height: 16px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--ui-fg-3);
 }
 
+.saludo {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ui-fg);
+}
+
+.frase {
+  margin: 8px 0 0;
+  min-height: 22px;
+  font-size: 16px;
+  color: var(--ui-fg-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.chip:hover {
+  color: var(--ui-fg);
+}
+
+.chipIcono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--m-asistencia, #7a68ba);
+}
+
+.chipIcono[data-tono="decidir"] {
+  background: var(--ui-danger, #dc2626);
+}
+
+.chipIcono[data-tono="revisar"] {
+  background: var(--ui-warning, #d97706);
+}
+
+.chipTexto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.chipTexto strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chipTexto span {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+/* ── Tres cuadros grandes ─────────────────────────────────────────────── */
 .vertientes,
 .cuadros {
   list-style: none;
@@ -41,46 +117,74 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 40px;
+  margin-bottom: 36px;
 }
 
 .vertientes[data-n="2"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.vertiente {
+.vertientes > li {
   display: flex;
-  align-items: center;
+}
+
+.vertiente {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  min-height: 112px;
+  width: 100%;
   padding: 20px;
   border-radius: 20px;
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
   color: var(--ui-fg);
+  overflow: hidden;
+}
+
+/* Hilo de la tinta de la vertiente arriba, como en la maqueta. */
+.vertiente::before {
+  content: "";
+  position: absolute;
+  inset: 0 24px auto;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--m-x, var(--ui-brand));
+}
+
+.vertienteCabeza {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ui-fg);
   text-decoration: none;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  border-radius: 14px;
+}
+
+.vertienteCabeza:hover {
+  color: var(--ui-fg);
 }
 
 .vertienteIcono :global(.nx-tile) {
-  --sz: 64px;
-  border-radius: 18px;
+  --sz: 56px;
+  border-radius: 16px;
 }
 
 .vertienteIcono :global(.nx-tile) > svg {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 
 .vertienteTexto {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .vertienteNombre {
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -91,36 +195,162 @@
   color: var(--ui-fg-3);
 }
 
+.flecha {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-fg-2);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.vertienteCabeza:hover .flecha {
+  transform: translateX(2px);
+  border-color: var(--m-x, var(--ui-brand));
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+/* El número arriba y su nombre abajo, como en la maqueta; en el código va primero el nombre (dt antes de dd). */
+.cifra {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 12px;
+  border-left: 1px solid var(--ui-border);
+}
+
+.cifra:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.cifra dd {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifra dt {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.cifra[data-tono="alerta"] dd {
+  color: var(--ui-warning-text, #b45309);
+}
+
+.cifra[data-tono="peligro"] dd {
+  color: var(--ui-danger-text, #dc2626);
+}
+
+.atajos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atajo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-fg);
+  font-size: 14px;
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.atajo > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atajo:hover {
+  color: var(--ui-fg);
+  border-color: var(--m-x, var(--ui-brand));
+}
+
+.atajo > svg {
+  color: var(--ui-fg-3);
+}
+
+.atajoCuenta {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Módulos ─────────────────────────────────────────────────────────── */
+.seccion {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.seccion h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.seccion span {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
 .cuadros {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 28px 12px;
+  gap: 12px;
   margin-bottom: 0;
 }
 
 .cuadro {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: 8px 4px;
-  border-radius: 16px;
+  min-height: 124px;
+  padding: 16px 8px;
+  border-radius: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
   color: var(--ui-fg);
   text-decoration: none;
   text-align: center;
-  transition: color 160ms ease, background-color 160ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .cuadroIcono {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 88px;
-  height: 88px;
-  border-radius: 22px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
-  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .cuadroIcono :global(.nx-tile) {
@@ -141,35 +371,131 @@
 
 .cuenta {
   position: absolute;
-  top: -6px;
-  right: -6px;
+  top: 10px;
+  right: 10px;
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
   border-radius: 11px;
-  background: var(--ui-danger, #dc2626);
-  color: #fff;
+  background: var(--ui-surface-2);
+  box-shadow: 0 0 0 1px var(--ui-border);
+  color: var(--ui-fg);
   font-size: 12px;
   font-weight: 700;
   line-height: 22px;
 }
 
 /* El nombre no cambia de color al pasar el cursor (el enlace global lo pinta de acento): se levanta el cuadro. */
-.vertiente:hover,
 .cuadro:hover {
   color: var(--ui-fg);
-}
-
-.vertiente:hover,
-.cuadro:hover .cuadroIcono {
   transform: translateY(-2px);
   box-shadow: var(--ui-shadow-pop, 0 2px 6px rgba(16, 24, 40, 0.06), 0 18px 40px -20px rgba(16, 24, 40, 0.3));
 }
 
-.vertiente:focus-visible,
+.vertienteCabeza:focus-visible,
+.atajo:focus-visible,
+.chip:focus-visible,
 .cuadro:focus-visible {
   outline: 2px solid var(--ui-brand, #168570);
   outline-offset: 3px;
+}
+
+/* ── Lo nuevo, sin cuadros nuevos ────────────────────────────────────── */
+.nuevo {
+  margin-top: 28px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px dashed var(--ui-border);
+}
+
+.nuevoTitulo {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.nuevo ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nuevo li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nuevo li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nuevo strong {
+  font-size: 14px;
+  color: var(--ui-fg);
+}
+
+.nuevo li > span:last-child > span {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.nuevoIcono {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--ui-surface-2);
+  color: var(--ui-fg-2);
+}
+
+/* ── Anchos ──────────────────────────────────────────────────────────── */
+/* Adam ve a ~960 px (escala 125 %): los tres cuadros caben hasta ahí; debajo bajan a una columna. */
+@media (max-width: 1100px) {
+  .vertiente {
+    padding: 16px;
+  }
+
+  .vertienteNombre {
+    font-size: 20px;
+  }
+
+  .vertienteIcono :global(.nx-tile) {
+    --sz: 48px;
+    border-radius: 14px;
+  }
+
+  .flecha {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cifra {
+    padding: 0 8px;
+  }
+
+  .cifra dd {
+    font-size: 22px;
+  }
+
+  .cifra dt {
+    font-size: 12px;
+  }
+
+  .atajos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 900px) {
@@ -181,39 +507,15 @@
     margin-bottom: 20px;
   }
 
-  .vertientes {
-    gap: 12px;
-    margin-bottom: 28px;
-  }
-}
-
-@media (max-width: 640px) {
   .vertientes,
   .vertientes[data-n="2"] {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-
-  .vertiente {
-    min-height: 88px;
-    padding: 16px;
+    gap: 12px;
+    margin-bottom: 28px;
   }
 
-  .vertienteIcono :global(.nx-tile) {
-    --sz: 56px;
-    border-radius: 16px;
-  }
-
-  .vertienteNombre {
-    font-size: 20px;
-  }
-
-  .cuadroIcono {
-    width: 76px;
-    height: 76px;
-    border-radius: 20px;
+  .atajos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -224,24 +526,49 @@
   visibility: hidden;
 }
 
-/* Teléfono: tres cuadros de tamaño fijo por renglón, como la pantalla de inicio de un teléfono. */
+/* Teléfono: tres cuadros por renglón, como la pantalla de inicio de un teléfono; los chips en una tira. */
 @media (max-width: 519px) {
   .cuadros {
-    grid-template-columns: repeat(3, minmax(0, 104px));
-    justify-content: space-between;
-    gap: 20px 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cuadro {
+    min-height: 104px;
+    padding: 12px 4px;
+  }
+
+  .cuadroIcono :global(.nx-tile) {
+    --sz: 44px;
+  }
+
+  .chips {
+    width: 100%;
+  }
+
+  .chips > li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .chip {
+    padding-right: 8px;
+  }
+
+  .nuevo ul {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vertiente,
   .cuadro,
-  .cuadroIcono {
+  .flecha,
+  .atajo {
     transition: none;
   }
 
-  .vertiente:hover,
-  .cuadro:hover .cuadroIcono {
+  .cuadro:hover,
+  .vertienteCabeza:hover .flecha {
     transform: none;
   }
 }
