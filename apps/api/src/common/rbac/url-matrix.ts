@@ -393,9 +393,6 @@ export const CORE_OLA1_URL_RULES: UrlRule[] = [
   { path: '/erp/actividades/servicios', scope: 'write' },
   { path: '/erp/actividades/servicios/**', scope: 'write' },
   { path: '/api/chat/**', scope: 'write' },
-  // Llamadas y videollamadas (16-12-2026): cada quien ve solo las suyas; la config la cambia dirección (servicio).
-  { path: '/api/llamadas', scope: 'write' },
-  { path: '/api/llamadas/**', scope: 'write' },
   { path: '/api/me/**', methods: ['GET'], scope: 'read' },
   // Autoasignarse: el POST no cabe en el GET de arriba. El servicio fuerza responsable = quien crea.
   { path: '/api/me/activities', methods: ['POST'], scope: 'write' },
@@ -516,6 +513,11 @@ export const OPS_OPERATIONAL_PROJECTS_URL_RULES: UrlRule[] = [
 
 /** APIs de sesión propias — todo rol autenticado (deny-by-default no las bloquea). */
 export const SHARED_SESSION_URL_RULES: UrlRule[] = [
+  // Llamadas y videollamadas (16-12-2026): todo el personal llama y contesta, como el chat. Cada quien ve solo las
+  // suyas; la config y las cuentas clave las cambia dirección (`esDireccion` en el servicio). `StaffOnlyGuard`
+  // deja fuera al portal del cliente, que tiene sus propias rutas.
+  { path: '/api/llamadas', scope: 'write' },
+  { path: '/api/llamadas/**', scope: 'write' },
   // Expediente propio/equipo y decisiones: el servicio valida empresa, jerarquía y aprobador.
   { path: '/api/hr/expediente/*', methods: ['GET'], scope: 'read' },
   { path: '/api/hr/expediente/documentos', methods: ['POST'], scope: 'write' },
