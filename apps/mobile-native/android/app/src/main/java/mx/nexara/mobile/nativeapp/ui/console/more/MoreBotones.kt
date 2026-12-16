@@ -27,18 +27,20 @@ fun MoreBoton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    containerColor: Color = NxColors.Brand,
+    containerColor: Color = Color.Unspecified,
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
+    // Como NxPrimaryButton: tinta por omisión (maquetas 16-12-2026); un color dado conserva letra blanca.
+    val tinta = containerColor == Color.Unspecified
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.Button,
+        shape = NxShapes.BotonPrincipal,
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = Color.White,
+            containerColor = if (tinta) NxColors.Slate else containerColor,
+            contentColor = if (tinta) NxColors.Card else Color.White,
             // Deshabilitado legible: gris sobre gris con contraste AA.
             disabledContainerColor = NxColors.Border,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).

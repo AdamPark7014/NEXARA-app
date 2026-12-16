@@ -627,6 +627,8 @@ fun ConsoleAttendanceScreen(
     initialTab: String? = null,
     /** «Mejor terminar la actividad» de la hoja de salida. */
     onTerminarActividad: ((Long) -> Unit)? = null,
+    /** «Ver mis actividades» desde la hoja del motivo cuando la API dice que sí tiene pendientes. */
+    onVerActividades: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val vm: ConsoleAttendanceViewModel = viewModel()
@@ -716,6 +718,7 @@ fun ConsoleAttendanceScreen(
             ) {
                 EquipoTab(
                     onTerminarActividad = onTerminarActividad,
+                    onVerActividades = onVerActividades,
                     vm = vm,
                     state = state,
                     contentPadding = contentPadding,
@@ -878,6 +881,7 @@ private fun EsqueletoEquipo(modifier: Modifier = Modifier) {
 @Composable
 private fun EquipoTab(
     onTerminarActividad: ((Long) -> Unit)?,
+    onVerActividades: (() -> Unit)? = null,
     vm: ConsoleAttendanceViewModel,
     state: AttendanceUiState,
     contentPadding: PaddingValues,
@@ -921,7 +925,7 @@ private fun EquipoTab(
                 esHoy = esHoy,
                 jornadaAbierta = state.current?.isOpen == true,
                 hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) },
-            )?.let { aviso -> item(key = "motivo-$aviso") { MotivoAvisoFranja(aviso = aviso) } }
+            )?.let { aviso -> item(key = "motivo-$aviso") { MotivoAvisoFranja(aviso = aviso, onVerActividades = onVerActividades) } }
             if (state.gpsActivo) {
                 item { GpsJornadaAviso(onDetener = vm::detenerGpsManual) }
             }

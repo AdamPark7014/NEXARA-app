@@ -24,6 +24,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDarkNeutros
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDarkPalette
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLightPalette
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMaqueta
 
 /**
  * Esquemas de Material 3 armados SOLO con [NxTokens] (generados desde la web). Sin color dinámico:
@@ -45,23 +46,23 @@ private val LightColors = lightColorScheme(
     tertiaryContainer = NxTokens.Light.InfoSoft,
     onTertiaryContainer = NxTokens.Light.InfoText,
     surfaceTint = NxTokens.Light.Brand,
-    background = NxTokens.Light.Bg,
-    onBackground = NxTokens.Light.Fg,
-    surface = NxTokens.Light.Surface,
-    onSurface = NxTokens.Light.Fg,
-    surfaceVariant = NxTokens.Light.Bg,
-    onSurfaceVariant = NxTokens.Light.Fg3,
+    background = NxMaqueta.Claro.Fondo,
+    onBackground = NxMaqueta.Claro.Texto,
+    surface = NxMaqueta.Claro.Tarjeta,
+    onSurface = NxMaqueta.Claro.Texto,
+    surfaceVariant = NxMaqueta.Claro.Fondo,
+    onSurfaceVariant = NxMaqueta.Claro.Apoyo2,
     surfaceBright = NxTokens.Light.Surface,
-    surfaceDim = NxTokens.Light.Border,
+    surfaceDim = NxMaqueta.Claro.Filo,
     surfaceContainerLowest = NxTokens.Light.Surface,
-    surfaceContainerLow = NxTokens.Light.Surface2,
-    surfaceContainer = NxTokens.Light.Bg,
+    surfaceContainerLow = NxMaqueta.Claro.Tarjeta2,
+    surfaceContainer = NxMaqueta.Claro.Fondo,
     surfaceContainerHigh = NxTokens.Light.Surface,
-    surfaceContainerHighest = NxTokens.Light.Bg,
-    inverseSurface = NxTokens.Light.Fg,
+    surfaceContainerHighest = NxMaqueta.Claro.Fondo,
+    inverseSurface = NxMaqueta.Claro.Texto,
     inverseOnSurface = NxTokens.Light.Bg,
     outline = NxTokens.Light.BorderStrong,
-    outlineVariant = NxTokens.Light.Border,
+    outlineVariant = NxMaqueta.Claro.Filo,
     error = NxTokens.Light.DangerText,
     onError = Color.White,
     errorContainer = NxTokens.Light.DangerSoft,
@@ -86,11 +87,11 @@ private val DarkColors = darkColorScheme(
     onTertiaryContainer = NxTokens.Dark.InfoText,
     surfaceTint = NxTokens.Dark.Brand,
     background = NxDarkNeutros.Fondo,
-    onBackground = NxTokens.Dark.Fg,
+    onBackground = NxMaqueta.Oscuro.Texto,
     surface = NxDarkNeutros.Superficie,
-    onSurface = NxTokens.Dark.Fg,
+    onSurface = NxMaqueta.Oscuro.Texto,
     surfaceVariant = NxDarkNeutros.Elevada,
-    onSurfaceVariant = NxTokens.Dark.Fg3,
+    onSurfaceVariant = NxMaqueta.Oscuro.Apoyo2,
     surfaceBright = NxDarkNeutros.Elevada,
     surfaceDim = NxDarkNeutros.Fondo,
     surfaceContainerLowest = NxDarkNeutros.Fondo,
@@ -98,7 +99,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = NxDarkNeutros.Superficie,
     surfaceContainerHigh = NxDarkNeutros.Elevada,
     surfaceContainerHighest = NxDarkNeutros.Elevada,
-    inverseSurface = NxTokens.Dark.Fg,
+    inverseSurface = NxMaqueta.Oscuro.Texto,
     inverseOnSurface = NxDarkNeutros.Fondo,
     outline = NxDarkNeutros.BordeFuerte,
     outlineVariant = NxDarkNeutros.Borde,
@@ -114,8 +115,8 @@ val NexaraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 /**

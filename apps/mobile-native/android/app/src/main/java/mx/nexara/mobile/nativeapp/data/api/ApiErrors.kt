@@ -42,6 +42,27 @@ fun Throwable.toUserMessage(fallback: String = "No se pudo completar la operaci�
     return message?.takeIf { it.isNotBlank() } ?: fallback
 }
 
+/** El texto del servidor y su `code` (p. ej. `SIN_ASIGNAR`), para enseñar el mensaje tal cual y ofrecer una salida. */
+data class ErrorDeApi(val mensaje: String, val codigo: String?)
+
+/**
+ * Como [toUserMessage], pero en un 400 también lee `code` del cuerpo (se lee una sola vez). Otros errores: el mensaje
+ * de siempre, sin código.
+ */
+fun Throwable.errorDeApi(fallback: String = "No se pudo completar la operación"): ErrorDeApi {
+    val http = this as? HttpException
+    if (http == null || http.code() != 400) return ErrorDeApi(toUserMessage(fallback), null)
+    val body = runCatching { http.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+    return errorDeApiDeCuerpo(body)
+}
+
+/** La parte pura de [errorDeApi], para probarla sin una `HttpException`. */
+fun errorDeApiDeCuerpo(body: String): ErrorDeApi {
+    val t = body.trim()
+    val codigo = if (t.startsWith("{")) extractJsonField(t, "code") else null
+    return ErrorDeApi(parseServerErrorBody(body) ?: "Datos inválidos, revisa el formulario.", codigo)
+}
+
 fun Throwable.isSessionExpired(): Boolean = (this as? HttpException)?.code() == 401
 
 /** 403 del guard RBAC: la sección es opcional; no debe tumbar pantallas enteras. */

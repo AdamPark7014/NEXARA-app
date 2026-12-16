@@ -128,6 +128,7 @@ private const val ACTIVIDADES_PREFS = "nexara_actividades"
 private const val VISTA_KEY = "vista"
 private const val VISTA_MIAS = "mias"
 private const val VISTA_EQUIPO = "equipo"
+private const val VISTA_TRASLADOS = "traslados"
 
 private data class PendingMove(val item: MyActivityItemDto, val from: Int, val to: Int)
 
@@ -219,7 +220,9 @@ fun ActividadesScreen(
     val tieneEquipo = otros > 0
     val cargandoEquipo = !isCeo && board == null && boardError == null
     val conPestanas = !isCeo && tieneEquipo
-    val viendoEquipo = isCeo || (conPestanas && vista == VISTA_EQUIPO)
+    // Operativo › Traslados (10.8): solo quien ve la pizarra de su equipo (o el CEO).
+    val viendoTraslados = vista == VISTA_TRASLADOS && (isCeo || conPestanas)
+    val viendoEquipo = (isCeo && !viendoTraslados) || (conPestanas && vista == VISTA_EQUIPO)
     // Quien no tiene equipo (o mientras se sabe) ve directo lo suyo: no espera a la pizarra.
     val verMias = !isCeo && (!conPestanas || vista == VISTA_MIAS)
 
@@ -249,8 +252,8 @@ fun ActividadesScreen(
                 repo = repo,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
             )
-            if (conPestanas) {
-                VistaTabs(vista = vista, onChange = ::cambiarVista)
+            if (conPestanas || isCeo) {
+                VistaTabs(vista = vista, conMias = !isCeo, onChange = ::cambiarVista)
             }
             when {
                 // Solo quien volvió a la pestaña «Mi equipo» espera a la pizarra.
@@ -259,6 +262,7 @@ fun ActividadesScreen(
                     itemHeight = 96.dp,
                     modifier = Modifier.padding(16.dp),
                 )
+                viendoTraslados -> TrasladosEquipoContent(repo = repo, onOpenActivity = onOpenActivity)
                 verMias -> MisActividadesContent(
                     user = user,
                     repo = repo,
@@ -309,10 +313,11 @@ private val RELLENO_INFERIOR = NxMedidas.RellenoFab
  * Es la cabecera fija junto con la barra de título; lo demás se desplaza.
  */
 @Composable
-private fun VistaTabs(vista: String, onChange: (String) -> Unit) {
-    val ids = listOf(VISTA_MIAS, VISTA_EQUIPO)
+private fun VistaTabs(vista: String, conMias: Boolean, onChange: (String) -> Unit) {
+    val ids = listOfNotNull(VISTA_MIAS.takeIf { conMias }, VISTA_EQUIPO, VISTA_TRASLADOS)
+    val nombres = listOfNotNull("Mis actividades".takeIf { conMias }, "Mi equipo", "Traslados")
     NxTabs(
-        options = listOf("Mis actividades", "Mi equipo"),
+        options = nombres,
         selectedIndex = ids.indexOf(vista).coerceAtLeast(0),
         onSelect = { onChange(ids[it]) },
     )
@@ -794,6 +799,13 @@ private fun PersonBoardCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            // Dos etiquetas como la web: «De campo» o «Administrativa», y de qué es (Proyecto, Servicio, Traslado, Tarea).
+            val etiquetas = EquipoEstado.etiquetas(abierta)
+            if (etiquetas.isNotEmpty()) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                    etiquetas.forEach { NxStatusChip(it, NxTone.Neutral) }
+                }
+            }
             // Folio, encargo y situación (o la entrada y el «sin nada hace»): una sola línea de datos.
             // Dónde vive lo que hace (6.3) va primero: «Proyecto IPADE · AN-1042 · Atrasado 20 min».
             val contexto = (listOfNotNull(EquipoEstado.lugar(user)) + EquipoEstado.contexto(user, ahora).lines())

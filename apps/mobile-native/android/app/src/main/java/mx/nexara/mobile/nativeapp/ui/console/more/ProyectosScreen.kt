@@ -86,27 +86,22 @@ fun ProyectosScreen(
 
             if (verClientes) {
                 item(key = "clientes-cabecera") { MoreCabecera(titulo = "Clientes de proyecto") }
-                // Actuales y anteriores (2.3, 2.7): sin anteriores no hay chips y la lista es la de siempre.
+                // Actuales, programados y anteriores (2.3, 2.7; Adam 16-12): con solo actuales no hay chips y la
+                // lista es la de siempre; sin actuales abre en el primer grupo con alguien.
                 val cuenta = ProyectosRules.porGrupo(clientes, situaciones)
-                val hayAnteriores = (cuenta[ProyectosRules.GrupoCliente.ANTERIOR] ?: 0) > 0
-                val grupo = if (hayAnteriores) grupoElegido else ProyectosRules.GrupoCliente.ACTUAL
-                if (hayAnteriores) {
+                val chips = ProyectosRules.gruposVisibles(cuenta)
+                val grupo = ProyectosRules.grupoMostrado(grupoElegido, cuenta)
+                if (chips.isNotEmpty()) {
                     item(key = "clientes-grupo") {
                         MoreFilaDePastillas(
-                            listOf(
+                            chips.map { g ->
                                 MorePastilla(
-                                    etiqueta = "Actuales",
-                                    conteo = cuenta[ProyectosRules.GrupoCliente.ACTUAL],
-                                    seleccionada = grupo == ProyectosRules.GrupoCliente.ACTUAL,
-                                    onClick = { vm.elegirGrupo(ProyectosRules.GrupoCliente.ACTUAL) },
-                                ),
-                                MorePastilla(
-                                    etiqueta = "Anteriores",
-                                    conteo = cuenta[ProyectosRules.GrupoCliente.ANTERIOR],
-                                    seleccionada = grupo == ProyectosRules.GrupoCliente.ANTERIOR,
-                                    onClick = { vm.elegirGrupo(ProyectosRules.GrupoCliente.ANTERIOR) },
-                                ),
-                            ),
+                                    etiqueta = g.etiqueta,
+                                    conteo = cuenta[g],
+                                    seleccionada = grupo == g,
+                                    onClick = { vm.elegirGrupo(g) },
+                                )
+                            },
                         )
                     }
                 }
@@ -114,10 +109,11 @@ fun ProyectosScreen(
                 if (delGrupo.isEmpty()) {
                     item(key = "clientes-vacio") {
                         Text(
-                            if (grupo == ProyectosRules.GrupoCliente.ACTUAL) {
-                                "No hay clientes actuales. Un cliente pasa a anteriores cuando sus proyectos terminan, su cotización no se aprueba o se archiva."
-                            } else {
-                                "No hay clientes anteriores."
+                            when (grupo) {
+                                ProyectosRules.GrupoCliente.ACTUAL ->
+                                    "No hay clientes actuales. Un cliente pasa a anteriores cuando sus proyectos terminan, su cotización no se aprueba o se archiva."
+                                ProyectosRules.GrupoCliente.PROGRAMADO -> "No hay clientes programados."
+                                ProyectosRules.GrupoCliente.ANTERIOR -> "No hay clientes anteriores."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = NxColors.Muted,
@@ -127,8 +123,13 @@ fun ProyectosScreen(
                 items(delGrupo, key = { "cliente-${it.id}" }) { c ->
                     TarjetaDeCliente(
                         c,
-                        porQueAnterior = ProyectosRules.situacionDe(situaciones, c.id).takeIf { it.grupo == ProyectosRules.GrupoCliente.ANTERIOR }
-                            ?.let { it.texto ?: "Cliente anterior" },
+                        porQue = ProyectosRules.situacionDe(situaciones, c.id).let { s ->
+                            when (s.grupo) {
+                                ProyectosRules.GrupoCliente.ACTUAL -> null
+                                ProyectosRules.GrupoCliente.PROGRAMADO -> s.texto ?: "Cliente programado"
+                                ProyectosRules.GrupoCliente.ANTERIOR -> s.texto ?: "Cliente anterior"
+                            }
+                        },
                         onClick = { vm.elegirCliente(c) },
                     )
                 }
@@ -326,7 +327,7 @@ private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean =
 
 /** Un cliente de proyecto: nombre, lo que tiene abierto y si algo va en riesgo. Tocarlo filtra la lista. */
 @Composable
-private fun TarjetaDeCliente(c: ProyectosRules.ClienteDeProyecto, porQueAnterior: String? = null, onClick: () -> Unit) {
+private fun TarjetaDeCliente(c: ProyectosRules.ClienteDeProyecto, porQue: String? = null, onClick: () -> Unit) {
     MoreTarjeta(onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -348,8 +349,8 @@ private fun TarjetaDeCliente(c: ProyectosRules.ClienteDeProyecto, porQueAnterior
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )
-        // Un cliente anterior dice por qué lo es («Su proyecto ya terminó», «Archivado»).
-        porQueAnterior?.let {
+        // Un cliente programado o anterior dice por qué («Su proyecto arranca el 5 ene 2027», «Su proyecto ya terminó»).
+        porQue?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
         }
     }

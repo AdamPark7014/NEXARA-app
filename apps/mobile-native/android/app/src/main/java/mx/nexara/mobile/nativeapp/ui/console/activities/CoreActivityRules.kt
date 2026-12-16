@@ -802,6 +802,7 @@ object CoreActivityRules {
     fun normalizeVista(raw: String?): String? = when (raw?.trim()?.lowercase()) {
         "mias", "mías" -> "mias"
         "equipo" -> "equipo"
+        "traslados" -> "traslados"
         else -> null
     }
 

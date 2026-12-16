@@ -1,0 +1,88 @@
+package mx.nexara.mobile.nativeapp.ui.console
+
+import mx.nexara.mobile.nativeapp.data.api.ProyectoAvanceDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenSaludDto
+import mx.nexara.mobile.nativeapp.data.api.ServicioClienteDePanelDto
+import mx.nexara.mobile.nativeapp.data.api.ServiciosPanelDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardResponseDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Mismos casos que `apps/web/lib/inicio-cifras.spec.ts`. */
+class InicioCifrasRulesTest {
+
+    private fun proyecto(status: String, pct: Int? = null, enRiesgo: Boolean? = null, salud: String? = null) =
+        ProyectoResumenDto(status = status, resumen = ProyectoResumenSaludDto(salud = salud, enRiesgo = enRiesgo, avance = ProyectoAvanceDto(porcentaje = pct)))
+
+    @Test
+    fun proyectosCuentaEnObraPorCerrarEnRiesgoYProgramados() {
+        val c = InicioCifrasRules.deProyectos(
+            listOf(
+                proyecto("ACTIVE", pct = 95),
+                proyecto("ACTIVE", pct = 40, enRiesgo = true),
+                proyecto("ACTIVE", salud = "RETRASADO"),
+                proyecto("ACTIVE", salud = "EN_TIEMPO"),
+                proyecto("PLANNED"),
+                proyecto("COMPLETED", pct = 100),
+            ),
+        )!!
+        assertEquals(InicioCifrasRules.Proyectos(enObra = 4, porCerrar = 1, enRiesgo = 2, programados = 1), c)
+    }
+
+    @Test
+    fun sinDatosNoHayNumero() {
+        assertNull(InicioCifrasRules.deProyectos(null))
+        assertNull(InicioCifrasRules.deServicios(null))
+        assertNull(InicioCifrasRules.deOperativo(null))
+        assertNull(InicioCifrasRules.deAsistencia(null))
+        assertNull(InicioCifrasRules.deAsistencia(TeamBoardResponseDto(users = emptyList())))
+        assertNull(InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.PROYECTOS, null, null, null))
+        assertEquals("", InicioCifrasRules.fraseDelDia(null))
+    }
+
+    @Test
+    fun operativoCuentaCadaActividadUnaVezAunqueSeaDeVariosYLaAgrupaPorTipo() {
+        val compartida = TeamBoardOpenActivityDto(id = 1, deQueEs = "PROYECTO", atrasada = true)
+        val pizarra = TeamBoardResponseDto(
+            users = listOf(
+                TeamBoardUserDto(id = 10, enEsperaAprobacion = 2, openActivities = listOf(compartida, TeamBoardOpenActivityDto(id = 2, vertiente = "OPERATIVO"))),
+                TeamBoardUserDto(id = 11, enEsperaAprobacion = 1, openActivities = listOf(compartida, TeamBoardOpenActivityDto(id = 3, deQueEs = "TRASLADO"))),
+            ),
+        )
+        val o = InicioCifrasRules.deOperativo(pizarra)!!
+        assertEquals(3, o.actividades)
+        assertEquals(3, o.porRevisar)
+        assertEquals(1, o.vanTarde)
+        assertEquals(mapOf("PROYECTO" to 1, "SERVICIO" to 0, "TRASLADO" to 1, "TAREA" to 1), o.porTipo)
+        val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o)!!
+        assertEquals(listOf("actividades", "por revisar", "van tarde"), cifras.map { it.etiqueta })
+        assertEquals(InicioCifrasRules.Tono.ALERTA, cifras[1].tono)
+        assertEquals(InicioCifrasRules.Tono.PELIGRO, cifras[2].tono)
+    }
+
+    @Test
+    fun serviciosSumaTicketsAbiertosYAnteriores() {
+        val s = InicioCifrasRules.deServicios(
+            ServiciosPanelDto(archivados = 2, clientes = listOf(ServicioClienteDePanelDto(abiertos = 3), ServicioClienteDePanelDto(abiertos = null), ServicioClienteDePanelDto(abiertos = 1))),
+        )
+        assertEquals(InicioCifrasRules.Servicios(clientes = 3, ticketsAbiertos = 4, anteriores = 2), s)
+        // El técnico recibe el panel sin clientes: ceros reales de su vista, como la web.
+        assertEquals(InicioCifrasRules.Servicios(0, 0, 0), InicioCifrasRules.deServicios(ServiciosPanelDto(nivel = "tecnico")))
+    }
+
+    @Test
+    fun asistenciaYFraseComoLaWeb() {
+        val a = InicioCifrasRules.deAsistencia(
+            TeamBoardResponseDto(users = listOf(TeamBoardUserDto(id = 1, entradaHoyAtJson = "2026-12-16T14:00:00Z"), TeamBoardUserDto(id = 2, entradaHoyAtJson = null))),
+        )
+        assertEquals(InicioCifrasRules.Asistencia(presentes = 1, total = 2), a)
+        assertEquals("Nada te espera por decidir. Todo va en orden.", InicioCifrasRules.fraseDelDia(0))
+        assertEquals("Una decisión te espera. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(1))
+        assertEquals("3 decisiones te esperan. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(3))
+    }
+}

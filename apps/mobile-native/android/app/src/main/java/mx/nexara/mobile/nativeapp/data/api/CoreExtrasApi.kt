@@ -609,7 +609,8 @@ data class StockLevelDto(
 )
 
 /**
- * `GET proyectos/clientes/situacion`, una fila por cliente del padrón. `grupo`: ACTUAL | ANTERIOR. `motivo`: ARCHIVADO |
+ * `GET proyectos/clientes/situacion`, una fila por cliente del padrón. `grupo`: ACTUAL | PROGRAMADO | ANTERIOR
+ * (PROGRAMADO desde efb0467: su único proyecto vivo aún no arranca o tiene cotización aprobada sin proyecto). `motivo`: ARCHIVADO |
  * PROYECTOS_TERMINADOS | COTIZACION_RECHAZADA. `serviceClientId` es el cliente de operación que llevan los proyectos.
  */
 data class SituacionClienteDto(

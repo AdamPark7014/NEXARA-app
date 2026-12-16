@@ -75,7 +75,10 @@ import androidx.compose.ui.unit.sp
 object NxShapes {
     val Field = RoundedCornerShape(8.dp)
     val Button = RoundedCornerShape(12.dp)
-    val Card = RoundedCornerShape(16.dp)
+    /** Botón principal del teléfono (maqueta: 16). */
+    val BotonPrincipal = RoundedCornerShape(16.dp)
+    /** Tarjeta de la maqueta: 20. */
+    val Card = RoundedCornerShape(20.dp)
     val Pill = RoundedCornerShape(percent = 50)
 }
 
@@ -97,7 +100,7 @@ object NxMedidas {
     val AltoChip = 36.dp
 
     /** Alto del botón primario. */
-    val AltoBoton = 50.dp
+    val AltoBoton = 54.dp
 
     /** Ancho del degradado al borde de un carrusel de chips. */
     val DegradadoCarrusel = 24.dp

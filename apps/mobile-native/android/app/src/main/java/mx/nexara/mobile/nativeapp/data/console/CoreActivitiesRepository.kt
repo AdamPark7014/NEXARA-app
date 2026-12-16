@@ -123,6 +123,9 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun operationalProjects(): List<OperationalProjectDto> = api.operationalProjects()
 
+    suspend fun propuestaDeTraslado(titulo: String): mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto =
+        api.propuestaDeTraslado(titulo)
+
     suspend fun tiempoCalculado(body: TiempoCalculadoRequest): TiempoCalculadoDto = api.tiempoCalculado(body)
 
     /** Mis tramos del trayecto de esta actividad (la API también manda los de otros a quien la lleva). */
@@ -285,6 +288,9 @@ class CoreActivitiesRepository(context: Context) {
         val raw = api.board(desde = desde, hasta = hasta)
         return raw.copy(users = raw.users?.filter { !PlatformAccounts.isNonEmployeeEmail(it.email) })
     }
+
+    /** Operativo › Traslados: los traslados de hoy de la gente a cargo. */
+    suspend fun trasladosDeHoy(): mx.nexara.mobile.nativeapp.data.api.TrasladosDeHoyDto = api.trasladosDeHoy()
 
     suspend fun boardUser(userId: Long, desde: String? = null, hasta: String? = null): TeamBoardUserDto =
         api.boardUser(userId, desde = desde, hasta = hasta)

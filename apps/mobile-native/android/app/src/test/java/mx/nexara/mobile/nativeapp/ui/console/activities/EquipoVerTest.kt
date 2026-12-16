@@ -32,7 +32,7 @@ class EquipoVerTest {
         assertEquals(1, op[EquipoEstado.Ver.ADMINISTRATIVA])
         assertEquals(1, op[EquipoEstado.Ver.PROYECTO])
         assertEquals(1, op[EquipoEstado.Ver.SERVICIO])
-        assertEquals(1, op[EquipoEstado.Ver.OPERATIVO])
+        assertEquals(1, op[EquipoEstado.Ver.TAREA])
     }
 
     @Test
@@ -54,5 +54,22 @@ class EquipoVerTest {
         assertEquals("Proyecto IPADE", EquipoEstado.lugar(ana))
         assertEquals("Operativo", EquipoEstado.lugar(beto))
         assertNull(EquipoEstado.lugar(carla))
+    }
+
+    @Test
+    fun `de que es manda sobre la vertiente y un traslado es traslado`() {
+        val t = TeamBoardOpenActivityDto(id = 20, titulo = "Traslado Tlaxcala", clase = "campo", vertiente = "PROYECTO", deQueEs = "TRASLADO", lugar = "Traslado del proyecto IPADE")
+        assertEquals("TRASLADO", EquipoEstado.deQueEs(t))
+        assertEquals(listOf("De campo", "Traslado"), EquipoEstado.etiquetas(t))
+        val dani = TeamBoardUserDto(id = 5, nombre = "Dani", openActivities = listOf(t))
+        assertEquals(listOf(dani), EquipoEstado.filtrarVer(listOf(ana, dani), EquipoEstado.Ver.TRASLADO))
+        assertEquals(listOf(ana), EquipoEstado.filtrarVer(listOf(ana, dani), EquipoEstado.Ver.PROYECTO))
+    }
+
+    @Test
+    fun `con api vieja operativo es tarea`() {
+        val a = TeamBoardOpenActivityDto(id = 21, titulo = "Cotizar", clase = "administrativa", vertiente = "OPERATIVO")
+        assertEquals(listOf("Administrativa", "Tarea"), EquipoEstado.etiquetas(a))
+        assertEquals(emptyList<String>(), EquipoEstado.etiquetas(null))
     }
 }

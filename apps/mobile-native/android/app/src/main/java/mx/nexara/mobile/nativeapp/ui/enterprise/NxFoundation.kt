@@ -109,7 +109,11 @@ fun NxLightStatusBarIcons() {
 
 // ── Botones ─────────────────────────────────────────────────────────────────
 
-/** Acción principal de la pantalla: relleno de marca, radio 12, 50 dp de alto, ancho completo por omisión. */
+/**
+ * Acción principal de la pantalla (maquetas aprobadas 16-12-2026): TINTA, oscuro sobre claro y claro sobre oscuro,
+ * radio 16, 54 dp, ancho completo por omisión. Un solo principal por zona. Quien pasa [containerColor] (verde,
+ * peligro…) conserva su color con letra blanca.
+ */
 @Composable
 fun NxPrimaryButton(
     text: String,
@@ -118,8 +122,11 @@ fun NxPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: ImageVector? = null,
-    containerColor: Color = NxColors.Brand,
+    containerColor: Color = Color.Unspecified,
 ) {
+    val tinta = containerColor == Color.Unspecified
+    val fondo = if (tinta) NxColors.Slate else containerColor
+    val letra = if (tinta) NxColors.Card else Color.White
     // Todo lo que se toca responde igual: se hunde un poco al presionar (sin animación si el teléfono pide reducir movimiento).
     val fuente = remember { MutableInteractionSource() }
     Button(
@@ -127,10 +134,10 @@ fun NxPrimaryButton(
         enabled = enabled && !loading,
         interactionSource = fuente,
         modifier = modifier.nxPresion(fuente).heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.Button,
+        shape = NxShapes.BotonPrincipal,
         colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = Color.White,
+            containerColor = fondo,
+            contentColor = letra,
             // Deshabilitado legible: gris sobre gris con contraste AA, no verde pálido con letra blanca.
             disabledContainerColor = NxColors.Border,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
@@ -138,7 +145,7 @@ fun NxPrimaryButton(
         ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        NxButtonContent(text = text, loading = loading, icon = icon, progressColor = Color.White)
+        NxButtonContent(text = text, loading = loading, icon = icon, progressColor = letra)
     }
 }
 

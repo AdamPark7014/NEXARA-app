@@ -71,6 +71,9 @@ fun nxEsHorizontalCompacto(): Boolean {
  * adaptabilidad»). Reglas puras en dp para probarlas sin Android (`NxAdaptableTest`):
  * - el riel lateral sustituye a la barra inferior en todo lo acostado y en todo lo que mida 600 dp o más (tableta,
  *   pantalla de la oficina), no solo en el teléfono acostado;
+ * - desde 900 × 500 dp (el corte de la web; un teléfono acostado es más bajito) la app se ve como la web, sin barra
+ *   lateral (Adam, 16-12-2026: «o sea así mira», con la captura de la web): barra de arriba, Inicio de cuadros y el
+ *   chat en la burbuja (`InicioEscritorio.kt`);
  * - Inicio reparte en dos columnas con el teléfono acostado y en cualquier pantalla de 840 dp o más;
  * - la cabecera se compacta solo cuando falta alto (acostado y menos de 500 dp), no en una pantalla grande;
  * - cuando sobran más de 80 dp sobre el tope (1000 dp en módulos, 560 en formularios), el contenido no se estira
@@ -78,6 +81,8 @@ fun nxEsHorizontalCompacto(): Boolean {
  */
 object NxAdaptable {
     const val ANCHO_RIEL = 600
+    /** El corte de la web (`AppShell.module.scss`, 900px): desde aquí la app se ve como la web. */
+    const val ANCHO_ESCRITORIO = 900
     const val ANCHO_DOS_COLUMNAS = 840
     const val ALTO_CORTO = 500
     /** Lo que tiene que sobrar sobre el tope para centrar; menos que eso se ve mejor a todo lo ancho. */
@@ -90,6 +95,8 @@ object NxAdaptable {
     const val TOPE_BIENVENIDA = 640
 
     fun usaRiel(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_RIEL
+    /** Tableta grande o pantalla: como la web. Un teléfono grande acostado (915 × 412) sigue con riel. */
+    fun modoEscritorio(anchoDp: Int, altoDp: Int): Boolean = anchoDp >= ANCHO_ESCRITORIO && altoDp >= ALTO_CORTO
     fun dosColumnas(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp || anchoDp >= ANCHO_DOS_COLUMNAS
     fun cabeceraCompacta(anchoDp: Int, altoDp: Int): Boolean = anchoDp > altoDp && altoDp < ALTO_CORTO
     /** null = ocupa todo el ancho (teléfono y tableta chica). */
@@ -100,6 +107,12 @@ object NxAdaptable {
 fun nxUsaRiel(): Boolean {
     val c = androidx.compose.ui.platform.LocalConfiguration.current
     return NxAdaptable.usaRiel(c.screenWidthDp, c.screenHeightDp)
+}
+
+@Composable
+fun nxModoEscritorio(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return NxAdaptable.modoEscritorio(c.screenWidthDp, c.screenHeightDp)
 }
 
 @Composable
@@ -249,10 +262,11 @@ fun NxBottomTabBar(
 ) {
     val haptic = LocalHapticFeedback.current
     val c = NxTheme.colors
+    // Vidrio (maquetas 16-12-2026): la tarjeta un poco translúcida con un filo fino arriba.
     Column {
         HorizontalDivider(color = c.border, thickness = 1.dp)
         NavigationBar(
-            containerColor = c.card,
+            containerColor = c.card.copy(alpha = 0.92f),
             contentColor = c.fg,
             tonalElevation = 0.dp,
         ) {
@@ -299,10 +313,10 @@ fun NxBottomTabBar(
                         }
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = c.brandText,
-                        selectedTextColor = c.brandText,
-                        // Indicador M3 (píldora) en brand-soft: la pestaña activa se ve aunque el color no se distinga.
-                        indicatorColor = c.brandSoft,
+                        // Activa en tinta con una pastilla suave (maquetas): se ve aunque el color no se distinga.
+                        selectedIconColor = c.fg,
+                        selectedTextColor = c.fg,
+                        indicatorColor = if (c.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido,
                         unselectedIconColor = c.fg2,
                         unselectedTextColor = c.fg2,
                     ),
@@ -370,7 +384,7 @@ fun NxRailTabs(
                 },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
                 colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                    selectedIconColor = c.brandText, selectedTextColor = c.brandText, indicatorColor = c.brandSoft,
+                    selectedIconColor = c.fg, selectedTextColor = c.fg, indicatorColor = if (c.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido,
                     unselectedIconColor = c.fg2, unselectedTextColor = c.fg2,
                 ),
             )

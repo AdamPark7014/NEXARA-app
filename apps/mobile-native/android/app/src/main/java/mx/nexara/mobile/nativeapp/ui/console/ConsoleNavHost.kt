@@ -6,7 +6,9 @@ import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -149,6 +151,12 @@ internal object ConsoleRoutes {
     /** «Más»: el resto de Core que el rol puede abrir ([CoreExtraModule]). */
     const val More = "console/more"
 
+    /**
+     * Resumen en tableta y pantalla grande: el Inicio de siempre (jornada, aviso, actividad de ahora), que ahí abre
+     * desde su mosaico porque Inicio pasa a ser el de cuadros, como la web.
+     */
+    const val Resumen = "console/resumen"
+
     /** Vehículos: ya tiene pantalla nativa (solicitar, salida y regreso con fotos). */
     const val Vehiculos = "console/vehiculos"
 
@@ -279,7 +287,7 @@ internal object ConsoleRoutes {
      */
     fun pestanaDe(ruta: String?): String? = when (ruta) {
         null -> null
-        Inicio -> Inicio
+        Inicio, Resumen -> Inicio
         Activities, ActivityDetail, ActivityHistorial, NewActivity, Formatos, BoardPerson -> Activities
         Attendance -> Attendance
         Chat -> Chat
@@ -415,6 +423,13 @@ fun ConsoleNavHost(
     val authRepo = remember(context) { AuthRepository(context) }
     val notificationsRepo = remember(context) { NotificationsRepository(context) }
     val chatRepo = remember(context) { ChatRepository(context) }
+    // La burbuja de la esquina (escritorio) es el orbe del Asistente solo si su chat privado está encendido, como la web.
+    var asistentePrivado by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        asistentePrivado = runCatching { chatRepo.asistenteEstado().privado == true }.getOrDefault(false)
+    }
+    // Tocar el orbe abre Chat directo en el Asistente; ChatScreen la apaga al abrirlo (o al salir de Chat).
+    var abrirAsistenteEnChat by remember { mutableStateOf(false) }
     val user = remember { authRepo.loadSession() }
     // Vive en el ámbito del shell (la entrada `Routes.Erp`, que se borra al cerrar
     // sesión): Inicio lo pinta y la pestaña Actividades saca de aquí su insignia.
@@ -504,6 +519,7 @@ fun ConsoleNavHost(
     // Campana: al entrar, cada 45 s y al volver de cualquier pantalla.
     val rutaAnterior = remember { arrayOfNulls<String>(1) }
     LaunchedEffect(currentRoute) {
+        if (currentRoute != ConsoleRoutes.Chat) abrirAsistenteEnChat = false
         val vieneDeBandeja = rutaAnterior[0] == ConsoleRoutes.Notifications
         rutaAnterior[0] = currentRoute
         // Abrir la bandeja la da por vista (NotificationsScreen llama a «leer todo»):
@@ -606,6 +622,7 @@ fun ConsoleNavHost(
 
     val currentTitle = when (currentRoute) {
         ConsoleRoutes.Inicio -> "Inicio"
+        ConsoleRoutes.Resumen -> "Resumen"
         ConsoleRoutes.Activities -> "Actividades"
         ConsoleRoutes.Attendance -> "Asistencia"
         ConsoleRoutes.Chat -> "Chat"
@@ -669,7 +686,12 @@ fun ConsoleNavHost(
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
     // Acostado o pantalla ancha (tableta, pantallas Android de la oficina): la navegación pasa a un riel a la
     // izquierda; la barra inferior se comería 80 dp de alto o se estiraría de orilla a orilla.
-    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel()
+    // Tableta y pantalla grande (≥ 900 × 500 dp): como la web, sin riel ni barra inferior; arriba la barra de la web
+    // y el chat en la burbuja de la esquina (Adam, 16-12-2026, con la captura de /erp/inicio).
+    val escritorio = mx.nexara.mobile.nativeapp.ui.enterprise.nxModoEscritorio()
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel() && !escritorio
+    val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val burbujaFlotante = escritorio && InicioEscritorioRules.burbujaFlotante(anchoPantalla, mx.nexara.mobile.nativeapp.ui.enterprise.NxAdaptable.TOPE_CONTENIDO)
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,
@@ -685,12 +707,89 @@ fun ConsoleNavHost(
         )
     }
     // La cabecera grande (título de 34 que se encoge, campana y avatar a la derecha) es de las pestañas raíz (la campana va en todas, como en Inicio). El detalle sigue con la barra de siempre y su flecha de volver.
-    val conCabeceraGrande = esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
+    val conCabeceraGrande = !escritorio && esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
+    // El Inicio de siempre (jornada, aviso, actividad de ahora). En tableta y pantalla grande abre como «Resumen».
+    val pantallaResumen: @Composable () -> Unit = {
+            InicioScreen(
+                vm = inicioVm,
+                unreadCount = unreadCount,
+                onOpenNotifications = {
+                    navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true }
+                },
+                onOpenActivity = openActivity,
+                onOpenActividades = { if (CoreModule.ACTIVIDADES in modules) selectTab(ConsoleRoutes.Activities) },
+                onOpenAsistencia = { if (tieneAsistencia) selectTab(ConsoleRoutes.Attendance) },
+                onOpenComidas = {
+                    if (tieneAsistencia) {
+                        attendanceTab = "comidas"
+                        selectTab(ConsoleRoutes.Attendance)
+                    }
+                },
+                onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) {
+                    { navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }
+                } else {
+                    null
+                },
+                onOpenPagos = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
+                    { navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }
+                } else {
+                    null
+                },
+                onOpenDesempeno = if (CoreExtraModule.KPIS_EQUIPO in extras) {
+                    { navController.navigate(ConsoleRoutes.KpisEquipo) { launchSingleTop = true } }
+                } else {
+                    null
+                },
+                onOpenPersona = openPerson,
+                extras = extras,
+                onAbrirAcceso = { acceso ->
+                    val ruta = if (acceso == InicioV2Rules.Acceso.REGISTRAR_VIATICO) {
+                        ConsoleRoutes.NuevoViatico
+                    } else {
+                        ConsoleRoutes.forExtra(acceso.modulo)
+                    }
+                    navController.navigate(ruta) { launchSingleTop = true }
+                },
+                onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
+                onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
+                onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
+                onAbrirParteDelPerfil = { parte ->
+                    val modulo = when (parte) {
+                        PerfilUnicoRules.VIATICOS -> CoreExtraModule.VIATICOS
+                        PerfilUnicoRules.VEHICULO -> CoreExtraModule.VEHICULOS
+                        PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.KIT -> CoreExtraModule.HERRAMIENTAS
+                        else -> null
+                    }
+                    when {
+                        parte == PerfilUnicoRules.ACTIVIDADES && CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
+                        parte == PerfilUnicoRules.RENDIMIENTO -> navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true }
+                        modulo != null && modulo in extras -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
+                    }
+                },
+            )
+    }
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
     Scaffold(
         containerColor = NxColors.Surface,
         modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
         topBar = {
+          Column {
+            if (escritorio) {
+                NxBarraSuperiorEscritorio(
+                    onInicio = { selectTab(ConsoleRoutes.Inicio) },
+                    onBack = null,
+                    onBuscar = { selectTab(ConsoleRoutes.More) },
+                    onAsignar = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
+                    unreadCount = unreadCount,
+                    onCampana = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },
+                    nombre = userAlDia?.nombre,
+                    fotoUrl = userAlDia?.avatarUrl,
+                    semilla = userAlDia?.id?.toString(),
+                    onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
+                    onChat = if (!burbujaFlotante && tabs.any { it.route == ConsoleRoutes.Chat }) ({ selectTab(ConsoleRoutes.Chat) }) else null,
+                    chatSinLeer = chatUnread,
+                )
+            }
             if (conCabeceraGrande) {
                 NxLargeTopBar(
                     titulo = currentTitle,
@@ -715,11 +814,31 @@ fun ConsoleNavHost(
                 }
                 NxTopBar(
                     title = currentTitle,
-                    onBack = if (showBack) ({ navController.popBackStack() }) else null,
+                    // En tableta y pantalla grande no hay pestañas abajo: toda pantalla fuera de Inicio regresa, como la web.
+                    onBack = when {
+                        showBack -> ({ navController.popBackStack() })
+                        escritorio -> ({ if (!navController.popBackStack()) selectTab(ConsoleRoutes.Inicio) })
+                        else -> null
+                    },
                     moduloIcono = iconoDeModulo,
                     moduloColor = moduloDeRuta?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark).relleno },
                     // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
                     actions = { cabeceraDestino.contenido?.invoke(this) },
+                    // Bajo la barra de la web ya no lleva el margen de la barra de estado.
+                    modifier = if (escritorio) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
+                )
+            }
+          }
+        },
+        floatingActionButton = {
+            if (burbujaFlotante && currentRoute != ConsoleRoutes.Chat && tabs.any { it.route == ConsoleRoutes.Chat }) {
+                NxBurbujaChat(
+                    sinLeer = chatUnread,
+                    onClick = {
+                        abrirAsistenteEnChat = asistentePrivado
+                        selectTab(ConsoleRoutes.Chat)
+                    },
+                    conAsistente = asistentePrivado,
                 )
             }
         },
@@ -736,7 +855,7 @@ fun ConsoleNavHost(
                         onPausar = { pausandoActividadId = enCurso.id },
                     )
                 }
-                if (!horizontal) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
+                if (!horizontal && !escritorio) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
               }
             }
         },
@@ -753,64 +872,24 @@ fun ConsoleNavHost(
             modifier = Modifier.weight(1f).nxTopeLegible(),
         ) {
             nxComposable(ConsoleRoutes.Inicio) {
-                InicioScreen(
-                    vm = inicioVm,
-                    unreadCount = unreadCount,
-                    onOpenNotifications = {
-                        navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true }
-                    },
-                    onOpenActivity = openActivity,
-                    onOpenActividades = { if (CoreModule.ACTIVIDADES in modules) selectTab(ConsoleRoutes.Activities) },
-                    onOpenAsistencia = { if (tieneAsistencia) selectTab(ConsoleRoutes.Attendance) },
-                    onOpenComidas = {
-                        if (tieneAsistencia) {
-                            attendanceTab = "comidas"
-                            selectTab(ConsoleRoutes.Attendance)
-                        }
-                    },
-                    onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) {
-                        { navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }
-                    } else {
-                        null
-                    },
-                    onOpenPagos = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
-                        { navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }
-                    } else {
-                        null
-                    },
-                    onOpenDesempeno = if (CoreExtraModule.KPIS_EQUIPO in extras) {
-                        { navController.navigate(ConsoleRoutes.KpisEquipo) { launchSingleTop = true } }
-                    } else {
-                        null
-                    },
-                    onOpenPersona = openPerson,
-                    extras = extras,
-                    onAbrirAcceso = { acceso ->
-                        val ruta = if (acceso == InicioV2Rules.Acceso.REGISTRAR_VIATICO) {
-                            ConsoleRoutes.NuevoViatico
-                        } else {
-                            ConsoleRoutes.forExtra(acceso.modulo)
-                        }
-                        navController.navigate(ruta) { launchSingleTop = true }
-                    },
-                    onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
-                    onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
-                    onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
-                    onAbrirParteDelPerfil = { parte ->
-                        val modulo = when (parte) {
-                            PerfilUnicoRules.VIATICOS -> CoreExtraModule.VIATICOS
-                            PerfilUnicoRules.VEHICULO -> CoreExtraModule.VEHICULOS
-                            PerfilUnicoRules.HERRAMIENTA, PerfilUnicoRules.KIT -> CoreExtraModule.HERRAMIENTAS
-                            else -> null
-                        }
-                        when {
-                            parte == PerfilUnicoRules.ACTIVIDADES && CoreModule.ACTIVIDADES in modules -> selectTab(ConsoleRoutes.Activities)
-                            parte == PerfilUnicoRules.RENDIMIENTO -> navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true }
-                            modulo != null && modulo in extras -> navController.navigate(ConsoleRoutes.forExtra(modulo)) { launchSingleTop = true }
-                        }
-                    },
-                )
+                if (escritorio) {
+                    InicioDeEscritorio(
+                        nombre = userAlDia?.nombre,
+                        extras = extras,
+                        tieneActividades = CoreModule.ACTIVIDADES in modules,
+                        tabs = tabs.map { it.route }.toSet(),
+                        onResumen = { navController.navigate(ConsoleRoutes.Resumen) { launchSingleTop = true } },
+                        onPestana = selectTab,
+                        onModulo = { modulo ->
+                            val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
+                            navController.navigate(ruta) { launchSingleTop = true }
+                        },
+                    )
+                } else {
+                    pantallaResumen()
+                }
             }
+            nxComposable(ConsoleRoutes.Resumen, style = NxNavAnimStyle.Push) { pantallaResumen() }
             nxComposable(ConsoleRoutes.Activities) {
                 // «Asignar con IA y por voz» en la cabecera, solo si la API lo permite a esta cuenta.
                 if (asistenteDisponible) {
@@ -869,6 +948,7 @@ fun ConsoleNavHost(
                         EvidenciaApertura.pedirCamara(id)
                         openActivity(id, ActividadesUx.TAB_EVIDENCIAS)
                     },
+                    onVerActividades = if (CoreModule.ACTIVIDADES in modules) ({ selectTab(ConsoleRoutes.Activities) }) else null,
                 )
                 // Se consume una vez: al volver a Asistencias después, abre en su pestaña normal.
                 LaunchedEffect(tab) { if (tab != null) attendanceTab = null }
@@ -879,6 +959,8 @@ fun ConsoleNavHost(
                     initialMessageId = chatMessageId,
                     onConversacion = { chatEnConversacion = it },
                     onCrearActividad = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
+                    abrirAsistente = abrirAsistenteEnChat,
+                    onAsistenteAbierto = { abrirAsistenteEnChat = false },
                 )
             }
             // Clientes ya no es pestaña (v2): se abre desde «Más» o por enlace, con flecha de volver.

@@ -94,11 +94,15 @@ object ProyectosRules {
         }
     }
 
-    // ── Actuales y anteriores (2.3, 2.7) ────────────────────────────────────
+    // ── Actuales, programados y anteriores (2.3, 2.7; Adam 16-12-2026) ───────
 
-    enum class GrupoCliente { ACTUAL, ANTERIOR }
+    /** En este orden van los chips: Actuales · Programados · Anteriores, como la web. */
+    enum class GrupoCliente(val etiqueta: String) { ACTUAL("Actuales"), PROGRAMADO("Programados"), ANTERIOR("Anteriores") }
 
-    /** Por qué un cliente es anterior («Su proyecto ya terminó», «Archivado»); null si es actual. */
+    /**
+     * Por qué un cliente es programado («Su proyecto arranca el 5 ene 2027») o anterior («Su proyecto ya terminó»,
+     * «Archivado»); null si es actual.
+     */
     data class Situacion(val grupo: GrupoCliente, val texto: String?)
 
     private val ACTUAL = Situacion(GrupoCliente.ACTUAL, null)
@@ -112,6 +116,7 @@ object ProyectosRules {
             val id = f.serviceClientId ?: return@mapNotNull null
             val grupo = when (f.grupo) {
                 "ACTUAL" -> GrupoCliente.ACTUAL
+                "PROGRAMADO" -> GrupoCliente.PROGRAMADO
                 "ANTERIOR" -> GrupoCliente.ANTERIOR
                 else -> return@mapNotNull null
             }
@@ -120,6 +125,26 @@ object ProyectosRules {
 
     /** Sin dato de la API, el cliente queda en actuales: nunca se esconde a alguien por una lectura que no llegó. */
     fun situacionDe(mapa: Map<Long, Situacion>, clienteId: Long): Situacion = mapa[clienteId] ?: ACTUAL
+
+    /**
+     * Los chips que se ven: Actuales siempre que haya otro grupo con alguien, y cada grupo que tenga a alguien. Solo
+     * actuales: sin chips (lista de siempre).
+     */
+    fun gruposVisibles(cuenta: Map<GrupoCliente, Int>): List<GrupoCliente> {
+        val conAlguien = GrupoCliente.entries.filter { (cuenta[it] ?: 0) > 0 }
+        if (conAlguien.all { it == GrupoCliente.ACTUAL }) return emptyList()
+        return GrupoCliente.entries.filter { it == GrupoCliente.ACTUAL || it in conAlguien }
+    }
+
+    /**
+     * El grupo que se muestra: el que eligió la persona si sigue teniendo chip; si no eligió, el primero con alguien
+     * (sin actuales abre en programados o anteriores).
+     */
+    fun grupoMostrado(elegido: GrupoCliente?, cuenta: Map<GrupoCliente, Int>): GrupoCliente {
+        val visibles = gruposVisibles(cuenta)
+        if (elegido != null && elegido in visibles) return elegido
+        return GrupoCliente.entries.firstOrNull { (cuenta[it] ?: 0) > 0 } ?: GrupoCliente.ACTUAL
+    }
 
     /** Cuántos clientes hay en cada grupo. */
     fun porGrupo(clientes: List<ClienteDeProyecto>, mapa: Map<Long, Situacion>): Map<GrupoCliente, Int> =

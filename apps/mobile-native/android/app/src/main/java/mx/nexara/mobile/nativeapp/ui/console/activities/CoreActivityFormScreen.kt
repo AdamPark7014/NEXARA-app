@@ -707,6 +707,24 @@ internal fun ActivityFormPanel(
         }
     }
 
+    // Traslado (Adam, 16-12-2026): de qué proyecto es. La API lo propone del título; aquí se enseña y se cambia.
+    var trasladoRespuesta by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto?>(null) }
+    var trasladoTocado by remember { mutableStateOf(false) }
+    var trasladoTodos by remember { mutableStateOf(false) }
+    val esTraslado = TrasladoDestinoRules.pareceTraslado(form.titulo)
+    LaunchedEffect(esTraslado, form.titulo, projects) {
+        if (!esTraslado) {
+            trasladoRespuesta = null
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(TrasladoDestinoRules.ESPERA_MS)
+        val r = withContext(Dispatchers.IO) { runCatching { repo.propuestaDeTraslado(form.titulo.trim()) }.getOrNull() }
+        trasladoRespuesta = r
+        TrasladoDestinoRules.preelegido(r, trasladoTocado)
+            ?.let { id -> activeProjects.firstOrNull { it.id == id } }
+            ?.let { p -> form = form.copy(projectId = p.id, clientId = p.client?.id) }
+    }
+
     fun submit() {
         error = null
         success = null
@@ -796,6 +814,33 @@ internal fun ActivityFormPanel(
             modifier = Modifier.fillMaxWidth(),
         )
         Gap()
+
+        val respuestaTraslado = trasladoRespuesta
+        if (esTraslado && respuestaTraslado?.esTraslado == true && form.projectMode != k.WITH_PROJECT) {
+            val candidatos = activeProjects.map { TrasladoDestinoRules.Proyecto(it.id, it.title, it.client?.id) }
+            val elegido = candidatos.firstOrNull { it.id == form.projectId }
+            PickerField(
+                label = if (respuestaTraslado.exigir) "¿De qué proyecto es este traslado? *" else "¿De qué proyecto es este traslado?",
+                value = elegido?.titulo,
+                placeholder = "Elige el proyecto",
+                options = TrasladoDestinoRules.lista(respuestaTraslado, candidatos, trasladoTodos),
+                optionText = { p ->
+                    val cliente = activeProjects.firstOrNull { it.id == p.id }?.client?.let { it.name ?: it.nombre ?: it.razonSocial }
+                    if (cliente.isNullOrBlank()) p.titulo else "${p.titulo} · $cliente"
+                },
+                onPick = { p ->
+                    trasladoTocado = true
+                    val dto = activeProjects.firstOrNull { it.id == p?.id }
+                    form = form.copy(projectId = dto?.id, clientId = dto?.client?.id ?: form.clientId)
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(TrasladoDestinoRules.nota(respuestaTraslado, elegido, trasladoTocado), fontSize = 12.sp, color = NxColors.Muted)
+            if (TrasladoDestinoRules.ofreceOtroCliente(respuestaTraslado, trasladoTodos)) {
+                TextButton(onClick = { trasladoTodos = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Otro cliente…") }
+            }
+            Gap()
+        }
 
         if (form.projectMode == k.WITH_PROJECT) {
             PickerField(

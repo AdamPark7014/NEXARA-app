@@ -2,7 +2,9 @@ package mx.nexara.mobile.nativeapp.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import mx.nexara.mobile.nativeapp.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -18,17 +20,21 @@ import androidx.compose.ui.unit.sp
 private val Sistema = FontFamily.Default
 
 /**
- * Antes era Inter Tight (títulos y cifras). Ahora apunta a la fuente del sistema para que las pantallas
- * que aún nombran `InterTight` se vean igual que el resto sin tocarlas.
+ * Títulos y cifras en Inter Tight, como las maquetas aprobadas el 16-12-2026 (y iOS). El cuerpo sigue en la
+ * fuente del teléfono. Interletra cerrada (-0.02em) solo en tamaños de título.
  */
-val InterTight: FontFamily = Sistema
+val InterTight: FontFamily = FontFamily(
+    Font(R.font.inter_tight_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_tight_bold, FontWeight.Bold),
+)
+private val Cerrado = (-0.02).em
 
 val Typography = Typography(
-    displaySmall = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 1.2.em),
-    headlineLarge = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 1.2.em),
-    headlineMedium = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 1.21.em),
-    headlineSmall = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 1.3.em),
-    titleLarge = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 1.3.em),
+    displaySmall = TextStyle(fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 1.2.em, letterSpacing = Cerrado),
+    headlineLarge = TextStyle(fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 34.sp, lineHeight = 1.2.em, letterSpacing = Cerrado),
+    headlineMedium = TextStyle(fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 1.21.em, letterSpacing = Cerrado),
+    headlineSmall = TextStyle(fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 1.3.em, letterSpacing = Cerrado),
+    titleLarge = TextStyle(fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 1.3.em, letterSpacing = Cerrado),
     titleMedium = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 1.38.em),
     titleSmall = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 1.38.em),
     bodyLarge = TextStyle(fontFamily = Sistema, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 1.45.em),

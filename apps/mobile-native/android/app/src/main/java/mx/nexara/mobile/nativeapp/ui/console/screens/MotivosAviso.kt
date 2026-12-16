@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.CategoriaMotivoDto
 import mx.nexara.mobile.nativeapp.data.api.MotivoAvisoDto
+import mx.nexara.mobile.nativeapp.data.api.errorDeApi
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.MotivosAvisoRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -87,9 +88,17 @@ private val HORA = DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("
 private fun horaCorta(iso: String): String =
     runCatching { Instant.parse(iso).atZone(ZoneId.of("America/Mexico_City")).format(HORA) }.getOrDefault("")
 
+/** `code` del 400 cuando la persona sí tiene actividades pendientes y dice que no le asignan nada. */
+const val CODIGO_SIN_ASIGNAR = "SIN_ASIGNAR"
+
 /** Franja de «Mi jornada»: dejar motivo, o el que ya dejó. Se carga sola; sin red, sigue ofreciendo el botón. */
 @Composable
-fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
+fun MotivoAvisoFranja(
+    aviso: String,
+    modifier: Modifier = Modifier,
+    /** «Ver mis actividades» cuando la API responde que sí tiene pendientes (`SIN_ASIGNAR`). */
+    onVerActividades: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val repo = remember { MotivosAvisoRepository(context) }
     val scope = rememberCoroutineScope()
@@ -100,6 +109,8 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
     var detalle by remember { mutableStateOf("") }
     var enviando by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    /** La API dijo que «no me asignan nada» no vale: tiene pendientes (17b9e67). */
+    var tienePendientes by remember { mutableStateOf(false) }
 
     LaunchedEffect(aviso) { runCatching { repo.mios() }.onSuccess { mios = it } }
 
@@ -152,6 +163,7 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
                 val clave = categoria ?: return@onAccion
                 enviando = true
                 error = null
+                tienePendientes = false
                 scope.launch {
                     runCatching { repo.registrar(aviso, clave, detalle.trim()) }
                         .onSuccess {
@@ -160,7 +172,12 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
                             categoria = null
                             detalle = ""
                         }
-                        .onFailure { error = it.toUserMessage("No se pudo registrar el motivo") }
+                        .onFailure { e ->
+                            // El texto del servidor tal cual («Eso no justifica… Tienes 2 pendientes: …»).
+                            val err = e.errorDeApi("No se pudo registrar el motivo")
+                            error = err.mensaje
+                            tienePendientes = err.codigo == CODIGO_SIN_ASIGNAR
+                        }
                     enviando = false
                 }
             },
@@ -208,6 +225,17 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelSmall,
                 color = if (error != null) NxColors.DangerText else NxColors.Muted,
             )
+            if (tienePendientes && onVerActividades != null) {
+                NxSecondaryButton(
+                    text = "Ver mis actividades",
+                    onClick = {
+                        abierta = false
+                        tienePendientes = false
+                        onVerActividades()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

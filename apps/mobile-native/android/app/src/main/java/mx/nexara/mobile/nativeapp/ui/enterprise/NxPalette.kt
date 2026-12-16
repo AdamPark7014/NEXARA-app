@@ -70,37 +70,37 @@ data class NxPalette(
 }
 
 val NxLightPalette = NxPalette(
-    brand = NxTokens.Light.Brand,
-    brandText = NxTokens.Light.BrandText,
+    brand = NxMaqueta.Claro.Verde,
+    brandText = NxMaqueta.Claro.Acento,
     brandHover = NxTokens.Light.BrandHover,
     brandDeep = NxTokens.Light.BrandPress,
     brandSoft = NxTokens.Light.BrandSoft,
     brandSoft2 = NxTokens.Light.BrandSoft2,
     brandTint = NxTokens.Light.BrandSoft,
-    fg = NxTokens.Light.Fg,
-    fg2 = NxTokens.Light.Fg2,
-    muted = NxTokens.Light.Fg3,
-    surface = NxTokens.Light.Bg,
-    card = NxTokens.Light.Surface,
-    sunken = NxTokens.Light.Surface2,
-    border = NxTokens.Light.Border,
-    borderSubtle = NxTokens.Light.BorderSubtle,
+    fg = NxMaqueta.Claro.Texto,
+    fg2 = NxMaqueta.Claro.Apoyo,
+    muted = NxMaqueta.Claro.Apoyo2,
+    surface = NxMaqueta.Claro.Fondo,
+    card = NxMaqueta.Claro.Tarjeta,
+    sunken = NxMaqueta.Claro.Tarjeta2,
+    border = NxMaqueta.Claro.Filo,
+    borderSubtle = NxMaqueta.Claro.FiloSutil,
     // Borde de CONTROLES (campos, botones de contorno, chips, segmentado): ≥ 3:1 contra la tarjeta y el fondo
     // (WCAG 1.4.11). El token de la web (#CDD5DE) da 1.5:1; las tarjetas y separadores siguen con `border`.
     borderStrong = NxBordeDeControl.Claro,
     success = NxTokens.Light.Success,
     successSoft = NxTokens.Light.SuccessSoft,
-    successText = NxTokens.Light.SuccessText,
+    successText = NxMaqueta.Claro.Ok,
     warning = NxTokens.Light.Warning,
     warningSoft = NxTokens.Light.WarningSoft,
-    warningText = NxTokens.Light.WarningText,
+    warningText = NxMaqueta.Claro.Aviso,
     danger = NxTokens.Light.Danger,
     dangerSoft = NxTokens.Light.DangerSoft,
-    dangerText = NxTokens.Light.DangerText,
+    dangerText = NxMaqueta.Claro.Mal,
     info = NxTokens.Light.Info,
     infoSoft = NxTokens.Light.InfoSoft,
-    infoText = NxTokens.Light.InfoText,
-    neutralText = NxTokens.Light.NeutralText,
+    infoText = NxMaqueta.Claro.Info,
+    neutralText = NxMaqueta.Claro.Apoyo,
     categorySky = NxTokens.Light.AccentSky,
     categoryMagenta = NxTokens.Light.AccentMagenta,
     categoryOrange = NxTokens.Light.AccentOrange,
@@ -113,12 +113,60 @@ val NxLightPalette = NxPalette(
  * la vez. Los tokens generados (`NxTokens.Dark`) no se tocan: la familia vive aquí y en el tema Material.
  */
 object NxDarkNeutros {
-    val Fondo = Color(0xFF0B0F14)
-    val Superficie = Color(0xFF131A22)
-    val Elevada = Color(0xFF1A222C)
-    val Borde = Color(0xFF232C37)
-    val BordeSutil = Color(0xFF1B232D)
-    val BordeFuerte = Color(0xFF2A3441)
+    val Fondo = NxMaqueta.Oscuro.Fondo
+    val Superficie = NxMaqueta.Oscuro.Tarjeta
+    val Elevada = NxMaqueta.Oscuro.Tarjeta2
+    val Borde = NxMaqueta.Oscuro.Filo
+    val BordeSutil = NxMaqueta.Oscuro.FiloSutil
+    val BordeFuerte = NxMaqueta.Oscuro.Filo2
+}
+
+/**
+ * Estilo de las maquetas que Adam aprobó el 16-12-2026 (`/mnt/project-files/maquetas/tokens-estilo.json`, igual que
+ * iOS): neutros casi sin color, tarjeta blanca o grafito con filo de 1 px, texto tinta y un solo verde de acento.
+ * Los filos de la maqueta son translúcidos; aquí van ya mezclados sobre la tarjeta para que no dependan del fondo.
+ */
+object NxMaqueta {
+    object Claro {
+        val Fondo = Color(0xFFF3F4F6)
+        val Reticula = Color(0x090F172A)
+        val Tarjeta = Color(0xFFFFFFFF)
+        val Tarjeta2 = Color(0xFFF5F6F8)
+        val Filo = Color(0xFFE9EAEC)
+        val FiloSutil = Color(0xFFF1F1F2)
+        val Texto = Color(0xFF0B1220)
+        val Apoyo = Color(0xFF4B5568)
+        val Apoyo2 = Color(0xFF5A6578)
+        /** Pestaña o fila elegida: un velo de tinta muy suave. */
+        val Elegido = Color(0x0F0F172A)
+        val Acento = Color(0xFF0B7A63)
+        /** Verde de botón con letra blanca (el de estado no da contraste). */
+        val Verde = Color(0xFF17806A)
+        val Ok = Color(0xFF0B7A63)
+        val Aviso = Color(0xFF855600)
+        val Mal = Color(0xFFB3401C)
+        val Info = Color(0xFF0F6A85)
+    }
+
+    object Oscuro {
+        val Fondo = Color(0xFF07090C)
+        val Reticula = Color(0x06FFFFFF)
+        val Tarjeta = Color(0xFF10141A)
+        val Tarjeta2 = Color(0xFF161B23)
+        val Filo = Color(0xFF23272C)
+        val FiloSutil = Color(0xFF1C2025)
+        val Filo2 = Color(0xFF34373C)
+        val Texto = Color(0xFFEEF2F7)
+        val Apoyo = Color(0xFFA3ACBA)
+        val Apoyo2 = Color(0xFF8D97A8)
+        val Elegido = Color(0x12FFFFFF)
+        val Acento = Color(0xFF4CC7AB)
+        val Ok = Color(0xFF5FD3B6)
+        val Aviso = Color(0xFFF2C14E)
+        val Mal = Color(0xFFF29478)
+        val Info = Color(0xFF7CC4DC)
+        val Neutro = Color(0xFFB8C1CF)
+    }
 }
 
 /** Borde de controles con contraste de componente (WCAG 1.4.11): 3.7:1 sobre blanco y 3.2:1 sobre la superficie oscura. */
@@ -129,16 +177,16 @@ object NxBordeDeControl {
 
 /** Oscuro = la familia neutra de [NxDarkNeutros] con el teal aclarado de los tokens para que contraste. */
 val NxDarkPalette = NxPalette(
-    brand = NxTokens.Dark.Brand,
-    brandText = NxTokens.Dark.BrandText,
+    brand = NxMaqueta.Claro.Verde,
+    brandText = NxMaqueta.Oscuro.Acento,
     brandHover = NxTokens.Dark.BrandHover,
     brandDeep = NxTokens.Dark.BrandPress,
     brandSoft = NxTokens.Dark.BrandSoft,
     brandSoft2 = NxTokens.Dark.BrandSoft2,
     brandTint = NxTokens.Dark.BrandSoft,
-    fg = NxTokens.Dark.Fg,
-    fg2 = NxTokens.Dark.Fg2,
-    muted = NxTokens.Dark.Fg3,
+    fg = NxMaqueta.Oscuro.Texto,
+    fg2 = NxMaqueta.Oscuro.Apoyo,
+    muted = NxMaqueta.Oscuro.Apoyo2,
     surface = NxDarkNeutros.Fondo,
     card = NxDarkNeutros.Superficie,
     sunken = NxDarkNeutros.Elevada,
@@ -147,17 +195,17 @@ val NxDarkPalette = NxPalette(
     borderStrong = NxBordeDeControl.Oscuro,
     success = NxTokens.Dark.Success,
     successSoft = NxTokens.Dark.SuccessSoft,
-    successText = NxTokens.Dark.SuccessText,
+    successText = NxMaqueta.Oscuro.Ok,
     warning = NxTokens.Dark.Warning,
     warningSoft = NxTokens.Dark.WarningSoft,
-    warningText = NxTokens.Dark.WarningText,
+    warningText = NxMaqueta.Oscuro.Aviso,
     danger = NxTokens.Dark.Danger,
     dangerSoft = NxTokens.Dark.DangerSoft,
-    dangerText = NxTokens.Dark.DangerText,
+    dangerText = NxMaqueta.Oscuro.Mal,
     info = NxTokens.Dark.Info,
     infoSoft = NxTokens.Dark.InfoSoft,
-    infoText = NxTokens.Dark.InfoText,
-    neutralText = NxTokens.Dark.NeutralText,
+    infoText = NxMaqueta.Oscuro.Info,
+    neutralText = NxMaqueta.Oscuro.Neutro,
     categorySky = NxTokens.Dark.AccentSky,
     categoryMagenta = NxTokens.Dark.AccentMagenta,
     categoryOrange = NxTokens.Dark.AccentOrange,

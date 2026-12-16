@@ -159,9 +159,12 @@ class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumen
     private val _situaciones = MutableStateFlow<Map<Long, ProyectosRules.Situacion>>(emptyMap())
     val situaciones: StateFlow<Map<Long, ProyectosRules.Situacion>> = _situaciones
 
-    /** Los clientes abren en los actuales; los anteriores viven en su chip (Adam, 13-12-2026). */
-    private val _grupo = MutableStateFlow(ProyectosRules.GrupoCliente.ACTUAL)
-    val grupo: StateFlow<ProyectosRules.GrupoCliente> = _grupo
+    /**
+     * El chip que eligió la persona; null = aún no elige y abre en el primer grupo con alguien (actuales si hay;
+     * Adam, 13-12 y 16-12-2026).
+     */
+    private val _grupo = MutableStateFlow<ProyectosRules.GrupoCliente?>(null)
+    val grupo: StateFlow<ProyectosRules.GrupoCliente?> = _grupo
 
     fun elegirGrupo(g: ProyectosRules.GrupoCliente) { _grupo.value = g }
 

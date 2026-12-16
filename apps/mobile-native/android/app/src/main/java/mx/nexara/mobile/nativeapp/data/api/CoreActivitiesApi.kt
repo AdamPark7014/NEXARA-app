@@ -207,6 +207,11 @@ data class TeamBoardOpenActivityDto(
     val clase: String? = null,
     /** Dónde vive (6.3): `PROYECTO` | `SERVICIO` | `OPERATIVO`. */
     val vertiente: String? = null,
+    /**
+     * De qué es (Adam 16-12, API 83c3819): `PROYECTO` | `SERVICIO` | `TRASLADO` | `TAREA`. Un traslado es TRASLADO
+     * aunque viva en su proyecto. API vieja: no viene (se deduce de [vertiente]).
+     */
+    val deQueEs: String? = null,
     /** El lugar en palabras: «Proyecto IPADE», «Servicio de TaskUs», «Operativo». */
     val lugar: String? = null,
     val estatus: String? = null,
@@ -1357,6 +1362,10 @@ interface CoreActivitiesApi {
     @GET("activities/next-an")
     suspend fun nextAnNumber(): ResponseBody
 
+    /** De qué proyecto es un traslado, propuesto por su título («Traslado Tlaxcala»). API 6e03212. */
+    @GET("activities/traslado-propuesta")
+    suspend fun propuestaDeTraslado(@Query("titulo") titulo: String): PropuestaDeTrasladoDto
+
     @PATCH("me/activities/order")
     suspend fun reorderMyActivities(@Body body: ReorderMyActivitiesRequest): MyActivitiesResponseDto
 
@@ -1423,6 +1432,10 @@ interface CoreActivitiesApi {
         @retrofit2.http.Query("desde") desde: String? = null,
         @retrofit2.http.Query("hasta") hasta: String? = null,
     ): TeamBoardResponseDto
+
+    /** Operativo › Traslados (10.8): los traslados de hoy de la gente a cargo; mismo alcance que `me/board`. */
+    @GET("me/board/traslados")
+    suspend fun trasladosDeHoy(): TrasladosDeHoyDto
 
     /** Lo que asignó quien consulta en el rango. Se lee crudo: el API está en obra. */
     @GET("me/board/asignadas-por-mi")
@@ -1555,3 +1568,81 @@ interface CoreActivitiesApi {
         @Body body: EvidenceResubmitRequest,
     ): EvidenceFlowDto
 }
+
+/**
+ * `GET activities/traslado-propuesta?titulo=` (Adam, 16-12-2026: todo traslado dice de qué proyecto o servicio es).
+ * `exigir` = `traslados.exigir_destino`: sin proyecto, la API no lo guarda.
+ */
+data class PropuestaDeTrasladoDto(
+    val esTraslado: Boolean = false,
+    val exigir: Boolean = false,
+    val propuesta: DestinoPropuestoDto? = null,
+)
+
+data class DestinoPropuestoDto(
+    val proyectoId: Long? = null,
+    val clienteId: Long? = null,
+    val cliente: String? = null,
+    val porque: String? = null,
+    val texto: String? = null,
+)
+
+// ── Traslados del equipo (GET me/board/traslados, maqueta «Traslados en vivo») ─────────────
+
+/** La API decide estados y cifras; aquí solo se leen. Ordenados por la API (fuera de ruta primero). */
+data class TrasladosDeHoyDto(
+    val fecha: String? = null,
+    val resumen: TrasladosResumenDto? = null,
+    val traslados: List<TrasladoEquipoDto>? = null,
+    val reglas: TrasladosReglasDto? = null,
+)
+
+data class TrasladosResumenDto(
+    val todos: Int = 0,
+    val enRuta: Int = 0,
+    val fueraDeRuta: Int = 0,
+    val porSalir: Int = 0,
+    val llegaron: Int = 0,
+    val pasajesHoy: Double = 0.0,
+    /** `null` = aún no hay llegadas este mes: se muestra «—», nunca un cero. */
+    val llegadasATiempoMes: Int? = null,
+)
+
+data class TrasladosReglasDto(val desvioMetros: Int? = null, val tarifa: Double? = null)
+
+data class TrasladoPersonaDto(val id: Long, val nombre: String? = null, val avatarUrl: String? = null)
+
+data class TrasladoPasoDto(
+    val tipo: String? = null,
+    val minutos: Int? = null,
+    val metros: Int? = null,
+    val texto: String? = null,
+    val linea: String? = null,
+    val paradas: Int? = null,
+)
+
+data class TrasladoEquipoDto(
+    val activityId: Long,
+    val trayectoId: Long? = null,
+    val persona: TrasladoPersonaDto,
+    val titulo: String? = null,
+    val destino: String? = null,
+    val proyecto: String? = null,
+    val cliente: String? = null,
+    /** IDA · REGRESO */
+    val tipo: String? = null,
+    /** AUTO · TRANSPORTE */
+    val modo: String? = null,
+    /** por_salir · en_ruta · fuera_de_ruta · llego · termino */
+    val estado: String? = null,
+    val salioAt: String? = null,
+    val llegoAt: String? = null,
+    val llegadaEstimadaAt: String? = null,
+    val estimadoMin: Int? = null,
+    val minutos: Int? = null,
+    val aTiempo: Boolean? = null,
+    val pasos: List<TrasladoPasoDto>? = null,
+    val km: Double? = null,
+    val pasaje: Double? = null,
+    val desvioMaxM: Int? = null,
+)

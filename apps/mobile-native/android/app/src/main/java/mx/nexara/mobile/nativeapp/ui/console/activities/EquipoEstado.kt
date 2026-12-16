@@ -284,17 +284,41 @@ object EquipoEstado {
 
     // ── Tipo de trabajo y vertiente (puntos 6.2 y 6.3) ───────────────────────
 
-    /** Lo mismo que `VER_ACTIVIDADES` de la web: un tipo de trabajo o una vertiente. */
-    enum class Ver(val clave: String, val etiqueta: String) {
+    /**
+     * Lo mismo que el filtro «Ver» de la web: el tipo de trabajo (De campo / Administrativas) y de qué es (Proyecto /
+     * Servicio / Traslado / Tarea; Adam 16-12-2026, maqueta «ActividadesFiltro»).
+     */
+    enum class Ver(val clave: String, val etiqueta: String, val deQueEs: Boolean = false) {
         CAMPO("campo", "De campo"),
         ADMINISTRATIVA("administrativa", "Administrativas"),
-        PROYECTO("PROYECTO", "Proyectos"),
-        SERVICIO("SERVICIO", "Servicios"),
-        OPERATIVO("OPERATIVO", "Operativo"),
+        PROYECTO("PROYECTO", "Proyecto", true),
+        SERVICIO("SERVICIO", "Servicio", true),
+        TRASLADO("TRASLADO", "Traslado", true),
+        TAREA("TAREA", "Tarea", true),
     }
 
+    /** De qué es: lo que manda la API o, con una API vieja, la vertiente (Operativo = Tarea). */
+    fun deQueEs(a: mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto): String? =
+        a.deQueEs ?: when (a.vertiente) {
+            null -> null
+            "OPERATIVO" -> Ver.TAREA.clave
+            else -> a.vertiente
+        }
+
     private fun cumple(a: mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto, ver: Ver): Boolean =
-        a.clase == ver.clave || a.vertiente == ver.clave
+        if (ver.deQueEs) deQueEs(a) == ver.clave else a.clase == ver.clave
+
+    /** Las dos etiquetas del renglón, como la web: «De campo» o «Administrativa», y de qué es. */
+    fun etiquetas(a: mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto?): List<String> {
+        if (a == null) return emptyList()
+        val clase = when (a.clase) {
+            "campo" -> "De campo"
+            "administrativa" -> "Administrativa"
+            else -> null
+        }
+        val que = Ver.entries.firstOrNull { it.deQueEs && it.clave == deQueEs(a) }?.etiqueta
+        return listOfNotNull(clase, que)
+    }
 
     /**
      * Cuántas actividades abiertas hay de cada tipo y en cada vertiente. Vacío con una API que aún no manda `clase`

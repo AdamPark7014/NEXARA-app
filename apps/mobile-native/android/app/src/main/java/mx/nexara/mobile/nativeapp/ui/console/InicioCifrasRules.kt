@@ -1,0 +1,93 @@
+package mx.nexara.mobile.nativeapp.ui.console
+
+import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
+import mx.nexara.mobile.nativeapp.data.api.ServiciosPanelDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardResponseDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+
+/**
+ * Cifras del Inicio de cuadros, igual que la web (`apps/web/lib/inicio-cifras.ts`, fila 1.3 de la maqueta aprobada el
+ * 16-12-2026): cada cuadro grande trae tres números, contados de las mismas llamadas que ya usa cada módulo. Sin datos
+ * no hay número (`null`): nunca un cero falso.
+ */
+object InicioCifrasRules {
+
+    data class Proyectos(val enObra: Int, val porCerrar: Int, val enRiesgo: Int, val programados: Int)
+    data class Operativo(val actividades: Int, val porRevisar: Int, val vanTarde: Int, val porTipo: Map<String, Int>)
+    data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
+    data class Asistencia(val presentes: Int, val total: Int)
+
+    enum class Tono { NORMAL, ALERTA, PELIGRO }
+    data class Cifra(val valor: Int, val etiqueta: String, val tono: Tono = Tono.NORMAL)
+
+    fun deProyectos(filas: List<ProyectoResumenDto>?): Proyectos? {
+        if (filas == null) return null
+        val activos = filas.filter { it.status == "ACTIVE" }
+        return Proyectos(
+            enObra = activos.size,
+            porCerrar = activos.count { (it.resumen?.avance?.porcentaje ?: 0) >= 90 },
+            enRiesgo = activos.count { it.resumen?.enRiesgo == true || it.resumen?.salud == "RETRASADO" || it.resumen?.salud == "EN_RIESGO" },
+            programados = filas.count { it.status == "PLANNED" },
+        )
+    }
+
+    fun deOperativo(pizarra: TeamBoardResponseDto?): Operativo? {
+        if (pizarra == null) return null
+        val unicas = LinkedHashMap<Long, TeamBoardOpenActivityDto>()
+        var porRevisar = 0
+        pizarra.users.orEmpty().forEach { u ->
+            porRevisar += u.enEsperaAprobacion ?: 0
+            u.openActivities.orEmpty().forEach { a -> if (a.id !in unicas) unicas[a.id] = a }
+        }
+        val porTipo = linkedMapOf("PROYECTO" to 0, "SERVICIO" to 0, "TRASLADO" to 0, "TAREA" to 0)
+        unicas.values.forEach { a ->
+            val tipo = EquipoEstado.deQueEs(a)?.takeIf { it in porTipo } ?: "TAREA"
+            porTipo[tipo] = porTipo.getValue(tipo) + 1
+        }
+        return Operativo(unicas.size, porRevisar, unicas.values.count { it.atrasada == true }, porTipo)
+    }
+
+    fun deServicios(panel: ServiciosPanelDto?): Servicios? {
+        if (panel == null) return null
+        val clientes = panel.clientes.orEmpty()
+        return Servicios(clientes.size, clientes.sumOf { it.abiertos ?: 0 }, panel.archivados ?: 0)
+    }
+
+    /** Como la web: solo con pizarra y alguien en ella; presentes = quien ya checó entrada hoy. */
+    fun deAsistencia(pizarra: TeamBoardResponseDto?): Asistencia? {
+        val usuarios = pizarra?.users.orEmpty()
+        if (pizarra == null || usuarios.isEmpty()) return null
+        return Asistencia(usuarios.count { it.entradaHoyAt != null }, usuarios.size)
+    }
+
+    /** Las tres cifras de un cuadro grande, con las mismas etiquetas y tonos que la web; `null` sin datos. */
+    fun cifrasDe(v: ModulosRules.Vertiente, p: Proyectos?, s: Servicios?, o: Operativo?): List<Cifra>? = when (v) {
+        ModulosRules.Vertiente.PROYECTOS -> p?.let {
+            listOf(
+                Cifra(it.enObra, "en obra"),
+                Cifra(it.porCerrar, "por cerrar"),
+                Cifra(it.enRiesgo, "en riesgo", if (it.enRiesgo > 0) Tono.PELIGRO else Tono.NORMAL),
+            )
+        }
+        ModulosRules.Vertiente.SERVICIOS -> s?.let {
+            listOf(Cifra(it.clientes, "clientes"), Cifra(it.ticketsAbiertos, "tickets abiertos"), Cifra(it.anteriores, "anteriores"))
+        }
+        ModulosRules.Vertiente.OPERATIVO -> o?.let {
+            listOf(
+                Cifra(it.actividades, "actividades"),
+                Cifra(it.porRevisar, "por revisar", if (it.porRevisar > 0) Tono.ALERTA else Tono.NORMAL),
+                Cifra(it.vanTarde, "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
+            )
+        }
+    }
+
+    /** La frase bajo el saludo, igual que la web; vacía mientras no se sabe. */
+    fun fraseDelDia(decidir: Int?): String = when (decidir) {
+        null -> ""
+        0 -> "Nada te espera por decidir. Todo va en orden."
+        1 -> "Una decisión te espera. Lo demás va en orden."
+        else -> "$decidir decisiones te esperan. Lo demás va en orden."
+    }
+}

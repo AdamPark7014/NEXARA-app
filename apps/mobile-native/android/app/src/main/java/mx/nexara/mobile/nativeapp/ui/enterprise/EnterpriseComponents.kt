@@ -134,7 +134,7 @@ object NxColors {
 /** Radios del sistema (8 · 12 · 16 · píldora) y la altura del botón principal. */
 object NxDimens {
     /** Tarjetas y paneles. */
-    val PanelRadius = 16.dp
+    val PanelRadius = 20.dp
     /** Controles: botones y campos grandes. */
     val ControlRadius = 12.dp
     /** Hojas y diálogos: la misma forma que las tarjetas. */
@@ -142,7 +142,7 @@ object NxDimens {
     /** Sin sombra difusa: la tarjeta se define por su borde de 1 px. */
     val PanelElevation = 0.dp
     /** Acción principal en el teléfono: se toca con el pulgar y con guantes. */
-    val PrimaryButtonHeight = 50.dp
+    val PrimaryButtonHeight = 54.dp
     /** Acción principal del dock de detalle (al alcance del pulgar). */
     val DockButtonHeight = 50.dp
 }

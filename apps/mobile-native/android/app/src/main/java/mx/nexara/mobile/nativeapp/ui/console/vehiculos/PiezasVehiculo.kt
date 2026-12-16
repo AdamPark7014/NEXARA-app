@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -350,7 +351,7 @@ internal fun BotonVehiculo(texto: String, habilitado: Boolean, onClick: () -> Un
         enabled = habilitado,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
-        Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+        Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current)
     }
 }
 

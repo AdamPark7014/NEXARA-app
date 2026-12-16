@@ -83,6 +83,12 @@ import mx.nexara.mobile.nativeapp.ui.chat.ChatDateDivider
 import mx.nexara.mobile.nativeapp.ui.chat.ChatMessageCard
 import mx.nexara.mobile.nativeapp.ui.chat.FilaCanal
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.ConsoleRoutes
+import mx.nexara.mobile.nativeapp.ui.console.NxBurbujaChat
+import mx.nexara.mobile.nativeapp.ui.console.NxBarraSuperiorEscritorio
+import mx.nexara.mobile.nativeapp.ui.console.DatosDeInicio
+import mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules
+import mx.nexara.mobile.nativeapp.ui.console.InicioDeEscritorio
 import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteControl
 import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteUiState
@@ -208,7 +214,21 @@ class CapturasV2Test {
                     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                         Column(Modifier.fillMaxWidth().height(altoActual.intValue.dp)) {
                             BarraDeEstadoDeCaptura()
-                            if (nxUsaRiel()) {
+                            if (nxModoEscritorio()) {
+                                // Tableta grande y pantalla (≥ 900 × 500 dp): como la web, sin riel ni barra lateral.
+                                val persona = if (tecnico) DatosDeCaptura.DIEGO else DatosDeCaptura.VALERIA
+                                NxBarraSuperiorEscritorio(
+                                    onInicio = {}, onBack = null, onBuscar = {}, onAsignar = {}, unreadCount = 3, onCampana = {},
+                                    nombre = persona, fotoUrl = DatosDeCaptura.foto(persona), semilla = null, onAvatar = {},
+                                    onChat = null, chatSinLeer = 0,
+                                )
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    Column(Modifier.fillMaxSize().nxTopeLegible()) { contenido() }
+                                    if (pestana != "chat") {
+                                        NxBurbujaChat(sinLeer = chatSinLeer(tecnico), onClick = {}, quieta = true, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(24.dp))
+                                    }
+                                }
+                            } else if (nxUsaRiel()) {
                                 // Acostado o pantalla ancha: riel a la izquierda (como ConsoleNavHost), la pantalla sin
                                 // barra inferior y, si sobra ancho, centrada con su tope.
                                 androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
@@ -1133,6 +1153,93 @@ class CapturasV2Test {
     // Pantallas Android anchas de la oficina (Adam, 16-12-2026): 1920×1080 a 1.5× = 1280×720 dp.
     @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
     @Test fun tecnicoPantallaAncha() = capturar("12-ancha-tecnico", false, alto = 720, pestana = "inicio", tecnico = true) { InicioTecnico() }
+
+    // Como la web (Adam, 16-12-2026, captura de /erp/inicio): saludo, tres cuadros grandes y cuadrícula de módulos.
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun escritorioInicioDirector() = capturar("12-escritorio-inicio", false, alto = 720) { InicioDeEscritorioDeCaptura(tecnico = false) }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun escritorioInicioDirectorOscuro() = capturar("12-escritorio-inicio", true, alto = 720) { InicioDeEscritorioDeCaptura(tecnico = false) }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun escritorioInicioTecnico() = capturar("12-escritorio-inicio-tecnico", false, alto = 720, tecnico = true) { InicioDeEscritorioDeCaptura(tecnico = true) }
+
+    // Tableta grande acostada (1024 × 768) y televisión 1920 × 1080 a 1×.
+    @Config(sdk = [35], qualifiers = "w1024dp-h768dp-mdpi", application = android.app.Application::class)
+    @Test fun escritorioInicioTableta() = capturar("12-escritorio-tableta", false, alto = 768) { InicioDeEscritorioDeCaptura(tecnico = false) }
+
+    @Config(sdk = [35], qualifiers = "w1920dp-h1080dp-mdpi", application = android.app.Application::class)
+    @Test fun escritorioInicioTele() = capturar("12-escritorio-tele", false, alto = 1080) { InicioDeEscritorioDeCaptura(tecnico = false) }
+
+    // Operativo › Traslados del jefe (maqueta «Traslados en vivo»): teléfono claro y oscuro, y tableta.
+    @Test fun trasladosEquipoClaro() = capturar("12-traslados-equipo", false, completa = true, pestana = "actividades") { TrasladosDeCaptura() }
+    @Test fun trasladosEquipoOscuro() = capturar("12-traslados-equipo", true, pestana = "actividades") { TrasladosDeCaptura() }
+
+    @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
+    @Test fun trasladosEquipoAncha() = capturar("12-ancha-traslados", false, alto = 720, pestana = "actividades") { TrasladosDeCaptura() }
+
+    @Composable
+    private fun TrasladosDeCaptura() {
+        fun persona(id: Long, nombre: String) = mx.nexara.mobile.nativeapp.data.api.TrasladoPersonaDto(id = id, nombre = nombre)
+        val lista = listOf(
+            mx.nexara.mobile.nativeapp.data.api.TrasladoEquipoDto(
+                activityId = 1, persona = persona(1, DatosDeCaptura.DIEGO), destino = "IPADE Santa Fe", proyecto = "IPADE · Renovación CCTV",
+                modo = "TRANSPORTE", estado = "fuera_de_ruta", salioAt = "2026-12-16T16:10:00Z", llegadaEstimadaAt = "2026-12-16T16:42:00Z", desvioMaxM = 1200,
+            ),
+            mx.nexara.mobile.nativeapp.data.api.TrasladoEquipoDto(
+                activityId = 2, persona = persona(2, DatosDeCaptura.RODRIGO), destino = "Bodegas VDM", proyecto = "Bodegas VDM · Cámaras patio",
+                modo = "TRANSPORTE", estado = "en_ruta", salioAt = "2026-12-16T16:20:00Z", llegadaEstimadaAt = "2026-12-16T16:55:00Z", pasaje = 8.5,
+                pasos = listOf(
+                    mx.nexara.mobile.nativeapp.data.api.TrasladoPasoDto(tipo = "CAMINAR", minutos = 4, metros = 300, texto = "Camina a la parada Reforma"),
+                    mx.nexara.mobile.nativeapp.data.api.TrasladoPasoDto(tipo = "CAMION", minutos = 22, metros = 7800, texto = "Toma la ruta 32 hacia Centro", paradas = 9),
+                ),
+            ),
+            mx.nexara.mobile.nativeapp.data.api.TrasladoEquipoDto(
+                activityId = 3, persona = persona(3, DatosDeCaptura.VALERIA), destino = "IBERO Puebla", proyecto = "IBERO · Control de acceso",
+                modo = "AUTO", estado = "llego", salioAt = "2026-12-16T15:30:00Z", llegoAt = "2026-12-16T15:58:00Z", llegadaEstimadaAt = "2026-12-16T16:02:00Z",
+            ),
+            mx.nexara.mobile.nativeapp.data.api.TrasladoEquipoDto(
+                activityId = 4, persona = persona(4, DatosDeCaptura.MARIANA), destino = "Ánfora Puebla", cliente = "Ánfora", estado = "por_salir",
+            ),
+        )
+        mx.nexara.mobile.nativeapp.ui.console.activities.TrasladosEquipoVista(
+            datos = mx.nexara.mobile.nativeapp.data.api.TrasladosDeHoyDto(
+                fecha = "2026-12-16",
+                resumen = mx.nexara.mobile.nativeapp.data.api.TrasladosResumenDto(todos = 4, enRuta = 1, fueraDeRuta = 1, porSalir = 1, llegaron = 1, pasajesHoy = 25.5, llegadasATiempoMes = 86),
+                traslados = lista,
+                reglas = mx.nexara.mobile.nativeapp.data.api.TrasladosReglasDto(desvioMetros = 300, tarifa = 8.5),
+            ),
+            cargando = false,
+            error = null,
+            onRefresh = {},
+            onOpenActivity = { _, _ -> },
+        )
+    }
+
+    @Composable
+    private fun InicioDeEscritorioDeCaptura(tecnico: Boolean) {
+        val extras = if (tecnico) {
+            listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS)
+        } else {
+            CoreExtraModule.entries.toList()
+        }
+        InicioDeEscritorio(
+            nombre = if (tecnico) DatosDeCaptura.DIEGO else DatosDeCaptura.VALERIA,
+            extras = extras,
+            tieneActividades = true,
+            tabs = setOf(ConsoleRoutes.Inicio, ConsoleRoutes.Activities, ConsoleRoutes.Chat, ConsoleRoutes.Attendance, ConsoleRoutes.More),
+            onResumen = {},
+            onPestana = {},
+            onModulo = {},
+            datosFijos = DatosDeInicio(
+                proyectos = InicioCifrasRules.Proyectos(enObra = 4, porCerrar = 1, enRiesgo = 1, programados = 1),
+                servicios = InicioCifrasRules.Servicios(clientes = 0, ticketsAbiertos = 0, anteriores = 2),
+                operativo = InicioCifrasRules.Operativo(actividades = 18, porRevisar = 5, vanTarde = 2, porTipo = mapOf("PROYECTO" to 9, "SERVICIO" to 0, "TRASLADO" to 3, "TAREA" to 6)),
+                asistencia = InicioCifrasRules.Asistencia(presentes = 11, total = 14),
+                decidir = 3,
+            ).takeUnless { tecnico } ?: DatosDeInicio(),
+        )
+    }
 
     @Config(sdk = [35], qualifiers = "w1280dp-h720dp-mdpi", application = android.app.Application::class)
     @Test fun directorPantallaAncha() = capturar("12-ancha-director", false, alto = 720, pestana = "inicio") { InicioDirector() }

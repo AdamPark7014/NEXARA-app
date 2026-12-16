@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -317,7 +318,7 @@ private fun BotonDeAccion(
     ) {
         if (enviando) {
             CircularProgressIndicator(
-                color = Color.White,
+                color = LocalContentColor.current,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(20.dp),
             )

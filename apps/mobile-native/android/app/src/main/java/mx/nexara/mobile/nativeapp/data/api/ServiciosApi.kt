@@ -95,6 +95,17 @@ data class ServiciosPanelDto(
     /** gestion · tecnico */
     val nivel: String? = null,
     val misTickets: List<ServicioTicketFilaDto>? = null,
+    /** Clientes de servicio archivados («anteriores»). Solo lo manda a quien gestiona. */
+    val archivados: Int? = null,
+    /** Clientes activos con sus tickets abiertos. Solo lo manda a quien gestiona. */
+    val clientes: List<ServicioClienteDePanelDto>? = null,
+)
+
+/** Un cliente de `servicios/panel`; aquí solo se cuentan sus tickets abiertos. */
+data class ServicioClienteDePanelDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val abiertos: Int? = null,
 )
 
 data class ServicioVisitaDto(
