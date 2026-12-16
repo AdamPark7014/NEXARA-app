@@ -89,8 +89,33 @@ object CajaTicketRules {
 /** Pasos para abrir la caja. */
 enum class PasoCaja { CERRADA, CONTRASENA, CODIGO }
 
+/** Lo que la sección le pide al ViewModel (separado para pintarla en las capturas sin sesión). */
+internal class CajaAcciones(
+    val pedirContrasena: () -> Unit = {},
+    val pedirCodigo: (String) -> Unit = {},
+    val confirmarCodigo: (String) -> Unit = {},
+    val cerrar: () -> Unit = {},
+    val ver: (Long) -> Unit = {},
+    val tapar: (Long) -> Unit = {},
+)
+
 @Composable
 internal fun CajaDelTicket(state: ServiciosUiState, vm: ServiciosViewModel) {
+    CajaDelTicket(
+        state,
+        CajaAcciones(
+            pedirContrasena = vm::pedirContrasenaCaja,
+            pedirCodigo = vm::pedirCodigoCaja,
+            confirmarCodigo = vm::confirmarCodigoCaja,
+            cerrar = vm::cerrarCaja,
+            ver = vm::verSecreto,
+            tapar = vm::taparSecreto,
+        ),
+    )
+}
+
+@Composable
+internal fun CajaDelTicket(state: ServiciosUiState, vm: CajaAcciones) {
     val vista = state.caja ?: return
     val grupos = CajaTicketRules.grupos(vista, state.ticket?.sucursal?.id)
     if (grupos.isEmpty()) return
@@ -100,7 +125,7 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: ServiciosViewModel) {
         while (state.cajaHasta != null) {
             ahora = System.currentTimeMillis()
             if (!CajaTicketRules.abierta(state.cajaHasta, ahora)) {
-                vm.cerrarCaja()
+                vm.cerrar()
                 break
             }
             delay(1000)
@@ -132,7 +157,7 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: ServiciosViewModel) {
                     LaunchedEffect(vista2) {
                         if (vista2 != null) {
                             delay(CajaTicketRules.VISIBLE_MS)
-                            vm.taparSecreto(sec.id)
+                            vm.tapar(sec.id)
                         }
                     }
                     NxFila(
@@ -144,7 +169,7 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: ServiciosViewModel) {
                         maxLineasSecundario = 3,
                         separador = i < g.secretos.lastIndex,
                         negrita = false,
-                        onClick = if (abierta && vista2 == null) ({ vm.verSecreto(sec.id) }) else null,
+                        onClick = if (abierta && vista2 == null) ({ vm.ver(sec.id) }) else null,
                         fin = when {
                             vista2 != null -> @Composable {
                                 IconButton(onClick = { copiarSensible(contexto, sec.etiqueta ?: "Contraseña", vista2) }) {
@@ -164,14 +189,14 @@ internal fun CajaDelTicket(state: ServiciosUiState, vm: ServiciosViewModel) {
 }
 
 @Composable
-private fun AbrirCaja(state: ServiciosUiState, vm: ServiciosViewModel) {
+private fun AbrirCaja(state: ServiciosUiState, vm: CajaAcciones) {
     var texto by rememberSaveable(state.cajaPaso) { mutableStateOf("") }
     val ocupado = state.cajaOcupado
     when (state.cajaPaso) {
         PasoCaja.CERRADA -> NxSecondaryButton(
             text = "Abrir caja fuerte",
             icon = Icons.Outlined.LockOpen,
-            onClick = vm::pedirContrasenaCaja,
+            onClick = vm.pedirContrasena,
             modifier = Modifier.fillMaxWidth(),
         )
         PasoCaja.CONTRASENA -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,8 +209,8 @@ private fun AbrirCaja(state: ServiciosUiState, vm: ServiciosViewModel) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().testTag("caja-contrasena"),
             )
-            NxPrimaryButton(text = "Mandarme el código", loading = ocupado, enabled = texto.isNotEmpty(), onClick = { vm.pedirCodigoCaja(texto) })
-            NxSecondaryButton(text = "Cancelar", enabled = !ocupado, onClick = vm::cerrarCaja, modifier = Modifier.fillMaxWidth())
+            NxPrimaryButton(text = "Mandarme el código", loading = ocupado, enabled = texto.isNotEmpty(), onClick = { vm.pedirCodigo(texto) })
+            NxSecondaryButton(text = "Cancelar", enabled = !ocupado, onClick = vm.cerrar, modifier = Modifier.fillMaxWidth())
         }
         PasoCaja.CODIGO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -202,8 +227,8 @@ private fun AbrirCaja(state: ServiciosUiState, vm: ServiciosViewModel) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("caja-codigo"),
             )
-            NxPrimaryButton(text = "Abrir", loading = ocupado, enabled = CajaTicketRules.codigoValido(texto), onClick = { vm.confirmarCodigoCaja(texto) })
-            NxSecondaryButton(text = "Cancelar", enabled = !ocupado, onClick = vm::cerrarCaja, modifier = Modifier.fillMaxWidth())
+            NxPrimaryButton(text = "Abrir", loading = ocupado, enabled = CajaTicketRules.codigoValido(texto), onClick = { vm.confirmarCodigo(texto) })
+            NxSecondaryButton(text = "Cancelar", enabled = !ocupado, onClick = vm.cerrar, modifier = Modifier.fillMaxWidth())
         }
     }
 }
