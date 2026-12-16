@@ -104,6 +104,27 @@ export function redactAuditPayload(value: unknown, depth = 0): unknown {
   return out;
 }
 
+/**
+ * Texto de conversaciones que no se copia a audit_logs (16-12-2026). Un mensaje del chat puede ser de un carril privado
+ * (sala del cliente: lo que escribe el cliente, lo que habla el equipo entre sí) y la auditoría la lee quien tiene
+ * AUDIT_VIEW, que no por eso está en ese carril. La fila del mensaje sigue siendo el registro (hasta el borrado lógico
+ * guarda el texto); la auditoría se queda con quién, cuándo y qué campos cambiaron.
+ */
+const TEXTO_PRIVADO: Record<string, readonly string[]> = { ChatMessage: ['body'] };
+
+export function sinTextoPrivado(model: string | undefined, changes: unknown): unknown {
+  const campos = model ? TEXTO_PRIVADO[model] : undefined;
+  if (!campos || changes == null || typeof changes !== 'object') return changes;
+  const tapar = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(tapar);
+    if (v == null || typeof v !== 'object' || v instanceof Date) return v;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = campos.includes(k) && x != null ? REDACTED_PLACEHOLDER : tapar(x);
+    return out;
+  };
+  return tapar(changes);
+}
+
 /** Acciones que afectan a N filas y no devuelven un `id`. */
 const BULK_ACTIONS = new Set(['createMany', 'updateMany', 'deleteMany']);
 
@@ -774,7 +795,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
             updateMany: 'BULK_UPDATE', deleteMany: 'BULK_DELETE',
           };
 
-          const changes = buildAuditChanges(params.action, params.args, result);
+          const changes = sinTextoPrivado(params.model, buildAuditChanges(params.action, params.args, result));
 
           this.auditBuffer.add({
             entityType: params.model,
