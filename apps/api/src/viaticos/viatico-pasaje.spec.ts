@@ -55,6 +55,15 @@ describe('viáticos · pasaje de un traslado', () => {
     expect(bus.requestAutoApproval).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'VIATIC', entityId: 501, userId: 3, companyId: 1 }));
   });
 
+  it('el pasaje alimenta el proyecto de su actividad; sin proyecto queda en Operativo', async () => {
+    const conProyecto = armar({ ...TRAMO, activity: { ...TRAMO.activity, projectId: 11 } });
+    await conProyecto.service.registrarPasajeDeTraslado(EVENTO);
+    expect(conProyecto.tx.viatico.create.mock.calls[0][0].data).toMatchObject({ destino: 'PROYECTO', proyectoId: 11 });
+    const suelto = armar();
+    await suelto.service.registrarPasajeDeTraslado(EVENTO);
+    expect(suelto.tx.viatico.create.mock.calls[0][0].data).toMatchObject({ destino: 'OPERATIVO', proyectoId: null });
+  });
+
   it('dice cuando el monto es aproximado o viene de Google', async () => {
     const aprox = armar();
     await aprox.service.registrarPasajeDeTraslado({ ...EVENTO, tipo: 'REGRESO', monto: 8.5, fuente: 'aproximado', abordajes: 1 });

@@ -25,6 +25,7 @@ import { useCronometroProceso, type Cronometro } from "@/lib/cronometro-proceso"
 import EvidenciaCamposEditor from "@/components/ops/EvidenciaCamposEditor";
 import HerramientasChecklistEditor from "@/components/ops/HerramientasChecklistEditor";
 import AvisoGuardia from "@/components/asistencias/AvisoGuardia";
+import TrasladoDestino, { pareceTraslado } from "@/components/ops/TrasladoDestino";
 import {
   definirCamposEvidencia,
   hayErrores,
@@ -483,6 +484,7 @@ export default function OpsActivityForm({
 
   // Etapas y ventana del proyecto elegido: de ahí sale el periodo por omisión.
   const [sinProyectoExplicito, setSinProyectoExplicito] = useState(false);
+  const [trasladoProyectoId, setTrasladoProyectoId] = useState("");
   const proyectosDelCliente = activeProjects.filter((p) => String(p.client.id) === form.clientId);
   useEffect(() => { setSinProyectoExplicito(false); }, [form.clientId]);
   useEffect(() => {
@@ -735,6 +737,11 @@ export default function OpsActivityForm({
       userId: user.id,
       isEdit,
     });
+    // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió.
+    const trasladoProyecto = !isEdit && form.projectMode !== "with_project" && pareceTraslado(form.titulo)
+      ? activeProjects.find((p) => String(p.id) === trasladoProyectoId)
+      : undefined;
+    if (trasladoProyecto) Object.assign(payload, { projectId: trasladoProyecto.id, clientId: trasladoProyecto.client.id });
 
     if (enviandoRef.current) return;
     enviandoRef.current = true;
@@ -1427,6 +1434,9 @@ export default function OpsActivityForm({
                   valid={intentado && tituloOk}
                 />
               </Field>
+              {!isEdit && form.projectMode !== "with_project" && token ? (
+                <TrasladoDestino token={token} titulo={form.titulo} proyectos={activeProjects} value={trasladoProyectoId} onChange={setTrasladoProyectoId} />
+              ) : null}
               {!(tone === "core" && forcedTicketType) && (
                 <Field label="Tipo">
                   <Select

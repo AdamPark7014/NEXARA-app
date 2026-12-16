@@ -191,6 +191,21 @@ export class ActivitiesController {
     return { next };
   }
 
+  /** Traslados (Adam, 16-12-2026): el título propone su proyecto («Traslado Tlaxcala») y la persona lo cambia si está mal. */
+  @Get('traslado-propuesta')
+  @UseGuards(RbacGuard)
+  @RBAC({
+    anyPermissions: [
+      PERMISSIONS.ACTIVITIES_MANAGE,
+      PERMISSIONS.ACTIVITIES_VIEW,
+      PERMISSIONS.CONSOLE_ACCESS,
+      PERMISSIONS.PEOPLE_VIEW,
+    ],
+  })
+  async getPropuestaDeTraslado(@CurrentCompanyId() companyId: number | null, @Query('titulo') titulo?: string) {
+    return this.activitiesService.propuestaDeTraslado(String(titulo ?? '').slice(0, 300), companyId);
+  }
+
   @Get('detailed')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ADMIN] })

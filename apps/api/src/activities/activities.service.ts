@@ -72,6 +72,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import { workDateRange, workDayStart } from '../common/time/workday.js';
 import { PERSONA_ACTIVIDAD } from './persona-actividad.js';
+import { cargarCandidatosDeTraslado, esTraslado, proponerDestinoDeTraslado } from './traslado-destino.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 
 /** Cap list endpoints when the client omits limit (mobile dashboard was unbounded). */
 const DEFAULT_LIST_TAKE = 200;
@@ -130,6 +132,8 @@ export class ActivitiesService {
     @Optional() private readonly expediente?: ExpedienteService,
     /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
     @Optional() private readonly reglasNuevas?: ReglasNuevasService,
+    /** `traslados.exigir_destino`. Sin él, un traslado sin dueño se exige (valor de fábrica). */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {
     this.folios = new FoliosService(prisma, reglasNuevas);
   }
@@ -281,6 +285,32 @@ export class ActivitiesService {
     }
   }
 
+  /**
+   * Un traslado sin dueño (Adam, 16-12-2026): el título propone el proyecto («Traslado Tlaxcala») y queda ligado, la
+   * persona lo cambia si está mal. Sin un ganador claro se pide, salvo que `traslados.exigir_destino` esté en 0.
+   */
+  /** Lo que el formulario enseña mientras se escribe el título: a qué proyecto se ligaría el traslado. */
+  async propuestaDeTraslado(titulo: string, companyId: number | null) {
+    const cid = await resolveRequiredCompanyId(this.prisma, companyId);
+    const exigir = (this.parametros ? await this.parametros.numero('traslados.exigir_destino', cid) : 1) === 1;
+    if (!esTraslado(titulo)) return { esTraslado: false, exigir, propuesta: null };
+    return { esTraslado: true, exigir, propuesta: proponerDestinoDeTraslado(titulo, await cargarCandidatosDeTraslado(this.prisma, cid)) };
+  }
+
+  private async ligarTraslado(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
+    const propuesta = proponerDestinoDeTraslado(dto.titulo, await cargarCandidatosDeTraslado(this.prisma, companyId));
+    if (propuesta?.proyectoId) return { ...dto, projectId: propuesta.proyectoId, clientId: propuesta.clienteId };
+    const exigir = this.parametros ? await this.parametros.numero('traslados.exigir_destino', companyId) : 1;
+    if (exigir === 1) {
+      throw new BadRequestException(
+        propuesta
+          ? `Este traslado parece de ${propuesta.cliente}: elige cuál de sus proyectos.`
+          : '¿De qué proyecto o servicio es este traslado? Elige el proyecto o pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala».',
+      );
+    }
+    return propuesta ? { ...dto, clientId: propuesta.clienteId } : dto;
+  }
+
   /** `sinAviso`: quien crea varias de un jalón (formatos) manda un solo aviso al terminar. */
   async create(dtoRecibido: CreateActivityDto, companyId?: number | null, opciones: { sinAviso?: boolean; tiempoFijoMin?: number; tx?: Prisma.TransactionClient } = {}) {
     const db = opciones.tx ?? this.prisma;
@@ -294,6 +324,9 @@ export class ActivitiesService {
         select: { id: true },
       });
       if (vigente) throw new BadRequestException('¿De qué proyecto es? Liga la instalación a un proyecto vigente del cliente.');
+    }
+    if (esTraslado(dtoRecibido.titulo) && !dtoRecibido.projectId && !dtoRecibido.clientId) {
+      dtoRecibido = await this.ligarTraslado(dtoRecibido, resolvedCompanyId);
     }
     if (dtoRecibido.projectId) {
       const proyecto = await this.prisma.operationalProject.findFirst({

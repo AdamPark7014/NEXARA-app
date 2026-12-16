@@ -100,7 +100,7 @@ export class ViaticosService implements OnModuleInit {
     if (!Number.isFinite(monto) || monto <= 0) return null;
     const tramo = await this.prisma.activityTrayecto.findFirst({
       where: { id: p.trayectoId, companyId: p.companyId },
-      select: { id: true, userId: true, companyId: true, activityId: true, viaticoId: true, activity: { select: { anNumber: true, titulo: true, destino: true } } },
+      select: { id: true, userId: true, companyId: true, activityId: true, viaticoId: true, activity: { select: { anNumber: true, titulo: true, destino: true, projectId: true } } },
     });
     if (!tramo || tramo.viaticoId != null || tramo.userId !== p.userId) return null;
 
@@ -118,6 +118,10 @@ export class ViaticosService implements OnModuleInit {
           companyId: tramo.companyId,
           categoria: 'TRANSPORTE',
           origen: 'SOLICITUD',
+          // El pasaje alimenta el proyecto del traslado (Adam, 16-12-2026: «que los viáticos alimenten cada proyecto
+          // o servicio»); sin proyecto queda en Operativo.
+          destino: tramo.activity?.projectId ? 'PROYECTO' : 'OPERATIVO',
+          proyectoId: tramo.activity?.projectId ?? null,
           montoSolicitado: monto,
           motivo,
           approvalStep: 0,

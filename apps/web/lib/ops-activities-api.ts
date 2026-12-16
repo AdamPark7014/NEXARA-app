@@ -447,6 +447,18 @@ export function fetchNextAnNumber(token: string) {
   return apiFetch<{ next?: string }>("activities/next-an", token);
 }
 
+/** Traslados (Adam, 16-12-2026): el título propone su proyecto; la regla vive en la API. */
+export type PropuestaDeTraslado = {
+  esTraslado: boolean;
+  /** `traslados.exigir_destino`: sin proyecto, el traslado no se guarda. */
+  exigir: boolean;
+  propuesta: { proyectoId: number | null; clienteId: number; cliente: string; porque: string; texto: string } | null;
+};
+
+export function fetchPropuestaDeTraslado(token: string, titulo: string) {
+  return apiFetch<PropuestaDeTraslado>(`activities/traslado-propuesta?titulo=${encodeURIComponent(titulo)}`, token);
+}
+
 export function createActivity(token: string, payload: Record<string, unknown>) {
   return apiFetch<{ id: number }>("activities", token, {
     method: "POST",
