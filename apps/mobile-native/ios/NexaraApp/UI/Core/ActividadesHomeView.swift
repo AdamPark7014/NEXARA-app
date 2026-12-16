@@ -763,7 +763,22 @@ private struct PersonBoardCard: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                // 6.2 y 6.3: dónde vive esa actividad («Proyecto IPADE», «Servicio de TaskUs», «Operativo»).
+                // 16-12: «De campo» o «Administrativa», y de qué es (Proyecto, Servicio, Traslado, Tarea), como la web.
+                let etiquetas = ActividadesEquipo.etiquetas(user)
+                if !etiquetas.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(etiquetas, id: \.self) { etiqueta in
+                            Text(etiqueta)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(NxColors.neutralText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(NxColors.neutralText.opacity(0.1), in: Capsule())
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                // 6.2 y 6.3: dónde vive esa actividad («Proyecto IPADE», «Servicio de TaskUs», «Traslado del proyecto X»).
                 if let lugar = ActividadesEquipo.lugar(user) {
                     Text(lugar)
                         .font(.system(size: 12, weight: .medium))

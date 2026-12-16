@@ -1204,7 +1204,7 @@ enum ActividadesEquipo {
     }
 
     /// Reestructura 6.2 y 6.3: «Qué actividades ver», el mismo selector que la web (Todas, De campo, Administrativas,
-    /// Proyectos, Servicios, Operativo). Deja a las personas con al menos una actividad abierta de esa clase.
+    /// y de qué es: Proyecto, Servicio, Traslado, Tarea). Deja a las personas con al menos una actividad abierta de esa clase.
     static func filtrar(_ users: [TeamBoardUser], clase: ClaseDeActividad) -> [TeamBoardUser] {
         guard clase != .todas else { return users }
         return users.filter { ($0.openActivities ?? []).contains(where: clase.coincide) }
@@ -1213,8 +1213,21 @@ enum ActividadesEquipo {
     /// Cuántas actividades abiertas hay de cada clase; vacío si la API aún no manda `clase` (el selector no sale).
     static func cuentasPorClase(_ users: [TeamBoardUser]) -> [(clase: ClaseDeActividad, cuantas: Int)] {
         let abiertas = users.flatMap { $0.openActivities ?? [] }
-        guard abiertas.contains(where: { $0.clase != nil || $0.vertiente != nil }) else { return [] }
+        guard abiertas.contains(where: { $0.clase != nil || $0.vertiente != nil || $0.deQueEs != nil }) else { return [] }
         return ClaseDeActividad.allCases.map { c in (c, abiertas.filter(c.coincide).count) }
+    }
+
+    /// Las dos etiquetas de la actividad de la tarjeta, como la web: «De campo» o «Administrativa», y de qué es.
+    static func etiquetas(_ user: TeamBoardUser) -> [String] {
+        guard let a = user.openActivities?.first else { return [] }
+        var out: [String] = []
+        switch a.clase?.uppercased() {
+        case "CAMPO": out.append("De campo")
+        case "ADMINISTRATIVA": out.append("Administrativa")
+        default: break
+        }
+        if let de = ClaseDeActividad.deQueEs(a) { out.append(de.etiqueta) }
+        return out
     }
 
     /// Dónde vive la actividad que se ve en la tarjeta («Proyecto IPADE»); nil si no lo dice.
@@ -1223,9 +1236,9 @@ enum ActividadesEquipo {
     }
 }
 
-/// Las seis maneras de ver las actividades del equipo (web `FILTROS_CLASE`).
+/// Las maneras de ver las actividades del equipo (web `VER_ACTIVIDADES`): tipo de trabajo y de qué es.
 enum ClaseDeActividad: String, CaseIterable, Identifiable {
-    case todas, campo, administrativas, proyectos, servicios, operativo
+    case todas, campo, administrativas, proyecto, servicio, traslado, tarea
 
     var id: String { rawValue }
 
@@ -1234,9 +1247,21 @@ enum ClaseDeActividad: String, CaseIterable, Identifiable {
         case .todas: return "Todas"
         case .campo: return "De campo"
         case .administrativas: return "Administrativas"
-        case .proyectos: return "Proyectos"
-        case .servicios: return "Servicios"
-        case .operativo: return "Operativo"
+        case .proyecto: return "Proyecto"
+        case .servicio: return "Servicio"
+        case .traslado: return "Traslado"
+        case .tarea: return "Tarea"
+        }
+    }
+
+    /// De qué es: lo que dice la API o, con una API anterior, lo que sale de la vertiente (Operativo = Tarea).
+    static func deQueEs(_ a: TeamBoardOpenActivity) -> ClaseDeActividad? {
+        switch (a.deQueEs ?? a.vertiente)?.uppercased() {
+        case "PROYECTO": return .proyecto
+        case "SERVICIO": return .servicio
+        case "TRASLADO": return .traslado
+        case "TAREA", "OPERATIVO": return .tarea
+        default: return nil
         }
     }
 
@@ -1245,9 +1270,7 @@ enum ClaseDeActividad: String, CaseIterable, Identifiable {
         case .todas: return true
         case .campo: return a.clase?.uppercased() == "CAMPO"
         case .administrativas: return a.clase?.uppercased() == "ADMINISTRATIVA"
-        case .proyectos: return a.vertiente?.uppercased() == "PROYECTO"
-        case .servicios: return a.vertiente?.uppercased() == "SERVICIO"
-        case .operativo: return a.vertiente?.uppercased() == "OPERATIVO"
+        case .proyecto, .servicio, .traslado, .tarea: return Self.deQueEs(a) == self
         }
     }
 }

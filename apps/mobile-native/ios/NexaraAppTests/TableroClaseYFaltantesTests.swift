@@ -17,16 +17,30 @@ final class TableroClaseYFaltantesTests: XCTestCase {
         XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .todas).map(\.id), [1, 2, 3])
         XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .campo).map(\.id), [1, 3])
         XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .administrativas).map(\.id), [2])
-        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .proyectos).map(\.id), [1])
-        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .servicios).map(\.id), [3])
-        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .operativo).map(\.id), [2])
+        // API anterior sin `deQueEs`: sale de la vertiente (Operativo = Tarea).
+        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .proyecto).map(\.id), [1])
+        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .servicio).map(\.id), [3])
+        XCTAssertEqual(ActividadesEquipo.filtrar(todos, clase: .tarea).map(\.id), [2])
         XCTAssertEqual(ActividadesEquipo.lugar(campo), "Proyecto IPADE")
         XCTAssertNil(ActividadesEquipo.lugar(admin))
 
         let cuentas = Dictionary(uniqueKeysWithValues: ActividadesEquipo.cuentasPorClase(todos).map { ($0.clase, $0.cuantas) })
         XCTAssertEqual(cuentas[.todas], 3)
         XCTAssertEqual(cuentas[.campo], 2)
-        XCTAssertEqual(cuentas[.operativo], 1)
+        XCTAssertEqual(cuentas[.tarea], 1)
+        XCTAssertEqual(ActividadesEquipo.etiquetas(campo), ["De campo", "Proyecto"])
+    }
+
+    /// 16-12: un traslado se cuenta aparte aunque viva en su proyecto, y es de campo.
+    func testElTrasladoSeCuentaAparte() throws {
+        let traslado = try persona(1, [["id": 10, "clase": "CAMPO", "vertiente": "PROYECTO", "deQueEs": "TRASLADO",
+                                        "lugar": "Traslado del proyecto IPADE"]])
+        let tarea = try persona(2, [["id": 20, "clase": "ADMINISTRATIVA", "vertiente": "OPERATIVO", "deQueEs": "TAREA"]])
+        XCTAssertEqual(ActividadesEquipo.filtrar([traslado, tarea], clase: .traslado).map(\.id), [1])
+        XCTAssertEqual(ActividadesEquipo.filtrar([traslado, tarea], clase: .proyecto).map(\.id), [])
+        XCTAssertEqual(ActividadesEquipo.etiquetas(traslado), ["De campo", "Traslado"])
+        XCTAssertEqual(ActividadesEquipo.etiquetas(tarea), ["Administrativa", "Tarea"])
+        XCTAssertEqual(ActividadesEquipo.lugar(traslado), "Traslado del proyecto IPADE")
     }
 
     func testSinClaseEnLaApiNoSaleElSelector() throws {

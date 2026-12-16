@@ -708,6 +708,9 @@ struct TeamBoardOpenActivity: Decodable, Identifiable, Hashable {
     /// vive («Proyecto IPADE», «Servicio de TaskUs», «Operativo»). nil con una API vieja.
     var clase: String? = nil
     var vertiente: String? = nil
+    /// PROYECTO | SERVICIO | TRASLADO | TAREA (Adam, 16-12-2026). Un traslado es de campo y vive en su proyecto, pero
+    /// se cuenta aparte. nil con una API anterior: se deduce de la vertiente (`ClaseDeActividad.deQueEs`).
+    var deQueEs: String? = nil
     var lugar: String? = nil
 
     var sesion: SesionActividad {
