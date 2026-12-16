@@ -1,5 +1,5 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
@@ -7,6 +7,7 @@ import { aprobadoPorElFlujoSolo, NOTA_APROBADO_POR_EL_FLUJO } from '../common/ex
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { DOMAIN_EVENTS, type PasajeDeTraslado } from '../domain-events/domain-event.types.js';
 import {
   appendTrail,
   buildApprovalChain,
@@ -61,8 +62,13 @@ export type ViaticCategory = (typeof VIATIC_CATEGORIES)[number];
 
 const CEO_NO_REQUEST = new Set<RoleKey>([ROLES.CEO, ROLES.SUPER_ADMIN]);
 
+/** Otra petición ya dejó la solicitud de ese tramo: esta se deshace sin ruido. */
+class PasajeYaRegistrado extends Error {}
+
 @Injectable()
-export class ViaticosService {
+export class ViaticosService implements OnModuleInit {
+  private readonly bitacora = new Logger(ViaticosService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationHierarchy: NotificationHierarchyService,
@@ -74,6 +80,84 @@ export class ViaticosService {
     /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, rige la cadena de fábrica. */
     @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
+
+  onModuleInit() {
+    // El pasaje de un trayecto en transporte nace aquí como solicitud (Parámetros › Traslados lo apaga).
+    this.domainEvents.subscribe<PasajeDeTraslado>(DOMAIN_EVENTS.TRASLADO_PASAJE, async (p) => {
+      await this.registrarPasajeDeTraslado(p).catch((error) =>
+        this.bitacora.warn(`Pasaje del trayecto ${p.trayectoId}: ${error instanceof Error ? error.message : String(error)}`),
+      );
+    });
+  }
+
+  /**
+   * El pasaje de un tramo en transporte, como solicitud de viáticos de quien viajó (Adam, 16-12-2026). Sin ticket
+   * (el camión no da), ligada a su actividad y con la cadena de aprobación de siempre. Una sola por tramo: el
+   * tramo se marca en la misma transacción y, si otra petición ya lo marcó, esta no deja nada.
+   */
+  async registrarPasajeDeTraslado(p: PasajeDeTraslado) {
+    const monto = Math.round(Number(p.monto) * 100) / 100;
+    if (!Number.isFinite(monto) || monto <= 0) return null;
+    const tramo = await this.prisma.activityTrayecto.findFirst({
+      where: { id: p.trayectoId, companyId: p.companyId },
+      select: { id: true, userId: true, companyId: true, activityId: true, viaticoId: true, activity: { select: { anNumber: true, titulo: true, destino: true } } },
+    });
+    if (!tramo || tramo.viaticoId != null || tramo.userId !== p.userId) return null;
+
+    const sitio = String((tramo.activity?.destino as { nombre?: unknown } | null)?.nombre ?? '').trim() || tramo.activity?.titulo || 'el sitio';
+    const camiones = `${p.abordajes} ${p.abordajes === 1 ? 'camión' : 'camiones'}`;
+    const nota = p.fuente === 'aproximado' ? ' (aproximado)' : p.fuente === 'google' ? ' (tarifa de Google Maps)' : '';
+    const folio = tramo.activity?.anNumber ? ` (${tramo.activity.anNumber})` : '';
+    const motivo = `Pasaje de ${p.tipo === 'REGRESO' ? 'regreso de' : 'ida a'} ${sitio}${folio}: ${camiones}${nota}`.slice(0, 255);
+
+    const viatico = await this.prisma.$transaction(async (tx) => {
+      const creado = await tx.viatico.create({
+        data: {
+          usuarioId: tramo.userId,
+          actividadId: tramo.activityId,
+          companyId: tramo.companyId,
+          categoria: 'TRANSPORTE',
+          origen: 'SOLICITUD',
+          montoSolicitado: monto,
+          motivo,
+          approvalStep: 0,
+          approvalTrail: [],
+          estatus: 'Pendiente',
+        },
+        include: { User: { select: { nombre: true, id: true } } },
+      });
+      const { count } = await tx.activityTrayecto.updateMany({ where: { id: tramo.id, viaticoId: null }, data: { viaticoId: creado.id } });
+      if (!count) throw new PasajeYaRegistrado();
+      return creado;
+    }).catch((error) => {
+      if (error instanceof PasajeYaRegistrado) return null;
+      throw error;
+    });
+    if (!viatico) return null;
+
+    this.domainEvents.publishEntityLifecycle('created', {
+      entityType: 'VIATIC',
+      entityId: viatico.id,
+      companyId: tramo.companyId,
+      userId: tramo.userId,
+      payload: { estatus: 'Pendiente', categoria: 'TRANSPORTE', montoSolicitado: monto, actividadId: tramo.activityId, trayectoId: tramo.id },
+    });
+    await this.notificationHierarchy.notifyViaticRequested(
+      tramo.userId,
+      viatico.id,
+      viatico.User?.nombre || 'Usuario',
+      monto,
+      await this.rolPrimerPaso({ companyId: tramo.companyId, fechaSolicitud: new Date() }, monto),
+    );
+    this.domainEvents.requestAutoApproval({
+      entityType: 'VIATIC',
+      entityId: viatico.id,
+      userId: tramo.userId,
+      companyId: tramo.companyId,
+      payload: { amount: monto, outOfPolicy: false, origen: 'TRAYECTO' },
+    });
+    return viatico;
+  }
 
   /** A quién se avisa de un viático nuevo: el rol del primer paso de su cadena (de fábrica, la gestora). */
   private async rolPrimerPaso(viatico: { companyId?: number | null; fechaSolicitud?: Date | null }, amount: number): Promise<string> {

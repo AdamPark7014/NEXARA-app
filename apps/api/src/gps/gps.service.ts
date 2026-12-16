@@ -8,6 +8,8 @@ import { ActivityGeofenceService } from '../activities/geofence/activity-geofenc
 import { puedeVerGpsDireccion } from '../attendance/asistencia-confiable.js';
 import { registrarEstadoUbicacion } from '../attendance/estado-ubicacion.js';
 import { AttendanceService } from '../attendance/attendance.service.js';
+import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { DOMAIN_EVENTS, type PuntoDeGps } from '../domain-events/domain-event.types.js';
 import { ESPACIADO_MINIMO_MS, esPuntoReciente, hayPuntoCercano, horaDelPunto } from './cadencia-jornada.js';
 
 @Injectable()
@@ -18,6 +20,8 @@ export class GpsService {
     private readonly prisma: PrismaService,
     @Optional() private readonly geofence?: ActivityGeofenceService,
     @Optional() private readonly attendance?: AttendanceService,
+    /** Bus de dominio (global): el trayecto abierto mide cada punto de ahora contra su ruta. */
+    @Optional() private readonly domainEvents?: DomainEventBusService,
   ) {}
 
   /**
@@ -142,6 +146,20 @@ export class GpsService {
         estado: 'ENCENDIDA',
         fuente: 'GPS',
       });
+      // Desvío del trayecto: una ubicación simulada no cuenta ni a favor ni en contra.
+      if (mock !== true) {
+        try {
+          this.domainEvents?.publish<PuntoDeGps>(DOMAIN_EVENTS.GPS_PUNTO, {
+            userId: createGpsDto.usuarioId!,
+            companyId: resolvedCompanyId,
+            lat: punto.lat,
+            lng: punto.lng,
+            at,
+          });
+        } catch {
+          /* quien escucha no tumba el punto */
+        }
+      }
       // Geocerca de actividades: se mide sin hacer esperar al teléfono.
       void Promise.resolve(
         this.geofence?.evaluarPunto({

@@ -9,6 +9,10 @@ export const DOMAIN_EVENTS = {
   ATTENDANCE_CHECKOUT: 'attendance.checkout',
   /** Alguien abrió su jornada (entrada propia o registrada por un jefe). */
   ATTENDANCE_CHECKIN: 'attendance.checkin',
+  /** Llegó una ubicación «de ahora» del teléfono de alguien en jornada (se guarde o no como punto del recorrido). */
+  GPS_PUNTO: 'gps.punto',
+  /** Terminó un tramo en transporte al que la persona sí llegó: su pasaje va a viáticos. */
+  TRASLADO_PASAJE: 'traslado.pasaje',
 } as const;
 
 export type DomainEventName = (typeof DOMAIN_EVENTS)[keyof typeof DOMAIN_EVENTS];
@@ -47,3 +51,23 @@ export type DomainEventPayloads = {
 };
 
 export type DomainEventHandler<T = unknown> = (payload: T) => void | Promise<void>;
+export type PuntoDeGps = {
+  userId: number;
+  companyId: number;
+  lat: number;
+  lng: number;
+  /** Hora en que el teléfono midió el punto. */
+  at: Date;
+};
+
+export type PasajeDeTraslado = {
+  trayectoId: number;
+  userId: number;
+  companyId: number;
+  activityId: number;
+  tipo: 'IDA' | 'REGRESO';
+  monto: number;
+  /** google | tarifa | aproximado */
+  fuente: string;
+  abordajes: number;
+};

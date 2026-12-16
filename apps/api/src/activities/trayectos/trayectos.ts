@@ -4,6 +4,8 @@
  * actividad, contra lo que daba la ruta al salir. Reglas puras; el servicio lee y escribe.
  */
 
+import type { PasoRuta } from './ruta-plan.js';
+
 export const TIPOS_TRAYECTO = ['IDA', 'REGRESO'] as const;
 export type TipoTrayecto = (typeof TIPOS_TRAYECTO)[number];
 export type ModoTrayecto = 'AUTO' | 'TRANSPORTE';
@@ -68,7 +70,38 @@ export type TrayectoDto = {
   estimadoMin: number | null;
   estimadoFuente: string | null;
   estado: 'en_tiempo' | 'excedido' | null;
+  /** La ruta que se enseñó al salir (16-12-2026). Tramos anteriores: sin pasos ni línea. */
+  km: number | null;
+  pasos: PasoRuta[];
+  polilinea: string | null;
+  /** Pasaje del tramo en transporte y de dónde salió (google | tarifa | aproximado). */
+  pasaje: number | null;
+  pasajeFuente: string | null;
+  pasajeAbordajes: number | null;
+  /** Se le avisó al menos una vez que se salió de la ruta, y lo más lejos que estuvo de ella. */
+  desviado: boolean;
+  desvioMaxM: number | null;
+  /** La solicitud de viáticos que nació de su pasaje. */
+  viaticoId: number | null;
 };
+
+const numeroONulo = (v: unknown): number | null => {
+  if (v == null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * ¿Este tramo terminado manda su pasaje a viáticos? Solo en transporte, con pasaje, una vez, y cuando sí llegó:
+ * marcó «Llegué», inició la actividad, o checó su salida viniendo de regreso. Un tramo que se cerró porque
+ * empezó otro, o una ida que acabó con la salida de jornada, no prueba que viajó.
+ */
+export function generaPasaje(t: { modo: string; tipo: string; finMotivo: string | null; pasaje: unknown; viaticoId?: number | null }): boolean {
+  if (t.modo !== 'TRANSPORTE' || t.viaticoId != null) return false;
+  const monto = numeroONulo(t.pasaje);
+  if (monto == null || monto <= 0) return false;
+  return t.finMotivo === 'LLEGADA' || t.finMotivo === 'INICIO' || (t.tipo === 'REGRESO' && t.finMotivo === 'SALIDA');
+}
 
 export function trayectoDto(
   t: {
@@ -82,6 +115,15 @@ export function trayectoDto(
     finMotivo: string | null;
     estimadoMin: number | null;
     estimadoFuente: string | null;
+    rutaKm?: unknown;
+    rutaPasos?: unknown;
+    rutaPolilinea?: string | null;
+    pasaje?: unknown;
+    pasajeFuente?: string | null;
+    pasajeAbordajes?: number | null;
+    desvioAvisos?: number | null;
+    desvioMaxM?: number | null;
+    viaticoId?: number | null;
   },
   ahora: Date,
 ): TrayectoDto {
@@ -99,5 +141,14 @@ export function trayectoDto(
     estimadoMin: t.estimadoMin,
     estimadoFuente: t.estimadoFuente,
     estado: estadoDeTramo(minutos, t.estimadoMin, t.endedAt != null),
+    km: numeroONulo(t.rutaKm),
+    pasos: Array.isArray(t.rutaPasos) ? (t.rutaPasos as PasoRuta[]) : [],
+    polilinea: t.rutaPolilinea ?? null,
+    pasaje: numeroONulo(t.pasaje),
+    pasajeFuente: t.pasajeFuente ?? null,
+    pasajeAbordajes: t.pasajeAbordajes ?? null,
+    desviado: (t.desvioAvisos ?? 0) > 0,
+    desvioMaxM: t.desvioMaxM ?? null,
+    viaticoId: t.viaticoId ?? null,
   };
 }

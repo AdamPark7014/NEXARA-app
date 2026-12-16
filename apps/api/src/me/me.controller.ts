@@ -36,6 +36,7 @@ import { HorasExtraService } from './horas-extra.service.js';
 import {
   TrayectosService,
   type IniciarTrayectoBody,
+  type RutaTrayectoQuery,
   type TerminarTrayectoBody,
 } from '../activities/trayectos/trayectos.service.js';
 import { ActivityToolsService } from '../activities/tools/activity-tools.service.js';
@@ -270,6 +271,40 @@ export class MeController {
       throw new UnauthorizedException('Token de usuario inválido');
     }
     return this.trayectos.iniciar({ id: Number(user.id) }, companyId, activityId, body);
+  }
+
+  /**
+   * La ruta antes de salir (16-12-2026): por dónde ir, cuánto tarda, cuánto se camina y cuánto cuesta el pasaje.
+   * `?tipo=IDA|REGRESO&modo=AUTO|TRANSPORTE&lat=&lng=` (la ubicación del teléfono; sin ella sale de la oficina).
+   */
+  @Get('activities/:id/trayectos/ruta')
+  rutaDeTrayecto(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) activityId: number,
+    @Query() q: RutaTrayectoQuery,
+  ) {
+    if (!user?.id || user?.isClient || user?.isBranchUser) {
+      throw new UnauthorizedException('Token de usuario inválido');
+    }
+    return this.trayectos.ruta({ id: Number(user.id) }, companyId, activityId, q ?? {});
+  }
+
+  /**
+   * Dónde voy, mientras hay un trayecto abierto: la app manda su ubicación y recibe a cuántos metros está de la
+   * ruta y si ya se salió (`fuera`), para decirlo en pantalla sin esperar el aviso. `null` si no hay ruta que medir.
+   */
+  @Post('activities/:id/trayectos/punto')
+  async puntoDeTrayecto(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) _activityId: number,
+    @Body() body: { lat?: unknown; lng?: unknown },
+  ) {
+    if (!user?.id || user?.isClient || user?.isBranchUser) {
+      throw new UnauthorizedException('Token de usuario inválido');
+    }
+    return { desvio: await this.trayectos.revisarPunto({ userId: Number(user.id), companyId, lat: body?.lat, lng: body?.lng, at: new Date() }) };
   }
 
   /** «Llegué»: termina el tramo en curso de esta actividad. */

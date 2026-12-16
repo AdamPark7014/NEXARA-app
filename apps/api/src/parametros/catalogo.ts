@@ -11,7 +11,7 @@ export type DefParametro = {
   clave: string;
   etiqueta: string;
   ayuda: string;
-  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos' | 'Cotizaciones' | 'Asistente';
+  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos' | 'Cotizaciones' | 'Asistente' | 'Traslados';
   tipo: TipoParametro;
   porOmision: string | number;
   min?: number;
@@ -98,6 +98,10 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'cotizaciones.alerta_costo_pct', activo: true, etiqueta: 'Aviso de costo distinto en CT', ayuda: 'Desde qué diferencia entre el costo guardado de una partida y lo que hoy cuesta en CT se avisa a quien cotiza. Solo avisa: no cambia costos ni precios.', grupo: 'Cotizaciones', tipo: 'decimal', porOmision: 3, min: 1, max: 20, unidad: '%' },
   // Punto 8.2 (Adam, 13-12-2026): «tienen que a fuerzas… cotizarlo para un proyecto o un servicio, o un cliente final». El borrador sigue libre.
   { clave: 'cotizaciones.exigir_destino', activo: true, etiqueta: 'Exigir para qué es antes de enviar', ayuda: 'Con 1, una cotización no sale al cliente ni se aprueba sin decir si es de un proyecto, de un cliente de servicio o de un cliente final; el borrador sigue libre. Con 0 no se exige.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 1, min: 0, max: 1, publico: true },
+  // Traslados (Adam, 16-12-2026): «el pasaje creo que cuesta $8.50 de pesos en Puebla… y que se le genere exactamente ese tema en viáticos», «y que si se desvía te diga».
+  { clave: 'traslados.pasaje_tarifa', activo: true, etiqueta: 'Pasaje de un camión', ayuda: 'Lo que cuesta subirse a un camión. Se usa cuando Google no publica la tarifa de la ruta: cada camión del trayecto cuenta una vez.', grupo: 'Traslados', tipo: 'decimal', porOmision: 8.5, min: 0, max: 200, unidad: '$' },
+  { clave: 'traslados.pasaje_a_viaticos', activo: true, etiqueta: 'Mandar el pasaje a viáticos', ayuda: 'Con 1, al terminar un trayecto en transporte su pasaje queda como solicitud de viáticos de esa persona, pendiente de aprobar como cualquier otra. Con 0 solo se calcula y se enseña.', grupo: 'Traslados', tipo: 'entero', porOmision: 1, min: 0, max: 1 },
+  { clave: 'traslados.desvio_metros', activo: true, etiqueta: 'Aviso de desvío', ayuda: 'A cuántos metros de la ruta, en dos ubicaciones seguidas, se le avisa a la persona que se salió del camino. Con 0 no se avisa.', grupo: 'Traslados', tipo: 'entero', porOmision: 300, min: 0, max: 5000, unidad: 'm' },
   { clave: 'avisos.cierre_hora', activo: true, etiqueta: 'Aviso de cierre del día', ayuda: 'Hora, de lunes a viernes, en que se le recuerda al supervisor que falta entregar el cierre del día a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
   // Asistente NEXARA (Adam, 16-12-2026): dónde contesta y cuánto puede gastar. La página pública nace apagada: se
   // enciende aquí cuando dirección ya revisó lo que el asistente dice a los clientes.

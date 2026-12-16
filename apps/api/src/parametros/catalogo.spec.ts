@@ -46,3 +46,17 @@ describe('catálogo de parámetros', () => {
     expect(defDe('proyectos.alerta_margen_pct')).toMatchObject({ activo: true, grupo: 'Proyectos', porOmision: 10, min: 0, max: 50 });
   });
 });
+
+describe('catálogo · traslados (Adam, 16-12-2026)', () => {
+  it('el pasaje nace en $8.50 y dirección lo puede cambiar', () => {
+    expect(defDe('traslados.pasaje_tarifa')).toMatchObject({ activo: true, grupo: 'Traslados', tipo: 'decimal', porOmision: 8.5, min: 0, max: 200 });
+  });
+
+  it('el pasaje va solo a viáticos de fábrica y se puede apagar', () => {
+    expect(defDe('traslados.pasaje_a_viaticos')).toMatchObject({ activo: true, grupo: 'Traslados', porOmision: 1, min: 0, max: 1 });
+  });
+
+  it('el desvío se avisa a 300 m de la ruta; con 0 no se avisa', () => {
+    expect(defDe('traslados.desvio_metros')).toMatchObject({ activo: true, grupo: 'Traslados', porOmision: 300, min: 0, max: 5000 });
+  });
+});

@@ -9136,6 +9136,26 @@ model ActivityTrayecto {
   estimadoMin Int?
   /// google | osrm | aproximado
   estimadoFuente String?  @db.VarChar(12)
+  /// La ruta que se le enseñó al salir (Adam, 16-12-2026): polilínea de Google para dibujarla y medir el desvío.
+  rutaPolilinea  String?  @db.Text
+  /// Pasos como se le dicen a la persona: [{ tipo, minutos, metros, texto, linea?, sube?, baja?, paradas? }].
+  rutaPasos      Json?
+  rutaKm         Decimal? @db.Decimal(7, 1)
+  /// Pasaje del tramo en transporte. Nulo = en auto o tramo anterior a esta función.
+  pasaje         Decimal? @db.Decimal(10, 2)
+  /// google (tarifa publicada) | tarifa (camiones × Parámetros) | aproximado (un camión supuesto)
+  pasajeFuente   String?  @db.VarChar(12)
+  pasajeAbordajes Int?
+  /// Ubicaciones seguidas fuera de la ruta (se limpia al volver a ella).
+  desvioSeguidos Int      @default(0)
+  /// Cuántas veces se le avisó que se salió de la ruta, cuándo fue la última y lo más lejos que estuvo.
+  desvioAvisos   Int      @default(0)
+  desvioAvisoAt  DateTime?
+  desvioMaxM     Int?
+  /// Última ubicación medida contra la ruta: dos del mismo instante (ping de jornada + el de la app) cuentan una.
+  desvioRevisadoAt DateTime?
+  /// La solicitud de viáticos que nació de este pasaje (una por tramo).
+  viaticoId      Int?
   createdAt   DateTime  @default(now())
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
