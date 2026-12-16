@@ -50,6 +50,8 @@ struct MyProfileView: View {
     /// «Tus aprobaciones» (`workflow/mi-firma`) y «Cuando no esté» (`workflow/delegaciones/mias`): cada uno se
     /// pinta solo cuando la API trae dato (ver `TuFirmaRules.seDibuja` y `CuandoNoEsteRules.seDibuja`).
     @State private var firma: TuFirmaEstado = .cargando
+    /// Reestructura 6.6: «Lo tuyo hoy» de quien es de campo (`GET me/perfil`).
+    @State private var loTuyo: PerfilUnicoEstado = .cargando
     @State private var delegaciones: CuandoNoEsteEstado = .cargando
     /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
     @State private var pendientes = 0
@@ -94,6 +96,7 @@ struct MyProfileView: View {
         .nxAvisoCorto($aviso)
         .task { await load() }
         .task { await cargarSemana() }
+        .task { await cargarLoTuyo() }
         .task { await cargarFirma() }
         .task { await cargarDelegaciones() }
         .task { pendientes = OfflineMutationQueue.shared.pendingCount }
@@ -124,6 +127,10 @@ struct MyProfileView: View {
     private func contenido(_ user: SessionUser) -> some View {
         let direccion = Self.cuentaDireccion(user)
         hero(user)
+        PerfilUnicoView(estado: loTuyo, onReintentar: {
+            loTuyo = .cargando
+            Task { await cargarLoTuyo() }
+        })
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
         // quién te cubre y la semana.
         cuerpoDelPerfil(user, direccion: direccion)
@@ -751,6 +758,7 @@ struct MyProfileView: View {
         guard !editando else { return }
         await load(refresco: true)
         await cargarSemana()
+        await cargarLoTuyo()
         await cargarFirma()
         await cargarDelegaciones()
     }
@@ -796,6 +804,25 @@ struct MyProfileView: View {
             // La pantalla se fue a medias: no es un error, se vuelve a pedir al volver.
             if Task.isCancelled { return }
             semana = .error(error.toUserMessage(fallback: "No se pudo cargar tu semana"))
+        }
+    }
+
+    /// «Lo tuyo hoy» (6.6). Solo si la API dice que es de campo; portal, una API que aún no lo tiene (404) o sin
+    /// permiso (403) lo dejan oculto.
+    private func cargarLoTuyo() async {
+        guard let user = session.currentUser, !user.isClient, !user.isBranchUser else {
+            loTuyo = .noAplica
+            return
+        }
+        do {
+            let perfil = try await MyProfileRepository.shared.perfilUnico()
+            loTuyo = perfil.campo == true ? .listo(PerfilUnicoRules.renglones(perfil)) : .noAplica
+        } catch ApiError.http(let codigo, _) where codigo == 403 || codigo == 404 {
+            loTuyo = .noAplica
+        } catch {
+            if Task.isCancelled { return }
+            if case .listo = loTuyo { return }
+            loTuyo = .error(error.toUserMessage(fallback: "No se pudo leer lo tuyo de hoy"))
         }
     }
 
