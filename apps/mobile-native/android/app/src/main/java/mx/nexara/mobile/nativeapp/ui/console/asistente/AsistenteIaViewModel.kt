@@ -41,6 +41,8 @@ data class AsistenteUiState(
     val mensajeNoDisponible: String? = null,
     val microfonoNegado: Boolean = false,
     val creadas: Int = 0,
+    /** Autoasignación con IA (3.17): todo sale a nombre de quien escribe y se crea como actividad propia. */
+    val paraMi: Boolean = false,
 ) {
     val hayCreacionEnCurso: Boolean get() = propuestas.any { it.creacion is AsistenteIaRules.Creacion.Creando }
     val todasCreadas: Boolean get() = propuestas.isNotEmpty() && propuestas.all { it.yaCreada }
@@ -87,17 +89,20 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         _state.value = AsistenteUiState(texto = textoInicial)
         viewModelScope.launch {
             val estado = runCatching { repo.estado() }.getOrNull()
+            val modo = AsistenteIaRules.modo(estado)
             when {
                 estado == null -> _state.update { it.copy(fase = FaseAsistente.REPOSO) } // sin señal: se deja intentar
-                !estado.disponible -> _state.update {
+                modo == AsistenteIaRules.Modo.PROPIO -> _state.update { it.copy(fase = FaseAsistente.REPOSO, paraMi = true) }
+                modo == null -> _state.update {
                     it.copy(fase = FaseAsistente.NO_DISPONIBLE, mensajeNoDisponible = estado.mensaje)
                 }
                 else -> _state.update { it.copy(fase = FaseAsistente.REPOSO) }
             }
-            if (textoInicial.isNotBlank() && estado?.disponible != false) interpretar()
-        }
-        viewModelScope.launch {
-            runCatching { repo.personas() }.onSuccess { lista -> _state.update { it.copy(personas = lista.filter { p -> p.nombre.isNotBlank() }) } }
+            if (textoInicial.isNotBlank() && (estado == null || modo != null)) interpretar()
+            // Quien solo se autoasigna no reparte: no se pide la lista de personas (la API dice quién es en `yo`).
+            if (modo != AsistenteIaRules.Modo.PROPIO) {
+                runCatching { repo.personas() }.onSuccess { lista -> _state.update { it.copy(personas = lista.filter { p -> p.nombre.isNotBlank() }) } }
+            }
         }
     }
 
@@ -197,6 +202,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 val propuestas = r.propuestas.orEmpty().mapIndexed { i, dto -> AsistenteIaRules.aPropuesta(dto, i) }
                 _state.update {
                     it.copy(
+                        personas = if (it.paraMi) listOfNotNull(r.yo) else it.personas,
                         fase = if (propuestas.isEmpty()) FaseAsistente.REPOSO else FaseAsistente.PROPUESTAS,
                         propuestas = propuestas,
                         aclaracion = r.aclaracion?.takeIf { a -> a.isNotBlank() },
@@ -252,6 +258,8 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
 
     /** El correo de quien recibe, para los tipos que puede recibir (mismo filtro del formulario normal). */
     override fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>? {
+        // En la autoasignación los tipos los decide la API (`tiposParaMi`): la app no filtra.
+        if (_state.value.paraMi) return null
         val destino = _state.value.personas.firstOrNull { it.id == p.responsableId }?.email
         val u = sesion ?: return null
         return AsistenteIaRules.tiposPermitidos(u.email, destino, u.roleKey, u.isSuperAdmin)
@@ -260,18 +268,20 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     override fun crear(indice: Int) {
         val p = _state.value.propuestas.firstOrNull { it.indice == indice } ?: return
         if (p.creacion is AsistenteIaRules.Creacion.Creando || p.yaCreada) return
-        if (AsistenteIaRules.bloqueos(p, permitidosPara(p)).isNotEmpty()) return
+        val paraMi = _state.value.paraMi
+        if (AsistenteIaRules.bloqueos(p, permitidosPara(p), paraMi).isNotEmpty()) return
         cambiarCreacion(indice, AsistenteIaRules.Creacion.Creando)
         viewModelScope.launch {
             try {
                 val entrada = _state.value.personas.firstOrNull { it.id == p.responsableId }?.horaEntrada
-                val id = repo.crear(AsistenteIaRules.payloadFinal(p, entrada))
+                val payload = AsistenteIaRules.payloadFinal(p, entrada)
+                val id = if (paraMi) repo.crearMia(payload) else repo.crear(payload)
                 cambiarCreacion(indice, if (id != null) AsistenteIaRules.Creacion.Creada(id) else AsistenteIaRules.Creacion.EnCola)
                 _state.update { it.copy(creadas = it.creadas + 1) }
                 // «Deshacer» de 5 s, el mismo de la asignación normal (la API decide si todavía se puede).
                 if (id != null) {
                     Deshacer.ofrecer(
-                        mensaje = "Actividad asignada",
+                        mensaje = if (paraMi) "Actividad creada para ti" else "Actividad asignada",
                         tipo = Deshacer.TIPO_ACTIVIDAD,
                         ids = listOf(id),
                         detalle = AsistenteIaRules.textoCuando(p.dia, p.hora, NxFormat.hoyMexico()) + (p.responsableNombre?.let { " · $it" } ?: ""),

@@ -95,6 +95,13 @@ fun CotizacionDetalleScreen(
     val esDireccion = remember(context) { PorRol.esDireccion(AuthRepository(context).loadSession()) }
     val snackbar = rememberNxSnackbarHostState()
     var dialogo by remember { mutableStateOf<CotizacionesRules.Accion?>(null) }
+    // «¿Para qué es?» (8.2): vive en la pantalla para que el diálogo de la acción la mande junto.
+    var destino by remember(cotizacionId) { mutableStateOf<DestinoCotizacion?>(null) }
+    var eleccion by remember(cotizacionId) { mutableStateOf<Pair<Long, String>?>(null) }
+    val pideDestino = DestinoCotizacionRules.pide(state.cotizacion)
+    LaunchedEffect(pideDestino) { if (pideDestino) vm.cargarOpcionesDestino() }
+    val elegido = if (pideDestino) DestinoCotizacionRules.elegido(destino, eleccion?.first) else null
+    val faltaDestino = if (pideDestino) DestinoCotizacionRules.falta(destino, eleccion?.first) else null
 
     LaunchedEffect(cotizacionId) { vm.cargar(cotizacionId) }
 
@@ -144,8 +151,31 @@ fun CotizacionDetalleScreen(
                     )
                 }
 
+                if (accion != null && pideDestino) {
+                    item(key = "destino") {
+                        SeccionMandarA(
+                            destino = destino,
+                            onDestino = {
+                                if (destino != it) eleccion = null
+                                destino = it
+                            },
+                            eleccion = eleccion,
+                            onEleccion = { eleccion = it },
+                            opciones = state.opcionesDestino,
+                            error = state.errorOpcionesDestino,
+                            onReintentar = vm::cargarOpcionesDestino,
+                            habilitado = !state.enviandoAccion,
+                        )
+                    }
+                }
                 if (accion != null) {
-                    item(key = "accion") { AccionDeCotizacion(accion, onAbrir = { dialogo = accion }) }
+                    item(key = "accion") {
+                        AccionDeCotizacion(
+                            accion,
+                            onAbrir = { dialogo = accion },
+                            falta = faltaDestino,
+                        )
+                    }
                 }
                 CotizacionesRules.avisoFaltas(cotizacion)?.let { faltan ->
                     item(key = "faltas") {
@@ -181,14 +211,14 @@ fun CotizacionDetalleScreen(
                 enviando = state.enviandoAccion,
                 error = state.errorAccion,
                 onCerrar = cerrar,
-                onConfirmar = { medio -> vm.marcarEnviada(medio) { dialogo = null } },
+                onConfirmar = { medio -> vm.marcarEnviada(medio, elegido) { dialogo = null } },
             )
             CotizacionesRules.Accion.APROBAR -> DialogoAprobar(
                 texto = CotizacionesRules.confirmacionAprobar(abierta),
                 enviando = state.enviandoAccion,
                 error = state.errorAccion,
                 onCerrar = cerrar,
-                onConfirmar = { vm.aprobar { dialogo = null } },
+                onConfirmar = { vm.aprobar(elegido) { dialogo = null } },
             )
             null -> Unit
         }
@@ -208,11 +238,17 @@ fun CotizacionDetalleScreen(
 
 /** Lo que le toca decidir aquí a quien la mira. */
 @Composable
-internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () -> Unit) {
+internal fun AccionDeCotizacion(
+    accion: CotizacionesRules.Accion,
+    onAbrir: () -> Unit,
+    /** Lo que falta antes (8.2: para qué es). El botón no se apaga callado: dice qué. */
+    falta: String? = null,
+) {
     // Capataz 13-12: sin tarjeta ni párrafo de relleno; el botón dice qué hacer.
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MoreBoton(
             onClick = onAbrir,
+            enabled = falta == null,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
@@ -223,6 +259,7 @@ internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () ->
                 fontWeight = FontWeight.SemiBold,
             )
         }
+        falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
     }
 }
 

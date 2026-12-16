@@ -14,10 +14,15 @@ import mx.nexara.mobile.nativeapp.data.api.PedirRevisionBody
 import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
+import mx.nexara.mobile.nativeapp.data.api.MandarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
 import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacion
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionElegido
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DestinoCotizacionRules
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.OpcionesMandarA
 
 /**
  * Cotizaciones de Core.
@@ -73,6 +78,29 @@ class CotizacionesRepository internal constructor(
 
     suspend fun marcarEnviada(id: Long, medio: String) = withContext(Dispatchers.IO) {
         apiSinCola.marcarEnviada(id, MarcarEnviadaBody(medio)).close()
+    }
+
+    /** «Mandar a…»: sin cola, el servidor valida que el proyecto o el cliente existan. */
+    suspend fun mandarA(id: Long, d: DestinoCotizacionElegido) = withContext(Dispatchers.IO) {
+        apiSinCola.mandarA(
+            id,
+            MandarCotizacionBody(
+                destino = d.destino.clave,
+                proyectoId = d.id.takeIf { d.destino == DestinoCotizacion.PROYECTO },
+                servicioClienteId = d.id.takeIf { d.destino == DestinoCotizacion.SERVICIO },
+                clienteFinalId = d.id.takeIf { d.destino == DestinoCotizacion.OPERATIVO },
+            ),
+        ).close()
+    }
+
+    /**
+     * Lo que se ofrece en «¿Para qué es?». Los clientes de servicio son de otro módulo: si no contesta,
+     * esa lista queda nula y la opción se apaga (igual que la web); proyectos y clientes finales sí deben llegar.
+     */
+    suspend fun opcionesDestino(): OpcionesMandarA = withContext(Dispatchers.IO) {
+        val doc = api.opcionesDocumento()
+        val servicio = runCatching { api.opcionesServicio() }.getOrNull()
+        DestinoCotizacionRules.opcionesMandarA(doc, servicio)
     }
 
     suspend fun aprobar(id: Long) = withContext(Dispatchers.IO) {

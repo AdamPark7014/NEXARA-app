@@ -333,8 +333,9 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
             error = state.accionError,
             buscar = vm::buscarInventario,
             cargarActividades = vm::misActividades,
-            onPedir = { pieza, regreso, motivo, actividad ->
-                vm.pedirPrestamo(pieza, regreso, motivo, actividad) { pidiendo = false }
+            cargarDestinos = vm::destinos,
+            onPedir = { pieza, regreso, motivo, actividad, destino ->
+                vm.pedirPrestamo(pieza, regreso, motivo, actividad, destino) { pidiendo = false }
             },
             onCerrar = {
                 pidiendo = false

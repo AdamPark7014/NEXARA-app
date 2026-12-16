@@ -138,12 +138,12 @@ fun AsignarConIaSheet(
     val unica = state.propuestas.singleOrNull()?.takeIf { state.fase == FaseAsistente.PROPUESTAS && !it.yaCreada }
     NxSheet(
         onDismiss = onDismiss,
-        titulo = "Asignar con IA",
+        titulo = if (state.paraMi) "Asignarme con IA" else "Asignar con IA",
         subtitulo = if (state.fase == FaseAsistente.PROPUESTAS) "Revisa y corrige lo que haga falta" else "Dilo o escríbelo",
         abrirCompleta = true,
         etiquetaAccion = unica?.let { if (it.creacion is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar" },
         onAccion = unica?.let { u -> { vm.crear(u.indice) } },
-        accionHabilitada = unica?.let { AsistenteIaRules.bloqueos(it, vm.permitidosPara(it)).isEmpty() } ?: true,
+        accionHabilitada = unica?.let { AsistenteIaRules.bloqueos(it, vm.permitidosPara(it), state.paraMi).isEmpty() } ?: true,
         accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando,
         etiquetaCancelar = null,
     ) {
@@ -247,13 +247,25 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl, onCancelar: 
             )
         }
 
+        if (state.paraMi) {
+            Text(
+                "Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Fg2,
+            )
+        }
         // Escribir: siempre disponible, también sin micrófono.
         OutlinedTextField(
             value = state.texto,
             onValueChange = { vm.escribir(it) },
             enabled = !grabando && !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp),
-            placeholder = { Text("Ej.: ${AsistenteIaRules.EJEMPLOS[0]}", color = NxColors.Muted) },
+            placeholder = {
+                Text(
+                    if (state.paraMi) "Ej.: ${AsistenteIaRules.EJEMPLO_PARA_MI}" else "Ej.: ${AsistenteIaRules.EJEMPLOS[0]}",
+                    color = NxColors.Muted,
+                )
+            },
             textStyle = MaterialTheme.typography.bodyLarge,
             shape = NxShapes.Field,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -555,6 +567,7 @@ internal fun Propuestas(state: AsistenteUiState, vm: AsistenteControl, onDismiss
                 tiposPermitidos = vm.permitidosPara(p),
                 hoy = hoy,
                 vm = vm,
+                paraMi = state.paraMi,
             )
         }
         if (state.todasCreadas) {
@@ -593,8 +606,10 @@ internal fun TarjetaPropuesta(
     tiposPermitidos: List<String>?,
     hoy: LocalDate,
     vm: AsistenteControl,
+    /** Autoasignación (3.17): responsable fijo, tiempo del sistema, sin complejidad, equipo ni herramientas. */
+    paraMi: Boolean = false,
 ) {
-    val bloqueos = remember(p, tiposPermitidos) { AsistenteIaRules.bloqueos(p, tiposPermitidos) }
+    val bloqueos = remember(p, tiposPermitidos, paraMi) { AsistenteIaRules.bloqueos(p, tiposPermitidos, paraMi) }
     val bloqueada = p.yaCreada
     var selector by remember { mutableStateOf<Selector?>(null) }
     var fechaAbierta by remember { mutableStateOf(false) }
@@ -643,8 +658,13 @@ internal fun TarjetaPropuesta(
                 val responsable = personas.firstOrNull { it.id == p.responsableId }
                 NxFila(
                     principal = "Para",
-                    secundario = p.responsableNombre ?: p.textoResponsable?.let { "Dijiste «$it»: elegir…" } ?: "Elegir…",
-                    onClick = if (bloqueada) null else ({ selector = Selector.Persona }),
+                    secundario = if (paraMi) {
+                        "Para ti" + (p.responsableNombre?.let { " · $it" } ?: "")
+                    } else {
+                        p.responsableNombre ?: p.textoResponsable?.let { "Dijiste «$it»: elegir…" } ?: "Elegir…"
+                    },
+                    onClick = if (bloqueada || paraMi) null else ({ selector = Selector.Persona }),
+                    flecha = !paraMi && !bloqueada,
                     inicio = p.responsableNombre?.let { nombre ->
                         { NxAvatar(nombre, fotoUrl = responsable?.avatarUrl, lado = 40.dp, semilla = p.responsableId?.toString()) }
                     },
@@ -672,6 +692,14 @@ internal fun TarjetaPropuesta(
                 NxFilterChip(selected = p.hora != null, enabled = !bloqueada, onClick = { horaAbierta = true }, label = { Text(p.hora?.let { "A las $it" } ?: "Elegir hora") })
             }
 
+            if (paraMi) {
+                // Como el formulario de autoasignación: el tiempo y la entrega salen del título al crearla.
+                Text(
+                    "Tiempo: " + (p.duracionMin?.let { AsistenteIaRules.textoDuracion(it) + " · " } ?: "") + "lo fija el sistema",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
+                )
+            } else {
             Etiqueta("Cuánto tiempo")
             NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
                 AsistenteIaRules.DURACIONES_MIN.forEach { m ->
@@ -679,13 +707,14 @@ internal fun TarjetaPropuesta(
                 }
             }
             p.duracionDetalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
-            if (AsistenteIaRules.pideMotivoDeTiempo(p)) {
+            }
+            if (!paraMi && AsistenteIaRules.pideMotivoDeTiempo(p)) {
                 CampoTexto(p.motivoCambioTiempo, "¿Por qué cambias el tiempo?", !bloqueada, minLineas = 1) { v -> vm.editar(p.indice) { it.copy(motivoCambioTiempo = v) } }
             }
 
             // Lo que casi nunca se toca va plegado, con su resumen a la vista: menos filas de chips en la hoja.
             val resumenMas = listOfNotNull(
-                Complejidad.NIVELES.firstOrNull { it.id == p.complejidad }?.label?.let { "Complejidad $it".lowercase().replaceFirstChar { c -> c.uppercase() } },
+                Complejidad.NIVELES.firstOrNull { it.id == p.complejidad }?.takeIf { !paraMi }?.label?.let { "Complejidad $it".lowercase().replaceFirstChar { c -> c.uppercase() } },
                 CoreActivityKinds.PRIORIDADES.firstOrNull { it.value == p.prioridad }?.label?.let { "prioridad ${it.lowercase()}" },
             ).joinToString(" · ")
             TextButton(
@@ -701,11 +730,13 @@ internal fun TarjetaPropuesta(
                 )
             }
             if (masOpciones) {
+                if (!paraMi) {
                 Etiqueta("Complejidad")
                 NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
                     Complejidad.NIVELES.forEach { n ->
                         NxFilterChip(selected = p.complejidad == n.id, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(complejidad = n.id) } }, label = { Text(n.label) })
                     }
+                }
                 }
                 Etiqueta("Prioridad")
                 NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
@@ -716,8 +747,8 @@ internal fun TarjetaPropuesta(
                 CampoTexto(p.indicaciones, "Indicaciones (opcional)", !bloqueada, minLineas = 2) { v -> vm.editar(p.indice) { it.copy(indicaciones = v) } }
             }
 
-            if (p.herramientas.isNotEmpty()) Text("Lleva: ${p.herramientas.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            if (p.ayudantes.isNotEmpty()) Text("Con: ${p.ayudantes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            if (!paraMi && p.herramientas.isNotEmpty()) Text("Lleva: ${p.herramientas.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            if (!paraMi && p.ayudantes.isNotEmpty()) Text("Con: ${p.ayudantes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             (p.avisos + p.faltantes).distinct().forEach { aviso ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(16.dp).padding(top = 2.dp))

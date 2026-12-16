@@ -66,6 +66,21 @@ interface CotizacionesApi {
     @POST("cotizaciones/{id}/marcar-enviada")
     suspend fun marcarEnviada(@Path("id") id: Long, @Body body: MarcarEnviadaBody): ResponseBody
 
+    /**
+     * «Mandar a…» (punto 8.2): proyecto, cliente de servicio o cliente final. Con la regla
+     * `cotizaciones.exigir_destino` el servidor no la deja salir ni aprobarse sin esto.
+     */
+    @POST("cotizaciones/{id}/destino")
+    suspend fun mandarA(@Path("id") id: Long, @Body body: MandarCotizacionBody): ResponseBody
+
+    /** Proyectos y clientes finales para «Mandar a…» (`GET documentos/opciones`, el mismo que usa la web). */
+    @GET("documentos/opciones")
+    suspend fun opcionesDocumento(): OpcionesDocumentoDto
+
+    /** Clientes de servicio (`GET servicios/opciones`); si el módulo no está, la web solo apaga la opción. */
+    @GET("servicios/opciones")
+    suspend fun opcionesServicio(): OpcionesServicioCotizacionDto
+
     /** Sin cuerpo. Una aprobada ya no se reabre. */
     @POST("cotizaciones/{id}/aprobar")
     suspend fun aprobar(@Path("id") id: Long): ResponseBody
@@ -260,6 +275,30 @@ data class CotizacionPartidaBody(
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
 data class MarcarEnviadaBody(val medio: String)
+
+/** `POST cotizaciones/:id/destino`. Solo va la liga de su destino; las otras dos, nulas. */
+data class MandarCotizacionBody(
+    val destino: String,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
+    val clienteFinalId: Long? = null,
+)
+
+data class OpcionesDocumentoDto(
+    val proyectos: List<OpcionProyectoDto>? = null,
+    val clientesFinales: List<OpcionNombreDto>? = null,
+)
+
+data class OpcionProyectoDto(
+    val id: Long? = null,
+    val titulo: String? = null,
+    val cliente: String? = null,
+    val terminado: Boolean? = null,
+)
+
+data class OpcionNombreDto(val id: Long? = null, val nombre: String? = null)
+
+data class OpcionesServicioCotizacionDto(val clientes: List<OpcionNombreDto>? = null)
 
 // ── Piezas compartidas por la lista y el detalle ─────────────────────────────
 
@@ -462,6 +501,10 @@ data class CotizacionDetalleDto(
     val actividades: List<CotizacionActividadDto>? = null,
     /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
     val hilo: CotizacionHiloDto? = null,
+    /** `PROYECTO` · `SERVICIO` · `OPERATIVO`; null = todavía es borrador sin destino. */
+    val destino: String? = null,
+    /** Punto 8.2: la empresa exige decir para qué es y esta todavía no lo dice. API vieja = null = no se pide. */
+    val faltaDestino: Boolean? = null,
 )
 
 data class CotizacionHiloDto(

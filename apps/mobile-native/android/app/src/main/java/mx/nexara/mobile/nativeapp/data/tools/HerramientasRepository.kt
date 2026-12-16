@@ -12,6 +12,8 @@ import mx.nexara.mobile.nativeapp.data.api.HerramientasApi
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PedirPrestamoBody
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 import mx.nexara.mobile.nativeapp.data.api.PedirRenovacionBody
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RechazarPrestamoBody
@@ -110,12 +112,22 @@ class HerramientasRepository(context: Context) {
 
     suspend fun misActividades(): List<HerramientaActividadDto> = api.misActividades()
 
+    /** Proyectos y clientes para «¿Para qué es?», como (id, nombre). */
+    suspend fun destinos(): OpcionesDestino {
+        val r = api.destinos()
+        return OpcionesDestino(
+            proyectos = r.proyectos.orEmpty().mapNotNull { p -> p.id?.let { it to (p.title?.trim().orEmpty().ifEmpty { "Proyecto $it" }) } },
+            clientes = r.servicios.orEmpty().mapNotNull { c -> c.id?.let { it to (c.nombre?.trim().orEmpty().ifEmpty { "Cliente $it" }) } },
+        )
+    }
+
     suspend fun pedirPrestamo(
         piezaId: Long,
         regreso: LocalDate,
         motivo: String,
         actividadId: Long?,
         hoy: LocalDate,
+        destino: DestinoElegido? = null,
     ): PrestamoHerramientaDto {
         val yo = authRepo.loadSession()?.id ?: error("Sesión expirada, inicia sesión de nuevo.")
         return apiSinCola.pedirPrestamo(
@@ -126,6 +138,9 @@ class HerramientasRepository(context: Context) {
                 startDate = HerramientasRules.fechaParaApi(hoy),
                 expectedReturnDate = HerramientasRules.fechaParaApi(regreso),
                 activityId = actividadId,
+                destino = destino?.destino?.clave,
+                proyectoId = destino?.proyectoId,
+                servicioClienteId = destino?.servicioClienteId,
             ),
         )
     }

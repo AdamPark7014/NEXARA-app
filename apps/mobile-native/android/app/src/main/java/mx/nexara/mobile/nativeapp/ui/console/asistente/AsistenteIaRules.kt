@@ -244,8 +244,22 @@ object AsistenteIaRules {
     // ── Qué impide crearla ──────────────────────────────────────────────────
 
     /** Lo que falta para poder crearla, con las reglas de «Asignar». Vacío = lista para crear. */
-    fun bloqueos(p: Propuesta, permitidos: List<String>? = null): List<String> = buildList {
-        if (p.responsableId == null) add("Elige a quién se le asigna.")
+    /** Quién puede usar el asistente (3.17): con gente a cargo reparte; sin ella, solo se autoasigna. */
+    enum class Modo { EQUIPO, PROPIO }
+
+    fun modo(e: mx.nexara.mobile.nativeapp.data.api.EstadoAsistenteDto?): Modo? = when {
+        e == null -> null
+        e.disponible -> Modo.EQUIPO
+        e.paraMi == true -> Modo.PROPIO
+        else -> null
+    }
+
+    /**
+     * Lo que impide crear la propuesta. En la autoasignación ([paraMi]) el responsable es quien escribe y el tiempo lo
+     * fija el sistema al crearla, como en el formulario de autoasignación: no se piden.
+     */
+    fun bloqueos(p: Propuesta, permitidos: List<String>? = null, paraMi: Boolean = false): List<String> = buildList {
+        if (p.responsableId == null && !paraMi) add("Elige a quién se le asigna.")
         if (p.tipo == CoreActivityKinds.SERVICIO && p.clienteId == null) {
             add(if (p.clienteNuevo != null) "«${p.clienteNuevo}» no está registrado: dalo de alta en Clientes o elige otro." else "Un servicio necesita un cliente registrado.")
         }
@@ -253,8 +267,8 @@ object AsistenteIaRules {
         if ((p.tipo == CoreActivityKinds.SERVICIO || p.tipo == CoreActivityKinds.OBRA) && p.dia == null) {
             add(if (p.tipo == CoreActivityKinds.SERVICIO) "Indica el día del servicio." else "Indica el día de la obra.")
         }
-        if (p.duracionMin == null || p.duracionMin <= 0) add("Indica cuánto tiempo toma.")
-        if (p.duracionOrigenEstimada && p.duracionMin != null && p.duracionMin != p.duracionOriginalMin &&
+        if (!paraMi && (p.duracionMin == null || p.duracionMin <= 0)) add("Indica cuánto tiempo toma.")
+        if (!paraMi && p.duracionOrigenEstimada && p.duracionMin != null && p.duracionMin != p.duracionOriginalMin &&
             !TiempoEstandar.motivoValido(p.motivoCambioTiempo)
         ) {
             add("Indica por qué cambias el tiempo estimado.")
@@ -332,4 +346,7 @@ object AsistenteIaRules {
         "Mariana hace el levantamiento de Plaza Norte el viernes, dos horas",
         "Que Joel instale el lector de huella en el Hotel Casa Azul el lunes",
     )
+
+    /** Autoasignación (3.17), el mismo ejemplo que la web. */
+    const val EJEMPLO_PARA_MI = "mañana a las 9 voy a Tox a revisar las cámaras de la entrada; y el viernes entrego el reporte de Banorte"
 }

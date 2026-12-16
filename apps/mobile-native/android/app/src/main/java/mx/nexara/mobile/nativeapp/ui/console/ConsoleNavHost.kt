@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
 import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
@@ -471,11 +472,15 @@ fun ConsoleNavHost(
     // «Asignar con IA y por voz»: el botón solo existe si la API dice que esta cuenta puede usarlo.
     val asistenteRepo = remember(context) { AsistenteIaRepository(context) }
     var asistenteDisponible by remember { mutableStateOf(false) }
+    var asistenteParaMi by remember { mutableStateOf(false) }
     var asistenteAbierto by remember { mutableStateOf(false) }
     var asistenteTexto by remember { mutableStateOf("") }
     var pausandoActividadId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(revisionSesion) {
-        asistenteDisponible = runCatching { asistenteRepo.estado().disponible }.getOrDefault(false)
+        // Con gente a cargo reparte; sin ella, solo se autoasigna (3.17). La hoja sabe cuál es al abrir.
+        val modo = runCatching { AsistenteIaRules.modo(asistenteRepo.estado()) }.getOrNull()
+        asistenteDisponible = modo != null
+        asistenteParaMi = modo == AsistenteIaRules.Modo.PROPIO
     }
     val cabeceraEstado = rememberNxCabeceraEstado()
     val cabeceraDestino = remember { NxCabeceraDestino() }
@@ -486,7 +491,6 @@ fun ConsoleNavHost(
     val tabs = remember(modules) { shellTabsFor(modules) }
     val tieneChat = CoreModule.CHAT in modules
     val tieneAsistencia = CoreModule.ASISTENCIAS in modules
-    val tieneClientes = CoreModule.CLIENTES in modules
     // Fijo a propósito: cambiar `startDestination` con el NavHost vivo deja la pila incoherente.
     val startRoute = ConsoleRoutes.Inicio
 
@@ -806,7 +810,7 @@ fun ConsoleNavHost(
                 // «Asignar con IA y por voz» en la cabecera, solo si la API lo permite a esta cuenta.
                 if (asistenteDisponible) {
                     NxCabeceraAcciones {
-                        NxAccionCabecera(Icons.Outlined.AutoAwesome, "Asignar con IA y por voz", onClick = { asistenteAbierto = true })
+                        NxAccionCabecera(Icons.Outlined.AutoAwesome, if (asistenteParaMi) "Asignarme con IA y por voz" else "Asignar con IA y por voz", onClick = { asistenteAbierto = true })
                     }
                 }
                 // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
@@ -950,7 +954,9 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.More) {
                 ModulosScreen(
                     extras = extras,
-                    tieneClientes = tieneClientes,
+                    // Punto 2.1 (Adam, 13-12-2026: «El módulo de clientes pues lo vamos a quitar»): fuera del menú, como
+                    // en la web. Cada cliente vive en Proyectos, Servicios u Operativo; su ficha sigue abriendo por enlace.
+                    tieneClientes = false,
                     onAbrir = { modulo ->
                         val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                         navController.navigate(ruta) { launchSingleTop = true }

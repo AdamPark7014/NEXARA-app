@@ -12,6 +12,8 @@ import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
 import mx.nexara.mobile.nativeapp.data.api.CambiarEstadoProyectoRequest
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoExpedienteDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoPlaneacionDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 
@@ -41,6 +43,12 @@ class CoreExtrasRepository(context: Context) {
 
     suspend fun proyecto(id: Long): ProyectoDetalleDto =
         withContext(Dispatchers.IO) { api.proyecto(id) }
+
+    suspend fun planeacionProyecto(id: Long): ProyectoPlaneacionDto =
+        withContext(Dispatchers.IO) { api.planeacionProyecto(id) }
+
+    suspend fun expedienteProyecto(id: Long): ProyectoExpedienteDto =
+        withContext(Dispatchers.IO) { api.expedienteProyecto(id) }
 
     suspend fun cambiarEstadoProyecto(
         id: Long,

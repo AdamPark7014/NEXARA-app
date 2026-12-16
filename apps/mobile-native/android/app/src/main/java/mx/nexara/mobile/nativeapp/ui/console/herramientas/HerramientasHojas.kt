@@ -56,6 +56,10 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.SeccionDestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -80,7 +84,8 @@ internal fun HojaPedirPrestamo(
     error: String?,
     buscar: suspend (String) -> List<KitPiezaDto>,
     cargarActividades: suspend () -> List<HerramientaActividadDto>,
-    onPedir: (piezaId: Long, regreso: LocalDate, motivo: String, actividadId: Long?) -> Unit,
+    cargarDestinos: suspend () -> OpcionesDestino,
+    onPedir: (piezaId: Long, regreso: LocalDate, motivo: String, actividadId: Long?, destino: DestinoElegido) -> Unit,
     onCerrar: () -> Unit,
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -93,8 +98,12 @@ internal fun HojaPedirPrestamo(
     var actividades by remember { mutableStateOf<List<HerramientaActividadDto>>(emptyList()) }
     var actividad by remember { mutableStateOf<HerramientaActividadDto?>(null) }
     var menuAbierto by remember { mutableStateOf(false) }
+    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
+    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var opcionesDestino by remember { mutableStateOf<OpcionesDestino?>(null) }
 
     LaunchedEffect(Unit) { actividades = cargarActividades() }
+    LaunchedEffect(Unit) { opcionesDestino = cargarDestinos() }
 
     // Cambiar la consulta cancela la búsqueda en curso: siempre gana la última letra.
     LaunchedEffect(consulta) {
@@ -116,7 +125,10 @@ internal fun HojaPedirPrestamo(
     }
 
     val regreso = HerramientasRules.fecha(regresoTexto)
+    val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
+    val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
     val falta = HerramientasRules.faltaParaPedir(pieza?.id, regreso, motivo, hoy)
+        ?: HerramientasRules.faltaProposito(destino, proyectoId, clienteId)
 
     NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
@@ -187,10 +199,24 @@ internal fun HojaPedirPrestamo(
                 onValueChange = { regresoTexto = it },
             )
 
+            SeccionDestinoGasto(
+                destino = destino,
+                onDestino = { destino = it },
+                eleccion = eleccion,
+                onEleccion = { eleccion = it },
+                foraneo = false,
+                onForaneo = {},
+                opciones = opcionesDestino,
+                error = null,
+                habilitado = !enviando,
+                conForaneo = false,
+                titulo = "¿Para qué es?",
+            )
+
             NxFormTextField(
                 value = motivo,
                 onValueChange = { motivo = it.take(500) },
-                label = "¿Para qué la necesitas?",
+                label = "¿Por qué la necesitas?",
                 singleLine = false,
                 minLines = 2,
                 imeAction = ImeAction.Done,
@@ -236,8 +262,15 @@ internal fun HojaPedirPrestamo(
                 onClick = {
                     val id = pieza?.id
                     val fecha = regreso
-                    if (falta == null && id != null && fecha != null) {
-                        onPedir(id, fecha, motivo, actividad?.id)
+                    val para = destino
+                    if (falta == null && id != null && fecha != null && para != null) {
+                        onPedir(
+                            id,
+                            fecha,
+                            motivo,
+                            actividad?.id,
+                            DestinoElegido(destino = para, proyectoId = proyectoId, servicioClienteId = clienteId),
+                        )
                     }
                 },
             )

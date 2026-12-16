@@ -19,6 +19,11 @@ import retrofit2.http.Part
  */
 data class EstadoAsistenteDto(
     val disponible: Boolean = false,
+    /**
+     * Punto 3.17: quien no tiene gente a cargo solo se autoasigna. Llega con `disponible: false` (así una app vieja no
+     * le enseña el panel de repartir) y `paraMi: true`.
+     */
+    val paraMi: Boolean? = null,
     val modelo: String? = null,
     /** Frase en español para mostrar tal cual cuando la IA no está. */
     val mensaje: String? = null,
@@ -97,6 +102,8 @@ data class RespuestaAsistenteIaDto(
     val propuestas: List<PropuestaActividadDto>? = null,
     val aclaracion: String? = null,
     val opciones: OpcionesAsistenteDto? = null,
+    /** Solo en la autoasignación (3.17): quién escribe y a qué hora entra. */
+    val yo: PersonaAsignableDto? = null,
 )
 
 /** `GET users/assignable`: la web ya lo usa con nombre; la app solo lo leía para la hora de entrada. */
@@ -132,4 +139,8 @@ interface AsistenteIaApi {
     /** Crea la actividad con el cuerpo de la propuesta ya corregido. */
     @POST("activities")
     suspend fun crearActividad(@Body payload: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
+
+    /** Autoasignación (3.17): la API pone responsable y creador = quien la pide, y fija tiempo y entrega del título. */
+    @POST("me/activities")
+    suspend fun crearMiActividad(@Body payload: Map<String, @JvmSuppressWildcards Any?>): ResponseBody
 }

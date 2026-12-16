@@ -219,7 +219,7 @@ class HerramientasPorRolTest {
         assertEquals("Elige la herramienta.", HerramientasRules.faltaParaPedir(null, manana, "obra", hoy))
         assertEquals("Di cuándo la regresas.", HerramientasRules.faltaParaPedir(1L, null, "obra", hoy))
         assertEquals("La fecha de regreso ya pasó.", HerramientasRules.faltaParaPedir(1L, hoy.minusDays(1), "obra", hoy))
-        assertEquals("Escribe para qué la necesitas.", HerramientasRules.faltaParaPedir(1L, manana, "  ", hoy))
+        assertEquals("Escribe por qué la necesitas.", HerramientasRules.faltaParaPedir(1L, manana, "  ", hoy))
         assertNull(HerramientasRules.faltaParaPedir(1L, manana, "obra", hoy))
         // Regresarla el mismo día es válido.
         assertNull(HerramientasRules.faltaParaPedir(1L, hoy, "obra", hoy))

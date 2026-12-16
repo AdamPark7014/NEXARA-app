@@ -115,6 +115,9 @@ data class CotizacionDetalleUiState(
     /** Lo que contestó el servidor: el diálogo se queda abierto para que se lea. */
     val errorAccion: String? = null,
     val avisoAccion: String? = null,
+    /** «¿Para qué es?» (8.2): null mientras carga; solo se pide si el servidor dice `faltaDestino`. */
+    val opcionesDestino: OpcionesMandarA? = null,
+    val errorOpcionesDestino: String? = null,
 ) {
     val hayDatos: Boolean get() = cotizacion != null
 }
@@ -173,17 +176,43 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun limpiarAccion() = _state.update { it.copy(errorAccion = null, avisoAccion = null) }
 
-    fun marcarEnviada(medio: CotizacionesRules.MedioEnvio, onListo: () -> Unit) = accion(
+    /** Se piden una vez y solo si hacen falta; un fallo se dice y se puede reintentar. */
+    fun cargarOpcionesDestino() {
+        if (_state.value.opcionesDestino != null) return
+        _state.update { it.copy(errorOpcionesDestino = null) }
+        viewModelScope.launch {
+            try {
+                val opciones = repo.opcionesDestino()
+                _state.update { it.copy(opcionesDestino = opciones) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorOpcionesDestino = e.toUserMessage("No se pudieron cargar los proyectos")) }
+            }
+        }
+    }
+
+    /**
+     * Con [destino] (8.2), primero la manda a su proyecto o cliente y luego la marca. Si lo segundo falla, el
+     * destino ya quedó: al releer el servidor ya no lo pide y basta con volver a intentar.
+     */
+    fun marcarEnviada(medio: CotizacionesRules.MedioEnvio, destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accion(
         hecho = CotizacionesRules.AVISO_ENVIADA,
         fallo = "No se pudo marcar como enviada",
         onListo = onListo,
-    ) { repo.marcarEnviada(cotizacionId, medio.clave) }
+    ) {
+        destino?.let { repo.mandarA(cotizacionId, it) }
+        repo.marcarEnviada(cotizacionId, medio.clave)
+    }
 
-    fun aprobar(onListo: () -> Unit) = accion(
+    fun aprobar(destino: DestinoCotizacionElegido?, onListo: () -> Unit) = accion(
         hecho = CotizacionesRules.AVISO_APROBADA,
         fallo = "No se pudo marcar la cotización como ganada",
         onListo = onListo,
-    ) { repo.aprobar(cotizacionId) }
+    ) {
+        destino?.let { repo.mandarA(cotizacionId, it) }
+        repo.aprobar(cotizacionId)
+    }
 
     /** El estado lo decide el servidor: se relee en vez de adivinarlo, y un error deja todo como estaba. */
     private fun accion(hecho: String, fallo: String, onListo: () -> Unit, bloque: suspend () -> Unit) {

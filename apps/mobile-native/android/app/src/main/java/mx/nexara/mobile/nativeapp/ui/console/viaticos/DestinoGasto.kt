@@ -50,11 +50,13 @@ fun SeccionDestinoGasto(
     habilitado: Boolean,
     /** Vehículos no lleva «Fuera de la ciudad»: solo lo usan los rubros de viáticos. */
     conForaneo: Boolean = true,
+    /** Herramientas pregunta «¿Para qué es?»; viáticos y vehículos, «¿De qué es?». */
+    titulo: String = "¿De qué es?",
 ) {
     var eligiendo by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NxSectionHeader(title = "¿De qué es?")
+        NxSectionHeader(title = titulo)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             DestinoGasto.entries.forEach { d ->
                 NxFilterChip(
@@ -124,7 +126,7 @@ fun SeccionDestinoGasto(
 /** Lista para elegir con buscador cuando son muchas. `opciones` nulo = todavía cargando. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HojaDeEleccion(
+internal fun HojaDeEleccion(
     titulo: String,
     opciones: List<Pair<Long, String>>?,
     vacio: String,

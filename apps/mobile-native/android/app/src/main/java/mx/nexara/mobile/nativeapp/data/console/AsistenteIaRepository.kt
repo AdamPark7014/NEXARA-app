@@ -74,6 +74,11 @@ class AsistenteIaRepository(context: Context) {
         idCreado(apiCrear.crearActividad(payload).string())
     }
 
+    /** Autoasignación con IA (3.17): la misma propuesta, pero entra por el alta propia. */
+    suspend fun crearMia(payload: Map<String, Any?>): Long? = withContext(Dispatchers.IO) {
+        idCreado(apiCrear.crearMiActividad(payload).string())
+    }
+
     companion object {
         /** El API corta la interpretación a los ~10 s con un reintento; el dictado largo puede tardar más. */
         const val ESPERA_IA_SEGUNDOS = 60L

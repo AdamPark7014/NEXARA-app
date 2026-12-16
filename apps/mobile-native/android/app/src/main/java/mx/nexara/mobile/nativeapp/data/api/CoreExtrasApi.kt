@@ -40,6 +40,14 @@ interface CoreExtrasApi {
     @GET("proyectos/{id}")
     suspend fun proyecto(@Path("id") id: Long): ProyectoDetalleDto
 
+    /** Plan del proyecto: aquí solo se leen la fecha esperada (3.11) y el reparto por persona (3.5). */
+    @GET("proyectos/{id}/planeacion")
+    suspend fun planeacionProyecto(@Path("id") id: Long): ProyectoPlaneacionDto
+
+    /** Expediente: el flujo del prospecto al cierre (3.1) y los diseños con su actividad (3.16). */
+    @GET("proyectos/{id}/expediente")
+    suspend fun expedienteProyecto(@Path("id") id: Long): ProyectoExpedienteDto
+
     /** Pide `activities.manage`. Cancelar exige motivo; contesta el proyecto ya cambiado. */
     @PATCH("proyectos/{id}/estado")
     suspend fun cambiarEstadoProyecto(
@@ -345,6 +353,86 @@ data class ProyectoResumenSaludDto(
 data class ProyectoCompletitudDto(
     val fichaOk: Boolean? = null,
     val planOk: Boolean? = null,
+    /** Lo que falta según la API (`proyecto-completitud.ts`); 3.9 trae «Equipo con su papel». API vieja = null. */
+    val faltantes: List<ProyectoFaltanteDto>? = null,
+)
+
+data class ProyectoFaltanteDto(val clave: String? = null, val etiqueta: String? = null, val ayuda: String? = null)
+
+/** `GET proyectos/:id/planeacion`, solo lo que pinta el teléfono. */
+data class ProyectoPlaneacionDto(
+    val fechaEsperada: FechaEsperadaDto? = null,
+    val reparto: RepartoDelPlanDto? = null,
+)
+
+/** `estado`: EN_FECHA · SE_ALARGA · SE_ACORTA · SIN_FECHA · SIN_PENDIENTE. */
+data class FechaEsperadaDto(
+    val estado: String? = null,
+    val fecha: String? = null,
+    val diferenciaDias: Int? = null,
+    val personas: Int? = null,
+    val personasDelPlan: Int? = null,
+)
+
+/** `origen`: PAREJO · AJUSTADO. */
+data class RepartoDelPlanDto(
+    val origen: String? = null,
+    val dias: Int? = null,
+    val personas: List<PersonaDelRepartoDto>? = null,
+    val completo: Boolean? = null,
+)
+
+data class PersonaDelRepartoDto(
+    val userId: Long? = null,
+    val nombre: String? = null,
+    val partidas: List<PartidaDeLaPersonaDto>? = null,
+    val horas: Double? = null,
+    val horasPorDia: Double? = null,
+    val pasaLaJornada: Boolean? = null,
+)
+
+data class PartidaDeLaPersonaDto(
+    val concepto: String? = null,
+    val cantidad: Double? = null,
+    val horas: Double? = null,
+    val porDia: Double? = null,
+)
+
+/** `GET proyectos/:id/expediente`, solo lo que pinta el teléfono (sin montos). */
+data class ProyectoExpedienteDto(
+    val flujo: FlujoProyectoDto? = null,
+    val disenos: List<DisenoDelProyectoDto>? = null,
+)
+
+data class FlujoProyectoDto(
+    val pasos: List<PasoFlujoDto>? = null,
+    val actual: String? = null,
+    val anterior: Boolean? = null,
+    val cancelado: Boolean? = null,
+)
+
+/** `estado`: hecho · actual · pendiente · saltado · no_aplica. */
+data class PasoFlujoDto(
+    val clave: String? = null,
+    val titulo: String? = null,
+    val estado: String? = null,
+    val detalle: String? = null,
+)
+
+data class DisenoDelProyectoDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val estado: String? = null,
+    val hechoPor: String? = null,
+    val actividad: ActividadDelDisenoDto? = null,
+)
+
+data class ActividadDelDisenoDto(
+    val id: Long? = null,
+    val titulo: String? = null,
+    val estatus: String? = null,
+    val horasPlan: Double? = null,
+    val horasReales: Double? = null,
 )
 
 /** Una etapa del cronograma. */

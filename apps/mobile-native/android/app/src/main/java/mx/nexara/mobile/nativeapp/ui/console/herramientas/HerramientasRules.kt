@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGasto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
 /**
@@ -513,7 +514,18 @@ object HerramientasRules {
         piezaId == null -> "Elige la herramienta."
         regreso == null -> "Di cuándo la regresas."
         regreso.isBefore(hoy) -> "La fecha de regreso ya pasó."
-        motivo.isBlank() -> "Escribe para qué la necesitas."
+        motivo.isBlank() -> "Escribe por qué la necesitas."
+        else -> null
+    }
+
+    /**
+     * Propósito del préstamo (reestructura 10.5), con los textos de la web (`propositoParaEnviar`).
+     * La API lo deja opcional por las apps viejas, pero la web y esta app ya no dejan pedir sin él.
+     */
+    fun faltaProposito(destino: DestinoGasto?, proyectoId: Long?, clienteId: Long?): String? = when {
+        destino == null -> "Elige para qué es: proyecto, servicio u operativo."
+        destino == DestinoGasto.PROYECTO && proyectoId == null -> "Elige el proyecto."
+        destino == DestinoGasto.SERVICIO && clienteId == null -> "Elige el cliente de servicio."
         else -> null
     }
 

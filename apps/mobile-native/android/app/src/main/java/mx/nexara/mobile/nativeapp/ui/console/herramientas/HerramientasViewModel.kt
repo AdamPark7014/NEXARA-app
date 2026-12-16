@@ -21,6 +21,8 @@ import mx.nexara.mobile.nativeapp.data.console.EscaneoRepository
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
@@ -278,11 +280,17 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { repo.misActividades() }.getOrDefault(emptyList())
     }
 
+    /** Si falla, listas vacías: «Operativo» sigue sirviendo (igual que la web). */
+    suspend fun destinos(): OpcionesDestino = withContext(Dispatchers.IO) {
+        runCatching { repo.destinos() }.getOrDefault(OpcionesDestino())
+    }
+
     fun pedirPrestamo(
         piezaId: Long,
         regreso: LocalDate,
         motivo: String,
         actividadId: Long?,
+        destino: DestinoElegido?,
         onListo: () -> Unit,
     ) = accion(
         fallo = "No se pudo pedir el préstamo",
@@ -292,7 +300,7 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
             onListo()
         },
     ) {
-        repo.pedirPrestamo(piezaId, regreso, motivo, actividadId, hoy)
+        repo.pedirPrestamo(piezaId, regreso, motivo, actividadId, hoy, destino)
         HerramientasRules.AVISO_PRESTAMO_PEDIDO
     }
 

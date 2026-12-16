@@ -76,6 +76,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.data.api.ProyectoExpedienteDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoPlaneacionDto
 
 data class ProyectoDetalleUiState(
     val cargando: Boolean = true,
@@ -84,6 +86,10 @@ data class ProyectoDetalleUiState(
     val proyecto: ProyectoDetalleDto? = null,
     val cambiando: Boolean = false,
     val errorCambio: String? = null,
+    /** Fecha esperada (3.11) y reparto por persona (3.5). Se lee aparte: si falla, la ficha sigue. */
+    val planeacion: ProyectoPlaneacionDto? = null,
+    /** Flujo del prospecto al cierre (3.1) y diseños con su actividad (3.16). Igual: opcional. */
+    val expediente: ProyectoExpedienteDto? = null,
 )
 
 class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
@@ -97,8 +103,18 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     val puedeCambiarEstado: Boolean
         get() = auth.loadSession()?.let { u -> u.isSuperAdmin || "activities.manage" in u.permissions } ?: false
 
+    /** Quien mira: en «Lo que le toca a cada quien» va primero y se llama «Tú». */
+    val yo: Long? get() = auth.loadSession()?.id
+
     fun cargar(id: Long, refresco: Boolean = false) {
         _state.update { if (refresco) it.copy(refrescando = true) else it.copy(cargando = true, error = null) }
+        // En paralelo con la ficha y sin tumbarla: una API vieja o sin permiso de consola solo no los pinta.
+        viewModelScope.launch {
+            runCatching { repo.planeacionProyecto(id) }.onSuccess { r -> _state.update { it.copy(planeacion = r) } }
+        }
+        viewModelScope.launch {
+            runCatching { repo.expedienteProyecto(id) }.onSuccess { r -> _state.update { it.copy(expediente = r) } }
+        }
         viewModelScope.launch {
             try {
                 val p = repo.proyecto(id)
@@ -209,14 +225,16 @@ fun ProyectoDetalleScreen(
                             }
                         }
                     }
-                    if (ProyectoDetalleRules.conteo(p, seccion) == 0) {
+                    val conDisenos = seccion == ProyectoDetalleRules.Seccion.DOCUMENTOS &&
+                        !state.expediente?.disenos.isNullOrEmpty()
+                    if (ProyectoDetalleRules.conteo(p, seccion) == 0 && !conDisenos) {
                         item(key = "vacio-${seccion.name}") {
                             MoreTarjeta { Text(ProyectoDetalleRules.vacio(seccion), fontSize = 15.sp, color = NxUi.Fg2) }
                         }
                     }
                     when (seccion) {
                         ProyectoDetalleRules.Seccion.RESUMEN -> {
-                            val faltan = ProyectoDetalleRules.faltantes(p)
+                            val faltan = ProyectoPlanRules.faltantes(p)
                             if (faltan.isNotEmpty()) {
                                 item(key = "falta") {
                                     MoreTarjeta {
@@ -240,6 +258,20 @@ fun ProyectoDetalleScreen(
                                 }
                             }
                             item(key = "resumen") { Resumen(p) }
+                            ProyectoPlanRules.textoFechaEsperada(state.planeacion?.fechaEsperada)?.let { texto ->
+                                item(key = "fecha-esperada") {
+                                    MoreTarjeta { Text(texto, fontSize = 14.sp, color = NxUi.Fg2) }
+                                }
+                            }
+                            val flujo = ProyectoPlanRules.pasosDelFlujo(state.expediente?.flujo)
+                            if (flujo.isNotEmpty()) {
+                                item(key = "flujo") {
+                                    MoreTarjeta {
+                                        Text("Del prospecto al cierre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                                        Cronologia(flujo)
+                                    }
+                                }
+                            }
                         }
                         ProyectoDetalleRules.Seccion.CRONOGRAMA ->
                             items(ProyectoDetalleRules.etapasVivas(p.milestones), key = { "etapa-${it.id}" }) { e ->
@@ -269,17 +301,55 @@ fun ProyectoDetalleScreen(
                                     estado = ProyectoDetalleRules.etiquetaRequerimiento(r.status),
                                 )
                             }
-                        ProyectoDetalleRules.Seccion.EQUIPO ->
+                        ProyectoDetalleRules.Seccion.EQUIPO -> {
                             items(p.members.orEmpty(), key = { "miembro-${it.id}" }) { m ->
                                 Renglon(
                                     titulo = m.user?.nombre.orEmpty(),
                                     detalle = ProyectoDetalleRules.etiquetaRol(m.rolEtiqueta, m.role),
                                 )
                             }
-                        ProyectoDetalleRules.Seccion.DOCUMENTOS ->
+                            // 3.5: lo que le toca a cada quien del plan y cuánto por día.
+                            val reparto = state.planeacion?.reparto
+                            val yo = vm.yo
+                            val deCadaQuien = ProyectoPlanRules.repartoVisible(reparto, yo)
+                            if (reparto != null && deCadaQuien.isNotEmpty() && !ProyectoDetalleRules.cerrado(p.status)) {
+                                item(key = "reparto-titulo") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Subtitulo("Lo que le toca a cada quien")
+                                        Text(ProyectoPlanRules.pieDelReparto(reparto), fontSize = 13.sp, color = NxUi.Fg2)
+                                    }
+                                }
+                                items(deCadaQuien, key = { "reparto-${it.userId}" }) { x ->
+                                    Renglon(
+                                        titulo = if (x.userId == yo) "Tú" else x.nombre?.trim().orEmpty().ifEmpty { "Persona" },
+                                        detalle = listOf(ProyectoPlanRules.horasDe(x), ProyectoPlanRules.partidasDe(x))
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" · "),
+                                        estado = if (x.pasaLaJornada == true) "No cabe en su jornada" else null,
+                                    )
+                                }
+                            }
+                        }
+                        ProyectoDetalleRules.Seccion.DOCUMENTOS -> {
                             items(p.documents.orEmpty(), key = { "doc-${it.id}" }) { d ->
                                 Renglon(titulo = d.nombre.orEmpty(), detalle = "Se abre desde la computadora")
                             }
+                            // 3.16: cada diseño de cámaras junto a la actividad de la que sale y su tiempo.
+                            val disenos = state.expediente?.disenos.orEmpty().filter { it.id != null }
+                            if (disenos.isNotEmpty()) {
+                                item(key = "disenos-titulo") { Subtitulo("Planos y diseños") }
+                                items(disenos, key = { "diseno-${it.id}" }) { d ->
+                                    Renglon(
+                                        titulo = d.nombre?.trim().orEmpty().ifEmpty { "Diseño ${d.id}" },
+                                        detalle = listOfNotNull(
+                                            ProyectoPlanRules.fraseActividadDelDiseno(d.actividad),
+                                            d.hechoPor?.trim()?.ifEmpty { null }?.let { "Lo armó $it" },
+                                        ).joinToString(" · "),
+                                        onClick = d.actividad?.id?.let { id -> { onOpenActivity(id, null) } },
+                                    )
+                                }
+                            }
+                        }
                         ProyectoDetalleRules.Seccion.ACTIVIDADES ->
                             items(p.activities.orEmpty(), key = { "act-${it.id}" }) { a ->
                                 Renglon(

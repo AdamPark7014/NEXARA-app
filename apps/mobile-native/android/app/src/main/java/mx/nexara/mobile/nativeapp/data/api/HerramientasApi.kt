@@ -166,7 +166,21 @@ data class PedirPrestamoBody(
     val startDate: String,
     val expectedReturnDate: String,
     val activityId: Long? = null,
+    /** Propósito (reestructura 10.5): PROYECTO, SERVICIO u OPERATIVO, con su liga. La API lo valida. */
+    val destino: String? = null,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
 )
+
+/** `GET tool-requests/destinos`: lo que se ofrece en «¿Para qué es?». */
+data class DestinosHerramientaDto(
+    val proyectos: List<ProyectoDestinoHerramientaDto>? = null,
+    val servicios: List<ServicioDestinoDto>? = null,
+)
+
+data class ProyectoDestinoHerramientaDto(val id: Long? = null, val title: String? = null)
+
+data class ServicioDestinoDto(val id: Long? = null, val nombre: String? = null)
 
 /** Una petición de más plazo esperando decisión (`GET tool-requests/renewals/pending`). */
 data class RenovacionPendienteDto(
@@ -222,6 +236,10 @@ interface HerramientasApi {
     /** `GET tool-requests/mis-actividades`: mis actividades abiertas, para ligar el préstamo. */
     @GET("tool-requests/mis-actividades")
     suspend fun misActividades(): List<HerramientaActividadDto>
+
+    /** `GET tool-requests/destinos`: proyectos vivos y clientes de servicio vigentes. */
+    @GET("tool-requests/destinos")
+    suspend fun destinos(): DestinosHerramientaDto
 
     /** `POST tool-requests`: queda `PENDING` hasta que Iván la apruebe. */
     @POST("tool-requests")
