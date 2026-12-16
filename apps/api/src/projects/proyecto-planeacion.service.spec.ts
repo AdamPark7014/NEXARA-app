@@ -123,8 +123,8 @@ describe('ProyectoPlaneacionService con Parámetros › Proyectos', () => {
 
   describe('ocupación de una persona antes de sumarla (3.10)', () => {
     const PLAN = { personas: 2, partidas: [{ concepto: 'Cámaras', cantidad: 40, horasPorUnidad: 2 }] };
-    const armarOcupacion = (otros: unknown[], responsableId = 2) => {
-      const a = armar({ responsableId });
+    const armarOcupacion = (otros: unknown[], responsableId = 2, fechas: Record<string, unknown> = {}) => {
+      const a = armar({ responsableId, ...fechas });
       a.prisma.operationalProject.findMany = jest.fn(async () => otros);
       a.prisma.activity = { count: jest.fn(async () => 3) };
       a.prisma.activityAssignee.aggregate.mockResolvedValue({ _sum: { horasReales: 0 } });
@@ -154,6 +154,49 @@ describe('ProyectoPlaneacionService con Parámetros › Proyectos', () => {
     it('con solo actividades abiertas allá, pero fuera de su equipo, no hay de dónde sacarla', async () => {
       const r = await armarOcupacion([{ ...OTRO, members: [] }]).s.ocupacion(7, 15, 1, { id: 2 });
       expect(r.proyectos[0]).toMatchObject({ enEquipo: false });
+    });
+
+    // Adam, 16-12-2026: «que detecte cuando quieras poner a alguien en otro que ya está… planeado en esa misma fecha».
+    describe('las fechas de los dos proyectos', () => {
+      const ESTE = { startDate: new Date('2027-01-04T00:00:00Z'), endDate: new Date('2027-01-22T00:00:00Z') };
+      const en = (startDate: string | null, endDate: string | null, extra: Record<string, unknown> = {}) => ({
+        ...OTRO, startDate: startDate ? new Date(`${startDate}T00:00:00Z`) : null, endDate: endDate ? new Date(`${endDate}T00:00:00Z`) : null, ...extra,
+      });
+
+      it('marca el proyecto que se cruza con las fechas de este y dice sus fechas', async () => {
+        const r = await armarOcupacion([en('2027-01-15', '2027-02-10')], 2, ESTE).s.ocupacion(7, 15, 1, { id: 2 });
+        expect(r.proyectos[0]).toMatchObject({ inicioPlaneado: new Date('2027-01-15T00:00:00Z'), seCruza: true });
+      });
+
+      it('uno que termina antes de que este empiece no se cruza', async () => {
+        const r = await armarOcupacion([en('2026-12-01', '2027-01-03')], 2, ESTE).s.ocupacion(7, 15, 1, { id: 2 });
+        expect(r.proyectos[0]).toMatchObject({ seCruza: false });
+      });
+
+      it('los días de la orilla cuentan: si aquel termina el día que este empieza, se cruzan', async () => {
+        const r = await armarOcupacion([en('2026-12-01', '2027-01-04')], 2, ESTE).s.ocupacion(7, 15, 1, { id: 2 });
+        expect(r.proyectos[0]).toMatchObject({ seCruza: true });
+      });
+
+      it('sin fechas en alguno de los dos no se sabe: no lo afirma', async () => {
+        expect((await armarOcupacion([en(null, null)], 2, ESTE).s.ocupacion(7, 15, 1, { id: 2 })).proyectos[0].seCruza).toBeNull();
+        expect((await armarOcupacion([en('2027-01-15', '2027-02-10')]).s.ocupacion(7, 15, 1, { id: 2 })).proyectos[0].seCruza).toBeNull();
+      });
+
+      it('un proyecto sin fin cuenta desde su inicio en adelante', async () => {
+        const r = await armarOcupacion([en('2027-01-10', null)], 2, ESTE).s.ocupacion(7, 15, 1, { id: 2 });
+        expect(r.proyectos[0]).toMatchObject({ seCruza: true });
+      });
+
+      it('los que se cruzan van primero, y avisa cuántos son', async () => {
+        const r = await armarOcupacion(
+          [en('2026-11-01', '2026-12-01', { id: 3, title: 'Antes' }), en('2027-01-10', '2027-01-30', { id: 5, title: 'Encima' })],
+          2,
+          ESTE,
+        ).s.ocupacion(7, 15, 1, { id: 2 });
+        expect(r.proyectos.map((x: { proyectoId: number }) => x.proyectoId)).toEqual([5, 3]);
+        expect(r.cruces).toBe(1);
+      });
     });
 
     it('solo quien lleva este proyecto, o dirección, puede traerla de otro', async () => {

@@ -150,6 +150,31 @@ describe("SeccionEquipo · la persona ya está en otro proyecto", () => {
     expect(screen.queryByLabelText(/Pasarla a este proyecto/)).toBeNull();
   });
 
+  // Adam, 16-12-2026: «que detecte cuando quieras poner a alguien en otro que ya está… planeado en esa misma fecha».
+  it("si aquel proyecto cae en las mismas fechas lo dice primero, con sus fechas", async () => {
+    await elegirAna({
+      userId: 4, ocupado: true, puedesTraerla: true, cruces: 1,
+      proyectos: [{ ...EN_OTRO, inicioPlaneado: "2027-01-15T00:00:00.000Z", finPlaneado: "2027-02-10T00:00:00.000Z", seCruza: true }],
+    });
+    expect(
+      await screen.findByText(
+        "Ana López está en «CCTV Plaza Norte» (Plaza Norte) del 15 ene al 10 feb: se cruza con las fechas de este, con 3 actividades abiertas allá. Si sale, ese proyecto se atrasa 5 días.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("de un proyecto en otras fechas no la saca: queda en los dos sin tocar nada", async () => {
+    await elegirAna({
+      userId: 4, ocupado: true, puedesTraerla: true, cruces: 0,
+      proyectos: [{ ...EN_OTRO, inicioPlaneado: "2026-11-01T00:00:00.000Z", finPlaneado: "2026-12-01T00:00:00.000Z", seCruza: false }],
+    });
+    expect(await screen.findByText("Ana López está en «CCTV Plaza Norte» (Plaza Norte) en otras fechas (del 1 nov al 1 dic): no se cruza con este, puede estar en los dos.")).toBeTruthy();
+    const casilla = (await screen.findByLabelText("Pasarla a este proyecto: sale de «CCTV Plaza Norte»")) as HTMLInputElement;
+    expect(casilla.checked).toBe(false);
+    sumar();
+    await waitFor(() => expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Coloca las cámaras" }));
+  });
+
   it("si está libre no aparece ningún aviso, y si la consulta falla igual se puede sumar", async () => {
     await elegirAna({ userId: 4, ocupado: false, puedesTraerla: true, proyectos: [] });
     expect(screen.queryByText(/está en «/)).toBeNull();

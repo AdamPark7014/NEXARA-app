@@ -19,18 +19,39 @@ import { PersonaSelect } from "./personas";
 import type { SeccionProps } from "./tipos";
 import styles from "./secciones.module.css";
 
-/** «Está en «X» (cliente), con 3 actividades abiertas. Si sale, ese proyecto se atrasa 5 días.» (punto 3.10) */
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+/** «15 ene» de una fecha de solo día (se guarda a medianoche UTC). */
+const diaCorto = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? `${d.getUTCDate()} ${MESES[d.getUTCMonth()]}` : null;
+};
+function rango(o: OtroProyectoDePersona): string | null {
+  const desde = o.inicioPlaneado ? diaCorto(o.inicioPlaneado) : null;
+  if (!desde) return null;
+  const hasta = o.finPlaneado ? diaCorto(o.finPlaneado) : null;
+  return hasta ? `del ${desde} al ${hasta}` : `desde el ${desde}`;
+}
+
+/**
+ * Punto 3.10 y Adam 16-12-2026 («que detecte cuando quieras poner a alguien en otro que ya está… planeado en esa
+ * misma fecha»): «Está en «X» (cliente) del 15 ene al 10 feb: se cruza con las fechas de este, con 3 actividades
+ * abiertas allá. Si sale, ese proyecto se atrasa 5 días.»
+ */
 export function fraseDeOtroProyecto(nombre: string, o: OtroProyectoDePersona): string {
   const donde = `${nombre} está en «${o.titulo}»${o.cliente ? ` (${o.cliente})` : ""}`;
-  const abiertas = o.actividadesAbiertas
-    ? `, con ${o.actividadesAbiertas} ${o.actividadesAbiertas === 1 ? "actividad abierta" : "actividades abiertas"}`
-    : "";
+  const fechas = rango(o);
+  const n = o.actividadesAbiertas;
+  if (o.seCruza === false && !o.esResponsable) {
+    return `${donde} en otras fechas${fechas ? ` (${fechas})` : ""}: no se cruza con este, puede estar en los dos.`;
+  }
+  const abiertas = n ? `, con ${n} ${n === 1 ? "actividad abierta" : "actividades abiertas"}${o.seCruza ? " allá" : ""}` : "";
   const dias = o.diasDeAtrasoSiSale ?? 0;
   const cierre = o.esResponsable
     ? " Lleva ese proyecto: se queda en los dos."
     : dias > 0
       ? ` Si sale, ese proyecto se atrasa ${dias} ${dias === 1 ? "día" : "días"}.`
       : "";
+  if (o.seCruza) return `${donde}${fechas ? ` ${fechas}` : ""}: se cruza con las fechas de este${abiertas}.${cierre}`;
   return `${donde}${abiertas}.${cierre}`;
 }
 
@@ -60,7 +81,10 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
     // Si la consulta falla no se estorba: la persona se puede sumar igual, solo sin el aviso.
     ocupacionDePersona(token, p.id, userId)
       .then((r) => {
-        if (vigente) setOcupacion(r);
+        if (!vigente) return;
+        setOcupacion(r);
+        // De un proyecto en otras fechas no se le saca: puede estar en los dos.
+        setSeQueda(r.proyectos.filter((o) => o.seCruza === false).map((o) => o.proyectoId));
       })
       .catch(() => undefined);
     return () => {

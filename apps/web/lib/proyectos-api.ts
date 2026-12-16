@@ -648,7 +648,11 @@ export type OtroProyectoDePersona = {
   titulo: string;
   cliente: string | null;
   estado: string;
+  /** Falta contra una API anterior. */
+  inicioPlaneado?: string | null;
   finPlaneado: string | null;
+  /** Sus fechas se cruzan con las de este proyecto; `null` si falta alguna fecha. Falta contra una API anterior. */
+  seCruza?: boolean | null;
   actividadesAbiertas: number;
   /** Está en el equipo de aquel proyecto: de ahí sale si se le trae a este. */
   enEquipo?: boolean;
@@ -663,6 +667,8 @@ export type OcupacionDePersona = {
   ocupado: boolean;
   /** Traerla de otro proyecto solo lo hace quien lleva este, o dirección. Falta contra una API anterior. */
   puedesTraerla?: boolean;
+  /** Cuántos de esos proyectos caen en las mismas fechas que este. Falta contra una API anterior. */
+  cruces?: number;
   proyectos: OtroProyectoDePersona[];
 };
 

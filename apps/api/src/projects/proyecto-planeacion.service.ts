@@ -20,6 +20,20 @@ type PlanGuardado = { personas?: number; diasPorSemana?: number; partidas?: Part
 /** Partidas de arranque con los rendimientos de fábrica; las de cada empresa salen de Parámetros › Proyectos. */
 export const PARTIDAS_SUGERIDAS: PartidaPlan[] = partidasSugeridas();
 
+/**
+ * ¿Se cruzan las fechas planeadas de dos proyectos? Los días de la orilla cuentan. Sin inicio en alguno no se
+ * sabe (`null`); sin fin, el proyecto sigue de su inicio en adelante.
+ */
+export function seCruzanFechas(
+  a: { inicio?: Date | null; fin?: Date | null },
+  b: { inicio?: Date | null; fin?: Date | null },
+): boolean | null {
+  if (!a.inicio || !b.inicio) return null;
+  const finA = a.fin?.getTime() ?? Infinity;
+  const finB = b.fin?.getTime() ?? Infinity;
+  return a.inicio.getTime() <= finB && b.inicio.getTime() <= finA;
+}
+
 @Injectable()
 export class ProyectoPlaneacionService {
   constructor(
@@ -184,7 +198,7 @@ export class ProyectoPlaneacionService {
         ],
       },
       select: {
-        id: true, title: true, status: true, endDate: true, horasPorDia: true, planeacion: true, responsableId: true,
+        id: true, title: true, status: true, startDate: true, endDate: true, horasPorDia: true, planeacion: true, responsableId: true,
         client: { select: { name: true } },
         _count: { select: { members: true } },
         members: { where: { userId }, select: { id: true } },
@@ -207,7 +221,10 @@ export class ProyectoPlaneacionService {
         const restantes = Math.max(0, plan.horasPersona - Number(hechas._sum.horasReales ?? 0));
         const atraso = restantes > 0 && personas > 1 ? impactoDeCambiarPersonas(restantes, personas, personas - 1, o.horasPorDia, reglas) : null;
         return {
-          proyectoId: o.id, titulo: o.title, cliente: o.client?.name ?? null, estado: o.status, finPlaneado: o.endDate,
+          proyectoId: o.id, titulo: o.title, cliente: o.client?.name ?? null, estado: o.status,
+          inicioPlaneado: o.startDate ?? null, finPlaneado: o.endDate,
+          /** Sus fechas planeadas se cruzan con las de este (Adam, 16-12-2026); `null` si falta alguna fecha. */
+          seCruza: seCruzanFechas({ inicio: este?.startDate, fin: este?.endDate }, { inicio: o.startDate, fin: o.endDate }),
           actividadesAbiertas: abiertas,
           /** Está en el equipo de aquel proyecto: de ahí sale si se le trae a este. */
           enEquipo: (o.members?.length ?? 0) > 0,
@@ -218,9 +235,13 @@ export class ProyectoPlaneacionService {
         };
       }),
     );
+    // Lo que choca con las fechas de este va primero.
+    filas.sort((x, y) => Number(y.seCruza === true) - Number(x.seCruza === true));
     return {
       userId,
       ocupado: filas.length > 0,
+      /** Cuántos de esos proyectos caen en las mismas fechas que este. */
+      cruces: filas.filter((f) => f.seCruza === true).length,
       /** Traerla de otro proyecto solo lo hace quien lleva este, o dirección (Adam, 13-12-2026). */
       puedesTraerla: Boolean(actor && (actor.isSuperAdmin || este.responsableId === actor.id)),
       proyectos: filas,
