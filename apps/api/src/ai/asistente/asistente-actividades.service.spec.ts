@@ -62,6 +62,48 @@ describe('AsistenteActividadesService', () => {
     expect(res.propuestas[0].duracionOrigen).toBe('estimada');
   });
 
+  describe('solo para quien escribe (fila 3.17: autoasignarse con IA)', () => {
+    const tecnico = { id: 61, nombre: 'Antonio Hernández Ruiz', email: 'antonio.hernandez@nexara.com.mx', roleKey: 'ing_campo' };
+    const accionDeOtro = { tipo: 'tarea', sub: 'Entrega', titulo: 'Llevar DVR', detalle: null, quien: 'Luis', cliente: null, lugar: null, inicio: null, limite: null, min: null, prio: 'Media', encargo: 'despacho', comp: null, cant: null };
+
+    function armarPropio(salida: unknown) {
+      const a = armar(salida);
+      a.users.findOne.mockResolvedValue({ ...tecnico, puesto: 'Técnico', role: { orgRoleKey: null }, tipoContrato: null });
+      return a;
+    }
+
+    it('la propuesta sale a nombre de quien escribe aunque la IA nombre a otra persona, y no lee a quién puede asignar', async () => {
+      const { servicio, users } = armarPropio({ acciones: [accionDeOtro], aclaracion: null });
+      const res = await servicio.interpretar('voy a llevar el DVR con Luis', tecnico, 1, { soloParaMi: true });
+      expect(users.findAssignableUsers).not.toHaveBeenCalled();
+      expect(res.propuestas).toHaveLength(1);
+      expect(res.propuestas[0].responsable).toEqual({ id: 61, nombre: 'Antonio Hernández Ruiz' });
+      expect(res.propuestas[0].payload).toMatchObject({ responsableId: 61, creadoPorId: 61, assignmentCharge: 'ejecucion' });
+      expect(res.propuestas[0].faltantes).not.toContain('responsable');
+      expect(res.propuestas[0].ayudantes).toEqual([]);
+      // La tarjeta necesita saber quién es y a qué hora entra, sin pedir la lista de personas.
+      expect(res.yo).toMatchObject({ id: 61, nombre: 'Antonio Hernández Ruiz', email: 'antonio.hernandez@nexara.com.mx' });
+      expect(res.yo).toHaveProperty('horaEntrada');
+    });
+
+    it('sin la opción, todo sigue como siempre: reparte entre su gente', async () => {
+      const { servicio, users } = armarPropio({ acciones: [accionDeOtro], aclaracion: null });
+      users.findAssignableUsers.mockResolvedValue([{ id: 2, nombre: 'Luis Soto', email: 'luis@x.mx', horaEntrada: '08:00', horaSalida: '17:00' }]);
+      const res = await servicio.interpretar('que Luis lleve el DVR', tecnico, 1);
+      expect(users.findAssignableUsers).toHaveBeenCalled();
+      expect(res.propuestas[0].responsable?.id).toBe(2);
+      expect(res).not.toHaveProperty('yo');
+    });
+
+    it('alcance(): lo decide `quien-asigna.ts` con la base', async () => {
+      const conGente = (aCargo: number) =>
+        new AsistenteActividadesService({ user: { count: jest.fn().mockResolvedValue(aCargo) } } as never, {} as never, {} as never, {} as never);
+      await expect(conGente(2).alcance(tecnico)).resolves.toBe('EQUIPO');
+      await expect(conGente(0).alcance(tecnico)).resolves.toBe('PROPIO');
+      await expect(conGente(0).alcance({ ...tecnico, roleKey: 'rh' })).resolves.toBeNull();
+    });
+  });
+
   describe('estado()', () => {
     const conIa = (disponible: boolean) =>
       new AsistenteActividadesService({} as never, {} as never, { disponible: jest.fn().mockReturnValue(disponible) } as never, {} as never);

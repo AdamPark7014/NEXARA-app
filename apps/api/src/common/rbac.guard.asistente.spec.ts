@@ -43,9 +43,23 @@ describe('RbacGuard · «Asignar con IA» por gente a cargo', () => {
     await expect(guardia(3).canActivate(contexto(mando, 'POST', '/api/ai/voz/transcribir'))).resolves.toBe(true);
   });
 
-  it('sin gente a cargo no interpreta, pero sí puede preguntar si le toca', async () => {
-    await expect(guardia(0).canActivate(contexto(mando, 'POST', INTERPRETAR))).rejects.toBeInstanceOf(ForbiddenException);
+  // Fila 3.17 (Adam, 13-12-2026): quien no tiene gente a cargo también interpreta, solo para autoasignarse; el
+  // controlador le limita la propuesta a sí mismo (`ai.controller.asistente.spec.ts`).
+  it('sin gente a cargo también interpreta y dicta: lo usa para autoasignarse', async () => {
+    await expect(guardia(0).canActivate(contexto(mando, 'POST', INTERPRETAR))).resolves.toBe(true);
+    await expect(guardia(0).canActivate(contexto(mando, 'POST', '/api/ai/voz/transcribir'))).resolves.toBe(true);
     await expect(guardia(0).canActivate(contexto(mando, 'GET', '/api/ai/asistente/estado'))).resolves.toBe(true);
+  });
+
+  it('quien no lleva actividades propias y no tiene gente a cargo no interpreta', async () => {
+    const rh = { id: 50, email: 'tere@nexara.com.mx', roleKey: 'rh' };
+    await expect(guardia(0).canActivate(contexto(rh, 'POST', INTERPRETAR))).rejects.toBeInstanceOf(ForbiddenException);
+    const tiendas = { id: 90, email: 'play.review@nexara.com.mx', roleKey: ROLES.ADMINISTRATIVO };
+    await expect(guardia(0).canActivate(contexto(tiendas, 'POST', INTERPRETAR))).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('autoasignarse no abre ninguna otra ruta', async () => {
+    await expect(guardia(0).canActivate(contexto(mando, 'GET', '/api/account-access/x'))).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('tener gente a cargo no abre ninguna otra ruta', async () => {

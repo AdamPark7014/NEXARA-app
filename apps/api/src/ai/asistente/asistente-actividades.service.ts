@@ -18,7 +18,10 @@ import {
   type SalidaIA,
 } from './asistente-actividades.js';
 import { nombresPropiosDe } from './nombres.js';
-import { puedeAsignarConIa } from './quien-asigna.js';
+import { alcanceDeAsignarConIa, type AlcanceAsignarConIa } from './quien-asigna.js';
+import { accionesParaMi, soloParaQuienEscribe, tiposParaMi } from './para-mi.js';
+import { horarioDePersona } from '../../me/kpis-equipo.js';
+import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
 import { ESTATUS_CERRADOS } from '../../activities/rellenar-tiempos.js';
 import { fechaLocalISO } from './asistente-actividades.js';
 import type { Ausencia, CargaDia } from './disponibilidad.js';
@@ -37,6 +40,8 @@ export type RespuestaAsistente = {
   propuestas: PropuestaActividad[];
   aclaracion: string | null;
   uso: UsoClaude;
+  /** Solo cuando la propuesta es para quien escribe (fila 3.17): quién es y a qué hora entra, para la tarjeta. */
+  yo?: { id: number; nombre: string; email: string | null; horaEntrada: string | null };
   /**
    * Clientes y proyectos activos para que la tarjeta pueda cambiar el tipo (un servicio pide
    * cliente; una obra, proyecto) sin otra llamada. No van a la IA: no cuestan tokens.
@@ -68,9 +73,9 @@ export class AsistenteActividadesService {
     @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
-  /** Todo mando con gente a cargo y dirección (`quien-asigna.ts`). */
-  puedeUsar(user: { id?: number | string | null; email?: string | null } | null | undefined) {
-    return puedeAsignarConIa(this.prisma, user);
+  /** Para su equipo, solo para sí (quien no tiene gente a cargo; fila 3.17) o nada (`quien-asigna.ts`). */
+  alcance(user: Parameters<typeof alcanceDeAsignarConIa>[1]): Promise<AlcanceAsignarConIa> {
+    return alcanceDeAsignarConIa(this.prisma, user);
   }
 
   /**
@@ -86,12 +91,18 @@ export class AsistenteActividadesService {
     };
   }
 
-  async interpretar(texto: string, user: any, companyId: number | null): Promise<RespuestaAsistente> {
+  /**
+   * `soloParaMi`: quien no tiene gente a cargo se autoasigna. La única persona del catálogo es quien escribe y toda
+   * propuesta sale a su nombre (`para-mi.ts`); el prompt y la interpretación son los mismos.
+   */
+  async interpretar(texto: string, user: any, companyId: number | null, opciones: { soloParaMi?: boolean } = {}): Promise<RespuestaAsistente> {
     const tenantId = requireCompanyId(companyId);
     const instruccion = (texto || '').trim();
     if (!instruccion) throw new BadRequestException('Escribe qué necesitas.');
 
-    const catalogos = await this.catalogos(user, tenantId);
+    const soloParaMi = Boolean(opciones.soloParaMi);
+    const catalogos = await this.catalogos(user, tenantId, soloParaMi);
+    const yo = soloParaMi ? catalogos.personas[0] : null;
     const ahora = new Date();
     const peticion = peticionAsistente(instruccion, catalogos, ahora, user?.nombre ?? null);
     const { datos: salida, uso } = await this.claude.json<SalidaIA>({
@@ -108,20 +119,23 @@ export class AsistenteActividadesService {
     const tramoMaxM = this.parametros
       ? await this.parametros.numero('evidencias.tramo_max_m', tenantId).catch(() => TRAMO_MAX_FABRICA_M)
       : TRAMO_MAX_FABRICA_M;
-    const propuestas = construirPropuestas(datos.acciones, catalogos, {
+    const crea = tiposQueCrea(user?.email, user?.roleKey);
+    const armadas = construirPropuestas(yo ? accionesParaMi(datos.acciones, yo) : datos.acciones, catalogos, {
       creadoPorId: Number(user.id),
       ahora,
       instruccion,
       medianas,
       tramoMaxM,
-      tiposPermitidos: tiposQueCrea(user?.email, user?.roleKey),
+      tiposPermitidos: yo ? tiposParaMi(crea, yo.recibe ?? crea) : crea,
     });
+    const propuestas = yo ? soloParaQuienEscribe(armadas, yo) : armadas;
     // Se guarda lo propuesto para comparar con lo que de verdad se crea (`aprendizaje.ts`). Si falla no estorba.
     void this.registrarPropuestas(propuestas, Number(user?.id) || null, tenantId).catch(() => undefined);
     return {
       propuestas,
       aclaracion: datos?.aclaracion ?? (propuestas.length ? null : 'No encontré ninguna actividad en el texto: ¿qué hay que hacer y quién?'),
       uso,
+      ...(yo ? { yo: { id: yo.id, nombre: yo.nombre, email: yo.email ?? null, horaEntrada: yo.horaEntrada ?? null } } : {}),
       opciones: {
         clientes: catalogos.clientes
           .map((c) => ({ id: c.id, nombre: c.name }))
@@ -198,10 +212,30 @@ export class AsistenteActividadesService {
     return { ...r, dias: d };
   }
 
-  private async catalogos(user: any, companyId: number): Promise<CatalogosNexara> {
+  /** Quien escribe, con la forma de una persona asignable (su horario decide la hora de inicio y el final del día). */
+  private async yoComoPersona(user: any, conRol: any): Promise<Record<string, unknown>> {
+    const id = Number(user.id);
+    const propio = await Promise.resolve()
+      .then(() => this.prisma.user.findUnique({ where: { id }, select: { horario: { select: { horaEntrada: true, horaSalida: true, dias: true, graciaMin: true, jornadaOrdinariaMin: true } } } }))
+      .catch(() => null);
+    const horario = horarioDePersona(
+      resolveAccessScheduleKey({ isActive: true, roleKey: conRol?.roleKey ?? user?.roleKey ?? null, orgRoleKey: conRol?.role?.orgRoleKey ?? null, tipoContrato: conRol?.tipoContrato ?? null }),
+      propio?.horario ?? null,
+    );
+    return {
+      id,
+      nombre: conRol?.nombre ?? user?.nombre ?? 'Yo',
+      puesto: conRol?.puesto ?? null,
+      email: conRol?.email ?? user?.email ?? null,
+      horaEntrada: horario.entrada,
+      horaSalida: horario.salida,
+    };
+  }
+
+  private async catalogos(user: any, companyId: number, soloParaMi = false): Promise<CatalogosNexara> {
     const conRol = await this.users.findOne(user.id, companyId);
     const [personas, clientes, sucursales, proyectos, recientes] = await Promise.all([
-      this.users.findAssignableUsers({ ...user, role: conRol?.role }, companyId),
+      soloParaMi ? this.yoComoPersona(user, conRol).then((yo) => [yo]) : this.users.findAssignableUsers({ ...user, role: conRol?.role }, companyId),
       this.prisma.serviceClient.findMany({
         where: { companyId, isActive: true },
         select: { id: true, name: true },

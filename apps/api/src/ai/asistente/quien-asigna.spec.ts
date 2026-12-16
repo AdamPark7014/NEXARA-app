@@ -1,4 +1,4 @@
-import { puedeAsignarConIa, type ConteoDePersonas } from './quien-asigna.js';
+import { alcanceDeAsignarConIa, puedeAsignarConIa, type ConteoDePersonas } from './quien-asigna.js';
 
 type Persona = { id: number; email: string; managerId: number | null; isActive: boolean };
 
@@ -94,5 +94,40 @@ describe('quién usa «Asignar con IA»', () => {
   it('sin persona o sin id válido, no', async () => {
     expect(await puedeAsignarConIa(baseCon(EMPRESA), null)).toBe(false);
     expect(await puedeAsignarConIa(baseCon(EMPRESA), { id: null, email: 'operaciones@nexara.com.mx' })).toBe(false);
+  });
+});
+
+/**
+ * Fila 3.17 (Adam, 13-12): «hoy en día no pueden autoasignarse las actividades con IA». Quien no tiene gente a
+ * cargo también entra, pero solo para lo suyo.
+ */
+describe('alcance de «Asignar con IA»: al equipo o solo para uno mismo', () => {
+  const alcance = (actor: Parameters<typeof alcanceDeAsignarConIa>[1], personas = EMPRESA) =>
+    alcanceDeAsignarConIa(baseCon(personas), actor);
+
+  it('el mando con gente a cargo y dirección asignan a su equipo, como siempre', async () => {
+    expect(await alcance(EMPRESA.find((p) => p.id === 8)!)).toBe('EQUIPO');
+    expect(await alcance({ id: 1, email: 'gerencia@nexara.com.mx' })).toBe('EQUIPO');
+    expect(await alcance({ id: 77, email: 'obra@nexara.com.mx', roleKey: 'arquitecto' })).toBe('EQUIPO');
+  });
+
+  it('el técnico y el encargado sin gente a cargo lo usan solo para lo suyo', async () => {
+    expect(await alcance(EMPRESA.find((p) => p.id === 61)!)).toBe('PROPIO');
+    expect(await alcance(EMPRESA.find((p) => p.id === 41)!)).toBe('PROPIO');
+  });
+
+  it('quien no lleva actividades propias queda fuera: RH y la cuenta de revisión de las tiendas', async () => {
+    expect(await alcance({ id: 50, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toBeNull();
+    expect(await alcance({ id: 90, email: 'play.review@nexara.com.mx' })).toBeNull();
+  });
+
+  it('un cliente o una sucursal del portal nunca entran', async () => {
+    expect(await alcance({ id: 5, email: 'cliente@x.mx', isClient: true })).toBeNull();
+    expect(await alcance({ id: 6, email: 'sucursal@x.mx', isBranchUser: true })).toBeNull();
+  });
+
+  it('sin persona o sin id válido, no', async () => {
+    expect(await alcance(null)).toBeNull();
+    expect(await alcance({ id: null, email: 'antonio.hernandez@nexara.com.mx' })).toBeNull();
   });
 });

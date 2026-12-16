@@ -85,7 +85,7 @@ import CelebracionesBanner from "./CelebracionesBanner";
 import { ShellIcon } from "./ShellIcons";
 import ModuloTile from "@/components/ui/ModuloTile";
 import { tintaDeModulo } from "@/lib/tintas-modulo";
-import { useAsignarDisponible } from "./useAsignarDisponible";
+import { useAlcanceAsignar } from "./useAsignarDisponible";
 import { pestañasInferiores } from "./barra-inferior";
 import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
 import { INICIO_DE_CUADROS, esInicioDeCuadros, regresoDeCuadros } from "@/lib/inicio-cuadros";
@@ -214,7 +214,10 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const [asignarMounted, setAsignarMounted] = useState(false);
   /** El micrófono de la barra abre el cajón ya escuchando. */
   const [asignarDictar, setAsignarDictar] = useState(false);
-  const asignarDisponible = useAsignarDisponible(user?.token, panel === "erp");
+  /** `equipo`: reparte a su gente; `propio`: solo se autoasigna con IA (fila 3.17). */
+  const asignarAlcance = useAlcanceAsignar(user?.token, panel === "erp");
+  const asignarDisponible = asignarAlcance !== null;
+  const asignarParaMi = asignarAlcance === "propio";
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
   // El menú del servidor puede quitar o agregar módulos: el Inicio de cuadros espera a que llegue para no brincar.
@@ -1346,18 +1349,18 @@ export default function AppShell({ panel, children }: AppShellProps) {
           <ShellConnectionStatus />
 
           {asignarDisponible ? (
-            <div className={styles.asignar} role="group" aria-label="Asignar con IA">
+            <div className={styles.asignar} role="group" aria-label={asignarParaMi ? "Asignarme con IA" : "Asignar con IA"}>
               <button type="button" className={styles.asignarBtn} onClick={() => abrirAsignar(false)} aria-haspopup="dialog" aria-expanded={asignarOpen}>
                 <ShellIcon name="sparkle" size={16} />
-                <span className={styles.asignarLabel}>Asignar</span>
+                <span className={styles.asignarLabel}>{asignarParaMi ? "Asignarme" : "Asignar"}</span>
               </button>
               <button
                 type="button"
                 className={styles.asignarBtn}
                 onClick={() => abrirAsignar(true)}
                 aria-haspopup="dialog"
-                aria-label="Asignar dictando"
-                title="Asignar dictando"
+                aria-label={asignarParaMi ? "Asignarme dictando" : "Asignar dictando"}
+                title={asignarParaMi ? "Asignarme dictando" : "Asignar dictando"}
               >
                 <ShellIcon name="mic" size={16} />
               </button>
@@ -1583,6 +1586,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
         <AsignarConIa
           open={asignarOpen}
           dictar={asignarDictar}
+          paraMi={asignarParaMi}
           onClose={() => setAsignarOpen(false)}
           formularioHref={canCreateActivity ? NEW_ACTIVITY_PATH : null}
         />

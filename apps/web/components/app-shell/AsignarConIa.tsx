@@ -17,10 +17,13 @@ import styles from "./AsignarConIa.module.scss";
 export default function AsignarConIa({
   open,
   dictar,
+  paraMi = false,
   onClose,
   formularioHref,
 }: {
   open: boolean;
+  /** Quien no tiene gente a cargo: el cajón es para autoasignarse (el asistente lo sabe por la API). */
+  paraMi?: boolean;
   /** Abrió el micrófono: el asistente empieza a escuchar. */
   dictar: boolean;
   onClose: () => void;
@@ -74,9 +77,11 @@ export default function AsignarConIa({
           <ModuloTile tinta="inicio" glifo="sparkle" size={32} />
           <div className={styles.titulos}>
             <h2 id="asignar-ia-titulo" className={styles.titulo}>
-              Asignar con IA
+              {paraMi ? "Asignarme con IA" : "Asignar con IA"}
             </h2>
-            <p className={styles.subtitulo}>Dicta o escribe lo que hay que hacer. Tú revisas antes de crear nada.</p>
+            <p className={styles.subtitulo}>
+              {paraMi ? "Dicta o escribe lo que vas a hacer. Tú revisas antes de crear nada." : "Dicta o escribe lo que hay que hacer. Tú revisas antes de crear nada."}
+            </p>
           </div>
           <kbd className={styles.esc} aria-hidden="true">
             Esc

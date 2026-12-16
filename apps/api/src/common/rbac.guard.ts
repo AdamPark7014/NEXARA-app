@@ -12,7 +12,7 @@ import {
 } from './rbac/url-matrix.js';
 import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canManageTools } from '../tool-requests/tools-access.js';
-import { puedeAsignarConIa } from '../ai/asistente/quien-asigna.js';
+import { alcanceDeAsignarConIa } from '../ai/asistente/quien-asigna.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LEGACY_TO_V2, ROLES, type RoleKey } from './rbac/roles.v2.js';
@@ -48,10 +48,10 @@ export class RbacGuard extends AuthGuard('jwt') {
   }
 
   /** Sin inyectar Prisma: este guardia vive en más de cien módulos que no lo importan. */
-  private async tieneGenteACargo(user: { id?: number; email?: string | null }): Promise<boolean> {
+  private async usaAsignarConIa(user: { id?: number; email?: string | null; roleKey?: string | null; isClient?: boolean; isBranchUser?: boolean }): Promise<boolean> {
     try {
       const prisma = this.moduleRef?.get(PrismaService, { strict: false });
-      return prisma ? await puedeAsignarConIa(prisma as never, user) : false;
+      return prisma ? (await alcanceDeAsignarConIa(prisma as never, user)) !== null : false;
     } catch (error) {
       this.logger.warn(`No se pudo revisar la gente a cargo: ${String(error)}`);
       return false;
@@ -78,11 +78,12 @@ export class RbacGuard extends AuthGuard('jwt') {
       const method = (request.method as HttpMethod) ?? 'GET';
       const url = request.originalUrl || request.url || '';
       let result = checkUrlAccess(v2Role, url, method);
-      // «Asignar con IA» es de todo mando con gente a cargo, tenga el rol que tenga. Solo se pregunta
+      // «Asignar con IA» es de todo mando con gente a cargo, tenga el rol que tenga, y de quien lleva actividades
+      // propias, para autoasignarse (fila 3.17; el controlador le limita la propuesta a sí mismo). Solo se pregunta
       // a la base por estas rutas y cuando la matriz ya dijo que no.
       if (!result.allowed) {
         const delAsistente = checkUrlRules(ASISTENTE_IA_URL_RULES, url, method);
-        if (delAsistente.allowed && (await this.tieneGenteACargo(user))) result = delAsistente;
+        if (delAsistente.allowed && (await this.usaAsignarConIa(user))) result = delAsistente;
       }
       // Mesa contable concedida por persona (Contadora General): sin cambiarle el rol.
       if (!result.allowed && canUsarMesaContable(user.email)) {

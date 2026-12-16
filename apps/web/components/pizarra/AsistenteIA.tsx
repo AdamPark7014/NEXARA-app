@@ -56,6 +56,7 @@ import {
   conProyecto,
   correccionDe,
   crearActividad,
+  crearMiActividad,
   cupoEfectivo,
   encargoElegido,
   estadoAsistente,
@@ -119,16 +120,17 @@ type EtapaPropuesta = {
  * IA supuso lleva un punto ámbar. `obligado` = falta para confirmar: se queda abierto hasta llenarse.
  */
 /** La tarjeta de siempre en la pizarra; dentro del cajón de la barra superior, sin marco (el cajón ya lo es). */
-function Envoltura({ enPanel, children }: { enPanel: boolean; children: ReactNode }) {
+function Envoltura({ enPanel, paraMi, children }: { enPanel: boolean; paraMi: boolean; children: ReactNode }) {
+  const nombre = paraMi ? "Asignarme con IA" : "Asignar con IA";
   if (enPanel) {
     return (
-      <section className={s.caja} aria-label="Asignar con IA">
+      <section className={s.caja} aria-label={nombre}>
         {children}
       </section>
     );
   }
   return (
-    <Card pad className={s.caja} aria-label="Asignar con IA">
+    <Card pad className={s.caja} aria-label={nombre}>
       {children}
     </Card>
   );
@@ -202,6 +204,10 @@ function Renglon({
  * IA activa. La regla vive allá (`quien-asigna.ts`) y aquí no se repite. Si quien sí puede usarlo se
  * encuentra con que no hay IA, la API manda una frase (`mensaje`) y se muestra en lugar del panel; a quien
  * no le toca no le llega nada y no ve nada.
+ *
+ * Quien no tiene gente a cargo lo usa para autoasignarse (fila 3.17; la API manda `paraMi`): la tarjeta sale a su
+ * nombre, se crea como actividad propia (`POST me/activities`) y no ofrece lo que esa alta no guarda (equipo, cupo,
+ * herramientas, campos de evidencia) ni lo que en una autoasignación fija el sistema (tiempo y complejidad).
  */
 export default function AsistenteIA({
   onCreada,
@@ -221,7 +227,14 @@ export default function AsistenteIA({
   /** La API ya contestó (con o sin aviso): hasta entonces se aparta el lugar del aviso para que nada salte al llegar. */
   const [resuelto, setResuelto] = useState(false);
   const [personas, setPersonas] = useState<PersonaAsignable[]>([]);
+  /** Sin gente a cargo: solo se autoasigna (lo dice la API). */
+  const [paraMi, setParaMi] = useState(false);
   const v2 = useMemo(() => resolveV2RoleKey(user), [user]);
+  /** En la autoasignación la única persona es quien escribe; la API confirma después su hora de entrada. */
+  const yo = useMemo<PersonaAsignable[]>(
+    () => (user?.id ? [{ id: Number(user.id), nombre: user.nombre ?? "Tú", email: user.email ?? null }] : []),
+    [user?.id, user?.nombre, user?.email],
+  );
 
   useEffect(() => {
     if (!token) return;
@@ -230,6 +243,12 @@ export default function AsistenteIA({
       .then((r) => {
         if (!vivo) return;
         setResuelto(true);
+        if (!r.disponible && r.paraMi === true) {
+          setSinIa(null);
+          setParaMi(true);
+          setDisponible(true);
+          return;
+        }
         if (!r.disponible) {
           // Sin mensaje (quien no puede usarlo, o una API vieja) no se muestra nada, como siempre.
           const frase = typeof r.mensaje === "string" ? r.mensaje.trim() : "";
@@ -260,7 +279,8 @@ export default function AsistenteIA({
   return (
     <Contenido
       token={token}
-      personas={personas}
+      paraMi={paraMi}
+      personas={paraMi ? yo : personas}
       creadorEmail={user?.email ?? null}
       isSuperAdmin={Boolean(user?.isSuperAdmin)}
       v2={v2}
@@ -274,7 +294,8 @@ export default function AsistenteIA({
 
 function Contenido({
   token,
-  personas,
+  paraMi,
+  personas: personasDadas,
   creadorEmail,
   isSuperAdmin,
   v2,
@@ -284,6 +305,8 @@ function Contenido({
   verCosto,
 }: {
   token: string;
+  /** Autoasignación: todo sale a nombre de quien escribe y se crea como actividad propia. */
+  paraMi: boolean;
   personas: PersonaAsignable[];
   creadorEmail: string | null;
   isSuperAdmin: boolean;
@@ -316,6 +339,7 @@ function Contenido({
   const [escribiendo, setEscribiendo] = useState<Record<number, string | undefined>>({});
   /** Índices de evidencia que «Separar» dejó como renglones sueltos (por tarjeta). */
   const [evidenciaSueltos, setEvidenciaSueltos] = useState<Record<number, number[]>>({});
+  const personas = useMemo(() => (paraMi && respuesta?.yo ? [respuesta.yo] : personasDadas), [paraMi, respuesta, personasDadas]);
   const personasOrdenadas = useMemo(() => [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")), [personas]);
   /** Lo que ya estaba escrito cuando empezó el dictado: lo dicho se agrega después. */
   const base = useRef("");
@@ -576,6 +600,9 @@ function Contenido({
     }
   }, [proyectosPorTarjeta, token]);
 
+  /** La autoasignación entra por el alta propia: ahí la API pone responsable y creador, y fija tiempo y entrega. */
+  const crearUna = (payload: Record<string, unknown>) => (paraMi ? crearMiActividad(token, payload) : crearActividad(token, payload));
+
   const crear = async (i: number, p: PropuestaActividad) => {
     const { aj, payload, destinoEmail, motivos, pendiente, proyectoNuevo, campos, ayudantes, herramientas, cupo } = armar(p, i);
     if (motivos.length || estados[i]?.creando || estados[i]?.creada) return false;
@@ -624,10 +651,10 @@ function Contenido({
             last = hechas[n];
             continue;
           }
-          last = await crearActividad(token, parte.payload);
+          last = await crearUna(parte.payload);
           hechas[n] = last;
           const camposParte = parte.camposEvidencia ?? [];
-          if (camposParte.length) {
+          if (camposParte.length && !paraMi) {
             try {
               await definirCamposEvidencia(
                 token,
@@ -645,7 +672,7 @@ function Contenido({
         creada = last;
         multiCreada = true;
       } else {
-        creada = await crearActividad(token, payload);
+        creada = await crearUna(payload);
       }
     } catch (e) {
       setEstados((prev) => ({ ...prev, [i]: { error: formatApiError(e, "No se pudo crear.") } }));
@@ -653,7 +680,7 @@ function Contenido({
     }
     // Lo que hay que fotografiar por elemento (Cámara 1… antes, en progreso, después).
     let avisoCampos: string | undefined;
-    if (campos.length && !multiCreada) {
+    if (campos.length && !multiCreada && !paraMi) {
       try {
         await definirCamposEvidencia(
           token,
@@ -668,7 +695,7 @@ function Contenido({
       }
     }
     let avisoHerramientas: string | undefined;
-    if (herramientas.length) {
+    if (herramientas.length && !paraMi) {
       try {
         await definirRequisitos(
           token,
@@ -686,7 +713,8 @@ function Contenido({
     }
     // Como «Asignar»: LEAD + ayudantes con el tiempo estimado (y cupo en despacho a Luis/Antonio).
     let avisoEquipo: string | undefined;
-    const pasos = pasosEquipo(p, payload, destinoEmail, { cupo, ayudantes });
+    // En la autoasignación no hay equipo que armar: el alta propia ya deja a la persona como responsable.
+    const pasos = paraMi ? [] : pasosEquipo(p, payload, destinoEmail, { cupo, ayudantes });
     for (const paso of pasos) {
       try {
         await sumarAlEquipo(token, creada.id, paso);
@@ -739,15 +767,16 @@ function Contenido({
   const enUso = Boolean(texto.trim() || respuesta || ocupado);
 
   return (
-    <Envoltura enPanel={enPanel}>
+    <Envoltura enPanel={enPanel} paraMi={paraMi}>
       <div className={c.pila}>
         {enPanel ? null : (
           <div className={c.fila}>
             <AutoAwesomeOutlinedIcon className={s.icono} aria-hidden />
-            <strong>Asignar con IA</strong>
+            <strong>{paraMi ? "Asignarme con IA" : "Asignar con IA"}</strong>
             <span className={c.tenue}>Nada se crea hasta que confirmes.</span>
           </div>
         )}
+        {paraMi ? <p className={c.tenue}>Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado.</p> : null}
 
         <div className={s.entrada}>
           {dictado.soportado ? (
@@ -775,7 +804,11 @@ function Contenido({
               readOnly={dictado.estado !== "inactivo"}
               data-vivo={escuchando ? "true" : undefined}
               className={s.instruccion}
-              placeholder="Ej.: que Antonio vaya mañana a las 3 a Tox a revisar las cámaras, le lleva 2 horas; y que Carolina mande la cotización de Banorte para el viernes"
+              placeholder={
+                paraMi
+                  ? "Ej.: mañana a las 9 voy a Tox a revisar las cámaras de la entrada; y el viernes entrego el reporte de Banorte"
+                  : "Ej.: que Antonio vaya mañana a las 3 a Tox a revisar las cámaras, le lleva 2 horas; y que Carolina mande la cotización de Banorte para el viernes"
+              }
               aria-label="Instrucción para la IA"
               onChange={(e) => {
                 cronometro.arrancar();
@@ -1047,6 +1080,9 @@ function Contenido({
                   </div>
                 </Renglon>
 
+                {paraMi ? (
+                  <Renglon etiqueta="Responsable" valor={nombrePersona ?? "Tú"} nota="Para ti" />
+                ) : (
                 <Renglon
                   etiqueta="Responsable"
                   valor={nombrePersona ?? <span className={s.vacio}>Elige a quién</span>}
@@ -1099,8 +1135,9 @@ function Contenido({
                     </optgroup>
                   </Select>
                 </Renglon>
+                )}
 
-                {regla.ofrecer ? (
+                {paraMi ? null : regla.ofrecer ? (
                   <Renglon
                     etiqueta="Encargo"
                     valor={regla.valor === "despacho" ? "La reparte a su equipo" : regla.valor === "ejecucion" ? "La hace en persona" : <span className={s.vacio}>Elige</span>}
@@ -1488,6 +1525,14 @@ function Contenido({
                   </div>
                 </Renglon>
 
+                {paraMi && !sinTiempo ? (
+                  <Renglon
+                    etiqueta="Tiempo"
+                    valor={formatMinutes(duracion)}
+                    nota="Lo fija el sistema"
+                    explicacion="En una autoasignación el tiempo y la entrega salen del título al crearla; solo un superior los ajusta."
+                  />
+                ) : (
                 <Renglon
                   etiqueta="Tiempo"
                   valor={duracion ? formatMinutes(duracion) : <span className={s.vacio}>Elige cuánto tarda</span>}
@@ -1515,6 +1560,7 @@ function Contenido({
                     ))}
                   </Select>
                 </Renglon>
+                )}
 
                 {tiempoCambiado || aj.estandarCambiadoMotivo || abierto("motivoTiempo") ? (
                   <Renglon
@@ -1535,6 +1581,7 @@ function Contenido({
                   </Renglon>
                 ) : null}
 
+                {paraMi ? null : (
                 <Renglon
                   etiqueta="Complejidad"
                   valor={complejidad ? COMPLEJIDAD_UI[complejidad].label : <span className={s.vacio}>Sin elegir</span>}
@@ -1554,8 +1601,9 @@ function Contenido({
                     ))}
                   </Select>
                 </Renglon>
+                )}
 
-                {verCupo ? (
+                {verCupo && !paraMi ? (
                   <Renglon
                     etiqueta="Cupo"
                     valor={`${Math.max(1, cupo ?? 1)} persona${Math.max(1, cupo ?? 1) === 1 ? "" : "s"}`}
@@ -1573,6 +1621,8 @@ function Contenido({
                   </Renglon>
                 ) : null}
 
+                {paraMi ? null : (
+                <>
                 <Renglon
                   etiqueta="Ayudantes"
                   valor={ayudantes.length ? ayudantes.map((a) => a.nombre).join(", ") : <span className={s.vacio}>Ninguno</span>}
@@ -1646,6 +1696,8 @@ function Contenido({
                     }}
                   />
                 </Renglon>
+                </>
+                )}
 
                 {etapas[i]?.opciones?.length ? (
                   <Renglon

@@ -133,6 +133,8 @@ export type RespuestaAsistente = {
   uso: { modelo: string; tokensEntrada: number; tokensSalida: number; usdAprox: number | null } | null;
   /** Clientes y proyectos activos, para cambiar el tipo en la tarjeta (no pasan por la IA). */
   opciones?: { clientes: Referencia[]; proyectos: ProyectoOpcion[]; sucursales?: SucursalOpcion[] };
+  /** Solo cuando las propuestas son para quien escribe (autoasignación con IA): quién es y a qué hora entra. */
+  yo?: PersonaAsignable;
 };
 
 export type PersonaAsignable = {
@@ -161,9 +163,12 @@ async function pedir<T>(token: string, path: string, init?: RequestInit): Promis
 /**
  * `modelo` y `mensaje` son opcionales: quien no puede usar el asistente recibe solo `{ disponible: false }`, y a quien sí
  * puede la API le manda `mensaje` (una frase en español para mostrar tal cual) cuando la IA no está.
+ *
+ * `paraMi`: quien no tiene gente a cargo lo usa solo para autoasignarse. Llega con `disponible: false` (así una versión
+ * anterior no le enseña el panel de repartir) y las propuestas salen a su nombre.
  */
 export function estadoAsistente(token: string) {
-  return pedir<{ disponible: boolean; modelo?: string; mensaje?: string }>(token, "ai/asistente/estado");
+  return pedir<{ disponible: boolean; paraMi?: boolean; modelo?: string; mensaje?: string }>(token, "ai/asistente/estado");
 }
 
 /**
@@ -194,6 +199,14 @@ export function personasAsignables(token: string) {
 
 export function crearActividad(token: string, payload: Record<string, unknown>) {
   return pedir<{ id: number; anNumber?: string }>(token, "activities", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Autoasignación: la API pone responsable y creador = quien la pide, y fija tiempo y entrega desde el título. */
+export function crearMiActividad(token: string, payload: Record<string, unknown>) {
+  return pedir<{ id: number; anNumber?: string }>(token, "me/activities", {
     method: "POST",
     body: JSON.stringify(payload),
   });

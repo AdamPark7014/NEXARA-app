@@ -12,7 +12,7 @@ vi.mock("@/components/pizarra/AsistenteIA", () => ({
 }));
 
 import AsignarConIa from "./AsignarConIa";
-import { useAsignarDisponible } from "./useAsignarDisponible";
+import { useAlcanceAsignar } from "./useAsignarDisponible";
 
 describe("«Asignar con IA» en cajón", () => {
   it("trae su título, el asistente sin marco y dictando si lo abrió el micrófono", () => {
@@ -22,6 +22,13 @@ describe("«Asignar con IA» en cajón", () => {
     expect(screen.getByTestId("asistente")).toHaveAttribute("data-en-panel", "true");
     expect(screen.getByTestId("asistente")).toHaveAttribute("data-dictar", "true");
     expect(screen.getByRole("link", { name: "Formulario completo" })).toHaveAttribute("href", "/erp/mis-actividades/nueva");
+  });
+
+  it("para quien solo se autoasigna el cajón se llama «Asignarme con IA» y habla de lo que va a hacer", () => {
+    render(<AsignarConIa open dictar={false} paraMi onClose={() => undefined} formularioHref="/erp/mis-actividades/nueva" />);
+    expect(screen.getByRole("dialog", { name: "Asignarme con IA" })).toBeInTheDocument();
+    expect(screen.getByText(/Dicta o escribe lo que vas a hacer/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Formulario completo" })).toBeInTheDocument();
   });
 
   it("se cierra con Esc y con el botón; cerrado no pinta nada", async () => {
@@ -39,33 +46,50 @@ describe("«Asignar con IA» en cajón", () => {
   });
 });
 
-describe("useAsignarDisponible", () => {
+describe("useAlcanceAsignar · quien reparte a su equipo", () => {
   it("solo aparece si la API dice que esta persona puede usarlo ahora (con la IA caída no hay botón que abra un cajón vacío)", async () => {
     estado.mockResolvedValueOnce({ disponible: true });
-    const si = renderHook(() => useAsignarDisponible("t", true));
-    await waitFor(() => expect(si.result.current).toBe(true));
+    const si = renderHook(() => useAlcanceAsignar("t", true));
+    await waitFor(() => expect(si.result.current).toBe("equipo"));
 
     estado.mockResolvedValueOnce({ disponible: false });
-    const no = renderHook(() => useAsignarDisponible("t", true));
+    const no = renderHook(() => useAlcanceAsignar("t", true));
     await waitFor(() => expect(estado).toHaveBeenCalledTimes(2));
-    expect(no.result.current).toBe(false);
+    expect(no.result.current).toBeNull();
 
     estado.mockResolvedValueOnce({ disponible: false, mensaje: "La IA no está activa hoy." });
-    const frase = renderHook(() => useAsignarDisponible("t", true));
+    const frase = renderHook(() => useAlcanceAsignar("t", true));
     await waitFor(() => expect(estado).toHaveBeenCalledTimes(3));
-    expect(frase.result.current).toBe(false);
+    expect(frase.result.current).toBeNull();
+  });
+});
+
+/** Fila 3.17: quien no tiene gente a cargo recibe `paraMi` con `disponible: false` y también ve el botón, para autoasignarse. */
+describe("useAlcanceAsignar", () => {
+  it("dice si reparte a su equipo, si solo se autoasigna o si no le toca", async () => {
+    estado.mockClear();
+    estado.mockResolvedValueOnce({ disponible: true });
+    const mando = renderHook(() => useAlcanceAsignar("t", true));
+    await waitFor(() => expect(mando.result.current).toBe("equipo"));
+
+    estado.mockResolvedValueOnce({ disponible: false, paraMi: true });
+    const tecnico = renderHook(() => useAlcanceAsignar("t", true));
+    await waitFor(() => expect(tecnico.result.current).toBe("propio"));
+
+    estado.mockResolvedValueOnce({ disponible: false });
+    const nadie = renderHook(() => useAlcanceAsignar("t", true));
+    await waitFor(() => expect(estado).toHaveBeenCalledTimes(3));
+    expect(nadie.result.current).toBeNull();
   });
 
-  it("sin sesión o fuera de Core no pregunta nada; si la API falla, no aparece", async () => {
+  it("sin sesión o fuera de Core no pregunta; si la API falla, no aparece", async () => {
     estado.mockClear();
-    const fuera = renderHook(() => useAsignarDisponible("t", false));
-    const sinToken = renderHook(() => useAsignarDisponible(null, true));
+    expect(renderHook(() => useAlcanceAsignar(null, true)).result.current).toBeNull();
+    expect(renderHook(() => useAlcanceAsignar("t", false)).result.current).toBeNull();
     expect(estado).not.toHaveBeenCalled();
-    expect(fuera.result.current).toBe(false);
-    expect(sinToken.result.current).toBe(false);
     estado.mockRejectedValueOnce(new Error("HTTP 500"));
-    const cae = renderHook(() => useAsignarDisponible("t", true));
+    const cae = renderHook(() => useAlcanceAsignar("t", true));
     await waitFor(() => expect(estado).toHaveBeenCalledTimes(1));
-    expect(cae.result.current).toBe(false);
+    expect(cae.result.current).toBeNull();
   });
 });

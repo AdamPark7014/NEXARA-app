@@ -77,12 +77,19 @@ export class AiController {
   /**
    * ¿Puede usar «Asignar con IA» y hay IA en el servidor? La web oculta el asistente si no. Es de
    * todo mando con gente a cargo (`quien-asigna.ts`); la matriz no basta porque depende de la jerarquía.
+   *
+   * Quien no tiene gente a cargo lo usa solo para autoasignarse (fila 3.17): recibe `paraMi: true` y `disponible` se
+   * queda en false, para que una web o una app anterior, que solo lee `disponible`, no le enseñe el panel de repartir.
    */
   @Get('asistente/estado')
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
   async estadoAsistente(@CurrentUser() user: any) {
-    if (!(await this.asistente.puedeUsar(user))) return { disponible: false };
-    return this.asistente.estado();
+    const alcance = await this.asistente.alcance(user);
+    if (!alcance) return { disponible: false };
+    const estado = this.asistente.estado();
+    if (alcance === 'EQUIPO') return estado;
+    // Sin IA no se le ofrece: el aviso de «usa ＋ Asignar en Mi equipo» es para quien reparte.
+    return estado.disponible ? { disponible: false, paraMi: true, modelo: estado.modelo } : { disponible: false };
   }
 
   /**
@@ -101,7 +108,8 @@ export class AiController {
   /**
    * Instrucción en lenguaje natural → propuestas de actividad. No crea nada: la web
    * muestra las propuestas y, al confirmar, cada una va a `POST /activities`, que aplica
-   * los permisos de siempre.
+   * los permisos de siempre. Quien no tiene gente a cargo recibe propuestas solo a su nombre, que se
+   * crean con `POST /me/activities` (fila 3.17).
    */
   @Post('asistente/interpretar')
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
@@ -110,8 +118,9 @@ export class AiController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    if (!(await this.asistente.puedeUsar(user))) throw new ForbiddenException('«Asignar con IA» no está disponible para tu cuenta.');
-    return this.asistente.interpretar(body.texto, user, companyId);
+    const alcance = await this.asistente.alcance(user);
+    if (!alcance) throw new ForbiddenException('«Asignar con IA» no está disponible para tu cuenta.');
+    return this.asistente.interpretar(body.texto, user, companyId, { soloParaMi: alcance === 'PROPIO' });
   }
 
   /**
