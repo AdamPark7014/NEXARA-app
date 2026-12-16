@@ -101,6 +101,21 @@ d('Sala del cliente de punta a punta (base desechable)', () => {
     expect(avisos).toContain(7);
   });
 
+  it('quien atendió la llamada de una sucursal entra solo a ese carril', async () => {
+    const suc = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: `sucursal:${sucA}` } });
+    const cli = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'cliente' } });
+    await expect(chat.postMessage(canal, 9, { body: 'Ya vamos', audienciaId: suc!.id }, EMP)).rejects.toThrow();
+    const r = await sala.sumarAlCarril(EMP, clienteId, `sucursal:${sucA}`, 9);
+    expect(r).toEqual({ channelId: canal, audienciaId: suc!.id });
+    // Dos veces no duplica.
+    await sala.sumarAlCarril(EMP, clienteId, `sucursal:${sucA}`, 9);
+    expect(await prisma.chatAudienciaMiembro.count({ where: { audienciaId: suc!.id, userId: 9 } })).toBe(1);
+    const m = await chat.postMessage(canal, 9, { body: 'Ya vamos para Centro', audienciaId: suc!.id }, EMP);
+    expect(m.audienciaId).toBe(suc!.id);
+    await expect(chat.postMessage(canal, 9, { body: 'Hola', audienciaId: cli!.id }, EMP)).rejects.toThrow();
+    await expect(sala.sumarAlCarril(EMP, clienteId, 'administracion', 9)).rejects.toThrow('Solo se entra así');
+  });
+
   it('el guardia detiene un precio para el cliente salvo que se confirme', async () => {
     const cli = await prisma.chatAudiencia.findFirst({ where: { channelId: canal, clave: 'cliente' } });
     await expect(chat.postMessage(canal, 7, { body: 'Te sale en $2,450', audienciaId: cli!.id }, EMP)).rejects.toThrow('Esto lo ve el cliente');

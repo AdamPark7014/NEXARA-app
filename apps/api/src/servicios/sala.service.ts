@@ -89,6 +89,25 @@ export class SalaService {
     return { channelId: canal.id, encargadoId: cliente.encargadoId ?? equipo[0] ?? null, carriles: salida, cliente };
   }
 
+  /**
+   * Quien atendió una llamada del cliente (soporte, aunque no sea del equipo de la cuenta) entra al carril del
+   * cliente o de esa sucursal para poder contestarle ahí. Solo carriles del cliente (`cliente`, `sucursal:<id>`):
+   * «Campo» y «Administración» siguen siendo del equipo. Idempotente; ve la historia de ese carril, no la de los demás.
+   */
+  async sumarAlCarril(companyId: number, clienteId: number, clave: string, userId: number) {
+    if (clave !== 'cliente' && !/^sucursal:\d+$/.test(clave)) {
+      throw new ForbiddenException('Solo se entra así a un carril del cliente.');
+    }
+    const [activo] = await this.activos(companyId, [userId]);
+    if (!activo) throw new ForbiddenException('Esa persona no está activa en la empresa.');
+    const sala = await this.asegurarSala(companyId, clienteId, null);
+    const carril = sala.carriles.find((c) => c.clave === clave);
+    if (!carril) throw new NotFoundException('Ese carril no existe en la sala del cliente.');
+    await this.prisma.chatChannelMember.createMany({ data: [{ channelId: sala.channelId, userId, role: 'member' }], skipDuplicates: true });
+    await this.chat.ponerEnAudiencia(carril.id, [userId], null);
+    return { channelId: sala.channelId, audienciaId: carril.id };
+  }
+
   // ── Equipo ───────────────────────────────────────────────────────────────────
 
   /** Abrir la sala desde la ficha del cliente: quien gestiona Servicios o el encargado de la cuenta. */
