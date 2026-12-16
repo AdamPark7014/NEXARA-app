@@ -120,6 +120,18 @@ function esVigente(p: ProyectoFila): boolean {
   return p.status !== "COMPLETED" && p.status !== "CANCELLED";
 }
 
+/**
+ * Filtro de estado de la lista (Adam, 14-12-2026: «proyectos actuales y proyectos anteriores»).
+ * Vacío = actuales (planeados, en curso y en pausa); «ANTERIORES» = terminados y cancelados.
+ */
+const ANTERIORES = "ANTERIORES";
+type FiltroEstado = EstadoProyecto | "" | typeof ANTERIORES;
+
+function pasaEstado(p: ProyectoFila, filtro: FiltroEstado): boolean {
+  if (filtro === ANTERIORES) return !esVigente(p);
+  return filtro ? p.status === filtro : esVigente(p);
+}
+
 function origenAvance(origen: ProyectoFila["resumen"]["avance"]["origen"]): string {
   if (origen === "actividades") return "según actividades";
   if (origen === "hitos") return "según etapas";
@@ -143,7 +155,7 @@ export default function ProyectosPage() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const qDiferida = useDeferredValue(q);
-  const [estado, setEstado] = useState<EstadoProyecto | "">("");
+  const [estado, setEstado] = useState<FiltroEstado>("");
   const [salud, setSalud] = useState<FiltroSalud>("");
   /** La cifra «Con sobrecosto» filtra la lista a los proyectos cuyo costo real pasó de lo cotizado. */
   const [soloSobrecosto, setSoloSobrecosto] = useState(false);
@@ -163,7 +175,7 @@ export default function ProyectosPage() {
     const e = String(leidos.estado || "").toUpperCase();
     const s = String(leidos.salud || "").toUpperCase();
     if (leidos.q) setQ(leidos.q);
-    if ((ESTADOS_PROYECTO as readonly string[]).includes(e)) setEstado(e as EstadoProyecto);
+    if (e === ANTERIORES || (ESTADOS_PROYECTO as readonly string[]).includes(e)) setEstado(e as FiltroEstado);
     if (FILTROS_SALUD.some((f) => f.valor === s)) setSalud(s as FiltroSalud);
     if (leidos.responsable) setResponsable(leidos.responsable);
     // Desde la ficha de un cliente: /erp/proyectos?cliente=<id de operación>.
@@ -300,7 +312,7 @@ export default function ProyectosPage() {
     () =>
       porTexto.filter(
         (p) =>
-          (estado ? p.status === estado : p.status !== "CANCELLED") &&
+          pasaEstado(p, estado) &&
           cumpleSalud(p, salud) &&
           (!soloSobrecosto || (esVigente(p) && Boolean(costoPorId.get(p.id)?.sobrecosto))),
       ),
@@ -308,10 +320,10 @@ export default function ProyectosPage() {
   );
 
   const conteos = useMemo(() => {
-    const porEstado: Record<string, number> = { "": 0 };
+    const porEstado: Record<string, number> = { "": 0, [ANTERIORES]: 0 };
     for (const p of porTexto) {
       porEstado[p.status] = (porEstado[p.status] ?? 0) + 1;
-      if (p.status !== "CANCELLED") porEstado[""] += 1;
+      porEstado[esVigente(p) ? "" : ANTERIORES] += 1;
     }
     return { porEstado };
   }, [porTexto]);
@@ -784,8 +796,16 @@ export default function ProyectosPage() {
             }
             chips={
               <FilterChips ariaLabel="Filtrar por estado">
-                <FilterChip active={estado === ""} count={conteos.porEstado[""] ?? 0} title="Todo menos los cancelados" onClick={() => setEstado("")}>
-                  Vigentes
+                <FilterChip active={estado === ""} count={conteos.porEstado[""] ?? 0} title="Planeados, en curso y en pausa" onClick={() => setEstado("")}>
+                  Actuales
+                </FilterChip>
+                <FilterChip
+                  active={estado === ANTERIORES}
+                  count={conteos.porEstado[ANTERIORES] ?? 0}
+                  title="Terminados y cancelados"
+                  onClick={() => setEstado(estado === ANTERIORES ? "" : ANTERIORES)}
+                >
+                  Anteriores
                 </FilterChip>
                 {ESTADOS_PROYECTO.map((e) => (
                   <FilterChip
@@ -882,7 +902,7 @@ export default function ProyectosPage() {
                 icon: <FilterAltOffOutlinedIcon />,
                 title: "Ningún proyecto coincide",
                 description:
-                  estado === "" ? "«Vigentes» esconde los cancelados; prueba con otro estado o quita los filtros." : undefined,
+                  estado === "" ? "«Actuales» no muestra lo terminado ni lo cancelado: búscalo en «Anteriores» o quita los filtros." : undefined,
                 action: <Button onClick={quitarFiltros}>Quitar filtros</Button>,
                 tone: "neutral",
               }

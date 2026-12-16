@@ -85,7 +85,7 @@ describe("lista de proyectos", () => {
     expect(screen.getByText("Con sobrecosto").parentElement?.parentElement).toHaveTextContent("1");
     expect(screen.getByText(/Sin ligar:/)).toHaveTextContent("$800");
   });
-  it("pide todo una vez y esconde los cancelados en «Vigentes»", async () => {
+  it("pide todo una vez y esconde los cancelados en «Actuales»", async () => {
     const fetchMock = vi.fn(async () => json(FILAS));
     vi.stubGlobal("fetch", fetchMock);
     render(<ProyectosPage />);
@@ -101,6 +101,24 @@ describe("lista de proyectos", () => {
     expect(within(tarjeta).getByText("40 %")).toBeInTheDocument();
     expect(within(tarjeta).getByText("según actividades")).toBeInTheDocument();
     expect(within(tarjeta).getByRole("progressbar", { name: "Avance" })).toHaveAttribute("aria-valuenow", "40");
+  });
+
+  // «Proyectos actuales y proyectos anteriores» (Adam, lista del 14-12-2026, punto 3.2).
+  it("la lista abre en los actuales: lo terminado y lo cancelado viven en «Anteriores»", async () => {
+    const terminado = fila(4, "Cableado oficina Centro", { status: "COMPLETED", resumen: { ...fila(0, "").resumen, estadoEtiqueta: "Terminado" } });
+    vi.stubGlobal("fetch", vi.fn(async () => json([...FILAS, terminado])));
+    const user = userEvent.setup();
+    render(<ProyectosPage />);
+
+    expect(await screen.findByText("Acceso corporativo Torre A")).toBeInTheDocument();
+    expect(screen.queryByText("Cableado oficina Centro")).not.toBeInTheDocument();
+    expect(screen.queryByText("Red de sucursales Sur")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Actuales\s*2$/ })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: /^Anteriores\s*2$/ }));
+    expect(screen.getByText("Cableado oficina Centro")).toBeInTheDocument();
+    expect(screen.getByText("Red de sucursales Sur")).toBeInTheDocument();
+    expect(screen.queryByText("Acceso corporativo Torre A")).not.toBeInTheDocument();
   });
 
   it("«En riesgo» deja solo los que la API marcó en riesgo", async () => {
