@@ -2,6 +2,19 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **15-12 22:04 México / 16-12 04:04 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Parámetros: cuatro reglas más que ya lee el sistema. En main, SIN desplegar. Sin migraciones.**
+  - Adam (16-12 03:03 UTC): «Continúa con todos los demás parámetros. Contempla cada variable posible de cómo nos llevamos».
+  - `activities.overdue_reminder_hours` (grupo Actividades; 0 = una sola vez, 0–168 h): la regla ya existía en `system_settings` y la leía `ActivityOverdueAlertsService`, pero no había pantalla para cambiarla; ahora sale en Parámetros con la MISMA clave, sin tocar a quien la lee.
+  - `herramientas.codigo_vigencia_h` (48, 1–168) pasó de «aún fijo» a activa: `ToolRequestsService.approve` la lee por empresa. El texto de `RecoleccionAlmacenPanel` ya no dice «(48 h)»; cada solicitud muestra cuánto le queda.
+  - `avisos.tope_diario` (15, 5–100): `entregaDeAvisoNormal` recibe `topeDiario` y `NotificationsService` lo lee de la empresa del aviso.
+  - `proyectos.alerta_margen_pct` (10, 0–50): `AlertsService.checkMarginAlerts` usa el umbral de la empresa de cada proyecto y el texto del aviso dice ese umbral.
+  - En los cuatro: sin Parámetros, o si falla, rige el valor de fábrica y nada deja de avisar.
+  - Dejado a propósito: el tope de $5,000 de gastos sin dirección vive en dos lugares (`expenses/autorizacion-gasto.ts` y `workflow/auto-approval.service.ts`) y es parte de la decisión de topes de viáticos que espera a Adam; la ventana naranja de 30 min del semáforo está copiada en la web (`web/lib/actividad-tiempos.ts`) y hay que pasarla por los parámetros públicos para web y apps, va en su propia ola.
+  - Verificado: pruebas primero y vistas fallar (6). `npm run typecheck` 0 errores. Jest API completo (TZ México): 732 suites, 10,371 pruebas en verde (223 omitidas de siempre). Vitest web completo: 411 archivos, 3,528 pruebas en verde. Sin revisión a ojo (los servidores locales de esta sesión ya no se pueden levantar); el único cambio visible es una frase de ayuda.
+  - Plataformas: API hecho. Web hecho (una frase). Android e iOS no aplica (las cuatro reglas las decide el servidor; las apps ya muestran las horas que quedan del código).
+  - Pendiente de parámetros: `evidencias.foto_max_px`, `evidencias.foto_calidad`, `avisos.plan_hora` y `avisos.cierre_hora` siguen «aún fijo»; comida (60 min, tolerancia 5, ventana 15:00–16:00; toca textos y apps); ventana naranja del semáforo (30 min); tope de sesión 12 h; vehículos (factor carretera 1.3, avisos).
+  - Siguiente acción literal: abrir `apps/api/src/supervision` (o donde vivan los crons de «plan de mañana» 17:00 y «cierre» 18:30) y hacer que lean `avisos.plan_hora` y `avisos.cierre_hora`, con prueba primero.
+
 - **15-12 21:56 México / 16-12 03:56 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Parámetros › Cotizaciones: seguimiento y aviso de costo ya se ajustan sin programar. En main, SIN desplegar. Sin migraciones.**
   - Adam (16-12 03:03 UTC): «Continúa con todos los demás parámetros. Contempla cada variable posible de cómo nos llevamos».
   - Grupo nuevo «Cotizaciones» en `parametros/catalogo.ts`, con lo de hoy como fábrica: `cotizaciones.borrador_aviso_h` (48, 12–240), `cotizaciones.seguimiento_1_dias` (3, 1–30), `cotizaciones.seguimiento_2_dias` (7, 2–60) y `cotizaciones.alerta_costo_pct` (3, 1–20). `ParametrosService.cotizaciones()` las junta.

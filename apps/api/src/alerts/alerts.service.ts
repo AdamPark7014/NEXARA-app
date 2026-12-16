@@ -14,9 +14,10 @@
  *  - es idempotente: no duplica la misma alerta dentro de la ventana
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { NotificationsService, type INotificationPayload } from '../notifications/notifications.service.js';
 import { ORG_ROLE_KEYS, type OrgRoleKey } from '../common/org-roles.js';
 import { appUrls } from '../common/app-urls.js';
@@ -35,7 +36,19 @@ export class AlertsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    /** Parámetros › Proyectos (margen crítico). Sin él, o si falla, el 10 % de fábrica. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Debajo de qué margen real avisa cada empresa, leído una vez por corrida. */
+  private async umbralDeMargen(companyId: number | null, cache: Map<number | null, number>): Promise<number> {
+    const previo = cache.get(companyId);
+    if (previo != null) return previo;
+    const guardado = await this.parametros?.numero('proyectos.alerta_margen_pct', companyId).catch(() => null);
+    const umbral = guardado != null && Number.isFinite(guardado) && guardado >= 0 ? guardado : MARGIN_ALERT_THRESHOLD_PERCENT;
+    cache.set(companyId, umbral);
+    return umbral;
+  }
 
   // ─── helpers ────────────────────────────────────────────────────────────
 
@@ -135,6 +148,7 @@ export class AlertsService {
       ]);
 
       let alerted = 0;
+      const umbrales = new Map<number | null, number>();
       for (const p of projects) {
         const budget = Number(p.budget || 0);
         if (budget <= 0) continue;
@@ -145,7 +159,8 @@ export class AlertsService {
         const realMargin = budget - totalCost;
         const realMarginPct = (realMargin / budget) * 100;
 
-        if (realMarginPct < MARGIN_ALERT_THRESHOLD_PERCENT) {
+        const umbral = await this.umbralDeMargen(p.companyId ?? null, umbrales);
+        if (realMarginPct < umbral) {
           const ownerId = p.opportunity?.ownerId;
           // Solo quien pertenece a la empresa del proyecto (antes avisaba a dirección de todas).
           const deLaEmpresa = await this.prisma.user.findMany({
@@ -163,7 +178,7 @@ export class AlertsService {
               type: 'MARGIN_ALERT',
               category: 'margin-alert',
               title: `⚠️ Margen crítico — ${p.name}`,
-              message: `Margen real de ${realMarginPct.toFixed(1)}% (umbral ${MARGIN_ALERT_THRESHOLD_PERCENT}%). Revisa costos reales vs presupuesto.`,
+              message: `Margen real de ${realMarginPct.toFixed(1)}% (umbral ${umbral}%). Revisa costos reales vs presupuesto.`,
               entityType: 'SalesProject',
               relatedEntityId: p.id,
               relatedUrl: appUrls.erpProyectos(p.id),
@@ -181,7 +196,7 @@ export class AlertsService {
       }
 
       if (alerted > 0) {
-        this.logger.log(`[margin] ${alerted} proyectos con margen < ${MARGIN_ALERT_THRESHOLD_PERCENT}%`);
+        this.logger.log(`[margin] ${alerted} proyectos con margen bajo el umbral de su empresa`);
       }
     } catch (err) {
       this.logger.error('checkMarginAlerts failed', err as any);

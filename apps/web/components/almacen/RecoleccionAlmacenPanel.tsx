@@ -29,7 +29,7 @@ import InfoBreve from "./InfoBreve";
 import s from "./RecoleccionAlmacenPanel.module.css";
 
 const INFO =
-  "Código de 6 caracteres (48 h). Teclea aquí para entregar; queda quién y cuándo.";
+  "Código de 6 caracteres; cada solicitud dice cuántas horas le quedan. Teclea aquí para entregar; queda quién y cuándo.";
 
 /** Si ya hay lista, el fallo y lo que se sigue viendo van en una sola frase. */
 function textoDelError(error: string, hayLista: boolean) {

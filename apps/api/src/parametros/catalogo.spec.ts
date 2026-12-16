@@ -1,3 +1,4 @@
+import { CLAVE_RECORDATORIO_ATRASO } from '../activities/semaforo-actividad';
 import { CATALOGO_PARAMETROS, defDe, leerValor, validarValor } from './catalogo';
 
 describe('catálogo de parámetros', () => {
@@ -30,5 +31,18 @@ describe('catálogo de parámetros', () => {
     expect(validarValor(roles, ' , ').ok).toBe(false);
     expect(leerValor(roles, 'basura')).toBe('ing_campo, ing_soporte');
     expect(leerValor(roles, 'enc_soporte,ing_campo')).toBe('ing_campo, enc_soporte');
+  });
+
+  it('el recordatorio de actividad atrasada se ajusta con la misma clave que ya lee el cron', () => {
+    const def = defDe(CLAVE_RECORDATORIO_ATRASO)!;
+    expect(def).toMatchObject({ activo: true, grupo: 'Actividades', porOmision: 0, min: 0, max: 168 });
+    expect(validarValor(def, '4')).toEqual({ ok: true, valor: 4 });
+    expect(validarValor(def, '200').ok).toBe(false);
+  });
+
+  it('la vigencia del código de herramienta, el tope de avisos al día y el margen crítico ya los lee el sistema', () => {
+    expect(defDe('herramientas.codigo_vigencia_h')).toMatchObject({ activo: true, porOmision: 48 });
+    expect(defDe('avisos.tope_diario')).toMatchObject({ activo: true, grupo: 'Avisos', porOmision: 15, min: 5, max: 100 });
+    expect(defDe('proyectos.alerta_margen_pct')).toMatchObject({ activo: true, grupo: 'Proyectos', porOmision: 10, min: 0, max: 50 });
   });
 });

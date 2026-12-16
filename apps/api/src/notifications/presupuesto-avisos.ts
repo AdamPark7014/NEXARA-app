@@ -146,9 +146,11 @@ export function dentroDeHorarioDeAvisos(ahora: Date): boolean {
 }
 
 /** Cómo se entrega un aviso normal, según la hora y cuántos lleva hoy esa persona. */
-export function entregaDeAvisoNormal(p: { ahora: Date; enviadosHoy: number }): Entrega {
+export function entregaDeAvisoNormal(p: { ahora: Date; enviadosHoy: number; /** El de la empresa (Parámetros › Avisos). */ topeDiario?: number | null }): Entrega {
   if (!dentroDeHorarioDeAvisos(p.ahora)) return 'resumen';
-  return p.enviadosHoy >= TOPE_DIARIO_AVISOS ? 'resumen' : 'push';
+  // Un tope que no sirve (vacío, cero, mal escrito) no apaga los avisos: rige el de fábrica.
+  const tope = Number(p.topeDiario) >= 1 ? Number(p.topeDiario) : TOPE_DIARIO_AVISOS;
+  return p.enviadosHoy >= tope ? 'resumen' : 'push';
 }
 
 const ETIQUETA_CATEGORIA: Record<string, string> = {

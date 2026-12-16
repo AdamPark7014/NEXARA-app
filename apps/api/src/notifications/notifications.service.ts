@@ -9,6 +9,7 @@ import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js
 import { getRequestCompanyId } from '../common/tenant/tenant-context.js';
 import { buildCollapseKey, channelForCategory, iconForNotification } from './notification-push-meta.js';
 import { appUrls } from '../common/app-urls.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { PREF_SOLO_RESUMEN, modoResumenActivo, omitirEnModoResumen } from './notification-noise.js';
 import { avisoSobra, pendientesQueResuelve } from './avisos-inteligentes.js';
@@ -67,6 +68,8 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly pushDispatch: PushDispatchService,
     @Optional() @Inject('NOTIFICATIONS_GATEWAY') private readonly gateway?: any,
+    /** Parámetros › Avisos (tope de avisos que suenan al día). Sin él, o si falla, el de fábrica. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -413,7 +416,10 @@ export class NotificationsService {
         this.logger.warn(`Sin conteo de avisos: ${error instanceof Error ? error.message : error}`);
       }
     }
-    return entregaDeAvisoNormal({ ahora, enviadosHoy });
+    const topeDiario = await this.parametros
+      ?.numero('avisos.tope_diario', payload.companyId ?? getRequestCompanyId() ?? null)
+      .catch(() => null);
+    return entregaDeAvisoNormal({ ahora, enviadosHoy, topeDiario });
   }
 
   /**

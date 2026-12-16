@@ -63,6 +63,14 @@ describe('entregaDeAvisoNormal', () => {
     expect(entregaDeAvisoNormal({ ahora: EN_HORARIO, enviadosHoy: TOPE_DIARIO_AVISOS })).toBe('resumen');
   });
 
+  it('con el tope que eligió la empresa', () => {
+    expect(entregaDeAvisoNormal({ ahora: EN_HORARIO, enviadosHoy: 20, topeDiario: 30 })).toBe('push');
+    expect(entregaDeAvisoNormal({ ahora: EN_HORARIO, enviadosHoy: 8, topeDiario: 8 })).toBe('resumen');
+    // Un valor que no sirve no apaga ni desborda los avisos: rige el de fábrica.
+    expect(entregaDeAvisoNormal({ ahora: EN_HORARIO, enviadosHoy: TOPE_DIARIO_AVISOS, topeDiario: Number.NaN })).toBe('resumen');
+    expect(entregaDeAvisoNormal({ ahora: EN_HORARIO, enviadosHoy: 0, topeDiario: 0 })).toBe('push');
+  });
+
   it('de noche y en domingo no suena', () => {
     expect(dentroDeHorarioDeAvisos(EN_HORARIO)).toBe(true);
     expect(dentroDeHorarioDeAvisos(DE_NOCHE)).toBe(false);
@@ -83,7 +91,7 @@ describe('textoResumenAvisos', () => {
 });
 
 describe('NotificationsService con presupuesto', () => {
-  function crear(opts: { enviadosHoy?: number; yaHoy?: boolean; ahora?: Date } = {}) {
+  function crear(opts: { enviadosHoy?: number; yaHoy?: boolean; ahora?: Date; parametros?: unknown } = {}) {
     jest.useFakeTimers({ now: opts.ahora ?? EN_HORARIO });
     const create = jest.fn(async ({ data }: any) => ({ id: 1, ...data, triggerUser: null }));
     const prisma: any = {
@@ -95,7 +103,7 @@ describe('NotificationsService con presupuesto', () => {
     };
     const push = { sendToUser: jest.fn(async () => undefined) };
     const gateway = { notifyUser: jest.fn(), emitToUser: jest.fn() };
-    const servicio = new NotificationsService(prisma, push as any, gateway as any);
+    const servicio = new NotificationsService(prisma, push as any, gateway as any, opts.parametros as any);
     return { servicio, create, push, prisma, gateway };
   }
   afterEach(() => jest.useRealTimers());
@@ -115,6 +123,22 @@ describe('NotificationsService con presupuesto', () => {
     expect(create.mock.calls[0][0].data.entrega).toBe('resumen');
     expect(push.sendToUser).not.toHaveBeenCalled();
     expect(gateway.notifyUser).not.toHaveBeenCalled();
+  });
+
+  it('el tope al día es el de la empresa del aviso (Parámetros › Avisos)', async () => {
+    const parametros = { numero: jest.fn(async () => 30) };
+    const { servicio, create, push } = crear({ enviadosHoy: 20, parametros });
+    await servicio.createNotification({ ...normal, companyId: 7 });
+    expect(parametros.numero).toHaveBeenCalledWith('avisos.tope_diario', 7);
+    expect(create.mock.calls[0][0].data.entrega).toBe('push');
+    expect(push.sendToUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('si Parámetros falla, rige el tope de fábrica y el aviso sale', async () => {
+    const parametros = { numero: jest.fn(async () => { throw new Error('sin base'); }) };
+    const { servicio, create } = crear({ enviadosHoy: TOPE_DIARIO_AVISOS, parametros });
+    await servicio.createNotification({ ...normal, companyId: 7 });
+    expect(create.mock.calls[0][0].data.entrega).toBe('resumen');
   });
 
   it('lo que te toca suena aunque ya pasaste el tope, y no consulta el conteo', async () => {

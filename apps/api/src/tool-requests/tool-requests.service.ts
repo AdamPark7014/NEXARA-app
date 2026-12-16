@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { PERMISSIONS } from '../common/permissions.js';
@@ -162,6 +163,8 @@ export class ToolRequestsService {
   constructor(
     private prisma: PrismaService,
     private notificationHierarchy: NotificationHierarchyService,
+    /** Parámetros › Herramientas (vigencia del código). Sin él, o si falla, las 48 horas de fábrica. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   async create(
@@ -580,7 +583,7 @@ export class ToolRequestsService {
    * la recolección». El control de acceso de oficinas no sabe otorgar permisos de puerta
    * temporales (`AccessControlService.createAccessRule` responde 501 y no hay puerta de
    * almacén modelada), así que la llave es el código: se lo enseñamos al técnico y al
-   * almacén, y caduca a las `PICKUP_VIGENCIA_HORAS`.
+   * almacén, y caduca a las horas de Parámetros › Herramientas (de fábrica, `PICKUP_VIGENCIA_HORAS`).
    */
   async approve(
     id: number,
@@ -595,7 +598,8 @@ export class ToolRequestsService {
 
     const ahora = new Date();
     const pickupCode = generarPickupCode();
-    const pickupExpiresAt = vencimientoPickup(ahora);
+    const horasDeVigencia = await this.parametros?.numero('herramientas.codigo_vigencia_h', companyId ?? null).catch(() => undefined);
+    const pickupExpiresAt = vencimientoPickup(ahora, horasDeVigencia && horasDeVigencia > 0 ? horasDeVigencia : undefined);
 
     const approved = await this.prisma.toolRequest.update({
       where: { id },
