@@ -49,7 +49,7 @@ class OfflineHttpInterceptor(
 
         return try {
             val response = chain.proceed(request)
-            if (method == "GET" && response.isSuccessful) {
+            if (method == "GET" && response.isSuccessful && guardableEnCache(url)) {
                 val peek = response.peekBody(512 * 1024)
                 cache.put(url, authTag, peek.string())
             }
@@ -164,7 +164,15 @@ class OfflineHttpInterceptor(
             // Encoladas, la respuesta llegaría a nadie (y la pregunta gastaría IA horas después).
             "/chat/asistente",
             "/chat/ligas",
+            // Sala del cliente: el guardia revisa el texto en el momento de mandarlo.
+            "/chat/guardia-cliente",
+            // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría
+            // guardada en el teléfono.
+            "/servicios/caja/",
         )
+
+        /** La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios). */
+        fun guardableEnCache(url: String): Boolean = !url.substringBefore('?').contains("/caja")
 
         /**
          * Entregar o recibir una herramienta exige el código de recogida o el estado del

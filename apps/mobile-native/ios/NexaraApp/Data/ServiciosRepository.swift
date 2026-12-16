@@ -70,6 +70,60 @@ struct ServicioTicket: Decodable, Hashable, Identifiable {
     var miVisitaAbierta: Int?
 }
 
+// MARK: - Caja fuerte del cliente (16-12-2026)
+
+struct CajaSecreto: Decodable, Hashable, Identifiable {
+    var id: Int
+    /// PORTAL · EQUIPO
+    var tipo: String?
+    var etiqueta: String?
+    var usuario: String?
+    var nota: String?
+}
+
+struct CajaCliente: Decodable, Hashable {
+    var id: Int?
+    var nombre: String?
+    var secretos: [CajaSecreto]?
+}
+
+struct CajaSucursal: Decodable, Hashable {
+    var id: Int?
+    var clave: String?
+    var nombre: String?
+    var ciudad: String?
+    var activa: Bool?
+    var secretos: [CajaSecreto]?
+}
+
+struct CajaVista: Decodable, Hashable {
+    var puedeAbrir: Bool?
+    var llaveLista: Bool?
+    var cliente: CajaCliente?
+    var sucursales: [CajaSucursal]?
+}
+
+struct CajaCodigo: Decodable {
+    var enviadoA: String?
+    var desarrollo: Bool?
+}
+
+struct CajaFicha: Decodable {
+    var ficha: String
+    var venceEn: Double?
+}
+
+struct CajaSecretoVisto: Decodable {
+    var id: Int
+    var etiqueta: String?
+    var usuario: String?
+    var contrasena: String
+}
+
+private struct CajaContrasenaBody: Encodable { var contrasena: String }
+private struct CajaCodigoBody: Encodable { var codigo: String }
+private struct CajaFichaBody: Encodable { var ficha: String }
+
 private struct UbicacionBody: Encodable {
     var lat: Double?
     var lng: Double?
@@ -134,5 +188,27 @@ final class ServiciosRepository {
             fileData: jpeg,
             fileName: "servicio-\(momento.lowercased()).jpg"
         )
+    }
+
+    // MARK: Caja fuerte: la ficha de 5 minutos viaja en el cuerpo, nunca en la URL.
+
+    /// Sin contraseñas: etiquetas y usuarios. 403 a quien no gestiona Servicios ni abre la caja.
+    func caja(clienteId: Int) async throws -> CajaVista {
+        try ApiClient.decodeOne(try await api.get("servicios/clientes/\(clienteId)/caja"))
+    }
+
+    /// Paso 1: tu contraseña de entrada; llega un código a tu correo.
+    func cajaCodigo(contrasena: String) async throws -> CajaCodigo {
+        try ApiClient.decodeOne(try await api.postJSON("servicios/caja/codigo", body: CajaContrasenaBody(contrasena: contrasena)))
+    }
+
+    /// Paso 2: el código abre la caja 5 minutos.
+    func cajaAbrir(codigo: String) async throws -> CajaFicha {
+        let limpio = codigo.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try ApiClient.decodeOne(try await api.postJSON("servicios/caja/abrir", body: CajaCodigoBody(codigo: limpio)))
+    }
+
+    func cajaVer(id: Int, ficha: String) async throws -> CajaSecretoVisto {
+        try ApiClient.decodeOne(try await api.postJSON("servicios/caja/secretos/\(id)/ver", body: CajaFichaBody(ficha: ficha)))
     }
 }

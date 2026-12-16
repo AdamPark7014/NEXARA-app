@@ -228,6 +228,9 @@ struct ServicioTicketView: View {
                 })
             }
         }
+        if let clienteId = t.cliente?.id {
+            CajaDelTicketView(clienteId: clienteId, sucursalId: t.sucursal?.id)
+        }
         let visitas = t.visitas ?? []
         if !visitas.isEmpty {
             NxAgrupada(titulo: "Visitas", pie: ServiciosRules.duracion(t.minutosEnSitio).map { "\($0) en sitio" }) {

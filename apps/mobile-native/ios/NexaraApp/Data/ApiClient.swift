@@ -225,6 +225,9 @@ final class ApiClient {
         if path.hasSuffix("/pausar") || path.hasSuffix("/reanudar") || path.hasSuffix("/por-codigo") {
             return true
         }
+        // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría en el
+        // teléfono. El guardia de la sala revisa el texto en el momento de mandarlo.
+        if path.hasPrefix("servicios/caja/") || path == "chat/guardia-cliente" { return true }
         // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
         // aplica. Cubre `deshacer` y `attendance/salida/deshacer`.
         if path == "deshacer" || path.hasSuffix("/deshacer") { return true }
@@ -306,7 +309,15 @@ final class ApiClient {
     }
 
     /// Rutas cuyo 401 es la respuesta final: renovar la sesión no las arregla.
-    private static let noRefreshPaths = ["/auth/login", "/portal/login", "/auth/session/refresh", "/auth/logout"]
+    /// Caja fuerte: el 401 es «esa no es tu contraseña» o «ese código no es»; renovar y reintentar gastaría un intento.
+    private static let noRefreshPaths = [
+        "/auth/login", "/portal/login", "/auth/session/refresh", "/auth/logout",
+        "/servicios/caja/codigo", "/servicios/caja/abrir",
+    ]
+
+    static func esCajaFuerte(_ url: String) -> Bool {
+        (url.components(separatedBy: "?").first ?? url).contains("/caja")
+    }
 
     /// Un 401 en una petición autenticada no cierra la sesión: se renueva el token
     /// (una sola renovación para todas las peticiones que fallen a la vez) y se
@@ -448,7 +459,8 @@ final class ApiClient {
                 let msg = String(data: data, encoding: .utf8)
                 throw ApiError.http(http.statusCode, msg)
             }
-            if method == "GET" {
+            // La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios).
+            if method == "GET", !Self.esCajaFuerte(urlStr) {
                 OfflineApiCache.shared.put(url: urlStr, authTag: authTag, data: data)
             }
             return data
