@@ -108,6 +108,7 @@ import { ObservabilityModule } from './observability/observability.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { AsistenteChatModule } from './ai/asistente-chat/asistente-chat.module.js';
+import { AsistentePublicoModule } from './ai/asistente-publico/asistente-publico.module.js';
 import { ActivityFeedModule } from './activity-feed/activity-feed.module.js';
 import { DomainEventsModule } from './domain-events/domain-events.module.js';
 import { CelebrationsModule } from './celebrations/celebrations.module.js';
@@ -214,6 +215,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     WebhooksModule,
     AiModule,
     AsistenteChatModule,
+    AsistentePublicoModule,
     CelebrationsModule,
     CctvDisenosModule,
     OperativoModule,

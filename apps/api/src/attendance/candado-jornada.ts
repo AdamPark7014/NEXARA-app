@@ -59,6 +59,7 @@ export const RUTAS_SIN_JORNADA: readonly string[] = [
   'kb-public',
   'public-analytics',
   'contact-messages',
+  'asistente-publico',
   'newsletter',
   'cotizaciones/public',
   'cotizaciones/exportables',

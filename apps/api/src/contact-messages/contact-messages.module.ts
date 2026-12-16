@@ -9,5 +9,7 @@ import { NewsletterModule } from '../newsletter/newsletter.module';
   imports: [PrismaModule, RealtimeModule, NewsletterModule],
   controllers: [ContactMessagesController],
   providers: [ContactMessagesService],
+  // El asistente de la página pública deja aquí sus prospectos (mismo aviso a ventas que el formulario).
+  exports: [ContactMessagesService],
 })
 export class ContactMessagesModule {}

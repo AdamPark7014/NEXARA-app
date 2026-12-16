@@ -134,6 +134,71 @@ export class ContactMessagesService {
     return lead;
   }
 
+  /**
+   * Prospecto que deja un visitante en el asistente de la página pública: nombre y WhatsApp o correo, más lo que
+   * preguntó. Va directo al CRM (`sales_leads`), no a `contact_messages`, porque ahí el correo es obligatorio y el
+   * asistente pide WhatsApp. Si esa persona ya era prospecto (mismo teléfono o correo), no se duplica: se le
+   * agrega la nota. Ventas recibe el mismo correo de aviso que con el formulario.
+   */
+  async crearProspectoDeAsistente(d: {
+    nombre: string;
+    telefono: string | null;
+    correo: string | null;
+    notas: string;
+    pagina: string | null;
+  }): Promise<{ id: number; nuevo: boolean }> {
+    if (!d.telefono && !d.correo) throw new InternalServerErrorException('Prospecto sin forma de contacto');
+    const fuente = 'asistente-web';
+    const cuando = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
+    const nota = `Origen: asistente del sitio (${cuando}). Página: ${d.pagina || 'n/a'}.\n${d.notas}`;
+    const resultado = await withTenantBypassAsync(async () => {
+      const companyId = await resolvePublicCompanyId(this.db);
+      const existente = await this.db.salesLead.findFirst({
+        where: {
+          companyId,
+          OR: [...(d.telefono ? [{ phone: d.telefono }] : []), ...(d.correo ? [{ email: d.correo }] : [])],
+        },
+        orderBy: { id: 'desc' },
+        select: { id: true, notes: true },
+      });
+      if (existente) {
+        const lead = await this.db.salesLead.update({
+          where: { id: existente.id },
+          data: { notes: `${existente.notes ? `${existente.notes}\n\n` : ''}${nota}`.slice(-8000) },
+        });
+        return { companyId, lead, nuevo: false };
+      }
+      let score = 30;
+      if (d.telefono) score += 15;
+      if (d.correo && !/(@gmail\.|@hotmail\.|@yahoo\.|@outlook\.|@live\.|@icloud\.)/i.test(d.correo)) score += 10;
+      if (d.notas.length > 100) score += 10;
+      if (/cctv|c[aá]mara|cableado|licitaci|proyecto|presupuesto|cotiza|sucursal|red(es)?\b|acceso/i.test(d.notas)) score += 10;
+      const lead = await this.db.salesLead.create({
+        data: { name: d.nombre, email: d.correo, phone: d.telefono, source: fuente, status: 'NEW', score: Math.min(score, 99), notes: nota, companyId },
+      });
+      return { companyId, lead, nuevo: true };
+    });
+    this.realtimeGateway.emitToCompany(resultado.companyId, 'leads:changed', {
+      type: resultado.nuevo ? 'created' : 'updated',
+      lead: resultado.lead,
+    });
+    try {
+      await this.sendInternalNotification({
+        category: 'VENTAS',
+        name: d.nombre,
+        email: d.correo || 'No dejó correo',
+        phone: d.telefono,
+        company: null,
+        subject: 'Prospecto del asistente del sitio',
+        message: d.notas,
+        source: fuente,
+      });
+    } catch (err) {
+      console.warn('[contact-messages] Aviso de prospecto del asistente no enviado', err);
+    }
+    return { id: resultado.lead.id, nuevo: resultado.nuevo };
+  }
+
   async findAll(status?: string, category?: string, query?: PaginationQueryDto, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const normalizedStatus = this.normalizeStatus(status);
