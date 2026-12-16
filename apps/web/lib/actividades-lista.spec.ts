@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TeamBoardUser } from "@/lib/team-board-api";
-import { filtrarRenglones, quienAsigno, renglonesDeHoy, renglonesTerminados } from "./actividades-lista";
+import { contarPorVer, filtrarRenglones, quienAsigno, renglonesDeHoy, renglonesTerminados } from "./actividades-lista";
 
 const u = (id: number, nombre: string, abiertas: unknown[]) =>
   ({ id, nombre, email: `${id}@x.mx`, avatarUrl: null, puesto: null, status: "activo", currentActivity: null, clockInAt: null, workedMinutes: null, activityStartedAt: null, activityElapsedMinutes: null, openActivities: abiertas }) as TeamBoardUser;
@@ -41,5 +41,68 @@ describe("Actividades como una sola lista (maqueta 11-12-2026)", () => {
     ]);
     expect(filas.map((f) => f.titulo)).toEqual(["B", "A"]);
     expect(filas[1]!.linea).toMatch(/^Ana · terminó a las 9:00/);
+  });
+});
+
+/**
+ * Puntos 6.2 y 6.3 (Adam, 13-12-2026): «así como son las actividades de tipo de campo… pues están las comerciales o
+ * las que son de oficina. Hay que separar esto, pero por proyecto, por servicio».
+ */
+describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)", () => {
+  const equipo = () =>
+    renglonesDeHoy([
+      u(1, "Genaro", [a(1, "Instalar cámaras", { clase: "campo", vertiente: "PROYECTO", lugar: "Proyecto IPADE", asignadoPor: { id: 2, nombre: "Luis" } })]),
+      u(2, "Daniela", [
+        a(2, "Cotizar CCTV", { clase: "administrativa", vertiente: "PROYECTO", lugar: "Proyecto IPADE" }),
+        a(3, "Buscar licitaciones", { clase: "administrativa", vertiente: "OPERATIVO", lugar: "Operativo" }),
+      ]),
+      u(3, "Oscar", [a(4, "Preventivo", { clase: "campo", vertiente: "SERVICIO", lugar: "Servicio de TaskUs" })]),
+    ]);
+
+  it("cada renglón dice dónde vive la actividad, al final de su línea", () => {
+    const filas = equipo();
+    expect(filas.find((f) => f.id === 1)!.linea).toBe("Luis le asignó a Genaro · sin iniciar · Proyecto IPADE");
+    expect(filas.find((f) => f.id === 4)!.linea).toBe("Oscar · sin iniciar · Servicio de TaskUs");
+    expect(filas.find((f) => f.id === 3)).toMatchObject({ clase: "administrativa", vertiente: "OPERATIVO" });
+  });
+
+  it("con una API vieja (sin clase ni lugar) la línea queda como antes", () => {
+    const filas = renglonesDeHoy([u(1, "Genaro", [a(1, "Instalar cámaras")])]);
+    expect(filas[0]!.linea).toBe("Genaro · sin iniciar");
+    expect(filas[0]!.clase).toBeUndefined();
+  });
+
+  it("filtra por de campo o administrativas", () => {
+    expect(filtrarRenglones(equipo(), "", null, "campo").map((f) => f.id).sort()).toEqual([1, 4]);
+    expect(filtrarRenglones(equipo(), "", null, "administrativa").map((f) => f.id).sort()).toEqual([2, 3]);
+  });
+
+  it("filtra por vertiente", () => {
+    expect(filtrarRenglones(equipo(), "", null, "PROYECTO").map((f) => f.id).sort()).toEqual([1, 2]);
+    expect(filtrarRenglones(equipo(), "", null, "SERVICIO").map((f) => f.id)).toEqual([4]);
+    expect(filtrarRenglones(equipo(), "", null, "OPERATIVO").map((f) => f.id)).toEqual([3]);
+  });
+
+  it("el filtro se suma a la búsqueda y a la persona", () => {
+    expect(filtrarRenglones(equipo(), "ipade", null, "administrativa").map((f) => f.id)).toEqual([2]);
+    expect(filtrarRenglones(equipo(), "", 2, "PROYECTO").map((f) => f.id)).toEqual([2]);
+  });
+
+  it("«todas» no quita nada, tampoco lo que viene sin clase", () => {
+    const filas = [...equipo(), ...renglonesDeHoy([u(9, "Ana", [a(9, "Vieja")])])];
+    expect(filtrarRenglones(filas, "", null, "todas")).toHaveLength(5);
+    expect(filtrarRenglones(filas, "", null)).toHaveLength(5);
+  });
+
+  it("cuenta cuántas hay de cada tipo y en cada vertiente", () => {
+    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, OPERATIVO: 1 });
+  });
+
+  it("las terminadas también llevan su clase, vertiente y lugar", () => {
+    const filas = renglonesTerminados([
+      { id: 1, activityId: 7, anNumber: null, titulo: "Cotizar acceso", estatus: null, persona: { id: 1, nombre: "Ana", avatarUrl: null, puesto: null }, fecha: "2026-12-04T15:00:00.000Z", detalle: null, clase: "administrativa", vertiente: "SERVICIO", lugar: "Servicio de TaskUs" },
+    ]);
+    expect(filas[0]).toMatchObject({ clase: "administrativa", vertiente: "SERVICIO" });
+    expect(filas[0]!.linea).toMatch(/^Ana · terminó a las 9:00.* · Servicio de TaskUs$/);
   });
 });

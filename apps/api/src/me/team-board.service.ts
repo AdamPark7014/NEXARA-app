@@ -30,6 +30,7 @@ import {
 } from '../activities/sessions/activity-sessions.service.js';
 import { estadoDeTrabajo, type MotivoFinSesion } from '../activities/sessions/sesiones-trabajo.js';
 import { limiteDeEntrega, type MotivoSemaforo } from '../activities/semaforo-actividad.js';
+import { dondeVive, type ClaseActividad, type Vertiente } from '../panel-actividades/quien-hace-que.js';
 import {
   calculaActividad,
   enRango,
@@ -98,6 +99,11 @@ export type TeamBoardOpenActivity = {
   evidenceStatus: string;
   progressPct: number;
   coreKind: string | null;
+  /** De campo o administrativa (punto 6.2): cotizar, armar un plano, lo comercial y las tareas son administrativas. */
+  clase: ClaseActividad;
+  /** Dónde vive (punto 6.3): proyecto, servicio u operativo, y el lugar en palabras («Proyecto IPADE»). */
+  vertiente: Vertiente;
+  lugar: string;
   assignmentCharge: string | null;
   fechaFinalizacion: Date | null;
   indicaciones?: string | null;
@@ -273,6 +279,10 @@ export type WorkflowBucketItem = {
   fecha: Date;
   /** Texto corto extra (p. ej. «De Fulano a Mengano · motivo»), solo en `peerRejected`. */
   detalle: string | null;
+  /** De campo o administrativa, vertiente y lugar (puntos 6.2 y 6.3). No vienen en `peerRejected`. */
+  clase?: ClaseActividad;
+  vertiente?: Vertiente;
+  lugar?: string;
 };
 
 export type WorkflowBucketResponse = {
@@ -492,6 +502,13 @@ export class TeamBoardService {
             estandarCambiadoMotivo: true,
             fechaAsignacion: true,
             cancelledAt: true,
+            coreKind: true,
+            projectId: true,
+            clientId: true,
+            cotizacionId: true,
+            cctvDisenoId: true,
+            project: { select: { title: true } },
+            client: { select: { name: true } },
             activityEvidences: { select: { userId: true, status: true, completedAt: true } },
           },
         },
@@ -540,6 +557,7 @@ export class TeamBoardService {
           : null,
         fecha: a.fechaFinalizacion ?? a.fechaAsignacion,
         detalle: null,
+        ...dondeVive(a),
       });
     }
     items.sort((x, y) => y.fecha.getTime() - x.fecha.getTime());
@@ -1092,6 +1110,10 @@ export class TeamBoardService {
               fechaEntregaEsperada: true,
               projectId: true,
               clientId: true,
+              cotizacionId: true,
+              cctvDisenoId: true,
+              project: { select: { title: true } },
+              client: { select: { name: true } },
               responsableId: true,
               fechaAsignacion: true,
               fechaInicio: true,
@@ -1140,6 +1162,10 @@ export class TeamBoardService {
           fechaEntregaEsperada: true,
           projectId: true,
           clientId: true,
+          cotizacionId: true,
+          cctvDisenoId: true,
+          project: { select: { title: true } },
+          client: { select: { name: true } },
           responsableId: true,
           fechaAsignacion: true,
           fechaInicio: true,
@@ -1385,6 +1411,7 @@ export class TeamBoardService {
         evidenceStatus,
         progressPct: evidenceProgressPct(evidenceStatus, act.coreKind),
         coreKind: act.coreKind,
+        ...dondeVive(act),
         assignmentCharge: act.assignmentCharge,
         fechaFinalizacion: act.fechaFinalizacion,
         indicaciones: row.indicaciones ?? null,

@@ -27,6 +27,9 @@ export type TeamBoardActivity = {
   enPausa?: boolean;
 };
 
+export type ClaseActividad = "campo" | "administrativa";
+export type VertienteActividad = "PROYECTO" | "SERVICIO" | "OPERATIVO";
+
 export type TeamBoardOpenActivity = {
   id: number;
   anNumber: string;
@@ -35,6 +38,10 @@ export type TeamBoardOpenActivity = {
   evidenceStatus: string;
   progressPct: number;
   coreKind: string | null;
+  /** De campo o administrativa, vertiente y lugar («Proyecto IPADE»), puntos 6.2 y 6.3. API vieja: no vienen. */
+  clase?: ClaseActividad;
+  vertiente?: VertienteActividad;
+  lugar?: string;
   assignmentCharge?: string | null;
   fechaFinalizacion: string | null;
   /** Indicaciones del assignee (p. ej. Cupo: N personas). */
@@ -224,6 +231,10 @@ export type WorkflowBucketItem = {
   persona: { id: number; nombre: string; avatarUrl: string | null; puesto: string | null } | null;
   fecha: string;
   detalle: string | null;
+  /** API vieja o rechazos entre compañeros: no vienen. */
+  clase?: ClaseActividad;
+  vertiente?: VertienteActividad;
+  lugar?: string;
 };
 
 export type WorkflowBucketResponse = {

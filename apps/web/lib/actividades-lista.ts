@@ -3,7 +3,7 @@
  * («Luis le asignó a Genaro», «Salvador se autoasignó»), cómo va y lleva un solo botón. Reglas puras.
  */
 import { estadoDeActividad } from "@/components/pizarra/equipo-estado";
-import type { TeamBoardUser, WorkflowBucketItem } from "@/lib/team-board-api";
+import type { ClaseActividad, TeamBoardUser, VertienteActividad, WorkflowBucketItem } from "@/lib/team-board-api";
 import { horaMx } from "@/lib/inicio-campo";
 
 export type TonoRenglon = "bad" | "warn" | "ok" | "info" | "neutral";
@@ -18,7 +18,34 @@ export type RenglonActividad = {
   href: string;
   /** Para ordenar: atrasadas primero, luego en curso, luego lo demás. */
   peso: number;
+  /** De campo o administrativa y en qué vertiente vive (6.2, 6.3). Con una API vieja no vienen. */
+  clase?: ClaseActividad;
+  vertiente?: VertienteActividad;
 };
+
+/** Qué parte de la lista se quiere ver: todo, un tipo de trabajo o una vertiente. */
+export type VerActividades = "todas" | ClaseActividad | VertienteActividad;
+
+export const VER_ACTIVIDADES: ReadonlyArray<{ grupo: string; opciones: ReadonlyArray<{ valor: Exclude<VerActividades, "todas">; nombre: string }> }> = [
+  { grupo: "Tipo de trabajo", opciones: [{ valor: "campo", nombre: "De campo" }, { valor: "administrativa", nombre: "Administrativas" }] },
+  {
+    grupo: "Dónde vive",
+    opciones: [{ valor: "PROYECTO", nombre: "Proyectos" }, { valor: "SERVICIO", nombre: "Servicios" }, { valor: "OPERATIVO", nombre: "Operativo" }],
+  },
+];
+
+const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente">, ver: VerActividades): boolean =>
+  ver === "todas" || r.clase === ver || r.vertiente === ver;
+
+/** Cuántas actividades hay de cada tipo y en cada vertiente, para decirlo junto a cada opción. */
+export function contarPorVer(lista: readonly RenglonActividad[]): Record<VerActividades, number> {
+  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, OPERATIVO: 0 };
+  for (const r of lista) {
+    if (r.clase) n[r.clase] += 1;
+    if (r.vertiente) n[r.vertiente] += 1;
+  }
+  return n;
+}
 
 /** «X se autoasignó» o «Luis le asignó a X»; sin dato de quién asignó, solo el nombre. */
 export function quienAsigno(asignadoPor: { id: number; nombre: string } | null | undefined, persona: { id: number; nombre: string }, otros = 0): string {
@@ -74,9 +101,13 @@ export function renglonesDeHoy(users: readonly TeamBoardUser[]): RenglonActivida
         peso = 1;
       }
       porId.set(a.id, {
-        base: { id: a.id, titulo: a.titulo, estado, tono, personas: [{ id: u.id, nombre: u.nombre }], href: `/erp/actividades/${a.id}`, peso },
+        base: {
+          id: a.id, titulo: a.titulo, estado, tono, personas: [{ id: u.id, nombre: u.nombre }], href: `/erp/actividades/${a.id}`, peso,
+          ...(a.clase ? { clase: a.clase } : {}),
+          ...(a.vertiente ? { vertiente: a.vertiente } : {}),
+        },
         asignadoPor: a.asignadoPor ?? null,
-        cuando,
+        cuando: [cuando, a.lugar].filter(Boolean).join(" · "),
       });
     }
   }
@@ -98,12 +129,14 @@ export function renglonesTerminados(items: readonly WorkflowBucketItem[]): Rengl
       return {
         id: i.activityId ?? i.id,
         titulo: i.titulo,
-        linea: h ? `${quien} · terminó a las ${h}` : quien,
+        linea: [h ? `${quien} · terminó a las ${h}` : quien, i.lugar].filter(Boolean).join(" · "),
         estado: "Terminada",
         tono: "ok" as const,
         personas: i.persona ? [{ id: i.persona.id, nombre: i.persona.nombre }] : [],
         href: `/erp/actividades/${i.activityId ?? i.id}`,
         peso: 0,
+        ...(i.clase ? { clase: i.clase } : {}),
+        ...(i.vertiente ? { vertiente: i.vertiente } : {}),
       };
     });
 }
@@ -112,11 +145,17 @@ function normalizar(t: string): string {
   return t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
-/** Buscar por título o persona (sin pelear con acentos) y filtrar por una persona. */
-export function filtrarRenglones(lista: readonly RenglonActividad[], busqueda: string, personaId: number | null): RenglonActividad[] {
+/** Buscar por título, persona o lugar (sin pelear con acentos) y filtrar por una persona y por tipo o vertiente. */
+export function filtrarRenglones(
+  lista: readonly RenglonActividad[],
+  busqueda: string,
+  personaId: number | null,
+  ver: VerActividades = "todas",
+): RenglonActividad[] {
   const q = normalizar(busqueda);
   return lista.filter(
     (r) =>
+      cumpleVer(r, ver) &&
       (personaId == null || r.personas.some((p) => p.id === personaId)) &&
       (!q || normalizar(`${r.titulo} ${r.linea}`).includes(q)),
   );

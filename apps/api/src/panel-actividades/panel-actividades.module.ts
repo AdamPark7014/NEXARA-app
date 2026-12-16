@@ -28,7 +28,7 @@ export class PanelActividadesService {
       this.prisma.activity.findMany({
         where: { id: { in: actividadIds }, companyId: tenantId, deletedAt: null },
         select: {
-          id: true, titulo: true, coreKind: true, cotizacionId: true, projectId: true, tiempoEstimadoMin: true,
+          id: true, titulo: true, coreKind: true, cotizacionId: true, cctvDisenoId: true, projectId: true, clientId: true, tiempoEstimadoMin: true,
           project: { select: { title: true } },
           client: { select: { name: true } },
         },
@@ -41,7 +41,7 @@ export class PanelActividadesService {
     ]);
     const mapa = new Map<number, ActividadEnCurso>(
       actividades.map((a: any) => [a.id, {
-        id: a.id, titulo: a.titulo, coreKind: a.coreKind, cotizacionId: a.cotizacionId, projectId: a.projectId,
+        id: a.id, titulo: a.titulo, coreKind: a.coreKind, cotizacionId: a.cotizacionId, cctvDisenoId: a.cctvDisenoId, projectId: a.projectId, clientId: a.clientId,
         proyecto: a.project?.title ?? null, cliente: a.client?.name ?? null, tiempoEstimadoMin: a.tiempoEstimadoMin,
       }]),
     );

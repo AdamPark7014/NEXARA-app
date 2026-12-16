@@ -4,6 +4,7 @@
  * vehículo y la gente con sus horas. Aquí solo va el armado puro; las consultas están en el servicio.
  */
 import { workDateKey } from '../common/time/workday.js';
+import { claseDe } from '../panel-actividades/quien-hace-que.js';
 
 export type CotizacionFila = {
   id: number;
@@ -250,8 +251,7 @@ export function conversion(cotizaciones: { status: string }[]) {
 
 /** Campo o administrativa: cotizar, armar planos y planear son trabajo de oficina del proyecto. */
 export function claseDeActividad(a: Pick<ActividadFila, 'coreKind' | 'cotizacionId' | 'cctvDisenoId'>): 'campo' | 'administrativa' {
-  if (a.cotizacionId || a.cctvDisenoId || a.coreKind === 'comercial' || a.coreKind === 'tarea') return 'administrativa';
-  return 'campo';
+  return claseDe(a);
 }
 
 /** Las horas de una actividad: lo planeado y lo real de su gente; sin reparto por persona, el tiempo estimado. */

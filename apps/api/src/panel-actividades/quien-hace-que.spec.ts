@@ -1,4 +1,4 @@
-import { claseDe, fraseDe, panel, vertienteDe, type ActividadEnCurso } from './quien-hace-que';
+import { claseDe, dondeVive, fraseDe, lugarDe, panel, vertienteDe, type ActividadEnCurso } from './quien-hace-que';
 
 const act = (x: Partial<ActividadEnCurso>): ActividadEnCurso => ({
   id: 1, titulo: 'Instalar cámaras', coreKind: 'obra', cotizacionId: null, projectId: null, proyecto: null, cliente: null, tiempoEstimadoMin: null, ...x,
@@ -30,5 +30,47 @@ describe('quién hace qué', () => {
     expect(r.enCurso).toHaveLength(1);
     expect(r.enCurso[0]).toMatchObject({ minutos: 105, pasada: true, clase: 'campo', vertiente: 'OPERATIVO' });
     expect(r.cuenta).toEqual({ personas: 1, campo: 1, administrativas: 0 });
+  });
+
+  /**
+   * Puntos 6.2 y 6.3 (Adam, 13-12-2026): «así como son las actividades de tipo de campo… pues están las comerciales
+   * o las que son de oficina. Hay que separar esto, pero por proyecto, por servicio».
+   */
+  describe('dónde vive cada actividad (6.2, 6.3)', () => {
+    it('la de un cliente de servicio es de Servicios aunque su tipo no diga «servicio»', () => {
+      expect(vertienteDe({ projectId: null, clientId: 5, coreKind: 'obra' })).toBe('SERVICIO');
+    });
+
+    it('con proyecto es de Proyectos aunque también tenga cliente', () => {
+      expect(vertienteDe({ projectId: 3, clientId: 5, coreKind: 'servicio' })).toBe('PROYECTO');
+    });
+
+    it('sin proyecto ni cliente de servicio es de Operativo', () => {
+      expect(vertienteDe({ projectId: null, clientId: null, coreKind: 'obra' })).toBe('OPERATIVO');
+    });
+
+    it('armar un plano es administrativa, igual que cotizar', () => {
+      expect(claseDe({ coreKind: 'obra', cotizacionId: null, cctvDisenoId: 12 })).toBe('administrativa');
+      expect(claseDe({ coreKind: 'obra', cotizacionId: 4 })).toBe('administrativa');
+      expect(claseDe({ coreKind: 'obra', cotizacionId: null, cctvDisenoId: null })).toBe('campo');
+    });
+
+    it('dice el lugar en palabras', () => {
+      expect(lugarDe('PROYECTO', 'IPADE', 'La Comer')).toBe('Proyecto IPADE');
+      expect(lugarDe('PROYECTO', null, null)).toBe('Proyecto');
+      expect(lugarDe('SERVICIO', null, 'TaskUs')).toBe('Servicio de TaskUs');
+      expect(lugarDe('SERVICIO', null, null)).toBe('Servicio');
+      expect(lugarDe('OPERATIVO', null, null)).toBe('Operativo');
+    });
+
+    it('junta clase, vertiente y lugar de una actividad tal como sale de la base', () => {
+      expect(
+        dondeVive({ projectId: 3, clientId: 5, coreKind: 'obra', cotizacionId: 9, project: { title: ' IPADE ' }, client: { name: 'IPADE AC' } }),
+      ).toEqual({ clase: 'administrativa', vertiente: 'PROYECTO', lugar: 'Proyecto IPADE' });
+      expect(dondeVive({ projectId: null, clientId: null, coreKind: 'tarea' })).toEqual({ clase: 'administrativa', vertiente: 'OPERATIVO', lugar: 'Operativo' });
+      expect(dondeVive({ projectId: null, clientId: 5, coreKind: 'servicio', client: { name: 'TaskUs' } })).toEqual({
+        clase: 'campo', vertiente: 'SERVICIO', lugar: 'Servicio de TaskUs',
+      });
+    });
   });
 });

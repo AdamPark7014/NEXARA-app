@@ -10,7 +10,9 @@ export type ActividadEnCurso = {
   titulo: string;
   coreKind: string | null;
   cotizacionId: number | null;
+  cctvDisenoId?: number | null;
   projectId: number | null;
+  clientId?: number | null;
   clienteFinalId?: number | null;
   proyecto: string | null;
   cliente: string | null;
@@ -19,14 +21,46 @@ export type ActividadEnCurso = {
 
 export type SesionAbierta = { userId: number; activityId: number; startedAt: Date };
 
-export function vertienteDe(a: Pick<ActividadEnCurso, 'projectId' | 'coreKind' | 'clienteFinalId'>): Vertiente {
+export type ClaseActividad = 'campo' | 'administrativa';
+
+/**
+ * En qué vertiente vive una actividad (punto 6.3): con proyecto, Proyectos; de un cliente de servicio (o de tipo
+ * servicio), Servicios; lo demás es Operativo, la misma regla de `operativo.service` (sin proyecto ni cliente).
+ */
+export function vertienteDe(a: { projectId?: number | null; clientId?: number | null; coreKind?: string | null }): Vertiente {
   if (a.projectId) return 'PROYECTO';
-  if (a.coreKind === 'servicio') return 'SERVICIO';
+  if (a.clientId || a.coreKind === 'servicio') return 'SERVICIO';
   return 'OPERATIVO';
 }
 
-export function claseDe(a: Pick<ActividadEnCurso, 'coreKind' | 'cotizacionId'>): 'campo' | 'administrativa' {
-  return a.cotizacionId || ['comercial', 'tarea', 'administrativa'].includes(a.coreKind ?? '') ? 'administrativa' : 'campo';
+/** De campo o administrativa (punto 6.2): cotizar, armar un plano, lo comercial y las tareas de oficina son administrativas. */
+export function claseDe(a: { coreKind?: string | null; cotizacionId?: number | null; cctvDisenoId?: number | null }): ClaseActividad {
+  return a.cotizacionId || a.cctvDisenoId || ['comercial', 'tarea', 'administrativa'].includes(a.coreKind ?? '') ? 'administrativa' : 'campo';
+}
+
+/** «Proyecto IPADE», «Servicio de TaskUs», «Operativo»: dónde vive la actividad, en palabras. */
+export function lugarDe(vertiente: Vertiente, proyecto: string | null | undefined, cliente: string | null | undefined): string {
+  const p = proyecto?.trim();
+  const c = cliente?.trim();
+  if (vertiente === 'PROYECTO') return p ? `Proyecto ${p}` : 'Proyecto';
+  if (vertiente === 'SERVICIO') return c ? `Servicio de ${c}` : 'Servicio';
+  return 'Operativo';
+}
+
+export type ActividadConLugar = {
+  projectId?: number | null;
+  clientId?: number | null;
+  coreKind?: string | null;
+  cotizacionId?: number | null;
+  cctvDisenoId?: number | null;
+  project?: { title: string | null } | null;
+  client?: { name: string | null } | null;
+};
+
+/** Clase, vertiente y lugar de una actividad tal como sale de la base. Una sola regla para tablero, panel y apps. */
+export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertiente: Vertiente; lugar: string } {
+  const vertiente = vertienteDe(a);
+  return { clase: claseDe(a), vertiente, lugar: lugarDe(vertiente, a.project?.title, a.client?.name) };
 }
 
 /** «Daniela está haciendo la cotización de IPADE»: una frase corta, sin tecnicismos. */
