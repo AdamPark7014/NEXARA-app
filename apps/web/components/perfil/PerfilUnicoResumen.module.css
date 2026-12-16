@@ -24,3 +24,35 @@
   font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
+
+/*
+ * Seis cifras sin huérfanas: 6 en una fila, o 3 + 3, o 2 + 2 + 2, o una por renglón. Con el reparto automático de la
+ * tira, en un contenedor de ~960 px quedaban 5 arriba y 1 sola abajo (ficha de Desempeño). Se mide el contenedor y no
+ * la ventana, porque la tira vive en páginas de anchos distintos. La clase doble gana al reparto de la tira sin
+ * depender del orden de las hojas.
+ */
+.perfil {
+  container-type: inline-size;
+}
+
+.tira.tira {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+@container (max-width: 1100px) {
+  .tira.tira {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 560px) {
+  .tira.tira {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 360px) {
+  .tira.tira {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -46,6 +46,13 @@ describe("tarjetasDelPerfil", () => {
     ]);
   });
 
+  it("de otra persona, Actividades abre SU tablero, no las actividades de quien mira", () => {
+    const tarjetas = tarjetasDelPerfil(perfil(), { deOtro: true });
+    expect(tarjetas.find((t) => t.clave === "actividades")!.href).toBe("/erp/pizarra/9");
+    // Lo demás sigue abriendo el módulo donde su jefe lo resuelve.
+    expect(tarjetas.find((t) => t.clave === "viaticos")!.href).toBe("/erp/finance/viatics");
+  });
+
   it("actividades: cuántas abiertas, la que corre y el aviso de las vencidas", () => {
     expect(tarjeta(perfil(), "actividades")).toMatchObject({
       valor: "3",

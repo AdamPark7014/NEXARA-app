@@ -77,6 +77,33 @@ describe("PerfilUnicoResumen", () => {
     expect(urls[0]).toMatch(/\/me\/perfil$/);
   });
 
+  it("la cifra de un módulo que la persona no puede abrir se enseña sin enlace (un técnico no tiene Viáticos en la web)", async () => {
+    servidor(perfil());
+    render(<PerfilUnicoResumen token="jwt" usuario={{ role: "Ingeniero de campo", roleKey: "ing_campo", email: "tecnico@demo.invalid" }} />);
+
+    const tarjeta = await screen.findByRole("region", { name: "Lo tuyo hoy" });
+    const enlaces = within(tarjeta).getAllByRole("link");
+    expect(enlaces.map((a) => a.getAttribute("href"))).toEqual([
+      "/erp/mis-actividades",
+      "/erp/vehiculos",
+      "/erp/almacen/herramientas",
+      "/erp/almacen/herramientas",
+      "/erp/desempeno",
+    ]);
+    // La cifra sigue a la vista: solo deja de ser una puerta a una página que lo regresa al Inicio.
+    expect(within(tarjeta).getByText("Viáticos")).toBeInTheDocument();
+    expect(within(tarjeta).getByText("$750.50")).toBeInTheDocument();
+  });
+
+  it("a quien sí puede abrir Viáticos (administración) la cifra lo lleva ahí", async () => {
+    servidor(perfil());
+    render(<PerfilUnicoResumen token="jwt" usuario={{ role: "Administrativo", roleKey: "administrativo", email: "admin@demo.invalid" }} />);
+
+    const tarjeta = await screen.findByRole("region", { name: "Lo tuyo hoy" });
+    const destinos = within(tarjeta).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(destinos).toContain("/erp/finance/viatics");
+  });
+
   it("con `soloCampo`, a quien no es instalador ni soporte no le enseña nada", async () => {
     const urls = servidor(perfil({ campo: false }));
     const { container } = render(<PerfilUnicoResumen token="jwt" soloCampo />);
@@ -112,8 +139,10 @@ describe("PerfilUnicoResumen", () => {
     const urls = servidor(perfil());
     render(<PerfilUnicoResumen token="jwt" userId={9} />);
 
-    expect(await screen.findByRole("region", { name: "Lo que trae Joan Sánchez" })).toBeInTheDocument();
+    const tarjeta = await screen.findByRole("region", { name: "Lo que trae Joan Sánchez" });
     expect(urls[0]).toMatch(/\/me\/perfil\/de\/9$/);
+    // Sus actividades, no las de quien mira.
+    expect(within(tarjeta).getAllByRole("link")[0]).toHaveAttribute("href", "/erp/pizarra/9");
   });
 
   it("de otra persona, si el servidor no lo da (no es de su gente), no estorba", async () => {

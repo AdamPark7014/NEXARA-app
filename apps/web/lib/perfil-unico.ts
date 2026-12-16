@@ -161,8 +161,11 @@ function rendimiento(r: NonNullable<PerfilUnico["rendimiento"]>): Cuerpo {
   return { valor: nivel.label, detalle: partes.join(" · "), tono: r.nivel === "BAJO" ? "warning" : "default" };
 }
 
-/** Las seis tarjetas del perfil, siempre en el mismo orden. Lo vencido ya lo marca la API. */
-export function tarjetasDelPerfil(p: PerfilUnico): TarjetaPerfil[] {
+/**
+ * Las seis tarjetas del perfil, siempre en el mismo orden. Lo vencido ya lo marca la API.
+ * `deOtro`: lo abre su jefe; ahí Actividades lleva al tablero de esa persona, no a las actividades de quien mira.
+ */
+export function tarjetasDelPerfil(p: PerfilUnico, opciones: { deOtro?: boolean } = {}): TarjetaPerfil[] {
   const cuerpo = (clave: PartePerfil): Cuerpo | null => {
     if (p.sinLeer.includes(clave)) return null;
     switch (clave) {
@@ -185,6 +188,7 @@ export function tarjetasDelPerfil(p: PerfilUnico): TarjetaPerfil[] {
     return {
       clave,
       ...DESTINO[clave],
+      ...(opciones.deOtro && clave === "actividades" ? { href: `/erp/pizarra/${p.persona.id}` } : {}),
       valor: c?.valor ?? "—",
       detalle: c?.detalle ?? "No se pudo leer",
       aviso: c?.aviso ?? null,

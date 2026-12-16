@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Stat, StatRow } from "@/components/base";
 import e from "./PerfilUnicoResumen.module.css";
 import { obtenerMiPerfilUnico, obtenerPerfilUnicoDe, tarjetasDelPerfil, type PerfilUnico } from "@/lib/perfil-unico";
+import { canUserAccessPath, type UserAccessInput } from "@/lib/user-access";
 
 type Props = {
   token: string;
@@ -19,6 +20,11 @@ type Props = {
   userId?: number;
   /** Solo se enseña a instaladores y soporte (lo dice la API en `campo`). */
   soloCampo?: boolean;
+  /**
+   * Quien mira. Con esto, una cifra solo es enlace si esa persona puede abrir el módulo: un técnico no tiene Viáticos
+   * en la web (los lleva en la app), y el enlace lo regresaba al Inicio. La cifra se queda a la vista.
+   */
+  usuario?: UserAccessInput | null;
   /** Para que la página le dé su separación. */
   className?: string;
 };
@@ -29,7 +35,7 @@ function enLista(nombres: string[]): string {
   return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 }
 
-export default function PerfilUnicoResumen({ token, userId, soloCampo = false, className }: Props) {
+export default function PerfilUnicoResumen({ token, userId, soloCampo = false, usuario, className }: Props) {
   const [perfil, setPerfil] = useState<PerfilUnico | null>(null);
   const [fallo, setFallo] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -70,8 +76,9 @@ export default function PerfilUnicoResumen({ token, userId, soloCampo = false, c
   if (soloCampo && !perfil.campo) return null;
 
   const titulo = deOtro ? `Lo que trae ${perfil.persona.nombre}` : "Lo tuyo hoy";
-  const tarjetas = tarjetasDelPerfil(perfil);
+  const tarjetas = tarjetasDelPerfil(perfil, { deOtro });
   const sinLeer = tarjetas.filter((t) => t.sinLeer).map((t) => t.titulo.toLowerCase());
+  const destino = (href: string) => (usuario === undefined || canUserAccessPath(usuario, href) ? href : undefined);
 
   return (
     <section aria-label={titulo} className={[e.perfil, className].filter(Boolean).join(" ")}>
@@ -83,9 +90,9 @@ export default function PerfilUnicoResumen({ token, userId, soloCampo = false, c
             : "Tus actividades, viáticos, vehículo, herramienta, kit y rendimiento, en un solo lugar."}
         </p>
       </header>
-      <StatRow variant="strip">
+      <StatRow variant="strip" className={e.tira}>
         {tarjetas.map((t) => (
-          <Stat key={t.clave} label={t.titulo} value={t.valor} hint={t.detalle} tone={t.tono} href={t.href} footer={t.aviso ?? undefined} />
+          <Stat key={t.clave} label={t.titulo} value={t.valor} hint={t.detalle} tone={t.tono} href={destino(t.href)} footer={t.aviso ?? undefined} />
         ))}
       </StatRow>
       {sinLeer.length ? (

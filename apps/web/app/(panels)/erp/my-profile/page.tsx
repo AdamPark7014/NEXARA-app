@@ -215,7 +215,7 @@ export default function MyProfilePage() {
       />
 
       {/* Perfil único (6.6): a instaladores y soporte, lo suyo antes que sus datos. Quién es de campo lo dice la API. */}
-      {!cuentaDireccion && token ? <PerfilUnicoResumen token={token} soloCampo className={s.perfilUnico} /> : null}
+      {!cuentaDireccion && token ? <PerfilUnicoResumen token={token} soloCampo usuario={user} className={s.perfilUnico} /> : null}
 
       {!profile && loading && (
         <div role="status" aria-busy="true" aria-label="Cargando tu perfil" style={{ display: "grid", gap: 16 }}>

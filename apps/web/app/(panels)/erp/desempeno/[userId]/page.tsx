@@ -145,7 +145,7 @@ export default function DesempenoPersonaPage() {
       ) : null}
 
       {/* Perfil único (6.6): lo que trae la persona. Si no es de su gente la API lo niega y la tarjeta no aparece. */}
-      {token && Number.isFinite(userId) ? <PerfilUnicoResumen token={token} userId={userId} soloCampo className={s.loQueTrae} /> : null}
+      {token && Number.isFinite(userId) ? <PerfilUnicoResumen token={token} userId={userId} soloCampo usuario={user} className={s.loQueTrae} /> : null}
     </div>
   );
 }
