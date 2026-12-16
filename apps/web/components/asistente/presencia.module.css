@@ -1,0 +1,251 @@
+/*
+ * La presencia del Asistente NEXARA (Presencia.tsx): una esfera oscura con el emblema al centro, los cinco colores
+ * del emblema dando la vuelta por su orilla y un halo que respira. Todo sale de `--talla`, así que el mismo orbe
+ * sirve de 40 px en una cabecera o de 96 px en una bienvenida. No depende de las fichas de color de ninguna página:
+ * los colores son los del logotipo.
+ *
+ * Quieta, ya se ve completa. El movimiento va aparte, abajo, y solo anima `transform` y `opacity`.
+ */
+.orbe {
+  --talla: 56px;
+  --cian: #6ec6d9;
+  --teal: #2fbf9f;
+  --ambar: #fbc223;
+  --coral: #f0704a;
+  --magenta: #c56ab6;
+  --rueda: conic-gradient(from 200deg, var(--cian), var(--teal), var(--ambar), var(--coral), var(--magenta), var(--cian));
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--talla);
+  height: var(--talla);
+  border-radius: 50%;
+  isolation: isolate;
+}
+
+/* El halo: los mismos colores, desenfocados, saliendo por detrás de la esfera. */
+.orbe::before,
+.orbe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--rueda);
+  pointer-events: none;
+}
+
+.orbe::before {
+  filter: blur(calc(var(--talla) * 0.17));
+  opacity: 0.5;
+}
+
+/* La onda de cuando contesta: un aro de los mismos colores. En reposo no existe. */
+.orbe::after {
+  opacity: 0;
+  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86%);
+}
+
+.esfera {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #0a1220;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 calc(var(--talla) * 0.08) calc(var(--talla) * 0.3) rgb(2 6 14 / 0.5);
+}
+
+/* Los colores del emblema dando la vuelta: se ven en la orilla, alrededor del núcleo. */
+.luz,
+.luz2,
+.giro {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.luz {
+  inset: -18%;
+  background: var(--rueda);
+  filter: blur(calc(var(--talla) * 0.07)) saturate(1.2);
+}
+
+.luz2 {
+  inset: -6%;
+  background: conic-gradient(from 40deg, transparent 0 14%, var(--cian) 30%, transparent 46% 58%, var(--ambar) 74%, transparent 90%);
+  filter: blur(calc(var(--talla) * 0.05));
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+
+/* La luz que da la vuelta cuando piensa: en reposo está apagada. */
+.giro {
+  inset: -6%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgb(255 255 255 / 0.95) 86%, transparent 100%);
+  filter: blur(calc(var(--talla) * 0.04));
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+/* El núcleo oscuro donde se asienta el emblema: deja ver los colores solo en la orilla. */
+.nucleo {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 36%, #22344e 0%, #101b2c 58%, #0a1220 100%);
+  box-shadow:
+    0 0 calc(var(--talla) * 0.1) calc(var(--talla) * 0.02) rgb(6 11 20 / 0.85),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+/* Brillo de vidrio, arriba a la izquierda. */
+.brillo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.3), transparent 36%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.marca {
+  position: relative;
+  display: block;
+  width: 57%;
+  height: auto;
+  filter: drop-shadow(0 calc(var(--talla) * 0.02) calc(var(--talla) * 0.04) rgb(0 0 0 / 0.55));
+}
+
+/* Atento: se acerca y se enciende un poco, aunque no haya movimiento. */
+.orbe[data-estado="atento"]::before,
+.orbe[data-estado="pensando"]::before,
+.orbe[data-estado="hablando"]::before {
+  opacity: 0.72;
+}
+
+.orbe[data-estado="pensando"] .giro {
+  opacity: 1;
+}
+
+/* ── Movimiento: solo si la persona no pidió reducirlo ni puso el sitio en pausa ── */
+@media (prefers-reduced-motion: no-preference) {
+  .orbe {
+    animation: presenciaRespira 4.8s ease-in-out infinite;
+  }
+
+  .orbe::before {
+    animation: presenciaHalo 4.8s ease-in-out infinite;
+    transition: opacity 0.4s ease;
+  }
+
+  .luz {
+    animation: presenciaGira 16s linear infinite;
+  }
+
+  .luz2 {
+    animation: presenciaGira 11s linear infinite reverse;
+  }
+
+  .giro {
+    animation: presenciaGira 1.5s linear infinite;
+    transition: opacity 0.35s ease;
+  }
+
+  .marca {
+    transition: scale 0.4s ease;
+  }
+
+  .orbe[data-estado="atento"] {
+    animation-duration: 3.2s;
+  }
+
+  .orbe[data-estado="atento"] .marca {
+    scale: 1.06;
+  }
+
+  .orbe[data-estado="pensando"] {
+    animation-duration: 2s;
+  }
+
+  .orbe[data-estado="pensando"]::before {
+    animation-duration: 2s;
+  }
+
+  .orbe[data-estado="pensando"] .marca {
+    animation: presenciaLate 1s ease-in-out infinite;
+  }
+
+  .orbe[data-estado="hablando"]::after {
+    animation: presenciaOnda 1.1s ease-out 2;
+  }
+
+  .orbe[data-estado="hablando"] .marca {
+    animation: presenciaLate 0.55s ease-in-out 4;
+  }
+
+  :global(html[data-pausa]) .orbe,
+  :global(html[data-pausa]) .orbe::before,
+  :global(html[data-pausa]) .orbe::after,
+  :global(html[data-pausa]) .orbe .luz,
+  :global(html[data-pausa]) .orbe .luz2,
+  :global(html[data-pausa]) .orbe .giro,
+  :global(html[data-pausa]) .orbe .marca {
+    animation: none;
+  }
+}
+
+@keyframes presenciaRespira {
+  0%,
+  100% {
+    scale: 1;
+  }
+
+  50% {
+    scale: 1.06;
+  }
+}
+
+@keyframes presenciaHalo {
+  0%,
+  100% {
+    opacity: 0.42;
+    scale: 1;
+  }
+
+  50% {
+    opacity: 0.78;
+    scale: 1.22;
+  }
+}
+
+@keyframes presenciaGira {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes presenciaLate {
+  0%,
+  100% {
+    scale: 1;
+  }
+
+  50% {
+    scale: 1.09;
+  }
+}
+
+@keyframes presenciaOnda {
+  from {
+    opacity: 0.55;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}

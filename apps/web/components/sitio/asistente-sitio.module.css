@@ -18,7 +18,7 @@
   white-space: nowrap;
 }
 
-/* ── El botón ── */
+/* ── El botón: una píldora con la presencia del asistente (el orbe con el emblema, que respira) ── */
 .lanzador {
   position: fixed;
   right: max(20px, env(safe-area-inset-right, 0px));
@@ -26,23 +26,25 @@
   z-index: 62;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 0 20px 0 16px;
+  gap: 12px;
+  min-height: 60px;
+  padding: 4px 22px 4px 4px;
   border: 0;
   border-radius: 999px;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
   color: var(--fg);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  box-shadow: var(--sombra-xl), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  box-shadow: var(--sombra-xl), inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
-.lanzador svg {
-  color: var(--fijado);
+.lanzador:hover {
+  background: var(--sobre-tile);
 }
 
 /* Pantallas anchas: si el escenario trae controles en esa esquina (la portada: «Repetir entrada» y «Pausar las
@@ -86,17 +88,6 @@
   gap: 12px;
   padding: 16px 14px 14px 18px;
   border-bottom: 1px solid var(--line);
-}
-
-.sello {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--fijado) 22%, var(--card));
-  color: var(--fijado);
 }
 
 .cabezaTexto {
@@ -173,6 +164,25 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* La bienvenida: sin conversación todavía, la presencia recibe en grande, como en una llamada. */
+.bienvenida {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 26px 8px 10px;
+  text-align: center;
+}
+
+.bienvenida p {
+  max-width: 30ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--fg);
+  text-wrap: balance;
 }
 
 .burbuja {
@@ -437,8 +447,13 @@
   .lanzador {
     right: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    min-height: 48px;
-    padding: 0 16px 0 14px;
+    gap: 10px;
+    min-height: 56px;
+    padding: 4px 18px 4px 4px;
+  }
+
+  .lanzadorOrbe {
+    --talla: 48px !important;
   }
 
   .lanzadorLargo {

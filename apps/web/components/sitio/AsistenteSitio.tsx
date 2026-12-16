@@ -13,6 +13,7 @@ import {
   type EstadoAsistenteSitio,
   type MensajeSitio,
 } from "@/lib/asistente-sitio-api";
+import Presencia, { type EstadoPresencia } from "@/components/asistente/Presencia";
 import s from "./sitio.module.css";
 import a from "./asistente-sitio.module.css";
 
@@ -26,8 +27,10 @@ const VISTA = "nx:asistente-vista";
 const LARGO_PREGUNTA = 500;
 /** Medidas del botón en su lugar de siempre (asistente-sitio.module.css), para saber qué esquina ocupa. */
 const MARGEN_BOTON = 20;
-const ANCHO_BOTON = 230;
-const ALTO_BOTON = 52;
+const ANCHO_BOTON = 250;
+const ALTO_BOTON = 60;
+/** Lo que dura el gesto de «acaba de contestar» de la presencia. */
+const HABLA_MS = 2400;
 const AIRE = 8;
 /** Más arriba que esto ya no es «un control en la esquina»: el botón se queda en su lugar. */
 const SUBIDA_MAXIMA = 140;
@@ -89,6 +92,8 @@ export default function AsistenteSitio() {
   const [sugerencias, setSugerencias] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
   const [esperando, setEsperando] = useState(false);
+  /** Acaba de contestar: la presencia lo dice con un gesto corto. */
+  const [hablo, setHablo] = useState(false);
   const [error, setError] = useState("");
   const [limite, setLimite] = useState(false);
   const [datos, setDatos] = useState<"no" | "pidiendo" | "enviando" | "enviados">("no");
@@ -226,6 +231,12 @@ export default function AsistenteSitio() {
     };
   }, [abierto]);
 
+  useEffect(() => {
+    if (!hablo) return;
+    const fin = window.setTimeout(() => setHablo(false), HABLA_MS);
+    return () => window.clearTimeout(fin);
+  }, [hablo]);
+
   // Lo último siempre a la vista.
   useEffect(() => {
     if (abierto) final.current?.scrollIntoView?.({ block: "end" });
@@ -251,6 +262,7 @@ export default function AsistenteSitio() {
         const r = await preguntarAsistenteSitio({ texto: limpio, sesion, pagina: camino, historial: previos, vistaPrevia: vista });
         setMensajes([...previos, mio, { id: idNuevo(), de: "asistente", texto: r.texto, enlace: r.enlace }]);
         setSugerencias(r.sugerencias ?? []);
+        setHablo(true);
         if (r.limite) setLimite(true);
         if (r.pedirDatos) setDatos((d) => (d === "no" ? "pidiendo" : d));
       } catch (e) {
@@ -287,6 +299,7 @@ export default function AsistenteSitio() {
     try {
       const r = await dejarDatosAsistenteSitio({ nombre: nombre.trim(), telefono, sesion, pagina: camino, vistaPrevia: vista, sitio: trampa });
       setMensajes((m) => [...m, { id: idNuevo(), de: "asistente", texto: r.texto }]);
+      setHablo(true);
       setDatos("enviados");
     } catch (e) {
       setDatos("pidiendo");
@@ -298,6 +311,10 @@ export default function AsistenteSitio() {
 
   const whatsapp = whatsappDesdeAsistente(estado.whatsapp, mensajes);
   const pidiendo = datos === "pidiendo" || datos === "enviando";
+  /** Cómo está el asistente ahora, para que su presencia lo diga sin palabras. */
+  const presencia: EstadoPresencia = esperando ? "pensando" : hablo ? "hablando" : texto.trim() ? "atento" : "reposo";
+  /** Sin conversación todavía, la presencia recibe en grande; al conversar pasa a la cabecera. */
+  const recibiendo = mensajes.length === 0 && !esperando;
 
   return (
     <div
@@ -316,7 +333,7 @@ export default function AsistenteSitio() {
           aria-haspopup="dialog"
           data-track-conversion="asistente_abrir"
         >
-          <Marca />
+          <Presencia talla={52} className={a.lanzadorOrbe} />
           <span>
             Pregúntale <span className={a.lanzadorLargo}>a NEXARA</span>
           </span>
@@ -337,15 +354,13 @@ export default function AsistenteSitio() {
           }}
         >
           <header className={a.cabeza}>
-            <span className={a.sello} aria-hidden="true">
-              <Marca />
-            </span>
+            {recibiendo ? null : <Presencia talla={44} estado={presencia} />}
             <div className={a.cabezaTexto}>
               <h2 id={titulo} ref={encabezado} tabIndex={-1} className={a.nombre}>
                 {estado.nombre}
               </h2>
               <p className={a.estado}>
-                <i aria-hidden="true" /> Responde al momento
+                <i aria-hidden="true" /> {esperando ? "Pensando…" : "Responde al momento"}
               </p>
             </div>
             <button type="button" className={a.cerrar} onClick={cerrar} aria-label="Cerrar el asistente">
@@ -359,9 +374,16 @@ export default function AsistenteSitio() {
 
           <div className={a.cuerpo}>
             <div className={a.lista} role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación">
-              <div className={`${a.burbuja} ${a.deAsistente}`}>
-                <p>{estado.saludo}</p>
-              </div>
+              {recibiendo ? (
+                <div className={a.bienvenida} data-bienvenida="">
+                  <Presencia talla={112} estado={presencia} />
+                  <p>{estado.saludo}</p>
+                </div>
+              ) : (
+                <div className={`${a.burbuja} ${a.deAsistente}`}>
+                  <p>{estado.saludo}</p>
+                </div>
+              )}
               {mensajes.map((m) => (
                 <div key={m.id} className={`${a.burbuja} ${m.de === "visitante" ? a.deVisitante : a.deAsistente}`}>
                   <p>{m.texto}</p>
@@ -504,14 +526,5 @@ export default function AsistenteSitio() {
         </dialog>
       ) : null}
     </div>
-  );
-}
-
-/** El sello del asistente: un hexágono, la forma del emblema de NEXARA. */
-function Marca() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d="M12 2.6l8.1 4.7v9.4L12 21.4l-8.1-4.7V7.3z" fill="currentColor" />
-    </svg>
   );
 }

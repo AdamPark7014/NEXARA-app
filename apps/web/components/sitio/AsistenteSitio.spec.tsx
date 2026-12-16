@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,6 +93,53 @@ describe("AsistenteSitio (asistente de la página pública)", () => {
     expect(screen.getByRole("button", { name: "¿Qué servicios ofrecen?" })).toBeInTheDocument();
     expect(screen.getByText(/No da precios/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Tu pregunta" })).toHaveFocus();
+  });
+
+  it("tiene presencia: el orbe con el emblema vive en el botón, recibe en grande y pasa a la cabecera al conversar", async () => {
+    render(<AsistenteSitio />);
+    const boton = await screen.findByRole("button", { name: /Pregúntale a NEXARA/ });
+    expect(boton.querySelector("[data-presencia]")).not.toBeNull();
+    await userEvent.click(boton);
+    const panel = screen.getByRole("dialog", { name: "Asistente NEXARA" });
+    // Conversación vacía: una sola presencia, grande, con el saludo.
+    expect(panel.querySelectorAll("[data-presencia]")).toHaveLength(1);
+    expect(panel.querySelector("[data-bienvenida] [data-presencia]")).not.toBeNull();
+    expect(screen.getByText(ESTADO.saludo)).toBeInTheDocument();
+
+    responder("preguntar", { fuente: "codigo", texto: "Hola.", enlace: null, pedirDatos: false, sugerencias: [], fueraDeTema: false, limite: false });
+    await preguntar("hola");
+    await screen.findByText("Hola.");
+    // Ya conversando: la presencia está en la cabecera y el saludo queda como primer mensaje.
+    expect(panel.querySelector("[data-bienvenida]")).toBeNull();
+    expect(panel.querySelector("header [data-presencia]")).not.toBeNull();
+    expect(screen.getByText(ESTADO.saludo)).toBeInTheDocument();
+  });
+
+  it("mientras busca la respuesta se le nota: la presencia piensa y la cabecera lo dice; al contestar, habla", async () => {
+    await abrir();
+    let soltar: (r: Response) => void = () => undefined;
+    const espera = new Promise<Response>((ok) => {
+      soltar = ok;
+    });
+    const fetchReal = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => (init?.method === "POST" ? espera : fetchReal(url, init))),
+    );
+    await preguntar("¿Atienden en Mérida?");
+    const panel = screen.getByRole("dialog", { name: "Asistente NEXARA" });
+    await waitFor(() => expect(panel.querySelector("header [data-presencia]")).toHaveAttribute("data-estado", "pensando"));
+    expect(within(panel).getByText("Pensando…")).toBeInTheDocument();
+    await act(async () => {
+      soltar({
+        ok: true,
+        status: 200,
+        json: async () => ({ fuente: "ia", texto: "Sí, en toda la República.", enlace: null, pedirDatos: false, sugerencias: [], fueraDeTema: false, limite: false }),
+      } as Response);
+    });
+    await screen.findByText("Sí, en toda la República.");
+    expect(panel.querySelector("header [data-presencia]")).toHaveAttribute("data-estado", "hablando");
+    expect(within(panel).getByText("Responde al momento")).toBeInTheDocument();
   });
 
   it("manda la pregunta con la página y la conversación de la visita, y pinta la respuesta con su enlace", async () => {
