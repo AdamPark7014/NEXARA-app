@@ -1,5 +1,5 @@
 /**
- * Guía de uso de NEXARA Core para el asistente del chat: lo que contesta el código sin IA cuando
+ * Guía de uso de NEXARA para el asistente del chat: lo que contesta el código sin IA cuando
  * alguien pregunta «¿cómo hago…?» o «¿dónde está…?», y el único conocimiento que recibe la IA
  * cuando la pregunta no cae en ninguna regla.
  *

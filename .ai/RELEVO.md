@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **15-12 22:15 México / 16-12 04:15 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Punto 1.5 de la lista de 83: ya nada visible dice «NEXARA Core». En main, SIN desplegar ni publicar.**
+  - Adam (14-12): «se sigue llamando nexara core». Faltaban el asistente del chat y las apps.
+  - API: el asistente del chat (dos textos fijos y el prompt, `ai/asistente-chat/*`), el juez de su evaluación y los metadatos del PDF de planos (`cctv-disenos/planos-proyecto.ts`) dicen NEXARA. Android: `PanelId.ERP.displayName` = «NEXARA». iOS no tenía texto visible con ese nombre. Quedan solo comentarios de código y un archivo de resultados de evaluación viejo.
+  - Verificado: la prueba del asistente cambiada primero y vista fallar. `npm run typecheck:api` 0. Jest API completo (TZ México): 732 suites, 10,377 en verde. Android sin compilar aquí (es una cadena; lo compila el CI).
+  - Plataformas: API hecho. Web ya estaba. Android hecho en código (falta CI). iOS no aplica.
+  - En este mismo paso leí «Ideas Creativas NEXARA» en el WhatsApp de Adam: WhatsApp Web no trae sus mensajes (solo un aviso del 21-07; lo anterior pide el teléfono). Su cuenta no tiene grupos nuevos de la empresa todavía.
+  - Siguiente acción literal: terminar la auditoría de los 83 puntos contra main (documento para Adam) y construir primero lo que tiene API sin pantalla: el panel «quién hace qué» (`api/src/panel-actividades/quien-hace-que.ts` no lo consume la web).
+
 - **15-12 22:09 México / 16-12 04:09 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Parámetros › Avisos: la hora del recordatorio del plan y del cierre ya la pone cada empresa. En main, SIN desplegar. Sin migraciones.**
   - Adam (16-12 03:03 UTC): «Continúa con todos los demás parámetros. Contempla cada variable posible de cómo nos llevamos».
   - `avisos.plan_hora` (17:00) y `avisos.cierre_hora` (18:30) pasaron de «aún fijo» a activas. **Cambio de programación, ojo al desplegar:** las tareas `supervision-plan-manana` y `supervision-cierre-dia` ya no corren una vez al día (17:00 y 18:30) sino cada 5 minutos de lunes a viernes (`*/5 * * * 1-5`, hora de México), y cada vuelta solo avisa a las empresas cuya hora cae en esa vuelta (`tocaAvisoALas` en `supervision-helpers.ts`: la primera vuelta a partir de la hora, y solo esa). `tareas-catalogo.ts` actualizado. Sin fila guardada, o si Parámetros falla, salen a las 17:00 y 18:30 como siempre.

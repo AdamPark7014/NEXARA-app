@@ -42,7 +42,7 @@ export type RespuestaAsistenteChat = {
 const SUGERENCIAS_BASE = ['Mis pendientes de hoy', '¿Quién está en jornada?', '¿Cómo subo evidencias?'];
 
 const FUERA_DE_TEMA =
-  'Solo te ayudo con NEXARA Core: actividades, asistencia, cotizaciones, clientes, proyectos, viáticos, reuniones y el chat. Pregúntame algo de eso.';
+  'Solo te ayudo con NEXARA: actividades, asistencia, cotizaciones, clientes, proyectos, viáticos, reuniones y el chat. Pregúntame algo de eso.';
 
 /** Por persona y día: las preguntas abiertas que van a la IA (lo demás no tiene tope). */
 const TOPE_IA_POR_PERSONA = 20;
@@ -144,7 +144,7 @@ export class AsistenteChatService {
       case 'capacidades':
         return de(
           [
-            'Te ayudo con NEXARA Core aquí mismo (solo tú ves mis respuestas):',
+            'Te ayudo con NEXARA aquí mismo (solo tú ves mis respuestas):',
             '• Tus pendientes de hoy, de mañana o los vencidos.',
             '• Quién está en jornada o quién no ha checado (si tienes equipo).',
             '• Tu asistencia de hoy.',

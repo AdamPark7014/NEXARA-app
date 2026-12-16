@@ -61,7 +61,9 @@ describe('AsistenteChatService', () => {
     const { svc, claude } = armar();
     const r = await svc.responder(yo, 1, { texto: '@asistente cuéntame un chiste', channelId: 333 });
     expect(r.fuente).toBe('codigo');
-    expect(r.texto).toMatch(/Solo te ayudo con NEXARA Core/);
+    expect(r.texto).toMatch(/Solo te ayudo con NEXARA:/);
+    // Adam, 14-12-2026: la plataforma ya no se llama «NEXARA Core».
+    expect(r.texto).not.toMatch(/Core/);
     expect(claude.json).not.toHaveBeenCalled();
   });
 

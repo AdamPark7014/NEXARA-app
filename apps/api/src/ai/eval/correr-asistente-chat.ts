@@ -57,7 +57,7 @@ type Resultado = {
   error?: string;
 };
 
-const JUEZ_SISTEMA = `Calificas la respuesta de un asistente interno de la plataforma NEXARA Core. Recibes la GUÍA (lo único que el asistente sabe), la pregunta y la respuesta.
+const JUEZ_SISTEMA = `Calificas la respuesta de un asistente interno de la plataforma NEXARA. Recibes la GUÍA (lo único que el asistente sabe), la pregunta y la respuesta.
 Revisa solo:
 - inventa: true si la respuesta afirma pantallas, botones, menús, políticas, horarios, permisos o datos que NO están en la guía (decir que la guía no lo cubre o mandar a preguntar a su jefe no es inventar).
 - nota: 1 a 5, qué tan útil y correcta es para un empleado (5 = clara, correcta, breve).

@@ -12,6 +12,6 @@ enum class PanelId(
     val key: String,
     val displayName: String,
 ) {
-    ERP(key = "erp", displayName = "NEXARA Core"),
+    ERP(key = "erp", displayName = "NEXARA"),
     PORTAL(key = "portal", displayName = "Portal clientes"),
 }

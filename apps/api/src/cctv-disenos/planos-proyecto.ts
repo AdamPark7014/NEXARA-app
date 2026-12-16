@@ -37,8 +37,8 @@ export function revisarLaminas(archivos: Array<{ buffer?: Buffer }> | undefined)
 export async function pdfDeLaminas(pngs: Buffer[], titulo: string): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(titulo);
-  pdf.setCreator('NEXARA Core');
-  pdf.setProducer('NEXARA Core');
+  pdf.setCreator('NEXARA');
+  pdf.setProducer('NEXARA');
   for (const png of pngs) {
     const img = await pdf.embedPng(png);
     const pagina = pdf.addPage([PAGINA_PT.ancho, PAGINA_PT.alto]);
