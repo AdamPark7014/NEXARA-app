@@ -168,6 +168,8 @@ export const llamadasApi = {
     pedir<{ id: number; cuentaClave: boolean }>(t, `/llamadas/cuentas-clave/${clienteId}`, { method: "PUT", body: JSON.stringify({ clave }) }),
   /** Las personas del equipo, para llamar, sumar o pasar. */
   colegas: (t: string) => pedir<Colega[]>(t, "/chat/colleagues?todos=1"),
+  /** El equipo para «Agregar» y «Pasar»: con su área de llamadas y si ahora está en otra llamada. Sin uno mismo. */
+  equipo: (t: string) => pedir<ColegaLlamada[]>(t, "/llamadas/colegas"),
 };
 
 export type ResumenCliente = {
@@ -180,6 +182,15 @@ export type ResumenCliente = {
 };
 export type CuentaClave = { id: number; nombre: string; cuentaClave: boolean };
 export type Colega = { id: number; nombre: string; email: string | null; avatarUrl: string | null };
+export type ColegaLlamada = {
+  id: number;
+  nombre: string;
+  puesto: string | null;
+  avatarUrl: string | null;
+  area: Carril | null;
+  areaNombre: string | null;
+  enLlamada: boolean;
+};
 
 // ── Portal del cliente ───────────────────────────────────────────────
 

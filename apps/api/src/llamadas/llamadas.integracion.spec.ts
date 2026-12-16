@@ -216,6 +216,12 @@ d('Llamadas de punta a punta (base desechable)', () => {
     const interna = await ll.llamar(alejandro, EMP, { userIds: [13] });
     llamadaIds.push(interna.id);
     await ll.contestar(carolina, interna.id);
+    // La lista para «Agregar» y «Pasar» trae el área de cada quien y marca a quien está en otra llamada.
+    const equipo = await ll.colegas(david, EMP);
+    expect(equipo.some((p) => p.id === 8)).toBe(false);
+    expect(equipo.find((p) => p.id === 13)).toMatchObject({ area: 'SOPORTE', areaNombre: 'Soporte', enLlamada: true });
+    expect(equipo.find((p) => p.id === 6)).toMatchObject({ area: 'COMERCIAL', enLlamada: false });
+    expect(equipo.find((p) => p.id === 1)?.area).toBe('DIRECCION');
     const i = await ll.iniciarCliente(sesion());
     llamadaIds.push(i.id);
     await ll.turnoCliente(sesion(), i.id, { texto: 'tengo una falla con el ticket' });

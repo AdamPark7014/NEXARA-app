@@ -232,9 +232,10 @@ function VideoDe({ pista, propio }: { pista: Track; propio: boolean }) {
   return <video ref={ref} autoPlay playsInline muted={propio} />;
 }
 
-export function Avatar({ nombre, foto, talla = 88 }: { nombre: string; foto: string | null; talla?: number }) {
+/** Retrato real en círculo sobre fondo claro; sin foto, iniciales sobre fondo neutro (estilo de la plataforma). */
+export function Avatar({ nombre, foto, talla = 84 }: { nombre: string; foto: string | null; talla?: number }) {
   return (
-    <span className={s.avatar} style={{ ["--t" as string]: `${talla}px` }} aria-hidden="true">
+    <span className={s.avatar} data-foto={!!foto} style={{ ["--t" as string]: `${talla}px` }} aria-hidden="true">
       {foto ? <img src={foto} alt="" /> : iniciales(nombre)}
     </span>
   );
@@ -245,23 +246,45 @@ export type Presente = { identidad: string; nombre: string; foto: string | null;
 /**
  * Los cuadros de la sala. Mientras el audio conecta (o si el servidor de video no responde) la sala aún no tiene a
  * nadie: entonces se pintan quienes el servidor dice que están dentro, con sus iniciales, para que la pantalla no
- * quede vacía.
+ * quede vacía. `detalle` pone junto al nombre el puesto o la empresa de cada quien.
  */
-export function Mosaico({ sala, presentes = [] }: { sala: Sala; presentes?: Presente[] }) {
+export function Mosaico({
+  sala,
+  presentes = [],
+  detalle,
+}: {
+  sala: Sala;
+  presentes?: Presente[];
+  detalle?: (c: Cuadro) => string | null;
+}) {
   const cuadros: Cuadro[] = sala.cuadros.length
     ? sala.cuadros
     : presentes.map((p) => ({ ...p, habla: false, microfono: true, video: null, pista: null, voz: null }));
   return (
-    <div className={s.mosaico} data-n={cuadros.length}>
-      {cuadros.map((c) => (
-        <div key={c.identidad} className={s.cuadro} data-habla={c.habla} data-propio={c.propio}>
-          {c.pista ? <VideoDe pista={c.pista} propio={c.propio} /> : <Avatar nombre={c.nombre} foto={c.foto} />}
-          <div className={s.cuadroNombre}>
-            {c.microfono ? null : <IconoLlamada nombre="micOff" talla={14} />}
-            <span>{c.propio ? `${c.nombre} (tú)` : c.nombre}</span>
+    <div className={s.mosaico} data-n={Math.min(cuadros.length, 9)}>
+      {cuadros.map((c) => {
+        const extra = c.propio ? (c.pista ? null : "cámara apagada") : detalle?.(c) ?? null;
+        return (
+          <div key={c.identidad} className={s.cuadro} data-habla={c.habla} data-propio={c.propio}>
+            {c.pista ? <VideoDe pista={c.pista} propio={c.propio} /> : <Avatar nombre={c.nombre} foto={c.foto} />}
+            <div className={s.cuadroNombre}>
+              {c.microfono ? (
+                <span className={s.barras} data-habla={c.habla} aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              ) : (
+                <span className={s.micApagado} aria-label="Micrófono apagado">
+                  <IconoLlamada nombre="micOff" talla={12} />
+                </span>
+              )}
+              <b>{c.propio ? "Tú" : c.nombre}</b>
+              {extra ? <span className={s.cuadroDetalle}>{extra}</span> : null}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -280,6 +303,8 @@ const ICONOS = {
   minimizar: '<path d="M6 9l6 6 6-6"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
   grabar: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+  buscar: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 } as const;
 
 export type NombreIcono = keyof typeof ICONOS;
@@ -316,23 +341,25 @@ export function Controles({
     <div className={s.controles}>
       <div className={s.control}>
         <button type="button" className={s.redondo} aria-pressed={!sala.microfono} aria-label={sala.microfono ? "Silenciar micrófono" : "Activar micrófono"} onClick={sala.alternarMicrofono}>
-          <IconoLlamada nombre={sala.microfono ? "mic" : "micOff"} />
+          <IconoLlamada nombre={sala.microfono ? "mic" : "micOff"} talla={20} />
         </button>
-        <span>{sala.microfono ? "Silenciar" : "Silenciado"}</span>
+        <span>{sala.microfono ? "Silenciar" : "Activar"}</span>
       </div>
       <div className={s.control}>
         <button type="button" className={s.redondo} aria-pressed={sala.camara} aria-label={sala.camara ? "Apagar cámara" : "Encender cámara"} onClick={sala.alternarCamara}>
-          <IconoLlamada nombre={sala.camara ? "video" : "videoOff"} />
+          <IconoLlamada nombre={sala.camara ? "video" : "videoOff"} talla={20} />
         </button>
-        <span>{sala.camara ? "Cámara" : video ? "Sin cámara" : "Video"}</span>
+        <span>{video || sala.camara ? "Cámara" : "Video"}</span>
       </div>
       {extra}
+      <span className={s.separador} aria-hidden="true" />
       <div className={s.control}>
         <button type="button" className={`${s.redondo} ${s.rojo}`} aria-label="Colgar" onClick={onColgar}>
-          <IconoLlamada nombre="phoneDown" />
+          <IconoLlamada nombre="phoneDown" talla={20} />
         </button>
         <span>Colgar</span>
       </div>
     </div>
   );
 }
+

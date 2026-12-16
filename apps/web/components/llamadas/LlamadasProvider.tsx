@@ -19,13 +19,14 @@ import {
   cronometro,
   llamadasApi,
   notasEnVivo,
-  type Colega,
+  type ColegaLlamada,
   type Entrante,
   type EstadoModulo,
   type Llamada,
 } from "@/lib/llamadas-api";
 import { AudiosSala, Avatar, Controles, IconoLlamada, Mosaico, useSalaVideo, type Sala } from "./SalaVideo";
 import s from "./llamadas.module.css";
+import Presencia from "@/components/asistente/Presencia";
 
 type Ctx = {
   modulo: EstadoModulo | null;
@@ -283,20 +284,24 @@ function TarjetaEntrante({ e, onContestar, onRechazar }: { e: Entrante; onContes
     <div className={`${s.raiz} ${s.entrante}`} role="alertdialog" aria-label={`${tipo} de ${e.de}`}>
       <div className={s.entranteFila}>
         <span className={s.pulso}>
-          <Avatar nombre={e.de} foto={null} talla={48} />
+          <Avatar nombre={e.de} foto={null} talla={52} />
         </span>
         <div className={s.entranteTexto}>
           <div className={s.etiqueta}>{tipo}</div>
           <p className={`${s.titulo} ${s.entranteNombre}`}>{e.origen === "REUNION" ? e.nota ?? "Reunión" : e.de}</p>
           {e.nota && e.origen !== "REUNION" ? <p className={s.entranteNota}>{e.nota}</p> : null}
-          {e.ticketFolio ? <span className={`${s.pildora} ${s.pCyan}`}>{e.ticketFolio}</span> : null}
+          {e.ticketFolio ? (
+            <span>
+              <span className={`${s.pildora} ${s.pCyan}`}>{e.ticketFolio}</span>
+            </span>
+          ) : null}
         </div>
       </div>
       <div className={s.entranteAcciones}>
         <button type="button" className={`${s.boton} ${s.rojo}`} onClick={onRechazar}>
           <IconoLlamada nombre="phoneDown" talla={18} /> {e.origen === "REUNION" ? "Ahora no" : "Rechazar"}
         </button>
-        <button type="button" className={`${s.boton} ${s.verde}`} onClick={onContestar} autoFocus>
+        <button type="button" className={`${s.boton} ${s.verde}`} onClick={onContestar}>
           <IconoLlamada nombre={e.video ? "video" : "phone"} talla={18} /> {e.origen === "REUNION" ? "Entrar" : "Contestar"}
         </button>
       </div>
@@ -325,12 +330,22 @@ function PantallaLlamada({
 }) {
   const sala = useSalaVideo(llamada.pase, { video: llamada.video, onDesconectada: undefined });
   const [ahora, setAhora] = useState(() => Date.now());
-  const [panel, setPanel] = useState<"personas" | "sumar" | "pasar">("personas");
+  const [elegir, setElegir] = useState<"sumar" | "pasar" | null>(null);
   const [ladoAbierto, setLadoAbierto] = useState(false);
   useEffect(() => {
     const i = window.setInterval(() => setAhora(Date.now()), 1000);
     return () => window.clearInterval(i);
   }, []);
+  // A pantalla completa, la página de atrás no se desplaza ni deja ver su barra de desplazamiento.
+  useEffect(() => {
+    if (minimizada) return;
+    const raiz = document.documentElement;
+    const antes = raiz.style.overflow;
+    raiz.style.overflow = "hidden";
+    return () => {
+      raiz.style.overflow = antes;
+    };
+  }, [minimizada]);
 
   const dentro = llamada.participantes.filter((p) => p.estado === "DENTRO");
   const personal = dentro.filter((p) => p.userId != null);
@@ -348,14 +363,25 @@ function PantallaLlamada({
       : llamada.origen === "REUNION"
         ? llamada.motivo ?? "Reunión"
         : otros.map((p) => p.nombre.split(" ")[0]).join(", ") || "Llamando…";
+  const tipo =
+    llamada.origen === "CLIENTE" && llamada.carril
+      ? `Cliente · ${ETIQUETA_CARRIL[llamada.carril]}`
+      : llamada.origen === "REUNION"
+        ? "Reunión"
+        : llamada.video
+          ? "Videollamada"
+          : "Llamada";
+  const subtitulo = [llamada.ticketFolio, llamada.origen === "CLIENTE" ? llamada.motivo : null].filter(Boolean).join(" · ");
   const estadoTxt = llamada.estado === "SONANDO" ? "Sonando…" : cronometro(llamada.contestadaAt, ahora);
   const esperando = llamada.participantes.filter((p) => p.rol === "INVITADO" && p.estado === "ESPERANDO");
+  const enLlamada = llamada.participantes.filter((p) => p.estado === "DENTRO" || p.estado === "SONANDO");
+  const detallePorNombre = new Map(dentro.map((p) => [p.nombre, p.puesto ?? p.empresa ?? (p.rol === "CLIENTE" ? "cliente" : null)]));
 
   if (minimizada) {
     return (
       <div className={`${s.raiz} ${s.pildoraLlamada}`} role="region" aria-label="Llamada en curso">
         <AudiosSala sala={sala} />
-        {grabando ? <span className={s.grabando}>Grabando</span> : null}
+        {grabando ? <span className={s.puntoVivo} aria-label="Grabando para la minuta" /> : null}
         <b className={s.titulo}>{titulo}</b>
         <span className={s.reloj}>{estadoTxt}</span>
         <button type="button" className={s.boton} onClick={() => onMinimizar(false)}>
@@ -369,158 +395,183 @@ function PantallaLlamada({
   }
 
   return (
-    <div className={`${s.raiz} ${s.pantalla}`} role="dialog" aria-modal="true" aria-label={`Llamada con ${titulo}`}>
+    <div className={`${s.raiz} ${s.vista}`} role="dialog" aria-modal="true" aria-label={`Llamada con ${titulo}`}>
       <AudiosSala sala={sala} />
-      <section className={s.escena}>
-        <header className={s.barra}>
-          <div className={s.barraTexto}>
-            <div className={s.etiqueta}>
-              {llamada.origen === "CLIENTE" && llamada.carril ? `Cliente · ${ETIQUETA_CARRIL[llamada.carril]}` : llamada.origen === "REUNION" ? "Reunión" : llamada.video ? "Videollamada" : "Llamada"}
-              {llamada.ticketFolio ? ` · ${llamada.ticketFolio}` : ""}
-            </div>
-            <h2 className={`${s.titulo} ${s.barraNombre}`}>{titulo}</h2>
+      <header className={s.cabecera}>
+        <button type="button" className={s.volver} aria-label="Minimizar llamada" onClick={() => onMinimizar(true)}>
+          <IconoLlamada nombre="minimizar" talla={18} />
+          Minimizar
+        </button>
+        <div className={s.cabeceraTexto}>
+          <div className={s.etiqueta}>{tipo}</div>
+          <h2 className={`${s.titulo} ${s.cabeceraNombre}`}>
+            {titulo}
+            {subtitulo ? <span style={{ color: "var(--mu)", fontWeight: 400, letterSpacing: 0 }}> · {subtitulo}</span> : null}
+          </h2>
+        </div>
+      </header>
+
+      <div className={s.cuerpo}>
+        <section className={s.escenario} aria-label={llamada.video ? "Videollamada" : "Llamada"}>
+          <div className={s.escenarioBarra}>
+            <span className={s.reloj} aria-live="off">
+              {llamada.estado === "EN_CURSO" ? <span className={s.puntoVivo} /> : null}
+              {estadoTxt}
+            </span>
+            <span className={s.escenarioTitulo}>
+              {llamada.estado === "SONANDO" ? "Esperando a que contesten" : dentro.length <= 1 ? "Solo tú por ahora" : `${dentro.length} en la llamada`}
+            </span>
+            {minuta && llamada.estado === "EN_CURSO" ? (
+              <span className={s.grabando}>
+                <Presencia talla={22} estado={grabando ? "atento" : "reposo"} />
+                {grabando ? "NEXARA toma la minuta" : "Con minuta"}
+              </span>
+            ) : null}
           </div>
-          {grabando ? <span className={s.grabando}>Grabando para la minuta</span> : null}
-          <span className={s.reloj} aria-live="off">
-            {estadoTxt}
-          </span>
-          <button type="button" className={s.redondo} style={{ width: 44, height: 44 }} aria-label="Minimizar llamada" onClick={() => onMinimizar(true)}>
-            <IconoLlamada nombre="minimizar" talla={20} />
-          </button>
-        </header>
-        {sala.error ? <p className={s.error} style={{ padding: "0 22px" }}>{sala.error}</p> : null}
-        <Mosaico
-          sala={sala}
-          presentes={dentro.map((p) => ({ identidad: `p${p.id}`, nombre: p.nombre, foto: p.foto ?? null, propio: p.userId === yoId }))}
-        />
-        <Controles
-          sala={sala}
-          video={llamada.video}
-          onColgar={onColgar}
-          extra={
-            <>
-              <div className={s.control}>
-                <button
-                  type="button"
-                  className={s.redondo}
-                  aria-label="Agregar persona"
-                  onClick={() => {
-                    setPanel("sumar");
-                    setLadoAbierto(true);
-                  }}
-                >
-                  <IconoLlamada nombre="userPlus" />
-                </button>
-                <span>Agregar</span>
-              </div>
-              {llamada.origen !== "REUNION" ? (
+          {sala.error ? <p className={s.avisoSuave}>{sala.error}</p> : null}
+          <Mosaico
+            sala={sala}
+            presentes={dentro.map((p) => ({ identidad: `p${p.id}`, nombre: p.nombre, foto: p.foto ?? null, propio: p.userId === yoId }))}
+            detalle={(c) => detallePorNombre.get(c.nombre) ?? null}
+          />
+          <Controles
+            sala={sala}
+            video={llamada.video}
+            onColgar={onColgar}
+            extra={
+              <>
                 <div className={s.control}>
-                  <button
-                    type="button"
-                    className={s.redondo}
-                    aria-label="Pasar llamada"
-                    onClick={() => {
-                      setPanel("pasar");
-                      setLadoAbierto(true);
-                    }}
-                  >
-                    <IconoLlamada nombre="pasar" />
+                  <button type="button" className={s.redondo} aria-label="Agregar persona" onClick={() => setElegir("sumar")}>
+                    <IconoLlamada nombre="userPlus" talla={20} />
                   </button>
-                  <span>Pasar</span>
+                  <span>Agregar</span>
                 </div>
-              ) : null}
-              <div className={s.control}>
-                <button type="button" className={s.redondo} aria-label="Ver quién está" aria-pressed={ladoAbierto} onClick={() => setLadoAbierto((v) => !v)}>
-                  <IconoLlamada nombre="panel" />
-                </button>
-                <span>Detalles</span>
-              </div>
-            </>
-          }
-        />
-      </section>
-      <aside className={s.lado} data-abierto={ladoAbierto} aria-label="Detalles de la llamada">
-        {panel === "personas" ? (
-          <>
-            {minuta ? (
-              <div className={s.seccion}>
-                <p className={s.aviso}>Esta llamada se graba para su minuta. La ven quienes estuvieron, sus jefes y dirección.</p>
-              </div>
-            ) : null}
-            {esperando.length ? (
-              <div className={s.seccion}>
-                <div className={s.etiqueta}>Sala de espera</div>
-                {esperando.map((p) => (
-                  <div key={p.id} className={s.persona}>
-                    <Avatar nombre={p.nombre} foto={null} talla={36} />
-                    <div>
-                      <b>{p.nombre}</b>
-                      <small>{p.empresa ?? "Invitado"}</small>
+                {llamada.origen !== "REUNION" ? (
+                  <div className={s.control}>
+                    <button type="button" className={s.redondo} aria-label="Pasar llamada" onClick={() => setElegir("pasar")}>
+                      <IconoLlamada nombre="pasar" talla={20} />
+                    </button>
+                    <span>Pasar</span>
+                  </div>
+                ) : null}
+                <div className={`${s.control} ${s.soloAngosto}`}>
+                  <button type="button" className={s.redondo} aria-label="Ver quién está" aria-pressed={ladoAbierto} onClick={() => setLadoAbierto((v) => !v)}>
+                    <IconoLlamada nombre="panel" talla={20} />
+                  </button>
+                  <span>Detalles</span>
+                </div>
+              </>
+            }
+          />
+        </section>
+
+        {ladoAbierto ? <button type="button" className={s.veloLado} aria-label="Cerrar detalles" onClick={() => setLadoAbierto(false)} /> : null}
+        <aside className={s.tarjetaLado} data-abierto={ladoAbierto} aria-label="Detalles de la llamada">
+          <div className={`${s.ladoCabeza} ${s.soloAngosto}`}>
+            <span className={`${s.titulo}`} style={{ fontSize: 16 }}>
+              Detalles
+            </span>
+            <button type="button" className={s.boton} onClick={() => setLadoAbierto(false)}>
+              Listo
+            </button>
+          </div>
+          {esperando.length ? (
+            <div className={s.bloque}>
+              {esperando.map((p) => (
+                <div key={p.id} style={{ display: "grid", gap: 8 }}>
+                  <div className={s.espera}>
+                    <Avatar nombre={p.nombre} foto={null} talla={34} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <b style={{ fontWeight: 600 }}>{p.nombre}</b> <span>{p.empresa ? `de ${p.empresa} ` : ""}pide entrar con el enlace de invitados</span>
                     </div>
+                  </div>
+                  <div className={s.dosBotones}>
                     <button type="button" className={s.boton} onClick={() => void llamadasApi.admitir(token, llamada.id, p.id, false).then(onCambio)}>
-                      No
+                      Rechazar
                     </button>
-                    <button type="button" className={`${s.boton} ${s.verde}`} onClick={() => void llamadasApi.admitir(token, llamada.id, p.id, true).then(onCambio)}>
-                      Dejar pasar
+                    <button type="button" className={`${s.boton} ${s.principal}`} onClick={() => void llamadasApi.admitir(token, llamada.id, p.id, true).then(onCambio)}>
+                      Admitir
                     </button>
                   </div>
-                ))}
-              </div>
-            ) : null}
-            {llamada.origen === "CLIENTE" && llamada.recepcion.length ? (
-              <div className={s.seccion}>
-                <div className={s.etiqueta}>Lo que dijo a la IA</div>
-                {llamada.recepcion.slice(-6).map((t, i) => (
-                  <p key={i} className={s.dicho}>
-                    <b>{t.rol === "cliente" ? "Cliente" : "IA"}</b>
-                    {t.texto}
-                  </p>
-                ))}
-              </div>
-            ) : null}
-            <div className={s.seccion}>
-              <div className={s.etiqueta}>En la llamada</div>
-              {llamada.participantes
-                .filter((p) => p.estado === "DENTRO" || p.estado === "SONANDO")
-                .map((p) => (
-                  <div key={p.id} className={s.persona}>
-                    <Avatar nombre={p.nombre} foto={p.foto} talla={36} />
-                    <div>
-                      <b>{p.nombre}</b>
-                      <small>{p.puesto ?? p.empresa ?? (p.rol === "CLIENTE" ? "Cliente" : "")}</small>
-                    </div>
-                    <span className={`${s.pildora} ${p.estado === "DENTRO" ? s.pVerde : s.pAmbar}`}>{p.estado === "DENTRO" ? "Dentro" : "Sonando"}</span>
-                  </div>
-                ))}
+                </div>
+              ))}
             </div>
-            {notas.length ? (
-              <div className={s.seccion}>
-                <div className={s.etiqueta}>Notas en vivo</div>
-                {notas.map((n, i) => (
+          ) : null}
+          {llamada.origen === "CLIENTE" && llamada.recepcion.length ? (
+            <div className={s.bloque}>
+              <div className={s.bloqueTitulo}>
+                <Presencia talla={22} quieta />
+                <span className={s.etiqueta}>Lo que dijo a la IA</span>
+              </div>
+              {llamada.recepcion.slice(-6).map((t, i) => (
+                <p key={i} className={s.dicho}>
+                  <b>{t.rol === "cliente" ? "Cliente" : "IA"}</b>
+                  {t.texto}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          <div className={s.bloque}>
+            <div className={s.bloqueTitulo}>
+              <span className={s.etiqueta}>En la llamada</span>
+              <span>{enLlamada.length}</span>
+            </div>
+            {enLlamada.map((p) => (
+              <div key={p.id} className={s.persona}>
+                <Avatar nombre={p.nombre} foto={p.foto} talla={34} />
+                <div>
+                  <b>{p.userId === yoId ? `${p.nombre} (tú)` : p.nombre}</b>
+                  <small>{p.puesto ?? p.empresa ?? (p.rol === "CLIENTE" ? "Cliente" : "")}</small>
+                </div>
+                <span className={`${s.pildora} ${p.estado === "DENTRO" ? s.pVerde : s.pAmbar}`}>{p.estado === "DENTRO" ? "Dentro" : "Sonando"}</span>
+              </div>
+            ))}
+          </div>
+          {minuta ? (
+            <div className={s.bloque}>
+              <div className={s.bloqueTitulo}>
+                <Presencia talla={22} estado={notas.length ? "atento" : "reposo"} />
+                <span className={s.etiqueta}>Notas en vivo</span>
+                <span>cada 30 s</span>
+              </div>
+              {notas.length ? (
+                notas.map((n, i) => (
                   <p key={i} className={s.dicho}>
                     {n}
                   </p>
-                ))}
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <ElegirPersona
-            token={token}
-            modo={panel}
-            excluir={new Set(llamada.participantes.filter((p) => p.estado === "DENTRO" || p.estado === "SONANDO").map((p) => p.userId ?? 0))}
-            onCancelar={() => setPanel("personas")}
-            onElegir={async (userId, modo, nota) => {
-              const v = panel === "sumar" ? await llamadasApi.sumar(token, llamada.id, userId) : await llamadasApi.pasar(token, llamada.id, userId, modo, nota);
-              onCambio(v);
-              setPanel("personas");
-            }}
-          />
-        )}
-      </aside>
+                ))
+              ) : (
+                <p className={s.aviso}>Las notas aparecen aquí mientras hablan. La minuta sale al colgar.</p>
+              )}
+            </div>
+          ) : null}
+          <p className={s.pie}>
+            <IconoLlamada nombre="candado" talla={15} />
+            {minuta
+              ? "Esta llamada se graba para su minuta. La ven quienes estuvieron, sus jefes y dirección."
+              : "Esta llamada no se graba."}
+          </p>
+        </aside>
+      </div>
+
+      {elegir ? (
+        <ElegirPersona
+          token={token}
+          modo={elegir}
+          excluir={new Set(enLlamada.map((p) => p.userId ?? 0))}
+          onCancelar={() => setElegir(null)}
+          onElegir={async (userId, modo, nota) => {
+            const v = elegir === "sumar" ? await llamadasApi.sumar(token, llamada.id, userId) : await llamadasApi.pasar(token, llamada.id, userId, modo, nota);
+            onCambio(v);
+            setElegir(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
+
+const ORDEN_AREA: Record<string, number> = { SOPORTE: 0, COMERCIAL: 1, DIRECCION: 2 };
 
 function ElegirPersona({
   token,
@@ -535,20 +586,34 @@ function ElegirPersona({
   onCancelar: () => void;
   onElegir: (userId: number, modo: "presentar" | "directo", nota?: string) => Promise<void>;
 }) {
-  const [colegas, setColegas] = useState<Colega[] | null>(null);
+  const [equipo, setEquipo] = useState<ColegaLlamada[] | null>(null);
   const [q, setQ] = useState("");
-  const [elegido, setElegido] = useState<Colega | null>(null);
+  const [elegido, setElegido] = useState<ColegaLlamada | null>(null);
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   useEffect(() => {
-    void llamadasApi.colegas(token).then(setColegas).catch(() => setColegas([]));
+    void llamadasApi.equipo(token).then(setEquipo).catch(() => setEquipo([]));
   }, [token]);
-  const filtro = q.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const lista = (colegas ?? [])
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => ev.key === "Escape" && onCancelar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onCancelar]);
+
+  const sinAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const filtro = sinAcentos(q.trim());
+  const lista = (equipo ?? [])
     .filter((c) => !excluir.has(c.id))
-    .filter((c) => !filtro || c.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(filtro))
-    .slice(0, 40);
+    .filter((c) => !filtro || sinAcentos(`${c.nombre} ${c.puesto ?? ""} ${c.areaNombre ?? ""}`).includes(filtro));
+  // Primero las áreas de llamadas (Soporte, Clientes y cotizaciones, Dirección); luego el resto del equipo.
+  const grupos: Array<{ nombre: string; gente: ColegaLlamada[] }> = [];
+  for (const c of [...lista].sort((a, b) => (ORDEN_AREA[a.area ?? ""] ?? 9) - (ORDEN_AREA[b.area ?? ""] ?? 9))) {
+    const nombre = c.areaNombre ?? "Todo el equipo";
+    const g = grupos.find((x) => x.nombre === nombre);
+    if (g) g.gente.push(c);
+    else grupos.push({ nombre, gente: [c] });
+  }
 
   const enviar = async (m: "presentar" | "directo") => {
     if (!elegido) return;
@@ -563,59 +628,74 @@ function ElegirPersona({
     }
   };
 
+  const pila = elegido?.nombre.split(" ")[0] ?? "";
   return (
-    <div className={s.seccion}>
-      <div className={s.etiqueta}>{modo === "sumar" ? "Agregar a la llamada" : "Pasar la llamada"}</div>
-      {elegido ? (
-        <>
-          <div className={s.persona}>
-            <Avatar nombre={elegido.nombre} foto={elegido.avatarUrl} talla={36} />
-            <div>
-              <b>{elegido.nombre}</b>
+    <div className={`${s.raiz} ${s.velo}`} onClick={(ev) => ev.target === ev.currentTarget && onCancelar()}>
+      <div className={s.dialogo} role="dialog" aria-modal="true" aria-label={modo === "sumar" ? "Agregar a la llamada" : "Pasar la llamada"}>
+        <div className={s.dialogoTitulo}>
+          <h2 className={s.titulo}>{modo === "sumar" ? "Agregar a la llamada" : "Pasar llamada a…"}</h2>
+          <button type="button" className={s.tecla} onClick={onCancelar} aria-label="Cerrar">
+            Esc
+          </button>
+        </div>
+        <div className={s.buscarCaja}>
+          <IconoLlamada nombre="buscar" talla={17} />
+          <input className={s.buscar} placeholder="Buscar persona o área" value={q} onChange={(e) => setQ(e.target.value)} autoFocus aria-label="Buscar persona o área" />
+        </div>
+        <div className={s.lista} role="listbox" aria-label="Personas">
+          {equipo == null ? <p className={s.aviso}>Cargando…</p> : null}
+          {equipo && !lista.length ? <p className={s.aviso}>{filtro ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p> : null}
+          {grupos.map((g) => (
+            <div key={g.nombre} role="group" aria-label={g.nombre}>
+              <div className={`${s.etiqueta} ${s.grupo}`}>{g.nombre}</div>
+              {g.gente.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="option"
+                  aria-selected={elegido?.id === c.id}
+                  className={s.opcion}
+                  onClick={() => setElegido(c)}
+                >
+                  <span className={s.conPunto} data-ocupado={c.enLlamada}>
+                    <Avatar nombre={c.nombre} foto={c.avatarUrl} talla={36} />
+                  </span>
+                  <div>
+                    <b>{c.nombre}</b>
+                    <small>
+                      {[c.puesto, c.enLlamada ? "en otra llamada" : "libre"].filter(Boolean).join(" · ")}
+                    </small>
+                  </div>
+                  {elegido?.id === c.id ? <span className={`${s.pildora} ${s.pVerde}`}>Elegido</span> : null}
+                </button>
+              ))}
             </div>
-            <button type="button" className={s.boton} onClick={() => setElegido(null)}>
-              Cambiar
-            </button>
-          </div>
-          {modo === "pasar" ? (
-            <>
-              <input className={s.buscar} placeholder="Para que sepa de qué va (opcional)" value={nota} maxLength={160} onChange={(e) => setNota(e.target.value)} />
-              <div className={s.modos}>
-                <button type="button" className={s.modo} disabled={enviando} onClick={() => void enviar("presentar")}>
-                  <b>Presentar primero</b>
-                  <span>Le suena con el resumen; tú sigues hasta que cuelgues.</span>
-                </button>
-                <button type="button" className={s.modo} disabled={enviando} onClick={() => void enviar("directo")}>
-                  <b>Pasar directo</b>
-                  <span>Sales en cuanto contesta.</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <button type="button" className={`${s.boton} ${s.verde}`} disabled={enviando} onClick={() => void enviar("presentar")}>
-              Llamarle ahora
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <input className={s.buscar} placeholder="Buscar persona" value={q} onChange={(e) => setQ(e.target.value)} autoFocus aria-label="Buscar persona" />
-          <div className={s.lista} role="listbox" aria-label="Personas">
-            {colegas == null ? <p className={s.aviso}>Cargando…</p> : null}
-            {colegas && !lista.length ? <p className={s.aviso}>{q.trim() ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p> : null}
-            {lista.map((c) => (
-              <button key={c.id} type="button" role="option" aria-selected={false} className={s.opcion} onClick={() => setElegido(c)}>
-                <Avatar nombre={c.nombre} foto={c.avatarUrl} talla={32} />
-                {c.nombre}
+          ))}
+        </div>
+        {modo === "pasar" ? (
+          <>
+            <input className={s.buscar} placeholder="Nota para quien recibe (opcional)" value={nota} maxLength={160} onChange={(e) => setNota(e.target.value)} aria-label="Nota para quien recibe" />
+            <div className={s.acciones2}>
+              <button type="button" className={`${s.boton} ${s.principal}`} disabled={!elegido || enviando} onClick={() => void enviar("presentar")}>
+                Presentar primero
               </button>
-            ))}
-          </div>
-        </>
-      )}
-      {error ? <p className={s.error}>{error}</p> : null}
-      <button type="button" className={s.boton} onClick={onCancelar}>
-        Cancelar
-      </button>
+              <button type="button" className={s.boton} disabled={!elegido || enviando} onClick={() => void enviar("directo")}>
+                Pasar directo
+              </button>
+            </div>
+            <p className={s.aviso}>
+              {elegido
+                ? `«Presentar primero»: a ${pila} le suena con el resumen y tú sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.`
+                : "Elige a quién. «Presentar primero» te deja hablar con esa persona antes de soltar la llamada; «Pasar directo» la manda de una vez."}
+            </p>
+          </>
+        ) : (
+          <button type="button" className={`${s.boton} ${s.principal}`} style={{ minHeight: 48 }} disabled={!elegido || enviando} onClick={() => void enviar("presentar")}>
+            {elegido ? `Llamar a ${pila} ahora` : "Elige a quién agregar"}
+          </button>
+        )}
+        {error ? <p className={s.error}>{error}</p> : null}
+      </div>
     </div>
   );
 }

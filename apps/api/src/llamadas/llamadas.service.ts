@@ -168,6 +168,35 @@ export class LlamadasService implements OnModuleDestroy {
     };
   }
 
+  /**
+   * El equipo para «Agregar» y «Pasar»: cada persona activa con su puesto, el área de llamadas en la que está
+   * (Soporte, Clientes y cotizaciones, Dirección) y si ahora mismo está en otra llamada. Así la lista se agrupa por
+   * área y se ve quién está libre, como en la maqueta.
+   */
+  async colegas(actor: Actor, companyId: number) {
+    const [config, personas, ocupados] = await Promise.all([
+      this.config(companyId),
+      this.prisma.user.findMany({
+        where: { companyMemberships: { some: { companyId } }, isActive: true, id: { not: actor.id } },
+        select: { id: true, nombre: true, puesto: true, avatarUrl: true },
+        orderBy: { nombre: 'asc' },
+        take: 300,
+      }),
+      this.ocupados(companyId),
+    ]);
+    const area = new Map<number, Carril>();
+    for (const c of CARRILES) for (const t of config.carriles[c]) for (const id of t.userIds) if (!area.has(id)) area.set(id, c);
+    return personas.map((p) => ({
+      id: p.id,
+      nombre: p.nombre ?? '',
+      puesto: p.puesto ?? null,
+      avatarUrl: p.avatarUrl ?? null,
+      area: area.get(p.id) ?? null,
+      areaNombre: area.has(p.id) ? ETIQUETA_CARRIL[area.get(p.id)!] : null,
+      enLlamada: ocupados.has(p.id),
+    }));
+  }
+
   /** Clientes de servicio y si son cuenta clave (los que pueden pedir a la gerencia). Solo dirección los marca. */
   async cuentasClave(actor: Actor, companyId: number) {
     const clientes = await this.prisma.servicioCliente.findMany({

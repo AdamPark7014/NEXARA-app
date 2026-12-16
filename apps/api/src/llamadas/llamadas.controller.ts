@@ -66,6 +66,11 @@ export class LlamadasController {
     return this.llamadas.estado(u, requireCompanyId(companyId));
   }
 
+  @Get('colegas')
+  colegas(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null) {
+    return this.llamadas.colegas(u, requireCompanyId(companyId));
+  }
+
   @Get('config')
   verConfig(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null) {
     return this.llamadas.verConfig(u, requireCompanyId(companyId));
