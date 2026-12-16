@@ -39,7 +39,7 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'evidencias.lote_max', activo: true, etiqueta: 'Evidencias por lote al aprobar', ayuda: 'Cuántas se aprueban de una vez en la bandeja.', grupo: 'Evidencias', tipo: 'entero', porOmision: 100, min: 10, max: 500, publico: true },
   { clave: 'activities.overdue_reminder_hours', activo: true, etiqueta: 'Recordar una actividad atrasada', ayuda: 'Cada cuántas horas se vuelve a avisar de una actividad que sigue atrasada. Con 0 se avisa una sola vez, al atrasarse.', grupo: 'Actividades', tipo: 'entero', porOmision: 0, min: 0, max: 168, unidad: 'h' },
   { clave: 'herramientas.codigo_vigencia_h', activo: true, etiqueta: 'Vigencia del código de recogida', ayuda: 'Horas que vale el código para recoger herramienta, desde que se aprueba la solicitud.', grupo: 'Herramientas', tipo: 'entero', porOmision: 48, min: 1, max: 168, unidad: 'h' },
-  { clave: 'avisos.plan_hora', etiqueta: 'Aviso del plan del día siguiente', ayuda: 'Hora en que se recuerda armar el plan.', grupo: 'Avisos', tipo: 'hora', porOmision: '17:00' },
+  { clave: 'avisos.plan_hora', activo: true, etiqueta: 'Aviso del plan del día siguiente', ayuda: 'Hora, de lunes a viernes, en que se le recuerda a cada encargado que falta su plan de mañana. Sale en la vuelta de 5 minutos que sigue a esa hora.', grupo: 'Avisos', tipo: 'hora', porOmision: '17:00' },
   // Desempeño (Adam, 11-12-2026): los pesos del índice y la meta de Rendimiento. Los pesos son relativos: lo que
   // se ve es su parte del total (si suman 100, cada uno es su porcentaje).
   { clave: 'desempeno.peso_confiabilidad', activo: true, etiqueta: 'Peso de Confiabilidad', ayuda: 'Cuánto cuenta entregar a tiempo.', grupo: 'Desempeño', tipo: 'entero', porOmision: 30, min: 0, max: 100, unidad: '%' },
@@ -95,7 +95,7 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'cotizaciones.seguimiento_1_dias', activo: true, etiqueta: 'Primer seguimiento', ayuda: 'Días desde que la cotización salió al cliente en que se le pregunta a quien la hizo si ya hubo respuesta.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 3, min: 1, max: 30, unidad: 'días' },
   { clave: 'cotizaciones.seguimiento_2_dias', activo: true, etiqueta: 'Segundo seguimiento', ayuda: 'Días desde que salió en que se vuelve a preguntar si sigue sin respuesta. Debe ser mayor que el primero; si no, se pregunta un día después del primero.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 7, min: 2, max: 60, unidad: 'días' },
   { clave: 'cotizaciones.alerta_costo_pct', activo: true, etiqueta: 'Aviso de costo distinto en CT', ayuda: 'Desde qué diferencia entre el costo guardado de una partida y lo que hoy cuesta en CT se avisa a quien cotiza. Solo avisa: no cambia costos ni precios.', grupo: 'Cotizaciones', tipo: 'decimal', porOmision: 3, min: 1, max: 20, unidad: '%' },
-  { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
+  { clave: 'avisos.cierre_hora', activo: true, etiqueta: 'Aviso de cierre del día', ayuda: 'Hora, de lunes a viernes, en que se le recuerda al supervisor que falta entregar el cierre del día a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
 ];
 
 export const CLAVES_PARAMETROS = new Set(CATALOGO_PARAMETROS.map((p) => p.clave));

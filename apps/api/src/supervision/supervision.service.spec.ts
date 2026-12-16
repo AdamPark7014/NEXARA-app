@@ -390,6 +390,57 @@ describe('regresiones de integración', () => {
     await service.recordarCierreDia(new Date('2026-11-17T23:00:00Z'));
     expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({userId:7,excludeActor:false,companyId:COMPANY}));
   });
+  describe('la hora de los recordatorios la pone la empresa (Parámetros › Avisos)', () => {
+    // 17-11-2026 es martes. México va 6 horas detrás de UTC.
+    const aLas = (hhmm: string) => new Date(`2026-11-17T${hhmm}:00-06:00`);
+    const conParametros = (horas: Record<string, string>) => {
+      const base = armar();
+      const parametros = { texto: jest.fn(async (clave: string) => horas[clave] ?? (clave === 'avisos.plan_hora' ? '17:00' : '18:30')) };
+      const service = new SupervisionService(base.prisma, base.notifications as never, base.activities as never, parametros as never);
+      return { ...base, service, parametros };
+    };
+
+    it('de fábrica: el plan se recuerda a las 17:00 y el cierre a las 18:30, una sola vuelta cada uno', async () => {
+      const { service } = armar();
+      expect(await service.recordarPlanesManana(aLas('16:55'), { soloALaHora: true })).toBe(0);
+      expect(await service.recordarPlanesManana(aLas('17:00'), { soloALaHora: true })).toBeGreaterThan(0);
+      expect(await service.recordarPlanesManana(aLas('17:05'), { soloALaHora: true })).toBe(0);
+      expect(await service.recordarCierreDia(aLas('18:25'), { soloALaHora: true })).toBe(0);
+      expect(await service.recordarCierreDia(aLas('18:30'), { soloALaHora: true })).toBe(1);
+      expect(await service.recordarCierreDia(aLas('18:35'), { soloALaHora: true })).toBe(0);
+    });
+
+    it('la empresa que mueve el plan a las 16:00 lo recibe a las 16:00 y ya no a las 17:00', async () => {
+      const { service, parametros } = conParametros({ 'avisos.plan_hora': '16:00' });
+      expect(await service.recordarPlanesManana(aLas('16:00'), { soloALaHora: true })).toBeGreaterThan(0);
+      expect(parametros.texto).toHaveBeenCalledWith('avisos.plan_hora', COMPANY);
+      expect(await service.recordarPlanesManana(aLas('17:00'), { soloALaHora: true })).toBe(0);
+    });
+
+    it('la empresa que mueve el cierre a las 19:10 lo recibe en la vuelta de las 19:10', async () => {
+      const { service } = conParametros({ 'avisos.cierre_hora': '19:10' });
+      expect(await service.recordarCierreDia(aLas('18:30'), { soloALaHora: true })).toBe(0);
+      expect(await service.recordarCierreDia(aLas('19:10'), { soloALaHora: true })).toBe(1);
+    });
+
+    it('si Parámetros falla, rigen las horas de fábrica', async () => {
+      const base = armar();
+      const parametros = { texto: jest.fn(async () => { throw new Error('sin base'); }) };
+      const service = new SupervisionService(base.prisma, base.notifications as never, base.activities as never, parametros as never);
+      expect(await service.recordarCierreDia(aLas('18:30'), { soloALaHora: true })).toBe(1);
+    });
+
+    it('las tareas programadas dan vuelta cada 5 minutos y solo avisan a la hora de cada empresa', async () => {
+      const { service } = armar();
+      const planes = jest.spyOn(service, 'recordarPlanesManana').mockResolvedValue(0);
+      const cierre = jest.spyOn(service, 'recordarCierreDia').mockResolvedValue(0);
+      await service.cronRecordarPlanes();
+      await service.cronRecordarCierre();
+      expect(planes).toHaveBeenCalledWith(expect.any(Date), { soloALaHora: true });
+      expect(cierre).toHaveBeenCalledWith(expect.any(Date), { soloALaHora: true });
+    });
+  });
+
   it('un usuario fuera de empresa y las cuentas externas no entran', async () => {
     const { service } = armar();
     await expect(service.listarPlanes({id:20}, 999, FECHA)).rejects.toThrow();

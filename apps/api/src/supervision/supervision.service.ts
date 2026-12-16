@@ -24,6 +24,7 @@ import {
   esCuentaRealParaAviso,
   mananaIso,
   parseFechaIso,
+  tocaAvisoALas,
 } from './supervision-helpers.js';
 import {
   indicadoresDeRenglones,
@@ -34,6 +35,9 @@ import {
 } from './plan-renglones.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import type { Prisma } from '@prisma/client';
+
+/** Horas de los recordatorios mientras la empresa no guarde otras en Parámetros › Avisos. */
+const HORA_DE_FABRICA = { 'avisos.plan_hora': '17:00', 'avisos.cierre_hora': '18:30' } as const;
 
 export type SupervisionActor = {
   id: number;
@@ -646,14 +650,21 @@ export class SupervisionService {
     return { ...cierre, fecha: fechaIso, resumen: resumenJson };
   }
 
-  @Cron('0 17 * * 1-5', { name: 'supervision-plan-manana', timeZone: WORKDAY_TIMEZONE })
+  // Dan vuelta cada 5 minutos y cada empresa recibe el aviso a su hora (Parámetros › Avisos; de fábrica 17:00 y 18:30).
+  @Cron('*/5 * * * 1-5', { name: 'supervision-plan-manana', timeZone: WORKDAY_TIMEZONE })
   async cronRecordarPlanes() {
-    await runScheduledJob('supervision:plan-manana', this.logger, () => this.recordarPlanesManana());
+    await runScheduledJob('supervision:plan-manana', this.logger, () => this.recordarPlanesManana(new Date(), { soloALaHora: true }));
   }
 
-  @Cron('30 18 * * 1-5', { name: 'supervision-cierre-dia', timeZone: WORKDAY_TIMEZONE })
+  @Cron('*/5 * * * 1-5', { name: 'supervision-cierre-dia', timeZone: WORKDAY_TIMEZONE })
   async cronRecordarCierre() {
-    await runScheduledJob('supervision:cierre-dia', this.logger, () => this.recordarCierreDia());
+    await runScheduledJob('supervision:cierre-dia', this.logger, () => this.recordarCierreDia(new Date(), { soloALaHora: true }));
+  }
+
+  /** ¿Esta vuelta es la de la hora que eligió la empresa? Sin Parámetros, o si falla, la hora de fábrica. */
+  private async tocaALaHora(clave: 'avisos.plan_hora' | 'avisos.cierre_hora', companyId: number, ahora: Date): Promise<boolean> {
+    const guardada = await this.parametros?.texto(clave, companyId).catch(() => null);
+    return tocaAvisoALas(guardada || HORA_DE_FABRICA[clave], ahora);
   }
 
   /** Siguiente día hábil de la empresa: sin fines de semana ni festivos en que no se trabaja. */
@@ -665,8 +676,8 @@ export class SupervisionService {
     return mananaIso(desde, libres);
   }
 
-  /** Expuesto para pruebas. */
-  async recordarPlanesManana(ahora = new Date()): Promise<number> {
+  /** Expuesto para pruebas. Con `soloALaHora` (la tarea programada) solo avisa a las empresas cuya hora cae en esta vuelta. */
+  async recordarPlanesManana(ahora = new Date(), opciones: { soloALaHora?: boolean } = {}): Promise<number> {
     if ([0, 6].includes(workClock(ahora).weekday)) return 0;
     const supervisores = await this.prisma.user.findMany({
       where: { isActive: true, roleKey: ROLES.DIR_OPERACIONES },
@@ -677,6 +688,7 @@ export class SupervisionService {
       const companyId =
         s.companyMemberships.find((m) => m.isDefault)?.companyId ?? s.companyMemberships[0]?.companyId;
       if (!companyId) continue;
+      if (opciones.soloALaHora && !(await this.tocaALaHora('avisos.plan_hora', companyId, ahora))) continue;
       // «Mañana» es el siguiente día hábil de su empresa: el viernes pide el plan del lunes y la
       // víspera de un festivo en que no se trabaja, el del día siguiente.
       const manana = await this.mananaHabil(companyId, workDateKey(ahora));
@@ -710,8 +722,8 @@ export class SupervisionService {
     return avisos;
   }
 
-  /** Expuesto para pruebas. */
-  async recordarCierreDia(ahora = new Date()): Promise<number> {
+  /** Expuesto para pruebas. Con `soloALaHora` (la tarea programada) solo avisa a las empresas cuya hora cae en esta vuelta. */
+  async recordarCierreDia(ahora = new Date(), opciones: { soloALaHora?: boolean } = {}): Promise<number> {
     if ([0, 6].includes(workClock(ahora).weekday)) return 0;
     if ([0, 6].includes(workClock(ahora).weekday)) return 0;
     const hoy = workDateKey(ahora);
@@ -729,6 +741,7 @@ export class SupervisionService {
       const companyId =
         s.companyMemberships.find((m) => m.isDefault)?.companyId ?? s.companyMemberships[0]?.companyId;
       if (!companyId) continue;
+      if (opciones.soloALaHora && !(await this.tocaALaHora('avisos.cierre_hora', companyId, ahora))) continue;
       const ya = await this.prisma.cierreDiario.findFirst({
         where: { companyId, supervisorId: s.id, fecha: fechaCol },
         select: { id: true },

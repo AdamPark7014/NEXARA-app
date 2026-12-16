@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { workDateKey } from '../common/time/workday.js';
+import { workDateKey, workDayStart } from '../common/time/workday.js';
 import { estatusCerrado, estatusNoCumplida } from '../me/pizarra-kpi.js';
 import { PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL } from '../common/platform-accounts.js';
 
@@ -87,4 +87,22 @@ export function actividadCubreFecha(
     if (k === fechaIso) return true;
   }
   return false;
+}
+
+/** Cada cuánto dan vuelta las tareas de recordatorio de supervisión (minutos). */
+export const VUELTA_RECORDATORIOS_MIN = 5;
+
+/**
+ * ¿Esta vuelta es la que le toca a un aviso configurado a las `hora` («HH:MM», hora de la empresa)?
+ * La tarea da vuelta cada `ventanaMin` minutos: toca en la primera vuelta a partir de esa hora y solo en esa,
+ * así una hora que no cae en múltiplo de 5 (17:03) sale a las 17:05 y no se repite.
+ */
+export function tocaAvisoALas(hora: string, ahora: Date, ventanaMin = VUELTA_RECORDATORIOS_MIN): boolean {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hora ?? '').trim());
+  if (!m) return false;
+  const [h, min] = [Number(m[1]), Number(m[2])];
+  if (h > 23 || min > 59) return false;
+  const minutoDelDia = Math.floor((ahora.getTime() - workDayStart(ahora).getTime()) / 60_000);
+  const desde = minutoDelDia - (h * 60 + min);
+  return desde >= 0 && desde < ventanaMin;
 }

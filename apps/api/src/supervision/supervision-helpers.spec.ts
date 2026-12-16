@@ -4,12 +4,27 @@ import {
   esCuentaRealParaAviso,
   mananaIso,
   parseFechaIso,
+  tocaAvisoALas,
 } from './supervision-helpers.js';
 
 describe('supervision-helpers', () => {
   it('parseFechaIso acepta AAAA-MM-DD y rechaza basura', () => {
     expect(parseFechaIso('2026-11-17')).toEqual(new Date(Date.UTC(2026, 10, 17)));
     expect(() => parseFechaIso('17/11/2026')).toThrow(/Fecha inválida/);
+  });
+
+  it('tocaAvisoALas: una sola vuelta de 5 minutos por hora configurada, en hora de México', () => {
+    const aLas = (hhmm: string) => new Date(`2026-11-17T${hhmm}:00-06:00`);
+    expect(tocaAvisoALas('17:00', aLas('16:59'))).toBe(false);
+    expect(tocaAvisoALas('17:00', aLas('17:00'))).toBe(true);
+    expect(tocaAvisoALas('17:00', aLas('17:04'))).toBe(true);
+    expect(tocaAvisoALas('17:00', aLas('17:05'))).toBe(false);
+    // Una hora que no cae en múltiplo de 5 sale en la vuelta siguiente, y solo en esa.
+    expect(tocaAvisoALas('17:03', aLas('17:00'))).toBe(false);
+    expect(tocaAvisoALas('17:03', aLas('17:05'))).toBe(true);
+    expect(tocaAvisoALas('17:03', aLas('17:10'))).toBe(false);
+    expect(tocaAvisoALas('basura', aLas('17:00'))).toBe(false);
+    expect(tocaAvisoALas('25:00', aLas('17:00'))).toBe(false);
   });
 
   it('mananaIso suma un día civil', () => {

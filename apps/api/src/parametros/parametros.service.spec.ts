@@ -53,7 +53,10 @@ describe('ParametrosService', () => {
 
   it('un parámetro que el sistema aún no lee no se deja guardar', async () => {
     const { s } = armar([]);
-    await expect(s.guardar(1, 'avisos.plan_hora', '16:00', 7)).rejects.toThrow(/todavía está fijo/);
+    // La foto la comprimen las apps con un valor propio: mientras no lo lean de aquí, no se deja guardar.
+    await expect(s.guardar(1, 'evidencias.foto_max_px', '1600', 7)).rejects.toThrow(/todavía está fijo/);
+    // La hora del plan ya la lee la tarea de supervisión.
+    await expect(s.guardar(1, 'avisos.plan_hora', '16:00', 7)).resolves.toBeDefined();
   });
 
   it('junta las reglas de planeación de proyectos, con la holgura que ya rige en Desempeño', async () => {
