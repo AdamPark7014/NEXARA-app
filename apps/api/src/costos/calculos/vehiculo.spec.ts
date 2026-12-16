@@ -4,6 +4,7 @@ import {
   costoParado,
   desgaste,
   desgloseDeTarifa,
+  gasolinaContraOficial,
   kmDelPeriodo,
   kmDeSalida,
   odometroVigente,
@@ -334,5 +335,40 @@ describe('programa de servicio', () => {
     const p = proximoServicio(programaDeServicio(plan, [hecho], { ...contexto, odometro: 20340 }));
     expect(p?.estado).toBe('VENCIDO');
     expect(proximoServicio([])).toBeNull();
+  });
+});
+
+/**
+ * Punto 7.5. Adam, 13-12-2026: «sepamos exactamente cuánto gasta el vehículo y cuánto gastaría de gasolina… hacer un
+ * versus de cuánto gasta versus cuánto gastaría».
+ */
+describe('gasolina: lo que gastó contra lo que habría gastado al rendimiento oficial', () => {
+  const tanques = [
+    { fecha: '2026-10-23', km: 440, litros: 50, kmPorLitro: 8.8 },
+    { fecha: '2026-10-28', km: 450, litros: 52.3, kmPorLitro: 8.6 },
+  ];
+
+  it('890 km con 102.3 L a $24.50; a 11.9 km/L habrían sido 74.79 L', () => {
+    expect(gasolinaContraOficial(tanques, 11.9, 24.5)).toEqual({
+      tanques: 2,
+      km: 890,
+      litrosReales: 102.3,
+      litrosEsperados: 74.79,
+      gastoReal: 2506.35,
+      gastoEsperado: 1832.35,
+      diferencia: 674,
+    });
+  });
+
+  it('si rinde más que el oficial, la diferencia sale a favor (negativa)', () => {
+    const r = gasolinaContraOficial([{ fecha: '2026-10-23', km: 600, litros: 50, kmPorLitro: 12 }], 10, 20);
+    expect(r).toMatchObject({ gastoReal: 1000, gastoEsperado: 1200, diferencia: -200 });
+  });
+
+  it('sin rendimiento oficial, sin tanques medidos o sin precio no hay contra qué comparar', () => {
+    expect(gasolinaContraOficial(tanques, null, 24.5)).toBeNull();
+    expect(gasolinaContraOficial([], 11.9, 24.5)).toBeNull();
+    expect(gasolinaContraOficial(tanques, 11.9, null)).toBeNull();
+    expect(gasolinaContraOficial(tanques, 0, 24.5)).toBeNull();
   });
 });

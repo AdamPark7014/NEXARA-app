@@ -210,6 +210,35 @@ describe("ficha: resumen", () => {
     expect(screen.getByText("Aceite y filtro, Rotar llantas.")).toBeInTheDocument();
   });
 
+  // Punto 7.5. Adam, 13-12-2026: «hacer un versus de cuánto gasta versus cuánto gastaría».
+  it("dice en pesos cuánto gastó de gasolina contra lo que habría gastado al rendimiento oficial", async () => {
+    const gasolina = { tanques: 2, km: 890, litrosReales: 102.3, litrosEsperados: 74.79, gastoReal: 2506.35, gastoEsperado: 1832.35, diferencia: 674 };
+    servir(...PARA_FICHA({ ...FICHA, gasolina }));
+    render(<VehiculoDetallePage />);
+
+    expect(
+      await screen.findByText("En los últimos 2 tanques (890 km) gastó $2,506 de gasolina; al rendimiento oficial habrían sido $1,832: $674 de más."),
+    ).toBeInTheDocument();
+  });
+
+  it("si rinde igual o mejor que el oficial, lo dice sin hablar de dinero de más", async () => {
+    const gasolina = { tanques: 1, km: 600, litrosReales: 50, litrosEsperados: 60, gastoReal: 1000, gastoEsperado: 1200, diferencia: -200 };
+    servir(...PARA_FICHA({ ...FICHA, gasolina }));
+    render(<VehiculoDetallePage />);
+
+    expect(
+      await screen.findByText("En el último tanque (600 km) gastó $1,000 de gasolina; al rendimiento oficial habrían sido $1,200: rinde igual o mejor que el oficial."),
+    ).toBeInTheDocument();
+  });
+
+  it("una API que aún no manda esa comparación, o quien no ve costos, no ve esa línea", async () => {
+    servir(...PARA_FICHA(SIN_DINERO));
+    render(<VehiculoDetallePage />);
+
+    expect(await screen.findByText("Gasolina: lo oficial contra lo real")).toBeInTheDocument();
+    expect(screen.queryByText(/de gasolina; al rendimiento oficial/)).not.toBeInTheDocument();
+  });
+
   it("los viajes dicen a qué se cargaron", async () => {
     servir(...PARA_FICHA());
     render(<VehiculoDetallePage />);

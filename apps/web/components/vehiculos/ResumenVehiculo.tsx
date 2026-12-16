@@ -17,14 +17,14 @@ import { Barra, Medidor, Pastilla, c, v } from "./piezas";
 const ETIQUETA_DESTINO = { PROYECTO: "Proyecto", COTIZACION: "Cotización", OFICINA: "Oficina", SIN_LIGAR: "Sin ligar" };
 
 export default function ResumenVehiculo({ ficha, estado, faltantes }: { ficha: FichaVehiculo; estado?: React.ReactNode; faltantes?: React.ReactNode }) {
-  const { costos, desgaste, proximoServicio: proximo, rendimiento, tanques } = ficha;
+  const { costos, desgaste, proximoServicio: proximo, rendimiento, tanques, gasolina } = ficha;
   return (
     <>
       <div className={v.columnas}>
         <div className={v.principal}>
           {faltantes}
           {costos ? <CadaKilometro costos={costos} rendimiento={rendimiento.usado} /> : null}
-          <Gasolina tanques={tanques} rendimiento={rendimiento} />
+          <Gasolina tanques={tanques} rendimiento={rendimiento} versus={gasolina ?? null} />
         </div>
 
         <aside className={v.lateral}>
@@ -182,7 +182,22 @@ function CadaKilometro({ costos, rendimiento }: { costos: NonNullable<FichaVehic
   );
 }
 
-function Gasolina({ tanques, rendimiento }: { tanques: FichaVehiculo["tanques"]; rendimiento: FichaVehiculo["rendimiento"] }) {
+/** Adam, 13-12-2026: «hacer un versus de cuánto gasta versus cuánto gastaría». Mismos km y precio; cambia el rendimiento. */
+function gastoContraOficial(g: NonNullable<FichaVehiculo["gasolina"]>): string {
+  const tramo = g.tanques === 1 ? "En el último tanque" : `En los últimos ${g.tanques} tanques`;
+  const cierre = g.diferencia > 0 ? `${pesos(g.diferencia)} de más` : "rinde igual o mejor que el oficial";
+  return `${tramo} (${km(g.km)}) gastó ${pesos(g.gastoReal)} de gasolina; al rendimiento oficial habrían sido ${pesos(g.gastoEsperado)}: ${cierre}.`;
+}
+
+function Gasolina({
+  tanques,
+  rendimiento,
+  versus,
+}: {
+  tanques: FichaVehiculo["tanques"];
+  rendimiento: FichaVehiculo["rendimiento"];
+  versus: FichaVehiculo["gasolina"] | null;
+}) {
   const { oficial, real } = rendimiento;
   const brecha = oficial && real ? Math.round((1 - real / oficial) * 100) : null;
   const tope = Math.max(oficial ?? 0, ...tanques.map((t) => t.kmPorLitro), 1) * 1.1;
@@ -231,6 +246,7 @@ function Gasolina({ tanques, rendimiento }: { tanques: FichaVehiculo["tanques"];
           Hacen falta dos tanques llenos para medir el primero.
         </p>
       )}
+      {versus ? <p className={v.nota}>{gastoContraOficial(versus)}</p> : null}
       {rendimiento.fuente === "OFICIAL" && rendimiento.faltan > 0 && tanques.length ? (
         <p className={c.hint}>
           La tarifa todavía usa el oficial: {rendimiento.faltan === 1 ? "falta 1 tanque" : `faltan ${rendimiento.faltan} tanques`} para usar el real.

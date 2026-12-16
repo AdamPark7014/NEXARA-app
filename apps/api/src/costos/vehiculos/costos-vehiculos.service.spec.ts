@@ -224,11 +224,25 @@ describe('ficha del vehículo', () => {
     expect(f.acceso.veCostos).toBe(false);
   });
 
+  // Punto 7.5. Adam, 13-12-2026: «hacer un versus de cuánto gasta versus cuánto gastaría».
+  it('dice cuánto gastó de gasolina y cuánto habría gastado al rendimiento oficial', async () => {
+    const { servicio } = armar(semilla);
+    const f = await servicio.ficha(1, 2, CEO);
+    // Tres tanques de 430 km con 50 L a $24.50; a 11.91 km/L habrían sido 108.31 L.
+    expect(f.gasolina).toEqual({ tanques: 3, km: 1290, litrosReales: 150, litrosEsperados: 108.31, gastoReal: 3675, gastoEsperado: 2653.65, diferencia: 1021.35 });
+  });
+
+  it('esa comparación es dinero: un técnico no la recibe', async () => {
+    const { servicio } = armar(semilla);
+    expect((await servicio.ficha(1, 2, TECNICO)).gasolina).toBeNull();
+  });
+
   it('un vehículo sin ficha también abre, y dice lo que le falta', async () => {
     const { servicio } = armar({ assets: [ASSET] });
     const f = await servicio.ficha(1, 2, CEO);
     expect(f.tieneFicha).toBe(false);
     expect(f.costos).toBeNull();
+    expect(f.gasolina).toBeNull();
     expect(f.avisos).toMatchObject({ sinFichaDeCosto: true, sinSalidas: true });
   });
 

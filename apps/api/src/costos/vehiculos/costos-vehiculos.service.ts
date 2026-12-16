@@ -22,9 +22,11 @@ import {
   costoParado,
   desgaste,
   desgloseDeTarifa,
+  gasolinaContraOficial,
   kmDeSalida,
   kmDelPeriodo,
   odometroVigente,
+  precioVigente,
   programaDeServicio,
   proximoServicio,
   rendimientoVigente,
@@ -524,6 +526,8 @@ export class CostosVehiculosService {
       rendimiento,
       autonomiaKm: autonomia(v.espec?.tanqueLitros == null ? null : numero(v.espec.tanqueLitros), rendimiento.usado),
       tanques: tanques.slice(-8),
+      // 7.5: lo que gastó contra lo que habría gastado al rendimiento oficial. Es dinero: solo para quien ve costos.
+      gasolina: veCostos ? gasolinaContraOficial(tanques.slice(-8), oficial, motor?.precioLitro ?? precioVigente(cargas, null)) : null,
       cargas: v.cargas.slice(0, 30).map((c) => ({
         id: c.id,
         fecha: new Date(c.fecha).toISOString(),

@@ -107,6 +107,38 @@ export function precioVigente(cargas: readonly CargaDeCalculo[], omision?: numbe
   return omision != null && omision > 0 ? omision : null;
 }
 
+export type GasolinaContraOficial = {
+  /** Tanques medidos que entran en la cuenta. */
+  tanques: number;
+  km: number;
+  litrosReales: number;
+  /** Los que habría gastado en esos mismos km al rendimiento oficial. */
+  litrosEsperados: number;
+  gastoReal: number;
+  gastoEsperado: number;
+  /** Real menos esperado: positivo es dinero de más; negativo, que rinde mejor que el oficial. */
+  diferencia: number;
+};
+
+/**
+ * Adam, 13-12-2026: «hacer un versus de cuánto gasta versus cuánto gastaría». Mismos kilómetros, mismo precio por
+ * litro: lo único que cambia es el rendimiento. Sin oficial, sin tanques medidos o sin precio no hay comparación.
+ */
+export function gasolinaContraOficial(
+  tanques: readonly Tanque[],
+  oficial: number | null | undefined,
+  precioLitro: number | null | undefined,
+): GasolinaContraOficial | null {
+  if (!tanques.length || !oficial || oficial <= 0 || !precioLitro || precioLitro <= 0) return null;
+  const km = tanques.reduce((a, t) => a + t.km, 0);
+  const litrosReales = redondear(tanques.reduce((a, t) => a + t.litros, 0));
+  if (km <= 0 || litrosReales <= 0) return null;
+  const litrosEsperados = redondear(km / oficial);
+  const gastoReal = redondear(litrosReales * precioLitro);
+  const gastoEsperado = redondear((km / oficial) * precioLitro);
+  return { tanques: tanques.length, km, litrosReales, litrosEsperados, gastoReal, gastoEsperado, diferencia: redondear(gastoReal - gastoEsperado) };
+}
+
 /** Autonomía con un tanque, al rendimiento que se esté usando. */
 export function autonomia(tanqueLitros: number | null | undefined, rendimiento: number | null | undefined): number | null {
   if (!tanqueLitros || !rendimiento) return null;

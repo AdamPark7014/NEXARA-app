@@ -131,6 +131,16 @@ export type FichaVehiculo = {
   rendimiento: Rendimiento;
   autonomiaKm: number | null;
   tanques: Array<{ fecha: string; km: number; litros: number; kmPorLitro: number }>;
+  /** 7.5: lo que gastó de gasolina contra lo que habría gastado al rendimiento oficial. Solo para quien ve costos. */
+  gasolina?: {
+    tanques: number;
+    km: number;
+    litrosReales: number;
+    litrosEsperados: number;
+    gastoReal: number;
+    gastoEsperado: number;
+    diferencia: number;
+  } | null;
   cargas: Array<{
     id: number;
     fecha: string;
