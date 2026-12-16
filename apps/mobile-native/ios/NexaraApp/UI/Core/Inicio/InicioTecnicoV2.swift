@@ -468,7 +468,7 @@ private struct InicioTecnicoBoton: View {
     }
 
     private var colorLetra: Color {
-        estilo == .lleno ? Color.white : NxColors.fg
+        estilo == .lleno ? NxColors.primarioTexto : NxColors.fg
     }
 
     var body: some View {
@@ -477,7 +477,7 @@ private struct InicioTecnicoBoton: View {
                 if cargando {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(estilo == .lleno ? Color.white : NxColors.brand)
+                        .tint(estilo == .lleno ? NxColors.primarioTexto : NxColors.fg)
                 } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.body.weight(.semibold))
@@ -505,7 +505,8 @@ private struct InicioTecnicoBoton: View {
     private var fondo: some View {
         let forma = RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         if estilo == .lleno {
-            forma.fill(NxColors.brand)
+            // Maquetas 16-12: el principal va en tinta (oscuro en claro, claro en oscuro).
+            forma.fill(NxColors.primario)
         } else {
             forma.strokeBorder(NxColors.borderStrong, lineWidth: 1)
         }

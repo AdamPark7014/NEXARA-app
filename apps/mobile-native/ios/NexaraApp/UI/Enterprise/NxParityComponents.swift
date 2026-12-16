@@ -1219,13 +1219,13 @@ struct NxFab: View {
                     .font(NxType.labelLarge)
                     .lineLimit(1)
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(NxColors.primarioTexto)
             .padding(.leading, 16)
             .padding(.trailing, 20)
             .frame(height: 56)
             .background(
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                    .fill(NxColors.brand)
+                    .fill(NxColors.primario)
             )
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }

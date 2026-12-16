@@ -1,0 +1,468 @@
+import SwiftUI
+import UIKit
+
+// iPad y pantallas grandes como la web (16-12-2026; igual que Android 12854462, que Adam aprobó con «Sí, súbelo a
+// main»). Desde 900 × 500 pt (`NxAcomodo.escritorio`) no hay riel ni barra inferior: arriba la barra de la web (logo,
+// buscar, Asignar, chat, tema, campana y tu foto) e Inicio con saludo, los tres cuadros grandes con sus cifras y la
+// cuadrícula de módulos. Mismas reglas que `apps/web/lib/inicio-cuadros.ts` y `InicioEscritorioRules` de Android.
+// iOS no lleva el orbe del Asistente en la esquina: aquí el chat es su ícono en la barra (con el asistente fijado
+// arriba de la lista), como el resto de la app.
+
+enum InicioEscritorioRules {
+    /// El mosaico más chico y el hueco entre mosaicos (`CUADRO_MIN` y gap de la web).
+    static let cuadroMin: CGFloat = 128
+    static let cuadroHueco: CGFloat = 12
+    static let columnasMax = 6
+
+    /// «Buenos días», «Buenas tardes» o «Buenas noches», como la web.
+    static func saludo(hora: Int) -> String {
+        switch hora {
+        case 5...11: return "Buenos días"
+        case 12...18: return "Buenas tardes"
+        default: return "Buenas noches"
+        }
+    }
+
+    /// «Buenos días, Christian»: solo el primer nombre.
+    static func titulo(hora: Int, nombre: String?) -> String {
+        let primero = ActividadesTexto.primerNombre(nombre)
+        return primero.isEmpty ? saludo(hora: hora) : "\(saludo(hora: hora)), \(primero)"
+    }
+
+    /// Las columnas que caben (3 a 6); si el último renglón quedaría con un solo mosaico, una menos. Con pocos
+    /// mosaicos no pasa de los que hay. Como `columnasDeCuadros` de la web.
+    static func columnas(n: Int, ancho: CGFloat) -> Int {
+        let caben = min(max(Int((ancho + cuadroHueco) / (cuadroMin + cuadroHueco)), 3), columnasMax)
+        let cols = (n > caben && n % caben == 1 && caben > 3) ? caben - 1 : caben
+        return max(1, min(cols, max(n, 1)))
+    }
+
+    enum Tono: Equatable { case normal, alerta, peligro }
+
+    struct Cifra: Equatable {
+        let valor: String
+        let etiqueta: String
+        let tono: Tono
+    }
+
+    /// «12 en obra · 2 por cerrar · 1 en riesgo» → tres cifras con su tono. Lo que va mal (en riesgo, van tarde) en
+    /// rojo si no es cero; lo que espera a alguien (por revisar, por cerrar) en ámbar si no es cero.
+    static func cifras(de linea: String) -> [Cifra] {
+        linea.components(separatedBy: " · ").compactMap { parte in
+            let texto = parte.trimmingCharacters(in: .whitespaces)
+            guard let espacio = texto.firstIndex(of: " ") else { return nil }
+            let valor = String(texto[..<espacio])
+            let etiqueta = String(texto[texto.index(after: espacio)...])
+            guard let numero = Int(valor) else { return nil }
+            let tono: Tono
+            if numero > 0 && (etiqueta.contains("riesgo") || etiqueta.contains("tarde")) {
+                tono = .peligro
+            } else if numero > 0 && (etiqueta.contains("por revisar") || etiqueta.contains("por cerrar")) {
+                tono = .alerta
+            } else {
+                tono = .normal
+            }
+            return Cifra(valor: valor, etiqueta: etiqueta, tono: tono)
+        }
+    }
+}
+
+/// A dónde se navega desde el Inicio de escritorio (dentro del `NavigationStack` de la pestaña).
+enum EscritorioDestino: Hashable {
+    case resumen
+    case modulo(CoreExtraModule)
+    case clientes
+}
+
+// MARK: - Barra superior
+
+/// La barra de arriba en iPad y pantallas grandes, como la de la web.
+struct NxBarraSuperiorEscritorio: View {
+    /// En otra pestaña lleva la flecha de volver a Inicio.
+    let enInicio: Bool
+    let chatSinLeer: Int
+    let conChat: Bool
+    let onInicio: () -> Void
+    let onBuscar: () -> Void
+    let onChat: () -> Void
+    let onCampana: () -> Void
+    let onPerfil: () -> Void
+
+    @ObservedObject private var session = SessionStore.shared
+    @Environment(\.colorScheme) private var esquema
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !enInicio {
+                Button(action: onInicio) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Volver a Inicio")
+            }
+            Button(action: onInicio) {
+                HStack(spacing: 10) {
+                    Image("LogoNexara")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 26, height: 26)
+                        .frame(width: 32, height: 32)
+                        .background(NxTokens.Dark.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    Text("NEXARA")
+                        .font(NxFont.display(size: 16))
+                        .tracking(1)
+                        .foregroundStyle(NxColors.fg)
+                }
+                .padding(6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("NEXARA, ir a Inicio")
+            .accessibilityIdentifier("escritorio-logo")
+
+            // Buscar: abre Módulos con su búsqueda (módulo, cliente, folio o persona), como Ctrl K en la web.
+            HStack {
+                Spacer(minLength: 0)
+                Button(action: onBuscar) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 16, weight: .regular))
+                            .foregroundStyle(NxColors.muted)
+                        Text("Buscar módulo, cliente, folio o persona…")
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: 460, minHeight: 44)
+                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Buscar módulo, cliente, folio o persona")
+                .accessibilityIdentifier("escritorio-buscar")
+            }
+
+            // «Asignar» con IA y voz: solo se pinta si la cuenta puede usarlo.
+            AsignarConIaBoton()
+
+            if conChat {
+                Button(action: onChat) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(NxColors.fg)
+                        .frame(width: 44, height: 44)
+                        .overlay(alignment: .topTrailing) {
+                            if chatSinLeer > 0 {
+                                NxCountBadge(count: chatSinLeer).fixedSize().offset(x: -2, y: 4)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(chatSinLeer > 0 ? "Chat, \(chatSinLeer) sin leer" : "Chat")
+                .accessibilityIdentifier("escritorio-chat")
+            }
+
+            // Tema claro / oscuro, como el botón de la web. Lo mismo que «Mi perfil › Tema».
+            Button {
+                NxHaptics.tick()
+                let nuevo: TemaDeLaApp = esquema == .dark ? .claro : .oscuro
+                UserDefaults.standard.set(nuevo.rawValue, forKey: TemaDeLaApp.clave)
+                TemaDeLaApp.aplicar(nuevo)
+            } label: {
+                Image(systemName: esquema == .dark ? "sun.max" : "moon")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(NxColors.fg)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(esquema == .dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro")
+            .accessibilityIdentifier("escritorio-tema")
+
+            NxBellButton(action: onCampana)
+
+            if let user = session.currentUser {
+                Button(action: onPerfil) {
+                    NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 38, estilo: .persona)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Mi perfil")
+                .accessibilityIdentifier("escritorio-perfil")
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 64)
+        .background {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(NxColors.surface.opacity(0.72))
+                .overlay(alignment: .bottom) { Rectangle().fill(NxColors.border).frame(height: 1) }
+                .ignoresSafeArea(edges: .top)
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Inicio de cuadros
+
+/// Inicio de iPad y pantalla grande: saludo, los tres cuadros grandes con sus cifras y abajo Resumen (el Inicio de
+/// siempre), Actividades, Asistencia y los módulos de la persona.
+struct InicioEscritorioView<Resumen: View>: View {
+    let extras: [CoreExtraModule]
+    let showClientes: Bool
+    let tieneActividades: Bool
+    let tieneAsistencia: Bool
+    let onActividades: () -> Void
+    let onAsistencia: () -> Void
+    @ViewBuilder let resumen: () -> Resumen
+
+    @ObservedObject private var session = SessionStore.shared
+    @StateObject private var modelo = ModulosModelo()
+    @State private var camino: [EscritorioDestino] = []
+    @State private var anchoCuadricula: CGFloat = 900
+
+    private var visibles: [ModulosRules.Modulo] {
+        ModulosRules.visibles(extras: extras, tieneClientes: showClientes)
+    }
+
+    private var vertientes: [ModulosRules.CuadroVertiente] {
+        ModulosRules.vertientes(visibles: visibles, tieneActividades: tieneActividades)
+    }
+
+    private struct Mosaico: Identifiable {
+        let id: String
+        let etiqueta: String
+        let simbolo: String
+        let tinta: NxTinta
+        let abrir: () -> Void
+    }
+
+    private var mosaicos: [Mosaico] {
+        var lista: [Mosaico] = [
+            Mosaico(id: "resumen", etiqueta: "Resumen", simbolo: "square.grid.2x2",
+                    tinta: NxTintas.deModulo(.plataforma, variacion: 40)) { camino.append(.resumen) },
+        ]
+        let actividadesArriba = vertientes.contains { $0.modulo == nil }
+        if tieneActividades && !actividadesArriba {
+            lista.append(Mosaico(id: "actividades", etiqueta: "Actividades", simbolo: "checkmark.square",
+                                 tinta: NxTintas.deModulo(.equipo, variacion: -50), abrir: onActividades))
+        }
+        if tieneAsistencia {
+            lista.append(Mosaico(id: "asistencia", etiqueta: "Asistencia", simbolo: "clock",
+                                 tinta: NxTintas.deModulo(.equipo, variacion: 40), abrir: onAsistencia))
+        }
+        for modulo in ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes) {
+            lista.append(Mosaico(id: modulo.clave, etiqueta: modulo.etiquetaCorta, simbolo: modulo.icono,
+                                 tinta: ModulosRules.tinta(de: modulo)) { camino.append(destino(de: modulo)) })
+        }
+        return lista
+    }
+
+    var body: some View {
+        NavigationStack(path: $camino) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    cabecera
+                    if !vertientes.isEmpty { cuadrosGrandes }
+                    cuadricula
+                }
+                .padding(24)
+                .padding(.bottom, 48)
+            }
+            .nxScreenBackground()
+            .refreshable { await modelo.cargarVertientes(vertientes.map(\.vertiente)) }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: EscritorioDestino.self) { destino in
+                switch destino {
+                case .resumen:
+                    resumen()
+                case .modulo(let modulo):
+                    CoreExtraDestination(module: modulo)
+                        .nxBrandNavBar(title: modulo.title, modulo: modulo.rawValue)
+                case .clientes:
+                    ClientesHomeView()
+                        .nxBrandNavBar(title: CoreModule.clientes.title, modulo: ModulosRules.claveClientes)
+                }
+            }
+        }
+        .task(id: vertientes.map(\.id).joined(separator: ",")) {
+            await modelo.cargarVertientes(vertientes.map(\.vertiente))
+        }
+        .accessibilityIdentifier("inicio-escritorio")
+    }
+
+    private func destino(de modulo: ModulosRules.Modulo) -> EscritorioDestino {
+        if let extra = modulo.extra { return .modulo(extra) }
+        return .clientes
+    }
+
+    private var cabecera: some View {
+        let hora = Calendar.current.component(.hour, from: NxClock.now)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(InicioEscritorioRules.titulo(hora: hora, nombre: session.currentUser?.nombre))
+                .font(NxFont.titulo(28, relativeTo: .title))
+                .tracking(-0.4)
+                .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
+            Text(InicioRules.fechaLarga(NxClock.now))
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.fg2)
+        }
+    }
+
+    private var cuadrosGrandes: some View {
+        HStack(alignment: .top, spacing: 16) {
+            ForEach(vertientes) { cuadro in
+                CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente]) {
+                    NxHaptics.tick()
+                    if let modulo = cuadro.modulo { camino.append(destino(de: modulo)) } else { onActividades() }
+                }
+            }
+            ForEach(0..<max(0, 3 - vertientes.count), id: \.self) { _ in
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var cuadricula: some View {
+        let lista = mosaicos
+        let cols = InicioEscritorioRules.columnas(n: lista.count, ancho: anchoCuadricula)
+        let filas = stride(from: 0, to: lista.count, by: cols).map { Array(lista[$0..<min($0 + cols, lista.count)]) }
+        return VStack(spacing: 20) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                HStack(alignment: .top, spacing: InicioEscritorioRules.cuadroHueco) {
+                    ForEach(fila) { m in celda(m) }
+                    ForEach(0..<(cols - fila.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { anchoCuadricula = geo.size.width }
+                    .onChange(of: geo.size.width) { _, nuevo in anchoCuadricula = nuevo }
+            }
+        }
+    }
+
+    private func celda(_ m: Mosaico) -> some View {
+        let forma = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return Button {
+            NxHaptics.tick()
+            m.abrir()
+        } label: {
+            VStack(spacing: 10) {
+                ModulosMosaico(tinta: m.tinta, simbolo: m.simbolo, lado: 58)
+                    .frame(width: 96, height: 96)
+                    .background(NxColors.card, in: forma)
+                    .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
+                Text(m.etiqueta)
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityLabel(m.etiqueta)
+        .accessibilityIdentifier("escritorio-\(m.id)")
+    }
+}
+
+/// Un cuadro grande (Proyectos, Servicios, Operativo): mosaico de 64, nombre, frase y sus tres cifras.
+private struct CuadroGrandeEscritorio: View {
+    let cuadro: ModulosRules.CuadroVertiente
+    let cifras: CifrasDeVertientes.Cifras?
+    let abrir: () -> Void
+
+    private var numeros: [InicioEscritorioRules.Cifra] {
+        cifras.map { InicioEscritorioRules.cifras(de: $0.linea) } ?? []
+    }
+
+    private func color(_ tono: InicioEscritorioRules.Tono) -> Color {
+        switch tono {
+        case .normal: return NxColors.fg
+        case .alerta: return NxColors.warningText
+        case .peligro: return NxColors.dangerText
+        }
+    }
+
+    var body: some View {
+        let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        Button(action: abrir) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 16) {
+                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 64)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cuadro.vertiente.titulo)
+                            .font(NxFont.titulo(22, relativeTo: .title2))
+                            .foregroundStyle(NxColors.fg)
+                            .lineLimit(1)
+                        Text(cuadro.vertiente.frase)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg2)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                // Sin datos no hay número: el renglón ni se dibuja (nunca un cero falso).
+                if !numeros.isEmpty {
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(Array(numeros.enumerated()), id: \.offset) { _, n in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(n.valor)
+                                    .font(NxFont.titulo(24, relativeTo: .title2))
+                                    .monospacedDigit()
+                                    .foregroundStyle(color(n.tono))
+                                    .lineLimit(1)
+                                Text(n.etiqueta)
+                                    .font(NxV2Type.nota)
+                                    .foregroundStyle(NxColors.fg2)
+                                    .lineLimit(2)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(NxColors.surface, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                        }
+                    }
+                }
+                if let detalle = cifras?.detalle {
+                    Text(detalle)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(NxColors.card, in: forma)
+            .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
+            .contentShape(forma)
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([cuadro.vertiente.titulo, cuadro.vertiente.frase] + numeros.map { "\($0.valor) \($0.etiqueta)" }).joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("escritorio-vertiente-\(cuadro.vertiente.rawValue)")
+    }
+}

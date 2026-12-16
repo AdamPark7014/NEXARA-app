@@ -441,9 +441,9 @@ struct ProyectoDetalleView: View {
                     } label: {
                         Text("Abrir cotización")
                             .font(NxV2Type.cuerpo.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(NxColors.brand, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(NxColors.primarioTexto)
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                            .background(NxColors.primario, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .padding(.top, 4)

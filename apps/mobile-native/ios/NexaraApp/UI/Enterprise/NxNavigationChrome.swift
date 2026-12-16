@@ -88,6 +88,18 @@ enum NxBarraSuperior {
     /// igual, solo cambia el tono.
     static func configurar() {
         UINavigationBar.appearance().tintColor = tinte
+        // Maquetas 16-12: títulos en Inter Tight SemiBold con trazo apretado (grande 34 y de barra 17), crecen con
+        // Dynamic Type. Sin el TTF se queda la del sistema.
+        let barra = UINavigationBar.appearance()
+        if let grande = UIFont(name: NxFont.interTightSemiBold, size: 34) {
+            barra.largeTitleTextAttributes = [
+                .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: grande),
+                .kern: -0.6,
+            ]
+        }
+        if let chico = UIFont(name: NxFont.interTightSemiBold, size: 17) {
+            barra.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: chico)]
+        }
     }
 }
 

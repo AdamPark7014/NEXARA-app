@@ -134,8 +134,9 @@ struct InicioView: View {
             // Firma de Inicio (revisión estricta 07-12): un velo de marca muy suave detrás del saludo y la primera
             // tarjeta, que se va con el desplazamiento. Inicio se siente de NEXARA y no de Ajustes.
             .background(alignment: .top) {
+                // Maquetas 16-12 (limpio, sin brillos): el velo ya no es verde, es la retícula fina del fondo.
                 LinearGradient(
-                    colors: [NxColors.brand.opacity(0.13), NxColors.brand.opacity(0.04), NxColors.surface.opacity(0)],
+                    colors: [NxColors.reticula, NxColors.surface.opacity(0)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -144,14 +145,13 @@ struct InicioView: View {
                 .accessibilityHidden(true)
             }
         }
-        .background(NxColors.surface.ignoresSafeArea())
+        .background(NxFondoReticula().ignoresSafeArea())
         // Franja del color del fondo detrás de la barra de estado: al desplazar, la banda oscura
         // pasaba por debajo de la hora (en negro) y no se leía.
         .overlay(alignment: .top) {
             // Con el mismo velo de marca que arranca el contenido, para que no haya corte bajo la hora.
             ZStack {
                 NxColors.surface
-                NxColors.brand.opacity(0.13)
             }
             .ignoresSafeArea(edges: .top)
             .frame(height: 0)
@@ -513,8 +513,8 @@ private struct InicioHeader: View {
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(grande ? 2 : 1)
                 Text(titulo)
-                    .font(grande ? NxV2Type.pantalla : NxFont.display(size: 28))
-                    .tracking(grande ? 0 : -0.5)
+                    .font(grande ? NxV2Type.pantalla : NxFont.display(size: 30, weight: .semibold))
+                    .tracking(-0.6)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -894,13 +894,13 @@ private struct InicioJornadaBoton: View {
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
-            .foregroundStyle(primario ? Color.white : NxColors.fg)
+            .foregroundStyle(primario ? NxColors.primarioTexto : NxColors.fg)
             .padding(.horizontal, 14)
             .frame(minHeight: NxMetrics.minTap)
             .background {
                 if primario {
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .fill(NxColors.brand)
+                        .fill(NxColors.primario)
                 } else {
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .fill(NxColors.card)

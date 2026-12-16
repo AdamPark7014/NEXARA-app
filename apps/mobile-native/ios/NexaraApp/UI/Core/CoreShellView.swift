@@ -139,6 +139,9 @@ struct CoreShellView: View {
     /// Pantalla ancha: menú a la izquierda y contenido centrado con tope, como la web de escritorio.
     private var conMenuLateral: Bool { acomodo != .barraInferior }
 
+    /// Desde 900 × 500 pt: barra superior como la web e Inicio de cuadros, sin riel ni barra inferior.
+    private var esEscritorio: Bool { acomodo == .escritorio }
+
     /// Los destinos, iguales en la barra inferior y en el riel.
     private var destinos: [NxBottomBarItem] {
         tabs.map { tab in
@@ -156,7 +159,7 @@ struct CoreShellView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if conMenuLateral {
+            if acomodo == .riel {
                 NxBarraLateral(
                     items: destinos,
                     selectedId: selected.rawValue,
@@ -166,6 +169,18 @@ struct CoreShellView: View {
                 )
             }
             VStack(spacing: 0) {
+                if esEscritorio {
+                    NxBarraSuperiorEscritorio(
+                        enInicio: selected == .inicio,
+                        chatSinLeer: chatUnread,
+                        conChat: tabs.contains(.chat),
+                        onInicio: { selected = .inicio },
+                        onBuscar: { if tabs.contains(.mas) { selected = .mas } },
+                        onChat: { selected = .chat },
+                        onCampana: { present(.notifications) },
+                        onPerfil: { present(.perfil) }
+                    )
+                }
                 TabView(selection: $selected) {
                     ForEach(tabs, id: \.self) { tab in
                         tabRoot(tab)
@@ -302,28 +317,44 @@ struct CoreShellView: View {
 
     // MARK: Pestañas
 
+    /// El Inicio de siempre («Mi día»): en el iPhone es la pestaña; en escritorio, el mosaico «Resumen».
+    private var inicioDeSiempre: some View {
+        InicioView(
+            store: inicio,
+            tieneActividades: modules.contains(.actividades),
+            tieneAsistencia: modules.contains(.asistencias),
+            onOpenNotifications: { present(.notifications) },
+            onOpenActivity: { id, detailTab in present(.activity(id: id, tab: detailTab)) },
+            onOpenActividades: { if modules.contains(.actividades) { selected = .actividades } },
+            onOpenAsistencia: { if modules.contains(.asistencias) { selected = .asistencias } },
+            onOpenComidas: { present(.comidas) },
+            onOpenAprobaciones: abrirExtra(.aprobaciones),
+            onOpenPagos: abrirExtra(.pagosEmpleados),
+            onOpenDesempeno: abrirExtra(.kpisEquipo),
+            onOpenPersona: { present(.person(userId: $0)) },
+            onOpenExtra: { modulo in abrirExtra(modulo)?() },
+            onOpenChat: { userId in abrirChatDirecto(userId: userId) }
+        )
+    }
+
     @ViewBuilder
     private func tabRoot(_ tab: CoreShellTab) -> some View {
         switch tab {
         case .inicio:
-            // Inicio pinta su propia cabecera («Mi día», fecha y campana): sin barra superior.
-            NavigationStack {
-                InicioView(
-                    store: inicio,
+            if esEscritorio {
+                // iPad y pantalla grande: cuadros grandes y módulos; «Resumen» abre el Inicio de siempre.
+                InicioEscritorioView(
+                    extras: extraModules,
+                    showClientes: modules.contains(.clientes),
                     tieneActividades: modules.contains(.actividades),
                     tieneAsistencia: modules.contains(.asistencias),
-                    onOpenNotifications: { present(.notifications) },
-                    onOpenActivity: { id, detailTab in present(.activity(id: id, tab: detailTab)) },
-                    onOpenActividades: { if modules.contains(.actividades) { selected = .actividades } },
-                    onOpenAsistencia: { if modules.contains(.asistencias) { selected = .asistencias } },
-                    onOpenComidas: { present(.comidas) },
-                    onOpenAprobaciones: abrirExtra(.aprobaciones),
-                    onOpenPagos: abrirExtra(.pagosEmpleados),
-                    onOpenDesempeno: abrirExtra(.kpisEquipo),
-                    onOpenPersona: { present(.person(userId: $0)) },
-                    onOpenExtra: { modulo in abrirExtra(modulo)?() },
-                    onOpenChat: { userId in abrirChatDirecto(userId: userId) }
+                    onActividades: { if modules.contains(.actividades) { selected = .actividades } },
+                    onAsistencia: { if modules.contains(.asistencias) { selected = .asistencias } },
+                    resumen: { inicioDeSiempre }
                 )
+            } else {
+                // Inicio pinta su propia cabecera («Mi día», fecha y campana): sin barra superior.
+                NavigationStack { inicioDeSiempre }
             }
         case .chat:
             // `ChatView` trae su propio NavigationStack y pone su barra superior dentro.
