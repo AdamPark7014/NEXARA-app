@@ -8140,6 +8140,10 @@ model OperationalMeeting {
   soloDireccion Boolean       @default(false)
   /// Invitados de fuera (nombre, empresa, puesto, correo); no tienen cuenta (Adam, 11-12-2026).
   invitadosExternos Json      @default("[]")
+  /// Videollamada (Adam, 16-12-2026): a la hora les suena a todos los convocados en su app.
+  videollamada  Boolean       @default(false)
+  /// Código del link para invitados de fuera (`/sala/K7P-42Q`); vale solo el día de la reunión.
+  salaCodigo    String?       @unique @db.VarChar(12)
   realizadaAt   DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -8150,6 +8154,7 @@ model OperationalMeeting {
   asistentes  MeetingAttendee[]
   acuerdos    MeetingAgreement[]
   grabacion   MeetingRecording?
+  llamada     Llamada?
 
   @@index([companyId, fecha])
   @@index([companyId, tipo, fecha])
@@ -10101,6 +10106,8 @@ model ServicioCliente {
   bovedaCorreo       String?             @db.VarChar(200)
   bovedaResetHash    String?             @db.VarChar(80)
   bovedaResetVence   DateTime?
+  /// Cuenta clave (Adam, 16-12-2026): si al llamar pide la gerencia, la IA lo pasa directo a dirección.
+  cuentaClave        Boolean             @default(false)
   archivadoEn        DateTime?
   archivadoPorId     Int?
   creadoPorId        Int?
@@ -10348,4 +10355,76 @@ model ServicioEstancia {
 
   @@index([clienteId, desde])
   @@map("servicio_estancias")
+}
+
+/// Llamada o videollamada dentro de la plataforma (Adam, 16-12-2026). Corre en nuestro servidor de video (LiveKit,
+/// código abierto). Cada llamada contestada abre una reunión (`meetingId`) para que la minuta y quién la ve salgan
+/// del mismo proceso de Reuniones.
+model Llamada {
+  id                 Int       @id @default(autoincrement())
+  companyId          Int
+  /// Sala del servidor de video; no se adivina.
+  sala               String    @unique @db.VarChar(48)
+  /// INTERNA (entre personal) · CLIENTE (desde el portal) · REUNION (programada)
+  origen             String    @db.VarChar(12)
+  /// SOPORTE · COMERCIAL · DIRECCION (solo de clientes)
+  carril             String?   @db.VarChar(12)
+  /// RECEPCION (la IA contesta) · SONANDO · EN_CURSO · TERMINADA · PERDIDA (nadie contestó)
+  estado             String    @default("SONANDO") @db.VarChar(12)
+  video              Boolean   @default(false)
+  iniciadaPorId      Int?
+  servicioClienteId  Int?
+  servicioSucursalId Int?
+  /// Folio del ticket del que habla el cliente, si lo dijo.
+  ticketFolio        String?   @db.VarChar(20)
+  /// Lo que el cliente le dijo a la IA, en una línea para quien contesta.
+  motivo             String?   @db.VarChar(200)
+  /// Turnos con la IA (cliente / asistente), para la minuta.
+  recepcion          Json      @default("[]")
+  /// Tanda del carril que está sonando (0 = la primera).
+  tanda              Int       @default(0)
+  sonandoDesde       DateTime?
+  contestadaAt       DateTime?
+  terminadaAt        DateTime?
+  meetingId          Int?      @unique
+  usdIa              Float     @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  meeting       OperationalMeeting?   @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  participantes LlamadaParticipante[]
+
+  @@index([companyId, createdAt])
+  @@index([companyId, estado])
+  @@map("llamadas")
+}
+
+/// Quién está o estuvo en una llamada. Personal por `userId`; el cliente del portal y los invitados por nombre.
+model LlamadaParticipante {
+  id          Int       @id @default(autoincrement())
+  llamadaId   Int
+  userId      Int?
+  /// Cliente del portal o invitado por link.
+  nombre      String?   @db.VarChar(120)
+  empresa     String?   @db.VarChar(120)
+  /// ANFITRION · PERSONAL · CLIENTE · INVITADO
+  rol         String    @db.VarChar(10)
+  /// SONANDO · DENTRO · RECHAZO · NO_CONTESTO · SALIO · ESPERANDO (invitado en sala de espera)
+  estado      String    @db.VarChar(12)
+  /// Quién lo sumó o le pasó la llamada.
+  invitadoPorId Int?
+  /// «Pasar directo»: cuando este contesta, quien se la pasó sale solo.
+  pasaDeId    Int?
+  /// Lo que ve en su pantalla al sonar: «Te la pasa Carolina: falla de NVR en Sucursal Centro».
+  nota        String?   @db.VarChar(300)
+  entroAt     DateTime?
+  salioAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  llamada Llamada @relation(fields: [llamadaId], references: [id], onDelete: Cascade)
+
+  @@index([llamadaId])
+  @@index([userId, estado])
+  @@map("llamada_participantes")
 }

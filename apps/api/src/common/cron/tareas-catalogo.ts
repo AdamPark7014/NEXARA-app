@@ -79,6 +79,12 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     que: 'Avisa a responsables y jefes de los tickets que ya vencieron su plazo.',
   },
 
+  // ── Llamadas ─────────────────────────────────────────────────────────────────────────────────
+  'llamadas:timbre': {
+    cron: '* * * * *', zona: 'UTC', grupo: 'chat',
+    que: 'Pasa a la siguiente tanda las llamadas que nadie contestó, cierra las vacías y hace sonar las reuniones con videollamada a su hora.',
+  },
+
   // ── Asistencia y jornada ─────────────────────────────────────────────────────────────────────
   'asistencia:recordatorio-entrada': {
     cron: '* * * * *', zona: 'UTC', grupo: 'asistencia', critica: true,

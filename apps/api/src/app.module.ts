@@ -94,6 +94,7 @@ import { NasPortalModule } from './nas-portal/nas-portal.module.js';
 import { PacModule } from './pac/pac.module.js';
 import { MaintenanceContractsModule } from './maintenance-contracts/maintenance-contracts.module.js';
 import { MeetingsModule } from './meetings/meetings.module.js';
+import { LlamadasModule } from './llamadas/llamadas.module.js';
 import { KbModule } from './kb/kb.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { CompanyModule } from './company/company.module.js';
@@ -204,6 +205,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     PacModule,
     MaintenanceContractsModule,
     MeetingsModule,
+    LlamadasModule,
     // Global: once servicios generan folios y todos comparten el contador.
     FolioModule,
     KbModule,

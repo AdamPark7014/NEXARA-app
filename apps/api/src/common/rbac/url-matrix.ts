@@ -391,6 +391,9 @@ export const CORE_OLA1_URL_RULES: UrlRule[] = [
   { path: '/erp/actividades/servicios', scope: 'write' },
   { path: '/erp/actividades/servicios/**', scope: 'write' },
   { path: '/api/chat/**', scope: 'write' },
+  // Llamadas y videollamadas (16-12-2026): cada quien ve solo las suyas; la config la cambia dirección (servicio).
+  { path: '/api/llamadas', scope: 'write' },
+  { path: '/api/llamadas/**', scope: 'write' },
   { path: '/api/me/**', methods: ['GET'], scope: 'read' },
   // Autoasignarse: el POST no cabe en el GET de arriba. El servicio fuerza responsable = quien crea.
   { path: '/api/me/activities', methods: ['POST'], scope: 'write' },
