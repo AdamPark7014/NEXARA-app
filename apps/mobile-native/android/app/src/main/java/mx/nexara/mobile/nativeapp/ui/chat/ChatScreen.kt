@@ -336,23 +336,23 @@ private fun parseChatInstant(iso: String): Instant? {
         }.getOrNull()
 }
 
-private fun chatDayKey(iso: String): String {
+internal fun chatDayKey(iso: String): String {
     val instant = parseChatInstant(iso) ?: return iso.take(10)
     return instant.atZone(chatZone).toLocalDate().toString()
 }
 
-private fun chatDayLabel(iso: String): String {
+internal fun chatDayLabel(iso: String): String {
     val instant = parseChatInstant(iso) ?: return iso.take(10)
     return ChatFormato.etiquetaDia(instant)
 }
 
-private fun formatMessageTime(iso: String): String {
+internal fun formatMessageTime(iso: String): String {
     val instant = parseChatInstant(iso) ?: return iso.take(16)
     return chatTimeFmt.withZone(chatZone).format(instant)
 }
 
 /** Hora de la fila: «19:24» hoy, «Ayer», «5 oct» (y «5 oct 2025» de otro año). Nunca «05/10». */
-private fun formatChannelTime(iso: String): String {
+internal fun formatChannelTime(iso: String): String {
     val instant = parseChatInstant(iso) ?: return ""
     return ChatFormato.fila(instant)
 }
@@ -489,6 +489,13 @@ data class ChatUiState(
     val carrilActivo: Long? = null,
     /** Envío detenido por el guardia, esperando «Enviar así» o «Corregir». */
     val guardiaPendiente: ChatGuardiaPendiente? = null,
+    // ── Asistente NEXARA: chat privado y grupos (16-12-2026, `ChatAsistente.kt`) ──
+    /** Lo que el asistente tiene encendido y el cupo del día; null = aún no se sabe o el API es anterior. */
+    val asistenteEstado: EstadoAsistente? = null,
+    /** El chat privado «Asistente NEXARA» está abierto (pantalla propia, `AsistentePrivado.kt`). */
+    val asistenteAbierto: Boolean = false,
+    /** Canales donde el asistente está contestando una mención (uno por cada pregunta en el aire). */
+    val asistenteContestando: List<Long> = emptyList(),
 ) {
     /** El canal abierto es la sala de un cliente y ya trajo sus carriles. */
     val esSala: Boolean get() = carriles.isNotEmpty() && ChatSala.esSala(channelSlug)
@@ -552,6 +559,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         loadChannels()
+        refrescarEstadoAsistente()
         observeRealtime()
         observeLigas()
         viewModelScope.launch {
@@ -1035,6 +1043,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             RealtimeBus.joinChatChannel(channelId)
             pollNewMessages(channelId)
         }
+        // Dirección pudo encender o apagar al asistente mientras la app estaba en segundo plano.
+        refrescarEstadoAsistente()
     }
 
     fun selectChannel(ch: ChatChannelDto) {
@@ -1042,6 +1052,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         RealtimeBus.joinChatChannel(ch.id)
         _state.update {
             it.copy(
+                asistenteAbierto = false,
                 selectedChannel = ch,
                 messages = emptyList(),
                 pinnedMessages = emptyList(),
@@ -1402,16 +1413,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun preguntarAsistente(texto: String, channelId: Long) {
         val id = "a-${System.currentTimeMillis()}-${(1000..9999).random()}"
+        // Con el chat privado encendido, lo que se pregunta desde el panel también queda guardado en él.
+        val modo = if (_state.value.asistenteEstado?.privado == true) ChatAsistente.MODO_PRIVADO else null
         _state.update { s ->
             s.copy(
-                asistenteTurnos = (s.asistenteTurnos + TurnoAsistente(id, texto, EstadoTurno.ESPERANDO))
+                asistenteTurnos = (s.asistenteTurnos + TurnoAsistente(id, texto, EstadoTurno.ESPERANDO, canalId = channelId))
                     .takeLast(ChatAsistente.MAX_TURNOS),
             )
         }
         viewModelScope.launch {
             val resultado = runCatching {
                 withTimeoutOrNull(ASISTENTE_ESPERA_MS) {
-                    withContext(Dispatchers.IO) { repo.askAsistente(texto, channelId) }
+                    withContext(Dispatchers.IO) { repo.askAsistente(texto, channelId, modo) }
                 }
             }
             val respuesta = resultado.getOrNull()
@@ -1436,14 +1449,91 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     draftRestore = if (respuesta == null) texto else s.draftRestore,
                 )
             }
+            if (respuesta != null) refrescarEstadoAsistente()
         }
     }
 
-    /** Sugerencia tocada en el panel: se pregunta igual que si se hubiera escrito. */
+    /**
+     * Sugerencia tocada en el panel: una pregunta privada. Con el chat privado encendido va tal cual (y se guarda en
+     * él); con un API anterior solo existe en #general y lleva la mención, como si se hubiera escrito.
+     */
     fun askSuggestion(sugerencia: String) {
         val ch = _state.value.selectedChannel ?: return
-        if (!_state.value.isGeneral || sugerencia.isBlank()) return
-        preguntarAsistente(ChatAsistente.textoDeSugerencia(sugerencia), ch.id)
+        if (sugerencia.isBlank()) return
+        val privado = _state.value.asistenteEstado?.privado == true
+        if (!privado && !_state.value.isGeneral) return
+        preguntarAsistente(if (privado) sugerencia.trim() else ChatAsistente.textoDeSugerencia(sugerencia), ch.id)
+    }
+
+    /**
+     * Qué tiene encendido el asistente (`GET chat/asistente/estado`) y cuántas preguntas abiertas le quedan hoy a la
+     * persona. Un API anterior no lo dice: queda lo de siempre. Si la lectura falla se conserva lo que había: el
+     * asistente no se apaga por una mala señal.
+     */
+    fun refrescarEstadoAsistente() {
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { repo.asistenteEstado() } }.onSuccess { e ->
+                val estado = ChatAsistente.estadoDe(e.privado, e.grupos, e.ia, e.tope, e.restantes)
+                _state.update {
+                    // Si dirección apagó el chat privado con él abierto, se vuelve a la lista.
+                    it.copy(asistenteEstado = estado, asistenteAbierto = it.asistenteAbierto && estado?.privado == true)
+                }
+            }
+        }
+    }
+
+    /** Abre el chat privado «Asistente NEXARA» (la fila fijada arriba de la lista). */
+    fun abrirAsistente() {
+        if (_state.value.asistenteEstado?.privado != true) return
+        if (_state.value.selectedChannel != null) clearChannel()
+        _state.update { it.copy(asistenteAbierto = true) }
+    }
+
+    fun cerrarAsistente() = _state.update { it.copy(asistenteAbierto = false) }
+
+    /** Tarjetas de las ligas que traen las respuestas del chat privado: mismo caché y mismos reintentos del chat. */
+    fun pedirLigasDe(textos: List<String>) = ensureLigas(ChatLigas.refsDeMensajes(textos))
+
+    /**
+     * Grupos encendidos: el mensaje con `@asistente` ya se publicó como cualquiera; ahora se le pregunta
+     * (`modo: "grupo"`). Lo que el asistente puede decirle a todos lo publica él en el canal; lo personal llega al
+     * panel, solo para quien preguntó y con el porqué. Si falla, el aviso queda en el panel: el mensaje ya salió.
+     */
+    private fun preguntarEnGrupo(texto: String, channelId: Long) {
+        _state.update { it.copy(asistenteContestando = it.asistenteContestando + channelId) }
+        viewModelScope.launch {
+            val resultado = runCatching {
+                withTimeoutOrNull(ASISTENTE_ESPERA_MS) {
+                    withContext(Dispatchers.IO) { repo.askAsistente(texto, channelId, ChatAsistente.MODO_GRUPO) }
+                }
+            }
+            val r = resultado.getOrNull()
+            val publicado = if (r != null && r.publicado) r.mensaje else null
+            _state.update { s ->
+                val base = s.copy(asistenteContestando = s.asistenteContestando - channelId)
+                when {
+                    // Suele llegar antes por el socket: `mergeMessages` no lo repite.
+                    publicado != null ->
+                        if (s.selectedChannel?.id == channelId) base.copy(messages = mergeMessages(s.messages, listOf(publicado)))
+                        else base
+                    else -> {
+                        val id = "g-${System.currentTimeMillis()}-${(1000..9999).random()}"
+                        val turno = if (r != null) {
+                            TurnoAsistente(id, texto, EstadoTurno.LISTO, respuesta = r, canalId = channelId)
+                        } else {
+                            val error = when {
+                                resultado.isSuccess -> "El asistente tardó demasiado en contestar: intenta de nuevo."
+                                else -> resultado.exceptionOrNull()?.toUserMessage("El asistente no respondió: intenta de nuevo.")
+                                    ?: "El asistente no respondió: intenta de nuevo."
+                            }
+                            TurnoAsistente(id, texto, EstadoTurno.ERROR, error = error, canalId = channelId)
+                        }
+                        base.copy(asistenteTurnos = (s.asistenteTurnos + turno).takeLast(ChatAsistente.MAX_TURNOS))
+                    }
+                }
+            }
+            if (r != null) refrescarEstadoAsistente()
+        }
     }
 
     fun closeAssistant() = _state.update { it.copy(asistenteTurnos = emptyList(), asistentePropuestas = emptyMap()) }
@@ -1491,8 +1581,11 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val effectiveParentId = parentId
             ?: _state.value.threadRoot?.id
             ?: _state.value.replyTo?.id
-        // `@asistente` en #general no se publica: va al asistente y solo lo ve quien pregunta.
-        if (ChatAsistente.debePreguntar(text, _state.value.channelSlug, effectiveParentId, !attachmentUrl.isNullOrBlank())) {
+        val destino = ChatAsistente.destino(
+            text, _state.value.channelSlug, effectiveParentId, !attachmentUrl.isNullOrBlank(), _state.value.asistenteEstado,
+        )
+        // API anterior: `@asistente` en #general no se publica; va al asistente y solo lo ve quien pregunta.
+        if (destino == DestinoMensaje.PREGUNTAR_SIN_PUBLICAR) {
             preguntarAsistente(text.trim(), ch.id)
             return
         }
@@ -1538,6 +1631,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     }
                     refreshMessages(ch.id)
+                    // Con los grupos encendidos el mensaje ya está en el canal; ahora sí se le pregunta al asistente.
+                    // (Un mensaje que quedó en la cola sin señal todavía no está publicado: no se pregunta.)
+                    if (destino == DestinoMensaje.PUBLICAR_Y_PREGUNTAR && msg.id > 0L) preguntarEnGrupo(text.trim(), ch.id)
                 }
                 .onFailure { e -> _state.update { it.copy(sending = false, messagesError = e.toUserMessage()) } }
         }
@@ -1860,7 +1956,7 @@ fun ChatScreen(
     val draftMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
     val threadMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
 
-    val enConversacion = state.selectedChannel != null
+    val enConversacion = state.selectedChannel != null || state.asistenteAbierto
     LaunchedEffect(enConversacion) { onConversacion(enConversacion) }
     DisposableEffect(Unit) { onDispose { onConversacion(false) } }
 
@@ -2001,7 +2097,35 @@ fun ChatScreen(
         }
     }
 
+    // Chat privado con el Asistente NEXARA: pantalla propia, con su flecha de volver a la lista.
+    if (state.asistenteAbierto) {
+        AsistentePrivadoScreen(
+            estado = state.asistenteEstado,
+            tarjetas = state.ligaTarjetas,
+            nombreDeCanal = { id -> state.channels.firstOrNull { it.id == id }?.let { "${channelPrefix(it.kind)}${it.name}" } },
+            onPedirLigas = { vm.pedirLigasDe(it) },
+            onVolver = { vm.cerrarAsistente() },
+            onAbrirDm = { userId ->
+                vm.cerrarAsistente()
+                vm.openDm(userId)
+            },
+            onOpenLink = openEntityLink,
+            onRespondio = { vm.refrescarEstadoAsistente() },
+        )
+        return
+    }
+
     val channel = state.selectedChannel
+    // «Prospectos»: en vez del canal corrido, un hilo por prospecto (`ChatMesaViews.kt`).
+    if (channel != null && ChatMesa.esMesa(state.channelSlug)) {
+        ChatMesaScreen(
+            canal = channel,
+            // Cada mensaje nuevo que llega al canal (socket o sondeo) refresca la lista y el hilo abierto.
+            ultimoMensajeId = state.messages.lastOrNull()?.id ?: 0L,
+            onVolver = { vm.clearChannel() },
+        )
+        return
+    }
     if (channel != null) {
         // Atrás dentro de una conversación vuelve a la lista de conversaciones, no sale del Chat.
         BackHandler(onBack = { vm.clearChannel() })
@@ -2176,9 +2300,12 @@ fun ChatScreen(
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
                     ChatTypingIndicator(state.typingUsers.values.map { it.nombre })
-                    if (state.isGeneral) {
+                    if (channel.id in state.asistenteContestando) AsistenteContestando()
+                    // Lo que el asistente le contestó en privado a esta persona en ESTE canal (vacío = no se pinta).
+                    val turnosDelCanal = state.asistenteTurnos.filter { it.canalId == null || it.canalId == channel.id }
+                    if (turnosDelCanal.isNotEmpty()) {
                         ChatAsistentePanel(
-                            turnos = state.asistenteTurnos,
+                            turnos = turnosDelCanal,
                             tarjetas = state.ligaTarjetas,
                             propuestas = state.asistentePropuestas,
                             onSugerencia = { vm.askSuggestion(it) },
@@ -2231,8 +2358,7 @@ fun ChatScreen(
                         },
                         placeholder = when {
                             state.replyTo != null -> "Responder en el hilo…"
-                            state.isGeneral -> ChatAsistente.PLACEHOLDER_GENERAL
-                            else -> "Escribe un mensaje…"
+                            else -> ChatAsistente.placeholderDelCanal(state.channelSlug, state.asistenteEstado)
                         },
                         sending = state.sending,
                         uploading = state.uploading,
@@ -2590,6 +2716,11 @@ fun ChatScreen(
                             } else {
                                 NxRefreshErrorBanner(message = err, onRetry = { vm.refreshChannels() })
                             }
+                        }
+                    }
+                    if (ChatAsistente.filaFijada(state.asistenteEstado, listQuery, listFilter == ChatListFilter.TODOS)) {
+                        item(key = "asistente") {
+                            NxGrupo { FilaAsistente(onClick = { vm.abrirAsistente() }) }
                         }
                     }
                     when {
@@ -3696,7 +3827,9 @@ internal fun ChatMessageCard(
         // La cara de quien escribe junto a su burbuja (la API ya manda `author.avatarUrl`): en un grupo se sabe quién habla de un vistazo,
         // sin leer el nombre. Sin foto, sus iniciales sobre el mismo color de su nombre.
         if (!isOwn && !compact) {
-            NxAvatar(msg.author?.nombre, fotoUrl = msg.author?.avatarUrl, lado = 28.dp, semilla = msg.authorId.toString())
+            // Quieta: en un canal puede haber muchas respuestas suyas a la vista.
+            if (msg.asistente) PresenciaAsistente(talla = 28.dp, quieta = true)
+            else NxAvatar(msg.author?.nombre, fotoUrl = msg.author?.avatarUrl, lado = 28.dp, semilla = msg.authorId.toString())
             Spacer(Modifier.width(8.dp))
         }
         Box {
@@ -3722,15 +3855,39 @@ internal fun ChatMessageCard(
             if (!isOwn) {
                 val nombreRemitente = msg.author?.nombre ?: "Usuario"
                 val oscuroTema = NxTheme.colors.isDark
-                Text(
-                    nombreRemitente,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.labelMedium,
-                    // Cada persona, su color (el de su avatar): en un grupo se distingue quién habla sin leer el nombre.
-                    color = remember(nombreRemitente, oscuroTema) { NxTintas.textoDePersona(nombreRemitente, oscuroTema) },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (msg.asistente) {
+                    // El asistente no es una persona del canal: su nombre en el color de la marca y la marca «IA».
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            ChatAsistente.NOMBRE,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NxColors.BrandDark,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            "IA",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = NxColors.BrandDark,
+                            modifier = Modifier
+                                .background(NxColors.BrandSoft, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        nombreRemitente,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium,
+                        // Cada persona, su color (el de su avatar): en un grupo se distingue quién habla sin leer el nombre.
+                        color = remember(nombreRemitente, oscuroTema) { NxTintas.textoDePersona(nombreRemitente, oscuroTema) },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             // El cuerpo «Archivo: nota-de-voz-….m4a» es el que guarda la API cuando solo se manda el adjunto: no se repite arriba del reproductor.
             val cuerpoVisible = CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName)
@@ -3802,6 +3959,12 @@ internal fun ChatMessageCard(
                     },
                     onDismiss = { showReactionPicker = false },
                 )
+            }
+            // Respuesta del asistente en el grupo: quién la pidió y que la ve todo el grupo (como la web).
+            if (msg.asistente) {
+                ChatAsistente.pieDePedido(msg.pedidoPor?.id, msg.pedidoPor?.nombre, currentUserId)?.let { pie ->
+                    Text(pie, style = MaterialTheme.typography.labelSmall, color = metaTextColor)
+                }
             }
             Row(
                 modifier = Modifier.align(Alignment.End),

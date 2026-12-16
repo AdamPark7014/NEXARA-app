@@ -26,6 +26,8 @@ import mx.nexara.mobile.nativeapp.data.api.PostChatReactionBody
 import mx.nexara.mobile.nativeapp.data.api.UpdateChatTopicBody
 import mx.nexara.mobile.nativeapp.data.api.ChatActividadCreadaDto
 import mx.nexara.mobile.nativeapp.data.api.ChatAsistenteBody
+import mx.nexara.mobile.nativeapp.data.api.MesaNotaBody
+import mx.nexara.mobile.nativeapp.data.api.MesaPersonaBody
 import mx.nexara.mobile.nativeapp.data.api.ChatEstadoAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.ChatLigasBody
 import mx.nexara.mobile.nativeapp.data.api.ChatRespuestaAsistenteDto
@@ -207,11 +209,39 @@ class ChatRepository(context: Context) {
         return out
     }
 
-    /** `POST chat/asistente`: la respuesta es solo para quien pregunta; nada se publica. */
-    suspend fun askAsistente(texto: String, channelId: Long): ChatRespuestaAsistenteDto =
-        api.askAsistente(ChatAsistenteBody(texto = texto.trim().take(2000), channelId = channelId))
+    /**
+     * `POST chat/asistente`. Sin [modo] (API anterior) la respuesta es solo para quien pregunta y nada se publica ni se
+     * guarda. Con `"privado"` va a su chat privado (el canal no cuenta); con `"grupo"` es una mención en [channelId] y
+     * puede publicarse ahí.
+     */
+    suspend fun askAsistente(texto: String, channelId: Long?, modo: String? = null): ChatRespuestaAsistenteDto =
+        api.askAsistente(
+            ChatAsistenteBody(
+                texto = texto.trim().take(2000),
+                channelId = channelId.takeIf { modo != "privado" },
+                modo = modo,
+            ),
+        )
 
     suspend fun asistenteEstado(): ChatEstadoAsistenteDto = api.asistenteEstado()
+
+    suspend fun asistenteConversacion(antesDe: Long? = null) = api.asistenteConversacion(antesDe)
+
+    suspend fun borrarConversacionAsistente() = api.borrarConversacionAsistente()
+
+    // ── Mesa de clientes ─────────────────────────────────────────────────────
+
+    suspend fun mesaClientes() = api.mesaClientes()
+
+    suspend fun mesaMensajes(leadId: Long) = api.mesaMensajes(leadId).mensajes
+
+    suspend fun mesaEscribir(leadId: Long, texto: String) = api.mesaEscribir(leadId, MesaNotaBody(texto.trim().take(8000)))
+
+    suspend fun mesaPersonal() = api.mesaPersonal()
+
+    suspend fun mesaAgregar(leadId: Long, userId: Long) = api.mesaAgregar(leadId, MesaPersonaBody(userId))
+
+    suspend fun mesaQuitar(leadId: Long, userId: Long) = api.mesaQuitar(leadId, userId)
 
     /** Crea la actividad de una propuesta del asistente (la persona tocó «Crear»). */
     suspend fun createProposedActivity(payload: Map<String, Any?>): ChatActividadCreadaDto =

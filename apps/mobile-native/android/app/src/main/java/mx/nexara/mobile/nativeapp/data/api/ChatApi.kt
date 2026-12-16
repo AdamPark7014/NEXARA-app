@@ -94,6 +94,15 @@ data class ChatMessageDto(
     val duracionMs: Long? = null,
     /** Carril de la sala del cliente donde vive el mensaje; `null` = todo el canal (ver `ui/chat/ChatSala.kt`). */
     val audienciaId: Long? = null,
+    /** Respuesta del Asistente NEXARA publicada en el grupo: su autor visible es el asistente, no una persona. */
+    val asistente: Boolean = false,
+    /** Quién le preguntó al asistente (solo en sus respuestas publicadas). */
+    val pedidoPor: ChatPedidoPorDto? = null,
+)
+
+data class ChatPedidoPorDto(
+    val id: Long = 0L,
+    val nombre: String = "",
 )
 
 data class ChatMessagesResponse(
@@ -294,10 +303,15 @@ data class ChatTarjetaLigaDto(
 )
 
 data class ChatAsistenteBody(
-    /** El mensaje tal cual, con la mención al asistente. */
+    /** El mensaje tal cual, con la mención al asistente (en el chat privado, la pregunta). */
     val texto: String,
-    /** #general: el API rechaza cualquier otro canal. */
-    val channelId: Long,
+    /** El canal de la mención. No viaja en el chat privado (un `null` no se manda). */
+    val channelId: Long? = null,
+    /**
+     * `"privado"`: el chat privado del asistente (se guarda, solo lo ve esa persona). `"grupo"`: una mención en
+     * `channelId` que puede publicarse ahí. Sin él (API anterior): respuesta privada, sin guardar, solo en #general.
+     */
+    val modo: String? = null,
 )
 
 /** «Asígnale a…» (solo CEO): se crea solo al tocar «Crear», con `POST activities`. */
@@ -325,12 +339,130 @@ data class ChatRespuestaAsistenteDto(
     val texto: String = "",
     val sugerencias: List<String> = emptyList(),
     val accion: ChatAccionAsistenteDto? = null,
+    // ── Solo vienen cuando se pregunta con `modo` (chat privado y grupos, 16-12-2026) ──
+    /** Id de la respuesta en la conversación privada (`null` si no se guardó). */
+    val id: Long? = null,
+    /** En un grupo: la respuesta se publicó en el canal (viene en `mensaje`). */
+    val publicado: Boolean = false,
+    /** Solo la ve quien preguntó. */
+    val privado: Boolean = false,
+    /** Por qué no se publicó en el grupo, para pintarlo junto a la respuesta. */
+    val aviso: String? = null,
+    /** El mensaje publicado en el grupo, igual que llega por el socket. */
+    val mensaje: ChatMessageDto? = null,
+    /** A quién preguntarle cuando el asistente no tiene el dato (abre un mensaje directo). */
+    val contacto: ChatContactoAsistenteDto? = null,
+    /** De dónde salió una respuesta de la IA: `plataforma`, `empresa`, `oficio` o `datos`. */
+    val base: String? = null,
+)
+
+data class ChatContactoAsistenteDto(
+    val id: Long = 0L,
+    val nombre: String = "",
+    /** `jefe` o `rh`. */
+    val motivo: String = "",
 )
 
 data class ChatEstadoAsistenteDto(
     val disponible: Boolean = false,
     val ia: Boolean = false,
+    /** El chat privado está encendido. `null`: API anterior (no lo conoce). */
+    val privado: Boolean? = null,
+    /** `@asistente` en los canales está encendido. `null`: API anterior. */
+    val grupos: Boolean? = null,
+    /** Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy. */
+    val tope: Int = 0,
+    val restantes: Int = 0,
 )
+
+/** Un renglón guardado de la conversación privada con el asistente (`GET chat/asistente/conversacion`). */
+data class ChatMensajeAsistenteDto(
+    val id: Long = 0L,
+    /** `persona` o `asistente`. */
+    val rol: String = "",
+    val texto: String = "",
+    val fuente: String? = null,
+    val intencion: String? = null,
+    /** Se preguntó arrobando al asistente en este canal y se contestó en privado. */
+    val canalId: Long? = null,
+    val createdAt: String = "",
+)
+
+data class ChatConversacionAsistenteDto(
+    /** Del más viejo al más nuevo. */
+    val mensajes: List<ChatMensajeAsistenteDto> = emptyList(),
+    val hayMas: Boolean = false,
+)
+
+data class ChatBorradoAsistenteDto(val borrados: Int = 0)
+
+// ── Mesa de clientes (`chat/mesa-clientes`, ver `ui/chat/ChatMesa.kt`) ───────
+
+data class MesaPersonaDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
+    val puesto: String? = null,
+    /** Gerencia está en todos los hilos y no se puede quitar. */
+    val gerencia: Boolean = false,
+)
+
+data class MesaUltimoDto(
+    val texto: String = "",
+    val cuando: String = "",
+    val de: String? = null,
+)
+
+/** El hilo de un prospecto: lo ven gerencia y quien gerencia agregue. */
+data class MesaHiloDto(
+    val leadId: Long = 0L,
+    val audienciaId: Long = 0L,
+    val nombre: String = "",
+    /** Ya viene legible («222 123 4567»). */
+    val telefono: String? = null,
+    val correo: String? = null,
+    /** Liga `wa.me` con el saludo escrito; `null` si el teléfono no sirve para WhatsApp. */
+    val whatsapp: String? = null,
+    val estado: String? = null,
+    val creado: String? = null,
+    val personas: List<MesaPersonaDto> = emptyList(),
+    val ultimo: MesaUltimoDto? = null,
+)
+
+data class MesaListaDto(
+    val canalId: Long? = null,
+    /** Quien pregunta lleva la mesa (gerencia): puede meter y sacar gente de un hilo. */
+    val lleva: Boolean = false,
+    val hilos: List<MesaHiloDto> = emptyList(),
+)
+
+data class MesaAutorDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val avatarUrl: String? = null,
+)
+
+data class MesaMensajeDto(
+    val id: Long = 0L,
+    val texto: String = "",
+    val cuando: String = "",
+    /** La ficha que deja el asistente cuando llega el prospecto. */
+    val asistente: Boolean = false,
+    val autor: MesaAutorDto = MesaAutorDto(),
+)
+
+data class MesaMensajesDto(val mensajes: List<MesaMensajeDto> = emptyList())
+
+data class MesaPersonalDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
+    val puesto: String? = null,
+)
+
+data class MesaNotaBody(val texto: String)
+
+data class MesaPersonaBody(val userId: Long)
+
+data class MesaOkDto(val ok: Boolean = false)
 
 data class ChatActividadCreadaDto(
     val id: Long = 0L,
@@ -467,6 +599,35 @@ interface ChatApi {
 
     @GET("chat/asistente/estado")
     suspend fun asistenteEstado(): ChatEstadoAsistenteDto
+
+    /** La conversación privada, del mensaje más viejo al más nuevo. `antesDe`: id del más viejo ya cargado. */
+    @GET("chat/asistente/conversacion")
+    suspend fun asistenteConversacion(@Query("antesDe") antesDe: Long? = null): ChatConversacionAsistenteDto
+
+    /** «Borrar conversación»: borra de verdad lo que la persona le ha preguntado y lo que le contestó. */
+    @DELETE("chat/asistente/conversacion")
+    suspend fun borrarConversacionAsistente(): ChatBorradoAsistenteDto
+
+    // ── Mesa de clientes: un hilo privado por prospecto dentro del canal «Prospectos» ──
+
+    @GET("chat/mesa-clientes")
+    suspend fun mesaClientes(): MesaListaDto
+
+    @GET("chat/mesa-clientes/{leadId}/mensajes")
+    suspend fun mesaMensajes(@Path("leadId") leadId: Long): MesaMensajesDto
+
+    @POST("chat/mesa-clientes/{leadId}/mensajes")
+    suspend fun mesaEscribir(@Path("leadId") leadId: Long, @Body body: MesaNotaBody): MesaMensajeDto
+
+    /** A quién puede agregar gerencia a un hilo. */
+    @GET("chat/mesa-clientes/personal")
+    suspend fun mesaPersonal(): List<MesaPersonalDto>
+
+    @POST("chat/mesa-clientes/{leadId}/personas")
+    suspend fun mesaAgregar(@Path("leadId") leadId: Long, @Body body: MesaPersonaBody): MesaOkDto
+
+    @DELETE("chat/mesa-clientes/{leadId}/personas/{userId}")
+    suspend fun mesaQuitar(@Path("leadId") leadId: Long, @Path("userId") userId: Long): MesaOkDto
 
     /** Crea la actividad de una propuesta del asistente con el cuerpo que trajo (`POST activities`). */
     @POST("activities")

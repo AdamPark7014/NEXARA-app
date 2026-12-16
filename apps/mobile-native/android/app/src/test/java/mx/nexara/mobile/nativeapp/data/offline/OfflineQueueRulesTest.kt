@@ -35,6 +35,16 @@ class OfflineQueueRulesTest {
     }
 
     @Test
+    fun `el chat privado del asistente y la mesa de clientes solo en linea`() {
+        // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/asistente/conversacion", "DELETE"))
+        // Una nota en el hilo de un prospecto y meter o sacar gente del hilo: sin señal se dice, no se da por hecho.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/mesa-clientes/6/mensajes", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/mesa-clientes/6/personas", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/mesa-clientes/6/personas/18", "DELETE"))
+    }
+
+    @Test
     fun `iniciar una actividad solo en linea`() {
         // Guarda la hora real de inicio: encolada quedaría la hora de cuando regrese la señal.
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/me/activities/9/iniciar", "POST"))

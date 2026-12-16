@@ -85,6 +85,8 @@ data class TurnoAsistente(
     val estado: EstadoTurno,
     val respuesta: ChatRespuestaAsistenteDto? = null,
     val error: String? = null,
+    /** Canal donde se preguntó: el panel de cada canal solo enseña lo suyo. `null` = cualquiera. */
+    val canalId: Long? = null,
 )
 
 enum class EstadoTurno { ESPERANDO, LISTO, ERROR }
@@ -488,6 +490,17 @@ private fun TurnoAsistenteView(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
             EstadoTurno.LISTO -> turno.respuesta?.let { r ->
+                // Se le arrobó en un grupo y contestó en privado: dice por qué solo lo ve quien preguntó.
+                r.aviso?.takeIf { it.isNotBlank() }?.let { aviso ->
+                    Text(
+                        aviso,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NxColors.BrandDark,
+                        modifier = Modifier
+                            .background(NxColors.BrandSoft, NxShapes.Field)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
                 ChatMessageBodyText(
                     body = r.texto,
                     primaryColor = NxColors.Slate,
@@ -520,7 +533,7 @@ private fun TurnoAsistenteView(
                     }
                 }
                 Text(
-                    ChatAsistente.etiquetaFuente(r.fuente),
+                    ChatAsistente.fuenteEnPalabras(r.fuente, r.base),
                     style = MaterialTheme.typography.labelSmall,
                     color = NxColors.Muted,
                 )
@@ -530,7 +543,7 @@ private fun TurnoAsistenteView(
 }
 
 @Composable
-private fun PropuestaView(
+internal fun PropuestaView(
     propuesta: ChatPropuestaAsistenteDto,
     estado: CreacionPropuesta?,
     onCrear: () -> Unit,

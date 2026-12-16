@@ -1,13 +1,45 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
 /**
- * Asistente de NEXARA en #general (`POST chat/asistente`), con la misma regla que la web
- * (`send` de `apps/web/components/WorkspaceChat.tsx`):
+ * Lo que el asistente tiene encendido (`GET chat/asistente/estado`; Parámetros › Asistente › «Dónde contesta»).
+ * Donde se use, `null` significa «todavía no se sabe o el API es anterior»: queda lo de siempre (`@asistente` en
+ * #general, con respuesta privada y sin publicar).
+ */
+data class EstadoAsistente(
+    /** El chat privado «Asistente NEXARA», fijado arriba de la lista. */
+    val privado: Boolean,
+    /** `@asistente` en cualquier canal, con respuesta a la vista del grupo. */
+    val grupos: Boolean,
+    /** Hay IA para lo que las reglas no contestan. */
+    val ia: Boolean = true,
+    /** Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy. */
+    val tope: Int = 0,
+    val restantes: Int = 0,
+)
+
+/** Qué se hace con lo que la persona manda desde el redactor de un canal. */
+enum class DestinoMensaje {
+    /** Un mensaje como cualquiera. */
+    PUBLICAR,
+
+    /** API anterior, en #general: va al asistente y no se publica. */
+    PREGUNTAR_SIN_PUBLICAR,
+
+    /** Grupos encendidos: se publica y después se le pregunta al asistente con `modo: "grupo"`. */
+    PUBLICAR_Y_PREGUNTAR,
+}
+
+/**
+ * Asistente NEXARA en el chat (`POST chat/asistente`), con las mismas reglas que la web (`send` de
+ * `apps/web/components/WorkspaceChat.tsx` y `lib/asistente-chat-api.ts`). Tres maneras de hablarle:
  *
- * un mensaje del canal —no una respuesta de hilo—, sin adjunto, en #general y que mencione al
- * asistente (`@asistente` escrito o la pastilla `[@Asistente](user:0)`) **no se publica**: va al
- * asistente y la respuesta solo la ve quien preguntó. Así nadie del canal ve datos que su rol no
- * alcanza, y la pregunta no queda como un mensaje al que nadie contesta.
+ *  - Chat privado «Asistente NEXARA» (`modo: "privado"`): fijado arriba de la lista; se guarda y solo lo ve esa persona.
+ *  - `@asistente` en un canal (`modo: "grupo"`): el mensaje se publica como cualquiera y el asistente contesta a la
+ *    vista del grupo solo lo que todos pueden ver; lo personal llega en privado, con el porqué.
+ *  - API anterior (sin `modo`): `@asistente` en #general **no se publica**; va al asistente y la respuesta solo la ve
+ *    quien preguntó.
+ *
+ * En los tres casos solo cuenta un mensaje del canal (no una respuesta de hilo) y sin adjunto.
  */
 object ChatAsistente {
 
@@ -17,7 +49,7 @@ object ChatAsistente {
     private val PASTILLA = Regex("""\[@?asistente[^\]]*\]\(user:0\)""", RegexOption.IGNORE_CASE)
     private val ESCRITA = Regex("""(^|\s)@asistente\b[,:]?""", RegexOption.IGNORE_CASE)
 
-    /** El asistente solo vive en este canal (el API rechaza cualquier otro con 400). */
+    /** Con un API anterior el asistente solo vive en este canal (ese API rechaza cualquier otro con 400). */
     const val SLUG_GENERAL = "general"
 
     /** Placeholder del redactor en #general (la web: «escribe @asistente para preguntarle a NEXARA»). */
@@ -32,15 +64,11 @@ object ChatAsistente {
     fun esMencion(texto: String?): Boolean = MENCION.containsMatchIn(texto.orEmpty())
 
     /**
-     * ¿Este envío va al asistente en vez de publicarse? `parentId` es el hilo o la respuesta a la que
+     * API anterior: ¿este envío va al asistente en vez de publicarse? `parentId` es el hilo o la respuesta a la que
      * iría el mensaje (con él, se publica normal: la web solo intercepta el redactor del canal).
      */
     fun debePreguntar(texto: String?, slugCanal: String?, parentId: Long?, conAdjunto: Boolean): Boolean =
-        parentId == null &&
-            !conAdjunto &&
-            slugCanal?.trim()?.lowercase() == SLUG_GENERAL &&
-            !texto.isNullOrBlank() &&
-            esMencion(texto)
+        destino(texto, slugCanal, parentId, conAdjunto, estado = null) == DestinoMensaje.PREGUNTAR_SIN_PUBLICAR
 
     /** La pregunta como se ve en el panel: sin la mención al asistente (`preguntaVisible` de la web). */
     fun preguntaVisible(markup: String?): String = markup.orEmpty()
@@ -53,6 +81,106 @@ object ChatAsistente {
     fun textoDeSugerencia(sugerencia: String): String = "@asistente ${sugerencia.trim()}"
 
     /** Pie de cada respuesta: de dónde salió. */
-    fun etiquetaFuente(fuente: String?): String =
-        if (fuente == "ia") "Respondido con IA" else "Respondido con datos de NEXARA"
+    fun etiquetaFuente(fuente: String?): String = fuenteEnPalabras(fuente, null)
+
+    // ── Chat privado y grupos (16-12-2026) ──────────────────────────────────
+
+    const val NOMBRE = "Asistente NEXARA"
+
+    /**
+     * Pie de una respuesta que el asistente publicó en un grupo (`pedidoPor` del mensaje): quién la pidió y que la ve
+     * todo el grupo. `null` en cualquier otro mensaje. Mismas palabras que la web.
+     */
+    fun pieDePedido(pedidoPorId: Long?, pedidoPorNombre: String?, yoId: Long): String? {
+        if (pedidoPorId == null) return null
+        val quien = when {
+            pedidoPorId == yoId -> "Lo pediste tú"
+            else -> "Lo pidió ${pedidoPorNombre?.trim()?.takeIf { it.isNotEmpty() } ?: "alguien del grupo"}"
+        }
+        return "$quien · lo ve todo el grupo"
+    }
+
+    const val SOLO_TU_LA_VES = "Solo tú ves esta conversación"
+    const val MODO_PRIVADO = "privado"
+    const val MODO_GRUPO = "grupo"
+
+    /** Renglón bajo el redactor del canal mientras el asistente contesta una mención. */
+    const val CONTESTANDO = "Asistente NEXARA está contestando…"
+
+    const val BIENVENIDA_TITULO = "Hola, soy el Asistente NEXARA"
+    const val BIENVENIDA_TEXTO =
+        "Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o pídeme que asigne una actividad. " +
+            "Si algo te falló, cuéntamelo: lo reviso contra los registros."
+
+    /** Por dónde empezar: todas las contesta el código con la base, sin gastar una pregunta abierta. */
+    val PARA_EMPEZAR: List<String> =
+        listOf("¿Qué tengo pendiente hoy?", "¿Quién está en jornada?", "¿Cómo subo evidencias?", "¿Cómo pido viáticos?")
+
+    /**
+     * El estado tal como llega. Un API anterior no trae `grupos`: entonces no se sabe nada (`null`) y queda lo de
+     * siempre, igual que hace la web.
+     */
+    fun estadoDe(privado: Boolean?, grupos: Boolean?, ia: Boolean, tope: Int, restantes: Int): EstadoAsistente? =
+        if (grupos == null) null else EstadoAsistente(privado == true, grupos, ia, tope.coerceAtLeast(0), restantes.coerceAtLeast(0))
+
+    /** ¿Este envío le habla al asistente? Solo un mensaje del canal, con texto y sin adjunto. */
+    fun mencionaAlAsistente(texto: String?, parentId: Long?, conAdjunto: Boolean): Boolean =
+        parentId == null && !conAdjunto && !texto.isNullOrBlank() && esMencion(texto)
+
+    /** Qué pasa con lo que se manda desde el redactor de un canal, según lo que el asistente tenga encendido. */
+    fun destino(
+        texto: String?,
+        slugCanal: String?,
+        parentId: Long?,
+        conAdjunto: Boolean,
+        estado: EstadoAsistente?,
+    ): DestinoMensaje = when {
+        !mencionaAlAsistente(texto, parentId, conAdjunto) -> DestinoMensaje.PUBLICAR
+        estado == null ->
+            if (esGeneral(slugCanal)) DestinoMensaje.PREGUNTAR_SIN_PUBLICAR else DestinoMensaje.PUBLICAR
+        estado.grupos -> DestinoMensaje.PUBLICAR_Y_PREGUNTAR
+        else -> DestinoMensaje.PUBLICAR
+    }
+
+    /** ¿En este canal se le puede arrobar? En todos con los grupos encendidos; con un API anterior, en #general. */
+    fun sePuedeArrobar(slugCanal: String?, estado: EstadoAsistente?): Boolean =
+        estado?.grupos ?: esGeneral(slugCanal)
+
+    private fun esGeneral(slugCanal: String?): Boolean = slugCanal?.trim()?.lowercase() == SLUG_GENERAL
+
+    /** Placeholder del redactor de un canal: donde se le puede arrobar, lo dice. */
+    fun placeholderDelCanal(slugCanal: String?, estado: EstadoAsistente?): String =
+        if (sePuedeArrobar(slugCanal, estado)) PLACEHOLDER_GENERAL else "Escribe un mensaje…"
+
+    /**
+     * ¿Se pinta la fila «Asistente NEXARA» arriba de la lista de conversaciones? Solo con el chat privado encendido,
+     * sin un filtro elegido (esos son de conversaciones con gente) y, si se está buscando, cuando la búsqueda lo nombra.
+     */
+    fun filaFijada(estado: EstadoAsistente?, busqueda: String, sinFiltro: Boolean): Boolean {
+        if (estado?.privado != true || !sinFiltro) return false
+        val q = busqueda.trim().lowercase()
+        return q.isEmpty() || NOMBRE.lowercase().contains(q)
+    }
+
+    /** De dónde salió una respuesta (`fuenteEnPalabras` de la web). */
+    fun fuenteEnPalabras(fuente: String?, base: String?): String = when {
+        fuente != "ia" -> "Respondido con datos de NEXARA"
+        base == "empresa" -> "Respondido con IA, con los textos de la empresa"
+        base == "plataforma" -> "Respondido con IA, con la guía de la plataforma"
+        base == "datos" -> "Respondido con IA, con tus datos de NEXARA"
+        base == "oficio" -> "Respondido con IA, con conocimiento general del oficio"
+        else -> "Respondido con IA"
+    }
+
+    /** Aviso sobre el redactor del chat privado: sin IA, sin preguntas abiertas o con pocas. `null` = nada que decir. */
+    fun notaDeCupo(estado: EstadoAsistente?): String? = when {
+        estado == null -> null
+        !estado.ia ->
+            "Por ahora contesto solo con lo que está en la plataforma: tus pendientes, la asistencia, los folios y cómo se hace cada cosa."
+        estado.restantes <= 0 ->
+            "Hoy ya usaste tus ${estado.tope} preguntas abiertas. Lo que está en la plataforma (pendientes, asistencia, folios, cómo se hace algo) te lo sigo contestando."
+        estado.restantes == 1 -> "Te queda 1 pregunta abierta hoy. Lo que está en la plataforma no cuenta."
+        estado.restantes <= 3 -> "Te quedan ${estado.restantes} preguntas abiertas hoy. Lo que está en la plataforma no cuenta."
+        else -> null
+    }
 }

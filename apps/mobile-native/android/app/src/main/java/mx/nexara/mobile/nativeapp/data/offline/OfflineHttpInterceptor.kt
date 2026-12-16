@@ -164,6 +164,9 @@ class OfflineHttpInterceptor(
             // Encoladas, la respuesta llegaría a nadie (y la pregunta gastaría IA horas después).
             "/chat/asistente",
             "/chat/ligas",
+            // Mesa de clientes: la nota del hilo de un prospecto y quién entra o sale del hilo las decide el API en el
+            // momento (¿sigue en el hilo?, ¿lleva la mesa?). Sin señal se avisa y la nota se queda en la caja.
+            "/chat/mesa-clientes/",
             // Sala del cliente: el guardia revisa el texto en el momento de mandarlo.
             "/chat/guardia-cliente",
             // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría
