@@ -1,20 +1,38 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
-import { Alert, Badge, Button, Field, Input, LinkButton, PersonCell, RecordSection, Select } from "@/components/base";
+import { Alert, Badge, Button, Checkbox, Field, Input, LinkButton, PersonCell, RecordSection, Select } from "@/components/base";
 import {
   ROLES_EQUIPO,
   ROL_EQUIPO_LABEL,
   actualizarMiembro,
   agregarMiembro,
+  ocupacionDePersona,
   quitarMiembro,
+  type OcupacionDePersona,
+  type OtroProyectoDePersona,
   type RolEquipo,
 } from "@/lib/proyectos-api";
 import { guardarCabecera } from "./acciones";
 import { PersonaSelect } from "./personas";
 import type { SeccionProps } from "./tipos";
 import styles from "./secciones.module.css";
+
+/** «Está en «X» (cliente), con 3 actividades abiertas. Si sale, ese proyecto se atrasa 5 días.» (punto 3.10) */
+export function fraseDeOtroProyecto(nombre: string, o: OtroProyectoDePersona): string {
+  const donde = `${nombre} está en «${o.titulo}»${o.cliente ? ` (${o.cliente})` : ""}`;
+  const abiertas = o.actividadesAbiertas
+    ? `, con ${o.actividadesAbiertas} ${o.actividadesAbiertas === 1 ? "actividad abierta" : "actividades abiertas"}`
+    : "";
+  const dias = o.diasDeAtrasoSiSale ?? 0;
+  const cierre = o.esResponsable
+    ? " Lleva ese proyecto: se queda en los dos."
+    : dias > 0
+      ? ` Si sale, ese proyecto se atrasa ${dias} ${dias === 1 ? "día" : "días"}.`
+      : "";
+  return `${donde}${abiertas}.${cierre}`;
+}
 
 /** Papeles que se eligen en la lista; «Responsable» se asigna con su propio botón. */
 const PAPELES = ROLES_EQUIPO.filter((r) => r !== "RESPONSABLE");
@@ -29,6 +47,30 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
   // Lo que se está escribiendo de «qué hará» por persona, y a quién se le está cambiando uno ya dicho.
   const [borrador, setBorrador] = useState<Record<number, string>>({});
   const [cambiando, setCambiando] = useState<number | null>(null);
+  // Punto 3.10: en qué otros proyectos está la persona elegida, y de cuáles sale al pasarla a este.
+  const [ocupacion, setOcupacion] = useState<OcupacionDePersona | null>(null);
+  const [seQueda, setSeQueda] = useState<number[]>([]);
+
+  useEffect(() => {
+    setOcupacion(null);
+    setSeQueda([]);
+    const userId = Number(nuevo.userId);
+    if (!userId) return;
+    let vigente = true;
+    // Si la consulta falla no se estorba: la persona se puede sumar igual, solo sin el aviso.
+    ocupacionDePersona(token, p.id, userId)
+      .then((r) => {
+        if (vigente) setOcupacion(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [nuevo.userId, p.id, token]);
+
+  const nombreElegido = (personas.find((x) => String(x.id) === nuevo.userId)?.nombre ?? "La persona").replace(/ \(yo\)$/, "");
+  const otros = ocupacion?.proyectos ?? [];
+  const movibles = ocupacion?.puedesTraerla ? otros.filter((o) => o.enEquipo && !o.esResponsable) : [];
 
   const enEquipo = p.members.map((m) => m.userId);
   // El responsable primero; luego por papel y nombre.
@@ -53,12 +95,14 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
     }
     setErrorNuevo(null);
     const nombre = personas.find((x) => String(x.id) === nuevo.userId)?.nombre ?? "La persona";
+    const moverDe = movibles.map((o) => o.proyectoId).filter((id) => !seQueda.includes(id));
     const ok = await mutar(
       () =>
         agregarMiembro(token, p.id, {
           userId: Number(nuevo.userId),
           role: nuevo.role,
           notas: nuevo.notas.trim(),
+          ...(moverDe.length ? { moverDe } : {}),
         }),
       `${nombre.replace(/ \(yo\)$/, "")} se sumó al equipo.`,
     );
@@ -265,6 +309,25 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
             Sumar
           </Button>
         </div>
+        {otros.length ? (
+          <Alert tone="warning" dense>
+            {otros.map((o) => (
+              <p key={o.proyectoId}>{fraseDeOtroProyecto(nombreElegido, o)}</p>
+            ))}
+            {movibles.map((o) => (
+              <Checkbox
+                key={o.proyectoId}
+                label={`Pasarla a este proyecto: sale de «${o.titulo}»`}
+                checked={!seQueda.includes(o.proyectoId)}
+                disabled={ocupado}
+                onChange={(e) =>
+                  setSeQueda((ids) => (e.target.checked ? ids.filter((id) => id !== o.proyectoId) : [...ids, o.proyectoId]))
+                }
+              />
+            ))}
+            {ocupacion?.puedesTraerla === false ? <p>Solo quien lleva este proyecto puede traerla de otro. Si la sumas, queda en los dos.</p> : null}
+          </Alert>
+        ) : null}
         {errorNuevo ? (
           <Alert tone="danger" role="alert" dense>
             {errorNuevo}

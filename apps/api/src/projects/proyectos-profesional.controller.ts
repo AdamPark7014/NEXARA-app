@@ -175,9 +175,10 @@ export class ProyectosProfesionalController {
   ocupacionDePersona(
     @Param('id', ParseIntPipe) id: number,
     @Param('userId', ParseIntPipe) userId: number,
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.planeacion.ocupacion(id, userId, companyId);
+    return this.planeacion.ocupacion(id, userId, companyId, this.actor(user));
   }
 
   @Put(':id/planeacion')

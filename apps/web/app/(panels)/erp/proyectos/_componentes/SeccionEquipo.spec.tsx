@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   agregarMiembro: vi.fn(async () => ({})),
   actualizarMiembro: vi.fn(async () => ({})),
   quitarMiembro: vi.fn(async () => ({})),
+  ocupacionDePersona: vi.fn(async (): Promise<unknown> => ({ userId: 4, ocupado: false, puedesTraerla: true, proyectos: [] })),
 }));
 vi.mock("@/lib/proyectos-api", async (original) => ({ ...(await original<object>()), ...api }));
 
@@ -86,5 +87,80 @@ describe("SeccionEquipo · qué hará cada quien", () => {
     expect(pestanaDePendiente("equipo_con_papel")).toBe("equipo");
     expect(pestanaDePendiente("cronograma")).toBe("cronograma");
     expect(pestanaDePendiente("actividad")).toBe("actividades");
+  });
+});
+
+/**
+ * Punto 3.10 (Adam, 13-12-2026): «cuando te aparezca a quién puedes agregar en un proyecto, te aparezca que están en
+ * otro proyecto y que si los pasas a ese proyecto se van a quitar del otro proyecto… solo lo pueden hacer los project
+ * managers de los proyectos.»
+ */
+describe("SeccionEquipo · la persona ya está en otro proyecto", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const EN_OTRO = {
+    proyectoId: 4, titulo: "CCTV Plaza Norte", cliente: "Plaza Norte", estado: "ACTIVE", finPlaneado: null,
+    actividadesAbiertas: 3, enEquipo: true, esResponsable: false, diasDeAtrasoSiSale: 5,
+  };
+  const elegirAna = async (respuesta: unknown) => {
+    api.ocupacionDePersona.mockResolvedValue(respuesta);
+    const r = montar();
+    fireEvent.change(screen.getByLabelText("Persona"), { target: { value: "4" } });
+    await waitFor(() => expect(api.ocupacionDePersona).toHaveBeenCalledWith("jwt", 7, 4));
+    return r;
+  };
+  const sumar = () => {
+    fireEvent.change(screen.getByLabelText("Qué hará en el proyecto"), { target: { value: "Coloca las cámaras" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sumar" }));
+  };
+
+  it("al elegirla dice en qué proyecto está y cuánto se atrasa aquel si sale", async () => {
+    await elegirAna({ userId: 4, ocupado: true, puedesTraerla: true, proyectos: [EN_OTRO] });
+    expect(await screen.findByText("Ana López está en «CCTV Plaza Norte» (Plaza Norte), con 3 actividades abiertas. Si sale, ese proyecto se atrasa 5 días.")).toBeTruthy();
+  });
+
+  it("quien lleva el proyecto la trae y sale del otro: viaja `moverDe`", async () => {
+    await elegirAna({ userId: 4, ocupado: true, puedesTraerla: true, proyectos: [EN_OTRO] });
+    const casilla = (await screen.findByLabelText("Pasarla a este proyecto: sale de «CCTV Plaza Norte»")) as HTMLInputElement;
+    expect(casilla.checked).toBe(true);
+    sumar();
+    await waitFor(() =>
+      expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Coloca las cámaras", moverDe: [4] }),
+    );
+  });
+
+  it("si quita la palomita, queda en los dos proyectos", async () => {
+    await elegirAna({ userId: 4, ocupado: true, puedesTraerla: true, proyectos: [EN_OTRO] });
+    fireEvent.click(await screen.findByLabelText("Pasarla a este proyecto: sale de «CCTV Plaza Norte»"));
+    sumar();
+    await waitFor(() => expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Coloca las cámaras" }));
+  });
+
+  it("quien no lleva el proyecto no puede traerla: se le dice y no se manda `moverDe`", async () => {
+    await elegirAna({ userId: 4, ocupado: true, puedesTraerla: false, proyectos: [EN_OTRO] });
+    expect(await screen.findByText("Solo quien lleva este proyecto puede traerla de otro. Si la sumas, queda en los dos.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Pasarla a este proyecto/)).toBeNull();
+    sumar();
+    await waitFor(() => expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Coloca las cámaras" }));
+  });
+
+  it("si lleva el otro proyecto no se ofrece sacarla de allá", async () => {
+    await elegirAna({ userId: 4, ocupado: true, puedesTraerla: true, proyectos: [{ ...EN_OTRO, esResponsable: true, diasDeAtrasoSiSale: null }] });
+    expect(await screen.findByText("Ana López está en «CCTV Plaza Norte» (Plaza Norte), con 3 actividades abiertas. Lleva ese proyecto: se queda en los dos.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Pasarla a este proyecto/)).toBeNull();
+  });
+
+  it("si está libre no aparece ningún aviso, y si la consulta falla igual se puede sumar", async () => {
+    await elegirAna({ userId: 4, ocupado: false, puedesTraerla: true, proyectos: [] });
+    expect(screen.queryByText(/está en «/)).toBeNull();
+
+    vi.clearAllMocks();
+    document.body.innerHTML = "";
+    api.ocupacionDePersona.mockRejectedValue(new Error("sin red"));
+    montar();
+    fireEvent.change(screen.getByLabelText("Persona"), { target: { value: "4" } });
+    await waitFor(() => expect(api.ocupacionDePersona).toHaveBeenCalled());
+    sumar();
+    await waitFor(() => expect(api.agregarMiembro).toHaveBeenCalledWith("jwt", 7, { userId: 4, role: "INGENIERO", notas: "Coloca las cámaras" }));
   });
 });

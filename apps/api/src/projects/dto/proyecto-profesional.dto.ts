@@ -6,6 +6,7 @@
  * había antes, y obligar a seis llamadas seguidas garantiza que alguien las salte.
  */
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -218,6 +219,16 @@ export class ProjectMemberInputDto {
   @IsString()
   @MaxLength(300)
   notas?: string;
+
+  /**
+   * Proyectos de los que la persona sale al entrar a este (punto 3.10). Solo quien lleva el proyecto o dirección.
+   * Sin esto, sumarla no la saca de ningún lado.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsInt({ each: true })
+  moverDe?: number[];
 }
 
 export class UpdateProjectMemberDto {

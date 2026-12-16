@@ -480,7 +480,13 @@ export type NuevoRequerimiento = {
   orden?: number;
 };
 
-export type NuevoMiembro = { userId: number; role?: RolEquipo; notas?: string };
+export type NuevoMiembro = {
+  userId: number;
+  role?: RolEquipo;
+  notas?: string;
+  /** Proyectos de los que sale al entrar a este (punto 3.10). Solo quien lleva el proyecto o dirección. */
+  moverDe?: number[];
+};
 
 export type CrearProyecto = {
   title: string;
@@ -626,6 +632,35 @@ export function borrarRequerimiento(token: string, id: number, reqId: number) {
 
 export function agregarMiembro(token: string, id: number, datos: NuevoMiembro) {
   return pedir<ProyectoDetalle>(`proyectos/${id}/equipo`, token, json("POST", datos));
+}
+
+/** Otro proyecto vivo donde ya está la persona que se quiere sumar (punto 3.10). */
+export type OtroProyectoDePersona = {
+  proyectoId: number;
+  titulo: string;
+  cliente: string | null;
+  estado: string;
+  finPlaneado: string | null;
+  actividadesAbiertas: number;
+  /** Está en el equipo de aquel proyecto: de ahí sale si se le trae a este. */
+  enEquipo?: boolean;
+  /** Lleva aquel proyecto: no se le puede sacar de ahí. */
+  esResponsable?: boolean;
+  /** Días de jornada que se recorre aquel proyecto si sale; `null` si no tiene plan con qué calcularlo. */
+  diasDeAtrasoSiSale: number | null;
+};
+
+export type OcupacionDePersona = {
+  userId: number;
+  ocupado: boolean;
+  /** Traerla de otro proyecto solo lo hace quien lleva este, o dirección. Falta contra una API anterior. */
+  puedesTraerla?: boolean;
+  proyectos: OtroProyectoDePersona[];
+};
+
+/** En qué otros proyectos está una persona antes de sumarla a este. */
+export function ocupacionDePersona(token: string, id: number, userId: number) {
+  return pedir<OcupacionDePersona>(`proyectos/${id}/ocupacion/${userId}`, token);
 }
 
 export function actualizarMiembro(

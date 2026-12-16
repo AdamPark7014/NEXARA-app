@@ -38,7 +38,7 @@ export class ProyectoPlaneacionService {
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
       select: {
         id: true, companyId: true, foraneo: true, turno: true, horasPorDia: true, planeacion: true,
-        status: true, startDate: true, endDate: true, members: { select: { role: true } },
+        status: true, startDate: true, endDate: true, responsableId: true, members: { select: { role: true } },
       },
     });
     assertCompanyAccess(fila as any, tenantId, 'Proyecto');
@@ -114,9 +114,9 @@ export class ProyectoPlaneacionService {
    * abiertas) y cuántos días se atrasaría cada uno si se le quita de ahí (Adam: «que le aparezca que está en otro
    * proyecto… y el retraso que le generas al otro»).
    */
-  async ocupacion(id: number, userId: number, companyId?: number | null) {
+  async ocupacion(id: number, userId: number, companyId?: number | null, actor?: { id: number; isSuperAdmin?: boolean | null } | null) {
     const tenantId = requireCompanyId(companyId);
-    const [, { reglas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
+    const [este, { reglas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
     const otros = await this.prisma.operationalProject.findMany({
       where: {
         companyId: tenantId,
@@ -130,9 +130,10 @@ export class ProyectoPlaneacionService {
         ],
       },
       select: {
-        id: true, title: true, status: true, endDate: true, horasPorDia: true, planeacion: true,
+        id: true, title: true, status: true, endDate: true, horasPorDia: true, planeacion: true, responsableId: true,
         client: { select: { name: true } },
         _count: { select: { members: true } },
+        members: { where: { userId }, select: { id: true } },
       },
       orderBy: { id: 'desc' },
       take: 20,
@@ -154,12 +155,22 @@ export class ProyectoPlaneacionService {
         return {
           proyectoId: o.id, titulo: o.title, cliente: o.client?.name ?? null, estado: o.status, finPlaneado: o.endDate,
           actividadesAbiertas: abiertas,
+          /** Está en el equipo de aquel proyecto: de ahí sale si se le trae a este. */
+          enEquipo: (o.members?.length ?? 0) > 0,
+          /** Lleva aquel proyecto: no se le puede sacar sin nombrar antes a otro responsable. */
+          esResponsable: o.responsableId === userId,
           /** Días de jornada que se recorre ese proyecto si esta persona sale; `null` si no tiene plan con qué calcular. */
           diasDeAtrasoSiSale: atraso,
         };
       }),
     );
-    return { userId, ocupado: filas.length > 0, proyectos: filas };
+    return {
+      userId,
+      ocupado: filas.length > 0,
+      /** Traerla de otro proyecto solo lo hace quien lleva este, o dirección (Adam, 13-12-2026). */
+      puedesTraerla: Boolean(actor && (actor.isSuperAdmin || este.responsableId === actor.id)),
+      proyectos: filas,
+    };
   }
 
   async guardar(id: number, dto: GuardarPlaneacionDto, companyId?: number | null) {

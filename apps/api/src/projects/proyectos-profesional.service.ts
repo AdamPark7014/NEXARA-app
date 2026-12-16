@@ -20,6 +20,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { appUrls } from '../common/app-urls.js';
 import {
   errorDeChoque,
   errorTrasEscrituraPerdida,
@@ -170,6 +172,8 @@ export class ProyectosProfesionalService {
     @ProyectoOptional() private readonly reglasNuevas?: ReglasNuevasService,
     /** `proyectos.exigir_papel_equipo`. Sin el servicio (pruebas viejas) no se exige. */
     @ProyectoOptional() private readonly parametros?: ParametrosService,
+    /** Aviso a quien lleva el otro proyecto cuando le sacan a alguien (punto 3.10). */
+    @ProyectoOptional() private readonly notifications?: NotificationsService,
   ) {}
 
   /** ¿Se exige que cada persona del equipo tenga su papel antes de arrancar? (Parámetros, por empresa). */
@@ -946,14 +950,31 @@ export class ProyectosProfesionalService {
     companyId?: number | null,
   ) {
     const tenantId = requireCompanyId(companyId);
-    await this.assertDelProyecto(projectId, tenantId);
+    const proyecto = await this.cargar(projectId, tenantId);
     await this.assertAlcanzaA(actor, [dto.userId]);
 
     const persona = await this.prisma.user.findFirst({
       where: { id: dto.userId, isActive: true },
-      select: { id: true },
+      select: { id: true, nombre: true },
     });
     if (!persona) throw new NotFoundException('Persona no encontrada o dada de baja');
+
+    // Punto 3.10: traerla de otro proyecto la saca de aquel. Solo quien lleva este proyecto (o dirección).
+    const pedidos = [...new Set(dto.moverDe ?? [])].filter((id) => Number.isInteger(id) && id > 0 && id !== projectId);
+    let saleDe: Array<{ id: number; title: string; responsableId: number | null }> = [];
+    if (pedidos.length) {
+      if (!actor.isSuperAdmin && proyecto.responsableId !== actor.id) {
+        throw new ForbiddenException('Solo quien lleva el proyecto puede traer a alguien que está en otro.');
+      }
+      saleDe = await this.prisma.operationalProject.findMany({
+        where: { id: { in: pedidos }, companyId: tenantId, deletedAt: null, status: { in: ['PLANNED', 'ACTIVE', 'ON_HOLD'] } },
+        select: { id: true, title: true, responsableId: true },
+      });
+      const suyo = saleDe.find((o) => o.responsableId === dto.userId);
+      if (suyo) {
+        throw new BadRequestException(`${persona.nombre} es responsable de «${suyo.title}»: allá primero nombren a otro responsable.`);
+      }
+    }
 
     await this.prisma.projectMember.upsert({
       where: { projectId_userId: { projectId, userId: dto.userId } },
@@ -974,6 +995,27 @@ export class ProyectosProfesionalService {
         where: { id: projectId },
         data: { responsableId: dto.userId },
       });
+    }
+
+    if (saleDe.length) {
+      await this.prisma.projectMember.deleteMany({ where: { userId: dto.userId, projectId: { in: saleDe.map((o) => o.id) } } });
+      for (const o of saleDe) {
+        if (!o.responsableId || o.responsableId === actor.id) continue;
+        await this.notifications
+          ?.createNotification({
+            userId: o.responsableId,
+            type: 'WORKFLOW_PENDING',
+            category: 'projects',
+            title: `${persona.nombre} salió del equipo de «${o.title}»`,
+            message: `Pasó al proyecto «${proyecto.title}». Revisa la fecha esperada de tu proyecto y a quién le pasas su trabajo.`,
+            entityType: 'OperationalProject',
+            relatedEntityId: o.id,
+            relatedUrl: appUrls.erpProyectos(o.id),
+            triggerUserId: actor.id,
+            companyId: tenantId,
+          })
+          .catch(() => undefined);
+      }
     }
     return this.detalle(projectId, tenantId);
   }

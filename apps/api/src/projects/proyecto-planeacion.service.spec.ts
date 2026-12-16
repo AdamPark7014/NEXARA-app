@@ -105,4 +105,47 @@ describe('ProyectoPlaneacionService con Parámetros › Proyectos', () => {
       expect((await conHoras(20, { status: 'CANCELLED' }).s.leer(7, 1, AHORA)).fechaEsperada).toBeNull();
     });
   });
+
+  describe('ocupación de una persona antes de sumarla (3.10)', () => {
+    const PLAN = { personas: 2, partidas: [{ concepto: 'Cámaras', cantidad: 40, horasPorUnidad: 2 }] };
+    const armarOcupacion = (otros: unknown[], responsableId = 2) => {
+      const a = armar({ responsableId });
+      a.prisma.operationalProject.findMany = jest.fn(async () => otros);
+      a.prisma.activity = { count: jest.fn(async () => 3) };
+      a.prisma.activityAssignee.aggregate.mockResolvedValue({ _sum: { horasReales: 0 } });
+      return a;
+    };
+    const OTRO = {
+      id: 4, title: 'CCTV Plaza Norte', status: 'ACTIVE', endDate: null, horasPorDia: 8, planeacion: PLAN, responsableId: 8,
+      client: { name: 'Plaza Norte' }, _count: { members: 2 }, members: [{ id: 1 }],
+    };
+
+    it('dice en qué otro proyecto está, si es de su equipo y cuánto se atrasa aquel si sale', async () => {
+      const r = await armarOcupacion([OTRO]).s.ocupacion(7, 15, 1, { id: 2 });
+      expect(r.ocupado).toBe(true);
+      expect(r.proyectos).toEqual([
+        expect.objectContaining({
+          proyectoId: 4, titulo: 'CCTV Plaza Norte', cliente: 'Plaza Norte', actividadesAbiertas: 3,
+          enEquipo: true, esResponsable: false, diasDeAtrasoSiSale: 5,
+        }),
+      ]);
+    });
+
+    it('si es responsable de aquel proyecto lo marca: de ahí no se le puede sacar', async () => {
+      const r = await armarOcupacion([{ ...OTRO, responsableId: 15 }]).s.ocupacion(7, 15, 1, { id: 2 });
+      expect(r.proyectos[0]).toMatchObject({ esResponsable: true });
+    });
+
+    it('con solo actividades abiertas allá, pero fuera de su equipo, no hay de dónde sacarla', async () => {
+      const r = await armarOcupacion([{ ...OTRO, members: [] }]).s.ocupacion(7, 15, 1, { id: 2 });
+      expect(r.proyectos[0]).toMatchObject({ enEquipo: false });
+    });
+
+    it('solo quien lleva este proyecto, o dirección, puede traerla de otro', async () => {
+      expect((await armarOcupacion([OTRO]).s.ocupacion(7, 15, 1, { id: 2 })).puedesTraerla).toBe(true);
+      expect((await armarOcupacion([OTRO]).s.ocupacion(7, 15, 1, { id: 30 })).puedesTraerla).toBe(false);
+      expect((await armarOcupacion([OTRO]).s.ocupacion(7, 15, 1, { id: 1, isSuperAdmin: true })).puedesTraerla).toBe(true);
+      expect((await armarOcupacion([OTRO]).s.ocupacion(7, 15, 1)).puedesTraerla).toBe(false);
+    });
+  });
 });
