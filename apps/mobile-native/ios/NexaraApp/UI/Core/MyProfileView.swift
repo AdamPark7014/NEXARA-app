@@ -150,6 +150,7 @@ struct MyProfileView: View {
             )
         }
         PerfilTamanoDeLetraView()
+        PerfilTemaView()
         if !user.permissions.isEmpty {
             MyProfilePermisosSection(
                 permisos: user.permissions,

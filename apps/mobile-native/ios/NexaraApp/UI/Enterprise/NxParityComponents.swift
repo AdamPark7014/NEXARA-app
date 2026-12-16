@@ -62,6 +62,13 @@ enum NxFont {
         guard disponible else { return Font.system(size: size, weight: negrita ? weight : .semibold) }
         return Font.custom(nombre, fixedSize: size)
     }
+
+    /// Título que sí crece con Dynamic Type (maquetas 16-12: Inter Tight 600, trazo apretado).
+    /// Sin el TTF cae a la del sistema en seminegrita con el mismo estilo de texto.
+    static func titulo(_ size: CGFloat, relativeTo estilo: Font.TextStyle) -> Font {
+        guard haySemiBold else { return Font.system(estilo, weight: .semibold) }
+        return Font.custom(interTightSemiBold, size: size, relativeTo: estilo)
+    }
 }
 
 /// Estilo de texto con interlineado de Android (`lineHeight`), para párrafos.
@@ -151,11 +158,11 @@ extension View {
         modifier(NxCardSurfaceModifier(radius: radius, fill: fill))
     }
 
-    /// Fondo de pantalla de Core (#EEF1F5) hasta los bordes. Para pantallas
-    /// con `ScrollView` / `VStack`.
+    /// Fondo de pantalla de Core hasta los bordes, con la retícula fina de las maquetas
+    /// (líneas de 1 px cada 24 pt, casi invisibles). Para pantallas con `ScrollView` / `VStack`.
     func nxScreenBackground() -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(NxColors.surface.ignoresSafeArea())
+            .background(NxFondoReticula().ignoresSafeArea())
     }
 
     /// Igual que `nxScreenBackground`, pero además quita el gris de iOS de las
@@ -936,7 +943,7 @@ struct NxPrimaryButton: View {
     var loading: Bool
     var enabled: Bool
     var fullWidth: Bool
-    var tint: Color
+    var tint: Color?
     let action: () -> Void
 
     init(
@@ -945,7 +952,7 @@ struct NxPrimaryButton: View {
         loading: Bool = false,
         enabled: Bool = true,
         fullWidth: Bool = true,
-        tint: Color = NxColors.brand,
+        tint: Color? = nil,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -959,7 +966,7 @@ struct NxPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            NxButtonContent(title: title, systemImage: systemImage, loading: loading, progressTint: .white)
+            NxButtonContent(title: title, systemImage: systemImage, loading: loading, progressTint: tint == nil ? NxColors.primarioTexto : .white)
         }
         .buttonStyle(NxPrimaryButtonStyle(tint: tint, fullWidth: fullWidth))
         // Cargando NO es deshabilitado: conserva el relleno `brand` (con el spinner blanco encima) y solo
@@ -1589,5 +1596,28 @@ struct MoreChipSemaforo: View {
 
     var body: some View {
         NxStatusChip(text: etiqueta ?? semaforo.etiqueta, tone: semaforo.tono)
+    }
+}
+
+
+/// Fondo de las pantallas: color de superficie más una retícula de 24 pt (maquetas 16-12,
+/// `grid`). Se dibuja en un solo `Canvas`, sin vistas por línea.
+struct NxFondoReticula: View {
+    var paso: CGFloat = 24
+
+    var body: some View {
+        ZStack {
+            NxColors.surface
+            Canvas { ctx, size in
+                var ruta = Path()
+                var x: CGFloat = 0
+                while x <= size.width { ruta.addRect(CGRect(x: x, y: 0, width: 1, height: size.height)); x += paso }
+                var y: CGFloat = 0
+                while y <= size.height { ruta.addRect(CGRect(x: 0, y: y, width: size.width, height: 1)); y += paso }
+                ctx.fill(ruta, with: .color(NxColors.reticula))
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }

@@ -27,7 +27,8 @@ enum NxColors {
     /// Verde de Core (`--ui-brand` web): relleno de botones, pestaña activa, bordes de chip.
     static let brand = dyn(NxTokens.Light.brand, NxTokens.Dark.brand)
     /// Texto verde sobre fondo claro (AA): enlaces, chip de filtro elegido, acciones de texto.
-    static let brandText = dyn(NxTokens.Light.brandText, NxTokens.Dark.brandText)
+    /// 16-12-2026 (maquetas aprobadas, `tokens-estilo.json` `acc`): #0b7a63 en claro, #4cc7ab en oscuro.
+    static let brandText = dyn(rgb(0x0B7A63), rgb(0x4CC7AB))
     /// Superficies fuertes con letra blanca (`--ui-brand-press`).
     static let brandDeep = dyn(NxTokens.Light.brandPress, NxTokens.Dark.brandPress)
     /// Letra y glifo de marca SOBRE un relleno suave (chip de filtro elegido): el verde profundo de siempre en claro y el
@@ -42,13 +43,24 @@ enum NxColors {
     /// Verde de hover de marca para gráficas e insignias.
     static let accent = dyn(NxTokens.Light.brandHover, NxTokens.Dark.brandHover)
 
+    // ── Botón principal (maquetas aprobadas 16-12-2026) ─────────────────────
+    /// Tinta: el botón principal es oscuro sobre claro y claro sobre oscuro (`pri`), como Apple. Uno por zona.
+    static let primario = dyn(rgb(0x0B1220), rgb(0xEEF2F7))
+    /// Letra sobre `primario` (`pritx`).
+    static let primarioTexto = dyn(Color.white, rgb(0x07090C))
+    /// Fondo de lo elegido (pestaña activa, fila marcada): `sel`.
+    static let seleccion = dyn(rgb(0x0F172A, alpha: 0.06), Color.white.opacity(0.07))
+    /// Retícula fina del fondo (`grid`).
+    static let reticula = dyn(rgb(0x0F172A, alpha: 0.035), Color.white.opacity(0.022))
+
     // ── Texto ───────────────────────────────────────────────────────────────
+    // Maquetas aprobadas (16-12-2026, `tokens-estilo.json`): tx, mu y mu2.
     /// Texto principal.
-    static let fg = dyn(NxTokens.Light.fg, NxTokens.Dark.fg)
+    static let fg = dyn(rgb(0x0B1220), rgb(0xEEF2F7))
     /// Texto secundario que SÍ hay que leer.
-    static let fg2 = dyn(NxTokens.Light.fg2, NxTokens.Dark.fg2)
-    /// Texto de apoyo: el gris MÁS CLARO permitido para letra (`fg-3`, ≥ 5:1).
-    static let muted = dyn(NxTokens.Light.fg3, NxTokens.Dark.fg3)
+    static let fg2 = dyn(rgb(0x4B5568), rgb(0xA3ACBA))
+    /// Texto de apoyo: el gris MÁS CLARO permitido para letra (≥ 5:1 sobre la tarjeta).
+    static let muted = dyn(rgb(0x5A6578), rgb(0x8D97A8))
     /// Antes un gris más claro «solo para deshabilitado» (1.9:1). Ya no hay nada más claro que `fg-3`.
     static let fg4 = muted
 
@@ -57,31 +69,34 @@ enum NxColors {
     // Android): el oscuro es el grafito de la maqueta (fondo < tarjeta < elevada, #0b0f14 / #131a22 / #1a222c, en vez
     // del azul marino de la web) y el contorno de campos y chips es el `--ui-field-border` de la web (3:1), que el
     // exportador de tokens todavía no trae. Cuando el exportador los incluya, esta capa se reduce a `dyn(Light, Dark)`.
-    private static let oscuroFondo = rgb(0x0B0F14)
-    private static let oscuroTarjeta = rgb(0x18212C)  // 07-12: un peldaño más claro; con #131A22 la tarjeta casi no se despegaba del fondo
-    private static let oscuroElevada = rgb(0x222C38)
+    // 16-12-2026: los de las maquetas aprobadas (`ink` #07090c, `card` #10141a, `card2` #161b23); la tarjeta se despega
+    // del fondo con su filo de 1 px (`line`), no con un gris más claro.
+    private static let oscuroFondo = rgb(0x07090C)
+    private static let oscuroTarjeta = rgb(0x10141A)
+    private static let oscuroElevada = rgb(0x161B23)
+    private static let claroFondo = rgb(0xF3F4F6)
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
-    static let surface = dyn(NxTokens.Light.bg, oscuroFondo)
+    static let surface = dyn(claroFondo, oscuroFondo)
     /// El mismo fondo, como `UIColor` dinámico (para lo que SwiftUI no pinta: el fondo de la ventana).
     static let uiSurface = UIColor { traits in
-        UIColor(traits.userInterfaceStyle == .dark ? oscuroFondo : NxTokens.Light.bg)
+        UIColor(traits.userInterfaceStyle == .dark ? oscuroFondo : claroFondo)
     }
     /// El verde de texto de marca, como `UIColor` dinámico: el tinte de las ventanas (alertas y hojas del sistema), que con
     /// el verde de relleno (#168570) daban 4.06:1 sobre el fondo gris de la alerta.
     static let uiBrandText = UIColor { traits in
-        UIColor(traits.userInterfaceStyle == .dark ? NxTokens.Dark.brandText : NxTokens.Light.brandText)
+        UIColor(traits.userInterfaceStyle == .dark ? rgb(0x4CC7AB) : rgb(0x0B7A63))
     }
     /// Tarjetas (`--ui-surface`).
     static let card = dyn(NxTokens.Light.surface, oscuroTarjeta)
     /// Lo que flota sobre la pantalla (hojas): en claro es el fondo; en oscuro, un peldaño por encima de la tarjeta
     /// (con el fondo de la pantalla la hoja no se distinguía: 1.03:1).
-    static let elevada = dyn(NxTokens.Light.bg, oscuroElevada)
+    static let elevada = dyn(claroFondo, oscuroElevada)
     /// Superficie hundida (pista de progreso, campo de solo lectura).
-    static let sunken = dyn(NxTokens.Light.surface2, rgb(0x0E1319))
+    static let sunken = dyn(rgb(0xF5F6F8), rgb(0x0B0E13))
     /// Borde por omisión de tarjeta, campo y botón secundario.
-    static let border = dyn(NxTokens.Light.border, rgb(0x252F3B))
+    static let border = dyn(rgb(0x0F172A, alpha: 0.09), Color.white.opacity(0.08))
     /// Separadores internos (entre filas, entre celdas).
-    static let borderSubtle = dyn(NxTokens.Light.borderSubtle, rgb(0x1D2630))
+    static let borderSubtle = dyn(rgb(0x0F172A, alpha: 0.06), Color.white.opacity(0.06))
     /// Divisor de sección, contorno de campos, chips y botones de contorno: 3:1 contra la superficie (WCAG 1.4.11).
     static let borderStrong = dyn(rgb(0x7D8799), rgb(0x5F6E85))
     /// Filo de lo que debe despegarse del fondo en OSCURO (héroe de Inicio, hoja, tarjeta oscura): superficies de 1.1:1
@@ -102,11 +117,12 @@ enum NxColors {
     static let info = dyn(NxTokens.Light.info, NxTokens.Dark.info)
     static let infoSoft = dyn(NxTokens.Light.infoSoft, NxTokens.Dark.infoSoft)
     /// TEXTO semántico (AA sobre blanco y sobre su `*Soft`).
-    static let successText = dyn(NxTokens.Light.successText, NxTokens.Dark.successText)
-    static let warningText = dyn(NxTokens.Light.warningText, NxTokens.Dark.warningText)
-    static let dangerText = dyn(NxTokens.Light.dangerText, NxTokens.Dark.dangerText)
-    static let infoText = dyn(NxTokens.Light.infoText, NxTokens.Dark.infoText)
-    static let neutralText = dyn(NxTokens.Light.neutralText, NxTokens.Dark.neutralText)
+    // Maquetas aprobadas (16-12-2026): ok, warn, bad, info y neu, AA sobre su tarjeta en los dos temas.
+    static let successText = dyn(rgb(0x0B7A63), rgb(0x5FD3B6))
+    static let warningText = dyn(rgb(0x855600), rgb(0xF2C14E))
+    static let dangerText = dyn(rgb(0xB3401C), rgb(0xF29478))
+    static let infoText = dyn(rgb(0x0F6A85), rgb(0x7CC4DC))
+    static let neutralText = dyn(rgb(0x4B5568), rgb(0xB8C1CF))
 
     // ── Categorías (del logotipo). Color de TIPO, nunca de estado. ──────────
     /// Cielo: Redes.

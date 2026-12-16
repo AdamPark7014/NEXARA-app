@@ -340,8 +340,10 @@ struct NxBottomBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background {
-            // Blanca hasta el borde de abajo, con un filo de 1 px arriba (SISTEMA-APPS: sin halo).
-            NxColors.card
+            // Vidrio hasta el borde de abajo, con un filo de 1 px arriba (maquetas 16-12-2026: limpio, tipo Apple).
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(NxColors.card.opacity(0.72))
                 .overlay(alignment: .top) {
                     Rectangle().fill(NxColors.border).frame(height: 1)
                 }
@@ -364,8 +366,8 @@ private struct NxBottomBarButton: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: selected ? item.selectedSystemImage : item.systemImage)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
                     .frame(width: 24, height: 24)
                     .overlay(alignment: .topLeading) {
                         if item.badge > 0 {
@@ -375,9 +377,11 @@ private struct NxBottomBarButton: View {
                         }
                     }
                     .frame(width: 64, height: 32)
+                    // La pestaña activa: tinta sobre una pastilla suave (`sel`), sin verde.
+                    .background(selected ? NxColors.seleccion : Color.clear, in: Capsule())
                 Text(item.title)
                     .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? NxColors.brandText : NxColors.muted)
+                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }

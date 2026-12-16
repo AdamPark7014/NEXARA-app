@@ -58,6 +58,8 @@ enum NxSpacing {
 enum NxRadius {
     static let s: CGFloat = 8
     static let m: CGFloat = 12
+    /// Botón en el teléfono (maquetas 16-12-2026: `boton_telefono` 16).
+    static let boton: CGFloat = 16
     static let l: CGFloat = 16
     static let xl: CGFloat = 16
 }
@@ -66,7 +68,8 @@ enum NxRadius {
 enum NxMetrics {
     static let minTap: CGFloat = 44
     /// Botón principal (SISTEMA-APPS: 48/50): 50 pt, se toca con guantes y sin mirar.
-    static let primaryButtonHeight: CGFloat = 50
+    /// Maquetas 16-12-2026: `boton_principal_telefono` 54.
+    static let primaryButtonHeight: CGFloat = 54
     /// Alto visible de un chip de filtro; el área táctil sigue siendo `minTap`.
     static let chipHeight: CGFloat = 36
     /// Acción principal del dock del detalle, al alcance del pulgar.
@@ -433,7 +436,8 @@ extension View {
 /// Ancho completo salvo `fullWidth: false`. Deshabilitado LEGIBLE: relleno `border` y letra `fg3`
 /// (≈5:1, AA), no gris sobre gris. Una sola acción primaria visible por pantalla.
 struct NxPrimaryButtonStyle: ButtonStyle {
-    var tint: Color = NxBrand.primary
+    /// nil = tinta (maquetas aprobadas 16-12-2026: oscuro sobre claro, claro sobre oscuro). Con color, letra blanca.
+    var tint: Color? = nil
     var fullWidth: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
@@ -443,7 +447,7 @@ struct NxPrimaryButtonStyle: ButtonStyle {
 
 private struct NxPrimaryButtonBody: View {
     let configuration: ButtonStyleConfiguration
-    let tint: Color
+    let tint: Color?
     let fullWidth: Bool
     @Environment(\.isEnabled) private var isEnabled
 
@@ -451,15 +455,16 @@ private struct NxPrimaryButtonBody: View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? Color.white : NxColors.fg2)
+            .foregroundStyle(isEnabled ? (tint == nil ? NxColors.primarioTexto : Color.white) : NxColors.fg2)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
             .background(
-                isEnabled ? tint : NxColors.border,
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                isEnabled ? (tint ?? NxColors.primario) : NxColors.seleccion,
+                in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
             )
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .contentShape(Rectangle())
     }

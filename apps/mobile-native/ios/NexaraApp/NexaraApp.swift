@@ -23,6 +23,7 @@ struct NexaraApp: App {
             .preferredColorScheme(DemoMode.temaForzado)
             .onAppear {
                 DemoMode.aplicarTemaALasVentanas()
+                TemaDeLaApp.aplicar()
                 NxVentana.pintarFondo()
             }
             .onOpenURL { url in

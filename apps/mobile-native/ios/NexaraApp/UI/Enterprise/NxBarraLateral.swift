@@ -29,7 +29,9 @@ struct NxBarraLateral: View {
         riel
             .frame(maxHeight: .infinity, alignment: .top)
             .background {
-                NxColors.card
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .overlay(NxColors.card.opacity(0.72))
                     .overlay(alignment: .trailing) {
                         Rectangle().fill(NxColors.border).frame(width: 1)
                     }
@@ -81,9 +83,9 @@ private struct NxRielBoton: View {
             VStack(spacing: 4) {
                 Image(systemName: selected ? item.selectedSystemImage : item.systemImage)
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
+                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
                     .frame(width: 56, height: 32)
-                    .background(selected ? NxColors.brandSoft : Color.clear, in: Capsule())
+                    .background(selected ? NxColors.seleccion : Color.clear, in: Capsule())
                     .overlay(alignment: .topTrailing) {
                         if item.badge > 0 {
                             NxCountBadge(count: item.badge, neutra: item.badgeNeutra, aro: NxColors.card)
@@ -93,7 +95,7 @@ private struct NxRielBoton: View {
                     }
                 Text(item.title)
                     .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? NxColors.brandText : NxColors.muted)
+                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }

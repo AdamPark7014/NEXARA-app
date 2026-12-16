@@ -14,9 +14,9 @@ import UIKit
 
 enum NxV2Type {
     /// Título grande de pantalla raíz (34 con la letra por omisión).
-    static let pantalla = Font.system(.largeTitle, weight: .bold)
+    static let pantalla = NxFont.titulo(34, relativeTo: .largeTitle)
     /// Título de bloque protagonista (22).
-    static let titulo = Font.system(.title2, weight: .bold)
+    static let titulo = NxFont.titulo(22, relativeTo: .title2)
     /// Encabezado de sección (17 seminegrita).
     static let seccion = Font.system(.headline, weight: .semibold)
     /// Cuerpo (17).
@@ -29,8 +29,8 @@ enum NxV2Type {
     static let nota = Font.system(.footnote, weight: .regular)
     static let notaFuerte = Font.system(.footnote, weight: .semibold)
     /// Cifra protagonista (usa `.monospacedDigit()` al pintarla).
-    static let cifra = Font.system(.title2, weight: .bold)
-    static let cifraGrande = Font.system(.largeTitle, weight: .bold)
+    static let cifra = NxFont.titulo(22, relativeTo: .title2)
+    static let cifraGrande = NxFont.titulo(34, relativeTo: .largeTitle)
 }
 
 // MARK: Hápticos
