@@ -32,8 +32,23 @@ describe('ProyectoPlaneacionService con Parámetros › Proyectos', () => {
 
   it('mide el rendimiento con la holgura de la empresa', async () => {
     const plan = { personas: 2, partidas: [{ concepto: 'Cámaras', cantidad: 50, horasPorUnidad: 2 }] };
-    expect((await armar({ planeacion: plan }, DE_LA_EMPRESA).s.leer(7, 1)).rendimiento.estado).toBe('EN_TIEMPO');
-    expect((await armar({ planeacion: plan }).s.leer(7, 1)).rendimiento.estado).toBe('DEFICIENTE');
+    // Terminado: solo así se juzga completo (vivo, dentro de la holgura sigue «en curso»).
+    expect((await armar({ status: 'COMPLETED', planeacion: plan }, DE_LA_EMPRESA).s.leer(7, 1)).rendimiento.estado).toBe('EN_TIEMPO');
+    expect((await armar({ status: 'COMPLETED', planeacion: plan }).s.leer(7, 1)).rendimiento.estado).toBe('DEFICIENTE');
+    // Vivo y ya pasado de la holgura: deficiente desde ahora.
+    expect((await armar({ status: 'ACTIVE', planeacion: plan }).s.leer(7, 1)).rendimiento.estado).toBe('DEFICIENTE');
+  });
+
+  it('un proyecto que sigue vivo no se declara eficiente por llevar pocas horas; terminado, sí', async () => {
+    const plan = { personas: 2, partidas: [{ concepto: 'Cámaras', cantidad: 50, horasPorUnidad: 2 }] };
+    const con = (status: string, reales: number) => {
+      const a = armar({ status, planeacion: plan });
+      a.prisma.activityAssignee.aggregate.mockResolvedValue({ _sum: { horasReales: reales, horasPlan: 100 } });
+      return a.s.leer(7, 1);
+    };
+    expect((await con('PLANNED', 0)).rendimiento).toEqual({ estado: 'SIN_HORAS', desviacionPct: null, usadoPct: 0 });
+    expect((await con('ACTIVE', 30)).rendimiento).toEqual({ estado: 'EN_CURSO', desviacionPct: null, usadoPct: 30 });
+    expect((await con('COMPLETED', 30)).rendimiento).toEqual({ estado: 'EFICIENTE', desviacionPct: -70, usadoPct: 30 });
   });
 
   it('lo pactado en el proyecto manda, hasta el tope de la empresa', async () => {

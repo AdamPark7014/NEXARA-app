@@ -106,7 +106,8 @@ export class ProyectoPlaneacionService {
       holguraPct: Math.round(reglas.holgura * 100),
       horasAsignadas: Number(horas._sum.horasPlan ?? 0),
       horasReales,
-      rendimiento: rendimiento(plan.horasPersona, horasReales, reglas),
+      // Solo un proyecto terminado se juzga completo; vivo, llevar pocas horas no es ser eficiente.
+      rendimiento: rendimiento(plan.horasPersona, horasReales, reglas, { terminado: !vivo }),
       fechaEsperada: esperada,
       /**
        * Reparto por persona (punto 3.5): el parejo entre la gente de campo del equipo, o el ajuste de quien lleva el

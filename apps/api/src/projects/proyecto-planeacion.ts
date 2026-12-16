@@ -130,20 +130,31 @@ export function planear(e: EntradaPlan, reglas: ReglasPlaneacion = REGLAS_PLANEA
   };
 }
 
-export type Rendimiento = 'EFICIENTE' | 'EN_TIEMPO' | 'DEFICIENTE' | 'SIN_PLAN';
+export type Rendimiento = 'EFICIENTE' | 'EN_TIEMPO' | 'DEFICIENTE' | 'SIN_PLAN' | 'SIN_HORAS' | 'EN_CURSO';
 
-/** Compara lo trabajado contra lo planeado con la holgura de la empresa (±10 % de fábrica). */
+/**
+ * Compara lo trabajado contra lo planeado con la holgura de la empresa (±10 % de fábrica).
+ *
+ * El veredicto no se adelanta al trabajo: sin horas no hay nada que juzgar (`SIN_HORAS`), y mientras el proyecto
+ * sigue vivo llevar menos horas que el plan es ir a medias, no ser eficiente (`EN_CURSO`, con `usadoPct`). Pasarse
+ * de la holgura sí es deficiente desde ya: eso no lo arregla terminar. `terminado` es de fábrica `true` para quien
+ * juzga un trabajo cerrado.
+ */
 export function rendimiento(
   horasPlan: number,
   horasReales: number,
   reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA,
-): { estado: Rendimiento; desviacionPct: number | null } {
+  opciones: { terminado?: boolean } = {},
+): { estado: Rendimiento; desviacionPct: number | null; usadoPct?: number } {
   if (!(horasPlan > 0)) return { estado: 'SIN_PLAN', desviacionPct: null };
+  const usadoPct = Math.round((Math.max(0, horasReales) / horasPlan) * 100);
+  if (!(horasReales > 0)) return { estado: 'SIN_HORAS', desviacionPct: null, usadoPct: 0 };
   const desviacion = (horasReales - horasPlan) / horasPlan;
   const desviacionPct = Math.round(desviacion * 100);
-  if (desviacion < -reglas.holgura) return { estado: 'EFICIENTE', desviacionPct };
-  if (desviacion > reglas.holgura) return { estado: 'DEFICIENTE', desviacionPct };
-  return { estado: 'EN_TIEMPO', desviacionPct };
+  if (desviacion > reglas.holgura) return { estado: 'DEFICIENTE', desviacionPct, usadoPct };
+  if (opciones.terminado === false) return { estado: 'EN_CURSO', desviacionPct: null, usadoPct };
+  if (desviacion < -reglas.holgura) return { estado: 'EFICIENTE', desviacionPct, usadoPct };
+  return { estado: 'EN_TIEMPO', desviacionPct, usadoPct };
 }
 
 /** Días que se recorre la entrega si cambian las personas (quitar gente atrasa; sumar adelanta). */

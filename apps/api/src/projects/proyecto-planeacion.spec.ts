@@ -38,8 +38,31 @@ describe('planeación del proyecto por horas', () => {
     expect(rendimiento(100, 85).estado).toBe('EFICIENTE');
     expect(rendimiento(100, 92).estado).toBe('EN_TIEMPO');
     expect(rendimiento(100, 110).estado).toBe('EN_TIEMPO');
-    expect(rendimiento(100, 125)).toEqual({ estado: 'DEFICIENTE', desviacionPct: 25 });
+    expect(rendimiento(100, 125)).toEqual({ estado: 'DEFICIENTE', desviacionPct: 25, usadoPct: 125 });
     expect(rendimiento(0, 5).estado).toBe('SIN_PLAN');
+  });
+
+  describe('el veredicto no se adelanta al trabajo', () => {
+    // Visto en la revisión del 16-12-2026: un proyecto recién planeado, con 0 h trabajadas, decía «Eficiente (-100 %)».
+    it('sin horas trabajadas no hay veredicto, esté vivo o terminado', () => {
+      expect(rendimiento(96, 0)).toEqual({ estado: 'SIN_HORAS', desviacionPct: null, usadoPct: 0 });
+      expect(rendimiento(96, 0, undefined, { terminado: false })).toEqual({ estado: 'SIN_HORAS', desviacionPct: null, usadoPct: 0 });
+    });
+
+    it('con el proyecto vivo, llevar menos horas que el plan es ir en curso, no ser eficiente', () => {
+      expect(rendimiento(100, 30, undefined, { terminado: false })).toEqual({ estado: 'EN_CURSO', desviacionPct: null, usadoPct: 30 });
+      // Dentro de la holgura todavía puede pasarse: tampoco es «en tiempo» hasta que termina.
+      expect(rendimiento(100, 105, undefined, { terminado: false })).toEqual({ estado: 'EN_CURSO', desviacionPct: null, usadoPct: 105 });
+    });
+
+    it('con el proyecto vivo, pasarse de la holgura ya es deficiente: eso no lo arregla terminar', () => {
+      expect(rendimiento(100, 125, undefined, { terminado: false })).toEqual({ estado: 'DEFICIENTE', desviacionPct: 25, usadoPct: 125 });
+    });
+
+    it('terminado, se juzga completo como siempre', () => {
+      expect(rendimiento(100, 85, undefined, { terminado: true })).toEqual({ estado: 'EFICIENTE', desviacionPct: -15, usadoPct: 85 });
+      expect(rendimiento(100, 92).estado).toBe('EN_TIEMPO');
+    });
   });
 
   it('quitar gente atrasa la entrega', () => {

@@ -948,7 +948,16 @@ export type PlaneacionProyecto = {
   horasMaximas: number;
   horasAsignadas: number;
   horasReales: number;
-  rendimiento: { estado: "EFICIENTE" | "EN_TIEMPO" | "DEFICIENTE" | "SIN_PLAN"; desviacionPct: number | null };
+  /**
+   * `SIN_HORAS`: hay plan y nadie ha trabajado todavía. `EN_CURSO`: el proyecto sigue y va dentro de sus
+   * horas; se califica al cerrar o en cuanto se pasa. `usadoPct`: horas trabajadas contra las del plan
+   * (falta contra una API anterior).
+   */
+  rendimiento: {
+    estado: "EFICIENTE" | "EN_TIEMPO" | "DEFICIENTE" | "SIN_PLAN" | "SIN_HORAS" | "EN_CURSO";
+    desviacionPct: number | null;
+    usadoPct?: number;
+  };
   /** Punto 3.11. `null` sin plan o con el proyecto cerrado; falta contra una API que aún no lo manda. */
   fechaEsperada?: FechaEsperadaProyecto | null;
   /** Punto 3.5. `null` sin plan; falta contra una API que aún no lo manda. */

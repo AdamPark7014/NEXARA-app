@@ -14,12 +14,30 @@ import styles from "./secciones.module.css";
 
 type Fila = { concepto: string; cantidad: string; horasPorUnidad: string };
 
-const RENDIMIENTO: Record<PlaneacionProyecto["rendimiento"]["estado"], { texto: string; tono: "neutral" | "success" | "danger" | "info" }> = {
+type Veredicto = { texto: string; tono: "neutral" | "success" | "danger" | "info" };
+
+const RENDIMIENTO: Record<PlaneacionProyecto["rendimiento"]["estado"], Veredicto> = {
   EFICIENTE: { texto: "Eficiente", tono: "success" },
   EN_TIEMPO: { texto: "En tiempo", tono: "info" },
   DEFICIENTE: { texto: "Deficiente", tono: "danger" },
   SIN_PLAN: { texto: "Sin plan", tono: "neutral" },
+  SIN_HORAS: { texto: "Sin horas todavía", tono: "neutral" },
+  EN_CURSO: { texto: "En curso", tono: "info" },
 };
+
+/**
+ * Lo que dice la etiqueta del plan. El veredicto lo da la API; aquí solo se escribe. Sin horas
+ * trabajadas no se califica (una API anterior mandaba «Eficiente, -100 %» en ese caso) y a medio
+ * proyecto se dice cuánto lleva de las horas, no una desviación que todavía no existe.
+ */
+export function veredictoDelPlan(plan: Pick<PlaneacionProyecto, "rendimiento" | "horasReales">): Veredicto {
+  const { estado, desviacionPct, usadoPct } = plan.rendimiento;
+  if (estado === "SIN_HORAS" || (estado === "EFICIENTE" && !(plan.horasReales > 0))) return RENDIMIENTO.SIN_HORAS;
+  const base = RENDIMIENTO[estado] ?? RENDIMIENTO.SIN_PLAN;
+  if (estado === "EN_CURSO") return usadoPct != null ? { ...base, texto: `En curso: lleva ${usadoPct} % de las horas` } : base;
+  if (desviacionPct == null) return base;
+  return { ...base, texto: `${base.texto} (${desviacionPct > 0 ? "+" : ""}${desviacionPct} %)` };
+}
 
 const numero = (v: string) => {
   const n = Number(String(v).replace(",", "."));
@@ -140,7 +158,7 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
     }
   }
 
-  const r = RENDIMIENTO[plan.rendimiento.estado];
+  const r = veredictoDelPlan(plan);
   return (
     <div className={styles.pila}>
       <form className={styles.pila} onSubmit={guardar} noValidate>
@@ -152,7 +170,7 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
               ? `${vivo.horas} horas de trabajo: ${vivo.porPersona} por persona, ${vivo.dias} ${vivo.dias === 1 ? "día" : "días"} de jornada.`
               : "Escribe las cantidades y sale cuántas horas y días lleva."
           }
-          end={plan.tienePlan ? <Badge tone={r.tono}>{r.texto}{plan.rendimiento.desviacionPct != null ? ` (${plan.rendimiento.desviacionPct > 0 ? "+" : ""}${plan.rendimiento.desviacionPct} %)` : ""}</Badge> : null}
+          end={plan.tienePlan ? <Badge tone={r.tono}>{r.texto}</Badge> : null}
         >
           <div className={styles.campos}>
             <Field label="Personas">

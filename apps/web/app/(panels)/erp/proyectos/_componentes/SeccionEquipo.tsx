@@ -147,7 +147,7 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
                     {esResponsable ? (
                       m.notas ? <span className={styles.meta}>{m.notas}</span> : null
                     ) : m.notas && cambiando !== m.userId ? (
-                      <span className={styles.queHara}>
+                      <span className={`${styles.queHara} ${styles.queHaraDicho}`}>
                         <span className={styles.meta}>{m.notas}</span>
                         <LinkButton
                           disabled={ocupado}

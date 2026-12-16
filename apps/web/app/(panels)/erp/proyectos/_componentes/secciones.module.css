@@ -788,6 +788,11 @@ a.tituloFila:hover {
   min-width: 0;
 }
 
+/* Ya dicho: «Cambiar» va pegado al texto que cambia, no al otro extremo del renglón (el campo sí crece; el texto no). */
+.queHaraDicho > :first-child {
+  flex: 0 1 auto;
+}
+
 .faltaQueHara {
   font-size: var(--ui-fs-meta);
   font-weight: var(--ui-fw-semibold);
