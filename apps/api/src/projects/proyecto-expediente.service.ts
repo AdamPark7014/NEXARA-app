@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
+  asistenciasDelProyecto,
   claseDeActividad,
   conversion,
   cotizacionesDelProyecto,
@@ -12,6 +13,7 @@ import {
   resumenFacturas,
   type ActividadFila,
   type FacturaFila,
+  type SesionFila,
 } from './proyecto-expediente.js';
 
 const TOPE = 300;
@@ -74,7 +76,7 @@ export class ProyectoExpedienteService {
     });
     const disenoIds = [...new Set(planosCctv.map((d) => Number(/\/cctv-(\d+)-/.exec(d.fileUrl)?.[1])).filter((n) => Number.isInteger(n) && n > 0))];
 
-    const [disenos, viaticos, vehiculos] = await Promise.all([
+    const [disenos, viaticos, vehiculos, herramientas, sesiones] = await Promise.all([
       salesIds.length || cotIds.length || disenoIds.length
         ? this.prisma.cctvDiseno.findMany({
             where: {
@@ -120,6 +122,28 @@ export class ProyectoExpedienteService {
             take: TOPE,
           })
         : [],
+      // Herramienta pedida para el proyecto (propósito) o para una de sus actividades.
+      this.prisma.toolRequest.findMany({
+        where: {
+          companyId: tenantId,
+          OR: [{ proyectoId: p.id }, ...(actividadIds.length ? [{ activityId: { in: actividadIds } }] : [])],
+        },
+        select: {
+          id: true, toolName: true, model: true, serialNumber: true, status: true, usuarioId: true, activityId: true,
+          proyectoId: true, startDate: true, expectedReturnDate: true, returnDate: true,
+        },
+        orderBy: { id: 'desc' },
+        take: TOPE,
+      }),
+      // Sesiones de trabajo de las actividades del proyecto: de ahí salen las asistencias.
+      actividadIds.length
+        ? (this.prisma.activityWorkSession.findMany({
+            where: { companyId: tenantId, activityId: { in: actividadIds } },
+            select: { userId: true, activityId: true, startedAt: true, endedAt: true },
+            orderBy: { startedAt: 'desc' },
+            take: 2000,
+          }) as Promise<SesionFila[]>)
+        : ([] as SesionFila[]),
     ]);
 
     const userIds = new Set<number>();
@@ -130,6 +154,8 @@ export class ProyectoExpedienteService {
     for (const c of cotizaciones) if (c.createdById) userIds.add(c.createdById);
     for (const v of viaticos) userIds.add(v.usuarioId);
     for (const d of disenos) userIds.add(d.creadoPorId);
+    for (const h of herramientas) userIds.add(h.usuarioId);
+    for (const s of sesiones) userIds.add(s.userId);
     for (const v of vehiculos) {
       userIds.add(v.solicitanteId);
       if (v.encargadoId) userIds.add(v.encargadoId);
@@ -199,7 +225,15 @@ export class ProyectoExpedienteService {
         desde: v.fechaInicio ?? v.fechaInicioSolicitada, hasta: v.fechaFin ?? v.fechaFinSolicitada,
         km: v.odometroInicio != null && v.odometroFin != null && v.odometroFin >= v.odometroInicio ? v.odometroFin - v.odometroInicio : null,
       })),
+      herramientas: herramientas.map((h) => ({
+        id: h.id, herramienta: h.toolName, modelo: h.model, serie: h.serialNumber,
+        persona: nombres.get(h.usuarioId) ?? null,
+        actividad: h.activityId ? tituloDe.get(h.activityId) ?? null : null,
+        estatus: h.status,
+        desde: h.startDate, devolucionEsperada: h.expectedReturnDate, devuelta: h.returnDate,
+      })),
       facturas,
+      asistencias: asistenciasDelProyecto(sesiones, nombres),
       gente: genteDelProyecto(acts, nombres),
       actividades: { total: acts.length, campo: acts.length - administrativas, administrativas },
     };

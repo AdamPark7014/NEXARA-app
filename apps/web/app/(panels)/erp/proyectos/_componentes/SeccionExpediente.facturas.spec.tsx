@@ -20,7 +20,9 @@ const BASE: ExpedienteProyecto = {
   disenos: [],
   viaticos: [],
   vehiculos: [],
+  herramientas: [],
   facturas: null,
+  asistencias: [],
   gente: [],
   actividades: { total: 0, campo: 0, administrativas: 0 },
 };

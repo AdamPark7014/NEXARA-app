@@ -3,6 +3,7 @@
  * cotizaciones (aprobadas o no), planos y diseños de cámaras, viáticos y gastos, préstamos de
  * vehículo y la gente con sus horas. Aquí solo va el armado puro; las consultas están en el servicio.
  */
+import { workDateKey } from '../common/time/workday.js';
 
 export type CotizacionFila = {
   id: number;
@@ -135,6 +136,44 @@ export function puedeVerFacturas(
   if (user.isSuperAdmin) return true;
   const propios = user.permissions ?? [];
   return ['invoicing.view', 'contabilidad.view', 'console.admin'].some((p) => propios.includes(p));
+}
+
+export type SesionFila = { userId: number; activityId: number; startedAt: Date; endedAt: Date | null };
+
+/**
+ * Asistencias del proyecto (Adam, 14-12-2026: «quién participa y quién entró o salió… asistencias»):
+ * un renglón por día de la empresa y por persona, armado con las sesiones de trabajo de las actividades
+ * del proyecto. Dice desde cuándo, hasta cuándo, cuánto trabajó y si sigue ahí. Lo más reciente primero.
+ */
+export function asistenciasDelProyecto(sesiones: SesionFila[], nombres: Map<number, string>, ahora: Date = new Date()) {
+  const porClave = new Map<
+    string,
+    { dia: string; userId: number; desde: Date; hasta: Date | null; ms: number; actividades: Set<number>; enCurso: boolean }
+  >();
+  for (const s of sesiones) {
+    const dia = workDateKey(s.startedAt);
+    const clave = `${dia}|${s.userId}`;
+    const fin = s.endedAt ?? ahora;
+    let f = porClave.get(clave);
+    if (!f) porClave.set(clave, (f = { dia, userId: s.userId, desde: s.startedAt, hasta: null, ms: 0, actividades: new Set(), enCurso: false }));
+    if (s.startedAt < f.desde) f.desde = s.startedAt;
+    if (s.endedAt && (!f.hasta || s.endedAt > f.hasta)) f.hasta = s.endedAt;
+    if (!s.endedAt) f.enCurso = true;
+    f.ms += Math.max(0, fin.getTime() - s.startedAt.getTime());
+    f.actividades.add(s.activityId);
+  }
+  return [...porClave.values()]
+    .map((f) => ({
+      dia: f.dia,
+      userId: f.userId,
+      nombre: nombres.get(f.userId) ?? `Persona ${f.userId}`,
+      desde: f.desde,
+      hasta: f.enCurso ? null : f.hasta,
+      minutos: Math.round(f.ms / 60000),
+      actividades: f.actividades.size,
+      enCurso: f.enCurso,
+    }))
+    .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre));
 }
 
 /** Conversión: de las cotizaciones que ya tuvieron respuesta, cuántas se aprobaron. */

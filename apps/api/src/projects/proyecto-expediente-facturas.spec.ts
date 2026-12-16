@@ -29,6 +29,16 @@ function build() {
     viatico: { findMany: jest.fn().mockResolvedValue([]) },
     vehicleControl: { findMany: jest.fn().mockResolvedValue([]) },
     user: { findMany: jest.fn().mockResolvedValue([{ id: 1, nombre: 'Daniela' }]) },
+    activityWorkSession: {
+      findMany: jest.fn().mockResolvedValue([
+        { userId: 1, activityId: 4, startedAt: new Date('2026-12-15T15:00:00Z'), endedAt: new Date('2026-12-15T17:00:00Z') },
+      ]),
+    },
+    toolRequest: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 30, toolName: 'Ponchadora RJ45', model: 'PRO-2', serialNumber: 'SN-42', status: 'IN_USE', usuarioId: 1, activityId: null, proyectoId: 9, startDate: new Date('2026-12-15T18:00:00Z'), expectedReturnDate: new Date('2026-12-17T18:00:00Z'), returnDate: null },
+      ]),
+    },
     invoice: {
       findMany: jest.fn().mockResolvedValue([
         { id: 20, invoiceNumber: 'FAC-20', status: 'SENT', issueDate: new Date('2026-12-01T00:00:00Z'), totalAmount: '1160', paidAmount: '0', currency: 'MXN', esAnticipo: false, cfdiUuid: 'U', proyectoId: null, cotizacionId: 3, activityId: null },
@@ -70,5 +80,32 @@ describe('facturas en el expediente del proyecto', () => {
     const { service } = build();
     const r = await service.expediente(9, EMPRESA);
     expect(r.facturas).toBeNull();
+  });
+});
+
+/** Punto 3.12: «por modulitos: … vehículos y préstamos … quién entró o salió … asistencias». */
+describe('asistencias y herramienta prestada en el expediente', () => {
+  it('trae quién trabajó cada día en las actividades del proyecto', async () => {
+    const { service, prisma } = build();
+    const r = await service.expediente(9, EMPRESA);
+
+    expect(prisma.activityWorkSession.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ companyId: EMPRESA, activityId: { in: [4] } }) }),
+    );
+    expect(r.asistencias).toEqual([
+      expect.objectContaining({ dia: '2026-12-15', nombre: 'Daniela', minutos: 120, actividades: 1 }),
+    ]);
+  });
+
+  it('trae la herramienta pedida para el proyecto o para sus actividades', async () => {
+    const { service, prisma } = build();
+    const r = await service.expediente(9, EMPRESA);
+
+    const where = prisma.toolRequest.findMany.mock.calls[0][0].where;
+    expect(where.companyId).toBe(EMPRESA);
+    expect(where.OR).toEqual(expect.arrayContaining([{ proyectoId: 9 }, { activityId: { in: [4] } }]));
+    expect(r.herramientas).toEqual([
+      expect.objectContaining({ id: 30, herramienta: 'Ponchadora RJ45', persona: 'Daniela', estatus: 'IN_USE', actividad: null }),
+    ]);
   });
 });

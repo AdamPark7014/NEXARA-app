@@ -8,6 +8,7 @@ import { contar } from "@/lib/plural";
 import { conRegreso } from "@/lib/regreso";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { FINANCE_STATUS_LABELS } from "@/lib/finance-status-labels";
+import { toolRequestStatusLabel } from "@/lib/tool-requests-api";
 import {
   formatoMoneda,
   ligarCotizacionAlProyecto,
@@ -34,6 +35,37 @@ function dia(iso: string | null): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** Día de la empresa (`AAAA-MM-DD`) tal cual, sin pasarlo por zonas horarias. */
+function diaDeEmpresa(clave: string): string {
+  const [y, m, d] = clave.split("-").map(Number);
+  if (!y || !m || !d) return "—";
+  return new Date(y, m - 1, d).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
+}
+
+const HORA_MX = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false });
+
+function hora(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : HORA_MX.format(d);
+}
+
+function duracion(minutos: number): string {
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+const TONO_PRESTAMO: Record<string, "neutral" | "info" | "success" | "danger" | "warning"> = {
+  PENDING: "warning",
+  APPROVED: "info",
+  IN_USE: "info",
+  RETURNED: "success",
+  DAMAGED: "danger",
+  REJECTED: "danger",
+};
 
 function tonoDeEstatus(estatus: string): "neutral" | "success" | "danger" | "warning" {
   if (/aprob|comprob|pagad|devuel|finaliz/i.test(estatus)) return "success";
@@ -328,6 +360,7 @@ export default function SeccionExpediente({
 
   if (vista === "vehiculos") {
     return (
+      <div className={styles.pila}>
       <RecordSection title={<>Vehículos usados<span className={styles.conteo}>{datos.vehiculos.length}</span></>}>
         {datos.vehiculos.length === 0 ? (
           <p className={styles.vacio}>Ningún vehículo se ha prestado para este proyecto.</p>
@@ -352,10 +385,38 @@ export default function SeccionExpediente({
           </ul>
         )}
       </RecordSection>
+      {/* Sin herramienta no se apila un segundo «sin datos» (capataz). */}
+      {datos.herramientas.length > 0 ? (
+        <RecordSection title={<>Herramienta prestada<span className={styles.conteo}>{datos.herramientas.length}</span></>}>
+          <ul className={styles.lista}>
+            {datos.herramientas.map((h) => (
+              <li key={h.id} className={styles.fila}>
+                <div className={styles.principal}>
+                  <span className={styles.tituloFila}>{[h.herramienta, h.modelo].filter(Boolean).join(" · ")}</span>
+                  <span className={styles.meta}>
+                    {[
+                      h.persona,
+                      h.actividad,
+                      h.desde ? `${dia(h.desde)}${h.devuelta ? ` a ${dia(h.devuelta)}` : h.devolucionEsperada ? ` · vuelve el ${dia(h.devolucionEsperada)}` : ""}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+                <div className={styles.acciones}>
+                  <Badge tone={TONO_PRESTAMO[h.estatus] ?? "neutral"}>{toolRequestStatusLabel(h.estatus)}</Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </RecordSection>
+      ) : null}
+      </div>
     );
   }
 
   return (
+    <div className={styles.pila}>
     <RecordSection
       title={<>Quién ha trabajado aquí<span className={styles.conteo}>{datos.gente.length}</span></>}
       subtitle={`${contar(datos.actividades.campo, "actividad de campo", "actividades de campo")} y ${contar(datos.actividades.administrativas, "administrativa", "administrativas")} (cotizar y planear).`}
@@ -384,5 +445,36 @@ export default function SeccionExpediente({
         </ul>
       )}
     </RecordSection>
+    <RecordSection
+      title={<>Asistencias<span className={styles.conteo}>{datos.asistencias.length}</span></>}
+      subtitle="Quién trabajó cada día en las actividades del proyecto, según sus sesiones de trabajo."
+    >
+      {datos.asistencias.length === 0 ? (
+        <p className={styles.vacio}>Todavía nadie ha registrado trabajo en las actividades de este proyecto.</p>
+      ) : (
+        <ul className={styles.lista}>
+          {datos.asistencias.map((a) => (
+            <li key={`${a.dia}-${a.userId}`} className={styles.fila}>
+              <div className={styles.principal}>
+                <PersonCell
+                  name={a.nombre}
+                  subtitle={[
+                    diaDeEmpresa(a.dia),
+                    a.enCurso ? `desde las ${hora(a.desde)}` : `${hora(a.desde)} a ${hora(a.hasta)}`,
+                    contar(a.actividades, "actividad", "actividades"),
+                  ].join(" · ")}
+                  size={32}
+                />
+              </div>
+              <div className={styles.acciones}>
+                <strong className={styles.cifraFila}>{duracion(a.minutos)}</strong>
+                {a.enCurso ? <Badge tone="info">En curso</Badge> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </RecordSection>
+    </div>
   );
 }

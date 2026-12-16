@@ -787,6 +787,32 @@ export type ExpedienteProyecto = {
     hasta: string | null;
     km: number | null;
   }[];
+  /** Herramienta pedida para el proyecto (propósito) o para una de sus actividades. */
+  herramientas: {
+    id: number;
+    herramienta: string;
+    modelo: string;
+    serie: string;
+    persona: string | null;
+    actividad: string | null;
+    estatus: string;
+    desde: string | null;
+    devolucionEsperada: string | null;
+    devuelta: string | null;
+  }[];
+  /** Quién trabajó cada día en las actividades del proyecto (sesiones de trabajo). Lo más reciente primero. */
+  asistencias: {
+    /** Día de la empresa, `AAAA-MM-DD`. */
+    dia: string;
+    userId: number;
+    nombre: string;
+    desde: string;
+    /** `null` mientras sigue trabajando. */
+    hasta: string | null;
+    minutos: number;
+    actividades: number;
+    enCurso: boolean;
+  }[];
   /** Facturas a clientes del proyecto. `null` = quien mira no ve facturas: la sección no se pinta. */
   facturas: {
     filas: FacturaDelProyecto[];

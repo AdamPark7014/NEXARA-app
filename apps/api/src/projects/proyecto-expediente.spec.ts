@@ -2,6 +2,7 @@ import {
   claseDeActividad,
   conversion,
   cotizacionesDelProyecto,
+  asistenciasDelProyecto,
   facturasDelProyecto,
   genteDelProyecto,
   puedeVerFacturas,
@@ -103,5 +104,50 @@ describe('facturas del proyecto', () => {
     expect(puedeVerFacturas({ permissions: ['invoicing.view'] })).toBe(true);
     expect(puedeVerFacturas({ permissions: ['console.access'] })).toBe(false);
     expect(puedeVerFacturas(null)).toBe(false);
+  });
+});
+
+/** «Dentro del proyecto… quién participa y quién entró o salió… asistencias» (Adam, lista del 14-12-2026, punto 3.12). */
+describe('asistencias del proyecto', () => {
+  const nombres = new Map([[1, 'Antonio'], [2, 'Oscar']]);
+  const ahora = new Date('2026-12-16T20:00:00Z'); // 14:00 en México
+  const ses = (userId: number, activityId: number, inicio: string, fin: string | null) => ({
+    userId, activityId, startedAt: new Date(inicio), endedAt: fin ? new Date(fin) : null,
+  });
+
+  it('junta por día de México y por persona: desde cuándo, hasta cuándo y cuánto trabajó', () => {
+    const filas = asistenciasDelProyecto(
+      [
+        ses(1, 4, '2026-12-15T15:00:00Z', '2026-12-15T17:30:00Z'), // 9:00 a 11:30
+        ses(1, 5, '2026-12-15T19:00:00Z', '2026-12-15T22:00:00Z'), // 13:00 a 16:00
+        ses(2, 4, '2026-12-15T16:00:00Z', '2026-12-15T18:00:00Z'),
+      ],
+      nombres,
+      ahora,
+    );
+    expect(filas).toEqual([
+      { dia: '2026-12-15', userId: 1, nombre: 'Antonio', desde: new Date('2026-12-15T15:00:00Z'), hasta: new Date('2026-12-15T22:00:00Z'), minutos: 330, actividades: 2, enCurso: false },
+      { dia: '2026-12-15', userId: 2, nombre: 'Oscar', desde: new Date('2026-12-15T16:00:00Z'), hasta: new Date('2026-12-15T18:00:00Z'), minutos: 120, actividades: 1, enCurso: false },
+    ]);
+  });
+
+  it('una sesión de la noche cuenta en su día de México, no en el de UTC', () => {
+    // 19:00 de México del 15 ya es el 16 en UTC.
+    const [f] = asistenciasDelProyecto([ses(1, 4, '2026-12-16T01:00:00Z', '2026-12-16T02:00:00Z')], nombres, ahora);
+    expect(f.dia).toBe('2026-12-15');
+  });
+
+  it('quien sigue trabajando sale en curso, con el tiempo que lleva', () => {
+    const [f] = asistenciasDelProyecto([ses(2, 4, '2026-12-16T19:00:00Z', null)], nombres, ahora);
+    expect(f).toMatchObject({ dia: '2026-12-16', enCurso: true, hasta: null, minutos: 60 });
+  });
+
+  it('lo más reciente va primero', () => {
+    const filas = asistenciasDelProyecto(
+      [ses(1, 4, '2026-12-10T15:00:00Z', '2026-12-10T16:00:00Z'), ses(1, 4, '2026-12-15T15:00:00Z', '2026-12-15T16:00:00Z')],
+      nombres,
+      ahora,
+    );
+    expect(filas.map((f) => f.dia)).toEqual(['2026-12-15', '2026-12-10']);
   });
 });
