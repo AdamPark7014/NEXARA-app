@@ -189,6 +189,11 @@ export function preguntasPublicas(token: string, antesDe?: number | null) {
   );
 }
 
+/** Abre (o crea) el mensaje directo con esa persona: para el «Preguntarle a…» del asistente fuera del chat. */
+export function abrirDirecto(token: string, userId: number) {
+  return pedir<{ id: number }>(token, "chat/dm", { method: "POST", body: JSON.stringify({ userId }) });
+}
+
 export function crearActividadPropuesta(token: string, payload: Record<string, unknown>) {
   return pedir<{ id: number; anNumber?: string }>(token, "activities", {
     method: "POST",

@@ -45,8 +45,8 @@ type Props = {
   token: string;
   /** `null`: todavía no se sabe (o no llegó); la conversación funciona igual. */
   estado: EstadoAsistenteChat | null;
-  /** En teléfono: volver a la lista de conversaciones. */
-  onVolver: () => void;
+  /** En teléfono: volver a la lista de conversaciones. Sin él no hay flecha (apertura rápida: no hay lista detrás). */
+  onVolver?: () => void;
   /** Abre el mensaje directo con la persona a la que el asistente manda preguntar. */
   onAbrirDm: (userId: number) => void;
   /** Tras cada respuesta, para refrescar las preguntas abiertas que quedan. */
@@ -275,10 +275,12 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
 
   return (
     <div className={a.raiz} data-asistente-chat="">
-      <header className={styles.cvHead}>
-        <button type="button" className={`${styles.iconBtn} ${styles.cvBack}`} aria-label="Volver a la lista de conversaciones" onClick={onVolver}>
-          <ChatIcon name="left" size={20} />
-        </button>
+      <header className={styles.cvHead} data-sin-volver={onVolver ? undefined : ""}>
+        {onVolver ? (
+          <button type="button" className={`${styles.iconBtn} ${styles.cvBack}`} aria-label="Volver a la lista de conversaciones" onClick={onVolver}>
+            <ChatIcon name="left" size={20} />
+          </button>
+        ) : null}
         <Presencia talla={40} estado={presencia} />
         <div className={styles.cvTitulo}>
           <h2 className={a.titulo}>

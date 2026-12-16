@@ -258,6 +258,12 @@ describe("AsistenteChat · conversación privada con el Asistente NEXARA", () =>
     expect(props.onVolver).toHaveBeenCalled();
   });
 
+  it("sin lista a la cual volver (apertura rápida desde el orbe) no pinta la flecha", async () => {
+    pintar({ onVolver: undefined });
+    await screen.findByTestId("asistente-bienvenida");
+    expect(screen.queryByRole("button", { name: "Volver a la lista de conversaciones" })).toBeNull();
+  });
+
   it("dice desde qué canal se preguntó lo que se contestó en privado", async () => {
     api.conversacionAsistente.mockResolvedValueOnce({
       mensajes: [guardado(50, "persona", "¿qué tengo pendiente?", { canalId: 3 }), guardado(51, "asistente", "Tienes 1 actividad.", { canalId: 3 })],

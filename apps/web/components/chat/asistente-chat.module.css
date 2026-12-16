@@ -88,6 +88,12 @@
   display: flex;
   flex-direction: column;
 }
+/* Apertura rápida (sin flecha de volver): el orbe arranca a la altura del rótulo de la barra de la ventana,
+   no pegado al borde como cuando la flecha ocupa ese sitio. */
+.raiz > header[data-sin-volver] {
+  padding-left: 16px;
+}
+
 
 .titulo {
   display: flex;
@@ -111,6 +117,9 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* La bienvenida se acomoda al alto que de verdad hay (ventana de la burbuja, teléfono acostado), no al de la
+     pantalla. `size` es seguro aquí: el alto de este hilo lo da el flex de la columna, no su contenido. */
+  container: hilo / size;
 }
 
 .hiloDentro {
@@ -147,6 +156,29 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--ui-fg-2);
+}
+
+/* Ventana chica (la de la burbuja mide 600 px y el hilo se queda con ~340): el orbe de la cabecera ya está justo
+   encima, y el grande empujaba el saludo fuera de la vista. Sin él, saludo y preguntas para empezar caben enteros. */
+@container hilo (max-height: 470px) {
+  .bienvenida {
+    gap: 10px;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  .bienvenida > [data-presencia] {
+    display: none;
+  }
+  .bienvenida h3 {
+    margin-top: 0;
+    font-size: 20px;
+  }
+}
+/* Todavía menos alto (teclado abierto en un teléfono chico): se quedan el saludo y las preguntas. */
+@container hilo (max-height: 320px) {
+  .bienvenida p {
+    display: none;
+  }
 }
 
 .chips {

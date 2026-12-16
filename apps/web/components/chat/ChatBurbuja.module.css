@@ -25,6 +25,32 @@
   outline: 3px solid var(--ui-focus, #93c5fd);
   outline-offset: 3px;
 }
+/* Apertura rápida del Asistente NEXARA (16-12-2026): el orbe vive a la izquierda de la burbuja, en su misma fila,
+   para no tapar más página que ella. 44 px de toque; el orbe mismo es la figura, sin caja alrededor. */
+.orbe {
+  position: fixed;
+  z-index: 60;
+  right: calc(20px + 56px + 12px);
+  bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 20px + 6px);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.orbe:hover {
+  transform: translateY(-2px);
+}
+.orbe:focus-visible {
+  outline: 3px solid var(--ui-focus, #93c5fd);
+  outline-offset: 4px;
+}
 .conteo {
   position: absolute;
   top: -2px;
@@ -72,6 +98,47 @@
   font-size: 14px;
   color: var(--ui-fg, #0f172a);
 }
+.hueco {
+  flex: 1;
+}
+/* «Chat del equipo»: la otra mitad de la burbuja, a un toque desde el asistente. */
+.cambio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-fg-2, #475569);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cambio:hover {
+  background: var(--ui-hover, rgba(15, 23, 42, 0.06));
+  color: var(--ui-fg, #0f172a);
+}
+.cambio:focus-visible,
+.icono:focus-visible {
+  outline: 3px solid var(--ui-focus, #93c5fd);
+  outline-offset: 1px;
+}
+.cambioConteo {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--ui-danger, #dc2626);
+  color: #fff;
+}
 .icono {
   width: 36px;
   height: 36px;
@@ -80,7 +147,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--ui-text-muted, #475569);
+  color: var(--ui-fg-2, #475569);
   cursor: pointer;
 }
 .icono:hover {
@@ -105,22 +172,34 @@
     right: 16px;
     bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 16px);
   }
+  .orbe {
+    right: calc(16px + 56px + 12px);
+    bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 16px + 6px);
+  }
 }
 @media (pointer: coarse) {
   .icono {
     width: 44px;
     height: 44px;
   }
+  .cambio {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .burbuja {
+  .burbuja,
+  .orbe {
     transition: none;
+  }
+  .orbe:hover {
+    transform: none;
   }
 }
 
 /* Encima de un aviso de permiso abierto (--nx-avisos-alto lo pone AvisoPermiso) y con aire abajo en la página
    para que el último botón no quede debajo de la burbuja. */
-.burbuja {
+.burbuja,
+.orbe {
   margin-bottom: var(--nx-avisos-alto, 0px);
 }
 :global(html):has(.burbuja) :global(#nx-main) {
@@ -129,7 +208,8 @@
 
 /* Teléfono acostado (poco alto): la burbuja taparía la mitad de la pantalla; el chat sigue en /erp/chat. */
 @media (max-height: 480px) and (max-width: 1024px) {
-  .burbuja {
+  .burbuja,
+  .orbe {
     display: none;
   }
 }

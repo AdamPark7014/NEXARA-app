@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  abrirDirecto,
   borrarConversacionAsistente,
   borrarTextoAsistente,
   conversacionAsistente,
@@ -56,6 +57,13 @@ describe("API del Asistente NEXARA del chat", () => {
     await borrarConversacionAsistente("tkn");
     expect(llamadas[2]).toMatchObject({ metodo: "DELETE" });
     expect(llamadas[2].url).toMatch(/chat\/asistente\/conversacion$/);
+  });
+
+  it("abrir el mensaje directo con la persona a la que el asistente manda preguntar", async () => {
+    respuesta = { id: 31 };
+    expect(await abrirDirecto("t", 7)).toEqual({ id: 31 });
+    expect(llamadas[0]).toMatchObject({ metodo: "POST", cuerpo: { userId: 7 } });
+    expect(llamadas[0].url).toMatch(/chat\/dm$/);
   });
 
   it("los textos de la empresa: crear manda POST, editar manda PATCH al id, borrar manda DELETE", async () => {
