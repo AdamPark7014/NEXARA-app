@@ -5,6 +5,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import { LlamadasService } from './llamadas.service.js';
+import { ResumenClienteService } from './resumen-cliente.service.js';
 import { workDateColumn } from '../common/time/workday.js';
 import type { SesionPortal } from '../servicios/servicios-portal.service.js';
 
@@ -161,6 +162,37 @@ d('Llamadas de punta a punta (base desechable)', () => {
     expect(l.estado).toBe('TERMINADA');
     expect(l.meeting?.asistentes.map((a) => a.userId).sort((a, b) => a - b)).toEqual([8, 13]);
     expect(JSON.stringify(l.meeting?.invitadosExternos)).toContain('Farmacia Prueba');
+
+    // Resumen para el cliente: lo ve quien atendió; lo manda a su hilo de sucursal, con el guardia de envío.
+    const enviados: any[] = [];
+    const asistente: any[] = [];
+    const chat = {
+      postMessage: async (channelId: number, userId: number, input: any) => {
+        enviados.push({ channelId, userId, ...input });
+        return { id: 777 };
+      },
+      publicarComoAsistente: async (...args: any[]) => asistente.push(args),
+    };
+    const sala = {
+      asegurarSala: async () => ({
+        channelId: 55,
+        carriles: [
+          { id: 1, clave: 'cliente', nombre: 'Cliente directo' },
+          { id: 2, clave: `sucursal:${sucursalId}`, nombre: 'Sucursal Centro' },
+          { id: 4, clave: 'administracion', nombre: 'Administración' },
+        ],
+      }),
+    };
+    const rc = new ResumenClienteService(prisma as any, chat as any, sala as any);
+    await expect(rc.ver(alejandro, EMP, i.id)).rejects.toThrow('Solo quien atendió');
+    const v = await rc.ver(david, EMP, i.id);
+    expect(v.borrador).toMatch(/^Te compartimos el resumen de tu llamada con NEXARA del /);
+    await expect(rc.enviar(david, EMP, i.id, { texto: 'corto' })).rejects.toThrow('Escribe el resumen');
+    const r = await rc.enviar(david, EMP, i.id, { texto: v.borrador });
+    expect(r.mensajeId).toBe(777);
+    expect(enviados[0]).toMatchObject({ channelId: 55, userId: 8, audienciaId: 2, confirmarGuardia: false });
+    expect(asistente[0][4]).toBe(4); // la liga a la minuta interna, en Administración
+    await expect(rc.enviar(david, EMP, i.id, { texto: v.borrador })).rejects.toThrow('ya se mandó');
   });
 
   it('cliente: si nadie contesta, pasa a la siguiente tanda y al final queda perdida con aviso al área', async () => {

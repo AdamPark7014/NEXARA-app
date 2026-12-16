@@ -10447,6 +10447,10 @@ model Llamada {
   terminadaAt        DateTime?
   meetingId          Int?      @unique
   usdIa              Float     @default(0)
+  /// Resumen corto que el personal revisó y le mandó al cliente a su sala (null = aún no).
+  resumenClienteAt    DateTime?
+  resumenClientePorId Int?
+  resumenClienteMsgId Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

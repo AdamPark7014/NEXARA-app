@@ -70,6 +70,7 @@ import PersonalCalendar from "@/components/calendar/PersonalCalendar";
 import ActaIA from "./ActaIA";
 import GrabarReunion from "./GrabarReunion";
 import VideollamadaReunion from "@/components/llamadas/VideollamadaReunion";
+import ResumenParaCliente from "@/components/llamadas/ResumenParaCliente";
 import { useGrabacionActiva } from "@/components/reuniones/GrabacionProvider";
 import { abrirMicrofono } from "@/lib/use-grabadora";
 import { pedirPermisoMicrofono, usePermisoMicrofono } from "@/lib/use-permiso-microfono";
@@ -1067,6 +1068,8 @@ export default function ReunionesPage() {
                 onCambio={(v) => setDetalle((d) => (d && d.id === detalle.id ? { ...d, ...v } : d))}
               />
             ) : null}
+
+            {token && detalle.estado === "REALIZADA" ? <ResumenParaCliente key={`resumen-${detalle.id}`} token={token} meetingId={detalle.id} /> : null}
 
             {/* Grabar y la minuta con IA: solo encargados de área (Adam, 12-10). */}
             {puedeConvocar && detalle.estado !== "CANCELADA" && sesion?.meetingId !== detalle.id && (

@@ -141,3 +141,32 @@ describe('pase a la sala de video', () => {
     expect(c).not.toMatch(/[01OIL]/);
   });
 });
+
+import { borradorResumenCliente } from './resumen-cliente.js';
+
+describe('resumen corto para el cliente', () => {
+  it('sale de la minuta: resumen y acuerdos con fecha, sin cifras ni riesgos', () => {
+    const texto = borradorResumenCliente({
+      fecha: new Date('2026-12-16T18:00:00Z'),
+      motivo: 'falla en la cámara 3',
+      ticketFolio: 'TK-0042',
+      minuta: {
+        resumenEjecutivo: 'Revisamos la cámara 3 que no graba.',
+        acuerdos: [{ descripcion: 'Visita técnica para cambiar el disco', fechaCompromiso: '2026-12-18' } as any],
+        proximosPasos: [],
+      },
+    });
+    expect(texto).toContain('del 16 de diciembre');
+    expect(texto).toContain('Lo que vimos: Revisamos la cámara 3');
+    expect(texto).toContain('Ticket: TK-0042');
+    expect(texto).toContain('• Visita técnica para cambiar el disco (para el 18 de diciembre)');
+  });
+
+  it('sin minuta usa lo que el cliente dijo', () => {
+    const texto = borradorResumenCliente({ fecha: new Date('2026-12-16T05:00:00Z'), motivo: 'quiere cotizar', ticketFolio: null, minuta: null });
+    expect(texto).toContain('del 15 de diciembre'); // 23:00 en CDMX
+    expect(texto).toContain('Lo que vimos: quiere cotizar');
+    expect(texto).not.toContain('acordamos');
+  });
+});
+

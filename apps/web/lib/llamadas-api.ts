@@ -158,6 +158,10 @@ export const llamadasApi = {
     return pedir<{ ok: boolean }>(t, `/llamadas/${id}/grabacion/partes`, { method: "POST", body: fd });
   },
   notas: (t: string, id: number) => pedir<EstadoGrabacion>(t, `/llamadas/${id}/grabacion`),
+  /** Resumen corto para el cliente (desde la reunión de la llamada) y mandarlo a su sala. */
+  resumenDeReunion: (t: string, meetingId: number) => pedir<ResumenCliente>(t, `/llamadas/reuniones/${meetingId}/resumen-cliente`),
+  enviarResumen: (t: string, id: number, texto: string, confirmarGuardia: boolean) =>
+    pedir<{ enviadoAt: string; mensajeId: number; carril: string }>(t, `/llamadas/${id}/resumen-cliente`, post({ texto, confirmarGuardia })),
   /** Clientes de servicio y cuáles son cuenta clave (pueden pedir a la gerencia). */
   cuentasClave: (t: string) => pedir<{ clientes: CuentaClave[]; puedeEditar: boolean }>(t, "/llamadas/cuentas-clave"),
   marcarCuentaClave: (t: string, clienteId: number, clave: boolean) =>
@@ -166,6 +170,14 @@ export const llamadasApi = {
   colegas: (t: string) => pedir<Colega[]>(t, "/chat/colleagues?todos=1"),
 };
 
+export type ResumenCliente = {
+  llamadaId: number;
+  meetingId: number | null;
+  terminada: boolean;
+  minuta: string | null;
+  enviadoAt: string | null;
+  borrador: string;
+};
 export type CuentaClave = { id: number; nombre: string; cuentaClave: boolean };
 export type Colega = { id: number; nombre: string; email: string | null; avatarUrl: string | null };
 

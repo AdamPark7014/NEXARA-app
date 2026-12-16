@@ -27,6 +27,7 @@ import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { ServicioPortalGuard } from '../servicios/servicio-portal.guard.js';
 import type { SesionPortal } from '../servicios/servicios-portal.service.js';
 import { LlamadasService, type Actor } from './llamadas.service.js';
+import { ResumenClienteService } from './resumen-cliente.service.js';
 
 type MulterFile = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 
@@ -34,7 +35,31 @@ type MulterFile = { originalname: string; mimetype: string; size: number; buffer
 @Controller('llamadas')
 @UseGuards(AuthGuard('jwt'), StaffOnlyGuard, RbacGuard)
 export class LlamadasController {
-  constructor(private readonly llamadas: LlamadasService) {}
+  constructor(
+    private readonly llamadas: LlamadasService,
+    private readonly resumen: ResumenClienteService,
+  ) {}
+
+  /** El resumen corto para el cliente: borrador desde la minuta; lo manda quien atendió, ya revisado. */
+  @Get(':id/resumen-cliente')
+  verResumen(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.resumen.ver(u, requireCompanyId(companyId), id);
+  }
+
+  @Get('reuniones/:meetingId/resumen-cliente')
+  verResumenDeReunion(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null, @Param('meetingId', ParseIntPipe) meetingId: number) {
+    return this.resumen.verPorReunion(u, requireCompanyId(companyId), meetingId);
+  }
+
+  @Post(':id/resumen-cliente')
+  enviarResumen(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { texto?: unknown; confirmarGuardia?: unknown },
+  ) {
+    return this.resumen.enviar(u, requireCompanyId(companyId), id, body ?? {});
+  }
 
   @Get('estado')
   estado(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null) {
