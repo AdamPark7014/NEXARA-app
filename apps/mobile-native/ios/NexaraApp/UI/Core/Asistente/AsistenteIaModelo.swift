@@ -72,6 +72,8 @@ final class AsistenteIaModelo: ObservableObject {
     @Published var explicandoMicrofono = false
     /// Falso si la API dice que no hay transcriptor: se escribe.
     @Published private(set) var vozDisponible = true
+    /// Reestructura 3.17: solo para sí («Asignarme con IA»). La tarjeta dice «Para ti» y crea con `me/activities`.
+    @Published private(set) var paraMi = false
     /// Una frase corta bajo el micrófono («Listo: mantén pulsado el micrófono»).
     @Published private(set) var aviso: String?
 
@@ -116,7 +118,8 @@ final class AsistenteIaModelo: ObservableObject {
         AsistenteIaRules.bloqueos(
             propuesta,
             permitidos: tiposPermitidos(para: propuesta),
-            destinoEmail: persona(id: propuesta.responsableId)?.email
+            destinoEmail: persona(id: propuesta.responsableId)?.email,
+            paraMi: paraMi
         )
     }
 
@@ -198,6 +201,10 @@ final class AsistenteIaModelo: ObservableObject {
         case .sinAcceso:
             mensajeNoDisponible = AsistenteIaRules.mensajeSinAcceso
             fase = .noDisponible
+        case .paraMi:
+            paraMi = true
+            personas = [Self.yoDeLaSesion()].compactMap { $0 }
+            fallthrough
         case .disponible, .desconocido:
             fase = .reposo
             if let muestra = Self.muestraDelDemo() {
@@ -210,7 +217,7 @@ final class AsistenteIaModelo: ObservableObject {
     }
 
     private func cargarPersonas() async {
-        if let lista = try? await repositorio.personas() {
+        if let lista = try? await repositorio.personas(), !paraMi {
             personas = lista
         }
     }
@@ -429,6 +436,10 @@ final class AsistenteIaModelo: ObservableObject {
             }
         }
         clientes = opciones
+        if paraMi, let yo = respuesta.yo, let id = yo.id {
+            let nombre = AsistenteIaRules.limpio(yo.nombre)
+            personas = [AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)]
+        }
         if nuevas.isEmpty {
             fase = .reposo
             falla = .otra
@@ -528,14 +539,15 @@ final class AsistenteIaModelo: ObservableObject {
             destinoEmail: destino?.email
         )
         do {
-            let resultado = try await repositorio.crear(cuerpo)
+            let resultado = try await repositorio.crear(cuerpo, paraMi: paraMi)
             switch resultado {
             case .enCola:
                 cambiarCreacion(indice, .enCola)
             case .creada(let id):
                 cambiarCreacion(indice, .creada(id))
                 idsCreados.append(id)
-                let nota = await sumarAlEquipo(actividad: id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email)
+                // Al autoasignarse no se arma equipo: la API ya la dejó a su nombre.
+                let nota = paraMi ? nil : await sumarAlEquipo(actividad: id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email)
                 if let nota { marcarAviso(indice, nota) }
                 ofrecerDeshacer()
                 alCrear?()
@@ -544,6 +556,13 @@ final class AsistenteIaModelo: ObservableObject {
         } catch {
             cambiarCreacion(indice, .fallo(error.toUserMessage(fallback: "No se pudo crear la actividad")))
         }
+    }
+
+    /// Quien escribe, con lo que la sesión ya sabe (la hora de entrada llega con la respuesta de la IA).
+    private static func yoDeLaSesion() -> AsistentePersona? {
+        guard let u = SessionStore.shared.currentUser, let id = Int(u.id) else { return nil }
+        let nombre = AsistenteIaRules.limpio(u.nombre)
+        return AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: u.email, horaEntrada: nil)
     }
 
     /// Como «Asignar actividad»: LEAD y ayudantes con el tiempo estimado. Si falla, la actividad ya existe: se dice.

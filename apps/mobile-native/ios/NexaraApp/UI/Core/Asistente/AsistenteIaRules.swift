@@ -31,13 +31,17 @@ enum AsistenteAcceso: Equatable {
     /// La API dice que no (403, o `disponible: false` sin más).
     case sinAcceso
     case disponible
+    /// Reestructura 3.17: no tiene gente a cargo; lo usa solo para autoasignarse («Asignarme con IA»).
+    case paraMi
     /// Puede usarlo, pero la IA no está ahora (la API trae una frase en español).
     case sinIa(mensaje: String?)
 
     /// El botón «Asignar» solo se pinta cuando se sabe que sí.
     var muestraBoton: Bool {
-        if case .disponible = self { return true }
-        return false
+        switch self {
+        case .disponible, .paraMi: return true
+        default: return false
+        }
     }
 }
 
@@ -508,7 +512,8 @@ enum AsistenteIaRules {
     static func bloqueos(
         _ propuesta: AsistentePropuesta,
         permitidos: [CoreActivityKind]? = nil,
-        destinoEmail: String? = nil
+        destinoEmail: String? = nil,
+        paraMi: Bool = false
     ) -> [String] {
         var motivos: [String] = []
         let tipo = propuesta.tipo
@@ -526,13 +531,14 @@ enum AsistenteIaRules {
         if (tipo == .servicio || tipo == .obra) && propuesta.dia == nil {
             motivos.append(tipo == .servicio ? "Indica el día del servicio." : "Indica el día de la obra.")
         }
-        if (propuesta.duracionMin ?? 0) <= 0 { motivos.append("Indica cuánto tiempo toma.") }
-        if pideMotivoDeTiempo(propuesta) && !CoreTiempoEstandar.motivoValido(propuesta.motivoCambioTiempo) {
+        // Al autoasignarse el tiempo lo fija el sistema (como el formulario de autoasignación): no se pide.
+        if !paraMi && (propuesta.duracionMin ?? 0) <= 0 { motivos.append("Indica cuánto tiempo toma.") }
+        if !paraMi && pideMotivoDeTiempo(propuesta) && !CoreTiempoEstandar.motivoValido(propuesta.motivoCambioTiempo) {
             motivos.append("Indica por qué cambias el tiempo estimado.")
         }
         if limpio(propuesta.titulo).isEmpty { motivos.append("Escribe el título.") }
         if tipo == .tarea && limpio(propuesta.subtipo).isEmpty { motivos.append("Elige qué tarea es.") }
-        if propuesta.responsableId != nil, limpio(destinoEmail) != "" {
+        if !paraMi, propuesta.responsableId != nil, limpio(destinoEmail) != "" {
             let regla = reglaEncargo(tipo: tipo, destinoEmail: destinoEmail, elegido: propuesta.encargo)
             if regla.ofrecer && propuesta.encargo == nil {
                 motivos.append("Elige si la hace en persona o la reparte a su equipo.")
@@ -636,6 +642,7 @@ enum AsistenteIaRules {
     static func acceso(_ estado: AsistenteEstadoDto?) -> AsistenteAcceso {
         guard let estado else { return .desconocido }
         if estado.disponible == true { return .disponible }
+        if estado.paraMi == true { return .paraMi }
         let mensaje = limpio(estado.mensaje)
         if estado.motivo == "ia_no_disponible" || !mensaje.isEmpty {
             return .sinIa(mensaje: mensaje.isEmpty ? nil : mensaje)

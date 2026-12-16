@@ -523,8 +523,13 @@ struct AsistenteTarjeta: View {
                 NxInsetDivider()
             }
             // La cara del responsable (paridad Android ronda 4), en cuanto hay uno elegido.
-            filaDato("Para", valor: textoPara, pendiente: propuesta.responsableId == nil, cara: caraDelResponsable) {
-                hojaAbierta = .persona
+            if modelo.paraMi {
+                // 3.17: al autoasignarse la actividad es de quien escribe; no se elige persona.
+                filaDato("Para", valor: "Para ti", cara: caraDelResponsable, accion: nil)
+            } else {
+                filaDato("Para", valor: textoPara, pendiente: propuesta.responsableId == nil, cara: caraDelResponsable) {
+                    hojaAbierta = .persona
+                }
             }
             NxInsetDivider()
             filaDato("Cliente", valor: textoCliente, pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil, accion: accionDelCliente)
@@ -537,18 +542,24 @@ struct AsistenteTarjeta: View {
                 hojaAbierta = .cuando
             }
             NxInsetDivider()
-            filaDato("Cuánto tiempo", valor: AsistenteIaRules.textoDuracion(propuesta.duracionMin), pendiente: (propuesta.duracionMin ?? 0) <= 0) {
-                hojaAbierta = .duracion
+            if modelo.paraMi {
+                // Como el formulario de autoasignación: el tiempo lo calcula la API del título al crear.
+                filaDato("Cuánto tiempo", valor: "Lo fija el sistema", accion: nil)
+                NxInsetDivider()
+            } else {
+                filaDato("Cuánto tiempo", valor: AsistenteIaRules.textoDuracion(propuesta.duracionMin), pendiente: (propuesta.duracionMin ?? 0) <= 0) {
+                    hojaAbierta = .duracion
+                }
+                NxInsetDivider()
+                filaDato("Complejidad", valor: propuesta.complejidad?.label ?? "Sin definir") {
+                    hojaAbierta = .complejidad
+                }
+                NxInsetDivider()
             }
-            NxInsetDivider()
-            filaDato("Complejidad", valor: propuesta.complejidad?.label ?? "Sin definir") {
-                hojaAbierta = .complejidad
-            }
-            NxInsetDivider()
             filaDato("Prioridad", valor: propuesta.prioridad) {
                 hojaAbierta = .prioridad
             }
-            if modelo.regla(de: propuesta).ofrecer {
+            if !modelo.paraMi, modelo.regla(de: propuesta).ofrecer {
                 NxInsetDivider()
                 filaDato("Encargo", valor: propuesta.encargo?.title ?? "Elegir…", pendiente: propuesta.encargo == nil) {
                     hojaAbierta = .encargo

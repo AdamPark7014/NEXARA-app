@@ -94,6 +94,9 @@ enum AsistenteJson: Codable, Hashable {
 /// la API le manda `motivo` y `mensaje` (una frase en español para mostrar tal cual) cuando la IA no está.
 struct AsistenteEstadoDto: Decodable, Equatable {
     var disponible: Bool?
+    /// Reestructura 3.17: quien no tiene gente a cargo solo se autoasigna (`disponible` sigue en false para que una
+    /// app vieja no le enseñe el panel de repartir).
+    var paraMi: Bool? = nil
     var modelo: String?
     var motivo: String?
     var mensaje: String?
@@ -192,6 +195,15 @@ struct AsistenteRespuestaDto: Decodable, Equatable {
     var propuestas: [AsistentePropuestaDto]?
     var aclaracion: String?
     var opciones: AsistenteOpcionesDto?
+    /// Solo al autoasignarse (3.17): quien escribe, para la tarjeta («Para ti») y su hora de entrada.
+    var yo: AsistenteYoDto? = nil
+}
+
+struct AsistenteYoDto: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+    var email: String?
+    var horaEntrada: String?
 }
 
 /// Persona a la que se le puede asignar, con lo que hace falta para las reglas de la tarjeta
@@ -306,8 +318,9 @@ final class AsistenteIaRepository {
     }
 
     /// `POST activities` con el cuerpo de la propuesta ya corregido. Sin señal queda en la cola (`.enCola`).
-    func crear(_ payload: [String: AsistenteJson]) async throws -> AsistenteCreacionResultado {
-        let data = try await api.postJSON("activities", body: payload)
+    /// `paraMi` (3.17): `POST me/activities`; la API pone responsable y creador = quien la pide y fija el tiempo.
+    func crear(_ payload: [String: AsistenteJson], paraMi: Bool = false) async throws -> AsistenteCreacionResultado {
+        let data = try await api.postJSON(paraMi ? "me/activities" : "activities", body: payload)
         if CoreRepository.isQueuedOffline(data) { return .enCola }
         let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
         guard id > 0 else { throw CoreError.message("El servidor no devolvió la actividad creada") }

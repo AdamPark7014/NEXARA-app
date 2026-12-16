@@ -243,6 +243,31 @@ final class AsistenteIaRulesTests: XCTestCase {
 
     // MARK: Qué impide crearla
 
+    // MARK: Asignarme con IA (reestructura 3.17)
+
+    func testQuienSoloSeAutoasignaVeElBotonEnModoParaMi() throws {
+        let estado = try JSONDecoder().decode(
+            AsistenteEstadoDto.self,
+            from: Data(#"{"disponible": false, "paraMi": true, "modelo": "claude-haiku-5-5"}"#.utf8)
+        )
+        XCTAssertEqual(AsistenteIaRules.acceso(estado), .paraMi)
+        XCTAssertTrue(AsistenteIaRules.acceso(estado).muestraBoton)
+        XCTAssertEqual(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: true, paraMi: true)), .disponible)
+        XCTAssertEqual(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: false, paraMi: false)), .sinAcceso)
+    }
+
+    func testAlAutoasignarseElTiempoYElEncargoNoSePiden() throws {
+        var p = try propuestaBase()
+        p.duracionMin = nil
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p, paraMi: true), [])
+        XCTAssertTrue(AsistenteIaRules.bloqueos(p).contains("Indica cuánto tiempo toma."))
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(
+            #"{"propuestas": [], "yo": {"id": 7, "nombre": "Ana Ruiz", "email": "ana@aurora.example", "horaEntrada": "08:00"}}"#.utf8
+        ))
+        XCTAssertEqual(respuesta.yo?.id, 7)
+        XCTAssertEqual(respuesta.yo?.horaEntrada, "08:00")
+    }
+
     func testUnaPropuestaCompletaNoTieneBloqueos() throws {
         let p = try propuestaBase()
         XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])

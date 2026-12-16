@@ -28,6 +28,9 @@ struct AsignarConIaBoton: View {
 
     private var visible: Bool { acceso.estado.muestraBoton }
 
+    /// 3.17: quien solo se autoasigna ve «Asignarme».
+    private var paraMi: Bool { acceso.estado == .paraMi }
+
     private var ancho: CGFloat? { visible ? nil : 0 }
 
     private var alto: CGFloat? { visible ? nil : 0 }
@@ -52,7 +55,7 @@ struct AsignarConIaBoton: View {
         } label: {
             HStack(spacing: 6) {
                 lapizConChispa
-                Text("Asignar")
+                Text(paraMi ? "Asignarme" : "Asignar")
                     .font(NxType.labelLarge)
             }
             .foregroundStyle(NxColors.brandText)
@@ -63,7 +66,7 @@ struct AsignarConIaBoton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Asignar con IA")
+        .accessibilityLabel(paraMi ? "Asignarme con IA" : "Asignar con IA")
         .accessibilityHint("Dilo o escríbelo y se arma la actividad para que la revises")
         .accessibilityIdentifier("asistente-boton")
     }
@@ -122,7 +125,7 @@ struct AsignarConIaSheet: View {
 
     private var principal: some View {
         NxSheet(
-            title: "Asignar con IA",
+            title: modelo.paraMi ? "Asignarme con IA" : "Asignar con IA",
             cancelLabel: modelo.hayCreadas ? "Cerrar" : "Cancelar",
             size: .alta,
             scrolls: false,
@@ -274,7 +277,9 @@ struct AsignarConIaSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Dilo o escríbelo. La IA arma la actividad y tú la revisas antes de asignar.")
+                    Text(modelo.paraMi
+                        ? "Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado."
+                        : "Dilo o escríbelo. La IA arma la actividad y tú la revisas antes de asignar.")
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg2)
                         .fixedSize(horizontal: false, vertical: true)
