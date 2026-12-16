@@ -18,6 +18,7 @@ import { BASE_CHART_OF_ACCOUNTS } from './base-chart-of-accounts.js';
 import { polizaFacturaEmitida, polizaPagoFactura, type RenglonPoliza } from './mesa-contable/polizas-mesa.js';
 import { celdaCsv } from '../common/security/celda-csv.js';
 import { addDaysToKey, ultimosDiasLaborales, workDateColumn, workDateKey, workDateKeyOf, workDateParts } from '../common/time/workday.js';
+import { resolverProyectoDeFactura } from './factura-proyecto.js';
 
 const escapeXml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1732,6 +1733,8 @@ export class AccountingService {
     /** Mesa contable: de qué servicio o cotización sale, y si es un anticipo. */
     activityId?: number;
     cotizacionId?: number;
+    /** Proyecto de la vertiente Proyectos. Sin él se toma el de la cotización o la actividad. */
+    proyectoId?: number;
     esAnticipo?: boolean;
     items: Array<{
       description: string;
@@ -1767,6 +1770,13 @@ export class AccountingService {
         etiqueta: 'Producto',
       },
     ]);
+    // La factura queda ligada a su proyecto: el elegido, o el de su cotización o actividad (punto 3.15).
+    const proyectoId = await resolverProyectoDeFactura(this.prisma, {
+      companyId,
+      proyectoId: dto.proyectoId,
+      cotizacionId: dto.cotizacionId,
+      activityId: dto.activityId,
+    });
     const invoiceNumber = await this.generateInvoiceNumber(companyId);
     const issuer = await this.getInvoiceIssuerProfile(companyId ?? undefined);
     const emisorRfc = dto.emisorRfc?.trim() || issuer.emisorRfc || null;
@@ -1824,6 +1834,7 @@ export class AccountingService {
         cfdiRelatedUuids: (dto.cfdiRelatedUuids || []).join(',') || null,
         activityId: dto.activityId ?? null,
         cotizacionId: dto.cotizacionId ?? null,
+        proyectoId,
         esAnticipo: dto.esAnticipo ?? false,
         items: {
           create: items.map((i) => ({

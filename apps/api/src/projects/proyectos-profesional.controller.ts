@@ -147,8 +147,12 @@ export class ProyectosProfesionalController {
   /** Todo lo que vive dentro del proyecto: cotizaciones, diseños, viáticos, vehículos y gente. Solo lectura. */
   @Get(':id/expediente')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
-  expedienteDelProyecto(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
-    return this.expedienteProyecto.expediente(id, companyId);
+  expedienteDelProyecto(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: any,
+  ) {
+    return this.expedienteProyecto.expediente(id, companyId, user);
   }
 
   /** Plan por cantidades, personas y jornada; con las horas reales dice si va eficiente, en tiempo o deficiente. */

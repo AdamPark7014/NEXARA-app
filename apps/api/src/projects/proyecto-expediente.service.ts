@@ -6,8 +6,12 @@ import {
   claseDeActividad,
   conversion,
   cotizacionesDelProyecto,
+  facturasDelProyecto,
   genteDelProyecto,
+  puedeVerFacturas,
+  resumenFacturas,
   type ActividadFila,
+  type FacturaFila,
 } from './proyecto-expediente.js';
 
 const TOPE = 300;
@@ -17,7 +21,12 @@ const TOPE = 300;
 export class ProyectoExpedienteService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async expediente(id: number, companyId?: number | null) {
+  async expediente(
+    id: number,
+    companyId?: number | null,
+    /** Quién mira: decide si salen las facturas (son de Contabilidad). */
+    user?: { isSuperAdmin?: boolean | null; permissions?: string[] | null } | null,
+  ) {
     const tenantId = requireCompanyId(companyId);
     const proyecto = await this.prisma.operationalProject.findFirst({
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
@@ -134,6 +143,33 @@ export class ProyectoExpedienteService {
     const filasCot = cotizacionesDelProyecto(cotizaciones, p.cotizacionId, cotPorActividad, nombres, p.id);
     const delProyecto = filasCot.filter((c) => c.ligada);
     const acts = actividades as unknown as ActividadFila[];
+
+    // Facturas a clientes: ligadas directo, o por una cotización o actividad de este proyecto (punto 3.15).
+    let facturas: { filas: ReturnType<typeof facturasDelProyecto>; resumen: ReturnType<typeof resumenFacturas> } | null = null;
+    if (puedeVerFacturas(user)) {
+      const cotizacionIds = new Set(delProyecto.map((c) => c.id));
+      const actividadSet = new Set(actividadIds);
+      const crudas = (await this.prisma.invoice.findMany({
+        where: {
+          companyId: tenantId,
+          deletedAt: null,
+          type: 'ACCOUNTS_RECEIVABLE',
+          OR: [
+            { proyectoId: p.id },
+            ...(cotizacionIds.size ? [{ cotizacionId: { in: [...cotizacionIds] } }] : []),
+            ...(actividadSet.size ? [{ activityId: { in: [...actividadSet] } }] : []),
+          ],
+        },
+        select: {
+          id: true, invoiceNumber: true, status: true, issueDate: true, totalAmount: true, paidAmount: true,
+          currency: true, esAnticipo: true, cfdiUuid: true, proyectoId: true, cotizacionId: true, activityId: true,
+        },
+        orderBy: { issueDate: 'desc' },
+        take: TOPE,
+      })) as FacturaFila[];
+      const filas = facturasDelProyecto(crudas, { proyectoId: p.id, cotizacionIds, actividadIds: actividadSet });
+      facturas = { filas, resumen: resumenFacturas(filas) };
+    }
     const administrativas = acts.filter((a) => claseDeActividad(a) === 'administrativa').length;
 
     return {
@@ -163,6 +199,7 @@ export class ProyectoExpedienteService {
         desde: v.fechaInicio ?? v.fechaInicioSolicitada, hasta: v.fechaFin ?? v.fechaFinSolicitada,
         km: v.odometroInicio != null && v.odometroFin != null && v.odometroFin >= v.odometroInicio ? v.odometroFin - v.odometroInicio : null,
       })),
+      facturas,
       gente: genteDelProyecto(acts, nombres),
       actividades: { total: acts.length, campo: acts.length - administrativas, administrativas },
     };

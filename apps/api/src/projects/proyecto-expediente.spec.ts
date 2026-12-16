@@ -1,4 +1,12 @@
-import { claseDeActividad, conversion, cotizacionesDelProyecto, genteDelProyecto } from './proyecto-expediente';
+import {
+  claseDeActividad,
+  conversion,
+  cotizacionesDelProyecto,
+  facturasDelProyecto,
+  genteDelProyecto,
+  puedeVerFacturas,
+  resumenFacturas,
+} from './proyecto-expediente';
 
 const cot = (id: number, status: string) => ({
   id, status, folioEnviado: null, projectName: `P${id}`, subtotal: '100.00', total: '116.00', currency: 'MXN',
@@ -46,5 +54,54 @@ describe('expediente del proyecto', () => {
       { userId: 1, nombre: 'Luis', actividades: 2, abiertas: 1, horasPlan: 5.5, horasReales: 5 },
       { userId: 2, nombre: 'Iván', actividades: 1, abiertas: 1, horasPlan: 4, horasReales: 0 },
     ]);
+  });
+});
+
+/** «Factura de un proyecto se liga al proyecto» (Adam, lista del 14-12-2026, punto 3.15). */
+describe('facturas del proyecto', () => {
+  const fac = (id: number, over: Record<string, unknown> = {}) => ({
+    id, invoiceNumber: `FAC-${id}`, status: 'SENT', issueDate: new Date('2026-12-01T00:00:00Z'),
+    totalAmount: '1160.00', paidAmount: '0', currency: 'MXN', esAnticipo: false, cfdiUuid: null,
+    proyectoId: null, cotizacionId: null, activityId: null, ...over,
+  });
+  const liga = { proyectoId: 9, cotizacionIds: new Set([3]), actividadIds: new Set([4]) };
+
+  it('dice por qué cada factura es del proyecto: directa, por su cotización o por su actividad', () => {
+    const filas = facturasDelProyecto(
+      [fac(1, { proyectoId: 9 }), fac(2, { cotizacionId: 3 }), fac(3, { activityId: 4 }), fac(4, { proyectoId: 9, cotizacionId: 3 })],
+      liga,
+    );
+    expect(filas.map((f) => [f.id, f.liga])).toEqual([[1, 'directa'], [2, 'cotizacion'], [3, 'actividad'], [4, 'directa']]);
+  });
+
+  it('cada renglón trae folio, total, pagado y lo que falta por cobrar', () => {
+    const [f] = facturasDelProyecto([fac(1, { proyectoId: 9, status: 'PARTIALLY_PAID', paidAmount: '500', esAnticipo: true, cfdiUuid: 'ABC' })], liga);
+    expect(f).toMatchObject({ folio: 'FAC-1', status: 'PARTIALLY_PAID', total: 1160, pagado: 500, saldo: 660, currency: 'MXN', esAnticipo: true, timbrada: true });
+  });
+
+  it('el resumen cuenta lo emitido: ni borradores ni canceladas ni acreditadas', () => {
+    const filas = facturasDelProyecto(
+      [
+        fac(1, { proyectoId: 9, status: 'PAID', paidAmount: '1160' }),
+        fac(2, { proyectoId: 9, status: 'PARTIALLY_PAID', paidAmount: '160' }),
+        fac(3, { proyectoId: 9, status: 'DRAFT' }),
+        fac(4, { proyectoId: 9, status: 'CANCELLED' }),
+        fac(5, { proyectoId: 9, status: 'CREDITED' }),
+      ],
+      liga,
+    );
+    expect(resumenFacturas(filas)).toEqual({ emitidas: 2, facturado: 2320, cobrado: 1320, porCobrar: 1000 });
+  });
+
+  it('una factura cancelada no deja saldo por cobrar', () => {
+    const [f] = facturasDelProyecto([fac(1, { proyectoId: 9, status: 'CANCELLED' })], liga);
+    expect(f.saldo).toBe(0);
+  });
+
+  it('solo las ve quien ya puede ver facturas en Contabilidad', () => {
+    expect(puedeVerFacturas({ isSuperAdmin: true })).toBe(true);
+    expect(puedeVerFacturas({ permissions: ['invoicing.view'] })).toBe(true);
+    expect(puedeVerFacturas({ permissions: ['console.access'] })).toBe(false);
+    expect(puedeVerFacturas(null)).toBe(false);
   });
 });

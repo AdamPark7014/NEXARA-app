@@ -65,6 +65,78 @@ export function cotizacionesDelProyecto(
   }));
 }
 
+export type FacturaFila = {
+  id: number;
+  invoiceNumber: string;
+  status: string;
+  issueDate: Date;
+  totalAmount: unknown;
+  paidAmount: unknown;
+  currency: string;
+  esAnticipo: boolean;
+  cfdiUuid: string | null;
+  proyectoId: number | null;
+  cotizacionId: number | null;
+  activityId: number | null;
+};
+
+/** Estados en que la factura ya salió al cliente: lo que cuenta como facturado. */
+const FACTURA_EMITIDA = new Set(['SENT', 'PARTIALLY_PAID', 'PAID', 'OVERDUE']);
+
+const centavos = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Facturas a clientes del proyecto (Adam, 14-12-2026: «factura de un proyecto se liga al proyecto»).
+ * Cada renglón dice por qué es de aquí: ligada directo, por su cotización o por su actividad.
+ */
+export function facturasDelProyecto(
+  filas: FacturaFila[],
+  liga: { proyectoId: number; cotizacionIds: Set<number>; actividadIds: Set<number> },
+) {
+  return filas.map((f) => {
+    const total = num(f.totalAmount);
+    const pagado = num(f.paidAmount);
+    const viva = FACTURA_EMITIDA.has(f.status);
+    return {
+      id: f.id,
+      folio: f.invoiceNumber,
+      status: f.status,
+      emitida: viva,
+      timbrada: Boolean(f.cfdiUuid),
+      esAnticipo: Boolean(f.esAnticipo),
+      fecha: f.issueDate,
+      liga:
+        f.proyectoId === liga.proyectoId
+          ? ('directa' as const)
+          : f.cotizacionId != null && liga.cotizacionIds.has(f.cotizacionId)
+            ? ('cotizacion' as const)
+            : ('actividad' as const),
+      total,
+      pagado,
+      saldo: viva ? centavos(Math.max(0, total - pagado)) : 0,
+      currency: f.currency,
+    };
+  });
+}
+
+/** Lo emitido del proyecto: cuánto se facturó, cuánto entró y cuánto falta por cobrar. */
+export function resumenFacturas(filas: { emitida: boolean; total: number; pagado: number }[]) {
+  const emitidas = filas.filter((f) => f.emitida);
+  const facturado = centavos(emitidas.reduce((s, f) => s + f.total, 0));
+  const cobrado = centavos(emitidas.reduce((s, f) => s + f.pagado, 0));
+  return { emitidas: emitidas.length, facturado, cobrado, porCobrar: centavos(Math.max(0, facturado - cobrado)) };
+}
+
+/** Las facturas son de Contabilidad: en el proyecto solo las ve quien ya puede verlas allá. */
+export function puedeVerFacturas(
+  user: { isSuperAdmin?: boolean | null; permissions?: string[] | null } | null | undefined,
+): boolean {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  const propios = user.permissions ?? [];
+  return ['invoicing.view', 'contabilidad.view', 'console.admin'].some((p) => propios.includes(p));
+}
+
 /** Conversión: de las cotizaciones que ya tuvieron respuesta, cuántas se aprobaron. */
 export function conversion(cotizaciones: { status: string }[]) {
   const aprobadas = cotizaciones.filter((c) => c.status === 'APPROVED').length;

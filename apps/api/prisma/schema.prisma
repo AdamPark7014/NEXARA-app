@@ -355,6 +355,7 @@ model OperationalProject {
   viaticosDestino    Viatico[]        @relation("ViaticoProyecto")
   prestamosVehiculo  VehicleControl[] @relation("PrestamoVehiculoProyecto")
   prestamosHerramienta ToolRequest[] @relation("HerramientaProyecto")
+  facturas           Invoice[]        @relation("FacturaProyecto")
 
   @@map("operational_projects")
 }
@@ -4585,6 +4586,10 @@ model Invoice {
   /// podía saber qué cotización aprobada seguía sin factura.
   cotizacionId        Int?
   cotizacion          Cotizacion?        @relation("FacturaCotizacion", fields: [cotizacionId], references: [id], onDelete: SetNull)
+  /// Proyecto de la vertiente Proyectos al que pertenece la factura (Adam, 14-12-2026: «factura de un
+  /// proyecto se liga al proyecto»). Se llena sola desde la cotización o la actividad; nulo = factura suelta.
+  proyectoId          Int?
+  proyecto            OperationalProject? @relation("FacturaProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
   /// CFDI de anticipo (SAT: «Anticipo del bien o servicio», 84111506). La factura final lo
   /// relaciona con tipo 07 y descuenta lo ya cobrado.
   esAnticipo          Boolean            @default(false)
@@ -4609,6 +4614,7 @@ model Invoice {
   @@index([matchStatus])
   @@index([activityId])
   @@index([cotizacionId])
+  @@index([proyectoId])
   @@index([origenSat, type])
   @@map("invoices")
 }

@@ -99,6 +99,12 @@ export class CreateInvoiceDto {
   @IsInt()
   supplierId?: number;
 
+  /** Proyecto de la vertiente Proyectos al que pertenece la factura. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  proyectoId?: number;
+
   @IsOptional()
   @IsString()
   currency?: string;

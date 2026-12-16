@@ -7,6 +7,7 @@ import { formatApiError } from "@/lib/erp-api";
 import { contar } from "@/lib/plural";
 import { conRegreso } from "@/lib/regreso";
 import { resolveAssetUrl } from "@/lib/evidence-display";
+import { FINANCE_STATUS_LABELS } from "@/lib/finance-status-labels";
 import {
   formatoMoneda,
   ligarCotizacionAlProyecto,
@@ -14,6 +15,7 @@ import {
   type CotizacionDelProyecto,
   type DocumentoProyecto,
   type ExpedienteProyecto,
+  type FacturaDelProyecto,
 } from "@/lib/proyectos-api";
 import styles from "./secciones.module.css";
 
@@ -38,6 +40,44 @@ function tonoDeEstatus(estatus: string): "neutral" | "success" | "danger" | "war
   if (/rechaz|cancel/i.test(estatus)) return "danger";
   if (/pend|revis/i.test(estatus)) return "warning";
   return "neutral";
+}
+
+const TONO_FACTURA: Record<string, "neutral" | "info" | "success" | "danger" | "warning"> = {
+  DRAFT: "neutral",
+  STAMPING: "neutral",
+  SENT: "info",
+  PARTIALLY_PAID: "warning",
+  PAID: "success",
+  OVERDUE: "danger",
+  CANCELLED: "danger",
+  CREDITED: "neutral",
+};
+
+const LIGA_FACTURA: Record<FacturaDelProyecto["liga"], string> = {
+  directa: "Ligada al proyecto",
+  cotizacion: "Por su cotización",
+  actividad: "Por su actividad",
+};
+
+function FilaFactura({ f, regreso }: { f: FacturaDelProyecto; regreso: string }) {
+  return (
+    <li className={styles.fila}>
+      <div className={styles.principal}>
+        <Link className={styles.tituloFila} href={conRegreso(`/erp/invoicing/${f.id}`, regreso)}>
+          {f.folio}
+        </Link>
+        <span className={styles.meta}>
+          {[f.esAnticipo ? "Anticipo" : null, LIGA_FACTURA[f.liga], dia(f.fecha), f.saldo ? `${formatoMoneda(f.saldo, f.currency)} por cobrar` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </div>
+      <div className={styles.acciones}>
+        {f.total != null ? <strong className={styles.cifraFila}>{formatoMoneda(f.total, f.currency)}</strong> : null}
+        <Badge tone={TONO_FACTURA[f.status] ?? "neutral"}>{FINANCE_STATUS_LABELS[f.status] ?? f.status}</Badge>
+      </div>
+    </li>
+  );
 }
 
 function FilaCotizacion({ c, regreso, alLigar, ocupado }: { c: CotizacionDelProyecto; regreso: string; alLigar?: () => void; ocupado?: boolean }) {
@@ -163,6 +203,24 @@ export default function SeccionExpediente({
                 ))}
               </ul>
             ) : null}
+          </RecordSection>
+        ) : null}
+        {datos.facturas ? (
+          <RecordSection
+            title={<>Facturas<span className={styles.conteo}>{datos.facturas.filas.length}</span></>}
+            subtitle={
+              datos.facturas.resumen.emitidas > 0 && datos.facturas.resumen.facturado != null
+                ? `${formatoMoneda(datos.facturas.resumen.facturado)} facturados · ${formatoMoneda(datos.facturas.resumen.cobrado)} cobrados · ${formatoMoneda(datos.facturas.resumen.porCobrar)} por cobrar.`
+                : undefined
+            }
+          >
+            {datos.facturas.filas.length === 0 ? (
+              <p className={styles.vacio}>Este proyecto todavía no tiene facturas.</p>
+            ) : (
+              <ul className={styles.lista}>
+                {datos.facturas.filas.map((f) => <FilaFactura key={f.id} f={f} regreso={regreso} />)}
+              </ul>
+            )}
           </RecordSection>
         ) : null}
       </div>

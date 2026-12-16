@@ -738,6 +738,23 @@ export type CotizacionDelProyecto = {
   updatedAt: string;
 };
 
+/** Factura a cliente del proyecto. Los montos llegan en `null` cuando quien mira no ve precios. */
+export type FacturaDelProyecto = {
+  id: number;
+  folio: string;
+  status: string;
+  emitida: boolean;
+  timbrada: boolean;
+  esAnticipo: boolean;
+  fecha: string;
+  /** Por qué es de este proyecto: ligada directo, por su cotización o por su actividad. */
+  liga: "directa" | "cotizacion" | "actividad";
+  total: number | null;
+  pagado: number | null;
+  saldo: number | null;
+  currency: string;
+};
+
 export type ExpedienteProyecto = {
   proyectoId: number;
   cotizaciones: {
@@ -770,6 +787,11 @@ export type ExpedienteProyecto = {
     hasta: string | null;
     km: number | null;
   }[];
+  /** Facturas a clientes del proyecto. `null` = quien mira no ve facturas: la sección no se pinta. */
+  facturas: {
+    filas: FacturaDelProyecto[];
+    resumen: { emitidas: number; facturado: number | null; cobrado: number | null; porCobrar: number | null };
+  } | null;
   gente: { userId: number; nombre: string; actividades: number; abiertas: number; horasPlan: number; horasReales: number }[];
   actividades: { total: number; campo: number; administrativas: number };
 };
