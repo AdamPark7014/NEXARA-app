@@ -684,9 +684,12 @@ struct ChatConversationView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
             }
-            if store.isGeneral {
-                ChatAsistentePanel(store: store)
+            // El asistente está contestando una mención hecha en este canal (grupos encendidos).
+            if let canal = store.selectedChannel?.id, store.asistenteContestando.contains(canal) {
+                ChatAsistenteContestando()
             }
+            // Lo que el asistente le contestó en privado a esta persona en este canal: sin turnos no pinta nada.
+            ChatAsistentePanel(store: store)
             if store.replyTo == nil, let carril = store.carrilDeEnvio {
                 ChatSalaDondeEscribes(carril: carril)
             }
@@ -701,7 +704,7 @@ struct ChatConversationView: View {
                 draft: $draft,
                 placeholder: store.replyTo != nil
                     ? "Responder en el hilo…"
-                    : (store.isGeneral ? ChatAsistente.placeholderGeneral : "Escribe un mensaje…"),
+                    : ChatAsistente.placeholderDelCanal(slug: store.channelSlug, estado: store.asistenteEstado),
                 sending: store.sending,
                 uploading: store.uploading,
                 grabador: grabador,

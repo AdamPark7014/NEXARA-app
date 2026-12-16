@@ -4,6 +4,7 @@ import SwiftUI
 /// Lista agrupada de conversaciones SIN bordes bajo un título grande «Chat» que se encoge al desplazar (la
 /// campana solo vive en Inicio), con la búsqueda bajo el título, filtros y deslizar para fijar / marcar leído /
 /// silenciar; al tocar una, la conversación se apila. El estado y las reglas viven en `ChatStore` y `ChatV2Rules`.
+/// Con el chat privado encendido, arriba de la lista va fijada la fila «Asistente NEXARA» (`AsistentePrivado.swift`).
 struct ChatView: View {
     var initialChannelId: Int64? = nil
     var initialMessageId: Int64? = nil
@@ -33,13 +34,18 @@ struct ChatView: View {
 
     private var trimmedQuery: String { listQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// La fila «Asistente NEXARA», fijada arriba: solo con el chat privado encendido y sin un filtro elegido.
+    private var filaAsistente: Bool {
+        ChatAsistente.filaFijada(estado: store.asistenteEstado, busqueda: listQuery, sinFiltro: listFilter == .todos)
+    }
+
     var body: some View {
         NavigationStack {
             listScreen
                 // Una sola cabecera: el título grande de `NxPantallaGrande`. La conversación apilada trae la suya.
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(isPresented: $showConversation) {
-                    ChatConversationView(store: store)
+                    ChatDestino(store: store)
                 }
         }
         .environment(\.openURL, OpenURLAction { ChatLinks.handle($0) })
@@ -53,22 +59,39 @@ struct ChatView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             store.setScreenActive(visible && phase == .active)
-            if visible && phase == .active { Task { await store.refreshChannels() } }
+            if visible && phase == .active {
+                Task { await store.refreshChannels() }
+                // Dirección pudo encender o apagar el asistente mientras la app estaba atrás.
+                Task { await store.refrescarEstadoAsistente() }
+            }
         }
         .onReceive(RealtimeBus.shared.chatEvents.receive(on: DispatchQueue.main)) { event in
             store.handle(event)
         }
         .onChange(of: store.selectedChannel?.id) { _, id in
             if id == nil {
-                showConversation = false
+                // Abrir el chat privado cierra el canal: la pantalla apilada sigue, con el asistente.
+                if !store.asistenteAbierto { showConversation = false }
             } else if !showConversation {
                 if listSheetVisible { pendingPush = true } else { showConversation = true }
             }
         }
+        .onChange(of: store.asistenteAbierto) { _, abierto in
+            if abierto {
+                showConversation = true
+            } else if store.selectedChannel == nil {
+                // Se apagó el chat privado con él abierto: de vuelta a la lista.
+                showConversation = false
+            }
+        }
         .onChange(of: showConversation) { _, shown in
-            if !shown { store.clearChannel() }
+            if !shown {
+                store.clearChannel()
+                store.cerrarChatPrivado()
+            }
         }
         .task { await initialLoad() }
+        .task { await store.refrescarEstadoAsistente() }
         .task(id: "\(store.selectedChannel?.id ?? 0)-\(screenActive)") { await pollLoop() }
         .task { await typingSweepLoop() }
         .modifier(ChatListSheets(
@@ -201,6 +224,9 @@ struct ChatView: View {
                 }
             }
         }
+        if filaAsistente {
+            NxAgrupada { ChatFilaAsistente { store.abrirChatPrivado() } }
+        }
         if store.channels.isEmpty && store.error == nil {
             NxEmptyState(
                 title: "Aún no hay conversaciones",
@@ -210,7 +236,8 @@ struct ChatView: View {
                 accionPrimaria: true,
                 onAction: { showNewConversation = true }
             )
-        } else if !store.channels.isEmpty && visibleChannels.isEmpty {
+        } else if !store.channels.isEmpty && visibleChannels.isEmpty && !filaAsistente {
+            // Si la búsqueda nombra al asistente, su fila es la coincidencia.
             NxEmptyState(
                 title: "Sin coincidencias",
                 subtitle: "Ninguna conversación coincide con la búsqueda o el filtro.",
@@ -286,6 +313,35 @@ struct ChatView: View {
             pendingPush = false
             if store.selectedChannel != nil { showConversation = true }
         }
+    }
+}
+
+// MARK: - Lo que se apila sobre la lista
+
+/// El chat privado con el asistente, los prospectos por hilo (canal «Prospectos») o la conversación de un canal.
+private struct ChatDestino: View {
+    @ObservedObject var store: ChatStore
+    /// Lo último que se mostró. Al volver a la lista ya no hay canal ni chat privado, y la pantalla que se va no
+    /// debe cambiarse por otra a media animación.
+    @State private var ultimo: Tipo = .conversacion
+
+    private enum Tipo { case asistente, mesa, conversacion }
+
+    private var tipo: Tipo {
+        if store.asistenteAbierto { return .asistente }
+        guard store.selectedChannel != nil else { return ultimo }
+        return ChatMesa.esMesa(store.channelSlug) ? .mesa : .conversacion
+    }
+
+    var body: some View {
+        Group {
+            switch tipo {
+            case .asistente: AsistentePrivadoView(chat: store)
+            case .mesa: ChatMesaView(chat: store)
+            case .conversacion: ChatConversationView(store: store)
+            }
+        }
+        .onChange(of: tipo, initial: true) { _, nuevo in ultimo = nuevo }
     }
 }
 

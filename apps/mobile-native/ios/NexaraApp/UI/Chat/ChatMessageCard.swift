@@ -145,7 +145,8 @@ struct ChatMessageCard: View {
     var cita: ChatV2Rules.Cita? = nil
     let actions: ChatMessageActions
 
-    private var isOwn: Bool { msg.authorId == currentUserId }
+    /// Una respuesta que el Asistente NEXARA publicó en el grupo no es de nadie del canal: nunca «mía».
+    private var isOwn: Bool { !msg.asistente && msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
     private var textoVisible: String {
         ChatV2Rules.textoVisible(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
@@ -177,14 +178,22 @@ struct ChatMessageCard: View {
     }
 
     /// La cara de quien escribe junto a su burbuja (paridad con Android, 07-12): solo en mensajes ajenos de un canal,
-    /// no en un directo (ahí ya se sabe quién es) ni en la vista compacta.
-    private var conCara: Bool { !isOwn && mostrarAutor && !compact }
+    /// no en un directo (ahí ya se sabe quién es) ni en la vista compacta. El asistente lleva la suya siempre: en un
+    /// directo su respuesta no es de la otra persona.
+    private var conCara: Bool { !isOwn && (mostrarAutor || msg.asistente) && !compact }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             if conCara {
-                NxAvatar(nombre: msg.authorName, url: msg.authorAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
-                    .accessibilityHidden(true)
+                if msg.asistente {
+                    // Quieto: en un canal puede haber muchas respuestas suyas a la vista.
+                    PresenciaAsistente(talla: 26, quieta: true)
+                        .frame(width: 30, height: 30)
+                        .accessibilityHidden(true)
+                } else {
+                    NxAvatar(nombre: msg.authorName, url: msg.authorAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
+                        .accessibilityHidden(true)
+                }
             }
             ChatV2AnchoMaximo(fraccion: compact ? 1 : ChatV2Rules.anchoMaximoBurbuja) {
                 bubble
@@ -236,10 +245,18 @@ struct ChatMessageCard: View {
 
     @ViewBuilder
     private var header: some View {
-        let mostrarNombre = !isOwn && mostrarAutor
+        let mostrarNombre = !isOwn && (mostrarAutor || msg.asistente)
         if mostrarNombre || pinned || msg.isPinned {
             HStack(alignment: .center, spacing: 4) {
-                if mostrarNombre {
+                if mostrarNombre && msg.asistente {
+                    // El asistente no es una persona del canal: su nombre en el color de la marca y la marca «IA».
+                    Text(ChatAsistente.nombre)
+                        .font(NxV2Type.notaFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    ChatInsigniaIA()
+                } else if mostrarNombre {
                     // Cada persona, su color (el de su avatar), como Android: en un grupo se ve quién habla sin leer.
                     Text(msg.authorName.nilIfEmpty ?? "Usuario")
                         .font(NxV2Type.notaFuerte)
@@ -456,6 +473,15 @@ struct ChatMessageCard: View {
 
     private var meta: some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Respuesta del asistente en el grupo: quién la pidió y que la ve todo el grupo (como la web).
+            if msg.asistente, let pie = ChatAsistente.pieDePedido(
+                pedidoPorId: msg.pedidoPorId, pedidoPorNombre: msg.pedidoPorNombre, yoId: currentUserId
+            ) {
+                Text(pie)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(metaText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 8) {
                 Text(ChatTime.messageTime(msg.createdAt))
                     .font(NxV2Type.nota)

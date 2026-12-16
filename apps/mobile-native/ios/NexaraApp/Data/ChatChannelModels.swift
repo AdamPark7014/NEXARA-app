@@ -160,6 +160,11 @@ struct ChatMessageRow: Identifiable, Equatable {
     var receipt: ChatReceiptRow? = nil
     /// Carril de la sala del cliente donde vive el mensaje (`nil` = todo el canal). Ver `ChatSala.swift`.
     var audienciaId: Int64? = nil
+    /// Respuesta del Asistente NEXARA publicada en el grupo: su autor visible es el asistente, no una persona.
+    var asistente: Bool = false
+    /// Quién le preguntó al asistente (solo en sus respuestas publicadas).
+    var pedidoPorId: Int64? = nil
+    var pedidoPorNombre: String = ""
 
     var isPinned: Bool { !pinnedAt.isEmpty }
     var isEdited: Bool { !editedAt.isEmpty }
@@ -189,6 +194,11 @@ struct ChatMessageRow: Identifiable, Equatable {
         receipt = (raw["receipt"] as? [String: Any]).map { ChatReceiptRow(raw: $0) }
         let audiencia = StockParse.int64(raw["audienciaId"]) ?? 0
         audienciaId = audiencia > 0 ? audiencia : nil
+        asistente = ChatJSON.bool(raw["asistente"])
+        if let pedido = raw["pedidoPor"] as? [String: Any], let quien = StockParse.int64(pedido["id"]) {
+            pedidoPorId = quien
+            pedidoPorNombre = StockParse.str(pedido["nombre"])
+        }
     }
 }
 

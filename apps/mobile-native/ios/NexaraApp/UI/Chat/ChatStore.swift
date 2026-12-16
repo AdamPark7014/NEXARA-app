@@ -216,6 +216,15 @@ final class ChatStore: ObservableObject {
     /// Texto que vuelve al redactor porque el asistente no pudo contestar.
     @Published var draftRestore: String?
 
+    // MARK: Chat privado y grupos del asistente (16-12-2026)
+    /// Qué tiene encendido el asistente (`GET chat/asistente/estado`). `nil` = aún no se sabe o el API es anterior:
+    /// queda lo de siempre (`@asistente` solo en #general, con respuesta privada y sin publicar).
+    @Published private(set) var asistenteEstado: ChatEstadoAsistente?
+    /// El chat privado «Asistente NEXARA» está abierto: ocupa el lugar de la conversación.
+    @Published private(set) var asistenteAbierto = false
+    /// Canales donde el asistente está contestando una mención (`modo: "grupo"`).
+    @Published private(set) var asistenteContestando: Set<Int64> = []
+
     // MARK: Acciones de canal
     @Published var showCreateChannel = false
     @Published var showDmPicker = false
@@ -245,6 +254,8 @@ final class ChatStore: ObservableObject {
     private var ligasEnVuelo = Set<String>()
     /// Refs que fallaron y cuándo: se reintentan pasados 30 s, no en cada sondeo.
     private var ligasFallidas: [String: Date] = [:]
+    /// Lo que el asistente contestó en su chat privado: sus ligas piden tarjeta con el mismo caché del chat.
+    private var textosDelChatPrivado: [String] = []
 
     init() {
         let user = SessionStore.shared.currentUser
@@ -456,6 +467,9 @@ final class ChatStore: ObservableObject {
     func openChannel(_ channel: ChatChannelRow, aroundMessageId: Int64?, openThreadOf: Int64?) {
         joinRoom(channel.id)
         selectedChannel = channel
+        // Un canal y el chat privado no se ven a la vez (así se abre un directo desde el chat privado).
+        if asistenteAbierto { asistenteAbierto = false }
+        textosDelChatPrivado = []
         messages = []
         hasMore = false
         pagedOlder = false
@@ -774,9 +788,13 @@ final class ChatStore: ObservableObject {
             guardiaPendiente = ChatGuardiaPendiente(texto: clean, parentId: effectiveParent, carril: carril, motivos: motivos)
             return false
         }
-        // `@asistente` en #general no se publica: va al asistente y solo lo ve
-        // quien pregunta. Si falla, el texto vuelve al redactor (`draftRestore`).
-        if ChatAsistente.debePreguntar(clean, slug: channelSlug, parentId: effectiveParent, conAdjunto: false) {
+        // Lo que se le dice a `@asistente`. Con un API anterior, en #general no se publica: va al asistente y solo
+        // lo ve quien pregunta (si falla, el texto vuelve al redactor, `draftRestore`). Con los grupos encendidos se
+        // publica como cualquier mensaje y después se le pregunta.
+        let destino = ChatAsistente.destino(
+            clean, slug: channelSlug, parentId: effectiveParent, conAdjunto: false, estado: asistenteEstado
+        )
+        if destino == .preguntarSinPublicar {
             preguntarAsistente(clean, channelId: channel.id)
             return true
         }
@@ -800,6 +818,8 @@ final class ChatStore: ObservableObject {
             }
             applySent(msg, parentId: effectiveParent)
             sending = false
+            // Solo con el mensaje ya publicado: uno en cola (sin señal) salió arriba y no pregunta nada.
+            if destino == .publicarYPreguntar { preguntarEnGrupo(clean, channelId: channel.id) }
             await refreshMessages(channelId: channel.id)
             return true
         } catch {
@@ -1024,6 +1044,7 @@ final class ChatStore: ObservableObject {
         bodies += threadReplies.map(\.body)
         bodies += pinnedMessages.map(\.body)
         bodies += asistenteTurnos.compactMap { $0.respuesta?.texto }
+        bodies += textosDelChatPrivado
         let ahora = Date()
         let faltan = ChatLigas.refsDeMensajes(bodies).filter { ref in
             if ligasEnVuelo.contains(ref) { return false }
@@ -1049,23 +1070,26 @@ final class ChatStore: ObservableObject {
         ligaTarjetas = nuevas
     }
 
-    // MARK: Asistente de #general
+    // MARK: Asistente en un canal
 
-    /// Manda la pregunta al asistente (`POST chat/asistente`). Nada se publica en
-    /// el canal; la respuesta solo se ve en el panel de este teléfono. Si el API
-    /// falla, el aviso queda en el panel y el texto vuelve al redactor.
+    /// Pregunta privada al asistente desde un canal (`POST chat/asistente`). Nada se publica; la respuesta solo se ve
+    /// en el panel de este teléfono. Con el chat privado encendido va con `modo: "privado"` y queda guardada en él;
+    /// con un API anterior es la de siempre. Si el API falla, el aviso queda en el panel y el texto vuelve al redactor.
     func preguntarAsistente(_ texto: String, channelId: Int64) {
         let id = "a-\(Int(Date().timeIntervalSince1970 * 1000))-\(Int.random(in: 1000...9999))"
-        var turnos = asistenteTurnos + [ChatTurnoAsistente(id: id, pregunta: texto, estado: .esperando)]
-        if turnos.count > ChatAsistente.maxTurnos { turnos.removeFirst(turnos.count - ChatAsistente.maxTurnos) }
-        asistenteTurnos = turnos
+        agregarTurno(ChatTurnoAsistente(id: id, pregunta: texto, estado: .esperando, canalId: channelId))
+        let modo = asistenteEstado?.privado == true ? ChatAsistente.modoPrivado : nil
         Task {
             do {
-                let respuesta = try await ChatRepository.shared.preguntarAsistente(texto: texto, channelId: channelId)
+                let respuesta = try await ChatRepository.shared.preguntarAsistente(
+                    texto: texto, channelId: channelId, modo: modo
+                )
                 actualizarTurno(id) { turno in
                     turno.estado = .listo
                     turno.respuesta = respuesta
                 }
+                // Le queda una pregunta abierta menos (o las mismas, si la contestó el código).
+                await refrescarEstadoAsistente()
             } catch {
                 let mensaje = error.toUserMessage(fallback: "El asistente no respondió.")
                 actualizarTurno(id) { turno in
@@ -1077,6 +1101,12 @@ final class ChatStore: ObservableObject {
         }
     }
 
+    private func agregarTurno(_ turno: ChatTurnoAsistente) {
+        var turnos = asistenteTurnos + [turno]
+        if turnos.count > ChatAsistente.maxTurnos { turnos.removeFirst(turnos.count - ChatAsistente.maxTurnos) }
+        asistenteTurnos = turnos
+    }
+
     private func actualizarTurno(_ id: String, _ cambio: (inout ChatTurnoAsistente) -> Void) {
         asistenteTurnos = asistenteTurnos.map { turno in
             guard turno.id == id else { return turno }
@@ -1086,13 +1116,85 @@ final class ChatStore: ObservableObject {
         }
     }
 
-    /// Sugerencia tocada en el panel: se pregunta igual que si se hubiera escrito.
+    /// Sugerencia tocada en el panel: una pregunta privada. Con el chat privado encendido va tal cual (y se guarda en
+    /// él); con un API anterior solo existe en #general y lleva la mención, como si se hubiera escrito.
     func preguntarSugerencia(_ sugerencia: String) {
-        guard let channel = selectedChannel, isGeneral,
-              !sugerencia.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        preguntarAsistente(ChatAsistente.textoDeSugerencia(sugerencia), channelId: channel.id)
+        let limpia = sugerencia.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let channel = selectedChannel, !limpia.isEmpty else { return }
+        let privado = asistenteEstado?.privado == true
+        guard privado || isGeneral else { return }
+        preguntarAsistente(privado ? limpia : ChatAsistente.textoDeSugerencia(limpia), channelId: channel.id)
     }
 
+    /// Grupos encendidos: el mensaje con `@asistente` ya se publicó como cualquiera; ahora se le pregunta
+    /// (`modo: "grupo"`). Lo que el asistente puede decirle a todos lo publica él en el canal; lo personal llega al
+    /// panel, solo para quien preguntó y con el porqué. Si falla, el aviso queda en el panel: el mensaje ya salió.
+    private func preguntarEnGrupo(_ texto: String, channelId: Int64) {
+        asistenteContestando.insert(channelId)
+        Task {
+            let id = "g-\(Int(Date().timeIntervalSince1970 * 1000))-\(Int.random(in: 1000...9999))"
+            do {
+                let respuesta = try await ChatRepository.shared.preguntarAsistente(
+                    texto: texto, channelId: channelId, modo: ChatAsistente.modoGrupo
+                )
+                asistenteContestando.remove(channelId)
+                if respuesta.publicado, let publicado = respuesta.mensaje {
+                    // Suele llegar antes por el socket: `merge` no lo repite.
+                    if selectedChannel?.id == channelId { messages = merge(messages, [publicado]) }
+                } else {
+                    agregarTurno(ChatTurnoAsistente(
+                        id: id, pregunta: texto, estado: .listo, respuesta: respuesta, canalId: channelId
+                    ))
+                }
+                await refrescarEstadoAsistente()
+            } catch {
+                asistenteContestando.remove(channelId)
+                agregarTurno(ChatTurnoAsistente(
+                    id: id, pregunta: texto, estado: .error,
+                    error: error.toUserMessage(fallback: "El asistente no respondió: intenta de nuevo."),
+                    canalId: channelId
+                ))
+            }
+        }
+    }
+
+    // MARK: Chat privado «Asistente NEXARA»
+
+    /// Qué tiene encendido el asistente y cuántas preguntas abiertas le quedan hoy a la persona. Un API anterior no
+    /// lo dice (`nil`): queda lo de siempre. Si la lectura falla se conserva lo que había: el asistente no se apaga
+    /// por una mala señal.
+    func refrescarEstadoAsistente() async {
+        do {
+            let estado = try await ChatRepository.shared.estadoAsistente()
+            // Sin cambio no se publica nada: la lista y la conversación no se vuelven a pintar por esto.
+            if estado != asistenteEstado { asistenteEstado = estado }
+            // Si dirección apagó el chat privado con él abierto, se vuelve a la lista.
+            if estado?.privado != true, asistenteAbierto { asistenteAbierto = false }
+        } catch {
+            // Se conserva lo que había.
+        }
+    }
+
+    /// Abre el chat privado (la fila fijada arriba de la lista).
+    func abrirChatPrivado() {
+        guard asistenteEstado?.privado == true else { return }
+        asistenteAbierto = true
+        if selectedChannel != nil { clearChannel() }
+    }
+
+    func cerrarChatPrivado() {
+        if asistenteAbierto { asistenteAbierto = false }
+        textosDelChatPrivado = []
+    }
+
+    /// Tarjetas de las ligas que traen las respuestas del chat privado: mismo caché y mismos reintentos del chat.
+    func pedirLigas(de textos: [String]) {
+        guard textos != textosDelChatPrivado else { return }
+        textosDelChatPrivado = textos
+        scheduleLigas()
+    }
+
+    /// Cierra el panel de respuestas privadas del canal (la «x» del panel).
     func cerrarAsistente() {
         asistenteTurnos = []
         asistentePropuestas = [:]

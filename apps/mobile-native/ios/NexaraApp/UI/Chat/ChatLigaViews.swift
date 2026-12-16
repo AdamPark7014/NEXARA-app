@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Tarjetas de las ligas de un mensaje y panel del asistente de #general —
+// Tarjetas de las ligas de un mensaje y panel del asistente sobre el redactor de un canal —
 // paridad Android `ui/chat/ChatLigaViews.kt` y la web
 // (`apps/web/components/chat/EntityCards.tsx`, `AsistentePanel.tsx`).
 
@@ -331,8 +331,9 @@ private struct ChatLigaCard: View {
 
 // MARK: - Asistente
 
-/// Conversación con el asistente dentro de #general, encima del redactor. Solo
-/// la ve quien pregunta y se borra al cerrar la app: el canal no recibe nada.
+/// Lo que el asistente le contestó en privado a esta persona en el canal abierto, encima del redactor: la respuesta
+/// de un API anterior en #general o, con los grupos encendidos, lo que no se podía publicar a la vista de todos (con
+/// el porqué). Solo la ve quien pregunta y se borra al cerrar la app.
 /// Las propuestas de «asígnale a…» se crean una por una con «Crear», nunca solas.
 private struct ChatAsistenteAltoKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
@@ -346,14 +347,20 @@ struct ChatAsistentePanel: View {
     /// Alto del contenido: el panel crece con él hasta 300 pt y luego se desplaza.
     @State private var alto: CGFloat = 0
 
+    /// Cada canal enseña solo lo suyo (un turno sin canal es de un API anterior: se ve donde esté).
+    private var turnos: [ChatTurnoAsistente] {
+        let canal = store.selectedChannel?.id
+        return store.asistenteTurnos.filter { $0.canalId == nil || $0.canalId == canal }
+    }
+
     var body: some View {
-        if !store.asistenteTurnos.isEmpty {
+        if !turnos.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
-                            ForEach(store.asistenteTurnos) { turno in
+                            ForEach(turnos) { turno in
                                 turnoView(turno)
                                     .id(turno.id)
                             }
@@ -368,7 +375,7 @@ struct ChatAsistentePanel: View {
                     }
                     .frame(height: min(max(alto, 44), 300))
                     .onPreferenceChange(ChatAsistenteAltoKey.self) { alto = $0 }
-                    .onChange(of: store.asistenteTurnos) { _, turnos in
+                    .onChange(of: store.asistenteTurnos) { _, _ in
                         guard let ultimo = turnos.last?.id else { return }
                         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ultimo, anchor: .bottom) }
                     }
@@ -389,13 +396,9 @@ struct ChatAsistentePanel: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.brandText)
+            PresenciaAsistente(talla: 22, quieta: true)
                 .frame(width: 26, height: 26)
-                .background(NxColors.brandSoft, in: Circle())
-                .accessibilityHidden(true)
-            Text("Asistente NEXARA")
+            Text(ChatAsistente.nombre)
                 .font(NxType.titleSmall.weight(.bold))
                 .foregroundStyle(NxColors.fg)
             Text("Solo tú lo ves")
@@ -461,6 +464,16 @@ struct ChatAsistentePanel: View {
 
     @ViewBuilder
     private func respuestaView(_ turno: ChatTurnoAsistente, _ respuesta: ChatRespuestaAsistente) -> some View {
+        // Se le arrobó en un grupo y contestó en privado: dice por qué solo lo ve quien preguntó.
+        if let aviso = respuesta.aviso {
+            Text(aviso)
+                .font(NxType.labelSmall)
+                .foregroundStyle(NxColors.brandText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        }
         Text(ChatMarkup.attributed(respuesta.texto, primary: NxColors.fg, mention: NxColors.brand))
             .font(NxType.bodyMedium)
             .tint(NxColors.brand)
@@ -468,7 +481,12 @@ struct ChatAsistentePanel: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         ChatLigaCards(body: respuesta.texto)
         ForEach(Array(respuesta.propuestas.enumerated()), id: \.offset) { indice, propuesta in
-            propuestaView(turno: turno, indice: indice, propuesta: propuesta)
+            ChatPropuestaVista(
+                propuesta: propuesta,
+                estado: store.asistentePropuestas[ChatStore.clavePropuesta(turno.id, indice)],
+                onCrear: { store.crearPropuesta(turnoId: turno.id, indice: indice, propuesta: propuesta) },
+                onDescartar: { store.descartarPropuesta(turnoId: turno.id, indice: indice) }
+            )
         }
         if !respuesta.sugerencias.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -491,14 +509,21 @@ struct ChatAsistentePanel: View {
                 }
             }
         }
-        Text(ChatAsistente.etiquetaFuente(respuesta.fuente))
+        Text(ChatAsistente.fuenteEnPalabras(respuesta.fuente, base: respuesta.base))
             .font(NxType.labelSmall)
             .foregroundStyle(NxColors.muted)
     }
+}
 
-    @ViewBuilder
-    private func propuestaView(turno: ChatTurnoAsistente, indice: Int, propuesta: ChatPropuestaAsistente) -> some View {
-        let estado = store.asistentePropuestas[ChatStore.clavePropuesta(turno.id, indice)]
+/// Una propuesta de «asígnale a…»: se crea solo al tocar «Crear», nunca sola. La usan el panel del canal y el chat
+/// privado del asistente; cada uno guarda en qué va (`estado`) y hace la llamada.
+struct ChatPropuestaVista: View {
+    let propuesta: ChatPropuestaAsistente
+    let estado: ChatCreacionPropuesta?
+    let onCrear: () -> Void
+    let onDescartar: () -> Void
+
+    var body: some View {
         if estado != .descartada {
             VStack(alignment: .leading, spacing: 4) {
                 Text(propuesta.titulo)
@@ -519,7 +544,7 @@ struct ChatAsistentePanel: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
-                acciones(turno: turno, indice: indice, propuesta: propuesta, estado: estado)
+                acciones
                 if case .fallo(let mensaje) = estado {
                     Text(mensaje)
                         .font(NxType.bodySmall)
@@ -537,12 +562,7 @@ struct ChatAsistentePanel: View {
     }
 
     @ViewBuilder
-    private func acciones(
-        turno: ChatTurnoAsistente,
-        indice: Int,
-        propuesta: ChatPropuestaAsistente,
-        estado: ChatCreacionPropuesta?
-    ) -> some View {
+    private var acciones: some View {
         switch estado {
         case .creada(let id, let anNumber):
             Button(anNumber.map { "Creada \($0) · Abrir" } ?? "Creada · Abrir") {
@@ -556,17 +576,13 @@ struct ChatAsistentePanel: View {
         default:
             let creando = estado == .creando
             HStack(spacing: 4) {
-                Button(creando ? "Creando…" : "Crear") {
-                    store.crearPropuesta(turnoId: turno.id, indice: indice, propuesta: propuesta)
-                }
-                .buttonStyle(ChatTextButtonStyle())
-                .disabled(creando || !propuesta.faltantes.isEmpty)
-                .opacity(creando || !propuesta.faltantes.isEmpty ? 0.45 : 1)
-                Button("Descartar") {
-                    store.descartarPropuesta(turnoId: turno.id, indice: indice)
-                }
-                .buttonStyle(ChatTextButtonStyle(color: NxColors.muted))
-                .disabled(creando)
+                Button(creando ? "Creando…" : "Crear", action: onCrear)
+                    .buttonStyle(ChatTextButtonStyle())
+                    .disabled(creando || !propuesta.faltantes.isEmpty)
+                    .opacity(creando || !propuesta.faltantes.isEmpty ? 0.45 : 1)
+                Button("Descartar", action: onDescartar)
+                    .buttonStyle(ChatTextButtonStyle(color: NxColors.muted))
+                    .disabled(creando)
             }
         }
     }

@@ -319,22 +319,80 @@ final class ChatRepository {
         return out
     }
 
-    /// POST `chat/asistente`: la respuesta es solo para quien pregunta; nada se
-    /// publica en el canal. El API rechaza cualquier canal que no sea #general.
-    func preguntarAsistente(texto: String, channelId: Int64) async throws -> ChatRespuestaAsistente {
+    /// POST `chat/asistente`. Sin `modo` (API anterior) la respuesta es solo para quien pregunta y nada se publica ni
+    /// se guarda. Con `"privado"` va a su chat privado (el canal no cuenta); con `"grupo"` es una mención en
+    /// `channelId` y puede publicarse ahí.
+    func preguntarAsistente(texto: String, channelId: Int64?, modo: String? = nil) async throws -> ChatRespuestaAsistente {
         struct Body: Encodable {
             let texto: String
-            let channelId: Int64
+            let channelId: Int64?
+            let modo: String?
         }
         let limpio = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
-        let data = try await api.postJSON("chat/asistente", body: Body(texto: limpio, channelId: channelId))
+        let canal = modo == ChatAsistente.modoPrivado ? nil : channelId
+        let data = try await api.postJSON("chat/asistente", body: Body(texto: limpio, channelId: canal, modo: modo))
         return ChatRespuestaAsistente(raw: ConsoleHelpers.decodeMap(data))
     }
 
-    /// GET `chat/asistente/estado`: si el asistente está disponible y si hay IA.
-    func estadoAsistente() async throws -> (disponible: Bool, ia: Bool) {
-        let map = ConsoleHelpers.decodeMap(try await api.get("chat/asistente/estado"))
-        return (ChatJSON.bool(map["disponible"]), ChatJSON.bool(map["ia"]))
+    /// GET `chat/asistente/estado`: qué tiene encendido el asistente y el cupo del día. `nil` con un API anterior.
+    func estadoAsistente() async throws -> ChatEstadoAsistente? {
+        ChatAsistente.estadoDe(raw: ConsoleHelpers.decodeMap(try await api.get("chat/asistente/estado")))
+    }
+
+    /// GET `chat/asistente/conversacion`: la conversación privada, del mensaje más viejo al más nuevo. `antesDe` es
+    /// el id del más viejo ya cargado.
+    func conversacionAsistente(antesDe: Int64? = nil) async throws -> ChatConversacionAsistente {
+        var q: [String: String] = [:]
+        if let antesDe, antesDe > 0 { q["antesDe"] = String(antesDe) }
+        let map = ConsoleHelpers.decodeMap(try await api.get("chat/asistente/conversacion", query: q))
+        let mensajes = ((map["mensajes"] as? [[String: Any]]) ?? []).map { ChatMensajeAsistente(raw: $0) }.filter { $0.id > 0 }
+        return ChatConversacionAsistente(mensajes: mensajes, hayMas: ChatJSON.bool(map["hayMas"]))
+    }
+
+    /// DELETE `chat/asistente/conversacion`: borra de verdad lo que la persona preguntó y lo que se le contestó.
+    func borrarConversacionAsistente() async throws {
+        try await api.delete("chat/asistente/conversacion")
+    }
+
+    // MARK: Mesa de clientes (un hilo privado por prospecto, 16-12-2026)
+
+    /// GET `chat/mesa-clientes`: los hilos que la persona puede ver.
+    func mesaClientes() async throws -> ChatMesaLista {
+        ChatMesaLista(raw: ConsoleHelpers.decodeMap(try await api.get("chat/mesa-clientes")))
+    }
+
+    /// GET `chat/mesa-clientes/:leadId/mensajes`: las notas del hilo, de la más vieja a la más nueva.
+    func mesaMensajes(leadId: Int64) async throws -> [ChatMesaMensaje] {
+        let map = ConsoleHelpers.decodeMap(try await api.get("chat/mesa-clientes/\(leadId)/mensajes"))
+        return ((map["mensajes"] as? [[String: Any]]) ?? []).map { ChatMesaMensaje(raw: $0) }.filter { $0.id > 0 }
+    }
+
+    /// POST `chat/mesa-clientes/:leadId/mensajes`: guarda una nota en el hilo (solo en línea).
+    func mesaEscribir(leadId: Int64, texto: String) async throws -> ChatMesaMensaje {
+        struct Body: Encodable { let texto: String }
+        let limpio = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(8000))
+        let data = try await api.postJSON("chat/mesa-clientes/\(leadId)/mensajes", body: Body(texto: limpio))
+        let nota = ChatMesaMensaje(raw: ConsoleHelpers.decodeMap(data))
+        guard nota.id > 0 else { throw ApiError.http(-1, "No se guardó la nota") }
+        return nota
+    }
+
+    /// GET `chat/mesa-clientes/personal`: a quién puede agregar gerencia a un hilo.
+    func mesaPersonal() async throws -> [ChatMesaPersonal] {
+        ApiClient.decodeMapList(try await api.get("chat/mesa-clientes/personal"))
+            .map { ChatMesaPersonal(raw: $0) }
+            .filter { $0.id > 0 }
+    }
+
+    /// POST `chat/mesa-clientes/:leadId/personas`: gerencia mete a alguien al hilo.
+    func mesaAgregar(leadId: Int64, userId: Int64) async throws {
+        struct Body: Encodable { let userId: Int64 }
+        _ = try await api.postJSON("chat/mesa-clientes/\(leadId)/personas", body: Body(userId: userId))
+    }
+
+    /// DELETE `chat/mesa-clientes/:leadId/personas/:userId`: gerencia saca a alguien del hilo.
+    func mesaQuitar(leadId: Int64, userId: Int64) async throws {
+        try await api.delete("chat/mesa-clientes/\(leadId)/personas/\(userId)")
     }
 
     /// POST `activities` con el cuerpo de una propuesta del asistente (la persona

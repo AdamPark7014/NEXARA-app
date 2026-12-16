@@ -139,15 +139,37 @@ struct ChatPropuestaAsistente: Equatable {
     }
 }
 
-/// Respuesta de `POST chat/asistente`. Solo la ve quien preguntó.
+/// A quién preguntarle cuando el asistente no tiene el dato (abre un mensaje directo).
+struct ChatContactoAsistente: Equatable {
+    let id: Int64
+    let nombre: String
+    /// `jefe` o `rh`.
+    let motivo: String
+}
+
+/// Respuesta de `POST chat/asistente`. Sin `modo` (API anterior) solo la ve quien preguntó.
 struct ChatRespuestaAsistente: Equatable {
     let intencion: String
     /// `codigo`: reglas y base de datos; `ia`: Claude por la puerta.
     let fuente: String
     /// Markdown del chat: sus ligas `[…](/erp/…)` se pintan como tarjetas.
     let texto: String
-    let sugerencias: [String]
+    var sugerencias: [String]
     let propuestas: [ChatPropuestaAsistente]
+    // Solo vienen cuando se pregunta con `modo` (chat privado y grupos, 16-12-2026).
+    /// Id de la respuesta en la conversación privada (`nil` si no se guardó).
+    let id: Int64?
+    /// En un grupo: la respuesta se publicó en el canal (viene en `mensaje`).
+    let publicado: Bool
+    /// Solo la ve quien preguntó.
+    let privado: Bool
+    /// Por qué no se publicó en el grupo, para pintarlo junto a la respuesta.
+    let aviso: String?
+    /// El mensaje publicado en el grupo, igual que llega por el socket.
+    let mensaje: ChatMessageRow?
+    let contacto: ChatContactoAsistente?
+    /// De dónde salió una respuesta de la IA: `plataforma`, `empresa`, `oficio` o `datos`.
+    let base: String?
 
     init(raw: [String: Any]) {
         intencion = StockParse.str(raw["intencion"])
@@ -156,7 +178,56 @@ struct ChatRespuestaAsistente: Equatable {
         sugerencias = ((raw["sugerencias"] as? [Any]) ?? []).map { StockParse.str($0) }.filter { !$0.isEmpty }
         let accion = raw["accion"] as? [String: Any]
         propuestas = ((accion?["propuestas"] as? [[String: Any]]) ?? []).map(ChatPropuestaAsistente.init)
+        let guardado = StockParse.int64(raw["id"]) ?? 0
+        id = guardado > 0 ? guardado : nil
+        publicado = ChatJSON.bool(raw["publicado"])
+        privado = ChatJSON.bool(raw["privado"])
+        aviso = StockParse.str(raw["aviso"]).nilIfEmpty
+        if let crudo = raw["mensaje"] as? [String: Any] {
+            let fila = ChatMessageRow(raw: crudo)
+            mensaje = fila.id > 0 ? fila : nil
+        } else {
+            mensaje = nil
+        }
+        if let c = raw["contacto"] as? [String: Any], let quien = StockParse.int64(c["id"]), quien > 0 {
+            contacto = ChatContactoAsistente(id: quien, nombre: StockParse.str(c["nombre"]), motivo: StockParse.str(c["motivo"]))
+        } else {
+            contacto = nil
+        }
+        base = StockParse.str(raw["base"]).nilIfEmpty
     }
+}
+
+/// Un renglón guardado de la conversación privada con el asistente (`GET chat/asistente/conversacion`).
+struct ChatMensajeAsistente: Equatable {
+    let id: Int64
+    /// `persona` o `asistente`.
+    let rol: String
+    let texto: String
+    var fuente: String? = nil
+    /// Se preguntó arrobando al asistente en este canal y se contestó en privado.
+    var canalId: Int64? = nil
+    let createdAt: String
+}
+
+extension ChatMensajeAsistente {
+    init(raw: [String: Any]) {
+        let canal = StockParse.int64(raw["canalId"]) ?? 0
+        self.init(
+            id: StockParse.int64(raw["id"]) ?? 0,
+            rol: StockParse.str(raw["rol"]),
+            texto: StockParse.str(raw["texto"]),
+            fuente: StockParse.str(raw["fuente"]).nilIfEmpty,
+            canalId: canal > 0 ? canal : nil,
+            createdAt: StockParse.str(raw["createdAt"])
+        )
+    }
+}
+
+/// Una página de la conversación privada, del mensaje más viejo al más nuevo.
+struct ChatConversacionAsistente {
+    let mensajes: [ChatMensajeAsistente]
+    let hayMas: Bool
 }
 
 /// Resultado de crear la actividad de una propuesta.

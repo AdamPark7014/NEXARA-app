@@ -250,6 +250,11 @@ final class ApiClient {
         // Chat: el asistente de #general y las tarjetas de las ligas son consultas del momento
         // (Android `SOLO_EN_LINEA`). Encoladas, la respuesta llegaría a nadie.
         if path == "chat/asistente" || path == "chat/ligas" { return true }
+        // Borrar la conversación con el asistente: encolado, se borraría también lo que se pregunte después.
+        if path.hasPrefix("chat/asistente/") { return true }
+        // Mesa de clientes: la nota del hilo de un prospecto y quién entra o sale del hilo las decide el API en el
+        // momento (¿sigue en el hilo?, ¿lleva la mesa?). Sin señal se avisa y la nota se queda en la caja.
+        if path.hasPrefix("chat/mesa-clientes/") { return true }
         // Pagos a empleados mueve dinero: reenviado después daría por hecho un pago y una
         // póliza que el servidor todavía puede rechazar. Lo mismo decidir una cotización.
         if path.hasPrefix("employee-payments") { return true }
