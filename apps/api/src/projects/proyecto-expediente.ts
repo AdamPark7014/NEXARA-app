@@ -176,6 +176,62 @@ export function asistenciasDelProyecto(sesiones: SesionFila[], nombres: Map<numb
     .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre));
 }
 
+export type TrayectoFila = {
+  userId: number; activityId: number; tipo: string; endedAt: Date | null; finMotivo: string | null; endLat: unknown; endLng: unknown;
+};
+export type ChecadaFila = { userId: number; type: string; timestamp: Date; workDate: Date | null };
+
+/** Solo estos cierres del trayecto de ida son una llegada al sitio: lo marcó, o inició la actividad al llegar. */
+const LLEGO = new Set(['LLEGADA', 'INICIO']);
+
+/**
+ * Entrada y salida del proyecto, aparte de la asistencia del día (Adam, 13-12-2026, punto 3.14: «su entrada
+ * a trabajar, su salida de trabajar, pero al mismo tiempo su entrada y salida del proyecto»).
+ * No pide un toque más a quien está en campo: la llegada es cuando marcó que llegó al sitio (trayecto de
+ * ida) y, si no hubo trayecto, el inicio de su primera actividad del proyecto; la salida, cuando dejó de
+ * trabajar ahí. Al lado va la jornada general de ese día (sus checadas), para ver las dos cosas juntas.
+ */
+export function conEntradaYSalida<F extends ReturnType<typeof asistenciasDelProyecto>[number]>(
+  filas: F[],
+  trayectos: TrayectoFila[],
+  checadas: ChecadaFila[],
+) {
+  const llegadas = new Map<string, TrayectoFila & { endedAt: Date }>();
+  for (const t of trayectos) {
+    if (t.tipo !== 'IDA' || !t.endedAt || !LLEGO.has(t.finMotivo ?? '')) continue;
+    const clave = `${workDateKey(t.endedAt)}|${t.userId}`;
+    const previa = llegadas.get(clave);
+    if (!previa || t.endedAt < previa.endedAt) llegadas.set(clave, t as TrayectoFila & { endedAt: Date });
+  }
+  const jornadas = new Map<string, { entrada: Date | null; salida: Date | null }>();
+  for (const c of checadas) {
+    const dia = c.workDate ? c.workDate.toISOString().slice(0, 10) : workDateKey(c.timestamp);
+    const clave = `${dia}|${c.userId}`;
+    let j = jornadas.get(clave);
+    if (!j) jornadas.set(clave, (j = { entrada: null, salida: null }));
+    if (c.type === 'entrada' && (!j.entrada || c.timestamp < j.entrada)) j.entrada = c.timestamp;
+    if (c.type === 'salida' && (!j.salida || c.timestamp > j.salida)) j.salida = c.timestamp;
+  }
+  return filas.map((f) => {
+    const clave = `${f.dia}|${f.userId}`;
+    const t = llegadas.get(clave);
+    const porTrayecto = !!t && t.endedAt <= f.desde;
+    const llegada = porTrayecto ? t!.endedAt : f.desde;
+    const lat = t ? Number(t.endLat) : NaN;
+    const lng = t ? Number(t.endLng) : NaN;
+    const conGps = !!t && t.endLat != null && t.endLng != null && Number.isFinite(lat) && Number.isFinite(lng);
+    return {
+      ...f,
+      llegada,
+      llegadaPor: (porTrayecto ? 'trayecto' : 'actividad') as 'trayecto' | 'actividad',
+      llegadaGps: conGps ? { lat, lng } : null,
+      salida: f.hasta,
+      minutosEnSitio: f.hasta ? Math.max(0, Math.round((f.hasta.getTime() - llegada.getTime()) / 60000)) : null,
+      jornada: jornadas.get(clave) ?? { entrada: null, salida: null },
+    };
+  });
+}
+
 /** Conversión: de las cotizaciones que ya tuvieron respuesta, cuántas se aprobaron. */
 export function conversion(cotizaciones: { status: string }[]) {
   const aprobadas = cotizaciones.filter((c) => c.status === 'APPROVED').length;

@@ -58,6 +58,26 @@ function duracion(minutos: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
+type FilaAsistencia = ExpedienteProyecto["asistencias"][number];
+
+/**
+ * De qué hora a qué hora estuvo en el proyecto (punto 3.14). Con un servidor anterior, que no manda la
+ * llegada, se queda el texto de antes con las horas de sus sesiones de trabajo.
+ */
+function enElProyecto(a: FilaAsistencia): string {
+  if (!a.llegada) return a.enCurso ? `desde las ${hora(a.desde)}` : `${hora(a.desde)} a ${hora(a.hasta)}`;
+  const salida = a.salida ?? null;
+  return a.enCurso || !salida
+    ? `En el proyecto desde las ${hora(a.llegada)}`
+    : `En el proyecto de ${hora(a.llegada)} a ${hora(salida)}`;
+}
+
+/** La jornada general de ese día, aparte de lo que estuvo en el proyecto. Sin checada no se inventa una hora. */
+function jornadaDelDia(j: NonNullable<FilaAsistencia["jornada"]>): string {
+  if (!j.entrada) return "Sin checada de jornada ese día";
+  return j.salida ? `Jornada del día: ${hora(j.entrada)} a ${hora(j.salida)}` : `Jornada del día: desde las ${hora(j.entrada)}`;
+}
+
 const TONO_PRESTAMO: Record<string, "neutral" | "info" | "success" | "danger" | "warning"> = {
   PENDING: "warning",
   APPROVED: "info",
@@ -447,7 +467,7 @@ export default function SeccionExpediente({
     </RecordSection>
     <RecordSection
       title={<>Asistencias<span className={styles.conteo}>{datos.asistencias.length}</span></>}
-      subtitle="Quién trabajó cada día en las actividades del proyecto, según sus sesiones de trabajo."
+      subtitle="Cuándo llegó y salió cada quien del proyecto, cuánto trabajó ahí y, aparte, su jornada de ese día."
     >
       {datos.asistencias.length === 0 ? (
         <p className={styles.vacio}>Todavía nadie ha registrado trabajo en las actividades de este proyecto.</p>
@@ -460,7 +480,7 @@ export default function SeccionExpediente({
                   name={a.nombre}
                   subtitle={[
                     diaDeEmpresa(a.dia),
-                    a.enCurso ? `desde las ${hora(a.desde)}` : `${hora(a.desde)} a ${hora(a.hasta)}`,
+                    enElProyecto(a),
                     contar(a.actividades, "actividad", "actividades"),
                   ].join(" · ")}
                   size={32}
@@ -468,6 +488,7 @@ export default function SeccionExpediente({
               </div>
               <div className={styles.acciones}>
                 <strong className={styles.cifraFila}>{duracion(a.minutos)}</strong>
+                {a.jornada ? <span className={styles.meta}>{jornadaDelDia(a.jornada)}</span> : null}
                 {a.enCurso ? <Badge tone="info">En curso</Badge> : null}
               </div>
             </li>

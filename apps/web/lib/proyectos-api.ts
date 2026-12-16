@@ -812,6 +812,19 @@ export type ExpedienteProyecto = {
     minutos: number;
     actividades: number;
     enCurso: boolean;
+    /**
+     * Entrada y salida del proyecto, aparte de la asistencia del día (punto 3.14). Opcionales: un servidor
+     * anterior no los manda y el renglón se queda con `desde` y `hasta`.
+     */
+    /** Cuándo llegó al proyecto: marcó su llegada al sitio o, sin trayecto, inició su primera actividad. */
+    llegada?: string;
+    llegadaPor?: "trayecto" | "actividad";
+    llegadaGps?: { lat: number; lng: number } | null;
+    /** `null` mientras sigue en el proyecto. */
+    salida?: string | null;
+    minutosEnSitio?: number | null;
+    /** Su jornada general de ese día (checadas). Sin checada, los dos en `null`. */
+    jornada?: { entrada: string | null; salida: string | null };
   }[];
   /** Facturas a clientes del proyecto. `null` = quien mira no ve facturas: la sección no se pinta. */
   facturas: {

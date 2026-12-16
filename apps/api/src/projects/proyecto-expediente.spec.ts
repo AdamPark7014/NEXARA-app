@@ -3,6 +3,7 @@ import {
   conversion,
   cotizacionesDelProyecto,
   asistenciasDelProyecto,
+  conEntradaYSalida,
   facturasDelProyecto,
   genteDelProyecto,
   puedeVerFacturas,
@@ -149,5 +150,71 @@ describe('asistencias del proyecto', () => {
       ahora,
     );
     expect(filas.map((f) => f.dia)).toEqual(['2026-12-15', '2026-12-10']);
+  });
+});
+
+/**
+ * «Tienen que documentar su entrada a trabajar, su salida de trabajar, pero al mismo tiempo su entrada y
+ * salida del proyecto, porque pueden tener más actividades durante el día» (Adam, 13-12-2026, punto 3.14).
+ */
+describe('entrada y salida del proyecto, aparte de la asistencia del día', () => {
+  const nombres = new Map([[1, 'Antonio'], [2, 'Oscar']]);
+  const ahora = new Date('2026-12-16T20:00:00Z');
+  const ses = (userId: number, activityId: number, inicio: string, fin: string | null) => ({
+    userId, activityId, startedAt: new Date(inicio), endedAt: fin ? new Date(fin) : null,
+  });
+  const ida = (userId: number, fin: string | null, finMotivo: string | null, lat: number | null = null, lng: number | null = null) => ({
+    userId, activityId: 4, tipo: 'IDA', endedAt: fin ? new Date(fin) : null, finMotivo, endLat: lat, endLng: lng,
+  });
+  const checada = (userId: number, type: string, cuando: string) => ({
+    userId, type, timestamp: new Date(cuando), workDate: new Date(`${cuando.slice(0, 10)}T00:00:00Z`),
+  });
+  // Antonio trabajó en el proyecto de 10:00 a 16:00 de México el 15.
+  const filas = () => asistenciasDelProyecto([ses(1, 4, '2026-12-15T16:00:00Z', '2026-12-15T22:00:00Z')], nombres, ahora);
+
+  it('la llegada es cuando marcó que llegó al sitio, con su ubicación; la salida, cuando dejó de trabajar ahí', () => {
+    const [f] = conEntradaYSalida(filas(), [ida(1, '2026-12-15T15:40:00Z', 'LLEGADA', 19.04, -98.2)], []);
+    expect(f).toMatchObject({
+      llegada: new Date('2026-12-15T15:40:00Z'),
+      llegadaPor: 'trayecto',
+      llegadaGps: { lat: 19.04, lng: -98.2 },
+      salida: new Date('2026-12-15T22:00:00Z'),
+      minutosEnSitio: 380,
+      minutos: 360,
+    });
+  });
+
+  it('sin trayecto, la llegada es el inicio de su primera actividad del proyecto', () => {
+    const [f] = conEntradaYSalida(filas(), [], []);
+    expect(f).toMatchObject({ llegada: new Date('2026-12-15T16:00:00Z'), llegadaPor: 'actividad', llegadaGps: null, minutosEnSitio: 360 });
+  });
+
+  it('un trayecto que sigue en camino, de otro día o de otra persona no cuenta como llegada', () => {
+    const [f] = conEntradaYSalida(
+      filas(),
+      [ida(1, null, null), ida(1, '2026-12-14T15:00:00Z', 'LLEGADA', 1, 1), ida(2, '2026-12-15T15:00:00Z', 'LLEGADA', 2, 2)],
+      [],
+    );
+    expect(f).toMatchObject({ llegada: new Date('2026-12-15T16:00:00Z'), llegadaPor: 'actividad', llegadaGps: null });
+  });
+
+  it('un trayecto cerrado porque checó salida o empezó otro tramo no es una llegada', () => {
+    const [f] = conEntradaYSalida(filas(), [ida(1, '2026-12-15T15:00:00Z', 'SALIDA', 1, 1), ida(1, '2026-12-15T15:10:00Z', 'NUEVO', 1, 1)], []);
+    expect(f.llegadaPor).toBe('actividad');
+  });
+
+  it('pone al lado la jornada del día: su entrada y su salida generales', () => {
+    const [f] = conEntradaYSalida(filas(), [], [
+      checada(1, 'entrada', '2026-12-15T15:02:00Z'),
+      checada(1, 'salida', '2026-12-16T00:10:00Z'), // 18:10 de México, día de trabajo 15
+      checada(2, 'entrada', '2026-12-15T14:00:00Z'),
+    ].map((c, i) => (i === 1 ? { ...c, workDate: new Date('2026-12-15T00:00:00Z') } : c)));
+    expect(f.jornada).toEqual({ entrada: new Date('2026-12-15T15:02:00Z'), salida: new Date('2026-12-16T00:10:00Z') });
+  });
+
+  it('sin checadas ese día la jornada sale vacía, y quien sigue en el proyecto no tiene salida', () => {
+    const enCurso = asistenciasDelProyecto([ses(2, 4, '2026-12-16T19:00:00Z', null)], nombres, ahora);
+    const [f] = conEntradaYSalida(enCurso, [], []);
+    expect(f).toMatchObject({ salida: null, minutosEnSitio: null, jornada: { entrada: null, salida: null } });
   });
 });

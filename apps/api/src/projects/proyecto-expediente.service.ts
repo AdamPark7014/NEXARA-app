@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
   asistenciasDelProyecto,
+  conEntradaYSalida,
   claseDeActividad,
   conversion,
   cotizacionesDelProyecto,
@@ -170,6 +171,35 @@ export class ProyectoExpedienteService {
     const delProyecto = filasCot.filter((c) => c.ligada);
     const acts = actividades as unknown as ActividadFila[];
 
+    // Entrada y salida del proyecto, aparte de la asistencia del día (punto 3.14): a cada renglón se le suma
+    // cuándo llegó al sitio (trayecto de ida) y la jornada general de ese día (checadas). Solo se consulta
+    // lo de los días y la gente que sí trabajó en el proyecto.
+    const filasAsistencia = asistenciasDelProyecto(sesiones, nombres);
+    let asistencias = conEntradaYSalida(filasAsistencia, [], []);
+    if (filasAsistencia.length) {
+      const dias = filasAsistencia.map((f) => f.dia).sort();
+      const gente = [...new Set(filasAsistencia.map((f) => f.userId))];
+      const [trayectos, checadas] = await Promise.all([
+        this.prisma.activityTrayecto.findMany({
+          where: { companyId: tenantId, activityId: { in: actividadIds }, tipo: 'IDA', endedAt: { not: null } },
+          select: { userId: true, activityId: true, tipo: true, endedAt: true, finMotivo: true, endLat: true, endLng: true },
+          orderBy: { endedAt: 'desc' },
+          take: 2000,
+        }),
+        this.prisma.attendance.findMany({
+          where: {
+            companyId: tenantId,
+            userId: { in: gente },
+            workDate: { gte: new Date(`${dias[0]}T00:00:00Z`), lte: new Date(`${dias[dias.length - 1]}T00:00:00Z`) },
+          },
+          select: { userId: true, type: true, timestamp: true, workDate: true },
+          orderBy: { timestamp: 'desc' },
+          take: 5000,
+        }),
+      ]);
+      asistencias = conEntradaYSalida(filasAsistencia, trayectos, checadas);
+    }
+
     // Facturas a clientes: ligadas directo, o por una cotización o actividad de este proyecto (punto 3.15).
     let facturas: { filas: ReturnType<typeof facturasDelProyecto>; resumen: ReturnType<typeof resumenFacturas> } | null = null;
     if (puedeVerFacturas(user)) {
@@ -233,7 +263,7 @@ export class ProyectoExpedienteService {
         desde: h.startDate, devolucionEsperada: h.expectedReturnDate, devuelta: h.returnDate,
       })),
       facturas,
-      asistencias: asistenciasDelProyecto(sesiones, nombres),
+      asistencias,
       gente: genteDelProyecto(acts, nombres),
       actividades: { total: acts.length, campo: acts.length - administrativas, administrativas },
     };

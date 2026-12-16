@@ -34,6 +34,8 @@ function build() {
         { userId: 1, activityId: 4, startedAt: new Date('2026-12-15T15:00:00Z'), endedAt: new Date('2026-12-15T17:00:00Z') },
       ]),
     },
+    activityTrayecto: { findMany: jest.fn().mockResolvedValue([]) },
+    attendance: { findMany: jest.fn().mockResolvedValue([]) },
     toolRequest: {
       findMany: jest.fn().mockResolvedValue([
         { id: 30, toolName: 'Ponchadora RJ45', model: 'PRO-2', serialNumber: 'SN-42', status: 'IN_USE', usuarioId: 1, activityId: null, proyectoId: 9, startDate: new Date('2026-12-15T18:00:00Z'), expectedReturnDate: new Date('2026-12-17T18:00:00Z'), returnDate: null },
