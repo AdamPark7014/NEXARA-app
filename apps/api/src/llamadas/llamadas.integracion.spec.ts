@@ -49,7 +49,7 @@ d('Llamadas de punta a punta (base desechable)', () => {
     const push = { sendToUser: async (uid: number, p: unknown) => void pushes.push({ uid, p }) };
     const claude = { json: async () => { throw new Error('no debe llamar a la IA en estas pruebas'); } };
     const transcriptor = { dictar: async () => 'la cámara de la entrada no graba' };
-    ll = new LlamadasService(prisma as any, realtime as any, push as any, claude as any, transcriptor as any);
+    ll = new LlamadasService(prisma as any, realtime as any, push as any, claude as any, transcriptor as any, {} as any);
     const c = await prisma.servicioCliente.create({
       data: { companyId: EMP, nombre: `Farmacia Prueba ${sufijo}`, prefijo: `L${sufijo.slice(-3)}` },
     });

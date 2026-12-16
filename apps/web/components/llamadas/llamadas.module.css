@@ -1,0 +1,557 @@
+/*
+ * Llamadas (maqueta aprobada por Adam el 16-12-2026, v2 «más limpio y tech»): fondo casi negro con retícula
+ * tenue, vidrio con borde de un pelo, Inter Tight en los títulos, etiquetas en monoespaciada y los colores de
+ * llamada de iOS (verde contestar, rojo colgar). La llamada siempre es oscura, como en el teléfono.
+ */
+.raiz {
+  --ink: #030508;
+  --vidrio: rgba(255, 255, 255, 0.05);
+  --vidrio2: rgba(255, 255, 255, 0.08);
+  --linea: rgba(255, 255, 255, 0.08);
+  --linea2: rgba(255, 255, 255, 0.14);
+  --tx: #eef2f8;
+  --mu: #98a2b3;
+  --teal: #2fbf9f;
+  --cyan: #6ec6d9;
+  --ambar: #fbc223;
+  --coral: #f0704a;
+  --mag: #c56ab6;
+  --rojo: #e5484d;
+  --verde: #30d158;
+  --rueda: conic-gradient(from 200deg, var(--cyan), var(--teal), var(--ambar), var(--coral), var(--mag), var(--cyan));
+  color: var(--tx);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.titulo {
+  font-family: "Inter Tight", Inter, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+
+.etiqueta {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+/* ── Tarjeta de llamada entrante ── */
+.entrante {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1400;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(10, 14, 22, 0.86);
+  border: 1px solid var(--linea2);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+  display: grid;
+  gap: 14px;
+  animation: entra 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+.entranteFila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.entranteTexto {
+  min-width: 0;
+  flex: 1;
+}
+.entranteNombre {
+  font-size: 17px;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entranteNota {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #cfd8e5;
+}
+.entranteAcciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pulso {
+  position: relative;
+}
+.pulso::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--verde);
+  animation: pulso 1.6s ease-out infinite;
+}
+@keyframes pulso {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* ── Botones ── */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--linea2);
+  background: var(--vidrio2);
+  color: var(--tx);
+  font: 600 14px/1 Inter, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.boton:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.boton:active {
+  transform: scale(0.97);
+}
+.boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.boton:focus-visible,
+.redondo:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.verde {
+  background: var(--verde);
+  border-color: transparent;
+  color: #04210f;
+}
+.verde:hover {
+  background: #45dc6c;
+}
+.rojo {
+  background: var(--rojo);
+  border-color: transparent;
+  color: #fff;
+}
+.rojo:hover {
+  background: #ef5a5f;
+}
+.redondo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--linea2);
+  background: var(--vidrio2);
+  color: var(--tx);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 0.15s, transform 0.1s;
+}
+.redondo:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.redondo:active {
+  transform: scale(0.95);
+}
+.redondo[aria-pressed="true"] {
+  background: #f4f6fa;
+  color: #0b111b;
+}
+.redondo.rojo {
+  background: var(--rojo);
+  border-color: transparent;
+}
+.control {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mu);
+}
+
+/* ── Pantalla de llamada ── */
+.pantalla {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: var(--ink);
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.pantalla::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 80%);
+}
+.escena {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  min-height: 0;
+}
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 22px;
+  min-width: 0;
+}
+.barraTexto {
+  min-width: 0;
+  flex: 1;
+}
+.barraNombre {
+  margin: 0;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reloj {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  color: var(--mu);
+}
+.grabando {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffb3b5;
+}
+.grabando::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rojo);
+  box-shadow: 0 0 0 4px rgba(229, 72, 77, 0.22);
+  animation: parpadeo 1.4s ease-in-out infinite;
+}
+@keyframes parpadeo {
+  50% {
+    opacity: 0.35;
+  }
+}
+.mosaico {
+  display: grid;
+  gap: 12px;
+  padding: 0 22px;
+  min-height: 0;
+  align-content: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.mosaico[data-n="1"] {
+  grid-template-columns: minmax(0, 960px);
+  justify-content: center;
+}
+.cuadro {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #142033, #070b12 70%);
+  border: 1px solid var(--linea);
+  display: grid;
+  place-items: center;
+  transition: box-shadow 0.2s;
+}
+.cuadro[data-habla="true"] {
+  box-shadow: 0 0 0 2px var(--teal), 0 0 30px -6px rgba(47, 191, 159, 0.6);
+}
+.cuadro video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cuadro[data-propio="true"] video {
+  transform: scaleX(-1);
+}
+.cuadroNombre {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(3, 5, 8, 0.6);
+  backdrop-filter: blur(10px);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: calc(100% - 24px);
+}
+.cuadroNombre span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  --t: 88px;
+  width: var(--t);
+  height: var(--t);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 calc(var(--t) * 0.34) / 1 "Inter Tight", Inter, sans-serif;
+  color: #fff;
+  background: linear-gradient(135deg, #2fbf9f, #1b7f8e);
+  overflow: hidden;
+  flex: none;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.controles {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 18px 22px 26px;
+  flex-wrap: wrap;
+}
+
+/* ── Panel lateral (quién está, pasar, sala de espera, lo que dijo el cliente) ── */
+.lado {
+  position: relative;
+  width: 340px;
+  border-left: 1px solid var(--linea);
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.seccion {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--linea);
+  display: grid;
+  gap: 10px;
+}
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+}
+.persona > div {
+  min-width: 0;
+  flex: 1;
+}
+.persona b {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.persona small {
+  color: var(--mu);
+  font-size: 12px;
+}
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  color: #c5d0de;
+  white-space: nowrap;
+}
+.pVerde {
+  background: rgba(48, 209, 88, 0.14);
+  color: #7ee89b;
+}
+.pAmbar {
+  background: rgba(251, 194, 35, 0.14);
+  color: #ffd766;
+}
+.pCyan {
+  background: rgba(110, 198, 217, 0.14);
+  color: #9fe3f2;
+}
+.dicho {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #d6dfeb;
+  margin: 0;
+}
+.dicho b {
+  color: var(--mu);
+  font-weight: 600;
+  margin-right: 6px;
+}
+.buscar {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--linea2);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--tx);
+  font: 14px Inter, system-ui, sans-serif;
+}
+.buscar:focus {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+.lista {
+  display: grid;
+  gap: 2px;
+  max-height: 260px;
+  overflow: auto;
+}
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  text-align: left;
+  cursor: pointer;
+  font: 14px Inter, system-ui, sans-serif;
+}
+.opcion:hover,
+.opcion[aria-selected="true"] {
+  background: var(--vidrio2);
+}
+.modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.modo {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--linea2);
+  background: var(--vidrio);
+  color: var(--tx);
+  cursor: pointer;
+  font: 13px/1.4 Inter, system-ui, sans-serif;
+}
+.modo b {
+  font-size: 14px;
+}
+.modo span {
+  color: var(--mu);
+}
+.modo:hover {
+  background: var(--vidrio2);
+}
+.aviso {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mu);
+}
+.error {
+  margin: 0;
+  font-size: 13px;
+  color: #ff9f9f;
+}
+
+/* ── Píldora flotante cuando la llamada está minimizada ── */
+.pildoraLlamada {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.9);
+  border: 1px solid var(--linea2);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.7);
+}
+.pildoraLlamada .boton {
+  min-height: 36px;
+}
+
+@media (max-width: 900px) {
+  .pantalla {
+    grid-template-columns: 1fr;
+  }
+  .lado {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: auto;
+    max-height: 62vh;
+    border-left: 0;
+    border-top: 1px solid var(--linea2);
+    border-radius: 22px 22px 0 0;
+    background: rgba(10, 14, 22, 0.96);
+    backdrop-filter: blur(24px);
+    z-index: 2;
+  }
+  .lado[data-abierto="false"] {
+    display: none;
+  }
+  .mosaico {
+    padding: 0 12px;
+    grid-template-columns: 1fr;
+  }
+  .controles {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrante,
+  .pulso::after,
+  .grabando::before {
+    animation: none;
+  }
+}

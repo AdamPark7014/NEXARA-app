@@ -14,6 +14,6 @@ import { ReunionVisibleGuard } from './visibilidad.js';
   imports: [PrismaModule, AuthModule, AiModule, ActivitiesModule],
   controllers: [MeetingsController, GrabacionController],
   providers: [MeetingsService, ActaIaService, GrabacionService, ReunionVisibleGuard],
-  exports: [MeetingsService],
+  exports: [MeetingsService, GrabacionService],
 })
 export class MeetingsModule {}

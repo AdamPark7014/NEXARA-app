@@ -8,6 +8,7 @@ import { ChatIcon } from "./ChatIcons";
 import { formatClock, readableChatPreview } from "./chat-utils";
 import { horaDeFila } from "./chat-visual";
 import { highlightMatches } from "./rich-text";
+import { useLlamadas } from "@/components/llamadas/LlamadasProvider";
 import type { Channel, Message, SearchScope } from "./types";
 
 /** Ids que une el botón «Fijados» con la vista que muestra u oculta. */
@@ -145,6 +146,16 @@ export default function ChannelHeaderV2({
     </button>
   );
 
+  // Llamar (16-12-2026): en mensajes directos a la otra persona; en grupos de hasta 12, a todos.
+  const llamadas = useLlamadas();
+  const aQuien = (() => {
+    if (!llamadas?.modulo?.activo || !detail || readOnly || detail.supervised) return [] as number[];
+    if (isDirect) return detail.peer?.id ? [detail.peer.id] : [];
+    const ids = (detail.members ?? []).map((m) => m.id);
+    return ids.length > 1 && ids.length <= 12 ? ids : [];
+  })();
+  const puedeLlamar = aQuien.length > 0 && !llamadas?.enLlamada;
+
   const personas = typeof detail?.memberCount === "number" ? detail.memberCount : null;
   const cuentaPersonas = personas == null ? "" : isDirect ? "Mensaje directo" : `${personas} ${personas === 1 ? "persona" : "personas"}`;
   const tema = detail?.topic || detail?.description || "";
@@ -222,6 +233,28 @@ export default function ChannelHeaderV2({
         </div>
 
         <div className={styles.cvAcciones}>
+          {puedeLlamar ? (
+            <>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={isDirect ? `Llamar a ${detail?.name ?? ""}` : "Llamar al grupo"}
+                data-tip={isDirect ? "Llamar" : "Llamar al grupo"}
+                onClick={() => void llamadas?.llamar(aQuien, false)}
+              >
+                <ChatIcon name="phone" size={18} />
+              </button>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={isDirect ? `Videollamada con ${detail?.name ?? ""}` : "Videollamada con el grupo"}
+                data-tip="Videollamada"
+                onClick={() => void llamadas?.llamar(aQuien, true)}
+              >
+                <ChatIcon name="video" size={18} />
+              </button>
+            </>
+          ) : null}
           <button
             type="button"
             className={`${styles.iconBtn} ${searchOpen ? styles.iconBtnOn : ""}`}

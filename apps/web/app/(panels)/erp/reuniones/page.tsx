@@ -69,6 +69,7 @@ import {
 import PersonalCalendar from "@/components/calendar/PersonalCalendar";
 import ActaIA from "./ActaIA";
 import GrabarReunion from "./GrabarReunion";
+import VideollamadaReunion from "@/components/llamadas/VideollamadaReunion";
 import { useGrabacionActiva } from "@/components/reuniones/GrabacionProvider";
 import { abrirMicrofono } from "@/lib/use-grabadora";
 import { pedirPermisoMicrofono, usePermisoMicrofono } from "@/lib/use-permiso-microfono";
@@ -276,6 +277,18 @@ export default function ReunionesPage() {
       setDetalleCargando(false);
     }
   };
+
+  // Enlace directo (`?id=12` desde la minuta de una llamada, `?videollamada=12` desde el aviso del teléfono).
+  const enlaceAbierto = useRef(false);
+  useEffect(() => {
+    if (!token || enlaceAbierto.current || typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    const id = Number(q.get("id") ?? q.get("videollamada"));
+    if (!Number.isInteger(id) || id <= 0) return;
+    enlaceAbierto.current = true;
+    void abrirDetalle(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   // Una reunión recién concluida (aquí o desde la barra de otro módulo) o un enlace a ella se abre.
   useEffect(() => {
@@ -1041,6 +1054,19 @@ export default function ReunionesPage() {
                 ) : null}
               </div>
             )}
+
+            {token ? (
+              <VideollamadaReunion
+                key={`video-${detalle.id}`}
+                token={token}
+                meetingId={detalle.id}
+                activa={!!detalle.videollamada}
+                salaCodigo={detalle.salaCodigo ?? null}
+                puedeCambiar={puedeConvocar}
+                cancelada={detalle.estado === "CANCELADA"}
+                onCambio={(v) => setDetalle((d) => (d && d.id === detalle.id ? { ...d, ...v } : d))}
+              />
+            ) : null}
 
             {/* Grabar y la minuta con IA: solo encargados de área (Adam, 12-10). */}
             {puedeConvocar && detalle.estado !== "CANCELADA" && sesion?.meetingId !== detalle.id && (

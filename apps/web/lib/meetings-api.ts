@@ -139,6 +139,9 @@ export type MeetingDetail = Omit<MeetingRow, "asistentes" | "acuerdos"> & {
   asistentes: Attendee[];
   invitadosExternos?: InvitadoExterno[];
   acuerdos: Agreement[];
+  /** Videollamada (16-12-2026): a la hora les suena a todos; `salaCodigo` es el link de los de fuera. */
+  videollamada?: boolean;
+  salaCodigo?: string | null;
 };
 
 export type MyAgreements = { total: number; vencidos: number; acuerdos: Agreement[] };

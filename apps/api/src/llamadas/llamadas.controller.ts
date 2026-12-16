@@ -124,6 +124,29 @@ export class LlamadasController {
     return this.llamadas.pase(u, id);
   }
 
+  /** Una parte de audio de la llamada (mezcla de todos), para la minuta. */
+  @Post(':id/grabacion/partes')
+  @UseInterceptors(FileInterceptor('audio', { limits: { fileSize: 25 * 1024 * 1024 } }))
+  grabacionParte(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: Record<string, unknown>,
+    @UploadedFile() file?: MulterFile,
+  ) {
+    return this.llamadas.grabacionParte(u, requireCompanyId(companyId), id, body ?? {}, file);
+  }
+
+  @Get(':id/grabacion')
+  grabacionEstado(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Query('notasDesde') notasDesde?: string,
+  ) {
+    return this.llamadas.grabacionEstado(u, requireCompanyId(companyId), id, Number(notasDesde) || 0);
+  }
+
   @Post(':id/invitados/:pid')
   admitir(
     @CurrentUser() u: Actor,

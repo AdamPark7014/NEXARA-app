@@ -25,6 +25,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { PushDispatchService } from '../devices/push-dispatch.service.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
+import { GrabacionService } from '../meetings/grabacion.service.js';
 import { esDireccion, type Alcanzador } from '../me/equipo-alcance.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { workDateColumn, workDateKey, WORKDAY_TIMEZONE } from '../common/time/workday.js';
@@ -101,6 +102,7 @@ export class LlamadasService implements OnModuleDestroy {
     private readonly push: PushDispatchService,
     private readonly claude: ClaudeService,
     private readonly transcriptor: TranscriptorService,
+    private readonly grabacion: GrabacionService,
   ) {}
 
   onModuleDestroy() {
@@ -473,6 +475,47 @@ export class LlamadasService implements OnModuleDestroy {
     await this.marcarAsistio(r.id, actor.id);
     this.avisarSala(llamada.id, 'llamada:cambio');
     return this.vista(llamada.id, actor.id, true);
+  }
+
+  // ── Grabación para la minuta ─────────────────────────────────────────
+
+  /**
+   * Graba quien está dentro (el navegador mezcla el audio de todos y sube partes de ~1 minuto). Va por aquí y no
+   * por `/grabaciones-reuniones`, que es solo de quien conduce reuniones: Adam quiere minuta de TODA llamada.
+   */
+  async grabacionParte(
+    actor: Actor,
+    companyId: number,
+    id: number,
+    cuerpo: Record<string, unknown>,
+    archivo: { buffer: Buffer; mimetype: string; size: number } | undefined,
+  ) {
+    const config = await this.config(companyId);
+    if (!config.minuta) throw new ForbiddenException('La minuta de llamadas está apagada.');
+    const { llamada, yo } = await this.miParticipacion(actor, id);
+    if (yo.estado !== 'DENTRO' || llamada.estado !== 'EN_CURSO' || !llamada.meetingId) {
+      throw new BadRequestException('Solo se graba una llamada en curso.');
+    }
+    return this.grabacion.subirParte(llamada.meetingId, cuerpo as never, archivo as never, companyId);
+  }
+
+  /** Notas en vivo de la llamada (las mismas de Reuniones). */
+  async grabacionEstado(actor: Actor, companyId: number, id: number, notasDesde: number) {
+    const { llamada } = await this.miParticipacion(actor, id);
+    if (!llamada.meetingId) return { existe: false };
+    return this.grabacion.estado(llamada.meetingId, companyId, notasDesde, null);
+  }
+
+  /** Al colgar, la minuta se escribe sola si hubo grabación. */
+  private async concluirGrabacion(llamada: Llamada) {
+    if (!llamada.meetingId) return;
+    try {
+      const g = await this.prisma.meetingRecording.findUnique({ where: { meetingId: llamada.meetingId }, select: { estado: true } });
+      if (!g || g.estado !== 'GRABANDO') return;
+      await this.grabacion.concluir(llamada.meetingId, llamada.companyId);
+    } catch (e) {
+      this.logger.warn(`Minuta de la llamada ${llamada.id}: ${(e as Error).message}`);
+    }
   }
 
   // ── Portal del cliente ───────────────────────────────────────────────
@@ -918,6 +961,11 @@ export class LlamadasService implements OnModuleDestroy {
     ]);
     this.cancelar(id, sonando.map((p) => p.userId!).filter(Boolean), estado === 'PERDIDA' ? 'perdida' : 'terminada');
     this.avisarSala(id, 'llamada:terminada', { estado });
+    // Espera unos segundos a que llegue la última parte de audio antes de escribir la minuta.
+    if (llamada.contestadaAt) {
+      const t = setTimeout(() => void this.concluirGrabacion(llamada), 20_000);
+      t.unref?.();
+    }
     if (llamada.meetingId && llamada.origen !== 'REUNION' && llamada.contestadaAt) {
       await this.prisma.operationalMeeting
         .update({ where: { id: llamada.meetingId }, data: { estado: 'REALIZADA', realizadaAt: ahora } })
