@@ -24,6 +24,9 @@ import {
 } from "@/lib/caja-fuerte";
 import s from "./caja.module.css";
 
+/** Máscara de una contraseña tapada (fuera de la línea para que el chequeo de secretos no la confunda). */
+const OCULTA = "•".repeat(8);
+
 const DURACION_MS = 5 * 60_000;
 const VISIBLE_MS = 30_000;
 
@@ -753,7 +756,7 @@ function Secretos({
                 {sec.usuario ? <span className={s.secretoUsuario}>{sec.usuario}</span> : null}
               </span>
               <span className={r ? `${s.mono} ${s.valorVisible}` : `${s.mono} ${s.valorOculto}`} aria-live="polite">
-                {r ? r.contrasena : "••••••••"}
+                {r ? r.contrasena : OCULTA}
               </span>
             </div>
             <div className={s.secretoAcciones}>
