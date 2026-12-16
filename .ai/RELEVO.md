@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 11:10 México / 16-12 17:10 UTC (claude-code, nube, hilo «Llevar la app Android a 10») — Android: paridad con la reestructura y pantallas anchas.**
+  - Encargo del hilo «Continuar el proyecto Nexara desde Chrome»: 14 puntos en Android, a main sin deploy. Rondas A 1c67d67, B 7b321cd4 y C 7b1a6082, más D (traslados) 231951de. Informe por punto mandado a ese hilo. Quedan dos que no aplican: 3.10 (la app no agrega personas a proyectos) y el interruptor de 9.1 (se pone en Usuarios de la web).
+  - D, traslados: `TrayectoRutaRules`, `TrayectoRutaVista` (mapa de maps-compose) y `TrayectoCard`. Antes de salir elige Auto o Transporte y ve «Ver la ruta y el pasaje»; en camino manda la ubicación cada 90 s a `…/trayectos/punto` y recibe aviso si se desvía; el resumen del tramo dice el pasaje y si ya está en viáticos. No se probó contra Google real, porque la llave no tiene Routes API. Adam aprobó subirla en una tarjeta (16:58 UTC).
+  - Pantallas anchas: lo pidió Adam (16:41 UTC, «las pantallas que tenemos tienen Android… se ven bien raras»). Va en 87b3a026: `NxAdaptable` en `NxNavigation.kt` con riel lateral en todo lo acostado y desde 600 dp, Inicio en dos columnas desde 840 dp y el contenido centrado con `nxTopeLegible`: tope de 1000 dp, 560 en entrar y 640 en la bienvenida. `MainActivity` tiene `configChanges` para que girar no la recree. Capturas en `CapturasV2Test` (12-ancha-*, 12-tableta-*), copiadas a `/mnt/project-files/android/ancha/`.
+  - Compilado y probado en la laptop sobre a9508078: 1,864 pruebas, 0 fallas.
+  - Paridad: Android hecho. iOS: el hilo de iOS ya subió iPad y horizontal (a9508078). Web y API no aplican.
+  - Pendiente: verlo en las pantallas Android reales de la oficina; en el teléfono acostado, «Índice del equipo» se parte en dos líneas; Android 1.5.4 (29) a la tienda solo con el OK de Adam.
+
 - **16-12 10:20 México / 16-12 16:20 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — Capturas de llamadas en iOS para que Adam las vea antes de subir Android.**
   - Modo demo: `NEXARA_DEMO_LLAMADA=entrante|curso|video|agregar` pinta la llamada de muestra (`LlamadasCentro.arrancarDemoSiToca`, sin red ni LiveKit); el demo contesta `llamadas/estado` prendido y la reunión 9003 trae videollamada.
   - `ParityScreenshotsUITests`: capturas 150 a 157 (entrante, en curso, mosaico, agregar/pasar, presentar o directo, menú «Opciones» del chat claro y oscuro, reunión con «Entrar a la videollamada»). Las deja el bot en `docs/ios-paridad/iphone-69/`.
