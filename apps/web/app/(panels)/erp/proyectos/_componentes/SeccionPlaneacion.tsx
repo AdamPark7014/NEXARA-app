@@ -9,6 +9,7 @@ import {
   type FechaEsperadaProyecto,
   type PlaneacionProyecto,
 } from "@/lib/proyectos-api";
+import RepartoPorPersona from "./RepartoPorPersona";
 import styles from "./secciones.module.css";
 
 type Fila = { concepto: string; cantidad: string; horasPorUnidad: string };
@@ -141,78 +142,83 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
 
   const r = RENDIMIENTO[plan.rendimiento.estado];
   return (
-    <form className={styles.pila} onSubmit={guardar} noValidate>
-      {error ? <Alert tone="danger" title="No se guardó">{error}</Alert> : null}
-      <RecordSection
-        title="Planeación"
-        subtitle={
-          vivo.horas
-            ? `${vivo.horas} horas de trabajo: ${vivo.porPersona} por persona, ${vivo.dias} ${vivo.dias === 1 ? "día" : "días"} de jornada.`
-            : "Escribe las cantidades y sale cuántas horas y días lleva."
-        }
-        end={plan.tienePlan ? <Badge tone={r.tono}>{r.texto}{plan.rendimiento.desviacionPct != null ? ` (${plan.rendimiento.desviacionPct > 0 ? "+" : ""}${plan.rendimiento.desviacionPct} %)` : ""}</Badge> : null}
-      >
-        <div className={styles.campos}>
-          <Field label="Personas">
-            <Input type="number" inputMode="numeric" min={1} max={200} value={personas} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setPersonas(e.target.value); }} />
-          </Field>
-          <Field label="Horas por día">
-            <Input type="number" inputMode="numeric" min={1} max={empresa.maxima} value={jornada} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setJornada(e.target.value); }} />
-          </Field>
-          <Field label="Turno">
-            <Select value={turno} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setTurno(e.target.value as "DIA" | "NOCHE"); }}>
-              <option value="DIA">De día</option>
-              <option value="NOCHE">De noche</option>
-            </Select>
-          </Field>
-          <Field label="Lugar">
-            <Select value={foraneo ? "1" : "0"} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setForaneo(e.target.value === "1"); }}>
-              <option value="0">Local</option>
-              <option value="1">Foráneo (hospedaje y casetas)</option>
-            </Select>
-          </Field>
-        </div>
-      </RecordSection>
+    <div className={styles.pila}>
+      <form className={styles.pila} onSubmit={guardar} noValidate>
+        {error ? <Alert tone="danger" title="No se guardó">{error}</Alert> : null}
+        <RecordSection
+          title="Planeación"
+          subtitle={
+            vivo.horas
+              ? `${vivo.horas} horas de trabajo: ${vivo.porPersona} por persona, ${vivo.dias} ${vivo.dias === 1 ? "día" : "días"} de jornada.`
+              : "Escribe las cantidades y sale cuántas horas y días lleva."
+          }
+          end={plan.tienePlan ? <Badge tone={r.tono}>{r.texto}{plan.rendimiento.desviacionPct != null ? ` (${plan.rendimiento.desviacionPct > 0 ? "+" : ""}${plan.rendimiento.desviacionPct} %)` : ""}</Badge> : null}
+        >
+          <div className={styles.campos}>
+            <Field label="Personas">
+              <Input type="number" inputMode="numeric" min={1} max={200} value={personas} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setPersonas(e.target.value); }} />
+            </Field>
+            <Field label="Horas por día">
+              <Input type="number" inputMode="numeric" min={1} max={empresa.maxima} value={jornada} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setJornada(e.target.value); }} />
+            </Field>
+            <Field label="Turno">
+              <Select value={turno} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setTurno(e.target.value as "DIA" | "NOCHE"); }}>
+                <option value="DIA">De día</option>
+                <option value="NOCHE">De noche</option>
+              </Select>
+            </Field>
+            <Field label="Lugar">
+              <Select value={foraneo ? "1" : "0"} disabled={!puedeEditar} onChange={(e) => { setGuardado(false); setForaneo(e.target.value === "1"); }}>
+                <option value="0">Local</option>
+                <option value="1">Foráneo (hospedaje y casetas)</option>
+              </Select>
+            </Field>
+          </div>
+        </RecordSection>
 
-      <RecordSection
-        title="Cantidades"
-        subtitle="Horas por unidad: lo que tarda una persona en una pieza o en un metro."
-        end={
-          puedeEditar ? (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setFilas((f) => [...f, { concepto: "", cantidad: "", horasPorUnidad: "1" }])}>
-              + Concepto
+        <RecordSection
+          title="Cantidades"
+          subtitle="Horas por unidad: lo que tarda una persona en una pieza o en un metro."
+          end={
+            puedeEditar ? (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setFilas((f) => [...f, { concepto: "", cantidad: "", horasPorUnidad: "1" }])}>
+                + Concepto
+              </Button>
+            ) : null
+          }
+        >
+          <ul className={styles.lista}>
+            {filas.map((f, i) => (
+              <li key={i} className={styles.filaPlan}>
+                <Input aria-label="Concepto" placeholder="Concepto" value={f.concepto} disabled={!puedeEditar} onChange={(e) => cambiar(i, "concepto", e.target.value)} />
+                <Input aria-label={`Cantidad de ${f.concepto || "concepto"}`} placeholder="Cantidad" type="number" inputMode="decimal" min={0} value={f.cantidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "cantidad", e.target.value)} />
+                <Input aria-label={`Horas por unidad de ${f.concepto || "concepto"}`} placeholder="Horas c/u" type="number" inputMode="decimal" min={0} step="0.05" value={f.horasPorUnidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "horasPorUnidad", e.target.value)} />
+                <span className={styles.cifraFila}>{Math.round(numero(f.cantidad) * numero(f.horasPorUnidad) * 10) / 10} h</span>
+              </li>
+            ))}
+          </ul>
+        </RecordSection>
+
+        {plan.tienePlan ? (
+          <p className={styles.tenue}>
+            Van {plan.horasReales} h trabajadas de {plan.horasPersona} h planeadas. En tiempo es entre {plan.horasMinimas} y {plan.horasMaximas} h.
+          </p>
+        ) : null}
+
+        {textoFechaEsperada(plan.fechaEsperada) ? <p className={styles.tenue}>{textoFechaEsperada(plan.fechaEsperada)}</p> : null}
+
+        {puedeEditar ? (
+          <div className={styles.accionesPlan}>
+            <Button type="submit" variant="primary" loading={guardando} disabled={guardando}>
+              Guardar planeación
             </Button>
-          ) : null
-        }
-      >
-        <ul className={styles.lista}>
-          {filas.map((f, i) => (
-            <li key={i} className={styles.filaPlan}>
-              <Input aria-label="Concepto" placeholder="Concepto" value={f.concepto} disabled={!puedeEditar} onChange={(e) => cambiar(i, "concepto", e.target.value)} />
-              <Input aria-label={`Cantidad de ${f.concepto || "concepto"}`} placeholder="Cantidad" type="number" inputMode="decimal" min={0} value={f.cantidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "cantidad", e.target.value)} />
-              <Input aria-label={`Horas por unidad de ${f.concepto || "concepto"}`} placeholder="Horas c/u" type="number" inputMode="decimal" min={0} step="0.05" value={f.horasPorUnidad} disabled={!puedeEditar} onChange={(e) => cambiar(i, "horasPorUnidad", e.target.value)} />
-              <span className={styles.cifraFila}>{Math.round(numero(f.cantidad) * numero(f.horasPorUnidad) * 10) / 10} h</span>
-            </li>
-          ))}
-        </ul>
-      </RecordSection>
-
-      {plan.tienePlan ? (
-        <p className={styles.tenue}>
-          Van {plan.horasReales} h trabajadas de {plan.horasPersona} h planeadas. En tiempo es entre {plan.horasMinimas} y {plan.horasMaximas} h.
-        </p>
-      ) : null}
-
-      {textoFechaEsperada(plan.fechaEsperada) ? <p className={styles.tenue}>{textoFechaEsperada(plan.fechaEsperada)}</p> : null}
-
-      {puedeEditar ? (
-        <div className={styles.accionesPlan}>
-          <Button type="submit" variant="primary" loading={guardando} disabled={guardando}>
-            Guardar planeación
-          </Button>
-          {guardado ? <span className={styles.tenue} role="status">Guardado.</span> : null}
-        </div>
-      ) : null}
-    </form>
+            {guardado ? <span className={styles.tenue} role="status">Guardado.</span> : null}
+          </div>
+        ) : null}
+      </form>
+      {/* Fuera del formulario del plan: el reparto se guarda aparte y un Enter aquí no debe guardar el plan. Al
+          guardarlo solo se refresca lo leído (`setPlan`): lo que se esté escribiendo en el plan sin guardar se queda. */}
+      {plan.tienePlan ? <RepartoPorPersona proyectoId={proyectoId} token={token} plan={plan} puedeEditar={puedeEditar} onGuardado={setPlan} /> : null}
+    </div>
   );
 }

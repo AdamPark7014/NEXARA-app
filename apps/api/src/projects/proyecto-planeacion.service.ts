@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -7,14 +7,15 @@ import {
   REGLAS_PLANEACION_FABRICA, fechaEsperada, impactoDeCambiarPersonas, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
   type PartidaPlan, type ReglasPlaneacion, type Turno,
 } from './proyecto-planeacion.js';
-import type { GuardarPlaneacionDto } from './dto/proyecto-planeacion.dto.js';
+import { diasEstipulados, leerReparto, validarReparto, type RepartoGuardado } from './proyecto-reparto.js';
+import type { GuardarPlaneacionDto, GuardarRepartoDto } from './dto/proyecto-planeacion.dto.js';
 import { claveDia } from '../activities/actividad-periodo.js';
 import { workDateKey } from '../common/time/workday.js';
 
 /** Quienes ponen las horas de campo del plan. Responsable, coordinador y administrativo gestionan: no suman manos. */
 const ROLES_DE_CAMPO = new Set(['INGENIERO', 'INSTALADOR', 'APOYO']);
 
-type PlanGuardado = { personas?: number; diasPorSemana?: number; partidas?: PartidaPlan[] };
+type PlanGuardado = { personas?: number; diasPorSemana?: number; partidas?: PartidaPlan[]; reparto?: RepartoGuardado };
 
 /** Partidas de arranque con los rendimientos de fábrica; las de cada empresa salen de Parámetros › Proyectos. */
 export const PARTIDAS_SUGERIDAS: PartidaPlan[] = partidasSugeridas();
@@ -38,7 +39,8 @@ export class ProyectoPlaneacionService {
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
       select: {
         id: true, companyId: true, foraneo: true, turno: true, horasPorDia: true, planeacion: true,
-        status: true, startDate: true, endDate: true, responsableId: true, members: { select: { role: true } },
+        status: true, startDate: true, endDate: true, responsableId: true,
+        members: { select: { role: true, userId: true, user: { select: { nombre: true } } }, orderBy: { id: 'asc' } },
       },
     });
     assertCompanyAccess(fila as any, tenantId, 'Proyecto');
@@ -106,7 +108,58 @@ export class ProyectoPlaneacionService {
       horasReales,
       rendimiento: rendimiento(plan.horasPersona, horasReales, reglas),
       fechaEsperada: esperada,
+      /**
+       * Reparto por persona (punto 3.5): el parejo entre la gente de campo del equipo, o el ajuste de quien lleva el
+       * proyecto, con lo que le toca a cada quien por día para terminar en los días estipulados. Sin plan, `null`.
+       */
+      reparto: partidas.length > 0
+        ? leerReparto({
+            partidas,
+            personas: this.genteDeCampo(p.members),
+            guardado: guardado?.reparto ?? null,
+            dias: diasEstipulados({
+              inicio,
+              fin: claveDia(p.endDate),
+              diasPorSemana: guardado?.diasPorSemana ?? reglas.diasPorSemana,
+              diasDelPlan: plan.diasDeTrabajo,
+            }),
+            jornada: plan.jornada,
+          })
+        : null,
     };
+  }
+
+  /** Quienes ponen manos en campo, una vez cada quien y en el orden en que entraron al equipo. */
+  private genteDeCampo(members: Array<{ role: unknown; userId?: number | null; user?: { nombre: string | null } | null }> | null | undefined) {
+    const vistos = new Set<number>();
+    const gente: Array<{ userId: number; nombre: string }> = [];
+    for (const m of members ?? []) {
+      if (!ROLES_DE_CAMPO.has(String(m.role)) || m.userId == null || vistos.has(m.userId)) continue;
+      vistos.add(m.userId);
+      gente.push({ userId: m.userId, nombre: m.user?.nombre?.trim() || `Persona ${m.userId}` });
+    }
+    return gente;
+  }
+
+  /**
+   * Guarda el ajuste por persona dentro del plan, sin tocar partidas, personas ni días. `parejo: true` quita el
+   * ajuste y el sistema vuelve a proponer el reparto parejo.
+   */
+  async guardarReparto(id: number, dto: GuardarRepartoDto, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const p = await this.cargar(id, tenantId);
+    const guardado = (p.planeacion ?? null) as PlanGuardado | null;
+    const partidas = Array.isArray(guardado?.partidas) ? guardado.partidas : [];
+    if (!partidas.length) throw new BadRequestException('Primero guarda el plan del proyecto.');
+    const { reparto: _anterior, ...resto } = guardado ?? {};
+    let planeacion: PlanGuardado = resto;
+    if (!dto.parejo) {
+      const revisado = validarReparto(partidas, this.genteDeCampo(p.members).map((x) => x.userId), dto.reparto ?? []);
+      if (!revisado.ok) throw new BadRequestException(revisado.error);
+      planeacion = { ...resto, reparto: revisado.reparto };
+    }
+    await this.prisma.operationalProject.update({ where: { id }, data: { planeacion: planeacion as Prisma.InputJsonValue } });
+    return this.leer(id, tenantId);
   }
 
   /**
@@ -175,7 +228,10 @@ export class ProyectoPlaneacionService {
 
   async guardar(id: number, dto: GuardarPlaneacionDto, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
-    const [, { reglas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
+    const [actual, { reglas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
+    // El ajuste por persona vive dentro del plan: guardar el plan otra vez no lo borra (lo que ya no cuadre se ve
+    // como «falta por repartir» al leerlo).
+    const reparto = ((actual?.planeacion ?? null) as PlanGuardado | null)?.reparto;
     const partidas = dto.partidas
       .map((x) => ({ concepto: x.concepto.trim(), cantidad: Number(x.cantidad), horasPorUnidad: Number(x.horasPorUnidad) }))
       .filter((x) => x.concepto);
@@ -185,7 +241,10 @@ export class ProyectoPlaneacionService {
         foraneo: dto.foraneo,
         turno: dto.turno,
         horasPorDia: Math.min(reglas.jornadaMaximaH, dto.horasPorDia),
-        planeacion: { personas: dto.personas, diasPorSemana: dto.diasPorSemana ?? reglas.diasPorSemana, partidas } as Prisma.InputJsonValue,
+        planeacion: {
+          personas: dto.personas, diasPorSemana: dto.diasPorSemana ?? reglas.diasPorSemana, partidas,
+          ...(reparto ? { reparto } : {}),
+        } as Prisma.InputJsonValue,
       },
     });
     return this.leer(id, tenantId);

@@ -177,6 +177,14 @@ const aClave = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** Lunes = 1 … domingo = 7. Con `n` días por semana se trabajan los primeros `n` desde el lunes. */
 const seTrabaja = (ms: number, diasPorSemana: number) => (new Date(ms).getUTCDay() || 7) <= diasPorSemana;
 
+/** Días de trabajo entre dos días (AAAA-MM-DD), los dos incluidos. Con las fechas al revés, cero. */
+export function diasDeTrabajoEntre(inicio: string, fin: string, diasPorSemana: number): number {
+  const semana = Math.min(7, Math.max(1, Math.floor(diasPorSemana)));
+  let dias = 0;
+  for (let ms = aUtc(inicio), tope = aUtc(fin); ms <= tope; ms += MS_DIA) if (seTrabaja(ms, semana)) dias += 1;
+  return dias;
+}
+
 /**
  * La fecha esperada del proyecto (punto 3.11): se alarga o se acorta según lo que falte por hacer, la gente que
  * haya y la jornada. Cuenta solo días de trabajo, empezando en `desde` (hoy, o el inicio planeado si aún no llega).

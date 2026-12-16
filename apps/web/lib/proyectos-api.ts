@@ -943,7 +943,28 @@ export type PlaneacionProyecto = {
   rendimiento: { estado: "EFICIENTE" | "EN_TIEMPO" | "DEFICIENTE" | "SIN_PLAN"; desviacionPct: number | null };
   /** Punto 3.11. `null` sin plan o con el proyecto cerrado; falta contra una API que aún no lo manda. */
   fechaEsperada?: FechaEsperadaProyecto | null;
+  /** Punto 3.5. `null` sin plan; falta contra una API que aún no lo manda. */
+  reparto?: RepartoPlan | null;
 };
+
+/** El plan repartido por persona: el parejo que propone el sistema o el ajuste de quien lleva el proyecto. */
+export type RepartoPlan = {
+  origen: "PAREJO" | "AJUSTADO";
+  /** Días de trabajo estipulados; con cero no hay «por día». */
+  dias: number;
+  personas: Array<{
+    userId: number;
+    nombre: string;
+    partidas: Array<{ concepto: string; cantidad: number; horas: number; porDia: number | null }>;
+    horas: number;
+    horasPorDia: number | null;
+    pasaLaJornada: boolean;
+  }>;
+  partidas: Array<{ concepto: string; cantidad: number; repartido: number; falta: number }>;
+  completo: boolean;
+};
+
+export type GuardarReparto = { parejo?: boolean; reparto?: Array<{ userId: number; concepto: string; cantidad: number }> };
 
 /** La fecha en que se termina lo que falta, con la gente y la jornada de hoy, contra el fin planeado. */
 export type FechaEsperadaProyecto = {
@@ -974,4 +995,9 @@ export function obtenerPlaneacion(token: string, id: number) {
 
 export function guardarPlaneacion(token: string, id: number, datos: GuardarPlaneacion) {
   return pedir<PlaneacionProyecto>(`proyectos/${id}/planeacion`, token, { method: "PUT", body: JSON.stringify(datos) });
+}
+
+/** Ajuste del plan por persona; `parejo: true` vuelve al reparto parejo. Devuelve la planeación ya recalculada. */
+export function guardarReparto(token: string, id: number, datos: GuardarReparto) {
+  return pedir<PlaneacionProyecto>(`proyectos/${id}/planeacion/reparto`, token, { method: "PUT", body: JSON.stringify(datos) });
 }

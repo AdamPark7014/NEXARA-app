@@ -49,3 +49,33 @@ export class GuardarPlaneacionDto {
   @Type(() => PartidaPlanDto)
   partidas!: PartidaPlanDto[];
 }
+
+export class RepartoPersonaDto {
+  @IsInt()
+  @Min(1)
+  userId!: number;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  concepto!: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(1_000_000)
+  cantidad!: number;
+}
+
+/** Ajuste del plan por persona (punto 3.5). `parejo: true` quita el ajuste y vuelve al reparto parejo. */
+export class GuardarRepartoDto {
+  @IsOptional()
+  @IsBoolean()
+  parejo?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2000)
+  @ValidateNested({ each: true })
+  @Type(() => RepartoPersonaDto)
+  reparto?: RepartoPersonaDto[];
+}

@@ -36,7 +36,7 @@ import { OperationalProjectsService } from './operational-projects.service.js';
 import { ProyectoProgramacionService } from './proyecto-programacion.service.js';
 import { ProyectoExpedienteService } from './proyecto-expediente.service.js';
 import { ProyectoPlaneacionService } from './proyecto-planeacion.service.js';
-import { GuardarPlaneacionDto } from './dto/proyecto-planeacion.dto.js';
+import { GuardarPlaneacionDto, GuardarRepartoDto } from './dto/proyecto-planeacion.dto.js';
 import { ProgramarActividadesDto } from './dto/programar-actividades.dto.js';
 import {
   ActualizarProyectoProfesionalDto,
@@ -189,6 +189,17 @@ export class ProyectosProfesionalController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.planeacion.guardar(id, dto, companyId);
+  }
+
+  /** Reparto del plan por persona: quien lleva el proyecto ajusta lo que el sistema repartió parejo (punto 3.5). */
+  @Put(':id/planeacion/reparto')
+  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  guardarReparto(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: GuardarRepartoDto,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.planeacion.guardarReparto(id, dto, companyId);
   }
 
   @Get(':id/actividades-sin-proyecto')
