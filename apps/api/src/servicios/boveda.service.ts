@@ -312,19 +312,21 @@ export class BovedaService {
   }
 
   private async clienteNexara(user: UsuarioBoveda, companyId: number, clienteId: number) {
-    if (nivelServicio(user) !== 'gestion') throw new ForbiddenException('No tienes acceso a la caja fuerte.');
     const c = await this.prisma.servicioCliente.findFirst({ where: { id: clienteId, companyId } });
     if (!c) throw new NotFoundException('Cliente de servicio no encontrado');
+    // Ve la caja (sin contraseñas) quien gestiona Servicios; quien la abre la ve aunque su puesto no sea de Servicios.
+    if (nivelServicio(user) !== 'gestion' && !abreBovedaDe(user, c)) throw new ForbiddenException('No tienes acceso a la caja fuerte.');
     return c;
   }
 
   /** Abre = ve contraseñas, cambia y prende o apaga accesos. Exige permiso y, si se pide, la ficha de 5 minutos. */
-  private async exigirAbre(user: UsuarioBoveda, companyId: number, clienteId: number, ficha?: unknown) {
+  private async exigirAbre(user: UsuarioBoveda, companyId: number, clienteId: number, conFicha: { ficha: unknown } | null) {
     const c = await this.clienteNexara(user, companyId, clienteId);
     if (!abreBovedaDe(user, c)) {
       throw new ForbiddenException('La caja fuerte de este cliente solo la abren dirección y quien lleva la cuenta.');
     }
-    if (ficha !== undefined && !fichaBovedaValida(ficha, sujetoNexara(user.id), this.secretoFirma())) {
+    // Una ficha ausente NO equivale a «no hace falta»: quien la pide la exige siempre.
+    if (conFicha && !fichaBovedaValida(conFicha.ficha, sujetoNexara(user.id), this.secretoFirma())) {
       throw new UnauthorizedException('La caja se cerró. Vuelve a abrirla.');
     }
     return c;
@@ -400,7 +402,7 @@ export class BovedaService {
   private async secretoNexara(user: UsuarioBoveda, companyId: number, id: number, ficha: unknown) {
     const s = await this.prisma.servicioSecreto.findFirst({ where: { id, companyId } });
     if (!s) throw new NotFoundException('Contraseña no encontrada');
-    await this.exigirAbre(user, companyId, s.clienteId, ficha);
+    await this.exigirAbre(user, companyId, s.clienteId, { ficha });
     return s;
   }
 
@@ -414,7 +416,7 @@ export class BovedaService {
 
   async guardarEquipoNexara(user: UsuarioBoveda, companyId: number | null, clienteId: number, body: any, ficha: unknown) {
     const empresa = this.empresa(companyId);
-    await this.exigirAbre(user, empresa, clienteId, ficha);
+    await this.exigirAbre(user, empresa, clienteId, { ficha });
     return this.guardarEquipo(empresa, clienteId, body, await this.quienNexara(user));
   }
 
@@ -433,21 +435,21 @@ export class BovedaService {
   /** Da o cambia la contraseña del portal (del cliente o de una sucursal); vacía = la genera el sistema. */
   async accesoNexara(user: UsuarioBoveda, companyId: number | null, clienteId: number, body: any, ficha: unknown) {
     const empresa = this.empresa(companyId);
-    await this.exigirAbre(user, empresa, clienteId, ficha);
+    await this.exigirAbre(user, empresa, clienteId, { ficha });
     return this.cambiarAccesoPortal(empresa, clienteId, body, await this.quienNexara(user), { puedeCambiarCorreo: true });
   }
 
   /** Prende o apaga el acceso del cliente entero o de una sucursal. La contraseña se conserva. */
   async activarNexara(user: UsuarioBoveda, companyId: number | null, clienteId: number, body: any) {
     const empresa = this.empresa(companyId);
-    await this.exigirAbre(user, empresa, clienteId);
+    await this.exigirAbre(user, empresa, clienteId, null);
     return this.activar(empresa, clienteId, body?.sucursalId == null ? null : Number(body.sucursalId), Boolean(body?.activo), await this.quienNexara(user));
   }
 
   /** La IA ordena la lista que mandó el cliente; nada se guarda hasta «Revisar y guardar». */
   async altaPrevia(user: UsuarioBoveda, companyId: number | null, clienteId: number, body: any) {
     const empresa = this.empresa(companyId);
-    await this.exigirAbre(user, empresa, clienteId);
+    await this.exigirAbre(user, empresa, clienteId, null);
     const entrada = String(body?.texto ?? '').trim();
     if (entrada.length < 10) throw new BadRequestException('Pega la lista de sucursales del cliente.');
     if (entrada.length > 60_000) throw new BadRequestException('La lista es muy larga: pégala en partes de unas 300 sucursales.');
@@ -470,7 +472,7 @@ export class BovedaService {
   /** Guarda las filas revisadas: sucursal, su acceso (si trae correo) con contraseña del sistema y sus equipos. */
   async altaMasiva(user: UsuarioBoveda, companyId: number | null, clienteId: number, body: any, ficha: unknown) {
     const empresa = this.empresa(companyId);
-    const c = await this.exigirAbre(user, empresa, clienteId, ficha);
+    const c = await this.exigirAbre(user, empresa, clienteId, { ficha });
     if (c.archivadoEn) throw new BadRequestException('El cliente está archivado.');
     const filas: FilaAlta[] = Array.isArray(body?.filas) ? body.filas.slice(0, 500) : [];
     if (!filas.length) throw new BadRequestException('No hay sucursales para guardar.');
