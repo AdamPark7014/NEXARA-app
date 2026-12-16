@@ -173,7 +173,9 @@ d('Llamadas de punta a punta (base desechable)', () => {
       },
       publicarComoAsistente: async (...args: any[]) => asistente.push(args),
     };
+    const sumados: any[] = [];
     const sala = {
+      sumarAlCarril: async (...args: any[]) => sumados.push(args),
       asegurarSala: async () => ({
         channelId: 55,
         carriles: [
@@ -191,6 +193,7 @@ d('Llamadas de punta a punta (base desechable)', () => {
     const r = await rc.enviar(david, EMP, i.id, { texto: v.borrador });
     expect(r.mensajeId).toBe(777);
     expect(enviados[0]).toMatchObject({ channelId: 55, userId: 8, audienciaId: 2, confirmarGuardia: false });
+    expect(sumados[0]).toEqual([EMP, clienteId, `sucursal:${sucursalId}`, 8]); // David entra solo a ese carril
     expect(asistente[0][4]).toBe(4); // la liga a la minuta interna, en Administración
     await expect(rc.enviar(david, EMP, i.id, { texto: v.borrador })).rejects.toThrow('ya se mandó');
   });

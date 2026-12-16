@@ -71,6 +71,11 @@ export class ResumenClienteService {
     const carril = sala.carriles.find((c) => c.clave === clave) ?? sala.carriles.find((c) => c.clave === 'cliente');
     if (!carril) throw new NotFoundException('La sala del cliente no tiene carril para el cliente.');
 
+    // Quien atendió la llamada y no es del equipo de la cuenta entra a ESE carril (solo ese); el guardia sigue igual.
+    if (l.participantes.some((p) => p.userId === actor.id && p.entroAt != null)) {
+      await this.sala.sumarAlCarril(companyId, l.servicioClienteId!, carril.clave, actor.id);
+    }
+
     let mensaje: { id: number };
     try {
       mensaje = await this.chat.postMessage(sala.channelId, actor.id, { body: texto, audienciaId: carril.id, confirmarGuardia: cuerpo.confirmarGuardia === true }, companyId);
