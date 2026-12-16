@@ -6,7 +6,6 @@ import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.CompositionLocalProvider
@@ -670,9 +669,7 @@ fun ConsoleNavHost(
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
     // Acostado o pantalla ancha (tableta, pantallas Android de la oficina): la navegación pasa a un riel a la
     // izquierda; la barra inferior se comería 80 dp de alto o se estiraría de orilla a orilla.
-    // Desde 900 dp, como la web: barra lateral fija con logo, pestañas y módulos con su nombre (BarraLateral.kt).
-    val conBarraLateral = mx.nexara.mobile.nativeapp.ui.enterprise.nxBarraLateral()
-    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel() && !conBarraLateral
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxUsaRiel()
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,
@@ -690,18 +687,6 @@ fun ConsoleNavHost(
     // La cabecera grande (título de 34 que se encoge, campana y avatar a la derecha) es de las pestañas raíz (la campana va en todas, como en Inicio). El detalle sigue con la barra de siempre y su flecha de volver.
     val conCabeceraGrande = esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
-    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
-    if (conBarraLateral) {
-        NxBarraLateral(
-            pestanas = tabsConInsignias,
-            extras = extras,
-            pestanaActual = ConsoleRoutes.pestanaDe(currentRoute),
-            rutaActual = currentRoute,
-            onPestana = selectTab,
-            onModulo = { m -> navController.navigate(ConsoleRoutes.forExtra(m)) { launchSingleTop = true } },
-        )
-    }
-    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
     Scaffold(
         containerColor = NxColors.Surface,
         modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
@@ -751,7 +736,7 @@ fun ConsoleNavHost(
                         onPausar = { pausandoActividadId = enCurso.id },
                     )
                 }
-                if (!horizontal && !conBarraLateral) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
+                if (!horizontal) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
               }
             }
         },
@@ -1287,8 +1272,6 @@ fun ConsoleNavHost(
             }
         }
         }
-    }
-    }
     }
     }
     pausandoActividadId?.let { id ->

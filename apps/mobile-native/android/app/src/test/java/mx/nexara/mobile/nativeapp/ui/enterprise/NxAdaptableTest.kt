@@ -17,18 +17,6 @@ class NxAdaptableTest {
         assertFalse(a.cabeceraCompacta(390, 844))
         assertNull(a.tope(390))
         assertNull(a.tope(390, a.TOPE_FORMULARIO))
-        assertFalse(a.barraLateral(390, 844))
-    }
-
-    @Test
-    fun barraLateralDesdeElCorteDeLaWeb() {
-        assertFalse(a.barraLateral(844, 390))
-        assertFalse(a.barraLateral(899, 1200))
-        assertTrue(a.barraLateral(900, 600))
-        assertTrue(a.barraLateral(1280, 720))
-        // Teléfono grande acostado: pasa de 900 de ancho pero es bajito; sigue con riel.
-        assertFalse(a.barraLateral(915, 412))
-        assertTrue(a.usaRiel(915, 412))
     }
 
     @Test
