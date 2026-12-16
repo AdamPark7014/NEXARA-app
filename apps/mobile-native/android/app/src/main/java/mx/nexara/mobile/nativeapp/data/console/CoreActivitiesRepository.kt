@@ -129,8 +129,15 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun trayectos(activityId: Long, miId: Long?): List<TrayectoDto> =
         api.trayectos(activityId).filter { miId == null || it.userId == null || it.userId == miId }
 
-    suspend fun iniciarTrayecto(activityId: Long, tipo: String, lat: Double?, lng: Double?): TrayectoDto =
-        api.iniciarTrayecto(activityId, IniciarTrayectoRequest(tipo = tipo, lat = lat, lng = lng))
+    suspend fun iniciarTrayecto(activityId: Long, tipo: String, lat: Double?, lng: Double?, modo: String? = null): TrayectoDto =
+        api.iniciarTrayecto(activityId, IniciarTrayectoRequest(tipo = tipo, lat = lat, lng = lng, modo = modo))
+
+    suspend fun rutaTrayecto(activityId: Long, tipo: String, modo: String?, lat: Double?, lng: Double?) =
+        api.rutaTrayecto(activityId, tipo, modo, lat, lng)
+
+    /** La ubicación durante el trayecto; null si la API no tiene ruta que medir. */
+    suspend fun puntoTrayecto(activityId: Long, lat: Double, lng: Double) =
+        api.puntoTrayecto(activityId, mx.nexara.mobile.nativeapp.data.api.PuntoTrayectoRequest(lat, lng)).desvio
 
     suspend fun terminarTrayecto(activityId: Long, lat: Double?, lng: Double?): TrayectoDto =
         api.terminarTrayecto(activityId, TerminarTrayectoRequest(lat = lat, lng = lng))

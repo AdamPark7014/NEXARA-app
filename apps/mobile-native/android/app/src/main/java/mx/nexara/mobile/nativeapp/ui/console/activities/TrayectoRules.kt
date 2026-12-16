@@ -42,7 +42,8 @@ object TrayectoRules {
         cancelada: Boolean,
         deOficina: Boolean = false,
     ): Estado {
-        val resumen = tramos.filter { !it.endedAt.isNullOrBlank() }.map(::resumenDe)
+        // Cada tramo cerrado con su pasaje (y si ya está en viáticos) y si se salió de la ruta (16-12-2026).
+        val resumen = tramos.filter { !it.endedAt.isNullOrBlank() }.flatMap { listOf(resumenDe(it)) + TrayectoRutaRules.extrasDeTramo(it) }
         val abierto = abierto(tramos)
         if (abierto != null) {
             val ida = abierto.tipo == IDA

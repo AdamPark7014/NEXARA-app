@@ -11,6 +11,7 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /*
  * Core (/erp): Mis actividades, pizarra del equipo, evidencias del equipo y el
@@ -978,7 +979,72 @@ data class TrayectoDto(
     /** google | osrm | aproximado */
     val estimadoFuente: String? = null,
     val estado: String? = null,
+    /** La ruta que se enseñó al salir (16-12-2026). Tramos anteriores: sin pasos ni línea. */
+    val km: Double? = null,
+    val pasos: List<PasoRutaDto>? = null,
+    val polilinea: String? = null,
+    /** Pasaje del tramo en transporte y de dónde salió (google | tarifa | aproximado). */
+    val pasaje: Double? = null,
+    val pasajeFuente: String? = null,
+    val pasajeAbordajes: Int? = null,
+    /** Se le avisó al menos una vez que se salió de la ruta, y lo más lejos que estuvo. */
+    val desviado: Boolean? = null,
+    val desvioMaxM: Double? = null,
+    /** La solicitud de viáticos que nació de su pasaje. */
+    val viaticoId: Long? = null,
 )
+
+/** Un paso de la ruta: «Toma L2 hacia CAPU en Paseo Bravo y baja en CAPU (9 paradas, 15 min)». */
+data class PasoRutaDto(
+    /** CAMINAR | CAMION | AUTO */
+    val tipo: String? = null,
+    val minutos: Double? = null,
+    val metros: Double? = null,
+    val texto: String? = null,
+    val linea: String? = null,
+    val sube: String? = null,
+    val baja: String? = null,
+    val paradas: Int? = null,
+)
+
+data class PasajeDto(
+    val monto: Double? = null,
+    /** google | tarifa | aproximado */
+    val fuente: String? = null,
+    val abordajes: Int? = null,
+)
+
+data class DestinoRutaDto(val lat: Double? = null, val lng: Double? = null, val nombre: String? = null)
+
+/** `GET me/activities/:id/trayectos/ruta`: la ruta antes de salir. No guarda nada. */
+data class RutaTrayectoDto(
+    val tipo: String? = null,
+    val modo: String? = null,
+    val minutos: Double? = null,
+    val km: Double? = null,
+    /** google | osrm | aproximado */
+    val fuente: String? = null,
+    /** Sin ruta de Google: tiempo de calles o línea recta, sin pasos ni línea que dibujar. */
+    val aproximada: Boolean? = null,
+    val pasos: List<PasoRutaDto>? = null,
+    val polilinea: String? = null,
+    val pasaje: PasajeDto? = null,
+    val caminataMin: Double? = null,
+    val destino: DestinoRutaDto? = null,
+)
+
+data class PuntoTrayectoRequest(val lat: Double, val lng: Double)
+
+/** A cuántos metros va de la ruta y si ya se salió. */
+data class DesvioDto(
+    val trayectoId: Long? = null,
+    val activityId: Long? = null,
+    val metros: Double? = null,
+    val fuera: Boolean? = null,
+    val avisado: Boolean? = null,
+)
+
+data class PuntoTrayectoDto(val desvio: DesvioDto? = null)
 
 /** «Iniciar trayecto» (IDA) o «Regreso a la oficina» (REGRESO), con el punto de salida si se tiene. */
 data class IniciarTrayectoRequest(
@@ -1226,6 +1292,20 @@ interface CoreActivitiesApi {
     /** Empieza un tramo con la hora del servidor; cierra cualquier otro que estuviera abierto. */
     @POST("me/activities/{id}/trayectos")
     suspend fun iniciarTrayecto(@Path("id") activityId: Long, @Body body: IniciarTrayectoRequest): TrayectoDto
+
+    /** La ruta antes de salir, desde donde está el teléfono (sin ubicación, desde la oficina). */
+    @GET("me/activities/{id}/trayectos/ruta")
+    suspend fun rutaTrayecto(
+        @Path("id") activityId: Long,
+        @Query("tipo") tipo: String,
+        @Query("modo") modo: String?,
+        @Query("lat") lat: Double?,
+        @Query("lng") lng: Double?,
+    ): RutaTrayectoDto
+
+    /** Dónde voy, mientras hay un trayecto abierto: la API dice si ya me salí de la ruta. */
+    @POST("me/activities/{id}/trayectos/punto")
+    suspend fun puntoTrayecto(@Path("id") activityId: Long, @Body body: PuntoTrayectoRequest): PuntoTrayectoDto
 
     /** «Llegué»: cierra el tramo abierto. */
     @POST("me/activities/{id}/trayectos/terminar")
