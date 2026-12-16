@@ -171,6 +171,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.push.ActiveConversation
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDetailDto
+import mx.nexara.mobile.nativeapp.data.api.ChatCarrilDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMentionDto
@@ -481,7 +482,20 @@ data class ChatUiState(
     val asistentePropuestas: Map<String, CreacionPropuesta> = emptyMap(),
     /** Texto que vuelve al redactor porque el asistente no pudo contestar. */
     val draftRestore: String? = null,
+    // ── Sala del cliente (16-12-2026, `ChatSala.kt`) ─────────────────────────
+    /** Carriles de la sala que la persona ve; vacío fuera de una sala. */
+    val carriles: List<ChatCarrilDto> = emptyList(),
+    /** Carril elegido para leer; null = «Todo». */
+    val carrilActivo: Long? = null,
+    /** Envío detenido por el guardia, esperando «Enviar así» o «Corregir». */
+    val guardiaPendiente: ChatGuardiaPendiente? = null,
 ) {
+    /** El canal abierto es la sala de un cliente y ya trajo sus carriles. */
+    val esSala: Boolean get() = carriles.isNotEmpty() && ChatSala.esSala(channelSlug)
+
+    /** Dónde cae lo que se escribe en la sala (null fuera de una sala). */
+    val carrilDeEnvio: ChatCarrilDto? get() = if (esSala) ChatSala.carrilDeEnvio(carriles, carrilActivo) else null
+
     /** Silenciado según la ficha; si aún no llegó, se asume que no. */
     val isMuted: Boolean get() = channelDetail?.muted == true
 
@@ -1044,10 +1058,39 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 searchResults = emptyList(),
                 searchError = null,
                 jumpTargetId = null,
+                carriles = emptyList(),
+                carrilActivo = null,
+                guardiaPendiente = null,
             )
         }
         refreshMessages(ch.id, markRead = true)
         loadChannelDetail(ch.id)
+        if (ChatSala.esSala(ch.slug)) cargarCarriles(ch.id)
+    }
+
+    /** Carriles de la sala del cliente; si falla, la sala se lee como un canal normal (la API sigue filtrando). */
+    private fun cargarCarriles(channelId: Long) {
+        viewModelScope.launch {
+            val carriles = runCatching { withContext(Dispatchers.IO) { repo.carriles(channelId) } }.getOrDefault(emptyList())
+            _state.update { s ->
+                if (s.selectedChannel?.id != channelId) s
+                else s.copy(carriles = carriles, carrilActivo = ChatSala.carrilInicial(carriles))
+            }
+        }
+    }
+
+    fun cambiarCarril(id: Long?) = _state.update { it.copy(carrilActivo = id) }
+
+    /** «Corregir»: el texto vuelve al redactor. */
+    fun corregirGuardia() = _state.update { s ->
+        s.copy(guardiaPendiente = null, draftRestore = s.guardiaPendiente?.texto ?: s.draftRestore)
+    }
+
+    /** «Enviar así»: sale con `confirmarGuardia` y queda en la bitácora del servidor. */
+    fun enviarPeseAlGuardia() {
+        val p = _state.value.guardiaPendiente ?: return
+        _state.update { it.copy(guardiaPendiente = null) }
+        send(p.texto, p.parentId, confirmado = true)
     }
 
     fun pollNewMessages(channelId: Long? = _state.value.selectedChannel?.id) {
@@ -1439,9 +1482,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         parentId: Long? = null,
         attachmentUrl: String? = null,
         attachmentName: String? = null,
+        confirmado: Boolean = false,
     ) {
         val ch = _state.value.selectedChannel ?: return
         if (text.isBlank() && attachmentUrl.isNullOrBlank()) return
+        // En la sala, una respuesta hereda el carril de su padre en la API; un mensaje nuevo va al carril elegido.
+        val carril = _state.value.carrilDeEnvio
         val effectiveParentId = parentId
             ?: _state.value.threadRoot?.id
             ?: _state.value.replyTo?.id
@@ -1452,9 +1498,22 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             _state.update { it.copy(sending = true) }
+            // El guardia revisa antes lo que va al cliente; si encuentra algo, se pregunta y no sale nada.
+            if (carril != null && carril.externa && !confirmado && text.isNotBlank()) {
+                val motivos = runCatching { withContext(Dispatchers.IO) { repo.guardiaCliente(text) } }.getOrDefault(emptyList())
+                if (motivos.isNotEmpty()) {
+                    _state.update {
+                        it.copy(sending = false, guardiaPendiente = ChatGuardiaPendiente(text, effectiveParentId, carril, motivos))
+                    }
+                    return@launch
+                }
+            }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    repo.send(ch.id, text, effectiveParentId, attachmentUrl, attachmentName)
+                    repo.send(
+                        ch.id, text, effectiveParentId, attachmentUrl, attachmentName,
+                        audienciaId = carril?.id, confirmarGuardia = confirmado,
+                    )
                 }
             }
                 .onSuccess { msg ->
@@ -1500,7 +1559,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             runCatching {
                 withContext(Dispatchers.IO) {
                     val upload = repo.uploadAttachment(uri, duracionMs)
-                    repo.send(ch.id, text, effectiveParentId, upload.url, upload.name, upload.duracionMs ?: duracionMs)
+                    repo.send(
+                        ch.id, text, effectiveParentId, upload.url, upload.name, upload.duracionMs ?: duracionMs,
+                        audienciaId = _state.value.carrilDeEnvio?.id,
+                    )
                 }
             }.onSuccess { msg ->
                 _state.update { s ->
@@ -1950,8 +2012,9 @@ fun ChatScreen(
         var confirmLeave by remember { mutableStateOf(false) }
         val canEditTopic = channel.kind.uppercase() != "DIRECT"
         val canInviteMembers = channel.kind.uppercase() != "DIRECT"
-        val messageListItems = remember(state.messages, state.unreadBoundaryAt, state.currentUserId) {
-            buildChatListItems(state.messages, state.currentUserId, state.unreadBoundaryAt)
+        val messageListItems = remember(state.messages, state.unreadBoundaryAt, state.currentUserId, state.carrilActivo, state.esSala) {
+            val visibles = if (state.esSala) ChatSala.filtrar(state.messages, state.carrilActivo) else state.messages
+            buildChatListItems(visibles, state.currentUserId, state.unreadBoundaryAt)
         }
 
         LaunchedEffect(state.messages.size) {
@@ -2105,6 +2168,9 @@ fun ChatScreen(
                     },
                 )
                 HorizontalDivider(color = NxColors.Border)
+                if (state.esSala) {
+                    ChatSalaBarra(state.carriles, state.carrilActivo) { vm.cambiarCarril(it) }
+                }
                 }
             },
             bottomBar = {
@@ -2129,6 +2195,7 @@ fun ChatScreen(
                             onDismiss = { vm.setReplyTo(null) },
                         )
                     }
+                    if (state.replyTo == null) state.carrilDeEnvio?.let { ChatSalaDondeEscribes(it) }
                     val notaDeVoz = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                     ChatComposeBar(
                         draft = draft,
@@ -2372,6 +2439,19 @@ fun ChatScreen(
                         }
                     }
                     vm.closeEntityPicker()
+                },
+            )
+        }
+        state.guardiaPendiente?.let { g ->
+            AlertDialog(
+                onDismissRequest = { vm.corregirGuardia() },
+                title = { Text("Esto lo ve el cliente") },
+                text = { Text(g.mensaje) },
+                confirmButton = {
+                    TextButton(onClick = { vm.enviarPeseAlGuardia() }) { Text("Enviar así") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.corregirGuardia() }) { Text("Corregir") }
                 },
             )
         }

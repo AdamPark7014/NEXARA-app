@@ -92,6 +92,8 @@ data class ChatMessageDto(
     val receipt: ChatReceiptDto? = null,
     /** API v2: duración de la nota de voz en milisegundos; `null` en lo que no es audio y en las notas viejas (esas se leen del nombre del archivo). */
     val duracionMs: Long? = null,
+    /** Carril de la sala del cliente donde vive el mensaje; `null` = todo el canal (ver `ui/chat/ChatSala.kt`). */
+    val audienciaId: Long? = null,
 )
 
 data class ChatMessagesResponse(
@@ -127,7 +129,32 @@ data class PostChatMessageBody(
     val attachmentName: String? = null,
     /** API v2: duración de la nota de voz (1 a 3 600 000 ms). Se guarda solo si el adjunto es audio. */
     val duracionMs: Long? = null,
+    /** Carril de la sala del cliente. Una respuesta hereda el de su padre en la API. */
+    val audienciaId: Long? = null,
+    /** Quien escribe ya vio el aviso del guardia y lo manda así (solo `true` o ausente). */
+    val confirmarGuardia: Boolean? = null,
 )
+
+/** Un carril de la sala del cliente (`GET chat/channels/:id/audiencias`). */
+data class ChatCarrilDto(
+    val id: Long = 0L,
+    val tipo: String = "",
+    val clave: String = "",
+    val nombre: String = "",
+    /** Lo ve el cliente. */
+    val externa: Boolean = false,
+    val miembros: Int = 0,
+)
+
+data class ChatGuardiaBody(val texto: String)
+
+data class ChatMotivoGuardiaDto(
+    val clave: String = "",
+    val texto: String = "",
+    val fragmento: String = "",
+)
+
+data class ChatGuardiaDto(val motivos: List<ChatMotivoGuardiaDto> = emptyList())
 
 data class PostChatReactionBody(
     val emoji: String,
@@ -376,6 +403,14 @@ interface ChatApi {
         @Path("id") channelId: Long,
         @Body body: PostChatMessageBody,
     ): ChatMessageDto
+
+    /** Carriles de la sala del cliente que la persona ve (dirección: todos). */
+    @GET("chat/channels/{id}/audiencias")
+    suspend fun audiencias(@Path("id") channelId: Long): List<ChatCarrilDto>
+
+    /** Qué detendría el guardia en este texto antes de mandárselo al cliente. Solo revisa, no envía. */
+    @POST("chat/guardia-cliente")
+    suspend fun guardiaCliente(@Body body: ChatGuardiaBody): ChatGuardiaDto
 
     /** `duracion` es el campo de texto opcional `duracionMs` (ver `ChatRepository.parteDeDuracion`); sin él (null) no viaja nada. */
     @Multipart

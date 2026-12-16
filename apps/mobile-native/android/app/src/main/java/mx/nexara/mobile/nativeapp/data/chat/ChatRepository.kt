@@ -6,12 +6,15 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AddChatMemberBody
 import mx.nexara.mobile.nativeapp.data.api.ChatApi
+import mx.nexara.mobile.nativeapp.data.api.ChatCarrilDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDetailDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMentionDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageIdsBody
+import mx.nexara.mobile.nativeapp.data.api.ChatGuardiaBody
+import mx.nexara.mobile.nativeapp.data.api.ChatMotivoGuardiaDto
 import mx.nexara.mobile.nativeapp.data.api.ChatSearchHitDto
 import mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse
 import mx.nexara.mobile.nativeapp.data.api.SetChatMutedBody
@@ -128,6 +131,9 @@ class ChatRepository(context: Context) {
         attachmentName: String? = null,
         /** Duración de la nota de voz en ms (API v2); solo para audio. */
         duracionMs: Long? = null,
+        /** Carril de la sala del cliente (`ui/chat/ChatSala.kt`). */
+        audienciaId: Long? = null,
+        confirmarGuardia: Boolean = false,
     ): ChatMessageDto = api.postMessage(
         channelId,
         PostChatMessageBody(
@@ -136,8 +142,16 @@ class ChatRepository(context: Context) {
             attachmentUrl = attachmentUrl,
             attachmentName = attachmentName,
             duracionMs = duracionMs?.takeIf { it in 1L..DURACION_MAX_MS },
+            audienciaId = audienciaId,
+            confirmarGuardia = if (confirmarGuardia) true else null,
         ),
     )
+
+    /** Carriles de la sala del cliente que la persona ve. */
+    suspend fun carriles(channelId: Long): List<ChatCarrilDto> = api.audiencias(channelId).filter { it.id > 0 }
+
+    /** Qué detendría el guardia en este texto (vacío = puede salir). */
+    suspend fun guardiaCliente(texto: String): List<ChatMotivoGuardiaDto> = api.guardiaCliente(ChatGuardiaBody(texto)).motivos
 
     /** [duracionMs]: si el archivo es una nota de voz, cuánto dura (API v2); el servidor la guarda y la devuelve en cada mensaje. */
     suspend fun uploadAttachment(uri: Uri, duracionMs: Long? = null): ChatUploadResponse {
