@@ -41,6 +41,7 @@ import { defaultModesFromWebModuleIds, normalizeModuleAccess, type ModuleAccessM
 import { ACCESOS_PERSONA, accesosCambiaron } from "@/lib/accesos-persona";
 import { cuadrosDelPuesto, resumenDeAccesos, tieneAccesosPropios, type CuadroDelPuesto } from "@/lib/usuarios-accesos";
 import AccesosDePersona from "@/components/usuarios/AccesosDePersona";
+import DesactivarCuenta, { type CotizacionAbierta } from "@/components/usuarios/DesactivarCuenta";
 
 const UserAccessTree = dynamic(() => import("@/components/UserAccessTree"), {
   ssr: false,
@@ -436,6 +437,9 @@ export default function UsersPage() {
   /** Panel de la persona (fila 1.6): cuadros que le da su puesto y accesos propios que se cambian ahí mismo. */
   const [drawerCuadros, setDrawerCuadros] = useState<CuadroDelPuesto[] | null>(null);
   const [guardandoAccesos, setGuardandoAccesos] = useState(false);
+  /** Desactivar con cotizaciones abiertas: primero a quién pasan (fila 1.6). */
+  const [desactivar, setDesactivar] = useState<{ u: ApiUser; cotizaciones: CotizacionAbierta[] } | null>(null);
+  const [desactivando, setDesactivando] = useState(false);
   const [roleDefaultModes, setRoleDefaultModes] = useState<ModuleAccessMap>(() => defaultModesFromWebModuleIds([]));
   const [pwForm, setPwForm] = useState({ newPassword: "", confirm: "" });
   const [createdCreds, setCreatedCreds] = useState<{
@@ -845,7 +849,39 @@ export default function UsersPage() {
     } finally { setSaving(false); }
   };
 
+  const pasarYDesactivar = async (aUserId: number) => {
+    if (!desactivar) return;
+    const { u } = desactivar;
+    setDesactivando(true);
+    try {
+      const r = (await apiFetch(`users/${u.id}/cotizaciones-abiertas/pasar`, token, {
+        method: "POST",
+        body: JSON.stringify({ aUserId }),
+      })) as { pasadas?: number } | null;
+      await apiFetch(`users/${u.id}/hr`, token, { method: "PATCH", body: JSON.stringify({ isActive: false }) });
+      const quien = aUserId === currentUser?.id ? "ti" : users.find((x) => x.id === aUserId)?.nombre ?? "la persona elegida";
+      const n = r?.pasadas ?? 0;
+      toast.success(`Cuenta desactivada. ${n === 1 ? "Su cotización abierta pasó" : `Sus ${n} cotizaciones abiertas pasaron`} a ${quien}.`);
+      setDesactivar(null);
+      void load();
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo desactivar la cuenta"));
+    } finally {
+      setDesactivando(false);
+    }
+  };
+
   const toggleActive = async (u: ApiUser) => {
+    if (u.isActive) {
+      // Si tiene cotizaciones abiertas, primero a quién pasan; si no se puede saber, la confirmación de siempre.
+      const abiertas = await (apiFetch(`users/${u.id}/cotizaciones-abiertas`, token) as Promise<{ cotizaciones?: CotizacionAbierta[] } | null>)
+        .then((r) => (Array.isArray(r?.cotizaciones) ? r!.cotizaciones! : []))
+        .catch(() => [] as CotizacionAbierta[]);
+      if (abiertas.length > 0) {
+        setDesactivar({ u, cotizaciones: abiertas });
+        return;
+      }
+    }
     setConfirmState({
       title: u.isActive ? "Desactivar cuenta" : "Activar cuenta",
       message: u.isActive
@@ -1721,6 +1757,26 @@ export default function UsersPage() {
             )}
           </aside>
         </div>
+      )}
+
+      {desactivar && (
+        <DesactivarCuenta
+          open
+          nombre={desactivar.u.nombre}
+          cotizaciones={desactivar.cotizaciones}
+          candidatos={[
+            // Dirección no sale en la lista de cuentas: quien desactiva también puede quedárselas.
+            ...(currentUser?.id && currentUser.id !== desactivar.u.id && !users.some((x) => x.id === currentUser.id)
+              ? [{ id: currentUser.id, nombre: `${currentUser.nombre ?? "Yo"} (yo)` }]
+              : []),
+            ...users
+              .filter((x) => x.isActive && x.id !== desactivar.u.id)
+              .map((x) => ({ id: x.id, nombre: x.nombre, puesto: enFrase(userRoleLabel(x)) })),
+          ]}
+          ocupado={desactivando}
+          onCancelar={() => setDesactivar(null)}
+          onConfirmar={(aUserId) => void pasarYDesactivar(aUserId)}
+        />
       )}
 
       <Modal

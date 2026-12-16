@@ -14,12 +14,14 @@ import { BajasController } from './bajas/bajas.controller.js';
 import { BajasService } from './bajas/bajas.service.js';
 import { MfaService } from './mfa.service.js';
 import { CredentialVaultModule } from '../credential-vault/credential-vault.module.js';
+import { TraspasoCotizacionesController } from './traspaso-cotizaciones.controller.js';
+import { TraspasoCotizacionesService } from './traspaso-cotizaciones.service.js';
 
 @Module({
   imports: [PrismaModule, AuthModule, AuditModule, CredentialVaultModule, NotificationsModule, forwardRef(() => ChatModule), IntegraModule],
   // Las rutas literales de bajas deben registrarse antes de GET users/:id.
-  controllers: [BajasController, UsersController, RolesController],
-  providers: [UsersService, UsersDelegationService, BajasService, MfaService, RbacGuard],
+  controllers: [BajasController, UsersController, RolesController, TraspasoCotizacionesController],
+  providers: [UsersService, UsersDelegationService, BajasService, MfaService, RbacGuard, TraspasoCotizacionesService],
   exports: [UsersService, UsersDelegationService, BajasService],
 })
 export class UsersModule {}
