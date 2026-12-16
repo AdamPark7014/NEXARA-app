@@ -46,7 +46,7 @@ d('Llamadas de punta a punta (base desechable)', () => {
     }
     await prisma.systemSetting.deleteMany({ where: { key: 'llamadas.config', companyId: EMP } });
     const realtime = { emitToUser: (uid: number, ev: string, p: unknown) => eventos.push({ uid: Number(uid), ev, p }) };
-    const push = { sendToUser: async (uid: number, p: unknown) => void pushes.push({ uid, p }) };
+    const push = { sendToUser: async (uid: number, p: unknown) => void pushes.push({ uid, p }), sendLlamadaCancelada: async () => 1 };
     const claude = { json: async () => { throw new Error('no debe llamar a la IA en estas pruebas'); } };
     const transcriptor = { dictar: async () => 'la cámara de la entrada no graba' };
     ll = new LlamadasService(prisma as any, realtime as any, push as any, claude as any, transcriptor as any, {} as any);
@@ -78,6 +78,7 @@ d('Llamadas de punta a punta (base desechable)', () => {
     expect(c.carriles.COMERCIAL.map((t) => t.userIds.sort((a, b) => a - b))).toEqual([[5, 6], [8]]);
     expect(c.carriles.DIRECCION[0].userIds).toEqual([1]);
     await expect(ll.llamar(carolina, EMP, { userIds: [8] })).rejects.toThrow('no están activadas');
+    expect(await ll.estadoPortal(sesion())).toEqual({ activas: false });
   });
 
   it('solo dirección la enciende', async () => {
@@ -86,6 +87,15 @@ d('Llamadas de punta a punta (base desechable)', () => {
     const r = await ll.guardarConfig(christian, EMP, { ...c, activo: true });
     expect(r.config.activo).toBe(true);
     expect((await ll.estado(carolina, EMP)).activo).toBe(true);
+    expect(await ll.estadoPortal(sesion())).toEqual({ activas: true });
+  });
+
+  it('cuenta clave: solo dirección la marca', async () => {
+    await expect(ll.marcarCuentaClave(carolina, EMP, clienteId, true)).rejects.toThrow('Solo dirección');
+    await ll.marcarCuentaClave(christian, EMP, clienteId, true);
+    const v = await ll.cuentasClave(christian, EMP);
+    expect(v.clientes.find((c) => c.id === clienteId)?.cuentaClave).toBe(true);
+    await ll.marcarCuentaClave(christian, EMP, clienteId, false);
   });
 
   it('llamada interna: suena, se contesta, abre su reunión y termina cuando queda uno', async () => {

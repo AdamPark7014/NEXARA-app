@@ -144,6 +144,47 @@ export class PushDispatchService {
   }
 
   /**
+   * Llamada que dejó de sonar (otro contestó, colgaron o pasó a la siguiente tanda): el teléfono quita la
+   * pantalla de llamada entrante. Android: solo datos, prioridad alta. iOS: push silencioso (la app retira la
+   * notificación con el mismo `apns-collapse-id`). No muestra nada.
+   */
+  async sendLlamadaCancelada(userId: number, llamadaId: number, motivo: string): Promise<number> {
+    if (!this.tryInitFirebase()) return 0;
+    const rows = await this.prisma.userPushEndpoint.findMany({
+      where: { userId, fcmToken: { not: null } },
+      select: { fcmToken: true },
+    });
+    const data: Record<string, string> = {
+      event: 'llamada-cancelada',
+      kind: 'event',
+      entityType: 'llamada',
+      relatedEntityId: String(llamadaId),
+      tag: `llamada-${llamadaId}`,
+      motivo,
+      sent_at: new Date().toISOString(),
+    };
+    let enviados = 0;
+    for (const row of rows) {
+      if (!row.fcmToken) continue;
+      try {
+        await admin.messaging().send({
+          token: row.fcmToken,
+          data,
+          android: { priority: 'high', ttl: 60_000 },
+          apns: {
+            headers: { 'apns-priority': '5', 'apns-push-type': 'background' },
+            payload: { aps: { contentAvailable: true }, data },
+          },
+        });
+        enviados += 1;
+      } catch (e) {
+        this.logger.warn(`Aviso de llamada cancelada a ${userId}: ${(e as Error).message}`);
+      }
+    }
+    return enviados;
+  }
+
+  /**
    * Latido del GPS de jornada (`gps/gps-latido.cron.service.ts`): la jornada sigue abierta y no ha
    * llegado un punto en más de media hora.
    *

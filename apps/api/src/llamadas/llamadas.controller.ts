@@ -51,6 +51,21 @@ export class LlamadasController {
     return this.llamadas.guardarConfig(u, requireCompanyId(companyId), body ?? {});
   }
 
+  @Get('cuentas-clave')
+  cuentasClave(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null) {
+    return this.llamadas.cuentasClave(u, requireCompanyId(companyId));
+  }
+
+  @Put('cuentas-clave/:clienteId')
+  marcarCuentaClave(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('clienteId', ParseIntPipe) clienteId: number,
+    @Body() body: { clave?: unknown },
+  ) {
+    return this.llamadas.marcarCuentaClave(u, requireCompanyId(companyId), clienteId, body?.clave);
+  }
+
   @Get('activas')
   activas(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null) {
     return this.llamadas.activas(u, requireCompanyId(companyId));
@@ -163,6 +178,12 @@ export class LlamadasController {
 @UseGuards(ServicioPortalGuard)
 export class LlamadasPortalController {
   constructor(private readonly llamadas: LlamadasService) {}
+
+  /** Si el portal muestra el botón. Va antes de `:id`. */
+  @Get('estado')
+  estadoPortal(@Req() req: { servicioPortal: SesionPortal }) {
+    return this.llamadas.estadoPortal(req.servicioPortal);
+  }
 
   @Post()
   iniciar(@Req() req: { servicioPortal: SesionPortal }) {

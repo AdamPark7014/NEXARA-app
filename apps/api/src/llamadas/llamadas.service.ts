@@ -168,6 +168,25 @@ export class LlamadasService implements OnModuleDestroy {
     };
   }
 
+  /** Clientes de servicio y si son cuenta clave (los que pueden pedir a la gerencia). Solo dirección los marca. */
+  async cuentasClave(actor: Actor, companyId: number) {
+    const clientes = await this.prisma.servicioCliente.findMany({
+      where: { companyId, archivadoEn: null },
+      orderBy: { nombre: 'asc' },
+      take: 500,
+      select: { id: true, nombre: true, cuentaClave: true },
+    });
+    return { clientes, puedeEditar: esDireccion(actor) };
+  }
+
+  async marcarCuentaClave(actor: Actor, companyId: number, clienteId: number, clave: unknown) {
+    if (!esDireccion(actor)) throw new ForbiddenException('Solo dirección marca las cuentas clave.');
+    if (typeof clave !== 'boolean') throw new BadRequestException('Indica si es cuenta clave.');
+    const r = await this.prisma.servicioCliente.updateMany({ where: { id: clienteId, companyId, archivadoEn: null }, data: { cuentaClave: clave } });
+    if (!r.count) throw new NotFoundException('Cliente no encontrado.');
+    return { id: clienteId, cuentaClave: clave };
+  }
+
   private async exigirActivo(companyId: number): Promise<ConfigLlamadas> {
     const config = await this.config(companyId);
     if (!config.activo) throw new ForbiddenException('Las llamadas no están activadas.');
@@ -519,6 +538,18 @@ export class LlamadasService implements OnModuleDestroy {
   }
 
   // ── Portal del cliente ───────────────────────────────────────────────
+
+  /** Para el portal: si se muestra «Llamar a NEXARA». Nunca falla: apagado o sin acceso = false. */
+  async estadoPortal(s: SesionPortal) {
+    try {
+      const config = await this.config(s.companyId);
+      if (!config.activo) return { activas: false };
+      const c = await this.prisma.servicioCliente.count({ where: { id: s.clienteId, companyId: s.companyId, archivadoEn: null, portalActivo: true } });
+      return { activas: c > 0 };
+    } catch {
+      return { activas: false };
+    }
+  }
 
   async iniciarCliente(s: SesionPortal) {
     const config = await this.exigirActivo(s.companyId);
@@ -1075,7 +1106,11 @@ export class LlamadasService implements OnModuleDestroy {
 
   /** Deja de sonar en sus pantallas (la app quita la notificación con el mismo tag). */
   private cancelar(id: number, userIds: number[], motivo: string) {
-    for (const uid of userIds) this.realtime.emitToUser(uid, 'llamada:cancelada', { id, motivo });
+    for (const uid of userIds) {
+      this.realtime.emitToUser(uid, 'llamada:cancelada', { id, motivo });
+      // Con la app cerrada no hay socket: el teléfono quita la pantalla de llamada con este aviso.
+      void this.push.sendLlamadaCancelada(uid, id, motivo).catch(() => undefined);
+    }
   }
 
   private async avisarSala(id: number, evento: string, extra: Record<string, unknown> = {}) {
