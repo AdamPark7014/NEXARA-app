@@ -94,6 +94,24 @@ d('Servicios de punta a punta (base desechable)', () => {
     expect((await prisma.servicioTicket.findUnique({ where: { id: t1.id } }))?.estado).toBe('CERRADO');
   });
 
+  it('4.6 · la salida olvidada se cierra con la salida de la jornada y deja entrar a otro ticket', async () => {
+    const [t2] = await s.ticketsDe(EMP, { clienteId });
+    await s.entrada(jose, EMP, t2.id, { lat: 19.04, lng: -98.2 });
+    expect((await prisma.servicioTicket.findUnique({ where: { id: t2.id } }))?.estado).toBe('EN_SITIO');
+    const alSalir = new Date();
+    expect(await s.cerrarVisitasAbiertas({ userId: jose.id, companyId: EMP, at: alSalir })).toBe(1);
+    const det = await s.ticket(jose, EMP, t2.id);
+    expect(det.estado).toBe('ASIGNADO');
+    const visita = await prisma.servicioVisita.findFirst({ where: { ticketId: t2.id, usuarioId: jose.id } });
+    expect(visita?.salidaEn?.getTime()).toBe(alSalir.getTime());
+    expect(visita?.nota).toMatch(/Salida registrada sola/);
+    expect(det.eventos.filter((e) => e.tipo === 'SALIDA')).toHaveLength(1);
+    // Ya sin visita abierta, puede volver a entrar (a este o a otro ticket).
+    await s.entrada(jose, EMP, t2.id, {});
+    await s.salida(jose, EMP, t2.id, { nota: 'Falta refacción, vuelvo mañana' });
+    expect(await s.cerrarVisitasAbiertas({ userId: jose.id, companyId: EMP, at: new Date() })).toBe(0);
+  });
+
   it('estancia foránea genera viáticos pendientes para Liz', async () => {
     const r = await s.crearEstancia(luis, EMP, clienteId, {
       nombre: 'Monterrey diciembre',

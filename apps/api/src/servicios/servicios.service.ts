@@ -5,11 +5,14 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleInit,
   Optional,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { DOMAIN_EVENTS, type SalidaDeJornada } from '../domain-events/domain-event.types.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
 import { BovedaService } from './boveda.service.js';
 import {
@@ -66,14 +69,45 @@ const PROMPT_IA = `Clasificas tickets de servicio de NEXARA (soporte de campo a 
 - resumen: una frase de máximo 140 caracteres para el técnico, en español, sin inventar datos.`;
 
 @Injectable()
-export class ServiciosService {
+export class ServiciosService implements OnModuleInit {
   private readonly log = new Logger(ServiciosService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly claude?: ClaudeService,
     @Optional() private readonly boveda?: BovedaService,
+    @Optional() private readonly domainEvents?: DomainEventBusService,
   ) {}
+
+  onModuleInit() {
+    // Quien checa la salida de su jornada ya no está en ningún ticket.
+    this.domainEvents?.subscribe<SalidaDeJornada>(DOMAIN_EVENTS.ATTENDANCE_CHECKOUT, async (salida) => {
+      await this.cerrarVisitasAbiertas({ userId: salida.userId, companyId: salida.companyId, at: new Date(salida.at) });
+    });
+  }
+
+  /**
+   * Punto 4.6: la salida de un ticket que se olvidó registrar se cierra con la salida de la jornada, a esa hora.
+   * Sin esto la visita quedaba abierta: al otro día no dejaba entrar a ningún otro ticket y el tiempo en sitio
+   * salía de días. El ticket que seguía «En sitio» vuelve a «Asignado»; la bitácora dice que se cerró sola.
+   */
+  async cerrarVisitasAbiertas(p: { userId: number; companyId: number; at: Date }): Promise<number> {
+    const abiertas = await this.prisma.servicioVisita.findMany({
+      where: { usuarioId: p.userId, companyId: p.companyId, salidaEn: null },
+      select: { id: true, ticketId: true, nota: true, ticket: { select: { estado: true } } },
+    });
+    if (!abiertas.length) return 0;
+    const detalle = 'Salida registrada sola al checar la salida de la jornada.';
+    const nombre = (await this.nombresDe([p.userId])).get(p.userId) ?? 'Nexara';
+    for (const v of abiertas) {
+      await this.prisma.$transaction([
+        this.prisma.servicioVisita.update({ where: { id: v.id }, data: { salidaEn: p.at, nota: v.nota?.trim() ? v.nota : detalle } }),
+        ...(v.ticket?.estado === 'EN_SITIO' ? [this.prisma.servicioTicket.update({ where: { id: v.ticketId }, data: { estado: 'ASIGNADO' } })] : []),
+      ]);
+      await this.evento(v.ticketId, 'SALIDA', { id: p.userId, nombre, tipo: 'INTERNO' }, detalle);
+    }
+    return abiertas.length;
+  }
 
   // ── Acceso ──────────────────────────────────────────────────────────────────
 
