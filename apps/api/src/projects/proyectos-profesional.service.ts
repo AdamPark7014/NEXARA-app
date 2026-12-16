@@ -42,6 +42,7 @@ import { FACTURACION_VACIA, facturacionDe } from '../cotizaciones/hilo-negocio.j
 import { parseWorkDate, workDayEnd } from '../common/time/workday.js';
 import { periodoDto } from '../activities/actividad-periodo.js';
 import { esCerrada } from '../activities/actividad-tiempos.js';
+import { ordenarActividadesDeProyecto } from './proyecto-actividades-orden.js';
 import type { Alcanzador } from '../me/equipo-alcance.js';
 import {
   calcularSalud,
@@ -346,7 +347,8 @@ export class ProyectosProfesionalService {
         : null,
       members: p.members.map((m) => ({ ...m, rolEtiqueta: etiquetaRolEquipo(m.role) })),
       // «Día 3 de 10 · termina vie 25 sep» por actividad, igual que en la pizarra.
-      activities: p.activities.map((a) => ({ ...a, periodo: periodoDto(a, ahora, esCerrada(a.estatus)) })),
+      // En orden de trabajo (lo abierto por el día en que toca, lo cerrado al final): la misma lista en web y apps.
+      activities: ordenarActividadesDeProyecto(p.activities).map((a) => ({ ...a, periodo: periodoDto(a, ahora, esCerrada(a.estatus)) })),
       resumen: this.resumen(p as any, await this.exigePapelEquipo(tenantId)),
     };
   }

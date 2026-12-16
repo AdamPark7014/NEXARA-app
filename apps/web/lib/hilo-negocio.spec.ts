@@ -124,6 +124,27 @@ describe("siguiente paso del proyecto", () => {
     });
   });
 
+  it("programado pero con el plan incompleto: no manda a arrancar algo que el botón no deja, dice qué falta", () => {
+    const completitud = {
+      planOk: false,
+      faltantes: [
+        { clave: "alcance", etiqueta: "Objetivo y entregable" },
+        { clave: "trabajo_cerrado", etiqueta: "Trabajo cerrado" },
+        { clave: "acta", etiqueta: "Acta de entrega" },
+      ],
+    };
+    expect(siguientePasoDeProyecto({ ...PROYECTO, activities: [{}, {}], resumen: { completitud } })).toEqual({
+      titulo: "Siguiente paso: completar el plan",
+      texto: "Para arrancar falta: Objetivo y entregable. Complétalo en General, en «Al plan le falta».",
+      accion: null,
+    });
+  });
+
+  it("con el plan completo sí manda a arrancar", () => {
+    const completitud = { planOk: true, faltantes: [{ clave: "trabajo_cerrado", etiqueta: "Trabajo cerrado" }] };
+    expect(siguientePasoDeProyecto({ ...PROYECTO, activities: [{}], resumen: { completitud } })!.titulo).toBe("Siguiente paso: arrancar");
+  });
+
   it("en curso y con actividades no estorba", () => {
     expect(siguientePasoDeProyecto({ ...PROYECTO, status: "ACTIVE", activities: [{}] })).toBeNull();
   });

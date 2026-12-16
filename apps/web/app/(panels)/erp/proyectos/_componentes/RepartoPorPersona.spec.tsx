@@ -6,7 +6,7 @@ import type { PlaneacionProyecto, RepartoPlan } from "@/lib/proyectos-api";
 const api = vi.hoisted(() => ({ guardarReparto: vi.fn(async (): Promise<unknown> => ({})) }));
 vi.mock("@/lib/proyectos-api", async (original) => ({ ...(await original<object>()), ...api }));
 
-import RepartoPorPersona, { calcularReparto } from "./RepartoPorPersona";
+import RepartoPorPersona, { calcularReparto, textoPorDia } from "./RepartoPorPersona";
 
 /**
  * Punto 3.5 (Adam, 13-12-2026): «que dividan el trabajo entre las 4 personas, pero tú puedas customizarlo a darle a
@@ -69,6 +69,23 @@ describe("calcularReparto", () => {
   it("sin días estipulados no dice cuánto por día", () => {
     const r = calcularReparto(PARTIDAS, [11], { "11:Cámaras": "40" }, 0, 8);
     expect(r.personas[11]).toMatchObject({ horasPorDia: null, pasaLaJornada: false, porDia: { "Cámaras": null } });
+  });
+});
+
+describe("textoPorDia", () => {
+  it("dice cuánto toca por día", () => {
+    expect(textoPorDia(20, 2, 10)).toBe("2 por día");
+    expect(textoPorDia(12, 0.4, 32)).toBe("0.4 por día");
+  });
+
+  it("una pieza suelta en muchos días no es «0 por día»: dice cuántas son en todo el plazo", () => {
+    expect(textoPorDia(1, 0, 32)).toBe("1 en los 32 días");
+    expect(textoPorDia(2, 0, 45)).toBe("2 en los 45 días");
+  });
+
+  it("sin cantidad no promete nada, y sin días estipulados no dice nada", () => {
+    expect(textoPorDia(0, 0, 32)).toBe("0 por día");
+    expect(textoPorDia(5, null, 0)).toBeUndefined();
   });
 });
 

@@ -300,7 +300,11 @@ export default function SeccionExpediente({
     if (planos.length === 0 && datos.disenos.length === 0) {
       return (
         <RecordSection title="Planos">
-          <p className={styles.vacio}>Todavía no hay planos ni diseños de cámaras en este proyecto.</p>
+          <p className={styles.vacio}>
+            Todavía no hay planos ni diseños de cámaras en este proyecto.
+            <br />
+            Se dibujan en Diseño de cámaras y llegan aquí con «Mandar al proyecto». Un plano en PDF también se sube en Documentos.
+          </p>
         </RecordSection>
       );
     }

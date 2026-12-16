@@ -71,6 +71,15 @@ describe("planos dentro del proyecto", () => {
     expect(fila).toHaveTextContent("Actividad: Armar planos de la bodega (En Proceso) · 3.5 h de 2 h planeadas");
   });
 
+  it("sin planos ni diseños dice de dónde salen, para que la pantalla vacía no sea un callejón", async () => {
+    obtenerExpediente.mockResolvedValue(BASE);
+    render(<SeccionExpediente proyectoId={9} token="t" vista="planos" />);
+
+    const aviso = await screen.findByText(/Todavía no hay planos ni diseños de cámaras en este proyecto\./);
+    expect(aviso).toHaveTextContent("Se dibujan en Diseño de cámaras y llegan aquí con «Mandar al proyecto».");
+    expect(aviso).toHaveTextContent("Un plano en PDF también se sube en Documentos.");
+  });
+
   it("un diseño sin actividad se ve como antes", async () => {
     obtenerExpediente.mockResolvedValue({ ...BASE, disenos: [diseno] });
     render(<SeccionExpediente proyectoId={9} token="t" vista="planos" />);

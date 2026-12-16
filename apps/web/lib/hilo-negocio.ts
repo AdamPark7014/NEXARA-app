@@ -157,7 +157,12 @@ type ProyectoParaSaber = {
   members: unknown[];
   requirements: unknown[];
   factura?: HiloFactura | null;
+  /** Lo que la API dice que le falta; con el plan incompleto no deja arrancar. */
+  resumen?: { completitud?: { planOk: boolean; faltantes: Array<{ clave: string; etiqueta: string }> } | null } | null;
 };
+
+/** Lo que solo se pide para entregar: no estorba para arrancar. */
+const FALTANTES_DE_ENTREGA = new Set(["trabajo_cerrado", "acta"]);
 
 export type SiguientePaso = { titulo: string; texto: string; accion: "actividad" | "facturar" | null };
 
@@ -187,6 +192,15 @@ export function siguientePasoDeProyecto(p: ProyectoParaSaber): SiguientePaso | n
     };
   }
   if (p.status === "PLANNED") {
+    const completitud = p.resumen?.completitud;
+    const antes = completitud?.planOk === false ? completitud.faltantes.filter((f) => !FALTANTES_DE_ENTREGA.has(f.clave)) : [];
+    if (antes.length) {
+      return {
+        titulo: "Siguiente paso: completar el plan",
+        texto: `Para arrancar falta: ${antes.map((f) => f.etiqueta).join(", ")}. Complétalo en General, en «Al plan le falta».`,
+        accion: null,
+      };
+    }
     return {
       titulo: "Siguiente paso: arrancar",
       texto: `Ya ${p.activities.length === 1 ? "hay 1 actividad programada" : `hay ${plural(p.activities.length, "actividad", "actividades")} programadas`}. Márcalo cuando empiece el trabajo.`,

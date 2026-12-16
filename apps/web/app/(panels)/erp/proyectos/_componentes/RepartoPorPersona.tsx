@@ -15,6 +15,16 @@ const numero = (v: string | undefined) => {
 };
 
 /**
+ * Lo que va debajo de cada cantidad. Una pieza suelta repartida en muchos días redondea a cero por día,
+ * y «0 por día» se lee como «no le toca»: ahí se dice cuántas son en todo el plazo.
+ */
+export function textoPorDia(cantidad: number, porDia: number | null | undefined, dias: number): string | undefined {
+  if (porDia == null) return undefined;
+  if (cantidad > 0 && porDia === 0 && dias > 0) return `${cantidad} en los ${dias} días`;
+  return `${porDia} por día`;
+}
+
+/**
  * El mismo cálculo de la API con lo que se va escribiendo: horas de cada persona, cuánto le toca por día y lo que
  * falta por repartir de cada partida. La API es la que manda al guardar.
  */
@@ -143,7 +153,7 @@ export default function RepartoPorPersona({
                       {partidas.map((x) => {
                         const porDia = suyo?.porDia[x.concepto];
                         return (
-                          <Field key={x.concepto} label={x.concepto} hint={porDia != null ? `${porDia} por día` : undefined}>
+                          <Field key={x.concepto} label={x.concepto} hint={textoPorDia(numero(valores[clave(p.userId, x.concepto)]), porDia, reparto.dias)}>
                             <Input
                               aria-label={`${x.concepto} de ${p.nombre}`}
                               type="number"
