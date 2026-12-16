@@ -19,6 +19,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import {
   errorDeChoque,
   errorTrasEscrituraPerdida,
@@ -142,6 +143,8 @@ const listaInclude = {
   requirements: { select: { status: true } },
   scopeItems: { select: { kind: true } },
   documents: { select: { kind: true, nombre: true } },
+  // Solo para saber si el equipo ya tiene su papel (3.9); no sale en la lista.
+  members: { select: { role: true, notas: true, user: { select: { nombre: true } } } },
   _count: { select: { documents: true, members: true } },
 } satisfies Prisma.OperationalProjectInclude;
 
@@ -165,14 +168,24 @@ export class ProyectosProfesionalService {
     @ProyectoOptional() private readonly expediente?: ExpedienteService,
     /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
     @ProyectoOptional() private readonly reglasNuevas?: ReglasNuevasService,
+    /** `proyectos.exigir_papel_equipo`. Sin el servicio (pruebas viejas) no se exige. */
+    @ProyectoOptional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** ¿Se exige que cada persona del equipo tenga su papel antes de arrancar? (Parámetros, por empresa). */
+  private async exigePapelEquipo(companyId: number): Promise<boolean> {
+    if (!this.parametros) return false;
+    return (await this.parametros.numero('proyectos.exigir_papel_equipo', companyId).catch(() => 0)) >= 1;
+  }
 
   // ---------------------------------------------------------------------------
   // Lectura
   // ---------------------------------------------------------------------------
 
-  private completitudDe(proyecto: any): ResultadoCompletitud {
+  private completitudDe(proyecto: any, exigirPapelEquipo = false): ResultadoCompletitud {
     return evaluarCompletitud({
+      exigirPapelEquipo,
+      members: (proyecto.members ?? []).map((m: any) => ({ role: m.role, notas: m.notas, nombre: m.user?.nombre })),
       title: proyecto.title,
       clientName: proyecto.client?.name,
       clientDeletedAt: proyecto.client?.deletedAt,
@@ -196,12 +209,12 @@ export class ProyectosProfesionalService {
     });
   }
 
-  private resumen(proyecto: any): ResumenSalud & {
+  private resumen(proyecto: any, exigirPapelEquipo = false): ResumenSalud & {
     requerimientos: ReturnType<typeof resumirRequerimientos>;
     estadoEtiqueta: string;
     completitud: ResultadoCompletitud;
   } {
-    const completitud = this.completitudDe(proyecto);
+    const completitud = this.completitudDe(proyecto, exigirPapelEquipo);
     const faltantesFicha = completitud.faltantes.filter((f) =>
       ['nombre_descriptivo', 'cliente_valido', 'tipo', 'responsable', 'fecha_inicio', 'fecha_fin'].includes(f.clave),
     ).length;
@@ -252,9 +265,10 @@ export class ProyectosProfesionalService {
       orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
     });
 
+    const exigirPapel = await this.exigePapelEquipo(tenantId);
     const conResumen = filas.map((p) => {
-      const resumen = this.resumen(p as any);
-      const { activities, milestones, requirements, _count, ...cabecera } = p as any;
+      const resumen = this.resumen(p as any, exigirPapel);
+      const { activities, milestones, requirements, members, _count, ...cabecera } = p as any;
       const siguiente = siguienteHito<{
         id: number;
         name: string;
@@ -320,7 +334,7 @@ export class ProyectosProfesionalService {
       members: p.members.map((m) => ({ ...m, rolEtiqueta: etiquetaRolEquipo(m.role) })),
       // «Día 3 de 10 · termina vie 25 sep» por actividad, igual que en la pizarra.
       activities: p.activities.map((a) => ({ ...a, periodo: periodoDto(a, ahora, esCerrada(a.estatus)) })),
-      resumen: this.resumen(p as any),
+      resumen: this.resumen(p as any, await this.exigePapelEquipo(tenantId)),
     };
   }
 

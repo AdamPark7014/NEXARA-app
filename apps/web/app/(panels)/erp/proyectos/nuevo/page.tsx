@@ -92,7 +92,7 @@ const AYUDA_PASO: Record<PasoAlta, string> = {
   requerimientos:
     "Lo que hace falta para poder entregar: papeles, permisos, anticipos, información del cliente. En el proyecto se palomean conforme se consiguen.",
   equipo:
-    "Quiénes trabajan en el proyecto y con qué papel. Solo puedes sumar a gente de tu equipo; si alguien queda fuera, el sistema te lo dirá al crear.",
+    "Quiénes trabajan en el proyecto, con qué papel y qué hará cada quien. Solo puedes sumar a gente de tu equipo; si alguien queda fuera, el sistema te lo dirá al crear.",
   revisar: "Todo en un solo paso al final. Lo que no tengas ahora lo puedes agregar después.",
 };
 
@@ -913,13 +913,13 @@ export default function NuevoProyectoPage() {
                       ))}
                     </Select>
                   </Field>
-                  <Field label="Notas">
+                  <Field label="Qué hará en el proyecto">
                     <Input
                       id={`eq-n-${m.clave}`}
                       value={m.notas}
                       maxLength={300}
                       onChange={(ev) => cambiar("equipo", b.equipo.map((x) => (x.clave === m.clave ? { ...x, notas: ev.target.value } : x)))}
-                      placeholder="Ej. Solo turno nocturno"
+                      placeholder="Ej. Tira el cableado de planta alta"
                     />
                   </Field>
                 </div>

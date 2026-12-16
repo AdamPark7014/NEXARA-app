@@ -138,7 +138,12 @@ export function erroresDelPaso(paso: PasoAlta, b: BorradorProyecto): string[] {
       }
       break;
     }
-    case "equipo":
+    case "equipo": {
+      // Punto 3.9: cada persona entra al proyecto con lo que va a hacer; con eso se le reparten las actividades.
+      const sinDecir = b.equipo.filter((m) => m.userId && !m.notas.trim()).length;
+      if (sinDecir) errores.push(`Di qué hará en el proyecto cada persona que sumaste al equipo (falta en ${sinDecir}).`);
+      break;
+    }
     case "revisar":
       break;
   }

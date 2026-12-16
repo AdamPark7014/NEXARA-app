@@ -20,6 +20,25 @@ describe("errores por paso", () => {
     expect(erroresDelPaso("datos", borrador())).toEqual([]);
   });
 
+  // Punto 3.9 (Adam, 13-12-2026): cada persona entra al proyecto con lo que va a hacer.
+  it("equipo: a quien se suma hay que decirle qué hará; un renglón sin persona no cuenta", () => {
+    const falta = "Di qué hará en el proyecto cada persona que sumaste al equipo (falta en 1).";
+    expect(
+      erroresDelPaso(
+        "equipo",
+        borrador({
+          equipo: [
+            { clave: "a", userId: "8", role: "INSTALADOR", notas: "Tira el cableado" },
+            { clave: "b", userId: "9", role: "APOYO", notas: "  " },
+            { clave: "c", userId: "", role: "APOYO", notas: "" },
+          ],
+        }),
+      ),
+    ).toEqual([falta]);
+    expect(erroresDelPaso("equipo", borrador({ equipo: [{ clave: "a", userId: "8", role: "INSTALADOR", notas: "Tira el cableado" }] }))).toEqual([]);
+    expect(erroresDelPaso("equipo", borrador())).toEqual([]);
+  });
+
   it("datos: los sitios son un entero", () => {
     expect(erroresDelPaso("datos", borrador({ siteCount: "2.5" }))).toHaveLength(1);
     expect(erroresDelPaso("datos", borrador({ siteCount: "4" }))).toEqual([]);

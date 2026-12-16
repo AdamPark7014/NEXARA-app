@@ -146,3 +146,65 @@ describe('helpers de texto', () => {
     ).toBe('falta fecha de fin, responsable y cronograma');
   });
 });
+
+// Punto 3.9 (Adam, 13-12-2026): «cada uno tiene que tener un rol asignado dentro del proyecto, qué van a hacer
+// cada quien desde un inicio y a qué se va a dedicar cada persona. Y con base a eso son las actividades».
+describe('evaluarCompletitud — el equipo con su papel desde el inicio', () => {
+  const conPlan = {
+    ...BASE_FICHA,
+    objective: 'Cubrir accesos y almacén',
+    scopeItems: [{ kind: 'ENTREGABLE' }],
+    milestones: [
+      { plannedDate: '2026-09-10T00:00:00.000Z', status: 'PENDIENTE' },
+      { plannedDate: '2026-09-25T00:00:00.000Z', status: 'PENDIENTE' },
+    ],
+    activities: [{ estatus: 'En Proceso' }],
+  };
+  const equipo = (r: ReturnType<typeof evaluarCompletitud>) => r.faltantes.find((f) => f.clave === 'equipo_con_papel');
+
+  it('si no se exige, el plan no depende del equipo', () => {
+    expect(evaluarCompletitud({ ...conPlan, members: [] }).planOk).toBe(true);
+    expect(evaluarCompletitud(conPlan).planOk).toBe(true);
+  });
+
+  it('sin nadie en el equipo no hay plan', () => {
+    const r = evaluarCompletitud({ ...conPlan, exigirPapelEquipo: true, members: [] });
+    expect(r.planOk).toBe(false);
+    expect(r.nivel).toBe('PLAN');
+    expect(equipo(r)?.etiqueta).toBe('Equipo con su papel');
+    expect(equipo(r)?.ayuda).toMatch(/Suma a quienes van a trabajar/);
+  });
+
+  it('a quien no se le dijo qué hará se le nombra', () => {
+    const r = evaluarCompletitud({
+      ...conPlan,
+      exigirPapelEquipo: true,
+      members: [
+        { role: 'INSTALADOR', notas: 'Tira el cableado de planta alta', nombre: 'Pedro Ruiz' },
+        { role: 'INSTALADOR', notas: '  ', nombre: 'Juan Pérez' },
+        { role: 'APOYO', notas: null, nombre: 'Ana López' },
+      ],
+    });
+    expect(r.planOk).toBe(false);
+    expect(equipo(r)?.ayuda).toBe('Falta decir qué hará en el proyecto: Juan Pérez y Ana López.');
+  });
+
+  it('el responsable no necesita explicación; con todos dichos, hay plan', () => {
+    const r = evaluarCompletitud({
+      ...conPlan,
+      exigirPapelEquipo: true,
+      members: [
+        { role: 'RESPONSABLE', notas: null, nombre: 'David' },
+        { role: 'INSTALADOR', notas: 'Coloca y configura las 12 cámaras', nombre: 'Pedro Ruiz' },
+      ],
+    });
+    expect(r.planOk).toBe(true);
+    expect(equipo(r)).toBeUndefined();
+  });
+
+  it('un equipo donde solo está el responsable no cuenta: falta quién hace el trabajo', () => {
+    const r = evaluarCompletitud({ ...conPlan, exigirPapelEquipo: true, members: [{ role: 'RESPONSABLE', notas: null, nombre: 'David' }] });
+    expect(r.planOk).toBe(false);
+    expect(equipo(r)?.ayuda).toMatch(/Suma a quienes van a trabajar/);
+  });
+});

@@ -772,3 +772,24 @@ a.tituloFila:hover {
 .correo {
   overflow-wrap: anywhere;
 }
+
+/* Equipo · «qué hará» de cada persona (3.9): el texto con su «Cambiar», o el campo con «Guardar», en un renglón
+   que se parte en pantallas angostas sin encimar el botón. */
+.queHara {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s2);
+  min-width: 0;
+}
+
+.queHara > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.faltaQueHara {
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-warning-text);
+}

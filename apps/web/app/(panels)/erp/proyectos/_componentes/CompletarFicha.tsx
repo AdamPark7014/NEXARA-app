@@ -20,7 +20,8 @@ const CAMPOS = [
 const NIVELES = [["FICHA", "Ficha", "fichaOk"], ["PLAN", "Plan", "planOk"], ["LISTO", "Entrega", "listoOk"]] as const;
 
 /** A qué pestaña manda «Completar» de cada pendiente que no es un dato de la ficha. */
-const pestanaDe = (clave: string) => (clave === "cronograma" || clave === "trabajo_cerrado" ? "cronograma" : clave === "alcance" ? "alcance" : clave === "acta" ? "documentos" : "actividades");
+export const pestanaDePendiente = (clave: string) => (clave === "cronograma" || clave === "trabajo_cerrado" ? "cronograma" : clave === "alcance" ? "alcance" : clave === "acta" ? "documentos" : clave === "equipo_con_papel" ? "equipo" : "actividades");
+const pestanaDe = pestanaDePendiente;
 
 const valoresDe = (p: SeccionProps["proyecto"]) => ({ title: p.title, projectType: p.projectType || "OTRO", description: p.description || "", responsableId: String(p.responsableId || ""), startDate: p.startDate?.slice(0, 10) || "", endDate: p.endDate?.slice(0, 10) || "" });
 

@@ -280,6 +280,8 @@ describe("detalle del proyecto", () => {
     await user.click(await screen.findByRole("tab", { name: /Equipo/ }));
     await waitFor(() => expect(screen.getByRole("option", { name: "Beto Ruiz" })).toBeInTheDocument());
     await user.selectOptions(screen.getByLabelText("Persona"), "9");
+    // Punto 3.9: nadie entra al equipo sin decir qué hará.
+    await user.type(screen.getByLabelText("Qué hará en el proyecto"), "Coloca las cámaras");
     await user.click(screen.getByRole("button", { name: "Sumar" }));
 
     expect(await screen.findByText("Beto Ruiz está fuera de tu equipo: no puedes asignarle este proyecto.")).toBeInTheDocument();

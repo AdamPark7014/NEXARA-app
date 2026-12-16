@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
-import { Alert, Badge, Button, Field, Input, PersonCell, RecordSection, Select } from "@/components/base";
+import { Alert, Badge, Button, Field, Input, LinkButton, PersonCell, RecordSection, Select } from "@/components/base";
 import {
   ROLES_EQUIPO,
   ROL_EQUIPO_LABEL,
@@ -26,6 +26,9 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
     notas: "",
   });
   const [errorNuevo, setErrorNuevo] = useState<string | null>(null);
+  // Lo que se está escribiendo de «qué hará» por persona, y a quién se le está cambiando uno ya dicho.
+  const [borrador, setBorrador] = useState<Record<number, string>>({});
+  const [cambiando, setCambiando] = useState<number | null>(null);
 
   const enEquipo = p.members.map((m) => m.userId);
   // El responsable primero; luego por papel y nombre.
@@ -43,6 +46,11 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
       setErrorNuevo("Elige a la persona.");
       return;
     }
+    // Punto 3.9: cada quien entra al proyecto con lo que va a hacer; con eso se le reparten las actividades.
+    if (!nuevo.notas.trim()) {
+      setErrorNuevo("Di qué hará en el proyecto: con eso se le reparten sus actividades.");
+      return;
+    }
     setErrorNuevo(null);
     const nombre = personas.find((x) => String(x.id) === nuevo.userId)?.nombre ?? "La persona";
     const ok = await mutar(
@@ -50,11 +58,24 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
         agregarMiembro(token, p.id, {
           userId: Number(nuevo.userId),
           role: nuevo.role,
-          ...(nuevo.notas.trim() ? { notas: nuevo.notas.trim() } : {}),
+          notas: nuevo.notas.trim(),
         }),
       `${nombre.replace(/ \(yo\)$/, "")} se sumó al equipo.`,
     );
     if (ok) setNuevo({ userId: "", role: nuevo.role, notas: "" });
+  }
+
+  async function guardarQueHara(userId: number, nombre: string) {
+    const texto = (borrador[userId] ?? "").trim();
+    if (!texto) return;
+    const ok = await mutar(() => actualizarMiembro(token, p.id, userId, { notas: texto }), `Listo: quedó dicho qué hará ${nombre}.`);
+    if (ok) {
+      setCambiando(null);
+      setBorrador((b) => {
+        const { [userId]: _, ...resto } = b;
+        return resto;
+      });
+    }
   }
 
   return (
@@ -65,7 +86,7 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
             Equipo del proyecto<span className={styles.conteo}>{p.members.length}</span>
           </>
         }
-        subtitle="Para quitar al responsable, primero haz responsable a otra persona. Solo puedes sumar a gente de tu equipo."
+        subtitle="Cada persona entra con su papel y lo que hará. Para quitar al responsable, primero haz responsable a otra persona. Solo puedes sumar a gente de tu equipo."
       >
         {miembros.length === 0 ? (
           <p className={styles.vacio}>Nadie en el equipo todavía.</p>
@@ -79,7 +100,56 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
                     <PersonCell name={m.user.nombre} subtitle={m.user.puesto || undefined} size={32} />
                     {/* El correo en su propio renglón y completo (partido en la @ si no cabe), nunca con «…». */}
                     {m.user.email ? <span className={`${styles.meta} ${styles.correo}`}>{m.user.email}</span> : null}
-                    {m.notas ? <span className={styles.meta}>Notas: {m.notas}</span> : null}
+                    {esResponsable ? (
+                      m.notas ? <span className={styles.meta}>{m.notas}</span> : null
+                    ) : m.notas && cambiando !== m.userId ? (
+                      <span className={styles.queHara}>
+                        <span className={styles.meta}>{m.notas}</span>
+                        <LinkButton
+                          disabled={ocupado}
+                          aria-label={`Cambiar lo que hará ${m.user.nombre}`}
+                          onClick={() => {
+                            setCambiando(m.userId);
+                            setBorrador((b) => ({ ...b, [m.userId]: m.notas ?? "" }));
+                          }}
+                        >
+                          Cambiar
+                        </LinkButton>
+                      </span>
+                    ) : (
+                      <>
+                        {m.notas ? null : <span className={styles.faltaQueHara}>Falta decir qué hará</span>}
+                        <span className={styles.queHara}>
+                          <Input
+                            aria-label={`Qué hará ${m.user.nombre} en el proyecto`}
+                            controlSize="sm"
+                            value={borrador[m.userId] ?? ""}
+                            maxLength={300}
+                            disabled={ocupado}
+                            placeholder="Ej. Tira el cableado de planta alta"
+                            onChange={(e) => setBorrador((b) => ({ ...b, [m.userId]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") void guardarQueHara(m.userId, m.user.nombre);
+                              if (e.key === "Escape" && m.notas) setCambiando(null);
+                            }}
+                          />
+                          <Button
+                            size="sm"
+                            variant="tonal"
+                            disabled={ocupado || !(borrador[m.userId] ?? "").trim()}
+                            aria-label={`Guardar lo que hará ${m.user.nombre}`}
+                            onClick={() => void guardarQueHara(m.userId, m.user.nombre)}
+                          >
+                            Guardar
+                          </Button>
+                          {m.notas ? (
+                            <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => setCambiando(null)}>
+                              Cancelar
+                            </Button>
+                          ) : null}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className={styles.acciones}>
                     {esResponsable ? (
@@ -182,13 +252,13 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
               ))}
             </Select>
           </Field>
-          <Field label="Notas">
+          <Field label="Qué hará en el proyecto">
             <Input
               id="eq-notas"
               value={nuevo.notas}
               maxLength={300}
               onChange={(e) => setNuevo({ ...nuevo, notas: e.target.value })}
-              placeholder="Ej. Apoya solo en la instalación"
+              placeholder="Ej. Tira el cableado de planta alta"
             />
           </Field>
           <Button type="submit" variant="tonal" disabled={ocupado} iconStart={<PersonAddAltOutlinedIcon />}>

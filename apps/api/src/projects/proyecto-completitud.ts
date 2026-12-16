@@ -41,6 +41,10 @@ export type EntradaCompletitud = {
   milestones?: Array<{ plannedDate?: Date | string | null; status?: string | null }>;
   activities?: Array<{ estatus?: string | null }>;
   documents?: Array<{ kind?: string | null; tipo?: string | null; name?: string | null; nombre?: string | null; titulo?: string | null }>;
+  /** El equipo del proyecto: el papel de cada quien y lo que hará (`notas`). Solo pesa con `exigirPapelEquipo`. */
+  members?: Array<{ role?: string | null; notas?: string | null; nombre?: string | null }>;
+  /** Parámetro `proyectos.exigir_papel_equipo`: sin equipo con su papel no hay plan. */
+  exigirPapelEquipo?: boolean;
 };
 
 const STOP = new Set([
@@ -97,6 +101,8 @@ export function nombreEsSoloCliente(
   const resto = palabrasConSignificado(titulo).filter((p) => !cliente.includes(p));
   return resto.length < 2;
 }
+
+export const CLAVE_EQUIPO_CON_PAPEL = 'equipo_con_papel';
 
 function faltante(clave: string, etiqueta: string, ayuda: string): FaltanteProyecto {
   return { clave, etiqueta, ayuda };
@@ -192,7 +198,43 @@ function faltantesPlan(e: EntradaCompletitud): FaltanteProyecto[] {
     out.push(faltante('actividad', 'Actividad ligada', 'Liga al menos una actividad al proyecto.'));
   }
 
+  const equipo = faltanteDeEquipo(e);
+  if (equipo) out.push(equipo);
+
   return out;
+}
+
+function enLista(nombres: string[]): string {
+  if (nombres.length <= 1) return nombres.join('');
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+}
+
+/**
+ * Punto 3.9 (Adam, 13-12-2026): «cada uno tiene que tener un rol asignado dentro del proyecto, qué van a hacer
+ * cada quien desde un inicio y a qué se va a dedicar cada persona». El responsable ya dice a qué va; los demás
+ * necesitan su papel y lo que harán. Un equipo donde solo está el responsable no dice quién hace el trabajo.
+ */
+function faltanteDeEquipo(e: EntradaCompletitud): FaltanteProyecto | null {
+  if (!e.exigirPapelEquipo) return null;
+  const etiqueta = 'Equipo con su papel';
+  const quienesTrabajan = (e.members ?? []).filter((m) => String(m?.role || '').toUpperCase() !== 'RESPONSABLE');
+  if (!quienesTrabajan.length) {
+    return faltante(
+      CLAVE_EQUIPO_CON_PAPEL,
+      etiqueta,
+      'Suma a quienes van a trabajar en el proyecto y di qué hará cada quien: “Tira el cableado de planta alta”, “Coloca y configura las cámaras”.',
+    );
+  }
+  const sinDecir = quienesTrabajan.filter((m) => !String(m?.notas || '').trim());
+  if (!sinDecir.length) return null;
+  const nombres = sinDecir.map((m) => String(m?.nombre || '').trim()).filter(Boolean);
+  return faltante(
+    CLAVE_EQUIPO_CON_PAPEL,
+    etiqueta,
+    nombres.length === sinDecir.length
+      ? `Falta decir qué hará en el proyecto: ${enLista(nombres)}.`
+      : `Falta decir qué hará en el proyecto ${sinDecir.length === 1 ? 'una persona' : `cada una de ${sinDecir.length} personas`} del equipo.`,
+  );
 }
 
 function faltantesListo(e: EntradaCompletitud): FaltanteProyecto[] {

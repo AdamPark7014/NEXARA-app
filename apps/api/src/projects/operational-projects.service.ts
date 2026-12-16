@@ -5,6 +5,7 @@ import { esNombreDeRelleno, sectoresDelCliente } from '../ventas/client-sectors.
 import { evaluarCompletitud, mensajeFaltantes } from './proyecto-completitud.js';
 import { normalizarFuenteRef } from './proyecto-nas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { CreateOperationalProjectDto, UpdateOperationalProjectDto, ProjectStatusChangeDto, AssignProjectEngineerDto, CreateProjectActivityDto, QuickCreateOperationalProjectDto } from './dto/create-operational-project.dto.js';
@@ -36,6 +37,8 @@ export class OperationalProjectsService {
     private readonly prisma: PrismaService,
     private readonly activitiesService: ActivitiesService,
     @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
+    /** `proyectos.exigir_papel_equipo` (3.9). Sin el servicio no se exige. */
+    @ProyectoOptional() private readonly parametros?: ParametrosService,
   ) {}
 
   private get projectRepo() {
@@ -557,12 +560,19 @@ export class OperationalProjectsService {
           milestones: { select: { plannedDate: true, status: true } },
           activities: { select: { estatus: true } },
           documents: { select: { kind: true, nombre: true } },
+          members: { select: { role: true, notas: true, user: { select: { nombre: true } } } },
         },
       });
       if (!full) throw new NotFoundException("Proyecto no encontrado");
       if (full) {
         const f = full as any;
+        // 3.9: sin el equipo con su papel el proyecto no arranca (se apaga en Parámetros).
+        const exigirPapelEquipo = this.parametros
+          ? (await this.parametros.numero('proyectos.exigir_papel_equipo', f.companyId ?? companyId ?? null).catch(() => 0)) >= 1
+          : false;
         const c = evaluarCompletitud({
+          exigirPapelEquipo,
+          members: (f.members ?? []).map((m: any) => ({ role: m.role, notas: m.notas, nombre: m.user?.nombre })),
           title: f.title,
           clientName: f.client?.name,
           clientId: f.clientId,
