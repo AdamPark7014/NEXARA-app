@@ -11,6 +11,7 @@ import {
   RUBROS_GASTO,
   esDestino,
   etapaDe,
+  saldoDelPersonal,
   type DestinoGasto,
   type EtapaViatico,
 } from './destino-gasto.js';
@@ -181,7 +182,7 @@ export class PanelGastosService {
     const porComprobar = filas
       .filter((f) => f.etapa === 'POR_COMPROBAR')
       .reduce((s, f) => num(s + f.monto), 0);
-    return { porComprobar, filas, vehiculo: prestamo ?? null };
+    return { porComprobar, saldo: saldoDelPersonal(filas), filas, vehiculo: prestamo ?? null };
   }
 
   /** Proyectos activos para elegir el destino. Los servicios vienen de `GET /servicios/opciones`. */

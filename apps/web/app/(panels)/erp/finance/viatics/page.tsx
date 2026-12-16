@@ -75,6 +75,7 @@ import { deshacerAlta } from "@/lib/deshacer-api";
 import { toast } from "@/components/Toast";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { useHistorialPermitido } from "@/lib/historial-permitido";
+import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
 import {
   centavosViatico as centavos,
   pesosViatico as dinero,
@@ -315,6 +316,8 @@ export default function ViaticosPage() {
 
   const [items, setItems] = useState<Viatico[]>([]);
   const [truncated, setTruncated] = useState(false);
+  /** Saldo del personal (7.3); `null` para quien administra o si la API no lo dio. */
+  const [saldo, setSaldo] = useState<SaldoViaticos | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -382,6 +385,8 @@ export default function ViaticosPage() {
         concepto: (v.motivo as string | undefined) ?? (v.concepto as string | undefined),
         comprobante: (v.ticketEvidenciaUrl as string | undefined) ?? (v.comprobante as string | undefined),
       })) as Viatico[]);
+      // 7.3: quien solo ve lo suyo, ve su saldo. Si no se pudo leer quedan las cifras de siempre, no ceros inventados.
+      if (!canViewAll) setSaldo(await obtenerMiSaldoViaticos(token).catch(() => null));
     } catch (e) {
       // Un fallo al refrescar NO borra lo que ya estaba en pantalla: se avisa
       // arriba y la tabla sigue mostrando la última lista buena. Vaciarla
@@ -390,7 +395,7 @@ export default function ViaticosPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, isContextReady]);
+  }, [token, isContextReady, canViewAll]);
 
   const loadAnalytics = useCallback(async () => {
     if (!token) {
@@ -1428,6 +1433,12 @@ export default function ViaticosPage() {
           />
         </StatRow>
       ) : null
+    ) : showMetrics && saldo ? (
+      <StatRow variant="strip" ariaLabel="Tu saldo de viáticos">
+        {cifrasDeMiSaldo(saldo).map(({ clave, ...c }) => (
+          <Stat key={clave} {...c} />
+        ))}
+      </StatRow>
     ) : showMetrics ? (
       <StatRow variant="strip" ariaLabel="Resumen de viáticos">
         {metrics.map((m) => (

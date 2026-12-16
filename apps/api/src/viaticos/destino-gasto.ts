@@ -94,3 +94,35 @@ export function etapaDe(v: {
   if (v.estatus === 'Pagado') return v.montoComprobado == null ? 'POR_COMPROBAR' : 'CERRADO';
   return 'CERRADO';
 }
+
+/** Lo que el personal ve de sus viáticos: cuánto trae para gastar y qué sigue en trámite. */
+export type SaldoViaticos = {
+  /** Dinero ya entregado que aún no comprueba. */
+  paraGastar: number;
+  /** Cuántos viáticos le falta comprobar. */
+  porComprobar: number;
+  /** Aprobado, todavía sin entregar: aún no lo puede gastar. */
+  porRecibir: number;
+  porRecibirCuantos: number;
+  /** Lo que pidió y nadie ha aprobado. */
+  porAprobar: number;
+  porAprobarCuantos: number;
+};
+
+/**
+ * Adam, 13-12-2026: «ahí les aparece cuánto tienen para gastar. Si no tienen para gastar, pues van y lo ponen y se les
+ * aprueba». Se suma en centavos enteros para que el total cuadre con lo que ve Liz.
+ */
+export function saldoDelPersonal(filas: Array<{ etapa: EtapaViatico; monto: number }>): SaldoViaticos {
+  const centavos = (etapa: EtapaViatico) =>
+    filas.filter((f) => f.etapa === etapa).reduce((s, f) => s + Math.round((Number(f.monto) || 0) * 100), 0);
+  const cuantos = (etapa: EtapaViatico) => filas.filter((f) => f.etapa === etapa).length;
+  return {
+    paraGastar: centavos('POR_COMPROBAR') / 100,
+    porComprobar: cuantos('POR_COMPROBAR'),
+    porRecibir: centavos('POR_PAGAR') / 100,
+    porRecibirCuantos: cuantos('POR_PAGAR'),
+    porAprobar: centavos('POR_APROBAR') / 100,
+    porAprobarCuantos: cuantos('POR_APROBAR'),
+  };
+}
