@@ -15,5 +15,8 @@ final class PantallaAnchaTests: XCTestCase {
         XCTAssertFalse(NxColumna.centra(anchoDePantalla: 440))   // iPhone Pro Max en vertical
         XCTAssertTrue(NxColumna.centra(anchoDePantalla: 1032))   // iPad de 13" en vertical
         XCTAssertTrue(NxColumna.centra(anchoDePantalla: 1194))   // iPad de 11" en horizontal
+        // Con menú lateral el contenido llega más lejos que la columna de lectura, como Android (1000 dp).
+        XCTAssertGreaterThan(NxColumna.anchoContenido, NxColumna.anchoMaximo)
+        XCTAssertEqual(NxColumna.anchoContenido + NxBarraLateral.ancho, 1248)
     }
 }

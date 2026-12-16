@@ -100,6 +100,8 @@ struct RootView: View {
                     LoginView(onLoggedIn: {
                         app.route = AppState.landing(for: session.currentUser)
                     })
+                    // iPad y horizontal (16-12-2026): columna centrada, sin estirarse de orilla a orilla.
+                    .nxColumnaLegible()
                 case .onboarding:
                     OnboardingView(onFinish: {
                         OnboardingStore.markCompleted()
@@ -109,15 +111,17 @@ struct RootView: View {
                         }
                         app.route = AppState.home(for: user)
                     })
+                    .nxColumnaLegible()
                 case .core:
+                    // Core trae su propio acomodo ancho: menú lateral y contenido con tope (`CoreShellView`).
                     CoreShellView()
                 case .portal:
                     PortalNavView(onExit: { AuthRepository.shared.logout() })
+                        .nxColumnaLegible()
                 }
             }
         }
-        // iPad y horizontal (16-12-2026): la app en una columna centrada, sin estirarse de orilla a orilla.
-        .nxColumnaLegible()
+        .background(NxColors.surface.ignoresSafeArea())
         // El aviso de sesión expirada envuelve la app entera, como el
         // `SessionExpiredHost` de Android: la expiración se confirma en cualquier
         // petición y hay que explicarla esté donde esté la persona.

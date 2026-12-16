@@ -98,6 +98,8 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
 struct CoreShellView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.scenePhase) private var scenePhase
+    /// iPad y pantallas anchas: menú lateral como la web (16-12-2026). En el iPhone en vertical es `.compact`.
+    @Environment(\.horizontalSizeClass) private var claseHorizontal
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -132,18 +134,46 @@ struct CoreShellView: View {
         { present(.notifications) }
     }
 
+    /// Pantalla ancha: menú a la izquierda y contenido centrado con tope, como la web de escritorio.
+    private var conMenuLateral: Bool { claseHorizontal == .regular }
+
+    /// Los destinos, iguales en la barra inferior y en el menú lateral.
+    private var destinos: [NxBottomBarItem] {
+        tabs.map { tab in
+            NxBottomBarItem(
+                id: tab.rawValue,
+                title: tab.title,
+                systemImage: tab.systemImage,
+                selectedSystemImage: tab.selectedSystemImage,
+                badge: badgeCount(tab),
+                badgeNoun: tab == .chat ? "sin leer" : "pendientes",
+                badgeNeutra: tab == .actividades
+            )
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            TabView(selection: $selected) {
-                ForEach(tabs, id: \.self) { tab in
-                    tabRoot(tab)
-                        // La barra nativa no se ve: la de Android es `NxBottomBar`.
-                        .toolbar(.hidden, for: .tabBar)
-                        .tag(tab)
+        HStack(spacing: 0) {
+            if conMenuLateral {
+                NxBarraLateral(items: destinos, selectedId: selected.rawValue) { id in
+                    if let tab = CoreShellTab(rawValue: id) { selected = tab }
                 }
             }
-            if muestraBarraInferior {
-                barraInferior
+            VStack(spacing: 0) {
+                TabView(selection: $selected) {
+                    ForEach(tabs, id: \.self) { tab in
+                        tabRoot(tab)
+                            // La barra nativa no se ve: la de Android es `NxBottomBar`.
+                            .toolbar(.hidden, for: .tabBar)
+                            .tag(tab)
+                    }
+                }
+                // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
+                .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
+                .frame(maxWidth: .infinity)
+                if muestraBarraInferior {
+                    barraInferior
+                }
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
@@ -151,6 +181,10 @@ struct CoreShellView: View {
         .environment(\.nxShellChrome, chrome)
         .fullScreenCover(item: $overlay) { item in
             overlayScreen(item)
+                // En pantalla ancha la cubierta (detalle de actividad, avisos…) también va con tope, centrada.
+                .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(NxColors.surface.ignoresSafeArea())
                 .environment(\.nxOpenNotifications, abrirNotificaciones)
                 .environment(\.nxShellChrome, chrome)
         }
@@ -211,23 +245,16 @@ struct CoreShellView: View {
                 esInicio: selected != .mas,
                 onAbrir: { id in present(.activity(id: id, tab: nil)) }
             )
-            NxBottomBar(
-                items: tabs.map { tab in
-                    NxBottomBarItem(
-                        id: tab.rawValue,
-                        title: tab.title,
-                        systemImage: tab.systemImage,
-                        selectedSystemImage: tab.selectedSystemImage,
-                        badge: badgeCount(tab),
-                        badgeNoun: tab == .chat ? "sin leer" : "pendientes",
-                        badgeNeutra: tab == .actividades
-                    )
-                },
-                selectedId: selected.rawValue,
-                onSelect: { id in
-                    if let tab = CoreShellTab(rawValue: id) { selected = tab }
-                }
-            )
+            // Con menú lateral los destinos ya están a la izquierda: abajo solo queda el mini-reproductor.
+            if !conMenuLateral {
+                NxBottomBar(
+                    items: destinos,
+                    selectedId: selected.rawValue,
+                    onSelect: { id in
+                        if let tab = CoreShellTab(rawValue: id) { selected = tab }
+                    }
+                )
+            }
         }
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
     }
