@@ -98,8 +98,9 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
 struct CoreShellView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.scenePhase) private var scenePhase
-    /// iPad y pantallas anchas: menú lateral como la web (16-12-2026). En el iPhone en vertical es `.compact`.
-    @Environment(\.horizontalSizeClass) private var claseHorizontal
+    /// iPad y pantallas anchas (16-12-2026): barra inferior, riel o menú lateral según el ancho (`NxAcomodo`).
+    @State private var acomodo: NxAcomodo = .barraInferior
+    @ObservedObject private var modulosNav = ModulosNavegacion.shared
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @StateObject private var inicio = InicioStore()
     @StateObject private var chrome = NxShellChrome()
@@ -135,7 +136,13 @@ struct CoreShellView: View {
     }
 
     /// Pantalla ancha: menú a la izquierda y contenido centrado con tope, como la web de escritorio.
-    private var conMenuLateral: Bool { claseHorizontal == .regular }
+    private var conMenuLateral: Bool { acomodo != .barraInferior }
+
+    /// Las familias de módulos del menú lateral: lo mismo que abre la lanzadera «Módulos».
+    private var gruposDeModulos: [ModulosRules.Grupo] {
+        let nativos = extraModules.filter { CoreExtraDestination.tienePantallaNativa($0) }
+        return ModulosRules.porFamilia(ModulosRules.visibles(extras: nativos, tieneClientes: modules.contains(.clientes)))
+    }
 
     /// Los destinos, iguales en la barra inferior y en el menú lateral.
     private var destinos: [NxBottomBarItem] {
@@ -155,9 +162,23 @@ struct CoreShellView: View {
     var body: some View {
         HStack(spacing: 0) {
             if conMenuLateral {
-                NxBarraLateral(items: destinos, selectedId: selected.rawValue) { id in
-                    if let tab = CoreShellTab(rawValue: id) { selected = tab }
-                }
+                NxBarraLateral(
+                    modo: acomodo,
+                    items: destinos,
+                    selectedId: selected.rawValue,
+                    grupos: acomodo == .lateral && tabs.contains(.mas) ? gruposDeModulos : [],
+                    moduloAbierto: modulosNav.abierto,
+                    onSelect: { id in
+                        guard let tab = CoreShellTab(rawValue: id) else { return }
+                        // «Módulos» desde el menú vuelve a la lanzadera aunque hubiera un módulo abierto.
+                        if tab == .mas { modulosNav.pedido = nil; modulosNav.abierto = nil; modulosNav.volver = true }
+                        selected = tab
+                    },
+                    onModulo: { modulo in
+                        selected = .mas
+                        modulosNav.pedido = modulo.extra.map { ModulosDestino.modulo($0) } ?? .clientes
+                    }
+                )
             }
             VStack(spacing: 0) {
                 TabView(selection: $selected) {
@@ -177,6 +198,14 @@ struct CoreShellView: View {
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
+        // El ancho decide el acomodo; al girar o al partir la pantalla del iPad se recalcula.
+        .background {
+            GeometryReader { geo in
+                Color.clear
+                    .onAppear { acomodo = NxAcomodo.para(ancho: geo.size.width, alto: geo.size.height) }
+                    .onChange(of: geo.size) { _, nuevo in acomodo = NxAcomodo.para(ancho: nuevo.width, alto: nuevo.height) }
+            }
+        }
         .environment(\.nxOpenNotifications, abrirNotificaciones)
         .environment(\.nxShellChrome, chrome)
         .fullScreenCover(item: $overlay) { item in

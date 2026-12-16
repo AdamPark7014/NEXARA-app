@@ -12,6 +12,9 @@ enum NxColumna {
 
     /// Con menú lateral (iPad, horizontal) el contenido llega hasta aquí, como Android (1000 dp) y la web.
     static let anchoContenido: CGFloat = 1000
+    /// Entrar y la bienvenida, como Android y la web.
+    static let anchoEntrar: CGFloat = 560
+    static let anchoBienvenida: CGFloat = 640
 
     /// ¿Se nota la columna en esta pantalla? (para pruebas y para quien quiera saberlo).
     static func centra(anchoDePantalla: CGFloat) -> Bool { anchoDePantalla > anchoMaximo }
@@ -19,8 +22,8 @@ enum NxColumna {
 
 extension View {
     /// Toda la interfaz en una columna centrada; el fondo de la app llena el resto.
-    func nxColumnaLegible() -> some View {
-        frame(maxWidth: NxColumna.anchoMaximo)
+    func nxColumnaLegible(_ ancho: CGFloat = NxColumna.anchoMaximo) -> some View {
+        frame(maxWidth: ancho)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(NxColors.surface.ignoresSafeArea())
     }

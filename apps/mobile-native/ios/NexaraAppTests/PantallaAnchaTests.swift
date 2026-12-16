@@ -17,6 +17,23 @@ final class PantallaAnchaTests: XCTestCase {
         XCTAssertTrue(NxColumna.centra(anchoDePantalla: 1194))   // iPad de 11" en horizontal
         // Con menú lateral el contenido llega más lejos que la columna de lectura, como Android (1000 dp).
         XCTAssertGreaterThan(NxColumna.anchoContenido, NxColumna.anchoMaximo)
-        XCTAssertEqual(NxColumna.anchoContenido + NxBarraLateral.ancho, 1248)
+        XCTAssertEqual(NxColumna.anchoContenido + NxBarraLateral.ancho, 1264)
+    }
+
+    /// Los mismos cortes que Android y la web.
+    func testElAcomodoSigueLosCortesDeLaWeb() {
+        XCTAssertEqual(NxAcomodo.para(ancho: 440, alto: 956), .barraInferior)  // iPhone en vertical
+        XCTAssertEqual(NxAcomodo.para(ancho: 874, alto: 402), .riel)          // iPhone acostado
+        XCTAssertEqual(NxAcomodo.para(ancho: 744, alto: 1133), .riel)         // iPad mini en vertical
+        XCTAssertEqual(NxAcomodo.para(ancho: 1032, alto: 1376), .lateral)     // iPad de 13" en vertical
+        XCTAssertEqual(NxAcomodo.para(ancho: 956, alto: 440), .lateral)       // iPhone Pro Max acostado
+    }
+
+    @MainActor
+    func testElMenuSabeQueModuloEstaAbierto() {
+        XCTAssertEqual(ModulosNavegacion.clave(de: .modulo(.cotizaciones)), CoreExtraModule.cotizaciones.rawValue)
+        XCTAssertEqual(ModulosNavegacion.clave(de: .clientes), "clientes")
+        XCTAssertNil(ModulosNavegacion.clave(de: .perfil))
+        XCTAssertNil(ModulosNavegacion.clave(de: nil))
     }
 }

@@ -101,7 +101,7 @@ struct RootView: View {
                         app.route = AppState.landing(for: session.currentUser)
                     })
                     // iPad y horizontal (16-12-2026): columna centrada, sin estirarse de orilla a orilla.
-                    .nxColumnaLegible()
+                    .nxColumnaLegible(NxColumna.anchoEntrar)
                 case .onboarding:
                     OnboardingView(onFinish: {
                         OnboardingStore.markCompleted()
@@ -111,7 +111,7 @@ struct RootView: View {
                         }
                         app.route = AppState.home(for: user)
                     })
-                    .nxColumnaLegible()
+                    .nxColumnaLegible(NxColumna.anchoBienvenida)
                 case .core:
                     // Core trae su propio acomodo ancho: menú lateral y contenido con tope (`CoreShellView`).
                     CoreShellView()
