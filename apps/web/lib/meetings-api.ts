@@ -193,8 +193,10 @@ export const getMeeting = (token: string, id: number) =>
   apiFetch<MeetingDetail>(`reuniones/${id}`, token);
 
 /** Acta en PDF (minuta, acuerdos y transcripción); el nombre del archivo lo pone el servidor. */
-export async function downloadMeetingPdf(token: string, id: number): Promise<void> {
-  const res = await fetch(buildApiUrl(`reuniones/${id}/pdf`), {
+/** Con `asunto`, solo la parte de esa empresa o proyecto de la minuta (una junta que pasó de ARTA a ACROBAT). */
+export async function downloadMeetingPdf(token: string, id: number, asunto?: string | null): Promise<void> {
+  const q = asunto ? `?asunto=${encodeURIComponent(asunto)}` : "";
+  const res = await fetch(buildApiUrl(`reuniones/${id}/pdf${q}`), {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);

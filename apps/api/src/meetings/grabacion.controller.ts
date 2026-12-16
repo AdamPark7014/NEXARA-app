@@ -109,8 +109,13 @@ export class GrabacionController {
   }
 
   @Get(':id/pdf')
-  async pdf(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null, @Res() res: Response) {
-    const archivo = await this.grabacion.pdf(id, companyId);
+  async pdf(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+    @Res() res: Response,
+    @Query('asunto') asunto?: string,
+  ) {
+    const archivo = await this.grabacion.pdf(id, companyId, typeof asunto === 'string' ? asunto.slice(0, 80) : null);
     if (!archivo) throw new NotFoundException('Esta reunión todavía no tiene minuta.');
     res.header('Content-Type', 'application/pdf');
     res.header('Content-Disposition', `attachment; filename="${archivo.nombre}"`);

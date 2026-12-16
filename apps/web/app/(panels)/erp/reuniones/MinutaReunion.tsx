@@ -111,10 +111,10 @@ export default function MinutaReunion({
     }
   };
 
-  const bajarPdf = async () => {
+  const bajarPdf = async (asunto?: string) => {
     setBajando(true);
     try {
-      await downloadMeetingPdf(token, meetingId);
+      await downloadMeetingPdf(token, meetingId, asunto);
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo generar el PDF."));
     } finally {
@@ -259,6 +259,11 @@ export default function MinutaReunion({
   }
 
   const m = g.minuta;
+  // Las empresas o proyectos que se trataron (una junta que pasó de ARTA a ACROBAT). Las minutas viejas no traen.
+  const asuntos: Array<{ nombre: string; resumen: string }> = [];
+  for (const a of [...(m.asuntos ?? []), ...m.temas.map((t) => ({ nombre: t.asunto ?? "", resumen: "" }))]) {
+    if (a.nombre && !asuntos.some((x) => x.nombre.toLowerCase() === a.nombre.toLowerCase())) asuntos.push(a);
+  }
   const sinResponsable = propuestas.filter(faltaResponsable).length;
   const confirmados = Boolean(g.acuerdosConfirmadosAt);
 
@@ -291,7 +296,7 @@ export default function MinutaReunion({
         </div>
         <div className={s.minutaActions}>
           <Button variant="primary" onClick={() => void bajarPdf()} loading={bajando}>
-            Descargar PDF
+            {asuntos.length > 1 ? "PDF completo" : "Descargar PDF"}
           </Button>
           <Button variant="secondary" onClick={() => void enviar()} loading={enviando}>
             Enviar a asistentes
@@ -319,6 +324,26 @@ export default function MinutaReunion({
         </section>
       ) : null}
 
+      {asuntos.length > 1 ? (
+        <section className={s.bloque} aria-label="Asuntos de la junta">
+          <h3 className={s.bloqueTitle}>Se trataron {asuntos.length} asuntos distintos</h3>
+          <p className={s.hint} style={{ marginTop: 0 }}>Cada uno se puede bajar en su propio PDF, con sus temas y sus acuerdos.</p>
+          <div className={s.asuntos}>
+            {asuntos.map((a) => (
+              <div key={a.nombre} className={s.asunto}>
+                <div>
+                  <p className={s.asuntoNombre}>{a.nombre}</p>
+                  {a.resumen ? <p className={s.asuntoResumen}>{a.resumen}</p> : null}
+                </div>
+                <Button variant="secondary" size="sm" onClick={() => void bajarPdf(a.nombre)} disabled={bajando}>
+                  PDF de {a.nombre}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className={s.bloque}>
         <h3 className={s.bloqueTitle}>Resumen ejecutivo</h3>
         <p className={s.resumen}>{m.resumenEjecutivo}</p>
@@ -342,6 +367,7 @@ export default function MinutaReunion({
             <details key={i} className={s.tema} open={i < 2}>
               <summary>
                 <span className={s.temaNum}>{i + 1}</span> {t.titulo}
+                {asuntos.length > 1 && t.asunto ? <span className={s.temaAsunto}>{t.asunto}</span> : null}
               </summary>
               {t.resumen ? <p className={s.temaResumen}>{t.resumen}</p> : null}
               <ul className={s.tramoPuntos}>

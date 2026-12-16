@@ -87,7 +87,9 @@ export type Minuta = {
   participantes?: ParticipanteMinuta[];
   resumenEjecutivo: string;
   loMasImportante: string[];
-  temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado?: EstadoTema }>;
+  temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado?: EstadoTema; asunto?: string | null }>;
+  /** Cada empresa o proyecto que se trató, con su resumen (desde el 16-12-2026). Con dos o más, un PDF por asunto. */
+  asuntos?: Array<{ nombre: string; resumen: string }>;
   decisiones: string[];
   acuerdos: AcuerdoMinuta[];
   pendientes: string[];

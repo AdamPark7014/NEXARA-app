@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Put,
+  NotFoundException,
   Query,
   Res,
   UseGuards,
@@ -126,8 +127,12 @@ export class MeetingsController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentCompanyId() companyId: number | null,
     @Res() res: Response,
+    @Query('asunto') asunto?: string,
   ) {
-    const minuta = await this.grabacion.pdf(id, companyId);
+    // Con `asunto`: solo la parte de esa empresa o proyecto de la minuta (no hay acta a mano por asunto).
+    const elAsunto = typeof asunto === 'string' && asunto.trim() ? asunto.trim().slice(0, 80) : null;
+    const minuta = await this.grabacion.pdf(id, companyId, elAsunto);
+    if (!minuta && elAsunto) throw new NotFoundException('Ese asunto no está en la minuta.');
     if (minuta) {
       res.header('Content-Type', 'application/pdf');
       res.header('Content-Disposition', `attachment; filename="${minuta.nombre}"`);

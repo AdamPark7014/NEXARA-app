@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { PDF_FUENTES, loadNexaraLogo, registrarFuentesCorporativas } from '../common/pdf/nexara-pdf-theme.js';
 import { MEETING_DEFAULTS, type MeetingType } from './meeting-rhythm.js';
 import {
+  asuntosDe,
   ESTADO_PREVIO_LABEL,
   ESTADO_TEMA_LABEL,
   PRIORIDAD_LABEL,
@@ -466,11 +467,20 @@ export const generarMinutaPdf = (r: MinutaPdfPayload): Promise<Buffer> =>
       const numero = num();
       pagina = apertura(ctx, numero, 'Temas tratados', { hojaNueva: true });
       indice.push({ numero, titulo: 'Temas tratados', pagina, nivel: 0 });
+      // Con dos o más asuntos (una junta que pasó de una empresa a otra), cada cambio lleva su encabezado.
+      const variosAsuntos = asuntosDe(m).length > 1;
       m.temas.forEach((t, i) => {
         const sub = `${Number(numero)}.${i + 1}`;
         const hTitulo = alto(doc, t.titulo, COL - 40, F.titulo, 12.5, 17);
-        asegurar(ctx, hTitulo + 60);
+        const cambiaAsunto = variosAsuntos && Boolean(t.asunto) && (i === 0 || m.temas[i - 1].asunto !== t.asunto);
+        asegurar(ctx, hTitulo + 60 + (cambiaAsunto ? 30 : 0));
         ctx.y += i ? 12 : 0;
+        if (cambiaAsunto) {
+          ctx.y += i ? 8 : 0;
+          renglon(doc, String(t.asunto).toUpperCase(), X, ctx.y + 9, { tamano: 9, fuente: F.semi, color: C.acento });
+          filete(doc, X, DER, ctx.y + 16, C.acento, 0.8);
+          ctx.y += 26;
+        }
         renglon(doc, sub, X, ctx.y + 12, { tamano: 10, fuente: F.semi, color: C.acento });
         parrafo(doc, t.titulo, X + 40, ctx.y, COL - 40, { fuente: F.titulo, tamano: 12.5, renglon: 17 });
         indice.push({ numero: sub, titulo: t.titulo, pagina: doc.bufferedPageRange().count, nivel: 1 });

@@ -1,4 +1,4 @@
-import { esIngles, limpiarTextoWhisper, promptTranscriptor, quitarBucles } from './transcriptor';
+import { esIngles, limpiarTextoWhisper, palabrasDeReunion, promptTranscriptor, quitarBucles } from './transcriptor';
 
 /** Casos reales de la junta de Adam del 23-10-2026 (whisper small, voz lejana de sala). */
 describe('limpieza del texto de whisper', () => {
@@ -57,5 +57,24 @@ describe('prompt de whisper', () => {
     expect(p.length).toBeLessThanOrEqual(700);
     expect(promptTranscriptor({ TRANSCRIPTOR_PROMPT: 'Otra cosa.' })).toBe('Otra cosa.');
     expect(promptTranscriptor({})).not.toContain('undefined');
+  });
+});
+
+describe('palabras de una junta para whisper', () => {
+  it('toma invitados de fuera y nombres propios o siglas del título y el orden del día', () => {
+    const p = palabrasDeReunion({
+      titulo: 'Junta con ARTA y Acrobat',
+      agenda: '1. Permisos por área de ARTA\n2. App de socios de Acrobat\n3. Revisión del NVR',
+      invitados: [{ nombre: 'Arturo Méndez', empresa: 'Arta Producciones' }],
+    });
+    expect(p.slice(0, 2)).toEqual(['Arta Producciones', 'Arturo Méndez']);
+    expect(p).toEqual(expect.arrayContaining(['ARTA', 'Acrobat', 'NVR']));
+    expect(p).not.toContain('Junta');
+    expect(p).not.toContain('Revisión');
+    expect(p).not.toContain('Permisos');
+  });
+
+  it('sin nada útil, nada', () => {
+    expect(palabrasDeReunion({ titulo: 'Junta diaria', agenda: null })).toEqual([]);
   });
 });

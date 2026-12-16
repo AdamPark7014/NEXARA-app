@@ -5,7 +5,9 @@ import {
   ESQUEMA_NOTAS,
   UMBRAL_TRANSCRIPCION_COMPLETA,
   aplicarEdicionMinuta,
+  asuntosDe,
   construirMinuta,
+  minutaDeAsunto,
   entradaMinuta,
   fechaLarga,
   marcaTiempo,
@@ -210,12 +212,12 @@ describe('minuta final', () => {
     ],
     resumenEjecutivo: 'Se revisaron los acuerdos.',
     loMasImportante: ['a', 'b', 'c', 'd', 'e', 'f'],
-    temas: [{ titulo: 'Colegio Andes', resumen: 'Levantamiento', puntos: ['Dos de tres edificios', ' '], conclusion: '', estado: 'decidido' }],
+    temas: [{ titulo: 'Colegio Andes', resumen: 'Levantamiento', puntos: ['Dos de tres edificios', ' '], conclusion: '', estado: 'decidido', asunto: 'Colegio Andes' }],
     decisiones: ['Usar fibra'],
     acuerdos: [
-      { descripcion: 'Contestar el requerimiento del SAT', responsable: 'Antonio Vázquez', fechaCompromiso: '2026-10-28', prioridad: 'alta' },
-      { descripcion: 'Mandar el plano', responsable: 'Ing. Ochoa', fechaCompromiso: 'el lunes', prioridad: 'media' },
-      { descripcion: ' ', responsable: null, fechaCompromiso: null, prioridad: 'baja' },
+      { descripcion: 'Contestar el requerimiento del SAT', responsable: 'Antonio Vázquez', fechaCompromiso: '2026-10-28', prioridad: 'alta', asunto: 'NEXARA' },
+      { descripcion: 'Mandar el plano', responsable: 'Ing. Ochoa', fechaCompromiso: 'el lunes', prioridad: 'media', asunto: 'Colegio Andes' },
+      { descripcion: ' ', responsable: null, fechaCompromiso: null, prioridad: 'baja', asunto: '' },
     ],
     pendientes: ['Revisar proveedores de discos'],
     preguntasAbiertas: [],
@@ -224,13 +226,14 @@ describe('minuta final', () => {
     proximosPasos: [],
     lecciones: [],
     seguimiento: [{ ref: 'a1', estado: 'cumplido', detalle: 'Se entregó el viernes' }, { ref: 'A9', estado: 'bloqueado', detalle: 'x' }],
+    asuntos: [{ nombre: 'Colegio Andes', resumen: 'Levantamiento de dos edificios.' }],
   };
 
   it('busca responsables en la empresa, limpia fechas y completa el seguimiento', () => {
     const m = construirMinuta(plan, PERSONAS, ctx.previos, { anterior: ctx.anterior!, fuente: 'notas' });
     expect(m.tituloSugerido).toBe('Revisión: Colegio Andes y SAT');
     expect(m.loMasImportante).toHaveLength(5);
-    expect(m.temas[0]).toEqual({ titulo: 'Colegio Andes', resumen: 'Levantamiento', puntos: ['Dos de tres edificios'], conclusion: null, estado: 'decidido' });
+    expect(m.temas[0]).toEqual({ titulo: 'Colegio Andes', resumen: 'Levantamiento', puntos: ['Dos de tres edificios'], conclusion: null, estado: 'decidido', asunto: 'Colegio Andes' });
     expect(m.acuerdos).toHaveLength(2);
     expect(m.acuerdos[0].responsable).toEqual({ id: 9, nombre: 'Antonio Vázquez Luna' });
     expect(m.acuerdos[0].prioridad).toBe('alta');
@@ -325,5 +328,64 @@ describe('borrador editable de la minuta', () => {
   it('el texto de la minuta refleja la corrección', () => {
     const m = aplicarEdicionMinuta(base(), { resumenEjecutivo: 'Resumen corregido a mano.' });
     expect(minutaTexto(m)).toContain('Resumen corregido a mano.');
+  });
+});
+
+describe('una junta que pasa de un asunto a otro (ARTA y luego ACROBAT)', () => {
+  const base = {
+    tituloSugerido: 'Junta con Arturo',
+    descripcion: 'NEXARA con Arturo.',
+    tipoSugerido: 'EXTRAORDINARIA',
+    organizaciones: ['ARTA Producciones'],
+    participantes: [],
+    resumenEjecutivo: 'Se vio ARTA y luego ACROBAT.',
+    loMasImportante: ['algo'],
+    temas: [
+      { titulo: 'Permisos por área', resumen: 'r', puntos: ['p1'], conclusion: 'Queda', estado: 'decidido', asunto: 'ARTA' },
+      { titulo: 'App de socios', resumen: 'r', puntos: ['p2'], conclusion: 'Abierto', estado: 'abierto', asunto: 'ACROBAT' },
+      { titulo: 'Pagos con tarjeta', resumen: 'r', puntos: ['p3'], conclusion: 'Sigue', estado: 'en_seguimiento', asunto: 'acrobat' },
+    ],
+    decisiones: ['Una decisión sin asunto'],
+    acuerdos: [
+      { descripcion: 'Mandar permisos', responsable: null, fechaCompromiso: null, prioridad: 'media', asunto: 'ARTA' },
+      { descripcion: 'Cotizar pagos', responsable: null, fechaCompromiso: null, prioridad: 'alta', asunto: 'ACROBAT' },
+    ],
+    pendientes: ['x'],
+    preguntasAbiertas: [],
+    riesgos: [{ riesgo: 'r', mitigacion: null }],
+    cifras: [],
+    proximosPasos: [],
+    lecciones: [],
+    seguimiento: [],
+    asuntos: [
+      { nombre: 'ARTA', resumen: 'Plataforma de eventos.' },
+      { nombre: 'ACROBAT', resumen: 'App del gimnasio.' },
+      { nombre: 'Acrobat', resumen: 'repetido' },
+    ],
+  } as MinutaPlan;
+
+  it('guarda el asunto de cada tema y acuerdo, sin asuntos repetidos', () => {
+    const m = construirMinuta(base, PERSONAS, [], { anterior: null, fuente: 'transcripcion' });
+    expect(m.temas.map((t) => t.asunto)).toEqual(['ARTA', 'ACROBAT', 'acrobat']);
+    expect(m.acuerdos.map((a) => a.asunto)).toEqual(['ARTA', 'ACROBAT']);
+    expect(asuntosDe(m)).toEqual(['ARTA', 'ACROBAT']);
+  });
+
+  it('la parte de un asunto lleva solo sus temas, sus acuerdos y su resumen', () => {
+    const m = construirMinuta(base, PERSONAS, [], { anterior: null, fuente: 'transcripcion' });
+    const parte = minutaDeAsunto(m, 'Acrobat')!;
+    expect(parte.tituloSugerido).toBe('Junta con Arturo · ACROBAT');
+    expect(parte.resumenEjecutivo).toBe('App del gimnasio.');
+    expect(parte.temas.map((t) => t.titulo)).toEqual(['App de socios', 'Pagos con tarjeta']);
+    expect(parte.acuerdos.map((a) => a.descripcion)).toEqual(['Cotizar pagos']);
+    // Lo que no tiene asunto no se cuela a otra empresa.
+    expect(parte.decisiones).toEqual([]);
+    expect(parte.riesgos).toEqual([]);
+    expect(minutaDeAsunto(m, 'IPADE')).toBeNull();
+  });
+
+  it('una minuta vieja sin asuntos no se parte', () => {
+    const m = construirMinuta({ ...base, asuntos: undefined as never, temas: base.temas.map((t) => ({ ...t, asunto: undefined as never })) }, PERSONAS, [], { anterior: null, fuente: 'notas' });
+    expect(asuntosDe(m)).toEqual([]);
   });
 });

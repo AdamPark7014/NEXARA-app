@@ -656,3 +656,47 @@
   line-height: 1.5;
   font-family: inherit;
 }
+
+/* Asuntos de una junta que pasó de una empresa a otra (16-12-2026): cada uno con su PDF. */
+.asuntos {
+  display: grid;
+  gap: 8px;
+}
+
+.asunto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
+}
+
+.asuntoNombre {
+  margin: 0;
+  font-weight: 600;
+}
+
+.asuntoResumen {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.temaAsunto {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .asunto {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

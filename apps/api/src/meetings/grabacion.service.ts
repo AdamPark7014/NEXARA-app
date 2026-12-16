@@ -17,7 +17,7 @@ import { JobQueueService } from '../jobs/job-queue.service.js';
 import { EmailService } from '../common/email/email.service.js';
 import { aTextoPlano, correoNexara, escaparHtml, parrafo, saludo } from '../common/email/correo-nexara.js';
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
-import { EXTENSIONES_AUDIO, extensionAudio, promptTranscriptor } from '../ai/voz/transcriptor.js';
+import { EXTENSIONES_AUDIO, extensionAudio, palabrasDeReunion, promptTranscriptor } from '../ai/voz/transcriptor.js';
 import { ClaudeService, type UsoClaude } from '../ai/claude/claude.service.js';
 import { MEETING_DEFAULTS, type AgreementKind, type MeetingType } from './meeting-rhythm.js';
 import { MeetingsService } from './meetings.service.js';
@@ -38,6 +38,7 @@ import {
   minutaTexto,
   type EdicionMinuta,
   partesNuevas,
+  minutaDeAsunto,
   peticionMinuta,
   peticionNotas,
   siguienteTramo,
@@ -217,7 +218,7 @@ export class GrabacionService implements OnModuleInit {
     const ext = audio.split('.').pop()!;
     try {
       const buffer = await fs.readFile(path.join(dir, audio));
-      const prompt = await this.promptParte(companyId, grabacion.id, parte);
+      const prompt = await this.promptParte(companyId, meetingId, grabacion.id, parte);
       const texto = await this.transcriptor.transcribir(buffer, audio, mimeDe(ext), 600_000, { prompt });
       await this.marcarParte(fila.id, 'LISTA', texto, null);
       await this.borrarAudio(dir, audio);
@@ -241,13 +242,23 @@ export class GrabacionService implements OnModuleInit {
   private async nombresEmpresa(companyId: number): Promise<string[]> {
     const guardado = this.nombresPorEmpresa.get(companyId);
     if (guardado && Date.now() - guardado.at < 10 * 60_000) return guardado.nombres;
-    const clientes = await this.prisma.serviceClient.findMany({
-      where: { companyId, isActive: true },
-      select: { name: true },
-      orderBy: { updatedAt: 'desc' },
-      take: 12,
-    });
-    const nombres = [...new Set(clientes.map((c) => c.name.trim().slice(0, 40)).filter(Boolean))];
+    // Clientes de los dos portales (el de tickets y el de servicio de 12-2026) y los proyectos activos.
+    const [clientes, servicio, proyectos] = await Promise.all([
+      this.prisma.serviceClient.findMany({ where: { companyId, isActive: true }, select: { name: true }, orderBy: { updatedAt: 'desc' }, take: 12 }),
+      this.prisma.servicioCliente
+        .findMany({ where: { companyId, archivadoEn: null }, select: { nombre: true }, orderBy: { updatedAt: 'desc' }, take: 12 })
+        .catch(() => [] as Array<{ nombre: string }>),
+      this.prisma.operationalProject
+        .findMany({ where: { companyId }, select: { title: true }, orderBy: { updatedAt: 'desc' }, take: 8 })
+        .catch(() => [] as Array<{ title: string }>),
+    ]);
+    const nombres = [
+      ...new Set(
+        [...servicio.map((c) => c.nombre), ...clientes.map((c) => c.name), ...proyectos.map((p) => p.title)]
+          .map((n) => n.trim().slice(0, 40))
+          .filter(Boolean),
+      ),
+    ];
     this.nombresPorEmpresa.set(companyId, { nombres, at: Date.now() });
     return nombres;
   }
@@ -256,8 +267,20 @@ export class GrabacionService implements OnModuleInit {
    * Prompt de cada parte: vocabulario, clientes de la empresa y, si se enciende, el final de la
    * parte anterior (continuidad; medido con el banco del transcriptor, `scripts/banco-transcriptor`).
    */
-  private async promptParte(companyId: number, recordingId: number, parte: number): Promise<string> {
-    const [nombres, anterior] = await Promise.all([
+  private async promptParte(companyId: number, meetingId: number, recordingId: number, parte: number): Promise<string> {
+    const [deLaJunta, nombres, anterior] = await Promise.all([
+      this.prisma.operationalMeeting
+        .findFirst({ where: { id: meetingId, companyId }, select: { titulo: true, agenda: true, invitadosExternos: true } })
+        .then((r) =>
+          r
+            ? palabrasDeReunion({
+                titulo: r.titulo,
+                agenda: r.agenda,
+                invitados: Array.isArray(r.invitadosExternos) ? (r.invitadosExternos as Array<{ nombre?: string; empresa?: string }>) : [],
+              })
+            : [],
+        )
+        .catch(() => [] as string[]),
       this.nombresEmpresa(companyId).catch(() => [] as string[]),
       CONTINUIDAD_ENTRE_PARTES && parte > 1
         ? this.prisma.meetingRecordingPart.findUnique({
@@ -267,7 +290,8 @@ export class GrabacionService implements OnModuleInit {
         : null,
     ]);
     return promptTranscriptor(process.env, {
-      nombres,
+      // Primero lo de esta junta (invitados, empresas del título): es lo que más se va a decir.
+      nombres: [...deLaJunta, ...nombres],
       anterior: CONTINUIDAD_ENTRE_PARTES && anterior?.estado === 'LISTA' ? anterior.texto : null,
     });
   }
@@ -799,10 +823,25 @@ export class GrabacionService implements OnModuleInit {
     };
   }
 
-  async pdf(meetingId: number, companyId: number | null) {
+  /**
+   * PDF de la minuta. Con `asunto`, solo la parte de esa empresa o proyecto (una junta que pasó de ARTA a
+   * ACROBAT da un PDF por cada uno); un asunto que no está en la minuta responde como si no hubiera minuta.
+   */
+  async pdf(meetingId: number, companyId: number | null, asunto?: string | null) {
     const datos = await this.datosPdf(meetingId, companyId);
     if (!datos) return null;
-    return { pdf: await generarMinutaPdf(datos), nombre: nombreArchivoActa(datos).replace(/^acta-/, 'minuta-') };
+    const nombre = nombreArchivoActa(datos).replace(/^acta-/, 'minuta-');
+    if (!asunto?.trim()) return { pdf: await generarMinutaPdf(datos), nombre };
+    const parte = minutaDeAsunto(datos.minuta, asunto.trim());
+    if (!parte) return null;
+    const sufijo = asunto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40);
+    return { pdf: await generarMinutaPdf({ ...datos, minuta: parte }), nombre: nombre.replace(/\.pdf$/, `-${sufijo || 'asunto'}.pdf`) };
   }
 
   /** Manda el PDF de la minuta a los convocados que tienen correo. */

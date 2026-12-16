@@ -177,9 +177,14 @@ export type MinutaPlan = {
   resumenEjecutivo: string;
   loMasImportante: string[];
   /** resumen = planteamiento (qué se planteó y por qué); puntos = desarrollo; conclusion = cómo quedó. */
-  temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado: EstadoTema }>;
+  temas: Array<{ titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado: EstadoTema; asunto: string }>;
   decisiones: string[];
-  acuerdos: Array<{ descripcion: string; responsable: string | null; fechaCompromiso: string | null; prioridad: Prioridad }>;
+  acuerdos: Array<{ descripcion: string; responsable: string | null; fechaCompromiso: string | null; prioridad: Prioridad; asunto: string }>;
+  /**
+   * Cada empresa o proyecto distinto que se trató (Adam, 16-12-2026: una junta con ARTA que pasó a ACROBAT), con su
+   * resumen. Con dos o más, la minuta se puede bajar en un PDF por asunto.
+   */
+  asuntos: Array<{ nombre: string; resumen: string }>;
   pendientes: string[];
   preguntasAbiertas: string[];
   riesgos: Array<{ riesgo: string; mitigacion: string | null }>;
@@ -222,10 +227,11 @@ export const ESQUEMA_MINUTA: Record<string, unknown> = objeto({
   resumenEjecutivo: texto,
   loMasImportante: lista(texto),
   temas: lista(
-    objeto({ titulo: texto, resumen: texto, puntos: lista(texto), conclusion: texto, estado: { type: 'string', enum: [...ESTADOS_TEMA] } }),
+    objeto({ titulo: texto, resumen: texto, puntos: lista(texto), conclusion: texto, estado: { type: 'string', enum: [...ESTADOS_TEMA] }, asunto: texto }),
   ),
   decisiones: lista(texto),
-  acuerdos: lista(objeto({ descripcion: texto, responsable: textoONulo, fechaCompromiso: textoONulo, prioridad })),
+  acuerdos: lista(objeto({ descripcion: texto, responsable: textoONulo, fechaCompromiso: textoONulo, prioridad, asunto: texto })),
+  asuntos: lista(objeto({ nombre: texto, resumen: texto })),
   pendientes: lista(texto),
   preguntasAbiertas: lista(texto),
   riesgos: lista(objeto({ riesgo: texto, mitigacion: textoONulo })),
@@ -302,7 +308,9 @@ Campos:
   · puntos: el desarrollo completo, una frase completa y concreta por cada idea, requerimiento, dato, propuesta, objeción y respuesta relevante, sin perder nombres, cantidades, fechas, sistemas ni clientes. Las que haga falta para no perder nada (normalmente de 3 a 8); ninguna de relleno.
   · conclusion: siempre, en 1 o 2 frases: qué se decidió; o qué quedó en proceso, con quién y para cuándo; o qué quedó abierto y qué falta para cerrarlo; o, si solo se informó, qué quedó claro.
   · estado: decidido (se resolvió o acordó), en_seguimiento (quedó en proceso con alguien a cargo), abierto (quedó sin definir), informativo (solo se informó, no requería decisión).
-- decisiones; acuerdos (descripcion, responsable, fechaCompromiso, prioridad); pendientes (sin responsable); preguntasAbiertas.
+  · asunto: la empresa, cliente o proyecto del que trata el tema, corto y como se llama («ARTA», «ACROBAT», «IPADE · Renovación CCTV»); «NEXARA» si es un tema interno. Mismo texto exacto en todos los temas del mismo asunto. Una junta suele pasar de un asunto a otro sin avisar («ahora vamos con…», otra empresa, otro sistema): cuando el tema ya no tiene que ver con el anterior, es otro asunto; no mezcles en un tema cosas de dos asuntos.
+- asuntos: cada asunto distinto de los temas, en el orden en que aparecieron, con un resumen de 2 a 4 frases de lo que se vio y cómo quedó. Si toda la junta fue de un solo asunto, uno solo.
+- decisiones; acuerdos (descripcion, responsable, fechaCompromiso, prioridad, asunto: el del tema del que salió); pendientes (sin responsable); preguntasAbiertas.
 - riesgos: riesgo o bloqueo y su mitigación si se dijo (si no, null).
 - cifras: montos, cantidades, porcentajes y plazos que aporten, cada uno con su contexto. Las fechas, escritas («viernes 30 de octubre, 10:00»), nunca en AAAA-MM-DD. No repitas aquí lo que ya está en acuerdos o próximos pasos.
 - proximosPasos: lo que sigue después de la junta, breve (puede retomar acuerdos y la próxima reunión si se fijó).
@@ -521,6 +529,8 @@ export type AcuerdoMinuta = {
   /** AAAA-MM-DD o null. */
   fechaCompromiso: string | null;
   prioridad: Prioridad;
+  /** Empresa o proyecto del que salió (16-12-2026); ausente en minutas anteriores. */
+  asunto?: string | null;
 };
 
 export type SeguimientoMinuta = {
@@ -535,10 +545,12 @@ export type SeguimientoMinuta = {
 /** Participante con su usuario de NEXARA cuando es claramente alguien de la empresa. */
 export type ParticipanteMinuta = ParticipantePlan & { persona: Referencia | null };
 
-export type TemaMinuta = { titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado?: EstadoTema };
+export type TemaMinuta = { titulo: string; resumen: string; puntos: string[]; conclusion: string | null; estado?: EstadoTema; asunto?: string | null };
 
 /** Las minutas anteriores al 23-10-2026 no traen descripción, tipo, organizaciones, participantes ni estado por tema. */
-export type Minuta = Omit<MinutaPlan, 'acuerdos' | 'seguimiento' | 'descripcion' | 'tipoSugerido' | 'organizaciones' | 'participantes' | 'temas'> & {
+export type Minuta = Omit<MinutaPlan, 'acuerdos' | 'seguimiento' | 'descripcion' | 'tipoSugerido' | 'organizaciones' | 'participantes' | 'temas' | 'asuntos'> & {
+  /** Las minutas anteriores al 16-12-2026 no traen asuntos. */
+  asuntos?: Array<{ nombre: string; resumen: string }>;
   descripcion?: string | null;
   tipoSugerido?: MeetingType | null;
   organizaciones?: string[];
@@ -601,6 +613,7 @@ export function construirMinuta(
         puntos: textos(t.puntos),
         conclusion: typeof t.conclusion === 'string' && t.conclusion.trim() ? t.conclusion.trim() : null,
         estado: (ESTADOS_TEMA as readonly string[]).includes(String(t.estado)) ? t.estado : undefined,
+        asunto: limpio(t.asunto, 80),
       })),
     decisiones: textos(p.decisiones),
     acuerdos: (Array.isArray(p.acuerdos) ? p.acuerdos : [])
@@ -614,8 +627,12 @@ export function construirMinuta(
           responsableCandidatos: r.elegido ? [] : r.candidatos.map((x) => ({ id: x.id, nombre: x.nombre })),
           fechaCompromiso: fecha(a.fechaCompromiso),
           prioridad: prioridadDe(a.prioridad),
+          asunto: limpio(a.asunto, 80),
         };
       }),
+    asuntos: (Array.isArray(p.asuntos) ? p.asuntos : [])
+      .map((x) => ({ nombre: limpio(x?.nombre, 80) ?? '', resumen: limpio(x?.resumen, 1_200) ?? '' }))
+      .filter((x, i, todos) => x.nombre && todos.findIndex((y) => clave(y.nombre) === clave(x.nombre)) === i),
     pendientes: textos(p.pendientes),
     preguntasAbiertas: textos(p.preguntasAbiertas),
     riesgos: (Array.isArray(p.riesgos) ? p.riesgos : [])
@@ -751,5 +768,55 @@ export function aplicarEdicionMinuta(m: Minuta, e: EdicionMinuta, ahora: Date = 
     preguntasAbiertas: renglones(e.preguntasAbiertas, m.preguntasAbiertas),
     proximosPasos: renglones(e.proximosPasos, m.proximosPasos),
     editadaAt: ahora.toISOString(),
+  };
+}
+
+
+// ── Asuntos: una junta que pasa de una empresa a otra (Adam, 16-12-2026) ─────────
+
+function clave(s: string | null | undefined): string {
+  return String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Los asuntos de la minuta, en orden. Las minutas anteriores sin asuntos dan lista vacía. */
+export function asuntosDe(m: Minuta): string[] {
+  const vistos = new Map<string, string>();
+  for (const a of m.asuntos ?? []) if (a.nombre && !vistos.has(clave(a.nombre))) vistos.set(clave(a.nombre), a.nombre);
+  for (const t of m.temas) if (t.asunto && !vistos.has(clave(t.asunto))) vistos.set(clave(t.asunto), t.asunto);
+  return [...vistos.values()];
+}
+
+/**
+ * La parte de la minuta de un solo asunto, para su propio PDF: su resumen, sus temas y sus acuerdos. Lo que no
+ * trae asunto (decisiones, cifras, riesgos sueltos) no se copia: podría ser del otro asunto. `null` si no existe.
+ */
+export function minutaDeAsunto(m: Minuta, asunto: string): Minuta | null {
+  const k = clave(asunto);
+  const nombre = asuntosDe(m).find((a) => clave(a) === k);
+  if (!nombre) return null;
+  const resumen = (m.asuntos ?? []).find((a) => clave(a.nombre) === k)?.resumen ?? '';
+  const temas = m.temas.filter((t) => clave(t.asunto) === k);
+  return {
+    ...m,
+    tituloSugerido: m.tituloSugerido ? `${m.tituloSugerido} · ${nombre}` : nombre,
+    descripcion: resumen || m.descripcion,
+    resumenEjecutivo: resumen,
+    asuntos: [{ nombre, resumen }],
+    loMasImportante: [],
+    temas,
+    decisiones: [],
+    acuerdos: m.acuerdos.filter((a) => clave(a.asunto) === k),
+    pendientes: [],
+    preguntasAbiertas: [],
+    riesgos: [],
+    cifras: [],
+    proximosPasos: [],
+    lecciones: [],
+    seguimiento: [],
   };
 }

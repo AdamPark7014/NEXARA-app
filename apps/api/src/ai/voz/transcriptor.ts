@@ -167,6 +167,48 @@ export function promptTranscriptor(
   return prompt.slice(0, MAX_PROMPT);
 }
 
+/** Palabras comunes con mayúscula al inicio de frase que no son nombres propios. */
+const COMUNES = new Set(
+  'junta reunion revision avance avances cierre semanal diaria planeacion extraordinaria seguimiento con de del la las los el y para por sobre en a al se que temas tema puntos punto acuerdos pendientes proyecto proyectos cliente clientes llamada videollamada soporte'.split(' '),
+);
+
+/**
+ * Las palabras propias de UNA junta, para que whisper las escriba bien (Adam, 16-12-2026: «hay muchas palabras
+ * que no entiende bien»): los nombres y empresas de los invitados de fuera y las palabras con mayúscula o siglas
+ * del título y del orden del día («Junta con ARTA y Acrobat» → ARTA, Acrobat). Van antes que el vocabulario de
+ * la empresa porque son las que más se van a decir.
+ */
+export function palabrasDeReunion(r: {
+  titulo?: string | null;
+  agenda?: string | null;
+  invitados?: ReadonlyArray<{ nombre?: string | null; empresa?: string | null }>;
+}): string[] {
+  const out: string[] = [];
+  const agregar = (x: string | null | undefined) => {
+    const t = String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (t.length >= 2 && !out.some((y) => y.toLowerCase() === t.toLowerCase())) out.push(t);
+  };
+  for (const i of r.invitados ?? []) {
+    agregar(i.empresa);
+    agregar(i.nombre);
+  }
+  const texto = `${r.titulo ?? ''}\n${r.agenda ?? ''}`;
+  for (const m of texto.matchAll(/[A-ZÁÉÍÓÚÑ][\p{L}\d&.-]*(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}\d&.-]*)*/gu)) {
+    const frase = m[0].replace(/[.-]+$/, '');
+    // Una sola palabra con mayúscula al inicio de renglón o de frase es solo inicio de oración («Permisos por…»),
+    // salvo siglas («NVR») .
+    const antes = texto.slice(0, m.index ?? 0).replace(/[ \t\d.)\-–•*]+$/, '');
+    const inicio = !antes || /[\n.:;!?]$/.test(antes);
+    if (inicio && !/\s/.test(frase) && frase !== frase.toUpperCase()) continue;
+    const palabras = frase.split(/\s+/).filter((w) => !COMUNES.has(w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+    if (!palabras.length) continue;
+    const limpia = palabras.join(' ');
+    // Una sola palabra común de 2 letras («La», «El») ya se fue; siglas cortas («TI», «AV») sí cuentan.
+    if (limpia.length >= 2) agregar(limpia);
+  }
+  return out.slice(0, 20);
+}
+
 /** Formatos que graban los navegadores (Chrome/Edge/Firefox: webm u ogg; Safari: mp4). */
 const EXTENSIONES: Record<string, string> = {
   'audio/webm': 'webm',
