@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 10:20 México / 16-12 16:20 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — Capturas de llamadas en iOS para que Adam las vea antes de subir Android.**
+  - Modo demo: `NEXARA_DEMO_LLAMADA=entrante|curso|video|agregar` pinta la llamada de muestra (`LlamadasCentro.arrancarDemoSiToca`, sin red ni LiveKit); el demo contesta `llamadas/estado` prendido y la reunión 9003 trae videollamada.
+  - `ParityScreenshotsUITests`: capturas 150 a 157 (entrante, en curso, mosaico, agregar/pasar, presentar o directo, menú «Opciones» del chat claro y oscuro, reunión con «Entrar a la videollamada»). Las deja el bot en `docs/ios-paridad/iphone-69/`.
+  - Android: commits 20bd1864d y 78562388b siguen en la laptop sin subir; Adam pidió verlos primero (16-12 16:03 UTC).
+
 - **16-12 05:34 México / 16-12 11:34 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — Ficha del proyecto con datos: cuatro detalles de la revisión en pantalla.**
   - Adam (16-12 04:30 UTC): «Arma los 87 a la perfección y despliégalo todo»; (06:44 UTC) «que haya jerarquía visual funcional óptima… cada cosa tiene un gran porqué». Sigue la revisión con el proyecto de ensayo; sin deploy.
   - Actividades del proyecto en orden de trabajo: `GET /proyectos/:id` las entrega con lo abierto por el día en que toca (arranque del periodo, inicio o entrega; sin fecha al final) y lo cerrado abajo, lo más reciente primero. Regla en `projects/proyecto-actividades-orden.ts` (`ordenarActividadesDeProyecto`), aplicada en `ProyectosProfesionalService.detalle`. Antes salían por fecha de asignación al revés: un proyecto recién programado enseñaba primero el día 4 de 4 de la última etapa. Web y apps pintan la lista como llega; nadie dependía del orden viejo (grep en web, Android e iOS).

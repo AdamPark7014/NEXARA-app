@@ -19,9 +19,16 @@ struct LlamadasCapa: ViewModifier {
     @ObservedObject private var centro = LlamadasCentro.shared
 
     func body(content: Content) -> some View {
-        content.fullScreenCover(item: $centro.pantalla) { p in
-            LlamadaPantalla(pantalla: p)
-        }
+        content
+            .fullScreenCover(item: $centro.pantalla) { p in
+                LlamadaPantalla(pantalla: p)
+            }
+            .task {
+                // Solo capturas del modo demo: deja que la raíz se pinte antes de abrir la llamada de muestra.
+                guard LlamadasCentro.modoDemo != nil else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                centro.arrancarDemoSiToca()
+            }
     }
 }
 
@@ -176,6 +183,12 @@ private struct EnCurso: View {
         }
         .padding(.horizontal, 16)
         .onReceive(reloj) { ahora = $0 }
+        .task {
+            if LlamadasCentro.modoDemo == "agregar" {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                agregar = true
+            }
+        }
         .sheet(isPresented: $agregar) {
             if let id = l?.id {
                 AgregarPersona(llamadaId: id, yaEstan: Set((l?.participantes ?? []).compactMap { $0.userId })) { agregar = false }

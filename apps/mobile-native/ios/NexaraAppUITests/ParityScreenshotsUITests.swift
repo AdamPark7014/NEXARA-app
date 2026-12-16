@@ -1402,4 +1402,115 @@ final class ParityScreenshotsUITests: XCTestCase {
         app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro"
         abrirAsignarConIa(modo: "propuestas", base: 134, nombre: "oscuro-asignar-ia")
     }
+
+    // MARK: - Llamadas y videollamadas (16-12-2026)
+    //   150 entrante · 151 en curso (voz) · 152 videollamada en mosaico · 153-154 «Agregar o pasar» y «Presentar primero / Pasar directo»
+    //   155 menú «Opciones» del chat con «Llamar» / «Videollamada» (claro) · 156 lo mismo en oscuro · 157 reunión con «Entrar a la videollamada»
+    // La llamada de muestra la pinta `LlamadasCentro.arrancarDemoSiToca()` con `NEXARA_DEMO_LLAMADA`; sin red ni LiveKit.
+
+    private func abrirLlamadaDemo(_ modo: String) -> Bool {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_LLAMADA"] = modo
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        let colgar = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Colgar", "Rechazar")).firstMatch
+        guard colgar.waitForExistence(timeout: 30) else {
+            adjuntarJerarquia("dbg-llamada-\(modo)")
+            omitir("llamada-\(modo): no apareció la pantalla de llamada")
+            return false
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        return true
+    }
+
+    func testLlamadaEntranteYEnCurso() throws {
+        numero = 149
+        if abrirLlamadaDemo("entrante") { capturar("llamada-entrante") } else { numero += 1 }
+        if abrirLlamadaDemo("curso") { capturar("llamada-en-curso") } else { numero += 1 }
+        if abrirLlamadaDemo("video") { capturar("llamada-video-mosaico") } else { numero += 1 }
+        cerrarRecorrido()
+    }
+
+    func testLlamadaAgregarPersona() throws {
+        numero = 152
+        guard abrirLlamadaDemo("agregar") else { cerrarRecorrido(); return }
+        let pasar = app.buttons.matching(NSPredicate(format: "label == %@", "Pasar")).firstMatch
+        guard pasar.waitForExistence(timeout: 10) else {
+            omitir("llamada-agregar: no se abrió «Agregar o pasar»")
+            cerrarRecorrido()
+            return
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        capturar("llamada-agregar-o-pasar")
+        tocar(pasar)
+        if app.alerts.firstMatch.waitForExistence(timeout: 5) {
+            Thread.sleep(forTimeInterval: 0.6)
+            capturar("llamada-presentar-o-directo")
+        } else {
+            omitir("llamada-presentar: no apareció la pregunta")
+        }
+        cerrarRecorrido()
+    }
+
+    private func menuDeLlamarEnChat(_ nombre: String) {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-chat", "Chat") else {
+            omitir("\(nombre): no se llegó a «Chat»")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        let fila = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+        guard tocarSiExiste([fila], timeout: 8) else {
+            omitir("\(nombre): no hay conversaciones")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        guard tocarSiExiste([app.buttons["Opciones"]], timeout: 6) else {
+            omitir("\(nombre): no está el botón «Opciones»")
+            return
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        capturar(nombre)
+    }
+
+    func testLlamarDesdeChat() throws {
+        numero = 154
+        menuDeLlamarEnChat("chat-menu-llamar")
+        cerrarRecorrido()
+    }
+
+    func testLlamarDesdeChatOscuro() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro"
+        app.launch()
+        numero = 155
+        menuDeLlamarEnChat("oscuro-chat-menu-llamar")
+        cerrarRecorrido()
+    }
+
+    func testReunionConVideollamada() throws {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        numero = 156
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos"),
+              tocarRenglonDelHub("modulos-reuniones", "Reuniones") else {
+            omitir("reunion-videollamada: no se abrió «Reuniones»")
+            cerrarRecorrido()
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        let tarjeta = app.descendants(matching: .any).matching(identifier: "reunion-tarjeta").firstMatch
+        let porTitulo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Planeación de la semana")).firstMatch
+        guard tocarSiExiste([porTitulo, tarjeta], timeout: 8) else {
+            omitir("reunion-videollamada: no hay tarjeta")
+            cerrarRecorrido()
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        capturar("reunion-con-videollamada")
+        cerrarRecorrido()
+    }
 }

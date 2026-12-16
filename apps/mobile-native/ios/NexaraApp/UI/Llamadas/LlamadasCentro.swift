@@ -237,6 +237,48 @@ final class LlamadasCentro: ObservableObject {
         contestada = nil
     }
 
+    // MARK: Modo demo (capturas)
+
+    /// Solo en el modo demo (`NEXARA_DEMO_LLAMADA=entrante|curso|video|agregar`): pinta la pantalla de llamada con datos
+    /// de muestra, sin servidor ni LiveKit, para las capturas de paridad. Fuera del demo no hace nada.
+    func arrancarDemoSiToca() {
+        guard DemoMode.isActive, let modo = Self.modoDemo, pantalla == nil else { return }
+        let gente: [(Int64, String, String)] = [
+            (1, "Ana López", "Soporte"),
+            (12, "Carolina Juárez", "Soporte"),
+            (40, "Ing. Marta Salas", "Constructora Torre A"),
+            (7, "Carlos Ruiz", "Técnico"),
+        ]
+        let video = modo == "video"
+        let cuantos = video ? 4 : 3
+        let participantes = gente.prefix(cuantos).enumerated().map { i, g in
+            LlamadaParticipanteDto(id: Int64(i + 1), userId: g.0, nombre: g.1, puesto: g.2, foto: nil, rol: i == 0 ? "ATIENDE" : nil, estado: "DENTRO")
+        }
+        if modo == "entrante" {
+            pantalla = .entrante(id: 9100, de: "Ing. Marta Salas", nota: "Constructora Torre A · Cámaras del estacionamiento sin imagen", video: false)
+            return
+        }
+        llamada = LlamadaDto(
+            id: 9100, origen: "CLIENTE", carril: "SOPORTE", estado: "EN_CURSO", video: video,
+            motivo: "Cámaras del estacionamiento sin imagen", ticketFolio: "TK-2412", cliente: "Constructora Torre A",
+            meetingId: nil, contestadaAt: nil, yo: LlamadaYoDto(estado: "DENTRO", rol: "ATIENDE", nota: nil),
+            participantes: participantes, pase: nil
+        )
+        contestada = Date().addingTimeInterval(-252)
+        conectado = true
+        camara = video
+        cuadros = participantes.enumerated().map { i, p in
+            CuadroLlamada(id: "\(p.userId ?? 0)", nombre: i == 0 ? "Tú" : (p.nombre ?? ""), video: nil, local: i == 0, hablando: i == 2)
+        }
+        pantalla = .enCurso
+    }
+
+    static var modoDemo: String? {
+        guard DemoMode.isActive else { return nil }
+        let v = ProcessInfo.processInfo.environment["NEXARA_DEMO_LLAMADA"] ?? ""
+        return ["entrante", "curso", "video", "agregar"].contains(v) ? v : nil
+    }
+
     // MARK: Ayudas
 
     private static func texto(_ userInfo: [AnyHashable: Any], _ clave: String) -> String? {

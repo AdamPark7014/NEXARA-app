@@ -17,7 +17,7 @@ extension DemoStore {
     func fxReuniones() -> [DemoJSON] {
         [
             dj(["id": 9003, "tipo": "PLANEACION_SEMANAL", "titulo": "Planeación de la semana", "fecha": fxDia(2), "horaInicio": "09:00",
-             "estado": "PROGRAMADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 7, "acuerdos": 0]),
+             "estado": "PROGRAMADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 7, "acuerdos": 0, "videollamada": true]),
             dj(["id": 9002, "tipo": "DIARIA", "titulo": "", "fecha": fxDia(0), "horaInicio": "18:30",
              "estado": "PROGRAMADA", "facilitador": dj(["id": 101, "nombre": "Luis Hernández"]), "asistentes": 5, "acuerdos": 0]),
             dj(["id": 9001, "tipo": "CIERRE_SEMANAL", "titulo": "Junta de cierre · semana 49", "fecha": fxDia(-3), "horaInicio": "17:00",

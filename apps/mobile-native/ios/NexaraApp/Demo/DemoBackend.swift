@@ -156,6 +156,12 @@ extension DemoStore {
         case "operational-projects":
             if isGet { return reply(fxOperationalProjects()) }
             return reply(dj(["id": 7100, "ok": true]))
+        case "llamadas":
+            // Llamadas (16-12-2026): el módulo prendido (el equipo de «Agregar o pasar» sale de `chat/colleagues`). La llamada de muestra la pinta
+            // `LlamadasCentro.arrancarDemoSiToca()`; aquí no se marca a nadie.
+            if isGet, parts.count == 2, parts[1] == "estado" { return reply(dj(["activo": true, "video": true, "minuta": true])) }
+            if isGet, parts.count == 2, parts[1] == "activas" { return reply([DemoJSON]()) }
+            return reply(dj(["message": "En la demostración no se marca a nadie."]), status: 409)
         case "reuniones":
             // Reuniones y «Mis acuerdos» (`DemoFixtures+Reuniones`); el acta llega como PDF.
             let r = routeReuniones(method: method, parts: parts, json: json)
