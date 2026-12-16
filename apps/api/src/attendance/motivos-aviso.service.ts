@@ -1,3 +1,4 @@
+import { ACTIVITY_STATUS, statusVariants } from '../activities/activity-status.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -13,6 +14,8 @@ import {
   pausaHasta,
   puedeDecidir,
   validarMotivo,
+  esperaAsignacion,
+  respuestaSinAsignar,
   type AvisoConMotivo,
 } from './motivos-aviso.js';
 
@@ -79,6 +82,9 @@ export function aDto(f: Fila, persona: string | null = null): MotivoAvisoDto {
  * Motivos de los avisos insistentes. Reglas en `motivos-aviso.ts`. Lo que calla los avisos lo leen
  * `recordatorio-entrada.service.ts` y `activities/recordatorios-jornada.service.ts` con `callados()`.
  */
+
+/** Lo suyo que sigue abierto: de ahí sale «empieza por uno». */
+const PENDIENTES = [ACTIVITY_STATUS.PENDIENTE, ACTIVITY_STATUS.ASIGNADA, ACTIVITY_STATUS.EN_PROCESO, ACTIVITY_STATUS.RECHAZADA].flatMap((e) => statusVariants(e));
 @Injectable()
 export class MotivosAvisoService {
   private readonly logger = new Logger(MotivosAvisoService.name);
@@ -111,6 +117,16 @@ export class MotivosAvisoService {
     // necesita un buscador de personas.
     if (autorizoId == null && (aviso === 'sin_entrada' || aviso === 'sin_actividad')) {
       if (categoriaDe(aviso, categoria)?.pideAutorizo && yo?.managerId) autorizoId = yo.managerId;
+    }
+    // «No me asignan nada» no calla los avisos: que sea proactivo, con sus pendientes a la vista (Adam, 16-12-2026).
+    if (aviso === 'sin_actividad' && esperaAsignacion(String(body?.detalle ?? ''))) {
+      const pendientes = await this.prisma.activity.findMany({
+        where: { companyId: tenantId, responsableId: actor.id, deletedAt: null, estatus: { in: PENDIENTES } },
+        select: { anNumber: true, titulo: true },
+        orderBy: [{ fechaEntregaEsperada: 'asc' }, { id: 'asc' }],
+        take: 3,
+      });
+      throw new BadRequestException({ code: 'SIN_ASIGNAR', message: respuestaSinAsignar(pendientes) });
     }
     const r = validarMotivo(
       {

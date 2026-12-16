@@ -91,6 +91,33 @@ export function esExcusa(detalle: string, aviso: AvisoConMotivo = 'sin_actividad
   return EXCUSAS.some((r) => r.test(t));
 }
 
+/**
+ * «Todavía no me asignan nada» (Adam, 16-12-2026): no justifica estar sin actividad; se le pide ser proactivo y se le
+ * enseñan sus pendientes. Se compara sin acentos ni mayúsculas.
+ */
+const SIN_ASIGNAR: RegExp[] = [
+  /\bno me (han |habian |)(asignan|asignado|asignaron|dan|han dado|dieron)\b/,
+  /\bno tengo (nada|actividad(es)?|tareas?|pendientes?)( asignad[oa]s?)?( que hacer| para (hoy|mi))?\b/,
+  /\bno hay (nada|actividad(es)?|tareas?) (que hacer|para mi|asignad[oa]s?)\b/,
+  /\b(espero|esperando|estoy esperando) (a )?que me (asignen|den|digan que hacer)\b/,
+  /\bsin asignacion\b/,
+];
+
+export function esperaAsignacion(detalle: string): boolean {
+  const t = normalizar(detalle);
+  return SIN_ASIGNAR.some((r) => r.test(t));
+}
+
+/** Respuesta a «no me asignan nada»: proactividad y sus pendientes, en una frase. */
+export function respuestaSinAsignar(pendientes: Array<{ anNumber: string | null; titulo: string }>): string {
+  const base = 'Eso no justifica estar sin actividad: sé proactivo.';
+  if (!pendientes.length) return `${base} No tienes pendientes abiertos: asígnate una con «Asignarme» o pídele trabajo a tu jefe.`;
+  const nombres = pendientes.map((p) => (p.anNumber ? `${p.anNumber} «${p.titulo}»` : `«${p.titulo}»`));
+  const lista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  const cuantos = pendientes.length === 1 ? 'Tienes 1 pendiente' : `Tienes ${pendientes.length} pendientes`;
+  return `${base} ${cuantos}: ${lista}. Inicia ${pendientes.length === 1 ? 'ese' : 'uno'} ahora.`;
+}
+
 /** Pocas letras distintas o una sola palabra repetida: «aaaaaaaaaaaaaaaa», «nada nada nada». */
 function esRelleno(detalle: string): boolean {
   const t = normalizar(detalle).replace(/[^a-z0-9 ]/g, '');

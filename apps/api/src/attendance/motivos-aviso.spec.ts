@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   avisoJefeSinEntrada,
+  esperaAsignacion,
   CATEGORIAS,
   TOPE_MOTIVOS_POR_DIA,
   callados,
@@ -140,6 +141,39 @@ describe('MotivosAvisoService', () => {
     );
   });
 
+  // Adam (16-12-2026): «si dicen todavía no me asignan nada, pues les dices que sean proactivos y busquen… vaciar sus pendientes».
+  it('«no me asignan nada» no calla el aviso: le enseña sus pendientes para que empiece por uno', async () => {
+    const { service, prisma } = armar();
+    (prisma as any).activity = {
+      findMany: jest.fn().mockResolvedValue([
+        { anNumber: 'AN-0410', titulo: 'Subir evidencias del NVR' },
+        { anNumber: 'AN-0412', titulo: 'Revisar cámaras del acceso' },
+      ]),
+    };
+    const sinAsignar = pedido({ aviso: 'sin_actividad', categoria: 'otro', detalle: 'Todavía no me asignan nada, estoy esperando a que me digan' });
+    const error = await service.registrar({ id: 7 }, sinAsignar, 1, mx('11:00')).catch((e) => e);
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.getResponse()).toMatchObject({
+      code: 'SIN_ASIGNAR',
+      message:
+        'Eso no justifica estar sin actividad: sé proactivo. Tienes 2 pendientes: AN-0410 «Subir evidencias del NVR» y AN-0412 «Revisar cámaras del acceso». Inicia uno ahora.',
+    });
+    expect((prisma as any).activity.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ responsableId: 7, companyId: 1 }) }));
+    expect(prisma.motivoAviso.create).not.toHaveBeenCalled();
+  });
+
+  it('«no tengo nada que hacer» sin pendientes: que se asigne una o pida trabajo a su jefe', async () => {
+    const { service, prisma } = armar();
+    (prisma as any).activity = { findMany: jest.fn().mockResolvedValue([]) };
+    const error = await service
+      .registrar({ id: 7 }, pedido({ aviso: 'sin_actividad', categoria: 'otro', detalle: 'no tengo nada que hacer, no hay actividades para mi' }), 1)
+      .catch((e) => e);
+    expect(error.getResponse()).toMatchObject({
+      code: 'SIN_ASIGNAR',
+      message: 'Eso no justifica estar sin actividad: sé proactivo. No tienes pendientes abiertos: asígnate una con «Asignarme» o pídele trabajo a tu jefe.',
+    });
+  });
+
   it('una excusa responde 400 y no guarda nada', async () => {
     const { service, prisma } = armar();
     await expect(service.registrar({ id: 7 }, pedido({ detalle: 'ahorita lo agrego, estoy desayunando' }), 1)).rejects.toBeInstanceOf(
@@ -199,3 +233,16 @@ describe('aviso al jefe sin entrada (16-12-2026: los avisos ya no son cada 2 min
     expect(message).toBe('Su horario empezó a las 10:00 a. m. (van 30 min) y no ha dejado motivo. Le seguirán llegando avisos hasta que la registre.');
   });
 });
+
+describe('esperaAsignacion: «no me asignan nada» y parecidas', () => {
+  it('las reconoce sin acentos ni mayúsculas', () => {
+    for (const t of ['Todavía no me asignan nada', 'no me han asignado actividades', 'No tengo nada que hacer', 'no hay nada que hacer hoy', 'estoy esperando que me asignen', 'sin asignación todavía', 'no tengo actividades asignadas']) {
+      expect(esperaAsignacion(t)).toBe(true);
+    }
+  });
+  it('no confunde un motivo real', () => {
+    expect(esperaAsignacion('Esperando al cliente para que nos abra el site, llegó a las 11')).toBe(false);
+    expect(esperaAsignacion('En junta con Luis por el arranque de IPADE')).toBe(false);
+  });
+});
+

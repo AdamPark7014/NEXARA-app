@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 12:03 México / 16-12 18:03 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — «no me asignan nada» no calla el aviso: pide ser proactivo con sus pendientes.**
+  - Adam 16-12 16:33 UTC: «si dicen todavía no me asignan nada, pues les dices que sean proactivos y busquen qué es vaciar sus pendientes».
+  - `attendance/motivos-aviso.ts`: `esperaAsignacion` (no me asignan / no tengo nada que hacer / esperando que me asignen…) y `respuestaSinAsignar`. `MotivosAvisoService.registrar`: en «sin actividad» responde 400 `{ code: 'SIN_ASIGNAR' }` con hasta 3 pendientes suyos («Tienes 2 pendientes: AN-0410 «…» y AN-0412 «…». Inicia uno ahora.»), o «asígnate una con «Asignarme» o pídele trabajo a tu jefe». No guarda motivo: los avisos siguen.
+  - Determinista, sin costo de IA. Falta de este pedido: que el asistente lea justificaciones libres y pase las reales a Adam (maqueta «Avisos y justificaciones», Tanda 7, aún sin su visto bueno).
+  - Verde: API 800 suites / 11,238; tsc 0. Apps: el 400 se enseña tal cual (Android e iOS ya muestran el mensaje del servidor al registrar motivo; avisado).
 - **16-12 12:01 México / 16-12 18:01 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — avisos de entrada y de actividad cada hora.**
   - Adam 16-12 16:33 UTC: «que les lleguen notificaciones de aún no registrado tu asistencia cada hora en la aplicación. Hasta que la registre… Y de la actividad es lo mismo».
   - «No has registrado tu entrada»: antes cada 2 min, ahora de fábrica cada hora (Parámetros › Avisos nuevo `avisos.sin_entrada_cada_min`, 60, 2–120). El minuto del aviso al jefe (`avisos.jefe_sin_entrada_min`) también es turno: el jefe se entera a los 30 min aunque el siguiente aviso de la persona sea a la hora. El texto dice «cada hora».
