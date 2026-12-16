@@ -16,6 +16,11 @@ export const ACCESOS_PERSONA = [
     etiqueta: "También vende (entra a Ventas)",
     ayuda: "Para quien está en campo y trae clientes: le aparece Ventas con sus prospectos y su embudo.",
   },
+  {
+    clave: "boveda.clientes",
+    etiqueta: "Abre la caja fuerte de los clientes",
+    ayuda: "Ve las contraseñas de todos los clientes de servicio y sus sucursales. Cada vez que la abre queda registrado.",
+  },
 ] as const;
 
 export function accesosCambiaron(a: string[], b: string[]): boolean {

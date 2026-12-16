@@ -23,6 +23,7 @@ export class AccesosController {
         'cotizaciones.ver_todas': 'Ver todas las cotizaciones',
         'ventas.vender': 'También vende (entra a Ventas)',
         'proyectos.ver_todos': 'Ver todos los proyectos',
+        'boveda.clientes': 'Abre la caja fuerte de los clientes',
       },
     };
   }

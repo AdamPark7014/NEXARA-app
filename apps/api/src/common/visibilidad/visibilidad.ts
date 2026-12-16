@@ -34,6 +34,8 @@ export const ACCESOS = {
   VENTAS_VENDER: 'ventas.vender',
   /** Ve todos los proyectos aunque no los lleve ni esté en su equipo (16-12-2026). El dinero sigue pidiendo «Ver precios». */
   PROYECTOS_VER_TODOS: 'proyectos.ver_todos',
+  /** Abre la caja fuerte de cualquier cliente de servicio (16-12, para Getsemaní). La regla vive en `servicios/boveda-reglas.ts`. */
+  BOVEDA_CLIENTES: 'boveda.clientes',
 } as const;
 export type ClaveAcceso = (typeof ACCESOS)[keyof typeof ACCESOS];
 export const CLAVES_ACCESO: readonly ClaveAcceso[] = Object.values(ACCESOS);

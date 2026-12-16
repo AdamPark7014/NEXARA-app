@@ -46,12 +46,12 @@ export class ServiciosPortalService {
     if (this.bloqueado(correo)) throw new UnauthorizedException('Demasiados intentos. Espera 15 minutos.');
 
     const cliente = await this.prisma.servicioCliente.findFirst({
-      where: { portalCorreo: correo, archivadoEn: null, portalHash: { not: null } },
+      where: { portalCorreo: correo, archivadoEn: null, portalActivo: true, portalHash: { not: null } },
     });
     const sucursal = cliente
       ? null
       : await this.prisma.servicioSucursal.findFirst({
-          where: { portalCorreo: correo, activa: true, portalHash: { not: null }, cliente: { archivadoEn: null } },
+          where: { portalCorreo: correo, activa: true, portalActivo: true, portalHash: { not: null }, cliente: { archivadoEn: null, portalActivo: true } },
         });
     const hash = cliente?.portalHash ?? sucursal?.portalHash ?? null;
     const ok = hash ? await bcrypt.compare(String(contrasena), hash) : false;
@@ -84,11 +84,12 @@ export class ServiciosPortalService {
   /** Revisa en cada petición que el acceso siga vivo (un archivo o una baja cortan al instante). */
   async vigente(s: SesionPortal) {
     const c = await this.prisma.servicioCliente.findFirst({ where: { id: s.clienteId, companyId: s.companyId } });
-    if (!c || c.archivadoEn) throw new UnauthorizedException('Este acceso ya no está activo.');
+    // `portalActivo` apagado (por Nexara o, en sucursales, por el cliente) corta al instante sin borrar la contraseña.
+    if (!c || c.archivadoEn || !c.portalActivo) throw new UnauthorizedException('Este acceso ya no está activo.');
     if (s.tipo === 'cliente' && !c.portalHash) throw new UnauthorizedException('Este acceso ya no está activo.');
     if (s.tipo === 'sucursal') {
       const suc = await this.prisma.servicioSucursal.findFirst({ where: { id: s.sucursalId!, clienteId: s.clienteId } });
-      if (!suc || !suc.activa || !suc.portalHash) throw new UnauthorizedException('Este acceso ya no está activo.');
+      if (!suc || !suc.activa || !suc.portalActivo || !suc.portalHash) throw new UnauthorizedException('Este acceso ya no está activo.');
     }
     return c;
   }

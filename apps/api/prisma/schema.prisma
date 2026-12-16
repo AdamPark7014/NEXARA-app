@@ -10051,12 +10051,22 @@ model ServicioCliente {
   portalCorreo       String?             @db.VarChar(200)
   portalHash         String?
   portalUltimoAcceso DateTime?
+  /// Caja fuerte: apagar el acceso al portal sin borrar la contraseña (se vuelve a prender igual).
+  portalActivo       Boolean             @default(true)
+  /// Contraseña de administración de la caja fuerte del cliente (aparte de la de entrar al portal).
+  bovedaHash         String?
+  /// Correo al que se manda el enlace para restablecer la contraseña de la caja fuerte.
+  bovedaCorreo       String?             @db.VarChar(200)
+  bovedaResetHash    String?             @db.VarChar(80)
+  bovedaResetVence   DateTime?
   archivadoEn        DateTime?
   archivadoPorId     Int?
   creadoPorId        Int?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   sucursales         ServicioSucursal[]
+  secretos           ServicioSecreto[]
+  bovedaEventos      ServicioBovedaEvento[]
   tickets            ServicioTicket[]
   estancias          ServicioEstancia[]
   viaticos           Viatico[]
@@ -10089,11 +10099,14 @@ model ServicioSucursal {
   portalCorreo       String?          @db.VarChar(200)
   portalHash         String?
   portalUltimoAcceso DateTime?
+  /// Acceso al portal prendido o apagado (lo apaga Nexara o el cliente); la contraseña se conserva.
+  portalActivo       Boolean          @default(true)
   activa             Boolean          @default(true)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   cliente            ServicioCliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
   tickets            ServicioTicket[]
+  secretos           ServicioSecreto[]
 
   @@unique([clienteId, clave])
   @@unique([companyId, portalCorreo])
@@ -10115,6 +10128,58 @@ enum ServicioPrioridad {
   NORMAL
   ALTA
   URGENTE
+}
+
+/// Caja fuerte del cliente de servicio: contraseñas CIFRADAS (AES-256-GCM, llave `VAULT_ENCRYPTION_KEY` fuera de
+/// la base). `PORTAL` = la de entrar al portal (la del cliente si `sucursalId` es null, o la de esa sucursal);
+/// `EQUIPO` = DVR, NVR, wifi, control de acceso… La sucursal ve lo suyo, el cliente todo lo suyo, Nexara todo.
+model ServicioSecreto {
+  id                Int               @id @default(autoincrement())
+  companyId         Int
+  clienteId         Int
+  sucursalId        Int?
+  /// PORTAL | EQUIPO
+  tipo              String            @db.VarChar(10)
+  etiqueta          String            @db.VarChar(120)
+  usuario           String?           @db.VarChar(200)
+  /// Ata el cifrado a esta fila (AAD): copiar el cifrado a otra fila no descifra.
+  ref               String            @unique @db.VarChar(40)
+  /// `v1.<iv>.<etiqueta>.<cifrado>` en base64url.
+  cifrado           String
+  nota              String?           @db.VarChar(400)
+  /// NEXARA | CLIENTE | SUCURSAL
+  cambiadoPor       String            @db.VarChar(10)
+  cambiadoPorNombre String?           @db.VarChar(160)
+  cambiadoEn        DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  cliente           ServicioCliente   @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  sucursal          ServicioSucursal? @relation(fields: [sucursalId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId, sucursalId])
+  @@index([companyId])
+  @@map("servicio_secretos")
+}
+
+/// Bitácora de la caja fuerte: quién vio, cambió, prendió o apagó qué. El cliente también la ve.
+model ServicioBovedaEvento {
+  id          Int             @id @default(autoincrement())
+  companyId   Int
+  clienteId   Int
+  sucursalId  Int?
+  secretoId   Int?
+  /// ABRIR | VER | CREAR | CAMBIAR | BORRAR | ACTIVAR | DESACTIVAR | CONFIGURAR | RESTABLECER | ALTA_MASIVA
+  accion      String          @db.VarChar(20)
+  /// NEXARA | CLIENTE | SUCURSAL | SISTEMA
+  quienTipo   String          @db.VarChar(10)
+  quienId     Int?
+  quienNombre String          @db.VarChar(160)
+  detalle     String?         @db.VarChar(400)
+  createdAt   DateTime        @default(now())
+  cliente     ServicioCliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId, createdAt])
+  @@map("servicio_boveda_eventos")
 }
 
 /// Ticket de servicio. El folio es por cliente (TUS-0007) y aparte del AN de actividades.

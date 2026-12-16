@@ -11,6 +11,7 @@ import * as bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
+import { BovedaService } from './boveda.service.js';
 import {
   CATEGORIAS,
   ESTADOS_ABIERTOS,
@@ -71,6 +72,7 @@ export class ServiciosService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly claude?: ClaudeService,
+    @Optional() private readonly boveda?: BovedaService,
   ) {}
 
   // ── Acceso ──────────────────────────────────────────────────────────────────
@@ -260,7 +262,7 @@ export class ServiciosService {
       encargado: c.encargadoId ? { id: c.encargadoId, nombre: nombres.get(c.encargadoId) ?? '' } : null,
       archivadoEn: c.archivadoEn,
       ultimoFolio: c.ultimoFolio,
-      acceso: { correo: c.portalCorreo, activo: Boolean(c.portalCorreo && c.portalHash), ultimoAcceso: c.portalUltimoAcceso },
+      acceso: { correo: c.portalCorreo, activo: Boolean(c.portalCorreo && c.portalHash && c.portalActivo), ultimoAcceso: c.portalUltimoAcceso },
       administraAccesos: administraAccesos(user),
       tickets: Object.fromEntries(porEstado.map((p) => [p.estado, p._count._all])) as Partial<Record<EstadoTicket, number>>,
       viaticos: {
@@ -278,7 +280,7 @@ export class ServiciosService {
         contactoNombre: s.contactoNombre,
         contactoTelefono: s.contactoTelefono,
         activa: s.activa,
-        acceso: { correo: s.portalCorreo, activo: Boolean(s.portalCorreo && s.portalHash), ultimoAcceso: s.portalUltimoAcceso },
+        acceso: { correo: s.portalCorreo, activo: Boolean(s.portalCorreo && s.portalHash && s.portalActivo), ultimoAcceso: s.portalUltimoAcceso },
         abiertos: abiertosSuc.get(s.id) ?? 0,
         tickets: totalSuc.get(s.id) ?? 0,
       })),
@@ -366,11 +368,20 @@ export class ServiciosService {
     if (c.archivadoEn) throw new BadRequestException('El cliente está archivado.');
     if (body?.quitar) {
       await this.prisma.servicioCliente.update({ where: { id }, data: { portalHash: null } });
+      await this.boveda?.olvidarPortal(empresa, id, null);
       return { ok: true, activo: false };
     }
     const datos = await this.validarAcceso(empresa, body, { clienteId: id });
     await this.prisma.servicioCliente.update({ where: { id }, data: datos });
+    await this.copiarACaja(user, empresa, id, null, datos.portalCorreo, body.contrasena);
     return { ok: true, activo: true, correo: datos.portalCorreo };
+  }
+
+  /** Nexara sigue viendo la contraseña vigente: copia cifrada en la caja fuerte del cliente (si falta la llave, no frena). */
+  private async copiarACaja(user: Usuario, empresa: number, clienteId: number, sucursalId: number | null, correo: string, plano: string) {
+    if (!this.boveda) return;
+    const autor = await this.autorInterno(user);
+    await this.boveda.guardarPortalSinFallar(empresa, clienteId, sucursalId, correo, String(plano), { tipo: 'NEXARA', id: user.id, nombre: autor.nombre });
   }
 
   private async validarAcceso(empresa: number, body: any, propio: { clienteId?: number; sucursalId?: number }) {
@@ -466,11 +477,13 @@ export class ServiciosService {
     if (s.cliente.archivadoEn) throw new BadRequestException('El cliente está archivado.');
     if (body?.quitar) {
       await this.prisma.servicioSucursal.update({ where: { id }, data: { portalHash: null } });
+      await this.boveda?.olvidarPortal(empresa, s.clienteId, id);
       return { ok: true, activo: false };
     }
     if (!s.activa) throw new BadRequestException('La sucursal está dada de baja.');
     const datos = await this.validarAcceso(empresa, body, { sucursalId: id });
     await this.prisma.servicioSucursal.update({ where: { id }, data: datos });
+    await this.copiarACaja(user, empresa, s.clienteId, id, datos.portalCorreo, body.contrasena);
     return { ok: true, activo: true, correo: datos.portalCorreo };
   }
 
