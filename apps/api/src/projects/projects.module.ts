@@ -23,6 +23,7 @@ import { ProyectoPlaneacionService } from './proyecto-planeacion.service.js';
   imports: [PrismaModule, RealtimeModule, ActivitiesModule, CotizacionesModule, NotificationsModule, ProyectosAvisosModule],
   controllers: [ProjectsController, OperationalProjectsController, ProyectosProfesionalController, CotizacionGanadaController],
   providers: [ProjectsService, OperationalProjectsService, ProyectosProfesionalService, ProyectoProgramacionService, CotizacionGanadaService, ProyectoNasService, ProyectoExpedienteService, ProyectoPlaneacionService],
-  exports: [ProyectosAvisosModule],
+  // `ProyectosProfesionalService` sale para Operativo: un prospecto de un cliente que ya existe abre su proyecto.
+  exports: [ProyectosAvisosModule, ProyectosProfesionalService],
 })
 export class ProjectsModule {}

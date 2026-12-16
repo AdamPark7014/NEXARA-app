@@ -3,6 +3,7 @@ import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { StaffOnlyGuard } from '../common/security/staff-only.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { OperativoService, type ActorOperativo } from './operativo.service.js';
+import { ProspectosService, type ActorProspectos } from './prospectos.service.js';
 
 /**
  * Operativo (`/erp/operativo`): clientes finales, actividades comerciales y tareas de la oficina.
@@ -11,7 +12,10 @@ import { OperativoService, type ActorOperativo } from './operativo.service.js';
 @Controller('operativo')
 @UseGuards(UrlAccessGuard, StaffOnlyGuard)
 export class OperativoController {
-  constructor(private readonly service: OperativoService) {}
+  constructor(
+    private readonly service: OperativoService,
+    private readonly prospectosSvc: ProspectosService,
+  ) {}
 
   @Get('resumen')
   resumen(@CurrentCompanyId() companyId: number | null) {
@@ -56,6 +60,22 @@ export class OperativoController {
   @Post('clientes/:id/reactivar')
   reactivar(@CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
     return this.service.archivarCliente(companyId, id, false);
+  }
+
+  /** Prospectos que siguen esperando, con el cliente que ya existe si lo reconocemos. */
+  @Get('prospectos')
+  prospectos(@Req() req: any, @CurrentCompanyId() companyId: number | null) {
+    return this.prospectosSvc.lista(this.actorProspectos(req), companyId);
+  }
+
+  /** Lo manda directo a un proyecto o a un ticket de servicio de un cliente que ya existe. */
+  @Post('prospectos/:id/mandar')
+  mandarProspecto(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number, @Body() cuerpo: unknown) {
+    return this.prospectosSvc.mandar(this.actorProspectos(req), companyId, id, cuerpo);
+  }
+
+  private actorProspectos(req: any): ActorProspectos {
+    return { ...this.actor(req), orgRoleKey: req?.user?.orgRoleKey ?? null };
   }
 
   private actor(req: any): ActorOperativo {

@@ -6,23 +6,27 @@ import { Alert, Avatar, Badge, Button, LinkButton, ModulePage, ModuleToolbar, Se
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
 import {
+  filtrarProspectos,
   listarActividadesOperativas,
   listarClientesFinales,
+  listarProspectos,
   pesos,
   resumenOperativo,
   textoEntrega,
   type ActividadOperativa,
   type ClienteFinalFila,
   type EstadoLista,
+  type ProspectosRespuesta,
   type ResumenOperativo,
   type TipoOperativo,
 } from "@/lib/operativo-api";
 import FichaClienteFinal from "./_componentes/FichaClienteFinal";
 import NuevaActividad from "./_componentes/NuevaActividad";
 import NuevoClienteFinal from "./_componentes/NuevoClienteFinal";
+import ListaProspectos from "./_componentes/Prospectos";
 import s from "./operativo.module.css";
 
-type Vista = TipoOperativo | "clientes";
+type Vista = TipoOperativo | "clientes" | "prospectos";
 
 const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAbiertas: string; vacioTerminadas: string }> = {
   comercial: {
@@ -48,6 +52,7 @@ export default function OperativoPage() {
   const [resumen, setResumen] = useState<ResumenOperativo | null>(null);
   const [filas, setFilas] = useState<ActividadOperativa[] | null>(null);
   const [clientes, setClientes] = useState<ClienteFinalFila[] | null>(null);
+  const [prospectos, setProspectos] = useState<ProspectosRespuesta | null>(null);
   const [archivados, setArchivados] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,19 +75,24 @@ export default function OperativoPage() {
     }
   }, [token]);
 
+  const buscarServidor = vista === "prospectos" ? "" : buscarYa;
+
   const cargar = useCallback(async () => {
     if (!token) return;
     setCargando(true);
     setError(null);
     try {
-      if (vista === "clientes") setClientes(await listarClientesFinales(token, { buscar: buscarYa, archivados }));
-      else setFilas(await listarActividadesOperativas(token, { tipo: vista, estado, buscar: buscarYa }));
+      if (vista === "prospectos") {
+        // Son pocos y llegan completos: la búsqueda filtra en pantalla, sin otro viaje al servidor.
+        setProspectos(await listarProspectos(token));
+      } else if (vista === "clientes") setClientes(await listarClientesFinales(token, { buscar: buscarServidor, archivados }));
+      else setFilas(await listarActividadesOperativas(token, { tipo: vista, estado, buscar: buscarServidor }));
     } catch (e) {
       setError(formatApiError(e, "No se pudo cargar Operativo"));
     } finally {
       setCargando(false);
     }
-  }, [token, vista, estado, buscarYa, archivados]);
+  }, [token, vista, estado, buscarServidor, archivados]);
 
   useEffect(() => {
     void cargar();
@@ -100,16 +110,19 @@ export default function OperativoPage() {
     setVista(v);
     setBuscar("");
     setBuscarYa("");
-    if (v === "clientes") setFilas(null);
-    else setClientes(null);
+    setError(null);
+    if (v !== "comercial" && v !== "tarea") setFilas(null);
+    if (v !== "clientes") setClientes(null);
+    if (v !== "prospectos") setProspectos(null);
   };
 
-  const lista = vista === "clientes" ? clientes : filas;
+  const prospectosVisibles = useMemo(() => filtrarProspectos(prospectos?.filas ?? [], buscarYa), [prospectos, buscarYa]);
+  const lista = vista === "prospectos" ? (prospectos ? prospectosVisibles : null) : vista === "clientes" ? clientes : filas;
   const vacio = !cargando && !error && (lista?.length ?? 0) === 0;
   const tieneBusqueda = Boolean(buscarYa.trim());
 
   const accionPrincipal =
-    vista === "clientes" ? (
+    vista === "prospectos" ? undefined : vista === "clientes" ? (
       <Button variant="primary" onClick={() => setNuevoCliente(true)}>
         Nuevo cliente final
       </Button>
@@ -120,7 +133,9 @@ export default function OperativoPage() {
     );
 
   const vacioTexto = useMemo(() => {
-    if (tieneBusqueda) return { title: "Nada con esa búsqueda", description: "Prueba con otro nombre o folio." };
+    if (tieneBusqueda) return { title: "Nada con esa búsqueda", description: vista === "prospectos" ? "Prueba con otro nombre, correo o teléfono." : "Prueba con otro nombre o folio." };
+    if (vista === "prospectos")
+      return { title: "Sin prospectos esperando", description: "Cuando alguien escriba desde el sitio aparecerá aquí. Si ya es cliente, lo mandas directo a su proyecto o a su servicio." };
     if (vista === "clientes")
       return archivados
         ? { title: "Sin clientes archivados", description: "Los clientes que archives quedan aquí y se pueden reactivar." }
@@ -133,7 +148,7 @@ export default function OperativoPage() {
     <>
       <ModulePage
         title="Operativo"
-        description="Ventas a clientes finales y tareas internas"
+        description="Ventas a clientes finales, tareas internas y prospectos"
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Vista>
@@ -145,6 +160,7 @@ export default function OperativoPage() {
               { id: "comercial", label: "Comercial", count: resumen?.comercialAbiertas },
               { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
               { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
+              { id: "prospectos", label: "Prospectos", count: resumen?.prospectos },
             ]}
           />
         }
@@ -159,14 +175,16 @@ export default function OperativoPage() {
           <ModuleToolbar
             search={
               <SearchInput
-                placeholder={vista === "clientes" ? "Buscar cliente, contacto o teléfono" : "Buscar por título, folio o cliente"}
+                placeholder={
+                  vista === "prospectos" ? "Buscar por nombre, correo o teléfono" : vista === "clientes" ? "Buscar cliente, contacto o teléfono" : "Buscar por título, folio o cliente"
+                }
                 aria-label="Buscar"
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
               />
             }
             end={
-              vista === "clientes" ? (
+              vista === "prospectos" ? null : vista === "clientes" ? (
                 <Segmented<"activos" | "archivados">
                   ariaLabel="Clientes activos o archivados"
                   value={archivados ? "archivados" : "activos"}
@@ -193,9 +211,11 @@ export default function OperativoPage() {
         loading={cargando && !lista}
         empty={vacio}
         emptyState={{ ...vacioTexto, tone: "neutral", action: tieneBusqueda ? undefined : accionPrincipal }}
-        listLabel={vista === "clientes" ? "Clientes finales" : vista === "comercial" ? "Ventas" : "Tareas"}
+        listLabel={vista === "prospectos" ? "Prospectos" : vista === "clientes" ? "Clientes finales" : vista === "comercial" ? "Ventas" : "Tareas"}
       >
-        {vista === "clientes" ? (
+        {vista === "prospectos" ? (
+          <ListaProspectos filas={prospectosVisibles} puedes={prospectos?.puedes ?? { proyecto: false, servicio: false }} onMandado={refrescar} />
+        ) : vista === "clientes" ? (
           <ul className={s.rejilla} aria-busy={cargando || undefined}>
             {(clientes ?? []).map((c) => (
               <li key={c.id}>

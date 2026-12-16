@@ -25,7 +25,7 @@ export type ActividadOperativa = {
   cotizacion: { id: number; folio: string; total: number; estado: string } | null;
 };
 
-export type ResumenOperativo = { comercialAbiertas: number; tareasAbiertas: number; clientesFinales: number };
+export type ResumenOperativo = { comercialAbiertas: number; tareasAbiertas: number; clientesFinales: number; prospectos?: number };
 
 export type ClienteFinalFila = {
   id: number;
@@ -118,3 +118,85 @@ export function textoEntrega(iso: string | null, ahora = new Date()): { texto: s
 }
 
 export const pesos = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
+
+// ── Prospectos (punto 5.4) ───────────────────────────────────────────────────
+// Quien escribe y ya es cliente se manda directo a un proyecto o a un ticket de servicio. La API decide
+// a quién reconoce y quién puede mandarlo; aquí solo se pinta y se pide.
+
+export type DestinoProspecto = "proyecto" | "servicio";
+export type RazonCoincidencia = "correo" | "telefono" | "nombre" | "dominio";
+export type ClienteReconocido = { vertiente: DestinoProspecto; id: number; nombre: string; por: RazonCoincidencia };
+
+export type ProspectoFila = {
+  id: number;
+  nombre: string | null;
+  empresa: string | null;
+  correo: string | null;
+  telefono: string | null;
+  origen: string | null;
+  estado: string;
+  mensaje: string;
+  creado: string;
+  tomadoPor: { id: number; nombre: string } | null;
+  yaEsCliente: ClienteReconocido[];
+};
+
+export type PuedesMandar = { proyecto: boolean; servicio: boolean };
+export type ProspectosRespuesta = { puedes: PuedesMandar; filas: ProspectoFila[] };
+export type ProspectoMandado = { destino: DestinoProspecto; id: number; folio: string | null; ruta: string };
+
+export const listarProspectos = (token: string) => erpFetch<ProspectosRespuesta>("operativo/prospectos", token);
+
+export const mandarProspecto = (token: string, id: number, datos: { destino: DestinoProspecto; clienteId: number; titulo: string }) =>
+  erpFetch<ProspectoMandado>(`operativo/prospectos/${id}/mandar`, token, { method: "POST", body: JSON.stringify(datos) });
+
+const RAZONES: Record<RazonCoincidencia, string> = {
+  correo: "mismo correo",
+  telefono: "mismo teléfono",
+  nombre: "mismo nombre",
+  dominio: "correo de la misma empresa",
+};
+
+/** Por qué creemos que ya es cliente, dicho con palabras. */
+export const razonEnPalabras = (por: RazonCoincidencia): string => RAZONES[por] ?? "datos parecidos";
+
+const TITULO_MAX = 80;
+
+/** La primera frase de lo que escribió, como punto de partida para el título. Nunca corta una palabra. */
+export function tituloSugerido(mensaje: string | null | undefined): string {
+  const frase = String(mensaje ?? "")
+    .trim()
+    .split(/\n|(?<=[.!?…])\s/)[0]
+    .replace(/[.!?…]+$/, "")
+    .trim();
+  if (frase.length <= TITULO_MAX) return frase;
+  const corte = frase.lastIndexOf(" ", TITULO_MAX);
+  return frase.slice(0, corte > 20 ? corte : TITULO_MAX).trim();
+}
+
+/** «Ana Ruiz · TaskUs», o lo que haya para nombrar a quien escribe. */
+export function quienEs(p: Pick<ProspectoFila, "nombre" | "empresa" | "correo" | "telefono">): string {
+  const nombres = [p.nombre, p.empresa].map((v) => v?.trim()).filter(Boolean);
+  if (nombres.length) return nombres.join(" · ");
+  return p.correo?.trim() || p.telefono?.trim() || "Sin nombre";
+}
+
+const sinAcentos = (v: string) =>
+  v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** La búsqueda de la pantalla: nombre, empresa, correo o teléfono. */
+export function filtrarProspectos(filas: ProspectoFila[], buscar: string): ProspectoFila[] {
+  const q = sinAcentos(buscar.trim());
+  if (!q) return filas;
+  return filas.filter((p) => sinAcentos([p.nombre, p.empresa, p.correo, p.telefono].filter(Boolean).join(" ")).includes(q));
+}
+
+/** «15 dic»: el día en que escribió, en hora de México. */
+export function diaCorto(iso: string): string {
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime())) return "";
+  return new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" }).format(f).replace(/\./g, "");
+}

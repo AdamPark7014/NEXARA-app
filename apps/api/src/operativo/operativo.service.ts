@@ -14,6 +14,7 @@ import {
   type ClienteFinalEntrada,
   type TipoOperativo,
 } from './operativo-reglas.js';
+import { ESTADOS_ABIERTOS_PROSPECTO } from './prospectos-reglas.js';
 
 export type ActorOperativo = {
   id: number;
@@ -43,12 +44,13 @@ export class OperativoService {
       this.prisma.activity.count({
         where: { companyId: company, ...SIN_VERTIENTE, coreKind: { in: [...CORE_KIND_DE[tipo]] }, estatus: { notIn: ESTATUS_CERRADOS_DB } },
       });
-    const [comercial, tarea, clientes] = await Promise.all([
+    const [comercial, tarea, clientes, prospectos] = await Promise.all([
       abiertas('comercial'),
       abiertas('tarea'),
       this.prisma.clienteFinal.count({ where: { companyId: company, archivadoAt: null } }),
+      this.prisma.salesLead.count({ where: { companyId: company, status: { in: [...ESTADOS_ABIERTOS_PROSPECTO] } } }),
     ]);
-    return { comercialAbiertas: comercial, tareasAbiertas: tarea, clientesFinales: clientes };
+    return { comercialAbiertas: comercial, tareasAbiertas: tarea, clientesFinales: clientes, prospectos };
   }
 
   async actividades(
