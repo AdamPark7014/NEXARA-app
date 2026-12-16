@@ -50,6 +50,27 @@ export class ParametrosService {
   }
 
   /**
+   * Reglas del ranking de Desempeño (Parámetros › Desempeño): holgura, mínimo para tener lugar, peso de la
+   * «No cumplida», tope por actividad y qué puestos compiten en campo. Crudas: `reglasDesde` las acota.
+   */
+  async desempenoRanking(companyId: number | null): Promise<{
+    holguraPct: number;
+    minimoMedidas: number;
+    castigoNoCumplida: number;
+    tope: number;
+    rolesCampo: string[];
+  }> {
+    const [holguraPct, minimoMedidas, castigoNoCumplida, tope, roles] = await Promise.all([
+      this.numero('desempeno.holgura_pct', companyId),
+      this.numero('desempeno.minimo_actividades', companyId),
+      this.numero('desempeno.castigo_no_cumplida', companyId),
+      this.numero('desempeno.tope_actividad', companyId),
+      this.texto('desempeno.roles_campo', companyId),
+    ]);
+    return { holguraPct, minimoMedidas, castigoNoCumplida, tope, rolesCampo: roles.split(',').map((r) => r.trim()).filter(Boolean) };
+  }
+
+  /**
    * Pesos del índice de desempeño y metas de Rendimiento (Parámetros › Desempeño). Si los cuatro pesos quedan en 0
    * regresa null y rigen los aprobados (un índice sin pesos no dice nada).
    */

@@ -94,21 +94,21 @@ describe("el menú de cada persona", () => {
   it("técnicos", () => {
     expect(menu("ing_campo")).toEqual({
       Inicio: ["Chat"],
-      Trabajo: ["Actividades", "Asistencia"],
+      Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Servicios", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Reuniones"],
       Personas: ["Organigrama"],
     });
   });
 
-  it("soporte además ve Desempeño", () => {
+  it("soporte también ve Desempeño (14-12: todo el personal)", () => {
     expect(menu("ing_soporte").Trabajo).toContain("Desempeño");
   });
 
   it("administración", () => {
     expect(menu("administrativo", ORG_EMAILS.daniela)).toEqual({
       Inicio: ["Chat"],
-      Trabajo: ["Actividades", "Asistencia"],
+      Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Documentos"],
       Recursos: ["Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Facturar"],

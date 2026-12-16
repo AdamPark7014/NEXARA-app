@@ -329,8 +329,8 @@ export function shouldShowModuleInSidebar(
     case 'attendance':
       return v2 !== ROLES.CLIENTE;
     case 'kpis-equipo':
-      // Los mismos que ven al equipo en Asistencias (dirección, RH y encargados de gente).
-      return getAttendanceViewMode(user) !== 'register';
+      // 14-12-2026 (Adam): Desempeño lo ve todo el personal, para que compitan dentro de su rango.
+      return v2 !== ROLES.CLIENTE;
     case 'lunch-breaks':
       // Alineado con PAGE_MATRIX / SELF_ATTENDANCE_PATHS (no solo ing. de campo).
       return canOpenPage(v2, '/erp/hr/lunch-breaks');

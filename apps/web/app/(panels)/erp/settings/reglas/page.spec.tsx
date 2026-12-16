@@ -49,4 +49,31 @@ describe("Reglas de la empresa", () => {
     expect(campo.disabled).toBe(true);
     expect(screen.getByText(/Solo dirección cambia/)).toBeTruthy();
   });
+
+  it("una lista se marca con casillas y se guarda como claves separadas por coma", async () => {
+    const ROLES = {
+      ...RADIO, clave: "desempeno.roles_campo", etiqueta: "Quién compite en «Campo y soporte»", grupo: "Desempeño", tipo: "lista",
+      porOmision: "ing_campo, ing_soporte", valor: "ing_campo, ing_soporte", unidad: undefined, min: undefined, max: undefined,
+      opciones: [
+        { valor: "ing_campo", etiqueta: "Ingeniero de Campo" },
+        { valor: "ing_soporte", etiqueta: "Ingeniero de Soporte" },
+        { valor: "enc_soporte", etiqueta: "Encargado de Soporte" },
+      ],
+    };
+    const llamadas: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url: String(url), init });
+      if (init?.method === "PUT") return json({ valor: "ing_campo, ing_soporte, enc_soporte", esPorOmision: false });
+      return json([ROLES]);
+    }));
+    render(<ReglasEmpresaPage />);
+    const encargado = (await screen.findByLabelText("Encargado de Soporte")) as HTMLInputElement;
+    expect((screen.getByLabelText("Ingeniero de Campo") as HTMLInputElement).checked).toBe(true);
+    expect(encargado.checked).toBe(false);
+    fireEvent.click(encargado);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(screen.getByText("Ajustado")).toBeTruthy());
+    const put = llamadas.find((l) => l.init?.method === "PUT");
+    expect(JSON.parse(String(put?.init?.body))).toEqual({ valor: "ing_campo, ing_soporte, enc_soporte" });
+  });
 });

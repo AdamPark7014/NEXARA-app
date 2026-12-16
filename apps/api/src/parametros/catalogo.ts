@@ -4,7 +4,8 @@
  * guardan en `system_settings` (el valor de la empresa manda sobre el de plataforma); sin fila, rige
  * el valor por omisión y nada cambia. Puro: sin Nest ni Prisma.
  */
-export type TipoParametro = 'hora' | 'entero' | 'decimal';
+/** `lista`: varias opciones de `opciones`, guardadas como claves separadas por coma. */
+export type TipoParametro = 'hora' | 'entero' | 'decimal' | 'lista';
 
 export type DefParametro = {
   clave: string;
@@ -16,6 +17,8 @@ export type DefParametro = {
   min?: number;
   max?: number;
   unidad?: string;
+  /** Solo `lista`: lo que se puede elegir. */
+  opciones?: ReadonlyArray<{ valor: string; etiqueta: string }>;
   /** Se manda a web y apps en `/me/navigation` (lo que el teléfono necesita sin red). */
   publico?: boolean;
   /**
@@ -44,6 +47,31 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'desempeno.peso_disciplina', activo: true, etiqueta: 'Peso de Disciplina', ayuda: 'Cuánto cuentan la puntualidad, el registro completo y el uniforme.', grupo: 'Desempeño', tipo: 'entero', porOmision: 15, min: 0, max: 100, unidad: '%' },
   { clave: 'desempeno.meta_campo', activo: true, etiqueta: 'Meta de Rendimiento en campo', ayuda: 'Horas estándar ganadas ÷ horas en jornada que se esperan de quien sale a campo.', grupo: 'Desempeño', tipo: 'entero', porOmision: 60, min: 20, max: 100, unidad: '%' },
   { clave: 'desempeno.meta_oficina', activo: true, etiqueta: 'Meta de Rendimiento en oficina', ayuda: 'Lo mismo para quien trabaja en oficina.', grupo: 'Desempeño', tipo: 'entero', porOmision: 70, min: 20, max: 100, unidad: '%' },
+  // Ranking de Desempeño (Adam, 12 y 13-12-2026): contra lo planeado, por rango. Todo lo que era fijo se ajusta aquí.
+  { clave: 'desempeno.holgura_pct', activo: true, etiqueta: 'Holgura de «en tiempo»', ayuda: 'Cuánto arriba o abajo de las horas planeadas todavía cuenta como en tiempo. Menos es alto rendimiento; más, bajo.', grupo: 'Desempeño', tipo: 'entero', porOmision: 10, min: 0, max: 50, unidad: '%' },
+  { clave: 'desempeno.minimo_actividades', activo: true, etiqueta: 'Actividades para entrar al ranking', ayuda: 'Cuántas actividades medidas hacen falta en el periodo para tener lugar.', grupo: 'Desempeño', tipo: 'entero', porOmision: 3, min: 1, max: 50 },
+  { clave: 'desempeno.castigo_no_cumplida', activo: true, etiqueta: 'Peso de una «No cumplida»', ayuda: 'Cuenta como si hubiera tardado estas veces lo planeado (2 = el doble). Con 1 no castiga.', grupo: 'Desempeño', tipo: 'decimal', porOmision: 2, min: 1, max: 10, unidad: 'veces' },
+  { clave: 'desempeno.tope_actividad', activo: true, etiqueta: 'Tope por actividad', ayuda: 'Una sola actividad no cuenta más de estas veces su plan ni menos de esa fracción: un dato raro no mueve el ranking.', grupo: 'Desempeño', tipo: 'decimal', porOmision: 3, min: 1.5, max: 10, unidad: 'veces' },
+  {
+    clave: 'desempeno.roles_campo', activo: true, etiqueta: 'Quién compite en «Campo y soporte»',
+    ayuda: 'Los puestos marcados se comparan entre sí. Los demás compiten en «Administración y mandos». Dirección, RH y la gestora de viáticos no se miden.',
+    grupo: 'Desempeño', tipo: 'lista', porOmision: 'ing_campo, ing_soporte',
+    opciones: [
+      { valor: 'ing_campo', etiqueta: 'Ingeniero de Campo' },
+      { valor: 'ing_soporte', etiqueta: 'Ingeniero de Soporte' },
+      { valor: 'enc_soporte', etiqueta: 'Encargado de Soporte' },
+      { valor: 'coord_operaciones', etiqueta: 'Coordinador de Operaciones' },
+      { valor: 'arquitecto', etiqueta: 'Encargado de Obra' },
+      { valor: 'administrativo', etiqueta: 'Administrativo' },
+      { valor: 'dir_operaciones', etiqueta: 'Director de Operaciones' },
+      { valor: 'dir_admin', etiqueta: 'Director Administrativo' },
+      { valor: 'coord_ventas', etiqueta: 'Coordinador de Ventas' },
+      { valor: 'vendedor', etiqueta: 'Vendedor' },
+      { valor: 'lider_diseno', etiqueta: 'Líder de Diseño' },
+      { valor: 'disenador', etiqueta: 'Diseñador' },
+      { valor: 'contabilidad', etiqueta: 'Contabilidad' },
+    ],
+  },
   { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
 ];
 
@@ -66,6 +94,15 @@ export function validarValor(def: DefParametro, crudo: unknown): { ok: true; val
     const m = texto.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
     if (!m) return { ok: false, error: `${def.etiqueta}: escribe la hora en 24 h, como 09:30` };
     return { ok: true, valor: `${m[1].padStart(2, '0')}:${m[2]}` };
+  }
+  if (def.tipo === 'lista') {
+    const validas = new Set((def.opciones ?? []).map((o) => o.valor));
+    const elegidas = [...new Set(texto.split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    if (!elegidas.length) return { ok: false, error: `${def.etiqueta}: elige al menos una opción` };
+    const ajena = elegidas.find((x) => !validas.has(x));
+    if (ajena) return { ok: false, error: `${def.etiqueta}: «${ajena}» no es una opción` };
+    // Se guarda en el orden del catálogo, para que dos capturas iguales den el mismo texto.
+    return { ok: true, valor: [...validas].filter((v) => elegidas.includes(v)).join(', ') };
   }
   const n = Number(texto.replace(',', '.'));
   if (!Number.isFinite(n)) return { ok: false, error: `${def.etiqueta}: escribe un número` };

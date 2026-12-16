@@ -407,7 +407,9 @@ describe('viáticos · el historial nunca estorba', () => {
 
     const conP = armarBase({ estatus: 'Aprobado', montoAprobado: 1200 });
     const sinP = armarBase({ estatus: 'Aprobado', montoAprobado: 1200 });
-    expect(await conP.conHistorial.markPagado(50, 8, EMPRESA)).toEqual(await sinP.sinHistorial.markPagado(50, 8, EMPRESA));
+    // `pagadoAt` es la hora del momento: entre una llamada y otra puede pasar un milisegundo. Se compara sin ella.
+    const sinPagadoAt = (valor: unknown) => JSON.parse(JSON.stringify(valor, (clave, v) => (clave === 'pagadoAt' ? undefined : v)));
+    expect(sinPagadoAt(await conP.conHistorial.markPagado(50, 8, EMPRESA))).toEqual(sinPagadoAt(await sinP.sinHistorial.markPagado(50, 8, EMPRESA)));
     expect(conP.contabilidad.postOperationalDisbursement.mock.calls).toEqual(sinP.contabilidad.postOperationalDisbursement.mock.calls);
 
     await vaciar();

@@ -55,6 +55,51 @@
   font-variant-numeric: tabular-nums;
 }
 
+.controlAncho {
+  flex: 1 1 100%;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px var(--space-3, 12px);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-block-size: 44px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.opcion input {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+  accent-color: var(--accent, currentColor);
+}
+
+.opciones:disabled .opcion {
+  cursor: default;
+  color: var(--text-secondary);
+}
+
+.soloLector {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .unidad {
   color: var(--text-secondary);
   font-size: 0.875rem;

@@ -13,8 +13,10 @@ describe("módulo dueño de una ruta", () => {
   });
 
   it("gana la opción más específica, igual que el menú", () => {
-    expect(moduloDeRuta("/erp/asistencias/indicadores")).toBe("kpis-equipo");
-    expect(tintaDeRuta("/erp/asistencias/indicadores")).toBe("desempeno");
+    expect(moduloDeRuta("/erp/desempeno/9")).toBe("kpis-equipo");
+    expect(tintaDeRuta("/erp/desempeno")).toBe("desempeno");
+    // Desde el 14-12 las horas del equipo son parte de Asistencias; Desempeño es su propia pantalla.
+    expect(moduloDeRuta("/erp/asistencias/indicadores")).toBe("asistencias");
   });
 
   it("ignora la cadena de consulta y la diagonal final", () => {

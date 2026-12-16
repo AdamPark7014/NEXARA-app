@@ -46,6 +46,7 @@ import { GuardiasModule } from './guardias/guardias.module.js';
 import { FestivosModule } from './festivos/festivos.module.js';
 import { DeshacerModule } from './deshacer/deshacer.module.js';
 import { SupervisionModule } from './supervision/supervision.module.js';
+import { DesempenoModule } from './desempeno/desempeno.module.js';
 import { CostosModule } from './costos/costos.module.js';
 import { ProcesoTiemposModule } from './proceso-tiempos/proceso-tiempos.module.js';
 import { CotizacionAbiertaModule } from './cotizacion-abierta/cotizacion-abierta.module.js';
@@ -149,6 +150,7 @@ import { DocumentosModule } from './documentos/documentos.module.js';
     FestivosModule,
     DeshacerModule,
     SupervisionModule,
+    DesempenoModule,
     CostosModule,
     ProcesoTiemposModule,
     FormatosActividadModule,

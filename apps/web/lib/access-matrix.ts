@@ -422,15 +422,13 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   // Vive dentro de Asistencias: la misma página abre la misma gente. En el menú solo sale a
   // quien ve al equipo en Asistencias (`shouldShowModuleInSidebar`).
   "kpis-equipo": {
-    id: "kpis-equipo", panel: PANELS.ERP, path: "/asistencias/indicadores",
-    // 28-10: «Desempeño» en «Equipo y recursos» (propuesta UI/UX aprobada); la ruta no cambia.
-    label: "Desempeño", description: "Cumplimiento, retardos, uniforme y horas del equipo",
+    // 14-12-2026 (Adam): Desempeño rehecho, su propia pantalla y visible para todos. Ranking por rango contra
+    // lo planeado; la API decide qué rango ve cada quien. Las horas y la asistencia del equipo siguen en
+    // `/erp/asistencias/indicadores`, dentro de Asistencias.
+    id: "kpis-equipo", panel: PANELS.ERP, path: "/desempeno",
+    label: "Desempeño", description: "Ranking de tu rango contra lo planeado",
     icon: "📈",
-    allowedRoles: [
-      R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.ARQUITECTO, R.COORD_OPERACIONES,
-      R.PROJECT_MANAGER, R.MAINTENANCE_COORDINATOR, R.SENIOR_ENGINEER, R.SUPPORT_AGENT,
-      R.NOC_LEAD, R.ADMIN_STAFF, R.HR_SPECIALIST, R.WAREHOUSE_MANAGER, R.PROCUREMENT_OFFICER,
-    ],
+    allowedRoles: ANY_INTERNAL,
     group: "Equipo y recursos", visible: true,
   },
   // Centro de control de Nexara Piloto (29-11-2026): solo la PLATAFORMA (super administrador), porque junta

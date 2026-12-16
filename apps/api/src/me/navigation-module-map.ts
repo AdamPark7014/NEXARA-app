@@ -20,7 +20,7 @@ export type PathModuleHint = {
 export const CORE_EXTRA_MODULES: ReadonlyArray<{ key: string; url: string }> = [
   { key: 'erp-cotizaciones', url: '/erp/cotizaciones' },
   { key: 'erp-proyectos', url: '/erp/proyectos' },
-  { key: 'kpis-equipo', url: '/erp/asistencias/indicadores' },
+  { key: 'kpis-equipo', url: '/erp/desempeno' },
   { key: 'erp-almacen', url: '/erp/almacen' },
   { key: 'erp-herramientas', url: '/erp/almacen/herramientas' },
   { key: 'erp-vehiculos', url: '/erp/vehiculos' },
@@ -60,7 +60,8 @@ export const PATH_MODULE_HINTS: PathModuleHint[] = [
   { match: /^\/erp\/operativo(\/|$)/, android: ['erp-operativo'], web: ['erp-operativo'] },
   { match: /^\/erp\/servicios(\/|$)/, android: ['erp-servicios'], web: ['erp-servicios'] },
   { match: /^\/erp\/documentos(\/|$)/, android: ['erp-documentos'], web: ['erp-documentos'] },
-  { match: /^\/erp\/asistencias\/indicadores(\/|$)/, android: ['kpis-equipo'], web: ['kpis-equipo'] },
+  // Desempeño (14-12-2026): su propia pantalla, para todo el personal.
+  { match: /^\/erp\/desempeno(\/|$)/, android: ['kpis-equipo'], web: ['kpis-equipo'] },
   { match: /^\/erp\/almacen(\/\*\*)?$/, android: ['erp-almacen'], web: ['erp-almacen'] },
   { match: /^\/erp\/almacen\/herramientas(\/|$)/, android: ['erp-herramientas'], web: ['erp-herramientas'] },
   { match: /^\/erp\/vehiculos(\/|$)/, android: ['erp-vehiculos'], web: ['erp-vehiculos'] },

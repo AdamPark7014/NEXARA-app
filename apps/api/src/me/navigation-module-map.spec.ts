@@ -25,7 +25,7 @@ describe('deriveModuleKeysFromPaths', () => {
     const { moduleKeys, webModuleIds } = deriveModuleKeysFromPaths([
       '/erp/cotizaciones/**',
       '/erp/proyectos',
-      '/erp/asistencias/indicadores/**',
+      '/erp/desempeno/**',
       '/erp/almacen/**',
       '/erp/almacen/herramientas/**',
       '/erp/vehiculos/**',

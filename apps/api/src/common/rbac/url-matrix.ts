@@ -343,14 +343,14 @@ export const ALMACEN_CORE_READ_URL_RULES: UrlRule[] = [
 ];
 
 /**
- * KPIs del equipo (`/erp/asistencias/indicadores`). La página ya la abre `/erp/asistencias/**`;
- * esta regla existe para que `/me/navigation` emita `kpis-equipo` solo a quien ve al equipo en
- * Asistencias (los mismos que `getAttendanceViewMode` en la web). CEO y Dir. Administrativa lo
- * reciben por su comodín `/erp/**`.
+ * Desempeño (`/erp/desempeno`, rehecho el 14-12-2026): lo ve todo el personal; la API de
+ * `/desempeno` decide qué rango le toca a cada quien. Va también en `CORE_OLA1_URL_RULES`.
  */
 export const KPIS_EQUIPO_URL_RULES: UrlRule[] = [
-  { path: '/erp/asistencias/indicadores', methods: ['GET'], scope: 'read' },
-  { path: '/erp/asistencias/indicadores/**', methods: ['GET'], scope: 'read' },
+  { path: '/erp/desempeno', methods: ['GET'], scope: 'read' },
+  { path: '/erp/desempeno/**', methods: ['GET'], scope: 'read' },
+  { path: '/api/desempeno', methods: ['GET'], scope: 'read' },
+  { path: '/api/desempeno/**', methods: ['GET'], scope: 'read' },
 ];
 
 /** Core ola1 — páginas shell (Pizarra / Asistencias / Chat / Actividades). */
@@ -363,6 +363,10 @@ export const CORE_OLA1_URL_RULES: UrlRule[] = [
   { path: '/erp/pizarra/**', scope: 'write' },
   { path: '/erp/asistencias', scope: 'write' },
   { path: '/erp/asistencias/**', scope: 'write' },
+  { path: '/erp/desempeno', methods: ['GET'], scope: 'read' },
+  { path: '/erp/desempeno/**', methods: ['GET'], scope: 'read' },
+  { path: '/api/desempeno', methods: ['GET'], scope: 'read' },
+  { path: '/api/desempeno/**', methods: ['GET'], scope: 'read' },
   { path: '/erp/chat', scope: 'write' },
   { path: '/erp/chat/**', scope: 'write' },
   { path: '/erp/actividades/tareas', scope: 'write' },

@@ -45,6 +45,9 @@ export const CORE_OLA1_PAGE_PATHS: PageRule[] = [
   '/erp/pizarra/**',
   '/erp/asistencias',
   '/erp/asistencias/**',
+  // Desempeño (14-12-2026): todos lo ven; la API decide qué rango le toca a cada quien.
+  '/erp/desempeno',
+  '/erp/desempeno/**',
   '/erp/chat',
   '/erp/chat/**',
   '/erp/actividades/tareas',
@@ -209,6 +212,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
     '/erp/asistencias/**',
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     ...CORE_RECURSOS_PATHS, ...ALMACEN_CORE_PATHS,
@@ -287,6 +292,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
     '/erp/asistencias/**',
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...COSTOS_CORE_PATHS,
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     ...CORE_RECURSOS_PATHS, ...ALMACEN_CORE_PATHS,
@@ -622,6 +629,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     // 07-11: tablero de asistencias de su gente (espejo de url-matrix).
     '/erp/asistencias',
     '/erp/asistencias/**',
+    '/erp/desempeno',
+    '/erp/desempeno/**',
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
     ...CORE_RECURSOS_PATHS,
     '/erp',

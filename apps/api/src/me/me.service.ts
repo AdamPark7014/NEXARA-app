@@ -22,8 +22,6 @@ import { sinLectura } from './lectura-por-modulo.js';
 
 /** Diseñador de videovigilancia: la matriz se lo abre a soporte, RH, contabilidad y diseño, pero solo entra quien lleva gente. */
 const MODULO_CCTV = 'erp-videovigilancia';
-/** Desempeño del equipo: solo quien ve a alguien más; quien solo se ve a sí mismo lo tiene en su inicio (Adam, 11-11). */
-const MODULO_DESEMPENO = 'kpis-equipo';
 
 /** Prefijo de panel web → PanelId móvil / hub. */
 const PANEL_PREFIXES: Array<{ prefix: string; panel: string }> = [
@@ -94,17 +92,8 @@ export class MeService {
       recortada.moduleKeys = recortada.moduleKeys.filter((m) => m !== MODULO_CCTV);
       recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, MODULO_CCTV])].sort();
     }
-    if (recortada.webModuleIds.includes(MODULO_DESEMPENO) || recortada.moduleKeys.includes(MODULO_DESEMPENO)) {
-      const { companyWide, scoped } = await this.teamBoard.resolveScope(
-        { id: userId, roleKey: roleKeyRaw ?? null, email: profile?.email ?? null, isSuperAdmin: roleKey === 'super_admin' },
-        companyId ?? null,
-      );
-      if (!companyWide && !scoped.some((u) => u.id !== userId)) {
-        recortada.webModuleIds = recortada.webModuleIds.filter((m) => m !== MODULO_DESEMPENO);
-        recortada.moduleKeys = recortada.moduleKeys.filter((m) => m !== MODULO_DESEMPENO);
-        recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, MODULO_DESEMPENO])].sort();
-      }
-    }
+    // Desempeño (`kpis-equipo`): desde el 14-12-2026 lo ve todo el personal (ranking de su rango); ya no se
+    // recorta a quien solo se ve a sí mismo.
     if (companyId && recortada.webModuleIds.includes('supervision')) {
       const esEncargado = roleKey && ROLES_ENCARGADOS_DE_AREA.includes(roleKey);
       const tieneGente = await this.prisma.user.findFirst({
