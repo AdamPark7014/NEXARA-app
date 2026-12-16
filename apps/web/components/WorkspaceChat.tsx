@@ -52,8 +52,10 @@ import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
 import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
+import MesaClientes from "./chat/MesaClientes";
 import SalaCarriles, { DondeEscribes } from "./chat/SalaCarriles";
 import { carrilInicial, esSalaDeCliente, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
+import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import Presencia from "@/components/asistente/Presencia";
 import { ID_ASISTENTE, MENCION_ASISTENTE, estadoAsistente, preguntarAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
 import {
@@ -1948,6 +1950,11 @@ export default function WorkspaceChat({
           : "off"
       : null;
 
+  // Mesa de clientes: el canal de prospectos se lee por hilos (uno por prospecto), no como un canal corrido.
+  const enMesa = !asistenteAbierto && activeId != null && esMesaDeClientes(channels.find((c) => c.id === activeId)?.slug);
+  // Lo último que llegó por el socket a ese canal: la mesa vuelve a pedir su lista y el hilo abierto.
+  const pulsoMesa = enMesa ? (messages[messages.length - 1]?.id ?? 0) : 0;
+
   return (
     <>
       <div className={styles.fill}>
@@ -1986,6 +1993,8 @@ export default function WorkspaceChat({
                   return c ? `${channelPrefix(c.kind)}${c.name}` : null;
                 }}
               />
+            ) : enMesa ? (
+              <MesaClientes token={token} yoId={currentUserId} pulso={pulsoMesa} onVolver={() => setMobilePane("list")} />
             ) : sinConversaciones ? (
               <div className={styles.emptyMain} role="alert">
                 <div>

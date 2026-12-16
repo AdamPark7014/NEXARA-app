@@ -8,6 +8,7 @@ import { ContactMessagesService } from '../../contact-messages/contact-messages.
 import { ClaudeService } from '../claude/claude.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { AsistenteConocimientoService } from '../asistente-chat/asistente-conocimiento.service.js';
+import { MesaClientesService } from '../mesa-clientes/mesa-clientes.service.js';
 import { NOMBRE_ASISTENTE } from '../../chat/asistente-autor.js';
 import {
   historialLimpio,
@@ -67,6 +68,7 @@ export class AsistentePublicoService {
     private readonly conocimiento: AsistenteConocimientoService,
     private readonly parametros: ParametrosService,
     private readonly contactos: ContactMessagesService,
+    private readonly mesa: MesaClientesService,
   ) {}
 
   /** La página pública no trae empresa en la sesión: es la empresa pública del servidor. */
@@ -149,7 +151,17 @@ export class AsistentePublicoService {
       return respuesta;
     }
 
-    if (!this.claude.disponible()) return fijo(SIN_IA, { pedirDatos: true });
+    // Lo que la IA no pudo contestar también se anota: es justo lo que necesita leer quien atienda al prospecto.
+    const sinIa = async () => {
+      const respuesta = fijo(SIN_IA, { pedirDatos: true });
+      await this.anotar(empresa, sesion, pregunta, respuesta, pagina);
+      return respuesta;
+    };
+    if (!this.claude.disponible()) {
+      const sinCobro = cupo(false);
+      if (!sinCobro.ok) return porTope(sinCobro.motivo);
+      return sinIa();
+    }
     const paso = cupo(true);
     if (!paso.ok) return porTope(paso.motivo);
 
@@ -167,7 +179,7 @@ export class AsistentePublicoService {
     } catch (e) {
       if (e instanceof IaNoDisponibleException && e.sinCosto) this.topes.devolver(empresa, ip || 'sin-ip', dia);
       this.logger.warn(`[asistente-publico] sin respuesta de la IA: ${e instanceof Error ? e.message : e}`);
-      return fijo(SIN_IA, { pedirDatos: true });
+      return sinIa();
     }
     const respuesta: RespuestaPublica = salida.fueraDeTema
       ? { ...fijo(FUERA_DE_TEMA_PUBLICO, { sugerencias: SUGERENCIAS_PUBLICAS }), fuente: 'ia', fueraDeTema: true }
@@ -246,7 +258,13 @@ export class AsistentePublicoService {
     const notas = preguntas.length
       ? `Lo que preguntó en el asistente del sitio:\n${preguntas.reverse().map((p) => `• ${p.pregunta}`).join('\n')}`
       : 'Dejó sus datos en el asistente del sitio sin hacer preguntas.';
-    await this.contactos.crearProspectoDeAsistente({ nombre, telefono, correo, notas, pagina });
+    const prospecto = await this.contactos.crearProspectoDeAsistente({ nombre, telefono, correo, notas, pagina });
+    // Mesa de clientes: el prospecto abre su hilo en el Chat para gerencia. Si el chat falla, el prospecto ya quedó en el CRM.
+    try {
+      await this.mesa.abrirHilo(empresa, { id: prospecto.id, nombre, telefono, correo }, { notas, pagina, nuevo: prospecto.nuevo });
+    } catch (e) {
+      this.logger.warn(`[asistente-publico] el prospecto ${prospecto.id} no abrió hilo en la mesa de clientes: ${e instanceof Error ? e.message : e}`);
+    }
     return listo;
   }
 

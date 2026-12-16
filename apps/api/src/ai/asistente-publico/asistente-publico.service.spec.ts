@@ -26,8 +26,9 @@ function armar(opts: { donde?: string; topeVisitante?: number; topeDia?: number;
     ),
   } as any;
   const contactos = { crearProspectoDeAsistente: jest.fn().mockResolvedValue({ id: 70, nuevo: true }) } as any;
-  const svc = new AsistentePublicoService(prisma, claude, conocimiento, parametros, contactos);
-  return { svc, prisma, claude, conocimiento, parametros, contactos };
+  const mesa = { abrirHilo: jest.fn().mockResolvedValue({ channelId: 70, audienciaId: 500 }) } as any;
+  const svc = new AsistentePublicoService(prisma, claude, conocimiento, parametros, contactos, mesa);
+  return { svc, prisma, claude, conocimiento, parametros, contactos, mesa };
 }
 
 const IP = '189.203.10.20';
@@ -120,6 +121,29 @@ describe('AsistentePublicoService', () => {
     expect(r2.fuente).toBe('ia');
   });
 
+  it('lo que la IA no pudo contestar también queda en la bitácora: es lo que lee quien atiende al prospecto', async () => {
+    const sin = armar();
+    sin.claude.disponible.mockReturnValue(false);
+    await sin.svc.responder(IP, { texto: ABIERTA, sesion: 'abc12345', pagina: '/servicios' });
+    expect(sin.prisma.asistentePublicoMensaje.create).toHaveBeenCalledTimes(1);
+    expect(sin.prisma.asistentePublicoMensaje.create.mock.calls[0][0].data).toMatchObject({ sesion: 'abc12345', pregunta: ABIERTA, pagina: '/servicios', quiereCotizar: true });
+
+    const cae = armar();
+    cae.claude.json.mockRejectedValueOnce(new Error('sin red'));
+    await cae.svc.responder(IP, { texto: ABIERTA, sesion: 'abc12345' });
+    expect(cae.prisma.asistentePublicoMensaje.create).toHaveBeenCalledTimes(1);
+    expect(cae.prisma.asistentePublicoMensaje.create.mock.calls[0][0].data.pregunta).toBe(ABIERTA);
+  });
+
+  it('sin IA, las preguntas siguen contando contra el tope del visitante: nadie llena la bitácora a golpes', async () => {
+    const { svc, claude, prisma } = armar({ topeVisitante: 2 });
+    claude.disponible.mockReturnValue(false);
+    for (let i = 0; i < 2; i += 1) await svc.responder(IP, { texto: ABIERTA, sesion: 'abc12345' });
+    const r = await svc.responder(IP, { texto: ABIERTA, sesion: 'abc12345' });
+    expect(r.limite).toBe(true);
+    expect(prisma.asistentePublicoMensaje.create).toHaveBeenCalledTimes(2);
+  });
+
   it('una pregunta vacía o enorme no rompe: vacía saluda, enorme se recorta a 500', async () => {
     const { svc, claude } = armar();
     expect((await svc.responder(IP, { texto: '   ', sesion: 'abc12345' })).fuente).toBe('codigo');
@@ -142,6 +166,24 @@ describe('AsistentePublicoService', () => {
       expect(prisma.asistentePublicoMensaje.findMany.mock.calls[0][0].where).toMatchObject({ companyId: 1, sesion: 'abc12345' });
     });
 
+    it('abre el hilo del prospecto en la mesa de clientes del chat, con lo que preguntó', async () => {
+      const { svc, mesa } = armar({ bitacora: [{ pregunta: '¿Qué alcance tienen en mi ciudad?' }] });
+      await svc.contacto(IP, { nombre: 'Ana López', telefono: '2221234567', sesion: 'abc12345', pagina: '/servicios' });
+      expect(mesa.abrirHilo).toHaveBeenCalledTimes(1);
+      const [empresa, lead, d] = mesa.abrirHilo.mock.calls[0];
+      expect(empresa).toBe(1);
+      expect(lead).toEqual({ id: 70, nombre: 'Ana López', telefono: '2221234567', correo: null });
+      expect(d).toMatchObject({ pagina: '/servicios', nuevo: true });
+      expect(d.notas).toContain('¿Qué alcance tienen en mi ciudad?');
+    });
+
+    it('si la mesa de clientes falla, el visitante recibe su confirmación igual: el prospecto ya quedó guardado', async () => {
+      const { svc, mesa, contactos } = armar();
+      mesa.abrirHilo.mockRejectedValue(new Error('chat caído'));
+      await expect(svc.contacto(IP, { nombre: 'Ana', telefono: '2221234567', sesion: 'abc12345' })).resolves.toMatchObject({ ok: true });
+      expect(contactos.crearProspectoDeAsistente).toHaveBeenCalledTimes(1);
+    });
+
     it('pide un nombre y un WhatsApp o un correo que sirvan', async () => {
       const { svc, contactos } = armar();
       await expect(svc.contacto(IP, { nombre: 'A', telefono: '2221234567', sesion: 'abc12345' })).rejects.toBeInstanceOf(BadRequestException);
@@ -161,6 +203,7 @@ describe('AsistentePublicoService', () => {
       const bot = armar();
       expect(await bot.svc.contacto('9.9.9.9', { nombre: 'Bot', telefono: '2221234567', sesion: 'abc12345', sitio: 'http://x' })).toMatchObject({ ok: true });
       expect(bot.contactos.crearProspectoDeAsistente).not.toHaveBeenCalled();
+      expect(bot.mesa.abrirHilo).not.toHaveBeenCalled();
     });
   });
   it('para dirección: «hoy» cuenta lo que quedó guardado hoy en la base, no el tope de la IA que vive en memoria', async () => {

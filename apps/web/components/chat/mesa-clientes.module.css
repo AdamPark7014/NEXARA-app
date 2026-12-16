@@ -1,0 +1,478 @@
+/*
+ * Mesa de clientes dentro del Chat. Dos columnas cuando la ventana del chat da para ello (lista de prospectos e hilo)
+ * y una sola cosa a la vez cuando no: la medida es la del panel del chat, no la de la pantalla, porque el menú del ERP
+ * y la lista de conversaciones le quitan ancho.
+ */
+.raiz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  container: mesa / inline-size;
+  background: var(--chat-bg);
+}
+
+/* ───────── lista de prospectos ───────── */
+.lista {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+}
+.listaCabeza {
+  flex: none;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  box-shadow: inset 0 -1px 0 var(--ui-border);
+}
+.listaTitulo {
+  min-width: 0;
+}
+.listaTitulo h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ui-fg);
+}
+.listaTitulo p {
+  margin: 2px 0 0;
+  font-size: var(--ui-text-sm);
+  line-height: 1.35;
+  color: var(--ui-fg-3);
+}
+.cuenta {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--ui-hover);
+  color: var(--ui-fg-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.aviso {
+  padding: 12px 16px 0;
+}
+.vacio {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.filas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fila {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.fila:hover {
+  background: var(--ui-hover);
+}
+.fila:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: -2px;
+}
+.cara {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ui-brand-soft, var(--ui-hover));
+  color: var(--ui-brand-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.caraGrande {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.filaCuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.filaArriba {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.filaNombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+.filaHora {
+  flex: none;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.filaEstado {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+/* Sin asignar es lo único que pide atención en la lista. */
+.filaEstado[data-asignado="false"] {
+  color: var(--ui-warning-text);
+}
+.filaUltimo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+/* ───────── hilo ───────── */
+.hilo {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.hiloVacio {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+  text-align: center;
+}
+.hiloCabeza {
+  flex: none;
+  min-height: 64px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 16px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 -1px 0 var(--ui-border);
+}
+.quien {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.quien h3 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ui-fg);
+}
+.quien p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.acciones {
+  display: flex;
+  gap: 8px;
+}
+.acciones .accion {
+  gap: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mensajes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mensajesDentro {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Lo que anota el asistente: la ficha del prospecto y los avisos de quién entra. Tarjeta, no globo. */
+.ficha {
+  align-self: stretch;
+  max-width: 640px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+}
+.ficha > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+.ficha > header time {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+.fichaTexto,
+.texto {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+.texto {
+  white-space: pre-wrap;
+}
+.fichaTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fichaTexto > p,
+.fichaTexto > ul {
+  margin: 0;
+}
+/* Cada renglón de la ficha (nombre, WhatsApp, de dónde llegó) en su línea. */
+.fichaTexto > p > span {
+  display: block;
+}
+.fichaTexto > ul {
+  padding-left: 20px;
+}
+
+.nota {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.mia {
+  align-self: flex-end;
+}
+.globo {
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--bubble-in, var(--ui-surface));
+  border: 1px solid var(--ui-border);
+}
+.mia .globo {
+  border-radius: 14px 14px 4px 14px;
+  border-color: transparent;
+  background: var(--bubble-out, var(--ui-brand-soft));
+}
+.autor {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+.globo time {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ui-fg-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sobre la caja: de qué se trata este hilo, para que nadie le «conteste» aquí al prospecto. */
+.interno {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+}
+.interno > svg {
+  flex: none;
+  margin-top: 3px;
+}
+.fallaEnvio {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger-text);
+  font-size: var(--ui-text-sm);
+}
+
+/* ───────── personas del hilo (cajón) ───────── */
+.personas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.personas > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  box-shadow: inset 0 -1px 0 var(--ui-border);
+}
+.persona {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+.persona > span,
+.persona > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.persona > small {
+  font-size: var(--ui-text-sm);
+  font-weight: 400;
+  color: var(--ui-fg-3);
+}
+.agregar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 20px;
+}
+.soloLee {
+  margin: 16px 0 0;
+  font-size: var(--ui-text-sm);
+  line-height: 1.45;
+  color: var(--ui-fg-3);
+}
+
+/* ───────── una cosa a la vez (ventana angosta): la lista, o el hilo que la persona abrió ───────── */
+.raiz[data-abierto="true"] .lista {
+  display: none;
+}
+.raiz[data-abierto="true"] .hilo {
+  display: flex;
+}
+.acciones {
+  flex: 1 1 100%;
+}
+/* Con el doble de clase: estas medidas ganan a las del botón del sistema sin depender del orden de las hojas. */
+.acciones .accion {
+  flex: 1;
+  min-height: 44px;
+}
+.mensajesDentro {
+  padding: 12px;
+}
+.nota {
+  max-width: 92%;
+}
+
+/* ───────── dos columnas: la lista a la izquierda y el hilo siempre a la vista ───────── */
+@container mesa (min-width: 680px) {
+  .lista,
+  .raiz[data-abierto="true"] .lista {
+    display: flex;
+    flex: none;
+    width: clamp(260px, 36%, 340px);
+    box-shadow: inset -1px 0 0 var(--ui-border);
+  }
+  .hilo {
+    display: flex;
+  }
+  .hiloCabeza .volver {
+    display: none;
+  }
+  .mensajesDentro {
+    padding: 16px 24px;
+  }
+  .nota {
+    max-width: min(560px, 86%);
+  }
+  .fila[aria-current="true"] {
+    background: var(--ui-brand-soft, var(--ui-hover));
+  }
+  .acciones {
+    flex: none;
+  }
+  .acciones .accion {
+    flex: none;
+    min-height: 36px;
+  }
+}
+
+/* Sin la pista de teclas (el chat la esconde en pantallas chicas), el botón de guardar va junto a la caja. */
+@media (max-width: 900px) {
+  .raiz .redactor {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
+  }
+  .raiz .redactor > textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fila {
+    transition: none;
+  }
+}

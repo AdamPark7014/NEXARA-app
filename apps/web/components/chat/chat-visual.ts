@@ -3,6 +3,7 @@
  * iniciales, vista previa legible de una fila y agrupación de la lista. Sin React, para probarlas solas.
  */
 import { esSalaDeCliente } from "@/lib/sala-cliente";
+import { esMesaDeClientes } from "@/lib/mesa-clientes";
 import type { TintaModulo } from "@/lib/tintas-modulo";
 import type { Channel } from "./types";
 
@@ -203,15 +204,17 @@ export function agruparConversaciones(
   const fijadosSet = new Set(opciones.fijadosIds);
   const limite = (opciones.ahora ?? new Date()).getTime() - DIAS_EN_USO * 86_400_000;
   const enUso = (c: Channel) => sinLeer(c) || ts(c) >= limite;
+  const deClientes = (c: Channel) => esSalaDeCliente(c.slug) || esMesaDeClientes(c.slug);
   const fijados = lista.filter((c) => fijadosSet.has(c.id));
   const resto = lista.filter((c) => !fijadosSet.has(c.id));
   return {
     fijados,
     // Las salas de clientes (`servicio-<id>`) van juntas en «Clientes», debajo de lo reciente (Adam 16-12: sin inundar).
-    clientes: resto.filter((c) => !esDeSupervision(c) && esSalaDeCliente(c.slug)),
-    recientes: resto.filter((c) => !esDeSupervision(c) && !esSalaDeCliente(c.slug) && enUso(c)),
+    // Los prospectos del sitio (`mesa-clientes`) son la primera fila de esa misma sección: quien todavía no es cliente.
+    clientes: [...resto.filter((c) => !esDeSupervision(c) && esMesaDeClientes(c.slug)), ...resto.filter((c) => !esDeSupervision(c) && esSalaDeCliente(c.slug))],
+    recientes: resto.filter((c) => !esDeSupervision(c) && !deClientes(c) && enUso(c)),
     supervision: resto.filter(esDeSupervision),
-    anteriores: resto.filter((c) => !esDeSupervision(c) && !esSalaDeCliente(c.slug) && !enUso(c)),
+    anteriores: resto.filter((c) => !esDeSupervision(c) && !deClientes(c) && !enUso(c)),
     conteos,
   };
 }

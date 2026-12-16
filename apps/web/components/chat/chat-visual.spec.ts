@@ -117,6 +117,18 @@ describe("chat-visual · lista", () => {
     expect(g.anteriores.map((x) => x.id)).toEqual([13]);
   });
 
+  it("los prospectos del sitio van en «Clientes», arriba de las salas, aunque la sala se haya movido después", () => {
+    const mixta = [
+      c(20, "Prospectos", { slug: "mesa-clientes", kind: "PRIVATE", lastMessageAt: "2026-10-01T10:00:00.000Z" }),
+      c(21, "Corporativo Atlas", { slug: "servicio-7", kind: "PRIVATE", lastMessageAt: "2026-12-04T12:00:00.000Z" }),
+      c(22, "general", { lastMessageAt: "2026-12-04T15:00:00.000Z" }),
+    ];
+    const g = agruparConversaciones(mixta, { filtro: "todos", consulta: "", fijadosIds: [], ahora: hoy });
+    expect(g.clientes.map((x) => x.id)).toEqual([20, 21]);
+    expect(g.recientes.map((x) => x.id)).toEqual([22]);
+    expect(g.anteriores).toEqual([]);
+  });
+
   it("la ficha filtra y la búsqueda mira nombre y vista previa", () => {
     expect(agruparConversaciones(lista, { filtro: "noleidos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([2, 4]);
     expect(agruparConversaciones(lista, { filtro: "directos", consulta: "", fijadosIds: [] }).recientes.map((x) => x.id)).toEqual([4]);

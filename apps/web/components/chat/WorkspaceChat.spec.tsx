@@ -60,6 +60,7 @@ function simularApi(opts: OpcionesApi = {}) {
       const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
       llamadas.push({ url: String(url), method, body });
       const u = String(url);
+      if (u.includes("chat/mesa-clientes")) return responder(200, { canalId: 9, lleva: true, hilos: [] });
       if (u.includes("chat/asistente/estado")) return opts.estado ? responder(200, { ...estadoAsistente, ...opts.estado }) : responder(200, null);
       if (u.includes("chat/asistente/conversacion")) return responder(200, { mensajes: [], hayMas: false });
       if (method === "POST" && /chat\/asistente$/.test(u)) {
@@ -166,6 +167,24 @@ describe("WorkspaceChat · armado por piezas", () => {
     fireEvent.click(within(dialogo).getByRole("button", { name: "Crear canal" }));
 
     expect(await within(dialogo).findByRole("alert")).toHaveTextContent(/Ya existe un canal/);
+  });
+});
+
+describe("WorkspaceChat · mesa de clientes", () => {
+  it("el canal de prospectos abre la mesa de clientes (un hilo por prospecto), no el hilo de un canal", async () => {
+    const llamadas = simularApi({
+      canales: [
+        { ...general, lastMessageAt: ahora, lastMessagePreview: "Buenos días" },
+        { id: 9, kind: "PRIVATE", slug: "mesa-clientes", name: "Prospectos", memberCount: 2, lastMessageAt: ahora, lastMessagePreview: "Mensaje en «Prospecto 3»" },
+      ],
+    });
+    render(<WorkspaceChat token="tkn" currentUserId={5} currentUserName="Adam Pozos" />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Canal Prospectos/ }));
+
+    expect(await screen.findByRole("navigation", { name: "Prospectos" })).toBeInTheDocument();
+    expect(await screen.findByText("Aún no hay prospectos")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /^Mensaje a/ })).not.toBeInTheDocument();
+    expect(llamadas.some((l) => /chat\/mesa-clientes$/.test(l.url))).toBe(true);
   });
 });
 
