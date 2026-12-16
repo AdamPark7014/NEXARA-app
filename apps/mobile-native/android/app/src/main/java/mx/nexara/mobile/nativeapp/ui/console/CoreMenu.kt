@@ -65,6 +65,7 @@ enum class CoreExtraModule(
     COTIZACIONES(CoreKeys.COTIZACIONES, "Cotizaciones", "/erp/cotizaciones", "Propuestas técnicas: folio, envío y seguimiento.", Group.HOY),
     SERVICIOS(CoreKeys.SERVICIOS, "Servicios", "/erp/servicios", "Tickets de los clientes de servicio: entrada, salida y fotos.", Group.HOY),
     OPERATIVO(CoreKeys.OPERATIVO, "Operativo", "/erp/operativo", "Tareas de la oficina, actividades comerciales y clientes finales.", Group.HOY),
+    VENTAS(CoreKeys.VENTAS, "Ventas", "/erp/ventas", "Tus prospectos y lo que estás por cerrar.", Group.HOY),
     PROYECTOS(CoreKeys.PROYECTOS, "Proyectos", "/erp/proyectos", "Fechas, cronograma, alcance, equipo, presupuesto y documentos.", Group.HOY),
     KPIS_EQUIPO(CoreKeys.KPIS_EQUIPO, "Desempeño", "/erp/asistencias/indicadores", "Cumplimiento, retardos, uniforme y horas del equipo.", Group.HOY),
     ALMACEN(CoreKeys.ALMACEN, "Almacén", "/erp/almacen", "Inventario, entradas y salidas, y reabastecimiento.", Group.RECURSOS),

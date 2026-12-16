@@ -12,6 +12,11 @@ import mx.nexara.mobile.nativeapp.data.api.ClienteFinalDto
 import mx.nexara.mobile.nativeapp.data.api.ClienteFinalFilaDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteReconocidoDto
+import mx.nexara.mobile.nativeapp.data.api.ProspectoDto
+import mx.nexara.mobile.nativeapp.data.api.ProspectoMandadoDto
+import mx.nexara.mobile.nativeapp.data.api.ProspectosDto
+import mx.nexara.mobile.nativeapp.ui.console.ventas.VentasRules
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
 
@@ -22,6 +27,7 @@ data class OperativoUiState(
     val comercial: List<OperativoActividadDto>? = null,
     val tareas: List<OperativoActividadDto>? = null,
     val clientes: List<ClienteFinalFilaDto>? = null,
+    val prospectos: ProspectosDto? = null,
     val cargando: Boolean = false,
     val refrescando: Boolean = false,
     val error: String? = null,
@@ -31,6 +37,11 @@ data class OperativoUiState(
     val errorCliente: String? = null,
     val creando: Boolean = false,
     val errorTarea: String? = null,
+    /** Mandar un prospecto a un cliente que ya existe (5.4). */
+    val mandando: Boolean = false,
+    val errorMandar: String? = null,
+    /** Lo que salió bien: se muestra una vez y se borra. */
+    val listo: String? = null,
 )
 
 class OperativoViewModel(app: Application) : AndroidViewModel(app) {
@@ -58,6 +69,7 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
         OperativoRules.Vista.COMERCIAL -> _state.value.comercial
         OperativoRules.Vista.TAREAS -> _state.value.tareas
         OperativoRules.Vista.CLIENTES -> _state.value.clientes
+        OperativoRules.Vista.PROSPECTOS -> _state.value.prospectos?.let { it.filas.orEmpty() }
     }
 
     private fun cargarVista(refresco: Boolean) {
@@ -79,6 +91,10 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
                     OperativoRules.Vista.CLIENTES -> {
                         val l = repo.clientes()
                         _state.update { it.copy(clientes = l) }
+                    }
+                    OperativoRules.Vista.PROSPECTOS -> {
+                        val l = repo.prospectos()
+                        _state.update { it.copy(prospectos = l) }
                     }
                 }
                 _state.update { it.copy(cargando = false, refrescando = false, error = null) }
@@ -133,4 +149,29 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun limpiarErrorTarea() = _state.update { it.copy(errorTarea = null) }
+
+    fun listoVisto() = _state.update { it.copy(listo = null) }
+
+    fun limpiarErrorMandar() = _state.update { it.copy(errorMandar = null) }
+
+    /** Abre el proyecto o levanta el ticket de un cliente que ya existe. Un toque a la vez. */
+    fun mandarProspecto(p: ProspectoDto, c: ClienteReconocidoDto, titulo: String, onListo: (ProspectoMandadoDto) -> Unit) {
+        if (_state.value.mandando) return
+        VentasRules.faltaEnMandar(c.vertiente, titulo)?.let { f -> _state.update { it.copy(errorMandar = f) }; return }
+        val clienteId = c.id ?: return
+        _state.update { it.copy(mandando = true, errorMandar = null) }
+        viewModelScope.launch {
+            try {
+                val r = repo.mandarProspecto(p.id, c.vertiente.orEmpty(), clienteId, titulo)
+                _state.update {
+                    it.copy(mandando = false, listo = VentasRules.avisoMandado(c.vertiente, c.nombre, r.folio))
+                }
+                onListo(r)
+                cargarVista(refresco = true)
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                _state.update { it.copy(mandando = false, errorMandar = e.toUserMessage("No se pudo mandar el prospecto")) }
+            }
+        }
+    }
 }

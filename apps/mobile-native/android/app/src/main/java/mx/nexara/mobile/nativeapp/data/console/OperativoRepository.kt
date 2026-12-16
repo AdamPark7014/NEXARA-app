@@ -12,6 +12,9 @@ import mx.nexara.mobile.nativeapp.data.api.NuevaTareaOperativaBody
 import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.OperativoApi
 import mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto
+import mx.nexara.mobile.nativeapp.data.api.MandarProspectoBody
+import mx.nexara.mobile.nativeapp.data.api.ProspectoMandadoDto
+import mx.nexara.mobile.nativeapp.data.api.ProspectosDto
 
 /** Operativo: lo que la API ya filtra y valida; aquí solo se llama. */
 class OperativoRepository(context: Context) {
@@ -31,4 +34,9 @@ class OperativoRepository(context: Context) {
 
     suspend fun nuevaTarea(titulo: String, fecha: String?): AltaOperativaDto =
         withContext(Dispatchers.IO) { api.nuevaTarea(NuevaTareaOperativaBody(titulo = titulo.trim(), fecha = fecha)) }
+
+    suspend fun prospectos(): ProspectosDto = withContext(Dispatchers.IO) { api.prospectos() }
+
+    suspend fun mandarProspecto(id: Long, destino: String, clienteId: Long, titulo: String): ProspectoMandadoDto =
+        withContext(Dispatchers.IO) { api.mandarProspecto(id, MandarProspectoBody(destino, clienteId, titulo.trim())) }
 }

@@ -22,7 +22,7 @@ object MoreHubRules {
     }
 
     fun seccionDe(modulo: CoreExtraModule): Seccion = when (modulo) {
-        CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO -> Seccion.CLIENTES_OBRA
+        CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS -> Seccion.CLIENTES_OBRA
         CoreExtraModule.APROBACIONES, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
         CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.REUNIONES -> Seccion.RECURSOS
         CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
@@ -74,6 +74,7 @@ object MoreHubRules {
         CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"
         CoreExtraModule.OPERATIVO -> "Tareas de oficina y clientes finales"
+        CoreExtraModule.VENTAS -> "Tus prospectos y tu embudo"
     }
 
     /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */

@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -41,6 +42,7 @@ object IconosModulo {
     val Usuarios: ImageVector get() = Icons.Outlined.ManageAccounts
     val Servicios: ImageVector get() = Icons.Outlined.SupportAgent
     val Operativo: ImageVector get() = Icons.Outlined.TaskAlt
+    val Ventas: ImageVector get() = Icons.AutoMirrored.Outlined.TrendingUp
 
     fun de(modulo: CoreExtraModule): ImageVector = when (modulo) {
         CoreExtraModule.COTIZACIONES -> Cotizaciones
@@ -58,5 +60,6 @@ object IconosModulo {
         CoreExtraModule.USUARIOS -> Usuarios
         CoreExtraModule.SERVICIOS -> Servicios
         CoreExtraModule.OPERATIVO -> Operativo
+        CoreExtraModule.VENTAS -> Ventas
     }
 }

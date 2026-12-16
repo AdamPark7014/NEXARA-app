@@ -49,6 +49,12 @@ object CoreKeys {
     /** Operativo (`/erp/operativo`): tareas de la oficina, actividades comerciales y clientes finales. */
     const val OPERATIVO = "erp-operativo"
 
+    /**
+     * Ventas (`/erp/ventas`, 9.1 y 9.2): prospectos y embudo. Lo abre el puesto de ventas o «También vende»
+     * (`ventas.vender`); la API lo suma a `me/navigation` (`reglasDeVentasPara`).
+     */
+    const val VENTAS = "erp-ventas"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

@@ -14,6 +14,8 @@ object OperativoRules {
         COMERCIAL("Comercial", "comercial"),
         TAREAS("Tareas", "tarea"),
         CLIENTES("Clientes", null),
+        /** Quien escribió y sigue esperando; a quien ya es cliente se le manda directo (5.4). */
+        PROSPECTOS("Prospectos", null),
     }
 
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")

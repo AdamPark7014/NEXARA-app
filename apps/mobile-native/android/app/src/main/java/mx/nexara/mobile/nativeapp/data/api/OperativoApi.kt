@@ -11,6 +11,8 @@ data class OperativoResumenDto(
     val comercialAbiertas: Int? = null,
     val tareasAbiertas: Int? = null,
     val clientesFinales: Int? = null,
+    /** Prospectos abiertos (5.4). */
+    val prospectos: Int? = null,
 )
 
 data class OperativoPersonaDto(val id: Long? = null, val nombre: String? = null)
@@ -92,4 +94,11 @@ interface OperativoApi {
 
     @POST("operativo/actividades")
     suspend fun nuevaTarea(@Body body: NuevaTareaOperativaBody): AltaOperativaDto
+
+    /** Prospectos que siguen esperando, con el cliente que ya existe si la API lo reconoce (5.4). */
+    @GET("operativo/prospectos")
+    suspend fun prospectos(): ProspectosDto
+
+    @POST("operativo/prospectos/{id}/mandar")
+    suspend fun mandarProspecto(@Path("id") id: Long, @Body body: MandarProspectoBody): ProspectoMandadoDto
 }
