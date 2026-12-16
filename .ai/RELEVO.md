@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 12:09 México / 16-12 18:09 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — 3.1 en la web: la cabecera del proyecto va del lead a «Anteriores».**
+  - Adam (lista del 14-12, renglón 3.1): «Flujo: lead → levantamiento → cotización → aprobación → planos → cronología → cierre → proyectos anteriores». Maqueta «Proyectos» (tanda 2) aprobada el 16-12 16:10 UTC («se ve bien apruebo»).
+  - `apps/web/lib/flujo-proyecto.ts` `pasosDelFlujo`: el `flujo` del expediente (API desde 07:47 UTC) a ocho pasos de la cabecera (Lead, Levantamiento, Cotización, Aprobación, Planos, Cronología, Cierre, Anteriores); saltado = «Sin registro», sin prospecto = «Directo, sin lead»; cancelado sin flujo. La ficha `/erp/proyectos/[id]` lo pide al abrir y al cambiar de estado; sin él (API vieja o error) queda la cabecera anterior (cotización → planeado → curso → entregado → factura/cobro).
+  - Ojo: la ficha ahora pide `proyectos/:id/expediente` al abrir (antes solo en sus pestañas). `historial.spec` ya no confunde ese pedido con el del historial.
+  - Verde: web 458 / 3,914; tsc 0. Paridad: Android tiene 3.1 (mensaje de las 10:35); iOS pendiente, avisado.
 - **16-12 12:03 México / 16-12 18:03 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — «no me asignan nada» no calla el aviso: pide ser proactivo con sus pendientes.**
   - Adam 16-12 16:33 UTC: «si dicen todavía no me asignan nada, pues les dices que sean proactivos y busquen qué es vaciar sus pendientes».
   - `attendance/motivos-aviso.ts`: `esperaAsignacion` (no me asignan / no tengo nada que hacer / esperando que me asignen…) y `respuestaSinAsignar`. `MotivosAvisoService.registrar`: en «sin actividad» responde 400 `{ code: 'SIN_ASIGNAR' }` con hasta 3 pendientes suyos («Tienes 2 pendientes: AN-0410 «…» y AN-0412 «…». Inicia uno ahora.»), o «asígnate una con «Asignarme» o pídele trabajo a tu jefe». No guarda motivo: los avisos siguen.

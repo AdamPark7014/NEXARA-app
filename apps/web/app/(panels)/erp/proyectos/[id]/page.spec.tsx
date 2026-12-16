@@ -218,6 +218,38 @@ describe("detalle del proyecto", () => {
     expect(screen.getByRole("tab", { name: /Alcance/ })).toHaveAttribute("aria-selected", "true");
   });
 
+  // 3.1 (maqueta aprobada por Adam el 16-12): «Del lead a proyectos anteriores» en la cabecera.
+  it("con el flujo de la API, la cabecera va del lead a «Anteriores»", async () => {
+    const paso = (clave: string, titulo: string, estado: string, detalle = "") => ({ clave, titulo, estado, detalle, pestana: "resumen" });
+    servidor([
+      (l) =>
+        l.url.endsWith("proyectos/7/expediente")
+          ? json({
+              proyectoId: 7,
+              flujo: {
+                pasos: [
+                  paso("prospecto", "Prospecto", "no_aplica", "Se abrió directo, sin prospecto"),
+                  paso("levantamiento", "Levantamiento", "hecho", "Hecho el 4 dic"),
+                  paso("cotizacion", "Cotización", "hecho"),
+                  paso("aprobacion", "Aprobación", "hecho"),
+                  paso("planos", "Planos", "actual", "Faltan los planos"),
+                  paso("cronologia", "Cronología", "pendiente"),
+                  paso("cierre", "Cierre", "pendiente"),
+                ],
+                actual: "planos",
+                anterior: false,
+                cancelado: false,
+              },
+            })
+          : undefined,
+    ]);
+    render(<ProyectoDetallePage />);
+    expect(await screen.findByText("Anteriores")).toBeInTheDocument();
+    expect(screen.getByText("Lead")).toBeInTheDocument();
+    expect(screen.getByText("Directo, sin lead")).toBeInTheDocument();
+    expect(screen.getByText("Faltan los planos")).toBeInTheDocument();
+  });
+
   it("sin cotización: ni factura ni cobro en la barra, ni «de dónde viene»", async () => {
     servidor([]);
     render(<ProyectoDetallePage />);

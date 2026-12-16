@@ -42,9 +42,12 @@ import {
   SALUD_TONO,
   formatoFecha,
   formatoMoneda,
+  obtenerExpediente,
   obtenerProyecto,
+  type FlujoProyecto,
   type ProyectoDetalle,
 } from "@/lib/proyectos-api";
+import { pasosDelFlujo } from "@/lib/flujo-proyecto";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
 import { cronologiaDeEtapas, tieneCronologia } from "@/lib/proyecto-cronologia";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
@@ -289,6 +292,20 @@ export default function ProyectoDetallePage() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // 3.1: el flujo del lead a «Anteriores» lo deduce la API. Sin él (API anterior o error), la cabecera de siempre.
+  const [flujo, setFlujo] = useState<FlujoProyecto | null>(null);
+  const estadoProyecto = proyecto?.status;
+  useEffect(() => {
+    if (!token || !Number.isInteger(id) || id <= 0) return;
+    let vivo = true;
+    obtenerExpediente(token, id)
+      .then((e) => vivo && setFlujo(e.flujo ?? null))
+      .catch(() => vivo && setFlujo(null));
+    return () => {
+      vivo = false;
+    };
+  }, [token, id, estadoProyecto]);
 
   // El aviso de «guardado» se va solo; el error se queda hasta la siguiente acción.
   useEffect(() => {
@@ -610,7 +627,7 @@ export default function ProyectoDetallePage() {
             </div>
           ) : null
         }
-        steps={pasosDe(p)}
+        steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={
           <>
           {siguiente ? (

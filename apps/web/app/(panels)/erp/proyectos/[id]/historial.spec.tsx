@@ -107,7 +107,7 @@ describe("proyecto · pestaña Historial", () => {
 
     // El expediente solo se pide cuando se abre la pestaña.
     await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" });
-    expect(urls.some((u) => u.includes("expediente"))).toBe(false);
+    expect(urls.some((u) => u.includes("expediente/OperationalProject"))).toBe(false);
 
     await user.click(screen.getByRole("tab", { name: "Historial" }));
     expect(screen.getByRole("tab", { name: "Historial" })).toHaveAttribute("aria-selected", "true");
