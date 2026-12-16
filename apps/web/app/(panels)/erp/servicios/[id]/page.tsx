@@ -33,6 +33,7 @@ import {
   mensajeError,
   pesos,
   cajaNexara,
+  abrirSalaCliente,
   serviciosApi,
   type ClienteFicha,
   type Estancia,
@@ -71,6 +72,8 @@ export default function FichaClienteServicio() {
   const [pestana, setPestana] = useState<Pestana>("tickets");
   const [forma, setForma] = useState<Forma>(null);
   const [verCerrados, setVerCerrados] = useState(false);
+  const [abriendoSala, setAbriendoSala] = useState(false);
+  const [errorSala, setErrorSala] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     if (!token || !Number.isFinite(id)) return;
@@ -149,9 +152,23 @@ export default function FichaClienteServicio() {
       }
       secondaryActions={
         archivado ? null : (
-          <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
-            Nueva sucursal
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={abriendoSala}
+              onClick={() => {
+                setAbriendoSala(true);
+                abrirSalaCliente(token!, c.id)
+                  .then((r) => router.push(`/erp/chat?channel=${r.channelId}`))
+                  .catch((e: Error) => (setAbriendoSala(false), setErrorSala(e.message)));
+              }}
+            >
+              {abriendoSala ? "Abriendo sala…" : "Sala del cliente"}
+            </Button>
+            <Button variant="secondary" onClick={() => (setPestana("sucursales"), setForma("sucursal"))}>
+              Nueva sucursal
+            </Button>
+          </>
         )
       }
       tabs={
@@ -182,6 +199,11 @@ export default function FichaClienteServicio() {
         </Alert>
       ) : null}
       {error ? <Alert tone="danger">{error}</Alert> : null}
+      {errorSala ? (
+        <Alert tone="danger" onDismiss={() => setErrorSala(null)}>
+          {errorSala}
+        </Alert>
+      ) : null}
 
       {pestana === "tickets" ? (
         <div className={s.bloque}>

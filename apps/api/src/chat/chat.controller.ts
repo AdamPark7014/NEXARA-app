@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
@@ -15,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
+import { revisarParaCliente } from './guardia-cliente.js';
 import { ChatService } from './chat.service.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
@@ -174,9 +176,28 @@ export class ChatController {
       duracionMs?: number | null;
       /** Carril o hilo privado del canal (opcional; una respuesta hereda el de su padre). */
       audienciaId?: number | null;
+      /** Carril que ve el cliente: ya vio el aviso del guardia y lo manda así. */
+      confirmarGuardia?: boolean;
     },
   ) {
     return this.chat.postMessage(id, user.id, body, companyId);
+  }
+
+  /** Qué detendría el guardia de envío al cliente en este texto (`guardia-cliente.ts`). Solo revisa, no envía. */
+  @Post('guardia-cliente')
+  @HttpCode(200)
+  guardiaCliente(@Body() body: { texto?: string }) {
+    return { motivos: revisarParaCliente(String(body?.texto ?? '').slice(0, 8000)) };
+  }
+
+  /** Carriles e hilos del canal que la persona ve (sala del cliente). */
+  @Get('channels/:id/audiencias')
+  audiencias(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.chat.audienciasDelCanal(id, user.id, companyId);
   }
 
   @Patch('channels/:id/read')

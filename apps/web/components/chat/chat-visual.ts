@@ -2,6 +2,7 @@
  * Reglas puras de presentación del chat (dirección v2): tinte estable por persona y por canal,
  * iniciales, vista previa legible de una fila y agrupación de la lista. Sin React, para probarlas solas.
  */
+import { esSalaDeCliente } from "@/lib/sala-cliente";
 import type { TintaModulo } from "@/lib/tintas-modulo";
 import type { Channel } from "./types";
 
@@ -139,6 +140,8 @@ export function vistaPreviaDeFila(preview: string | null | undefined): VistaPrev
 export type FiltroLista = "todos" | "noleidos" | "directos" | "canales";
 
 export type GruposLista = {
+  /** Salas de clientes de servicio (`lib/sala-cliente.ts`). */
+  clientes: Channel[];
   /** Fijados por la persona (la estrella de siempre), en el orden de la lista. */
   fijados: Channel[];
   /** Tus conversaciones en uso: con algo sin leer o con mensajes en los últimos `DIAS_EN_USO` días. */
@@ -204,9 +207,11 @@ export function agruparConversaciones(
   const resto = lista.filter((c) => !fijadosSet.has(c.id));
   return {
     fijados,
-    recientes: resto.filter((c) => !esDeSupervision(c) && enUso(c)),
+    // Las salas de clientes (`servicio-<id>`) van juntas en «Clientes», debajo de lo reciente (Adam 16-12: sin inundar).
+    clientes: resto.filter((c) => !esDeSupervision(c) && esSalaDeCliente(c.slug)),
+    recientes: resto.filter((c) => !esDeSupervision(c) && !esSalaDeCliente(c.slug) && enUso(c)),
     supervision: resto.filter(esDeSupervision),
-    anteriores: resto.filter((c) => !esDeSupervision(c) && !enUso(c)),
+    anteriores: resto.filter((c) => !esDeSupervision(c) && !esSalaDeCliente(c.slug) && !enUso(c)),
     conteos,
   };
 }

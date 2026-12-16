@@ -6,12 +6,13 @@
  * el token vive en este navegador y la API lo revisa en cada petición.
  */
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Field, Input, Select, SkeletonRows, Textarea } from "@/components/base";
 import { apiRequest } from "@/lib/api-base";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
+import SalaPortal, { type SalaPortalApi } from "@/components/servicios/SalaPortal";
 import type { CajaApi } from "@/lib/caja-fuerte";
 import s from "./portal.module.css";
 
@@ -96,7 +97,7 @@ export default function PortalServicio() {
   const [token, setToken] = useState<string | null>(null);
   const [listo, setListo] = useState(false);
   const [yo, setYo] = useState<Yo | null>(null);
-  const [vista, setVista] = useState<"lista" | "nuevo" | "caja" | number>("lista");
+  const [vista, setVista] = useState<"lista" | "nuevo" | "caja" | "mensajes" | number>("lista");
   const [aviso, setAviso] = useState<string | null>(null);
   // Enlace del correo de recuperación: /servicio?caja=<ficha>. Se usa con la sesión del cliente iniciada.
   const [restablecer, setRestablecer] = useState<string | null>(null);
@@ -170,21 +171,28 @@ export default function PortalServicio() {
           </div>
         </div>
         <div className={s.barraAcciones}>
-          {vista === "caja" ? (
-            <Button variant="ghost" size="sm" onClick={() => setVista("lista")}>
-              Tickets
-            </Button>
-          ) : (
-            <Button variant="secondary" size="sm" onClick={() => setVista("caja")}>
-              Caja fuerte
-            </Button>
-          )}
+          <nav className={s.pestanas} aria-label="Secciones del portal">
+            {(
+              [
+                ["lista", "Tickets"],
+                ["mensajes", "Mensajes"],
+                ["caja", "Caja fuerte"],
+              ] as const
+            ).map(([id, etiqueta]) => {
+              const actual = id === "lista" ? vista !== "caja" && vista !== "mensajes" : vista === id;
+              return (
+                <button key={id} type="button" className={s.pestana} aria-current={actual ? "page" : undefined} onClick={() => setVista(id)}>
+                  {etiqueta}
+                </button>
+              );
+            })}
+          </nav>
           <Button variant="ghost" size="sm" onClick={() => salir()}>
             Salir
           </Button>
         </div>
       </header>
-      <main className={vista === "caja" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
+      <main className={vista === "caja" || vista === "mensajes" ? `${s.cuerpo} ${s.cuerpoAncho}` : s.cuerpo}>
         {aviso ? (
           <Alert tone="success" role="status" onDismiss={() => setAviso(null)}>
             {aviso}
@@ -203,6 +211,8 @@ export default function PortalServicio() {
               window.history.replaceState(null, "", window.location.pathname);
             }}
           />
+        ) : vista === "mensajes" ? (
+          <MensajesPortal token={token} esSucursal={yo.tipo === "sucursal"} fallo={fallo} />
         ) : vista === "lista" ? (
           <Lista token={token} yo={yo} fallo={fallo} abrir={setVista} />
         ) : vista === "nuevo" ? (
@@ -222,6 +232,22 @@ export default function PortalServicio() {
       </main>
     </div>
   );
+}
+
+/** Mensajes con NEXARA: la sala del cliente vista desde el portal (`components/servicios/SalaPortal.tsx`). */
+function MensajesPortal({ token, esSucursal, fallo }: { token: string; esSucursal: boolean; fallo: (e: unknown) => string }) {
+  const api = useMemo<SalaPortalApi>(
+    () => ({
+      ver: (desde) => llamar(`/sala${desde ? `?desde=${desde}` : ""}`, token),
+      escribir: (carrilId, texto) => llamar("/sala", token, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ carrilId, texto }) }),
+    }),
+    [token],
+  );
+  // `fallo` cambia en cada render del padre; la sala solo necesita la última.
+  const falloRef = useRef(fallo);
+  falloRef.current = fallo;
+  const falla = useCallback((e: unknown) => falloRef.current(e), []);
+  return <SalaPortal api={api} fallo={falla} esSucursal={esSucursal} />;
 }
 
 /** La caja fuerte vista desde el portal: el cliente ve todo lo suyo; cada sucursal, solo lo suyo. */

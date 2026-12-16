@@ -52,6 +52,8 @@ import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
 import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import AsistenteChat from "./chat/AsistenteChat";
+import SalaCarriles, { DondeEscribes } from "./chat/SalaCarriles";
+import { carrilInicial, esSalaDeCliente, mensajesDelCarril, type Carril, type MotivoGuardia } from "@/lib/sala-cliente";
 import Presencia from "@/components/asistente/Presencia";
 import { ID_ASISTENTE, MENCION_ASISTENTE, estadoAsistente, preguntarAsistente, type EstadoAsistenteChat } from "@/lib/asistente-chat-api";
 import {
@@ -89,6 +91,10 @@ export default function WorkspaceChat({
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Channel | null>(null);
   const esGeneral = detail?.slug === "general";
+  // Sala del cliente (servicio-<id>): carriles con quién ve qué. La API filtra; aquí se elige dónde leer y escribir.
+  const esSala = esSalaDeCliente(detail?.slug);
+  const [carriles, setCarriles] = useState<Carril[]>([]);
+  const [carril, setCarril] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState("");
@@ -242,6 +248,35 @@ export default function WorkspaceChat({
       setMobilePane("chat");
     }
   }, []);
+
+  const visibles = useMemo(() => (esSala ? mensajesDelCarril(messages, carril) : messages), [esSala, messages, carril]);
+  const carrilDeEnvio = useMemo(() => {
+    if (!esSala || !carriles.length) return null;
+    const id = carril ?? carrilInicial(carriles);
+    return carriles.find((c) => c.id === id) ?? null;
+  }, [esSala, carriles, carril]);
+  const salaCanalId = esSala ? detail?.id ?? null : null;
+  useEffect(() => {
+    if (salaCanalId == null) {
+      setCarriles([]);
+      setCarril(null);
+      return;
+    }
+    let vivo = true;
+    apiFetch(`chat/channels/${salaCanalId}/audiencias`, token)
+      .then((lista: Carril[]) => {
+        if (!vivo) return;
+        const l = Array.isArray(lista) ? lista : [];
+        setCarriles(l);
+        setCarril(carrilInicial(l));
+      })
+      .catch(() => {
+        if (vivo) setCarriles([]);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [salaCanalId, token]);
 
   const refrescarEstadoAsistente = useCallback(async () => {
     if (!token) return;
@@ -1206,12 +1241,33 @@ export default function WorkspaceChat({
    * borrador, así que tampoco lo vacía ni se lleva el adjunto que estuviera
    * esperando.
    */
-  const send = async (parentId?: number | null, bodyOverride?: string) => {
+  const send = async (parentId?: number | null, bodyOverride?: string, confirmado = false) => {
     if (!activeId || sending) return;
     const suelto = bodyOverride != null;
     const text = (suelto ? bodyOverride : parentId ? threadDraft : draft).trim();
     const att = suelto ? null : parentId ? threadAttachment : attachment;
     if (!text && !att) return;
+    // Sala del cliente: un mensaje nuevo cae en el carril elegido (una respuesta hereda el de su padre en la API).
+    const carrilEnvio = esSala && !parentId ? carrilDeEnvio : null;
+    if (carrilEnvio?.externa && !confirmado && text) {
+      let motivos: MotivoGuardia[] = [];
+      try {
+        motivos = (await apiFetch("chat/guardia-cliente", token, { method: "POST", body: JSON.stringify({ texto: text }) }))?.motivos ?? [];
+      } catch {
+        // Si la revisión previa falla, la API igual la hace al enviar y lo detiene.
+      }
+      if (motivos.length) {
+        setConfirmAction({
+          title: `Esto lo ve el cliente`,
+          message: `${motivos.map((m) => `${m.texto} («${m.fragmento}»)`).join(" ")} ¿Lo mandas así a «${carrilEnvio.nombre}»?`,
+          confirmLabel: "Enviar así",
+          fn: async () => {
+            await send(parentId, bodyOverride, true);
+          },
+        });
+        return;
+      }
+    }
     const canalId = activeId;
     const mencionaAsistente = !parentId && !suelto && !att && MENCION_ASISTENTE.test(text);
     // API anterior (o el estado no llegó): en #general la pregunta va al asistente y no se publica.
@@ -1242,6 +1298,7 @@ export default function WorkspaceChat({
       replyCount: 0,
       reactions: [],
       receipt: { state: "sent", readCount: 0, recipientCount: 0 },
+      audienciaId: carrilEnvio?.id ?? null,
     };
     setSending(true);
     if (parentId) {
@@ -1269,6 +1326,8 @@ export default function WorkspaceChat({
         body: JSON.stringify({
           body: text,
           parentId: parentId ?? null,
+          ...(carrilEnvio ? { audienciaId: carrilEnvio.id } : {}),
+          ...(confirmado ? { confirmarGuardia: true } : {}),
           attachmentUrl: att?.url ?? null,
           attachmentName: att?.name ?? null,
           // Solo con audio y si la API ya la devolvió al subir; sin ella el servidor la deja en null.
@@ -2030,6 +2089,8 @@ export default function WorkspaceChat({
                   </div>
                 )}
 
+                {esSala && carriles.length > 0 ? <SalaCarriles carriles={carriles} activo={carril} onCambiar={setCarril} /> : null}
+
                 <div
                   className={styles.messages}
                   ref={messagesRef}
@@ -2053,14 +2114,14 @@ export default function WorkspaceChat({
                     )}
                     {loadingMessages &&
                       (messages.length ? <div className={styles.loadingLine}>Cargando…</div> : <MensajesCargando />)}
-                    {!loadingMessages && messages.length === 0 && (
+                    {!loadingMessages && visibles.length === 0 && (
                       <div className={styles.emptyCanal}>
                         <div className={styles.emptyMark}>#</div>
                         <h3>Canal listo</h3>
                         <p>Escribe el primer mensaje. Enter envía, Shift+Enter nueva línea.</p>
                       </div>
                     )}
-                    <MessageList list={messages} ctx={listCtx} unreadBoundaryTs={unreadBoundaryTs} />
+                    <MessageList list={visibles} ctx={listCtx} unreadBoundaryTs={unreadBoundaryTs} />
                     <div ref={bottomRef} />
                     {showJump && (
                       <button
@@ -2140,6 +2201,7 @@ export default function WorkspaceChat({
                         onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
                         onAbrirDm={(userId) => void openDm(userId)}
                       />
+                      {esSala ? <DondeEscribes carril={carrilDeEnvio} todo={carril == null} /> : null}
                       <Composer
                         variant="main"
                         textareaRef={composerRef}

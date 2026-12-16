@@ -86,6 +86,10 @@ export type Message = {
   asistente?: boolean;
   /** Quién arrobó al asistente para que contestara esto. */
   pedidoPor?: { id: number; nombre: string } | null;
+  /** Carril de la sala del cliente donde vive el mensaje (null = todo el canal). */
+  audienciaId?: number | null;
+  /** Escrito desde el portal de servicio: nombre del cliente o la sucursal. */
+  portalAutor?: string | null;
   /** Optimistic client id until server ack */
   clientMsgId?: string;
   pending?: boolean;

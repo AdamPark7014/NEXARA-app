@@ -230,6 +230,13 @@ export const serviciosApi = {
  * Caja fuerte del cliente, del lado de Nexara. La ficha de 5 minutos viaja en el cuerpo, nunca en la URL; los errores
  * llegan ya en palabras para la pantalla.
  */
+/** Sala del cliente en el Chat: la crea o la pone al día y devuelve su canal (`/erp/chat?channel=`). */
+export function abrirSalaCliente(t: string, clienteId: number) {
+  return erpFetch<{ channelId: number }>(`/servicios/clientes/${clienteId}/sala`, t).catch((e: unknown) =>
+    Promise.reject(new Error(mensajeError(e, "No se pudo abrir la sala"))),
+  );
+}
+
 export function cajaNexara(t: string, clienteId: number): CajaApi {
   const base = `/servicios/clientes/${clienteId}/caja`;
   const en = <T,>(p: Promise<T>) => p.catch((e: unknown) => Promise.reject(new Error(mensajeError(e, "No se pudo completar"))));

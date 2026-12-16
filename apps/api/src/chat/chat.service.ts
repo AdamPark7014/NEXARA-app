@@ -1,6 +1,7 @@
 import { VisibilidadService } from '../common/visibilidad/visibilidad.service.js';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -25,6 +26,7 @@ import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
 import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
+import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
 
 type UploadedChatFile = {
@@ -70,7 +72,12 @@ export type PostMessageInput = {
   duracionMs?: unknown;
   /** Carril o hilo privado del canal (`chat-audiencias.ts`). Una respuesta hereda el de su padre. */
   audienciaId?: number | null;
+  /** En un carril que ve el cliente: quien escribe ya vio el aviso del guardia y lo manda así (`guardia-cliente.ts`). */
+  confirmarGuardia?: boolean;
 };
+
+/** Autor visible de lo escrito desde el portal de servicio (cliente o sucursal): no es ninguna persona del equipo. */
+export const AUTOR_PORTAL_ID = -1;
 
 @Injectable()
 export class ChatService {
@@ -407,6 +414,8 @@ export class ChatService {
     nombre: string;
     miembros: number[];
     creadoPorId?: number | null;
+    /** La ve el cliente: lo que el personal manda ahí pasa por el guardia de envío. */
+    externa?: boolean;
   }) {
     this.empresasConAudiencias.add(input.companyId);
     const a = await this.prisma.chatAudiencia.upsert({
@@ -417,9 +426,10 @@ export class ChatService {
         tipo: input.tipo,
         clave: input.clave.slice(0, 60),
         nombre: input.nombre.slice(0, 120),
+        externa: input.externa === true,
         creadoPorId: input.creadoPorId ?? null,
       },
-      update: { nombre: input.nombre.slice(0, 120) },
+      update: { nombre: input.nombre.slice(0, 120), externa: input.externa === true },
     });
     await this.ponerEnAudiencia(a.id, input.miembros, input.creadoPorId ?? null);
     return a;
@@ -442,9 +452,9 @@ export class ChatService {
     if (audienciaId == null) return null;
     const a = await this.prisma.chatAudiencia.findUnique({
       where: { id: audienciaId },
-      select: { id: true, channelId: true, nombre: true, miembros: { select: { userId: true } } },
+      select: { id: true, channelId: true, nombre: true, externa: true, miembros: { select: { userId: true } } },
     });
-    return a ? { id: a.id, channelId: a.channelId, nombre: a.nombre, miembros: a.miembros.map((m) => m.userId) } : null;
+    return a ? { id: a.id, channelId: a.channelId, nombre: a.nombre, externa: a.externa === true, miembros: a.miembros.map((m) => m.userId) } : null;
   }
 
   /** Un mensaje leído por id: si es de un carril donde la persona no está (y no es dirección), no existe para ella. */
@@ -886,6 +896,8 @@ export class ChatService {
     /** Respuesta del Asistente publicada en el canal (ver `asistente-autor.ts`). */
     asistente?: boolean | null;
     audienciaId?: number | null;
+    /** Escrito desde el portal de servicio: nombre del cliente o la sucursal. */
+    portalAutor?: string | null;
     reactions: Array<{
       emoji: string;
       userId: number;
@@ -923,7 +935,7 @@ export class ChatService {
       id: m.id,
       channelId: m.channelId,
       // El autor visible de una respuesta del asistente es el asistente; quien la pidió va en `pedidoPor`.
-      authorId: delAsistente ? AUTOR_ASISTENTE.id : m.authorId,
+      authorId: delAsistente ? AUTOR_ASISTENTE.id : m.portalAutor ? AUTOR_PORTAL_ID : m.authorId,
       parentId: m.parentId,
       kind: m.kind,
       body: m.body,
@@ -933,8 +945,9 @@ export class ChatService {
       pinnedAt: m.pinnedAt ?? null,
       editedAt: m.editedAt,
       createdAt: m.createdAt,
-      author: delAsistente ? { ...AUTOR_ASISTENTE } : m.author,
+      author: delAsistente ? { ...AUTOR_ASISTENTE } : m.portalAutor ? { id: AUTOR_PORTAL_ID, nombre: m.portalAutor, email: '', avatarUrl: null } : m.author,
       asistente: delAsistente,
+      portalAutor: m.portalAutor ?? null,
       audienciaId: m.audienciaId ?? null,
       pedidoPor: delAsistente ? { id: m.author?.id ?? m.authorId, nombre: m.author?.nombre ?? '' } : null,
       replyCount: m._count?.replies ?? 0,
@@ -977,6 +990,17 @@ export class ChatService {
         // Contestar en un carril ajeno = el padre no existe para quien escribe.
         if (parent) throw new BadRequestException('Hilo padre no válido');
         throw new ForbiddenException('No estás en ese carril');
+      }
+      // Lo que ve el cliente pasa por el guardia de envío: sin confirmar, no sale.
+      if (audiencia?.externa && input.confirmarGuardia !== true) {
+        const motivos = revisarParaCliente(body);
+        if (motivos.length) {
+          throw new ConflictException({
+            // El filtro global entrega `code` y `message`; los motivos los da `POST chat/guardia-cliente`.
+            code: 'GUARDIA_CLIENTE',
+            message: `Esto lo ve el cliente: ${motivos.map((m) => m.texto).join(' ')}`,
+          });
+        }
       }
     }
 
@@ -1142,6 +1166,81 @@ export class ChatService {
       soloA: audiencia ? pueden : undefined,
     }).catch(() => undefined);
     return payload;
+  }
+
+  /**
+   * Lo que el cliente o una sucursal escribe desde el portal de servicio, en su carril de la sala. No hay sesión de
+   * persona: quien llama (`servicios/sala.service.ts`) ya validó el token del portal y decide el carril. En la base
+   * `authorId` es el encargado de la cuenta (la llave foránea pide una persona) y `portalAutor` el nombre del cliente;
+   * hacia afuera sale con ese autor. A diferencia de un mensaje del equipo, nadie del canal queda como «autor»: el aviso
+   * y el conteo de no leídos les llegan a todos los miembros del carril, encargado incluido.
+   */
+  async publicarDesdePortal(input: { channelId: number; audienciaId: number; encargadoId: number; portalAutor: string; texto: string }) {
+    const body = (input.texto ?? '').trim();
+    if (!body) throw new BadRequestException('El mensaje no puede estar vacío');
+    if (body.length > 4000) throw new BadRequestException('Mensaje demasiado largo');
+    const channel = await this.prisma.chatChannel.findUnique({
+      where: { id: input.channelId },
+      select: { id: true, name: true, kind: true, companyId: true, isArchived: true },
+    });
+    if (!channel || channel.isArchived) throw new NotFoundException('Sala no encontrada');
+    const audiencia = await this.audienciaDe(input.audienciaId);
+    if (!audiencia || audiencia.channelId !== channel.id || !audiencia.externa) throw new ForbiddenException('Ese carril no es tuyo');
+    const autor = input.portalAutor.trim().slice(0, 160) || 'Cliente';
+
+    const message = await this.prisma.chatMessage.create({
+      data: {
+        channelId: channel.id,
+        authorId: input.encargadoId,
+        kind: ChatMessageKind.TEXT,
+        body,
+        portalAutor: autor,
+        audienciaId: audiencia.id,
+        companyId: channel.companyId,
+      },
+      include: { ...messageGraph },
+    });
+    await this.prisma.chatChannel.update({
+      where: { id: channel.id },
+      data: { lastMessageAt: message.createdAt, lastMessagePreview: this.preview(vistaPreviaPublica(body, audiencia.id, audiencia.nombre)) },
+    });
+    const payload = { ...this.serializeMessage(message), receipt: null as ChatReceipt | null };
+    await this.emitirMensaje(channel.id, 'chat:message', payload, audiencia.id);
+    const todos = await this.prisma.chatChannelMember.findMany({
+      where: { channelId: channel.id, user: { isActive: true } },
+      select: { userId: true },
+    });
+    const pueden = new Set(destinatariosDeAudiencia(todos.map((m) => m.userId), audiencia));
+    for (const m of todos.filter((x) => pueden.has(x.userId))) {
+      this.realtime.emitToUser(m.userId, 'chat:channel-activity', {
+        channelId: channel.id,
+        messageId: message.id,
+        authorId: AUTOR_PORTAL_ID,
+        preview: this.preview(body),
+        at: message.createdAt,
+        kind: channel.kind,
+      });
+    }
+    void this.pushNewMessage({
+      channel,
+      message: { ...message, author: { id: AUTOR_PORTAL_ID, nombre: autor, avatarUrl: null } },
+      authorId: AUTOR_PORTAL_ID,
+      excluir: new Set<number>(),
+      soloA: pueden,
+    }).catch(() => undefined);
+    return payload;
+  }
+
+  /** Los carriles e hilos del canal que esta persona ve (dirección ve todos), con cuántos miembros tiene cada uno. */
+  async audienciasDelCanal(channelId: number, userId: number, companyId?: number | null) {
+    const { channel } = await this.assertChannelAccess(channelId, userId, {}, companyId);
+    const veTodo = await this.veTodoElChat(userId, channel.companyId);
+    const filas = await this.prisma.chatAudiencia.findMany({
+      where: { channelId, ...(veTodo ? {} : { miembros: { some: { userId } } }) },
+      select: { id: true, tipo: true, clave: true, nombre: true, externa: true, _count: { select: { miembros: true } } },
+      orderBy: { id: 'asc' },
+    });
+    return filas.map((a) => ({ id: a.id, tipo: a.tipo, clave: a.clave, nombre: a.nombre, externa: a.externa, miembros: a._count.miembros }));
   }
 
   /**

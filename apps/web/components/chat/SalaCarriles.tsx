@@ -1,0 +1,93 @@
+"use client";
+
+import { useMemo } from "react";
+import { colorDeCarril, grupoDeCarril, type Carril } from "@/lib/sala-cliente";
+import styles from "./sala.module.css";
+
+/**
+ * Barra de carriles de la sala del cliente: dónde se lee y dónde se escribe. «Cliente directo» y cada sucursal los ve
+ * el cliente (ojo abierto); «Campo» y «Administración» son del equipo. Las sucursales van en un selector para que una
+ * cuenta con 80 tiendas no llene la barra. «Todo» enseña cada carril que la persona ve, con su color.
+ */
+export default function SalaCarriles(props: {
+  carriles: Carril[];
+  activo: number | null;
+  onCambiar: (id: number | null) => void;
+}) {
+  const { carriles, activo, onCambiar } = props;
+  const sucursales = useMemo(() => carriles.filter((c) => grupoDeCarril(c.clave) === "sucursal"), [carriles]);
+  const fijos = carriles.filter((c) => grupoDeCarril(c.clave) !== "sucursal");
+  const sucActiva = sucursales.find((c) => c.id === activo) ?? null;
+  const pastilla = (c: Carril) => (
+    <button
+      key={c.id}
+      type="button"
+      role="tab"
+      aria-selected={activo === c.id}
+      className={styles.pastilla}
+      style={{ ["--carril" as string]: colorDeCarril(c.clave) }}
+      onClick={() => onCambiar(c.id)}
+      title={c.externa ? "Lo ve el cliente" : "Solo el equipo"}
+    >
+      <span className={styles.punto} aria-hidden="true" />
+      {c.nombre}
+      {c.externa ? <Ojo /> : null}
+    </button>
+  );
+  return (
+    <div className={styles.barra} role="tablist" aria-label="Carriles de la sala">
+      <button type="button" role="tab" aria-selected={activo == null} className={styles.pastilla} onClick={() => onCambiar(null)}>
+        Todo
+      </button>
+      {fijos.filter((c) => c.clave === "cliente").map(pastilla)}
+      {sucursales.length > 0 ? (
+        <label
+          className={styles.pastilla}
+          data-activa={sucActiva ? "true" : undefined}
+          style={{ ["--carril" as string]: colorDeCarril("sucursal:0") }}
+        >
+          <span className={styles.punto} aria-hidden="true" />
+          <span className="ui-sr-only">Sucursal</span>
+          <select
+            className={styles.selector}
+            value={sucActiva?.id ?? ""}
+            onChange={(e) => onCambiar(e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">Sucursales · {sucursales.length}</option>
+            {sucursales.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nombre}
+              </option>
+            ))}
+          </select>
+          <Ojo />
+        </label>
+      ) : null}
+      {fijos.filter((c) => c.clave !== "cliente").map(pastilla)}
+    </div>
+  );
+}
+
+/** Debajo del texto que se escribe: en qué carril cae y quién lo verá. */
+export function DondeEscribes(props: { carril: Carril | null; todo: boolean }) {
+  const { carril, todo } = props;
+  if (!carril) return null;
+  return (
+    <div className={styles.donde} style={{ ["--carril" as string]: colorDeCarril(carril.clave) }}>
+      <span className={styles.punto} aria-hidden="true" />
+      <span>
+        {todo ? "Escribes en " : "En "}«{carril.nombre}»
+      </span>
+      <span className={styles.quien}>{carril.externa ? "lo ve el cliente" : "solo el equipo"}</span>
+    </div>
+  );
+}
+
+function Ojo() {
+  return (
+    <svg className={styles.ojo} width="13" height="13" viewBox="0 0 24 24" aria-label="Lo ve el cliente" role="img">
+      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="2.8" fill="currentColor" />
+    </svg>
+  );
+}

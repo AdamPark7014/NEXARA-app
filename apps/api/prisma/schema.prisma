@@ -7237,6 +7237,9 @@ model ChatMessage {
   /// Quién puede ver el mensaje dentro del canal (16-12-2026): null = todo el canal; si no, solo los miembros de esa
   /// audiencia (carril o hilo de una sala de cliente) y dirección. Las respuestas heredan la del mensaje que contestan.
   audienciaId    Int?
+  /// Mensaje escrito desde el portal de servicio (16-12-2026): nombre del cliente o la sucursal que lo escribió.
+  /// `authorId` es el encargado de la cuenta (la llave foránea pide una persona); la API lo entrega con este autor.
+  portalAutor    String?               @db.VarChar(160)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   audiencia      ChatAudiencia?        @relation(fields: [audienciaId], references: [id], onDelete: Restrict)
@@ -7285,6 +7288,9 @@ model ChatAudiencia {
   /// Clave estable dentro del canal: cliente, sucursales, campo, administracion, sucursal:<id>, lead:<id>…
   clave       String                 @db.VarChar(60)
   nombre      String                 @db.VarChar(120)
+  /// La ve el cliente (carril «Cliente directo» o el hilo de una sucursal): lo que el personal manda ahí pasa por el
+  /// guardia de envío (precios, márgenes, contraseñas, notas internas) antes de salir.
+  externa     Boolean                @default(false)
   creadoPorId Int?
   createdAt   DateTime               @default(now())
   channel     ChatChannel            @relation(fields: [channelId], references: [id], onDelete: Cascade)
