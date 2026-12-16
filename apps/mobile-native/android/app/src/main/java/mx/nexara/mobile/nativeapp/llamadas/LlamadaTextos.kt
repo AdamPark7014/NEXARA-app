@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
+import java.text.Normalizer
+import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 
 /**
@@ -81,4 +83,33 @@ object LlamadaTextos {
 
     /** ID de la notificación de una llamada: fijo por llamada para reemplazarla y quitarla. */
     fun idNotificacion(llamadaId: Long): Int = (0x4C000000 + (llamadaId % 0xFFFFFF)).toInt()
+
+    data class GrupoColegas(val nombre: String, val gente: List<ColegaDto>)
+
+    private val ordenArea = mapOf("SOPORTE" to 0, "COMERCIAL" to 1, "DIRECCION" to 2)
+
+    private fun sinAcentos(t: String): String =
+        Normalizer.normalize(t, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+    /**
+     * La gente para agregar o pasar, igual que `ElegirPersona` de la web: fuera quien ya está, busca por nombre,
+     * puesto o área (sin acentos) y agrupa Soporte → Clientes y cotizaciones → Dirección → Todo el equipo.
+     */
+    fun gruposColegas(equipo: List<ColegaDto>, excluir: Set<Long>, buscar: String): List<GrupoColegas> {
+        val filtro = sinAcentos(buscar.trim())
+        val lista = equipo
+            .filter { it.id != null && it.id !in excluir }
+            .filter { filtro.isEmpty() || sinAcentos("${it.nombre.orEmpty()} ${it.puesto.orEmpty()} ${it.areaNombre.orEmpty()}").contains(filtro) }
+            .sortedBy { ordenArea[it.area?.uppercase()] ?: 9 }
+        val grupos = LinkedHashMap<String, MutableList<ColegaDto>>()
+        for (c in lista) grupos.getOrPut(c.areaNombre?.takeIf { it.isNotBlank() } ?: "Todo el equipo") { mutableListOf() }.add(c)
+        return grupos.map { (n, g) -> GrupoColegas(n, g) }
+    }
+
+    /** «Ventas · libre» o «en otra llamada»: debajo del nombre. */
+    fun detalleColega(c: ColegaDto): String =
+        listOfNotNull(c.puesto?.takeIf { it.isNotBlank() }, if (c.enLlamada == true) "en otra llamada" else "libre").joinToString(" · ")
+
+    /** El nombre de pila para «Llamar a Teresa ahora». */
+    fun pila(nombre: String?): String = nombre.orEmpty().trim().substringBefore(' ')
 }

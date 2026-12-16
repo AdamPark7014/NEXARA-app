@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.LlamarRequest
 import mx.nexara.mobile.nativeapp.data.api.PasarRequest
 import mx.nexara.mobile.nativeapp.data.api.PaseDto
 import mx.nexara.mobile.nativeapp.data.api.SumarRequest
+import retrofit2.HttpException
 
 /**
  * Llamadas sin cola offline: contestar o colgar sin red no se encola (una llamada vieja contestada al volver la
@@ -38,5 +39,11 @@ class LlamadasRepository(context: Context) {
         withContext(Dispatchers.IO) { api.pasar(id, PasarRequest(userId, if (directo) "directo" else "presentar", nota?.takeIf { it.isNotBlank() })) }
     suspend fun pase(id: Long): PaseDto = withContext(Dispatchers.IO) { api.pase(id) }
     suspend fun entrarReunion(meetingId: Long): LlamadaDto = withContext(Dispatchers.IO) { api.entrarReunion(meetingId) }
-    suspend fun colegas(): List<ColegaDto> = withContext(Dispatchers.IO) { api.colegas() }
+    suspend fun colegas(): List<ColegaDto> = withContext(Dispatchers.IO) {
+        try {
+            api.colegas()
+        } catch (e: HttpException) {
+            if (e.code() == 404) api.colegasChat() else throw e
+        }
+    }
 }

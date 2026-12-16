@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
+import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
 import org.junit.Assert.assertEquals
@@ -71,5 +72,47 @@ class LlamadaTextosTest {
     fun cadaLlamadaTieneSuNotificacion() {
         assertNotEquals(LlamadaTextos.idNotificacion(1), LlamadaTextos.idNotificacion(2))
         assertEquals(LlamadaTextos.idNotificacion(7), LlamadaTextos.idNotificacion(7))
+    }
+
+    private val equipo = listOf(
+        ColegaDto(id = 1, nombre = "Daniela Cruz", puesto = "RH"),
+        ColegaDto(id = 2, nombre = "Miguel Ángel Torres", puesto = "Director", area = "DIRECCION", areaNombre = "Dirección"),
+        ColegaDto(id = 3, nombre = "Liz Paredes", puesto = "Ventas", area = "COMERCIAL", areaNombre = "Clientes y cotizaciones"),
+        ColegaDto(id = 4, nombre = "Teresa Ruiz", puesto = "Soporte técnico", area = "SOPORTE", areaNombre = "Soporte"),
+        ColegaDto(id = 5, nombre = "Antonio Gómez", area = "SOPORTE", areaNombre = "Soporte", enLlamada = true),
+        ColegaDto(id = null, nombre = "Sin id"),
+    )
+
+    @Test
+    fun colegasPorAreaEnElOrdenDeLaWeb() {
+        val g = LlamadaTextos.gruposColegas(equipo, emptySet(), "")
+        assertEquals(listOf("Soporte", "Clientes y cotizaciones", "Dirección", "Todo el equipo"), g.map { it.nombre })
+        assertEquals(listOf(4L, 5L), g[0].gente.map { it.id })
+        assertEquals(listOf(1L), g[3].gente.map { it.id })
+    }
+
+    @Test
+    fun colegasSinQuienYaEstaYBuscaSinAcentos() {
+        val g = LlamadaTextos.gruposColegas(equipo, setOf(4L), "")
+        assertEquals(listOf(5L), g[0].gente.map { it.id })
+        assertEquals(listOf(2L), LlamadaTextos.gruposColegas(equipo, emptySet(), "angel").flatMap { it.gente }.map { it.id })
+        assertEquals(listOf(3L), LlamadaTextos.gruposColegas(equipo, emptySet(), "COTIZACIÓN").flatMap { it.gente }.map { it.id })
+        assertEquals(emptyList<Any>(), LlamadaTextos.gruposColegas(equipo, setOf(1L, 2L, 3L, 4L, 5L), ""))
+    }
+
+    @Test
+    fun colegasDeUnApiViejoVanEnTodoElEquipo() {
+        val viejo = listOf(ColegaDto(id = 9, nombre = "Rosa"), ColegaDto(id = 10, nombre = "Luis"))
+        val g = LlamadaTextos.gruposColegas(viejo, emptySet(), "")
+        assertEquals(listOf("Todo el equipo"), g.map { it.nombre })
+        assertEquals("libre", LlamadaTextos.detalleColega(viejo[0]))
+    }
+
+    @Test
+    fun detalleYNombreDePila() {
+        assertEquals("Soporte técnico · libre", LlamadaTextos.detalleColega(equipo[3]))
+        assertEquals("en otra llamada", LlamadaTextos.detalleColega(equipo[4]))
+        assertEquals("Miguel", LlamadaTextos.pila("  Miguel Ángel Torres"))
+        assertEquals("", LlamadaTextos.pila(null))
     }
 }

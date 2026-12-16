@@ -126,7 +126,7 @@ class CapturasLlamadasTest {
     fun vozEnCurso() = capturar("02-voz-en-curso.png") { pantallaVoz() }
 
     @Composable
-    private fun pantallaVoz() {
+    private fun pantallaVoz(camara: Boolean = false) {
         Fondo {
             EnCurso(
                 SesionLlamada(
@@ -134,7 +134,7 @@ class CapturasLlamadasTest {
                     llamada = llamadaCliente,
                     conectado = true,
                     microfono = true,
-                    camara = false,
+                    camara = camara,
                     contestadaMs = ahora - 134_000,
                     mosaico = listOf(
                         Cuadro("yo", "Tú", null, local = true, hablando = false),
@@ -202,48 +202,56 @@ class CapturasLlamadasTest {
     fun videoTabletaDePie() = capturar("08-tableta-de-pie-video.png") { pantallaVideo() }
 
     private val equipo = listOf(
-        ColegaDto(id = 910, nombre = "Teresa Ruiz"),
-        ColegaDto(id = 911, nombre = "Antonio Gómez"),
-        ColegaDto(id = 912, nombre = "Liz Paredes"),
-        ColegaDto(id = 913, nombre = "Miguel Ángel Torres"),
-        ColegaDto(id = 914, nombre = "Daniela Cruz"),
+        ColegaDto(id = 910, nombre = "Teresa Ruiz", puesto = "Soporte técnico", area = "SOPORTE", areaNombre = "Soporte", enLlamada = false),
+        ColegaDto(id = 911, nombre = "Antonio Gómez", puesto = "Técnico de campo", area = "SOPORTE", areaNombre = "Soporte", enLlamada = true),
+        ColegaDto(id = 912, nombre = "Liz Paredes", puesto = "Ventas", area = "COMERCIAL", areaNombre = "Clientes y cotizaciones", enLlamada = false),
+        ColegaDto(id = 913, nombre = "Miguel Ángel Torres", puesto = "Director", area = "DIRECCION", areaNombre = "Dirección", enLlamada = false),
+        ColegaDto(id = 914, nombre = "Daniela Cruz", puesto = "Recursos humanos", enLlamada = false),
+        ColegaDto(id = 915, nombre = "Luis Hernández", puesto = "Almacén", enLlamada = true),
     )
 
     @Test
-    fun agregarPersona() = capturar("04-agregar-persona.png") { hojaAgregar(pasar = null) }
+    fun agregarPersona() = capturar("04-agregar-persona.png") { hojaElegir("sumar", elegido = null) }
 
     @Test
-    fun pasarLlamada() = capturar("04b-pasar-presentar-o-directo.png") { hojaAgregar(pasar = equipo[0]) }
+    fun agregarElegido() = capturar("04a-agregar-elegido.png") { hojaElegir("sumar", elegido = equipo[2]) }
+
+    @Test
+    fun pasarLlamada() = capturar("04b-pasar-sin-elegir.png") { hojaElegir("pasar", elegido = null) }
+
+    @Test
+    fun pasarElegido() = capturar("04c-pasar-presentar-o-directo.png") { hojaElegir("pasar", elegido = equipo[0]) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun pasarElegido360() = capturar("04d-pasar-360.png") { hojaElegir("pasar", elegido = equipo[0]) }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-land-xxhdpi")
+    fun pasarHorizontal() = capturar("04e-pasar-horizontal.png") { hojaElegir("pasar", elegido = equipo[0]) }
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun vozConCamara360() = capturar("02b-voz-360-seis-botones.png") { pantallaVoz(camara = true) }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun hojaAgregar(pasar: ColegaDto?) {
+    private fun hojaElegir(modo: String, elegido: ColegaDto?) {
         Fondo { Box(Modifier.fillMaxSize()) }
-        if (pasar != null) {
-            // Hoja y diálogo a la vez no quedan quietos en la JVM: la hoja se pinta en su sitio, sin su ventana.
-            Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
-                Column(
-                    Modifier
-                        .background(Superficie, androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                        .padding(top = 28.dp),
-                ) {
-                    AgregarPersona(llamadaId = 41, yaEstan = setOf(900L, 901L), repo = LlamadasRepository(compose.activity), colegasIniciales = equipo, pasarInicial = pasar) {}
-                }
-            }
-            return
-        }
         // Igual que EnCurso: la hoja oscura sobre la llamada.
         ModalBottomSheet(
             onDismissRequest = {},
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = Superficie,
+            sheetMaxWidth = 640.dp,
         ) {
             AgregarPersona(
                 llamadaId = 41,
+                modo = modo,
                 yaEstan = setOf(900L, 901L),
                 repo = LlamadasRepository(compose.activity),
                 colegasIniciales = equipo,
-                pasarInicial = pasar,
+                elegidoInicial = elegido,
             ) {}
         }
     }

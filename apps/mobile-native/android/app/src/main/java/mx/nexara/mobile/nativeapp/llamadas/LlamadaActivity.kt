@@ -54,6 +54,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.automirrored.filled.PhoneForwarded
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -62,7 +67,6 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -296,6 +300,8 @@ private val Texto = Color(0xFFEEF2F7)
 private val Tenue = Color(0xFFA3ACBA)
 private val Tenue2 = Color(0xFF8D97A8)
 private val Habla = Color(0xFF2FAE92)
+/** Punto de «en otra llamada» en Agregar/Pasar (el verde es «libre»). */
+private val Ocupado = Color(0xFFF2C14E)
 private val Accion = Color(0xFF17806A)
 private val Coral = Color(0xFFE0694A)
 private val CoralTexto = Color(0xFFF29478)
@@ -511,7 +517,8 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
             ahora = System.currentTimeMillis()
         }
     }
-    var agregar by remember { mutableStateOf(false) }
+    // "sumar" o "pasar": abre la hoja para elegir a quién (null = cerrada).
+    var elegir by remember { mutableStateOf<String?>(null) }
     val yoId = remember { repo.yoId() }
     val titulo = l?.let { LlamadaTextos.titulo(it, yoId) } ?: "Llamada"
     val cuadros = sesion.mosaico.ifEmpty {
@@ -591,7 +598,9 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
         val forma = RoundedCornerShape(28.dp)
         val botones = @Composable {
             val silenciado = !sesion.microfono
-            val tam = if (vertical && baja) 46 else 54
+            // Con cámara son seis botones: en un teléfono de 360 dp bajan un poco para no apretarse.
+            val muchos = sesion.camara && l?.origen != "REUNION"
+            val tam = if (vertical && baja) 46 else if (muchos && !vertical) 48 else 54
             BotonRedondo(
                 if (sesion.microfono) Icons.Filled.Mic else Icons.Filled.MicOff,
                 if (sesion.microfono) "Silenciar" else "Activar",
@@ -611,7 +620,10 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
                 conEtiqueta = !(vertical && baja),
             ) { LlamadaEnCurso.alternarCamara() }
             if (sesion.camara) BotonRedondo(Icons.Filled.Cameraswitch, "Voltear", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { LlamadaEnCurso.voltearCamara() }
-            if (l?.origen != "REUNION") BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { agregar = true }
+            if (l?.origen != "REUNION") {
+                BotonRedondo(Icons.Filled.PersonAdd, "Agregar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { elegir = "sumar" }
+                BotonRedondo(Icons.AutoMirrored.Filled.PhoneForwarded, "Pasar", Vidrio, tam, sesion.conectado, conEtiqueta = !(vertical && baja)) { elegir = "pasar" }
+            }
             BotonRedondo(Icons.Filled.CallEnd, "Colgar", Coral, tam, tinta = Color.White, conEtiqueta = !(vertical && baja)) {
                 LlamadaEnCurso.colgar(ctx)
                 onCerrar()
@@ -650,9 +662,12 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
         }
     }
 
-    if (agregar && l?.id != null) {
-        ModalBottomSheet(onDismissRequest = { agregar = false }, containerColor = Superficie, scrimColor = Color(0x99000000), sheetMaxWidth = 640.dp) {
-            AgregarPersona(l.id, l.participantes.orEmpty().mapNotNull { it.userId }.toSet(), repo) { agregar = false }
+    val modo = elegir
+    if (modo != null && l?.id != null) {
+        ModalBottomSheet(onDismissRequest = { elegir = null }, containerColor = Superficie, scrimColor = Color(0x99000000), sheetMaxWidth = 640.dp) {
+            // Quien ya está dentro o sonando no sale en la lista (igual que la web).
+            val dentro = l.participantes.orEmpty().filter { it.estado == "DENTRO" || it.estado == "SONANDO" }.mapNotNull { it.userId }.toSet() + yoId
+            AgregarPersona(l.id, modo, dentro, repo) { elegir = null }
         }
     }
 }
@@ -715,17 +730,26 @@ private fun Video(track: VideoTrack, sala: Room, espejo: Boolean, modifier: Modi
 
 /** Botón en pastilla de la llamada: claro (principal), vidrio o solo borde. Sin verde de marca. */
 @Composable
-private fun Pastilla(texto: String, relleno: Color, tinta: Color, borde: Color? = null, onClick: () -> Unit) {
+private fun Pastilla(
+    texto: String,
+    relleno: Color,
+    tinta: Color,
+    borde: Color? = null,
+    habilitado: Boolean = true,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Box(
-        Modifier
-            .heightIn(min = 40.dp)
+        modifier
+            .heightIn(min = 44.dp)
+            .alpha(if (habilitado) 1f else 0.45f)
             .clip(CircleShape)
             .background(relleno)
             .then(if (borde != null) Modifier.border(1.dp, borde, CircleShape) else Modifier)
-            .clickable(onClick = onClick)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(texto, color = tinta, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(texto, color = tinta, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
@@ -744,96 +768,173 @@ private fun coloresCampo() = OutlinedTextFieldDefaults.colors(
 @Composable
 internal fun AgregarPersona(
     llamadaId: Long,
+    /** "sumar" (Agregar a la llamada) o "pasar" (Pasar llamada a…), como `ElegirPersona` de la web. */
+    modo: String,
     yaEstan: Set<Long>,
     repo: LlamadasRepository,
-    // Solo para capturas en la JVM: equipo ya cargado y la ventana de «Pasar» abierta. En la app van nulos.
+    // Solo para capturas en la JVM: equipo ya cargado y alguien ya elegido. En la app van nulos.
     colegasIniciales: List<ColegaDto>? = null,
-    pasarInicial: ColegaDto? = null,
+    elegidoInicial: ColegaDto? = null,
     cerrar: () -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
+    val pasar = modo == "pasar"
     var colegas by remember { mutableStateOf(colegasIniciales) }
     var buscar by remember { mutableStateOf("") }
-    var pasarA by remember { mutableStateOf(pasarInicial) }
+    var elegido by remember { mutableStateOf(elegidoInicial) }
+    var nota by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { if (colegas == null) colegas = runCatching { repo.colegas() }.getOrElse { aviso = "No se pudo cargar al equipo."; emptyList() } }
+    val grupos = remember(colegas, buscar, yaEstan) { LlamadaTextos.gruposColegas(colegas.orEmpty(), yaEstan, buscar) }
+    val pila = LlamadaTextos.pila(elegido?.nombre)
 
+    fun enviar(directo: Boolean) {
+        val c = elegido ?: return
+        val id = c.id ?: return
+        enviando = true
+        aviso = null
+        alcance.launch {
+            runCatching { if (pasar) repo.pasar(llamadaId, id, directo = directo, nota = nota) else repo.sumar(llamadaId, id) }
+                .onSuccess { cerrar() }
+                .onFailure { aviso = LlamadaTextos.error(it.message) }
+            enviando = false
+        }
+    }
+
+    // Teléfono acostado: la lista a la izquierda y la nota con los botones a la derecha, para que la lista no se aplaste.
+    val lado = acostada()
+    val listaGente = @Composable { mod: Modifier ->
+        LazyColumn(mod) {
+            when {
+                colegas == null -> item { Text("Cargando…", color = Tenue, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp)) }
+                grupos.isEmpty() -> item {
+                    Text(if (buscar.isNotBlank()) "Nadie con ese nombre." else "Todo el equipo ya está en la llamada.", color = Tenue, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp))
+                }
+            }
+            grupos.forEach { g ->
+                item(key = "g-${g.nombre}") {
+                    Text(
+                        g.nombre.uppercase(),
+                        color = Tenue2,
+                        fontSize = 11.sp,
+                        fontFamily = Mono,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+                    )
+                }
+                items(g.gente, key = { "c-${it.id}" }) { c ->
+                    val esEl = elegido?.id == c.id
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (esEl) Vidrio else Color.Transparent)
+                            .selectable(selected = esEl, role = Role.RadioButton) { elegido = c }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box {
+                            Avatar(c.nombre.orEmpty(), 40)
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(if (c.enLlamada == true) Ocupado else Habla)
+                                    .border(2.dp, Superficie, CircleShape),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.nombre.orEmpty(), color = Texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(LlamadaTextos.detalleColega(c), color = Tenue, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (esEl) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Elegido",
+                                color = Habla,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(CircleShape).background(Habla.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val acciones = @Composable {
+        if (pasar) {
+            OutlinedTextField(
+                value = nota,
+                onValueChange = { nota = it.take(160) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = coloresCampo(),
+                placeholder = { Text("Nota para quien recibe (opcional)") },
+            )
+            Spacer(Modifier.height(10.dp))
+            val listo = elegido != null && !enviando
+            // Acostado la columna es angosta: un botón debajo del otro para que no se corte «Presentar primero».
+            if (lado) {
+                Pastilla("Presentar primero", Claro, Tinta, habilitado = listo, modifier = Modifier.fillMaxWidth()) { enviar(directo = false) }
+                Spacer(Modifier.height(10.dp))
+                Pastilla("Pasar directo", Color.Transparent, Texto, Linea2, habilitado = listo, modifier = Modifier.fillMaxWidth()) { enviar(directo = true) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Pastilla("Presentar primero", Claro, Tinta, habilitado = listo, modifier = Modifier.weight(1f)) { enviar(directo = false) }
+                    Pastilla("Pasar directo", Color.Transparent, Texto, Linea2, habilitado = listo, modifier = Modifier.weight(1f)) { enviar(directo = true) }
+                }
+            }
+            Text(
+                if (elegido != null) {
+                    "«Presentar primero»: a $pila le suena con el resumen y tú sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste."
+                } else {
+                    "Elige a quién. «Presentar primero» te deja hablar con esa persona antes de soltar la llamada; «Pasar directo» la manda de una vez."
+                },
+                color = Tenue,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        } else {
+            Pastilla(
+                if (elegido != null) "Llamar a $pila ahora" else "Elige a quién agregar",
+                Claro,
+                Tinta,
+                habilitado = elegido != null && !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { enviar(directo = false) }
+        }
+        aviso?.let { Text(it, color = CoralTexto, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-        Text("Agregar o pasar la llamada", color = Texto, fontSize = 20.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold)
+        Text(if (pasar) "Pasar llamada a…" else "Agregar a la llamada", color = Texto, fontSize = 20.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(14.dp))
         OutlinedTextField(
             value = buscar,
             onValueChange = { buscar = it },
-            placeholder = { Text("Buscar persona") },
+            placeholder = { Text("Buscar persona o área") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Tenue) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = coloresCampo(),
             modifier = Modifier.fillMaxWidth(),
         )
-        aviso?.let { Text(it, color = CoralTexto, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
-        val lista = colegas.orEmpty().filter { it.id != null && it.id !in yaEstan && (buscar.isBlank() || it.nombre.orEmpty().contains(buscar, ignoreCase = true)) }.take(40)
-        Spacer(Modifier.height(6.dp))
-        LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
-            items(lista, key = { it.id!! }) { c ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(c.nombre.orEmpty(), 42)
-                    Spacer(Modifier.width(12.dp))
-                    Text(c.nombre.orEmpty(), color = Texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.width(8.dp))
-                    Pastilla("Agregar", Vidrio, Texto) {
-                        alcance.launch {
-                            runCatching { repo.sumar(llamadaId, c.id!!) }
-                                .onSuccess { cerrar() }
-                                .onFailure { aviso = LlamadaTextos.error(it.message) }
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Pastilla("Pasar", Color.Transparent, Texto, Linea2) { pasarA = c }
-                }
+        if (lado) {
+            Row(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                listaGente(Modifier.weight(1f).heightIn(max = 400.dp))
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.width(300.dp).verticalScroll(rememberScrollState()).padding(top = 12.dp)) { acciones() }
             }
+        } else {
+            listaGente(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 400.dp))
+            Spacer(Modifier.height(12.dp))
+            acciones()
         }
-    }
-
-    pasarA?.let { c ->
-        var nota by remember(c.id) { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { pasarA = null },
-            containerColor = Superficie,
-            shape = RoundedCornerShape(28.dp),
-            titleContentColor = Texto,
-            textContentColor = Tenue,
-            title = { Text("Pasar a ${c.nombre.orEmpty().substringBefore(' ')}", fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp) },
-            text = {
-                Column {
-                    Text("«Presentar primero»: sigues en la llamada hasta que te despidas. «Pasar directo»: sales en cuanto conteste.", fontSize = 15.sp, lineHeight = 21.sp)
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedTextField(
-                        value = nota,
-                        onValueChange = { nota = it.take(300) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = coloresCampo(),
-                        placeholder = { Text("Nota para quien recibe (opcional)") },
-                    )
-                }
-            },
-            confirmButton = {
-                Pastilla("Presentar primero", Claro, Tinta) {
-                    pasarA = null
-                    alcance.launch {
-                        runCatching { repo.pasar(llamadaId, c.id!!, directo = false, nota = nota) }.onSuccess { cerrar() }.onFailure { aviso = LlamadaTextos.error(it.message) }
-                    }
-                }
-            },
-            dismissButton = {
-                Pastilla("Pasar directo", Color.Transparent, Texto, Linea2) {
-                    pasarA = null
-                    alcance.launch {
-                        runCatching { repo.pasar(llamadaId, c.id!!, directo = true, nota = nota) }.onSuccess { cerrar() }.onFailure { aviso = LlamadaTextos.error(it.message) }
-                    }
-                }
-            },
-        )
     }
 }

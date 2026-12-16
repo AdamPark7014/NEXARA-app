@@ -53,9 +53,13 @@ interface LlamadasApi {
     @POST("llamadas/reuniones/{meetingId}/entrar")
     suspend fun entrarReunion(@Path("meetingId") meetingId: Long): LlamadaDto
 
-    /** La gente del equipo, para agregar o pasar la llamada. */
-    @GET("chat/colleagues?todos=1")
+    /** La gente para agregar o pasar la llamada: su área de llamadas y si está en otra llamada (desde a90c31a). */
+    @GET("llamadas/colegas")
     suspend fun colegas(): List<ColegaDto>
+
+    /** Respaldo para un API anterior a `llamadas/colegas` (404): solo nombre y foto. */
+    @GET("chat/colleagues?todos=1")
+    suspend fun colegasChat(): List<ColegaDto>
 }
 
 data class EstadoLlamadasDto(
@@ -107,4 +111,13 @@ data class SumarRequest(val userId: Long)
 
 data class PasarRequest(val userId: Long, val modo: String, val nota: String? = null)
 
-data class ColegaDto(val id: Long? = null, val nombre: String? = null, val avatarUrl: String? = null)
+data class ColegaDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val avatarUrl: String? = null,
+    val puesto: String? = null,
+    /** SOPORTE, COMERCIAL, DIRECCION o null (resto del equipo). */
+    val area: String? = null,
+    val areaNombre: String? = null,
+    val enLlamada: Boolean? = null,
+)
