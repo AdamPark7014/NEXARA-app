@@ -19,6 +19,19 @@
   color: var(--ui-fg-2);
 }
 
+/* «Por cantidades»: cada cantidad es un campo corto con su etiqueta arriba. */
+.cantidad {
+  display: grid;
+  gap: 2px;
+  width: 92px;
+  min-width: 0;
+}
+
+.cantidadT {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+}
+
 .chip:is(button) {
   border-radius: var(--ui-radius-pill);
 }

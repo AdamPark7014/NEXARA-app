@@ -286,6 +286,59 @@ export async function obtenerCamposEvidencia(token: string, activityId: number):
   return Array.isArray(data) ? data : [];
 }
 
+/** Cantidades del día con las que el servidor propone los puntos a fotografiar. */
+export type CantidadesEvidencia = { camaras: number; cableM: number; tuberiaM: number; nvr: number; racks: number };
+
+export type PropuestaEstandar = {
+  /** Largo máximo de tramo que usó (Parámetros › Evidencias). */
+  tramoMaxM: number;
+  total: number;
+  tope: number;
+  cabe: boolean;
+  campos: Array<{ nombre: string; momentos: Momento[]; notas: string | null }>;
+  /** Qué hacer cuando no cabe en una actividad. */
+  aviso: string | null;
+};
+
+/**
+ * Evidencia estándar (Adam, 14-12-2026): antes y después por cámara, cable y tubería por tramo, NVR y racks.
+ * La regla vive en el servidor (`POST activities/evidencia-estandar`); no guarda nada.
+ */
+export async function proponerCamposEstandar(token: string, cantidades: CantidadesEvidencia): Promise<PropuestaEstandar> {
+  const data = await erpFetch<PropuestaEstandar | null>("activities/evidencia-estandar", token, {
+    method: "POST",
+    body: JSON.stringify(cantidades),
+  });
+  if (!data || !Array.isArray(data.campos)) throw new Error("No se pudieron generar los puntos.");
+  return data;
+}
+
+/**
+ * Suma una propuesta a lo que ya hay en el editor: no repite nombres, no toca lo existente y no pasa del tope.
+ * `sinLugar` = puntos propuestos que ya no cupieron.
+ */
+export function sumarPropuesta(
+  actuales: readonly CampoBorrador[],
+  propuestos: PropuestaEstandar["campos"],
+): { filas: CampoBorrador[]; agregados: number; sinLugar: number } {
+  const usados = new Set(actuales.map((f) => claveDeNombre(f.nombre)));
+  const filas = [...actuales];
+  let agregados = 0;
+  let sinLugar = 0;
+  for (const p of propuestos) {
+    const clave = claveDeNombre(p.nombre);
+    if (!clave || usados.has(clave)) continue;
+    if (filas.length >= MAX_CAMPOS) {
+      sinLugar += 1;
+      continue;
+    }
+    usados.add(clave);
+    filas.push({ ...campoVacio(p.nombre, p.momentos), notas: p.notas ?? "" });
+    agregados += 1;
+  }
+  return { filas, agregados, sinLugar };
+}
+
 /** Reemplaza la lista completa. Mandar `[]` deja la actividad sin campos (vuelve a fotos libres). */
 export async function definirCamposEvidencia(
   token: string,

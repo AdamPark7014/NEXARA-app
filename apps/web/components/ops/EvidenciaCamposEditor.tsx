@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeMotionOutlinedIcon from "@mui/icons-material/AutoAwesomeMotionOutlined";
 import CheckIcon from "@mui/icons-material/Check";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import {
@@ -14,11 +15,16 @@ import {
   campoVacio,
   nombreLibre,
   ordenarMomentos,
+  proponerCamposEstandar,
+  sumarPropuesta,
   type CampoBorrador,
+  type CantidadesEvidencia,
   type ErroresCampos,
   type Momento,
 } from "@/lib/evidencia-campos";
 import { Button, Input } from "@/components/base";
+import { useUser } from "@/components/UserContext";
+import { contar } from "@/lib/plural";
 import s from "./EvidenciaCamposEditor.module.css";
 
 type Props = {
@@ -29,6 +35,21 @@ type Props = {
   disabled?: boolean;
 };
 
+/** Las cantidades del día, en el orden en que se dictan. La regla de los tramos vive en el servidor. */
+const CANTIDADES: ReadonlyArray<{ clave: keyof CantidadesEvidencia; etiqueta: string }> = [
+  { clave: "camaras", etiqueta: "Cámaras" },
+  { clave: "cableM", etiqueta: "Cable (m)" },
+  { clave: "tuberiaM", etiqueta: "Tubería (m)" },
+  { clave: "nvr", etiqueta: "NVR" },
+  { clave: "racks", etiqueta: "Racks" },
+];
+
+const SIN_CANTIDADES: Record<keyof CantidadesEvidencia, string> = { camaras: "", cableM: "", tuberiaM: "", nvr: "", racks: "" };
+
+const aNumero = (v: string): number => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
 
 /**
  * Editor de «qué hay que fotografiar»: una fila por cosa (Cámara 1, Rack…) con los momentos
@@ -38,6 +59,52 @@ export default function EvidenciaCamposEditor({ value, onChange, errores, disabl
   const idBase = useId();
   const [enfocar, setEnfocar] = useState<string | null>(null);
   const lleno = value.length >= MAX_CAMPOS;
+  const token = (useUser() as { token?: string | null } | undefined)?.token ?? null;
+  const [cantidades, setCantidades] = useState(SIN_CANTIDADES);
+  const [generando, setGenerando] = useState(false);
+  const [resultado, setResultado] = useState<{ tono: "ok" | "error"; texto: string } | null>(null);
+  const pedidas: CantidadesEvidencia = {
+    camaras: aNumero(cantidades.camaras),
+    cableM: aNumero(cantidades.cableM),
+    tuberiaM: aNumero(cantidades.tuberiaM),
+    nvr: aNumero(cantidades.nvr),
+    racks: aNumero(cantidades.racks),
+  };
+  const hayCantidades = Object.values(pedidas).some((n) => n > 0);
+
+  /** Pide al servidor los puntos de esas cantidades y los suma a la lista, sin tocar lo que ya había. */
+  const generar = async () => {
+    if (!token || !hayCantidades || generando) return;
+    setGenerando(true);
+    setResultado(null);
+    try {
+      const propuesta = await proponerCamposEstandar(token, pedidas);
+      if (!propuesta.cabe) {
+        setResultado({ tono: "error", texto: propuesta.aviso ?? "Son más puntos de los que caben en una actividad." });
+        return;
+      }
+      const suma = sumarPropuesta(value, propuesta.campos);
+      if (suma.agregados > 0) onChange(suma.filas);
+      if (suma.sinLugar > 0) {
+        setResultado({
+          tono: "error",
+          texto: `Solo cupieron ${suma.agregados} de ${suma.agregados + suma.sinLugar}: la actividad admite ${MAX_CAMPOS} puntos. Divide el trabajo en más actividades.`,
+        });
+      } else if (suma.agregados === 0) {
+        setResultado({ tono: "ok", texto: "Esos puntos ya estaban en la lista." });
+      } else {
+        setResultado({
+          tono: "ok",
+          texto: `Se agregaron ${contar(suma.agregados, "punto", "puntos")}, cada uno con su antes y su después.`,
+        });
+        setCantidades(SIN_CANTIDADES);
+      }
+    } catch (e) {
+      setResultado({ tono: "error", texto: e instanceof Error && e.message ? e.message : "No se pudieron generar los puntos." });
+    } finally {
+      setGenerando(false);
+    }
+  };
 
   useEffect(() => {
     if (!enfocar) return;
@@ -93,6 +160,40 @@ export default function EvidenciaCamposEditor({ value, onChange, errores, disabl
           </Button>
         ))}
       </div>
+
+      {/* Evidencia estándar (Adam, 14-12-2026): antes y después por cámara; cable y tubería por tramo; NVR y racks. */}
+      <div className={s.rapido} role="group" aria-label="Generar puntos por cantidades">
+        <span className={s.rapidoT}>Por cantidades:</span>
+        {CANTIDADES.map((c) => (
+          <label key={c.clave} className={s.cantidad}>
+            <span className={s.cantidadT}>{c.etiqueta}</span>
+            <Input
+              controlSize="sm"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              aria-label={c.etiqueta}
+              value={cantidades[c.clave]}
+              disabled={disabled || generando}
+              onChange={(e) => setCantidades((prev) => ({ ...prev, [c.clave]: e.target.value }))}
+            />
+          </label>
+        ))}
+        <Button
+          size="sm"
+          disabled={disabled || !hayCantidades || !token}
+          loading={generando}
+          iconStart={<AutoAwesomeMotionOutlinedIcon fontSize="inherit" />}
+          onClick={() => void generar()}
+        >
+          Generar puntos
+        </Button>
+      </div>
+      {resultado ? (
+        <p role={resultado.tono === "error" ? "alert" : "status"} className={resultado.tono === "error" ? s.error : s.cuenta}>
+          {resultado.texto}
+        </p>
+      ) : null}
 
       {value.length > 0 ? (
         <ol className={s.filas}>
