@@ -22,6 +22,7 @@ import {
   condicionPideExplicacion,
   condicionPideFoto,
   deliverToolRequest,
+  paraQueSePide,
   returnToolRequest,
   toolRequestStatusLabel,
   type CondicionDevolucion,
@@ -528,7 +529,7 @@ export function VisorEvidencia({ prestamo, onCerrar }: { prestamo: ToolRequestRo
             prestamo.deliveryDate ? `Salió el ${fechaHora(prestamo.deliveryDate)}` : "Todavía no se entrega",
             prestamo.deliveredByName ? `La entregó ${prestamo.deliveredByName}` : "",
             prestamo.pickedUpByName ? `La recogió ${prestamo.pickedUpByName}` : "",
-            prestamo.activityLabel ? `Para ${prestamo.activityLabel}` : "",
+            prestamo.propositoLabel || prestamo.activityLabel ? `Para ${paraQueSePide(prestamo)}` : "",
           ]}
           vacio={prestamo.deliveryDate ? "Se entregó sin fotos." : "Las fotos se toman al entregar."}
         />

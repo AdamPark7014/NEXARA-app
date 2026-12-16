@@ -28,6 +28,7 @@ import { toast } from "@/components/Toast";
 import { formatApiError } from "@/lib/erp-api";
 import {
   listMyToolRequests,
+  paraQueSePide,
   requestToolRenewal,
   toolRequestStatusLabel,
   toolRequestStatusVariant,
@@ -159,7 +160,7 @@ export default function MisPrestamos() {
           <span className={s.tenue}>
             {r.model} · Serie {r.serialNumber}
           </span>
-          <span className={s.tenue}>{r.activityLabel ?? "Préstamo suelto"}</span>
+          <span className={s.tenue}>{paraQueSePide(r)}</span>
         </span>
       ),
     },

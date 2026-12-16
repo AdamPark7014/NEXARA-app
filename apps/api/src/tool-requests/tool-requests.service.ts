@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
+import { DESTINOS_GASTO, ETIQUETA_DESTINO, limpiarDestino, type DestinoGasto } from '../viaticos/destino-gasto.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { PERMISSIONS } from '../common/permissions.js';
@@ -67,7 +68,27 @@ export interface CreateToolRequestDto {
    * particulares». null = préstamo suelto, sin OT.
    */
   activityId?: number | null;
+  /**
+   * Propósito (Adam, 14-12-2026: «pide con propósito (proyecto, servicio)»): los mismos tres
+   * destinos que viáticos y vehículos. Sin él la solicitud sigue siendo válida (apps viejas).
+   */
+  destino?: string | null;
+  proyectoId?: number | null;
+  servicioClienteId?: number | null;
 }
+
+/** Lo que el formulario ofrece en «¿Para qué es?». */
+export type DestinosParaSolicitud = {
+  destinos: Array<{ clave: DestinoGasto; etiqueta: string }>;
+  proyectos: Array<{ id: number; title: string }>;
+  servicios: Array<{ id: number; nombre: string }>;
+};
+
+/** Con qué se lee el propósito en cada lista: nombre del proyecto o del cliente de servicio. */
+const PROPOSITO_INCLUDE = {
+  proyecto: { select: { id: true, title: true } },
+  servicioCliente: { select: { id: true, nombre: true } },
+} as const;
 
 /** Una OT del selector «¿para qué actividad?» del formulario de solicitud. */
 export type ActividadSolicitable = {
@@ -233,12 +254,17 @@ export class ToolRequestsService {
       tenantId,
     );
 
+    const proposito = await this.resolverPropositoDeSolicitud(data, tenantId);
+
     const toolRequest = await this.prisma.toolRequest.create({
       data: {
         companyId: tenantId,
         usuarioId: data.usuarioId,
         inventoryItemId,
         activityId,
+        destino: proposito?.destino ?? null,
+        proyectoId: proposito?.proyectoId ?? null,
+        servicioClienteId: proposito?.servicioClienteId ?? null,
         toolName,
         model,
         serialNumber,
@@ -259,6 +285,7 @@ export class ToolRequestsService {
           },
         },
         activity: { select: { id: true, anNumber: true, titulo: true } },
+        ...PROPOSITO_INCLUDE,
       },
     });
 
@@ -271,6 +298,63 @@ export class ToolRequestsService {
     );
 
     return toolRequest;
+  }
+
+  /**
+   * Para qué se pide: proyecto, servicio u operativo, con la misma regla que viáticos y vehículos
+   * (`limpiarDestino`). El proyecto y el cliente de servicio se buscan en la empresa: no se puede
+   * cargar un préstamo a algo ajeno ni a un cliente archivado. Sin destino devuelve null.
+   */
+  private async resolverPropositoDeSolicitud(
+    data: Pick<CreateToolRequestDto, 'destino' | 'proyectoId' | 'servicioClienteId'>,
+    tenantId: number,
+  ) {
+    const proposito = limpiarDestino({
+      destino: data.destino,
+      proyectoId: data.proyectoId,
+      servicioClienteId: data.servicioClienteId,
+    });
+    if (!proposito) return null;
+
+    if (proposito.proyectoId) {
+      const proyecto = await this.prisma.operationalProject.findFirst({
+        where: { id: proposito.proyectoId, companyId: tenantId },
+        select: { id: true },
+      });
+      if (!proyecto) throw new BadRequestException('Proyecto no encontrado');
+    }
+    if (proposito.servicioClienteId) {
+      const cliente = await this.prisma.servicioCliente.findFirst({
+        where: { id: proposito.servicioClienteId, companyId: tenantId, archivadoEn: null },
+        select: { id: true },
+      });
+      if (!cliente) throw new BadRequestException('Cliente de servicio no encontrado');
+    }
+    return proposito;
+  }
+
+  /** Opciones de «¿Para qué es?»: proyectos vivos y clientes de servicio vigentes de la empresa. */
+  async destinosParaSolicitud(companyId?: number | null): Promise<DestinosParaSolicitud> {
+    const tenantId = requireCompanyId(companyId);
+    const [proyectos, servicios] = await Promise.all([
+      this.prisma.operationalProject.findMany({
+        where: { companyId: tenantId, status: { in: ['ACTIVE', 'PLANNED'] } },
+        select: { id: true, title: true },
+        orderBy: { title: 'asc' },
+        take: 300,
+      }),
+      this.prisma.servicioCliente.findMany({
+        where: { companyId: tenantId, archivadoEn: null },
+        select: { id: true, nombre: true },
+        orderBy: { nombre: 'asc' },
+        take: 300,
+      }),
+    ]);
+    return {
+      destinos: DESTINOS_GASTO.map((clave) => ({ clave, etiqueta: ETIQUETA_DESTINO[clave] })),
+      proyectos,
+      servicios,
+    };
   }
 
   /**
@@ -350,6 +434,7 @@ export class ToolRequestsService {
       },
       approver: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       activity: { select: { id: true, anNumber: true, titulo: true } },
+      ...PROPOSITO_INCLUDE,
       deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
       receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
@@ -397,6 +482,7 @@ export class ToolRequestsService {
           },
         },
         activity: { select: { id: true, anNumber: true, titulo: true } },
+        ...PROPOSITO_INCLUDE,
         deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
         receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
@@ -623,6 +709,7 @@ export class ToolRequestsService {
           },
         },
         activity: { select: { id: true, anNumber: true, titulo: true } },
+        ...PROPOSITO_INCLUDE,
       },
     });
 
@@ -660,6 +747,7 @@ export class ToolRequestsService {
       include: {
         usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
+        ...PROPOSITO_INCLUDE,
         inventoryItem: { select: { id: true, toolName: true, model: true, serialNumber: true } },
       },
     });
@@ -694,6 +782,7 @@ export class ToolRequestsService {
       include: {
         usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
+        ...PROPOSITO_INCLUDE,
       },
       orderBy: { approvalDate: 'desc' },
       take: 200,
@@ -772,6 +861,7 @@ export class ToolRequestsService {
             },
           },
           activity: { select: { id: true, anNumber: true, titulo: true } },
+          ...PROPOSITO_INCLUDE,
         },
       });
 
@@ -1139,6 +1229,7 @@ export class ToolRequestsService {
         include: {
           usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
           activity: { select: { id: true, anNumber: true, titulo: true } },
+          ...PROPOSITO_INCLUDE,
         },
         orderBy: { requestDate: 'desc' },
       }),

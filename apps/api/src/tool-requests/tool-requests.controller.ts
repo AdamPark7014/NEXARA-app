@@ -437,6 +437,13 @@ export class ToolRequestsController {
     return this.toolRequestsService.actividadesParaSolicitud(user.id, companyId);
   }
 
+  /** «¿Para qué es?»: proyecto, servicio u operativo, con los proyectos y clientes que se pueden elegir. */
+  @Get('destinos')
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_REQUEST, PERMISSIONS.TOOLS_VIEW] })
+  async destinos(@CurrentCompanyId() companyId: number | null) {
+    return this.toolRequestsService.destinosParaSolicitud(companyId);
+  }
+
   /** Lo que el almacén tiene pendiente de entregar. */
   @Get('pickup/pendientes')
   @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })

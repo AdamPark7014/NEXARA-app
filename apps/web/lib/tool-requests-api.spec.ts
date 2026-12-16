@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deliverToolRequest, normalizeToolRequestRow, returnToolRequest } from "./tool-requests-api";
+import {
+  deliverToolRequest,
+  fetchDestinosHerramienta,
+  normalizeToolRequestRow,
+  paraQueSePide,
+  propositoParaEnviar,
+  returnToolRequest,
+} from "./tool-requests-api";
 
 function foto(nombre: string) {
   return new File(["x"], nombre, { type: "image/jpeg" });
@@ -102,5 +109,81 @@ describe("Fila de préstamo", () => {
     expect(fila.returnPhotos).toEqual([]);
     expect(fila.returnCondition).toBeNull();
     expect(fila.deliveredByName).toBeNull();
+  });
+});
+
+describe("Herramienta con propósito (punto 10.5, 14-12-2026)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("la fila dice para qué proyecto es", () => {
+    const fila = normalizeToolRequestRow({
+      id: 5,
+      destino: "PROYECTO",
+      proyecto: { id: 9, title: "IPADE · Renovación CCTV" },
+    });
+    expect(fila.propositoLabel).toBe("Proyecto · IPADE · Renovación CCTV");
+  });
+
+  it("la fila dice para qué cliente de servicio es, o que es operativo", () => {
+    expect(
+      normalizeToolRequestRow({ id: 5, destino: "SERVICIO", servicioCliente: { id: 4, nombre: "TASK US" } })
+        .propositoLabel,
+    ).toBe("Servicio · TASK US");
+    expect(normalizeToolRequestRow({ id: 5, destino: "OPERATIVO" }).propositoLabel).toBe("Operativo");
+  });
+
+  it("una solicitud vieja, sin propósito, no inventa uno", () => {
+    expect(normalizeToolRequestRow({ id: 5 }).propositoLabel).toBeNull();
+    expect(normalizeToolRequestRow({ id: 5, destino: "RARO" }).propositoLabel).toBeNull();
+  });
+
+  it("«para qué se pide» junta propósito y actividad, y sin ninguno dice préstamo suelto", () => {
+    expect(paraQueSePide({ propositoLabel: "Proyecto · IPADE", activityLabel: "AN-120 · Día 1" })).toBe(
+      "Proyecto · IPADE · AN-120 · Día 1",
+    );
+    expect(paraQueSePide({ propositoLabel: null, activityLabel: "AN-120 · Día 1" })).toBe("AN-120 · Día 1");
+    expect(paraQueSePide({ propositoLabel: "Operativo", activityLabel: null })).toBe("Operativo");
+    expect(paraQueSePide({ propositoLabel: null, activityLabel: null })).toBe("Préstamo suelto");
+  });
+
+  it("al enviar: proyecto pide proyecto y servicio pide cliente", () => {
+    expect(propositoParaEnviar({ destino: "", proyectoId: "", servicioClienteId: "" })).toEqual({
+      error: "Elige para qué es: proyecto, servicio u operativo",
+    });
+    expect(propositoParaEnviar({ destino: "PROYECTO", proyectoId: "", servicioClienteId: "4" })).toEqual({
+      error: "Elige el proyecto",
+    });
+    expect(propositoParaEnviar({ destino: "SERVICIO", proyectoId: "9", servicioClienteId: "" })).toEqual({
+      error: "Elige el cliente de servicio",
+    });
+  });
+
+  it("al enviar: manda solo la liga de su destino", () => {
+    expect(propositoParaEnviar({ destino: "PROYECTO", proyectoId: "9", servicioClienteId: "4" })).toEqual({
+      cuerpo: { destino: "PROYECTO", proyectoId: 9, servicioClienteId: null },
+    });
+    expect(propositoParaEnviar({ destino: "SERVICIO", proyectoId: "9", servicioClienteId: "4" })).toEqual({
+      cuerpo: { destino: "SERVICIO", proyectoId: null, servicioClienteId: 4 },
+    });
+    expect(propositoParaEnviar({ destino: "OPERATIVO", proyectoId: "9", servicioClienteId: "4" })).toEqual({
+      cuerpo: { destino: "OPERATIVO", proyectoId: null, servicioClienteId: null },
+    });
+  });
+
+  it("pide las opciones al servidor y, si falla, deja listas vacías en vez de tronar el formulario", async () => {
+    const cuerpo = {
+      destinos: [{ clave: "PROYECTO", etiqueta: "Proyecto" }],
+      proyectos: [{ id: 9, title: "IPADE" }],
+      servicios: [{ id: 4, nombre: "TASK US" }],
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(cuerpo), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await fetchDestinosHerramienta("tok");
+    expect(String(fetchMock.mock.calls[0]![0])).toContain("tool-requests/destinos");
+    expect(r.proyectos).toEqual([{ id: 9, title: "IPADE" }]);
+    expect(r.servicios).toEqual([{ id: 4, nombre: "TASK US" }]);
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })));
+    expect(await fetchDestinosHerramienta("tok")).toEqual({ proyectos: [], servicios: [] });
   });
 });

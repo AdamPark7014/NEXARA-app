@@ -200,6 +200,12 @@ const ToolRequestsTable: React.FC<ToolRequestsTableProps> = ({ highlightId = nul
           <span className={s.tenue}>
             {r.model} / {r.serialNumber.slice(0, 20)}
           </span>
+          {/* Para qué se pidió (proyecto, servicio u operativo): quien aprueba lo ve antes de decidir. */}
+          {r.propositoLabel ? (
+            <span className={s.tenue} title={r.propositoLabel}>
+              {r.propositoLabel.length > 48 ? `${r.propositoLabel.slice(0, 48)}…` : r.propositoLabel}
+            </span>
+          ) : null}
           <span className={s.tenue} title={r.reason}>
             {r.reason.length > 48 ? `${r.reason.slice(0, 48)}…` : r.reason}
           </span>

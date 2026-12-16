@@ -289,6 +289,7 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/tool-requests/my-stats', methods: ['GET'], scope: 'read' },
   { path: '/api/tool-requests/notifications/my', methods: ['GET'], scope: 'read' },
   { path: '/api/tool-requests/mis-actividades', methods: ['GET'], scope: 'read' },
+  { path: '/api/tool-requests/destinos', methods: ['GET'], scope: 'read' },
   { path: '/api/tool-requests/busqueda-rapida', methods: ['GET'], scope: 'read' },
   { path: '/api/tool-requests/inventory/search', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles', methods: ['POST'], scope: 'write' },

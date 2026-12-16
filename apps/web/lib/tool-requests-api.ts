@@ -31,6 +31,8 @@ export type ToolRequestRow = {
   pickupExpiresAt: string | null;
   /** Actividad para la que se pidió («AN-123 · Título»), si la hay. */
   activityLabel: string | null;
+  /** Propósito: «Proyecto · IPADE», «Servicio · TASK US» u «Operativo». Nulo en solicitudes viejas. */
+  propositoLabel: string | null;
   adminNotes: string | null;
   damageDescription: string | null;
   /** Evidencia: cómo salió («antes») y cómo volvió («después»). */
@@ -123,6 +125,75 @@ async function apiJson(token: string, path: string, init?: RequestInit) {
   return t ? JSON.parse(t) : null;
 }
 
+/** Los tres destinos del propósito, los mismos que en viáticos y vehículos. */
+export type DestinoHerramienta = "PROYECTO" | "SERVICIO" | "OPERATIVO";
+
+export const ETIQUETA_DESTINO_HERRAMIENTA: Record<DestinoHerramienta, string> = {
+  PROYECTO: "Proyecto",
+  SERVICIO: "Servicio",
+  OPERATIVO: "Operativo",
+};
+
+const esDestinoHerramienta = (v: unknown): v is DestinoHerramienta =>
+  typeof v === "string" && v in ETIQUETA_DESTINO_HERRAMIENTA;
+
+/** «Proyecto · IPADE», «Servicio · TASK US» u «Operativo», tal como lo guardó el servidor. */
+function propositoDe(raw: Record<string, unknown>): string | null {
+  if (!esDestinoHerramienta(raw.destino)) return null;
+  const nombre =
+    raw.destino === "PROYECTO"
+      ? (raw.proyecto as { title?: unknown } | null | undefined)?.title
+      : raw.destino === "SERVICIO"
+        ? (raw.servicioCliente as { nombre?: unknown } | null | undefined)?.nombre
+        : null;
+  const texto = String(nombre ?? "").trim();
+  return texto ? `${ETIQUETA_DESTINO_HERRAMIENTA[raw.destino]} · ${texto}` : ETIQUETA_DESTINO_HERRAMIENTA[raw.destino];
+}
+
+/** Lo que se lee bajo la herramienta: propósito y actividad; sin ninguno, «Préstamo suelto». */
+export function paraQueSePide(r: Pick<ToolRequestRow, "propositoLabel" | "activityLabel">): string {
+  return [r.propositoLabel, r.activityLabel].filter(Boolean).join(" · ") || "Préstamo suelto";
+}
+
+export type PropositoElegido = { destino: string; proyectoId: string; servicioClienteId: string };
+
+export type PropositoCuerpo = {
+  destino: DestinoHerramienta;
+  proyectoId: number | null;
+  servicioClienteId: number | null;
+};
+
+/**
+ * Lo que el formulario manda de «¿Para qué es?», o el mensaje de lo que falta. El servidor
+ * vuelve a validarlo; aquí solo se avisa antes de enviar.
+ */
+export function propositoParaEnviar(p: PropositoElegido): { cuerpo: PropositoCuerpo } | { error: string } {
+  if (!esDestinoHerramienta(p.destino)) return { error: "Elige para qué es: proyecto, servicio u operativo" };
+  const proyectoId = p.destino === "PROYECTO" ? Number(p.proyectoId) || null : null;
+  const servicioClienteId = p.destino === "SERVICIO" ? Number(p.servicioClienteId) || null : null;
+  if (p.destino === "PROYECTO" && !proyectoId) return { error: "Elige el proyecto" };
+  if (p.destino === "SERVICIO" && !servicioClienteId) return { error: "Elige el cliente de servicio" };
+  return { cuerpo: { destino: p.destino, proyectoId, servicioClienteId } };
+}
+
+export type DestinosHerramienta = {
+  proyectos: Array<{ id: number; title: string }>;
+  servicios: Array<{ id: number; nombre: string }>;
+};
+
+/** Proyectos y clientes de servicio que se pueden elegir. Si falla, listas vacías: «Operativo» sigue sirviendo. */
+export async function fetchDestinosHerramienta(token: string): Promise<DestinosHerramienta> {
+  try {
+    const j = (await apiJson(token, "tool-requests/destinos")) as Partial<DestinosHerramienta> | null;
+    return {
+      proyectos: Array.isArray(j?.proyectos) ? j.proyectos : [],
+      servicios: Array.isArray(j?.servicios) ? j.servicios : [],
+    };
+  } catch {
+    return { proyectos: [], servicios: [] };
+  }
+}
+
 export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolRequestRow {
   // El servidor manda `usuario` y `approver` (`approvedBy` es solo el id). Antes se leía
   // `requestedBy`/`approvedBy` y toda la tabla salía con «N/A» y sin quién aprobó.
@@ -153,6 +224,7 @@ export function normalizeToolRequestRow(raw: Record<string, unknown>): ToolReque
     activityLabel: actividad
       ? [actividad.anNumber, actividad.titulo].map((v) => String(v ?? "").trim()).filter(Boolean).join(" · ") || null
       : null,
+    propositoLabel: propositoDe(raw),
     adminNotes: raw.adminNotes ? String(raw.adminNotes) : null,
     damageDescription: raw.damageDescription ? String(raw.damageDescription) : null,
     deliveryPhotos: fotosDe(raw.deliveryPhotos),

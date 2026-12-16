@@ -354,6 +354,7 @@ model OperationalProject {
   @@unique([companyId, fuente, fuenteRef])
   viaticosDestino    Viatico[]        @relation("ViaticoProyecto")
   prestamosVehiculo  VehicleControl[] @relation("PrestamoVehiculoProyecto")
+  prestamosHerramienta ToolRequest[] @relation("HerramientaProyecto")
 
   @@map("operational_projects")
 }
@@ -3974,6 +3975,11 @@ model ToolRequest {
   renewalCount           Int               @default(0) // Contador de renovaciones
   /// OT para la que se pide la herramienta. null = préstamo suelto, sin OT.
   activityId             Int?
+  /// Propósito (Adam, 14-12-2026: «pide con propósito (proyecto, servicio)»): PROYECTO | SERVICIO | OPERATIVO.
+  /// Nulo = solicitud vieja o de una app que aún no lo manda.
+  destino                String?           @db.VarChar(12)
+  proyectoId             Int?
+  servicioClienteId      Int?
   /// Código que el almacén valida al entregar; deja de servir en `pickupExpiresAt`.
   pickupCode             String?           @db.VarChar(20)
   pickupExpiresAt        DateTime?
@@ -3996,6 +4002,8 @@ model ToolRequest {
   inventoryItem ToolInventoryItem?        @relation("ToolInventoryToolRequests", fields: [inventoryItemId], references: [id], onDelete: SetNull)
   approver      User?                     @relation("AdminApprovals", fields: [approvedBy], references: [id])
   activity      Activity?                 @relation("ActivityToolRequests", fields: [activityId], references: [id], onDelete: SetNull)
+  proyecto      OperationalProject?       @relation("HerramientaProyecto", fields: [proyectoId], references: [id], onDelete: SetNull)
+  servicioCliente ServicioCliente?        @relation("HerramientaServicio", fields: [servicioClienteId], references: [id], onDelete: SetNull)
   pickedUpBy    User?                     @relation("ToolRequestPickedUpBy", fields: [pickedUpById], references: [id], onDelete: SetNull)
   deliveredBy   User?                     @relation("ToolRequestDeliveredBy", fields: [deliveredById], references: [id], onDelete: SetNull)
   receivedBy    User?                     @relation("ToolRequestReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
@@ -4011,6 +4019,8 @@ model ToolRequest {
   @@index([companyId])
   @@index([activityId])
   @@index([pickupCode])
+  @@index([proyectoId])
+  @@index([servicioClienteId])
   @@map("tool_requests")
 }
 
@@ -9956,6 +9966,7 @@ model ServicioCliente {
   estancias          ServicioEstancia[]
   viaticos           Viatico[]
   prestamosVehiculo  VehicleControl[]   @relation("PrestamoVehiculoServicio")
+  prestamosHerramienta ToolRequest[]    @relation("HerramientaServicio")
   cotizaciones       Cotizacion[]
   documentos         Documento[]
 

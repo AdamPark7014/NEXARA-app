@@ -14,6 +14,13 @@ import {
   type ActividadSolicitable,
 } from '@/lib/almacen-api';
 import {
+  ETIQUETA_DESTINO_HERRAMIENTA,
+  fetchDestinosHerramienta,
+  propositoParaEnviar,
+  type DestinoHerramienta,
+  type DestinosHerramienta,
+} from '@/lib/tool-requests-api';
+import {
   Alert,
   Badge,
   Button,
@@ -43,7 +50,9 @@ interface InventoryOption {
 }
 
 /** Campo al que pertenece el error de validación: ahí se pinta, en lugar de la ayuda. */
-type CampoConError = 'tool' | 'reason' | 'startDate' | 'expectedReturnDate';
+type CampoConError = 'tool' | 'destino' | 'proyecto' | 'servicio' | 'reason' | 'startDate' | 'expectedReturnDate';
+
+const DESTINOS = Object.keys(ETIQUETA_DESTINO_HERRAMIENTA) as DestinoHerramienta[];
 
 const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
   const { user } = useUser();
@@ -56,6 +65,11 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
   // una OT propia. Vacío = préstamo suelto, que sigue siendo válido.
   const [actividades, setActividades] = useState<ActividadSolicitable[]>([]);
   const [activityId, setActivityId] = useState('');
+  // Propósito (Adam, 14-12-2026): toda solicitud dice si es para un proyecto, un servicio u operativo.
+  const [opcionesDestino, setOpcionesDestino] = useState<DestinosHerramienta>({ proyectos: [], servicios: [] });
+  const [destino, setDestino] = useState('');
+  const [proyectoId, setProyectoId] = useState('');
+  const [servicioClienteId, setServicioClienteId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [expectedReturnDate, setExpectedReturnDate] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,6 +82,9 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
     titulo: `${uid}-titulo`,
     tool: `${uid}-herramienta`,
     activity: `${uid}-actividad`,
+    destino: `${uid}-destino`,
+    proyecto: `${uid}-proyecto`,
+    servicio: `${uid}-servicio`,
     reason: `${uid}-motivo`,
     startDate: `${uid}-inicio`,
     expectedReturnDate: `${uid}-devolucion`,
@@ -156,6 +173,14 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
     return () => { vigente = false; };
   }, [user?.token]);
 
+  // Proyectos y clientes de servicio que se pueden elegir en «¿Para qué es?».
+  useEffect(() => {
+    if (!user?.token) return;
+    let vigente = true;
+    void fetchDestinosHerramienta(user.token).then((res) => { if (vigente) setOpcionesDestino(res); });
+    return () => { vigente = false; };
+  }, [user?.token]);
+
   const inventoryHasPhotos = (item: InventoryOption) =>
     Boolean(item.panoramicPhotoUrl?.trim() && item.serialPhotoUrl?.trim());
 
@@ -176,6 +201,10 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
         'tool',
         'La herramienta seleccionada no tiene fotos en inventario. Pide a operaciones que las registre antes de solicitarla.',
       );
+    }
+    const proposito = propositoParaEnviar({ destino, proyectoId, servicioClienteId });
+    if ('error' in proposito) {
+      return fail(!destino ? 'destino' : destino === 'PROYECTO' ? 'proyecto' : 'servicio', proposito.error);
     }
     if (!reason || reason.length < 10) {
       return fail('reason', 'La razón debe tener al menos 10 caracteres');
@@ -209,6 +238,12 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
     setInventoryOptions([]);
   };
 
+  const limpiarProposito = () => {
+    setDestino('');
+    setProyectoId('');
+    setServicioClienteId('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSuccess(null);
@@ -220,6 +255,8 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
     }
 
     if (!validate() || !selectedInventoryItem) return;
+    const proposito = propositoParaEnviar({ destino, proyectoId, servicioClienteId });
+    if ('error' in proposito) return;
     setLoading(true);
 
     try {
@@ -233,6 +270,7 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
           usuarioId: user.id,
           inventoryItemId: selectedInventoryItem.id,
           activityId: activityId ? Number(activityId) : undefined,
+          ...proposito.cuerpo,
           reason,
           // El día elegido a mediodía de México: `new Date("AAAA-MM-DD")` es medianoche UTC, que
           // aquí es la tarde anterior, y la lista mostraba un día menos.
@@ -249,6 +287,7 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
       setSuccess('Solicitud de herramienta realizada correctamente');
       clearSelection();
       setActivityId('');
+      limpiarProposito();
       setReason('');
       setStartDate('');
       setExpectedReturnDate('');
@@ -273,7 +312,9 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
   // Errores que no son de un campo (sesión, respuesta de la API) van en el aviso del pie.
   const generalError = error && !errorField ? error : null;
   const toolReady = Boolean(selectedInventoryItem && inventoryHasPhotos(selectedInventoryItem));
-  const periodReady = reason.length >= 10 && Boolean(startDate) && Boolean(expectedReturnDate);
+  const propositoListo = 'cuerpo' in propositoParaEnviar({ destino, proyectoId, servicioClienteId });
+  const periodReady =
+    propositoListo && reason.length >= 10 && Boolean(startDate) && Boolean(expectedReturnDate);
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate aria-labelledby={ids.titulo}>
@@ -426,9 +467,77 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
           step={2}
           done={periodReady}
           title="Uso y periodo"
-          description="Para qué la necesitas y cuándo la devuelves."
+          description="Para qué es, por qué la necesitas y cuándo la devuelves."
           columns={2}
         >
+          <Field
+            label="¿Para qué es?"
+            required
+            fullWidth={destino === '' || destino === 'OPERATIVO'}
+            error={errorDe('destino')}
+            hint="Proyecto, servicio u operativo: así se sabe a qué se carga el préstamo."
+          >
+            <Select
+              id={ids.destino}
+              value={destino}
+              onChange={(e) => {
+                setDestino(e.target.value);
+                setProyectoId('');
+                setServicioClienteId('');
+                setError(null);
+                setErrorField(null);
+              }}
+            >
+              <option value="">Elige para qué es</option>
+              {DESTINOS.map((d) => (
+                <option key={d} value={d}>
+                  {ETIQUETA_DESTINO_HERRAMIENTA[d]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {destino === 'PROYECTO' && (
+            <Field label="Proyecto" required error={errorDe('proyecto')}>
+              <Select
+                id={ids.proyecto}
+                value={proyectoId}
+                onChange={(e) => {
+                  setProyectoId(e.target.value);
+                  clearFieldError('proyecto');
+                }}
+              >
+                <option value="">
+                  {opcionesDestino.proyectos.length ? 'Elige el proyecto' : 'No hay proyectos activos'}
+                </option>
+                {opcionesDestino.proyectos.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {destino === 'SERVICIO' && (
+            <Field label="Cliente de servicio" required error={errorDe('servicio')}>
+              <Select
+                id={ids.servicio}
+                value={servicioClienteId}
+                onChange={(e) => {
+                  setServicioClienteId(e.target.value);
+                  clearFieldError('servicio');
+                }}
+              >
+                <option value="">
+                  {opcionesDestino.servicios.length ? 'Elige el cliente' : 'Aún no hay clientes de servicio'}
+                </option>
+                {opcionesDestino.servicios.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field
             label="Actividad"
             optional
@@ -514,6 +623,7 @@ const ToolRequestForm: React.FC<ToolRequestFormProps> = ({ onSuccess }) => {
           onClick={() => {
             clearSelection();
             setActivityId('');
+            limpiarProposito();
             setReason('');
             setStartDate('');
             setExpectedReturnDate('');
