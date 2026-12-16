@@ -389,7 +389,10 @@ function PantallaLlamada({
           </button>
         </header>
         {sala.error ? <p className={s.error} style={{ padding: "0 22px" }}>{sala.error}</p> : null}
-        <Mosaico sala={sala} />
+        <Mosaico
+          sala={sala}
+          presentes={dentro.map((p) => ({ identidad: `p${p.id}`, nombre: p.nombre, foto: p.foto ?? null, propio: p.userId === yoId }))}
+        />
         <Controles
           sala={sala}
           video={llamada.video}
@@ -599,7 +602,7 @@ function ElegirPersona({
           <input className={s.buscar} placeholder="Buscar persona" value={q} onChange={(e) => setQ(e.target.value)} autoFocus aria-label="Buscar persona" />
           <div className={s.lista} role="listbox" aria-label="Personas">
             {colegas == null ? <p className={s.aviso}>Cargando…</p> : null}
-            {colegas && !lista.length ? <p className={s.aviso}>Nadie con ese nombre.</p> : null}
+            {colegas && !lista.length ? <p className={s.aviso}>{q.trim() ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p> : null}
             {lista.map((c) => (
               <button key={c.id} type="button" role="option" aria-selected={false} className={s.opcion} onClick={() => setElegido(c)}>
                 <Avatar nombre={c.nombre} foto={c.avatarUrl} talla={32} />

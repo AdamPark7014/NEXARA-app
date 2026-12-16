@@ -240,10 +240,20 @@ export function Avatar({ nombre, foto, talla = 88 }: { nombre: string; foto: str
   );
 }
 
-export function Mosaico({ sala }: { sala: Sala }) {
+export type Presente = { identidad: string; nombre: string; foto: string | null; propio: boolean };
+
+/**
+ * Los cuadros de la sala. Mientras el audio conecta (o si el servidor de video no responde) la sala aún no tiene a
+ * nadie: entonces se pintan quienes el servidor dice que están dentro, con sus iniciales, para que la pantalla no
+ * quede vacía.
+ */
+export function Mosaico({ sala, presentes = [] }: { sala: Sala; presentes?: Presente[] }) {
+  const cuadros: Cuadro[] = sala.cuadros.length
+    ? sala.cuadros
+    : presentes.map((p) => ({ ...p, habla: false, microfono: true, video: null, pista: null, voz: null }));
   return (
-    <div className={s.mosaico} data-n={sala.cuadros.length}>
-      {sala.cuadros.map((c) => (
+    <div className={s.mosaico} data-n={cuadros.length}>
+      {cuadros.map((c) => (
         <div key={c.identidad} className={s.cuadro} data-habla={c.habla} data-propio={c.propio}>
           {c.pista ? <VideoDe pista={c.pista} propio={c.propio} /> : <Avatar nombre={c.nombre} foto={c.foto} />}
           <div className={s.cuadroNombre}>
