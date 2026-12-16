@@ -246,6 +246,7 @@ private fun FichaDeTicket(state: ServiciosUiState, miId: Long?, vm: ServiciosVie
                             )
                         }
                     }
+                    CajaDelTicket(state, vm)
                     val visitas = t.visitas.orEmpty()
                     if (visitas.isNotEmpty()) {
                         NxGrupo(titulo = "Visitas", pie = ServiciosRules.duracion(t.minutosEnSitio)?.let { "$it en sitio" }) {

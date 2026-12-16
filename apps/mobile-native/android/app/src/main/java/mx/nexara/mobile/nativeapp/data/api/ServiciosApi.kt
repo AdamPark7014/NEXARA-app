@@ -45,6 +45,24 @@ interface ServiciosApi {
         @Part("momento") momento: RequestBody,
         @Part foto: MultipartBody.Part,
     ): ServicioEvidenciaDto
+
+    // ── Caja fuerte del cliente (16-12-2026). La abren dirección y quien lleva la cuenta; la ficha de 5 minutos
+    // viaja en el cuerpo, nunca en la URL, y ver una contraseña es POST para que ningún caché la guarde.
+
+    /** Sin contraseñas: etiquetas y usuarios. 403 a quien no gestiona Servicios ni abre la caja. */
+    @GET("servicios/clientes/{id}/caja")
+    suspend fun caja(@Path("id") clienteId: Long): CajaVistaDto
+
+    /** Paso 1: su contraseña de entrada; le llega un código al correo. */
+    @POST("servicios/caja/codigo")
+    suspend fun cajaCodigo(@Body body: CajaContrasenaBody): CajaCodigoDto
+
+    /** Paso 2: el código abre la caja 5 minutos. */
+    @POST("servicios/caja/abrir")
+    suspend fun cajaAbrir(@Body body: CajaCodigoBody): CajaFichaDto
+
+    @POST("servicios/caja/secretos/{id}/ver")
+    suspend fun cajaVer(@Path("id") id: Long, @Body body: CajaFichaBody): CajaSecretoVistoDto
 }
 
 data class ServicioRefDto(val id: Long? = null, val nombre: String? = null)
@@ -129,3 +147,53 @@ data class ServicioSalidaBody(
 data class ServicioNotaBody(val nota: String)
 
 data class ServicioOkDto(val ok: Boolean? = null)
+
+data class CajaSecretoDto(
+    val id: Long = 0L,
+    /** PORTAL · EQUIPO */
+    val tipo: String? = null,
+    val etiqueta: String? = null,
+    val usuario: String? = null,
+    val nota: String? = null,
+    val cambiadoPorNombre: String? = null,
+    val cambiadoEn: String? = null,
+)
+
+data class CajaClienteDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val secretos: List<CajaSecretoDto>? = null,
+)
+
+data class CajaSucursalDto(
+    val id: Long? = null,
+    val clave: String? = null,
+    val nombre: String? = null,
+    val ciudad: String? = null,
+    val activa: Boolean? = null,
+    val secretos: List<CajaSecretoDto>? = null,
+)
+
+data class CajaVistaDto(
+    val puedeAbrir: Boolean? = null,
+    val llaveLista: Boolean? = null,
+    val cliente: CajaClienteDto? = null,
+    val sucursales: List<CajaSucursalDto>? = null,
+)
+
+data class CajaContrasenaBody(val contrasena: String)
+
+data class CajaCodigoDto(val enviadoA: String? = null, val desarrollo: Boolean? = null)
+
+data class CajaCodigoBody(val codigo: String)
+
+data class CajaFichaDto(val ficha: String = "", val venceEn: Long? = null)
+
+data class CajaFichaBody(val ficha: String)
+
+data class CajaSecretoVistoDto(
+    val id: Long = 0L,
+    val etiqueta: String? = null,
+    val usuario: String? = null,
+    val contrasena: String = "",
+)

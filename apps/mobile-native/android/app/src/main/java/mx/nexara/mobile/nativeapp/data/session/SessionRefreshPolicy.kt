@@ -59,6 +59,10 @@ object SessionRefreshPolicy {
         "/portal/login",
         "/client-auth/login",
         "/branch-auth/login",
+        // Caja fuerte: el 401 es «esa no es tu contraseña» o «ese código no es»; renovar y reintentar gastaría
+        // un segundo intento del límite de 5.
+        "/servicios/caja/codigo",
+        "/servicios/caja/abrir",
     )
 
     fun isExcludedPath(encodedPath: String): Boolean {

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.CajaVistaDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketFilaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
@@ -31,6 +32,18 @@ data class ServiciosUiState(
     /** Una acción en curso (entrada, salida, foto, resolver): se apagan los botones para no repetirla. */
     val ocupado: String? = null,
     val errorAccion: String? = null,
+    // ── Caja fuerte del cliente del ticket (`CajaTicket.kt`) ─────────────────
+    /** null = no hay o esta persona no la ve (403): la sección no se pinta. */
+    val caja: CajaVistaDto? = null,
+    val cajaPaso: PasoCaja = PasoCaja.CERRADA,
+    val cajaEnviadoA: String? = null,
+    val cajaOcupado: Boolean = false,
+    val cajaError: String? = null,
+    /** Ficha de 5 minutos; vive solo en memoria. */
+    val cajaFicha: String? = null,
+    val cajaHasta: Long? = null,
+    /** Contraseñas a la vista ahora (se tapan solas). */
+    val cajaVisible: Map<Long, String> = emptyMap(),
 )
 
 class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
@@ -78,7 +91,12 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun abrir(id: Long?) {
-        _state.update { it.copy(abiertoId = id, ticket = null, errorTicket = null, errorAccion = null) }
+        _state.update {
+            it.copy(
+                abiertoId = id, ticket = null, errorTicket = null, errorAccion = null,
+                caja = null, cajaPaso = PasoCaja.CERRADA, cajaError = null, cajaVisible = emptyMap(),
+            )
+        }
         if (id != null) cargarTicket(id)
     }
 
@@ -94,8 +112,71 @@ class ServiciosViewModel(app: Application) : AndroidViewModel(app) {
                     errorTicket = r.exceptionOrNull()?.toUserMessage("No se pudo abrir el ticket"),
                 )
             }
+            r.getOrNull()?.cliente?.id?.let { cargarCaja(id, it) }
         }
     }
+
+    /** La caja del cliente del ticket; si la API dice que no (técnico), la sección simplemente no aparece. */
+    private fun cargarCaja(ticketId: Long, clienteId: Long) {
+        viewModelScope.launch {
+            val v = runCatching { repo.caja(clienteId) }.getOrNull()
+            _state.update { s -> if (s.abiertoId != ticketId) s else s.copy(caja = v) }
+        }
+    }
+
+    fun pedirContrasenaCaja() = _state.update { it.copy(cajaPaso = PasoCaja.CONTRASENA, cajaError = null) }
+
+    fun cerrarCaja() = _state.update {
+        it.copy(cajaPaso = PasoCaja.CERRADA, cajaFicha = null, cajaHasta = null, cajaVisible = emptyMap(), cajaOcupado = false)
+    }
+
+    private fun caja(porDefecto: String, paso: suspend () -> Unit) {
+        if (_state.value.cajaOcupado) return
+        _state.update { it.copy(cajaOcupado = true, cajaError = null) }
+        viewModelScope.launch {
+            try {
+                paso()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(cajaError = e.toUserMessage(porDefecto)) }
+            } finally {
+                _state.update { it.copy(cajaOcupado = false) }
+            }
+        }
+    }
+
+    fun pedirCodigoCaja(contrasena: String) = caja("No se pudo mandar el código") {
+        val r = repo.cajaCodigo(contrasena)
+        _state.update { it.copy(cajaPaso = PasoCaja.CODIGO, cajaEnviadoA = r.enviadoA) }
+    }
+
+    fun confirmarCodigoCaja(codigo: String) = caja("No se pudo abrir la caja") {
+        val f = repo.cajaAbrir(codigo)
+        _state.update {
+            it.copy(
+                cajaPaso = PasoCaja.CERRADA,
+                cajaFicha = f.ficha,
+                cajaHasta = System.currentTimeMillis() + CajaTicketRules.VIGENCIA_MS,
+            )
+        }
+    }
+
+    fun verSecreto(id: Long) {
+        val ficha = _state.value.cajaFicha ?: return
+        caja("No se pudo ver la contraseña") {
+            try {
+                val v = repo.cajaVer(id, ficha)
+                _state.update { it.copy(cajaVisible = it.cajaVisible + (id to v.contrasena)) }
+            } catch (e: retrofit2.HttpException) {
+                // Ficha vencida o rechazada: se cierra para volver a pedirla.
+                if (e.code() == 401 || e.code() == 403) cerrarCaja()
+                throw e
+            }
+        }
+    }
+
+    fun taparSecreto(id: Long) = _state.update { it.copy(cajaVisible = it.cajaVisible - id) }
 
     fun reintentarTicket() = _state.value.abiertoId?.let(::cargarTicket)
 

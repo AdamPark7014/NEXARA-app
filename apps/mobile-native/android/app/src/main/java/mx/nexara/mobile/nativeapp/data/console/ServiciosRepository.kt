@@ -5,6 +5,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.CajaCodigoBody
+import mx.nexara.mobile.nativeapp.data.api.CajaCodigoDto
+import mx.nexara.mobile.nativeapp.data.api.CajaContrasenaBody
+import mx.nexara.mobile.nativeapp.data.api.CajaFichaBody
+import mx.nexara.mobile.nativeapp.data.api.CajaFichaDto
+import mx.nexara.mobile.nativeapp.data.api.CajaSecretoVistoDto
+import mx.nexara.mobile.nativeapp.data.api.CajaVistaDto
 import mx.nexara.mobile.nativeapp.data.api.ServicioNotaBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioSalidaBody
 import mx.nexara.mobile.nativeapp.data.api.ServicioTicketDto
@@ -57,4 +64,16 @@ class ServiciosRepository(private val context: Context) {
             api.evidencia(id, textoMultipart(momento), foto.parteJpeg("foto", "servicio-${momento.lowercase()}.jpg"))
         }
     }
+
+    // ── Caja fuerte del cliente ────────────────────────────────────────────────
+    suspend fun caja(clienteId: Long): CajaVistaDto = withContext(Dispatchers.IO) { api.caja(clienteId) }
+
+    suspend fun cajaCodigo(contrasena: String): CajaCodigoDto =
+        withContext(Dispatchers.IO) { api.cajaCodigo(CajaContrasenaBody(contrasena)) }
+
+    suspend fun cajaAbrir(codigo: String): CajaFichaDto =
+        withContext(Dispatchers.IO) { api.cajaAbrir(CajaCodigoBody(codigo.trim())) }
+
+    suspend fun cajaVer(id: Long, ficha: String): CajaSecretoVistoDto =
+        withContext(Dispatchers.IO) { api.cajaVer(id, CajaFichaBody(ficha)) }
 }
