@@ -83,6 +83,15 @@ enum MotivosAvisoRules {
 
     static func minimo(_ c: CategoriaMotivo?) -> Int { c?.detalleMinimo ?? detalleMinimo }
 
+    /// 16-12-2026: «no me asignan nada» con pendientes abiertos no justifica; la API responde 400 `SIN_ASIGNAR` con
+    /// sus pendientes en el mensaje. La hoja lo enseña tal cual y ofrece ir a sus actividades.
+    static let codigoSinAsignar = "SIN_ASIGNAR"
+
+    static func esSinAsignar(_ error: Error) -> Bool {
+        guard let api = error as? ApiError, case let .http(codigo, cuerpo) = api, codigo == 400 else { return false }
+        return (cuerpo ?? "").contains(codigoSinAsignar)
+    }
+
     static func fecha(_ iso: String) -> Date? {
         let conFraccion = ISO8601DateFormatter()
         conFraccion.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

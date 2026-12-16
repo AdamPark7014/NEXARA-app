@@ -34,4 +34,13 @@ final class MotivosAvisoRulesTests: XCTestCase {
         XCTAssertEqual(MotivosAvisoRules.minimo(nil), 15)
         XCTAssertEqual(MotivosAvisoRules.minimo(CategoriaMotivo(clave: "otro", etiqueta: "Otro", detalleMinimo: 30)), 30)
     }
+
+    /// 16-12: «no me asignan nada» con pendientes: 400 SIN_ASIGNAR se enseña tal cual y ofrece ir a sus actividades.
+    func testSinAsignarSeReconoceSoloEnEl400ConSuCodigo() {
+        let cuerpo = #"{"code":"SIN_ASIGNAR","message":"Eso no justifica… Tienes 2 pendientes: AN-0410 y AN-0412. Inicia uno ahora."}"#
+        XCTAssertTrue(MotivosAvisoRules.esSinAsignar(ApiError.http(400, cuerpo)))
+        XCTAssertFalse(MotivosAvisoRules.esSinAsignar(ApiError.http(400, #"{"message":"Muy corto"}"#)))
+        XCTAssertFalse(MotivosAvisoRules.esSinAsignar(ApiError.http(409, cuerpo)))
+        XCTAssertNotNil(DeepLinkParser.parseWebPath("/erp/actividades"))
+    }
 }

@@ -19,6 +19,8 @@ struct MotivoAvisoFranja: View {
     @State private var detalle = ""
     @State private var enviando = false
     @State private var error: String?
+    /// La API dijo que tiene pendientes (`SIN_ASIGNAR`): se ofrece ir a sus actividades.
+    @State private var tienePendientes = false
 
     private let repo = MotivosAvisoRepository()
 
@@ -93,6 +95,17 @@ struct MotivoAvisoFranja: View {
                     Text(error ?? "Mínimo \(minimo) caracteres: qué, dónde y con quién.")
                         .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
                 }
+                if tienePendientes {
+                    Section {
+                        Button("Ir a mis actividades") {
+                            abierta = false
+                            if let destino = DeepLinkParser.parseWebPath("/erp/actividades") {
+                                DeepLinkCoordinator.shared.ingest(destination: destino)
+                            }
+                        }
+                        .accessibilityIdentifier("motivo-ir-a-actividades")
+                    }
+                }
             }
             .navigationTitle(MotivosAvisoRules.titulo(aviso))
             .navigationBarTitleDisplayMode(.inline)
@@ -113,6 +126,7 @@ struct MotivoAvisoFranja: View {
         guard let clave = categoria else { return }
         enviando = true
         error = nil
+        tienePendientes = false
         Task {
             do {
                 let nuevo = try await repo.registrar(
@@ -126,6 +140,7 @@ struct MotivoAvisoFranja: View {
                 detalle = ""
             } catch {
                 self.error = error.toUserMessage(fallback: "No se pudo registrar el motivo")
+                tienePendientes = MotivosAvisoRules.esSinAsignar(error)
             }
             enviando = false
         }
