@@ -158,10 +158,15 @@ export const llamadasApi = {
     return pedir<{ ok: boolean }>(t, `/llamadas/${id}/grabacion/partes`, { method: "POST", body: fd });
   },
   notas: (t: string, id: number) => pedir<EstadoGrabacion>(t, `/llamadas/${id}/grabacion`),
+  /** Clientes de servicio y cuáles son cuenta clave (pueden pedir a la gerencia). */
+  cuentasClave: (t: string) => pedir<{ clientes: CuentaClave[]; puedeEditar: boolean }>(t, "/llamadas/cuentas-clave"),
+  marcarCuentaClave: (t: string, clienteId: number, clave: boolean) =>
+    pedir<{ id: number; cuentaClave: boolean }>(t, `/llamadas/cuentas-clave/${clienteId}`, { method: "PUT", body: JSON.stringify({ clave }) }),
   /** Las personas del equipo, para llamar, sumar o pasar. */
   colegas: (t: string) => pedir<Colega[]>(t, "/chat/colleagues?todos=1"),
 };
 
+export type CuentaClave = { id: number; nombre: string; cuentaClave: boolean };
 export type Colega = { id: number; nombre: string; email: string | null; avatarUrl: string | null };
 
 // ── Portal del cliente ───────────────────────────────────────────────

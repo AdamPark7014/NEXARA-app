@@ -19,6 +19,7 @@ import {
   type Carril,
   type Colega,
   type ConfigLlamadas,
+  type CuentaClave,
   type FilaHistorial,
   type VistaConfig,
 } from "@/lib/llamadas-api";
@@ -47,6 +48,8 @@ export default function LlamadasConfigPage() {
   const [historial, setHistorial] = useState<FilaHistorial[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [cuentas, setCuentas] = useState<CuentaClave[] | null>(null);
+  const [filtro, setFiltro] = useState("");
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -56,6 +59,10 @@ export default function LlamadasConfigPage() {
       setBorrador(v.config);
       setColegas(c);
       setHistorial(h);
+      llamadasApi
+        .cuentasClave(token)
+        .then((r) => setCuentas(r.clientes))
+        .catch(() => setCuentas([]));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo cargar.");
     }
@@ -94,6 +101,23 @@ export default function LlamadasConfigPage() {
       setGuardando(false);
     }
   };
+
+  const marcar = async (c: CuentaClave, clave: boolean) => {
+    setCuentas((l) => l?.map((x) => (x.id === c.id ? { ...x, cuentaClave: clave } : x)) ?? l);
+    try {
+      await llamadasApi.marcarCuentaClave(token, c.id, clave);
+      toast.success(clave ? `${c.nombre} ya es cuenta clave.` : `${c.nombre} ya no es cuenta clave.`);
+    } catch (e) {
+      setCuentas((l) => l?.map((x) => (x.id === c.id ? { ...x, cuentaClave: !clave } : x)) ?? l);
+      toast.error(e instanceof Error ? e.message : "No se pudo guardar.");
+    }
+  };
+
+  const cuentasVisibles = useMemo(() => {
+    const q = filtro.trim().toLowerCase();
+    const l = (cuentas ?? []).filter((c) => !q || c.nombre.toLowerCase().includes(q));
+    return [...l.filter((c) => c.cuentaClave), ...l.filter((c) => !c.cuentaClave)].slice(0, q ? 50 : 12);
+  }, [cuentas, filtro]);
 
   const interruptor = (k: "activo" | "iaRecepcion" | "minuta" | "invitadosPorLink", etiqueta: string, ayuda: string) => (
     <li className={s.fila}>
@@ -218,6 +242,45 @@ export default function LlamadasConfigPage() {
               </Section>
             );
           })}
+
+          <Section
+            title="Cuentas clave"
+            subtitle="Solo estos clientes pasan a dirección cuando piden a la gerencia; los demás van a Clientes y cotizaciones."
+            dense
+          >
+            {!cuentas ? (
+              <SkeletonRows rows={3} />
+            ) : !cuentas.length ? (
+              <p className={s.ayuda}>Todavía no hay clientes de servicio.</p>
+            ) : (
+              <>
+                <input
+                  type="search"
+                  placeholder="Buscar cliente…"
+                  value={filtro}
+                  onChange={(e) => setFiltro(e.target.value)}
+                  aria-label="Buscar cliente"
+                  style={{ width: "100%", maxWidth: 360, minHeight: 40, marginBottom: 8 }}
+                />
+                <ul className={s.lista}>
+                  {cuentasVisibles.map((c) => (
+                    <li key={c.id} className={s.fila}>
+                      <div className={s.texto}>
+                        <span className={s.etiqueta}>{c.nombre}</span>
+                      </div>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44 }}>
+                        <input type="checkbox" checked={c.cuentaClave} disabled={!editable} onChange={(e) => void marcar(c, e.target.checked)} />
+                        {c.cuentaClave ? "Cuenta clave" : "Normal"}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                {!filtro && cuentas.length > cuentasVisibles.length ? (
+                  <p className={s.ayuda}>Busca para ver los otros {cuentas.length - cuentasVisibles.length} clientes.</p>
+                ) : null}
+              </>
+            )}
+          </Section>
 
           <Section title="Últimas llamadas" subtitle={vista?.puedeEditar ? "Todas las de la empresa." : "Las tuyas."} dense>
             {!historial ? (
