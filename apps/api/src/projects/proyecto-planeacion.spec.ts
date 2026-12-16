@@ -1,5 +1,5 @@
 import {
-  REGLAS_PLANEACION_FABRICA, horasDeJornadaEntre, impactoDeCambiarPersonas, jornadaDe, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
+  REGLAS_PLANEACION_FABRICA, fechaEsperada, horasDeJornadaEntre, impactoDeCambiarPersonas, jornadaDe, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
 } from './proyecto-planeacion';
 
 describe('planeación del proyecto por horas', () => {
@@ -104,5 +104,63 @@ describe('planeación del proyecto por horas', () => {
       expect(s.map((p) => p.horasPorUnidad)).toEqual([2, 0.25, 0.05, 1, 6]);
       expect(s.every((p) => p.cantidad === 0)).toBe(true);
     });
+  });
+});
+
+describe('fechaEsperada (3.11): la fecha esperada se alarga o se acorta con los ajustes', () => {
+  // 2026-12-14 es lunes.
+  const base = { horasRestantes: 80, personas: 2, horasPorDia: 8, diasPorSemana: 5, desde: '2026-12-14', finPlaneado: '2026-12-18' };
+
+  it('80 horas entre 2 personas de 8 h son 5 días de trabajo: de lunes termina el viernes, en fecha', () => {
+    expect(fechaEsperada(base)).toEqual({
+      estado: 'EN_FECHA',
+      fecha: '2026-12-18',
+      diasDeTrabajoRestantes: 5,
+      finPlaneado: '2026-12-18',
+      diferenciaDias: 0,
+    });
+  });
+
+  it('con una persona menos se alarga: 10 días de trabajo brincan el fin de semana', () => {
+    const r = fechaEsperada({ ...base, personas: 1 });
+    expect(r).toMatchObject({ estado: 'SE_ALARGA', fecha: '2026-12-25', diasDeTrabajoRestantes: 10, diferenciaDias: 7 });
+  });
+
+  it('con más gente se acorta', () => {
+    const r = fechaEsperada({ ...base, personas: 4 });
+    expect(r).toMatchObject({ estado: 'SE_ACORTA', fecha: '2026-12-16', diasDeTrabajoRestantes: 3, diferenciaDias: -2 });
+  });
+
+  it('trabajando sábados (6 días por semana) el sábado cuenta y el domingo no', () => {
+    // De viernes 18: viernes, sábado, lunes.
+    const r = fechaEsperada({ ...base, horasRestantes: 48, desde: '2026-12-18', diasPorSemana: 6, finPlaneado: null });
+    expect(r.fecha).toBe('2026-12-21');
+  });
+
+  it('si hoy cae en día que no se trabaja, empieza a contar el siguiente día de trabajo', () => {
+    // Sábado 19 con semana de lunes a viernes: un día de trabajo es el lunes 21.
+    expect(fechaEsperada({ ...base, horasRestantes: 8, desde: '2026-12-19' }).fecha).toBe('2026-12-21');
+  });
+
+  it('la jornada pactada del proyecto cuenta: con 10 h por día se termina antes', () => {
+    expect(fechaEsperada({ ...base, horasPorDia: 10 })).toMatchObject({ fecha: '2026-12-17', estado: 'SE_ACORTA', diferenciaDias: -1 });
+  });
+
+  it('sin fin planeado da la fecha, pero no dice si se alarga', () => {
+    expect(fechaEsperada({ ...base, finPlaneado: null })).toMatchObject({ estado: 'SIN_FECHA', fecha: '2026-12-18', diferenciaDias: null });
+  });
+
+  it('sin horas por hacer no inventa una fecha', () => {
+    expect(fechaEsperada({ ...base, horasRestantes: 0 })).toEqual({
+      estado: 'SIN_PENDIENTE',
+      fecha: null,
+      diasDeTrabajoRestantes: 0,
+      finPlaneado: '2026-12-18',
+      diferenciaDias: null,
+    });
+  });
+
+  it('sin nadie en el plan cuenta como una persona, no divide entre cero', () => {
+    expect(fechaEsperada({ ...base, personas: 0 }).diasDeTrabajoRestantes).toBe(10);
   });
 });

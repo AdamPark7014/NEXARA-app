@@ -58,4 +58,51 @@ describe('ProyectoPlaneacionService con Parámetros › Proyectos', () => {
     expect(data.horasPorDia).toBe(10);
     expect(data.planeacion.diasPorSemana).toBe(5);
   });
+
+  describe('fecha esperada (3.11)', () => {
+    // Lunes 14-12-2026, mediodía en México.
+    const AHORA = new Date('2026-12-14T18:00:00Z');
+    const PLAN = { personas: 2, diasPorSemana: 5, partidas: [{ concepto: 'Cámaras', cantidad: 50, horasPorUnidad: 2 }] };
+    const conHoras = (reales: number, proyecto: Record<string, unknown>) => {
+      const a = armar({ status: 'ACTIVE', planeacion: PLAN, endDate: new Date('2026-12-18T00:00:00Z'), members: [], ...proyecto });
+      a.prisma.activityAssignee.aggregate.mockResolvedValue({ _sum: { horasReales: reales, horasPlan: 100 } });
+      return a;
+    };
+
+    it('con 80 de 100 horas por hacer y 2 personas termina el viernes: en fecha', async () => {
+      const r = await conHoras(20, {}).s.leer(7, 1, AHORA);
+      expect(r.fechaEsperada).toEqual({
+        estado: 'EN_FECHA', fecha: '2026-12-18', diasDeTrabajoRestantes: 5, finPlaneado: '2026-12-18', diferenciaDias: 0,
+        personas: 2, personasDelPlan: 2,
+      });
+    });
+
+    it('si en el equipo solo queda una persona de campo, la fecha se alarga', async () => {
+      const r = await conHoras(20, { members: [{ role: 'RESPONSABLE' }, { role: 'INSTALADOR' }, { role: 'ADMINISTRATIVO' }] }).s.leer(7, 1, AHORA);
+      expect(r.fechaEsperada).toMatchObject({ estado: 'SE_ALARGA', fecha: '2026-12-25', diferenciaDias: 7, personas: 1, personasDelPlan: 2 });
+    });
+
+    it('si se suma gente de campo, se acorta', async () => {
+      const cuatro = [{ role: 'INGENIERO' }, { role: 'INSTALADOR' }, { role: 'INSTALADOR' }, { role: 'APOYO' }];
+      const r = await conHoras(20, { members: cuatro }).s.leer(7, 1, AHORA);
+      expect(r.fechaEsperada).toMatchObject({ estado: 'SE_ACORTA', fecha: '2026-12-16', personas: 4, personasDelPlan: 2 });
+    });
+
+    it('lo ya trabajado la adelanta', async () => {
+      const r = await conHoras(68, {}).s.leer(7, 1, AHORA);
+      expect(r.fechaEsperada).toMatchObject({ estado: 'SE_ACORTA', fecha: '2026-12-15', diasDeTrabajoRestantes: 2 });
+    });
+
+    it('si el proyecto aún no empieza, cuenta desde su inicio planeado', async () => {
+      const r = await conHoras(0, { status: 'PLANNED', startDate: new Date('2027-01-04T00:00:00Z'), endDate: new Date('2027-01-15T00:00:00Z') }).s.leer(7, 1, AHORA);
+      // 100 h entre 2 de 8 h son 7 días de trabajo: del lunes 4 al martes 12 de enero.
+      expect(r.fechaEsperada).toMatchObject({ estado: 'SE_ACORTA', fecha: '2027-01-12', diferenciaDias: -3 });
+    });
+
+    it('sin plan, o ya cerrado o cancelado, no hay fecha esperada', async () => {
+      expect((await conHoras(0, { planeacion: null }).s.leer(7, 1, AHORA)).fechaEsperada).toBeNull();
+      expect((await conHoras(20, { status: 'COMPLETED' }).s.leer(7, 1, AHORA)).fechaEsperada).toBeNull();
+      expect((await conHoras(20, { status: 'CANCELLED' }).s.leer(7, 1, AHORA)).fechaEsperada).toBeNull();
+    });
+  });
 });

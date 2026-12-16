@@ -6,6 +6,7 @@ import { formatApiError } from "@/lib/erp-api";
 import {
   guardarPlaneacion,
   obtenerPlaneacion,
+  type FechaEsperadaProyecto,
   type PlaneacionProyecto,
 } from "@/lib/proyectos-api";
 import styles from "./secciones.module.css";
@@ -39,6 +40,32 @@ export function calcularPlan(filas: Fila[], personas: number, jornada: number, e
     porPersona: Math.round((horas / gente) * 10) / 10,
     dias: horas ? Math.ceil(horas / (gente * dia)) : 0,
   };
+}
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const diaEnPalabras = (clave: string) => `${Number(clave.slice(8, 10))} ${MESES[Number(clave.slice(5, 7)) - 1]} ${clave.slice(0, 4)}`;
+
+/** La fecha esperada en una frase (punto 3.11). La cuenta la hace la API; aquí solo se dice. */
+export function textoFechaEsperada(f: FechaEsperadaProyecto | null | undefined): string | null {
+  if (!f) return null;
+  if (f.estado === "SIN_PENDIENTE" || !f.fecha) return "Las horas del plan ya están trabajadas.";
+  const dias = Math.abs(f.diferenciaDias ?? 0);
+  const cuantos = `${dias} ${dias === 1 ? "día" : "días"}`;
+  const contraElPlan =
+    f.estado === "SE_ALARGA"
+      ? `, ${cuantos} después del fin planeado.`
+      : f.estado === "SE_ACORTA"
+        ? `, ${cuantos} antes del fin planeado.`
+        : f.estado === "EN_FECHA"
+          ? ", la misma del fin planeado."
+          : ". Falta el fin planeado para saber si se alarga o se acorta.";
+  const gente =
+    f.personas < f.personasDelPlan
+      ? ` Hoy hay ${f.personas} de las ${f.personasDelPlan} personas del plan.`
+      : f.personas > f.personasDelPlan
+        ? ` Hoy hay ${f.personas} personas de campo; el plan decía ${f.personasDelPlan}.`
+        : "";
+  return `Fecha esperada: ${diaEnPalabras(f.fecha)}${contraElPlan}${gente}`;
 }
 
 /**
@@ -175,6 +202,8 @@ export default function SeccionPlaneacion({ proyectoId, token, puedeEditar }: { 
           Van {plan.horasReales} h trabajadas de {plan.horasPersona} h planeadas. En tiempo es entre {plan.horasMinimas} y {plan.horasMaximas} h.
         </p>
       ) : null}
+
+      {textoFechaEsperada(plan.fechaEsperada) ? <p className={styles.tenue}>{textoFechaEsperada(plan.fechaEsperada)}</p> : null}
 
       {puedeEditar ? (
         <div className={styles.accionesPlan}>

@@ -4,10 +4,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import {
-  REGLAS_PLANEACION_FABRICA, impactoDeCambiarPersonas, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
+  REGLAS_PLANEACION_FABRICA, fechaEsperada, impactoDeCambiarPersonas, partidasSugeridas, planear, reglasPlaneacionDesde, rendimiento,
   type PartidaPlan, type ReglasPlaneacion, type Turno,
 } from './proyecto-planeacion.js';
 import type { GuardarPlaneacionDto } from './dto/proyecto-planeacion.dto.js';
+import { claveDia } from '../activities/actividad-periodo.js';
+import { workDateKey } from '../common/time/workday.js';
+
+/** Quienes ponen las horas de campo del plan. Responsable, coordinador y administrativo gestionan: no suman manos. */
+const ROLES_DE_CAMPO = new Set(['INGENIERO', 'INSTALADOR', 'APOYO']);
 
 type PlanGuardado = { personas?: number; diasPorSemana?: number; partidas?: PartidaPlan[] };
 
@@ -31,13 +36,16 @@ export class ProyectoPlaneacionService {
   private async cargar(id: number, tenantId: number) {
     const fila = await this.prisma.operationalProject.findFirst({
       where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
-      select: { id: true, companyId: true, foraneo: true, turno: true, horasPorDia: true, planeacion: true },
+      select: {
+        id: true, companyId: true, foraneo: true, turno: true, horasPorDia: true, planeacion: true,
+        status: true, startDate: true, endDate: true, members: { select: { role: true } },
+      },
     });
     assertCompanyAccess(fila as any, tenantId, 'Proyecto');
     return fila as NonNullable<typeof fila>;
   }
 
-  async leer(id: number, companyId?: number | null) {
+  async leer(id: number, companyId?: number | null, ahora: Date = new Date()) {
     const tenantId = requireCompanyId(companyId);
     const [p, { reglas, sugeridas }] = await Promise.all([this.cargar(id, tenantId), this.reglas(tenantId)]);
     const guardado = (p.planeacion ?? null) as PlanGuardado | null;
@@ -58,6 +66,32 @@ export class ProyectoPlaneacionService {
       _sum: { horasReales: true, horasPlan: true },
     });
     const horasReales = Number(horas._sum.horasReales ?? 0);
+
+    // Fecha esperada (punto 3.11): se alarga o se acorta con lo que falta, la gente de campo que hay hoy en el
+    // equipo (si aún no hay nadie, la del plan) y la jornada. Un proyecto cerrado o cancelado ya no espera nada.
+    const deCampo = (p.members ?? []).filter((m) => ROLES_DE_CAMPO.has(String(m.role))).length;
+    const personasHoy = deCampo || plan.personas;
+    const hoy = workDateKey(ahora);
+    const inicio = claveDia(p.startDate);
+    const vivo = p.status !== 'COMPLETED' && p.status !== 'CANCELLED';
+    const esperada =
+      vivo && partidas.length > 0
+        ? {
+            ...fechaEsperada(
+              {
+                horasRestantes: Math.max(0, plan.horasPersona - horasReales),
+                personas: personasHoy,
+                horasPorDia: p.horasPorDia,
+                diasPorSemana: guardado?.diasPorSemana,
+                desde: p.status === 'PLANNED' && inicio && inicio > hoy ? inicio : hoy,
+                finPlaneado: claveDia(p.endDate),
+              },
+              reglas,
+            ),
+            personas: personasHoy,
+            personasDelPlan: plan.personas,
+          }
+        : null;
     return {
       proyectoId: p.id,
       tienePlan: partidas.length > 0,
@@ -71,6 +105,7 @@ export class ProyectoPlaneacionService {
       horasAsignadas: Number(horas._sum.horasPlan ?? 0),
       horasReales,
       rendimiento: rendimiento(plan.horasPersona, horasReales, reglas),
+      fechaEsperada: esperada,
     };
   }
 

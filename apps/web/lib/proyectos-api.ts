@@ -900,6 +900,22 @@ export type PlaneacionProyecto = {
   horasAsignadas: number;
   horasReales: number;
   rendimiento: { estado: "EFICIENTE" | "EN_TIEMPO" | "DEFICIENTE" | "SIN_PLAN"; desviacionPct: number | null };
+  /** Punto 3.11. `null` sin plan o con el proyecto cerrado; falta contra una API que aún no lo manda. */
+  fechaEsperada?: FechaEsperadaProyecto | null;
+};
+
+/** La fecha en que se termina lo que falta, con la gente y la jornada de hoy, contra el fin planeado. */
+export type FechaEsperadaProyecto = {
+  estado: "EN_FECHA" | "SE_ALARGA" | "SE_ACORTA" | "SIN_FECHA" | "SIN_PENDIENTE";
+  /** AAAA-MM-DD. */
+  fecha: string | null;
+  diasDeTrabajoRestantes: number;
+  finPlaneado: string | null;
+  /** Días naturales contra el fin planeado: positivo se alarga, negativo se acorta. */
+  diferenciaDias: number | null;
+  /** Gente de campo que hay hoy en el equipo (o la del plan si aún no hay nadie). */
+  personas: number;
+  personasDelPlan: number;
 };
 
 export type GuardarPlaneacion = {

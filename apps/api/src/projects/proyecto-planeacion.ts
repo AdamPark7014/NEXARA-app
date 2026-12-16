@@ -158,3 +158,62 @@ export function impactoDeCambiarPersonas(
   const dias = (n: number) => (n > 0 ? Math.ceil(horasRestantes / (n * jornada)) : Infinity);
   return dias(personasDespues) - dias(personasAntes);
 }
+
+export type EstadoFechaEsperada = 'EN_FECHA' | 'SE_ALARGA' | 'SE_ACORTA' | 'SIN_FECHA' | 'SIN_PENDIENTE';
+
+export type FechaEsperada = {
+  estado: EstadoFechaEsperada;
+  /** Día (AAAA-MM-DD) en que se termina lo que falta, con la gente y la jornada de hoy. */
+  fecha: string | null;
+  diasDeTrabajoRestantes: number;
+  finPlaneado: string | null;
+  /** Días naturales contra el fin planeado: positivo se alarga, negativo se acorta. */
+  diferenciaDias: number | null;
+};
+
+const MS_DIA = 86_400_000;
+const aUtc = (dia: string) => Date.UTC(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)));
+const aClave = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** Lunes = 1 … domingo = 7. Con `n` días por semana se trabajan los primeros `n` desde el lunes. */
+const seTrabaja = (ms: number, diasPorSemana: number) => (new Date(ms).getUTCDay() || 7) <= diasPorSemana;
+
+/**
+ * La fecha esperada del proyecto (punto 3.11): se alarga o se acorta según lo que falte por hacer, la gente que
+ * haya y la jornada. Cuenta solo días de trabajo, empezando en `desde` (hoy, o el inicio planeado si aún no llega).
+ */
+export function fechaEsperada(
+  e: {
+    horasRestantes: number;
+    personas: number;
+    horasPorDia?: number | null;
+    diasPorSemana?: number | null;
+    /** AAAA-MM-DD. */
+    desde: string;
+    /** AAAA-MM-DD, o `null` si el proyecto no tiene fin planeado. */
+    finPlaneado: string | null;
+  },
+  reglas: ReglasPlaneacion = REGLAS_PLANEACION_FABRICA,
+): FechaEsperada {
+  const finPlaneado = e.finPlaneado ?? null;
+  if (!(e.horasRestantes > 0)) {
+    return { estado: 'SIN_PENDIENTE', fecha: null, diasDeTrabajoRestantes: 0, finPlaneado, diferenciaDias: null };
+  }
+  const personas = Math.max(1, Math.floor(e.personas || 1));
+  const diasPorSemana = Math.min(7, Math.max(1, Math.floor(e.diasPorSemana ?? reglas.diasPorSemana)));
+  const dias = Math.ceil(e.horasRestantes / (personas * jornadaDe(e.horasPorDia, reglas)));
+
+  let ms = aUtc(e.desde);
+  for (let faltan = dias; ; ms += MS_DIA) {
+    if (seTrabaja(ms, diasPorSemana) && --faltan === 0) break;
+  }
+  const fecha = aClave(ms);
+  if (!finPlaneado) return { estado: 'SIN_FECHA', fecha, diasDeTrabajoRestantes: dias, finPlaneado, diferenciaDias: null };
+  const diferenciaDias = Math.round((ms - aUtc(finPlaneado)) / MS_DIA);
+  return {
+    estado: diferenciaDias > 0 ? 'SE_ALARGA' : diferenciaDias < 0 ? 'SE_ACORTA' : 'EN_FECHA',
+    fecha,
+    diasDeTrabajoRestantes: dias,
+    finPlaneado,
+    diferenciaDias,
+  };
+}
