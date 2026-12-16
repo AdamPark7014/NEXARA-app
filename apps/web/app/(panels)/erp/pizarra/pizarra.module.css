@@ -111,3 +111,54 @@
     min-height: 44px;
   }
 }
+
+/* Teléfono: las pestañas son un control segmentado de una sola línea, tipo iOS, y «Lo que asigné» y
+   «Solicitudes» van como pastillas discretas debajo (Adam, 16-12-2026: «más limpio, tech, tipo Apple»). */
+@media (max-width: 640px) {
+  .pestanasSimples.pestanasSimples {
+    display: grid;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+  .pestanasSimples.pestanasSimples [role="tablist"] {
+    display: flex;
+    gap: 2px;
+    width: 100%;
+    margin-bottom: 0;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--ui-bg-2);
+    border: 1px solid var(--ui-border-subtle);
+  }
+  .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"] {
+    flex: 1 0 auto;
+    justify-content: center;
+    height: 40px;
+    padding: 0 10px;
+    border-bottom: 0;
+    border-radius: 11px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"] svg {
+    display: none;
+  }
+  .pestanasSimples.pestanasSimples [role="tablist"] [role="tab"][aria-selected="true"] {
+    background: var(--ui-surface, var(--ui-bg));
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.08),
+      0 0 0 1px var(--ui-border-subtle);
+  }
+  .otrasVistas.otrasVistas {
+    gap: 8px;
+  }
+  .otraVista.otraVista {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--ui-border-subtle);
+    border-radius: 999px;
+    background: var(--ui-surface, var(--ui-bg));
+    color: var(--ui-fg-2);
+    font-size: 13px;
+  }
+}

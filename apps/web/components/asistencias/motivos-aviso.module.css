@@ -9,9 +9,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ui-s3);
-  padding-top: var(--ui-s4);
   margin-top: var(--ui-s4);
-  border-top: 1px solid var(--ui-border-subtle);
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 18px;
+  background: var(--ui-surface, var(--ui-bg));
+}
+
+.franja > button {
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .franja > button {
+    flex: 1 1 100%;
+  }
 }
 
 /* Lugar de la franja mientras la API contesta: lo mismo que mide ya puesta (texto a dos renglones y el botón de 44 px). */

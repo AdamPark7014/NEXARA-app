@@ -102,6 +102,12 @@ function franja(a: MyActivityItem): "rojo" | "amarillo" | "sinIniciar" | "verde"
   return "verde";
 }
 
+/** «Miércoles 16 de diciembre»: la fecha de hoy en México, como arriba de la maqueta. */
+function fechaDeHoy(): string {
+  const t = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Mexico_City" }).format(new Date());
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function horaCorta(iso: string): string {
   return new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
 }
@@ -127,7 +133,9 @@ export default function MisActividadesPage() {
 
   const isCeo = isCeoEmail(user?.email);
   const myId = user?.id;
-  const firstName = ((user as { nombre?: string | null } | null)?.nombre || "").split(/\s+/)[0];
+  const nombreCompleto = ((user as { nombre?: string | null } | null)?.nombre || "").trim();
+  const firstName = nombreCompleto.split(/\s+/)[0];
+  const fotoPropia = (user as { avatarUrl?: string | null } | null)?.avatarUrl ?? null;
 
   const load = useCallback(async () => {
     if (!token || isCeo) return;
@@ -220,10 +228,15 @@ export default function MisActividadesPage() {
 
   return (
     <div className={m.vista}>
-      <header className={m.saludo}>
+      {/* Saludo como la maqueta aprobada «Mi día» (16-12-2026): foto, fecha, cómo vas y las dos acciones. */}
+      <section className={m.saludo} aria-label="Tu día">
+        <Avatar name={nombreCompleto || firstName || "Tú"} avatarUrl={fotoPropia} size={52} className={m.foto} />
         <div className={m.saludoTexto}>
+          <p className={m.fecha} data-fecha>
+            {fechaDeHoy()}
+          </p>
           <h2 className={m.hola}>{firstName ? `Hola, ${firstName}` : "Tu día"}</h2>
-          <p className={c.tenue}>
+          <p className={m.estado} data-al-dia={!loading && open.length === 0 ? "" : undefined}>
             {loading
               ? "Cargando tus actividades…"
               : open.length === 0
@@ -232,18 +245,22 @@ export default function MisActividadesPage() {
           </p>
         </div>
         <div className={m.saludoAcciones}>
-          <Button variant="ghost" className={c.tap} iconStart={<RefreshIcon />} onClick={() => void load()}>
+          <Button variant="secondary" className={[c.tap, m.recargar].join(" ")} iconStart={<RefreshIcon />} onClick={() => void load()}>
             Actualizar
           </Button>
           {data?.canSelfAssign ? (
-            <Button variant="primary" className={c.tap} iconStart={<AddIcon />} onClick={autoAsignarme}>
+            <Button variant="primary" className={[c.tap, m.principal].join(" ")} iconStart={<AddIcon />} onClick={autoAsignarme}>
               Auto-asignarme
             </Button>
           ) : null}
         </div>
-      </header>
+      </section>
       {/* El aviso «sin actividad» abre aquí: la salida honesta si de verdad no puede iniciar una. */}
-      {token ? <MotivoDelDia token={token} /> : null}
+      {token ? (
+        <div className={m.motivo}>
+          <MotivoDelDia token={token} />
+        </div>
+      ) : null}
       <TuDesempeno />
 
       {/* Sin nada por hacer ni hecho hoy, tres ceros no dicen nada: el saludo ya dice «Todo al día». */}
