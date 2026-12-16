@@ -169,7 +169,12 @@ extension DemoStore {
                 })
             }
             if isGet, parts.count == 3, parts[2] == "planeacion", let id = intAt(parts, 1) {
-                return reply(["reparto": id == 7001 ? fxRepartoDelPlan() : NSNull()])
+                return reply([
+                    "reparto": id == 7001 ? fxRepartoDelPlan() as Any : NSNull() as Any,
+                    "fechaEsperada": id == 7001
+                        ? (["estado": "SE_ALARGA", "fecha": "2026-12-29", "diferenciaDias": 3, "personas": 2, "personasDelPlan": 3] as DemoJSON) as Any
+                        : NSNull() as Any,
+                ] as DemoJSON)
             }
             if isGet, let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())

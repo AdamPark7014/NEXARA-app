@@ -36,3 +36,22 @@ final class RepartoDelPlanTests: XCTestCase {
         XCTAssertEqual(ProyectoDetalleRules.pieDelReparto(r), "Ajustado por quien lleva el proyecto.")
     }
 }
+
+/// Reestructura 3.11: la fecha esperada se alarga o se acorta, el mismo texto que la web.
+final class FechaEsperadaTests: XCTestCase {
+    private func fecha(_ json: String) throws -> FechaEsperadaProyecto {
+        try JSONDecoder().decode(FechaEsperadaProyecto.self, from: Data(json.utf8))
+    }
+
+    func testDiceCuantoSeMueveYCuantaGenteHay() throws {
+        let alarga = try fecha(#"{"estado": "SE_ALARGA", "fecha": "2026-12-29", "diferenciaDias": 7, "personas": 1, "personasDelPlan": 2}"#)
+        let texto = try XCTUnwrap(ProyectoDetalleRules.textoFechaEsperada(alarga))
+        XCTAssertTrue(texto.hasPrefix("Fecha esperada: "))
+        XCTAssertTrue(texto.hasSuffix(", 7 días después del fin planeado. Hoy hay 1 de las 2 personas del plan."))
+        let acorta = try fecha(#"{"estado": "SE_ACORTA", "fecha": "2026-12-20", "diferenciaDias": -1, "personas": 3, "personasDelPlan": 2}"#)
+        XCTAssertTrue(ProyectoDetalleRules.textoFechaEsperada(acorta)!.hasSuffix(", 1 día antes del fin planeado. Hoy hay 3 personas de campo; el plan decía 2."))
+        let hecho = try fecha(#"{"estado": "SIN_PENDIENTE", "fecha": null, "personas": 2, "personasDelPlan": 2}"#)
+        XCTAssertEqual(ProyectoDetalleRules.textoFechaEsperada(hecho), "Las horas del plan ya están trabajadas.")
+        XCTAssertNil(ProyectoDetalleRules.textoFechaEsperada(nil))
+    }
+}

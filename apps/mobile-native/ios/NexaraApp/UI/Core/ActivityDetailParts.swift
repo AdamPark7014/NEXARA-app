@@ -138,6 +138,13 @@ enum ActivityDetailFormat {
 /// Reglas de la cabecera, el aviso de cancelada y la línea de tiempo
 /// (`CoreActivityRules`, `ActivitySemaforo` y `ActivitySuperiorRules` de Android).
 enum ActivityDetailRules {
+    /// Reestructura 3.16: la actividad de la que sale un plano del proyecto (`Activity.cctvDisenoId`). El diseño se arma
+    /// y se abre en la computadora; aquí solo se dice. nil si no viene de un plano.
+    static func planoLigado(_ raw: [String: Any]) -> (valor: String, nota: String)? {
+        guard let id = ActivityParse.int(raw["cctvDisenoId"]), id > 0 else { return nil }
+        return ("De esta actividad sale un plano del proyecto", "El diseño se abre desde la computadora, en Proyecto › Planos.")
+    }
+
     /// Estatus que ofrece «Editar» (Android `ACTIVITY_STATUSES`).
     static let estatuses = ["Pendiente", "Asignada", "En Proceso", "Por Validar", "Finalizada", "Cancelada", "Reprogramar"]
     /// Prioridades que ofrece «Editar» (Android `ACTIVITY_PRIORITIES`).

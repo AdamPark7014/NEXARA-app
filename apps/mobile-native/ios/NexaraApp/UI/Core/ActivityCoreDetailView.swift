@@ -738,6 +738,9 @@ struct ActivityCoreDetailView: View {
             ActivityDetailRow(label: "Cliente", value: nested("client", "name"))
             // La web también enseña el proyecto y, con varias personas, el equipo.
             ActivityDetailRow(label: "Proyecto", value: nested("project", "title"))
+            if let plano = ActivityDetailRules.planoLigado(raw) {
+                ActivityDetailRow(label: "Plano", value: plano.valor, nota: plano.nota)
+            }
             if equipo.count > 1 {
                 ActivityDetailRow(label: "Equipo", value: equipo.joined(separator: ", "))
             }

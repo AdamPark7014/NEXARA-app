@@ -201,7 +201,8 @@ struct ProyectoDetalleView: View {
     /// «Nueva actividad» del siguiente paso: el alta con el proyecto ya elegido.
     @State private var nuevaActividad = false
     /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
-    @State private var reparto: RepartoDelPlan?
+    @State private var planeacion = PlaneacionLeida()
+    private var reparto: RepartoDelPlan? { planeacion.reparto }
 
     /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
     private var puedeCambiarEstado: Bool {
@@ -312,6 +313,11 @@ struct ProyectoDetalleView: View {
                 NxFila(titulo: "Solo está quien lo lleva", subtitulo: "Falta el equipo de trabajo.")
             }
             .id("equipo")
+        }
+        if !ProyectoDetalleRules.cerrado(p.status), let fecha = ProyectoDetalleRules.textoFechaEsperada(planeacion.fechaEsperada) {
+            NxAgrupada(titulo: "Fecha esperada") {
+                NxFila(titulo: fecha)
+            }
         }
         let yo = Int(SessionStore.shared.currentUser?.id ?? "")
         let deCadaQuien = ProyectoDetalleRules.repartoVisible(reparto, yo: yo)
@@ -529,12 +535,12 @@ struct ProyectoDetalleView: View {
     private func cargar() async {
         cargando = true
         do {
-            let repartoTarea = Task { () -> RepartoDelPlan? in
-                try? await CoreExtrasRepository.shared.repartoDelPlan(proyectoId: proyectoId)
+            let planeacionTarea = Task { () -> PlaneacionLeida in
+                (try? await CoreExtrasRepository.shared.planeacion(proyectoId: proyectoId)) ?? PlaneacionLeida()
             }
             proyecto = try await CoreExtrasRepository.shared.proyecto(id: proyectoId)
             error = nil
-            reparto = await repartoTarea.value
+            planeacion = await planeacionTarea.value
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo abrir el proyecto")
         }

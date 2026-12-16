@@ -226,6 +226,30 @@ extension ProyectoDetalleRules {
         .joined(separator: " · ")
     }
 
+    /// Reestructura 3.11, el mismo texto que la web (`textoFechaEsperada`): «Fecha esperada: 25 dic, 7 días después
+    /// del fin planeado. Hoy hay 1 de las 2 personas del plan.» nil sin dato.
+    static func textoFechaEsperada(_ f: FechaEsperadaProyecto?) -> String? {
+        guard let f else { return nil }
+        guard f.estado != "SIN_PENDIENTE", let fecha = f.fecha, !fecha.isEmpty else {
+            return "Las horas del plan ya están trabajadas."
+        }
+        let dias = abs(f.diferenciaDias ?? 0)
+        let cuantos = "\(dias) \(dias == 1 ? "día" : "días")"
+        let contraElPlan: String
+        switch f.estado {
+        case "SE_ALARGA": contraElPlan = ", \(cuantos) después del fin planeado."
+        case "SE_ACORTA": contraElPlan = ", \(cuantos) antes del fin planeado."
+        case "EN_FECHA": contraElPlan = ", la misma del fin planeado."
+        default: contraElPlan = ". Falta el fin planeado para saber si se alarga o se acorta."
+        }
+        let hay = f.personas ?? 0
+        let plan = f.personasDelPlan ?? 0
+        let gente = hay < plan
+            ? " Hoy hay \(hay) de las \(plan) personas del plan."
+            : hay > plan ? " Hoy hay \(hay) personas de campo; el plan decía \(plan)." : ""
+        return "Fecha esperada: \(ProyectosRules.fechaLegible(fecha) ?? fecha)\(contraElPlan)\(gente)"
+    }
+
     /// Debajo del título: de dónde sale y si falta repartir algo.
     static func pieDelReparto(_ r: RepartoDelPlan) -> String {
         var partes: [String] = []
