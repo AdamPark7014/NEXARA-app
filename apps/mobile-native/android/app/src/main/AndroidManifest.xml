@@ -118,6 +118,8 @@
         <receiver
             android:name=".llamadas.LlamadaAccionReceiver"
             android:exported="false" />
+        <!-- LiveKit trae este servicio para compartir pantalla; no se usa y Play pediría declararlo. -->
+        <service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" tools:node="remove" />
 
         <!-- Firebase Cloud Messaging -->
         <service
