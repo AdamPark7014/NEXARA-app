@@ -3,7 +3,7 @@
 import { conRegreso, useRegreso } from "@/lib/regreso";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import RestartAltOutlinedIcon from "@mui/icons-material/RestartAltOutlined";
@@ -70,7 +70,8 @@ import {
   quickCreateOperationalProject,
   reactivateOperationalProject,
 } from "@/lib/ops-operational-api";
-import { etiquetaEstado, formatoFecha, listarProyectos, type ProyectoFila } from "@/lib/proyectos-api";
+import { etiquetaEstado, formatoFecha, listarProyectos, situacionClientesDeProyecto, type ProyectoFila } from "@/lib/proyectos-api";
+import { casaDeLaFicha, leerSituaciones, situacionDe, type SituacionCliente } from "@/lib/clientes-de-proyecto";
 import { canUserAccessPath } from "@/lib/user-access";
 import { avisoAlDesactivarProyecto, avisoAlEliminarProyecto } from "@/lib/avisos-proyecto";
 import { nombreSector } from "../sectores";
@@ -181,7 +182,10 @@ export default function ClienteDetallePage() {
   const params = useParams();
   const router = useRouter();
   const { user, token } = useUser();
-  const regreso = useRegreso({ href: "/erp/clientes", label: "Clientes" });
+  // La misma ficha vive en el padrón y dentro de Proyectos (punto 2.3): la ruta dice en cuál de las dos está.
+  const pathname = usePathname();
+  const casa = useMemo(() => casaDeLaFicha(pathname), [pathname]);
+  const regreso = useRegreso(casa.lista);
   const id = Number(params?.id);
 
   const [client, setClient] = useState<SalesClient | null>(null);
@@ -226,6 +230,21 @@ export default function ClienteDetallePage() {
     getClientPermissions(token)
       .then((p) => vivo && setPermisos(p))
       .catch(() => vivo && setPermisos(NO_CLIENT_PERMISSIONS));
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+
+  /** Cliente actual o anterior, y por qué (punto 2.7). Lo calcula la API; si no contesta, la ficha abre igual. */
+  const [situaciones, setSituaciones] = useState<Map<number, SituacionCliente>>(() => new Map());
+  useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    situacionClientesDeProyecto(token)
+      .then((datos) => {
+        if (vivo) setSituaciones(leerSituaciones(datos));
+      })
+      .catch(() => undefined);
     return () => {
       vivo = false;
     };
@@ -375,12 +394,15 @@ export default function ClienteDetallePage() {
 
   const pedirCambioEstatus = (activar: boolean) => {
     if (!client) return;
+    // Dentro de Proyectos se habla de archivar (Adam, 13-12-2026: «ya cortamos contratos, se archiva»): es el mismo «Inactivo».
     setConfirm({
-      title: activar ? "Reactivar cliente" : "Desactivar cliente",
+      title: activar ? "Reactivar cliente" : casa.enProyectos ? "Archivar cliente" : "Desactivar cliente",
       message: activar
         ? `«${client.name}» volverá a estar activo en el padrón.`
-        : `«${client.name}» quedará inactivo: sus datos y su historial se conservan y podrás reactivarlo después.`,
-      confirmLabel: activar ? "Reactivar" : "Desactivar",
+        : casa.enProyectos
+          ? `«${client.name}» pasa a clientes anteriores: sus datos, sus proyectos y su historial se conservan y se puede reactivar después.`
+          : `«${client.name}» quedará inactivo: sus datos y su historial se conservan y podrás reactivarlo después.`,
+      confirmLabel: activar ? "Reactivar" : casa.enProyectos ? "Archivar" : "Desactivar",
       danger: !activar,
       fn: async () => {
         if (!token) return;
@@ -407,7 +429,7 @@ export default function ClienteDetallePage() {
         setError(null);
         try {
           await deleteSalesClient(token, id);
-          router.push("/erp/clientes");
+          router.push(casa.lista.href);
         } catch (err) {
           setError(formatApiError(err, "No se pudo eliminar el cliente"));
         }
@@ -463,7 +485,7 @@ export default function ClienteDetallePage() {
           icon={<ErrorOutlineRoundedIcon />}
           title="Este cliente no existe"
           description="El enlace está incompleto o el cliente ya no está en el padrón."
-          action={<ButtonLink href="/erp/clientes">Volver a clientes</ButtonLink>}
+          action={<ButtonLink href={casa.lista.href}>{casa.enProyectos ? "Volver a clientes de proyecto" : "Volver a clientes"}</ButtonLink>}
         />
       </div>
     );
@@ -481,7 +503,7 @@ export default function ClienteDetallePage() {
               Reintentar
             </Button>
           }
-          secondaryAction={<ButtonLink href="/erp/clientes">Volver a clientes</ButtonLink>}
+          secondaryAction={<ButtonLink href={casa.lista.href}>{casa.enProyectos ? "Volver a clientes de proyecto" : "Volver a clientes"}</ButtonLink>}
         />
       </div>
     );
@@ -489,6 +511,9 @@ export default function ClienteDetallePage() {
   if (!client) return <Cargando />;
 
   const inactivo = isInactiveClient(client.status);
+  const situacion = situacionDe(situaciones, client);
+  // Anterior sin estar archivado: terminó lo suyo o no se aprobó su cotización. Vuelve solo a actuales.
+  const porQueAnterior = situacion.grupo === "ANTERIOR" && situacion.motivo !== "ARCHIVADO" ? situacion.texto : null;
   // La pestaña existe solo si hay cliente de operación Y la API ya dijo que se puede ver.
   const clienteDeOperacion = historialPermitido ? idClienteDeOperacion : null;
   const pestanaVista: Pestana = pestana === "historial" && !clienteDeOperacion ? "proyectos" : pestana;
@@ -518,6 +543,11 @@ export default function ClienteDetallePage() {
         ) : null
       }
     >
+      {porQueAnterior ? (
+        <p role="status" className={styles.tenue}>
+          Cliente anterior: {porQueAnterior.charAt(0).toLowerCase() + porQueAnterior.slice(1)}. Vuelve a actuales al abrirle otro proyecto o armarle otra cotización.
+        </p>
+      ) : null}
             {projectsLoadErr ? (
         <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void load()}>Reintentar</LinkButton>}>
           {projectsLoadErr}
@@ -543,14 +573,14 @@ export default function ClienteDetallePage() {
                   <AccountTreeOutlinedIcon fontSize="inherit" />
                 </span>
                 <div className={styles.proyectoTexto}>
-                  <Link href={conRegreso(`/erp/proyectos/${p.id}`, `/erp/clientes/${client.id}`)} className={styles.proyectoNombre}>
+                  <Link href={conRegreso(`/erp/proyectos/${p.id}`, casa.ficha(client.id))} className={styles.proyectoNombre}>
                     {p.title}
                   </Link>
                   <span className={styles.proyectoSub}>
                     <span>{plazo ?? "Sin fechas"}</span>
                     {p.responsable?.nombre ? <span>Responsable: {p.responsable.nombre}</span> : null}
                     {p.cotizacion ? (
-                      <Link href={conRegreso(`/erp/cotizaciones/${p.cotizacion.id}`, `/erp/clientes/${client.id}`)}>Cotización {p.cotizacion.quoteNumber}</Link>
+                      <Link href={conRegreso(`/erp/cotizaciones/${p.cotizacion.id}`, casa.ficha(client.id))}>Cotización {p.cotizacion.quoteNumber}</Link>
                     ) : null}
                   </span>
                 </div>
@@ -750,8 +780,8 @@ export default function ClienteDetallePage() {
         breadcrumbs={[regreso, { label: client.name }]}
         icon={<IconoTipo />}
         code={client.taxId ? <span className={styles.mono}>{client.taxId}</span> : undefined}
-        statusLabel={inactivo ? "Inactivo" : "Activo"}
-        statusTone={inactivo ? "neutral" : "success"}
+        statusLabel={inactivo ? (casa.enProyectos ? "Archivado" : "Inactivo") : porQueAnterior ? "Anterior" : "Activo"}
+        statusTone={inactivo || porQueAnterior ? "neutral" : "success"}
         badges={<TiposCliente sectores={clientSectors} size="sm" />}
         title={client.name}
         person={client.owner?.nombre ? { name: client.owner.nombre, role: "Encargado" } : undefined}
@@ -776,7 +806,7 @@ export default function ClienteDetallePage() {
               onClick={() => pedirCambioEstatus(inactivo)}
               iconStart={inactivo ? <RestartAltOutlinedIcon /> : <BlockOutlinedIcon />}
             >
-              {inactivo ? "Reactivar" : "Desactivar"}
+              {inactivo ? "Reactivar" : casa.enProyectos ? "Archivar" : "Desactivar"}
             </Button>
           ) : null
         }

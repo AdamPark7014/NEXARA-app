@@ -450,6 +450,14 @@ export function listarProyectos(token: string, filtros?: { incluirCancelados?: b
   return pedir<ProyectoFila[]>(`proyectos${query ? `?${query}` : ""}`, token);
 }
 
+/**
+ * Quién es cliente actual y quién anterior (puntos 2.3 y 2.7). Se lee con `leerSituaciones` de
+ * `lib/clientes-de-proyecto.ts`, que ignora lo que no sea una situación.
+ */
+export function situacionClientesDeProyecto(token: string) {
+  return pedir<unknown>("proyectos/clientes/situacion", token);
+}
+
 export function obtenerProyecto(token: string, id: number) {
   return pedir<ProyectoDetalle>(`proyectos/${id}`, token);
 }

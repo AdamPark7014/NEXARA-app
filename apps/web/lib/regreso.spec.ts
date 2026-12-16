@@ -30,6 +30,9 @@ describe("regreso", () => {
     expect(leerRegreso(null)).toBeNull();
     expect(etiquetaDeRegreso("/erp/proyectos/5")).toBe("Proyecto");
     expect(etiquetaDeRegreso("/erp/proyectos?estado=ACTIVE")).toBe("Proyectos");
+    // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3): volver a ella es volver al cliente.
+    expect(etiquetaDeRegreso("/erp/proyectos/clientes/5")).toBe("Cliente");
+    expect(etiquetaDeRegreso("/erp/proyectos?vista=clientes")).toBe("Proyectos");
     expect(etiquetaDeRegreso("/erp/cotizaciones/5")).toBe("Cotización");
     expect(etiquetaDeRegreso("/erp/hr/kpis")).toBe("KPIs de RH");
     expect(etiquetaDeRegreso("/erp/otra")).toBe("Regresar");

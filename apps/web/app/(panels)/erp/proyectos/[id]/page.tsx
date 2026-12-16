@@ -516,6 +516,8 @@ export default function ProyectoDetallePage() {
   const siguiente = siguientePasoDeProyecto(p);
   const falta = faltaDeProyecto(p);
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
+  // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
+  const fichaDelCliente = clienteDeVenta ? conRegreso(`/erp/proyectos/clientes/${clienteDeVenta}`, `/erp/proyectos/${p.id}`) : null;
   const aceptada = p.cotizacion?.aceptadaAt
     ? [diaDelHecho(p.cotizacion.aceptadaAt, true), aceptoEnPalabras(p.cotizacion.aceptadaVia)].filter(Boolean).join(", ")
     : null;
@@ -582,7 +584,7 @@ export default function ProyectoDetallePage() {
                 {
                   icon: <BusinessOutlinedIcon fontSize="inherit" />,
                   label: p.client.name,
-                  ...(clienteDeVenta ? { href: conRegreso(`/erp/clientes/${clienteDeVenta}`, `/erp/proyectos/${p.id}`) } : {}),
+                  ...(fichaDelCliente ? { href: fichaDelCliente } : {}),
                 },
               ]
             : []),
@@ -667,7 +669,7 @@ export default function ProyectoDetallePage() {
                       ? [
                           {
                             label: "Cliente",
-                            value: clienteDeVenta ? <Link href={`/erp/clientes/${clienteDeVenta}`}>{p.client.name}</Link> : p.client.name,
+                            value: fichaDelCliente ? <Link href={fichaDelCliente}>{p.client.name}</Link> : p.client.name,
                           },
                         ]
                       : []),

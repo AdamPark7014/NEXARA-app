@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -232,5 +232,104 @@ describe("clientes de proyecto", () => {
     await screen.findByText("Acceso corporativo Torre A");
     expect(screen.queryByRole("tab", { name: /Clientes de proyecto/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Clientes actuales y anteriores (puntos 2.3 y 2.7). Adam, 13-12-2026: «Si se desaprueba, pues archivas el cliente…
+ * ya cortamos contratos, se archiva… en cuanto acabe el proyecto… proyectos anteriores». La API dice de cada cliente
+ * si es actual o anterior y por qué; la pestaña abre en los actuales.
+ */
+describe("clientes de proyecto · actuales y anteriores", () => {
+  const TRES = [
+    ...CLIENTES,
+    { id: 22, name: "Bodegas del Sur", legalName: "Bodegas del Sur SA", taxId: "BSU010101AB1", status: "Inactivo", serviceClientId: 15 },
+  ];
+  const SITUACIONES = [
+    { salesClientId: 20, serviceClientId: 11, grupo: "ACTUAL", motivo: null, texto: null },
+    { salesClientId: 21, serviceClientId: 14, grupo: "ANTERIOR", motivo: "COTIZACION_RECHAZADA", texto: "Su cotización no se aprobó" },
+    { salesClientId: 22, serviceClientId: 15, grupo: "ANTERIOR", motivo: "ARCHIVADO", texto: "Archivado" },
+  ];
+
+  function servidorConSituacion(clientes: unknown[], situaciones: unknown, estado = 200) {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("proyectos/clientes/situacion")) return json(situaciones, estado);
+      if (url.includes("ventas/clientes")) return json(clientes);
+      return json(FILAS);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  async function abrirClientes() {
+    const user = userEvent.setup();
+    render(<ProyectosPage />);
+    await screen.findByText("Acceso corporativo Torre A");
+    await user.click(screen.getByRole("tab", { name: /Clientes de proyecto/ }));
+    return user;
+  }
+
+  it("abre en los actuales; los anteriores viven en su chip y cada uno dice por qué", async () => {
+    const fetchMock = servidorConSituacion(TRES, SITUACIONES);
+    const user = await abrirClientes();
+
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual(
+      expect.arrayContaining([expect.stringContaining("proyectos/clientes/situacion")]),
+    );
+    const lista = await screen.findByRole("list", { name: "Clientes de proyecto" });
+    await waitFor(() => expect(within(lista).queryByText("Hotel Centro")).not.toBeInTheDocument());
+    expect(within(lista).getByText("Cliente 1")).toBeInTheDocument();
+    expect(within(lista).queryByText("Bodegas del Sur")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Actuales\s*1$/ })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: /^Anteriores\s*2$/ }));
+    const anteriores = screen.getByRole("list", { name: "Clientes de proyecto" });
+    expect(within(anteriores).queryByText("Cliente 1")).not.toBeInTheDocument();
+    expect(within(within(anteriores).getByText("Hotel Centro").closest("li")!).getByText("Su cotización no se aprobó")).toBeInTheDocument();
+    expect(within(within(anteriores).getByText("Bodegas del Sur").closest("li")!).getByText("Archivado")).toBeInTheDocument();
+  });
+
+  it("la ficha de cada cliente se abre dentro de Proyectos", async () => {
+    servidorConSituacion(TRES, SITUACIONES);
+    await abrirClientes();
+
+    const uno = (await screen.findByText("Cliente 1")).closest("li")!;
+    expect(within(uno).getByRole("link", { name: "Ficha de Cliente 1" })).toHaveAttribute("href", "/erp/proyectos/clientes/20");
+  });
+
+  it("si lo que se busca está en el otro grupo, lo dice y lleva a él", async () => {
+    servidorConSituacion(TRES, SITUACIONES);
+    const user = await abrirClientes();
+    await waitFor(() => expect(screen.queryByText("Hotel Centro")).not.toBeInTheDocument());
+
+    await user.type(screen.getByRole("searchbox", { name: "Buscar clientes de proyecto" }), "hotel");
+    expect(await screen.findByText("Ningún cliente actual coincide")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ver 1 en anteriores" }));
+
+    expect(screen.getByText("Hotel Centro")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Anteriores\s*1$/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("si la situación no llega, solo los inactivos del padrón van a anteriores", async () => {
+    servidorConSituacion(TRES, { message: "falló" }, 500);
+    const user = await abrirClientes();
+
+    const lista = screen.getByRole("list", { name: "Clientes de proyecto" });
+    expect(within(lista).getByText("Cliente 1")).toBeInTheDocument();
+    expect(within(lista).getByText("Hotel Centro")).toBeInTheDocument();
+    expect(within(lista).queryByText("Bodegas del Sur")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Anteriores\s*1$/ }));
+    expect(screen.getByText("Bodegas del Sur")).toBeInTheDocument();
+  });
+
+  it("sin clientes anteriores no estorba con chips: la pestaña es la lista de siempre", async () => {
+    servidorConSituacion(CLIENTES, [SITUACIONES[0]]);
+    await abrirClientes();
+
+    expect(screen.getByRole("list", { name: "Clientes de proyecto" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Anteriores/ })).not.toBeInTheDocument();
   });
 });

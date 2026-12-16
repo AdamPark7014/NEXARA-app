@@ -140,6 +140,24 @@ describe("detalle del proyecto", () => {
     expect(within(cierre).getByRole("button", { name: "Cancelar proyecto" })).toBeInTheDocument();
   });
 
+  // Punto 2.3: «Clientes de proyecto viven en Proyectos». Desde el proyecto, su cliente abre la ficha dentro de Proyectos.
+  it("el cliente del proyecto abre su ficha dentro de Proyectos, y esa ficha regresa al proyecto", async () => {
+    servidor([
+      (l) =>
+        l.url.endsWith("proyectos/7") && l.method === "GET"
+          ? json(proyecto({ client: { id: 50, name: "Plaza Norte", contactEmail: null, contactPhone: null, salesClients: [{ id: 20 }] } }))
+          : undefined,
+    ]);
+    render(<ProyectoDetallePage />);
+    await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" });
+
+    const enlaces = screen.getAllByRole("link", { name: "Plaza Norte" });
+    expect(enlaces.length).toBeGreaterThan(0);
+    for (const enlace of enlaces) {
+      expect(enlace).toHaveAttribute("href", "/erp/proyectos/clientes/20?volver=%2Ferp%2Fproyectos%2F7");
+    }
+  });
+
   it("nacido de una cotización: enseña toda la cadena, de dónde viene, qué falta y qué sigue", async () => {
     const partidas = Array.from({ length: 6 }, (_, i) => ({
       id: 100 + i,

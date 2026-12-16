@@ -41,7 +41,6 @@ import {
 import { useUser } from "@/components/UserContext";
 import { DIRECCION_VISIBLE, ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
-import { canAccessClientPadron } from "@/lib/client-sectors";
 import { formatApiError } from "@/lib/erp-api";
 import { getListaProyectos, pct, pesos, type ListaProyectos } from "@/lib/costos";
 import { isInactiveClient, listSalesClients, type SalesClient } from "@/lib/sales-api";
@@ -52,10 +51,12 @@ import {
   SALUD_TONO,
   formatoFecha,
   listarProyectos,
+  situacionClientesDeProyecto,
   type EstadoProyecto,
   type ProyectoFila,
 } from "@/lib/proyectos-api";
 import { hitoVencido, hoyISO } from "@/lib/proyecto-plan";
+import { leerSituaciones, situacionDe, type GrupoCliente, type SituacionCliente } from "@/lib/clientes-de-proyecto";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { toneDe } from "./_componentes/tono";
 import styles from "./lista.module.css";
@@ -168,6 +169,10 @@ export default function ProyectosPage() {
   const [clientes, setClientes] = useState<SalesClient[] | null>(null);
   /** El padrón ya contestó (bien o mal): hasta entonces la fila de pestañas se aparta para que la página no brinque al llegar. */
   const [clientesResuelto, setClientesResuelto] = useState(false);
+  /** Quién es cliente actual y quién anterior, según la API (por id del padrón). Vacío: aún no llega o no llegó. */
+  const [situaciones, setSituaciones] = useState<Map<number, SituacionCliente>>(() => new Map());
+  /** La pestaña de clientes abre en los actuales; los anteriores viven en su chip (Adam, 13-12-2026). */
+  const [grupoClientes, setGrupoClientes] = useState<GrupoCliente>("ACTUAL");
   const buscador = useRef<HTMLInputElement>(null);
 
   // Enlaces del tablero: /erp/proyectos?estado=ACTIVE&salud=RIESGO. Al volver de una ficha siguen los tuyos.
@@ -235,6 +240,12 @@ export default function ProyectosPage() {
         setClientesResuelto(true);
         setClientes(null);
       });
+    // Actuales y anteriores los decide la API. Si no contesta, solo los inactivos del padrón quedan en anteriores.
+    situacionClientesDeProyecto(token)
+      .then((datos) => {
+        if (vivo) setSituaciones(leerSituaciones(datos));
+      })
+      .catch(() => undefined);
     return () => {
       vivo = false;
     };
@@ -289,6 +300,26 @@ export default function ProyectosPage() {
       [c.name, c.legalName, c.taxId].some((v) => (v ?? "").toLowerCase().includes(texto)),
     );
   }, [clientes, qDiferida]);
+
+  /** Cuántos clientes hay en cada grupo (con la búsqueda puesta y sin ella) y los del grupo que se está viendo. */
+  const gruposDeClientes = useMemo(() => {
+    const cuenta = (lista: SalesClient[]) => {
+      const n: Record<GrupoCliente, number> = { ACTUAL: 0, ANTERIOR: 0 };
+      for (const c of lista) n[situacionDe(situaciones, c).grupo] += 1;
+      return n;
+    };
+    const total = cuenta(clientes ?? []);
+    // Sin anteriores no hay chips ni grupo que elegir: la pestaña es la lista de siempre.
+    const hayAnteriores = total.ANTERIOR > 0;
+    const grupo: GrupoCliente = hayAnteriores ? grupoClientes : "ACTUAL";
+    return {
+      hayAnteriores,
+      grupo,
+      total,
+      conBusqueda: cuenta(clientesVisibles),
+      lista: clientesVisibles.filter((c) => situacionDe(situaciones, c).grupo === grupo),
+    };
+  }, [clientes, clientesVisibles, situaciones, grupoClientes]);
 
   /** Filtro de texto, responsable y cliente: la base de los conteos de los chips. */
   const porTexto = useMemo(() => {
@@ -357,7 +388,6 @@ export default function ProyectosPage() {
   };
   const primeraCarga = cargando && items.length === 0;
   const sinRegistros = !cargando && items.length === 0;
-  const puedeAbrirFicha = canAccessClientPadron(user);
 
   const cambiarVista = (v: Vista) => {
     if (v === vista) return;
@@ -605,6 +635,10 @@ export default function ProyectosPage() {
   };
 
   if (vista === "clientes" && clientes) {
+    const { grupo, lista: clientesDelGrupo, conBusqueda, total: clientesPorGrupo, hayAnteriores } = gruposDeClientes;
+    const otroGrupo: GrupoCliente = grupo === "ACTUAL" ? "ANTERIOR" : "ACTUAL";
+    const deEste = grupo === "ACTUAL" ? "actual" : "anterior";
+    const enElOtro = grupo === "ACTUAL" ? "anteriores" : "actuales";
     return (
       <ModulePage
         {...encabezado}
@@ -621,14 +655,36 @@ export default function ProyectosPage() {
                 shortcut="/"
               />
             }
+            chips={
+              hayAnteriores ? (
+                <FilterChips ariaLabel="Clientes actuales o anteriores">
+                  <FilterChip
+                    active={grupo === "ACTUAL"}
+                    count={conBusqueda.ACTUAL}
+                    title="Con un proyecto vivo, una cotización en juego o recién dados de alta"
+                    onClick={() => setGrupoClientes("ACTUAL")}
+                  >
+                    Actuales
+                  </FilterChip>
+                  <FilterChip
+                    active={grupo === "ANTERIOR"}
+                    count={conBusqueda.ANTERIOR}
+                    title="Sus proyectos terminaron, su cotización no se aprobó o se archivaron"
+                    onClick={() => setGrupoClientes(grupo === "ANTERIOR" ? "ACTUAL" : "ANTERIOR")}
+                  >
+                    Anteriores
+                  </FilterChip>
+                </FilterChips>
+              ) : undefined
+            }
             end={
               <span className={styles.tenue}>
-                {clientesVisibles.length === 1 ? "1 cliente" : `${clientesVisibles.length} clientes`}
+                {clientesDelGrupo.length === 1 ? "1 cliente" : `${clientesDelGrupo.length} clientes`}
               </span>
             }
           />
         }
-        empty={clientesVisibles.length === 0}
+        empty={clientesDelGrupo.length === 0}
         emptyState={
           clientes.length === 0
             ? {
@@ -637,6 +693,22 @@ export default function ProyectosPage() {
                 description:
                   "Aparecen aquí los que se dan de alta en Clientes como «Proyecto», los del alta rápida de una actividad y cualquier cliente al que se le abra un proyecto.",
               }
+            : conBusqueda[otroGrupo] > 0
+              ? {
+                  // Lo que se busca (o todo lo que hay) está en el otro grupo: se dice y se lleva a él.
+                  icon: <GroupsOutlinedIcon />,
+                  title: q.trim() ? `Ningún cliente ${deEste} coincide` : `No hay clientes ${grupo === "ACTUAL" ? "actuales" : "anteriores"}`,
+                  description:
+                    grupo === "ACTUAL"
+                      ? "Un cliente pasa a anteriores cuando sus proyectos terminan, su cotización no se aprueba o se archiva."
+                      : undefined,
+                  action: (
+                    <Button onClick={() => setGrupoClientes(otroGrupo)}>
+                      Ver {conBusqueda[otroGrupo]} en {enElOtro}
+                    </Button>
+                  ),
+                  tone: "neutral",
+                }
             : {
                 icon: <FilterAltOffOutlinedIcon />,
                 title: "Ningún cliente coincide",
@@ -646,12 +718,15 @@ export default function ProyectosPage() {
         }
       >
         <ul aria-label="Clientes de proyecto" className={styles.clientes}>
-          {clientesVisibles.map((c) => {
+          {clientesDelGrupo.map((c) => {
+            const situacion = situacionDe(situaciones, c);
             const suyos = (c.serviceClientId ? proyectosPorCliente.get(c.serviceClientId) : undefined) ?? [];
             const vigentes = suyos.filter(esVigente);
             const reciente = vigentes[0] ?? suyos[0];
             const sinDatos = !c.legalName?.trim() && !c.taxId?.trim();
+            // Un cliente anterior dice por qué lo es («Su proyecto ya terminó», «Archivado»); el inactivo sin dato, «Inactivo».
             const inactivo = isInactiveClient(c.status);
+            const porQueAnterior = situacion.grupo === "ANTERIOR" ? situacion.texto ?? (inactivo ? "Inactivo" : null) : null;
             return (
               <li key={c.id} className={styles.tarjetaCliente}>
                 <div className={styles.tarjetaCabeza}>
@@ -660,9 +735,9 @@ export default function ProyectosPage() {
                   </span>
                   <span className={styles.tarjetaTexto}>
                     <span className={styles.tarjetaNombre}>{c.name}</span>
-                    <span className={`${styles.sub} ${!inactivo && sinDatos ? styles.alerta : ""}`}>
-                      {inactivo
-                        ? "Inactivo"
+                    <span className={`${styles.sub} ${!porQueAnterior && sinDatos ? styles.alerta : ""}`}>
+                      {porQueAnterior
+                        ? porQueAnterior
                         : sinDatos
                           ? "Alta rápida: faltan sus datos fiscales"
                           : c.legalName && c.legalName !== c.name
@@ -703,11 +778,10 @@ export default function ProyectosPage() {
                       Ver proyectos
                     </Button>
                   ) : null}
-                  {puedeAbrirFicha ? (
-                    <ButtonLink size="sm" variant="ghost" href={`/erp/clientes/${c.id}#proyectos`}>
-                      Ficha
-                    </ButtonLink>
-                  ) : null}
+                  {/* La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3): es la misma del padrón. */}
+                  <ButtonLink size="sm" variant="ghost" href={`/erp/proyectos/clientes/${c.id}`} aria-label={`Ficha de ${c.name}`}>
+                    Ficha
+                  </ButtonLink>
                   <ButtonLink size="sm" href={`/erp/proyectos/nuevo?clienteId=${c.id}`} iconStart={<AddRoundedIcon />} aria-label={`Nuevo proyecto para ${c.name}`}>
                     <span className={styles.textoAncho}>Nuevo proyecto</span>
                     <span className={styles.textoTel}>Proyecto</span>

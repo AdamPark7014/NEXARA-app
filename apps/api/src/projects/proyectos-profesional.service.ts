@@ -37,6 +37,7 @@ import {
 } from '../common/tenant/tenant-scope.js';
 import { fueraDeAlcance, mensajeFueraDeAlcance } from './proyecto-equipo-alcance.js';
 import { marcarClienteDeProyectoSinFallar } from './cliente-de-proyecto.js';
+import { cargarSituaciones, type SituacionCliente } from './cliente-de-proyecto-situacion.js';
 import { FACTURACION_VACIA, facturacionDe } from '../cotizaciones/hilo-negocio.js';
 import { parseWorkDate, workDayEnd } from '../common/time/workday.js';
 import { periodoDto } from '../activities/actividad-periodo.js';
@@ -307,6 +308,14 @@ export class ProyectosProfesionalService {
       return out.filter((p: any) => p.resumen?.salud === 'INCOMPLETO' || p.resumen?.completitud?.fichaOk === false || (p.status === 'ACTIVE' && p.resumen?.completitud?.planOk === false));
     }
     return out.filter((p) => p.resumen.salud === salud);
+  }
+
+  /**
+   * Clientes de proyecto actuales y anteriores (puntos 2.3 y 2.7): terminó lo suyo, no se aprobó su cotización o se
+   * archivó. Regla en `cliente-de-proyecto-situacion.ts`; sin nombres ni montos, se cruza con el padrón.
+   */
+  async situacionDeClientes(companyId?: number | null): Promise<SituacionCliente[]> {
+    return cargarSituaciones(this.prisma, requireCompanyId(companyId));
   }
 
   async detalle(id: number, companyId?: number | null) {

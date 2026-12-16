@@ -15,6 +15,7 @@ export type Regreso = { href: string; label: string };
 export const PARAM_REGRESO = "volver";
 
 const ETIQUETAS: Array<[RegExp, string]> = [
+  [/^\/erp\/proyectos\/clientes\/\d+/, "Cliente"],
   [/^\/erp\/proyectos\/\d+/, "Proyecto"],
   [/^\/erp\/proyectos/, "Proyectos"],
   [/^\/erp\/cotizaciones\/\d+/, "Cotización"],

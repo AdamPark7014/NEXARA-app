@@ -135,6 +135,13 @@ export class ProyectosProfesionalController {
     );
   }
 
+  /** Quién es cliente actual y quién anterior, para la pestaña «Clientes» de Proyectos. Va antes de `:id`. */
+  @Get('clientes/situacion')
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
+  situacionDeClientes(@CurrentCompanyId() companyId: number | null) {
+    return this.proyectos.situacionDeClientes(companyId);
+  }
+
   @Get('vocabulario')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
   vocabulario() {
