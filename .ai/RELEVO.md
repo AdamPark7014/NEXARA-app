@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 04:20 México / 16-12 10:20 UTC (claude-code, nube, cuenta principal, hilo «Crear chat de IA para clientes y personal») — Pase visual de las pantallas del asistente (solo hojas de estilo). En `main`, SIN desplegar.**
+  - Lo que pidió Adam (16-12 00:44 y 01:16 México): «que no se encimen botones, que haya jerarquía visual funcional óptima… cada micro cosita»; «muy limpio y muy Apple».
+  - Revisadas juntas en la plataforma real: chat privado del asistente, apertura rápida, pantalla de dirección y mesa de clientes; escritorio claro y teléfono oscuro.
+  - Apertura rápida: el botón de preguntar quedaba solo en su renglón, a la izquierda, porque la regla que lo pone junto a la caja medía la PANTALLA (≤ 900 px) y la ventana rápida es angosta en un escritorio ancho. Ahora se mide la conversación (`container: asistente / inline-size` en `asistente-chat.module.css`). Misma regla en la mesa de clientes, y en ambas el botón queda a la derecha aunque no esté la pista de teclas.
+  - Mesa de clientes: los globos y la ficha usan los mismos globos del chat (`--bubble-in`, `--bubble-out`, `--bubble-sh`), sin borde.
+  - No se cambió ningún color ni ficha del sistema: estas pantallas salen de `components/base` y de las fichas de `ui-tokens.scss`, así que tomarán solas el rediseño de las maquetas cuando Adam lo apruebe.
+  - Pruebas: chat + asistente 16 archivos, 149 en verde. Sin cambios de lógica.
+
 - **16-12 04:05 México / 16-12 10:05 UTC (claude-code, nube, cuenta principal, hilo «Crear chat de IA para clientes y personal») — Mesa de clientes: dos ajustes después de hablar con los otros hilos. En `main`, SIN desplegar.**
   - CRM (lo propuso el hilo «Continuar el proyecto Nexara desde Chrome», dueño del CRM de ventas): al sacar a alguien de un hilo, el dueño del prospecto en `sales_leads` solo se limpia si el prospecto sigue en `NEW`. Si ya lo trabaja en Ventas (lo tomó o le cambió el estado), el CRM manda. `mesa-clientes.service.ts`, con su prueba vista en rojo primero (26 en verde).
   - Web: las dos columnas de la mesa entran desde 640 px del panel del chat (antes 680), para que una ventana de 1024 no caiga a una sola columna. Revisado además en 820 px (tableta, oscuro).

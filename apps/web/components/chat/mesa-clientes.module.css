@@ -246,9 +246,9 @@
   align-self: stretch;
   max-width: 640px;
   padding: 12px 14px;
-  border: 1px solid var(--ui-border);
   border-radius: 14px;
-  background: var(--ui-surface);
+  background: var(--bubble-in, var(--ui-surface));
+  box-shadow: var(--bubble-sh);
 }
 .ficha > header {
   display: flex;
@@ -268,7 +268,7 @@
 .fichaTexto,
 .texto {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--ui-fg);
   overflow-wrap: anywhere;
 }
@@ -300,16 +300,18 @@
 .mia {
   align-self: flex-end;
 }
+/* Mismos globos que el chat privado del asistente (`asistente-chat.module.css`): sin borde, con la sombra del chat. */
 .globo {
   min-width: 0;
   padding: 8px 12px;
-  border-radius: 14px 14px 14px 4px;
+  border-radius: 14px;
+  border-bottom-left-radius: 6px;
   background: var(--bubble-in, var(--ui-surface));
-  border: 1px solid var(--ui-border);
+  box-shadow: var(--bubble-sh);
 }
 .mia .globo {
-  border-radius: 14px 14px 4px 14px;
-  border-color: transparent;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 6px;
   background: var(--bubble-out, var(--ui-brand-soft));
 }
 .autor {
@@ -322,7 +324,7 @@
 .globo time {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ui-fg-3);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -456,8 +458,13 @@
   }
 }
 
-/* Sin la pista de teclas (el chat la esconde en pantallas chicas), el botón de guardar va junto a la caja. */
-@media (max-width: 900px) {
+/* El botón de guardar queda siempre a la derecha, tenga o no la pista de teclas a su lado. */
+.raiz .redactor > div:last-child {
+  justify-content: flex-end;
+}
+
+/* Mesa angosta (teléfono): sin la pista de teclas el botón iba solo en su renglón, así que va junto a la caja. */
+@container mesa (max-width: 560px) {
   .raiz .redactor {
     display: flex;
     align-items: flex-end;

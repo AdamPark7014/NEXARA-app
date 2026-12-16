@@ -87,6 +87,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* El redactor se acomoda al ancho de esta conversación: la apertura rápida es angosta en una pantalla ancha. */
+  container: asistente / inline-size;
 }
 /* Apertura rápida (sin flecha de volver): el orbe arranca a la altura del rótulo de la barra de la ventana,
    no pegado al borde como cuando la flecha ocupa ese sitio. */
@@ -349,19 +351,6 @@
     padding: 12px 12px 8px;
   }
 
-  /* Sin la pista de teclas, el botón de preguntar iba solo en su renglón: en el teléfono va junto a la caja. */
-  .redactor {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding: 8px 8px 8px 16px;
-  }
-
-  .redactor > textarea {
-    flex: 1;
-    min-width: 0;
-    padding: 4px 0;
-  }
 
   .mensaje,
   .falla {
@@ -374,5 +363,27 @@
   .contacto,
   .reintentar {
     min-height: 44px;
+  }
+}
+
+/* El botón de preguntar queda siempre a la derecha, tenga o no la pista de teclas a su lado. */
+.raiz .redactor > div:last-child {
+  justify-content: flex-end;
+}
+
+/* Conversación angosta (teléfono y apertura rápida): sin la pista de teclas el botón iba solo en su renglón, así que
+   va junto a la caja. Se mide esta conversación, no la pantalla. */
+@container asistente (max-width: 560px) {
+  .raiz .redactor {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
+  }
+
+  .raiz .redactor > textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 0;
   }
 }
