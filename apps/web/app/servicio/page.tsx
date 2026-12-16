@@ -13,6 +13,8 @@ import { resolveAssetUrl } from "@/lib/evidence-display";
 import { CATEGORIA_ETIQUETA, ESTADO_TONO, PRIORIDAD_ETIQUETA, cuando, type Categoria, type EstadoTicket, type Prioridad } from "@/lib/servicios-api";
 import CajaFuerte from "@/components/servicios/CajaFuerte";
 import SalaPortal, { type SalaPortalApi } from "@/components/servicios/SalaPortal";
+import salaEstilos from "@/components/servicios/sala-portal.module.css";
+import { BotonLlamarNexara } from "@/components/llamadas/LlamadaCliente";
 import type { CajaApi } from "@/lib/caja-fuerte";
 import s from "./portal.module.css";
 
@@ -247,7 +249,25 @@ function MensajesPortal({ token, esSucursal, fallo }: { token: string; esSucursa
   const falloRef = useRef(fallo);
   falloRef.current = fallo;
   const falla = useCallback((e: unknown) => falloRef.current(e), []);
-  return <SalaPortal api={api} fallo={falla} esSucursal={esSucursal} />;
+  // «Llamar a NEXARA» solo si las llamadas están encendidas: sin la respuesta del servidor (o apagadas), no se ofrece.
+  const [llamadas, setLlamadas] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    llamar<{ activas?: boolean; encendidas?: boolean }>("/llamadas/estado", token)
+      .then((r) => vivo && setLlamadas(Boolean(r?.activas ?? r?.encendidas)))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+  return (
+    <SalaPortal
+      api={api}
+      fallo={falla}
+      esSucursal={esSucursal}
+      accion={llamadas ? <BotonLlamarNexara token={token} className={salaEstilos.llamar} /> : null}
+    />
+  );
 }
 
 /** La caja fuerte vista desde el portal: el cliente ve todo lo suyo; cada sucursal, solo lo suyo. */

@@ -106,6 +106,24 @@
   letter-spacing: -0.025em;
   color: var(--tinta);
 }
+.accion { margin-left: auto; flex: none; }
+.llamar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgb(47 191 159 / 0.45);
+  border-radius: 999px;
+  background: rgb(47 191 159 / 0.14);
+  color: #8fe0cd;
+  font: 600 13px/1 Inter, var(--font-sans, system-ui), sans-serif;
+  cursor: pointer;
+  transition: background 160ms ease, transform 140ms ease;
+}
+.llamar:hover { background: rgb(47 191 159 / 0.24); }
+.llamar:active { transform: scale(0.97); }
+.llamar:focus-visible { outline: 2px solid #8fe0cd; outline-offset: 2px; }
 .cabeza p { margin: 3px 0 0; color: var(--tenue); font-size: 12.5px; line-height: 1.4; }
 
 .mensajes {

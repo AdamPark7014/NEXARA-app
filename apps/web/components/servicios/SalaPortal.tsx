@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { colorDeCarril } from "@/lib/sala-cliente";
 import styles from "./sala-portal.module.css";
 
@@ -30,7 +30,18 @@ const hora = (iso: string) =>
 const dia = (iso: string) =>
   new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Mexico_City" });
 
-export default function SalaPortal({ api, fallo, esSucursal }: { api: SalaPortalApi; fallo: (e: unknown) => string; esSucursal: boolean }) {
+export default function SalaPortal({
+  api,
+  fallo,
+  esSucursal,
+  accion,
+}: {
+  api: SalaPortalApi;
+  fallo: (e: unknown) => string;
+  esSucursal: boolean;
+  /** A la derecha del encabezado: el botón «Llamar a NEXARA» cuando las llamadas están encendidas. */
+  accion?: ReactNode;
+}) {
   const [carriles, setCarriles] = useState<CarrilPortal[]>([]);
   const [mensajes, setMensajes] = useState<MensajePortal[]>([]);
   const [activo, setActivo] = useState<number | null>(null);
@@ -145,6 +156,7 @@ export default function SalaPortal({ api, fallo, esSucursal }: { api: SalaPortal
             <h2>{carril ? (carril.clave === "cliente" ? "Tu cuenta con NEXARA" : carril.nombre) : "Mensajes"}</h2>
             <p>Te contesta tu equipo de NEXARA. {esSucursal ? "Solo tu sucursal y tu cuenta ven esta conversación." : "Cada sucursal ve solo la suya."}</p>
           </div>
+          {accion ? <div className={styles.accion}>{accion}</div> : null}
         </header>
 
         <div className={styles.mensajes} ref={fondo} aria-live="polite">
