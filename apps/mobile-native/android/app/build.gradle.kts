@@ -203,6 +203,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.6")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+    // Llamadas y videollamadas (16-12-2026): cliente de nuestro servidor LiveKit.
+    implementation("io.livekit:livekit-android:2.32.0")
     implementation("io.socket:socket.io-client:2.1.0") {
         exclude(group = "org.json", module = "json")
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,6 +70,16 @@ fun ReunionDetalleScreen(reunionId: Long, vm: ReunionDetalleViewModel = viewMode
                         when (r.estado) { "REALIZADA" -> NxTone.Success; "PROGRAMADA" -> NxTone.Info; else -> NxTone.Neutral },
                     )
                     r.facilitador?.nombre?.let { Text("Conduce: $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+                }
+            }
+            if (r.videollamada == true && r.estado != "REALIZADA" && r.estado != "CANCELADA" && r.id != null) {
+                item(key = "video") {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    NxPrimaryButton(
+                        text = "Entrar a la videollamada",
+                        onClick = { ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.reunion(ctx, r.id)) },
+                        icon = androidx.compose.material.icons.Icons.Outlined.Videocam,
+                    )
                 }
             }
             if (r.estado == "REALIZADA") {

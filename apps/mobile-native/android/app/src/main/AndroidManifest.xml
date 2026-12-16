@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -33,6 +34,15 @@
     -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Llamadas (16-12-2026): pantalla de llamada entrante con el teléfono bloqueado y la llamada viva en
+         segundo plano (micrófono y cámara). LiveKit pide MEDIA_PROJECTION para compartir pantalla: no se usa y
+         Play pediría declararlo, así que se quita. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -91,6 +101,22 @@
         <!-- Botones de las notificaciones: responder y marcar como leído sin abrir la app. -->
         <receiver
             android:name=".push.NotificationActionReceiver"
+            android:exported="false" />
+
+        <!-- Llamadas: pantalla, llamada en curso y botones de la notificación. -->
+        <activity
+            android:name=".llamadas.LlamadaActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="mx.nexara.llamada"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Nexara" />
+        <service
+            android:name=".llamadas.LlamadaServicio"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera" />
+        <receiver
+            android:name=".llamadas.LlamadaAccionReceiver"
             android:exported="false" />
 
         <!-- Firebase Cloud Messaging -->

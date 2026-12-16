@@ -85,6 +85,8 @@ data class ReunionDetalleDto(
     val asistentes: List<AsistenteDto>? = null,
     val invitadosExternos: List<InvitadoExternoDto>? = null,
     val acuerdos: List<AcuerdoDto>? = null,
+    /** Reunión con videollamada (llamadas, 16-12-2026): se entra desde aquí. */
+    val videollamada: Boolean? = null,
 )
 
 data class MisAcuerdosDto(val total: Int? = null, val vencidos: Int? = null, val acuerdos: List<AcuerdoDto>? = null)

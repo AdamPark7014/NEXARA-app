@@ -1,0 +1,110 @@
+package mx.nexara.mobile.nativeapp.data.api
+
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+
+/**
+ * Llamadas y videollamadas (16-12-2026). Espejo de `apps/api/src/llamadas/llamadas.controller.ts`:
+ *
+ * | Qué                         | Endpoint                                         |
+ * |-----------------------------|--------------------------------------------------|
+ * | ¿Está encendido?            | `GET llamadas/estado`                            |
+ * | Lo que me suena o sigo en   | `GET llamadas/activas`                           |
+ * | Llamar                      | `POST llamadas` `{userIds, video}`               |
+ * | Contestar · rechazar · colgar | `POST llamadas/{id}/contestar|rechazar|colgar` |
+ * | Agregar · pasar             | `POST llamadas/{id}/sumar|pasar`                 |
+ * | Pase de video (10 min)      | `GET llamadas/{id}/pase`                         |
+ * | Entrar a una reunión        | `POST llamadas/reuniones/{meetingId}/entrar`     |
+ *
+ * La regla de quién entra, a quién le suena y qué se graba vive en el servidor; la app solo la consume.
+ * Todo anulable: un campo que el servidor deje de mandar no tumba la pantalla.
+ */
+interface LlamadasApi {
+    @GET("llamadas/estado")
+    suspend fun estado(): EstadoLlamadasDto
+
+    @GET("llamadas/activas")
+    suspend fun activas(): List<LlamadaDto>
+
+    @POST("llamadas")
+    suspend fun llamar(@Body cuerpo: LlamarRequest): LlamadaDto
+
+    @POST("llamadas/{id}/contestar")
+    suspend fun contestar(@Path("id") id: Long): LlamadaDto
+
+    @POST("llamadas/{id}/rechazar")
+    suspend fun rechazar(@Path("id") id: Long): LlamadaDto
+
+    @POST("llamadas/{id}/colgar")
+    suspend fun colgar(@Path("id") id: Long): LlamadaDto
+
+    @POST("llamadas/{id}/sumar")
+    suspend fun sumar(@Path("id") id: Long, @Body cuerpo: SumarRequest): LlamadaDto
+
+    /** `modo`: «presentar» (sigues hasta colgar) o «directo» (sales cuando contesta). */
+    @POST("llamadas/{id}/pasar")
+    suspend fun pasar(@Path("id") id: Long, @Body cuerpo: PasarRequest): LlamadaDto
+
+    @GET("llamadas/{id}/pase")
+    suspend fun pase(@Path("id") id: Long): PaseDto
+
+    @POST("llamadas/reuniones/{meetingId}/entrar")
+    suspend fun entrarReunion(@Path("meetingId") meetingId: Long): LlamadaDto
+
+    /** La gente del equipo, para agregar o pasar la llamada. */
+    @GET("chat/colleagues?todos=1")
+    suspend fun colegas(): List<ColegaDto>
+}
+
+data class EstadoLlamadasDto(
+    val activo: Boolean? = null,
+    val video: Boolean? = null,
+    val minuta: Boolean? = null,
+)
+
+data class PaseDto(val url: String? = null, val token: String? = null)
+
+data class TurnoDto(val rol: String? = null, val texto: String? = null)
+
+data class YoEnLlamadaDto(val estado: String? = null, val rol: String? = null, val nota: String? = null)
+
+data class ParticipanteDto(
+    val id: Long? = null,
+    val userId: Long? = null,
+    val nombre: String? = null,
+    val puesto: String? = null,
+    val foto: String? = null,
+    val empresa: String? = null,
+    val rol: String? = null,
+    val estado: String? = null,
+)
+
+data class LlamadaDto(
+    val id: Long? = null,
+    /** INTERNA · CLIENTE · REUNION */
+    val origen: String? = null,
+    /** SOPORTE · COMERCIAL · DIRECCION */
+    val carril: String? = null,
+    /** RECEPCION · SONANDO · EN_CURSO · TERMINADA · PERDIDA */
+    val estado: String? = null,
+    val video: Boolean? = null,
+    val motivo: String? = null,
+    val ticketFolio: String? = null,
+    val cliente: String? = null,
+    val meetingId: Long? = null,
+    val contestadaAt: String? = null,
+    val yo: YoEnLlamadaDto? = null,
+    val recepcion: List<TurnoDto>? = null,
+    val participantes: List<ParticipanteDto>? = null,
+    val pase: PaseDto? = null,
+)
+
+data class LlamarRequest(val userIds: List<Long>, val video: Boolean)
+
+data class SumarRequest(val userId: Long)
+
+data class PasarRequest(val userId: Long, val modo: String, val nota: String? = null)
+
+data class ColegaDto(val id: Long? = null, val nombre: String? = null, val avatarUrl: String? = null)

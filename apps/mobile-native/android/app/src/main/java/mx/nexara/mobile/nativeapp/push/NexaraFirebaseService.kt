@@ -35,6 +35,20 @@ class NexaraFirebaseService : FirebaseMessagingService() {
                 .onFailure { Log.w(TAG, "Latido de GPS: ${it.message}") }
             return
         }
+        // Llamadas: pantalla de llamada entrante (suena como el teléfono) o quitarla si ya dejó de sonar.
+        when (message.data["event"]) {
+            "llamada-entrante" -> {
+                runCatching { mx.nexara.mobile.nativeapp.llamadas.LlamadaNotificacion.mostrarEntrante(applicationContext, message.data) }
+                    .onFailure { Log.w(TAG, "Llamada entrante: ${it.message}") }
+                return
+            }
+            "llamada-cancelada" -> {
+                message.data["relatedEntityId"]?.toLongOrNull()?.let {
+                    mx.nexara.mobile.nativeapp.llamadas.LlamadaNotificacion.cancelar(applicationContext, it)
+                }
+                return
+            }
+        }
         try {
             val payload = PushPayload.from(
                 data = message.data,

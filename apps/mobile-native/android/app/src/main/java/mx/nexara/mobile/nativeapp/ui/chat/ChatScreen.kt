@@ -2,6 +2,9 @@ package mx.nexara.mobile.nativeapp.ui.chat
 
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -2132,6 +2135,16 @@ fun ChatScreen(
         val listState = rememberLazyListState()
         val prevMessageCount = remember { mutableIntStateOf(0) }
         var channelMenuExpanded by remember { mutableStateOf(false) }
+        // Llamadas (16-12-2026): un solo ícono que abre «Llamada / Videollamada»; solo con el módulo encendido.
+        var menuLlamar by remember { mutableStateOf(false) }
+        val llamadasEncendidas by produceState(false) { value = mx.nexara.mobile.nativeapp.llamadas.LlamadasRepository(ctx).activo() }
+        val aQuienLlamar = mx.nexara.mobile.nativeapp.llamadas.LlamadaTextos.destinatarios(
+            kind = channel.kind,
+            peerId = channel.peer?.id,
+            miembros = state.channelDetail?.members?.map { it.id },
+            yoId = state.currentUserId,
+            supervisada = channel.supervised || state.channelDetail?.readOnly == true,
+        )
         // Salir de un canal borra la membresía en el servidor; se confirma.
         var confirmLeave by remember { mutableStateOf(false) }
         val canEditTopic = channel.kind.uppercase() != "DIRECT"
@@ -2199,6 +2212,31 @@ fun ChatScreen(
                         }
                     },
                     actions = {
+                        if (llamadasEncendidas && aQuienLlamar.isNotEmpty()) {
+                            Box {
+                                IconButton(onClick = { menuLlamar = true }) {
+                                    Icon(Icons.Default.Call, "Llamar")
+                                }
+                                DropdownMenu(expanded = menuLlamar, onDismissRequest = { menuLlamar = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Llamada") },
+                                        leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) },
+                                        onClick = {
+                                            menuLlamar = false
+                                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = false))
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Videollamada") },
+                                        leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) },
+                                        onClick = {
+                                            menuLlamar = false
+                                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
+                                        },
+                                    )
+                                }
+                            }
+                        }
                         if (state.pinnedMessages.isNotEmpty()) {
                             IconButton(onClick = {
                                 scope.launch {

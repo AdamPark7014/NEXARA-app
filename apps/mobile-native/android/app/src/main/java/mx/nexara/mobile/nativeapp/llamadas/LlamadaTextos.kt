@@ -1,0 +1,84 @@
+package mx.nexara.mobile.nativeapp.llamadas
+
+import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
+
+/**
+ * Textos de la llamada: los mismos que la web (`components/llamadas`). Puro (sin Android) para probarlo en JVM.
+ */
+object LlamadaTextos {
+    fun carril(c: String?): String? = when (c?.uppercase()) {
+        "SOPORTE" -> "Soporte"
+        "COMERCIAL" -> "Clientes y cotizaciones"
+        "DIRECCION" -> "Dirección"
+        else -> null
+    }
+
+    /** «Cliente · Soporte», «Videollamada», «Reunión»… arriba del nombre. */
+    fun tipo(origen: String?, carril: String?, video: Boolean): String = when (origen?.uppercase()) {
+        "CLIENTE" -> carril(carril)?.let { "Cliente · $it" } ?: "Cliente"
+        "REUNION" -> "Videollamada de reunión"
+        else -> if (video) "Videollamada" else "Llamada"
+    }
+
+    /** El nombre grande de la pantalla: el cliente, la reunión o la gente con quien hablas. */
+    fun titulo(l: LlamadaDto, yoId: Long): String {
+        if (l.origen.equals("CLIENTE", true)) return l.cliente ?: "Cliente"
+        if (l.origen.equals("REUNION", true)) return l.motivo ?: "Reunión"
+        val otros = l.participantes.orEmpty()
+            .filter { it.userId != yoId && (it.estado == "DENTRO" || it.estado == "SONANDO") }
+            .mapNotNull { it.nombre?.substringBefore(' ')?.takeIf(String::isNotBlank) }
+        return otros.joinToString(", ").ifBlank { "Llamada" }
+    }
+
+    /** «02:14» o «1:00:05» desde que contestaron. */
+    fun cronometro(segundos: Long): String {
+        val s = segundos.coerceAtLeast(0)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val ss = s % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, ss) else "%02d:%02d".format(m, ss)
+    }
+
+    fun iniciales(nombre: String?): String {
+        val p = nombre.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() && it.first().isLetter() }
+        return ((p.getOrNull(0)?.take(1) ?: "") + (p.getOrNull(1)?.take(1) ?: "")).uppercase().ifBlank { "·" }
+    }
+
+    /** «2026-12-16T08:20:11.123Z» a milisegundos (sin java.time: la app corre desde Android 7). */
+    fun isoAMs(iso: String?): Long? {
+        if (iso.isNullOrBlank()) return null
+        val limpio = iso.trim().replace(Regex("\\.(\\d{3})\\d*"), ".$1")
+        for (patron in listOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")) {
+            val f = java.text.SimpleDateFormat(patron, java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC"); isLenient = false }
+            runCatching { return f.parse(limpio)?.time }
+        }
+        return null
+    }
+
+    /** El error de red o del servidor, dicho para la persona (Retrofit solo trae «HTTP 403»). */
+    fun error(mensaje: String?): String {
+        val m = mensaje.orEmpty()
+        return when {
+            m.contains("403") || m.contains("activadas", true) -> "Las llamadas no están encendidas o no tienes permiso."
+            m.contains("503") || m.contains("video", true) -> "El servidor de video aún no está listo."
+            m.contains("404") -> "Esa llamada ya terminó."
+            m.contains("409") -> "La llamada cambió; intenta de nuevo."
+            m.contains("resolve host", true) || m.contains("timeout", true) || m.contains("failed to connect", true) -> "Sin señal. Intenta de nuevo."
+            else -> "No se pudo. Intenta de nuevo."
+        }
+    }
+
+    /**
+     * A quién le suena si llamas desde esta conversación (igual que la web): en un mensaje directo, la otra
+     * persona; en un grupo de hasta 12, todos menos tú. Una conversación supervisada (solo lectura) no llama.
+     */
+    fun destinatarios(kind: String?, peerId: Long?, miembros: List<Long>?, yoId: Long, supervisada: Boolean): List<Long> {
+        if (supervisada) return emptyList()
+        if (kind.equals("DIRECT", true)) return listOfNotNull(peerId?.takeIf { it > 0 && it != yoId })
+        val otros = miembros.orEmpty().filter { it > 0 && it != yoId }.distinct()
+        return if (otros.size in 1..11) otros else emptyList()
+    }
+
+    /** ID de la notificación de una llamada: fijo por llamada para reemplazarla y quitarla. */
+    fun idNotificacion(llamadaId: Long): Int = (0x4C000000 + (llamadaId % 0xFFFFFF)).toInt()
+}
