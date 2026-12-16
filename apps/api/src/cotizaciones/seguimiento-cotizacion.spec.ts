@@ -1,4 +1,4 @@
-import { etapaDeSeguimiento, textoBorradores, textoSeguimiento } from './seguimiento-cotizacion.js';
+import { etapaDeSeguimiento, reglasSeguimientoDesde, SEGUIMIENTO_FABRICA, textoBorradores, textoSeguimiento } from './seguimiento-cotizacion.js';
 import { SeguimientoCotizacionService } from './seguimiento-cotizacion.service.js';
 
 const AHORA = new Date('2026-11-05T16:00:00Z');
@@ -14,6 +14,27 @@ describe('etapaDeSeguimiento', () => {
   });
   it('si se pasó de las dos, manda una sola', () => {
     expect(etapaDeSeguimiento({ sentAt: hace(20), etapaActual: 0, ahora: AHORA })).toBe(2);
+  });
+});
+
+describe('reglas de seguimiento de la empresa', () => {
+  it('con otros días, pregunta en esos días', () => {
+    const reglas = reglasSeguimientoDesde({ seguimiento1Dias: 2, seguimiento2Dias: 5 });
+    expect(etapaDeSeguimiento({ sentAt: hace(2), etapaActual: 0, ahora: AHORA }, reglas)).toBe(1);
+    expect(etapaDeSeguimiento({ sentAt: hace(4), etapaActual: 1, ahora: AHORA }, reglas)).toBeNull();
+    expect(etapaDeSeguimiento({ sentAt: hace(5), etapaActual: 1, ahora: AHORA }, reglas)).toBe(2);
+  });
+  it('sin nada guardado rigen las de fábrica: 48 horas, 3 y 7 días', () => {
+    expect(reglasSeguimientoDesde(null)).toEqual({ horasBorrador: 48, diasSeguimiento: [3, 7] });
+    expect(reglasSeguimientoDesde({})).toEqual(SEGUIMIENTO_FABRICA);
+  });
+  it('acota lo que llega fuera de rango o mal escrito', () => {
+    expect(reglasSeguimientoDesde({ borradorAvisoH: 1, seguimiento1Dias: 0, seguimiento2Dias: 900 })).toEqual({ horasBorrador: 12, diasSeguimiento: [1, 60] });
+    expect(reglasSeguimientoDesde({ borradorAvisoH: Number.NaN, seguimiento1Dias: Number.NaN, seguimiento2Dias: Number.NaN })).toEqual(SEGUIMIENTO_FABRICA);
+  });
+  it('el segundo seguimiento nunca cae antes ni el mismo día que el primero', () => {
+    expect(reglasSeguimientoDesde({ seguimiento1Dias: 10, seguimiento2Dias: 7 }).diasSeguimiento).toEqual([10, 11]);
+    expect(reglasSeguimientoDesde({ seguimiento1Dias: 7, seguimiento2Dias: 7 }).diasSeguimiento).toEqual([7, 8]);
   });
 });
 
@@ -34,7 +55,7 @@ describe('textos', () => {
 });
 
 describe('SeguimientoCotizacionService', () => {
-  function armar(opts: { enviadas?: unknown[]; borradores?: unknown[]; marcadas?: number } = {}) {
+  function armar(opts: { enviadas?: unknown[]; borradores?: unknown[]; marcadas?: number; parametros?: unknown } = {}) {
     const prisma: any = {
       cotizacion: {
         findMany: jest.fn(async ({ where }: any) => (where.status === 'SENT' ? (opts.enviadas ?? []) : (opts.borradores ?? []))),
@@ -44,7 +65,7 @@ describe('SeguimientoCotizacionService', () => {
       },
     };
     const notifications = { createNotification: jest.fn().mockResolvedValue({ id: 1 }) };
-    return { service: new SeguimientoCotizacionService(prisma, notifications as never), prisma, notifications };
+    return { service: new SeguimientoCotizacionService(prisma, notifications as never, opts.parametros as never), prisma, notifications };
   }
   const enviada = (extra = {}) => ({
     id: 4,
@@ -79,9 +100,9 @@ describe('SeguimientoCotizacionService', () => {
   it('los borradores viejos: una sola tarjeta por autor', async () => {
     const { service, notifications } = armar({
       borradores: [
-        { id: 1, createdById: 9, companyId: 1 },
-        { id: 2, createdById: 9, companyId: 1 },
-        { id: 3, createdById: 8, companyId: 1 },
+        { id: 1, createdById: 9, companyId: 1, createdAt: hace(3) },
+        { id: 2, createdById: 9, companyId: 1, createdAt: hace(3) },
+        { id: 3, createdById: 8, companyId: 1, createdAt: hace(3) },
       ],
     });
     expect((await service.revisar(AHORA)).borradores).toBe(2);
@@ -99,8 +120,8 @@ describe('SeguimientoCotizacionService', () => {
     const v2 = new Date('2026-11-05T15:56:00Z');
     const { service, prisma } = armar({
       borradores: [
-        { id: 1, createdById: 9, companyId: 1, updatedAt: v1 },
-        { id: 2, createdById: 9, companyId: 1, updatedAt: v2 },
+        { id: 1, createdById: 9, companyId: 1, createdAt: hace(3), updatedAt: v1 },
+        { id: 2, createdById: 9, companyId: 1, createdAt: hace(3), updatedAt: v2 },
       ],
     });
     await service.revisar(AHORA);
@@ -117,8 +138,8 @@ describe('SeguimientoCotizacionService', () => {
   it('si una persona guardó el borrador entre la lectura y la marca, esa fila no se marca ni cuenta en la tarjeta', async () => {
     const { service, prisma, notifications } = armar({
       borradores: [
-        { id: 1, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:55:00Z') },
-        { id: 2, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:56:00Z') },
+        { id: 1, createdById: 9, companyId: 1, createdAt: hace(3), updatedAt: new Date('2026-11-05T15:55:00Z') },
+        { id: 2, createdById: 9, companyId: 1, createdAt: hace(3), updatedAt: new Date('2026-11-05T15:56:00Z') },
       ],
     });
     prisma.cotizacion.updateMany.mockImplementation(async ({ where }: any) => ({ count: where.id === 2 ? 0 : 1 }));
@@ -131,10 +152,51 @@ describe('SeguimientoCotizacionService', () => {
 
   it('si ninguna fila se pudo marcar, no hay tarjeta', async () => {
     const { service, notifications } = armar({
-      borradores: [{ id: 1, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:55:00Z') }],
+      borradores: [{ id: 1, createdById: 9, companyId: 1, createdAt: hace(3), updatedAt: new Date('2026-11-05T15:55:00Z') }],
       marcadas: 0,
     });
     expect((await service.revisar(AHORA)).borradores).toBe(0);
     expect(notifications.createNotification).not.toHaveBeenCalled();
+  });
+
+  describe('con las reglas de cada empresa (Parámetros › Cotizaciones)', () => {
+    const parametros = (porEmpresa: Record<number, object>) => ({
+      cotizaciones: jest.fn(async (companyId: number | null) => ({ borradorAvisoH: 48, seguimiento1Dias: 3, seguimiento2Dias: 7, alertaCostoPct: 3, ...(porEmpresa[companyId ?? 0] ?? {}) })),
+    });
+
+    it('la empresa que pide seguimiento a los 2 días lo recibe a los 2; la otra sigue en 3', async () => {
+      const { service, notifications } = armar({
+        enviadas: [enviada({ id: 4, sentAt: hace(2), companyId: 1 }), enviada({ id: 5, sentAt: hace(2), companyId: 2 })],
+        parametros: parametros({ 1: { seguimiento1Dias: 2 } }),
+      });
+      expect((await service.revisar(AHORA)).seguimientos).toBe(1);
+      expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ relatedEntityId: 4, companyId: 1 }));
+    });
+
+    it('el borrador se pregunta a las horas que diga su empresa', async () => {
+      const haceHoras = (h: number) => new Date(AHORA.getTime() - h * 60 * 60 * 1000);
+      const { service, notifications, prisma } = armar({
+        borradores: [
+          { id: 1, createdById: 9, companyId: 1, createdAt: haceHoras(30), updatedAt: haceHoras(30) },
+          { id: 2, createdById: 8, companyId: 2, createdAt: haceHoras(30), updatedAt: haceHoras(30) },
+        ],
+        parametros: parametros({ 1: { borradorAvisoH: 24 } }),
+      });
+      expect((await service.revisar(AHORA)).borradores).toBe(1);
+      expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+      expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 9 }));
+      // La consulta trae desde el mínimo que una empresa puede elegir (12 h) y cada fila se decide con su regla.
+      const consulta = prisma.cotizacion.findMany.mock.calls.find(([a]: any) => a.where.status === 'DRAFT')[0];
+      expect(consulta.where.createdAt.lte).toEqual(haceHoras(12));
+      expect(consulta.orderBy).toEqual({ createdAt: 'asc' });
+    });
+
+    it('si Parámetros falla, rigen las de fábrica y el aviso sale igual', async () => {
+      const { service } = armar({
+        enviadas: [enviada()],
+        parametros: { cotizaciones: jest.fn(async () => { throw new Error('sin base'); }) },
+      });
+      expect((await service.revisar(AHORA)).seguimientos).toBe(1);
+    });
   });
 });

@@ -10,7 +10,12 @@ const logger = new Logger('CostoDeHoy');
  * `20261102190000_productos_ct_modelo_normalizado` y `20261102193000_productos_ct_tipo_del_dia`, o
  * vuelve a recorrer el catálogo. Si falla, la propuesta sale sin aviso: no vale perder lo armado.
  */
-export async function leerCatalogoDeHoy(db: Pick<PrismaService, '$queryRaw' | 'supplierCatalogSyncRun'>, modelos: string[]): Promise<CatalogoDeHoy | null> {
+export async function leerCatalogoDeHoy(
+  db: Pick<PrismaService, '$queryRaw' | 'supplierCatalogSyncRun'>,
+  modelos: string[],
+  /** Desde qué diferencia avisa esta empresa (fracción). Sin él, el de fábrica. */
+  umbralAviso?: number,
+): Promise<CatalogoDeHoy | null> {
   if (!modelos.length) return null;
   try {
     const [filas, corrida] = await Promise.all([
@@ -29,7 +34,7 @@ export async function leerCatalogoDeHoy(db: Pick<PrismaService, '$queryRaw' | 's
         select: { finishedAt: true },
       }),
     ]);
-    return armarCatalogo(filas, filas[0]?.tipoDelDia ?? null, corrida?.finishedAt ?? null);
+    return armarCatalogo(filas, filas[0]?.tipoDelDia ?? null, corrida?.finishedAt ?? null, umbralAviso);
   } catch (e) {
     logger.warn(`Sin costos de CT: ${e instanceof Error ? e.message : String(e)}`);
     return null;

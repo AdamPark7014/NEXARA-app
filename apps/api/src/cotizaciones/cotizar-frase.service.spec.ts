@@ -2,7 +2,7 @@ import { CotizarFraseService } from './cotizar-frase.service';
 
 const USO = { modelo: 'claude-haiku-5-5', tokensEntrada: 400, tokensSalida: 60, tokensCacheLeidos: 0, tokensCacheEscritos: 0, tokensPensamiento: 0, usdAprox: 0.0001 };
 
-function armar(cambios: { disponible?: boolean; json?: jest.Mock; buscar?: jest.Mock; queryRaw?: jest.Mock } = {}) {
+function armar(cambios: { disponible?: boolean; json?: jest.Mock; buscar?: jest.Mock; queryRaw?: jest.Mock; parametros?: unknown } = {}) {
   const prisma = {
     $queryRaw: cambios.queryRaw ?? jest.fn(async () => []),
     supplierCatalogSyncRun: { findFirst: jest.fn(async () => ({ finishedAt: new Date() })) },
@@ -21,7 +21,7 @@ function armar(cambios: { disponible?: boolean; json?: jest.Mock; buscar?: jest.
   const json = cambios.json ?? jest.fn(async () => ({ datos: { cliente: null, proyecto: null, lineas: [{ cant: 3, unidad: null, concepto: 'Impresora Zebra de tarjetas' }] }, uso: USO }));
   const claude = { disponible: () => cambios.disponible ?? true, json };
   const productos = { search: cambios.buscar ?? jest.fn(async () => ({ data: [] })) };
-  return { service: new CotizarFraseService(prisma as any, claude as any, productos as any), prisma, json, productos };
+  return { service: new CotizarFraseService(prisma as any, claude as any, productos as any, cambios.parametros as any), prisma, json, productos };
 }
 
 describe('CotizarFraseService', () => {
@@ -107,6 +107,21 @@ describe('CotizarFraseService', () => {
       expect(json).not.toHaveBeenCalled();
       expect(r.partidas[0]).toMatchObject({ unitCost: 22000, unitPrice: 26000, costoDeHoy: { costo: 24000, clave: 'IMP1', piezas: 3, alDia: true } });
       expect(r.partidas[1]).not.toHaveProperty('costoDeHoy');
+    });
+
+    it('con el umbral de la empresa en 10 %, una diferencia de 9 % no avisa', async () => {
+      const parametros = { cotizaciones: jest.fn(async () => ({ borradorAvisoH: 48, seguimiento1Dias: 3, seguimiento2Dias: 7, alertaCostoPct: 10 })) };
+      const { service } = armar({ queryRaw: jest.fn(async () => [ZC32]), parametros });
+      const r = await service.interpretar(FRASE, 1);
+      expect(parametros.cotizaciones).toHaveBeenCalledWith(1);
+      expect(r.partidas[0]).not.toHaveProperty('costoDeHoy');
+    });
+
+    it('si Parámetros falla, avisa con el 3 % de fábrica', async () => {
+      const parametros = { cotizaciones: jest.fn(async () => { throw new Error('sin base'); }) };
+      const { service } = armar({ queryRaw: jest.fn(async () => [ZC32]), parametros });
+      const r = await service.interpretar(FRASE, 1);
+      expect(r.partidas[0]).toMatchObject({ costoDeHoy: { costo: 24000 } });
     });
 
     it('a la IA no le llega nada de CT', async () => {

@@ -1,5 +1,5 @@
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ClaudeService, type UsoClaude } from '../ai/claude/claude.service.js';
@@ -7,8 +7,9 @@ import { CONFIG_COTIZAR, limpiarSalidaCotizar, peticionCotizar, type SalidaCotiz
 import { ProductSearchService } from '../smart-quote/search/product-search.service.js';
 import { padronParaComparar } from '../ventas/clientes-parecidos.service.js';
 import { CLIENTE_GENERICO, MARGEN_POR_OMISION, armarPropuesta, type PartidaPropuesta, type PropuestaCotizacion } from './cotizar-frase.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { leerCatalogoDeHoy } from './costo-de-hoy.consulta.js';
-import { modelosDePartidas, propuestaConCostos } from './costo-de-hoy.js';
+import { modelosDePartidas, propuestaConCostos, umbralAvisoDesde } from './costo-de-hoy.js';
 import { CANDIDATOS_FIJOS, candidatoDelMayorista, candidatosDeUsadas, consultasDeCatalogo, type CandidatoPartida } from './emparejar-partidas.js';
 import { normalizarTexto } from './partidas-frecuentes.js';
 
@@ -35,6 +36,8 @@ export class CotizarFraseService {
     private readonly prisma: PrismaService,
     private readonly claude: ClaudeService,
     private readonly productos: ProductSearchService,
+    /** Parámetros › Cotizaciones (desde qué diferencia se avisa del costo). Sin él, o si falla, el 3 % de fábrica. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   async interpretar(
@@ -110,16 +113,17 @@ export class CotizarFraseService {
 
     return {
       ...propuesta,
-      ...(await this.conCostosDeHoy(propuesta.partidas, propuesta.complementos, moneda)),
+      ...(await this.conCostosDeHoy(propuesta.partidas, propuesta.complementos, moneda, tenantId)),
       parecida: await this.parecida(propuesta.parecida, tenantId),
       margenPorOmision: MARGEN_POR_OMISION,
     };
   }
 
   /** Lo ya cotizado contra lo que cuesta hoy en CT, que vende en pesos. Va al final: a la IA no le llega. */
-  private async conCostosDeHoy(partidas: PartidaPropuesta[], complementos: PartidaPropuesta[], moneda: string) {
+  private async conCostosDeHoy(partidas: PartidaPropuesta[], complementos: PartidaPropuesta[], moneda: string, companyId: number) {
     if (moneda === 'USD') return { partidas, complementos };
-    const catalogo = await leerCatalogoDeHoy(this.prisma, modelosDePartidas([...partidas, ...complementos]));
+    const reglas = await this.parametros?.cotizaciones(companyId).catch(() => null);
+    const catalogo = await leerCatalogoDeHoy(this.prisma, modelosDePartidas([...partidas, ...complementos]), umbralAvisoDesde(reglas?.alertaCostoPct));
     if (!catalogo) return { partidas, complementos };
     return { partidas: propuestaConCostos(partidas, catalogo), complementos: propuestaConCostos(complementos, catalogo) };
   }

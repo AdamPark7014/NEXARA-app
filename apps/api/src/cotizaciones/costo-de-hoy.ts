@@ -28,6 +28,11 @@ export type CostoDeHoy = {
 
 /** Hasta aquí no se avisa: en un mes el tipo de cambio de CT se movió cerca de 3 %. */
 export const UMBRAL_AVISO = 0.03;
+/** Del porcentaje que la empresa guarda en Parámetros › Cotizaciones a fracción, entre 1 y 20 %. Sin valor, el de fábrica. */
+export function umbralAvisoDesde(porcentaje: unknown): number {
+  const n = Number(porcentaje);
+  return porcentaje == null || !Number.isFinite(n) ? UMBRAL_AVISO : Math.min(20, Math.max(1, n)) / 100;
+}
 /** Filas de un mismo modelo a más de esto entre sí son versiones distintas: ZC300 da una cinta y una impresora. */
 const VERSIONES_DISTINTAS = 0.03;
 /** Una fila en dólares más lejos que esto del tipo de cambio del día no se actualizó. */
@@ -51,12 +56,14 @@ export type CatalogoDeHoy = {
   porModelo: Map<string, FilaCt[]>;
   tipoDelDia: number | null;
   ultimaSincronizacion: Date | null;
+  /** Desde qué diferencia se avisa, como fracción. Sin él, `UMBRAL_AVISO`. */
+  umbralAviso?: number;
 };
 
 /** «DS-2FA1208-C16/K» y «ds 2fa1208 c16 k» son el mismo modelo. */
 export const claveDeModelo = (texto: unknown) => String(texto ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-export function armarCatalogo(filas: FilaCt[], tipoDelDia: number | null, ultimaSincronizacion: Date | null): CatalogoDeHoy {
+export function armarCatalogo(filas: FilaCt[], tipoDelDia: number | null, ultimaSincronizacion: Date | null, umbralAviso?: number): CatalogoDeHoy {
   const porModelo = new Map<string, FilaCt[]>();
   for (const fila of filas) {
     for (const clave of new Set([claveDeModelo(fila.modelo), claveDeModelo(fila.numParte), String(fila.clave ?? '').toUpperCase()])) {
@@ -64,7 +71,7 @@ export function armarCatalogo(filas: FilaCt[], tipoDelDia: number | null, ultima
       porModelo.set(clave, [...(porModelo.get(clave) ?? []), fila]);
     }
   }
-  return { porModelo, tipoDelDia, ultimaSincronizacion };
+  return { porModelo, tipoDelDia, ultimaSincronizacion, ...(umbralAviso == null ? {} : { umbralAviso }) };
 }
 
 const esDolar = (fila: FilaCt) => String(fila.moneda ?? '').toUpperCase() === 'USD';
@@ -94,7 +101,7 @@ export function compararCosto(costoGuardado: unknown, modelo: unknown, catalogo:
   if (Math.max(...costos) / Math.min(...costos) - 1 > VERSIONES_DISTINTAS) return null;
   const elegida = [...vigentes].sort((a, b) => Number(b.piezas > 0) - Number(a.piezas > 0) || a.costo - b.costo)[0]!;
   const diferencia = (elegida.costo - guardado) / guardado;
-  if (Math.abs(diferencia) <= UMBRAL_AVISO) return null;
+  if (Math.abs(diferencia) <= (catalogo.umbralAviso ?? UMBRAL_AVISO)) return null;
   return {
     costo: elegida.costo,
     diferencia,

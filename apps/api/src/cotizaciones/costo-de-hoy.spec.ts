@@ -1,4 +1,4 @@
-import { armarCatalogo, compararCosto, conCostoDeHoy, modelosComparables, modelosDePartidas, propuestaConCostos, type FilaCt } from './costo-de-hoy';
+import { armarCatalogo, compararCosto, conCostoDeHoy, modelosComparables, modelosDePartidas, propuestaConCostos, umbralAvisoDesde, type FilaCt } from './costo-de-hoy';
 import type { PartidaPropuesta } from './cotizar-frase';
 
 const AHORA = new Date('2026-11-02T18:00:00Z');
@@ -84,6 +84,27 @@ describe('compararCosto', () => {
     const r = compararCosto(6250, 'EAP660HD', catalogo([fila({})], new Date('2026-11-01T17:00:00Z')), AHORA);
     expect(r).toMatchObject({ alDia: false, fecha: '2026-11-01T17:00:00.000Z' });
     expect(compararCosto(6250, 'EAP660HD', catalogo([fila({})], null), AHORA)).toMatchObject({ alDia: false, fecha: null });
+  });
+});
+
+describe('el umbral del aviso lo pone la empresa (Parámetros › Cotizaciones)', () => {
+  // CT lo da hoy en 5,000 pesos.
+  const con = (umbral?: number) => armarCatalogo([fila({})], TIPO, HACE_UNA_HORA, umbral);
+
+  it('con 10 %, una diferencia de 9 % ya no avisa y una de 11 % sí', () => {
+    expect(compararCosto(5500, 'EAP660HD', con(0.1), AHORA)).toBeNull();
+    expect(compararCosto(5650, 'EAP660HD', con(0.1), AHORA)).not.toBeNull();
+  });
+  it('con 1 %, avisa de lo que con el 3 % de fábrica se callaba', () => {
+    expect(compararCosto(5100, 'EAP660HD', con(), AHORA)).toBeNull();
+    expect(compararCosto(5100, 'EAP660HD', con(0.01), AHORA)).not.toBeNull();
+  });
+  it('convierte el porcentaje guardado y lo acota entre 1 y 20 %', () => {
+    expect(umbralAvisoDesde(5)).toBeCloseTo(0.05, 10);
+    expect(umbralAvisoDesde(0)).toBeCloseTo(0.01, 10);
+    expect(umbralAvisoDesde(80)).toBeCloseTo(0.2, 10);
+    expect(umbralAvisoDesde(null)).toBeCloseTo(0.03, 10);
+    expect(umbralAvisoDesde(Number.NaN)).toBeCloseTo(0.03, 10);
   });
 });
 

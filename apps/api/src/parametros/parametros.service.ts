@@ -91,6 +91,24 @@ export class ParametrosService {
   }
 
   /**
+   * Reglas de cotizaciones (Parámetros › Cotizaciones): cuándo se pregunta por un borrador, los dos seguimientos y desde
+   * qué diferencia se avisa del costo en CT. Crudas: `reglasSeguimientoDesde` y `umbralAvisoDesde` las acotan.
+   */
+  async cotizaciones(companyId: number | null): Promise<{
+    borradorAvisoH: number;
+    seguimiento1Dias: number;
+    seguimiento2Dias: number;
+    alertaCostoPct: number;
+  }> {
+    const [borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct] = await Promise.all(
+      ['cotizaciones.borrador_aviso_h', 'cotizaciones.seguimiento_1_dias', 'cotizaciones.seguimiento_2_dias', 'cotizaciones.alerta_costo_pct'].map(
+        (clave) => this.numero(clave, companyId),
+      ),
+    );
+    return { borradorAvisoH, seguimiento1Dias, seguimiento2Dias, alertaCostoPct };
+  }
+
+  /**
    * Reglas de planeación de proyectos (Parámetros › Proyectos) y rendimientos de arranque. La holgura es la de
    * Desempeño: una sola regla de «en tiempo» para la persona y para el proyecto. Crudas: `reglasPlaneacionDesde` las acota.
    */

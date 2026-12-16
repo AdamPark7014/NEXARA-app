@@ -74,4 +74,12 @@ describe('ParametrosService', () => {
       cadaSinActividadMin: 10, topeSinActividadDia: 60, cadaPorVencerMin: 30, jefeSinActividadDesde: 4, jefeSinEntradaTrasMin: 45,
     });
   });
+
+  it('junta las reglas de cotizaciones: seguimiento y alerta de costo', async () => {
+    const { s } = armar([
+      { key: 'cotizaciones.seguimiento_1_dias', value: '2', companyId: 1 },
+      { key: 'cotizaciones.alerta_costo_pct', value: '5', companyId: 1 },
+    ]);
+    expect(await s.cotizaciones(1)).toEqual({ borradorAvisoH: 48, seguimiento1Dias: 2, seguimiento2Dias: 7, alertaCostoPct: 5 });
+  });
 });

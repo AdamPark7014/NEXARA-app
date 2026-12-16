@@ -11,7 +11,7 @@ export type DefParametro = {
   clave: string;
   etiqueta: string;
   ayuda: string;
-  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos';
+  grupo: 'Jornada' | 'Asistencia' | 'Actividades' | 'Evidencias' | 'Herramientas' | 'Avisos' | 'Desempeño' | 'Proyectos' | 'Cotizaciones';
   tipo: TipoParametro;
   porOmision: string | number;
   min?: number;
@@ -88,6 +88,10 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'avisos.por_vencer_cada_min', activo: true, etiqueta: 'Repetir «por vencer»', ayuda: 'Cada cuánto se insiste a quien tiene una actividad por vencer o vencida sin entregar.', grupo: 'Avisos', tipo: 'entero', porOmision: 30, min: 10, max: 240, unidad: 'min' },
   { clave: 'avisos.jefe_sin_actividad_desde', activo: true, etiqueta: 'Avisar al jefe: sin actividad', ayuda: 'Desde qué aviso sin respuesta se entera el jefe directo de que su persona sigue sin actividad.', grupo: 'Avisos', tipo: 'entero', porOmision: 4, min: 1, max: 20, unidad: 'avisos' },
   { clave: 'avisos.jefe_sin_entrada_min', activo: true, etiqueta: 'Avisar al jefe: sin entrada', ayuda: 'Minutos después de su hora de entrada, sin checar ni dejar motivo, a los que se entera el jefe directo.', grupo: 'Avisos', tipo: 'entero', porOmision: 30, min: 5, max: 240, unidad: 'min' },
+  { clave: 'cotizaciones.borrador_aviso_h', activo: true, etiqueta: 'Preguntar por un borrador', ayuda: 'Horas que una cotización puede seguir en borrador antes de preguntarle a quien la hizo si ya la mandó. Se pregunta una vez por cotización, a las 10 de la mañana.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 48, min: 12, max: 240, unidad: 'h' },
+  { clave: 'cotizaciones.seguimiento_1_dias', activo: true, etiqueta: 'Primer seguimiento', ayuda: 'Días desde que la cotización salió al cliente en que se le pregunta a quien la hizo si ya hubo respuesta.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 3, min: 1, max: 30, unidad: 'días' },
+  { clave: 'cotizaciones.seguimiento_2_dias', activo: true, etiqueta: 'Segundo seguimiento', ayuda: 'Días desde que salió en que se vuelve a preguntar si sigue sin respuesta. Debe ser mayor que el primero; si no, se pregunta un día después del primero.', grupo: 'Cotizaciones', tipo: 'entero', porOmision: 7, min: 2, max: 60, unidad: 'días' },
+  { clave: 'cotizaciones.alerta_costo_pct', activo: true, etiqueta: 'Aviso de costo distinto en CT', ayuda: 'Desde qué diferencia entre el costo guardado de una partida y lo que hoy cuesta en CT se avisa a quien cotiza. Solo avisa: no cambia costos ni precios.', grupo: 'Cotizaciones', tipo: 'decimal', porOmision: 3, min: 1, max: 20, unidad: '%' },
   { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
 ];
 

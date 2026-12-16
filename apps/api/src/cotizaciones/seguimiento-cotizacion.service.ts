@@ -1,11 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { appUrls } from '../common/app-urls.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { WORKDAY_TIMEZONE, workDateColumn } from '../common/time/workday.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { etapaDeSeguimiento, HORAS_BORRADOR, textoBorradores, textoSeguimiento } from './seguimiento-cotizacion.js';
+import {
+  etapaDeSeguimiento,
+  HORAS_BORRADOR_MINIMO,
+  reglasSeguimientoDesde,
+  SEGUIMIENTO_FABRICA,
+  textoBorradores,
+  textoSeguimiento,
+  type ReglasSeguimiento,
+} from './seguimiento-cotizacion.js';
 
 /**
  * Una vez al día le pregunta a quien hizo la cotización lo que el sistema no puede saber solo. Varias
@@ -18,7 +27,21 @@ export class SeguimientoCotizacionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    /** Parámetros › Cotizaciones. Sin él, o si falla, rigen las reglas de fábrica: el aviso sale igual. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Las reglas de cada empresa que aparece en las filas, leídas una vez por corrida. */
+  private async reglasPorEmpresa(empresas: Array<number | null>): Promise<(companyId: number | null) => ReglasSeguimiento> {
+    const mapa = new Map<number | null, ReglasSeguimiento>();
+    if (this.parametros) {
+      for (const companyId of new Set(empresas)) {
+        const crudas = await this.parametros.cotizaciones(companyId).catch(() => null);
+        if (crudas) mapa.set(companyId, reglasSeguimientoDesde(crudas));
+      }
+    }
+    return (companyId) => mapa.get(companyId) ?? SEGUIMIENTO_FABRICA;
+  }
 
   @Cron('0 10 * * 1-6', { name: 'cotizaciones-seguimiento', timeZone: WORKDAY_TIMEZONE })
   async correr() {
@@ -50,9 +73,10 @@ export class SeguimientoCotizacionService {
       },
       take: 500,
     });
+    const reglasDe = await this.reglasPorEmpresa(enviadas.map((c) => c.companyId));
     let enviados = 0;
     for (const c of enviadas) {
-      const etapa = etapaDeSeguimiento({ sentAt: c.sentAt as Date, etapaActual: c.seguimientoEtapa, ahora });
+      const etapa = etapaDeSeguimiento({ sentAt: c.sentAt as Date, etapaActual: c.seguimientoEtapa, ahora }, reglasDe(c.companyId));
       if (etapa == null) continue;
       const { count } = await this.prisma.cotizacion.updateMany({
         where: { id: c.id, seguimientoEtapa: c.seguimientoEtapa },
@@ -80,8 +104,10 @@ export class SeguimientoCotizacionService {
 
   /** Una sola tarjeta por autor, y cada cotización se pregunta una vez. */
   private async preguntarSiLaMando(ahora: Date): Promise<number> {
-    const limite = new Date(ahora.getTime() - HORAS_BORRADOR * 60 * 60 * 1000);
-    const borradores = await this.prisma.cotizacion.findMany({
+    // Cada empresa elige sus horas: se trae desde el mínimo que se puede elegir y cada fila se decide con su regla.
+    const HORA_MS = 60 * 60 * 1000;
+    const limite = new Date(ahora.getTime() - HORAS_BORRADOR_MINIMO * HORA_MS);
+    const candidatos = await this.prisma.cotizacion.findMany({
       where: {
         status: 'DRAFT',
         deletedAt: null,
@@ -90,9 +116,13 @@ export class SeguimientoCotizacionService {
         createdById: { not: null },
         OR: [{ validUntil: null }, { validUntil: { gte: workDateColumn(ahora) } }],
       },
-      select: { id: true, createdById: true, companyId: true, updatedAt: true },
+      select: { id: true, createdById: true, companyId: true, createdAt: true, updatedAt: true },
+      // Los más viejos primero: si hubiera más de 500, los recién creados esperan a la corrida de mañana.
+      orderBy: { createdAt: 'asc' },
       take: 500,
     });
+    const reglasDe = await this.reglasPorEmpresa(candidatos.map((b) => b.companyId));
+    const borradores = candidatos.filter((b) => ahora.getTime() - b.createdAt.getTime() >= reglasDe(b.companyId).horasBorrador * HORA_MS);
     const porAutor = new Map<number, typeof borradores>();
     for (const b of borradores) {
       const autor = b.createdById as number;

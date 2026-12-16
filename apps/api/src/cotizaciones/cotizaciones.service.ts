@@ -15,6 +15,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import {
   EscrituraPerdida,
   alPerderEnTransaccion,
@@ -79,7 +80,7 @@ import {
 import { agruparPartidas, incluyeInstalacion, totalesPorGrupo } from './partidas-grupos.js';
 import { MAX_FILAS_A_LEER, filtroDePartidas, partidasFrecuentes } from './partidas-frecuentes.js';
 import { leerCatalogoDeHoy } from './costo-de-hoy.consulta.js';
-import { conCostoDeHoy, modelosComparables, type CostoDeHoy } from './costo-de-hoy.js';
+import { conCostoDeHoy, modelosComparables, umbralAvisoDesde, type CostoDeHoy } from './costo-de-hoy.js';
 import {
   ETIQUETA_SEGMENTO,
   diasDeVigencia,
@@ -164,7 +165,15 @@ export class CotizacionesService {
     @Optional() private readonly expediente?: ExpedienteService,
     /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
     @Optional() private readonly reglasNuevas?: ReglasNuevasService,
+    /** Parámetros › Cotizaciones (desde qué diferencia se avisa del costo). Sin él, o si falla, el 3 % de fábrica. */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Desde qué diferencia contra CT avisa esta empresa, como fracción. */
+  private async umbralDeCosto(companyId?: number | null): Promise<number> {
+    const reglas = await this.parametros?.cotizaciones(companyId ?? null).catch(() => null);
+    return umbralAvisoDesde(reglas?.alertaCostoPct);
+  }
 
   private get db() {
     return this.prisma;
@@ -1889,7 +1898,7 @@ export class CotizacionesService {
     const sugerencias = partidasFrecuentes(filas, q);
     // CT vende en pesos: en una cotización en dólares no hay con qué comparar.
     if (moneda === 'USD') return sugerencias;
-    const catalogo = await leerCatalogoDeHoy(this.db, modelosComparables(sugerencias));
+    const catalogo = await leerCatalogoDeHoy(this.db, modelosComparables(sugerencias), await this.umbralDeCosto(companyId));
     return catalogo ? sugerencias.map((s) => conCostoDeHoy(s, catalogo)) : sugerencias;
   }
 
@@ -1909,7 +1918,7 @@ export class CotizacionesService {
     assertCompanyAccess(quote, companyId, 'Cotizacion');
     if (String(quote.currency ?? '').trim().toUpperCase() === 'USD') return {};
     const partidas = quote.items.map((i) => ({ ...i, unitCost: i.unitCost == null ? null : Number(i.unitCost) }));
-    const catalogo = await leerCatalogoDeHoy(this.db, modelosComparables(partidas));
+    const catalogo = await leerCatalogoDeHoy(this.db, modelosComparables(partidas), await this.umbralDeCosto(companyId));
     if (!catalogo) return {};
     const costos: Record<number, CostoDeHoy> = {};
     for (const p of partidas) {
