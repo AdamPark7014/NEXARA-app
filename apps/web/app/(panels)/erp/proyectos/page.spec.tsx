@@ -290,6 +290,24 @@ describe("clientes de proyecto · actuales y anteriores", () => {
     expect(within(within(anteriores).getByText("Bodegas del Sur").closest("li")!).getByText("Archivado")).toBeInTheDocument();
   });
 
+  it("los que solo tienen un proyecto por arrancar van en «Programados» y dicen cuándo arranca", async () => {
+    servidorConSituacion(TRES, [
+      { salesClientId: 20, serviceClientId: 11, grupo: "PROGRAMADO", motivo: null, texto: "Su proyecto arranca el 5 ene 2027" },
+      ...SITUACIONES.slice(1),
+    ]);
+    const user = await abrirClientes();
+
+    // Sin actuales, abre en el primer grupo que tiene a alguien en vez de una lista vacía.
+    expect(await screen.findByRole("button", { name: /^Programados\s*1$/ })).toHaveAttribute("aria-pressed", "true");
+    const lista = screen.getByRole("list", { name: "Clientes de proyecto" });
+    expect(within(within(lista).getByText("Cliente 1").closest("li")!).getByText("Su proyecto arranca el 5 ene 2027")).toBeInTheDocument();
+    // Un grupo vacío no pone chip (así son los chips de la plataforma).
+    expect(screen.queryByRole("button", { name: /^Actuales/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Anteriores\s*2$/ }));
+    expect(within(screen.getByRole("list", { name: "Clientes de proyecto" })).queryByText("Cliente 1")).not.toBeInTheDocument();
+  });
+
   it("la ficha de cada cliente se abre dentro de Proyectos", async () => {
     servidorConSituacion(TRES, SITUACIONES);
     await abrirClientes();

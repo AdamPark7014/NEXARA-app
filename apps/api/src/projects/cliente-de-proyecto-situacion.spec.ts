@@ -14,10 +14,35 @@ describe('situacionDelCliente', () => {
     expect(situacionDelCliente(base)).toEqual({ grupo: 'ACTUAL', motivo: null, texto: null });
   });
 
-  it('con un proyecto vivo (planeado, en curso o en pausa) es actual', () => {
-    for (const estado of ['PLANNED', 'ACTIVE', 'ON_HOLD']) {
+  it('con un proyecto en curso o en pausa es actual', () => {
+    for (const estado of ['ACTIVE', 'ON_HOLD']) {
       expect(situacionDelCliente({ ...base, proyectos: ['COMPLETED', estado] }).grupo).toBe('ACTUAL');
     }
+  });
+
+  // Adam, 16-12-2026: «que sea como actuales, programados y anteriores».
+  it('si lo único vivo es un proyecto planeado que no arranca, es programado y dice cuándo arranca', () => {
+    expect(
+      situacionDelCliente({ ...base, proyectos: ['COMPLETED', 'PLANNED'], arranquePlaneado: new Date('2027-01-05T00:00:00.000Z') }),
+    ).toEqual({ grupo: 'PROGRAMADO', motivo: null, texto: 'Su proyecto arranca el 5 ene 2027' });
+  });
+
+  it('programado sin fecha de arranque lo dice sin inventarla', () => {
+    expect(situacionDelCliente({ ...base, proyectos: ['PLANNED'] }).texto).toBe('Su proyecto aún no arranca');
+  });
+
+  it('con varios proyectos planeados habla del próximo', () => {
+    expect(
+      situacionDelCliente({ ...base, proyectos: ['PLANNED', 'PLANNED'], arranquePlaneado: new Date('2026-12-17T00:00:00.000Z') }).texto,
+    ).toBe('Su próximo proyecto arranca el 17 dic 2026');
+  });
+
+  it('uno en curso y otro planeado: manda el que está en curso', () => {
+    expect(situacionDelCliente({ ...base, proyectos: ['ACTIVE', 'PLANNED'] }).grupo).toBe('ACTUAL');
+  });
+
+  it('el proyecto planeado manda sobre una cotización que se está armando', () => {
+    expect(situacionDelCliente({ ...base, proyectos: ['PLANNED'], cotizaciones: ['DRAFT'] }).grupo).toBe('PROGRAMADO');
   });
 
   it('cuando todos sus proyectos terminaron pasa a anteriores, y dice por qué', () => {
@@ -62,8 +87,16 @@ describe('situacionDelCliente', () => {
     );
   });
 
-  it('sin proyectos, una cotización aprobada (el proyecto está por abrirse) lo deja en actuales', () => {
-    expect(situacionDelCliente({ ...base, cotizaciones: ['REJECTED', 'APPROVED'] }).grupo).toBe('ACTUAL');
+  it('sin proyectos, una cotización aprobada (el proyecto está por abrirse) lo deja en programados', () => {
+    expect(situacionDelCliente({ ...base, cotizaciones: ['APPROVED'] })).toEqual({
+      grupo: 'PROGRAMADO',
+      motivo: null,
+      texto: 'Cotización aprobada: falta abrir su proyecto',
+    });
+  });
+
+  it('una cotización aprobada sin proyecto y otra en borrador: también programado', () => {
+    expect(situacionDelCliente({ ...base, cotizaciones: ['DRAFT', 'APPROVED'] }).grupo).toBe('PROGRAMADO');
   });
 
   it('una cotización que solo venció no archiva al cliente: todavía se le puede dar seguimiento', () => {
@@ -84,7 +117,7 @@ describe('cargarSituaciones', () => {
 
   const armar = (datos: {
     clientes: Array<{ id: number; status: string | null; serviceClientId: number | null }>;
-    proyectos?: Array<{ clientId: number; status: string }>;
+    proyectos?: Array<{ clientId: number; status: string; startDate?: Date | null }>;
     cotizaciones?: Array<{ salesClientId: number; status: string }>;
   }) => {
     const llamadas: Record<string, any[]> = { salesClient: [], operationalProject: [], cotizacion: [] };
@@ -133,6 +166,22 @@ describe('cargarSituaciones', () => {
       { salesClientId: 3, serviceClientId: null, grupo: 'ANTERIOR', motivo: 'COTIZACION_RECHAZADA', texto: 'Su cotización no se aprobó' },
       { salesClientId: 4, serviceClientId: 14, grupo: 'ANTERIOR', motivo: 'ARCHIVADO', texto: 'Archivado' },
     ]);
+  });
+
+  it('un cliente con proyectos planeados dice cuándo arranca el más próximo', async () => {
+    const { prisma, llamadas } = armar({
+      clientes: [{ id: 5, status: 'Activo', serviceClientId: 15 }],
+      proyectos: [
+        { clientId: 15, status: 'PLANNED', startDate: new Date('2027-02-01T00:00:00.000Z') },
+        { clientId: 15, status: 'PLANNED', startDate: new Date('2027-01-12T00:00:00.000Z') },
+        { clientId: 15, status: 'COMPLETED', startDate: new Date('2026-03-01T00:00:00.000Z') },
+      ],
+    });
+
+    expect(await cargarSituaciones(prisma, EMPRESA)).toEqual([
+      { salesClientId: 5, serviceClientId: 15, grupo: 'PROGRAMADO', motivo: null, texto: 'Su próximo proyecto arranca el 12 ene 2027' },
+    ]);
+    expect(llamadas.operationalProject[0].select).toEqual({ clientId: true, status: true, startDate: true });
   });
 
   it('solo lee lo de la empresa, sin proyectos borrados ni cotizaciones borradas', async () => {

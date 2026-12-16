@@ -56,7 +56,7 @@ import {
   type ProyectoFila,
 } from "@/lib/proyectos-api";
 import { hitoVencido, hoyISO } from "@/lib/proyecto-plan";
-import { leerSituaciones, situacionDe, type GrupoCliente, type SituacionCliente } from "@/lib/clientes-de-proyecto";
+import { GRUPOS_CLIENTE, NOMBRE_GRUPO_CLIENTE, leerSituaciones, situacionDe, type GrupoCliente, type SituacionCliente } from "@/lib/clientes-de-proyecto";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { toneDe } from "./_componentes/tono";
 import styles from "./lista.module.css";
@@ -172,7 +172,8 @@ export default function ProyectosPage() {
   /** Quién es cliente actual y quién anterior, según la API (por id del padrón). Vacío: aún no llega o no llegó. */
   const [situaciones, setSituaciones] = useState<Map<number, SituacionCliente>>(() => new Map());
   /** La pestaña de clientes abre en los actuales; los anteriores viven en su chip (Adam, 13-12-2026). */
-  const [grupoClientes, setGrupoClientes] = useState<GrupoCliente>("ACTUAL");
+  // `null` mientras nadie elige: abre en actuales o, si no hay, en el primer grupo que tiene a alguien.
+  const [grupoClientes, setGrupoClientes] = useState<GrupoCliente | null>(null);
   const buscador = useRef<HTMLInputElement>(null);
 
   // Enlaces del tablero: /erp/proyectos?estado=ACTIVE&salud=RIESGO. Al volver de una ficha siguen los tuyos.
@@ -304,16 +305,18 @@ export default function ProyectosPage() {
   /** Cuántos clientes hay en cada grupo (con la búsqueda puesta y sin ella) y los del grupo que se está viendo. */
   const gruposDeClientes = useMemo(() => {
     const cuenta = (lista: SalesClient[]) => {
-      const n: Record<GrupoCliente, number> = { ACTUAL: 0, ANTERIOR: 0 };
+      const n: Record<GrupoCliente, number> = { ACTUAL: 0, PROGRAMADO: 0, ANTERIOR: 0 };
       for (const c of lista) n[situacionDe(situaciones, c).grupo] += 1;
       return n;
     };
     const total = cuenta(clientes ?? []);
-    // Sin anteriores no hay chips ni grupo que elegir: la pestaña es la lista de siempre.
-    const hayAnteriores = total.ANTERIOR > 0;
-    const grupo: GrupoCliente = hayAnteriores ? grupoClientes : "ACTUAL";
+    // Todos en actuales: no hay chips ni grupo que elegir, la pestaña es la lista de siempre.
+    const hayGrupos = total.PROGRAMADO > 0 || total.ANTERIOR > 0;
+    const grupo: GrupoCliente = !hayGrupos
+      ? "ACTUAL"
+      : grupoClientes ?? (total.ACTUAL > 0 ? "ACTUAL" : GRUPOS_CLIENTE.find((g) => total[g] > 0) ?? "ACTUAL");
     return {
-      hayAnteriores,
+      hayGrupos,
       grupo,
       total,
       conBusqueda: cuenta(clientesVisibles),
@@ -635,10 +638,15 @@ export default function ProyectosPage() {
   };
 
   if (vista === "clientes" && clientes) {
-    const { grupo, lista: clientesDelGrupo, conBusqueda, total: clientesPorGrupo, hayAnteriores } = gruposDeClientes;
-    const otroGrupo: GrupoCliente = grupo === "ACTUAL" ? "ANTERIOR" : "ACTUAL";
-    const deEste = grupo === "ACTUAL" ? "actual" : "anterior";
-    const enElOtro = grupo === "ACTUAL" ? "anteriores" : "actuales";
+    const { grupo, lista: clientesDelGrupo, conBusqueda, total: clientesPorGrupo, hayGrupos } = gruposDeClientes;
+    // Lo que se busca (o todo lo que hay) puede estar en otro grupo: el primero que tenga a alguien.
+    const otroGrupo: GrupoCliente | undefined = GRUPOS_CLIENTE.find((g) => g !== grupo && conBusqueda[g] > 0);
+    const deEste = NOMBRE_GRUPO_CLIENTE[grupo];
+    const AYUDA_GRUPO: Record<GrupoCliente, string> = {
+      ACTUAL: "Con un proyecto en curso, una cotización en juego o recién dados de alta",
+      PROGRAMADO: "Su proyecto está planeado y todavía no arranca, o su cotización se aprobó y falta abrir el proyecto",
+      ANTERIOR: "Sus proyectos terminaron, su cotización no se aprobó o se archivaron",
+    };
     return (
       <ModulePage
         {...encabezado}
@@ -656,24 +664,19 @@ export default function ProyectosPage() {
               />
             }
             chips={
-              hayAnteriores ? (
-                <FilterChips ariaLabel="Clientes actuales o anteriores">
-                  <FilterChip
-                    active={grupo === "ACTUAL"}
-                    count={conBusqueda.ACTUAL}
-                    title="Con un proyecto vivo, una cotización en juego o recién dados de alta"
-                    onClick={() => setGrupoClientes("ACTUAL")}
-                  >
-                    Actuales
-                  </FilterChip>
-                  <FilterChip
-                    active={grupo === "ANTERIOR"}
-                    count={conBusqueda.ANTERIOR}
-                    title="Sus proyectos terminaron, su cotización no se aprobó o se archivaron"
-                    onClick={() => setGrupoClientes(grupo === "ANTERIOR" ? "ACTUAL" : "ANTERIOR")}
-                  >
-                    Anteriores
-                  </FilterChip>
+              hayGrupos ? (
+                <FilterChips ariaLabel="Clientes actuales, programados o anteriores">
+                  {GRUPOS_CLIENTE.map((g) => (
+                    <FilterChip
+                      key={g}
+                      active={grupo === g}
+                      count={conBusqueda[g]}
+                      title={AYUDA_GRUPO[g]}
+                      onClick={() => setGrupoClientes(g)}
+                    >
+                      {NOMBRE_GRUPO_CLIENTE[g].titulo}
+                    </FilterChip>
+                  ))}
                 </FilterChips>
               ) : undefined
             }
@@ -693,18 +696,18 @@ export default function ProyectosPage() {
                 description:
                   "Aparecen aquí los que se dan de alta en Clientes como «Proyecto», los del alta rápida de una actividad y cualquier cliente al que se le abra un proyecto.",
               }
-            : conBusqueda[otroGrupo] > 0
+            : otroGrupo
               ? {
-                  // Lo que se busca (o todo lo que hay) está en el otro grupo: se dice y se lleva a él.
+                  // Lo que se busca (o todo lo que hay) está en otro grupo: se dice y se lleva a él.
                   icon: <GroupsOutlinedIcon />,
-                  title: q.trim() ? `Ningún cliente ${deEste} coincide` : `No hay clientes ${grupo === "ACTUAL" ? "actuales" : "anteriores"}`,
+                  title: q.trim() ? `Ningún cliente ${deEste.uno} coincide` : `No hay clientes ${deEste.varios}`,
                   description:
                     grupo === "ACTUAL"
                       ? "Un cliente pasa a anteriores cuando sus proyectos terminan, su cotización no se aprueba o se archiva."
                       : undefined,
                   action: (
                     <Button onClick={() => setGrupoClientes(otroGrupo)}>
-                      Ver {conBusqueda[otroGrupo]} en {enElOtro}
+                      Ver {conBusqueda[otroGrupo]} en {NOMBRE_GRUPO_CLIENTE[otroGrupo].varios}
                     </Button>
                   ),
                   tone: "neutral",
@@ -726,7 +729,13 @@ export default function ProyectosPage() {
             const sinDatos = !c.legalName?.trim() && !c.taxId?.trim();
             // Un cliente anterior dice por qué lo es («Su proyecto ya terminó», «Archivado»); el inactivo sin dato, «Inactivo».
             const inactivo = isInactiveClient(c.status);
-            const porQueAnterior = situacion.grupo === "ANTERIOR" ? situacion.texto ?? (inactivo ? "Inactivo" : null) : null;
+            // Un programado dice cuándo arranca («Su proyecto arranca el 5 ene 2027»).
+            const porQueAnterior =
+              situacion.grupo === "ANTERIOR"
+                ? situacion.texto ?? (inactivo ? "Inactivo" : null)
+                : situacion.grupo === "PROGRAMADO"
+                  ? situacion.texto
+                  : null;
             return (
               <li key={c.id} className={styles.tarjetaCliente}>
                 <div className={styles.tarjetaCabeza}>

@@ -17,6 +17,13 @@ describe("leerSituaciones", () => {
     expect(mapa.get(21)).toEqual({ grupo: "ANTERIOR", motivo: "COTIZACION_RECHAZADA", texto: "Su cotización no se aprobó" });
   });
 
+  it("lee también a los programados, con el día en que arranca su proyecto (Adam, 16-12-2026)", () => {
+    const mapa = leerSituaciones([
+      { salesClientId: 30, serviceClientId: 13, grupo: "PROGRAMADO", motivo: null, texto: "Su proyecto arranca el 5 ene 2027" },
+    ]);
+    expect(mapa.get(30)).toEqual({ grupo: "PROGRAMADO", motivo: null, texto: "Su proyecto arranca el 5 ene 2027" });
+  });
+
   it("ignora lo que no es una situación (otra respuesta, renglones rotos)", () => {
     expect(leerSituaciones(null).size).toBe(0);
     expect(leerSituaciones({ message: "sin acceso" }).size).toBe(0);

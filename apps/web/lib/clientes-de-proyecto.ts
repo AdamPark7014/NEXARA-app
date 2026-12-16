@@ -1,5 +1,5 @@
 /**
- * Clientes de proyecto actuales y anteriores (puntos 2.3 y 2.7 de la reestructura).
+ * Clientes de proyecto actuales, programados y anteriores (puntos 2.3 y 2.7 de la reestructura; programados, Adam 16-12-2026).
  *
  * Adam, 13-12-2026: «Si se desaprueba, pues archivas el cliente… ya cortamos contratos, se archiva… en cuanto
  * acabe el proyecto… proyectos anteriores». La regla la calcula la API (`cliente-de-proyecto-situacion.ts`):
@@ -7,7 +7,16 @@
  */
 import { isInactiveClient } from "@/lib/sales-api";
 
-export type GrupoCliente = "ACTUAL" | "ANTERIOR";
+export type GrupoCliente = "ACTUAL" | "PROGRAMADO" | "ANTERIOR";
+
+/** En el orden en que se ven los chips. */
+export const GRUPOS_CLIENTE: readonly GrupoCliente[] = ["ACTUAL", "PROGRAMADO", "ANTERIOR"];
+
+export const NOMBRE_GRUPO_CLIENTE: Record<GrupoCliente, { uno: string; varios: string; titulo: string }> = {
+  ACTUAL: { uno: "actual", varios: "actuales", titulo: "Actuales" },
+  PROGRAMADO: { uno: "programado", varios: "programados", titulo: "Programados" },
+  ANTERIOR: { uno: "anterior", varios: "anteriores", titulo: "Anteriores" },
+};
 export type MotivoAnterior = "ARCHIVADO" | "PROYECTOS_TERMINADOS" | "COTIZACION_RECHAZADA";
 export type SituacionCliente = { grupo: GrupoCliente; motivo: MotivoAnterior | null; texto: string | null };
 
@@ -21,10 +30,10 @@ export function leerSituaciones(data: unknown): Map<number, SituacionCliente> {
   if (!Array.isArray(data)) return mapa;
   for (const fila of data as Array<Record<string, unknown> | null>) {
     if (!fila || typeof fila.salesClientId !== "number") continue;
-    if (fila.grupo !== "ACTUAL" && fila.grupo !== "ANTERIOR") continue;
+    if (!GRUPOS_CLIENTE.includes(fila.grupo as GrupoCliente)) continue;
     const motivo = typeof fila.motivo === "string" && MOTIVOS.includes(fila.motivo) ? (fila.motivo as MotivoAnterior) : null;
     mapa.set(fila.salesClientId, {
-      grupo: fila.grupo,
+      grupo: fila.grupo as GrupoCliente,
       motivo,
       texto: typeof fila.texto === "string" && fila.texto.trim() ? fila.texto : null,
     });
