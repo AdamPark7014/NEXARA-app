@@ -202,6 +202,8 @@ struct ProyectoDetalleView: View {
     @State private var nuevaActividad = false
     /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
     @State private var planeacion = PlaneacionLeida()
+    /// 3.1: del lead a proyectos anteriores (`proyectos/:id/expediente` → `flujo`). nil = no se pinta.
+    @State private var flujo: FlujoProyectoApi?
     private var reparto: RepartoDelPlan? { planeacion.reparto }
 
     /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
@@ -249,6 +251,10 @@ struct ProyectoDetalleView: View {
     @ViewBuilder
     private func contenido(_ p: ProyectoDetalle, ir: @escaping (String) -> Void) -> some View {
         cabecera(p)
+        if let etapas = FlujoProyectoRules.etapas(flujo) {
+            FichaLineaDeEtapas(etapas: etapas, tinta: ModulosRules.tintaDe(CoreExtraModule.proyectos.rawValue))
+                .accessibilityIdentifier("proyecto-flujo")
+        }
         if let paso = ProyectoDetalleRules.siguientePaso(p) {
             siguientePasoTarjeta(paso, p)
         }
@@ -538,9 +544,13 @@ struct ProyectoDetalleView: View {
             let planeacionTarea = Task { () -> PlaneacionLeida in
                 (try? await CoreExtrasRepository.shared.planeacion(proyectoId: proyectoId)) ?? PlaneacionLeida()
             }
+            let flujoTarea = Task { () -> FlujoProyectoApi? in
+                (try? await CoreExtrasRepository.shared.flujoDelProyecto(proyectoId: proyectoId)) ?? nil
+            }
             proyecto = try await CoreExtrasRepository.shared.proyecto(id: proyectoId)
             error = nil
             planeacion = await planeacionTarea.value
+            flujo = await flujoTarea.value
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo abrir el proyecto")
         }
