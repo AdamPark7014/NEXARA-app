@@ -1,0 +1,234 @@
+/* Operativo › Traslados: cifras arriba, renglones tocables; en el teléfono todo se apila. */
+
+.vista {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-bg-2);
+}
+
+.cifraValor {
+  font-size: var(--ui-fs-stat);
+  font-weight: var(--ui-fw-stat);
+  line-height: var(--ui-lh-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.cifra[data-tono="danger"] .cifraValor {
+  color: var(--ui-danger-text);
+}
+
+.cifraTexto {
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-lg);
+  overflow: hidden;
+}
+
+.renglon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.renglon + .renglon {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.renglon[data-estado="fuera_de_ruta"] {
+  box-shadow: inset 3px 0 0 var(--ui-danger);
+}
+
+.cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texto p {
+  margin: 0;
+}
+
+.quien {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: baseline;
+}
+
+.nombre {
+  font-weight: var(--ui-fw-semibold);
+}
+
+.destino,
+.tiempo {
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-meta);
+}
+
+.deQue {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: var(--ui-fs-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aviso {
+  margin: 0 0 0 52px;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger-text);
+  font-size: var(--ui-fs-meta);
+}
+
+.alternar {
+  align-self: flex-start;
+  min-height: 36px;
+  margin-left: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-pill);
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-fs-meta);
+  cursor: pointer;
+}
+
+.alternar:hover {
+  background: var(--ui-hover);
+}
+
+.alternar:focus-visible,
+.abrir:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-ring);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ruta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: 52px;
+}
+
+.pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 14px;
+  border-left: 3px solid var(--ui-info);
+}
+
+.paso[data-tipo="CAMINAR"] {
+  border-left-style: dashed;
+  border-left-color: var(--ui-fg-4);
+}
+
+.pasoTexto {
+  min-width: 0;
+}
+
+.pasoDato {
+  flex: none;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-success-bg, var(--ui-brand-soft));
+  font-size: var(--ui-fs-meta);
+}
+
+.abrir {
+  align-self: flex-start;
+  color: var(--ui-brand-text);
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-medium);
+}
+
+.reglas {
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+@media (max-width: 900px) {
+  .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 519px) {
+  .aviso,
+  .alternar,
+  .ruta {
+    margin-left: 0;
+  }
+
+  .paso {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

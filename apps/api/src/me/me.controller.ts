@@ -31,6 +31,7 @@ import {
 import { TeamBoardService } from './team-board.service.js';
 import { isWorkflowBucket } from './workflow-kpis.js';
 import { KpisEquipoService } from './kpis-equipo.service.js';
+import { TrasladosEquipoService } from './traslados-equipo.service.js';
 import { PeerRequestsService } from './peer-requests.service.js';
 import { HorasExtraService } from './horas-extra.service.js';
 import {
@@ -61,6 +62,7 @@ export class MeController {
     private readonly teamBoard: TeamBoardService,
     private readonly myActivities: MyActivitiesService,
     private readonly kpis: KpisEquipoService,
+    private readonly trasladosEquipo: TrasladosEquipoService,
     private readonly excel: ExcelExportService,
     private readonly activityTools: ActivityToolsService,
     private readonly peerRequests: PeerRequestsService,
@@ -624,6 +626,26 @@ export class MeController {
       },
       companyId,
       this.teamBoard.resolveRange(desde, hasta),
+    );
+  }
+
+  /**
+   * Operativo › Traslados: los traslados de hoy de la gente a cargo de quien consulta (mismo alcance que la
+   * pizarra), con su ruta, si van fuera de ruta y el pasaje. Va antes de `board/:userId`.
+   */
+  @Get('board/traslados')
+  boardTraslados(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    if (!user?.id || user?.isClient || user?.isBranchUser) {
+      throw new UnauthorizedException('Token de usuario inválido');
+    }
+    return this.trasladosEquipo.hoy(
+      {
+        id: Number(user.id),
+        roleKey: user.roleKey ?? null,
+        email: user.email ?? null,
+        isSuperAdmin: Boolean(user.isSuperAdmin),
+      },
+      companyId,
     );
   }
 

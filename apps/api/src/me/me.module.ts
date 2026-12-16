@@ -11,6 +11,7 @@ import { MeService } from './me.service.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import { TeamBoardService } from './team-board.service.js';
 import { KpisEquipoService } from './kpis-equipo.service.js';
+import { TrasladosEquipoService } from './traslados-equipo.service.js';
 import { DireccionController } from './direccion.controller.js';
 import { DireccionService } from './direccion.service.js';
 import { PeerRequestsService } from './peer-requests.service.js';
@@ -37,6 +38,7 @@ import { ModulePolicyModule } from '../common/tenant/module-policy.module.js';
     TeamBoardService,
     MyActivitiesService,
     KpisEquipoService,
+    TrasladosEquipoService,
     DireccionService,
     QueSigueService,
     // Por nombre: el aviso de «sin actividad» vive en `activities`, que no puede importar este módulo.

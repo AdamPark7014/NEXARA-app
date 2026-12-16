@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Avatar, EmptyState, LinkButton, SkeletonRows } from "@/components/base";
+import { useUser } from "@/components/UserContext";
+import { formatApiError } from "@/lib/erp-api";
+import { cifrasDeOperativo } from "@/lib/inicio-cifras";
+import { fetchTeamBoard, type TeamBoardResponse } from "@/lib/team-board-api";
+import type { DeQueEsActividad } from "@/lib/team-board-api";
+import s from "./ActividadesHoy.module.css";
+
+const TIPOS: ReadonlyArray<{
+  de: DeQueEsActividad;
+  nombre: string;
+  frase: string;
+  vacio?: string;
+}> = [
+  { de: "PROYECTO", nombre: "Proyecto", frase: "Obra, levantamientos y cotizaciones" },
+  {
+    de: "SERVICIO",
+    nombre: "Servicio",
+    frase: "Pólizas y tickets de clientes",
+    vacio: "Aún no hay clientes de servicio",
+  },
+  { de: "TRASLADO", nombre: "Traslado", frase: "Siempre de un proyecto o servicio" },
+  { de: "TAREA", nombre: "Tarea", frase: "Oficina y pendientes internos" },
+];
+
+const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;
+
+/**
+ * Operativo › Actividades (maqueta «Actividades de hoy», aprobada 16-12-2026): cuántas hay, de qué son y cómo va
+ * cada persona. Lee la misma pizarra que el Inicio (`me/board`); revisar y aprobar sigue en la pizarra.
+ */
+export default function ActividadesHoy() {
+  const { token } = useUser();
+  const [tablero, setTablero] = useState<TeamBoardResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    if (!token) return;
+    try {
+      setTablero(await fetchTeamBoard(token));
+      setError(null);
+    } catch (e) {
+      setError(formatApiError(e, "No se pudieron cargar las actividades de hoy"));
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  const cifras = useMemo(() => cifrasDeOperativo(tablero), [tablero]);
+
+  if (error && !tablero) {
+    return (
+      <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+        {error}
+      </Alert>
+    );
+  }
+  if (!tablero || !cifras) return <SkeletonRows rows={4} label="Cargando actividades" />;
+  if (tablero.users.length === 0) {
+    return (
+      <EmptyState
+        tone="neutral"
+        title="Nadie a tu cargo lleva actividades hoy"
+        description="Tus propias actividades están en Mis actividades."
+        action={<Link href="/erp/mis-actividades">Ir a Mis actividades</Link>}
+      />
+    );
+  }
+
+  return (
+    <div className={s.vista}>
+      <div className={s.cifras} role="group" aria-label="Actividades de hoy en cifras">
+        <div className={s.cifra}>
+          <span className={s.valor}>{cifras.actividades}</span>
+          <span className={s.texto}>actividades abiertas</span>
+        </div>
+        <Link className={s.cifra} href="/erp/pizarra?vista=revision" data-tono={cifras.porRevisar > 0 ? "aviso" : undefined}>
+          <span className={s.valor}>{cifras.porRevisar}</span>
+          <span className={s.texto}>por revisar</span>
+        </Link>
+        <div className={s.cifra} data-tono={cifras.vanTarde > 0 ? "peligro" : undefined}>
+          <span className={s.valor}>{cifras.vanTarde}</span>
+          <span className={s.texto}>van tarde</span>
+        </div>
+      </div>
+
+      <section className={s.seccion} aria-labelledby="op-de-que">
+        <header className={s.cabeza}>
+          <h2 id="op-de-que" className={s.titulo}>
+            De qué son
+          </h2>
+          <p className={s.pista}>Cada actividad es de un proyecto, de un servicio, un traslado o una tarea</p>
+        </header>
+        <ul className={s.tipos} aria-label="De qué son">
+          {TIPOS.map((t) => {
+            const n = cifras.porTipo[t.de];
+            return (
+              <li key={t.de}>
+                <Link className={s.tipo} href={`/erp/pizarra?vista=equipo&de=${t.de}`} data-de={t.de}>
+                  <span className={s.tipoCifra}>{n}</span>
+                  <span className={s.tipoNombre}>{t.nombre}</span>
+                  <span className={s.tipoFrase}>{n === 0 && t.vacio ? t.vacio : t.frase}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className={s.seccion} aria-labelledby="op-equipo">
+        <header className={s.cabeza}>
+          <h2 id="op-equipo" className={s.titulo}>
+            Equipo hoy
+          </h2>
+          <p className={s.pista}>Toca a una persona para ver solo lo suyo</p>
+        </header>
+        <ul className={s.equipo} aria-label="Equipo hoy">
+          {tablero.users.map((u) => (
+            <li key={u.id}>
+              <Link className={s.persona} href={`/erp/pizarra/${u.id}`}>
+                <Avatar name={u.nombre} avatarUrl={u.avatarUrl} size={32} />
+                <span className={s.personaNombre}>{primerNombre(u.nombre)}</span>
+                <span className={s.personaCifra}>{u.kpis ? `${u.kpis.cerradas} de ${u.kpis.asignadas}` : `${u.openActivities?.length ?? 0} abiertas`}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className={s.pie}>
+        <Link href="/erp/pizarra?vista=equipo">Abrir la pizarra del equipo</Link> para revisar evidencias, aprobar y reasignar.
+      </p>
+    </div>
+  );
+}

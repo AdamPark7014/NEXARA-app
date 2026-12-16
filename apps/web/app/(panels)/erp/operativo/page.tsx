@@ -20,13 +20,18 @@ import {
   type ResumenOperativo,
   type TipoOperativo,
 } from "@/lib/operativo-api";
+import ActividadesHoy from "./_componentes/ActividadesHoy";
 import FichaClienteFinal from "./_componentes/FichaClienteFinal";
 import NuevaActividad from "./_componentes/NuevaActividad";
 import NuevoClienteFinal from "./_componentes/NuevoClienteFinal";
 import ListaProspectos from "./_componentes/Prospectos";
+import TrasladosHoy from "./_componentes/TrasladosHoy";
 import s from "./operativo.module.css";
 
-type Vista = TipoOperativo | "clientes" | "prospectos";
+/** Actividades y Traslados van primero, como la maqueta aprobada (16-12-2026); lo de antes sigue en su pestaña. */
+type Vista = "actividades" | "traslados" | TipoOperativo | "clientes" | "prospectos";
+const VISTAS: readonly Vista[] = ["actividades", "traslados", "clientes", "tarea", "comercial", "prospectos"];
+const esDeHoy = (v: Vista): v is "actividades" | "traslados" => v === "actividades" || v === "traslados";
 
 const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAbiertas: string; vacioTerminadas: string }> = {
   comercial: {
@@ -45,7 +50,7 @@ const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAb
 
 export default function OperativoPage() {
   const { token } = useUser();
-  const [vista, setVista] = useState<Vista>("comercial");
+  const [vista, setVista] = useState<Vista>("actividades");
   const [estado, setEstado] = useState<EstadoLista>("abiertas");
   const [buscar, setBuscar] = useState("");
   const [buscarYa, setBuscarYa] = useState("");
@@ -59,6 +64,12 @@ export default function OperativoPage() {
   const [nueva, setNueva] = useState<TipoOperativo | null>(null);
   const [nuevoCliente, setNuevoCliente] = useState(false);
   const [ficha, setFicha] = useState<number | null>(null);
+
+  // `?vista=traslados` (desde el Inicio u otro módulo) abre esa pestaña.
+  useEffect(() => {
+    const pedida = new URLSearchParams(window.location.search).get("vista") as Vista | null;
+    if (pedida && VISTAS.includes(pedida)) setVista(pedida);
+  }, []);
 
   // La búsqueda espera a que dejes de teclear: no un viaje al servidor por letra.
   useEffect(() => {
@@ -79,6 +90,11 @@ export default function OperativoPage() {
 
   const cargar = useCallback(async () => {
     if (!token) return;
+    // Actividades y Traslados cargan lo suyo (pizarra y traslados del equipo).
+    if (esDeHoy(vista)) {
+      setCargando(false);
+      return;
+    }
     setCargando(true);
     setError(null);
     try {
@@ -111,6 +127,7 @@ export default function OperativoPage() {
     setBuscar("");
     setBuscarYa("");
     setError(null);
+    setCargando(!esDeHoy(v));
     if (v !== "comercial" && v !== "tarea") setFilas(null);
     if (v !== "clientes") setClientes(null);
     if (v !== "prospectos") setProspectos(null);
@@ -122,7 +139,7 @@ export default function OperativoPage() {
   const tieneBusqueda = Boolean(buscarYa.trim());
 
   const accionPrincipal =
-    vista === "prospectos" ? undefined : vista === "clientes" ? (
+    vista === "prospectos" || esDeHoy(vista) ? undefined : vista === "clientes" ? (
       <Button variant="primary" onClick={() => setNuevoCliente(true)}>
         Nuevo cliente final
       </Button>
@@ -140,6 +157,7 @@ export default function OperativoPage() {
       return archivados
         ? { title: "Sin clientes archivados", description: "Los clientes que archives quedan aquí y se pueden reactivar." }
         : { title: "Sin clientes finales", description: "Quien te compra algo suelto, sin proyecto ni póliza de servicio." };
+    if (esDeHoy(vista)) return { title: "", description: "" };
     const t = TEXTO[vista];
     return { title: t.vacioTitulo, description: estado === "abiertas" ? t.vacioAbiertas : t.vacioTerminadas };
   }, [tieneBusqueda, vista, archivados, estado]);
@@ -148,7 +166,7 @@ export default function OperativoPage() {
     <>
       <ModulePage
         title="Operativo"
-        description="Ventas a clientes finales, tareas internas y prospectos"
+        description="Actividades y traslados de hoy, clientes finales, tareas, ventas sueltas y prospectos"
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Vista>
@@ -157,9 +175,11 @@ export default function OperativoPage() {
             onChange={cambiarVista}
             todasVisibles
             items={[
-              { id: "comercial", label: "Comercial", count: resumen?.comercialAbiertas },
-              { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
+              { id: "actividades", label: "Actividades" },
+              { id: "traslados", label: "Traslados" },
               { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
+              { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
+              { id: "comercial", label: "Comercial", count: resumen?.comercialAbiertas },
               { id: "prospectos", label: "Prospectos", count: resumen?.prospectos },
             ]}
           />
@@ -172,48 +192,56 @@ export default function OperativoPage() {
           ) : null
         }
         toolbar={
-          <ModuleToolbar
-            search={
-              <SearchInput
-                placeholder={
-                  vista === "prospectos" ? "Buscar por nombre, correo o teléfono" : vista === "clientes" ? "Buscar cliente, contacto o teléfono" : "Buscar por título, folio o cliente"
-                }
-                aria-label="Buscar"
-                value={buscar}
-                onChange={(e) => setBuscar(e.target.value)}
-              />
-            }
-            end={
-              vista === "prospectos" ? null : vista === "clientes" ? (
-                <Segmented<"activos" | "archivados">
-                  ariaLabel="Clientes activos o archivados"
-                  value={archivados ? "archivados" : "activos"}
-                  onChange={(v) => setArchivados(v === "archivados")}
-                  items={[
-                    { id: "activos", label: "Activos" },
-                    { id: "archivados", label: "Archivados" },
-                  ]}
+          esDeHoy(vista) ? undefined : (
+            <ModuleToolbar
+              search={
+                <SearchInput
+                  placeholder={
+                    vista === "prospectos" ? "Buscar por nombre, correo o teléfono" : vista === "clientes" ? "Buscar cliente, contacto o teléfono" : "Buscar por título, folio o cliente"
+                  }
+                  aria-label="Buscar"
+                  value={buscar}
+                  onChange={(e) => setBuscar(e.target.value)}
                 />
-              ) : (
-                <Segmented<EstadoLista>
-                  ariaLabel="Abiertas o terminadas"
-                  value={estado}
-                  onChange={setEstado}
-                  items={[
-                    { id: "abiertas", label: "Abiertas" },
-                    { id: "terminadas", label: "Terminadas" },
-                  ]}
-                />
-              )
-            }
-          />
+              }
+              end={
+                vista === "prospectos" ? null : vista === "clientes" ? (
+                  <Segmented<"activos" | "archivados">
+                    ariaLabel="Clientes activos o archivados"
+                    value={archivados ? "archivados" : "activos"}
+                    onChange={(v) => setArchivados(v === "archivados")}
+                    items={[
+                      { id: "activos", label: "Activos" },
+                      { id: "archivados", label: "Archivados" },
+                    ]}
+                  />
+                ) : (
+                  <Segmented<EstadoLista>
+                    ariaLabel="Abiertas o terminadas"
+                    value={estado}
+                    onChange={setEstado}
+                    items={[
+                      { id: "abiertas", label: "Abiertas" },
+                      { id: "terminadas", label: "Terminadas" },
+                    ]}
+                  />
+                )
+              }
+            />
+          )
         }
-        loading={cargando && !lista}
-        empty={vacio}
+        // Actividades y Traslados traen sus propias tarjetas (cifras, tipos, renglones), como la maqueta.
+        card={!esDeHoy(vista)}
+        loading={!esDeHoy(vista) && cargando && !lista}
+        empty={!esDeHoy(vista) && vacio}
         emptyState={{ ...vacioTexto, tone: "neutral", action: tieneBusqueda ? undefined : accionPrincipal }}
-        listLabel={vista === "prospectos" ? "Prospectos" : vista === "clientes" ? "Clientes finales" : vista === "comercial" ? "Ventas" : "Tareas"}
+        listLabel={vista === "actividades" ? "Actividades de hoy" : vista === "traslados" ? "Traslados de hoy" : vista === "prospectos" ? "Prospectos" : vista === "clientes" ? "Clientes finales" : vista === "comercial" ? "Ventas" : "Tareas"}
       >
-        {vista === "prospectos" ? (
+        {vista === "actividades" ? (
+          <ActividadesHoy />
+        ) : vista === "traslados" ? (
+          <TrasladosHoy />
+        ) : vista === "prospectos" ? (
           <ListaProspectos filas={prospectosVisibles} puedes={prospectos?.puedes ?? { proyecto: false, servicio: false }} onMandado={refrescar} />
         ) : vista === "clientes" ? (
           <ul className={s.rejilla} aria-busy={cargando || undefined}>
