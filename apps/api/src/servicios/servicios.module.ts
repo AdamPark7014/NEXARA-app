@@ -20,6 +20,6 @@ if (!jwtSecret) throw new Error('JWT_SECRET environment variable is required');
   imports: [PrismaModule, AiModule, ChatModule, JwtModule.register({ secret: jwtSecret })],
   controllers: [ServiciosController, ServiciosPortalController, BovedaController, BovedaPortalController, SalaController, SalaPortalController],
   providers: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, BovedaService, SalaService],
-  exports: [ServiciosService, ServiciosPortalService, ServicioPortalGuard],
+  exports: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, SalaService],
 })
 export class ServiciosModule {}
