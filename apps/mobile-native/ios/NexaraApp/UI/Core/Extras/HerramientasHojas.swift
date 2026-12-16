@@ -345,6 +345,11 @@ struct PedirPrestamoView: View {
     @State private var actividadId: Int?
     @State private var enviando = false
     @State private var error: String?
+    /// Reestructura 10.5: para qué se pide (proyecto, servicio u operativo).
+    @State private var proposito: DestinoGasto?
+    @State private var propositoLiga: OpcionDestino?
+    @State private var sinForaneo = false
+    @State private var opcionesProposito: OpcionesDestino?
 
     private var plazos: [HerramientasReglas.OpcionPlazo] { HerramientasReglas.plazosParaPedir(hoy: hoy) }
 
@@ -356,6 +361,8 @@ struct PedirPrestamoView: View {
 
     private var falta: String? {
         HerramientasReglas.faltaParaPedir(tienePieza: pieza != nil, motivo: motivo)
+            ?? DestinoGastoRules.falta(proposito, proyectoId: propositoLiga?.id, clienteId: propositoLiga?.id)
+                .map { _ in "Di para qué es: un proyecto, un servicio u operativo" }
     }
 
     var body: some View {
@@ -381,6 +388,7 @@ struct PedirPrestamoView: View {
         }
         .task(id: consulta) { await buscar() }
         .task { await cargarActividades() }
+        .task { opcionesProposito = await HerramientasRepository.shared.destinosParaPedir() ?? OpcionesDestino() }
     }
 
     // MARK: Buscar
@@ -463,6 +471,16 @@ struct PedirPrestamoView: View {
             minLineas: 2,
             habilitado: !enviando,
             maxLargo: 500
+        )
+
+        SeccionDestinoGasto(
+            destino: $proposito,
+            eleccion: $propositoLiga,
+            foraneo: $sinForaneo,
+            opciones: opcionesProposito,
+            habilitado: !enviando,
+            conForaneo: false,
+            titulo: "¿Para qué es?"
         )
 
         selectorActividad
@@ -560,6 +578,7 @@ struct PedirPrestamoView: View {
         let actividad = actividadId
         let texto = motivo
         let desde = hoy
+        let elegido = DestinoGastoRules.elegido(proposito, proyectoId: propositoLiga?.id, clienteId: propositoLiga?.id, foraneo: false)
         Task { @MainActor in
             do {
                 try await HerramientasRepository.shared.pedirPrestamo(
@@ -568,7 +587,8 @@ struct PedirPrestamoView: View {
                     motivo: texto,
                     desde: desde,
                     hasta: fecha,
-                    actividadId: actividad
+                    actividadId: actividad,
+                    proposito: elegido
                 )
                 enviando = false
                 onCreado()

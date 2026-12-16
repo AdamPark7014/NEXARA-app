@@ -35,6 +35,11 @@ struct CotizacionDetalleView: View {
     @State private var hoja: HojaDeCotizacion?
     /// El medio elegido en la hoja «¿Cómo salió?» (nada elegido = acción apagada, con su motivo).
     @State private var medioElegido: CotizacionesRules.MedioEnvio?
+    /// Reestructura 8.2: para qué es (proyecto, cliente de servicio o cliente final), elegido en «¿Cómo salió?».
+    @State private var destinoEnvio: DestinoGasto?
+    @State private var ligaEnvio: OpcionDestino?
+    @State private var sinForaneoEnvio = false
+    @State private var opcionesEnvio: OpcionesDestino?
     /// Cómo aceptó el cliente, en la hoja «La ganamos».
     @State private var medioAceptado: CotizacionesRules.MedioAceptacion?
     /// Por qué se perdió, en la hoja «La perdimos».
@@ -147,20 +152,44 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    /// 8.2: con la regla prendida y sin destino, «¿Cómo salió?» también pide para qué es.
+    private var pideDestino: Bool { cotizacion?.faltaDestino == true }
+
+    private var faltaEnvio: String? {
+        if medioElegido == nil { return "Elige cómo se la mandaste al cliente" }
+        if pideDestino { return DestinoGastoRules.faltaCotizacion(destinoEnvio, ligaId: ligaEnvio?.id) }
+        return nil
+    }
+
     private var hojaComoSalio: some View {
         NxSheet(
             title: "¿Cómo salió?",
             actionLabel: "Marcar como enviada",
-            actionEnabled: medioElegido != nil,
-            disabledReason: "Elige cómo se la mandaste al cliente",
+            actionEnabled: faltaEnvio == nil,
+            disabledReason: faltaEnvio,
             onCancel: { hoja = nil },
             onAction: {
                 guard let medio = medioElegido else { return }
+                let destino = pideDestino ? destinoEnvio : nil
+                let liga = ligaEnvio?.id
                 hoja = nil
-                marcarEnviada(medio)
+                marcarEnviada(medio, destino: destino, ligaId: liga)
             }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
+                if pideDestino {
+                    SeccionDestinoGasto(
+                        destino: $destinoEnvio,
+                        eleccion: $ligaEnvio,
+                        foraneo: $sinForaneoEnvio,
+                        opciones: opcionesEnvio,
+                        habilitado: true,
+                        conForaneo: false,
+                        titulo: "¿Para qué es?",
+                        operativoConClienteFinal: true
+                    )
+                    .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
+                }
                 Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
@@ -605,6 +634,8 @@ struct CotizacionDetalleView: View {
                         NxPrimaryButton(actuando ? "Enviando…" : "Marcar como enviada", loading: actuando) {
                             errorAccion = nil
                             medioElegido = nil
+                            destinoEnvio = nil
+                            ligaEnvio = nil
                             hoja = .comoSalio
                         }
                     }
@@ -636,9 +667,14 @@ struct CotizacionDetalleView: View {
         }
     }
 
-    private func marcarEnviada(_ medio: CotizacionesRules.MedioEnvio) {
+    private func marcarEnviada(_ medio: CotizacionesRules.MedioEnvio, destino: DestinoGasto? = nil, ligaId: Int? = nil) {
+        let id = cotizacionId
         ejecutar(hecho: "Cotización marcada como enviada.", fallo: "No se pudo marcar como enviada") {
-            try await CotizacionesRepository.shared.marcarEnviada(id: cotizacionId, medio: medio)
+            // 8.2: primero se dice para qué es; luego sale al cliente.
+            if let destino, let ligaId {
+                try await CotizacionesRepository.shared.mandar(id: id, destino: destino, ligaId: ligaId)
+            }
+            try await CotizacionesRepository.shared.marcarEnviada(id: id, medio: medio)
             return nil
         }
     }

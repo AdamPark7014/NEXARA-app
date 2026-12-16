@@ -43,6 +43,8 @@ struct OpcionDestino: Identifiable, Equatable {
 struct OpcionesDestino: Equatable {
     var proyectos: [OpcionDestino] = []
     var clientes: [OpcionDestino] = []
+    /// Solo cotizaciones (8.2): «Operativo» pide el cliente final.
+    var clientesFinales: [OpcionDestino] = []
 }
 
 enum DestinoGastoRules {
@@ -84,6 +86,17 @@ enum DestinoGastoRules {
         )
     }
 
+    /// Cotizaciones (8.2): los tres destinos llevan liga (el operativo es un cliente final). Mismo texto que la API.
+    static func faltaCotizacion(_ destino: DestinoGasto?, ligaId: Int?) -> String? {
+        guard let destino else { return "Di para qué es: un proyecto, un cliente de servicio o un cliente final." }
+        guard ligaId == nil else { return nil }
+        switch destino {
+        case .proyecto: return "Elige el proyecto."
+        case .servicio: return "Elige el cliente de servicio."
+        case .operativo: return "Elige el cliente final."
+        }
+    }
+
     static func filtrar(_ opciones: [OpcionDestino], consulta: String) -> [OpcionDestino] {
         let q = consulta.trimmingCharacters(in: .whitespaces).lowercased()
         return q.isEmpty ? opciones : opciones.filter { $0.nombre.lowercased().contains(q) }
@@ -101,13 +114,17 @@ struct SeccionDestinoGasto: View {
     let habilitado: Bool
     /// Vehículos no lleva «Fuera de la ciudad»: solo lo usan los rubros de viáticos.
     var conForaneo: Bool = true
+    /// Encabezado del bloque: viáticos «¿De qué es?», herramienta y cotización «¿Para qué es?».
+    var titulo: String = "¿De qué es?"
+    /// Cotizaciones (8.2): «Operativo» es un cliente final y hay que elegirlo; la opción se llama «Cliente final».
+    var operativoConClienteFinal: Bool = false
 
     @State private var eligiendo = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
-            NxFormGroup(header: "¿De qué es?") {
-                Picker("¿De qué es?", selection: Binding(
+            NxFormGroup(header: titulo) {
+                Picker(titulo, selection: Binding(
                     get: { destino },
                     set: { nuevo in
                         if nuevo != destino { eleccion = nil }
@@ -115,7 +132,7 @@ struct SeccionDestinoGasto: View {
                     }
                 )) {
                     ForEach(DestinoGasto.allCases) { d in
-                        Text(d.etiqueta).tag(Optional(d))
+                        Text(d == .operativo && operativoConClienteFinal ? "Cliente final" : d.etiqueta).tag(Optional(d))
                     }
                 }
                 .pickerStyle(.segmented)
@@ -123,10 +140,10 @@ struct SeccionDestinoGasto: View {
                 .padding(NxSpacing.s)
                 .accessibilityIdentifier("viatico-destino")
 
-                if let destino, destino != .operativo {
+                if let destino, destino != .operativo || operativoConClienteFinal {
                     NxInsetDivider()
                     NxFormRow(
-                        destino == .proyecto ? "Proyecto" : "Cliente de servicio",
+                        destino == .proyecto ? "Proyecto" : destino == .servicio ? "Cliente de servicio" : "Cliente final",
                         detalle: eleccion?.nombre ?? "Elegir",
                         onClick: { eligiendo = true }
                     ) {
@@ -154,9 +171,9 @@ struct SeccionDestinoGasto: View {
         }
         .sheet(isPresented: $eligiendo) {
             HojaElegirDestino(
-                titulo: destino == .proyecto ? "¿De qué proyecto?" : "¿De qué cliente de servicio?",
-                opciones: destino == .proyecto ? opciones?.proyectos : opciones?.clientes,
-                textoVacio: destino == .proyecto ? "No hay proyectos activos." : "No hay clientes de servicio."
+                titulo: destino == .proyecto ? "¿De qué proyecto?" : destino == .servicio ? "¿De qué cliente de servicio?" : "¿Qué cliente final?",
+                opciones: destino == .proyecto ? opciones?.proyectos : destino == .servicio ? opciones?.clientes : opciones?.clientesFinales,
+                textoVacio: destino == .proyecto ? "No hay proyectos activos." : destino == .servicio ? "No hay clientes de servicio." : "No hay clientes finales."
             ) { op in
                 eleccion = op
                 eligiendo = false

@@ -320,6 +320,11 @@ private struct PedirPrestamoBody: Encodable {
     let startDate: String
     let expectedReturnDate: String
     let activityId: Int?
+    /// Reestructura 10.5: para qué se pide (PROYECTO | SERVICIO | OPERATIVO) y su liga. Sin ellos el servidor la
+    /// acepta igual (apps viejas).
+    var destino: String? = nil
+    var proyectoId: Int? = nil
+    var servicioClienteId: Int? = nil
 }
 
 /// Para las acciones del API que no llevan cuerpo.
@@ -440,7 +445,8 @@ final class HerramientasRepository {
         motivo: String,
         desde: HerramientasReglas.Dia,
         hasta: HerramientasReglas.Dia,
-        actividadId: Int?
+        actividadId: Int?,
+        proposito: DestinoElegido? = nil
     ) async throws {
         try await CoreRepository.requireOnline()
         let data = try await api.postJSON(
@@ -451,10 +457,30 @@ final class HerramientasRepository {
                 reason: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
                 startDate: HerramientasReglas.fechaParaApi(desde),
                 expectedReturnDate: HerramientasReglas.fechaParaApi(hasta),
-                activityId: actividadId
+                activityId: actividadId,
+                destino: proposito?.destino.rawValue,
+                proyectoId: proposito?.proyectoId,
+                servicioClienteId: proposito?.servicioClienteId
             )
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `GET tool-requests/destinos` (reestructura 10.5): proyectos vivos y clientes de servicio vigentes para decir
+    /// para qué se pide. nil si no se pudo leer.
+    func destinosParaPedir() async -> OpcionesDestino? {
+        struct Respuesta: Decodable {
+            struct P: Decodable { let id: Int; let title: String? }
+            struct S: Decodable { let id: Int; let nombre: String? }
+            let proyectos: [P]?
+            let servicios: [S]?
+        }
+        guard let data = try? await api.get("tool-requests/destinos"),
+              let r = try? JSONDecoder().decode(Respuesta.self, from: data) else { return nil }
+        return OpcionesDestino(
+            proyectos: (r.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
+            clientes: (r.servicios ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }
+        )
     }
 
     /// `POST tool-requests/kits/:id/report`. Devuelve `true` cuando se quedó en la cola sin

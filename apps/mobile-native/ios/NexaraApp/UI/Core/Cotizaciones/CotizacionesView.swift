@@ -50,6 +50,11 @@ struct CotizacionesView: View {
     @State private var medioElegido: CotizacionesRules.MedioEnvio?
     @State private var enviando = false
     @State private var errorEnvio: String?
+    /// Reestructura 8.2: lo que está en esta lista aún no dice para qué es; al marcarla enviada se pide.
+    @State private var destinoEnvio: DestinoGasto?
+    @State private var ligaEnvio: OpcionDestino?
+    @State private var sinForaneoEnvio = false
+    @State private var opcionesEnvio: OpcionesDestino?
     @State private var aviso: String?
 
     private var hayDatos: Bool { datos != nil }
@@ -197,6 +202,8 @@ struct CotizacionesView: View {
         NxAccionDeslizar(id: "enviar-\(id)", titulo: "Ya la envié", systemImage: "paperplane.fill", fondo: NxColors.brand) {
             medioElegido = nil
             errorEnvio = nil
+            destinoEnvio = nil
+            ligaEnvio = nil
             porEnviar = CotizacionPorEnviar(id: id, cliente: cliente)
         }
     }
@@ -204,12 +211,16 @@ struct CotizacionesView: View {
     // MARK: Ya la envié
 
     private func hojaDeEnvio(_ item: CotizacionPorEnviar) -> some View {
-        NxSheet(
+        let falta = medioElegido == nil
+            ? "Elige cómo se la mandaste al cliente"
+            : DestinoGastoRules.faltaCotizacion(destinoEnvio, ligaId: ligaEnvio?.id)
+        return NxSheet(
             title: "¿Cómo salió?",
             actionLabel: "Marcar como enviada",
-            actionEnabled: medioElegido != nil && !enviando,
+            actionEnabled: falta == nil && !enviando,
             actionLoading: enviando,
-            disabledReason: "Elige cómo se la mandaste al cliente",
+            disabledReason: falta,
+            size: .alta,
             dismissDisabled: enviando,
             onCancel: { porEnviar = nil },
             onAction: {
@@ -218,6 +229,18 @@ struct CotizacionesView: View {
             }
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
+                // 8.2: «Cotizaciones» solo guarda borradores; al salir al cliente se dice para qué es.
+                SeccionDestinoGasto(
+                    destino: $destinoEnvio,
+                    eleccion: $ligaEnvio,
+                    foraneo: $sinForaneoEnvio,
+                    opciones: opcionesEnvio,
+                    habilitado: !enviando,
+                    conForaneo: false,
+                    titulo: "¿Para qué es?",
+                    operativoConClienteFinal: true
+                )
+                .task { if opcionesEnvio == nil { opcionesEnvio = await CotizacionesRepository.shared.opcionesDestino() } }
                 Text("\(item.cliente): con eso le damos seguimiento y te avisamos antes de que venza.")
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
@@ -249,6 +272,9 @@ struct CotizacionesView: View {
         errorEnvio = nil
         Task { @MainActor in
             do {
+                if let destino = destinoEnvio, let liga = ligaEnvio?.id {
+                    try await CotizacionesRepository.shared.mandar(id: item.id, destino: destino, ligaId: liga)
+                }
                 try await CotizacionesRepository.shared.marcarEnviada(id: item.id, medio: medio)
                 NxHaptics.exito()
                 enviando = false

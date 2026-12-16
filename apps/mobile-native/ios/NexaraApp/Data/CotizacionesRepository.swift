@@ -518,6 +518,8 @@ struct CotizacionDetalle: Decodable, Hashable {
     var asignadoPor: CotizacionAsignacion?
     var asignadoNota: String?
     var asignadoEn: String?
+    /// Reestructura 8.2: la empresa exige decir para qué es antes de que salga al cliente y esta aún no lo dice.
+    var faltaDestino: Bool?
     var grupos: [CotizacionGrupo]?
     var totalesPorGrupo: CotizacionTotalesGrupo?
     var terminos: CotizacionTerminos?
@@ -560,7 +562,7 @@ struct CotizacionDetalle: Decodable, Hashable {
         case clientName, clientCompany, clientEmail, clientPhone, clientAddress, projectName, scope
         case issueDate, validUntil, sentAt, sentToEmail, currency, subtotal, taxTotal, conIva, total
         case depositPercent, rejectedReason, rejectedByName, incluyeInstalacion, elaboro
-        case asignadoA, asignadoPor, asignadoNota, asignadoEn, grupos, totalesPorGrupo
+        case asignadoA, asignadoPor, asignadoNota, asignadoEn, grupos, totalesPorGrupo, faltaDestino
         case terminos, participantes, actividades
     }
 
@@ -604,6 +606,7 @@ struct CotizacionDetalle: Decodable, Hashable {
         asignadoPor = CotizacionLectura.objeto(c, .asignadoPor, CotizacionAsignacion.self)
         asignadoNota = CotizacionLectura.texto(c, .asignadoNota)
         asignadoEn = CotizacionLectura.texto(c, .asignadoEn)
+        faltaDestino = CotizacionLectura.booleano(c, .faltaDestino)
         grupos = CotizacionLectura.lista(c, .grupos, CotizacionGrupo.self)
         totalesPorGrupo = CotizacionLectura.objeto(c, .totalesPorGrupo, CotizacionTotalesGrupo.self)
         terminos = CotizacionLectura.objeto(c, .terminos, CotizacionTerminos.self)
@@ -703,6 +706,51 @@ final class CotizacionesRepository {
     /// PDF interno: costo, markup y precio. La API responde 403 si el rol no ve costos.
     func pdfInterno(id: Int) async throws -> Data {
         try await ApiClient.shared.getBinary("cotizaciones/\(id)/pdf/internal")
+    }
+
+    /// Reestructura 8.2: a dónde puede ir una cotización. Proyectos y clientes finales de `documentos/opciones`; clientes de
+    /// servicio de `servicios/opciones` (si Servicios no está, esa lista queda vacía).
+    func opcionesDestino() async -> OpcionesDestino {
+        struct Documento: Decodable {
+            struct P: Decodable { let id: Int; let titulo: String?; let cliente: String? }
+            struct C: Decodable { let id: Int; let nombre: String? }
+            let proyectos: [P]?
+            let clientesFinales: [C]?
+        }
+        struct Servicio: Decodable {
+            struct C: Decodable { let id: Int; let nombre: String? }
+            let clientes: [C]?
+        }
+        async let d = ApiClient.shared.get("documentos/opciones")
+        async let s = ApiClient.shared.get("servicios/opciones")
+        let doc = (try? await d).flatMap { try? JSONDecoder().decode(Documento.self, from: $0) }
+        let ser = (try? await s).flatMap { try? JSONDecoder().decode(Servicio.self, from: $0) }
+        return OpcionesDestino(
+            proyectos: (doc?.proyectos ?? []).map { p in
+                let titulo = p.titulo?.nilSiVacio ?? "Proyecto \(p.id)"
+                return OpcionDestino(id: p.id, nombre: p.cliente?.nilSiVacio.map { "\(titulo) · \($0)" } ?? titulo)
+            },
+            clientes: (ser?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") },
+            clientesFinales: (doc?.clientesFinales ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }
+        )
+    }
+
+    /// `POST cotizaciones/:id/destino` («Mandar a…», 8.2): la cotización queda en su proyecto, cliente de servicio o
+    /// cliente final y sale de la lista de Cotizaciones.
+    func mandar(id: Int, destino: DestinoGasto, ligaId: Int) async throws {
+        struct Body: Encodable {
+            let destino: String
+            let proyectoId: Int?
+            let servicioClienteId: Int?
+            let clienteFinalId: Int?
+        }
+        try await CoreRepository.requireOnline()
+        _ = try await ApiClient.shared.postJSON("cotizaciones/\(id)/destino", body: Body(
+            destino: destino.rawValue,
+            proyectoId: destino == .proyecto ? ligaId : nil,
+            servicioClienteId: destino == .servicio ? ligaId : nil,
+            clienteFinalId: destino == .operativo ? ligaId : nil
+        ))
     }
 
     /// `POST cotizaciones/:id/marcar-enviada` («Ya la envié»): salió por fuera del correo del
