@@ -159,6 +159,8 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var fechaSolicitud: String?
     var fechaComprobacion: String?
     var ticketEvidenciaUrl: String?
+    /// Comprobante (archivo) subido; con él o con el ticket cuenta como comprobado (bandeja, tanda 4).
+    var comprobante: String?
     var contabilidadRef: String?
     var actividadId: Int?
     var actividad: ViaticoActividadRef?
@@ -169,7 +171,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, estatus, categoria, motivo
         case montoSolicitado, montoAprobado, montoComprobado
-        case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, contabilidadRef
+        case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
         case actividadId, actividad, usuario, repartos, liquidacion
     }
 
@@ -186,6 +188,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         fechaSolicitud = try? c.decode(String.self, forKey: .fechaSolicitud)
         fechaComprobacion = try? c.decode(String.self, forKey: .fechaComprobacion)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
+        comprobante = try? c.decode(String.self, forKey: .comprobante)
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         actividadId = try? c.decode(Int.self, forKey: .actividadId)
         actividad = try? c.decode(ViaticoActividadRef.self, forKey: .actividad)

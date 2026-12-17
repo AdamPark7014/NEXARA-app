@@ -34,6 +34,8 @@ struct ViaticosView: View {
     @State private var veMesa = ViaticoSesion.veMesa
     /// «Tu saldo de viáticos» (reestructura 7.3); nil = no se pudo leer y no se enseña.
     @State private var saldo: SaldoViaticos?
+    /// Filtro rápido de «Del equipo» (maqueta tanda 4).
+    @State private var filtroEquipo = ViaticosBandeja.Filtro.todas
 
     /// `Int` no es `Identifiable`, y `navigationDestination(item:)` lo exige.
     private struct ViaticoDestino: Identifiable, Hashable {
@@ -81,7 +83,9 @@ struct ViaticosView: View {
 
     private var asignar: Bool { enEquipo && ViaticoSesion.administra }
 
-    private var lista: [Viatico] { enEquipo ? delEquipo : mios }
+    private var lista: [Viatico] {
+        enEquipo ? delEquipo.filter { ViaticosBandeja.pasa($0, filtroEquipo, puedeAprobar: ViaticoSesion.administra) } : mios
+    }
 
     private var vacio: Bool { todos.isEmpty }
 
@@ -127,6 +131,14 @@ struct ViaticosView: View {
 
                     if !enEquipo, !ViaticoSesion.administra, let saldo {
                         TiraSaldoViaticos(saldo: saldo)
+                    }
+
+                    if enEquipo && !delEquipo.isEmpty {
+                        ViaticosBandejaCifras(cifras: ViaticosBandeja.cifras(delEquipo, puedeAprobar: ViaticoSesion.administra))
+                        let chips = ViaticosBandeja.chips(delEquipo, puedeAprobar: ViaticoSesion.administra)
+                        if chips.count > 1 {
+                            ViaticosBandejaChips(chips: chips, filtro: $filtroEquipo)
+                        }
                     }
 
                     if enEquipo {
