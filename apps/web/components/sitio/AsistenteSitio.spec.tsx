@@ -318,9 +318,13 @@ describe("AsistenteSitio (asistente de la página pública)", () => {
       await screen.findByRole("button", { name: /Pregúntale a NEXARA/ });
       const raiz = document.querySelector<HTMLElement>("[data-asistente-sitio]")!;
       const hero = document.getElementById("hero")!;
-      await ver(hero, true);
+      // Igual que arriba: el observador se registra en un efecto y puede llegar después del botón (falló así en el CI
+      // de 8a09fc3, 17-12), así que se repite el aviso hasta que haya quien lo escuche.
       // 768 − 704 = 64 de alto ocupado, más 12 de aire.
-      expect(raiz.style.getPropertyValue("--asistente-sube")).toBe("76px");
+      await waitFor(async () => {
+        await ver(hero, true);
+        expect(raiz.style.getPropertyValue("--asistente-sube")).toBe("76px");
+      });
       await ver(hero, false);
       expect(raiz.style.getPropertyValue("--asistente-sube")).toBe("0px");
     });
