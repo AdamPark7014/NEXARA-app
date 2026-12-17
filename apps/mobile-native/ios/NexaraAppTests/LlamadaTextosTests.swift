@@ -25,12 +25,12 @@ final class LlamadaTextosTests: XCTestCase {
 
     func testTituloNombraALosDemas() {
         let l = llamada(origen: "INTERNA", participantes: [
-            persona(1, "Christian Del Pozo", "DENTRO"),
-            persona(8, "David Morales", "DENTRO"),
-            persona(6, "Daniela Galindo", "SONANDO"),
-            persona(5, "Mónica García", "SALIO"),
+            persona(1, "César Domínguez", "DENTRO"),
+            persona(8, "Diego Morales", "DENTRO"),
+            persona(6, "Diana Guerrero", "SONANDO"),
+            persona(5, "Marisol Gil", "SALIO"),
         ])
-        XCTAssertEqual(LlamadaTextos.titulo(l, yoId: 1), "David, Daniela")
+        XCTAssertEqual(LlamadaTextos.titulo(l, yoId: 1), "Diego, Diana")
         XCTAssertEqual(LlamadaTextos.titulo(llamada(origen: "CLIENTE", cliente: "ACME"), yoId: 1), "ACME")
         XCTAssertEqual(LlamadaTextos.titulo(llamada(origen: "INTERNA"), yoId: 1), "Llamada")
     }
@@ -39,7 +39,7 @@ final class LlamadaTextosTests: XCTestCase {
         XCTAssertEqual(LlamadaTextos.cronometro(-5), "00:00")
         XCTAssertEqual(LlamadaTextos.cronometro(134), "02:14")
         XCTAssertEqual(LlamadaTextos.cronometro(3605), "1:00:05")
-        XCTAssertEqual(LlamadaTextos.iniciales("Carolina Juárez Álvarez"), "CJ")
+        XCTAssertEqual(LlamadaTextos.iniciales("Carla Jiménez Ortega"), "CJ")
         XCTAssertEqual(LlamadaTextos.iniciales("  "), "·")
     }
 
@@ -88,17 +88,17 @@ final class LlamadaTextosTests: XCTestCase {
 
     func testGruposDelEquipoPorArea() {
         let equipo = [
-            colega(26, "Luis Aguilar", puesto: "Supervisor General"),
-            colega(25, "Christian Del Pozo", area: "DIRECCION", areaNombre: "Dirección"),
-            colega(23, "Daniela Galindo", area: "COMERCIAL", areaNombre: "Clientes y cotizaciones"),
-            colega(21, "Alejandro González", area: "SOPORTE", areaNombre: "Soporte"),
-            colega(12, "Carolina Juárez", area: "SOPORTE", areaNombre: "Soporte"),
+            colega(26, "Lorenzo Acosta", puesto: "Supervisor General"),
+            colega(25, "César Domínguez", area: "DIRECCION", areaNombre: "Dirección"),
+            colega(23, "Diana Guerrero", area: "COMERCIAL", areaNombre: "Clientes y cotizaciones"),
+            colega(21, "Alberto Gómez", area: "SOPORTE", areaNombre: "Soporte"),
+            colega(12, "Carla Jiménez", area: "SOPORTE", areaNombre: "Soporte"),
         ]
         let grupos = LlamadaTextos.gruposColegas(equipo, buscar: "", excluir: [12])
         XCTAssertEqual(grupos.map { $0.titulo }, ["Soporte", "Clientes y cotizaciones", "Dirección", "Todo el equipo"])
         XCTAssertEqual(grupos[0].gente.compactMap { $0.id }, [21], "quien ya está en la llamada no sale")
         // La búsqueda ignora acentos y también mira el área.
-        XCTAssertEqual(LlamadaTextos.gruposColegas(equipo, buscar: "gonzalez", excluir: []).first?.gente.first?.id, 21)
+        XCTAssertEqual(LlamadaTextos.gruposColegas(equipo, buscar: "gomez", excluir: []).first?.gente.first?.id, 21)
         XCTAssertEqual(LlamadaTextos.gruposColegas(equipo, buscar: "direccion", excluir: []).map { $0.titulo }, ["Dirección"])
         XCTAssertTrue(LlamadaTextos.gruposColegas(equipo, buscar: "nadie así", excluir: []).isEmpty)
     }

@@ -245,7 +245,7 @@ final class LlamadasCentro: ObservableObject {
         guard DemoMode.isActive, let modo = Self.modoDemo, pantalla == nil else { return }
         let gente: [(Int64, String, String)] = [
             (1, "Ana López", "Soporte"),
-            (12, "Carolina Juárez", "Soporte"),
+            (12, "Carla Jiménez", "Soporte"),
             (40, "Ing. Marta Salas", "Constructora Torre A"),
             (7, "Carlos Ruiz", "Técnico"),
         ]

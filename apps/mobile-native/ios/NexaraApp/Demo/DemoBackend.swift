@@ -162,12 +162,12 @@ extension DemoStore {
             if isGet, parts.count == 2, parts[1] == "estado" { return reply(dj(["activo": true, "video": true, "minuta": true])) }
             if isGet, parts.count == 2, parts[1] == "colegas" {
                 let gente: [(Int, String, String, String?, String?, Bool)] = [
-                    (21, "Alejandro González", "Ingeniero de Campo", "SOPORTE", "Soporte", false),
-                    (22, "José Antonio Ramírez", "Encargado de Soporte", "SOPORTE", "Soporte", true),
-                    (23, "Daniela Galindo", "Líder de Área Creativa", "COMERCIAL", "Clientes y cotizaciones", false),
-                    (24, "Mónica García", "Ejecutiva Administrativa", "COMERCIAL", "Clientes y cotizaciones", false),
-                    (25, "Christian Del Pozo", "Director General", "DIRECCION", "Dirección", false),
-                    (26, "Luis Aguilar", "Supervisor General", nil, nil, false),
+                    (21, "Alberto Gómez", "Ingeniero de Campo", "SOPORTE", "Soporte", false),
+                    (22, "Jorge Andrade", "Encargado de Soporte", "SOPORTE", "Soporte", true),
+                    (23, "Diana Guerrero", "Líder de Área Creativa", "COMERCIAL", "Clientes y cotizaciones", false),
+                    (24, "Marisol Gil", "Ejecutiva Administrativa", "COMERCIAL", "Clientes y cotizaciones", false),
+                    (25, "César Domínguez", "Director General", "DIRECCION", "Dirección", false),
+                    (26, "Lorenzo Acosta", "Supervisor General", nil, nil, false),
                 ]
                 return reply(gente.map { g -> DemoJSON in
                     ["id": g.0, "nombre": g.1, "puesto": g.2, "avatarUrl": NSNull(), "area": g.3 ?? NSNull(), "areaNombre": g.4 ?? NSNull(), "enLlamada": g.5]
