@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **17-12 12:25 México / 17-12 18:25 UTC (claude-code, nube + laptop, hilo «Crear llamadas y videoconferencias con minutas») — LiveKit INSTALADO en el Hetzner.**
+  - Adam: «si instala el servidor de video» (18:00 UTC) y abrió en firewall-1 TCP 7881 y UDP 7882. Tras el despliegue de c1e70fa, desde la laptop:
+    `bash deploy/livekit/instalar.sh --reiniciar-api` en /var/www/nexara-app. nexara-livekit v1.14.1 arriba (15 MB), `https://app.nexara.com.mx/livekit/` = OK,
+    API recreada sin corte (misma imagen), 4 variables LIVEKIT_ en la API, `/api/health/live` 200, 7881 abierto desde fuera. Llaves en `/etc/nexara-secrets/livekit.env`.
+  - Módulo de llamadas sigue APAGADO hasta que Adam lo prenda en Parámetros › Llamadas. Las apps en tiendas aún no traen llamadas.
+  - Pendiente opcional (tarjeta a Adam): `net.core.rmem_max=5000000`, LiveKit avisa «UDP receive buffer is too small» (hoy 425984).
+
 - **17-12 12:35 México / 17-12 18:35 UTC (claude-code, nube, hilo «Arreglar texto largo en Diseñar con IA») — Diseñador CCTV › Diseñar con IA decía «El texto es demasiado largo» con una frase de 230 letras (Adam, captura de producción).**
   Frase: «18 oficinas de 3x3, sala de juntas de 18x8 y estacionamiento de doble nivel de 20 cajones debajo…». Causa: no era la frase sino la respuesta: `peticionSitio` pedía con `maxTokens: 700`, Haiku listaba cada oficina como área (~35 tokens c/u) y se cortaba (`stop_reason: max_tokens` → el texto genérico de `claude.service`). Arreglo en `cctv-disenos/sitio-ia.ts`: tope 1 500 (`MAX_TOKENS_SITIO`; solo se cobra lo escrito) y el prompt pide agrupar espacios iguales en una área («Oficinas (18)», m2 sumados), un área por nivel de estacionamiento con su piso, máximo 12 (`MAX_AREAS_SITIO`, lo mismo que ya recortaba `limpiarSitio`). Spec actualizada; caso s16 en `ai/eval/correr-sitio.ts` (no se corrió: sin llave en la nube). Jest cctv-disenos 217/217, tsc limpio. Va en el siguiente despliegue.
   Paridad: API hecho · Web no aplica (lee la API) · Android e iOS no aplica (no tienen el Diseñador).
