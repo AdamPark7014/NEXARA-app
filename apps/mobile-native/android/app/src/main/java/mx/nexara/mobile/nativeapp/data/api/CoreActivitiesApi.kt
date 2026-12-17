@@ -214,6 +214,11 @@ data class TeamBoardOpenActivityDto(
     val deQueEs: String? = null,
     /** El lugar en palabras: «Proyecto IPADE», «Servicio de TaskUs», «Operativo». */
     val lugar: String? = null,
+    /** De qué proyecto y cliente es (API 0f4d2ef, Adam 17-12-2026). `clienteClave`: `op:<id>` o `cf:<id>`. */
+    val proyectoId: Long? = null,
+    val proyecto: String? = null,
+    val clienteClave: String? = null,
+    val cliente: String? = null,
     val estatus: String? = null,
     val evidenceStatus: String? = null,
     val progressPct: Double? = null,
@@ -1433,6 +1438,14 @@ interface CoreActivitiesApi {
         @retrofit2.http.Query("hasta") hasta: String? = null,
     ): TeamBoardResponseDto
 
+    /** «Ligar» (Adam 17-12-2026): dónde vive hoy la actividad y qué se puede elegir. */
+    @GET("activities/{id}/ligar")
+    suspend fun opcionesParaLigar(@Path("id") id: Long): LigarOpcionesDto
+
+    /** «Ligar»: de qué proyecto, cliente de servicio o comercial es (o interna) y si es de campo o administrativa. */
+    @POST("activities/{id}/ligar")
+    suspend fun ligar(@Path("id") id: Long, @Body body: LigarPedidoDto): ResponseBody
+
     /** Operativo › Traslados (10.8): los traslados de hoy de la gente a cargo; mismo alcance que `me/board`. */
     @GET("me/board/traslados")
     suspend fun trasladosDeHoy(): TrasladosDeHoyDto
@@ -1645,4 +1658,37 @@ data class TrasladoEquipoDto(
     val km: Double? = null,
     val pasaje: Double? = null,
     val desvioMaxM: Int? = null,
+)
+
+
+// ── Ligar (API 0f4d2ef, 17-12-2026) ─────────────────────────────────────────
+
+data class LigarActualDto(
+    /** PROYECTO · SERVICIO · COMERCIAL · INTERNO */
+    val destino: String? = null,
+    val projectId: Long? = null,
+    val clientId: Long? = null,
+    val clienteFinalId: Long? = null,
+    /** campo · administrativa */
+    val clase: String? = null,
+)
+
+data class LigarProyectoDto(val id: Long, val nombre: String? = null, val cliente: String? = null, val estado: String? = null)
+
+data class LigarClienteDto(val id: Long, val nombre: String? = null)
+
+data class LigarOpcionesDto(
+    val actual: LigarActualDto? = null,
+    val soloAdministrativa: Boolean? = null,
+    val proyectos: List<LigarProyectoDto>? = null,
+    val clientesServicio: List<LigarClienteDto>? = null,
+    val clientesComerciales: List<LigarClienteDto>? = null,
+)
+
+data class LigarPedidoDto(
+    val destino: String,
+    val projectId: Long? = null,
+    val clientId: Long? = null,
+    val clienteFinalId: Long? = null,
+    val clase: String? = null,
 )

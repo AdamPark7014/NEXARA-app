@@ -69,7 +69,7 @@ class EquipoVerTest {
     @Test
     fun `con api vieja operativo es tarea`() {
         val a = TeamBoardOpenActivityDto(id = 21, titulo = "Cotizar", clase = "administrativa", vertiente = "OPERATIVO")
-        assertEquals(listOf("Administrativa", "Tarea"), EquipoEstado.etiquetas(a))
+        assertEquals(listOf("Administrativa", "Interna"), EquipoEstado.etiquetas(a))
         assertEquals(emptyList<String>(), EquipoEstado.etiquetas(null))
     }
 }

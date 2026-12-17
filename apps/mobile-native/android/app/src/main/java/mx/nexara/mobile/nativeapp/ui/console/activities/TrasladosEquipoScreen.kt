@@ -84,7 +84,25 @@ internal fun TrasladosEquipoContent(
             runCatching { withContext(Dispatchers.IO) { repo.trasladosDeHoy() } }.onSuccess { datos = it }
         }
     }
-    TrasladosEquipoVista(datos = datos, cargando = cargando, error = error, onRefresh = { recargar++ }, onOpenActivity = onOpenActivity)
+    // «De qué es» el traslado (Adam, 17-12-2026: «es muy importante que pongas de qué servicio o proyecto, o si es solo de oficina»).
+    var ligando by remember { mutableStateOf<TrasladoEquipoDto?>(null) }
+    ligando?.let { t ->
+        LigarSheet(
+            repo = repo,
+            activityId = t.activityId,
+            titulo = t.titulo,
+            onCerrar = { ligando = null },
+            onListo = { ligando = null; recargar++ },
+        )
+    }
+    TrasladosEquipoVista(
+        datos = datos,
+        cargando = cargando,
+        error = error,
+        onRefresh = { recargar++ },
+        onOpenActivity = onOpenActivity,
+        onLigar = { ligando = it },
+    )
 }
 
 /** La vista sin red, para pruebas y capturas. */
@@ -95,6 +113,7 @@ internal fun TrasladosEquipoVista(
     error: String?,
     onRefresh: () -> Unit,
     onOpenActivity: (Long, String?) -> Unit,
+    onLigar: ((TrasladoEquipoDto) -> Unit)? = null,
 ) {
     var filtro by rememberSaveable { mutableStateOf(TrasladosEquipoRules.Filtro.TODOS) }
     var abierto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,6 +172,7 @@ internal fun TrasladosEquipoVista(
                                 abierto = abierto == clave,
                                 onAlternar = { abierto = if (abierto == clave) null else clave },
                                 onAbrir = { onOpenActivity(t.activityId, null) },
+                                onLigar = onLigar?.let { f -> { f(t) } },
                             )
                         }
                     }
@@ -180,8 +200,9 @@ private fun tonoDe(e: TrasladosEquipoRules.Estado): NxTone = when (e) {
     else -> NxTone.Neutral
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RenglonTraslado(t: TrasladoEquipoDto, abierto: Boolean, onAlternar: () -> Unit, onAbrir: () -> Unit) {
+private fun RenglonTraslado(t: TrasladoEquipoDto, abierto: Boolean, onAlternar: () -> Unit, onAbrir: () -> Unit, onLigar: (() -> Unit)? = null) {
     val estado = TrasladosEquipoRules.Estado.de(t.estado)
     val nota = TrasladosEquipoRules.quePasaCon(t)
     val pasos = t.pasos.orEmpty()
@@ -201,7 +222,13 @@ private fun RenglonTraslado(t: TrasladoEquipoDto, abierto: Boolean, onAlternar: 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(TrasladosEquipoRules.lineaDeTiempo(t), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                (t.proyecto ?: t.cliente)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                val deQuien = listOfNotNull(t.cliente, t.proyecto?.takeIf { it != t.cliente }).joinToString(" · ").ifBlank { null }
+                if (deQuien != null) {
+                    Text(deQuien, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else if (onLigar != null) {
+                    // Sin proyecto ni cliente: que se note, porque el pasaje no tendría a dónde cargarse.
+                    Text("Sin proyecto ni servicio: ¿de qué es?", style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, maxLines = 1)
+                }
             }
             NxStatusChip(estado.etiqueta, tonoDe(estado))
         }
@@ -220,9 +247,10 @@ private fun RenglonTraslado(t: TrasladoEquipoDto, abierto: Boolean, onAlternar: 
                 if (nota != null && !fuera) Text(nota, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (conDetalle) TextButton(onClick = onAlternar) { Text(if (abierto) "Ocultar la ruta" else "Ver la ruta") }
             TextButton(onClick = onAbrir) { Text("Abrir la actividad") }
+            if (onLigar != null) TextButton(onClick = onLigar) { Text("De qué es") }
         }
     }
 }

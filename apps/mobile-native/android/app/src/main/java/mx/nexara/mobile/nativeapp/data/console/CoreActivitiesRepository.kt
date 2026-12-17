@@ -292,6 +292,13 @@ class CoreActivitiesRepository(context: Context) {
     /** Operativo › Traslados: los traslados de hoy de la gente a cargo. */
     suspend fun trasladosDeHoy(): mx.nexara.mobile.nativeapp.data.api.TrasladosDeHoyDto = api.trasladosDeHoy()
 
+    suspend fun opcionesParaLigar(activityId: Long): mx.nexara.mobile.nativeapp.data.api.LigarOpcionesDto =
+        api.opcionesParaLigar(activityId)
+
+    suspend fun ligar(activityId: Long, pedido: mx.nexara.mobile.nativeapp.data.api.LigarPedidoDto) {
+        api.ligar(activityId, pedido).close()
+    }
+
     suspend fun boardUser(userId: Long, desde: String? = null, hasta: String? = null): TeamBoardUserDto =
         api.boardUser(userId, desde = desde, hasta = hasta)
 

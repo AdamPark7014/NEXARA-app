@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import mx.nexara.mobile.nativeapp.ui.console.activities.LigarContenido
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -1199,7 +1200,7 @@ class CapturasV2Test {
                 modo = "AUTO", estado = "llego", salioAt = "2026-12-16T15:30:00Z", llegoAt = "2026-12-16T15:58:00Z", llegadaEstimadaAt = "2026-12-16T16:02:00Z",
             ),
             mx.nexara.mobile.nativeapp.data.api.TrasladoEquipoDto(
-                activityId = 4, persona = persona(4, DatosDeCaptura.MARIANA), destino = "Ánfora Puebla", cliente = "Ánfora", estado = "por_salir",
+                activityId = 4, persona = persona(4, DatosDeCaptura.MARIANA), destino = "Oficina Puebla", estado = "por_salir",
             ),
         )
         mx.nexara.mobile.nativeapp.ui.console.activities.TrasladosEquipoVista(
@@ -1213,7 +1214,46 @@ class CapturasV2Test {
             error = null,
             onRefresh = {},
             onOpenActivity = { _, _ -> },
+            onLigar = {},
         )
+    }
+
+    // «¿De qué es esta actividad?» (Adam, 17-12-2026): proyecto elegido, de campo; y un cliente comercial (solo administrativa).
+    @Test fun ligarProyectoClaro() = capturar("12-ligar-proyecto", false, pestana = "actividades") { LigarDeCaptura(mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino.PROYECTO) }
+    @Test fun ligarProyectoOscuro() = capturar("12-ligar-proyecto", true, pestana = "actividades") { LigarDeCaptura(mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino.PROYECTO) }
+    @Test fun ligarComercialClaro() = capturar("12-ligar-comercial", false, pestana = "actividades") { LigarDeCaptura(mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino.COMERCIAL) }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Composable
+    private fun LigarDeCaptura(destino: mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino) {
+        val o = mx.nexara.mobile.nativeapp.data.api.LigarOpcionesDto(
+            actual = mx.nexara.mobile.nativeapp.data.api.LigarActualDto(destino = "PROYECTO", projectId = 7, clase = "campo"),
+            soloAdministrativa = false,
+            proyectos = listOf(
+                mx.nexara.mobile.nativeapp.data.api.LigarProyectoDto(7, "Renovación CCTV", "IPADE"),
+                mx.nexara.mobile.nativeapp.data.api.LigarProyectoDto(8, "Migración Centro de monitoreo", "IPADE"),
+                mx.nexara.mobile.nativeapp.data.api.LigarProyectoDto(9, "Cámaras patio", "Bodegas VDM"),
+                mx.nexara.mobile.nativeapp.data.api.LigarProyectoDto(10, "Control de acceso", "IBERO"),
+            ),
+            clientesServicio = emptyList(),
+            clientesComerciales = listOf(
+                mx.nexara.mobile.nativeapp.data.api.LigarClienteDto(21, "Hotel Centro"),
+                mx.nexara.mobile.nativeapp.data.api.LigarClienteDto(22, "Parque Industrial San José"),
+            ),
+        )
+        val base = mx.nexara.mobile.nativeapp.ui.console.activities.LigarEstado.de(o)
+        val estado = if (destino == mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino.COMERCIAL) {
+            base.copy(destino = destino, elegido = base.elegido + (destino to 21L))
+        } else base
+        HojaDeCaptura(
+            titulo = "¿De qué es esta actividad?",
+            subtitulo = "Traslado a IPADE Santa Fe",
+            etiquetaAccion = "Guardar",
+            etiquetaCancelar = "Cancelar",
+            fondo = { Column(Modifier.fillMaxSize()) { TrasladosDeCaptura() } },
+        ) {
+            LigarContenido(o, estado, onEstado = {}, falta = null, error = null)
+        }
     }
 
     @Composable

@@ -294,7 +294,10 @@ object EquipoEstado {
         PROYECTO("PROYECTO", "Proyecto", true),
         SERVICIO("SERVICIO", "Servicio", true),
         TRASLADO("TRASLADO", "Traslado", true),
-        TAREA("TAREA", "Tarea", true),
+        /** Cliente comercial (API 0f4d2ef). */
+        COMERCIAL("COMERCIAL", "Comercial", true),
+        /** Sin cliente: oficina y pendientes internos (la web la llama «Interna» desde 17-12). */
+        TAREA("TAREA", "Interna", true),
     }
 
     /** De qué es: lo que manda la API o, con una API vieja, la vertiente (Operativo = Tarea). */

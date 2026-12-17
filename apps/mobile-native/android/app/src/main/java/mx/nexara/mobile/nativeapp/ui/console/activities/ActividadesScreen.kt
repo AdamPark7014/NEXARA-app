@@ -90,6 +90,7 @@ import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardResponseDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -283,6 +284,7 @@ fun ActividadesScreen(
                     asignadasPorMi = asignadasPorMi,
                     porRevisar = porRevisar,
                     onOpenActivity = onOpenActivity,
+                    ligarRepo = repo,
                 )
             }
         }
@@ -339,7 +341,21 @@ internal fun TeamBoardContent(
     asignadasPorMi: List<BoardAsignadaPorMiDto> = emptyList(),
     porRevisar: List<RevisionPendienteDto> = emptyList(),
     onOpenActivity: (Long, String?) -> Unit = { _, _ -> },
+    /** Con esto cada persona trae «de qué es» lo que hace y se puede ligar (Adam, 17-12-2026). */
+    ligarRepo: CoreActivitiesRepository? = null,
 ) {
+    var ligando by remember { mutableStateOf<TeamBoardOpenActivityDto?>(null) }
+    ligando?.let { a ->
+        if (ligarRepo != null) {
+            LigarSheet(
+                repo = ligarRepo,
+                activityId = a.id,
+                titulo = a.titulo,
+                onCerrar = { ligando = null },
+                onListo = { ligando = null; onRefresh() },
+            )
+        }
+    }
     /** Aro elegido en la barra; null = todos. */
     var filtro by rememberSaveable { mutableStateOf<EquipoAro?>(null) }
     /** Tipo de trabajo o vertiente (6.2, 6.3); null = todo. */
@@ -459,7 +475,7 @@ internal fun TeamBoardContent(
                             }
                         }
                         gridItems(visibles, key = { it.id }) { u ->
-                            PersonBoardCard(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) })
+                            PersonBoardCard(user = u, meId = meId, ahora = ahora, onClick = { onOpenPerson(u.id) }, onLigar = if (ligarRepo != null) ({ ligando = it }) else null)
                         }
                     }
                 }
@@ -760,6 +776,7 @@ private fun PersonBoardCard(
     meId: Long?,
     ahora: Instant = NxReloj.ahora(),
     onClick: () -> Unit,
+    onLigar: ((TeamBoardOpenActivityDto) -> Unit)? = null,
 ) {
     val aro = EquipoEstado.aro(user.status)
     val atrasado = user.status?.trim()?.lowercase() == "atrasado"
@@ -805,6 +822,26 @@ private fun PersonBoardCard(
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
                     etiquetas.forEach { NxStatusChip(it, NxTone.Neutral) }
                 }
+            }
+            // De qué cliente o proyecto es (Adam, 17-12-2026): se toca para cambiarlo, o «+ Ligar…» si no tiene.
+            if (abierta != null && onLigar != null) {
+                val quien = LigarRules.deQuienTexto(abierta)
+                TextButton(
+                    onClick = { onLigar(abierta) },
+                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                    contentPadding = PaddingValues(horizontal = 0.dp),
+                ) {
+                    Text(
+                        quien ?: "+ Ligar a cliente o proyecto",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (quien != null) NxColors.Slate else NxColors.BrandDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                LigarRules.deQuienTexto(abierta)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             // Folio, encargo y situación (o la entrada y el «sin nada hace»): una sola línea de datos.
             // Dónde vive lo que hace (6.3) va primero: «Proyecto IPADE · AN-1042 · Atrasado 20 min».
