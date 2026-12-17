@@ -1,0 +1,95 @@
+/* «Para cerrar el proyecto» (maqueta del proyecto, tanda 2). Solo tokens --ui-*. */
+
+.cuenta {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-bg-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.item:hover:not(:disabled) {
+  border-color: var(--ui-border);
+  background: var(--ui-hover);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+.item:disabled {
+  cursor: default;
+}
+
+.marca {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-fg-3) 60%, transparent);
+  font-size: 16px;
+  color: #fff;
+}
+
+.item[data-hecho] .marca {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand);
+}
+
+.texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texto strong {
+  font-size: var(--ui-fs-body);
+  color: var(--ui-fg);
+}
+
+.texto > span {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
