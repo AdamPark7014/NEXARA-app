@@ -40,6 +40,7 @@ import { fetchRevisiones, type RevisionesResponse } from "@/lib/revisiones-api";
 import FlujoKpiStrip from "@/components/pizarra/FlujoKpiStrip";
 import CentroOperativo from "@/components/pizarra/CentroOperativo";
 import EquipoPersonaCard, { rejillaEquipo } from "@/components/pizarra/EquipoPersonaCard";
+import HoyDelEquipo from "@/components/pizarra/HoyDelEquipo";
 import LineaDelDia, { ConmutadorModo, type ModoEquipo } from "@/components/pizarra/LineaDelDia";
 import type { FiltroEquipo } from "@/components/pizarra/ResumenEquipo";
 import AsistenteIA from "@/components/pizarra/AsistenteIA";
@@ -50,12 +51,13 @@ import { resolveV2RoleKey } from "@/lib/user-access";
 import { formatHourMinute } from "@/lib/activity-labels";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
-import { renglonesDeHoy, renglonesTerminados, type RenglonActividad } from "@/lib/actividades-lista";
+import { renglonesDeHoy, renglonesTerminados, type RenglonActividad, type VerActividades } from "@/lib/actividades-lista";
 import ListaActividades from "@/components/pizarra/ListaActividades";
 import {
   fetchTeamBoard,
   fetchWorkflowBucket,
   type BoardRange,
+  type DeQueEsActividad,
   type RangoPreset,
   type TeamBoardResponse,
   type TeamBoardUser,
@@ -160,7 +162,13 @@ export default function PizarraPage() {
   };
 
   const [muestra, setMuestra] = useState(false);
-  const [deInicial, setDeInicial] = useState<"PROYECTO" | "SERVICIO" | "TRASLADO" | "TAREA" | null>(null);
+  const [deInicial, setDeInicial] = useState<DeQueEsActividad | null>(null);
+  // Filtros de «Hoy»: los mueven la cabecera (tipo, foto de la persona) y la lista.
+  const [verHoy, setVerHoy] = useState<VerActividades>("todas");
+  const [personaHoy, setPersonaHoy] = useState<number | null>(null);
+  useEffect(() => {
+    if (deInicial) setVerHoy(deInicial);
+  }, [deInicial]);
   useEffect(() => {
     setMuestra(new URLSearchParams(window.location.search).has("muestra"));
   }, []);
@@ -173,9 +181,9 @@ export default function PizarraPage() {
       const q = params.get("vista");
       const valida = (v: string | null): v is Vista => v != null && (VISTAS as readonly string[]).includes(v);
       if (params.get("ver") === "revisadas") setVerRevisiones("revisadas");
-      // ?de=PROYECTO|SERVICIO|TRASLADO|TAREA: desde el Inicio, la lista del equipo ya filtrada por tipo.
+      // ?de=PROYECTO|SERVICIO|COMERCIAL|TRASLADO|TAREA: desde el Inicio, la lista del equipo ya filtrada por tipo.
       const de = params.get("de");
-      if (de === "PROYECTO" || de === "SERVICIO" || de === "TRASLADO" || de === "TAREA") setDeInicial(de);
+      if (de === "PROYECTO" || de === "SERVICIO" || de === "COMERCIAL" || de === "TRASLADO" || de === "TAREA") setDeInicial(de);
       if (valida(q)) {
         setVista(q);
         return;
@@ -690,16 +698,25 @@ export default function PizarraPage() {
         card={false}
       >
         {verEquipo ? (
-          <ListaActividades
-            key={deInicial ?? "todas"}
-            verInicial={deInicial ?? "todas"}
-            renglones={renglonesHoy}
-            cargando={loading}
-            error={error}
-            onReintentar={recargar}
-            vacio="Tu equipo no tiene nada abierto hoy."
-            etiqueta="Actividades de hoy"
-          />
+          <>
+            {/* Maqueta «Actividades de hoy» (16-12): cifras, de qué son y el equipo con sus fotos encima de la lista. */}
+            {renglonesHoy ? (
+              <HoyDelEquipo users={users} renglones={renglonesHoy} ver={verHoy} onVer={setVerHoy} persona={personaHoy} onPersona={setPersonaHoy} />
+            ) : null}
+            <ListaActividades
+              renglones={renglonesHoy}
+              cargando={loading}
+              error={error}
+              onReintentar={recargar}
+              vacio="Tu equipo no tiene nada abierto hoy."
+              etiqueta="Actividades de hoy"
+              onLigado={recargar}
+              ver={verHoy}
+              onVer={setVerHoy}
+              persona={personaHoy}
+              onPersona={setPersonaHoy}
+            />
+          </>
         ) : verTerminadas ? (
           <ListaActividades
             renglones={terminadas}

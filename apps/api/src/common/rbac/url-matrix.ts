@@ -466,6 +466,8 @@ export const ACTIVITY_SUPERIOR_URL_RULES: UrlRule[] = [
   { path: '/api/activities/*/no-cumplida', methods: ['POST'], scope: 'approve' },
   { path: '/api/activities/*/reprogramar', methods: ['POST'], scope: 'approve' },
   { path: '/api/activities/*/incumplimientos', methods: ['GET'], scope: 'read' },
+  // «Ligar» a proyecto, servicio o ninguno (17-12-2026): el servicio decide (quien la tiene, quien la asignó, su jefe).
+  { path: '/api/activities/*/ligar', methods: ['GET', 'POST'], scope: 'write' },
 ];
 
 /**
@@ -484,6 +486,7 @@ export const ACTIVIDAD_PROPIA_URL_RULES: UrlRule[] = [
   // Detalle de su propia actividad (07-11): «Mis actividades» enlaza ahí. El controlador
   // (`puedeVerDetalleActividad`) solo deja abrir la que tiene asignada, creó o comparte en equipo.
   { path: '/api/activities/*', methods: ['GET'], scope: 'read' },
+  { path: '/api/activities/*/ligar', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/me/activities', methods: ['POST'], scope: 'write' },
   { path: '/api/operational-projects', methods: ['GET'], scope: 'read' },
   { path: '/api/operational-projects/*', methods: ['GET'], scope: 'read' },

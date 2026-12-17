@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TeamBoardUser } from "@/lib/team-board-api";
-import { contarPorVer, filtrarRenglones, quienAsigno, renglonesDeHoy, renglonesTerminados } from "./actividades-lista";
+import { contarPorVer, filtrarRenglones, opcionesDeQuien, quienAsigno, renglonesDeHoy, renglonesTerminados } from "./actividades-lista";
 
 const u = (id: number, nombre: string, abiertas: unknown[]) =>
   ({ id, nombre, email: `${id}@x.mx`, avatarUrl: null, puesto: null, status: "activo", currentActivity: null, clockInAt: null, workedMinutes: null, activityStartedAt: null, activityElapsedMinutes: null, openActivities: abiertas }) as TeamBoardUser;
@@ -102,7 +102,7 @@ describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)
   });
 
   it("cuenta cuántas hay de cada tipo y en cada vertiente", () => {
-    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, TRASLADO: 0, TAREA: 1 });
+    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, COMERCIAL: 0, TRASLADO: 0, TAREA: 1 });
   });
 
   it("las terminadas también llevan su clase, vertiente y lugar", () => {
@@ -111,5 +111,48 @@ describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)
     ]);
     expect(filas[0]).toMatchObject({ clase: "administrativa", vertiente: "SERVICIO" });
     expect(filas[0]!.linea).toMatch(/^Ana · terminó a las 9:00.* · Servicio de TaskUs$/);
+  });
+});
+
+// Adam (17-12-2026): «que salgan proyectos o clientes o ninguno y selecciones si el cliente o proyecto».
+describe("filtrar por cliente o proyecto", () => {
+  const equipo = () =>
+    renglonesDeHoy([
+      u(1, "Genaro", [
+        a(1, "Instalar cámaras", { deQueEs: "PROYECTO", proyectoId: 50, proyecto: "Planta", clienteClave: "op:40", cliente: "ANFORA" }),
+        a(2, "Traslado Planta", { deQueEs: "TRASLADO", proyectoId: 50, proyecto: "Planta", clienteClave: "op:40", cliente: "ANFORA" }),
+      ]),
+      u(2, "Daniela", [
+        a(3, "Bodega Cuautitlán", { deQueEs: "PROYECTO", proyectoId: 51, proyecto: "Bodega Cuautitlán", clienteClave: "op:40", cliente: "ANFORA" }),
+        a(4, "Entrega de 100 equipos", { deQueEs: "COMERCIAL", clienteClave: "cf:8", cliente: "Hotel Centro" }),
+        a(5, "Acomodar almacén", { deQueEs: "TAREA" }),
+      ]),
+    ]);
+
+  it("ofrece cada cliente y cada proyecto con cuántas tiene, y las que no son de nadie", () => {
+    expect(opcionesDeQuien(equipo())).toEqual({
+      clientes: [
+        { valor: "c:cf:8", nombre: "Hotel Centro", n: 1 },
+        { valor: "c:op:40", nombre: "ANFORA", n: 3 },
+      ].sort((x, y) => x.nombre.localeCompare(y.nombre, "es")),
+      proyectos: [
+        { valor: "p:51", nombre: "Bodega Cuautitlán", cliente: "ANFORA", n: 1 },
+        { valor: "p:50", nombre: "Planta", cliente: "ANFORA", n: 2 },
+      ],
+      internas: 1,
+    });
+  });
+
+  it("filtra por un cliente (todos sus proyectos y traslados), por un proyecto o por las internas", () => {
+    const ids = (deQuien: string) => filtrarRenglones(equipo(), "", null, "todas", deQuien).map((f) => f.id).sort();
+    expect(ids("c:op:40")).toEqual([1, 2, 3]);
+    expect(ids("p:50")).toEqual([1, 2]);
+    expect(ids("c:cf:8")).toEqual([4]);
+    expect(ids("sin")).toEqual([5]);
+    expect(ids("")).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("el renglón guarda de quién es para enseñarlo y para ligarlo", () => {
+    expect(equipo().find((f) => f.id === 4)).toMatchObject({ clienteClave: "cf:8", cliente: "Hotel Centro", deQueEs: "COMERCIAL" });
   });
 });

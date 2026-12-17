@@ -1,4 +1,4 @@
-import { claseDe, dondeVive, fraseDe, lugarDe, panel, vertienteDe, type ActividadEnCurso } from './quien-hace-que';
+import { claseDe, deQuienEs, dondeVive, fraseDe, lugarDe, panel, vertienteDe, type ActividadEnCurso } from './quien-hace-que';
 
 const act = (x: Partial<ActividadEnCurso>): ActividadEnCurso => ({
   id: 1, titulo: 'Instalar cámaras', coreKind: 'obra', cotizacionId: null, projectId: null, proyecto: null, cliente: null, tiempoEstimadoMin: null, ...x,
@@ -71,6 +71,24 @@ describe('quién hace qué', () => {
       expect(dondeVive({ projectId: null, clientId: 5, coreKind: 'servicio', client: { name: 'TaskUs' } })).toEqual({
         clase: 'campo', vertiente: 'SERVICIO', deQueEs: 'SERVICIO', lugar: 'Servicio de TaskUs',
       });
+    });
+
+    // Adam (17-12-2026): clientes comerciales, «por temas de levantamientos o de entregas de equipo masivas… que se documente por cliente».
+    it('lo de un cliente comercial se cuenta como comercial y dice de quién', () => {
+      expect(dondeVive({ projectId: null, clientId: null, clienteFinalId: 8, coreKind: 'comercial', clienteFinal: { nombre: ' Hotel Centro ' } })).toEqual({
+        clase: 'administrativa', vertiente: 'OPERATIVO', deQueEs: 'COMERCIAL', lugar: 'Cliente comercial Hotel Centro',
+      });
+      expect(dondeVive({ clienteFinalId: 8, coreKind: 'comercial' })).toMatchObject({ deQueEs: 'COMERCIAL', lugar: 'Cliente comercial' });
+    });
+
+    // Adam (17-12-2026): filtrar por proyecto o por cliente («que salgan proyectos o clientes o ninguno»).
+    it('dice de qué proyecto y de qué cliente es, con una clave por cliente', () => {
+      expect(deQuienEs({ projectId: 3, clientId: 5, project: { title: ' Planta ', client: { id: 5, name: 'ANFORA' } } })).toEqual({
+        proyectoId: 3, proyecto: 'Planta', clienteClave: 'op:5', cliente: 'ANFORA',
+      });
+      expect(deQuienEs({ projectId: null, clientId: 5, client: { name: 'TaskUs' } })).toEqual({ proyectoId: null, proyecto: null, clienteClave: 'op:5', cliente: 'TaskUs' });
+      expect(deQuienEs({ clienteFinalId: 8, clienteFinal: { nombre: 'Hotel Centro' } })).toEqual({ proyectoId: null, proyecto: null, clienteClave: 'cf:8', cliente: 'Hotel Centro' });
+      expect(deQuienEs({ projectId: null, clientId: null })).toEqual({ proyectoId: null, proyecto: null, clienteClave: null, cliente: null });
     });
 
     // Adam (16-12-2026): «que si se desglosen por proyecto o servicio o traslados o tareas».

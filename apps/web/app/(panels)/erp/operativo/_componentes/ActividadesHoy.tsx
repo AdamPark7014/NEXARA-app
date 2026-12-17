@@ -23,8 +23,9 @@ const TIPOS: ReadonlyArray<{
     frase: "Pólizas y tickets de clientes",
     vacio: "Aún no hay clientes de servicio",
   },
-  { de: "TRASLADO", nombre: "Traslado", frase: "Siempre de un proyecto o servicio" },
-  { de: "TAREA", nombre: "Tarea", frase: "Oficina y pendientes internos" },
+  { de: "COMERCIAL", nombre: "Cliente comercial", frase: "Ventas, entregas y levantamientos por cliente" },
+  { de: "TRASLADO", nombre: "Traslado", frase: "De un proyecto, un servicio o de oficina" },
+  { de: "TAREA", nombre: "Interna", frase: "Oficina y pendientes internos" },
 ];
 
 const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;

@@ -76,7 +76,10 @@ describe("ActividadesHoy", () => {
     expect(proyecto.textContent).toContain("1");
     expect(proyecto.getAttribute("href")).toBe("/erp/pizarra?vista=equipo&de=PROYECTO");
     expect(within(deQue).getByRole("link", { name: /Servicio/ }).textContent).toContain("Aún no hay clientes de servicio");
-    expect(within(deQue).getByRole("link", { name: /Traslado/ }).textContent).toContain("Siempre de un proyecto o servicio");
+    // Adam (17-12-2026): un traslado dice si es de un proyecto, de un servicio o de oficina; lo comercial va aparte.
+    expect(within(deQue).getByRole("link", { name: /Traslado/ }).textContent).toContain("De un proyecto, un servicio o de oficina");
+    expect(within(deQue).getByRole("link", { name: /Cliente comercial/ }).getAttribute("href")).toBe("/erp/pizarra?vista=equipo&de=COMERCIAL");
+    expect(within(deQue).getByRole("link", { name: /Interna/ }).textContent).toContain("Oficina y pendientes internos");
   });
 
   it("cada persona del equipo dice cuántas cerró de las suyas y abre su pizarra", async () => {

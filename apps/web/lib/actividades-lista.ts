@@ -3,18 +3,19 @@
  * («Luis le asignó a Genaro», «Salvador se autoasignó»), cómo va y lleva un solo botón. Reglas puras.
  */
 import { estadoDeActividad } from "@/components/pizarra/equipo-estado";
-import type { ClaseActividad, DeQueEsActividad, TeamBoardUser, VertienteActividad, WorkflowBucketItem } from "@/lib/team-board-api";
+import type { ClaseActividad, DeQueEsActividad, DeQuienEsActividad, TeamBoardUser, VertienteActividad, WorkflowBucketItem } from "@/lib/team-board-api";
 import { horaMx } from "@/lib/inicio-campo";
 
 export type TonoRenglon = "bad" | "warn" | "ok" | "info" | "neutral";
 
-export type RenglonActividad = {
+export type RenglonActividad = DeQuienEsActividad & {
   id: number;
   titulo: string;
   linea: string;
   estado: string;
   tono: TonoRenglon;
-  personas: Array<{ id: number; nombre: string }>;
+  /** Con su foto (maqueta «Actividades de hoy»: cada renglón con la foto de quien la lleva). */
+  personas: Array<{ id: number; nombre: string; avatarUrl?: string | null }>;
   href: string;
   /** Para ordenar: atrasadas primero, luego en curso, luego lo demás. */
   peso: number;
@@ -28,7 +29,14 @@ export type RenglonActividad = {
 /** Qué parte de la lista se quiere ver: todo, un tipo de trabajo o de qué es. */
 export type VerActividades = "todas" | ClaseActividad | DeQueEsActividad;
 
-export const NOMBRE_DE_QUE_ES: Record<DeQueEsActividad, string> = { PROYECTO: "Proyecto", SERVICIO: "Servicio", TRASLADO: "Traslado", TAREA: "Tarea" };
+/** TAREA se lee «Interna» (Adam, 17-12-2026: «los temas administrativos y operativos ahora sí internos»). */
+export const NOMBRE_DE_QUE_ES: Record<DeQueEsActividad, string> = {
+  PROYECTO: "Proyecto",
+  SERVICIO: "Cliente de servicio",
+  COMERCIAL: "Cliente comercial",
+  TRASLADO: "Traslado",
+  TAREA: "Interna",
+};
 
 /** De qué es un renglón: lo que dice la API o, si es anterior, lo que se deduce de su vertiente. */
 export function deQueEsDe(r: Pick<RenglonActividad, "deQueEs" | "vertiente">): DeQueEsActividad | undefined {
@@ -41,7 +49,7 @@ export const VER_ACTIVIDADES: ReadonlyArray<{ grupo: string; opciones: ReadonlyA
   { grupo: "Tipo de trabajo", opciones: [{ valor: "campo", nombre: "De campo" }, { valor: "administrativa", nombre: "Administrativas" }] },
   {
     grupo: "De qué es",
-    opciones: (["PROYECTO", "SERVICIO", "TRASLADO", "TAREA"] as const).map((valor) => ({ valor, nombre: NOMBRE_DE_QUE_ES[valor] })),
+    opciones: (["PROYECTO", "SERVICIO", "COMERCIAL", "TRASLADO", "TAREA"] as const).map((valor) => ({ valor, nombre: NOMBRE_DE_QUE_ES[valor] })),
   },
 ];
 
@@ -50,7 +58,7 @@ const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente" | "deQueEs">,
 
 /** Cuántas actividades hay de cada tipo y en cada vertiente, para decirlo junto a cada opción. */
 export function contarPorVer(lista: readonly RenglonActividad[]): Record<VerActividades, number> {
-  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, TRASLADO: 0, TAREA: 0 };
+  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
   for (const r of lista) {
     if (r.clase) n[r.clase] += 1;
     const de = deQueEsDe(r);
@@ -74,6 +82,58 @@ function hace(min: number): string {
   return d === 1 ? "1 día" : `${d} días`;
 }
 
+/** Solo los datos de proyecto y cliente que traiga (con una API vieja no viene ninguno). */
+function deQuienDe(a: DeQuienEsActividad): DeQuienEsActividad {
+  const out: DeQuienEsActividad = {};
+  if (a.proyectoId != null) out.proyectoId = a.proyectoId;
+  if (a.proyecto) out.proyecto = a.proyecto;
+  if (a.clienteClave) out.clienteClave = a.clienteClave;
+  if (a.cliente) out.cliente = a.cliente;
+  return out;
+}
+
+/**
+ * Filtro por cliente o proyecto (Adam, 17-12-2026: «que salgan proyectos o clientes o ninguno»). Valor del filtro:
+ * `""` todas, `c:<clienteClave>` un cliente (sus proyectos, servicios y traslados), `p:<id>` un proyecto, `sin` internas.
+ */
+export type OpcionesDeQuien = {
+  clientes: Array<{ valor: string; nombre: string; n: number }>;
+  proyectos: Array<{ valor: string; nombre: string; cliente: string | null; n: number }>;
+  internas: number;
+};
+
+export function opcionesDeQuien(lista: readonly RenglonActividad[]): OpcionesDeQuien {
+  const clientes = new Map<string, { valor: string; nombre: string; n: number }>();
+  const proyectos = new Map<string, { valor: string; nombre: string; cliente: string | null; n: number }>();
+  let internas = 0;
+  for (const r of lista) {
+    if (r.clienteClave) {
+      const valor = `c:${r.clienteClave}`;
+      const c = clientes.get(valor) ?? { valor, nombre: r.cliente || "Cliente sin nombre", n: 0 };
+      c.n += 1;
+      clientes.set(valor, c);
+    } else if (!r.proyectoId) {
+      internas += 1;
+    }
+    if (r.proyectoId) {
+      const valor = `p:${r.proyectoId}`;
+      const p = proyectos.get(valor) ?? { valor, nombre: r.proyecto || `Proyecto ${r.proyectoId}`, cliente: r.cliente ?? null, n: 0 };
+      p.n += 1;
+      proyectos.set(valor, p);
+    }
+  }
+  const porNombre = (x: { nombre: string }, y: { nombre: string }) => x.nombre.localeCompare(y.nombre, "es");
+  return { clientes: [...clientes.values()].sort(porNombre), proyectos: [...proyectos.values()].sort(porNombre), internas };
+}
+
+function cumpleDeQuien(r: RenglonActividad, deQuien: string): boolean {
+  if (!deQuien) return true;
+  if (deQuien === "sin") return !r.clienteClave && !r.proyectoId;
+  if (deQuien.startsWith("c:")) return r.clienteClave === deQuien.slice(2);
+  if (deQuien.startsWith("p:")) return String(r.proyectoId ?? "") === deQuien.slice(2);
+  return true;
+}
+
 /** Las actividades abiertas del equipo, una vez cada una aunque sean de varias personas. */
 export function renglonesDeHoy(users: readonly TeamBoardUser[]): RenglonActividad[] {
   const porId = new Map<number, { base: Omit<RenglonActividad, "linea">; asignadoPor: { id: number; nombre: string } | null; cuando: string }>();
@@ -81,7 +141,7 @@ export function renglonesDeHoy(users: readonly TeamBoardUser[]): RenglonActivida
     for (const a of u.openActivities ?? []) {
       const previa = porId.get(a.id);
       if (previa) {
-        previa.base.personas.push({ id: u.id, nombre: u.nombre });
+        previa.base.personas.push({ id: u.id, nombre: u.nombre, avatarUrl: u.avatarUrl ?? null });
         continue;
       }
       const estadoLargo = estadoDeActividad(a);
@@ -114,10 +174,11 @@ export function renglonesDeHoy(users: readonly TeamBoardUser[]): RenglonActivida
       }
       porId.set(a.id, {
         base: {
-          id: a.id, titulo: a.titulo, estado, tono, personas: [{ id: u.id, nombre: u.nombre }], href: `/erp/actividades/${a.id}`, peso,
+          id: a.id, titulo: a.titulo, estado, tono, personas: [{ id: u.id, nombre: u.nombre, avatarUrl: u.avatarUrl ?? null }], href: `/erp/actividades/${a.id}`, peso,
           ...(a.clase ? { clase: a.clase } : {}),
           ...(a.vertiente ? { vertiente: a.vertiente } : {}),
           ...(a.deQueEs ? { deQueEs: a.deQueEs } : {}),
+          ...deQuienDe(a),
         },
         asignadoPor: a.asignadoPor ?? null,
         cuando: [cuando, a.lugar].filter(Boolean).join(" · "),
@@ -145,12 +206,13 @@ export function renglonesTerminados(items: readonly WorkflowBucketItem[]): Rengl
         linea: [h ? `${quien} · terminó a las ${h}` : quien, i.lugar].filter(Boolean).join(" · "),
         estado: "Terminada",
         tono: "ok" as const,
-        personas: i.persona ? [{ id: i.persona.id, nombre: i.persona.nombre }] : [],
+        personas: i.persona ? [{ id: i.persona.id, nombre: i.persona.nombre, avatarUrl: i.persona.avatarUrl ?? null }] : [],
         href: `/erp/actividades/${i.activityId ?? i.id}`,
         peso: 0,
         ...(i.clase ? { clase: i.clase } : {}),
         ...(i.vertiente ? { vertiente: i.vertiente } : {}),
         ...(i.deQueEs ? { deQueEs: i.deQueEs } : {}),
+        ...deQuienDe(i),
       };
     });
 }
@@ -165,11 +227,13 @@ export function filtrarRenglones(
   busqueda: string,
   personaId: number | null,
   ver: VerActividades = "todas",
+  deQuien = "",
 ): RenglonActividad[] {
   const q = normalizar(busqueda);
   return lista.filter(
     (r) =>
       cumpleVer(r, ver) &&
+      cumpleDeQuien(r, deQuien) &&
       (personaId == null || r.personas.some((p) => p.id === personaId)) &&
       (!q || normalizar(`${r.titulo} ${r.linea}`).includes(q)),
   );

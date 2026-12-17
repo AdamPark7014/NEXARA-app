@@ -23,6 +23,8 @@ import { asignaEnTodaLaEmpresa, puedeAsignarA, tiposVisibles, type Alcanzador } 
 import { admiteRegistroManual, CAUSAS_INCUMPLIMIENTO, esNoCumplida, horaDeCierre } from './incumplimiento.js';
 import { leerIncumplimientos } from './incumplimiento-lectura.js';
 import { puedePedirApoyoEntreAreas } from './asignacion-departamento.js';
+import { planDondeVive, puedeLigar, type PedidoDondeVive } from './donde-vive.js';
+import { claseDe } from '../panel-actividades/quien-hace-que.js';
 
 /**
  * Equipo de una actividad y su historial de reasignaciones.
@@ -344,6 +346,106 @@ export class ActivityTeamService {
    * cumplida o reprogramarla, y a quién puede reemplazar («Pasar a otro compañero»). Web y apps solo
    * muestran los botones que aplican.
    */
+  /**
+   * Qué se puede elegir al ligar: proyectos vigentes (planeados, activos o en pausa), clientes de servicio (los del
+   * padrón con el tipo Corporativo) y clientes comerciales de Operativo, y dónde vive hoy la actividad.
+   */
+  async opcionesParaLigar(activityId: number, actor: ChainActor, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const chain = await loadActivityChain(this.prisma, activityId, tenantId);
+    if (!puedeLigar(actor, chain)) {
+      throw new ForbiddenException('Solo quien la tiene, quien la asignó o su jefe pueden decir de qué es esta actividad.');
+    }
+    const a = await this.prisma.activity.findFirst({
+      where: { id: activityId, deletedAt: null, ...companyWhere(tenantId) },
+      select: { coreKind: true, cotizacionId: true, cctvDisenoId: true, projectId: true, clientId: true, clienteFinalId: true },
+    });
+    if (!a) throw new NotFoundException('Actividad no encontrada');
+    const [proyectos, servicio, comerciales] = await Promise.all([
+      this.prisma.operationalProject.findMany({
+        where: { companyId: tenantId, deletedAt: null, status: { in: ['ACTIVE', 'PLANNED', 'ON_HOLD'] } },
+        select: { id: true, title: true, status: true, client: { select: { id: true, name: true } } },
+        orderBy: [{ title: 'asc' }],
+        take: 400,
+      }),
+      this.prisma.serviceClient.findMany({
+        where: {
+          companyId: tenantId,
+          isActive: true,
+          salesClients: { some: { OR: [{ tipo: 'CORPORATIVO' }, { sectors: { some: { sector: 'CORPORATIVO' } } }] } },
+        },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+        take: 400,
+      }),
+      this.prisma.clienteFinal.findMany({
+        where: { companyId: tenantId, archivadoAt: null },
+        select: { id: true, nombre: true },
+        orderBy: { nombre: 'asc' },
+        take: 400,
+      }),
+    ]);
+    const destino = a.projectId ? 'PROYECTO' : a.clientId ? 'SERVICIO' : a.clienteFinalId ? 'COMERCIAL' : 'INTERNO';
+    return {
+      actual: {
+        destino,
+        projectId: a.projectId ?? null,
+        clientId: a.clientId ?? null,
+        clienteFinalId: a.clienteFinalId ?? null,
+        clase: claseDe(a),
+      },
+      /** Una cotización o un plano siempre es administrativa. */
+      soloAdministrativa: Boolean(a.cotizacionId || a.cctvDisenoId),
+      proyectos: proyectos.map((p) => ({ id: p.id, nombre: p.title, cliente: p.client?.name ?? null, estado: p.status })),
+      clientesServicio: servicio.map((c) => ({ id: c.id, nombre: c.name })),
+      clientesComerciales: comerciales.map((c) => ({ id: c.id, nombre: c.nombre })),
+    };
+  }
+
+  /**
+   * «Ligar» (Adam, 17-12-2026): de qué proyecto o servicio es la actividad (o de ninguno) y si es de campo o
+   * administrativa. Proyecto y cliente tienen que ser de la empresa; uno ajeno se contesta como uno que no existe.
+   */
+  async ligar(activityId: number, pedido: PedidoDondeVive, actor: ChainActor, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const chain = await loadActivityChain(this.prisma, activityId, tenantId);
+    if (!puedeLigar(actor, chain)) {
+      throw new ForbiddenException('Solo quien la tiene, quien la asignó o su jefe pueden decir de qué es esta actividad.');
+    }
+    const antes = await this.prisma.activity.findFirst({
+      where: { id: activityId, deletedAt: null, ...companyWhere(tenantId) },
+      select: { coreKind: true, cotizacionId: true, cctvDisenoId: true },
+    });
+    if (!antes) throw new NotFoundException('Actividad no encontrada');
+    const projectId = Number(pedido?.projectId) || 0;
+    const clientId = Number(pedido?.clientId) || 0;
+    const proyecto =
+      pedido?.destino === 'PROYECTO' && projectId
+        ? await this.prisma.operationalProject.findFirst({
+            where: { id: projectId, companyId: tenantId, deletedAt: null },
+            select: { id: true, clientId: true },
+          })
+        : null;
+    const cliente =
+      pedido?.destino === 'SERVICIO' && clientId
+        ? await this.prisma.serviceClient.findFirst({ where: { id: clientId, companyId: tenantId }, select: { id: true } })
+        : null;
+    const clienteFinalId = Number(pedido?.clienteFinalId) || 0;
+    const comercial =
+      pedido?.destino === 'COMERCIAL' && clienteFinalId
+        ? await this.prisma.clienteFinal.findFirst({
+            where: { id: clienteFinalId, companyId: tenantId, archivadoAt: null },
+            select: { id: true },
+          })
+        : null;
+    const cambio = planDondeVive(pedido, antes, { proyecto, cliente, comercial });
+    return this.prisma.activity.update({
+      where: { id: activityId },
+      data: cambio,
+      select: { id: true, projectId: true, clientId: true, clienteFinalId: true, coreKind: true },
+    });
+  }
+
   async superiorActions(activityId: number, actor: ChainActor, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const chain = await loadActivityChain(this.prisma, activityId, tenantId);

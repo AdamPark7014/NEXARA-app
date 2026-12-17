@@ -44,7 +44,7 @@ export function cifrasDeOperativo(pizarra: PizarraParaCifras | null | undefined)
     porRevisar += u.enEsperaAprobacion ?? 0;
     for (const a of u.openActivities ?? []) if (!unicas.has(a.id)) unicas.set(a.id, a);
   }
-  const porTipo: Record<DeQueEsActividad, number> = { PROYECTO: 0, SERVICIO: 0, TRASLADO: 0, TAREA: 0 };
+  const porTipo: Record<DeQueEsActividad, number> = { PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
   let vanTarde = 0;
   for (const a of unicas.values()) {
     porTipo[deQueEsDe(a as never) ?? "TAREA"] += 1;

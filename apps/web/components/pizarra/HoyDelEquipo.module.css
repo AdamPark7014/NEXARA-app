@@ -1,0 +1,309 @@
+/* «Actividades de hoy» (maqueta aprobada 16-12-2026): cifras, de qué son y el equipo con sus fotos. */
+
+.hoy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+  overflow: hidden;
+}
+
+.cifra {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 16px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cifra + .cifra {
+  box-shadow: inset 1px 0 0 var(--ui-border);
+}
+
+a.cifra:hover {
+  background: var(--ui-hover);
+}
+
+a.cifra:focus-visible,
+.tipo:focus-visible,
+.persona:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.icono {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 22px;
+  color: #fff;
+  background: var(--tinta, var(--ui-brand));
+}
+
+.icono[data-tinta="naranja"] {
+  --tinta: var(--ui-accent-orange, #ee8a2a);
+}
+
+.icono[data-tinta="ambar"] {
+  --tinta: #e0a526;
+}
+
+.icono[data-tinta="cielo"] {
+  --tinta: var(--ui-accent-sky, #3aa9cc);
+}
+
+.icono[data-tinta="rojo"] {
+  --tinta: #e0533d;
+}
+
+.valor {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+}
+
+.texto {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.cifra[data-tono="peligro"] .valor {
+  color: var(--ui-danger-text, #c0392b);
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.pista {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+
+.tipo {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tipo:hover {
+  border-color: var(--tinta);
+}
+
+.tipo[aria-pressed="true"] {
+  border-color: var(--tinta);
+  box-shadow: 0 0 0 1px var(--tinta), var(--ui-elev-1);
+}
+
+.tipo[data-de="PROYECTO"] {
+  --tinta: #1f8fd6;
+}
+
+.tipo[data-de="SERVICIO"] {
+  --tinta: #8b6fe0;
+}
+
+.tipo[data-de="COMERCIAL"] {
+  --tinta: #2fa37a;
+}
+
+.tipo[data-de="TRASLADO"] {
+  --tinta: var(--ui-accent-orange, #ee8a2a);
+}
+
+.tipo[data-de="TAREA"] {
+  --tinta: #7d8796;
+}
+
+.tipo .icono {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+}
+
+.tipoCifra {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+}
+
+.tipoNombre {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.tipoFrase {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.equipo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+}
+
+.persona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.persona:hover {
+  background: var(--ui-hover);
+}
+
+.persona[aria-pressed="true"] {
+  border-color: var(--ui-border-strong, var(--ui-border));
+  background: var(--ui-active);
+}
+
+/* Foto real en su marco claro (Adam: «foto en un fondito»). */
+.marco {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--ui-photo-bg, #eef1f5);
+  box-shadow: 0 0 0 1px var(--ui-border);
+}
+
+.marco > span {
+  border-radius: 14px;
+}
+
+.persona[data-estado="atrasado"] .marco {
+  box-shadow: 0 0 0 2px #e0533d;
+}
+
+.persona[data-estado="activo"] .marco {
+  box-shadow: 0 0 0 2px #2fa37a;
+}
+
+.nombre {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.rayitas {
+  display: flex;
+  gap: 3px;
+}
+
+.rayita {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ui-border-strong, var(--ui-border));
+}
+
+.rayita[data-llena] {
+  background: #2fa37a;
+}
+
+.cuenta {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .cifras {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cifra:nth-child(3) {
+    box-shadow: inset 0 1px 0 var(--ui-border);
+  }
+  .cifra:nth-child(4) {
+    box-shadow: inset 1px 0 0 var(--ui-border), inset 0 1px 0 var(--ui-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .equipo {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .equipo > li {
+    flex: 0 0 96px;
+  }
+  .equipo::-webkit-scrollbar {
+    display: none;
+  }
+}

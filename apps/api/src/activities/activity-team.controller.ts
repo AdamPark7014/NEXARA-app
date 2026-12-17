@@ -13,6 +13,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { ActivityTeamService, type AssigneeRole } from './activity-team.service.js';
 import { ActivityNonComplianceService } from './activity-non-compliance.service.js';
+import type { PedidoDondeVive } from './donde-vive.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -156,6 +157,32 @@ export class ActivityReassignController {
       { id: Number(user?.id), email: user?.email ?? null },
       companyId,
     );
+  }
+
+  /** Qué se puede elegir al ligar y dónde vive hoy. Mismas personas que pueden ligar. */
+  @Get('ligar')
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  opcionesParaLigar(
+    @Param('id', ParseIntPipe) activityId: number,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.opcionesParaLigar(activityId, { id: Number(user?.id), email: user?.email ?? null }, companyId);
+  }
+
+  /**
+   * «Ligar»: de qué proyecto o servicio es (o de ninguno) y si es de campo o administrativa. Guard amplio como
+   * «reasignar»: quien la tiene, quien la asignó o su jefe; la regla la aplica el servicio.
+   */
+  @Post('ligar')
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  ligar(
+    @Param('id', ParseIntPipe) activityId: number,
+    @Body() body: PedidoDondeVive,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.ligar(activityId, body ?? ({} as any), { id: Number(user?.id), email: user?.email ?? null }, companyId);
   }
 
   /** Acciones de superior disponibles para quien consulta: cancelar y a quién puede reemplazar. */

@@ -273,3 +273,81 @@ describe('material consumido', () => {
     expect((await service.listMaterials(10, 7)).costoTotal).toBe(0);
   });
 });
+
+describe('ligar la actividad a un proyecto, servicio o ninguno (Adam, 17-12-2026)', () => {
+  const conLugar = (over: Record<string, any> = {}) => {
+    const actividad = { ...ACTIVITY, coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null };
+    return build({
+      prisma: {
+        activity: {
+          findFirst: jest.fn().mockResolvedValue(actividad),
+          update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 10, ...data })),
+        },
+        operationalProject: { findFirst: jest.fn().mockResolvedValue({ id: 50, clientId: 40 }) },
+        serviceClient: { findFirst: jest.fn().mockResolvedValue({ id: 40 }) },
+        clienteFinal: { findFirst: jest.fn().mockResolvedValue({ id: 8 }) },
+        ...over,
+      },
+    });
+  };
+
+  it('quien la tiene la liga a un proyecto de su empresa y queda de campo', async () => {
+    const { service, prisma } = conLugar();
+    await service.ligar(10, { destino: 'PROYECTO', projectId: 50, clase: 'campo' }, { id: 3 }, 7);
+    const buscado = (prisma.operationalProject.findFirst as jest.Mock).mock.calls[0][0];
+    expect(buscado.where).toMatchObject({ id: 50, companyId: 7, deletedAt: null });
+    const { data, where } = (prisma.activity.update as jest.Mock).mock.calls[0][0];
+    expect(where).toEqual({ id: 10 });
+    expect(data).toEqual({ projectId: 50, clientId: 40, clienteFinalId: null, coreKind: 'proyecto' });
+  });
+
+  it('un proyecto de otra empresa se contesta como si no existiera', async () => {
+    const { service, prisma } = conLugar({ operationalProject: { findFirst: jest.fn().mockResolvedValue(null) } });
+    await expect(service.ligar(10, { destino: 'PROYECTO', projectId: 50 }, { id: 3 }, 7)).rejects.toThrow(BadRequestException);
+    expect(prisma.activity.update).not.toHaveBeenCalled();
+  });
+
+  it('un cliente comercial archivado o de otra empresa no se puede elegir', async () => {
+    const { service, prisma } = conLugar({ clienteFinal: { findFirst: jest.fn().mockResolvedValue(null) } });
+    await expect(service.ligar(10, { destino: 'COMERCIAL', clienteFinalId: 8 }, { id: 3 }, 7)).rejects.toThrow(BadRequestException);
+    const buscado = (prisma.clienteFinal.findFirst as jest.Mock).mock.calls[0][0];
+    expect(buscado.where).toEqual({ id: 8, companyId: 7, archivadoAt: null });
+  });
+
+  it('alguien que no está en la actividad ni es su jefe no la puede ligar', async () => {
+    const { service, prisma } = conLugar();
+    await expect(service.ligar(10, { destino: 'NINGUNO' }, { id: 9 }, 7)).rejects.toThrow(ForbiddenException);
+    expect(prisma.activity.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('opciones para ligar (Adam, 17-12-2026)', () => {
+  it('trae proyectos vigentes, clientes de servicio y comerciales de la empresa, y dónde está hoy', async () => {
+    const { service, prisma } = build({
+      prisma: {
+        activity: {
+          findFirst: jest.fn().mockResolvedValue({
+            ...ACTIVITY, coreKind: 'tarea', cotizacionId: null, cctvDisenoId: null, projectId: null, clientId: null, clienteFinalId: null,
+          }),
+        },
+        operationalProject: {
+          findMany: jest.fn().mockResolvedValue([{ id: 50, title: 'Planta', status: 'ACTIVE', client: { id: 40, name: 'ANFORA' } }]),
+        },
+        serviceClient: { findMany: jest.fn().mockResolvedValue([{ id: 41, name: 'TaskUs' }]) },
+        clienteFinal: { findMany: jest.fn().mockResolvedValue([{ id: 8, nombre: 'Hotel Centro' }]) },
+      },
+    });
+    const r = await service.opcionesParaLigar(10, { id: 3 }, 7);
+    expect(r.actual).toEqual({ destino: 'INTERNO', projectId: null, clientId: null, clienteFinalId: null, clase: 'administrativa' });
+    expect(r.proyectos).toEqual([{ id: 50, nombre: 'Planta', cliente: 'ANFORA', estado: 'ACTIVE' }]);
+    expect(r.clientesServicio).toEqual([{ id: 41, nombre: 'TaskUs' }]);
+    expect(r.clientesComerciales).toEqual([{ id: 8, nombre: 'Hotel Centro' }]);
+    expect((prisma.operationalProject.findMany as jest.Mock).mock.calls[0][0].where).toMatchObject({ companyId: 7, deletedAt: null });
+    expect((prisma.clienteFinal.findMany as jest.Mock).mock.calls[0][0].where).toEqual({ companyId: 7, archivadoAt: null });
+  });
+
+  it('a quien no la puede ligar no le enseña nada', async () => {
+    const { service } = build();
+    await expect(service.opcionesParaLigar(10, { id: 9 }, 7)).rejects.toThrow(ForbiddenException);
+  });
+});

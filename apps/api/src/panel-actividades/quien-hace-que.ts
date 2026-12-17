@@ -24,8 +24,11 @@ export type SesionAbierta = { userId: number; activityId: number; startedAt: Dat
 
 export type ClaseActividad = 'campo' | 'administrativa';
 
-/** De qué es (Adam, 16-12-2026: «que si se desglosen por proyecto o servicio o traslados o tareas»). */
-export type DeQueEs = 'PROYECTO' | 'SERVICIO' | 'TRASLADO' | 'TAREA';
+/**
+ * De qué es (Adam, 16-12-2026: «que si se desglosen por proyecto o servicio o traslados o tareas»; 17-12-2026: también
+ * clientes comerciales, y lo administrativo u operativo «ahora sí interno», que es TAREA).
+ */
+export type DeQueEs = 'PROYECTO' | 'SERVICIO' | 'COMERCIAL' | 'TRASLADO' | 'TAREA';
 
 /**
  * En qué vertiente vive una actividad (punto 6.3): con proyecto, Proyectos; de un cliente de servicio (o de tipo
@@ -58,9 +61,27 @@ export type ActividadConLugar = {
   coreKind?: string | null;
   cotizacionId?: number | null;
   cctvDisenoId?: number | null;
-  project?: { title: string | null } | null;
+  clienteFinalId?: number | null;
+  project?: { title: string | null; client?: { id: number; name: string | null } | null } | null;
   client?: { name: string | null } | null;
+  clienteFinal?: { nombre: string | null } | null;
 };
+
+/**
+ * De qué proyecto y de qué cliente es, para filtrar (Adam, 17-12-2026). La clave junta los dos padrones de clientes
+ * que puede traer una actividad: `op:` el de operación (proyectos y servicios) y `cf:` el comercial (cliente final).
+ */
+export function deQuienEs(a: ActividadConLugar): { proyectoId: number | null; proyecto: string | null; clienteClave: string | null; cliente: string | null } {
+  const proyectoId = a.projectId ?? null;
+  const proyecto = proyectoId ? a.project?.title?.trim() || null : null;
+  const deOperacion = a.project?.client?.id ?? a.clientId ?? null;
+  if (deOperacion) {
+    const nombre = (a.project?.client?.id ? a.project.client.name : a.client?.name)?.trim() || null;
+    return { proyectoId, proyecto, clienteClave: `op:${deOperacion}`, cliente: nombre };
+  }
+  if (a.clienteFinalId) return { proyectoId, proyecto, clienteClave: `cf:${a.clienteFinalId}`, cliente: a.clienteFinal?.nombre?.trim() || null };
+  return { proyectoId, proyecto, clienteClave: null, cliente: null };
+}
 
 /** Clase, vertiente y lugar de una actividad tal como sale de la base. Una sola regla para tablero, panel y apps. */
 export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertiente: Vertiente; deQueEs: DeQueEs; lugar: string } {
@@ -71,6 +92,10 @@ export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertie
     const c = a.client?.name?.trim();
     const lugar = p ? `Traslado del proyecto ${p}` : c ? `Traslado de ${c}` : 'Traslado';
     return { clase: 'campo', vertiente, deQueEs: 'TRASLADO', lugar };
+  }
+  if (vertiente === 'OPERATIVO' && a.clienteFinalId) {
+    const nombre = a.clienteFinal?.nombre?.trim();
+    return { clase: claseDe(a), vertiente, deQueEs: 'COMERCIAL', lugar: nombre ? `Cliente comercial ${nombre}` : 'Cliente comercial' };
   }
   const deQueEs: DeQueEs = vertiente === 'OPERATIVO' ? 'TAREA' : vertiente;
   return { clase: claseDe(a), vertiente, deQueEs, lugar: lugarDe(vertiente, a.project?.title, a.client?.name) };

@@ -17,7 +17,7 @@
 
 .renglon {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   column-gap: 12px;
   min-height: 60px;
@@ -70,14 +70,100 @@
   margin-top: 2px;
 }
 
+/* La foto de quien la lleva, en su marco claro (Adam: «foto real en un fondito»). */
+.foto {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ui-photo-bg, #eef1f5);
+  box-shadow: 0 0 0 1px var(--ui-border);
+}
+
+.fotoMas {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-border);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ui-fg-2);
+}
+
+/* De quién es (Adam, 17-12-2026): el cliente o proyecto se lee y, con un toque, se cambia. */
+.quien,
+.ligar {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.quien {
+  border: 1px solid transparent;
+  background: var(--ui-brand-soft, var(--ui-active));
+  color: var(--ui-brand-text, var(--ui-fg));
+}
+
+.quien:hover {
+  border-color: var(--ui-brand, var(--ui-border));
+}
+
+.ligar {
+  border: 1px dashed var(--ui-border-strong, var(--ui-border));
+  background: transparent;
+  color: var(--ui-fg-2);
+}
+
+.ligar:hover {
+  border-style: solid;
+  color: var(--ui-fg);
+}
+
+.quien:focus-visible,
+.ligar:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.quienTexto {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
 @media (max-width: 640px) {
   .renglon {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "tx tx"
-      "es bt";
+      "ft tx tx"
+      "ft es bt";
     row-gap: 8px;
     padding: 12px 16px;
+  }
+  .foto {
+    grid-area: ft;
+    align-self: start;
   }
   .texto {
     grid-area: tx;

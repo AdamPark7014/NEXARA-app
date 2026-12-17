@@ -1,9 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Button, ButtonLink, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
-import { NOMBRE_DE_QUE_ES, VER_ACTIVIDADES, contarPorVer, deQueEsDe, filtrarRenglones, type RenglonActividad, type TonoRenglon, type VerActividades } from "@/lib/actividades-lista";
+import { Avatar, Badge, Button, ButtonLink, EmptyState, SearchInput, Select, Skeleton, Toolbar, type Tone } from "@/components/base";
+import { NOMBRE_DE_QUE_ES, VER_ACTIVIDADES, contarPorVer, deQueEsDe, filtrarRenglones, opcionesDeQuien, type RenglonActividad, type TonoRenglon, type VerActividades } from "@/lib/actividades-lista";
+import LigarActividad from "./LigarActividad";
 import s from "./ListaActividades.module.css";
+
+/** «ANFORA · Planta», «Hotel Centro» o nada: de quién es, en palabras. */
+function deQuienTexto(r: RenglonActividad): string | null {
+  const partes = [r.cliente, r.proyecto && r.proyecto !== r.cliente ? r.proyecto : null].filter(Boolean);
+  return partes.length ? partes.join(" · ") : null;
+}
 
 const TONO: Record<TonoRenglon, Tone> = { bad: "danger", warn: "warning", ok: "success", info: "info", neutral: "neutral" };
 
@@ -20,6 +27,11 @@ export default function ListaActividades({
   boton = "Abrir",
   etiqueta,
   verInicial = "todas",
+  onLigado,
+  ver: verFuera,
+  onVer,
+  persona: personaFuera,
+  onPersona,
 }: {
   renglones: RenglonActividad[] | null;
   cargando: boolean;
@@ -30,14 +42,35 @@ export default function ListaActividades({
   etiqueta: string;
   /** Con qué filtro abre (desde el Inicio: «Traslados 4» abre solo traslados). */
   verInicial?: VerActividades;
+  /** Con esto cada renglón se puede ligar a un proyecto o cliente (Adam, 17-12-2026); al guardar, se recarga. */
+  onLigado?: () => void;
+  /**
+   * Filtros manejados desde fuera (la cabecera de «Hoy»: tocar un tipo o la foto de una persona filtra la lista).
+   * Sin ellos, la lista los lleva sola.
+   */
+  ver?: VerActividades;
+  onVer?: (v: VerActividades) => void;
+  persona?: number | null;
+  onPersona?: (id: number | null) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
-  const [persona, setPersona] = useState<number | null>(null);
+  const [personaPropia, setPersonaPropia] = useState<number | null>(null);
+  const persona = personaFuera !== undefined ? personaFuera : personaPropia;
+  const setPersona = (id: number | null) => (onPersona ? onPersona(id) : setPersonaPropia(id));
   // Campo y administrativas separadas, y cada actividad en su vertiente (6.2, 6.3). Solo si la API ya lo dice.
-  const [ver, setVer] = useState<VerActividades>(verInicial);
+  const [verPropio, setVerPropio] = useState<VerActividades>(verInicial);
+  const ver = verFuera ?? verPropio;
+  const setVer = (v: VerActividades) => (onVer ? onVer(v) : setVerPropio(v));
+  // De qué cliente o proyecto (Adam, 17-12-2026): «que salgan proyectos o clientes o ninguno».
+  const [deQuien, setDeQuien] = useState("");
+  const [ligando, setLigando] = useState<RenglonActividad | null>(null);
   const conteo = useMemo(() => contarPorVer(renglones ?? []), [renglones]);
   const sabeDondeVive = useMemo(() => (renglones ?? []).some((r) => r.clase || r.vertiente), [renglones]);
   const verActivo: VerActividades = sabeDondeVive ? ver : "todas";
+  const opcionesQuien = useMemo(() => opcionesDeQuien(renglones ?? []), [renglones]);
+  // Con una API que aún no manda de quién es, no hay a quién filtrar: el filtro no sale.
+  const sabeDeQuien = sabeDondeVive && (opcionesQuien.clientes.length > 0 || opcionesQuien.proyectos.length > 0);
+  const deQuienActivo = sabeDeQuien ? deQuien : "";
 
   const personas = useMemo(() => {
     const m = new Map<number, string>();
@@ -45,14 +78,15 @@ export default function ListaActividades({
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
   }, [renglones]);
   const visibles = useMemo(
-    () => (renglones ? filtrarRenglones(renglones, busqueda, persona, verActivo) : null),
-    [renglones, busqueda, persona, verActivo],
+    () => (renglones ? filtrarRenglones(renglones, busqueda, persona, verActivo, deQuienActivo) : null),
+    [renglones, busqueda, persona, verActivo, deQuienActivo],
   );
-  const hayFiltro = Boolean(busqueda) || persona != null || verActivo !== "todas";
+  const hayFiltro = Boolean(busqueda) || persona != null || verActivo !== "todas" || Boolean(deQuienActivo);
   const verTodas = () => {
     setBusqueda("");
     setPersona(null);
     setVer("todas");
+    setDeQuien("");
   };
 
   return (
@@ -72,6 +106,30 @@ export default function ListaActividades({
                     ))}
                   </optgroup>
                 ))}
+              </Select>
+            ) : null}
+            {sabeDeQuien ? (
+              <Select aria-label="De qué cliente o proyecto" value={deQuienActivo} onChange={(e) => setDeQuien(e.target.value)}>
+                <option value="">Todos los clientes y proyectos</option>
+                {opcionesQuien.internas ? <option value="sin">Internas, sin cliente ({opcionesQuien.internas})</option> : null}
+                {opcionesQuien.clientes.length ? (
+                  <optgroup label="Clientes">
+                    {opcionesQuien.clientes.map((c) => (
+                      <option key={c.valor} value={c.valor}>
+                        {c.nombre} ({c.n})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                {opcionesQuien.proyectos.length ? (
+                  <optgroup label="Proyectos">
+                    {opcionesQuien.proyectos.map((p) => (
+                      <option key={p.valor} value={p.valor}>
+                        {p.cliente ? `${p.nombre} · ${p.cliente}` : p.nombre} ({p.n})
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
               </Select>
             ) : null}
             <Select
@@ -127,8 +185,16 @@ export default function ListaActividades({
         <ul className={s.renglones} aria-label={etiqueta}>
           {visibles.map((r) => (
             <li key={r.id} className={s.renglon}>
+              {r.personas[0] ? (
+                <span className={s.foto} title={r.personas.map((p) => p.nombre).join(", ")}>
+                  <Avatar name={r.personas[0].nombre} avatarUrl={r.personas[0].avatarUrl} size={40} />
+                  {r.personas.length > 1 ? <span className={s.fotoMas}>+{r.personas.length - 1}</span> : null}
+                </span>
+              ) : (
+                <span className={s.foto} aria-hidden="true" />
+              )}
               <div className={s.texto}>
-                <span className={s.titulo} title={r.titulo}>
+                <span className={s.titulo} title={r.titulo} data-titulo>
                   {r.titulo}
                 </span>
                 <span className={s.linea}>{r.linea}</span>
@@ -136,6 +202,30 @@ export default function ListaActividades({
                   <span className={s.etiquetas}>
                     {r.clase ? <Badge tone="neutral">{r.clase === "campo" ? "De campo" : "Administrativa"}</Badge> : null}
                     {deQueEsDe(r) ? <Badge tone="neutral">{NOMBRE_DE_QUE_ES[deQueEsDe(r)!]}</Badge> : null}
+                    {deQuienTexto(r) ? (
+                      onLigado ? (
+                        <button
+                          type="button"
+                          className={s.quien}
+                          title="Cambiar de qué es"
+                          aria-label={`Cambiar de qué es ${r.titulo}: ${deQuienTexto(r)}`}
+                          onClick={() => setLigando(r)}
+                        >
+                          {deQuienTexto(r)}
+                        </button>
+                      ) : (
+                        <span className={s.quienTexto}>{deQuienTexto(r)}</span>
+                      )
+                    ) : onLigado ? (
+                      <button
+                        type="button"
+                        className={s.ligar}
+                        aria-label={`Ligar ${r.titulo} a un cliente o proyecto`}
+                        onClick={() => setLigando(r)}
+                      >
+                        + Ligar a cliente o proyecto
+                      </button>
+                    ) : null}
                   </span>
                 ) : null}
               </div>
@@ -147,6 +237,17 @@ export default function ListaActividades({
           ))}
         </ul>
       )}
+      {ligando && onLigado ? (
+        <LigarActividad
+          actividadId={ligando.id}
+          titulo={ligando.titulo}
+          onCerrar={() => setLigando(null)}
+          onListo={() => {
+            setLigando(null);
+            onLigado();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

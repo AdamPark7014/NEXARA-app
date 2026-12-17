@@ -1,0 +1,181 @@
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.destinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+  gap: 8px;
+}
+
+.destino {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.destino:hover {
+  color: var(--ui-fg);
+  border-color: var(--ui-border-strong, var(--ui-border));
+}
+
+.destino[aria-pressed="true"] {
+  border-color: var(--ui-brand, var(--ui-accent));
+  background: var(--ui-brand-soft, var(--ui-active));
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.destino:focus-visible,
+.opcion:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.frase {
+  margin: -4px 0 0;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.eleccion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* El buscador base crece a lo largo en una columna flex: aquí va a lo ancho y a su altura. */
+.eleccion > :first-child {
+  flex: none;
+  width: 100%;
+  max-width: none;
+}
+
+.opciones {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--ui-surface-2, var(--ui-active));
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--ui-surface);
+}
+
+.opcion[aria-checked="true"] {
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-brand, var(--ui-accent));
+}
+
+.marca {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ui-fg-3);
+}
+
+.opcion[aria-checked="true"] .marca {
+  border: 5px solid var(--ui-brand, var(--ui-accent));
+}
+
+.opcionTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.opcionNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.opcionDetalle {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.vacio {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--ui-surface-2, var(--ui-active));
+  font-size: 13px;
+  color: var(--ui-fg-3);
+  text-align: center;
+}
+
+.tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tipoNombre {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.nota {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ui-danger-soft, rgba(220, 38, 38, 0.08));
+  color: var(--ui-danger-text, #b91c1c);
+  font-size: 13px;
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.falta {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}

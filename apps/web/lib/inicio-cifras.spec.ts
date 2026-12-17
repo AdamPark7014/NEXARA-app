@@ -39,7 +39,7 @@ describe("cifrasDeOperativo", () => {
       actividades: 4,
       porRevisar: 3,
       vanTarde: 1,
-      porTipo: { PROYECTO: 1, SERVICIO: 0, TRASLADO: 1, TAREA: 2 },
+      porTipo: { PROYECTO: 1, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 1, TAREA: 2 },
     });
   });
 

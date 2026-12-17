@@ -29,10 +29,21 @@ export type TeamBoardActivity = {
 
 export type ClaseActividad = "campo" | "administrativa";
 export type VertienteActividad = "PROYECTO" | "SERVICIO" | "OPERATIVO";
-/** De qué es (Adam, 16-12-2026): proyecto, servicio, traslado o tarea. Un traslado vive en su proyecto pero se cuenta aparte. */
-export type DeQueEsActividad = "PROYECTO" | "SERVICIO" | "TRASLADO" | "TAREA";
+/**
+ * De qué es (Adam, 16-12-2026): proyecto, servicio, traslado o tarea. Un traslado vive en su proyecto pero se cuenta
+ * aparte. 17-12-2026: también cliente comercial; TAREA es lo interno (administrativo u operativo).
+ */
+export type DeQueEsActividad = "PROYECTO" | "SERVICIO" | "COMERCIAL" | "TRASLADO" | "TAREA";
 
-export type TeamBoardOpenActivity = {
+/** De qué proyecto y de qué cliente es (Adam, 17-12-2026). `clienteClave`: `op:<id>` (operación) o `cf:<id>` (comercial). API vieja: no vienen. */
+export type DeQuienEsActividad = {
+  proyectoId?: number | null;
+  proyecto?: string | null;
+  clienteClave?: string | null;
+  cliente?: string | null;
+};
+
+export type TeamBoardOpenActivity = DeQuienEsActividad & {
   id: number;
   anNumber: string;
   titulo: string;
@@ -225,7 +236,7 @@ export const WORKFLOW_BUCKET_LABELS: Record<WorkflowBucket, string> = {
   slaLate: "Tarde / vencidas",
 };
 
-export type WorkflowBucketItem = {
+export type WorkflowBucketItem = DeQuienEsActividad & {
   id: number;
   activityId: number | null;
   anNumber: string | null;
