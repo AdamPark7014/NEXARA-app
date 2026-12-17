@@ -48,7 +48,24 @@ class TrasladoDestinoRulesTest {
     @Test
     fun `sin pista pide el proyecto si se exige`() {
         val exige = PropuestaDeTrasladoDto(true, true, null)
-        assertTrue(r.nota(exige, null, false).startsWith("¿De qué proyecto es?"))
+        assertTrue(r.nota(exige, null, false).startsWith("¿De qué es?"))
         assertEquals("Sin proyecto, su pasaje queda en Operativo.", r.nota(PropuestaDeTrasladoDto(true, false, null), null, false))
+    }
+
+    @Test
+    fun `ofrece clientes de servicio y oficina salvo cuando se quedo en un cliente`() {
+        val servicios = listOf(TrasladoDestinoRules.ClienteServicio(30, "TEKSERVE"))
+        val libre = r.elecciones(PropuestaDeTrasladoDto(true, true, null), proyectos, servicios, false)
+        assertEquals(5, libre.size)
+        assertEquals(TrasladoDestinoRules.Eleccion.DeOficina, libre.last())
+        assertEquals("TEKSERVE · cliente de servicio", r.texto(libre[3]) { null })
+        val deCliente = PropuestaDeTrasladoDto(true, true, DestinoPropuestoDto(proyectoId = null, clienteId = 10, cliente = "IPADE", texto = "IPADE"))
+        assertEquals(2, r.elecciones(deCliente, proyectos, servicios, false).size)
+        val exige = PropuestaDeTrasladoDto(true, true, null)
+        assertEquals(
+            "De oficina: sin proyecto ni cliente, su pasaje queda en Operativo.",
+            r.nota(exige, null, true, TrasladoDestinoRules.Eleccion.DeOficina),
+        )
+        assertTrue(r.nota(exige, null, true, libre[3]).endsWith("TEKSERVE."))
     }
 }

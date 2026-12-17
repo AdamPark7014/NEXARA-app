@@ -1683,12 +1683,19 @@ data class LigarOpcionesDto(
     val proyectos: List<LigarProyectoDto>? = null,
     val clientesServicio: List<LigarClienteDto>? = null,
     val clientesComerciales: List<LigarClienteDto>? = null,
+    /** Comerciales del padrón sin cliente final todavía: se ligan con `salesClientId` (la API lo crea). */
+    val clientesDelPadron: List<LigarPadronDto>? = null,
+    /** Quien lleva un proyecto pero no está en la actividad: solo la jala a su proyecto o la saca a interna. */
+    val soloProyectosPropios: Boolean? = null,
 )
+
+data class LigarPadronDto(val salesClientId: Long, val nombre: String? = null)
 
 data class LigarPedidoDto(
     val destino: String,
     val projectId: Long? = null,
     val clientId: Long? = null,
     val clienteFinalId: Long? = null,
+    val salesClientId: Long? = null,
     val clase: String? = null,
 )

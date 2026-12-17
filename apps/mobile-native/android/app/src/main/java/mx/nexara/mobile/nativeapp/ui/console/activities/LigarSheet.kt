@@ -113,7 +113,7 @@ data class LigarEstado(
 
     companion object {
         fun de(o: LigarOpcionesDto) = LigarEstado(
-            destino = Destino.de(o.actual?.destino),
+            destino = Destino.de(o.actual?.destino).let { d -> if (d in LigarRules.destinos(o)) d else Destino.PROYECTO },
             elegido = LigarRules.elegidosIniciales(o),
             clase = o.actual?.clase ?: LigarRules.ADMINISTRATIVA,
         )
@@ -136,7 +136,7 @@ fun ColumnScope.LigarContenido(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Destino.entries.forEach { d ->
+            LigarRules.destinos(o).forEach { d ->
                 NxFilterPill(
                     label = d.nombre,
                     count = null,

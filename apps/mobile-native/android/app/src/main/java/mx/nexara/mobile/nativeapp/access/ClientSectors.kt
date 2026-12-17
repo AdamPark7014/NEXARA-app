@@ -23,7 +23,7 @@ enum class ClientSector(
     ),
     CORPORATIVO(
         slug = "corporativo",
-        title = "Clientes corporativos",
+        title = "Clientes de servicio",
         glyph = NxGlyph.CORPORATE,
         help = "Se usan en actividades de tipo servicio.",
     ),
@@ -35,7 +35,7 @@ enum class ClientSector(
     ),
     ;
 
-    /** «Proyecto», «Corporativos», «Comerciales». */
+    /** «Proyecto», «Servicio», «Comerciales». */
     val shortLabel: String get() = title
         .replace(Regex("^Clientes de |^Clientes ", RegexOption.IGNORE_CASE), "")
         .replaceFirstChar { it.uppercaseChar() }

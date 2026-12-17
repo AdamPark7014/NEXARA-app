@@ -699,10 +699,12 @@ internal fun ActivityFormPanel(
     }
     val selectedProject = activeProjects.firstOrNull { it.id == form.projectId }
     var sinProyectoExplicito by remember { mutableStateOf(false) }
+    // Cliente de servicio u oficina (Adam, 17-12-2026); null = lo que diga el proyecto del formulario.
+    var trasladoEleccion by remember { mutableStateOf<TrasladoDestinoRules.Eleccion?>(null) }
     val proyectosCliente = activeProjects.filter { form.clientId != null && it.client?.id == form.clientId }
     LaunchedEffect(form.clientId) { sinProyectoExplicito = false }
-    LaunchedEffect(form.clientId, projects, sinProyectoExplicito) {
-        if (!sinProyectoExplicito && form.projectId == null && proyectosCliente.size == 1 && meta.id == k.SERVICIO) {
+    LaunchedEffect(form.clientId, projects, sinProyectoExplicito, trasladoEleccion) {
+        if (!sinProyectoExplicito && trasladoEleccion == null && form.projectId == null && proyectosCliente.size == 1 && meta.id == k.SERVICIO) {
             form = form.copy(projectId = proyectosCliente.first().id)
         }
     }
@@ -711,7 +713,18 @@ internal fun ActivityFormPanel(
     var trasladoRespuesta by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto?>(null) }
     var trasladoTocado by remember { mutableStateOf(false) }
     var trasladoTodos by remember { mutableStateOf(false) }
+    var trasladoServicios by remember { mutableStateOf<List<TrasladoDestinoRules.ClienteServicio>?>(null) }
     val esTraslado = TrasladoDestinoRules.pareceTraslado(form.titulo)
+    LaunchedEffect(esTraslado) {
+        if (!esTraslado || trasladoServicios != null) return@LaunchedEffect
+        trasladoServicios = withContext(Dispatchers.IO) {
+            runCatching { repo.salesClients("CORPORATIVO") }.getOrDefault(emptyList())
+                .mapNotNull { c ->
+                    val id = c.serviceClientId?.takeIf { it > 0 } ?: return@mapNotNull null
+                    TrasladoDestinoRules.ClienteServicio(id, c.legalName?.takeIf { it.isNotBlank() } ?: c.name.orEmpty())
+                }
+        }
+    }
     LaunchedEffect(esTraslado, form.titulo, projects) {
         if (!esTraslado) {
             trasladoRespuesta = null
@@ -742,12 +755,17 @@ internal fun ActivityFormPanel(
             }
         }
         val project = activeProjects.firstOrNull { it.id == current.projectId }
-        if (proyectosCliente.isNotEmpty() && current.projectId == null && (!sinProyectoExplicito || current.ticketType == "INSTALACION")) {
+        val trasladoDeServicio = esTraslado && trasladoEleccion is TrasladoDestinoRules.Eleccion.DeServicio
+        if (!trasladoDeServicio && proyectosCliente.isNotEmpty() && current.projectId == null && (!sinProyectoExplicito || current.ticketType == "INSTALACION")) {
             error = "Elige de qué proyecto es. Una instalación no puede quedar sin proyecto."
             return
         }
         val base: CreateActivityRequest = k.buildRequest(current, project?.client?.id, creadoPorId, autoasignacion = autoasignacion).let { body ->
             if (project != null) body.copy(projectId = project.id, clientId = project.client?.id) else body
+        }.let { body ->
+            // Traslado de oficina: sin proyecto ni cliente; la API lo rechaza si vienen juntos.
+            val deOficina = esTraslado && current.projectMode != k.WITH_PROJECT && trasladoEleccion == TrasladoDestinoRules.Eleccion.DeOficina
+            if (deOficina) body.copy(trasladoDe = TrasladoDestinoRules.INTERNO, projectId = null, clientId = null) else body
         }
         // Al asignar a otro, el tiempo estándar viaja aparte; sin motivo, el estimado es el estándar.
         val envio = if (autoasignacion || !Complejidad.visible(meta.id, current)) null else estandar
@@ -819,23 +837,43 @@ internal fun ActivityFormPanel(
         if (esTraslado && respuestaTraslado?.esTraslado == true && form.projectMode != k.WITH_PROJECT) {
             val candidatos = activeProjects.map { TrasladoDestinoRules.Proyecto(it.id, it.title, it.client?.id) }
             val elegido = candidatos.firstOrNull { it.id == form.projectId }
+            val eleccion = trasladoEleccion
+            val clienteDe = { id: Long -> activeProjects.firstOrNull { it.id == id }?.client?.let { it.name ?: it.nombre ?: it.razonSocial } }
             PickerField(
-                label = if (respuestaTraslado.exigir) "¿De qué proyecto es este traslado? *" else "¿De qué proyecto es este traslado?",
-                value = elegido?.titulo,
-                placeholder = "Elige el proyecto",
-                options = TrasladoDestinoRules.lista(respuestaTraslado, candidatos, trasladoTodos),
-                optionText = { p ->
-                    val cliente = activeProjects.firstOrNull { it.id == p.id }?.client?.let { it.name ?: it.nombre ?: it.razonSocial }
-                    if (cliente.isNullOrBlank()) p.titulo else "${p.titulo} · $cliente"
+                label = if (respuestaTraslado.exigir) "¿De qué es este traslado? *" else "¿De qué es este traslado?",
+                value = when {
+                    eleccion != null -> TrasladoDestinoRules.texto(eleccion, clienteDe)
+                    else -> elegido?.titulo
                 },
-                onPick = { p ->
+                placeholder = "Elige de qué es",
+                options = TrasladoDestinoRules.elecciones(respuestaTraslado, candidatos, trasladoServicios.orEmpty(), trasladoTodos),
+                optionText = { e -> TrasladoDestinoRules.texto(e, clienteDe) },
+                onPick = { e ->
                     trasladoTocado = true
-                    val dto = activeProjects.firstOrNull { it.id == p?.id }
-                    form = form.copy(projectId = dto?.id, clientId = dto?.client?.id ?: form.clientId)
+                    when (e) {
+                        is TrasladoDestinoRules.Eleccion.DeProyecto -> {
+                            trasladoEleccion = null
+                            val dto = activeProjects.firstOrNull { it.id == e.proyecto.id }
+                            form = form.copy(projectId = dto?.id, clientId = dto?.client?.id ?: form.clientId)
+                        }
+                        is TrasladoDestinoRules.Eleccion.DeServicio -> {
+                            trasladoEleccion = e
+                            sinProyectoExplicito = true
+                            form = form.copy(projectId = null, clientId = e.cliente.id)
+                        }
+                        TrasladoDestinoRules.Eleccion.DeOficina -> {
+                            trasladoEleccion = e
+                            form = form.copy(projectId = null, clientId = null)
+                        }
+                        null -> {
+                            trasladoEleccion = null
+                            form = form.copy(projectId = null)
+                        }
+                    }
                 },
             )
             Spacer(Modifier.height(4.dp))
-            Text(TrasladoDestinoRules.nota(respuestaTraslado, elegido, trasladoTocado), fontSize = 12.sp, color = NxColors.Muted)
+            Text(TrasladoDestinoRules.nota(respuestaTraslado, elegido, trasladoTocado, eleccion), fontSize = 12.sp, color = NxColors.Muted)
             if (TrasladoDestinoRules.ofreceOtroCliente(respuestaTraslado, trasladoTodos)) {
                 TextButton(onClick = { trasladoTodos = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Otro cliente…") }
             }

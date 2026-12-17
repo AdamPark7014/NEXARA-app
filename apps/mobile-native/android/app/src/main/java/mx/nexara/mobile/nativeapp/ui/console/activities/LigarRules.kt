@@ -31,6 +31,10 @@ object LigarRules {
 
     data class Opcion(val id: Long, val nombre: String, val detalle: String?)
 
+    /** Destinos que se ofrecen: quien solo liga a sus proyectos ve Proyecto e Interna. */
+    fun destinos(o: LigarOpcionesDto?): List<Destino> =
+        if (o?.soloProyectosPropios == true) listOf(Destino.PROYECTO, Destino.INTERNO) else Destino.entries.toList()
+
     /** De campo solo con un proyecto o un cliente de servicio, y nunca en una cotización o un plano. */
     fun admiteCampo(destino: Destino, soloAdministrativa: Boolean): Boolean =
         !soloAdministrativa && (destino == Destino.PROYECTO || destino == Destino.SERVICIO)
@@ -71,7 +75,11 @@ object LigarRules {
         val base = when (destino) {
             Destino.PROYECTO -> o.proyectos.orEmpty().map { Opcion(it.id, it.nombre ?: "Proyecto ${it.id}", it.cliente) }
             Destino.SERVICIO -> o.clientesServicio.orEmpty().map { Opcion(it.id, it.nombre ?: "Cliente ${it.id}", null) }
-            Destino.COMERCIAL -> o.clientesComerciales.orEmpty().map { Opcion(it.id, it.nombre ?: "Cliente ${it.id}", null) }
+            // Los del padrón van con id negativo (su ficha) hasta que la API les crea su cliente final, como la web.
+            Destino.COMERCIAL -> (
+                o.clientesComerciales.orEmpty().map { Opcion(it.id, it.nombre ?: "Cliente ${it.id}", null) } +
+                    o.clientesDelPadron.orEmpty().map { Opcion(-it.salesClientId, it.nombre ?: "Cliente ${it.salesClientId}", null) }
+                ).sortedWith(compareBy(ORDEN_ES) { it.nombre })
             Destino.INTERNO -> emptyList()
         }
         val q = normalizar(buscar)
@@ -90,7 +98,8 @@ object LigarRules {
             destino = destino.clave,
             projectId = elegido.takeIf { destino == Destino.PROYECTO },
             clientId = elegido.takeIf { destino == Destino.SERVICIO },
-            clienteFinalId = elegido.takeIf { destino == Destino.COMERCIAL },
+            clienteFinalId = elegido?.takeIf { destino == Destino.COMERCIAL && it > 0 },
+            salesClientId = elegido?.takeIf { destino == Destino.COMERCIAL && it < 0 }?.let { -it },
             clase = claseFinal(destino, clase, soloAdministrativa),
         )
 
@@ -103,6 +112,8 @@ object LigarRules {
         )
         return partes.takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
+
+    private val ORDEN_ES: java.text.Collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("es"))
 
     private fun normalizar(t: String): String =
         Normalizer.normalize(t, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase().trim()

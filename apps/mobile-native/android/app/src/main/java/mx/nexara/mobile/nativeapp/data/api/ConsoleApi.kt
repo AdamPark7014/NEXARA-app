@@ -297,6 +297,8 @@ data class CreateActivityRequest(
     /** BASICA | ESTANDAR | COMPLEJA | CRITICA (al asignar) y la que sugirió la IA (`ai/complejidad`). */
     val complejidad: String? = null,
     val complejidadSugerida: String? = null,
+    /** «INTERNO» = traslado de oficina, sin proyecto ni cliente (Adam, 17-12-2026). No se guarda en la base. */
+    val trasladoDe: String? = null,
 )
 
 data class ExecuteActivityRequest(

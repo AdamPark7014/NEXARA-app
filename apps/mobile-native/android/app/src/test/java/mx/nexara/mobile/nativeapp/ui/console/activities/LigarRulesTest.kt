@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 import mx.nexara.mobile.nativeapp.data.api.LigarActualDto
 import mx.nexara.mobile.nativeapp.data.api.LigarClienteDto
 import mx.nexara.mobile.nativeapp.data.api.LigarOpcionesDto
+import mx.nexara.mobile.nativeapp.data.api.LigarPadronDto
 import mx.nexara.mobile.nativeapp.data.api.LigarProyectoDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino
@@ -71,5 +72,24 @@ class LigarRulesTest {
         assertEquals("IPADE · Renovación CCTV", LigarRules.deQuienTexto(TeamBoardOpenActivityDto(id = 1, cliente = "IPADE", proyecto = "Renovación CCTV")))
         assertEquals("Hotel Centro", LigarRules.deQuienTexto(TeamBoardOpenActivityDto(id = 1, cliente = "Hotel Centro")))
         assertNull(LigarRules.deQuienTexto(TeamBoardOpenActivityDto(id = 1)))
+    }
+
+    @Test fun comercialesDelPadronSeLiganConSuFicha() {
+        val o = ops.copy(clientesDelPadron = listOf(LigarPadronDto(55, "Abarrotes Sol")))
+        val lista = LigarRules.opciones(o, Destino.COMERCIAL, "")
+        assertEquals(listOf("Abarrotes Sol", "Hotel Centro"), lista.map { it.nombre })
+        val padron = LigarRules.pedido(Destino.COMERCIAL, lista.first().id, "campo", false)
+        assertEquals(55L, padron.salesClientId)
+        assertNull(padron.clienteFinalId)
+        val final = LigarRules.pedido(Destino.COMERCIAL, 11, "campo", false)
+        assertEquals(11L, final.clienteFinalId)
+        assertNull(final.salesClientId)
+    }
+
+    @Test fun soloProyectosPropiosOfreceProyectoEInterna() {
+        assertEquals(Destino.entries.toList(), LigarRules.destinos(ops))
+        assertEquals(listOf(Destino.PROYECTO, Destino.INTERNO), LigarRules.destinos(ops.copy(soloProyectosPropios = true)))
+        val servicio = ops.copy(soloProyectosPropios = true, actual = LigarActualDto(destino = "SERVICIO", clientId = 3))
+        assertEquals(Destino.PROYECTO, LigarEstado.de(servicio).destino)
     }
 }
