@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 23:10 México / 17-12 05:10 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — iOS: nombres ficticios en la llamada de muestra (f702727).**
+  - El modo demo de llamadas (capturas de paridad 150-157) y `LlamadaTextosTests` usaban nombres reales del equipo. Ahora son ficticios
+    (Carla Jiménez, Alberto Gómez, Jorge Andrade, Diana Guerrero, Marisol Gil, César Domínguez, Lorenzo Acosta), mismas iniciales y orden.
+  - Pendiente: `LlamadaTextosTest.kt` de Android aún trae nombres reales (solo prueba); va en la próxima ronda de la laptop.
+  - Producción (8484203) ya trae el módulo de llamadas APAGADO y sin LiveKit: llamar responde 503 «El servidor de video aún no está instalado».
+
 - **16-12 23:05 México / 17-12 05:05 UTC (claude-code, nube, cuenta principal, hilo «Continuar el proyecto Nexara desde Chrome») — DESPLEGADO 8484203 a producción con 15 migraciones (OK de Adam, tarjeta «Desplegar ya», 04:52 UTC).**
   Desde la laptop por Remote Control: respaldo `/root/pre-migracion/nexara-20261217-despliegue-unico.dump` (174 MB, validado); pendientes exactamente las 15 migraciones de c6b2e63f..8484203; `deploy-migrar-sin-corte.sh` MIGRADO → API_LISTO → WEB_LISTO → FIN; imágenes anteriores como `:prev`. Comprobado: health 84842034, app 200, `me/board/traslados` y `users/:id/cotizaciones-abiertas` 401 sin sesión, 0 reinicios, logs de 15 min sin errores. Disco: 7.8 GB libres (90 %): limpiar imágenes viejas pronto.
   Secretos: VAULT_ENCRYPTION_KEY ya existía en el servidor (sin cambio; copia en la laptop `C:\dev\secrets\nexara\vault-encryption-key.txt`). Claves de Maps sin cambio (Adam: después). LIVEKIT_* no está en el compose: llamadas de video sin servidor. No corrió `eval:ia` (laptop con cambios de otra sesión). En el clon de la laptop hay 3 commits del API que no están en GitHub (918e5cf9b, 47a27aadb, 508367bbe): no se tocaron ni desplegaron.
