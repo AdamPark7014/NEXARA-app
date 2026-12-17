@@ -1238,7 +1238,7 @@ enum ActividadesEquipo {
 
 /// Las maneras de ver las actividades del equipo (web `VER_ACTIVIDADES`): tipo de trabajo y de qué es.
 enum ClaseDeActividad: String, CaseIterable, Identifiable {
-    case todas, campo, administrativas, proyecto, servicio, traslado, tarea
+    case todas, campo, administrativas, proyecto, servicio, comercial, traslado, tarea
 
     var id: String { rawValue }
 
@@ -1249,8 +1249,9 @@ enum ClaseDeActividad: String, CaseIterable, Identifiable {
         case .administrativas: return "Administrativas"
         case .proyecto: return "Proyecto"
         case .servicio: return "Servicio"
+        case .comercial: return "Comercial"
         case .traslado: return "Traslado"
-        case .tarea: return "Tarea"
+        case .tarea: return "Interna"
         }
     }
 
@@ -1259,8 +1260,9 @@ enum ClaseDeActividad: String, CaseIterable, Identifiable {
         switch (a.deQueEs ?? a.vertiente)?.uppercased() {
         case "PROYECTO": return .proyecto
         case "SERVICIO": return .servicio
+        case "COMERCIAL": return .comercial
         case "TRASLADO": return .traslado
-        case "TAREA", "OPERATIVO": return .tarea
+        case "TAREA", "INTERNO", "NINGUNO", "OPERATIVO": return .tarea
         default: return nil
         }
     }
@@ -1270,7 +1272,7 @@ enum ClaseDeActividad: String, CaseIterable, Identifiable {
         case .todas: return true
         case .campo: return a.clase?.uppercased() == "CAMPO"
         case .administrativas: return a.clase?.uppercased() == "ADMINISTRATIVA"
-        case .proyecto, .servicio, .traslado, .tarea: return Self.deQueEs(a) == self
+        case .proyecto, .servicio, .comercial, .traslado, .tarea: return Self.deQueEs(a) == self
         }
     }
 }

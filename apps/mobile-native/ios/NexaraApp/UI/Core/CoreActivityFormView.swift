@@ -1049,7 +1049,8 @@ struct CoreActivityFormView: View {
                     trasladoProyectoId = nuevo
                 }
             )) {
-                Text("Elige el proyecto").tag(Int?.none)
+                // Adam 17-12: «o si es solo de temas de oficina». Si la API exige proyecto, no se ofrece.
+                Text(respuesta.exigir ? "Elige el proyecto" : "De oficina (sin proyecto)").tag(Int?.none)
                 ForEach(lista) { proyecto in
                     Text(proyecto.clientName.isEmpty ? proyecto.title : "\(proyecto.title) · \(proyecto.clientName)")
                         .tag(Int?.some(proyecto.id))

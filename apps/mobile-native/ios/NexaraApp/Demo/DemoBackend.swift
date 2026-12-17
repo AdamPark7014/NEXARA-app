@@ -394,6 +394,9 @@ extension DemoStore {
             return reply(fxActivityDetail(id))
         case "timeline":
             return reply(fxTimeline(id))
+        case "ligar":
+            let r = routeLigar(method: method, activityId: id, json: json)
+            return reply(r.payload, status: r.status)
         case "acciones":
             return reply(dj([
                 "puedeCancelar": false, "puedePasar": false, "personas": [DemoJSON](),

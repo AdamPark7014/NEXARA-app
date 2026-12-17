@@ -39,7 +39,7 @@ final class TableroClaseYFaltantesTests: XCTestCase {
         XCTAssertEqual(ActividadesEquipo.filtrar([traslado, tarea], clase: .traslado).map(\.id), [1])
         XCTAssertEqual(ActividadesEquipo.filtrar([traslado, tarea], clase: .proyecto).map(\.id), [])
         XCTAssertEqual(ActividadesEquipo.etiquetas(traslado), ["De campo", "Traslado"])
-        XCTAssertEqual(ActividadesEquipo.etiquetas(tarea), ["Administrativa", "Tarea"])
+        XCTAssertEqual(ActividadesEquipo.etiquetas(tarea), ["Administrativa", "Interna"])
         XCTAssertEqual(ActividadesEquipo.lugar(traslado), "Traslado del proyecto IPADE")
     }
 

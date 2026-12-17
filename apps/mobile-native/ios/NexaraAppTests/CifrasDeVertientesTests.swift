@@ -41,6 +41,6 @@ final class CifrasDeVertientesTests: XCTestCase {
         """#)
         let cifras = CifrasDeVertientes.operativo(tablero)
         XCTAssertEqual(cifras.linea, "3 abiertas · 3 por revisar · 1 van tarde")
-        XCTAssertEqual(cifras.detalle, "Proyecto 1 · Traslado 1 · Tarea 1")
+        XCTAssertEqual(cifras.detalle, "Proyecto 1 · Traslado 1 · Interna 1")
     }
 }

@@ -585,6 +585,9 @@ struct ActivityCoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
+                    // administrativa. Solo sale a quien la API deja ligar.
+                    LigarActividadCard(actividadId: activityId) { texto in afterSuperiorAction(texto) }
                     if !lugarTitulo.isEmpty {
                         NxAgrupada { ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa) }
                     }
