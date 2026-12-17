@@ -79,6 +79,7 @@ import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { useHistorialPermitido } from "@/lib/historial-permitido";
 import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
 import { cifrasDeViaticos, filtroRapido, type FiltroRapido } from "@/lib/viaticos-bandeja";
+import DetalleViatico, { ListaBandeja } from "./DetalleViatico";
 import {
   centavosViatico as centavos,
   pesosViatico as dinero,
@@ -157,14 +158,21 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const NARROW_QUERY = "(max-width: 900px)";
 
 function useNarrowViewport() {
+  return useMedia(NARROW_QUERY);
+}
+
+/** Pantalla donde cabe la bandeja de la maqueta: lista a la izquierda y la solicitud a la derecha. */
+const BANDEJA_QUERY = "(min-width: 1280px)";
+
+function useMedia(query: string) {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia(NARROW_QUERY);
+    const mq = window.matchMedia(query);
     const sync = () => setNarrow(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
+  }, [query]);
   return narrow;
 }
 
@@ -326,6 +334,7 @@ export default function ViaticosPage() {
   const idDeEnlace = idDeUrl(searchParams.get("id"));
   const tabParam = searchParams.get("tab");
   const narrow = useNarrowViewport();
+  const caben = useMedia(BANDEJA_QUERY);
 
   const [items, setItems] = useState<Viatico[]>([]);
   const [truncated, setTruncated] = useState(false);
@@ -361,6 +370,7 @@ export default function ViaticosPage() {
   const [filter, setFilter] = useState("");
   const deferredFilter = useDeferredValue(filter);
   const [filterEstatus, setFilterEstatus] = useState("");
+  const [enPanelId, setEnPanelId] = useState<number | null>(null);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
@@ -723,6 +733,14 @@ export default function ViaticosPage() {
     setPartes([]);
     setMode("create");
   };
+  /** El mismo diálogo de autorizar, ya en «Rechazado»: pide el motivo que la persona ve. */
+  const abrirRechazo = (v: Viatico) => {
+    setSelected(v);
+    setApproveForm({ estatus: "Rechazado", comentariosAdmin: "", montoAprobado: "", montoComprobado: "" });
+    setSaveErr(null);
+    setMode("approve");
+  };
+
   const openApprove = (v: Viatico) => {
     setSelected(v);
     setApproveForm({
@@ -1180,15 +1198,7 @@ export default function ViaticosPage() {
               aria-label={`Rechazar ${nombre}`}
               onClick={(e) => {
                 e.stopPropagation();
-                setSelected(v);
-                setApproveForm({
-                  estatus: "Rechazado",
-                  comentariosAdmin: "",
-                  montoAprobado: "",
-                  montoComprobado: "",
-                });
-                setSaveErr(null);
-                setMode("approve");
+                abrirRechazo(v);
               }}
             >
               Rechazar
@@ -1631,6 +1641,14 @@ export default function ViaticosPage() {
 
   /** Sin lista que mostrar: la primera carga o un fallo sin nada previo en pantalla. */
   const listaVisible = !firstLoad && !(error && items.length === 0);
+  // Pestaña «Todos» desde 1280 px: la lista a la izquierda y la solicitud elegida a la derecha
+  // (maqueta tanda 4). Sin elegir, la primera que te toca; si no, la primera de la lista.
+  const conPanel = tab === "todos" && caben && listaVisible && filtered.length > 0;
+  const enPanel = conPanel
+    ? (filtered.find((v) => v.id === enPanelId) ??
+      filtered.find((v) => filtroRapido(v, "te_tocan", { puedeAprobar: cfg.canApprove })) ??
+      filtered[0])
+    : null;
   const listaVacia = listaVisible && filtered.length === 0;
 
   const vacioLista: ModuleEmpty = hasFilters
@@ -1690,6 +1708,7 @@ export default function ViaticosPage() {
       activeTab={tab}
       onTabChange={(id) => setTab(id as typeof tab)}
     >
+      <div className={enPanel ? s.bandeja : s.contenido}>
       {tab === "analytics" ? (
         <ListCard
           listLabel="Análisis de viáticos"
@@ -1717,6 +1736,8 @@ export default function ViaticosPage() {
               <p className={s.cargandoTexto}>Cargando viáticos…</p>
               <SkeletonRows rows={4} label="Cargando viáticos" />
             </div>
+          ) : conPanel ? (
+            <ListaBandeja filas={filtered} elegido={enPanel?.id ?? null} puedeAutorizar={cfg.canApprove} onElegir={(v) => setEnPanelId(v.id)} />
           ) : listaVisible ? (
             <DataTable
               flush
@@ -1729,6 +1750,12 @@ export default function ViaticosPage() {
           ) : null}
         </ListCard>
       )}
+      {enPanel ? (
+        <div className={s.bandejaPanel}>
+          <DetalleViatico viatico={enPanel} puedeAutorizar={cfg.canApprove} onAutorizar={(v) => openApprove(v as Viatico)} onRechazar={(v) => abrirRechazo(v as Viatico)} acciones={accionesDe(enPanel)} />
+        </div>
+      ) : null}
+      </div>
 
       {/* ── Asignar viático a varias personas de una sola captura ───────────
           Lo que el CEO llevaba tiempo pidiendo: la cuadrilla que sale el lunes

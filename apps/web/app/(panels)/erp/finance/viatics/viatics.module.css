@@ -455,3 +455,30 @@
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
 }
+
+/* Bandeja de la pestaña «Todos» (maqueta tanda 4): lista a la izquierda, solicitud elegida a la derecha.
+   Solo se arma desde 1280 px (BANDEJA_QUERY en page.tsx); abajo de eso queda la tabla de siempre. */
+.contenido {
+  display: contents;
+}
+
+.bandeja {
+  display: grid;
+  gap: var(--ui-s5);
+  align-items: start;
+  min-width: 0;
+}
+
+.bandejaPanel {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .bandeja {
+    grid-template-columns: minmax(0, 1.1fr) minmax(380px, 1fr);
+  }
+  .bandejaPanel {
+    position: sticky;
+    top: calc(var(--nx-topbar-alto, 64px) + var(--ui-s4));
+  }
+}

@@ -1,0 +1,272 @@
+/* Panel de detalle de la bandeja de Viáticos (maqueta tanda 4). Solo tokens --ui-*. */
+
+.panel {
+  display: grid;
+  gap: var(--ui-s4);
+  align-content: start;
+  padding: var(--ui-s5);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 20px;
+  background: var(--ui-surface, var(--ui-bg));
+  min-width: 0;
+}
+
+.cabeza {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-s3);
+}
+
+.cabezaTexto {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ceja {
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--ui-font-display, inherit);
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+}
+
+.monto {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  flex: none;
+}
+
+.monto strong {
+  font-size: 24px;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.monto span {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.cadena {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cadena li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+/* La línea entre pasos: va de este punto al siguiente. */
+.cadena li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ui-border-subtle);
+}
+
+.cadena li[data-estado="hecho"]:not(:last-child)::after {
+  background: var(--ui-brand);
+}
+
+.punto {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-fg-3) 60%, transparent);
+  font-size: 14px;
+  color: #fff;
+}
+
+[data-estado="hecho"] > .punto {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand);
+}
+
+[data-estado="actual"] > .punto {
+  border: 2px solid var(--ui-brand);
+  box-shadow: inset 0 0 0 4px var(--ui-surface, var(--ui-bg)), inset 0 0 0 10px var(--ui-brand);
+}
+
+[data-estado="rechazado"] > .punto {
+  border-color: var(--ui-danger, #dc2626);
+  background: var(--ui-danger, #dc2626);
+}
+
+.pasoTexto {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+[data-estado="actual"] > .pasoTexto {
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.desglose {
+  display: grid;
+  margin: 0;
+}
+
+.desglose > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  padding: var(--ui-s2) 0;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.desglose > div:first-child {
+  border-top: 0;
+}
+
+.desglose dt {
+  color: var(--ui-fg);
+}
+
+.desglose dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cargo {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-bg-2);
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.cargoIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 18px;
+  color: #fff;
+  background: var(--ui-accent-sky, #0284c7);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ui-s2);
+}
+
+.nota {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.accionesExtra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+}
+
+.lista {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: var(--ui-s3);
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-bg-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fila:hover {
+  background: var(--ui-hover);
+}
+
+.fila:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+.fila[aria-current="true"] {
+  border-color: var(--ui-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-brand) 18%, transparent);
+}
+
+.filaTexto {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.filaTexto strong,
+.filaTexto span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filaTexto strong {
+  color: var(--ui-fg);
+}
+
+.filaTexto span {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.filaFin {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  flex: none;
+}
+
+.filaFin strong {
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}

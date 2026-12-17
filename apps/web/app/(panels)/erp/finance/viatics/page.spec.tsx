@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import ViaticosPage from "./page";
 
@@ -271,5 +271,27 @@ describe("bandeja de viáticos como la maqueta (pestaña Todos)", () => {
     expect(within(cifras).getByText("$400")).toBeTruthy();
     await user.click(within(chips).getByRole("button", { name: /Falta comprobar/ }));
     expect(await screen.findAllByText("Casetas Puebla")).not.toHaveLength(0);
+  });
+});
+
+describe("panel de detalle en la pestaña Todos (maqueta)", () => {
+  it("con pantalla ancha, la solicitud elegida se ve a la derecha con su cadena", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...original(q), matches: q === "(min-width: 1280px)" })) as typeof window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = original;
+    });
+    servidor();
+    const user = userEvent.setup();
+    render(<ViaticosPage />);
+    await user.click(await screen.findByRole("tab", { name: "Todos" }));
+    const panel = await screen.findByRole("region", { name: "Casetas Puebla" });
+    expect(within(panel).getByRole("list", { name: "Cadena de aprobación" })).toBeTruthy();
+    expect(within(panel).getByText("Autorizado: falta el depósito.")).toBeTruthy();
+    // La lista de la izquierda es compacta, como la maqueta: un renglón por solicitud que se elige.
+    const lista = screen.getByRole("list", { name: "Solicitudes de viáticos" });
+    const fila = within(lista).getByRole("button", { name: /Casetas Puebla/ });
+    expect(fila.getAttribute("aria-current")).toBe("true");
+    expect(within(fila).getByText("Falta comprobar")).toBeTruthy();
   });
 });
