@@ -132,7 +132,8 @@ function servidor(opciones: {
     parches: () => llamadas.filter((l) => l.method === "PATCH"),
     /** Solo los guardados de la cabecera (PATCH proyectos/7), sin el cambio de estado. */
     cabecera: () => llamadas.filter((l) => l.method === "PATCH" && l.url.endsWith("proyectos/7")),
-    lecturas: () => llamadas.filter((l) => l.method === "GET" && l.url.endsWith("proyectos/7")),
+    // Solo las lecturas del proyecto: «Dinero del proyecto» del Resumen lee `/costos/proyectos/7` aparte.
+    lecturas: () => llamadas.filter((l) => l.method === "GET" && l.url.endsWith("proyectos/7") && !l.url.includes("/costos/")),
   };
 }
 

@@ -1,0 +1,130 @@
+/* «Equipo y su papel» y «Dinero del proyecto» (maqueta del proyecto, tanda 2). Solo tokens --ui-*. */
+
+.equipo {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  min-height: 56px;
+  padding: var(--ui-s2) 0;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.persona:first-child {
+  border-top: 0;
+}
+
+.foto {
+  flex: none;
+}
+
+.quien {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quien strong {
+  color: var(--ui-fg);
+  font-size: var(--ui-fs-body);
+}
+
+.quien span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.agregar {
+  justify-self: start;
+  margin-top: var(--ui-s3);
+}
+
+.tituloDinero {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.icono {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 18px;
+  color: var(--ui-accent-wine, #b4235a);
+  background: color-mix(in srgb, var(--ui-accent-wine, #b4235a) 14%, transparent);
+}
+
+.dinero {
+  display: grid;
+  gap: var(--ui-s2);
+}
+
+.fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  color: var(--ui-fg-2, var(--ui-fg));
+}
+
+.fila strong {
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.de {
+  color: var(--ui-fg-3);
+}
+
+.barra {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ui-border-subtle);
+  overflow: hidden;
+}
+
+.barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-brand);
+}
+
+.barra[data-pasado] > span {
+  background: var(--ui-warning, #d97706);
+}
+
+.nota {
+  margin: 0;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.confidencial {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  margin: var(--ui-s2) 0 0;
+  padding: var(--ui-s2) var(--ui-s3);
+  border: 1px dashed var(--ui-border-subtle);
+  border-radius: 12px;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-fs-meta);
+}
+
+.confidencial strong {
+  color: var(--ui-fg);
+}

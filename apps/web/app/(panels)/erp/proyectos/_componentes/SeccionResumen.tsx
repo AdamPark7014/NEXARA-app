@@ -42,6 +42,7 @@ import { toneDe } from "./tono";
 import type { SeccionProps } from "./tipos";
 import CronologiaPorDia from "./CronologiaPorDia";
 import ParaCerrar from "./ParaCerrar";
+import { DineroDelProyecto, EquipoYSuPapel } from "./EquipoYDinero";
 import styles from "./secciones.module.css";
 
 type FormCabecera = {
@@ -145,7 +146,20 @@ function diferencia(plan?: string | null, real?: string | null, verbo = "llegó"
   return d > 0 ? `${verbo} ${d} día${d === 1 ? "" : "s"} tarde` : `${verbo} ${-d} día${d === -1 ? "" : "s"} antes`;
 }
 
-export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, personas, mutar, recargar, irA }: SeccionProps) {
+export default function SeccionResumen({
+  proyecto: p,
+  token,
+  hoy,
+  ocupado,
+  personas,
+  mutar,
+  recargar,
+  irA,
+  veCostos = false,
+}: SeccionProps & {
+  /** Quien puede ver los costos del proyecto (la página ya lo calcula; la API revisa lo mismo). */
+  veCostos?: boolean;
+}) {
   const [editando, setEditando] = useState(false);
   const [f, setF] = useState<FormCabecera>(() => formDe(p));
   const [errores, setErrores] = useState<string[]>([]);
@@ -297,6 +311,11 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
       {p.status !== "CANCELLED" ? <CronologiaPorDia actividades={p.activities} hoy={hoy} proyecto={p.title} irA={irA} /> : null}
 
       {p.status !== "CANCELLED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
+
+      <div className={styles.dosColumnas}>
+        <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={irA} />
+        {veCostos ? <DineroDelProyecto token={token} proyectoId={p.id} irA={irA} /> : null}
+      </div>
 
       {p.fuente && p.fuenteRef ? (
         <p className={styles.ayuda} data-testid="proyecto-origen">

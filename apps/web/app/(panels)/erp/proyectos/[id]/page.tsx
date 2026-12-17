@@ -789,7 +789,7 @@ export default function ProyectoDetallePage() {
             <p className={styles.tenue}>Inicia sesión para ver el proyecto.</p>
           ) : pestana === "resumen" ? (
             <>
-              <SeccionResumen {...seccion} />
+              <SeccionResumen {...seccion} veCostos={veCostos} />
               {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
               {acciones.some((a) => a.peligro) ? (
                 <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">
