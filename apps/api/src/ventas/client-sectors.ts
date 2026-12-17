@@ -30,7 +30,7 @@ const SECTOR_MATRIX: Record<string, ClientSectorCode[]> = {
   [ORG_EMAILS.luis]: ['CORPORATIVO'],
   [ORG_EMAILS.david]: ['PROYECTO', 'COMERCIAL'],
   [ORG_EMAILS.josue]: ['PROYECTO', 'COMERCIAL'],
-  [ORG_EMAILS.monica]: ['PROYECTO', 'COMERCIAL'],
+  [ORG_EMAILS.monica]: ['PROYECTO', 'CORPORATIVO', 'COMERCIAL'],
   [ORG_EMAILS.daniela]: ['COMERCIAL'],
 };
 

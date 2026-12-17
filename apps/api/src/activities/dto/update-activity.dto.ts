@@ -1,9 +1,9 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { VersionEsperada } from '../../common/edicion-simultanea/version-esperada.js';
 import { CreateActivityDto } from './create-activity.dto.js';
 
-export class UpdateActivityDto extends PartialType(CreateActivityDto) {
+export class UpdateActivityDto extends PartialType(OmitType(CreateActivityDto, ['trasladoDe'] as const)) {
   /**
    * El `updatedAt` de la actividad tal como lo cargó quien edita (texto ISO). Opcional: sin él no se comprueba
    * nada. Nunca se guarda (ver `common/edicion-simultanea`).

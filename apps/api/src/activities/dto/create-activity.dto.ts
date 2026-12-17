@@ -71,6 +71,14 @@ export class CreateActivityDto {
   @IsInt()
   projectId?: number;
 
+  /**
+   * Traslado de oficina (Adam, 17-12-2026: «de qué servicio o proyecto, o si es solo de temas de oficina»): se guarda
+   * sin proyecto ni cliente aunque `traslados.exigir_destino` esté en 1. No se guarda en la base.
+   */
+  @IsOptional()
+  @IsIn(['INTERNO'])
+  trasladoDe?: 'INTERNO';
+
   @IsOptional()
   @IsString()
   @MaxLength(160, { message: 'El nombre de la sucursal no puede pasar de 160 caracteres' })

@@ -2,7 +2,7 @@ import type { ClientSector } from "@/lib/client-sectors";
 
 const NOMBRE_CORTO: Record<ClientSector, string> = {
   PROYECTO: "Proyecto",
-  CORPORATIVO: "Corporativo",
+  CORPORATIVO: "De servicio",
   COMERCIAL: "Comercial",
 };
 

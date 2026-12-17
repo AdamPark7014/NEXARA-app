@@ -31,8 +31,8 @@ describe('equipo-alcance', () => {
     expect(alcanzaA({ id: 1, email: 'gerencia@nexara.com.mx', roleKey: 'ceo' }, users, 16)).toBe(true);
   });
 
-  it('en la pizarra de otros, Luis solo ve servicios; los demás todo', () => {
-    expect(tiposVisibles(luis)).toEqual(['servicio']);
+  it('Luis supervisa todas las actividades: en la pizarra de otros ve todo, como los demás (Adam, 17-12-2026)', () => {
+    expect(tiposVisibles(luis)).toBeNull();
     expect(tiposVisibles(david)).toBeNull();
     expect(tiposVisibles({ id: 1, email: 'gerencia@nexara.com.mx', roleKey: 'ceo' })).toBeNull();
   });

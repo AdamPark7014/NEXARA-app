@@ -137,16 +137,16 @@ describe('KpisEquipoService', () => {
     }
   });
 
-  it('el detalle trae los días y esconde el título de actividades de otra área', async () => {
+  it('el detalle trae los días y, como Luis ya supervisa todo (17-12-2026), el título de cada actividad', async () => {
     const { service } = build();
-    // Luis solo coordina servicios: la 101 (proyecto) cuenta tiempo, pero sin título.
+    // Luis supervisa todas las actividades (Adam, 17-12-2026): la 101 (proyecto) ya sale con su título.
     const luis = { id: 10, email: 'direccion.operaciones@nexara.com.mx', roleKey: 'dir_operaciones' };
     const res = await service.getPersona(luis, 7, 20, { desde: '2026-09-15', hasta: '2026-09-15' });
     expect(res.dias).toHaveLength(1);
     expect(res.dias[0].tramos?.productivo.length).toBe(1);
     expect(res.dias[0].actividades?.map((a) => [a.activityId, a.titulo])).toEqual([
       [100, 'Mantenimiento'],
-      [101, 'Actividad de otra área'],
+      [101, 'Proyecto CCTV'],
     ]);
   });
 

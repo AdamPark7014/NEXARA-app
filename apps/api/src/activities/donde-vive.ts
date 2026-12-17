@@ -23,6 +23,8 @@ export type PedidoDondeVive = {
   clientId?: number | null;
   /** Cliente comercial (`ClienteFinal`, el de Operativo › Clientes). */
   clienteFinalId?: number | null;
+  /** Cliente comercial del padrón (Ventas) que aún no tiene su cliente final: se crea al ligar. */
+  salesClientId?: number | null;
   /** Si no viene, la actividad conserva su tipo. */
   clase?: ClaseActividad | null;
 };
@@ -52,7 +54,7 @@ export function planDondeVive(pedido: PedidoDondeVive, antes: ActividadAntes, en
     if (!pedido.clientId || !encontrados.cliente) throw new BadRequestException('Elige el cliente del servicio.');
     clientId = encontrados.cliente.id;
   } else if (pedido?.destino === 'COMERCIAL') {
-    if (!pedido.clienteFinalId || !encontrados.comercial) throw new BadRequestException('Elige el cliente comercial.');
+    if (!(pedido.clienteFinalId || pedido.salesClientId) || !encontrados.comercial) throw new BadRequestException('Elige el cliente comercial.');
     clienteFinalId = encontrados.comercial.id;
   } else if (pedido?.destino !== 'INTERNO' && pedido?.destino !== 'NINGUNO') {
     throw new BadRequestException('Di si es de un proyecto, de un cliente de servicio, de un cliente comercial o interna.');

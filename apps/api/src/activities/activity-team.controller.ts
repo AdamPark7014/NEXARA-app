@@ -167,7 +167,7 @@ export class ActivityReassignController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.opcionesParaLigar(activityId, { id: Number(user?.id), email: user?.email ?? null }, companyId);
+    return this.service.opcionesParaLigar(activityId, quienLiga(user), companyId);
   }
 
   /**
@@ -182,7 +182,7 @@ export class ActivityReassignController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.service.ligar(activityId, body ?? ({} as any), { id: Number(user?.id), email: user?.email ?? null }, companyId);
+    return this.service.ligar(activityId, body ?? ({} as any), quienLiga(user), companyId);
   }
 
   /** Acciones de superior disponibles para quien consulta: cancelar y a quién puede reemplazar. */
@@ -222,4 +222,17 @@ export class ActivityReassignController {
   ) {
     return this.service.buildTimeline(activityId, companyId);
   }
+}
+
+/** Lo que el servicio necesita de quien liga: su cadena (id, correo) y, para ver comerciales del padrón, rol y permisos. */
+function quienLiga(user: any) {
+  return {
+    id: Number(user?.id),
+    email: user?.email ?? null,
+    roleKey: user?.roleKey ?? null,
+    isSuperAdmin: Boolean(user?.isSuperAdmin),
+    permissions: Array.isArray(user?.permissions) ? user.permissions : [],
+    orgRoleKey: user?.orgRoleKey ?? null,
+    role: user?.role ?? null,
+  };
 }

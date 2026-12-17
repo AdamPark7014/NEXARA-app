@@ -517,8 +517,9 @@ export default function ClienteDetallePage() {
   // La pestaña existe solo si hay cliente de operación Y la API ya dijo que se puede ver.
   const clienteDeOperacion = historialPermitido ? idClienteDeOperacion : null;
   const pestanaVista: Pestana = pestana === "historial" && !clienteDeOperacion ? "proyectos" : pestana;
-  // Quien lleva proyectos en su área, o quien administra el padrón, arranca uno desde aquí.
-  const puedeCrearProyecto = mySectors.includes("PROYECTO") || permisos.puedeAgregar;
+  // Quien lleva clientes (de cualquier tipo, también solo comerciales: Adam 17-12-2026) o administra el padrón
+  // arranca un proyecto desde aquí; el cliente queda también como cliente de proyecto.
+  const puedeCrearProyecto = mySectors.length > 0 || permisos.puedeAgregar;
   const puedeAbrirProyectos = canUserAccessPath(user, "/erp/proyectos/nuevo");
   const vigentes = projects.filter((p) => p.status !== "CANCELLED" && p.status !== "COMPLETED").length;
   const errorNombre = intentoGuardar && edit.name.trim().length < 2 ? "Escribe el nombre comercial" : undefined;

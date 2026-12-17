@@ -132,13 +132,21 @@ describe('OperationalProjectsService: abrir un proyecto no destapa clientes del 
     expect(prisma.salesClientSector.create).not.toHaveBeenCalled();
   });
 
-  it('alta rápida: el vendedor dueño lo ve, pero sumarle PROYECTO es editar el padrón: se rechaza con el motivo', async () => {
-    const { service, prisma } = servicio(comercialAjeno);
-    await expect(service.quickCreate({ title: 'Obra norte', salesClientId: 4 }, vendedor, 7)).rejects.toThrow(
-      /aún no es cliente de proyecto/,
-    );
-    expect(prisma.operationalProject.create).not.toHaveBeenCalled();
-    expect(prisma.salesClientSector.create).not.toHaveBeenCalled();
+  it('alta rápida: quien lleva el comercial (aunque solo lleve comerciales) le abre el proyecto y queda de proyecto', async () => {
+    // Adam, 17-12-2026: «quien maneje puros clientes comerciales aun así debe poder crear proyectos» («Sí, los cuatro»).
+    const { service, prisma, creado } = servicio(comercialAjeno);
+    await expect(service.quickCreate({ title: 'Obra norte', salesClientId: 4 }, vendedor, 7)).resolves.toEqual(creado);
+    expect(prisma.operationalProject.create).toHaveBeenCalledTimes(1);
+    expect(prisma.salesClientSector.create).toHaveBeenCalledWith({
+      data: { salesClientId: 4, sector: 'PROYECTO', companyId: 7 },
+    });
+  });
+
+  it('alta rápida: Daniela (su correo solo lleva comerciales) abre proyecto a un comercial suyo', async () => {
+    const daniela = { id: 99, email: 'daniela.hernandez@nexara.com.mx', roleKey: 'administrativo', isClient: false, isBranchUser: false };
+    const { service, prisma, creado } = servicio(comercialAjeno);
+    await expect(service.quickCreate({ title: 'Obra norte', salesClientId: 4 }, daniela, 7)).resolves.toEqual(creado);
+    expect(prisma.salesClientSector.create).toHaveBeenCalledTimes(1);
   });
 
   it('alta rápida: si el cliente ya es de proyecto, quien crea actividades le abre el proyecto sin permiso extra', async () => {

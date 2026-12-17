@@ -69,6 +69,39 @@ describe('alta de un traslado: siempre de un proyecto o servicio', () => {
     expect(soloCliente.prisma.activity.create.mock.calls[0][0].data).toMatchObject({ clientId: 7 });
   });
 
+  it('«De oficina» se guarda sin proyecto aunque se exija destino, y la marca no llega a la base', async () => {
+    const { servicio, prisma } = preparar(1);
+    await expect(servicio.create({ ...base, titulo: 'Traslado a la oficina', trasladoDe: 'INTERNO' } as any, 7)).rejects.toThrow('alto');
+    expect(prisma.operationalProject.findMany).not.toHaveBeenCalled();
+    const data = prisma.activity.create.mock.calls[0][0].data;
+    expect(data.projectId).toBeUndefined();
+    expect(data.clientId).toBeUndefined();
+    expect(data).not.toHaveProperty('trasladoDe');
+  });
+
+  it('«De oficina» no se mezcla con un proyecto o un cliente', async () => {
+    const { servicio, prisma } = preparar(1);
+    await expect(
+      servicio.create({ ...base, titulo: 'Traslado Tlaxcala', trasladoDe: 'INTERNO', projectId: 11 } as any, 7),
+    ).rejects.toThrow('Un traslado de oficina no lleva proyecto ni cliente.');
+    expect(prisma.activity.create).not.toHaveBeenCalled();
+  });
+
+  it('el traslado de un cliente de servicio o de un cliente comercial ya tiene dueño', async () => {
+    const servicioCli = preparar(1);
+    await expect(servicioCli.servicio.create({ ...base, titulo: 'Traslado a la planta', clientId: 7 }, 7)).rejects.toThrow('alto');
+    expect(servicioCli.prisma.activity.create.mock.calls[0][0].data).toMatchObject({ clientId: 7 });
+    const comercial = preparar(1);
+    await expect(comercial.servicio.create({ ...base, titulo: 'Traslado a la planta', clienteFinalId: 3 } as any, 7)).rejects.toThrow('alto');
+    expect(comercial.prisma.operationalProject.findMany).not.toHaveBeenCalled();
+    expect(comercial.prisma.activity.create.mock.calls[0][0].data).toMatchObject({ clienteFinalId: 3 });
+  });
+
+  it('sin dueño, el mensaje ofrece «De oficina»', async () => {
+    const { servicio } = preparar(1);
+    await expect(servicio.create({ ...base, titulo: 'Traslado a la planta' }, 7)).rejects.toThrow('«De oficina»');
+  });
+
   it('una actividad que no es traslado no se toca', async () => {
     const { servicio, prisma } = preparar();
     await expect(servicio.create({ ...base, titulo: 'Revisar NVR de Tlaxcala' }, 7)).rejects.toThrow('alto');

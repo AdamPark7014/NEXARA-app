@@ -1,7 +1,7 @@
 import { ProyectosIncompletosService } from '../projects/proyectos-incompletos.service.js';
 import { Optional as ProyectoOptional } from '@nestjs/common';
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { esNombreDeRelleno, sectoresDelCliente } from '../ventas/client-sectors.js';
+import { esNombreDeRelleno } from '../ventas/client-sectors.js';
 import { evaluarCompletitud, mensajeFaltantes } from './proyecto-completitud.js';
 import { normalizarFuenteRef } from './proyecto-nas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -12,7 +12,7 @@ import { CreateOperationalProjectDto, UpdateOperationalProjectDto, ProjectStatus
 import { salesPatchFromOps, opsStatusToSales } from '../common/project-handoff.js';
 import { resolveRequiredCompanyId, companyWhere, requireCompanyId, assertCompanyAccess } from '../common/tenant/tenant-scope.js';
 import { canDeleteOrDeactivateClient, type ClientActor } from '../ventas/client-permissions.js';
-import { assertPuedeVerCliente, porQueNoSumaTipo, type ActorDelPadron } from '../ventas/client-access.js';
+import { assertPuedeVerCliente, type ActorDelPadron } from '../ventas/client-access.js';
 import { marcarClienteDeProyectoSinFallar } from './cliente-de-proyecto.js';
 import {
   esEstadoProyecto,
@@ -329,13 +329,9 @@ export class OperationalProjectsService {
       include: { sectors: { select: { sector: true } } },
     });
     assertCompanyAccess(sales, tenantId, 'Cliente');
+    // Quien ve al cliente le abre el proyecto, aunque solo lleve comerciales (Adam, 17-12-2026, «Sí, los cuatro»):
+    // `marcarClienteDeProyecto` le suma el tipo Proyecto con la misma puerta de la ficha.
     assertPuedeVerCliente(sales, user);
-    if (!sectoresDelCliente(sales).includes('PROYECTO')) {
-      const motivo = await porQueNoSumaTipo(this.prisma, sales, user, 'PROYECTO');
-      if (motivo) {
-        throw new ForbiddenException(`Este cliente aún no es cliente de proyecto. ${motivo}`);
-      }
-    }
     const serviceClientId = await this.ensureServiceClientForProject(sales, tenantId);
     return this.create(
       {

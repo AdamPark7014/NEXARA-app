@@ -17,11 +17,13 @@ const PROYECTOS = [
   { id: 13, title: "Renovación CCTV", status: "ACTIVE", client: { id: 7, name: "IPADE" } },
 ];
 
+const SERVICIO = [{ id: 40, nombre: "TaskUs" }];
+
 function pintar(titulo: string) {
   const onChange = vi.fn();
   function Formulario() {
     const [value, setValue] = React.useState("");
-    return <TrasladoDestino token="tok" titulo={titulo} proyectos={PROYECTOS} value={value} onChange={(v) => { onChange(v); setValue(v); }} esperaMs={0} />;
+    return <TrasladoDestino token="tok" titulo={titulo} proyectos={PROYECTOS} clientesServicio={SERVICIO} value={value} onChange={(v) => { onChange(v); setValue(v); }} esperaMs={0} />;
   }
   render(<Formulario />);
   return { onChange };
@@ -39,7 +41,7 @@ describe("De qué proyecto es el traslado", () => {
     const { onChange } = pintar("Traslado Tlaxcala");
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("11"));
     expect(await screen.findByText(/Lo propuso el título: Proyecto «Videovigilancia planta Tlaxcala» de Ánfora Industrial/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("¿De qué proyecto es este traslado?"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("¿De qué es este traslado?"), { target: { value: "12" } });
     expect(onChange).toHaveBeenLastCalledWith("12");
   });
 
@@ -51,15 +53,30 @@ describe("De qué proyecto es el traslado", () => {
     });
     const { onChange } = pintar("Traslado IPADE");
     expect(await screen.findByText("Parece de IPADE: elige cuál de sus proyectos.")).toBeTruthy();
-    const opciones = Array.from((screen.getByLabelText("¿De qué proyecto es este traslado?") as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(opciones).toEqual(["Elige el proyecto", "Migración Centro de monitoreo · IPADE", "Renovación CCTV · IPADE", "Otro cliente…"]);
+    const opciones = Array.from((screen.getByLabelText("¿De qué es este traslado?") as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(opciones).toEqual(["Elige de qué es", "Migración Centro de monitoreo · IPADE", "Renovación CCTV · IPADE", "Otro cliente…"]);
     expect(onChange).not.toHaveBeenCalled();
   });
 
   it("sin pista, pide el proyecto y explica cómo escribir el título", async () => {
     api.fetchPropuestaDeTraslado.mockResolvedValue({ esTraslado: true, exigir: true, propuesta: null });
     pintar("Traslado a la planta");
-    expect(await screen.findByText(/Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto/)).toBeTruthy();
+    expect(await screen.findByText(/Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina»/)).toBeTruthy();
+  });
+
+  it("Adam 17-12: además del proyecto, un cliente de servicio o «De oficina»", async () => {
+    api.fetchPropuestaDeTraslado.mockResolvedValue({ esTraslado: true, exigir: true, propuesta: null });
+    const { onChange } = pintar("Traslado a la planta");
+    const select = (await screen.findByLabelText("¿De qué es este traslado?")) as HTMLSelectElement;
+    const opciones = Array.from(select.options).map((o) => o.textContent);
+    expect(opciones).toContain("TaskUs · cliente de servicio");
+    expect(opciones).toContain("De oficina (interno)");
+    fireEvent.change(select, { target: { value: "s:40" } });
+    expect(onChange).toHaveBeenLastCalledWith("s:40");
+    expect(await screen.findByText("Su pasaje y sus gastos entran al cliente de servicio TaskUs.")).toBeTruthy();
+    fireEvent.change(select, { target: { value: "oficina" } });
+    expect(onChange).toHaveBeenLastCalledWith("oficina");
+    expect(await screen.findByText("De oficina: sin proyecto ni cliente, su pasaje queda en Operativo.")).toBeTruthy();
   });
 
   it("si el título no es un traslado no enseña nada", async () => {

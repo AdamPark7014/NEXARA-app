@@ -28,7 +28,7 @@ export const CLIENT_SECTOR_META: Record<
   },
   CORPORATIVO: {
     slug: "corporativo",
-    title: "Clientes corporativos",
+    title: "Clientes de servicio",
     help: "Los clientes de servicio, incluidos los que se dieron de alta rápido al crear una actividad. Aquí se completan sus datos.",
     icon: "corporativo",
   },
@@ -53,7 +53,7 @@ const SECTOR_MATRIX: Record<string, ClientSector[]> = {
   [ORG_EMAILS.luis]: ["CORPORATIVO"],
   [ORG_EMAILS.david]: ["PROYECTO", "COMERCIAL"],
   [ORG_EMAILS.josue]: ["PROYECTO", "COMERCIAL"],
-  [ORG_EMAILS.monica]: ["PROYECTO", "COMERCIAL"],
+  [ORG_EMAILS.monica]: ["PROYECTO", "CORPORATIVO", "COMERCIAL"],
   [ORG_EMAILS.daniela]: ["COMERCIAL"],
 };
 

@@ -15,7 +15,7 @@
  * y el cliente conserva sus tipos: se lo suma después quien administra el padrón, desde la
  * ficha. Así un comercial ajeno no se destapa por abrirle un proyecto.
  */
-import { porQueNoSumaTipo, type ActorDelPadron } from '../ventas/client-access.js';
+import { porQueNoVeCliente, type ActorDelPadron } from '../ventas/client-access.js';
 
 type ClienteDelPadron = {
   id: number;
@@ -77,8 +77,9 @@ export async function marcarClienteDeProyecto(
 
   for (const cliente of delPadron) {
     if ((cliente.sectors ?? []).some((s) => s.sector === 'PROYECTO')) continue;
-    // La misma puerta que la ficha: quien no puede sumarle el tipo no lo destapa desde Proyectos.
-    if (await porQueNoSumaTipo(prisma, cliente, actor, 'PROYECTO')) continue;
+    // Abrirle un proyecto lo vuelve de proyecto si quien lo abre ve su ficha (Adam, 17-12-2026: quien lleva
+    // solo comerciales también abre proyectos). Un comercial ajeno que no ve no se destapa desde Proyectos.
+    if (!actor || porQueNoVeCliente(cliente, actor)) continue;
     await db.salesClientSector.create({
       data: { salesClientId: cliente.id, sector: 'PROYECTO', companyId: cliente.companyId },
     });

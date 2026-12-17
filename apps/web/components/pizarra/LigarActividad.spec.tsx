@@ -21,6 +21,8 @@ const OPCIONES = {
   ],
   clientesServicio: [],
   clientesComerciales: [{ id: 8, nombre: "Hotel Centro" }],
+  clientesDelPadron: [{ salesClientId: 70, nombre: "Bodega Norte" }],
+  soloProyectosPropios: false,
 };
 
 /**
@@ -77,5 +79,24 @@ describe("Ligar una actividad", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Solo quien la tiene/);
     expect(listo).not.toHaveBeenCalled();
+  });
+
+  it("los comerciales del padrón salen junto a los de Operativo y se ligan por su ficha", async () => {
+    render(<LigarActividad actividadId={7} titulo="Entrega de 100 equipos" onCerrar={vi.fn()} onListo={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cliente comercial" }));
+    const lista = screen.getByRole("radiogroup", { name: "Clientes comerciales" });
+    expect(within(lista).getAllByRole("radio").map((r) => r.textContent)).toEqual(["Bodega Norte", "Hotel Centro"]);
+    fireEvent.click(within(lista).getByRole("radio", { name: /Bodega Norte/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(api.ligar).toHaveBeenCalledWith("t", 7, { destino: "COMERCIAL", salesClientId: 70, clase: "administrativa" }),
+    );
+  });
+
+  it("el project manager fuera de la actividad solo ve Proyecto e Interna", async () => {
+    api.opciones.mockResolvedValue({ ...OPCIONES, soloProyectosPropios: true, clientesComerciales: [], clientesDelPadron: [] });
+    render(<LigarActividad actividadId={7} titulo="x" onCerrar={vi.fn()} onListo={vi.fn()} />);
+    const grupo = await screen.findByRole("group", { name: "De qué es" });
+    expect(within(grupo).getAllByRole("button").map((b) => b.textContent)).toEqual(["Proyecto", "Interna"]);
   });
 });

@@ -141,17 +141,12 @@ export function alcanzaA(
 }
 
 /**
- * Tipos de actividad (`coreKind`) que un coordinador ve del trabajo de *otras*
- * personas en la pizarra; `null` = todos. Luis coordina servicios ajenos: en el
- * tablero no le salen proyectos, obras ni tareas de instalación de su gente.
- *
- * No recorta la cola personal (`GET /me/activities`). Lo que le asignaron a él
- * —tarea, proyecto, comercial o servicio, y aunque venga de otro departamento—
- * es suyo y tiene que aparecer en su lista y en sus contadores.
+ * Tipos de actividad (`coreKind`) que un coordinador ve del trabajo de *otras* personas en la pizarra; `null` = todos.
+ * Desde el 17-12-2026 nadie tiene recorte: Luis era «solo servicios» y Adam lo confirmó como supervisor de todas las
+ * actividades («Sí, los cuatro»). Ver actividades no le abre dinero de proyectos ni cotizaciones (`visibilidad/`).
+ * Se deja la tabla por si vuelve a hacer falta un recorte por persona.
  */
-const TIPOS_POR_CORREO: Record<string, string[]> = {
-  'direccion.operaciones@nexara.com.mx': ['servicio'],
-};
+const TIPOS_POR_CORREO: Record<string, string[]> = {};
 
 export function tiposVisibles(viewer: Alcanzador): string[] | null {
   if (esDeTodaLaEmpresa(viewer)) return null;

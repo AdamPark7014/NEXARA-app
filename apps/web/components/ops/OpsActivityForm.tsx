@@ -25,7 +25,7 @@ import { useCronometroProceso, type Cronometro } from "@/lib/cronometro-proceso"
 import EvidenciaCamposEditor from "@/components/ops/EvidenciaCamposEditor";
 import HerramientasChecklistEditor from "@/components/ops/HerramientasChecklistEditor";
 import AvisoGuardia from "@/components/asistencias/AvisoGuardia";
-import TrasladoDestino, { pareceTraslado } from "@/components/ops/TrasladoDestino";
+import TrasladoDestino, { destinoDeTraslado, pareceTraslado } from "@/components/ops/TrasladoDestino";
 import {
   definirCamposEvidencia,
   hayErrores,
@@ -485,6 +485,23 @@ export default function OpsActivityForm({
   // Etapas y ventana del proyecto elegido: de ahí sale el periodo por omisión.
   const [sinProyectoExplicito, setSinProyectoExplicito] = useState(false);
   const [trasladoProyectoId, setTrasladoProyectoId] = useState("");
+  // Un traslado puede ser de un cliente de servicio aunque la actividad no sea de servicio: se cargan una vez.
+  const pidioServicioParaTraslado = useRef(false);
+  const esTrasladoNuevo = !isEdit && pareceTraslado(form.titulo);
+  useEffect(() => {
+    if (!esTrasladoNuevo || !token || pidioServicioParaTraslado.current || clientesCorporativos.length) return;
+    pidioServicioParaTraslado.current = true;
+    listSalesClients(token, { sector: "CORPORATIVO" })
+      .then((rows) => setClientesCorporativos((prev) => (prev.length ? prev : rows)))
+      .catch(() => undefined);
+  }, [esTrasladoNuevo, token, clientesCorporativos.length]);
+  const clientesServicioDeTraslado = useMemo(
+    () =>
+      clientesCorporativos
+        .filter((c) => Number(c.serviceClientId) > 0)
+        .map((c) => ({ id: Number(c.serviceClientId), nombre: c.name })),
+    [clientesCorporativos],
+  );
   const proyectosDelCliente = activeProjects.filter((p) => String(p.client.id) === form.clientId);
   useEffect(() => { setSinProyectoExplicito(false); }, [form.clientId]);
   useEffect(() => {
@@ -737,11 +754,12 @@ export default function OpsActivityForm({
       userId: user.id,
       isEdit,
     });
-    // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió.
-    const trasladoProyecto = !isEdit && form.projectMode !== "with_project" && pareceTraslado(form.titulo)
-      ? activeProjects.find((p) => String(p.id) === trasladoProyectoId)
-      : undefined;
-    if (trasladoProyecto) Object.assign(payload, { projectId: trasladoProyecto.id, clientId: trasladoProyecto.client.id });
+    // Traslado sin proyecto en el formulario: el proyecto que propuso el título o el que la persona eligió, un
+    // cliente de servicio o «De oficina» (Adam, 17-12-2026).
+    const trasladoDestino = !isEdit && form.projectMode !== "with_project" && pareceTraslado(form.titulo)
+      ? destinoDeTraslado(trasladoProyectoId, activeProjects)
+      : null;
+    if (trasladoDestino) Object.assign(payload, trasladoDestino);
 
     if (enviandoRef.current) return;
     enviandoRef.current = true;
@@ -1435,7 +1453,14 @@ export default function OpsActivityForm({
                 />
               </Field>
               {!isEdit && form.projectMode !== "with_project" && token ? (
-                <TrasladoDestino token={token} titulo={form.titulo} proyectos={activeProjects} value={trasladoProyectoId} onChange={setTrasladoProyectoId} />
+                <TrasladoDestino
+                  token={token}
+                  titulo={form.titulo}
+                  proyectos={activeProjects}
+                  clientesServicio={clientesServicioDeTraslado}
+                  value={trasladoProyectoId}
+                  onChange={setTrasladoProyectoId}
+                />
               ) : null}
               {!(tone === "core" && forcedTicketType) && (
                 <Field label="Tipo">

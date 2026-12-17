@@ -7,7 +7,7 @@ import { nombreSector } from "../sectores";
 import styles from "../clientes-core.module.css";
 
 /**
- * Tipo del padrón (Comercial · Corporativo · Proyecto) como insignia con su glifo.
+ * Tipo del padrón (Comercial · De servicio · Proyecto) como insignia con su glifo.
  * Un mismo cliente puede tener varios: nunca se muestra el código crudo de la API.
  */
 export function TipoCliente({ sector, size = "md" }: { sector: ClientSector; size?: "sm" | "md" }) {

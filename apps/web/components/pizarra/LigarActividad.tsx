@@ -74,12 +74,17 @@ export default function LigarActividad({
         : destino === "SERVICIO"
           ? opciones.clientesServicio.map((c) => ({ id: c.id, nombre: c.nombre, detalle: null }))
           : destino === "COMERCIAL"
-            ? opciones.clientesComerciales.map((c) => ({ id: c.id, nombre: c.nombre, detalle: null }))
+            ? // Los del padrón van con id negativo (su ficha) hasta que la API les crea su cliente final.
+              [
+                ...opciones.clientesComerciales.map((c) => ({ id: c.id, nombre: c.nombre, detalle: null })),
+                ...(opciones.clientesDelPadron ?? []).map((c) => ({ id: -c.salesClientId, nombre: c.nombre, detalle: null })),
+              ].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
             : [];
     const q = normalizar(buscar);
     return q ? base.filter((o) => normalizar(`${o.nombre} ${o.detalle ?? ""}`).includes(q)) : base;
   }, [opciones, destino, buscar]);
 
+  const destinosVisibles = opciones?.soloProyectosPropios ? DESTINOS.filter((d) => d.id === "PROYECTO" || d.id === "INTERNO") : DESTINOS;
   const campoPosible = admiteCampo(destino, Boolean(opciones?.soloAdministrativa));
   const claseFinal: ClaseActividad = campoPosible ? clase : "administrativa";
   const id = elegido[destino];
@@ -91,7 +96,10 @@ export default function LigarActividad({
     const pedido: PedidoLigar = { destino, clase: claseFinal };
     if (destino === "PROYECTO") pedido.projectId = id;
     if (destino === "SERVICIO") pedido.clientId = id;
-    if (destino === "COMERCIAL") pedido.clienteFinalId = id;
+    if (destino === "COMERCIAL" && id != null) {
+      if (id < 0) pedido.salesClientId = -id;
+      else pedido.clienteFinalId = id;
+    }
     setGuardando(true);
     setError(null);
     try {
@@ -145,7 +153,7 @@ export default function LigarActividad({
       ) : (
         <div className={s.cuerpo}>
           <div className={s.destinos} role="group" aria-label="De qué es">
-            {DESTINOS.map((d) => (
+            {destinosVisibles.map((d) => (
               <button
                 key={d.id}
                 type="button"

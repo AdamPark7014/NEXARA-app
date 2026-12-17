@@ -305,7 +305,7 @@ export class ActivitiesService {
       throw new BadRequestException(
         propuesta
           ? `Este traslado parece de ${propuesta.cliente}: elige cuál de sus proyectos.`
-          : '¿De qué proyecto o servicio es este traslado? Elige el proyecto o pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala».',
+          : '¿De qué proyecto o servicio es este traslado? Elige el proyecto, el cliente de servicio o «De oficina» si es de la oficina, o pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala».',
       );
     }
     return propuesta ? { ...dto, clientId: propuesta.clienteId } : dto;
@@ -325,8 +325,14 @@ export class ActivitiesService {
       });
       if (vigente) throw new BadRequestException('¿De qué proyecto es? Liga la instalación a un proyecto vigente del cliente.');
     }
-    if (esTraslado(dtoRecibido.titulo) && !dtoRecibido.projectId && !dtoRecibido.clientId) {
-      dtoRecibido = await this.ligarTraslado(dtoRecibido, resolvedCompanyId);
+    const { trasladoDe, ...sinMarca } = dtoRecibido as CreateActivityDto & { clienteFinalId?: number | null };
+    dtoRecibido = sinMarca;
+    if (trasladoDe === 'INTERNO') {
+      if (sinMarca.projectId || sinMarca.clientId || sinMarca.clienteFinalId) {
+        throw new BadRequestException('Un traslado de oficina no lleva proyecto ni cliente.');
+      }
+    } else if (esTraslado(sinMarca.titulo) && !sinMarca.projectId && !sinMarca.clientId && !sinMarca.clienteFinalId) {
+      dtoRecibido = await this.ligarTraslado(sinMarca, resolvedCompanyId);
     }
     if (dtoRecibido.projectId) {
       const proyecto = await this.prisma.operationalProject.findFirst({

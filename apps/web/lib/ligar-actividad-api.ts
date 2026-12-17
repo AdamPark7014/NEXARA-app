@@ -13,6 +13,10 @@ export type OpcionesLigar = {
   proyectos: Array<{ id: number; nombre: string; cliente: string | null; estado: string }>;
   clientesServicio: Array<{ id: number; nombre: string }>;
   clientesComerciales: Array<{ id: number; nombre: string }>;
+  /** Comerciales del padrón sin cliente final todavía: se ligan con `salesClientId` (la API lo crea). */
+  clientesDelPadron?: Array<{ salesClientId: number; nombre: string }>;
+  /** Quien lleva un proyecto pero no está en la actividad: solo la jala a su proyecto o la saca a interna. */
+  soloProyectosPropios?: boolean;
 };
 
 export type PedidoLigar = {
@@ -20,6 +24,7 @@ export type PedidoLigar = {
   projectId?: number | null;
   clientId?: number | null;
   clienteFinalId?: number | null;
+  salesClientId?: number | null;
   clase?: ClaseActividad | null;
 };
 

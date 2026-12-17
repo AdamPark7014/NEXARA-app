@@ -26,7 +26,7 @@ function iniciales(nombre: string): string {
 const NOMBRE_TIPO: Record<ClienteParecido["tipos"][number], string> = {
   COMERCIAL: "Comercial",
   PROYECTO: "Proyecto",
-  CORPORATIVO: "Corporativo",
+  CORPORATIVO: "De servicio",
 };
 
 const comparable = (s: string | null | undefined) =>
