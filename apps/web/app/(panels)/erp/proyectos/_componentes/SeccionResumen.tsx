@@ -40,6 +40,7 @@ import AvisoEdicionSimultanea from "./AvisoEdicionSimultanea";
 import { PersonaSelect } from "./personas";
 import { toneDe } from "./tono";
 import type { SeccionProps } from "./tipos";
+import CronologiaPorDia from "./CronologiaPorDia";
 import styles from "./secciones.module.css";
 
 type FormCabecera = {
@@ -291,6 +292,8 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
           icon={<TaskAltRoundedIcon />}
         />
       </StatRow>
+
+      {p.status !== "CANCELLED" ? <CronologiaPorDia actividades={p.activities} hoy={hoy} proyecto={p.title} irA={irA} /> : null}
 
       {p.fuente && p.fuenteRef ? (
         <p className={styles.ayuda} data-testid="proyecto-origen">

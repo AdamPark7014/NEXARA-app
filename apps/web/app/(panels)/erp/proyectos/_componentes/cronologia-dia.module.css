@@ -1,0 +1,191 @@
+/* «Cronología por día» (maqueta del proyecto, tanda 2). Solo tokens --ui-*. */
+
+.avance {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.dias {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dia {
+  display: grid;
+  /* Columnas fijas para que los renglones queden alineados entre sí, como en la maqueta. */
+  grid-template-columns: 96px minmax(0, 1fr) 92px 112px;
+  align-items: center;
+  gap: var(--ui-s4);
+  min-height: 60px;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-bg-2);
+}
+
+.dia[data-estado="en_curso"] {
+  border-color: color-mix(in srgb, var(--ui-brand, #0f9d7a) 40%, var(--ui-border-subtle));
+}
+
+.cuando {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cuando strong {
+  font-size: var(--ui-fs-body);
+  color: var(--ui-fg);
+}
+
+.cuando span {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.que {
+  display: grid;
+  gap: var(--ui-s2);
+  min-width: 0;
+}
+
+.queFila {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-s3);
+  min-width: 0;
+}
+
+.titulos {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-fg);
+}
+
+.cuenta {
+  flex: none;
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.segmentos {
+  display: flex;
+  gap: 3px;
+}
+
+.segmentos > span {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ui-border-subtle);
+}
+
+.segmentos > span[data-lleno] {
+  background: var(--ui-brand, #0f9d7a);
+}
+
+.barra {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ui-border-subtle);
+  overflow: hidden;
+}
+
+.barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-brand, #0f9d7a);
+}
+
+.personas {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.cara {
+  box-shadow: 0 0 0 2px var(--ui-bg-2);
+}
+
+.cara + .cara {
+  margin-left: -8px;
+}
+
+.mas {
+  margin-left: 4px;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.estado {
+  justify-self: end;
+}
+
+.verTodos {
+  margin-top: var(--ui-s2);
+  justify-self: start;
+}
+
+.vacio {
+  display: grid;
+  justify-items: start;
+  gap: var(--ui-s3);
+  padding: var(--ui-s4);
+  border: 1px dashed var(--ui-border-subtle);
+  border-radius: 14px;
+  color: var(--ui-fg-3);
+}
+
+.vacio p,
+.nota {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.nota {
+  margin-top: var(--ui-s2);
+}
+
+/* Teléfono: arriba el día, quién y el estado; abajo, a todo lo ancho, lo que se hace (hasta dos líneas). */
+@media (max-width: 640px) {
+  .dia {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "cuando personas estado"
+      "que que que";
+    gap: var(--ui-s2) var(--ui-s3);
+  }
+  .cuando {
+    grid-area: cuando;
+    display: flex;
+    align-items: baseline;
+    gap: var(--ui-s2);
+  }
+  .que {
+    grid-area: que;
+  }
+  .personas {
+    grid-area: personas;
+  }
+  .estado {
+    grid-area: estado;
+  }
+  .titulos {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
