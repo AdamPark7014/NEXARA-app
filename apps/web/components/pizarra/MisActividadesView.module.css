@@ -278,7 +278,14 @@
 }
 
 .bloqueCabeza {
-  padding: var(--ui-s4) var(--ui-s4) 0;
+  padding: var(--ui-s4) var(--ui-s4) var(--ui-s3);
+}
+
+/* La cabeza de tarjeta ya trae su propio relleno y su línea: dentro del bloque se quitan para que el
+   título quede alineado con los renglones y no haya doble línea ni doble aire. */
+.bloqueCabeza > :first-child {
+  padding: 0;
+  border-bottom: 0;
 }
 
 .renglones {
@@ -293,9 +300,7 @@
   min-width: 0;
 }
 
-.bloqueCabeza + .renglones > .renglon:first-child {
-  margin-top: var(--ui-s3);
-}
+
 
 .bloque .plegable {
   justify-content: flex-start;

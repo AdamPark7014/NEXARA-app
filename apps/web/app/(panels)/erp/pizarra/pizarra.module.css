@@ -117,6 +117,8 @@
 @media (max-width: 640px) {
   .pestanasSimples.pestanasSimples {
     display: grid;
+    /* Una sola columna a todo lo ancho: el space-between de arriba no deja que la pista crezca sola. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding-bottom: 4px;
   }
