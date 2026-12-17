@@ -700,6 +700,7 @@ struct ProyectoRequerimiento: Decodable, Identifiable, Hashable {
     let status: String?
     let dueDate: String?
     let responsable: ProyectoRefPersona?
+    var completedAt: String? = nil
 }
 
 struct ProyectoMiembro: Decodable, Identifiable, Hashable {
@@ -712,6 +713,9 @@ struct ProyectoMiembro: Decodable, Identifiable, Hashable {
 struct ProyectoDocumento: Decodable, Identifiable, Hashable {
     let id: Int
     let nombre: String?
+    /// `ACTA`, `PLANO`…; con `createdAt` decide «Acta de entrega firmada» en «Para cerrar».
+    var kind: String? = nil
+    var createdAt: String? = nil
 }
 
 struct ProyectoActividad: Decodable, Identifiable, Hashable {

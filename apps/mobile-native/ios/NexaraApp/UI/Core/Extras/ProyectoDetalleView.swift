@@ -281,6 +281,10 @@ struct ProyectoDetalleView: View {
         if !cronologia.dias.isEmpty {
             ProyectoCronologiaDiaCard(cronologia: cronologia, hoy: hoy)
         }
+        // «Para cerrar el proyecto» (web 03d2397): solo enseña; la API sigue decidiendo el cierre.
+        if !ProyectoDetalleRules.cerrado(p.status) {
+            ProyectoParaCerrarCard(lista: ProyectoParaCerrar.lista(p), ir: ir)
+        }
         if !(p.milestones ?? []).isEmpty {
             NxAgrupadaLista(
                 ProyectoDetalleRules.etapasEnOrden(p.milestones),
@@ -315,6 +319,8 @@ struct ProyectoDetalleView: View {
                 )
             }
         }
+        // Destino de «Para cerrar»: con requerimientos, el renglón lleva aquí.
+        if !(p.requirements ?? []).isEmpty { Color.clear.frame(height: 0).id("requerimientos") }
         if let miembros = p.members, !miembros.isEmpty {
             NxAgrupadaLista(miembros, titulo: "Equipo", subtitulo: "Quién trabaja en este proyecto") { m in
                 Renglon(titulo: m.user?.nombre ?? "", detalle: ProyectoDetalleRules.etiquetaRol(m))
@@ -343,11 +349,13 @@ struct ProyectoDetalleView: View {
                 )
             }
         }
+        Color.clear.frame(height: 0).id("documentos")
         if let documentos = p.documents, !documentos.isEmpty {
             NxAgrupadaLista(documentos, titulo: "Documentos") { d in
                 Renglon(titulo: d.nombre ?? "", detalle: "Se abre desde la computadora")
             }
         }
+        Color.clear.frame(height: 0).id("actividades")
         if let actividades = p.activities, !actividades.isEmpty {
             NxAgrupadaLista(actividades, titulo: "Actividades", subtitulo: "Toca una para ver su detalle") { a in
                 NavigationLink {
