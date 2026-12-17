@@ -90,9 +90,22 @@ describe('clientes: varios tipos a la vez', () => {
     const where = prisma.salesClient.findMany.mock.calls[0][0].where;
     expect(where.companyId).toBe(7);
     expect(where.AND).toEqual([filtroPorSector('PROYECTO')]);
-    expect(where.AND[0].OR).toEqual([{ tipo: 'PROYECTO' }, { sectors: { some: { sector: 'PROYECTO' } } }]);
+    expect(where.AND[0].OR).toEqual([
+      { tipo: 'PROYECTO' },
+      { sectors: { some: { sector: 'PROYECTO' } } },
+      { serviceClient: { operationalProjects: { some: { deletedAt: null } } } },
+    ]);
     // Antes filtraba `tipo = PROYECTO` y el cliente que además era comercial desaparecía.
     expect(where.tipo).toBeUndefined();
+  });
+
+  it('un cliente con proyectos es de proyecto aunque nadie le haya sumado el tipo', () => {
+    // Producción 17-12: los 12 proyectos de ANFORA los abrió quien solo lleva comerciales, la
+    // marca «Proyecto» no se sumó y el cliente no salía en «Clientes de proyecto».
+    expect(filtroPorSector('PROYECTO').OR).toContainEqual({
+      serviceClient: { operationalProjects: { some: { deletedAt: null } } },
+    });
+    expect(filtroPorSector('COMERCIAL').OR).toEqual([{ tipo: 'COMERCIAL' }, { sectors: { some: { sector: 'COMERCIAL' } } }]);
   });
 
   it('el alta completa guarda todos los tipos elegidos, con el principal primero', async () => {

@@ -106,7 +106,12 @@ export function sectoresDelCliente(
  * Va dentro de `AND` para no chocar con otro `OR` del mismo `where`.
  */
 export function filtroPorSector(sector: ClientSectorCode) {
-  return { OR: [{ tipo: sector }, { sectors: { some: { sector } } }] };
+  const porTipo: Array<Record<string, unknown>> = [{ tipo: sector }, { sectors: { some: { sector } } }];
+  // Un cliente con proyectos es de proyecto aunque la marca no se le haya sumado (quien abrió
+  // el proyecto solo llevaba comerciales: `marcarClienteDeProyecto` no lo destapa). Es la
+  // misma regla que `cargarSituaciones` para actuales y anteriores.
+  if (sector === 'PROYECTO') porTipo.push({ serviceClient: { operationalProjects: { some: { deletedAt: null } } } });
+  return { OR: porTipo };
 }
 
 /** El nombre como se guarda y se compara: sin espacios de más al inicio, al final ni en medio. */
