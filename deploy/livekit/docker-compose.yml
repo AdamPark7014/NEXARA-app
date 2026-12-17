@@ -1,0 +1,25 @@
+# Servidor de video (LiveKit), aparte del compose de la plataforma: `update.sh` no lo toca, así que un
+# despliegue normal no lo reinicia ni lo arranca. Se instala y actualiza con `deploy/livekit/instalar.sh`.
+name: nexara-video
+
+services:
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    container_name: nexara-livekit
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    env_file:
+      - path: /etc/nexara-secrets/livekit.env
+        required: true
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    mem_limit: 768m
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

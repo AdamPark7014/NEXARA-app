@@ -1,0 +1,33 @@
+## Señalización del servidor de video (LiveKit) en wss://app.nexara.com.mx/livekit
+## `deploy/livekit/instalar.sh` copia este archivo a /opt/traefik/config/nexara-livekit.yml.
+## Va en su propio archivo para no tocar nexara.yml (lo sincroniza update.sh en cada despliegue).
+## El audio y el video NO pasan por aquí: van directo a 7881/tcp y 7882/udp del contenedor.
+http:
+  routers:
+    nexara-livekit:
+      rule: 'Host(`app.nexara.com.mx`) && PathPrefix(`/livekit`)'
+      entryPoints:
+        - websecure
+      middlewares:
+        - nexara-livekit-sin-prefijo
+      service: nexara-livekit
+      # Por encima de app-frontend (20) y de /api (100).
+      priority: 110
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    nexara-livekit-sin-prefijo:
+      stripPrefix:
+        prefixes:
+          - /livekit
+
+  services:
+    nexara-livekit:
+      loadBalancer:
+        healthCheck:
+          path: /
+          interval: 15s
+          timeout: 5s
+        servers:
+          - url: 'http://nexara-livekit:7880'

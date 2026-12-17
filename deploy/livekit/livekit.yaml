@@ -1,0 +1,26 @@
+# Servidor de video propio (LiveKit) para las llamadas y videollamadas de NEXARA.
+#
+# Sin secretos: la llave y el secreto llegan por la variable LIVEKIT_KEYS desde
+# /etc/nexara-secrets/livekit.env, que `instalar.sh` genera en el servidor y nunca sale de ahí.
+#
+# Puertos:
+#   7880/tcp  señalización (WebSocket). No se publica: Traefik la sirve en wss://app.nexara.com.mx/livekit
+#   7881/tcp  ICE por TCP, para redes que bloquean UDP. Se publica y se abre en el firewall de Hetzner.
+#   7882/udp  audio y video (un solo puerto UDP multiplexado). Se publica y se abre en el firewall de Hetzner.
+port: 7880
+
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  # El contenedor está detrás del NAT de Docker: se anuncia la IP pública del Hetzner a mano en vez de
+  # descubrirla por STUN.
+  use_external_ip: false
+  node_ip: 5.78.215.109
+
+room:
+  # La API crea la sala al dar el primer pase; si nadie entra en 5 min, se cierra.
+  empty_timeout: 300
+  departure_timeout: 20
+
+logging:
+  level: info

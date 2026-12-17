@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **16-12 23:25 México / 17-12 05:25 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — Servidor de video (LiveKit) listo para instalar, SIN instalar.**
+  - `deploy/livekit/`: compose propio (`nexara-livekit`, livekit-server v1.14.1, red `proxy`, publica 7881/tcp y 7882/udp), `livekit.yaml`
+    sin secretos (node_ip 5.78.215.109, UDP en un solo puerto), ruta de Traefik propia `wss://app.nexara.com.mx/livekit` (archivo aparte,
+    no toca `nexara.yml`) e `instalar.sh` (genera llaves en `/etc/nexara-secrets/livekit.env` sin imprimirlas, levanta, prueba la ruta;
+    `--reiniciar-api` recrea la API sin corte; `--quitar` lo apaga). `update.sh` no lo toca.
+  - `deploy/docker-compose.nexara.yml`: la API lee también `/etc/nexara-secrets/livekit.env` (`required: false`; sin él, llamar = 503).
+  - Pendiente de Adam: tarjeta «¿Instalo el servidor de video en el Hetzner?» y abrir 7881/tcp y 7882/udp en el firewall de Hetzner.
+
 - **16-12 23:10 México / 17-12 05:10 UTC (claude-code, nube, hilo «Crear llamadas y videoconferencias con minutas») — iOS: nombres ficticios en la llamada de muestra (f702727).**
   - El modo demo de llamadas (capturas de paridad 150-157) y `LlamadaTextosTests` usaban nombres reales del equipo. Ahora son ficticios
     (Carla Jiménez, Alberto Gómez, Jorge Andrade, Diana Guerrero, Marisol Gil, César Domínguez, Lorenzo Acosta), mismas iniciales y orden.

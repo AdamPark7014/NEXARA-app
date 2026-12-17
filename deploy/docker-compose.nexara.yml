@@ -61,6 +61,10 @@ services:
     env_file:
       - path: /etc/ai/anthropic.env
         required: false
+      # Servidor de video de las llamadas (LIVEKIT_URL, _API_KEY, _API_SECRET). Lo genera
+      # deploy/livekit/instalar.sh en el servidor; sin él las llamadas responden 503 y nada más cambia.
+      - path: /etc/nexara-secrets/livekit.env
+        required: false
     environment:
       NODE_ENV: production
       PORT: 3001
