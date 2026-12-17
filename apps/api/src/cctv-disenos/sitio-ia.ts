@@ -16,6 +16,15 @@ export const CONFIG_FRASE = {
   reintentos: 1,
 };
 
+/**
+ * Tope de la respuesta del sitio. Con 700 se cortaba una frase normal que enumera muchos cuartos (Adam 17-12:
+ * «18 oficinas de 3x3, sala de juntas y estacionamiento de doble nivel» → «El texto es demasiado largo»): cada
+ * área cuesta ~35 tokens. El tope no se cobra; solo lo que el modelo escribe, y con las áreas agrupadas es poco.
+ */
+export const MAX_TOKENS_SITIO = 1_500;
+/** Las mismas que deja pasar `limpiarSitio`: pedir más solo gasta. */
+export const MAX_AREAS_SITIO = 12;
+
 const TIPOS_AREA = ['bodega', 'oficina', 'recepcion', 'ti', 'sala', 'tienda', 'aula', 'pasillo', 'estacionamiento', 'patio', 'otro'] as const;
 
 /** Sin nulos: un 0 o un vacío quiere decir «no lo dijo». La API limita los campos que pueden serlo. */
@@ -60,6 +69,8 @@ camaras: el total que pide. accesos: cuántas puertas llevan control de acceso (
 areas: cada espacio que mencione, con nombre corto en español y su tipo:
 - bodega: almacén, nave, planta, taller. tienda: piso de venta, local. oficina: oficinas, dirección, administración. recepcion: recepción, entrada, vestíbulo. ti: cuarto de TI, site, cuarto de servidores. sala: sala de juntas. aula: salón, laboratorio. pasillo: pasillos, salones juntos. estacionamiento. patio: patio, maniobras, andén al aire libre. otro: lo demás.
 - m2: si da los metros o las medidas de esa área («de 20 por 30» son 600). piso: 0 es la planta baja, 1 el primer piso. camaras: si pide un número para esa área.
+- Los espacios iguales van juntos en UNA sola área con la cantidad en el nombre y los metros sumados: «18 oficinas de 3x3» es una área «Oficinas (18)» de 162 m2. Un estacionamiento de varios niveles lleva una área por nivel, cada uno con su piso; lo que está encima va en el piso siguiente («oficinas sobre un estacionamiento de dos niveles»: niveles en pisos 0 y 1, oficinas en el 2).
+- Máximo ${MAX_AREAS_SITIO} áreas.
 - Si no menciona áreas pero dice el giro, pon las obvias: una bodega lleva bodega, oficinas y cuarto de TI; una escuela lleva salones, dirección, recepción, cuarto de TI y patio; una tienda lleva piso de venta y cuarto de TI; unas oficinas llevan oficinas, recepción y cuarto de TI.`;
 
 export const SISTEMA_DESCRIPCION = `Conviertes lo que alguien describe de un equipo de seguridad electrónica o TI en datos para el catálogo, de cualquier marca. Pon solo lo que la frase dice: lo que no diga no se incluye. Nunca completes con lo típico ni con lo que recuerdes de ese modelo; quien captura lo revisa con la ficha.
@@ -79,7 +90,7 @@ export function peticionSitio(frase: string) {
     modelo: CONFIG_FRASE.modelo,
     esfuerzo: CONFIG_FRASE.esfuerzo,
     pensar: CONFIG_FRASE.pensar,
-    maxTokens: 700,
+    maxTokens: MAX_TOKENS_SITIO,
     timeoutMs: CONFIG_FRASE.timeoutMs,
     reintentos: CONFIG_FRASE.reintentos,
   };
@@ -126,7 +137,7 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\
 /** Lo que contesta la IA, con todo en rango. Lo que no pasa queda como «no lo dijo». */
 export function limpiarSitio(bruto: Record<string, any> | null | undefined): SitioLeido {
   const areas = (Array.isArray(bruto?.areas) ? bruto.areas : [])
-    .slice(0, 12)
+    .slice(0, MAX_AREAS_SITIO)
     .map((a: any) => ({
       nombre: texto(a?.nombre, 60),
       tipo: (TIPOS_AREA as readonly string[]).includes(a?.tipo) ? String(a.tipo) : 'otro',

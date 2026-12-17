@@ -159,7 +159,10 @@ describe('La IA que convierte una frase en datos', () => {
     expect(p.modelo).toBe('claude-haiku-5-5');
     expect(p.esfuerzo).toBe('low');
     expect(p.pensar).toBe(false);
-    expect(p.maxTokens).toBeLessThanOrEqual(700);
+    expect(p.maxTokens).toBeLessThanOrEqual(1500);
+    // 17-12: con 700 se cortaba una frase con muchos cuartos; ahora se piden agrupados.
+    expect(p.maxTokens).toBeGreaterThanOrEqual(1200);
+    expect(p.sistema[0]).toMatch(/Oficinas \(18\)/);
     expect(peticionDescripcion('x'.repeat(9000)).usuario.length).toBeLessThanOrEqual(1500);
   });
 

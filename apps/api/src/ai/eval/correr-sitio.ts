@@ -32,6 +32,8 @@ const SITIOS: CasoSitio[] = [
   { id: 's13', frase: 'bodega de 36 por 22 con oficinas al frente, recepcion, sala de juntas, cuarto de ti y patio de maniobras con barrera. 14 camaras dahua, acceso en la recepcion y en el site, dos alertas sismicas y dos sirenas, guardar 45 dias', espera: { anchoM: 36, fondoM: 22, camaras: 14, marca: 'dahua', accesos: 2, sismica: 2, sirena: 2, grabacionDias: 45, barrera: true }, tipos: ['bodega', 'oficina', 'recepcion', 'sala', 'ti', 'patio'] },
   { id: 's14', frase: 'nave de 50 x 30 con un cuarto de servidores y una oficina', espera: { anchoM: 50, fondoM: 30 }, tipos: ['bodega', 'ti', 'oficina'], sinInventar: ['camaras'] },
   { id: 's15', frase: 'tienda de 20 por 15 con bodega atras y caja al frente', espera: { anchoM: 20, fondoM: 15 }, tipos: ['tienda', 'bodega'], sinInventar: ['camaras'] },
+  // 17-12 (Adam): con 700 tokens esta se cortaba y salía «El texto es demasiado largo».
+  { id: 's16', frase: 'armame un plano de 18 oficinas de 3x3 metros con una sala de juntas de 18x8 metros y un estacionamiento de doble nivel de 20 cajones por nivel debajo de las oficinas y todas las paredes con vidrio casi por completo y elegante', espera: {}, tipos: ['oficina', 'sala', 'estacionamiento'], sinInventar: ['camaras', 'accesos', 'barrera'] },
 ];
 
 type CasoEquipo = { id: string; frase: string; tipo: string; marca?: string; campos: Record<string, number | string>; sinInventar: string[] };
