@@ -12,6 +12,8 @@ import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import PendingActionsOutlinedIcon from "@mui/icons-material/PendingActionsOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
+import DirectionsBusOutlinedIcon from "@mui/icons-material/DirectionsBusOutlined";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import { useUrlQuery } from "@/components/finance/useUrlQuery";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
 import {
@@ -76,6 +78,7 @@ import { toast } from "@/components/Toast";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { useHistorialPermitido } from "@/lib/historial-permitido";
 import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
+import { cifrasDeViaticos, filtroRapido, type FiltroRapido } from "@/lib/viaticos-bandeja";
 import {
   centavosViatico as centavos,
   pesosViatico as dinero,
@@ -125,6 +128,16 @@ interface Viatico {
 const ESTATUS = ["Pendiente", "Aprobado_Coordinador", "Aprobado", "Rechazado", "Pagado"];
 /** En la pestaña de contabilidad la lista ya viene acotada a estos dos. */
 const ESTATUS_CONTABILIDAD = ["Aprobado", "Pagado"];
+/**
+ * Chips de la pestaña «Todos» (maqueta tanda 4): lo que te toca, lo que falta comprobar y lo comprobado.
+ * Viven en el mismo estado que el filtro de estatus, con claves que no chocan con un estatus real.
+ */
+const RAPIDOS: Record<string, FiltroRapido> = { "rapido:te_tocan": "te_tocan", "rapido:falta": "falta_comprobar", "rapido:comprobadas": "comprobadas" };
+const CHIPS_RAPIDOS: { id: string; etiqueta: string; tono: Tone }[] = [
+  { id: "rapido:te_tocan", etiqueta: "Te tocan", tono: "warning" },
+  { id: "rapido:falta", etiqueta: "Falta comprobar", tono: "danger" },
+  { id: "rapido:comprobadas", etiqueta: "Comprobadas", tono: "success" },
+];
 const CATEGORIAS = ["COMBUSTIBLE", "CASETA", "HOSPEDAJE", "ALIMENTACION", "TRANSPORTE", "OTROS"];
 
 /**
@@ -547,9 +560,10 @@ export default function ViaticosPage() {
       };
       rows = [...rows].sort((a, b) => lugar(a) - lugar(b));
     }
-    if (filterEstatus) rows = rows.filter((v) => v.estatus === filterEstatus);
+    if (filterEstatus in RAPIDOS) rows = rows.filter((v) => filtroRapido(v, RAPIDOS[filterEstatus], { puedeAprobar: cfg.canApprove }));
+    else if (filterEstatus) rows = rows.filter((v) => v.estatus === filterEstatus);
     return rows.filter(coincide);
-  }, [tabRows, coincide, filterEstatus, highlightId, idDeEnlace, tab]);
+  }, [tabRows, coincide, filterEstatus, highlightId, idDeEnlace, tab, cfg.canApprove]);
 
   /** Cuántos hay de cada estatus entre lo que dejó pasar la búsqueda, para los chips. */
   const conteoEstatus = useMemo(() => {
@@ -558,9 +572,12 @@ export default function ViaticosPage() {
     for (const v of porTexto) {
       const clave = v.estatus ?? "";
       conteo[clave] = (conteo[clave] ?? 0) + 1;
+      for (const [chip, filtro] of Object.entries(RAPIDOS)) {
+        if (filtroRapido(v, filtro, { puedeAprobar: cfg.canApprove })) conteo[chip] = (conteo[chip] ?? 0) + 1;
+      }
     }
     return conteo;
-  }, [tabRows, coincide]);
+  }, [tabRows, coincide, cfg.canApprove]);
 
   /**
    * Regla 1: lo que la persona viene a saber — cuánto espera autorización,
@@ -568,6 +585,44 @@ export default function ViaticosPage() {
    * cierre por falta de comprobante.
    */
   const metrics = useMemo(() => {
+    // Pestaña «Todos»: las cuatro cifras de la maqueta aprobada (tanda 4), lo que la persona viene a resolver.
+    if (tab === "todos") {
+      const c = cifrasDeViaticos(visibleItems, { puedeAprobar: cfg.canApprove });
+      return [
+        {
+          label: cfg.canApprove ? "Esperan tu visto bueno" : "Esperan visto bueno",
+          icon: <PendingActionsOutlinedIcon />,
+          iconTone: "warning" as const,
+          value: cfg.canApprove ? c.esperan : visibleItems.filter((v) => v.estatus === "Pendiente" || v.estatus === "Aprobado_Coordinador").length,
+          hint: cfg.canApprove ? (c.esperan ? "Toca «Te tocan» para verlas" : "Nada esperándote") : "En manos de quien aprueba",
+          tone: c.esperan > 0 ? ("warning" as const) : ("default" as const),
+        },
+        {
+          label: "Por comprobar",
+          icon: <ReceiptLongOutlinedIcon />,
+          iconTone: "danger" as const,
+          value: <Money value={c.porComprobar} />,
+          hint: "Aprobado o pagado sin ticket",
+          tone: "default" as const,
+        },
+        {
+          label: `Comprobado en ${c.mes}`,
+          icon: <TaskAltRoundedIcon />,
+          iconTone: "success" as const,
+          value: <Money value={c.comprobadoMes} />,
+          hint: "Con su ticket o factura",
+          tone: "default" as const,
+        },
+        {
+          label: "Pasajes de traslados hoy",
+          icon: <DirectionsBusOutlinedIcon />,
+          iconTone: "brand" as const,
+          value: <Money value={c.pasajesHoy} />,
+          hint: plural(c.trasladosHoy, "traslado; se apuntan solos", "traslados; se apuntan solos"),
+          tone: "default" as const,
+        },
+      ];
+    }
     const sum = (rows: Viatico[]) => rows.reduce((acc, v) => acc + (Number(v.montoSolicitado) || 0), 0);
     const porAutorizar = visibleItems.filter(
       (v) => v.estatus === "Pendiente" || v.estatus === "Aprobado_Coordinador",
@@ -608,7 +663,7 @@ export default function ViaticosPage() {
         tone: sinComprobante.length > 0 ? ("danger" as const) : ("default" as const),
       },
     ];
-  }, [visibleItems]);
+  }, [visibleItems, tab, cfg.canApprove]);
 
   /**
    * El resumen en vivo de la asignación — y la única defensa contra el error
@@ -1527,7 +1582,20 @@ export default function ViaticosPage() {
           <FilterChip active={filterEstatus === ""} count={conteoEstatus[""]} onClick={() => setFilterEstatus("")}>
             Todos
           </FilterChip>
-          {(tab === "contabilidad" ? ESTATUS_CONTABILIDAD : ESTATUS).map((e) => (
+          {tab === "todos"
+            ? CHIPS_RAPIDOS.map((c) => (
+                <FilterChip
+                  key={c.id}
+                  active={filterEstatus === c.id}
+                  count={conteoEstatus[c.id] ?? 0}
+                  dot={c.tono}
+                  onClick={() => setFilterEstatus(filterEstatus === c.id ? "" : c.id)}
+                >
+                  {c.etiqueta}
+                </FilterChip>
+              ))
+            : null}
+          {(tab === "todos" ? [] : tab === "contabilidad" ? ESTATUS_CONTABILIDAD : ESTATUS).map((e) => (
             <FilterChip
               key={e}
               active={filterEstatus === e}

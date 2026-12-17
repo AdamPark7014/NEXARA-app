@@ -1,0 +1,78 @@
+/**
+ * Cifras y filtros de la bandeja de Viáticos y gastos (maqueta aprobada, tanda 4): lo que espera tu
+ * visto bueno, lo que falta comprobar, lo comprobado en el mes y los pasajes de traslados de hoy
+ * (los apunta solo `ViaticosService.registrarPasajeDeTraslado`: categoría TRANSPORTE y motivo
+ * «Pasaje de …»).
+ *
+ * «Te toca» es lo que la página ya deja autorizar: solicitudes en «Pendiente» para quien puede
+ * aprobar. El segundo paso (Christian) vive en Aprobaciones.
+ */
+export type ViaticoBandeja = {
+  id: number;
+  estatus?: string;
+  montoSolicitado?: number | string | null;
+  montoComprobado?: number | string | null;
+  comprobante?: string | null;
+  ticketEvidenciaUrl?: string | null;
+  categoria?: string | null;
+  motivo?: string | null;
+  fechaSolicitud?: string | null;
+};
+
+export type FiltroRapido = "todas" | "te_tocan" | "falta_comprobar" | "comprobadas";
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const diaMexico = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" });
+
+function num(x: number | string | null | undefined): number {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function dia(valor?: string | null): string | null {
+  if (!valor) return null;
+  const d = new Date(valor);
+  return Number.isNaN(d.getTime()) ? null : diaMexico.format(d);
+}
+
+const tieneComprobante = (v: ViaticoBandeja) => Boolean(v.comprobante || v.ticketEvidenciaUrl);
+
+export function esPasajeDeTraslado(v: ViaticoBandeja): boolean {
+  return v.categoria === "TRANSPORTE" && /^pasaje de /i.test(v.motivo ?? "");
+}
+
+export function filtroRapido(v: ViaticoBandeja, filtro: FiltroRapido, opciones: { puedeAprobar: boolean }): boolean {
+  switch (filtro) {
+    case "te_tocan":
+      return opciones.puedeAprobar && v.estatus === "Pendiente";
+    case "falta_comprobar":
+      return (v.estatus === "Aprobado" || v.estatus === "Pagado") && !tieneComprobante(v);
+    case "comprobadas":
+      return v.estatus !== "Rechazado" && tieneComprobante(v);
+    default:
+      return true;
+  }
+}
+
+export function cifrasDeViaticos(lista: readonly ViaticoBandeja[], opciones: { puedeAprobar: boolean; ahora?: Date }) {
+  const ahora = opciones.ahora ?? new Date();
+  const hoy = diaMexico.format(ahora);
+  const mes = hoy.slice(0, 7);
+  const esperan = lista.filter((v) => filtroRapido(v, "te_tocan", opciones)).length;
+  const porComprobar = lista
+    .filter((v) => filtroRapido(v, "falta_comprobar", opciones))
+    .reduce((n, v) => n + num(v.montoSolicitado), 0);
+  // La API no manda la fecha de comprobación: el mes se lee de la fecha de la solicitud.
+  const comprobadoMes = lista
+    .filter((v) => filtroRapido(v, "comprobadas", opciones) && (dia(v.fechaSolicitud) ?? "").startsWith(mes))
+    .reduce((n, v) => n + (num(v.montoComprobado) || num(v.montoSolicitado)), 0);
+  const pasajes = lista.filter((v) => esPasajeDeTraslado(v) && v.estatus !== "Rechazado" && dia(v.fechaSolicitud) === hoy);
+  return {
+    esperan,
+    porComprobar,
+    comprobadoMes,
+    mes: MESES[Number(mes.slice(5, 7)) - 1] ?? "",
+    pasajesHoy: Math.round(pasajes.reduce((n, v) => n + num(v.montoSolicitado), 0) * 100) / 100,
+    trasladosHoy: pasajes.length,
+  };
+}

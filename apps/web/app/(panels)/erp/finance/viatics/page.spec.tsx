@@ -250,3 +250,26 @@ describe("asignación de viáticos en lote", () => {
     expect(within(modal).getByRole("button", { name: "Quitar Ada Lovelace" })).toBeInTheDocument();
   });
 });
+
+describe("bandeja de viáticos como la maqueta (pestaña Todos)", () => {
+  it("las cifras dicen lo que espera tu visto bueno y lo que falta comprobar, y los chips filtran por eso", async () => {
+    servidor();
+    const user = userEvent.setup();
+    render(<ViaticosPage />);
+    const todos = await screen.findByRole("tab", { name: "Todos" });
+    await user.click(todos);
+    const cifras = await screen.findByLabelText("Resumen de viáticos");
+    expect(within(cifras).getByText("Esperan tu visto bueno")).toBeTruthy();
+    expect(within(cifras).getByText("Por comprobar")).toBeTruthy();
+    expect(within(cifras).getByText(/^Comprobado en /)).toBeTruthy();
+    expect(within(cifras).getByText("Pasajes de traslados hoy")).toBeTruthy();
+    const chips = screen.getByRole("group", { name: "Estatus" });
+    // El único viático está aprobado y sin ticket: falta comprobarlo y a nadie le toca aprobarlo.
+    // Un chip que no encontraría nada no se pinta.
+    expect(within(chips).queryByRole("button", { name: /Te tocan/ })).toBeNull();
+    expect(within(chips).queryByRole("button", { name: /Comprobadas/ })).toBeNull();
+    expect(within(cifras).getByText("$400")).toBeTruthy();
+    await user.click(within(chips).getByRole("button", { name: /Falta comprobar/ }));
+    expect(await screen.findAllByText("Casetas Puebla")).not.toHaveLength(0);
+  });
+});
