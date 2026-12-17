@@ -486,13 +486,21 @@ struct KpisEquipoResumen: Decodable, Hashable {
 struct ProyectoRefPersona: Decodable, Hashable {
     var id: Int = 0
     var nombre: String = ""
+    var avatarUrl: String? = nil
 
-    private enum CodingKeys: String, CodingKey { case id, nombre }
+    private enum CodingKeys: String, CodingKey { case id, nombre, avatarUrl }
+
+    init(id: Int, nombre: String, avatarUrl: String? = nil) {
+        self.id = id
+        self.nombre = nombre
+        self.avatarUrl = avatarUrl
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         nombre = (try? c.decode(String.self, forKey: .nombre)) ?? ""
+        avatarUrl = try? c.decode(String.self, forKey: .avatarUrl)
     }
 }
 
@@ -714,6 +722,9 @@ struct ProyectoActividad: Decodable, Identifiable, Hashable {
     let branchName: String?
     let fechaEntregaEsperada: String?
     let responsable: ProyectoRefPersona?
+    /// Para la «Cronología por día» (16-12): el instante en que empieza y el día de calendario del periodo.
+    var fechaInicio: String? = nil
+    var periodoInicio: String? = nil
 }
 
 /// `GET proyectos/:id`. Todo opcional: un campo que falte no tumba la pantalla.

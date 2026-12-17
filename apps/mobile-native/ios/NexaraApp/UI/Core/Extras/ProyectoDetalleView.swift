@@ -275,6 +275,12 @@ struct ProyectoDetalleView: View {
         }
         resumenGrupo(p)
             .id("resumen")
+        // Cronología por día (maqueta tanda 2, como la web 7624d52): un renglón por día de obra.
+        let hoy = ProyectoCronologiaDia.diaDeMexico(NxClock.now)
+        let cronologia = ProyectoCronologiaDia.cronologia(p.activities ?? [], hoy: hoy, proyecto: p.title)
+        if !cronologia.dias.isEmpty {
+            ProyectoCronologiaDiaCard(cronologia: cronologia, hoy: hoy)
+        }
         if !(p.milestones ?? []).isEmpty {
             NxAgrupadaLista(
                 ProyectoDetalleRules.etapasEnOrden(p.milestones),
