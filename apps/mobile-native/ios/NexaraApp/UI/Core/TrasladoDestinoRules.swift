@@ -35,7 +35,10 @@ struct PropuestaDeTrasladoApi: Decodable, Equatable {
 }
 
 enum TrasladoDestinoRules {
-    static let titulo = "¿De qué proyecto es este traslado?"
+    static let titulo = "¿De qué es este traslado?"
+    /// Valor del selector para «De oficina (interno)»: ningún proyecto tiene id negativo.
+    static let oficina = -1
+    static let oficinaEtiqueta = "De oficina (interno)"
     /// Espera después de la última tecla antes de preguntar (la web usa 500 ms).
     static let esperaNs: UInt64 = 500_000_000
 
@@ -58,7 +61,8 @@ enum TrasladoDestinoRules {
     }
 
     /// La nota bajo el selector, con las palabras de la web.
-    static func nota(_ r: PropuestaDeTrasladoApi, elegido: CoreProjectOption?, tocado: Bool) -> String {
+    static func nota(_ r: PropuestaDeTrasladoApi, elegido: CoreProjectOption?, tocado: Bool, deOficina: Bool = false) -> String {
+        if deOficina { return "De oficina: su pasaje queda en Operativo, sin proyecto ni cliente." }
         let p = r.propuesta
         if let elegido, let propuesto = p?.proyectoId, propuesto == elegido.id, !tocado {
             return "Lo propuso el título: \(p?.texto ?? elegido.title). Cámbialo si no es."

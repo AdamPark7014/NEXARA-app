@@ -79,22 +79,47 @@ struct LigarOpciones: Decodable, Equatable {
         }
     }
 
+    /// Comercial del padrón que aún no tiene cliente final (API 4207f56): al ligarlo, la API se lo crea.
+    struct ClientePadron: Decodable, Equatable {
+        let salesClientId: Int
+        var nombre: String
+
+        init(salesClientId: Int, nombre: String) {
+            self.salesClientId = salesClientId
+            self.nombre = nombre
+        }
+
+        private enum CodingKeys: String, CodingKey { case salesClientId, nombre }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            salesClientId = try c.decode(Int.self, forKey: .salesClientId)
+            nombre = (try? c.decodeIfPresent(String.self, forKey: .nombre)) ?? "Cliente \(salesClientId)"
+        }
+    }
+
     var actual = Actual()
     var soloAdministrativa = false
+    /// Quien solo puede ligar a sus propios proyectos (el PM): solo Proyecto o Interna.
+    var soloProyectosPropios = false
+    var clientesDelPadron: [ClientePadron] = []
     var proyectos: [Proyecto] = []
     var clientesServicio: [Cliente] = []
     var clientesComerciales: [Cliente] = []
 
     init(actual: Actual = Actual(), soloAdministrativa: Bool = false, proyectos: [Proyecto] = [],
-         clientesServicio: [Cliente] = [], clientesComerciales: [Cliente] = []) {
+         clientesServicio: [Cliente] = [], clientesComerciales: [Cliente] = [],
+         soloProyectosPropios: Bool = false, clientesDelPadron: [ClientePadron] = []) {
         self.actual = actual
         self.soloAdministrativa = soloAdministrativa
         self.proyectos = proyectos
         self.clientesServicio = clientesServicio
         self.clientesComerciales = clientesComerciales
+        self.soloProyectosPropios = soloProyectosPropios
+        self.clientesDelPadron = clientesDelPadron
     }
 
-    private enum CodingKeys: String, CodingKey { case actual, soloAdministrativa, proyectos, clientesServicio, clientesComerciales }
+    private enum CodingKeys: String, CodingKey { case actual, soloAdministrativa, proyectos, clientesServicio, clientesComerciales, soloProyectosPropios, clientesDelPadron }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -103,6 +128,8 @@ struct LigarOpciones: Decodable, Equatable {
         proyectos = (try? c.decodeIfPresent([Proyecto].self, forKey: .proyectos)) ?? []
         clientesServicio = (try? c.decodeIfPresent([Cliente].self, forKey: .clientesServicio)) ?? []
         clientesComerciales = (try? c.decodeIfPresent([Cliente].self, forKey: .clientesComerciales)) ?? []
+        soloProyectosPropios = (try? c.decodeIfPresent(Bool.self, forKey: .soloProyectosPropios)) ?? false
+        clientesDelPadron = (try? c.decodeIfPresent([ClientePadron].self, forKey: .clientesDelPadron)) ?? []
     }
 }
 
@@ -111,6 +138,8 @@ struct LigarPedido: Encodable, Equatable {
     var projectId: Int?
     var clientId: Int?
     var clienteFinalId: Int?
+    /// Comercial del padrón sin cliente final (destino COMERCIAL).
+    var salesClientId: Int?
     var clase: String?
 }
 
@@ -162,6 +191,15 @@ enum LigarRules {
         var etiqueta: String { self == .campo ? "De campo" : "Administrativa" }
     }
 
+    /// Los destinos que se ofrecen: quien solo liga a sus proyectos ve Proyecto e Interna.
+    static func destinos(_ o: LigarOpciones) -> [Destino] {
+        o.soloProyectosPropios ? [.proyecto, .interno] : Destino.allCases
+    }
+
+    /// En la lista de comerciales un renglón del padrón lleva el id en negativo (`-salesClientId`): así una sola
+    /// selección cubre los dos y no choca con los ids de cliente final.
+    static func idDePadron(_ salesClientId: Int) -> Int { -salesClientId }
+
     /// De campo solo con proyecto o servicio, y nunca una cotización o un plano.
     static func campoPermitido(_ destino: Destino, soloAdministrativa: Bool) -> Bool {
         !soloAdministrativa && (destino == .proyecto || destino == .servicio)
@@ -187,7 +225,8 @@ enum LigarRules {
             destino: destino.rawValue,
             projectId: destino == .proyecto ? proyecto : nil,
             clientId: destino == .servicio ? servicio : nil,
-            clienteFinalId: destino == .comercial ? comercial : nil,
+            clienteFinalId: destino == .comercial ? comercial.flatMap { $0 > 0 ? $0 : nil } : nil,
+            salesClientId: destino == .comercial ? comercial.flatMap { $0 < 0 ? -$0 : nil } : nil,
             clase: claseFinal(clase, destino: destino, soloAdministrativa: soloAdministrativa).rawValue
         )
     }
@@ -209,6 +248,12 @@ enum LigarRules {
         }
         let clase = (a.clase ?? "").lowercased() == "campo" ? "de campo" : "administrativa"
         return "\(donde) · \(clase)"
+    }
+
+    /// Clientes finales y, después, los comerciales del padrón que aún no lo son.
+    static func filasComerciales(_ o: LigarOpciones) -> [FilaLigar] {
+        o.clientesComerciales.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: nil) }
+            + o.clientesDelPadron.map { FilaLigar(id: idDePadron($0.salesClientId), titulo: $0.nombre, sub: "Del padrón de ventas") }
     }
 
     /// Búsqueda sin acentos ni mayúsculas, por nombre (y cliente, en proyectos).
@@ -342,7 +387,7 @@ struct LigarActividadSheet: View {
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("De qué es", selection: $destino) {
-                    ForEach(LigarRules.Destino.allCases) { d in Text(d.etiqueta).tag(d) }
+                    ForEach(LigarRules.destinos(opciones)) { d in Text(d.etiqueta).tag(d) }
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("ligar-destino")
@@ -388,8 +433,8 @@ struct LigarActividadSheet: View {
             let filas = opciones.clientesServicio.filter { LigarRules.coincide($0.nombre, consulta) }
             filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: nil) }, elegido: $servicio, vacio: "No hay clientes de servicio.")
         case .comercial:
-            let filas = opciones.clientesComerciales.filter { LigarRules.coincide($0.nombre, consulta) }
-            filasVista(filas.map { FilaLigar(id: $0.id, titulo: $0.nombre, sub: nil) }, elegido: $comercial, vacio: "No hay clientes comerciales.")
+            let filas = LigarRules.filasComerciales(opciones).filter { LigarRules.coincide($0.titulo, consulta) }
+            filasVista(filas, elegido: $comercial, vacio: "No hay clientes comerciales.")
         case .interno:
             EmptyView()
         }

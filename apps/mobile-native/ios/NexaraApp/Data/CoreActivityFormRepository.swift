@@ -30,8 +30,8 @@ struct CoreActivityCreateBody: Encodable {
     let ticketType: String
     let ticketTypeCustom: String?
     let workType: String
-    let projectId: Int?
-    let clientId: Int?
+    var projectId: Int?
+    var clientId: Int?
     let responsableId: Int
     let tiempoEstimadoMin: Int?
     let tiempoMaximoMin: Int?
@@ -54,6 +54,8 @@ struct CoreActivityCreateBody: Encodable {
     var estandarDesglose: [CoreTiempoEstandar.Concepto]? = nil
     /// Solo si quien asigna puso otro tiempo con un motivo válido.
     var estandarCambiadoMotivo: String? = nil
+    /// «INTERNO»: traslado de oficina, sin proyecto ni cliente (API 4207f56). nil en todo lo demás.
+    var trasladoDe: String? = nil
 }
 
 /// La tabla del tiempo estándar ya leída (una vez por arranque de la app).

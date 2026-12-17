@@ -1049,8 +1049,9 @@ struct CoreActivityFormView: View {
                     trasladoProyectoId = nuevo
                 }
             )) {
-                // Adam 17-12: «o si es solo de temas de oficina». Si la API exige proyecto, no se ofrece.
-                Text(respuesta.exigir ? "Elige el proyecto" : "De oficina (sin proyecto)").tag(Int?.none)
+                // Adam 17-12: «o si es solo de temas de oficina». «De oficina» se guarda aunque se exija destino.
+                Text(respuesta.exigir ? "Elige de qué es" : "Sin proyecto").tag(Int?.none)
+                Text(TrasladoDestinoRules.oficinaEtiqueta).tag(Int?.some(TrasladoDestinoRules.oficina))
                 ForEach(lista) { proyecto in
                     Text(proyecto.clientName.isEmpty ? proyecto.title : "\(proyecto.title) · \(proyecto.clientName)")
                         .tag(Int?.some(proyecto.id))
@@ -1063,7 +1064,8 @@ struct CoreActivityFormView: View {
         } header: {
             Text(respuesta.exigir ? "\(TrasladoDestinoRules.titulo) *" : TrasladoDestinoRules.titulo)
         } footer: {
-            Text(TrasladoDestinoRules.nota(respuesta, elegido: trasladoElegido, tocado: trasladoTocado))
+            Text(TrasladoDestinoRules.nota(respuesta, elegido: trasladoElegido, tocado: trasladoTocado,
+                                            deOficina: trasladoProyectoId == TrasladoDestinoRules.oficina))
         }
     }
 
@@ -1176,6 +1178,7 @@ struct CoreActivityFormView: View {
         let project = selectedProject
         // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió (web igual).
         let trasladoProyecto = !kind.withProject && TrasladoDestinoRules.pareceTraslado(title) ? trasladoElegido : nil
+        let trasladoDeOficina = muestraTraslado && trasladoProyectoId == TrasladoDestinoRules.oficina
         if kind.withProject && project == nil {
             error = "Selecciona un proyecto"
             return
@@ -1202,7 +1205,7 @@ struct CoreActivityFormView: View {
         // Tiempo estándar al asignar a otro: cada campo solo si se calculó. Sin motivo, el estimado
         // es el estándar (la API responde 400 si difieren sin decir por qué).
         let estandar = complejidadVisible ? envioEstandar : nil
-        let body = CoreActivityCreateBody(
+        var body = CoreActivityCreateBody(
             titulo: title,
             indicaciones: notes.isEmpty ? nil : notes,
             prioridad: prioridad,
@@ -1239,6 +1242,12 @@ struct CoreActivityFormView: View {
             estandarDesglose: estandar?.desglose,
             estandarCambiadoMotivo: estandar?.motivo
         )
+        // Traslado de oficina: sin proyecto ni cliente (la API rechaza si vienen juntos).
+        if trasladoDeOficina, !kind.withProject {
+            body.projectId = nil
+            body.clientId = nil
+            body.trasladoDe = "INTERNO"
+        }
 
         saving = true
         defer { saving = false }

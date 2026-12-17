@@ -70,4 +70,34 @@ final class LigarRulesTests: XCTestCase {
         XCTAssertEqual(a.cliente, "Ferretería Juárez")
         XCTAssertEqual(ClaseDeActividad.tarea.etiqueta, "Interna")
     }
+
+    /// API 4207f56: comerciales del padrón y quien solo liga a sus proyectos.
+    func testComercialDelPadronVaConSalesClientId() throws {
+        let o = try opciones(#"""
+        {"clientesComerciales": [{"id": 71, "nombre": "Ferretería Juárez"}],
+         "clientesDelPadron": [{"salesClientId": 501, "nombre": "Colegio Angelópolis"}]}
+        """#)
+        let filas = LigarRules.filasComerciales(o)
+        XCTAssertEqual(filas.map(\.titulo), ["Ferretería Juárez", "Colegio Angelópolis"])
+        XCTAssertEqual(filas.last?.id, -501)
+        let p = LigarRules.pedido(.comercial, proyecto: nil, servicio: nil, comercial: -501, clase: .campo, soloAdministrativa: false)
+        XCTAssertEqual(p, LigarPedido(destino: "COMERCIAL", projectId: nil, clientId: nil, clienteFinalId: nil,
+                                      salesClientId: 501, clase: "administrativa"))
+        let final = LigarRules.pedido(.comercial, proyecto: nil, servicio: nil, comercial: 71, clase: .administrativa, soloAdministrativa: false)
+        XCTAssertEqual(final.clienteFinalId, 71)
+        XCTAssertNil(final.salesClientId)
+    }
+
+    func testElPmSoloVeProyectoEInterna() throws {
+        let o = try opciones(#"{"soloProyectosPropios": true}"#)
+        XCTAssertEqual(LigarRules.destinos(o), [.proyecto, .interno])
+        XCTAssertEqual(LigarRules.destinos(LigarOpciones()), LigarRules.Destino.allCases)
+    }
+
+    func testTrasladoDeOficina() throws {
+        let r = try JSONDecoder().decode(PropuestaDeTrasladoApi.self, from: Data(#"{"esTraslado": true, "exigir": true}"#.utf8))
+        XCTAssertEqual(TrasladoDestinoRules.nota(r, elegido: nil, tocado: true, deOficina: true),
+                       "De oficina: su pasaje queda en Operativo, sin proyecto ni cliente.")
+        XCTAssertLessThan(TrasladoDestinoRules.oficina, 0)
+    }
 }

@@ -45,7 +45,7 @@ enum ClientSector: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .proyecto: return "Clientes de proyecto"
-        case .corporativo: return "Clientes corporativos"
+        case .corporativo: return "Clientes de servicio"
         case .comercial: return "Clientes comerciales"
         }
     }
@@ -53,7 +53,7 @@ enum ClientSector: String, CaseIterable, Identifiable, Hashable {
     var shortTitle: String {
         switch self {
         case .proyecto: return "Proyecto"
-        case .corporativo: return "Corporativo"
+        case .corporativo: return "De servicio"
         case .comercial: return "Comercial"
         }
     }

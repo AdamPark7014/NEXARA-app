@@ -19,6 +19,9 @@ final class DemoLigar: @unchecked Sendable {
         dj(["id": 71, "nombre": "Ferretería Juárez"]),
         dj(["id": 72, "nombre": "Hotel Real de Cholula"]),
     ]
+    let clientesDelPadron: [DemoJSON] = [
+        dj(["salesClientId": 501, "nombre": "Colegio Angelópolis"]),
+    ]
 }
 
 extension DemoStore {
@@ -35,6 +38,8 @@ extension DemoStore {
             if destino == "PROYECTO", let p = json["projectId"] as? Int { actual["projectId"] = p }
             if destino == "SERVICIO", let c = json["clientId"] as? Int { actual["clientId"] = c }
             if destino == "COMERCIAL", let c = json["clienteFinalId"] as? Int { actual["clienteFinalId"] = c }
+            // Un comercial del padrón: la API le crea su cliente final (aquí, el 73).
+            if destino == "COMERCIAL", json["salesClientId"] is Int { actual["clienteFinalId"] = 73 }
             l.porActividad[activityId] = actual
             return (dj(["ok": true]), 200)
         }
@@ -45,7 +50,10 @@ extension DemoStore {
             "soloAdministrativa": false,
             "proyectos": l.proyectos,
             "clientesServicio": l.clientesServicio,
-            "clientesComerciales": l.clientesComerciales,
+            "clientesComerciales": l.clientesComerciales + (l.porActividad.values.contains { $0["clienteFinalId"] as? Int == 73 }
+                ? [dj(["id": 73, "nombre": "Colegio Angelópolis"])] : []),
+            "clientesDelPadron": l.porActividad.values.contains { $0["clienteFinalId"] as? Int == 73 } ? [] : l.clientesDelPadron,
+            "soloProyectosPropios": false,
         ]), 200)
     }
 }
