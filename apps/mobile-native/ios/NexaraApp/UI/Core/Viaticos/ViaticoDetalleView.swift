@@ -86,6 +86,8 @@ struct ViaticoDetalleView: View {
 
                 if let viatico {
                     encabezado(viatico)
+                    // La cadena de aprobación (maqueta tanda 4, web fccbdd5).
+                    ViaticoCadenaVista(pasos: ViaticoCadena.pasos(viatico))
                     importes(viatico)
                     reparto(viatico)
                     if let url = viatico.ticketEvidenciaUrl, !url.trimmingCharacters(in: .whitespaces).isEmpty {

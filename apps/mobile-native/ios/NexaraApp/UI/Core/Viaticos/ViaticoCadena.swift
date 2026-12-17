@@ -1,0 +1,129 @@
+import SwiftUI
+
+/// La cadena de un viático (maqueta tanda 4; web fccbdd5, `apps/web/lib/viatico-cadena.ts`): lo pidió la persona →
+/// coordinación → dirección → depósito → comprobación. Se lee del estatus que ya manda la API (Pendiente →
+/// Aprobado_Coordinador → Aprobado → Pagado, o Rechazado en `approvalStep`) y, si el rastro trae quién aprobó, va su
+/// primer nombre. Y el estado de cada fila en la bandeja del equipo (`estadoEnBandeja` de `DetalleViatico.tsx`).
+enum ViaticoCadena {
+    enum Estado: Equatable { case hecho, actual, pendiente, rechazado }
+
+    struct Paso: Equatable, Identifiable {
+        let id: String
+        let etiqueta: String
+        let estado: Estado
+    }
+
+    private static func primerNombre(_ n: String?) -> String {
+        (n ?? "").split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+    }
+
+    static func tieneComprobante(_ v: Viatico) -> Bool { ViaticosBandeja.tieneComprobante(v) }
+
+    static func pasos(_ v: Viatico) -> [Paso] {
+        let st = v.estatus.isEmpty ? "Pendiente" : v.estatus
+        let nivel: Int
+        switch st {
+        case "Pendiente": nivel = 1
+        case "Aprobado_Coordinador": nivel = 2
+        case "Aprobado": nivel = 3
+        case "Pagado": nivel = 4
+        default: nivel = 0
+        }
+        let quien = primerNombre(v.usuario?.nombre)
+        let firma = { (i: Int) -> String in i < v.firmas.count ? primerNombre(v.firmas[i]) : "" }
+        let base: [(String, String)] = [
+            ("pidio", quien.isEmpty ? "Solicitud" : "Lo pidió \(quien)"),
+            ("coordinacion", firma(0).isEmpty ? "Coordinación" : firma(0)),
+            ("direccion", firma(1).isEmpty ? "Dirección" : firma(1)),
+            ("deposito", "Depósito"),
+            ("comprobacion", "Comprobación"),
+        ]
+        if st == "Rechazado" {
+            let donde = min(max(v.approvalStep ?? 0, 0), 1) + 1
+            return base.enumerated().map { i, p in
+                Paso(id: p.0, etiqueta: p.1, estado: i < donde ? .hecho : i == donde ? .rechazado : .pendiente)
+            }
+        }
+        let actual = nivel == 4 && tieneComprobante(v) ? 5 : nivel
+        return base.enumerated().map { i, p in
+            Paso(id: p.0, etiqueta: p.1, estado: i < actual ? .hecho : i == actual ? .actual : .pendiente)
+        }
+    }
+
+    /// «Te toca a ti», «Con coordinación», «Con dirección», «Falta comprobar», «Comprobado» o «Rechazado».
+    static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
+        if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
+        if v.estatus == "Pendiente" { return puedeAutorizar ? ("Te toca a ti", .warning) : ("Con coordinación", .info) }
+        if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
+        if tieneComprobante(v) { return ("Comprobado", .success) }
+        if v.estatus == "Aprobado" || v.estatus == "Pagado" { return ("Falta comprobar", .danger) }
+        return (NxStatusText.label(v.estatus), .neutral)
+    }
+}
+
+/// La cadena en el detalle: cinco pasos en fila, con su punto y su nombre.
+struct ViaticoCadenaVista: View {
+    let pasos: [ViaticoCadena.Paso]
+
+    private func color(_ e: ViaticoCadena.Estado) -> Color {
+        switch e {
+        case .hecho: return NxColors.successText
+        case .actual: return NxColors.fg
+        case .pendiente: return NxColors.muted
+        case .rechazado: return NxColors.dangerText
+        }
+    }
+
+    private func simbolo(_ e: ViaticoCadena.Estado) -> String {
+        switch e {
+        case .hecho: return "checkmark.circle.fill"
+        case .actual: return "circle.inset.filled"
+        case .pendiente: return "circle"
+        case .rechazado: return "xmark.circle.fill"
+        }
+    }
+
+    private func voz(_ e: ViaticoCadena.Estado) -> String {
+        switch e {
+        case .hecho: return "hecho"
+        case .actual: return "va aquí"
+        case .pendiente: return "pendiente"
+        case .rechazado: return "rechazado"
+        }
+    }
+
+    var body: some View {
+        NxAgrupada(titulo: "Cómo va") {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(pasos.enumerated()), id: \.element.id) { i, p in
+                    VStack(spacing: 6) {
+                        HStack(spacing: 0) {
+                            Rectangle()
+                                .fill(i == 0 ? Color.clear : (p.estado == .pendiente ? NxColors.border : color(.hecho)))
+                                .frame(height: 2)
+                            Image(systemName: simbolo(p.estado))
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(color(p.estado))
+                            Rectangle()
+                                .fill(i == pasos.count - 1 ? Color.clear
+                                      : (pasos[i + 1].estado == .pendiente ? NxColors.border : color(.hecho)))
+                                .frame(height: 2)
+                        }
+                        Text(p.etiqueta)
+                            .font(p.estado == .actual ? NxV2Type.notaFuerte : NxV2Type.nota)
+                            .foregroundStyle(p.estado == .pendiente ? NxColors.muted : NxColors.fg)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(pasos.map { "\($0.etiqueta), \(voz($0.estado))" }.joined(separator: "; "))
+        }
+        .accessibilityIdentifier("viatico-cadena")
+    }
+}

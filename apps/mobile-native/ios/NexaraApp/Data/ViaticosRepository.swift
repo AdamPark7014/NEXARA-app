@@ -161,6 +161,10 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var ticketEvidenciaUrl: String?
     /// Comprobante (archivo) subido; con él o con el ticket cuenta como comprobado (bandeja, tanda 4).
     var comprobante: String?
+    /// Cadena de aprobación (web `viatico-cadena.ts`): en qué paso se rechazó (0 coordinación, 1 dirección) y el
+    /// primer nombre de quien aprobó cada paso, en orden, sacado de `approvalTrail`.
+    var approvalStep: Int?
+    var firmas: [String] = []
     var contabilidadRef: String?
     var actividadId: Int?
     var actividad: ViaticoActividadRef?
@@ -172,6 +176,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         case id, usuarioId, estatus, categoria, motivo
         case montoSolicitado, montoAprobado, montoComprobado
         case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
+        case approvalStep, approvalTrail
         case actividadId, actividad, usuario, repartos, liquidacion
     }
 
@@ -189,6 +194,10 @@ struct Viatico: Decodable, Identifiable, Hashable {
         fechaComprobacion = try? c.decode(String.self, forKey: .fechaComprobacion)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
         comprobante = try? c.decode(String.self, forKey: .comprobante)
+        approvalStep = try? c.decode(Int.self, forKey: .approvalStep)
+        let rastro = (try? c.decode([ViaticoFirma].self, forKey: .approvalTrail)) ?? []
+        firmas = rastro.filter { ($0.action ?? "").range(of: "aprob|approve", options: [.regularExpression, .caseInsensitive]) != nil }
+            .map { ($0.userName ?? "").trimmingCharacters(in: .whitespaces) }
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         actividadId = try? c.decode(Int.self, forKey: .actividadId)
         actividad = try? c.decode(ViaticoActividadRef.self, forKey: .actividad)
@@ -629,5 +638,20 @@ enum SaldoViaticosRules {
 
     private static func cuantos(_ n: Int, _ uno: String, _ varios: String? = nil) -> String {
         "\(n) \(n == 1 ? uno : (varios ?? uno))"
+    }
+}
+
+
+/// Una entrada de `approvalTrail`: solo lo que la cadena necesita. Lo que no se entienda se ignora.
+private struct ViaticoFirma: Decodable {
+    var action: String?
+    var userName: String?
+
+    private enum CodingKeys: String, CodingKey { case action, userName }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        action = try? c.decode(String.self, forKey: .action)
+        userName = try? c.decode(String.self, forKey: .userName)
     }
 }

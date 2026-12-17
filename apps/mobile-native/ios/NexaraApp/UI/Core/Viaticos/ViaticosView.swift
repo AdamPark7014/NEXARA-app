@@ -317,13 +317,20 @@ private struct TarjetaViatico: View {
         ViaticoTextos.meta(viatico, mostrarPersona: mostrarPersona)
     }
 
+    /// En la lista del equipo, el estado de la bandeja de la web («Te toca a ti», «Con dirección»…).
+    private var estado: (texto: String, tono: NxTone) {
+        mostrarPersona
+            ? ViaticoCadena.estadoEnBandeja(viatico, puedeAutorizar: ViaticoSesion.administra)
+            : ViaticoTextos.estado(viatico)
+    }
+
     private var descripcion: String {
         var partes: [String] = []
         let persona = ViaticoTextos.persona(viatico)
         if mostrarPersona, !persona.isEmpty { partes.append(persona) }
         partes.append(viatico.titulo)
         partes.append(Dinero.pesos(viatico.vigenteCentavos))
-        partes.append(ViaticoTextos.estado(viatico).texto)
+        partes.append(estado.texto)
         return partes.joined(separator: ". ")
     }
 
@@ -358,7 +365,7 @@ private struct TarjetaViatico: View {
                         .multilineTextAlignment(.leading)
                 }
                 HStack(alignment: .center, spacing: NxSpacing.s) {
-                    ChipsDeViatico(viatico: viatico)
+                    NxStatusChip(text: estado.texto, tone: estado.tono)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if conAccion {
                         Color.clear.frame(width: 96, height: NxMetrics.minTap - 8)

@@ -2,6 +2,9 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **17-12 00:30 México / 17-12 06:30 UTC (claude-code, nube, hilo «Llevar la app iOS a 10») — iOS: cadena de aprobación del viático y estado en la bandeja del equipo (paridad con la web fccbdd5).**
+  `UI/Core/Viaticos/ViaticoCadena.swift`, mismas reglas que `apps/web/lib/viatico-cadena.ts`: Lo pidió X → Coordinación → Dirección → Depósito → Comprobación, leída del estatus (Pendiente / Aprobado_Coordinador / Aprobado / Pagado; Rechazado en `approvalStep` 0 o 1), con el primer nombre de quien aprobó si viene en `approvalTrail` (acciones con aprob/approve). Va en el detalle bajo el encabezado («Cómo va»). En «Del equipo» cada tarjeta usa `estadoEnBandeja`: Te toca a ti · Con coordinación · Con dirección · Falta comprobar · Comprobado · Rechazado. La lista compacta + panel de 1280 px no aplica al teléfono. Pruebas: `ViaticoCadenaTests`.
+  Paridad: Web hecho (otro hilo) · API no aplica · iOS hecho · Android de su hilo.
 - **17-12 00:15 México / 17-12 06:15 UTC (claude-code, nube, hilo «Llevar la app iOS a 10») — iOS: cifras y chips de Viáticos › Del equipo (paridad con la web e78ad93, maqueta tanda 4).**
   `UI/Core/Viaticos/ViaticosBandeja.swift`, mismas reglas que `apps/web/lib/viaticos-bandeja.ts`: «Esperan tu visto bueno», «Por comprobar», «Comprobado en <mes>» (mes de la solicitud), «Pasajes de N traslados hoy» (TRANSPORTE + «Pasaje de …», sin rechazados, día de México). Chips Todas · Te tocan · Falta comprobar · Comprobadas (un chip en 0 no sale) que filtran la lista. Solo en «Del equipo»; el técnico sigue con su saldo. `Viatico` ahora lee `comprobante`. Pruebas: `ViaticosBandejaTests`.
   Paridad: Web hecho (otro hilo) · API no aplica · iOS hecho · Android de su hilo.
