@@ -204,6 +204,8 @@ struct ProyectoDetalleView: View {
     @State private var planeacion = PlaneacionLeida()
     /// 3.1: del lead a proyectos anteriores (`proyectos/:id/expediente` → `flujo`). nil = no se pinta.
     @State private var flujo: FlujoProyectoApi?
+    /// «Dinero del proyecto»: nil si la API no deja ver costos (403) o no respondió; entonces no sale.
+    @State private var costos: CostosDelProyectoResumen?
     private var reparto: RepartoDelPlan? { planeacion.reparto }
 
     /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
@@ -282,8 +284,16 @@ struct ProyectoDetalleView: View {
             ProyectoCronologiaDiaCard(cronologia: cronologia, hoy: hoy)
         }
         // «Para cerrar el proyecto» (web 03d2397): solo enseña; la API sigue decidiendo el cierre.
-        if !ProyectoDetalleRules.cerrado(p.status) {
+        if p.status != "CANCELLED" {
             ProyectoParaCerrarCard(lista: ProyectoParaCerrar.lista(p), ir: ir)
+        }
+        // «Equipo y su papel» y, para quien ve costos, «Dinero del proyecto» (web 4be40bc).
+        ProyectoEquipoCard(
+            filas: ProyectoEquipoYDinero.equipo(miembros: p.members ?? [], responsable: p.responsable),
+            onAgregar: { ir("equipo") }
+        )
+        if let costos {
+            ProyectoDineroCard(dinero: ProyectoEquipoYDinero.dinero(costos))
         }
         if !(p.milestones ?? []).isEmpty {
             NxAgrupadaLista(
@@ -561,10 +571,14 @@ struct ProyectoDetalleView: View {
             let flujoTarea = Task { () -> FlujoProyectoApi? in
                 (try? await CoreExtrasRepository.shared.flujoDelProyecto(proyectoId: proyectoId)) ?? nil
             }
+            let costosTarea = Task { () -> CostosDelProyectoResumen? in
+                try? await CoreExtrasRepository.shared.costosDelProyecto(id: proyectoId)
+            }
             proyecto = try await CoreExtrasRepository.shared.proyecto(id: proyectoId)
             error = nil
             planeacion = await planeacionTarea.value
             flujo = await flujoTarea.value
+            costos = await costosTarea.value
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo abrir el proyecto")
         }

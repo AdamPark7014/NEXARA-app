@@ -487,8 +487,10 @@ struct ProyectoRefPersona: Decodable, Hashable {
     var id: Int = 0
     var nombre: String = ""
     var avatarUrl: String? = nil
+    /// Solo llega en los miembros del equipo («Equipo y su papel»).
+    var puesto: String? = nil
 
-    private enum CodingKeys: String, CodingKey { case id, nombre, avatarUrl }
+    private enum CodingKeys: String, CodingKey { case id, nombre, avatarUrl, puesto }
 
     init(id: Int, nombre: String, avatarUrl: String? = nil) {
         self.id = id
@@ -501,6 +503,7 @@ struct ProyectoRefPersona: Decodable, Hashable {
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         nombre = (try? c.decode(String.self, forKey: .nombre)) ?? ""
         avatarUrl = try? c.decode(String.self, forKey: .avatarUrl)
+        puesto = try? c.decode(String.self, forKey: .puesto)
     }
 }
 
@@ -708,6 +711,9 @@ struct ProyectoMiembro: Decodable, Identifiable, Hashable {
     let rolEtiqueta: String?
     let role: String?
     let user: ProyectoRefPersona?
+    /// Lo que hará en el proyecto («Equipo y su papel»).
+    var userId: Int? = nil
+    var notas: String? = nil
 }
 
 struct ProyectoDocumento: Decodable, Identifiable, Hashable {
@@ -1021,6 +1027,13 @@ final class CoreExtrasRepository {
         return (try? JSONDecoder().decode(PlaneacionLeida.self, from: data)) ?? PlaneacionLeida()
     }
 
+    /// `GET costos/proyectos/:id`: solo el costo directo y el avance para «Dinero del proyecto». La API responde 403 a
+    /// quien no ve costos; entonces la tarjeta no sale.
+    func costosDelProyecto(id: Int) async throws -> CostosDelProyectoResumen {
+        let data = try await api.get("costos/proyectos/\(id)")
+        return try JSONDecoder().decode(CostosDelProyectoResumen.self, from: data)
+    }
+
     /// `GET proyectos/:id`: etapas, alcance, requerimientos, equipo, documentos y actividades.
     func proyecto(id: Int) async throws -> ProyectoDetalle {
         let data = try await api.get("proyectos/\(id)")
@@ -1139,4 +1152,15 @@ extension String {
         let limpio = trimmingCharacters(in: .whitespacesAndNewlines)
         return limpio.isEmpty ? nil : limpio
     }
+}
+
+
+/// Lo que «Dinero del proyecto» lee de `GET costos/proyectos/:id`. Venta y margen no se leen aquí: son confidenciales.
+struct CostosDelProyectoResumen: Decodable, Equatable {
+    struct Directo: Decodable, Equatable {
+        var cotizado: Double?
+        var real: Double?
+    }
+    var directo: Directo?
+    var avance: Double?
 }
