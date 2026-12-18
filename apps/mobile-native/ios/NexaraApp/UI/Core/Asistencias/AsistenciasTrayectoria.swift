@@ -27,6 +27,11 @@ struct AsistenciasTrayectoriaSection: View {
                 if vm.teamGps.isEmpty {
                     SinGpsEquipo()
                 } else {
+                    // Recorrido del día dentro de la app (web accd032). En la demostración no hay losetas de mapa.
+                    let personas = MapaEquipoRules.personas(vm.teamGps)
+                    if !DemoMode.isActive && !personas.isEmpty {
+                        MapaEquipoView(personas: personas, fecha: vm.dateString)
+                    }
                     equipo
                 }
 

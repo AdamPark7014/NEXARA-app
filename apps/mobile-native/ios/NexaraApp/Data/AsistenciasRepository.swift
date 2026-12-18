@@ -246,6 +246,8 @@ struct GpsTeamLocation: Hashable, Identifiable {
     let speedKmh: Double?
     let isActive: Bool
     let updatedAt: String
+    /// Foto de la persona (`usuario.avatarUrl`), para el mapa del equipo.
+    var avatarUrl: String? = nil
 
     init(raw: [String: Any]) {
         id = StockParse.int(raw["id"]) ?? 0
@@ -260,6 +262,8 @@ struct GpsTeamLocation: Hashable, Identifiable {
         speedKmh = StockParse.dbl(raw["velocidadKmh"])
         isActive = (raw["estaActivo"] as? Bool) ?? false
         updatedAt = StockParse.str(raw["ultimaActualizacion"])
+        let foto = StockParse.str(usuario?["avatarUrl"], raw["avatarUrl"])
+        avatarUrl = foto.isEmpty ? nil : foto
     }
 }
 
@@ -341,8 +345,11 @@ final class AsistenciasRepository {
     }
 
     /// `GET gps/trajectory?date=` — mi recorrido del día.
-    func gpsTrajectory(date: String) async throws -> [GpsTrajectoryPoint] {
-        let data = try await api.get("gps/trajectory", query: ["date": date])
+    /// Con `userId`, el de esa persona (solo dirección; el API contesta 403 a los demás).
+    func gpsTrajectory(date: String, userId: Int? = nil) async throws -> [GpsTrajectoryPoint] {
+        var query = ["date": date]
+        if let userId { query["userId"] = String(userId) }
+        let data = try await api.get("gps/trajectory", query: query)
         return ApiClient.decodeMapList(data).enumerated().map {
             GpsTrajectoryPoint(raw: $0.element, fallbackId: $0.offset)
         }
