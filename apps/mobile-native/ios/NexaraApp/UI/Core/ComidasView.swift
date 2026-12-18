@@ -475,8 +475,8 @@ struct ComidasView: View {
         let nadieComio = (team.resumen?.registraron ?? 0) == 0
         return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             NxSectionHeader(
-                title: "Comidas de tu equipo",
-                subtitle: "\(ComidasTextos.ventanasDelEquipo) Aprueba o rechaza las que fueron fuera de su horario."
+                title: team.toda ? "Comidas de todos" : "Comidas de tu equipo",
+                subtitle: team.subtitulo
             )
             .padding(.top, NxSpacing.listGap)
             // Dentro de Asistencias manda el día de esa pantalla; suelta, el suyo.

@@ -225,8 +225,20 @@ struct LunchTeamResponse: Decodable {
     let alcance: String?
     let filas: [LunchTeamRow]
     let resumen: LunchTeamSummary?
+    /// false: ve las comidas (Tere, alcance «todo») pero lo de destiempo lo decide el jefe de cada quien. nil con
+    /// una API anterior: decide.
+    var decide: Bool? = nil
 
     var hasTeam: Bool { (alcance ?? "propio") != "propio" }
+    var toda: Bool { alcance == "todo" }
+
+    /// La línea bajo «Comidas de…», con las palabras de la web (4b42583).
+    var subtitulo: String {
+        let revision = decide == false
+            ? "Lo que vaya fuera de su horario trae justificación y la revisa su jefe."
+            : "Aprueba o rechaza las que fueron fuera de su horario."
+        return "\(toda ? "Toda la empresa. " : "")\(ComidasTextos.ventanasDelEquipo) \(revision)"
+    }
 }
 
 final class LunchCoreRepository {
