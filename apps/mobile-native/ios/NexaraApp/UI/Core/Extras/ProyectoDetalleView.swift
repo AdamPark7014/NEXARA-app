@@ -27,6 +27,20 @@ enum ProyectoDetalleRules {
         }
     }
 
+    /// «Que un proyecto solo vea lo que tiene que ver» (Adam 18-12, API 438f101). Sin `miPapel`, como antes.
+    static func gestiona(_ p: ProyectoDetalle) -> Bool { p.miPapel?.gestiona ?? true }
+    static func veDinero(_ p: ProyectoDetalle) -> Bool { p.miPapel?.veDinero ?? true }
+
+    /// El siguiente paso que se le ofrece: «Nueva actividad» solo a quien gestiona; «facturar» solo a quien ve dinero.
+    static func pasoVisible(_ paso: SiguientePaso?, gestiona: Bool, veDinero: Bool) -> SiguientePaso? {
+        guard let paso else { return nil }
+        switch paso.accion {
+        case .actividad: return gestiona ? paso : nil
+        case .facturar: return veDinero ? paso : nil
+        case nil: return gestiona ? paso : nil
+        }
+    }
+
     static func etiquetaEstado(_ status: String?) -> String {
         switch status {
         case "PLANNED": return "Planeado"
@@ -252,15 +266,18 @@ struct ProyectoDetalleView: View {
 
     @ViewBuilder
     private func contenido(_ p: ProyectoDetalle, ir: @escaping (String) -> Void) -> some View {
+        let gestiona = ProyectoDetalleRules.gestiona(p)
+        let veDinero = ProyectoDetalleRules.veDinero(p)
         cabecera(p)
         if let etapas = FlujoProyectoRules.etapas(flujo) {
             FichaLineaDeEtapas(etapas: etapas, tinta: ModulosRules.tintaDe(CoreExtraModule.proyectos.rawValue))
                 .accessibilityIdentifier("proyecto-flujo")
         }
-        if let paso = ProyectoDetalleRules.siguientePaso(p) {
+        if let paso = ProyectoDetalleRules.pasoVisible(ProyectoDetalleRules.siguientePaso(p), gestiona: gestiona, veDinero: veDinero) {
             siguientePasoTarjeta(paso, p)
         }
-        let faltan = ProyectoDetalleRules.faltantes(p)
+        // Sin gestionar no se ve el plan: ni lo que le falta, ni el cierre, ni equipo, cronograma, alcance o historial.
+        let faltan = gestiona ? ProyectoDetalleRules.faltantes(p) : []
         if !faltan.isEmpty {
             NxAgrupada(titulo: faltan.count == 1 ? "Al plan le falta 1 cosa" : "Al plan le falta \(faltan.count) cosas") {
                 ForEach(Array(faltan.enumerated()), id: \.element.id) { i, f in
@@ -284,18 +301,20 @@ struct ProyectoDetalleView: View {
             ProyectoCronologiaDiaCard(cronologia: cronologia, hoy: hoy)
         }
         // «Para cerrar el proyecto» (web 03d2397): solo enseña; la API sigue decidiendo el cierre.
-        if p.status != "CANCELLED" {
+        if gestiona, p.status != "CANCELLED" {
             ProyectoParaCerrarCard(lista: ProyectoParaCerrar.lista(p), ir: ir)
         }
         // «Equipo y su papel» y, para quien ve costos, «Dinero del proyecto» (web 4be40bc).
-        ProyectoEquipoCard(
-            filas: ProyectoEquipoYDinero.equipo(miembros: p.members ?? [], responsable: p.responsable),
-            onAgregar: { ir("equipo") }
-        )
-        if let costos {
+        if gestiona {
+            ProyectoEquipoCard(
+                filas: ProyectoEquipoYDinero.equipo(miembros: p.members ?? [], responsable: p.responsable),
+                onAgregar: { ir("equipo") }
+            )
+        }
+        if veDinero, let costos {
             ProyectoDineroCard(dinero: ProyectoEquipoYDinero.dinero(costos))
         }
-        if !(p.milestones ?? []).isEmpty {
+        if gestiona, !(p.milestones ?? []).isEmpty {
             NxAgrupadaLista(
                 ProyectoDetalleRules.etapasEnOrden(p.milestones),
                 titulo: "Cronograma"
@@ -308,7 +327,7 @@ struct ProyectoDetalleView: View {
                 )
             }
         }
-        ForEach(ProyectoDetalleRules.alcancePorTipo(p.scopeItems), id: \.titulo) { grupo in
+        ForEach(gestiona ? ProyectoDetalleRules.alcancePorTipo(p.scopeItems) : [], id: \.titulo) { grupo in
             NxAgrupadaLista(grupo.renglones, titulo: grupo.titulo) { r in
                 Renglon(titulo: r.titulo ?? "", detalle: r.detalle ?? "")
             }
@@ -319,7 +338,7 @@ struct ProyectoDetalleView: View {
             }
             .id("requerimientos")
         }
-        if let requerimientos = p.requirements, !requerimientos.isEmpty {
+        if gestiona, let requerimientos = p.requirements, !requerimientos.isEmpty {
             NxAgrupadaLista(requerimientos, titulo: "Requerimientos") { r in
                 Renglon(
                     titulo: r.titulo ?? "",
@@ -331,7 +350,7 @@ struct ProyectoDetalleView: View {
         }
         // Destino de «Para cerrar»: con requerimientos, el renglón lleva aquí.
         if !(p.requirements ?? []).isEmpty { Color.clear.frame(height: 0).id("requerimientos") }
-        if let miembros = p.members, !miembros.isEmpty {
+        if gestiona, let miembros = p.members, !miembros.isEmpty {
             NxAgrupadaLista(miembros, titulo: "Equipo", subtitulo: "Quién trabaja en este proyecto") { m in
                 Renglon(titulo: m.user?.nombre ?? "", detalle: ProyectoDetalleRules.etiquetaRol(m))
             }
@@ -349,7 +368,7 @@ struct ProyectoDetalleView: View {
         }
         let yo = Int(SessionStore.shared.currentUser?.id ?? "")
         let deCadaQuien = ProyectoDetalleRules.repartoVisible(reparto, yo: yo)
-        if let r = reparto, !deCadaQuien.isEmpty, !ProyectoDetalleRules.cerrado(p.status) {
+        if gestiona, let r = reparto, !deCadaQuien.isEmpty, !ProyectoDetalleRules.cerrado(p.status) {
             NxAgrupadaLista(deCadaQuien, titulo: "Lo que le toca a cada quien", subtitulo: ProyectoDetalleRules.pieDelReparto(r)) { x in
                 Renglon(
                     titulo: x.userId == yo ? "Tú" : (x.nombre ?? "Persona"),
@@ -388,12 +407,12 @@ struct ProyectoDetalleView: View {
                 .buttonStyle(.plain)
             }
         }
-        historialDelProyecto(p)
+        if gestiona { historialDelProyecto(p) }
     }
 
     /// Estado, nombre, quién lo lleva, cliente, botones de estado y las etapas (como la cabecera de la web).
     private func cabecera(_ p: ProyectoDetalle) -> some View {
-        let acciones = puedeCambiarEstado ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
+        let acciones = puedeCambiarEstado && ProyectoDetalleRules.gestiona(p) ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
         // Capataz 13-12: «Poner en pausa», «Dar por terminado» y «Cancelar proyecto» iban arriba de todo, antes de
         // cualquier dato, y se tocaban sin querer. Botón grande solo para arrancar o reanudar; lo demás, en «⋯».
         let principal = ProyectoDetalleRules.accionPrincipal(acciones)
@@ -547,7 +566,7 @@ struct ProyectoDetalleView: View {
             datos.append(DatoDelResumen(etiqueta: "Inicio", valor: inicio))
         }
         datos.append(DatoDelResumen(etiqueta: "Entrega", valor: ProyectosRules.fechaLegible(p.actualEndDate ?? p.endDate) ?? "Sin fecha"))
-        if let folio = p.cotizacion?.quoteNumber, !folio.isEmpty {
+        if ProyectoDetalleRules.veDinero(p), let folio = p.cotizacion?.quoteNumber, !folio.isEmpty {
             datos.append(DatoDelResumen(etiqueta: "Cotización", valor: folio))
         }
         if let objetivo = p.objective, !objetivo.isEmpty {

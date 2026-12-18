@@ -762,6 +762,14 @@ struct ProyectoDetalle: Decodable, Hashable {
     var cotizacion: ProyectoCotizacionRef? = nil
     /// La factura de esa cotización: SIN_FACTURA, BORRADOR o FACTURADA.
     var factura: ProyectoFacturaRef? = nil
+    /// 438f101: qué papel tiene quien abre la ficha. nil (API vieja) = como antes, todo.
+    var miPapel: ProyectoMiPapel? = nil
+}
+
+/// `GET proyectos/:id` → `miPapel`: sin `gestiona`, ficha de solo lectura y sin plan; sin `veDinero`, sin cotización ni costos.
+struct ProyectoMiPapel: Decodable, Hashable {
+    var gestiona: Bool?
+    var veDinero: Bool?
 }
 
 struct ProyectoCotizacionRef: Decodable, Hashable {
