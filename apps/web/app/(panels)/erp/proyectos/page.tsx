@@ -626,8 +626,13 @@ export default function ProyectosPage() {
           Nuevo proyecto
         </ButtonLink>
       ),
-    secondaryActions:
-      (DIRECCION_VISIBLE || muestra) && ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "") ? <ButtonLink href="/erp/proyectos/obra">Tiempos de obra</ButtonLink> : undefined,
+    // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
+    secondaryActions: (
+      <>
+        {(DIRECCION_VISIBLE || muestra) && ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "") ? <ButtonLink href="/erp/proyectos/obra">Tiempos de obra</ButtonLink> : null}
+        <ButtonLink href="/erp/proyectos/archivo">Archivo</ButtonLink>
+      </>
+    ),
     tabs,
     before: <>
     {error ? (

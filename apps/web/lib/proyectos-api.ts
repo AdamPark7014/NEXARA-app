@@ -452,6 +452,16 @@ export function listarProyectos(token: string, filtros?: { incluirCancelados?: b
   return pedir<ProyectoFila[]>(`proyectos${query ? `?${query}` : ""}`, token);
 }
 
+/** El archivo de proyectos: planeados o en pausa que pasaron su fecha de fin (Adam, 18-12-2026). */
+export function listarArchivoProyectos(token: string) {
+  return pedir<ProyectoFila[]>("proyectos?archivo=1&incluirCancelados=1", token);
+}
+
+/** Lo regresa a la lista. Si su fecha de fin ya pasó, la API pide la nueva (`fin`, AAAA-MM-DD). */
+export function reactivarProyecto(token: string, id: number, fin?: string) {
+  return pedir<{ id: number; title: string; reactivado: boolean }>(`proyectos/${id}/reactivar`, token, json("POST", fin ? { fin } : {}));
+}
+
 /**
  * Quién es cliente actual y quién anterior (puntos 2.3 y 2.7). Se lee con `leerSituaciones` de
  * `lib/clientes-de-proyecto.ts`, que ignora lo que no sea una situación.

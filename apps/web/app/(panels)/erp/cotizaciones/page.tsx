@@ -265,6 +265,10 @@ export default function CotizacionesPage() {
             ) : null}
           </div>
         ) : null}
+        {/* Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026). */}
+        <ButtonLink variant="secondary" href="/erp/cotizaciones/archivo">
+          Archivo
+        </ButtonLink>
         {sinRegistros ? null : (
           <ButtonLink variant="primary" href="/erp/cotizaciones/nueva" iconStart={<Ico nombre="plus" />} kbd="N">
             Nueva cotización

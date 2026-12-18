@@ -365,6 +365,20 @@ export function actividadesParaCotizar(token: string) {
   return cotFetch<ActividadParaCotizar[]>("cotizaciones/para-cotizar", token);
 }
 
+/** El archivo: lo vencido, fuera de la lista de trabajo (Adam, 18-12-2026). Misma fila que la lista. */
+export function listarArchivoCotizaciones(token: string) {
+  return cotFetch<CotizacionRow[]>("cotizaciones/archivo", token);
+}
+
+/** La regresa a la lista: la vencida vuelve a borrador con vigencia nueva. */
+export function reactivarCotizacion(token: string, id: number) {
+  return cotFetch<{ id: number; quoteNumber: string; reactivada: boolean; status: string; validUntil: string | null }>(
+    `cotizaciones/${id}/reactivar`,
+    token,
+    { method: "POST", body: JSON.stringify({}) },
+  );
+}
+
 export function listarCotizaciones(token: string, busqueda?: string) {
   const qs = busqueda?.trim() ? `?search=${encodeURIComponent(busqueda.trim())}` : "";
   return cotFetch<CotizacionRow[]>(`cotizaciones/core${qs}`, token);
