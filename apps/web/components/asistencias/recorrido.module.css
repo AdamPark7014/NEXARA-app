@@ -17,6 +17,16 @@
   border-radius: var(--ui-radius-sm);
 }
 
+.lugarBoton {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+}
+
 .lugar:hover {
   text-decoration: underline;
 }

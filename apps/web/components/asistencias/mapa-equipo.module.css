@@ -1,0 +1,124 @@
+/* NEXARA · Asistencias: mapa del equipo con fotos (MapLibre + OpenFreeMap). */
+
+.marco {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--ui-radius-lg, 14px);
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-bg-2, #eef2f8);
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--ui-s3);
+  text-align: center;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+  pointer-events: none;
+}
+
+.marco[data-estado="fallo"] .mapa {
+  visibility: hidden;
+}
+
+/* La foto: cuadro blanco con aro de color, como «Equipo hoy» en Actividades, y un pico abajo. */
+.marcador {
+  --aro: #2fa37a;
+  --halo: rgba(47, 163, 122, 0.24);
+  /* Sin position ni transform propios: MapLibre coloca el marcador con los suyos. */
+  display: grid;
+  place-items: center;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.marcador[data-estado="salio"] {
+  --aro: #4f8df7;
+  --halo: rgba(79, 141, 247, 0.24);
+}
+
+.marcador::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--aro);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
+}
+
+.marcoFoto {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+  box-shadow:
+    0 0 0 3px var(--aro),
+    0 0 0 7px var(--halo),
+    0 6px 16px rgba(15, 23, 42, 0.28);
+}
+
+.marcoFoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.iniciales {
+  font-size: 15px;
+  font-weight: 700;
+  color: #4b5563;
+}
+
+.marcador:hover .marcoFoto,
+.marcador[data-elegido="true"] .marcoFoto {
+  transform: translateY(-2px) scale(1.12);
+}
+
+/* MapLibre pone su propia opacidad en el marcador: se atenúa lo de dentro. */
+.marcador[data-atenuado="true"] .marcoFoto,
+.marcador[data-atenuado="true"]::after {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}
+
+.marcador:focus-visible {
+  outline: none;
+}
+
+.marcador:focus-visible .marcoFoto {
+  box-shadow:
+    0 0 0 3px var(--aro),
+    0 0 0 7px var(--ui-focus-ring, #93c5fd);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marcador,
+  .marcoFoto {
+    transition: none;
+  }
+}

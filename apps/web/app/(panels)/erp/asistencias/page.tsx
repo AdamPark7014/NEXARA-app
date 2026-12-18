@@ -4,7 +4,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import AttendanceGpsDayPanel from "@/components/AttendanceGpsDayPanel";
-import GpsTrajectoryPreview from "@/components/GpsTrajectoryPreview";
+import RecorridosDelEquipo from "@/components/asistencias/RecorridosDelEquipo";
+import { personasEnMapa } from "@/lib/recorridos-equipo";
 import SessionImage from "@/components/SessionImage";
 import ComidasPanel from "@/components/asistencias/ComidasPanel";
 import ChecarEnWeb from "@/components/asistencias/ChecarEnWeb";
@@ -35,7 +36,6 @@ import {
   PersonCell,
   SearchInput,
   Segmented,
-  SkeletonRows,
   Stat,
   StatRow,
   StatusBadge,
@@ -54,7 +54,7 @@ import { useUser } from "@/components/UserContext";
 import { getSocketBaseUrl } from "@/lib/api-base";
 import SalidasDeshechas from "./SalidasDeshechas";
 import { resolveAssetUrl } from "@/lib/evidence-display";
-import { attendanceMapUrl, googleMapsPointUrl, toCoord } from "@/lib/gps-map-links";
+import { attendanceMapUrl } from "@/lib/gps-map-links";
 import { getAttendanceSectionConfig } from "@/lib/user-access";
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail, isNonEmployeeEmail } from "@/lib/platform-accounts";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
@@ -86,7 +86,6 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import PersonOffOutlinedIcon from "@mui/icons-material/PersonOffOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
-import SatelliteAltOutlinedIcon from "@mui/icons-material/SatelliteAltOutlined";
 import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 import styles from "./asistencias.module.css";
 
@@ -136,16 +135,12 @@ interface LocationRecord {
   velocidadKmh?: number | null;
   estaActivo?: boolean;
   ultimaActualizacion?: string;
-  usuario?: { nombre: string; role?: { nombre?: string } | null; department?: { nombre?: string } | null } | null;
-}
-
-interface TrajectoryPoint {
-  id: number;
-  latitud?: number | string | null;
-  longitud?: number | string | null;
-  velocidadKmh?: number | null;
-  estaActivo?: boolean;
-  ultimaActualizacion?: string;
+  usuario?: {
+    nombre: string;
+    avatarUrl?: string | null;
+    role?: { nombre?: string } | null;
+    department?: { nombre?: string } | null;
+  } | null;
 }
 
 type Fila = ApiAttendanceUser & {
@@ -330,10 +325,6 @@ export default function ErpAsistenciasPage() {
   const [cargadoPara, setCargadoPara] = useState<string | null>(null);
   const cargadoParaRef = useRef<string | null>(null);
   const [teamGps, setTeamGps] = useState<LocationRecord[]>([]);
-  const [trajectory, setTrajectory] = useState<TrajectoryPoint[]>([]);
-  const [dayAttendances, setDayAttendances] = useState<
-    { type: string; timestamp: string; entryLatitude?: unknown; entryLongitude?: unknown; exitLatitude?: unknown; exitLongitude?: unknown }[]
-  >([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -407,37 +398,30 @@ export default function ErpAsistenciasPage() {
     [token, dateFilter, isManager, companyWideViewer],
   );
 
+  // Dónde está cada quien ahora: solo hoy y solo dirección. Las checadas del día las trae loadEquipo.
   const loadTrayectoria = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    setError(null);
+    if (!token || !canLiveGps || !esHoy) {
+      setTeamGps([]);
+      return;
+    }
     try {
-      const [team, pts, hist] = await Promise.all([
-        canLiveGps ? erpFetch<LocationRecord[]>("gps/team", token) : Promise.resolve([] as LocationRecord[]),
-        canSeeOwnTrajectory
-          ? erpFetch<TrajectoryPoint[]>(`gps/trajectory?date=${dateFilter}`, token)
-          : Promise.resolve([] as TrajectoryPoint[]),
-        canSeeOwnTrajectory
-          ? erpFetch<typeof dayAttendances>(`attendance/history?date=${dateFilter}`, token).catch(() => [])
-          : Promise.resolve([] as typeof dayAttendances),
-      ]);
+      const team = await erpFetch<LocationRecord[]>("gps/team", token);
       setTeamGps(Array.isArray(team) ? team : []);
-      setTrajectory(Array.isArray(pts) ? pts : []);
-      setDayAttendances(Array.isArray(hist) ? hist : []);
     } catch (e) {
       setTeamGps([]);
-      setTrajectory([]);
-      setError(formatApiError(e, "No se pudo cargar el recorrido del día."));
-    } finally {
-      setLoading(false);
+      setError(formatApiError(e, "No se pudo cargar dónde está tu equipo."));
     }
-  }, [token, dateFilter, canLiveGps, canSeeOwnTrajectory]);
+  }, [token, canLiveGps, esHoy]);
 
   useEffect(() => {
     // Comidas, rechazos, horarios y guardias cargan lo suyo.
     setError(null);
     if (tab === "equipo") void loadEquipo();
-    else if (tab === "trayectoria") void loadTrayectoria();
+    else if (tab === "trayectoria") {
+      // El mapa del día usa las checadas del equipo (entrada, salida y su ubicación).
+      void loadEquipo();
+      void loadTrayectoria();
+    }
   }, [tab, loadEquipo, loadTrayectoria]);
 
   // Live: CEO (manage-only) también debe ver checadas ajenas al instante.
@@ -509,6 +493,26 @@ export default function ErpAsistenciasPage() {
         return ESTADO_ORDER[a.estado] - ESTADO_ORDER[b.estado] || a.nombre.localeCompare(b.nombre, "es");
       });
   }, [members, dateFilter, user?.id]);
+
+  const personasRecorrido = useMemo(
+    () =>
+      personasEnMapa(
+        mapped.map((m) => ({
+          userId: m.userId,
+          nombre: m.nombre,
+          puesto: m.roleName ?? m.department ?? null,
+          avatarUrl: m.avatarUrl ?? null,
+          attendances: m.attendances,
+        })),
+        teamGps,
+        esHoy,
+      ),
+    [mapped, teamGps, esHoy],
+  );
+  const checadasDe = useCallback(
+    (userId: number) => members.find((m) => m.userId === userId)?.attendances ?? [],
+    [members],
+  );
 
   const presentes = mapped.filter((m) => m.estado === "PRESENTE").length;
   const completos = mapped.filter((m) => m.estado === "COMPLETO").length;
@@ -1176,63 +1180,14 @@ export default function ErpAsistenciasPage() {
       </div>
     );
     contenido = (
-      <div className={styles.columna}>
-        <Card aria-label="Dónde está tu equipo">
-          <CardHead title="Dónde está tu equipo" subtitle="Personas con jornada abierta que comparten su ubicación." />
-          <div className={styles.cardBody}>
-            {loading ? (
-              <SkeletonRows rows={3} label="Buscando la ubicación de tu equipo" />
-            ) : teamGps.length === 0 ? (
-              error ? null : (
-                <EmptyState
-                  icon={<SatelliteAltOutlinedIcon fontSize="inherit" aria-hidden="true" />}
-                  title="Sin ubicaciones"
-                  description="Nadie está compartiendo su ubicación ahora."
-                  tone="neutral"
-                />
-              )
-            ) : (
-              <ul className={styles.ubicaciones}>
-                {teamGps.map((item) => {
-                  const lat = toCoord(item.latitud);
-                  const lng = toCoord(item.longitud);
-                  const puesto = item.usuario?.role?.nombre ?? item.usuario?.department?.nombre ?? "";
-                  const cuando = item.ultimaActualizacion ? `a las ${horaCorta(item.ultimaActualizacion)}` : "";
-                  return (
-                    <li key={item.id} className={styles.ubicacion} data-activo={item.estaActivo ? "true" : undefined}>
-                      <PersonCell
-                        name={item.usuario?.nombre ?? "Sin nombre"}
-                        subtitle={[puesto, cuando].filter(Boolean).join(" · ") || undefined}
-                        size={36}
-                      />
-                      {lat != null && lng != null ? (
-                        <a href={googleMapsPointUrl(lat, lng)} target="_blank" rel="noopener noreferrer" className={rec.lugar}>
-                          <PlaceOutlinedIcon aria-hidden="true" />
-                          Ver en mapa
-                        </a>
-                      ) : (
-                        <span className={`${rec.vacio} ${rec.sinLugar}`}>Sin ubicación por ahora</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </Card>
-        {canSeeOwnTrajectory ? (
-          <Card aria-label="Mi recorrido del día">
-            <CardHead title="Mi recorrido del día" subtitle="Tu entrada, por dónde pasaste y tu salida." />
-            <div className={styles.cardBody}>
-              {loading ? (
-                <SkeletonRows rows={3} label="Cargando recorrido" />
-              ) : (
-                <GpsTrajectoryPreview trajectory={trajectory} attendances={dayAttendances} />
-              )}
-            </div>
-          </Card>
-        ) : null}
-      </div>
+      <RecorridosDelEquipo
+        token={token}
+        fecha={dateFilter}
+        esHoy={esHoy}
+        personas={personasRecorrido}
+        checadasDe={checadasDe}
+        cargando={loading}
+      />
     );
   }
 
@@ -1263,7 +1218,9 @@ export default function ErpAsistenciasPage() {
         : "Tu jornada del día. La entrada y la salida se registran desde la app NEXARA."
       : tab === "comidas"
         ? isManager
-          ? "Tus comidas y las de tu equipo."
+          ? canRegister
+            ? "Tus comidas y las de tu equipo."
+            : "Las comidas de tu equipo."
           : "Tus comidas del día."
         : tab === "rechazos"
           ? "Quién intentó checar y no pudo, y por qué."
@@ -1275,9 +1232,9 @@ export default function ErpAsistenciasPage() {
               ? "Quién trabaja cada sábado y domingo de las próximas semanas."
               : tab === "festivos"
                 ? "Qué días no se labora y, en los que sí, con qué horario y quién trabaja."
-                : canSeeOwnTrajectory
-                  ? "Dónde está tu equipo ahora y tu propio recorrido del día."
-                  : "Dónde está tu equipo ahora.";
+                : esHoy
+                  ? "Dónde está tu equipo ahora y por dónde anduvo cada quien."
+                  : "Por dónde anduvo cada persona ese día.";
 
   /* ─── Ficha del día de una persona ────────────────────────────────────── */
 

@@ -39,11 +39,26 @@ export type ChecadaConUbicacion = {
 
 export type PuntoRecorrido = GpsCoordPoint & { id?: number; ultimaActualizacion?: string };
 
-function mapaDeChecada(c: ChecadaConUbicacion | undefined): string | null {
+function lugarDeChecada(c: ChecadaConUbicacion | undefined): { lat: number; lng: number } | null {
   if (!c) return null;
   const lat = toCoord(c.type === "salida" ? c.exitLatitude : c.entryLatitude);
   const lng = toCoord(c.type === "salida" ? c.exitLongitude : c.entryLongitude);
-  return lat != null && lng != null ? googleMapsPointUrl(lat, lng) : null;
+  return lat != null && lng != null ? { lat, lng } : null;
+}
+
+type EnMapa = (p: { lat: number; lng: number }) => void;
+
+/** Con el mapa en la misma página lo acerca a ese punto; sin él, abre Google Maps. */
+function Lugar({ c, enMapa, children = "Ver en mapa" }: { c: { lat: number; lng: number }; enMapa?: EnMapa; children?: ReactNode }) {
+  if (enMapa) {
+    return (
+      <button type="button" className={`${s.lugar} ${s.lugarBoton}`} onClick={() => enMapa(c)} aria-label={`Ver en el mapa: ${typeof children === "string" ? children : "este punto"}`}>
+        <PlaceOutlinedIcon aria-hidden="true" />
+        {children}
+      </button>
+    );
+  }
+  return <EnlaceMapa href={googleMapsPointUrl(c.lat, c.lng)}>{children}</EnlaceMapa>;
 }
 
 function ultimaDelTipo(lista: ChecadaConUbicacion[] | undefined, tipo: "entrada" | "salida") {
@@ -91,6 +106,7 @@ export default function RecorridoDia({
   maxPuntos = 5,
   enJornada = false,
   ariaLabel = "Recorrido del día",
+  enMapa,
 }: {
   attendances?: ChecadaConUbicacion[];
   trajectory?: PuntoRecorrido[];
@@ -99,6 +115,8 @@ export default function RecorridoDia({
   /** Sin salida y con la jornada abierta: el último renglón dice que sigue trabajando. */
   enJornada?: boolean;
   ariaLabel?: string;
+  /** El mapa está en la misma página: cada lugar lo acerca ahí en vez de abrir Google Maps. */
+  enMapa?: EnMapa;
 }) {
   const entrada = ultimaDelTipo(attendances, "entrada");
   const salida = ultimaDelTipo(attendances, "salida");
@@ -136,8 +154,8 @@ export default function RecorridoDia({
     return <p className={s.vacio}>Sin recorrido: no hay checadas con ubicación ni puntos GPS de este día.</p>;
   }
 
-  const entradaUrl = mapaDeChecada(entrada);
-  const salidaUrl = mapaDeChecada(salida);
+  const entradaUrl = lugarDeChecada(entrada);
+  const salidaUrl = lugarDeChecada(salida);
   const entradaPosterior = entrada?.ubicacionPosteriorAt && entradaUrl ? entrada.ubicacionPosteriorAt : null;
   const minutosPosterior = entradaPosterior
     ? Math.max(0, Math.round((new Date(entradaPosterior).getTime() - new Date(entrada!.timestamp).getTime()) / 60_000))
@@ -153,11 +171,11 @@ export default function RecorridoDia({
           title={`Entrada · ${horaCorta(entrada.timestamp)}`}
           meta={
             entradaPosterior && entradaUrl ? (
-              <EnlaceMapa href={entradaUrl}>
+              <Lugar c={entradaUrl} enMapa={enMapa}>
                 {`Ubicación tomada a las ${horaCorta(entradaPosterior)} (${minutosPosterior} min después)`}
-              </EnlaceMapa>
+              </Lugar>
             ) : entradaUrl ? (
-              <EnlaceMapa href={entradaUrl} />
+              <Lugar c={entradaUrl} enMapa={enMapa} />
             ) : (
               <span className={s.sinUbicacion}>
                 {causaEntrada ? `Entrada sin ubicación: ${causaEntrada}` : "Entrada sin ubicación"}
@@ -184,16 +202,16 @@ export default function RecorridoDia({
           <TimelineItem
             key={p!.id ?? `${p!.ultimaActualizacion}-${i}`}
             title={horaCorta(p!.ultimaActualizacion)}
-            meta={<EnlaceMapa href={googleMapsPointUrl(c.lat, c.lng)}>Ubicación en mapa</EnlaceMapa>}
+            meta={<Lugar c={c} enMapa={enMapa}>Ubicación en mapa</Lugar>}
           />
         );
       })}
 
-      {ocultos > 0 && rutaUrl ? (
+      {ocultos > 0 && (enMapa || rutaUrl) ? (
         <TimelineItem
           icon={<RouteOutlinedIcon aria-hidden="true" />}
           title={`${ocultos} ubicaci${ocultos === 1 ? "ón" : "ones"} más`}
-          meta={<EnlaceMapa href={rutaUrl}>Ver recorrido completo</EnlaceMapa>}
+          meta={enMapa ? "Todas van dibujadas en el mapa" : <EnlaceMapa href={rutaUrl!}>Ver recorrido completo</EnlaceMapa>}
         />
       ) : null}
 
@@ -202,7 +220,7 @@ export default function RecorridoDia({
           state="done"
           icon={<LogoutOutlinedIcon aria-hidden="true" />}
           title={`Salida · ${horaCorta(salida.timestamp)}`}
-          meta={salidaUrl ? <EnlaceMapa href={salidaUrl} /> : <span className={s.sinLugar}>Sin ubicación</span>}
+          meta={salidaUrl ? <Lugar c={salidaUrl} enMapa={enMapa} /> : <span className={s.sinLugar}>Sin ubicación</span>}
         />
       ) : enJornada ? (
         <TimelineItem state="current" title="Sigue en jornada" meta="Aún no registra su salida" />

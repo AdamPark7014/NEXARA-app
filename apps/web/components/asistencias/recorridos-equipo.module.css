@@ -1,0 +1,235 @@
+/* NEXARA · Asistencias › Recorrido del día: mapa del equipo + lista con fotos + recorrido elegido. */
+
+.recorridos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-s4, 16px);
+}
+
+@media (min-width: 1100px) {
+  .recorridos {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+
+.mapaCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3, 12px);
+  min-width: 0;
+}
+
+.pista {
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+.nota {
+  margin: 0;
+  padding: var(--ui-s2, 8px) 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+/* Foto en cuadro blanco con aro de color: verde en jornada, azul ya salió (igual que «Equipo hoy»). */
+.marco {
+  --aro: #2fa37a;
+  --halo: rgba(47, 163, 122, 0.2);
+  display: inline-grid;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--aro),
+    0 0 0 6px var(--halo);
+}
+
+.marco[data-estado="salio"] {
+  --aro: #4f8df7;
+  --halo: rgba(79, 141, 247, 0.2);
+}
+
+.marco .foto {
+  border-radius: 0;
+  background: #fff;
+  color: #4b5563;
+}
+
+/* ─── Recorrido de la persona elegida ─── */
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3, 12px);
+  padding: var(--ui-s4, 16px);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-lg, 14px);
+  background: var(--ui-bg-1, transparent);
+}
+
+.detalleHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.detalleTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.detalleTexto strong {
+  font-size: var(--ui-text-md, 15px);
+  color: var(--ui-fg-1);
+}
+
+.detalleTexto span {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.cerrar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-fg-2);
+  cursor: pointer;
+}
+
+.cerrar:hover {
+  background: var(--ui-bg-2);
+}
+
+.cerrar:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+/* ─── Lista ─── */
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s2, 8px);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .lista {
+    max-height: 640px;
+    overflow: auto;
+    padding-right: 4px;
+  }
+}
+
+.listaHead {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--ui-s2, 8px);
+}
+
+.listaHead strong {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-1);
+  text-transform: capitalize;
+}
+
+.listaHead span {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.personas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--ui-s2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1100px) {
+  .personas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  background: var(--ui-bg-1, transparent);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.persona:hover {
+  background: var(--ui-bg-2);
+}
+
+.persona[data-elegido="true"] {
+  border-color: var(--ui-brand, #2563eb);
+  background: var(--ui-brand-soft, rgba(37, 99, 235, 0.08));
+}
+
+.persona:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.personaTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.personaTexto strong,
+.personaTexto span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.personaTexto strong {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-1);
+}
+
+.personaTexto span {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.personaTexto .estadoLinea {
+  color: var(--ui-fg-2);
+  font-weight: 600;
+}
+
+.personaTexto .estadoLinea[data-sin="true"] {
+  color: var(--ui-danger-text, #c2410c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .persona {
+    transition: none;
+  }
+}

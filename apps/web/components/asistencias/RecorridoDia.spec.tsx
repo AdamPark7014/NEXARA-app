@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import RecorridoDia from "./RecorridoDia";
 import { geojsonRecorrido } from "./RecorridoMapa";
@@ -47,6 +47,25 @@ describe("RecorridoDia", () => {
     );
     expect(screen.getByText(/Ubicación tomada a las 8:01 a\.\s?m\. \(3 min después\)/)).toBeTruthy();
     expect(screen.queryByText(/Sin ubicación de/)).toBeNull();
+  });
+
+  it("con el mapa en la página, cada lugar lo acerca ahí y no abre Google Maps", () => {
+    const enMapa = vi.fn();
+    render(
+      <RecorridoDia
+        enMapa={enMapa}
+        attendances={[
+          { type: "entrada", timestamp: at("07:58"), entryLatitude: 19.07402, entryLongitude: -98.27774 },
+          { type: "salida", timestamp: at("18:00"), exitLatitude: 19.05, exitLongitude: -98.2 },
+        ]}
+        trajectory={[1, 2, 3, 4, 5, 6, 7].map((i) => punto(`1${i}:00`, i))}
+      />,
+    );
+    expect(document.querySelector('a[href*="google.com/maps"]')).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /Ver en el mapa/ })[0]!);
+    expect(enMapa).toHaveBeenCalledWith({ lat: 19.07402, lng: -98.27774 });
+    // Las ubicaciones que no caben en la lista ya están dibujadas en el mapa.
+    expect(screen.getByText("Todas van dibujadas en el mapa")).toBeTruthy();
   });
 });
 
