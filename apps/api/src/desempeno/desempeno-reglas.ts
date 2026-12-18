@@ -100,7 +100,8 @@ export function seMide(u: { email?: string | null; roleKey?: string | null }): b
 
 export function veTodo(v: Viewer): boolean {
   const rol = String(v.roleKey ?? '').trim().toLowerCase();
-  return Boolean(v.isSuperAdmin) || rol === 'ceo' || isCeoEquivalentEmail(v.email);
+  // RH (Tere) supervisa el cumplimiento de todos, un nivel abajo de Christian (Adam, 17-12-2026).
+  return Boolean(v.isSuperAdmin) || rol === 'ceo' || rol === 'rh' || isCeoEquivalentEmail(v.email);
 }
 
 /** Los rankings que puede ver: dirección los dos; los demás, el de su rango. */

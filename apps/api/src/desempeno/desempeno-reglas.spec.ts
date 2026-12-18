@@ -164,3 +164,11 @@ describe('desempeño: reglas ajustables en Parámetros', () => {
     expect(comoSeCalcula().join(' ')).toContain('10 %');
   });
 });
+
+describe('Tere (RH) supervisa el cumplimiento de todos (Adam, 17-12-2026)', () => {
+  it('ve los dos rankings, como dirección', () => {
+    const { gruposVisibles, veTodo } = require('./desempeno-reglas');
+    expect(veTodo({ id: 30, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toBe(true);
+    expect(gruposVisibles({ id: 30, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toEqual(['campo', 'mandos']);
+  });
+});
