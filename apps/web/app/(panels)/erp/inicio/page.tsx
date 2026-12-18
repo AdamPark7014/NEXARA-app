@@ -8,6 +8,8 @@ import { useMenuDeCuadros } from "@/components/app-shell/menu-context";
 import { useUser } from "@/components/UserContext";
 import { ANCHO_CUADROS_FLUIDOS, columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente } from "@/lib/inicio-cuadros";
 import { atajosDeVertiente } from "@/lib/inicio-atajos";
+import { ROLES_DE_OBRA } from "@/lib/direccion-api";
+import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
 import {
   cifrasDeOperativo,
   cifrasDeProyectos,
@@ -125,6 +127,8 @@ const LO_NUEVO = [
 
 export default function InicioDeCuadros() {
   const { token, user } = useUser();
+  // «En obra» solo a quien la abre (los mismos puestos que ven «Tiempos de obra» en Proyectos).
+  const veObra = ROLES_DE_OBRA.includes(resolveV2RoleKey(user) ?? "");
   const { modulos, nombre, listo } = useMenuDeCuadros();
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
@@ -213,7 +217,7 @@ export default function InicioDeCuadros() {
         <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length} data-listo={listo ? "true" : undefined}>
           {vertientes.map((v) => {
             const numeros = cifrasDe(v.clave, cifras);
-            const atajos = atajosDeVertiente(v.clave, modulos, { gestiona: cifras.servicioGestiona });
+            const atajos = atajosDeVertiente(v.clave, modulos, { gestiona: cifras.servicioGestiona, veObra });
             const tituloId = `vertiente-${v.clave}`;
             return (
               <li key={v.clave}>

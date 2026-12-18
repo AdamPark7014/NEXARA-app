@@ -4,15 +4,20 @@ import { atajosDeVertiente } from "./inicio-atajos";
 const mods = (...ids: string[]) => ids.map((id) => ({ id, url: `/erp/${id}` }));
 
 describe("atajosDeVertiente", () => {
-  it("Proyectos lleva a Ventas y Cotizaciones solo si su puesto las tiene, y siempre a En obra y Clientes", () => {
-    expect(atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-cotizaciones")).map((a) => a.label)).toEqual(["Cotizaciones", "En obra", "Clientes"]);
-    const todos = atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-ventas", "erp-cotizaciones"));
+  it("Proyectos lleva a Ventas y Cotizaciones solo si su puesto las tiene, a En obra si la abre, y siempre a Clientes", () => {
+    expect(atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-cotizaciones"), { veObra: true }).map((a) => a.label)).toEqual(["Cotizaciones", "En obra", "Clientes"]);
+    const todos = atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-ventas", "erp-cotizaciones"), { veObra: true });
     expect(todos.map((a) => [a.label, a.url])).toEqual([
       ["Ventas", "/erp/erp-ventas"],
       ["Cotizaciones", "/erp/erp-cotizaciones"],
       ["En obra", "/erp/proyectos/obra"],
       ["Clientes", "/erp/proyectos?vista=clientes"],
     ]);
+  });
+
+  // Barrido por perfil del 18-12-2026: Daniela (administrativa) tocaba «En obra» y caía en «No tienes acceso a Obra».
+  it("sin permiso de Obra, Proyectos no ofrece «En obra»", () => {
+    expect(atajosDeVertiente("proyectos", mods("erp-proyectos", "erp-cotizaciones")).map((a) => a.label)).toEqual(["Cotizaciones", "Clientes"]);
   });
 
   it("Servicios ofrece el alta solo a quien gestiona", () => {

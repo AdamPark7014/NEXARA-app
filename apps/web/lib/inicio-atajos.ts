@@ -9,14 +9,14 @@ type Modulo = { id: string; url: string };
 export function atajosDeVertiente(
   clave: "proyectos" | "servicios" | "operativo",
   modulos: readonly Modulo[],
-  opciones: { gestiona?: boolean } = {},
+  opciones: { gestiona?: boolean; veObra?: boolean } = {},
 ): Atajo[] {
   const url = new Map(modulos.map((m) => [m.id, m.url]));
   if (clave === "proyectos") {
     const salida: Atajo[] = [];
     if (url.has("erp-ventas")) salida.push({ clave: "ventas", label: "Ventas", url: url.get("erp-ventas")! });
     if (url.has("erp-cotizaciones")) salida.push({ clave: "cotizaciones", label: "Cotizaciones", url: url.get("erp-cotizaciones")! });
-    salida.push({ clave: "obra", label: "En obra", url: "/erp/proyectos/obra", cifra: "enObra" });
+    if (opciones.veObra) salida.push({ clave: "obra", label: "En obra", url: "/erp/proyectos/obra", cifra: "enObra" });
     salida.push({ clave: "clientes", label: "Clientes", url: "/erp/proyectos?vista=clientes" });
     return salida;
   }
