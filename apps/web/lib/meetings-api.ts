@@ -130,6 +130,24 @@ export type MeetingRow = {
   realizadaAt?: string | null;
   asistentes: number;
   acuerdos: number;
+  /** De qué es la reunión (10.2): proyecto, cliente de servicio, cliente final o interna. */
+  deQueEs?: DeQueEs;
+};
+
+export type DestinoReunion = "PROYECTO" | "SERVICIO" | "COMERCIAL" | "INTERNA";
+export type DeQueEs = { destino: DestinoReunion; id: number | null; nombre: string | null; etiqueta: string };
+export type PedidoDeQueEs = { destino: DestinoReunion; id?: number | null };
+export type OpcionesDeQueEs = {
+  proyectos: Array<{ id: number; nombre: string; cliente: string | null }>;
+  clientesServicio: Array<{ id: number; nombre: string }>;
+  clientesFinales: Array<{ id: number; nombre: string }>;
+};
+
+export const DESTINO_REUNION_LABEL: Record<DestinoReunion, string> = {
+  INTERNA: "Interna",
+  PROYECTO: "De un proyecto",
+  SERVICIO: "De un cliente de servicio",
+  COMERCIAL: "De un cliente final",
 };
 
 /** Invitado de fuera (Adam, 11-12-2026): no tiene cuenta en la plataforma. */
@@ -190,14 +208,16 @@ async function apiFetch<T = unknown>(
 
 export const listMeetings = async (
   token: string,
-  filters?: { tipo?: string; estado?: string; desde?: string; hasta?: string },
+  filters?: { tipo?: string; estado?: string; desde?: string; hasta?: string; proyecto?: number; cliente?: number; clienteFinal?: number },
 ): Promise<MeetingRow[]> => {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(filters ?? {})) if (v) q.set(k, v);
+  for (const [k, v] of Object.entries(filters ?? {})) if (v) q.set(k, String(v));
   const suffix = q.toString() ? `?${q}` : "";
   const data = await apiFetch<MeetingRow[]>(`reuniones${suffix}`, token);
   return Array.isArray(data) ? data : [];
 };
+
+export const opcionesDeQueEs = (token: string) => apiFetch<OpcionesDeQueEs>("reuniones/de-que-es/opciones", token);
 
 export const getMeeting = (token: string, id: number) =>
   apiFetch<MeetingDetail>(`reuniones/${id}`, token);
@@ -223,6 +243,7 @@ export const createMeeting = (
     horaInicio?: string;
     agenda?: string;
     asistentes?: number[];
+    deQueEs?: PedidoDeQueEs;
   },
 ) => apiFetch<MeetingDetail>("reuniones", token, { method: "POST", body: JSON.stringify(body) });
 
@@ -236,6 +257,7 @@ export const updateMeeting = (
     agenda: string;
     notas: string;
     estado: MeetingStatus;
+    deQueEs: PedidoDeQueEs;
   }>,
 ) => apiFetch<MeetingRow>(`reuniones/${id}`, token, { method: "PATCH", body: JSON.stringify(body) });
 

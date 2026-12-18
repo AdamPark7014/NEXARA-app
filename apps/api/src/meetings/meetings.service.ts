@@ -21,8 +21,10 @@ import { ActivitiesService } from '../activities/activities.service.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
 import { conservarClientes, leerInvitados, normalizarInvitados } from './invitados-externos.js';
 import { SELECT_VISIBILIDAD, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
+import { SELECT_LIGAS, camposDeQueEs, deQueEs, filtroDeQueEs, type CamposDeQueEs, type PedidoDeQueEs } from './de-que-es.js';
 
 const USER_BRIEF = { select: { id: true, nombre: true, email: true } };
+const SELECT_LIGAS_INCLUDE = { proyecto: SELECT_LIGAS.proyecto, cliente: SELECT_LIGAS.cliente, clienteFinal: SELECT_LIGAS.clienteFinal };
 
 /**
  * Reuniones operativas, acuerdos y lecciones aprendidas.
@@ -45,13 +47,14 @@ export class MeetingsService {
 
   async list(
     companyId?: number | null,
-    filters?: { tipo?: string; estado?: string; desde?: string; hasta?: string },
+    filters?: { tipo?: string; estado?: string; desde?: string; hasta?: string; proyecto?: string; cliente?: string; clienteFinal?: string },
     viewer?: unknown,
   ) {
     const tenantId = requireCompanyId(companyId);
 
     const where = {
       ...companyWhere(tenantId),
+      ...filtroDeQueEs(filters ?? {}),
       ...(filters?.tipo ? { tipo: parseEnum(filters.tipo, MEETING_TYPES, 'tipo') } : {}),
       ...(filters?.estado ? { estado: parseEnum(filters.estado, MEETING_STATUSES, 'estado') } : {}),
       ...(filters?.desde || filters?.hasta
@@ -69,6 +72,9 @@ export class MeetingsService {
       include: {
         facilitador: USER_BRIEF,
         asistentes: { select: { userId: true } },
+        proyecto: SELECT_LIGAS.proyecto,
+        cliente: SELECT_LIGAS.cliente,
+        clienteFinal: SELECT_LIGAS.clienteFinal,
         _count: { select: { asistentes: true, acuerdos: true } },
       },
       orderBy: { fecha: 'desc' },
@@ -78,6 +84,7 @@ export class MeetingsService {
     const visibles = await this.soloVisibles(reuniones, viewer);
     return visibles.map(({ asistentes: _a, ...r }) => ({
       ...r,
+      deQueEs: deQueEs(r),
       asistentes: r._count.asistentes,
       acuerdos: r._count.acuerdos,
       _count: undefined,
@@ -91,6 +98,9 @@ export class MeetingsService {
       include: {
         facilitador: USER_BRIEF,
         asistentes: { include: { user: USER_BRIEF }, orderBy: { id: 'asc' } },
+        proyecto: SELECT_LIGAS.proyecto,
+        cliente: SELECT_LIGAS.cliente,
+        clienteFinal: SELECT_LIGAS.clienteFinal,
         acuerdos: {
           include: {
             responsable: USER_BRIEF,
@@ -104,6 +114,7 @@ export class MeetingsService {
 
     return {
       ...reunion,
+      deQueEs: deQueEs(reunion),
       invitadosExternos: leerInvitados(reunion.invitadosExternos),
       acuerdos: reunion.acuerdos.map((a) => this.decorateAgreement(a)),
     };
@@ -136,12 +147,14 @@ export class MeetingsService {
       agenda?: string;
       facilitadorId?: number | null;
       asistentes?: number[];
+      deQueEs?: PedidoDeQueEs;
     },
     actorId: number | null,
     companyId?: number | null,
   ) {
     const tenantId = requireCompanyId(companyId);
     const tipo = parseEnum(dto.tipo, MEETING_TYPES, 'tipo de reunión');
+    const ligas = await this.validarDeQueEs(dto.deQueEs, tenantId);
 
     const fecha = parseDate(dto.fecha, 'fecha');
     const defaults = MEETING_DEFAULTS[tipo];
@@ -156,6 +169,7 @@ export class MeetingsService {
         agenda: dto.agenda?.trim() || MEETING_AGENDA[tipo].map((p) => `• ${p}`).join('\n'),
         facilitadorId: dto.facilitadorId ?? actorId ?? null,
         companyId: tenantId,
+        ...(ligas ?? {}),
         ...(asistentes.length
           ? { asistentes: { create: asistentes.map((userId) => ({ userId })) } }
           : {}),
@@ -174,6 +188,7 @@ export class MeetingsService {
       notas?: string;
       facilitadorId?: number | null;
       estado?: MeetingStatus;
+      deQueEs?: PedidoDeQueEs;
     },
     companyId?: number | null,
   ) {
@@ -181,6 +196,8 @@ export class MeetingsService {
     const actual = await this.loadMeeting(id, tenantId);
 
     const data: Record<string, unknown> = {};
+    const ligas = await this.validarDeQueEs(dto.deQueEs, tenantId);
+    if (ligas) Object.assign(data, ligas);
     if (dto.titulo !== undefined) data.titulo = dto.titulo.trim().slice(0, 200);
     if (dto.fecha !== undefined) data.fecha = parseDate(dto.fecha, 'fecha');
     if (dto.horaInicio !== undefined) data.horaInicio = normalizeTime(dto.horaInicio);
@@ -197,11 +214,66 @@ export class MeetingsService {
       data.realizadaAt = estado === 'REALIZADA' ? (actual.realizadaAt ?? new Date()) : null;
     }
 
-    return this.prisma.operationalMeeting.update({
+    const r = await this.prisma.operationalMeeting.update({
       where: { id },
       data,
-      include: { facilitador: USER_BRIEF },
+      include: { facilitador: USER_BRIEF, ...SELECT_LIGAS_INCLUDE },
     });
+    return { ...r, deQueEs: deQueEs(r) };
+  }
+
+  /**
+   * Qué se puede elegir en «¿De qué es?» (10.2): proyectos vigentes, clientes de servicio activos y clientes finales
+   * sin archivar. Solo nombres e ids: no lleva dinero.
+   */
+  async opcionesDeQueEs(companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const [proyectos, servicio, finales] = await Promise.all([
+      this.prisma.operationalProject.findMany({
+        where: { companyId: tenantId, deletedAt: null, status: { in: ['ACTIVE', 'PLANNED', 'ON_HOLD'] } } as never,
+        select: { id: true, title: true, client: { select: { name: true } } },
+        orderBy: { title: 'asc' },
+        take: 400,
+      }),
+      this.prisma.serviceClient.findMany({
+        where: { companyId: tenantId, isActive: true },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+        take: 400,
+      }),
+      this.prisma.clienteFinal.findMany({
+        where: { companyId: tenantId, archivadoAt: null },
+        select: { id: true, nombre: true },
+        orderBy: { nombre: 'asc' },
+        take: 400,
+      }),
+    ]);
+    return {
+      proyectos: proyectos.map((p) => ({ id: p.id, nombre: p.title, cliente: (p as { client?: { name?: string } | null }).client?.name ?? null })),
+      clientesServicio: servicio.map((c) => ({ id: c.id, nombre: c.name })),
+      clientesFinales: finales.map((c) => ({ id: c.id, nombre: c.nombre })),
+    };
+  }
+
+  /** Valida «¿De qué es?»: el proyecto o cliente debe ser de la empresa. `null` si el pedido no lo trae. */
+  private async validarDeQueEs(pedido: PedidoDeQueEs, tenantId: number): Promise<CamposDeQueEs | null> {
+    if (pedido === undefined) return null;
+    let campos: CamposDeQueEs | null;
+    try {
+      campos = camposDeQueEs(pedido);
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+    if (!campos) return null;
+    const existe = campos.projectId
+      ? await this.prisma.operationalProject.findFirst({ where: { id: campos.projectId, companyId: tenantId, deletedAt: null } as never, select: { id: true } })
+      : campos.clientId
+        ? await this.prisma.serviceClient.findFirst({ where: { id: campos.clientId, companyId: tenantId }, select: { id: true } })
+        : campos.clienteFinalId
+          ? await this.prisma.clienteFinal.findFirst({ where: { id: campos.clienteFinalId, companyId: tenantId }, select: { id: true } })
+          : { id: 0 };
+    if (!existe) throw new BadRequestException('Ese proyecto o cliente no existe');
+    return campos;
   }
 
   /**

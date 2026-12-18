@@ -91,8 +91,17 @@ export class MeetingsController {
     @Query('estado') estado?: string,
     @Query('desde') desde?: string,
     @Query('hasta') hasta?: string,
+    @Query('proyecto') proyecto?: string,
+    @Query('cliente') cliente?: string,
+    @Query('clienteFinal') clienteFinal?: string,
   ) {
-    return this.service.list(companyId, { tipo, estado, desde, hasta }, user);
+    return this.service.list(companyId, { tipo, estado, desde, hasta, proyecto, cliente, clienteFinal }, user);
+  }
+
+  /** Qué se puede elegir en «¿De qué es?» (10.2). Literal: va antes que `:id`. */
+  @Get('de-que-es/opciones')
+  opcionesDeQueEs(@CurrentCompanyId() companyId: number | null) {
+    return this.service.opcionesDeQueEs(companyId);
   }
 
   @Post()
@@ -106,6 +115,7 @@ export class MeetingsController {
       agenda?: string;
       facilitadorId?: number | null;
       asistentes?: number[];
+      deQueEs?: { destino?: string; id?: number | null };
     },
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
@@ -159,6 +169,7 @@ export class MeetingsController {
       notas?: string;
       facilitadorId?: number | null;
       estado?: MeetingStatus;
+      deQueEs?: { destino?: string; id?: number | null };
     },
     @CurrentCompanyId() companyId: number | null,
   ) {

@@ -65,6 +65,7 @@ import {
   type MeetingDetail,
   type MeetingRow,
   type MeetingType,
+  type PedidoDeQueEs,
 } from "@/lib/meetings-api";
 import PersonalCalendar from "@/components/calendar/PersonalCalendar";
 import ActaIA from "./ActaIA";
@@ -76,6 +77,7 @@ import { abrirMicrofono } from "@/lib/use-grabadora";
 import { pedirPermisoMicrofono, usePermisoMicrofono } from "@/lib/use-permiso-microfono";
 import PermisoMicrofono from "./PermisoMicrofono";
 import InvitadosExternos from "./InvitadosExternos";
+import DeQueEs, { deQueEsCompleto } from "./DeQueEs";
 import s from "./reuniones.module.css";
 
 type Tab = "mios" | "reuniones" | "agenda";
@@ -121,6 +123,7 @@ const nuevaJuntaVacia = () => ({
   titulo: "",
   horaInicio: "",
   asistentes: [] as number[],
+  deQueEs: { destino: "INTERNA" } as PedidoDeQueEs,
 });
 
 const acuerdoVacio = {
@@ -332,6 +335,8 @@ export default function ReunionesPage() {
   const cerrarDetalle = () => {
     setEditandoAsistentes(null);
     setEditandoTitulo(null);
+    setEditandoDeQueEs(null);
+    setConfirmandoCancelar(false);
     setDetalleAbierto(false);
     setDetalle(null);
     setNuevoAcuerdo(acuerdoVacio);
@@ -370,6 +375,7 @@ export default function ReunionesPage() {
         titulo: nueva.titulo.trim() || undefined,
         horaInicio: nueva.horaInicio.trim() || undefined,
         asistentes: nueva.asistentes.length ? nueva.asistentes : undefined,
+        deQueEs: nueva.deQueEs,
       });
       toast.success("Reunión convocada");
       setConvocando(false);
@@ -464,6 +470,37 @@ export default function ReunionesPage() {
       await refrescarDetalle();
     } catch (e) {
       toast.error(formatApiError(e, "No se pudo cambiar el título."));
+    }
+  };
+
+  // «¿De qué es?» de una reunión ya creada (10.2).
+  const [editandoDeQueEs, setEditandoDeQueEs] = useState<PedidoDeQueEs | null>(null);
+  const guardarDeQueEs = async () => {
+    if (!token || !detalle || !editandoDeQueEs || !deQueEsCompleto(editandoDeQueEs)) return;
+    try {
+      await updateMeeting(token, detalle.id, { deQueEs: editandoDeQueEs });
+      setEditandoDeQueEs(null);
+      await refrescarDetalle();
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo cambiar de qué es la reunión."));
+    }
+  };
+
+  // Cancelar una reunión programada (la API ya lo permitía; faltaba el botón en web).
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
+  const [cancelandoJunta, setCancelandoJunta] = useState(false);
+  const cancelarJunta = async () => {
+    if (!token || !detalle) return;
+    setCancelandoJunta(true);
+    try {
+      await updateMeeting(token, detalle.id, { estado: "CANCELADA" });
+      setConfirmandoCancelar(false);
+      toast.success("Reunión cancelada");
+      await refrescarDetalle();
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo cancelar la reunión."));
+    } finally {
+      setCancelandoJunta(false);
     }
   };
 
@@ -762,6 +799,7 @@ export default function ReunionesPage() {
                         {MEETING_TYPE_LABEL[r.tipo]} · {formatMeetingDate(r.fecha)}
                         {r.horaInicio ? ` · ${r.horaInicio}` : ""}
                         {r.facilitador ? ` · ${r.facilitador.nombre}` : ""}
+                        {r.deQueEs && r.deQueEs.destino !== "INTERNA" ? ` · ${r.deQueEs.etiqueta}` : ""}
                       </span>
                     </span>
                     <span className={s.meetingSide}>
@@ -853,7 +891,12 @@ export default function ReunionesPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setConvocando(false)}>Cancelar</Button>
-            <Button variant="primary" onClick={() => void convocar()} loading={guardandoJunta} disabled={!nueva.fecha}>
+            <Button
+              variant="primary"
+              onClick={() => void convocar()}
+              loading={guardandoJunta}
+              disabled={!nueva.fecha || !deQueEsCompleto(nueva.deQueEs)}
+            >
               Convocar
             </Button>
           </>
@@ -882,6 +925,8 @@ export default function ReunionesPage() {
               <input className={s.input} type="time" value={nueva.horaInicio} onChange={(e) => setNueva({ ...nueva, horaInicio: e.target.value })} />
             </label>
           </div>
+
+          <DeQueEs token={token} value={nueva.deQueEs} onChange={(v) => setNueva({ ...nueva, deQueEs: v })} />
 
           <label>
             <span className={s.fieldLabel}>Título · opcional</span>
@@ -941,7 +986,19 @@ export default function ReunionesPage() {
                 Descargar acta (PDF)
               </Button>
             )}
-            {detalle?.estado === "PROGRAMADA" && (
+            {puedeConvocar && detalle?.estado === "PROGRAMADA" && sesion?.meetingId !== detalle.id ? (
+              confirmandoCancelar ? (
+                <>
+                  <Button variant="secondary" onClick={() => setConfirmandoCancelar(false)}>No</Button>
+                  <Button variant="danger" onClick={() => void cancelarJunta()} loading={cancelandoJunta}>
+                    Sí, cancelar reunión
+                  </Button>
+                </>
+              ) : (
+                <Button variant="ghost" onClick={() => setConfirmandoCancelar(true)}>Cancelar reunión</Button>
+              )
+            ) : null}
+            {detalle?.estado === "PROGRAMADA" && !confirmandoCancelar && (
               <Button variant="primary" onClick={() => void cerrarJunta()} loading={cerrandoJunta}>
                 Marcar como realizada
               </Button>
@@ -985,6 +1042,39 @@ export default function ReunionesPage() {
                 </Button>
               </div>
             ) : null}
+
+            {editandoDeQueEs !== null ? (
+              <div style={{ display: "grid", gap: 8 }}>
+                <DeQueEs token={token} value={editandoDeQueEs} onChange={setEditandoDeQueEs} />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <Button size="sm" variant="primary" onClick={() => void guardarDeQueEs()} disabled={!deQueEsCompleto(editandoDeQueEs)}>
+                    Guardar
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => setEditandoDeQueEs(null)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p style={{ margin: 0, fontSize: 13 }}>
+                <span className={s.fieldLabel} style={{ display: "inline" }}>De qué es: </span>
+                {detalle.deQueEs?.etiqueta ?? "Interna"}
+                {puedeConvocar && detalle.estado !== "CANCELADA" ? (
+                  <>
+                    {" · "}
+                    <Button
+                      size="xs"
+                      variant="link"
+                      onClick={() =>
+                        setEditandoDeQueEs({ destino: detalle.deQueEs?.destino ?? "INTERNA", id: detalle.deQueEs?.id ?? null })
+                      }
+                    >
+                      Cambiar
+                    </Button>
+                  </>
+                ) : null}
+              </p>
+            )}
 
             {detalle.agenda && (
               <div>

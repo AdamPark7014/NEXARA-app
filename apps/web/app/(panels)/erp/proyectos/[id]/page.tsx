@@ -69,6 +69,7 @@ import SeccionActividades from "../_componentes/SeccionActividades";
 import SeccionCostos from "../_componentes/SeccionCostos";
 import SeccionExpediente from "../_componentes/SeccionExpediente";
 import SeccionPlaneacion from "../_componentes/SeccionPlaneacion";
+import ReunionesDelProyecto from "../_componentes/ReunionesDelProyecto";
 import { useAccesoCostos } from "@/components/costos/piezas";
 import styles from "../ficha.module.css";
 import { contar } from "@/lib/plural";
@@ -805,6 +806,7 @@ export default function ProyectoDetallePage() {
           ) : pestanaVisible === "resumen" ? (
             <>
               <SeccionResumen {...seccion} veCostos={veCostos} />
+              <ReunionesDelProyecto proyectoId={p.id} token={seccion.token} />
               {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
               {papel.gestiona && acciones.some((a) => a.peligro) ? (
                 <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">

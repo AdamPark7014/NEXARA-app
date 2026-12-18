@@ -341,6 +341,7 @@ model OperationalProject {
   requirements        ProjectRequirement[]
   documents           ProjectDocument[]
   activities          Activity[]
+  reuniones           OperationalMeeting[] @relation("ReunionProyecto")
   stockMovements      StockMovement[]
   maintenanceContract MaintenanceContract? @relation("MaintenanceContractProject")
 
@@ -1484,6 +1485,7 @@ model ServiceClient {
   companyId            Int
   company              CompanyProfile           @relation(fields: [companyId], references: [id], onDelete: Restrict)
   activities           Activity[]
+  reuniones            OperationalMeeting[] @relation("ReunionClienteServicio")
   branches             ServiceClientBranch[]
   ticketRequests       ClientTicketRequest[]
   feedbacks            ClientActivityFeedback[]
@@ -8203,6 +8205,10 @@ model OperationalMeeting {
   videollamada  Boolean       @default(false)
   /// Código del link para invitados de fuera (`/sala/K7P-42Q`); vale solo el día de la reunión.
   salaCodigo    String?       @unique @db.VarChar(12)
+  /// De qué es la junta (10.2, Adam 13-12-2026): un proyecto, un cliente de servicio o un cliente final; o interna.
+  projectId      Int?
+  clientId       Int?
+  clienteFinalId Int?
   realizadaAt   DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -8214,9 +8220,15 @@ model OperationalMeeting {
   acuerdos    MeetingAgreement[]
   grabacion   MeetingRecording?
   llamada     Llamada?
+  proyecto     OperationalProject? @relation("ReunionProyecto", fields: [projectId], references: [id], onDelete: SetNull)
+  cliente      ServiceClient?      @relation("ReunionClienteServicio", fields: [clientId], references: [id], onDelete: SetNull)
+  clienteFinal ClienteFinal?       @relation("ReunionClienteFinal", fields: [clienteFinalId], references: [id], onDelete: SetNull)
 
   @@index([companyId, fecha])
   @@index([companyId, tipo, fecha])
+  @@index([projectId])
+  @@index([clientId])
+  @@index([clienteFinalId])
   @@map("operational_meetings")
 }
 
@@ -10085,6 +10097,7 @@ model ClienteFinal {
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
   actividades         Activity[]
+  reuniones           OperationalMeeting[] @relation("ReunionClienteFinal")
   cotizaciones        Cotizacion[]
   documentos          Documento[]
 
