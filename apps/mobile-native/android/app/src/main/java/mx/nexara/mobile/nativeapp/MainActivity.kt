@@ -310,6 +310,7 @@ class MainActivity : FragmentActivity() {
                 runCatching {
                     val auth = AuthRepository(applicationContext)
                     if (auth.token().isNullOrBlank()) return@runCatching
+                    if (mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules.esSesion(auth.loadSession())) return@runCatching
                     val api = ApiClient.authed(
                         tokenProvider = { auth.token() },
                         companyIdProvider = { auth.companyId() },

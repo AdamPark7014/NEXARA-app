@@ -140,6 +140,7 @@ object ApiClient {
             alreadyRetried = request.tag(AuthRetryTag::class.java) != null,
             storedToken = stored?.token,
             storedIsPortal = stored != null && (stored.isClient || stored.isBranchUser),
+            storedIsServicioPortal = mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules.esSesion(stored),
         )
         return when (decision) {
             SessionRefreshPolicy.On401.PassThrough -> response
@@ -201,6 +202,7 @@ object ApiClient {
 
     val auth: AuthApi = retrofitNoAuth.create(AuthApi::class.java)
     val portalAuth: PortalAuthApi = retrofitNoAuth.create(PortalAuthApi::class.java)
+    val servicioPortalAuth: ServicioPortalAuthApi = retrofitNoAuth.create(ServicioPortalAuthApi::class.java)
     val kbPublic: KbPublicApi = retrofitNoAuth.create(KbPublicApi::class.java)
 
     /**

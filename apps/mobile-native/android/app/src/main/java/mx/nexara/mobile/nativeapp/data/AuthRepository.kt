@@ -4,6 +4,8 @@ import android.content.Context
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.LoginRequest
 import mx.nexara.mobile.nativeapp.data.api.PortalLoginRequest
+import mx.nexara.mobile.nativeapp.data.api.ServicioPortalEntrarBody
+import mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules
 import mx.nexara.mobile.nativeapp.data.offline.NexaraOffline
 import mx.nexara.mobile.nativeapp.data.realtime.RealtimeBus
 import mx.nexara.mobile.nativeapp.data.session.SessionEvents
@@ -74,7 +76,37 @@ class AuthRepository(
             if (primerError == null) primerError = e
         }
 
-        // 2) Portal unificado (`portal/login` — cliente o sucursal)
+        // 2) Portal de servicio (`servicios/portal/entrar`, 18-12-2026): cliente de servicio o su sucursal. Token propio
+        // de 12 h sin renovación; al vencer, el 401 cierra la sesión como en los otros portales.
+        try {
+            val r = ApiClient.servicioPortalAuth.entrar(
+                ServicioPortalEntrarBody(correo = trimmedEmail, contrasena = trimmedPassword),
+            )
+            val token = r.token?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("Respuesta del portal sin token")
+            val sucursal = r.tipo == "sucursal"
+            val user = SessionUser(
+                id = (if (sucursal) r.sucursal?.id else r.cliente?.id) ?: r.cliente?.id ?: 0L,
+                nombre = (if (sucursal) r.sucursal?.nombre else null)?.ifBlank { null } ?: r.cliente?.nombre ?: trimmedEmail,
+                email = trimmedEmail,
+                role = if (sucursal) ServicioPortalRules.ROL_SUCURSAL else ServicioPortalRules.ROL_CLIENTE,
+                department = "",
+                token = token,
+                permissions = emptyList(),
+                isSuperAdmin = false,
+                // Cuenta de portal: sin renovación, sin menú de Core y sin socket del personal.
+                isClient = true,
+                isBranchUser = false,
+                clientId = r.cliente?.id,
+                branchId = if (sucursal) r.sucursal?.id else null,
+            )
+            sessionStore.save(user)
+            return user
+        } catch (e: Exception) {
+            if (!esOtroTipoDeCuenta(e)) throw e
+            if (primerError == null) primerError = e
+        }
+
+        // 3) Portal unificado (`portal/login` — cliente o sucursal)
         try {
             val response = ApiClient.portalAuth.portalLogin(
                 headers = headers,
@@ -125,7 +157,7 @@ class AuthRepository(
             if (primerError == null) primerError = e
         }
 
-        // 3) Legacy client portal (`client-auth/login`)
+        // 4) Legacy client portal (`client-auth/login`)
         try {
             val response = ApiClient.portalAuth.clientLogin(
                 headers = headers,
@@ -154,7 +186,7 @@ class AuthRepository(
             if (primerError == null) primerError = e
         }
 
-        // 4) Legacy branch portal (`branch-auth/login`)
+        // 5) Legacy branch portal (`branch-auth/login`)
         try {
             val response = ApiClient.portalAuth.branchLogin(
                 headers = headers,
@@ -285,6 +317,8 @@ class AuthRepository(
                 return@withContext
             }
         }
+        // El portal de servicio no usa el socket del personal (su token no le sirve): pregunta por lo nuevo él solo.
+        if (ServicioPortalRules.esSesion(current)) return@withContext
         val token = sessionStore.load()?.token ?: return@withContext
         RealtimeBus.ensureStarted(token)
     }

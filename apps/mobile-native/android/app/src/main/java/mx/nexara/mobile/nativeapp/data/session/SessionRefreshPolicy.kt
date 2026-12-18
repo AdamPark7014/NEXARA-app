@@ -63,12 +63,21 @@ object SessionRefreshPolicy {
         // un segundo intento del límite de 5.
         "/servicios/caja/codigo",
         "/servicios/caja/abrir",
+        // Portal de servicio: credenciales malas al entrar.
+        "/servicios/portal/entrar",
     )
+
+    /**
+     * Caja fuerte del portal de servicio: un 401 es «contraseña incorrecta» o «la caja se cerró», no la sesión
+     * vencida; cerrar la sesión del cliente por eso lo sacaría del portal. La vista (`GET …/caja`) sí cuenta.
+     */
+    private const val CAJA_DEL_PORTAL = "/servicios/portal/caja/"
 
     fun isExcludedPath(encodedPath: String): Boolean {
         val p = encodedPath.lowercase().trimEnd('/')
         if (p.contains("/auth/login")) return true
         if (p.startsWith("auth/login")) return true
+        if ("/$p".contains(CAJA_DEL_PORTAL)) return true
         return EXCLUDED_SUFFIXES.any { suffix ->
             p.endsWith(suffix) || p == suffix.removePrefix("/")
         }
@@ -95,6 +104,7 @@ object SessionRefreshPolicy {
         alreadyRetried: Boolean,
         storedToken: String?,
         storedIsPortal: Boolean,
+        storedIsServicioPortal: Boolean = false,
     ): On401 {
         if (sentToken.isNullOrBlank()) return On401.PassThrough
         if (alreadyRetried) return On401.PassThrough
@@ -102,6 +112,9 @@ object SessionRefreshPolicy {
         // Sin sesión guardada (se cerró mientras la petición viajaba): nada que expirar.
         if (storedToken.isNullOrBlank()) return On401.PassThrough
         if (storedToken != sentToken) return On401.RetryWith(storedToken)
+        // El token del portal de servicio solo vale en `servicios/portal/*`: un 401 en otra ruta (aviso al teléfono,
+        // llamadas) es «aquí no aplica», no la sesión vencida, y no debe sacar al cliente.
+        if (storedIsServicioPortal && !encodedPath.lowercase().contains("/servicios/portal/")) return On401.PassThrough
         if (storedIsPortal) return On401.NotifyExpired
         return On401.Refresh
     }

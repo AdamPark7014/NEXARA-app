@@ -51,7 +51,9 @@ final class AuthRepository {
         }
     }
 
-    enum Kind { case user, client, branch }
+    /// `.servicio` es el portal de servicio del cliente (`servicios/portal/entrar`, 18-12-2026): la cadena de entrada lo prueba
+    /// después del personal y antes del portal de clientes y sucursales de tickets.
+    enum Kind { case user, client, branch, servicio }
 
     func login(email: String, password: String, kind: Kind) async throws -> SessionUser {
         // Paridad con Android (`AuthRepository.kt`): se recortan correo y contraseña.
@@ -65,7 +67,39 @@ final class AuthRepository {
             return try await staffLogin(email: cleanEmail, password: cleanPassword)
         case .client, .branch:
             return try await portalLogin(email: cleanEmail, password: cleanPassword)
+        case .servicio:
+            return try await servicioPortalLogin(correo: cleanEmail, contrasena: cleanPassword)
         }
+    }
+
+    /// Portal de servicio del cliente: la cuenta del cliente o una de sus sucursales (Android `AuthRepository.servicioLogin`).
+    /// El token dura 12 h, no se renueva y solo vale en `servicios/portal/*`; la sesión es de portal (`isClient`), así que
+    /// no hay renovación, ni perfil, ni navegación del personal; el rol (`SERVICIO_*`) la distingue de los demás portales.
+    private func servicioPortalLogin(correo: String, contrasena: String) async throws -> SessionUser {
+        let r = try await ServicioPortalRepository.shared.entrar(correo: correo, contrasena: contrasena)
+        let token = r.token ?? ""
+        guard !token.isEmpty else { throw ApiError.http(401, "Sin token") }
+        let sucursal = r.tipo == "sucursal"
+        let clienteId = r.cliente?.id.map { String($0) }
+        let sucursalId = r.sucursal?.id.map { String($0) }
+        let nombre = (sucursal ? r.sucursal?.nombre?.nilSiVacio : nil) ?? r.cliente?.nombre?.nilSiVacio ?? correo
+        let user = SessionUser(
+            id: (sucursal ? sucursalId : clienteId) ?? clienteId ?? correo,
+            nombre: nombre,
+            email: correo,
+            role: sucursal ? ServicioPortalRules.rolSucursal : ServicioPortalRules.rolCliente,
+            department: nil,
+            token: token,
+            permissions: [],
+            isSuperAdmin: false,
+            isClient: true,
+            isBranchUser: false,
+            clientId: clienteId,
+            branchId: sucursal ? sucursalId : nil
+        )
+        SessionStore.shared.save(user)
+        QuickProfileStore.remember(user)
+        return user
     }
 
     private func staffLogin(email: String, password: String) async throws -> SessionUser {

@@ -64,7 +64,8 @@ final class SessionStore: ObservableObject {
             self.currentUser = DemoMode.sessionUser()
         } else {
             self.currentUser = load()
-            if let token = currentUser?.token {
+            // El portal de servicio del cliente no usa el socket del personal (su token solo vale en `servicios/portal/*`).
+            if let token = currentUser?.token, !ServicioPortalRules.esSesion(currentUser) {
                 RealtimeBus.shared.start(token: token)
             }
             if currentUser == nil, lastLoadStatus == errSecInteractionNotAllowed {
@@ -89,6 +90,9 @@ final class SessionStore: ObservableObject {
         guard let data = try? JSONEncoder().encode(user) else { return }
         writeKeychain(data)
         QuickProfileStore.remember(user)
+        // Portal de servicio del cliente: sin socket del personal y sin avisos al teléfono (no hay a quién avisar con ese
+        // token); entra y sale con su pantalla de tickets, mensajes y caja.
+        if ServicioPortalRules.esSesion(user) { return }
         RealtimeBus.shared.start(token: user.token)
         Task { await PushManager.shared.ensureRegisteredAfterLogin() }
     }
@@ -142,7 +146,9 @@ final class SessionStore: ObservableObject {
         }
         stopWaitingForUnlock()
         currentUser = user
-        RealtimeBus.shared.start(token: user.token)
+        if !ServicioPortalRules.esSesion(user) {
+            RealtimeBus.shared.start(token: user.token)
+        }
         NotificationCenter.default.post(name: SessionStore.didRestoreNotification, object: nil)
     }
 

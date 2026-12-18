@@ -64,6 +64,8 @@ object PushRegistration {
     }
 
     private suspend fun register(app: Context, auth: AuthRepository, fcmToken: String) {
+        // El portal de servicio no tiene avisos al teléfono todavía: su token no sirve en `devices/*`.
+        if (mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules.esSesion(auth.loadSession())) return
         val api = ApiClient.authed(
             tokenProvider = { auth.token() },
             companyIdProvider = { auth.companyId() },

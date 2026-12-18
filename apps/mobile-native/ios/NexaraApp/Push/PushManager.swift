@@ -128,6 +128,8 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
             pendingToken = trimmed
             return
         }
+        // Portal de servicio del cliente: su token solo vale en `servicios/portal/*`; el aviso al teléfono no aplica.
+        guard !ServicioPortalRules.esSesion(session) else { return }
         let key = "\(trimmed)|\(session.id)|\(session.token.hashValue)"
         guard claimRegistration(key) else { return }
         struct Body: Encodable {

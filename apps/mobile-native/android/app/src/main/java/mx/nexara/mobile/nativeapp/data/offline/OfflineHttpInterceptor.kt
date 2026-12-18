@@ -172,6 +172,9 @@ class OfflineHttpInterceptor(
             // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría
             // guardada en el teléfono.
             "/servicios/caja/",
+            // Portal de servicio: el ticket, el mensaje y el visto bueno del cliente salen en el momento o se le dice
+            // que no hay señal; encolados con un token de 12 h podrían caer ya sin sesión.
+            "/servicios/portal/",
         )
 
         /** La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios). */

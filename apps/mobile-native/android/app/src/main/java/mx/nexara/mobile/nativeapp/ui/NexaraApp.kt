@@ -23,6 +23,8 @@ import mx.nexara.mobile.nativeapp.ui.onboarding.OnboardingScreen
 import mx.nexara.mobile.nativeapp.ui.screens.LoginScreen
 import mx.nexara.mobile.nativeapp.ui.session.SessionExpiredHost
 import mx.nexara.mobile.nativeapp.ui.tickets.TicketsNavHost
+import mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalNavHost
+import mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules
 
 private object Routes {
     const val Login = "login"
@@ -112,7 +114,12 @@ fun NexaraApp() {
             }
 
             composable(Routes.Portal) {
-                TicketsNavHost(onLogout = { logout() })
+                // Cliente de servicio o su sucursal (`servicios/portal`): su propio portal (Tickets, Mensajes, Caja fuerte).
+                if (ServicioPortalRules.esSesion(repo.loadSession())) {
+                    ServicioPortalNavHost(onLogout = { logout() })
+                } else {
+                    TicketsNavHost(onLogout = { logout() })
+                }
             }
         }
         }

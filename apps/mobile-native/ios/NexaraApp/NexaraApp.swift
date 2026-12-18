@@ -32,7 +32,8 @@ struct NexaraApp: App {
             .task {
                 // Jornada abierta con consentimiento: vuelve a armar el rastreo al abrir la app
                 // (si no, tras un relanzamiento por ubicación el GPS de la jornada no se re-arma).
-                guard session.currentUser != nil else { return }
+                // El portal de servicio del cliente no tiene jornada ni GPS: su token solo vale en `servicios/portal/*`.
+                guard session.currentUser != nil, !ServicioPortalRules.esSesion(session.currentUser) else { return }
                 await ShiftGpsTracker.shared.resumeIfNeeded()
                 await EstadoUbicacionMonitor.shared.revisar()
             }
@@ -41,7 +42,7 @@ struct NexaraApp: App {
                     DemoMode.aplicarTemaALasVentanas()
                     NxVentana.pintarFondo()
                 }
-                guard phase == .active, session.currentUser != nil else { return }
+                guard phase == .active, session.currentUser != nil, !ServicioPortalRules.esSesion(session.currentUser) else { return }
                 Task { await AuthRepository.shared.maybeExtendSession() }
                 Task { await ShiftGpsTracker.shared.resumeIfNeeded() }
                 // Ubicación apagada o sin permiso durante la jornada: se avisa al volver a la app
@@ -117,8 +118,15 @@ struct RootView: View {
                     // Core trae su propio acomodo ancho: riel y contenido con tope (`CoreShellView`).
                     CoreShellView()
                 case .portal:
-                    PortalNavView(onExit: { AuthRepository.shared.logout() })
-                        .nxColumnaLegible()
+                    // Portal de servicio del cliente (18-12-2026): su propia pantalla de Tickets, Mensajes y Caja fuerte.
+                    // Las cuentas del portal de tickets de siempre (`CLIENT_PORTAL`, `BRANCH_PORTAL`) siguen en el de antes.
+                    if ServicioPortalRules.esSesion(session.currentUser) {
+                        ServicioPortalView(onExit: { AuthRepository.shared.logout() })
+                            .nxColumnaLegible()
+                    } else {
+                        PortalNavView(onExit: { AuthRepository.shared.logout() })
+                            .nxColumnaLegible()
+                    }
                 }
             }
         }

@@ -387,21 +387,27 @@ struct LoginView: View {
         }
     }
 
-    /// Como `AuthRepository.login` de Android: personal primero y, si el servidor
-    /// dice que la cuenta no vive ahí (401 o 404), el portal de clientes y
-    /// sucursales. Un 429, un 5xx o un corte de red se reportan tal cual (seguir
-    /// probando solo gasta intentos del límite de `/auth`). Si los dos fallan, se
-    /// reporta el PRIMER error: al empleado no se le enseña el del portal.
+    /// Como `AuthRepository.login` de Android: personal primero y, si el servidor dice que la cuenta no vive ahí (401 o
+    /// 404), el portal de servicio del cliente (`servicios/portal/entrar`, 18-12-2026) y, si tampoco, el portal de
+    /// clientes y sucursales de tickets. Un 429, un 5xx o un corte de red se reportan tal cual (seguir probando solo gasta
+    /// intentos del límite de `/auth`). Si todos fallan, se reporta el PRIMER error: al empleado no se le enseña el del
+    /// portal.
     private func loginEnCadena(email: String, password: String) async throws {
+        let auth = AuthRepository.shared
         do {
-            _ = try await AuthRepository.shared.login(email: email, password: password, kind: .user)
+            _ = try await auth.login(email: email, password: password, kind: .user)
         } catch let primero {
             guard Self.esOtroTipoDeCuenta(primero) else { throw primero }
             do {
-                _ = try await AuthRepository.shared.login(email: email, password: password, kind: .client)
+                _ = try await auth.login(email: email, password: password, kind: .servicio)
             } catch let segundo {
                 guard Self.esOtroTipoDeCuenta(segundo) else { throw segundo }
-                throw primero
+                do {
+                    _ = try await auth.login(email: email, password: password, kind: .client)
+                } catch let tercero {
+                    guard Self.esOtroTipoDeCuenta(tercero) else { throw tercero }
+                    throw primero
+                }
             }
         }
     }

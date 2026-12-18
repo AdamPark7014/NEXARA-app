@@ -229,6 +229,10 @@ final class ApiClient {
         // Caja fuerte: tu contraseña, el código y la ficha valen minutos; encolados, la contraseña quedaría en el
         // teléfono. El guardia de la sala revisa el texto en el momento de mandarlo.
         if path.hasPrefix("servicios/caja/") || path == "chat/guardia-cliente" { return true }
+        // Portal de servicio del cliente (18-12-2026): levantar un ticket, el visto bueno, un mensaje y la caja fuerte salen
+        // en el momento o se avisa que no hay señal. Con un token de 12 h que no se renueva, encolados podrían caer ya
+        // sin sesión; y la contraseña de la caja jamás se queda en el teléfono (Android `NOT_QUEUEABLE`).
+        if path.hasPrefix("servicios/portal/") { return true }
         // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
         // aplica. Cubre `deshacer` y `attendance/salida/deshacer`.
         if path == "deshacer" || path.hasSuffix("/deshacer") { return true }
@@ -319,6 +323,8 @@ final class ApiClient {
     private static let noRefreshPaths = [
         "/auth/login", "/portal/login", "/auth/session/refresh", "/auth/logout",
         "/servicios/caja/codigo", "/servicios/caja/abrir",
+        // Entrada del portal de servicio: un 401 es «correo o contraseña que no son de aquí» y aún no hay sesión.
+        "/servicios/portal/entrar",
     ]
 
     static func esCajaFuerte(_ url: String) -> Bool {
@@ -354,6 +360,16 @@ final class ApiClient {
             return nil
         }
         guard let user = SessionStore.shared.currentUser else { return nil }
+        // Portal de servicio del cliente (18-12-2026): su token de 12 h no se renueva y solo vale en `servicios/portal/*`.
+        // Ahí un 401 es la sesión vencida; en cualquier otra ruta (avisos, llamadas del personal) es «aquí no aplica» y no
+        // saca al cliente; y en la caja (`…/caja/abrir`, ver un secreto) es «contraseña incorrecta» o «la caja se cerró».
+        // En ningún caso se intenta renovar. Paridad con `On401` de `SessionRefreshPolicy.kt`.
+        if ServicioPortalRules.esSesion(user) {
+            if ServicioPortalRules.respuesta401(path: path) == .sesionVencida {
+                SessionExpiredNotice.shared.notify()
+            }
+            return nil
+        }
         // El API solo renueva tokens de personal; a un token de portal un 401 en
         // la renovación lo sacaría sin que el servidor lo haya revocado. Como las
         // cuentas de portal no tienen segunda oportunidad, para ellas este 401 ya

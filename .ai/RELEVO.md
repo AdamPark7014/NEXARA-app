@@ -3470,3 +3470,15 @@ En main, SIN publicar. Compilado solo en el CI de GitHub (la laptop no compila p
 - Pendiente: Desempeño (no está en main), capturas nuevas por ios-screenshots y capataz. El CI web rojo viene de `e7fe512ff` (module-guides.ts sin erp-operativo ni erp-documentos), avisado al coordinador.
 - Plataformas: Web no aplica (ya estaba); API una línea de navegación; Android e iOS hechos, pendiente CI verde de `14381d01e`.
 
+
+## 18-12-2026 — claude-code — hilo «Crear portal de clientes con chats por proyecto» (lado del cliente en las apps)
+
+En main, SIN publicar en tiendas ni desplegar. Solo `apps/mobile-native`.
+- El cliente (o su sucursal) entra a la app con el mismo correo y contraseña del portal web de servicio. El login intenta personal → portal de servicio (`servicios/portal/entrar`) → portal viejo.
+- Pantallas del cliente con barra abajo: **Tickets** (levantar, abiertos/cerrados, ficha con visto bueno y estrellas, «Regresar al técnico», fotos, seguimiento), **Mensajes** (carriles de la sala, sondeo cada 6 s solo con la pantalla abierta) y **Caja fuerte** (abrir con contraseña, ficha solo en memoria, se tapa a los 30 s, captura de pantalla bloqueada, se cierra al salir).
+- Sesión del portal: token de 12 h sin renovar; un 401 en rutas de personal (push, socket) no cierra la sesión; push y RealtimeBus no se usan para estos clientes; `/servicios/portal/*` solo en línea y `/caja` nunca en caché.
+- Android: `data/api/ServicioPortalApi.kt`, `ui/servicioportal/*`, ajustes en AuthRepository, ApiClient, SessionRefreshPolicy, OfflineHttpInterceptor, NexaraApp, PushRegistration, MainActivity. Compila; `testDebugUnitTest` completo en verde; capturas Robolectric con `-Pcapturas=true` (CapturasPortalServicioTest).
+- iOS: `Data/ServicioPortalRepository.swift`, `UI/ServicioPortal/*`, `NexaraAppTests/ServicioPortalRulesTests.swift` y ajustes en AuthRepository, LoginView, ApiClient, NexaraApp, SessionStore, PushManager. Revisión estática limpia; compila solo en el CI.
+- Notado, no tocado (API): el middleware `/uploads` de `apps/api/src/main.ts` trata el token del portal de servicio como personal y responde 401, así que las fotos de evidencia del ticket probablemente no cargan en el portal (web y apps). Lo debe arreglar el hilo de API.
+- Plataformas: Web no aplica (ya existía) · API no aplica (sin cambios) · Android hecho · iOS hecho, falta CI verde.
+- Pendiente: CI de iOS, capataz de las pantallas nuevas y el OK de Adam para publicar.
