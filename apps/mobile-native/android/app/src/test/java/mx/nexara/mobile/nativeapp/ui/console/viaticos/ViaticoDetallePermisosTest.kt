@@ -37,6 +37,15 @@ class ViaticoDetallePermisosTest {
     }
 
     @Test
+    fun losTicketsLosSubeSoloQuienGasto() {
+        // Adam, 18-12-2026: quien paga solo sube la evidencia del pago; los tickets, el dueño del viático.
+        assertFalse(estado("Aprobado", administraViaticos = true, administraContabilidad = true).puedeComprobar)
+        assertFalse(estado("Pagado", administraViaticos = true, administraContabilidad = true).puedeComprobar)
+        val mio = ViaticoDetalleUiState(viatico = ViaticoDto(id = 1, usuarioId = 9, estatus = "Pagado"), miUsuarioId = 9)
+        assertTrue(mio.puedeComprobar)
+    }
+
+    @Test
     fun autorizarSigueSiendoDeQuienAdministraViaticos() {
         assertTrue(estado("Pendiente", administraViaticos = true, administraContabilidad = false).puedeDecidir)
         assertFalse(estado("Pendiente", administraViaticos = false, administraContabilidad = true).puedeDecidir)

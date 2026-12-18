@@ -37,10 +37,11 @@ struct ViaticoDetalleView: View {
         return esMio && !viatico.estaPagado && !viatico.estaRechazado
     }
 
-    /// Solo se comprueba contra dinero ya entregado: `Aprobado` o `Pagado`.
+    /// Solo se comprueba contra dinero ya entregado (`Aprobado` o `Pagado`), y solo quien gastó: los tickets los sube
+    /// él; quien paga sube la evidencia del pago (Adam, 18-12-2026).
     private var puedeComprobar: Bool {
         guard let viatico else { return false }
-        return (viatico.estaAprobado || viatico.estaPagado) && (esMio || administra)
+        return (viatico.estaAprobado || viatico.estaPagado) && esMio
     }
 
     /// Nadie aprueba lo suyo: la cadena de aprobación del servidor tampoco lo permite.
@@ -141,14 +142,13 @@ struct ViaticoDetalleView: View {
                 }
             }
         }
-        .alert("¿Marcar como pagado?", isPresented: $confirmandoPago) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Sí, pagado") { marcarPagado() }
-        } message: {
-            Text(
-                "Se registra en contabilidad lo aprobado. Después de esto el "
-                    + "viático ya no se puede repartir entre actividades."
-            )
+        .sheet(isPresented: $confirmandoPago) {
+            if let viatico {
+                HojaPagoViatico(viatico: viatico) { texto in
+                    confirmandoPago = false
+                    avisar(texto)
+                }
+            }
         }
     }
 
@@ -360,18 +360,83 @@ struct ViaticoDetalleView: View {
         onCambio()
     }
 
-    private func marcarPagado() {
-        guard !enviando else { return }
+}
+
+// MARK: - Pago
+
+/// «Marcar como pagado» pide la evidencia de la transferencia, como la mesa de la web (Adam, 18-12-2026: «yo solo
+/// tengo que subir que se hizo la transferencia o el pago»). Sin la foto no se manda: la API la exige.
+struct HojaPagoViatico: View {
+    let viatico: Viatico
+    let onListo: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var foto: CapturedGeoPhoto?
+    @State private var camara = false
+    @State private var enviando = false
+    @State private var error: String?
+
+    var body: some View {
+        NxSheet(
+            title: "Marcar como pagado",
+            actionLabel: "Pagado",
+            actionEnabled: foto != nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: "Sube la evidencia de la transferencia",
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: { pagar() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                Text(
+                    "Sube la evidencia de la transferencia de \(Dinero.pesos(viatico.vigenteCentavos)). Se registra en "
+                        + "contabilidad y el viático ya no se reparte entre actividades. Los tickets los sube quien gastó."
+                )
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+                GrupoDeFotoViatico(
+                    titulo: "Evidencia del pago",
+                    foto: foto,
+                    textoTomar: "Tomar foto de la transferencia",
+                    habilitado: !enviando,
+                    onTomar: { camara = true }
+                )
+
+                if let error {
+                    NxErrorBlock(message: error)
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $camara) {
+            GeoPhotoCaptureView(
+                title: "Evidencia del pago",
+                confirmLabel: "Usar esta foto",
+                requireLocation: false,
+                onConfirm: { capturada in
+                    foto = capturada
+                    camara = false
+                    return nil
+                },
+                onCancel: { camara = false }
+            )
+        }
+    }
+
+    private func pagar() {
+        guard let foto, !enviando else { return }
         enviando = true
-        accionError = nil
+        error = nil
         Task {
             do {
-                try await ViaticosRepository.shared.marcarPagado(id: viaticoId)
+                try await ViaticosRepository.shared.pagarConComprobante(id: viatico.id, comprobante: foto)
                 enviando = false
-                avisar("Marcado como pagado")
+                onListo("Marcado como pagado")
             } catch {
                 enviando = false
-                accionError = error.toUserMessage(fallback: "No se pudo marcar como pagado")
+                self.error = error.toUserMessage(fallback: "No se pudo marcar como pagado")
             }
         }
     }

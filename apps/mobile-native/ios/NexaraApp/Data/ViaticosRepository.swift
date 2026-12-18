@@ -531,6 +531,20 @@ final class ViaticosRepository {
         let data = try await api.patchJSON("viatics/\(id)/pagado", body: Vacio())
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
+
+    /// `POST viatics/panel/:id/pagar` con la evidencia de la transferencia (campo `comprobante`), como la mesa de la
+    /// web. Quien paga solo sube eso; los tickets los sube quien gastó (Adam, 18-12-2026). Nunca se encola: levanta
+    /// la póliza.
+    func pagarConComprobante(id: Int, comprobante: CapturedGeoPhoto) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.uploadMultipartFiles(
+            "viatics/panel/\(id)/pagar",
+            method: "POST",
+            fields: [:],
+            files: [(field: "comprobante", data: comprobante.jpeg, fileName: "comprobante-pago.jpg", mimeType: "image/jpeg")]
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
 }
 
 /// Una fila de la mesa de la gestora (`GET gestion-viaticos/bandeja`). Tolerante: un campo raro no tumba la lista.

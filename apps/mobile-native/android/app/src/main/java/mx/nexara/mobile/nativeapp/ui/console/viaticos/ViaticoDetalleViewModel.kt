@@ -59,11 +59,14 @@ data class ViaticoDetalleUiState(
             return esMio && !v.estaPagado() && !v.estaRechazado()
         }
 
-    /** Solo se comprueba contra dinero ya entregado: `Aprobado` o `Pagado`. */
+    /**
+     * Solo se comprueba contra dinero ya entregado (`Aprobado` o `Pagado`), y solo quien gastó: los tickets los sube
+     * él; quien paga sube la evidencia del pago (Adam, 18-12-2026).
+     */
     val puedeComprobar: Boolean
         get() {
             val v = viatico ?: return false
-            return (v.estaAprobado() || v.estaPagado()) && (esMio || administraViaticos)
+            return (v.estaAprobado() || v.estaPagado()) && esMio
         }
 
     /** Nadie autoriza lo suyo: la cadena de aprobación del servidor tampoco lo permite. */
@@ -203,10 +206,10 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun marcarPagado(onListo: () -> Unit) {
+    fun marcarPagado(comprobante: GeoPhoto, onListo: () -> Unit) {
         ejecutar(
             accion = {
-                repo.marcarPagado(viaticoId)
+                repo.pagarConComprobante(viaticoId, comprobante)
                 false
             },
             exito = { "Marcado como pagado" },

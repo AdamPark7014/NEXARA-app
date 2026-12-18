@@ -319,6 +319,17 @@ interface ViaticosApi {
     @PATCH("viatics/{id}/pagado")
     suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
 
+    /**
+     * `POST viatics/panel/:id/pagar` — el pago con la evidencia de la transferencia (campo `comprobante`), como la
+     * mesa de la web. Quien paga solo sube eso; los tickets del gasto los sube quien gastó (Adam, 18-12-2026).
+     */
+    @Multipart
+    @POST("viatics/panel/{id}/pagar")
+    suspend fun pagarConComprobante(
+        @Path("id") id: Long,
+        @Part comprobante: MultipartBody.Part,
+    ): ResponseBody
+
     /** `GET gestion-viaticos/bandeja` — la mesa de la gestora, primero lo que vence hoy. 403 a quien no la lleva. */
     @GET("gestion-viaticos/bandeja")
     suspend fun bandeja(): BandejaMesaDto

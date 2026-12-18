@@ -18,6 +18,8 @@ class OfflineQueueRulesTest {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/ventas/clientes/5/desactivar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/operational-projects/3/reactivar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/ventas/clientes/5", "DELETE"))
+        // Pagar un viático con la evidencia levanta la póliza: nunca se encola.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/viatics/panel/7/pagar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/operational-projects/3", "DELETE"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/activities/9/cancelar", "POST"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/activities/9/reasignar", "POST"))

@@ -207,28 +207,100 @@ fun ViaticoDetalleScreen(
         )
     }
 
-    if (confirmandoPago) {
-        AlertDialog(
-            onDismissRequest = { if (!state.enviando) confirmandoPago = false },
-            title = { Text("¿Marcar como pagado?") },
-            text = {
-                Text(
-                    "Se levanta la póliza contable con lo aprobado. Después de esto el " +
-                        "viático ya no se puede repartir entre actividades: el asiento ya salió.",
+    if (confirmandoPago && viatico != null) {
+        HojaPago(
+            viatico = viatico,
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                confirmandoPago = false
+                vm.limpiarAccionError()
+            },
+            onPagar = { foto -> vm.marcarPagado(foto) { confirmandoPago = false } },
+        )
+    }
+}
+
+/**
+ * Marcar como pagado pide la evidencia de la transferencia, como la mesa de la web (Adam, 18-12-2026: «yo solo tengo
+ * que subir que se hizo la transferencia o el pago»). Sin la foto no se puede mandar: la API la exige.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HojaPago(
+    viatico: ViaticoDto,
+    enviando: Boolean,
+    error: String?,
+    onCerrar: () -> Unit,
+    onPagar: (GeoPhoto) -> Unit,
+) {
+    val monto = Dinero.deApi(viatico.montoVigente())
+    var foto by remember { mutableStateOf<GeoPhoto?>(null) }
+    var camara by remember { mutableStateOf(false) }
+
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                "Marcar como pagado",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = NxColors.Slate,
+            )
+            Text(
+                "Sube la evidencia de la transferencia de ${Dinero.pesos(monto)}. Se levanta la póliza y el viático " +
+                    "ya no se reparte entre actividades. Los tickets los sube quien gastó.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
+            )
+            foto?.let { f ->
+                Image(
+                    bitmap = f.preview.asImageBitmap(),
+                    contentDescription = "Evidencia del pago",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
                 )
+            }
+            MoreBotonContorno(
+                onClick = { camara = true },
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(if (foto == null) "Foto de la transferencia" else "Tomar otra")
+            }
+            if (error != null) NxErrorBlock(error)
+            MoreBoton(
+                onClick = { foto?.let(onPagar) },
+                enabled = !enviando && foto != null,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                if (enviando) {
+                    CircularProgressIndicator(
+                        color = LocalContentColor.current,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    Text("Marcar como pagado", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+
+    if (camara) {
+        LiveCameraCaptureDialog(
+            title = "Evidencia del pago",
+            requireLocation = false,
+            subtitle = "Que se lean el monto y la referencia.",
+            onCaptured = {
+                foto = it
+                camara = false
             },
-            confirmButton = {
-                MoreBoton(
-                    onClick = { vm.marcarPagado { confirmandoPago = false } },
-                    enabled = !state.enviando,
-                ) { Text("Sí, pagado") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmandoPago = false },
-                    enabled = !state.enviando,
-                ) { Text("Cancelar") }
-            },
+            onDismiss = { camara = false },
         )
     }
 }

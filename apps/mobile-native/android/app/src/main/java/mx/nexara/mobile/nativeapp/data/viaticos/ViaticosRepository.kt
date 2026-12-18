@@ -20,6 +20,7 @@ import mx.nexara.mobile.nativeapp.data.api.SaldoViaticosDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoParteBody
 import mx.nexara.mobile.nativeapp.data.api.ViaticosApi
+import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ParteReparto
@@ -240,6 +241,11 @@ class ViaticosRepository(context: Context) {
     /** Marca el pago: el servidor levanta la póliza y el viático deja de repartirse. */
     suspend fun marcarPagado(id: Long) {
         api.marcarPagado(id).close()
+    }
+
+    /** Paga con la evidencia de la transferencia: sin ella la API no lo acepta (`viatics/panel/:id/pagar`). */
+    suspend fun pagarConComprobante(id: Long, comprobante: GeoPhoto) {
+        api.pagarConComprobante(id, comprobante.parteJpeg("comprobante", "comprobante-pago.jpg")).close()
     }
 
     private fun texto(valor: String): RequestBody = valor.toRequestBody(textMedia)

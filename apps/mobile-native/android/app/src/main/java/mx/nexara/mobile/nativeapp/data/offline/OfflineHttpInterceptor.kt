@@ -207,7 +207,7 @@ class OfflineHttpInterceptor(
         private fun esDecisionDeViatico(ruta: String): Boolean {
             if (!ruta.contains("/viatics/")) return false
             val limpia = ruta.trimEnd('/')
-            return limpia.endsWith("/approve") || limpia.endsWith("/pagado")
+            return limpia.endsWith("/approve") || limpia.endsWith("/pagado") || limpia.endsWith("/pagar")
         }
         private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/")
 
