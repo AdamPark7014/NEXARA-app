@@ -1161,6 +1161,12 @@ export class LlamadasService implements OnModuleDestroy {
     const cuerpo = llamada.origen === 'REUNION' ? 'Toca para entrar a la videollamada' : info.nota ?? 'Toca para contestar';
     for (const uid of userIds) {
       this.realtime.emitToUser(uid, 'llamada:entrante', payload);
+      // iPhone con la app cerrada: suena con CallKit (aviso VoIP). Una reunión que empieza no timbra así.
+      if (llamada.origen !== 'REUNION') {
+        void this.push
+          .sendLlamadaVoip(uid, { llamadaId: llamada.id, de: info.de, nota: info.nota, video: llamada.video, origen: llamada.origen })
+          .catch((e) => this.logger.warn(`VoIP de llamada a ${uid}: ${(e as Error).message}`));
+      }
       this.push
         .sendToUser(uid, {
           title: titulo.slice(0, 80),

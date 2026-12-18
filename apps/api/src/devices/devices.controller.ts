@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Post, Query, UseGuards } from '@nestjs/common
 import { AuthGuard } from '@nestjs/passport';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { DevicesService } from './devices.service.js';
-import { RegisterFcmTokenDto, RegisterWebPushDto } from './dto/register-push.dto.js';
+import { RegisterFcmTokenDto, RegisterVoipTokenDto, RegisterWebPushDto } from './dto/register-push.dto.js';
 
 @Controller('devices')
 @UseGuards(AuthGuard('jwt'))
@@ -16,6 +16,21 @@ export class DevicesController {
       return { ok: false, reason: 'forbidden' };
     }
     return this.devices.registerFcmToken(Number(user.id), body);
+  }
+
+  /** Token VoIP del iPhone: la llamada suena con CallKit aunque la app esté cerrada. */
+  @Post('voip-token')
+  async registerVoipToken(@CurrentUser() user: any, @Body() body: RegisterVoipTokenDto) {
+    if (user?.isClient || user?.isBranchUser || !user?.id) {
+      return { ok: false, reason: 'forbidden' };
+    }
+    return this.devices.registerVoipToken(Number(user.id), body);
+  }
+
+  @Delete('voip-token')
+  async removeVoipToken(@CurrentUser() user: any, @Query('token') token?: string) {
+    if (!user?.id) return { ok: false };
+    return this.devices.removeVoipToken(Number(user.id), token?.trim() || undefined);
   }
 
   /** Suscripción Web Push (navegador) — requiere VAPID en el servidor. */

@@ -47,7 +47,7 @@ d('Llamadas de punta a punta (base desechable)', () => {
     }
     await prisma.systemSetting.deleteMany({ where: { key: 'llamadas.config', companyId: EMP } });
     const realtime = { emitToUser: (uid: number, ev: string, p: unknown) => eventos.push({ uid: Number(uid), ev, p }) };
-    const push = { sendToUser: async (uid: number, p: unknown) => void pushes.push({ uid, p }), sendLlamadaCancelada: async () => 1 };
+    const push = { sendToUser: async (uid: number, p: unknown) => void pushes.push({ uid, p }), sendLlamadaCancelada: async () => 1, sendLlamadaVoip: async () => 0 };
     const claude = { json: async () => { throw new Error('no debe llamar a la IA en estas pruebas'); } };
     const transcriptor = { dictar: async () => 'la cámara de la entrada no graba' };
     ll = new LlamadasService(prisma as any, realtime as any, push as any, claude as any, transcriptor as any, {} as any);

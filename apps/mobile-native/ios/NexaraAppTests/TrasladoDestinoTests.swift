@@ -47,4 +47,23 @@ final class TrasladoDestinoTests: XCTestCase {
         XCTAssertEqual(TrasladoDestinoRules.nota(libre, elegido: nil, tocado: false), "Sin proyecto, su pasaje queda en Operativo.")
         XCTAssertFalse(TrasladoDestinoRules.soloCliente(libre, verTodos: false))
     }
+
+    func testClienteDeServicioEnElMismoSelector() throws {
+        let tag = TrasladoDestinoRules.tagServicio(42)
+        XCTAssertLessThan(tag, TrasladoDestinoRules.oficina)
+        XCTAssertEqual(TrasladoDestinoRules.servicioDe(tag), 42)
+        XCTAssertEqual(TrasladoDestinoRules.servicioDe(TrasladoDestinoRules.tagServicio(1)), 1)
+        XCTAssertNil(TrasladoDestinoRules.servicioDe(TrasladoDestinoRules.oficina))
+        XCTAssertNil(TrasladoDestinoRules.servicioDe(3))
+        XCTAssertNil(TrasladoDestinoRules.servicioDe(nil))
+        XCTAssertEqual(TrasladoDestinoRules.etiquetaServicio("IPADE"), "IPADE · cliente de servicio")
+
+        let libre = try respuesta(#"{"esTraslado": true, "exigir": true, "propuesta": null}"#)
+        XCTAssertTrue(TrasladoDestinoRules.ofreceServicios(libre, verTodos: false))
+        XCTAssertEqual(TrasladoDestinoRules.nota(libre, elegido: nil, tocado: true, servicio: "IPADE"),
+                       "Su pasaje y sus gastos entran al cliente de servicio IPADE.")
+        let soloCliente = try respuesta(#"{"esTraslado": true, "exigir": true, "propuesta": {"proyectoId": null, "clienteId": 10, "cliente": "IPADE"}}"#)
+        XCTAssertFalse(TrasladoDestinoRules.ofreceServicios(soloCliente, verTodos: false))
+        XCTAssertTrue(TrasladoDestinoRules.ofreceServicios(soloCliente, verTodos: true))
+    }
 }

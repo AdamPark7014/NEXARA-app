@@ -128,6 +128,8 @@ struct CoreActivityFormView: View {
     @State private var trasladoTocado = false
     @State private var trasladoVerTodos = false
     @State private var trasladoTarea: Task<Void, Never>?
+    /// Clientes de servicio (`ventas/clientes?sector=CORPORATIVO`) para el selector del traslado.
+    @State private var trasladoServicios: [CoreSectorClientOption] = []
     @State private var sectorClients: [CoreSectorClientOption] = []
     @State private var loaded = false
     @State private var saving = false
@@ -1056,6 +1058,12 @@ struct CoreActivityFormView: View {
                     Text(proyecto.clientName.isEmpty ? proyecto.title : "\(proyecto.title) · \(proyecto.clientName)")
                         .tag(Int?.some(proyecto.id))
                 }
+                if TrasladoDestinoRules.ofreceServicios(respuesta, verTodos: trasladoVerTodos) {
+                    ForEach(trasladoServicios, id: \.serviceClientId) { cliente in
+                        Text(TrasladoDestinoRules.etiquetaServicio(cliente.name))
+                            .tag(Int?.some(TrasladoDestinoRules.tagServicio(cliente.serviceClientId)))
+                    }
+                }
             }
             .accessibilityIdentifier("traslado-proyecto")
             if TrasladoDestinoRules.soloCliente(respuesta, verTodos: trasladoVerTodos) {
@@ -1065,8 +1073,22 @@ struct CoreActivityFormView: View {
             Text(respuesta.exigir ? "\(TrasladoDestinoRules.titulo) *" : TrasladoDestinoRules.titulo)
         } footer: {
             Text(TrasladoDestinoRules.nota(respuesta, elegido: trasladoElegido, tocado: trasladoTocado,
-                                            deOficina: trasladoProyectoId == TrasladoDestinoRules.oficina))
+                                            deOficina: trasladoProyectoId == TrasladoDestinoRules.oficina,
+                                            servicio: trasladoServicioElegido?.name))
         }
+        .task { await cargarServiciosDeTraslado() }
+    }
+
+    private var trasladoServicioElegido: CoreSectorClientOption? {
+        guard let id = TrasladoDestinoRules.servicioDe(trasladoProyectoId) else { return nil }
+        return trasladoServicios.first { $0.serviceClientId == id }
+    }
+
+    /// Una sola vez por formulario: los clientes de servicio que esta persona ve.
+    @MainActor
+    private func cargarServiciosDeTraslado() async {
+        guard trasladoServicios.isEmpty else { return }
+        trasladoServicios = await CoreRepository.shared.sectorClients([.corporativo])
     }
 
     /// Pregunta a la API ~500 ms después de la última tecla. Solo el título dispara otra consulta.
@@ -1179,6 +1201,7 @@ struct CoreActivityFormView: View {
         // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió (web igual).
         let trasladoProyecto = !kind.withProject && TrasladoDestinoRules.pareceTraslado(title) ? trasladoElegido : nil
         let trasladoDeOficina = muestraTraslado && trasladoProyectoId == TrasladoDestinoRules.oficina
+        let trasladoServicio = muestraTraslado ? trasladoServicioElegido : nil
         if kind.withProject && project == nil {
             error = "Selecciona un proyecto"
             return
@@ -1247,6 +1270,11 @@ struct CoreActivityFormView: View {
             body.projectId = nil
             body.clientId = nil
             body.trasladoDe = "INTERNO"
+        }
+        // Traslado de un cliente de servicio: su cliente de operación, sin proyecto.
+        if let trasladoServicio, !kind.withProject {
+            body.projectId = nil
+            body.clientId = trasladoServicio.serviceClientId
         }
 
         saving = true

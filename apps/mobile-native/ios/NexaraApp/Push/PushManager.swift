@@ -79,6 +79,7 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
     func ensureRegisteredAfterLogin() async {
         guard !DemoMode.isActive else { return }
         await requestPermissionAndRegister()
+        await LlamadaCallKit.shared.enviarToken()
         #if canImport(FirebaseCore) && canImport(FirebaseMessaging)
         if firebaseEnabled {
             do {

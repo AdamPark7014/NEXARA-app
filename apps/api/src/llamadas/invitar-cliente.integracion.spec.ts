@@ -45,7 +45,7 @@ d('Invitar cliente (base desechable)', () => {
     }
     await prisma.systemSetting.deleteMany({ where: { key: 'llamadas.config', companyId: EMP } });
     const realtime = { emitToUser: () => undefined };
-    const push = { sendToUser: async () => undefined, sendLlamadaCancelada: async () => 1 };
+    const push = { sendToUser: async () => undefined, sendLlamadaCancelada: async () => 1, sendLlamadaVoip: async () => 0 };
     ll = new LlamadasService(prisma as any, realtime as any, push as any, {} as any, {} as any, {} as any);
     await ll.guardarConfig(direccion, EMP, { ...(await ll.config(EMP)), activo: true });
 

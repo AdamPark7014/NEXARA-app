@@ -39,6 +39,22 @@ enum TrasladoDestinoRules {
     /// Valor del selector para «De oficina (interno)»: ningún proyecto tiene id negativo.
     static let oficina = -1
     static let oficinaEtiqueta = "De oficina (interno)"
+
+    /// Clientes de servicio en el mismo selector (Adam 17-12: «de qué servicio o proyecto, o si es solo de oficina»).
+    /// Valor del selector: negativo y menor que `oficina`, para no chocar con proyectos ni con «De oficina».
+    static func tagServicio(_ serviceClientId: Int) -> Int { -(serviceClientId + 1) }
+
+    /// El id del cliente de operación si el valor del selector es un cliente de servicio.
+    static func servicioDe(_ tag: Int?) -> Int? {
+        guard let tag, tag < oficina else { return nil }
+        return -tag - 1
+    }
+
+    /// Texto de un cliente de servicio en el selector, igual que Android.
+    static func etiquetaServicio(_ nombre: String) -> String { "\(nombre) · cliente de servicio" }
+
+    /// Los clientes de servicio solo se ofrecen si el título no dejó la lista en los proyectos de un cliente.
+    static func ofreceServicios(_ r: PropuestaDeTrasladoApi?, verTodos: Bool) -> Bool { !soloCliente(r, verTodos: verTodos) }
     /// Espera después de la última tecla antes de preguntar (la web usa 500 ms).
     static let esperaNs: UInt64 = 500_000_000
 
@@ -61,8 +77,10 @@ enum TrasladoDestinoRules {
     }
 
     /// La nota bajo el selector, con las palabras de la web.
-    static func nota(_ r: PropuestaDeTrasladoApi, elegido: CoreProjectOption?, tocado: Bool, deOficina: Bool = false) -> String {
+    static func nota(_ r: PropuestaDeTrasladoApi, elegido: CoreProjectOption?, tocado: Bool, deOficina: Bool = false,
+                     servicio: String? = nil) -> String {
         if deOficina { return "De oficina: su pasaje queda en Operativo, sin proyecto ni cliente." }
+        if let servicio { return "Su pasaje y sus gastos entran al cliente de servicio \(servicio)." }
         let p = r.propuesta
         if let elegido, let propuesto = p?.proyectoId, propuesto == elegido.id, !tocado {
             return "Lo propuso el título: \(p?.texto ?? elegido.title). Cámbialo si no es."
@@ -70,7 +88,7 @@ enum TrasladoDestinoRules {
         if let elegido { return "Su pasaje y sus gastos entran a «\(elegido.title)»." }
         if let p, p.proyectoId == nil { return "Parece de \(p.cliente ?? "ese cliente"): elige cuál de sus proyectos." }
         if r.exigir {
-            return "¿De qué proyecto es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto."
+            return "¿De qué es? Pon el cliente o el lugar en el título, por ejemplo «Traslado Tlaxcala», o elige el proyecto, el cliente de servicio o «De oficina»."
         }
         return "Sin proyecto, su pasaje queda en Operativo."
     }

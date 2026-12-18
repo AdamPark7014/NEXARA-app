@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { RegisterFcmTokenDto, RegisterWebPushDto } from './dto/register-push.dto.js';
+import type { RegisterFcmTokenDto, RegisterVoipTokenDto, RegisterWebPushDto } from './dto/register-push.dto.js';
 
 @Injectable()
 export class DevicesService {
@@ -20,6 +20,26 @@ export class DevicesService {
 
     this.logger.log(`FCM token registered for user ${userId} (endpoint #${row.id})`);
     return { ok: true as const, id: row.id };
+  }
+
+  /** Un token VoIP es de un teléfono: si otra persona entra en ese iPhone, pasa a ella. */
+  async registerVoipToken(userId: number, dto: RegisterVoipTokenDto) {
+    const token = dto.token.trim().toLowerCase();
+    const voipSandbox = dto.sandbox === true;
+    const row = await this.prisma.userPushEndpoint.upsert({
+      where: { voipToken: token },
+      create: { userId, voipToken: token, voipSandbox },
+      update: { userId, voipSandbox },
+    });
+    this.logger.log(`VoIP token registered for user ${userId} (endpoint #${row.id})`);
+    return { ok: true as const, id: row.id };
+  }
+
+  async removeVoipToken(userId: number, token?: string) {
+    await this.prisma.userPushEndpoint.deleteMany({
+      where: token ? { userId, voipToken: token.toLowerCase() } : { userId, voipToken: { not: null } },
+    });
+    return { ok: true as const };
   }
 
   async registerWebPush(userId: number, dto: RegisterWebPushDto) {

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import * as webpush from 'web-push';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ApnsVoip, cuerpoVoip, tokenMuerto } from './apns-voip.js';
 
 export type PushPayload = {
   title: string;
@@ -57,6 +58,7 @@ export class PushDispatchService {
   private firebaseInited = false;
   private webPushInited = false;
   private webPushTried = false;
+  private readonly voip = new ApnsVoip();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -141,6 +143,43 @@ export class PushDispatchService {
       sent_at: new Date().toISOString(),
     };
     return { data, priority, collapseKey, kind, threadId };
+  }
+
+  /**
+   * Llamada que entra, al iPhone con la app cerrada: aviso VoIP (PushKit) que la app muestra con CallKit. Solo
+   * llega a teléfonos que registraron su token VoIP y si el servidor tiene la llave de APNs; si no, devuelve 0
+   * y la llamada suena igual por el aviso normal. Un token que Apple da por muerto se borra.
+   */
+  async sendLlamadaVoip(
+    userId: number,
+    d: { llamadaId: number; de: string; nota: string | null; video: boolean; origen: string },
+  ): Promise<number> {
+    if (!this.voip.disponible()) return 0;
+    const rows = await this.prisma.userPushEndpoint.findMany({
+      where: { userId, voipToken: { not: null } },
+      select: { id: true, voipToken: true, voipSandbox: true, fcmToken: true, webPushEndpoint: true },
+    });
+    let enviados = 0;
+    const cuerpo = cuerpoVoip(d);
+    for (const row of rows) {
+      if (!row.voipToken) continue;
+      const r = await this.voip.enviar(row.voipToken, row.voipSandbox, cuerpo);
+      if (r.status === 200) {
+        enviados += 1;
+        continue;
+      }
+      const cola = row.voipToken.slice(-8);
+      if (tokenMuerto(r.status, r.razon)) {
+        await (row.fcmToken || row.webPushEndpoint
+          ? this.prisma.userPushEndpoint.update({ where: { id: row.id }, data: { voipToken: null } })
+          : this.prisma.userPushEndpoint.delete({ where: { id: row.id } })
+        ).catch(() => undefined);
+        this.logger.log(`VoIP token …${cola} ya no existe (${r.razon ?? r.status}); eliminado`);
+      } else {
+        this.logger.warn(`VoIP a …${cola}: ${r.status} ${r.razon ?? ''}`);
+      }
+    }
+    return enviados;
   }
 
   /**

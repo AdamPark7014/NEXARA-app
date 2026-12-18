@@ -147,4 +147,21 @@ object LlamadaTextos {
 
     /** El nombre de pila para «Llamar a Teresa ahora». */
     fun pila(nombre: String?): String = nombre.orEmpty().trim().substringBefore(' ')
+
+    // «Dispositivos cercanos» (BLUETOOTH_CONNECT, Android 12+): Android lo pide con un texto que asusta («buscar,
+    // conectarse y determinar la posición de dispositivos cercanos»). Antes se explica en palabras de la oficina.
+    const val CERCANOS_TITULO = "¿Oír la llamada en tus audífonos?"
+    const val CERCANOS_TEXTO = "Tienes audífonos Bluetooth conectados. Para pasar la llamada a ellos, Android pide el " +
+        "permiso «Dispositivos cercanos». NEXARA solo lo usa para eso: no busca otros aparatos ni sabe dónde estás."
+    const val CERCANOS_SI = "Continuar"
+    const val CERCANOS_NO = "Usar la bocina"
+    const val CERCANOS_NEGADO = "Sin «Dispositivos cercanos» la llamada va por la bocina o el auricular. " +
+        "Puedes activarlo en Ajustes › Apps › NEXARA › Permisos."
+
+    /**
+     * Si toca explicar y pedir «Dispositivos cercanos» antes de entrar a la llamada: solo en Android 12+, con
+     * audífonos Bluetooth conectados, sin el permiso y si la persona no dijo antes «Usar la bocina».
+     */
+    fun pedirCercanos(sdk: Int, hayAudifonos: Boolean, concedido: Boolean, yaDijoQueNo: Boolean): Boolean =
+        sdk >= 31 && hayAudifonos && !concedido && !yaDijoQueNo
 }

@@ -106,6 +106,7 @@ final class OfflineMutationQueue {
             || path.hasSuffix("/auth")
             || path.contains("/portal/login")
             || path.contains("/devices/push-token")
+            || path.contains("/devices/voip-token")
     }
 
     private func purgeSensitive() {

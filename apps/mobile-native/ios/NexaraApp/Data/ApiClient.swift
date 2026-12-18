@@ -215,6 +215,7 @@ final class ApiClient {
             || path.hasPrefix("auth/")
             || path.hasPrefix("portal/login")
             || path.hasPrefix("devices/push-token")
+            || path.hasPrefix("devices/voip-token")
             || isOnlineOnly(path: path)
     }
 

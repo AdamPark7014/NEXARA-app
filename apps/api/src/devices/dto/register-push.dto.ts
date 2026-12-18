@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, Matches, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class RegisterFcmTokenDto {
@@ -10,6 +10,18 @@ export class RegisterFcmTokenDto {
   @IsString()
   @IsIn(['android', 'ios'])
   platform?: string;
+}
+
+/** Token VoIP del iPhone (PushKit), en hexadecimal. */
+export class RegisterVoipTokenDto {
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/^[0-9a-fA-F]{32,200}$/)
+  token!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  sandbox?: boolean;
 }
 
 class WebPushKeysDto {

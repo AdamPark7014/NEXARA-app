@@ -69,7 +69,9 @@ import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -164,7 +166,20 @@ class LlamadaActivity : ComponentActivity() {
                 ocupado = false
                 return@rememberLauncherForActivityResult
             }
+            if (r[Manifest.permission.BLUETOOTH_CONNECT] == false) aviso = LlamadaTextos.CERCANOS_NEGADO
             if (p != null) alcance.launch { ejecutar(p, { ocupado = it }, { aviso = it }) }
+        }
+
+        /** Mientras se muestra la explicación de «Dispositivos cercanos»: lo que falta pedir y el paso a seguir. */
+        var explicarCercanos by remember { mutableStateOf<Pair<List<String>, suspend () -> LlamadaDto>?>(null) }
+
+        fun pedir(faltan: List<String>, paso: suspend () -> LlamadaDto) {
+            if (faltan.isEmpty()) {
+                alcance.launch { ejecutar(paso, { ocupado = it }, { aviso = it }) }
+            } else {
+                pendiente = paso
+                permisos.launch(faltan.toTypedArray())
+            }
         }
 
         fun conPermisos(conVideo: Boolean, paso: suspend () -> LlamadaDto) {
@@ -173,18 +188,17 @@ class LlamadaActivity : ComponentActivity() {
             val faltan = buildList {
                 if (!tiene(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
                 if (conVideo && !tiene(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
-                // «Dispositivos cercanos» solo si hay audífonos Bluetooth conectados ahora: sin ellos el permiso no sirve
-                // y Android lo pide sin explicar para qué. Si lo niega, la llamada sigue por la bocina o el auricular.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hayAudifonosBluetooth() &&
-                    !tiene(Manifest.permission.BLUETOOTH_CONNECT)
-                ) add(Manifest.permission.BLUETOOTH_CONNECT)
             }
-            if (faltan.isEmpty()) {
-                alcance.launch { ejecutar(paso, { ocupado = it }, { aviso = it }) }
-            } else {
-                pendiente = paso
-                permisos.launch(faltan.toTypedArray())
-            }
+            // «Dispositivos cercanos» solo si hay audífonos Bluetooth conectados ahora: sin ellos el permiso no sirve.
+            // Android lo pide con un texto que asusta, así que antes se explica para qué es. Si dice que no, la
+            // llamada sigue por la bocina o el auricular y no se le vuelve a preguntar.
+            val cercanos = LlamadaTextos.pedirCercanos(
+                sdk = Build.VERSION.SDK_INT,
+                hayAudifonos = hayAudifonosBluetooth(),
+                concedido = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || tiene(Manifest.permission.BLUETOOTH_CONNECT),
+                yaDijoQueNo = cercanosRechazados(),
+            )
+            if (cercanos) explicarCercanos = faltan to paso else pedir(faltan, paso)
         }
 
         LaunchedEffect(intent) {
@@ -237,6 +251,29 @@ class LlamadaActivity : ComponentActivity() {
                 )
                 else -> EnCurso(sesion, ocupado, aviso, repo, onCerrar = { finish() })
             }
+            explicarCercanos?.let { (faltan, paso) ->
+                AlertDialog(
+                    onDismissRequest = {
+                        explicarCercanos = null
+                        pedir(faltan, paso)
+                    },
+                    title = { Text(LlamadaTextos.CERCANOS_TITULO) },
+                    text = { Text(LlamadaTextos.CERCANOS_TEXTO) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            explicarCercanos = null
+                            pedir(faltan + Manifest.permission.BLUETOOTH_CONNECT, paso)
+                        }) { Text(LlamadaTextos.CERCANOS_SI) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            explicarCercanos = null
+                            marcarCercanosRechazados()
+                            pedir(faltan, paso)
+                        }) { Text(LlamadaTextos.CERCANOS_NO) }
+                    },
+                )
+            }
         }
     }
 
@@ -249,6 +286,13 @@ class LlamadaActivity : ComponentActivity() {
         } finally {
             ocupado(false)
         }
+    }
+
+    private fun cercanosRechazados(): Boolean =
+        getSharedPreferences(PREFS_LLAMADAS, Context.MODE_PRIVATE).getBoolean(CLAVE_CERCANOS_NO, false)
+
+    private fun marcarCercanosRechazados() {
+        getSharedPreferences(PREFS_LLAMADAS, Context.MODE_PRIVATE).edit().putBoolean(CLAVE_CERCANOS_NO, true).apply()
     }
 
     private fun tiene(permiso: String) = ContextCompat.checkSelfPermission(this, permiso) == PackageManager.PERMISSION_GRANTED
@@ -264,6 +308,8 @@ class LlamadaActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PREFS_LLAMADAS = "nexara_llamadas"
+        private const val CLAVE_CERCANOS_NO = "cercanos_usar_bocina"
         const val EXTRA_ID = "llamadaId"
         const val EXTRA_ACCION = "accion"
         const val EXTRA_VIDEO = "video"

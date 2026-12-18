@@ -11,6 +11,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // delegado de UNUserNotificationCenter, que debe quedar puesto antes de
         // que termine el arranque para recibir el toque que abrió la app.
         PushManager.shared.configure()
+        // Llamadas con la app cerrada (aviso VoIP): el registro va antes de terminar el arranque para que iOS
+        // entregue el aviso que despertó la app.
+        MainActor.assumeIsolated { LlamadaCallKit.shared.arrancar() }
         Task { @MainActor in
             NetworkMonitor.shared.start()
             // Con sesión se pide el permiso si aún no se decidió; sin sesión solo

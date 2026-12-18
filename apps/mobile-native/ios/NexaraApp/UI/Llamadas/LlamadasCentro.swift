@@ -69,12 +69,21 @@ final class LlamadasCentro: ObservableObject {
             pantalla = .entrante(id: id, de: de, nota: cuerpo, video: true)
             return
         }
-        pantalla = .entrante(id: id, de: de, nota: cuerpo, video: video)
+        // Fuera del demo suena como llamada de teléfono (CallKit); si iOS no la acepta, la pantalla propia.
+        guard !DemoMode.isActive else {
+            pantalla = .entrante(id: id, de: de, nota: cuerpo, video: video)
+            return
+        }
+        if LlamadaCallKit.shared.yaReportada(id) { return }
+        LlamadaCallKit.shared.reportarEntrante(CallKitReglas.Aviso(id: id, de: de, nota: cuerpo, video: video)) { [weak self] ok in
+            if !ok { self?.pantalla = .entrante(id: id, de: de, nota: cuerpo, video: video) }
+        }
     }
 
     /// `llamada-cancelada`: dejó de sonar (contestó otro, colgó, pasó a la siguiente tanda).
     func cancelada(_ id: Int64) {
         if case .entrante(let actual, _, _, _)? = pantalla, actual == id { pantalla = nil }
+        if llamadaId != id { LlamadaCallKit.shared.termino(id, razon: .answeredElsewhere) }
         Self.quitarAvisos(id)
     }
 
@@ -87,6 +96,7 @@ final class LlamadasCentro: ObservableObject {
 
     func rechazar(_ id: Int64) {
         Self.quitarAvisos(id)
+        LlamadaCallKit.shared.termino(id, razon: .declinedElsewhere)
         pantalla = nil
         Task { _ = try? await repo.rechazar(id) }
     }
@@ -194,6 +204,13 @@ final class LlamadasCentro: ObservableObject {
         Task { _ = try? await r.localParticipant.setMicrophone(enabled: nuevo) }
     }
 
+    /// Desde el botón de silencio de CallKit (pantalla bloqueada, audífonos).
+    func ponerMicrofono(_ prendido: Bool) {
+        guard let r = room, microfono != prendido else { return }
+        microfono = prendido
+        Task { _ = try? await r.localParticipant.setMicrophone(enabled: prendido) }
+    }
+
     func alternarCamara() {
         guard let r = room else { return }
         camara.toggle()
@@ -224,6 +241,8 @@ final class LlamadasCentro: ObservableObject {
     }
 
     private func cerrarLocal() async {
+        // Si la contestó CallKit, que el iPhone también la dé por terminada (sin efecto si ya lo sabe).
+        if let id = llamada?.id { LlamadaCallKit.shared.termino(id) }
         seguimiento?.cancel()
         refresco?.cancel()
         seguimiento = nil

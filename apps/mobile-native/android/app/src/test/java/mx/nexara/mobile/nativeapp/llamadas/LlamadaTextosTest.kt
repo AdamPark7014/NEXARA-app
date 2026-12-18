@@ -146,4 +146,14 @@ class LlamadaTextosTest {
         assertEquals("Miguel", LlamadaTextos.pila("  Miguel Ángel Torres"))
         assertEquals("", LlamadaTextos.pila(null))
     }
+
+    @Test
+    fun dispositivosCercanosSoloConAudifonosYSinPermiso() {
+        assertTrue(LlamadaTextos.pedirCercanos(sdk = 33, hayAudifonos = true, concedido = false, yaDijoQueNo = false))
+        assertFalse(LlamadaTextos.pedirCercanos(sdk = 30, hayAudifonos = true, concedido = false, yaDijoQueNo = false))
+        assertFalse(LlamadaTextos.pedirCercanos(sdk = 33, hayAudifonos = false, concedido = false, yaDijoQueNo = false))
+        assertFalse(LlamadaTextos.pedirCercanos(sdk = 33, hayAudifonos = true, concedido = true, yaDijoQueNo = false))
+        assertFalse(LlamadaTextos.pedirCercanos(sdk = 33, hayAudifonos = true, concedido = false, yaDijoQueNo = true))
+        assertTrue(LlamadaTextos.CERCANOS_TEXTO.contains("Dispositivos cercanos"))
+    }
 }
