@@ -179,4 +179,17 @@ final class NuevaCotizacionRulesTests: XCTestCase {
         XCTAssertEqual(R.porcentaje(20), "20")
         XCTAssertEqual(R.porcentaje(20.5), "20.5")
     }
+
+    // Adam, 18-12-2026: «para hacer una cotización se debe de iniciar la actividad de la cotización».
+    func testLaCotizacionViajaConSuActividadYLaActividadNuevaEsComercial() {
+        var b = R.Borrador(cliente: R.Cliente(id: 5, nombre: "IPADE"))
+        b.activityId = 77
+        XCTAssertEqual(R.cuerpo(b)?.activityId, 77)
+        XCTAssertEqual(R.tituloActividad(" cámaras para IPADE "), "Cotización cámaras para IPADE")
+        XCTAssertEqual(R.tituloActividad("Cotización CCTV Tox"), "Cotización CCTV Tox")
+        XCTAssertFalse(R.puedeCrearActividad("cct"))
+        let a = R.cuerpoActividad("cámaras para IPADE")
+        XCTAssertEqual(a["coreKind"], .string("comercial"))
+        XCTAssertEqual(a["titulo"], .string("Cotización cámaras para IPADE"))
+    }
 }

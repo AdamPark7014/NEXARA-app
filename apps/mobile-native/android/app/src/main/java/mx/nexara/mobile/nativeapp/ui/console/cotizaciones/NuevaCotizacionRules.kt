@@ -126,6 +126,26 @@ object NuevaCotizacionRules {
         val revisorId: Long? = null,
         /** Dónde se aplica el margen general, si quien cotiza lo eligió; null = el de [Valores.modoMargen] (y, sin él, antes del IVA). */
         val modoMargen: MargenModo? = null,
+        /** La actividad iniciada de la que sale (Adam, 18-12-2026); sin ella no se abre el formulario. */
+        val activityId: Long? = null,
+    )
+
+    /** El título de la actividad que se crea para cotizar: «Cotización …» (como la web). */
+    fun tituloActividad(texto: String): String {
+        val t = texto.trim()
+        return (if (t.startsWith("cotizaci", ignoreCase = true)) t else "Cotización $t").take(200)
+    }
+
+    /** Lo mínimo que se pide al escribir qué se va a cotizar (como la web). */
+    fun puedeCrearActividad(texto: String): Boolean = texto.trim().length >= 6
+
+    /** Cuerpo de `POST me/activities` para la actividad de cotización: comercial, a mi nombre (lo pone el servidor). */
+    fun cuerpoActividad(texto: String, ahoraIso: String): Map<String, Any?> = mapOf(
+        "titulo" to tituloActividad(texto),
+        "descripcion" to "Hacer la cotización y enviársela al cliente.",
+        "coreKind" to "comercial",
+        "activityType" to "INTERNAL",
+        "fechaInicio" to ahoraIso,
     )
 
     /** El modo del margen que rige para este borrador: lo que eligió quien cotiza, si no lo que sugiere la API y, si tampoco, antes del IVA (como nace una cotización nueva). */
@@ -285,6 +305,7 @@ object NuevaCotizacionRules {
             currency = valores.moneda,
             marginMode = modoParaApi(b, valores),
             items = partidasDeApi(b.partidas, valores),
+            activityId = b.activityId,
         )
     }
 

@@ -243,4 +243,17 @@ class NuevaCotizacionRulesTest {
         assertNull(NuevaCotizacionRules.razonSocialVisible("Hotel Casa Azul", " "))
         assertEquals("Servicios Hoteleros del Centro SA", NuevaCotizacionRules.razonSocialVisible("Hotel Casa Azul", "Servicios Hoteleros del Centro SA"))
     }
+
+    // Adam, 18-12-2026: «para hacer una cotización se debe de iniciar la actividad de la cotización».
+    @Test
+    fun laCotizacionViajaConSuActividadYLaActividadNuevaEsComercial() {
+        val b = Borrador(cliente = Cliente(id = 5, nombre = "IPADE"), activityId = 77)
+        assertEquals(77L, NuevaCotizacionRules.cuerpo(b, LocalDate.of(2026, 12, 18)).activityId)
+        assertEquals("Cotización cámaras para IPADE", NuevaCotizacionRules.tituloActividad(" cámaras para IPADE "))
+        assertEquals("Cotización CCTV Tox", NuevaCotizacionRules.tituloActividad("Cotización CCTV Tox"))
+        assertFalse(NuevaCotizacionRules.puedeCrearActividad("cct"))
+        val a = NuevaCotizacionRules.cuerpoActividad("cámaras para IPADE", "2026-12-18T18:00:00Z")
+        assertEquals("comercial", a["coreKind"])
+        assertEquals("Cotización cámaras para IPADE", a["titulo"])
+    }
 }

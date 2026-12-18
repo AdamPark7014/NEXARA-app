@@ -125,6 +125,9 @@ class CotizacionesRepository internal constructor(
 
     suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
 
+    suspend fun paraCotizar(): List<mx.nexara.mobile.nativeapp.data.api.ActividadParaCotizarDto> =
+        withContext(Dispatchers.IO) { apiSinCola.paraCotizar() }
+
     /** Con qué abre una cotización nueva (`GET cotizaciones/valores-por-omision`); quien llama cae en sus valores de respaldo si no contesta. */
     suspend fun valoresPorOmision(): ValoresPorOmisionDto = withContext(Dispatchers.IO) { apiSinCola.valoresPorOmision() }
 

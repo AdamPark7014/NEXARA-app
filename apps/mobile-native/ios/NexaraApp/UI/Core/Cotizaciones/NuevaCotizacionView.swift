@@ -35,6 +35,11 @@ final class NuevaCotizacionModelo: ObservableObject {
     @Published var totales: VistaPreviaDto?
     @Published var calculando = false
     @Published var errorTotales: String?
+    /// Mis actividades de cotización (Adam, 18-12-2026: se cotiza desde la actividad iniciada); nil mientras no llegan.
+    @Published var actividades: [ActividadParaCotizarDto]?
+    @Published var errorActividades: String?
+    /// La actividad que se está iniciando (-1 = la que se crea).
+    @Published var iniciando: Int?
 
     private var busqueda: Task<Void, Never>?
     private var calculo: Task<Void, Never>?
@@ -42,7 +47,55 @@ final class NuevaCotizacionModelo: ObservableObject {
 
     var hayCambios: Bool { borrador.cliente != nil || !borrador.partidas.isEmpty }
 
+    func cargarActividades() async {
+        errorActividades = nil
+        do {
+            actividades = try await repo.paraCotizar()
+        } catch {
+            actividades = []
+            errorActividades = error.toUserMessage(fallback: "No se pudieron cargar tus actividades")
+        }
+    }
+
+    func cotizarCon(_ id: Int) { borrador.activityId = id; errorActividades = nil }
+
+    /// Sin iniciar: la inicia (hora real; pide la entrada del día) y abre el formulario.
+    func iniciarYCotizar(_ id: Int) async {
+        guard iniciando == nil else { return }
+        iniciando = id
+        errorActividades = nil
+        defer { iniciando = nil }
+        do {
+            try await CoreRepository.shared.iniciarActividad(activityId: id)
+            borrador.activityId = id
+        } catch {
+            errorActividades = error.toUserMessage(fallback: "No se pudo iniciar la actividad")
+        }
+    }
+
+    /// Ninguna sirve: crea la actividad de cotización a mi nombre, la inicia y abre el formulario.
+    func crearEIniciar(_ texto: String) async {
+        guard iniciando == nil, R.puedeCrearActividad(texto) else { return }
+        iniciando = -1
+        errorActividades = nil
+        defer { iniciando = nil }
+        do {
+            switch try await AsistenteIaRepository.shared.crear(R.cuerpoActividad(texto), paraMi: true) {
+            case .enCola:
+                errorActividades = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces."
+            case .creada(let id):
+                try await CoreRepository.shared.iniciarActividad(activityId: id)
+                if borrador.proyecto.isEmpty { borrador.proyecto = String(texto.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160)) }
+                borrador.activityId = id
+            }
+        } catch {
+            errorActividades = error.toUserMessage(fallback: "No se pudo crear la actividad")
+            await cargarActividades()
+        }
+    }
+
     func arrancar() async {
+        await cargarActividades()
         guard let dto = try? await repo.valoresPorOmision() else { return }
         valores = R.valoresDe(dto)
         if !borrador.partidas.isEmpty { recalcular() }
@@ -275,6 +328,15 @@ struct NuevaCotizacionView: View {
 
     var body: some View {
         NavigationStack {
+          if m.borrador.activityId == nil {
+            // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
+            NuevaCotizacionDesdeActividad(m: m)
+                .navigationTitle("Nueva cotización")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { onSalir() }.disabled(m.iniciando != nil) }
+                }
+          } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                     seccionCliente
@@ -308,6 +370,7 @@ struct NuevaCotizacionView: View {
             } message: {
                 Text("Lo que capturaste no se ha guardado.")
             }
+          }
         }
         .interactiveDismissDisabled(m.hayCambios || m.guardando)
         .task { await m.arrancar() }

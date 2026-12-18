@@ -103,6 +103,18 @@ fun NuevaCotizacionScreen(
     // Con algo capturado, salir pide confirmar (el gesto de atrás); la cotización ya guardada no se descarta.
     BackHandler(enabled = hayCambios && s.creadaId == null) { confirmaSalir = true }
 
+    // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
+    if (b.activityId == null) {
+        EmpezarDesdeActividad(
+            s = s,
+            onCotizar = { haptics.tick(); vm.cotizarCon(it) },
+            onIniciar = { haptics.tick(); vm.iniciarYCotizar(it) },
+            onCrear = vm::crearEIniciar,
+            onReintentar = vm::cargarActividades,
+        )
+        return
+    }
+
     NuevaCotizacionContenido(
         s = s,
         onElegirCliente = { hoja = Hoja.CLIENTE; vm.cargarClientes() },

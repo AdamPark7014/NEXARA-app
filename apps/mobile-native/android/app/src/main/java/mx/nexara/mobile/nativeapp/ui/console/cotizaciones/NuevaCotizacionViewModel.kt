@@ -54,11 +54,18 @@ data class NuevaCotizacionUiState(
     /** Se está pidiendo un cálculo nuevo: lo que se ve son los totales de antes, atenuados. */
     val calculando: Boolean = false,
     val errorTotales: String? = null,
+    /** Mis actividades de cotización (Adam, 18-12-2026: se cotiza desde la actividad iniciada); null mientras no llegan. */
+    val actividades: List<mx.nexara.mobile.nativeapp.data.api.ActividadParaCotizarDto>? = null,
+    val errorActividades: String? = null,
+    /** La actividad que se está iniciando (o -1 la que se crea). */
+    val iniciando: Long? = null,
 )
 
 class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CotizacionesRepository(app.applicationContext)
     private val clientesRepo = ClientsRepository(app.applicationContext)
+    private val actividadesRepo = mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(app.applicationContext)
+    private val asistenteRepo = mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository(app.applicationContext)
 
     private val _state = MutableStateFlow(NuevaCotizacionUiState())
     val state: StateFlow<NuevaCotizacionUiState> = _state
@@ -66,7 +73,67 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private var busqueda: Job? = null
     private var calculo: Job? = null
 
-    init { cargarValores() }
+    init {
+        cargarValores()
+        cargarActividades()
+    }
+
+    // ── La actividad de la que sale ─────────────────────────────────────────
+
+    fun cargarActividades() {
+        _state.update { it.copy(errorActividades = null) }
+        viewModelScope.launch {
+            try {
+                val l = repo.paraCotizar()
+                _state.update { it.copy(actividades = l) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(actividades = emptyList(), errorActividades = e.toUserMessage("No se pudieron cargar tus actividades")) }
+            }
+        }
+    }
+
+    /** Ya iniciada: abre el formulario con ella. */
+    fun cotizarCon(id: Long) = _state.update { it.copy(borrador = it.borrador.copy(activityId = id), errorActividades = null) }
+
+    /** Sin iniciar: la inicia (hora real; pide la entrada del día) y abre el formulario. */
+    fun iniciarYCotizar(id: Long) {
+        if (_state.value.iniciando != null) return
+        _state.update { it.copy(iniciando = id, errorActividades = null) }
+        viewModelScope.launch {
+            try {
+                actividadesRepo.iniciarActividad(id)
+                _state.update { it.copy(iniciando = null, borrador = it.borrador.copy(activityId = id)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(iniciando = null, errorActividades = e.toUserMessage("No se pudo iniciar la actividad")) }
+            }
+        }
+    }
+
+    /** Ninguna sirve: crea la actividad de cotización a mi nombre, la inicia y abre el formulario. */
+    fun crearEIniciar(texto: String) {
+        if (_state.value.iniciando != null || !NuevaCotizacionRules.puedeCrearActividad(texto)) return
+        _state.update { it.copy(iniciando = -1L, errorActividades = null) }
+        viewModelScope.launch {
+            try {
+                val id = asistenteRepo.crearMia(NuevaCotizacionRules.cuerpoActividad(texto, java.time.Instant.now().toString()))
+                if (id == null) {
+                    _state.update { it.copy(iniciando = null, errorActividades = "Sin conexión: la actividad se creará al volver la señal. Cotiza desde ella entonces.") }
+                    return@launch
+                }
+                actividadesRepo.iniciarActividad(id)
+                _state.update { it.copy(iniciando = null, borrador = it.borrador.copy(activityId = id, proyecto = it.borrador.proyecto.ifBlank { texto.trim().take(160) })) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(iniciando = null, errorActividades = e.toUserMessage("No se pudo crear la actividad")) }
+                cargarActividades()
+            }
+        }
+    }
 
     /** Margen, anticipo, vigencia e IVA con los que abre la cotización (`valores-por-omision`). Si no contesta, valen los de siempre. */
     private fun cargarValores() {

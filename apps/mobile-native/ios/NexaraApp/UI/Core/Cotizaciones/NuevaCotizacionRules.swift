@@ -110,6 +110,30 @@ enum NuevaCotizacionRules {
         var revisorId: Int? = nil
         /// Dónde se aplica el margen, si quien cotiza lo eligió.
         var modoMargen: CotizacionMargenModo? = nil
+        /// La actividad iniciada de la que sale (Adam, 18-12-2026); sin ella no se abre el formulario.
+        var activityId: Int? = nil
+    }
+
+    /// El título de la actividad que se crea para cotizar: «Cotización …» (como la web y Android).
+    static func tituloActividad(_ texto: String) -> String {
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let titulo = t.lowercased().hasPrefix("cotizaci") ? t : "Cotización \(t)"
+        return String(titulo.prefix(200))
+    }
+
+    static func puedeCrearActividad(_ texto: String) -> Bool {
+        texto.trimmingCharacters(in: .whitespacesAndNewlines).count >= 6
+    }
+
+    /// Cuerpo de `POST me/activities`: comercial, a mi nombre (responsable y creador los pone el servidor).
+    static func cuerpoActividad(_ texto: String, ahora: Date = Date()) -> [String: AsistenteJson] {
+        [
+            "titulo": .string(tituloActividad(texto)),
+            "descripcion": .string("Hacer la cotización y enviársela al cliente."),
+            "coreKind": .string("comercial"),
+            "activityType": .string("INTERNAL"),
+            "fechaInicio": .string(ISO8601DateFormatter().string(from: ahora)),
+        ]
     }
 
     /// El modo que rige: lo elegido, si no lo que sugiere la API y, si tampoco, antes del IVA.
@@ -308,7 +332,8 @@ enum NuevaCotizacionRules {
             conIva: valores.conIva,
             currency: valores.moneda,
             marginMode: modoParaApi(b, valores),
-            items: partidasDeApi(b.partidas, valores)
+            items: partidasDeApi(b.partidas, valores),
+            activityId: b.activityId
         )
     }
 

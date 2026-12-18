@@ -216,6 +216,30 @@ struct CrearCotizacionCuerpo: Encodable, Equatable {
     /// `ANTES_IVA` · `DESPUES_IVA`; sin él, la API usa `ANTES_IVA` en una cotización nueva.
     var marginMode: String?
     var items: [CotizacionPartidaCuerpo]
+    /// La actividad (iniciada) de la que sale; la API no deja cotizar desde una sin iniciar (Adam, 18-12-2026).
+    var activityId: Int? = nil
+}
+
+/// Una de mis actividades de cotización (`GET cotizaciones/para-cotizar`).
+struct ActividadParaCotizarDto: Decodable, Identifiable, Hashable {
+    var id: Int
+    var anNumber: String?
+    var titulo: String?
+    var estatus: String?
+    var iniciada: Bool
+
+    private enum CodingKeys: String, CodingKey { case id, anNumber, titulo, estatus, iniciada }
+    init(id: Int, anNumber: String? = nil, titulo: String? = nil, estatus: String? = nil, iniciada: Bool = false) {
+        self.id = id; self.anNumber = anNumber; self.titulo = titulo; self.estatus = estatus; self.iniciada = iniciada
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = NuevaLectura.entero(c, .id) ?? 0
+        anNumber = NuevaLectura.texto(c, .anNumber)
+        titulo = NuevaLectura.texto(c, .titulo)
+        estatus = NuevaLectura.texto(c, .estatus)
+        iniciada = (try? c.decode(Bool.self, forKey: .iniciada)) ?? false
+    }
 }
 
 /// De cada partida, en la vista previa solo cuentan estos campos (los mismos que viajan al guardar).
@@ -315,6 +339,15 @@ struct CotizacionCreadaDto: Decodable, Equatable {
 }
 
 extension CotizacionesRepository {
+    /// Mis actividades de cotización sin cotización, las iniciadas primero; una fila rara no vacía la lista.
+    func paraCotizar() async throws -> [ActividadParaCotizarDto] {
+        let data = try await ApiClient.shared.get("cotizaciones/para-cotizar")
+        return ApiClient.decodeMapList(data).compactMap { fila in
+            guard let bytes = try? JSONSerialization.data(withJSONObject: fila) else { return nil }
+            return try? JSONDecoder().decode(ActividadParaCotizarDto.self, from: bytes)
+        }.filter { $0.id > 0 }
+    }
+
     func valoresPorOmision() async throws -> CotizacionValoresDto {
         let data = try await ApiClient.shared.get("cotizaciones/valores-por-omision")
         return try JSONDecoder().decode(CotizacionValoresDto.self, from: data)

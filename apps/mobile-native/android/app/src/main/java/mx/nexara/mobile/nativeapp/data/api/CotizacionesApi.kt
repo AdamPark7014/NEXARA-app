@@ -91,6 +91,10 @@ interface CotizacionesApi {
     @POST("cotizaciones")
     suspend fun crear(@Body body: CrearCotizacionBody): CotizacionCreadaDto
 
+    /** Mis actividades de cotización sin cotización todavía, las iniciadas primero (Adam, 18-12-2026: se cotiza desde la actividad iniciada). */
+    @GET("cotizaciones/para-cotizar")
+    suspend fun paraCotizar(): List<ActividadParaCotizarDto>
+
     /** Lo que la empresa ya cotizó con esas letras (`q` de 2 o más): nombre, marca, modelo, unidad y precio de la última vez. */
     @GET("cotizaciones/partidas-frecuentes")
     suspend fun partidasFrecuentes(@Query("q") q: String, @Query("moneda") moneda: String? = null): List<PartidaFrecuenteDto>
@@ -257,6 +261,17 @@ data class CrearCotizacionBody(
     /** `ANTES_IVA` · `DESPUES_IVA`: dónde se aplica el margen general. Sin él, la API usa `ANTES_IVA` en una cotización nueva (una API vieja ni lo conoce). */
     val marginMode: String? = null,
     val items: List<CotizacionPartidaBody>,
+    /** La actividad (iniciada) de la que sale la cotización; la API no deja cotizar desde una sin iniciar. */
+    val activityId: Long? = null,
+)
+
+/** Una de mis actividades de cotización (`GET cotizaciones/para-cotizar`). */
+data class ActividadParaCotizarDto(
+    val id: Long = 0,
+    val anNumber: String? = null,
+    val titulo: String? = null,
+    val estatus: String? = null,
+    val iniciada: Boolean = false,
 )
 
 /** Una partida de `CotizacionItemDto`: `qty`, `discount` y `tax` son enteros; `unitPrice` y `unitCost`, números. */
