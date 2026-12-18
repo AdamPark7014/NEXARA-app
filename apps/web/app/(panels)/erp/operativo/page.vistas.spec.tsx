@@ -34,10 +34,26 @@ describe("Operativo: pestañas de la maqueta aprobada", () => {
     render(<OperativoPage />);
     expect(await screen.findByText("Vista de actividades de hoy")).toBeTruthy();
     const pestañas = screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+/g, "").trim());
-    expect(pestañas).toEqual(["Actividades", "Traslados", "Clientes finales", "Tareas", "Comercial", "Prospectos"]);
+    // Abre en el área Interna; Comercial lleva lo de ventas y no tiene traslados (cuatro áreas, 18-12-2026).
+    expect(pestañas).toEqual(["Actividades", "Traslados", "Tareas"]);
     // Actividades no pide listas de Operativo ni pone buscador.
     expect(api.listarActividadesOperativas).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("Buscar")).toBeNull();
+  });
+
+  it("el área Comercial junta clientes finales, ventas y prospectos, sin traslados", async () => {
+    render(<OperativoPage />);
+    await screen.findByText("Vista de actividades de hoy");
+    fireEvent.click(screen.getByRole("button", { name: "Comercial" }));
+    const pestañas = (await screen.findAllByRole("tab")).map((t) => t.textContent?.replace(/\d+/g, "").trim());
+    expect(pestañas).toEqual(["Clientes finales", "Ventas", "Prospectos"]);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Comercial");
+  });
+
+  it("?area=comercial abre Clientes finales", async () => {
+    window.history.replaceState(null, "", "/erp/operativo?area=comercial");
+    render(<OperativoPage />);
+    expect(await screen.findByRole("tab", { name: /Clientes finales/, selected: true })).toBeTruthy();
   });
 
   it("?vista=traslados abre esa pestaña", async () => {

@@ -38,6 +38,8 @@ afterEach(() => vi.clearAllMocks());
 
 const abrirProspectos = async () => {
   render(<OperativoPage />);
+  // Prospectos vive en el área Comercial (las cuatro áreas, 18-12-2026).
+  fireEvent.click(await screen.findByRole("button", { name: "Comercial" }));
   fireEvent.click(await screen.findByRole("tab", { name: /Prospectos/ }));
 };
 

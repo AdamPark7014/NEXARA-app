@@ -34,6 +34,18 @@ type Vista = "actividades" | "traslados" | TipoOperativo | "clientes" | "prospec
 const VISTAS: readonly Vista[] = ["actividades", "traslados", "clientes", "tarea", "comercial", "prospectos"];
 const esDeHoy = (v: Vista): v is "actividades" | "traslados" => v === "actividades" || v === "traslados";
 
+/**
+ * Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial. Proyectos y Servicios
+ * tienen su módulo; aquí viven las otras dos. Interna: lo de la oficina, con sus actividades, traslados y tareas.
+ * Comercial: puras ventas, a clientes finales ligeros o pesados; no lleva traslados.
+ */
+type Area = "interna" | "comercial";
+const VISTAS_DE_AREA: Record<Area, readonly Vista[]> = {
+  interna: ["actividades", "traslados", "tarea"],
+  comercial: ["clientes", "comercial", "prospectos"],
+};
+const areaDeVista = (v: Vista): Area => (VISTAS_DE_AREA.comercial.includes(v) ? "comercial" : "interna");
+
 const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAbiertas: string; vacioTerminadas: string }> = {
   comercial: {
     nueva: "Nueva venta",
@@ -55,6 +67,7 @@ export default function OperativoPage() {
   const verActividades = !user || canUserAccessPath(user, "/erp/pizarra");
   const [vistaPedida, setVista] = useState<Vista>("actividades");
   const vista: Vista = vistaPedida === "actividades" && !verActividades ? "traslados" : vistaPedida;
+  const area = areaDeVista(vista);
   const [estado, setEstado] = useState<EstadoLista>("abiertas");
   const [buscar, setBuscar] = useState("");
   const [buscarYa, setBuscarYa] = useState("");
@@ -69,10 +82,12 @@ export default function OperativoPage() {
   const [nuevoCliente, setNuevoCliente] = useState(false);
   const [ficha, setFicha] = useState<number | null>(null);
 
-  // `?vista=traslados` (desde el Inicio u otro módulo) abre esa pestaña.
+  // `?vista=traslados` (desde el Inicio u otro módulo) abre esa pestaña; `?area=comercial`, la primera de esa área.
   useEffect(() => {
-    const pedida = new URLSearchParams(window.location.search).get("vista") as Vista | null;
+    const q = new URLSearchParams(window.location.search);
+    const pedida = q.get("vista") as Vista | null;
     if (pedida && VISTAS.includes(pedida)) setVista(pedida);
+    else if (q.get("area") === "comercial") setVista(VISTAS_DE_AREA.comercial[0]);
   }, []);
 
   // La búsqueda espera a que dejes de teclear: no un viaje al servidor por letra.
@@ -137,6 +152,12 @@ export default function OperativoPage() {
     if (v !== "prospectos") setProspectos(null);
   };
 
+  const cambiarArea = (a: Area) => {
+    if (a === area) return;
+    const primera = VISTAS_DE_AREA[a].find((v) => v !== "actividades" || verActividades) ?? VISTAS_DE_AREA[a][0];
+    cambiarVista(primera);
+  };
+
   const prospectosVisibles = useMemo(() => filtrarProspectos(prospectos?.filas ?? [], buscarYa), [prospectos, buscarYa]);
   const lista = vista === "prospectos" ? (prospectos ? prospectosVisibles : null) : vista === "clientes" ? clientes : filas;
   const vacio = !cargando && !error && (lista?.length ?? 0) === 0;
@@ -169,23 +190,43 @@ export default function OperativoPage() {
   return (
     <>
       <ModulePage
-        title="Operativo"
-        description={`${verActividades ? "Actividades y traslados" : "Traslados"} de hoy, clientes finales, tareas, ventas sueltas y prospectos`}
+        title={area === "comercial" ? "Comercial" : "Interna"}
+        description={
+          area === "comercial"
+            ? "Ventas a clientes finales, ligeros o pesados, y los prospectos que llegan"
+            : `${verActividades ? "Actividades, traslados" : "Traslados"} y tareas de la oficina: lo que no es de un proyecto ni de un servicio`
+        }
+        meta={
+          <Segmented<Area>
+            ariaLabel="Área"
+            value={area}
+            onChange={cambiarArea}
+            items={[
+              { id: "interna", label: "Interna" },
+              { id: "comercial", label: "Comercial" },
+            ]}
+          />
+        }
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Vista>
-            ariaLabel="Secciones de Operativo"
+            ariaLabel={area === "comercial" ? "Secciones de Comercial" : "Secciones de Interna"}
             value={vista}
             onChange={cambiarVista}
             todasVisibles
-            items={[
-              ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
-              { id: "traslados", label: "Traslados" },
-              { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
-              { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
-              { id: "comercial", label: "Comercial", count: resumen?.comercialAbiertas },
-              { id: "prospectos", label: "Prospectos", count: resumen?.prospectos },
-            ]}
+            items={
+              area === "comercial"
+                ? [
+                    { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
+                    { id: "comercial", label: "Ventas", count: resumen?.comercialAbiertas },
+                    { id: "prospectos", label: "Prospectos", count: resumen?.prospectos },
+                  ]
+                : [
+                    ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
+                    { id: "traslados", label: "Traslados" },
+                    { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },
+                  ]
+            }
           />
         }
         before={
