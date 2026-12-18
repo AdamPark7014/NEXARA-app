@@ -2376,7 +2376,10 @@ export default function ViaticosPage() {
                   />
                 </Field>
               )}
-              {["Aprobado", "Pagado"].includes(selected.estatus ?? "") && (
+              {/* Los tickets los sube quien gastó; quien paga sube el comprobante del pago (Adam, 18-12-2026). */}
+              {["Aprobado", "Pagado"].includes(selected.estatus ?? "") &&
+                user?.id != null &&
+                Number(selected.usuario?.id) === Number(user.id) && (
                 <Field
                   label="Comprobado con tickets"
                   optional
