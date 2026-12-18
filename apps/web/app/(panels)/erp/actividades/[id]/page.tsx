@@ -19,6 +19,7 @@ import CotizacionDeActividad, { type CotizacionLigada } from "@/components/erp/C
 import ArchivosDeActividad from "@/components/erp/ArchivosDeActividad";
 import ResumenActividad from "@/components/erp/actividad/ResumenActividad";
 import ComoSeHace, { type LigadoItem } from "@/components/erp/actividad/ComoSeHace";
+import DatosDeEquipos from "@/components/erp/actividad/DatosDeEquipos";
 import RevisionConIA from "@/components/erp/RevisionConIA";
 import CotizacionAbiertaTarjeta from "@/components/erp/CotizacionAbiertaTarjeta";
 import ActivityIssuesPanel from "@/components/ops/ActivityIssuesPanel";
@@ -664,6 +665,8 @@ export default function ActivityDetailPage() {
         titulo={activity.titulo}
         puedeSubir={puedeSubirPuntos}
       />
+
+      <DatosDeEquipos activityId={activity.id} puedeLlenar={puedeSubirPuntos} />
 
       <RecordSection title="Incidencias y recomendaciones">
         <ActivityIssuesPanel activityId={Number(id)} token={token} canManage={Boolean(canEdit)} />

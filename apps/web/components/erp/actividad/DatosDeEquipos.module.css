@@ -1,0 +1,53 @@
+.lista {
+  display: grid;
+  gap: 20px;
+}
+.equipo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.titulo {
+  margin: 0;
+  font-size: var(--ui-text-base, 1rem);
+  font-weight: 600;
+}
+.titulo span {
+  color: var(--ui-text-muted, inherit);
+  font-weight: 400;
+}
+.tablaWrap {
+  overflow-x: auto;
+}
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ui-text-sm, 0.875rem);
+}
+.tabla th,
+.tabla td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ui-border, rgba(0, 0, 0, 0.1));
+  vertical-align: middle;
+}
+.tabla thead th {
+  font-weight: 600;
+  color: var(--ui-text-muted, inherit);
+  white-space: nowrap;
+}
+.tabla tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tabla td {
+  min-width: 120px;
+}
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  color: var(--ui-text-muted, inherit);
+  font-size: var(--ui-text-sm, 0.875rem);
+}

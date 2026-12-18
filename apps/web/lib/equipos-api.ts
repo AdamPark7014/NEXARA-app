@@ -36,6 +36,27 @@ export function agregarEquipoAlCatalogo(token: string, datos: { familia: string;
   return pedir<EquipoDelCatalogo>("equipos-catalogo", token, { method: "POST", body: JSON.stringify(datos) });
 }
 
+export type EquipoDeActividad = {
+  id: number;
+  clave: string | null;
+  familia: string;
+  nombre: string;
+  cantidad: number;
+  campos: CampoEquipo[];
+  valores: Array<Record<string, string | number>>;
+};
+
+export function equiposDeActividad(token: string, activityId: number) {
+  return pedir<EquipoDeActividad[]>(`activities/${activityId}/equipos`, token);
+}
+
+export function guardarDatosDeEquipo(token: string, activityId: number, filaId: number, valores: Array<Record<string, string | number>>) {
+  return pedir<{ id: number; valores: Array<Record<string, string | number>> }>(`activities/${activityId}/equipos/${filaId}`, token, {
+    method: "PATCH",
+    body: JSON.stringify({ valores }),
+  });
+}
+
 export function guardarEquiposDeActividad(token: string, activityId: number, equipos: EquipoElegido[]) {
   return pedir<unknown>(`activities/${activityId}/equipos`, token, { method: "PUT", body: JSON.stringify({ equipos }) });
 }
