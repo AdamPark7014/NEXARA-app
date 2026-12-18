@@ -231,6 +231,9 @@ private fun AssignFlow(
     LaunchedEffect(Unit) { catalogo = runCatching { repo.tiposActividad() }.getOrNull() }
     var area by remember(targetUserId) { mutableStateOf<String?>(null) }
     var tipo by remember(targetUserId) { mutableStateOf<TipoActividadDto?>(null) }
+    // Equipos del tipo (b0a9aa3a7): cada unidad suma un punto con fotos.
+    var equipos by remember(targetUserId) { mutableStateOf<List<EquipoElegido>>(emptyList()) }
+    val pideEquipos = !selfAssign && tipo?.pide?.contains("equipos") == true
     val permitidos = remember(catalogo, allowedKinds) { TiposActividadRules.permitidos(catalogo, allowedKinds) }
     val conTipos = permitidos.tipos.isNotEmpty()
 
@@ -546,6 +549,15 @@ private fun AssignFlow(
             val id = withContext(Dispatchers.IO) {
                 if (selfAssign) repo.selfAssign(body) else repo.createActivity(body, alta.estandar)
             }
+            var equiposError: String? = null
+            if (id != null && pideEquipos && equipos.isNotEmpty()) {
+                equiposError = try {
+                    withContext(Dispatchers.IO) { repo.ponerEquiposYPuntos(id, equipos, tipo?.clave) }
+                    null
+                } catch (e: Exception) {
+                    e.toUserMessage("Actividad creada, pero no se guardaron los equipos")
+                }
+            }
             if (id != null) {
                 val proceso = if (selfAssign) "autoasignar" else "asignar"
                 val ms = System.currentTimeMillis() - inicioFormularioMs
@@ -595,7 +607,11 @@ private fun AssignFlow(
                     } catch (e: Exception) {
                         e.toUserMessage("Actividad creada, pero falló al sumar el equipo")
                     }
-                    if (failure == null) {
+                    if (failure == null && equiposError != null) {
+                        teamError = equiposError
+                        exitId = id
+                        exitReady = true
+                    } else if (failure == null) {
                         // «Deshacer» 5 s: a quien la recibe le avisamos hasta que pasa el plazo.
                         Deshacer.ofrecer(
                             "Actividad asignada",
@@ -611,6 +627,9 @@ private fun AssignFlow(
                     }
                 }
             }
+        }
+        if (pideEquipos) {
+            SeccionEquipos(repo = repo, value = equipos, onChange = { equipos = it })
         }
         key(tipo?.clave ?: kind, effectiveCharge) {
             ActivityFormPanel(

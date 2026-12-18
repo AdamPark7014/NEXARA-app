@@ -9,6 +9,7 @@ import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.PUT
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -1274,6 +1275,19 @@ data class OrigenEstandarDto(
 
 interface CoreActivitiesApi {
     /** Modelo único Área → Tipo (18-12-2026). */
+    /** Catálogo de equipos (b0a9aa3a7): lo de la empresa primero, máximo 40. */
+    @GET("equipos-catalogo")
+    suspend fun buscarEquipos(@Query("q") q: String?): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoEquiposDto
+
+    @POST("equipos-catalogo")
+    suspend fun agregarEquipo(@Body body: mx.nexara.mobile.nativeapp.ui.console.activities.AgregarEquipoBody): mx.nexara.mobile.nativeapp.ui.console.activities.EquipoCatalogoDto
+
+    @PUT("activities/{id}/equipos")
+    suspend fun ponerEquipos(@Path("id") id: Long, @Body body: mx.nexara.mobile.nativeapp.ui.console.activities.EquiposActividadBody): retrofit2.Response<Unit>
+
+    @PUT("activities/{id}/evidencia-campos")
+    suspend fun definirCamposEvidencia(@Path("id") id: Long, @Body body: mx.nexara.mobile.nativeapp.ui.console.activities.CamposEvidenciaBody): retrofit2.Response<Unit>
+
     @GET("activities/tipos")
     suspend fun tiposActividad(): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto
 

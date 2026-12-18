@@ -30,6 +30,9 @@ struct CoreAssignActivityView: View {
     @State private var catalogo: CatalogoTipos?
     @State private var area: String?
     @State private var tipo: TipoActividad?
+    /// Equipos del tipo (b0a9aa3a7): cada unidad suma un punto con fotos.
+    @State private var equipos: [EquipoElegido] = []
+    private var pideEquipos: Bool { tipo?.pide.contains("equipos") == true }
 
     init(userId: Int, textoInicial: String = "", onDone: @escaping (String) -> Void = { _ in }) {
         self.onDone = onDone
@@ -263,6 +266,9 @@ struct CoreAssignActivityView: View {
                 if !despachoOnly && !ejecucionOnly && !(effectiveCharge == .despacho && managerCanChoose) {
                     teamSection
                 }
+                if pideEquipos {
+                    SeccionEquipos(equipos: $equipos)
+                }
                 CoreActivityFormView(
                     kind: kind,
                     charge: effectiveCharge,
@@ -440,6 +446,14 @@ struct CoreAssignActivityView: View {
     private func afterCreate(_ activityId: Int) async {
         let repo = CoreRepository.shared
         let name = shortName
+        var avisoEquipos = ""
+        if pideEquipos && !equipos.isEmpty {
+            do {
+                try await EquiposRepository.ponerEquiposYPuntos(activityId: activityId, equipos: equipos, tipoClave: tipo?.clave)
+            } catch {
+                avisoEquipos = " No se guardaron los equipos: \(error.toUserMessage())"
+            }
+        }
         do {
             if despachoOnly {
                 try await repo.addTeamMember(
@@ -485,7 +499,7 @@ struct CoreAssignActivityView: View {
                     try await repo.addTeamMember(activityId: activityId, userId: id, rol: rol, indicaciones: extraNotes[id])
                 }
             }
-            onDone("Actividad asignada a \(name).")
+            onDone("Actividad asignada a \(name).\(avisoEquipos)")
         } catch {
             onDone("Actividad creada, pero falló al sumar el equipo: \(error.toUserMessage())")
         }

@@ -158,6 +158,21 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun aprobarRevisionesLote(cuerpo: AprobarLoteRequest): ResultadoLoteDto =
         api.aprobarRevisionesLote(cuerpo)
 
+    suspend fun buscarEquipos(q: String) = api.buscarEquipos(q.trim().ifEmpty { null })
+
+    suspend fun agregarEquipo(body: mx.nexara.mobile.nativeapp.ui.console.activities.AgregarEquipoBody) = api.agregarEquipo(body)
+
+    /** Equipos primero (para que la ficha los tenga) y luego un punto con fotos por unidad. */
+    suspend fun ponerEquiposYPuntos(activityId: Long, equipos: List<mx.nexara.mobile.nativeapp.ui.console.activities.EquipoElegido>, tipoClave: String?) {
+        val r = api.ponerEquipos(activityId, mx.nexara.mobile.nativeapp.ui.console.activities.EquiposActividadBody(equipos))
+        if (!r.isSuccessful) throw retrofit2.HttpException(r)
+        val puntos = mx.nexara.mobile.nativeapp.ui.console.activities.EquiposRules.puntos(equipos, tipoClave)
+        if (puntos.isNotEmpty()) {
+            val c = api.definirCamposEvidencia(activityId, mx.nexara.mobile.nativeapp.ui.console.activities.CamposEvidenciaBody(puntos))
+            if (!c.isSuccessful) throw retrofit2.HttpException(c)
+        }
+    }
+
     suspend fun tiposActividad(): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto = api.tiposActividad()
 
     suspend fun tiemposTipicos(coreKind: String, tipo: String?): TiemposTipicosDto =
