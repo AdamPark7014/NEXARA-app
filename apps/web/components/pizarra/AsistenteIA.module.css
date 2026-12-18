@@ -394,9 +394,13 @@
   min-width: 0;
 }
 
-/* En reposo la instrucción ocupa una línea; crece al escribir (11-11). */
-.instruccion[rows="1"] {
+/* El campo crece con lo que se escribe y con el ejemplo completo: nunca corta el texto ni saca barra (Adam, 18-12). */
+textarea.instruccion {
+  field-sizing: content;
+  height: auto;
   min-height: 44px;
+  max-height: 40vh;
+  resize: none;
 }
 
 /* Evidencia por elemento: nombre editable, momentos y quitar (15-11). */

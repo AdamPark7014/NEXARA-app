@@ -798,7 +798,7 @@ function Contenido({
 
           <div className={s.campo}>
             <Textarea
-              rows={enUso ? 2 : 1}
+              rows={3}
               value={textoVisible}
               maxLength={2000}
               readOnly={dictado.estado !== "inactivo"}
