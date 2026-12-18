@@ -28,6 +28,24 @@ describe('flujoDelProyecto (3.1: del prospecto al cierre)', () => {
     ]);
   });
 
+  it('ya en curso (Renovación IPADE, 18-12-2026): lo previo sin registro queda como no registrado y toca la cronología', () => {
+    const f = flujoDelProyecto({ ...base, trabajoIniciado: true, cotizaciones: [{ id: 1, status: 'DRAFT', folio: null }] });
+    expect(f.actual).toBe('cronologia');
+    expect(estados({ trabajoIniciado: true })).toMatchObject({
+      levantamiento: 'saltado',
+      cotizacion: 'saltado',
+      aprobacion: 'saltado',
+      planos: 'saltado',
+      cronologia: 'actual',
+      cierre: 'pendiente',
+    });
+  });
+
+  it('ya en curso y con cronología completa, toca el cierre; cerrado no cambia', () => {
+    expect(flujoDelProyecto({ ...base, trabajoIniciado: true, etapas: [{ plannedDate: '2026-12-20' }] }).actual).toBe('cierre');
+    expect(flujoDelProyecto({ ...base, status: 'COMPLETED', trabajoIniciado: true }).actual).toBeNull();
+  });
+
   it('un proyecto recién abierto sin nada: el paso que toca es el levantamiento', () => {
     const f = flujoDelProyecto(base);
     expect(f.actual).toBe('levantamiento');

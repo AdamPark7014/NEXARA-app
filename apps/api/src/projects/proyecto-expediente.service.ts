@@ -262,6 +262,7 @@ export class ProyectoExpedienteService {
       disenos: disenos.filter((d) => disenosMandados.has(d.id) || (d.cotizacionId != null && cotizacionesLigadas.has(d.cotizacionId))).length,
       etapas: (p.milestones ?? []).filter((h) => h.status !== 'CANCELADO'),
       actas: planosYActas.filter((d) => d.kind === 'ACTA').length,
+      trabajoIniciado: p.status === 'ACTIVE' || sesiones.length > 0,
     });
 
     return {

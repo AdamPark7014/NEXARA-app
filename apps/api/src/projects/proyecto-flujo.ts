@@ -47,6 +47,12 @@ export type EntradaFlujo = {
   etapas: { plannedDate: Date | string | null }[];
   /** Actas de entrega subidas. */
   actas: number;
+  /**
+   * Ya se trabaja en él: está «En curso» o alguien ya registró trabajo en sus actividades. Entonces levantamiento,
+   * cotización, aprobación y planos ya pasaron aunque no haya registro, y lo que toca es la cronología o el cierre
+   * (Adam, 18-12-2026: «Renovación de IPADE ya se inició y me aparece en levantamiento»).
+   */
+  trabajoIniciado?: boolean;
 };
 
 export type FlujoProyecto = {
@@ -163,7 +169,11 @@ export function flujoDelProyecto(e: EntradaFlujo): FlujoProyecto {
     },
   ];
 
-  const ultimoHecho = borradores.reduce((ultimo, b, i) => (b.hecho ? i : ultimo), -1);
+  let ultimoHecho = borradores.reduce((ultimo, b, i) => (b.hecho ? i : ultimo), -1);
+  // Con el trabajo ya iniciado, lo previo a la cronología no es lo que toca: sin registro queda como «No quedó registrado».
+  if (e.trabajoIniciado && !cerrado && !cancelado) {
+    ultimoHecho = Math.max(ultimoHecho, borradores.findIndex((b) => b.clave === 'cronologia'));
+  }
   let actual: ClavePasoFlujo | null = null;
   const pasos = borradores.map(({ hecho, noAplica, ...p }, i): PasoFlujo => {
     if (hecho) return { ...p, estado: 'hecho' };
