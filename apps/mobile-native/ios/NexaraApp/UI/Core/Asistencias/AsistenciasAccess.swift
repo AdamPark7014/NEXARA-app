@@ -49,6 +49,9 @@ enum AsistenciasAccess {
         // Dirección (Christian y su equivalente) supervisa: no tiene checador propio.
         if CoreOrg.isCeo(user.email) { return .manage }
         if user.isSuperAdmin { return .manage }
+        // Externas (Tere y Liz, Adam 17-12): ven el tablero, sin checador propio. Apaga también la jornada de Inicio
+        // y el monitor de ubicación.
+        if CoreOrg.esExterna(email: user.email, roleKey: user.roleKey) { return .manage }
         guard let role = role(user) else { return .register }
         if role == RolePanelMatrix.ceo
             || role == RolePanelMatrix.superAdmin

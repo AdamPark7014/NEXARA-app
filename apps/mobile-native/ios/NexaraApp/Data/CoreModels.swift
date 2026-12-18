@@ -393,6 +393,16 @@ enum CoreOrg {
 
     /// Cuentas de plataforma / pruebas que NUNCA deben listarse como empleados
     /// (equipo, pizarra, pickers de "asignar a", listas de asistencia/comida).
+    /// Liz (coordinación administrativa): externa como Tere (Adam 17-12-2026, `COORD_ADMIN_KPI_EMAIL` de la API).
+    static let coordAdminExternaEmail = "lizeth.antonio@nexara.com.mx"
+
+    /// Espejo de `esExterna()` de la API (2f23b3c): rol `rh` (Tere) o el correo de Liz. No checan, no registran comida
+    /// ni llevan actividades propias. Otro coordinador administrativo sí checa.
+    static func esExterna(email: String?, roleKey: String?) -> Bool {
+        if (roleKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "rh" { return true }
+        return normalized(email) == coordAdminExternaEmail
+    }
+
     static var nonEmployeeEmails: Set<String> { [ceoEmail, developerEmail, claudiaTesterEmail, playReviewEmail] }
 
     /// A quién puede pasar cada encargado un despacho (espejo de `DISPATCH_POOLS`).
