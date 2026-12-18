@@ -22,7 +22,7 @@ describe("Liz no entra a Asistencias ni a Comidas (Adam, 18-12-2026: «tampoco t
 
   it("tampoco escribiendo la dirección", async () => {
     const { canUserAccessPath } = await import("./user-access");
-    for (const ruta of ["/erp/asistencias", "/erp/asistencias/indicadores", "/erp/hr/attendance", "/erp/hr/lunch-breaks"]) {
+    for (const ruta of ["/erp/asistencias", "/erp/asistencias/indicadores", "/erp/hr/attendance", "/erp/hr/lunch-breaks", "/erp/pizarra", "/erp/mis-actividades"]) {
       expect(canUserAccessPath(liz, ruta)).toBe(false);
     }
   });
@@ -31,6 +31,8 @@ describe("Liz no entra a Asistencias ni a Comidas (Adam, 18-12-2026: «tampoco t
     const { canUserAccessPath } = await import("./user-access");
     expect(canUserAccessPath(liz, "/erp/gestion-viaticos")).toBe(true);
     expect(canUserAccessPath(liz, "/erp/vehiculos")).toBe(true);
+    // Un viático o un vehículo enlaza a su actividad: el detalle sigue abriendo.
+    expect(canUserAccessPath(liz, "/erp/actividades/42")).toBe(true);
   });
 
   it("Tere sí supervisa la asistencia de todos", async () => {

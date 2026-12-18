@@ -110,7 +110,8 @@ export function resolveDisplayOrgRoleKey(user: UserAccessInput | null | undefine
 }
 
 /** ¿Puede abrir esta URL? Misma función para sidebar y guard de ruta. */
-const RUTAS_DE_ASISTENCIA_Y_COMIDA = ["/erp/asistencias", "/erp/hr/attendance", "/erp/hr/lunch-breaks"];
+/** Liz (externa, 18-12-2026): ni asistencia, ni comidas, ni actividades propias o del equipo. */
+const RUTAS_DE_ASISTENCIA_Y_COMIDA = ["/erp/asistencias", "/erp/hr/attendance", "/erp/hr/lunch-breaks", "/erp/pizarra", "/erp/mis-actividades"];
 
 function esRutaDeAsistenciaOComida(pathname: string): boolean {
   const p = (pathname ?? "").replace(/\/+$/, "");
@@ -121,7 +122,7 @@ export function canUserAccessPath(user: UserAccessInput | null | undefined, path
   if (!user) return false;
   if (user.isSuperAdmin) return true;
 
-  // Liz es externa (Adam, 18-12-2026): no lleva asistencia ni comidas, tampoco abriendo la dirección a mano.
+  // Liz es externa (Adam, 18-12-2026): no lleva asistencia, comidas ni actividades, tampoco abriendo la dirección a mano.
   if (esExterna(user) && resolveV2RoleKey(user) !== ROLES.RH && esRutaDeAsistenciaOComida(pathname)) return false;
 
   // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.

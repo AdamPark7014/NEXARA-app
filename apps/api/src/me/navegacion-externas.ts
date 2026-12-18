@@ -6,6 +6,11 @@ type Nav = { webModuleIds: string[]; moduleKeys: string[]; hiddenModuleIds: stri
 const COMIDA_PROPIA = ['my-lunch-breaks'];
 /** Asistencia y comidas como módulo: Liz no checa ni supervisa asistencia; Tere (RH) sí la supervisa. */
 const ASISTENCIA = ['asistencias', 'attendance', 'lunch-breaks', ...COMIDA_PROPIA];
+/**
+ * Actividades: Liz no lleva ni supervisa actividades (Adam, 18-12-2026); su trabajo son las solicitudes. Tere sí
+ * supervisa la pizarra de todos. El detalle de una actividad sigue abriendo desde un viático o un vehículo.
+ */
+const ACTIVIDADES = ['pizarra', 'ops-activities', 'ops-my-activities', 'ops-evidences', 'ops-my-evidences', 'mis-actividades', 'my-activities'];
 
 /**
  * Tere y Liz son externas (Adam, 17-12-2026): no checan, no registran comida ni llevan actividades
@@ -14,7 +19,7 @@ const ASISTENCIA = ['asistencias', 'attendance', 'lunch-breaks', ...COMIDA_PROPI
 export function recortarExternas<T extends Nav>(nav: T, quien: { email?: string | null; roleKey?: string | null }): T {
   if (!esExterna(quien)) return nav;
   const esRh = String(quien.roleKey ?? '').trim().toLowerCase() === 'rh';
-  const quitar = new Set(esRh ? COMIDA_PROPIA : ASISTENCIA);
+  const quitar = new Set(esRh ? COMIDA_PROPIA : [...ASISTENCIA, ...ACTIVIDADES]);
   return {
     ...nav,
     webModuleIds: nav.webModuleIds.filter((m) => !quitar.has(m)),
