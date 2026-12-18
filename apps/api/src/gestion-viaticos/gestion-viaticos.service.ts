@@ -1,4 +1,4 @@
-import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import {
   CADENA_ASIGNADO_POR_ADMIN,
   asignoYQuiereAprobar,
@@ -37,6 +37,15 @@ import {
   type TipoTicket,
 } from './gestion-viaticos.helpers.js';
 import { portalDeGasolinera } from '../accounting/buzon-sat/portales-gasolina.js';
+import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
+import {
+  avanceComprobacion,
+  dudasDeNotas,
+  dudasDelTicket,
+  instanteDelTicket,
+  notasConDudas,
+  pesos,
+} from './comprobacion-tickets.js';
 
 type Sesion = {
   id?: number | string | null;
@@ -518,6 +527,8 @@ export class GestionViaticosService {
       notas?: string;
     },
     fotoUrl: string,
+    /** Los bytes de la foto, para que la IA la lea al subirla (cuesta ~US$0.0002 por ticket). */
+    foto?: Buffer,
   ) {
     const companyId = requireCompanyId(companyIdRaw);
     const actor = await this.actor(sesion, companyId);
@@ -534,7 +545,10 @@ export class GestionViaticosService {
     }
     const viatico = await this.prisma.viatico.findFirst({
       where: { id: viaticoId, deletedAt: null, ...companyWhere(companyId) },
-      select: { id: true, usuarioId: true, actividadId: true, estatus: true, motivo: true },
+      select: {
+        id: true, usuarioId: true, actividadId: true, estatus: true, motivo: true,
+        categoria: true, foraneo: true, fechaSolicitud: true, montoSolicitado: true, montoAprobado: true,
+      },
     });
     if (!viatico) throw new NotFoundException('No encontramos ese viático.');
     const gestora = esGestora(actor.roleKey, actor.isSuperAdmin);
@@ -546,12 +560,33 @@ export class GestionViaticosService {
         `Este viático está en «${viatico.estatus}»: espera a que te entreguen el dinero para comprobarlo.`,
       );
     }
-    const monto = Number(body.monto);
+    // La IA lee la foto al subirla (una sola vez: la vista previa y el guardado comparten la lectura en memoria).
+    // Si no está disponible o falla, se sigue con lo capturado.
+    let leido: TicketLeido | null = null;
+    if (foto?.length && this.lectura.disponible()) {
+      try {
+        leido = await this.lectura.leerTicket(companyId, foto);
+      } catch (e) {
+        this.logger.warn(`Lectura del ticket del viático ${viaticoId} falló: ${(e as Error).message}`);
+      }
+    }
+    const montoCapturado = body.monto != null && String(body.monto).trim() !== '';
+    const monto = montoCapturado ? Number(body.monto) : leido?.esTicket ? (leido.importe ?? NaN) : NaN;
+    if (!montoCapturado && !Number.isFinite(monto)) {
+      throw new BadRequestException({
+        message: leido && !leido.esTicket
+          ? 'Esa foto no parece un ticket. Si sí lo es, escribe el total.'
+          : 'No pude leer el total del ticket. Escríbelo tú.',
+        code: 'TICKET_SIN_TOTAL',
+      });
+    }
     if (!Number.isFinite(monto) || monto <= 0 || monto > 99999999.99 || Math.abs(monto * 100 - Math.round(monto * 100)) > 0.00001) {
       throw new BadRequestException('Indica un monto mayor a cero, con un máximo de dos decimales.');
     }
-    const tipo = normalizarTipo(body.tipo);
-    const fechaHora = body.fechaHora ? new Date(body.fechaHora) : new Date();
+    const tipo = normalizarTipo(body.tipo || leido?.tipo);
+    const fechaHora = body.fechaHora
+      ? new Date(body.fechaHora)
+      : instanteDelTicket(leido?.fecha ?? null, leido?.hora ?? null) ?? new Date();
     if (Number.isNaN(fechaHora.getTime())) throw new BadRequestException('Fecha u hora del ticket inválida.');
     const puedeFacturar =
       body.puedeFacturar === false || body.puedeFacturar === 'false' || body.puedeFacturar === '0'
@@ -580,6 +615,22 @@ export class GestionViaticosService {
       throw new BadRequestException('El ticket debe corresponder a la misma actividad del viático. Vincula primero el viático a la actividad.');
     }
 
+    // El match contra lo pedido: fecha, categoría, foráneo, repetidos y lo que la lectura no confirmó.
+    const otros = await this.prisma.viaticoTicket.findMany({
+      where: { viaticoId, ...companyWhere(companyId) },
+      select: { monto: true, fechaHora: true, estacionComercio: true, folioTicket: true, estado: true },
+    });
+    const fechaTicket = leido?.fecha ?? (body.fechaHora ? diaMexico(fechaHora) : null);
+    const dudas = dudasDelTicket({
+      leido,
+      monto,
+      montoCapturado,
+      tipo,
+      fechaTicket,
+      viatico: { categoria: viatico.categoria, foraneo: viatico.foraneo, fechaSolicitud: viatico.fechaSolicitud ?? new Date() },
+      otros,
+    });
+
     const ticket = await this.prisma.viaticoTicket.create({
       data: {
         companyId,
@@ -589,28 +640,84 @@ export class GestionViaticosService {
         tipo,
         monto,
         fechaHora,
-        estacionComercio: body.estacionComercio?.trim().slice(0, 160) || null,
-        rfcEmisor: body.rfcEmisor?.trim().toUpperCase().slice(0, 13) || null,
+        estacionComercio: body.estacionComercio?.trim().slice(0, 160) || leido?.comercio?.slice(0, 160) || null,
+        rfcEmisor: body.rfcEmisor?.trim().toUpperCase().slice(0, 13) || leido?.rfc || null,
         puedeFacturar,
         fechaLimiteFacturacion: fechaLimite,
         fotoUrl,
         estado: 'PENDIENTE',
-        notas: body.notas?.trim().slice(0, 400) || null,
+        notas: notasConDudas(dudas, body.notas),
+        ...(leido?.esTicket
+          ? {
+              litros: leido.litros,
+              precioLitro: leido.precioLitro,
+              combustible: leido.combustible,
+              folioTicket: leido.folio,
+              webFacturacion: leido.webFacturacion,
+              horaTicket: leido.hora,
+              ivaMonto: leido.iva,
+            }
+          : {}),
       },
     });
 
+    const avance = avanceComprobacion(viatico.montoAprobado ?? viatico.montoSolicitado, [...otros, { estado: 'PENDIENTE', monto }]);
     const liz = await this.idsPorRol(companyId, ROLES.COORD_ADMIN);
     await this.avisar(liz, {
       type: 'VIATICO_TICKET_NUEVO',
-      title: 'Nuevo ticket de viático',
-      message: `Hay un ticket de ${tipo.toLowerCase()} por $${monto.toFixed(2)} esperando tu revisión.`,
+      title: dudas.length ? 'Ticket de viático por revisar con cuidado' : 'Nuevo ticket de viático',
+      message:
+        `Hay un ticket de ${tipo.toLowerCase()} por ${pesos(monto)} esperando tu revisión.` +
+        (dudas.length ? ` Ojo: ${dudas.join(' ')}` : '') +
+        (avance.completo ? ' Con este ya se comprobó todo el viático.' : ''),
       triggerUserId: actor.id,
       relatedEntityId: ticket.id,
       companyId,
-      priority: fechaLimite && venceHoy(fechaLimite) ? 'high' : 'normal',
+      priority: dudas.length || (fechaLimite && venceHoy(fechaLimite)) ? 'high' : 'normal',
     });
 
-    return ticket;
+    return {
+      ...ticket,
+      monto: Number(ticket.monto),
+      dudas,
+      lectura: leido
+        ? { importe: leido.importe, fecha: leido.fecha, comercio: leido.comercio, concepto: leido.concepto, confianza: leido.confianza, esTicket: leido.esTicket }
+        : null,
+      avance,
+    };
+  }
+
+  /**
+   * Cómo va la comprobación de un viático: cuánto lleva, cuánto falta y sus tickets con las dudas que dejó la lectura.
+   * Lo ve quien gastó y la gestora.
+   */
+  async comprobacion(sesion: Sesion, companyIdRaw: number | null, viaticoId: number) {
+    const companyId = requireCompanyId(companyIdRaw);
+    const actor = await this.actor(sesion, companyId);
+    const viatico = await this.prisma.viatico.findFirst({
+      where: { id: viaticoId, deletedAt: null, ...companyWhere(companyId) },
+      select: { id: true, usuarioId: true, estatus: true, montoSolicitado: true, montoAprobado: true },
+    });
+    if (!viatico) throw new NotFoundException('No encontramos ese viático.');
+    if (viatico.usuarioId !== actor.id && !esGestora(actor.roleKey, actor.isSuperAdmin)) {
+      throw new ForbiddenException('Solo quien gastó y administración ven la comprobación de este viático.');
+    }
+    const tickets = await this.prisma.viaticoTicket.findMany({
+      where: { viaticoId, ...companyWhere(companyId) },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true, tipo: true, monto: true, fechaHora: true, estacionComercio: true, fotoUrl: true,
+        estado: true, motivoRechazo: true, notas: true, createdAt: true,
+      },
+    });
+    const puedeSubir = viatico.usuarioId === actor.id && ['Aprobado', 'Pagado'].includes(viatico.estatus);
+    return {
+      viaticoId,
+      puedeSubir,
+      iaDisponible: this.lectura.disponible(),
+      avance: avanceComprobacion(viatico.montoAprobado ?? viatico.montoSolicitado, tickets),
+      tickets: tickets.map((t) => ({ ...t, monto: Number(t.monto), dudas: dudasDeNotas(t.notas) })),
+    };
   }
 
   async misTickets(sesion: Sesion, companyIdRaw: number | null) {

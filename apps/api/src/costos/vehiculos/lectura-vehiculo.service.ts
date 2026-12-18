@@ -3,6 +3,8 @@ import { promisify } from 'node:util';
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ClaudeService } from '../../ai/claude/claude.service.js';
 import { CATALOGO_CONUEE_2023 } from './conuee-2023.js';
+import { prepararFotoTicket } from './foto-ticket.js';
+import { MemoriaLecturas } from '../../ai/claude/memoria-lecturas.js';
 import {
   CONFIG_LECTURA,
   ESQUEMA_TABLERO,
@@ -138,23 +140,43 @@ export class LecturaVehiculoService {
     return limpiarTablero(datos, odometroPrevio);
   }
 
+  /** Lecturas ya pagadas: la misma foto (vista previa y luego al guardar) no se paga dos veces. */
+  private readonly lecturasTicket = new MemoriaLecturas<TicketLeido>(300);
+
+  /**
+   * Lee un ticket. La foto se recorta al papel, se pasa a gris con contraste y se baja a 1000 px antes de mandarla
+   * (`prepararFotoTicket`): ~700 tokens de imagen en vez de ~2,600. Las cuentas (total contra subtotal + IVA, letra,
+   * litros × precio) las hace `limpiarTicket`, no la IA.
+   */
   async leerTicket(companyId: number, foto: Buffer | undefined): Promise<TicketLeido> {
     this.exigirIa();
-    const imagen = await this.imagenParaIa(foto);
+    if (!foto?.length) throw new BadRequestException('Falta la foto.');
+    const llave = MemoriaLecturas.llave(companyId, 'viatico-ticket', foto);
+    const guardada = this.lecturasTicket.leer(llave);
+    if (guardada) return guardada;
+    let imagen: { mediaType: 'image/jpeg'; base64: string };
+    try {
+      imagen = await prepararFotoTicket(cargarSharp(), foto);
+    } catch {
+      throw new BadRequestException('Esa foto no se pudo abrir: usa JPG, PNG o WebP.');
+    }
     const { datos } = await this.claude.json<Record<string, unknown>>({
       proceso: 'vehiculo-ticket',
       companyId,
       sistema: [PROMPT_TICKET],
       usuario: 'Lee este ticket.',
-      imagenes: [imagen],
+      imagenes: [{ mediaType: imagen.mediaType, base64: imagen.base64 }],
       esquema: ESQUEMA_TICKET,
       modelo: CONFIG_LECTURA.modelo,
       esfuerzo: CONFIG_LECTURA.esfuerzo,
       pensar: CONFIG_LECTURA.pensar,
-      maxTokens: 200, // 160 + tipo y concepto (IA-04)
+      maxTokens: 260, // total, subtotal, IVA, pagado, cambio y letra para las cuentas
       timeoutMs: 30_000,
       reintentos: 1,
     });
-    return limpiarTicket(datos);
+    const leido = limpiarTicket(datos);
+    this.lecturasTicket.guardar(llave, leido);
+    return leido;
   }
+
 }

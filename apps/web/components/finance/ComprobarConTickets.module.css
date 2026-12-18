@@ -1,0 +1,158 @@
+/* Comprobación de un viático con tickets. Solo tokens --ui-*. */
+
+.bloque {
+  display: grid;
+  gap: var(--ui-s3);
+  padding: var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.cargando {
+  height: 96px;
+  border-radius: 16px;
+  background: var(--ui-border-subtle);
+  opacity: 0.5;
+}
+
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ui-s2);
+  flex-wrap: wrap;
+}
+
+.titulo {
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.cifras {
+  color: var(--ui-fg-2, var(--ui-fg-3));
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras strong {
+  color: var(--ui-fg);
+  font-size: 18px;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ui-border-subtle);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-accent, var(--ui-fg));
+  transition: width 0.3s ease;
+}
+
+.barra span[data-completo] {
+  background: var(--ui-success, #1f8a4c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra span {
+    transition: none;
+  }
+}
+
+.mensaje {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ui-fg);
+  font-weight: 500;
+}
+
+.mensaje[data-completo] {
+  color: var(--ui-success, #1f8a4c);
+}
+
+.nota {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.escribir {
+  display: grid;
+  gap: var(--ui-s2);
+  color: var(--ui-fg);
+}
+
+.escribirFila {
+  display: flex;
+  gap: var(--ui-s2);
+  flex-wrap: wrap;
+}
+
+.escribirFila > :first-child {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.lista {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: grid;
+  gap: 4px;
+  padding-top: var(--ui-s2);
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.lista li[data-rechazado] .importe {
+  text-decoration: line-through;
+  color: var(--ui-fg-3);
+}
+
+.renglon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.comercio {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ui-fg);
+}
+
+.meta {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.importe {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+}
+
+.foto {
+  justify-self: start;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-accent, var(--ui-fg));
+}
+
+.duda {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-warning-fg, var(--ui-fg-2, var(--ui-fg)));
+}

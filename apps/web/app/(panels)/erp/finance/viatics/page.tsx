@@ -16,6 +16,7 @@ import DirectionsBusOutlinedIcon from "@mui/icons-material/DirectionsBusOutlined
 import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import { useUrlQuery } from "@/components/finance/useUrlQuery";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
+import ComprobarConTickets from "@/components/finance/ComprobarConTickets";
 import {
   ApprovalTrail,
   BreakdownTable,
@@ -371,6 +372,8 @@ export default function ViaticosPage() {
   const deferredFilter = useDeferredValue(filter);
   const [filterEstatus, setFilterEstatus] = useState("");
   const [enPanelId, setEnPanelId] = useState<number | null>(null);
+  /** El viático propio que se está comprobando con tickets (ventana; en pantallas sin panel lateral). */
+  const [comprobando, setComprobando] = useState<Viatico | null>(null);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [analytics, setAnalytics] = useState<AnalyticsPayload | null>(null);
@@ -1205,6 +1208,17 @@ export default function ViaticosPage() {
             </Button>
           </>
         )}
+        {/* Quien gastó comprueba ticket por ticket y ve cuánto le falta (Adam, 18-12-2026). */}
+        {["Aprobado", "Pagado"].includes(v.estatus ?? "") && user?.id != null && Number(v.usuario?.id) === Number(user.id) && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Comprobar con tickets ${nombre}`}
+            onClick={(e) => { e.stopPropagation(); setComprobando(v); }}
+          >
+            Comprobar
+          </Button>
+        )}
         {cfg.canApprove && puedePagar && v.estatus === "Aprobado" && (
           <Button
             size="sm"
@@ -1752,7 +1766,19 @@ export default function ViaticosPage() {
       )}
       {enPanel ? (
         <div className={s.bandejaPanel}>
-          <DetalleViatico viatico={enPanel} puedeAutorizar={cfg.canApprove} onAutorizar={(v) => openApprove(v as Viatico)} onRechazar={(v) => abrirRechazo(v as Viatico)} acciones={accionesDe(enPanel)} />
+          <DetalleViatico
+            viatico={enPanel}
+            puedeAutorizar={cfg.canApprove}
+            onAutorizar={(v) => openApprove(v as Viatico)}
+            onRechazar={(v) => abrirRechazo(v as Viatico)}
+            acciones={accionesDe(enPanel)}
+            comprobacion={
+              // Quien gastó sube sus tickets y ve cuánto le falta; la gestora lo ve de solo lectura (la API decide).
+              ["Aprobado", "Pagado"].includes(enPanel.estatus ?? "") && token ? (
+                <ComprobarConTickets token={token} viaticoId={enPanel.id} />
+              ) : null
+            }
+          />
         </div>
       ) : null}
       </div>
@@ -1762,6 +1788,18 @@ export default function ViaticosPage() {
           recibe gasolina y casetas de golpe, en vez de repetir el mismo
           formulario cuatro veces —y cada repetición es una ocasión de teclear
           mal el monto—. */}
+      <Modal
+        open={comprobando != null}
+        onClose={() => {
+          setComprobando(null);
+          void load();
+        }}
+        title={comprobando ? `Comprobar ${folioViatico(comprobando.id)}` : "Comprobar"}
+        maxWidth={520}
+      >
+        {comprobando && token ? <ComprobarConTickets token={token} viaticoId={comprobando.id} /> : null}
+      </Modal>
+
       <Modal
         open={mode === "assign"}
         onClose={closeModal}

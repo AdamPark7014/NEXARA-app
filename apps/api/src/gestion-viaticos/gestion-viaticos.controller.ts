@@ -11,6 +11,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { readFile, unlink } from 'node:fs/promises';
 import { AuthGuard } from '@nestjs/passport';
 import { FileFieldsInterceptor, FileInterceptor } from '../common/files/interceptores-subida.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
@@ -48,11 +49,32 @@ export class GestionViaticosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: any,
-    @UploadedFile() file?: { filename?: string },
+    @UploadedFile() file?: { filename?: string; path?: string },
   ) {
     const fotoUrl = file?.filename ? `/uploads/viatico-tickets/${file.filename}` : '';
     if (!fotoUrl) throw new BadRequestException('Sube la foto del ticket.');
-    return this.service.crearTicket(user, companyId, body ?? {}, fotoUrl);
+    return this.guardarTicket(user, companyId, body ?? {}, fotoUrl, file?.path);
+  }
+
+  /** La IA lee la foto ya guardada; si el ticket no se crea (falta el total, viático ajeno…), la foto se borra. */
+  private async guardarTicket(user: any, companyId: number | null, body: any, fotoUrl: string, ruta?: string) {
+    const foto = ruta ? await readFile(ruta).catch(() => undefined) : undefined;
+    try {
+      return await this.service.crearTicket(user, companyId, body, fotoUrl, foto);
+    } catch (e) {
+      if (ruta) await unlink(ruta).catch(() => undefined);
+      throw e;
+    }
+  }
+
+  /** Cuánto lleva comprobado y cuánto le falta, con sus tickets. Quien gastó y la gestora. */
+  @Get('viaticos/:id/comprobacion')
+  comprobacion(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.service.comprobacion(user, companyId, id);
   }
 
   @Post('tickets/:id/revisar')

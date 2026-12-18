@@ -1,0 +1,125 @@
+import { totalDelTicket, limpiarTicket } from '../costos/vehiculos/lectura-ia.js';
+import { cajaDelPapel, umbralOtsu } from '../costos/vehiculos/foto-ticket.js';
+import { avanceComprobacion, dudasDeNotas, dudasDelTicket, instanteDelTicket, notasConDudas } from './comprobacion-tickets.js';
+
+describe('avance de la comprobación', () => {
+  it('sin tickets: falta todo', () => {
+    const a = avanceComprobacion(1470, []);
+    expect(a).toMatchObject({ falta: 1470, completo: false, tickets: 0, porcentaje: 0 });
+    expect(a.mensaje).toBe('Te faltan $1,470.00 por comprobar. Sube la foto de cada ticket.');
+  });
+  it('va sumando y dice cuánto falta; los rechazados no cuentan', () => {
+    const a = avanceComprobacion('1000.00', [
+      { estado: 'PENDIENTE', monto: 589 },
+      { estado: 'APROBADO', monto: { toNumber: () => 201 } },
+      { estado: 'RECHAZADO', monto: 150 },
+    ]);
+    expect(a).toMatchObject({ comprobado: 790, aprobado: 201, enRevision: 1, falta: 210, completo: false, tickets: 2, porcentaje: 79 });
+    expect(a.mensaje).toBe('Llevas $790.00 de $1,000.00. Te faltan $210.00 por comprobar.');
+  });
+  it('al completar da las gracias', () => {
+    const a = avanceComprobacion(790, [{ estado: 'PENDIENTE', monto: 589 }, { estado: 'FACTURADO', monto: 201 }]);
+    expect(a.completo).toBe(true);
+    expect(a.mensaje).toBe('Ya comprobaste todos tus gastos, gracias.');
+  });
+  it('si gastó de más, también completa y lo avisa', () => {
+    const a = avanceComprobacion(500, [{ estado: 'PENDIENTE', monto: 589 }]);
+    expect(a).toMatchObject({ completo: true, excedente: 89, porcentaje: 100 });
+    expect(a.mensaje).toContain('$89.00 de más');
+  });
+  it('centavos sin error de punto flotante', () => {
+    expect(avanceComprobacion(0.3, [{ estado: 'PENDIENTE', monto: 0.1 }, { estado: 'PENDIENTE', monto: 0.2 }]).completo).toBe(true);
+  });
+});
+
+describe('total del ticket por cuentas', () => {
+  it('el total con letra confirma', () => {
+    expect(totalDelTicket({ total: 201, totalEnLetra: 201 })).toEqual({ importe: 201, confianza: 'alta', contradice: false });
+  });
+  it('subtotal + IVA confirma', () => {
+    expect(totalDelTicket({ total: 116, subtotal: 100, iva: 16 }).confianza).toBe('alta');
+  });
+  it('pagado menos cambio confirma', () => {
+    expect(totalDelTicket({ total: 589, pagado: 600, cambio: 11 }).confianza).toBe('alta');
+  });
+  it('si la letra contradice, gana la letra y se revisa', () => {
+    expect(totalDelTicket({ total: 210, totalEnLetra: 201 })).toEqual({ importe: 201, confianza: 'baja', contradice: true });
+  });
+  it('sin total pero con letra, toma la letra', () => {
+    expect(totalDelTicket({ total: null, totalEnLetra: 350.5 })).toMatchObject({ importe: 350.5, confianza: 'media' });
+  });
+  it('solo el total: confianza media', () => {
+    expect(totalDelTicket({ total: 589 })).toEqual({ importe: 589, confianza: 'media', contradice: false });
+  });
+  it('una transferencia no es ticket', () => {
+    const r = limpiarTicket({ total: 1470, esTicket: false, legible: true, fecha: '2026-12-18' });
+    expect(r).toMatchObject({ esTicket: false, legible: false, confianza: 'baja', motivoRevision: 'La foto no parece un ticket de compra.' });
+  });
+  it('el RFC con guiones se limpia', () => {
+    expect(limpiarTicket({ total: 201, rfc: 'TCH850701-RM1', legible: true }).rfc).toBe('TCH850701RM1');
+  });
+});
+
+describe('dudas del ticket contra el viático', () => {
+  const viatico = { categoria: 'ALIMENTACION', foraneo: false, fechaSolicitud: new Date('2026-12-10T15:00:00Z') };
+  const leido = limpiarTicket({ total: 589, legible: true, fecha: '2026-12-11', comercio: 'La Casa de Toño', concepto: 'comida', folio: 'A1' });
+  const base = { leido, monto: 589, montoCapturado: false, tipo: 'COMIDA', fechaTicket: '2026-12-11', viatico, otros: [], hoy: '2026-12-18' };
+  it('un ticket que cuadra no tiene dudas', () => {
+    expect(dudasDelTicket(base)).toEqual([]);
+  });
+  it('monto capturado distinto al leído', () => {
+    expect(dudasDelTicket({ ...base, monto: 859, montoCapturado: true })).toEqual(['Se capturó $859.00 y el ticket dice $589.00.']);
+  });
+  it('fecha fuera del viático o futura', () => {
+    expect(dudasDelTicket({ ...base, fechaTicket: '2026-11-20' })[0]).toContain('anterior al viático');
+    expect(dudasDelTicket({ ...base, fechaTicket: '2026-12-25' })[0]).toContain('posterior a hoy');
+  });
+  it('concepto que no es de la categoría y hotel en viático local', () => {
+    expect(dudasDelTicket({ ...base, tipo: 'GASOLINA' })).toEqual(['Es un ticket de gasolina y el viático es de comida.']);
+    expect(dudasDelTicket({ ...base, viatico: { ...viatico, categoria: 'HOSPEDAJE' }, tipo: 'HOSPEDAJE' })).toEqual(['Hotel en un viático que no es foráneo.']);
+  });
+  it('ticket repetido', () => {
+    const otros = [{ monto: 589, fechaHora: new Date('2026-12-11T20:00:00Z'), estacionComercio: 'La Casa de Toño', folioTicket: 'A1', estado: 'PENDIENTE' }];
+    expect(dudasDelTicket({ ...base, otros })).toEqual(['Parece repetido: ya hay un ticket igual en este viático.']);
+    expect(dudasDelTicket({ ...base, otros: [{ ...otros[0], estado: 'RECHAZADO' }] })).toEqual([]);
+  });
+  it('sin IA no inventa dudas de lectura', () => {
+    expect(dudasDelTicket({ ...base, leido: null, fechaTicket: null })).toEqual([]);
+  });
+  it('las dudas viajan en notas y regresan', () => {
+    const notas = notasConDudas(['No se pudo leer el total en la foto.', 'Parece repetido: ya hay un ticket igual en este viático.'], 'comida con cliente');
+    expect(notas).toBe('Revisar: No se pudo leer el total en la foto. Parece repetido: ya hay un ticket igual en este viático. · comida con cliente');
+    expect(dudasDeNotas(notas)).toEqual(['No se pudo leer el total en la foto.', 'Parece repetido: ya hay un ticket igual en este viático.']);
+    expect(dudasDeNotas('comida con cliente')).toEqual([]);
+    expect(notasConDudas([], '')).toBeNull();
+  });
+  it('fecha y hora del ticket en hora de México', () => {
+    expect(instanteDelTicket('2026-10-06', '12:06')?.toISOString()).toBe('2026-10-06T18:06:00.000Z');
+    expect(instanteDelTicket(null, '12:06')).toBeNull();
+  });
+});
+
+describe('recorte del papel', () => {
+  it('Otsu separa dos tonos', () => {
+    const h = new Array(256).fill(0);
+    h[40] = 500;
+    h[220] = 300;
+    const t = umbralOtsu(h);
+    expect(t).toBeGreaterThanOrEqual(40);
+    expect(t).toBeLessThan(220);
+  });
+  it('encuentra el ticket claro sobre fondo oscuro', () => {
+    const w = 100;
+    const h = 100;
+    const g = new Uint8Array(w * h).fill(30);
+    for (let y = 10; y < 90; y++) for (let x = 35; x < 65; x++) g[y * w + x] = 230;
+    const c = cajaDelPapel(g, w, h)!;
+    expect(c.x).toBeLessThanOrEqual(35);
+    expect(c.x + c.ancho).toBeGreaterThanOrEqual(65);
+    expect(c.ancho).toBeLessThan(45);
+    expect(c.y).toBeLessThanOrEqual(10);
+  });
+  it('sin contraste no recorta', () => {
+    expect(cajaDelPapel(new Uint8Array(400).fill(200), 20, 20)).toBeNull();
+  });
+});

@@ -50,6 +50,7 @@ export default function DetalleViatico({
   onAutorizar,
   onRechazar,
   acciones,
+  comprobacion,
 }: {
   viatico: ViaticoDetalle;
   puedeAutorizar: boolean;
@@ -57,6 +58,8 @@ export default function DetalleViatico({
   onRechazar: (v: ViaticoDetalle) => void;
   /** Las acciones de siempre del renglón (marcar pagado, comprobar, editar) cuando no le toca autorizar. */
   acciones?: ReactNode;
+  /** Cuánto lleva comprobado y cuánto falta, con sus tickets (`ComprobarConTickets`). */
+  comprobacion?: ReactNode;
 }) {
   const titulo = v.concepto || v.motivo || "Solicitud de viáticos";
   const pasos = cadenaDeViatico(v);
@@ -132,6 +135,8 @@ export default function DetalleViatico({
         </span>
         <span>Se carga a: {cargo}</span>
       </div>
+
+      {comprobacion}
 
       {leToca ? (
         <>

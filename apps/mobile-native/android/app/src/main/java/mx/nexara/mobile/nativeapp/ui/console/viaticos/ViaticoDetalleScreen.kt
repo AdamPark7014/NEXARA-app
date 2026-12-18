@@ -180,17 +180,14 @@ fun ViaticoDetalleScreen(
     }
 
     if (comprobando && viatico != null) {
-        HojaComprobar(
-            viatico = viatico,
-            enviando = state.enviando,
-            error = state.accionError,
+        // Ticket por ticket: la IA de la API lee cada uno y dice cuánto falta (Adam, 18-12-2026).
+        HojaComprobarTickets(
+            viaticoId = viaticoId,
             onCerrar = {
                 comprobando = false
-                vm.limpiarAccionError()
+                vm.cargar(viaticoId, refresh = true)
             },
-            onEnviar = { centavos, nota, foto ->
-                vm.comprobar(centavos, nota, foto) { comprobando = false }
-            },
+            onCambio = onCambio,
         )
     }
 

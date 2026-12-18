@@ -232,6 +232,9 @@ describe('foto del ticket', () => {
       webFacturacion: null,
       tipo: 'GASOLINA',
       concepto: null,
+      esTicket: true,
+      confianza: 'alta',
+      motivoRevision: null,
     });
   });
 

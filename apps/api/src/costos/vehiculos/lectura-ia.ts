@@ -390,25 +390,32 @@ export function limpiarTablero(
   return { odometroKm: posible ? km : null, combustible, legible: r?.legible === true && posible };
 }
 
-export const PROMPT_TICKET = `Lees la foto de un ticket de gasto de México (gasolina u otro). Devuelve JSON con:
-- litros, precioLitro, importe, iva (si se ve), fecha (AAAA-MM-DD), hora (HH:MM o null)
-- comercio (nombre de la estación/tienda), rfc (si aparece), combustible (Magna/Premium/Diésel o null)
-- folio (número de ticket si se ve), webFacturacion (URL impresa para facturar, o null)
-- tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO, según lo que se pagó
-- concepto: qué se compró, en pocas palabras («2 comidas corridas», «Caseta Amozoc»), o null
-- legible true solo si el importe total se lee con claridad. No adivines.
+export const PROMPT_TICKET = `Lees la foto de un ticket o nota de compra de México (gasolina, comida, caseta, hotel, tienda…). Puede venir arrugado, doblado, chueco o deslavado: lee con cuidado cada cifra. Devuelve JSON con:
+- total: el TOTAL pagado (la línea «Total», «Total M.N.», «Importe total» o «A pagar»), en pesos, sin signo. Nunca el subtotal, el IVA, lo recibido en efectivo, el cambio, el saldo ni un precio unitario. Con propina impresa, el total ya con propina.
+- subtotal, iva: si están impresos; si no, null.
+- pagado: lo que se entregó (efectivo o tarjeta) y cambio: el cambio devuelto, si aparecen.
+- totalEnLetra: si el ticket trae el importe con letra («DOSCIENTOS UN PESOS 00/100»), ese número; si no, null.
+- litros, precioLitro, combustible (Magna/Premium/Diésel) solo en gasolina; si no, null.
+- fecha (AAAA-MM-DD; en México el ticket la imprime día/mes/año: 06/10/2026 es 6 de octubre), hora (HH:MM), comercio (nombre del negocio), rfc del emisor, folio, webFacturacion (URL para facturar), o null.
+- tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO. concepto: qué se compró, en pocas palabras (vacío si no se ve).
+- esTicket: false si la foto no es un ticket o nota de compra (p. ej. una captura de transferencia, una factura en pantalla, otra cosa).
+- legible: true solo si el total se lee con claridad. No adivines: lo que no se lea, null.
 
 "litros" es la cantidad despachada, no el número de bomba. El precio por litro suele estar entre 15 y 40 pesos.`;
 
 export const ESQUEMA_TICKET: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
-  required: ['litros', 'precioLitro', 'importe', 'fecha', 'legible'],
+  required: ['total', 'litros', 'precioLitro', 'fecha', 'esTicket', 'legible'],
   properties: {
+    total: numeroONulo,
+    subtotal: numeroONulo,
+    iva: numeroONulo,
+    pagado: numeroONulo,
+    cambio: numeroONulo,
+    totalEnLetra: numeroONulo,
     litros: numeroONulo,
     precioLitro: numeroONulo,
-    importe: numeroONulo,
-    iva: numeroONulo,
     fecha: cadena,
     hora: cadena,
     comercio: cadena,
@@ -416,8 +423,10 @@ export const ESQUEMA_TICKET: Record<string, unknown> = {
     combustible: cadena,
     folio: cadena,
     webFacturacion: cadena,
-    tipo: { anyOf: [{ type: 'string', enum: ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] }, { type: 'null' }] },
-    concepto: cadena,
+    // Sin null: el esquema admite 16 campos con unión como máximo (400 de la API con 17).
+    tipo: { type: 'string', enum: ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] },
+    concepto: { type: 'string' },
+    esTicket: { type: 'boolean' },
     legible: { type: 'boolean' },
   },
 };
@@ -457,6 +466,7 @@ export function tipoDeTicket(r: { litros?: unknown; combustible?: unknown; comer
 export type TicketLeido = {
   litros: number | null;
   precioLitro: number | null;
+  /** El total pagado, ya decidido por `totalDelTicket` (no solo lo que dijo la IA). */
   importe: number | null;
   iva: number | null;
   fecha: string | null;
@@ -470,17 +480,69 @@ export type TicketLeido = {
   tipo: TipoGastoTicket;
   concepto: string | null;
   legible: boolean;
-  /** Litros × precio no da el importe: alguna cifra se leyó mal. */
+  /** Alguna cifra no cuadra con otra del mismo ticket (litros × precio, subtotal + IVA, total con letra). */
   revisar: boolean;
+  /** La foto no es un ticket de compra (una captura de transferencia, por ejemplo). */
+  esTicket: boolean;
+  /** alta: el total lo confirma otra cifra del ticket; media: solo se leyó el total; baja: no se leyó o no cuadra. */
+  confianza: 'alta' | 'media' | 'baja';
+  /** En palabras, por qué hay que revisarlo a mano; null si nada. */
+  motivoRevision: string | null;
 };
 
 const redondea = (n: number) => Math.round(n * 100) / 100;
 const enRango = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
+/** Dos cifras iguales al centavo, con un peso de holgura por redondeos del ticket. */
+const igual = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, a * 0.005);
 
-/** Rangos posibles y una cuenta: litros × precio tiene que dar el importe. */
+const TOPE_TICKET = 99_999;
+
+/**
+ * El total del ticket, decidido con cuentas y no solo con lo que leyó la IA (Adam, 18-12-2026: «que sepa dónde está
+ * el precio de cada ticket… a la perfección»). Cada cifra extra del ticket que confirma el total sube la confianza:
+ * subtotal + IVA, el total con letra o lo pagado menos el cambio. Si el total no se leyó, se toma de esas cifras.
+ * Si el total con letra contradice al de número, gana la letra (es más difícil de leer mal) y se pide revisión.
+ */
+export function totalDelTicket(r: {
+  total?: unknown;
+  importe?: unknown;
+  subtotal?: unknown;
+  iva?: unknown;
+  pagado?: unknown;
+  cambio?: unknown;
+  totalEnLetra?: unknown;
+}): { importe: number | null; confianza: 'alta' | 'media' | 'baja'; contradice: boolean } {
+  const total = enRango(r.total ?? r.importe, 1, TOPE_TICKET);
+  const subtotal = enRango(r.subtotal, 0.01, TOPE_TICKET);
+  const iva = enRango(r.iva, 0, TOPE_TICKET);
+  const pagado = enRango(r.pagado, 1, TOPE_TICKET * 2);
+  const cambio = enRango(r.cambio, 0, TOPE_TICKET);
+  const letra = enRango(r.totalEnLetra, 1, TOPE_TICKET);
+  const testigos: number[] = [];
+  if (letra != null) testigos.push(letra);
+  if (subtotal != null && iva != null && iva > 0) testigos.push(redondea(subtotal + iva));
+  if (pagado != null && cambio != null && pagado - cambio >= 1) testigos.push(redondea(pagado - cambio));
+  if (total != null) {
+    if (testigos.some((t) => igual(total, t))) return { importe: redondea(total), confianza: 'alta', contradice: false };
+    if (letra != null) return { importe: redondea(letra), confianza: 'baja', contradice: true };
+    // Un subtotal sin IVA o un pago sin cambio no confirman; tampoco contradicen si el total es mayor o igual.
+    const contradice = testigos.length > 0;
+    return { importe: redondea(total), confianza: contradice ? 'baja' : 'media', contradice };
+  }
+  if (testigos.length) return { importe: redondea(testigos[0]), confianza: 'media', contradice: false };
+  return { importe: null, confianza: 'baja', contradice: false };
+}
+
+/** Rangos posibles y cuentas: litros × precio, subtotal + IVA y el total con letra tienen que dar el total. */
 export function limpiarTicket(
   r: {
+    total?: unknown;
+    subtotal?: unknown;
+    pagado?: unknown;
+    cambio?: unknown;
+    totalEnLetra?: unknown;
+    esTicket?: unknown;
     litros?: unknown;
     precioLitro?: unknown;
     importe?: unknown;
@@ -497,24 +559,35 @@ export function limpiarTicket(
     legible?: unknown;
   } | null | undefined,
 ): TicketLeido {
+  const decidido = totalDelTicket(r ?? {});
   let litros = enRango(r?.litros, 0.5, 400);
   let precio = enRango(r?.precioLitro, 10, 60);
-  let importe = enRango(r?.importe, 5, 25000);
+  let importe = decidido.importe;
   if (litros == null && precio != null && importe != null) litros = enRango(redondea(importe / precio), 0.5, 400);
-  if (importe == null && litros != null && precio != null) importe = enRango(redondea(litros * precio), 5, 25000);
+  if (importe == null && litros != null && precio != null) importe = enRango(redondea(litros * precio), 5, TOPE_TICKET);
   if (precio == null && litros != null && importe != null) precio = enRango(redondea(importe / litros), 10, 60);
   const fecha = typeof r?.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? r.fecha : null;
   const hora =
     typeof r?.hora === 'string' && /^\d{1,2}:\d{2}/.test(r.hora) ? r.hora.slice(0, 5) : null;
   const texto = (v: unknown, max: number) =>
     typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
-  const rfc = texto(r?.rfc, 13)?.toUpperCase() ?? null;
+  const rfc = texto(r?.rfc, 13)?.replace(/[-\s]/g, '').toUpperCase() ?? null;
   const cuadra =
     litros != null && precio != null && importe != null ? Math.abs(litros * precio - importe) / importe <= 0.03 : false;
   // Con los litros crudos: si la IA leyó litros (aunque imposibles) era gasolina y debe cuadrar.
   const tipo = tipoDeTicket({ litros: r?.litros, combustible: r?.combustible, comercio: r?.comercio, concepto: r?.concepto, tipo: r?.tipo });
   // Solo la gasolina necesita litros para estar completa; una comida o caseta basta con el importe (IA-04).
   const completo = tipo === 'GASOLINA' ? litros != null && importe != null : importe != null;
+  const esTicket = r?.esTicket !== false;
+  const gasolinaNoCuadra = tipo === 'GASOLINA' && completo && !cuadra;
+  const legible = r?.legible === true && completo && esTicket;
+  const revisar = gasolinaNoCuadra || decidido.contradice;
+  let motivoRevision: string | null = null;
+  if (!esTicket) motivoRevision = 'La foto no parece un ticket de compra.';
+  else if (importe == null) motivoRevision = 'No se pudo leer el total.';
+  else if (decidido.contradice) motivoRevision = 'El total no cuadra con otras cifras del ticket.';
+  else if (gasolinaNoCuadra) motivoRevision = 'Los litros por el precio no dan el total.';
+  else if (!legible) motivoRevision = 'El ticket no se lee con claridad.';
   return {
     litros: litros == null ? null : redondea(litros),
     precioLitro: precio == null ? null : redondea(precio),
@@ -529,7 +602,10 @@ export function limpiarTicket(
     webFacturacion: texto(r?.webFacturacion, 500),
     tipo,
     concepto: texto(r?.concepto, 120),
-    legible: r?.legible === true && completo,
-    revisar: tipo === 'GASOLINA' && completo && !cuadra,
+    legible,
+    revisar,
+    esTicket,
+    confianza: !legible || revisar ? 'baja' : decidido.importe == null ? 'media' : gasolinaNoCuadra ? 'baja' : tipo === 'GASOLINA' && cuadra ? 'alta' : decidido.confianza,
+    motivoRevision,
   };
 }

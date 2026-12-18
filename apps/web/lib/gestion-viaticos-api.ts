@@ -166,3 +166,79 @@ export async function leerTicketIa(token: string, foto: File) {
     datos: Record<string, unknown> | null;
   }>;
 }
+
+/** Cuánto lleva comprobado un viático y cuánto falta (lo calcula la API). */
+export type AvanceComprobacion = {
+  entregado: number;
+  comprobado: number;
+  aprobado: number;
+  enRevision: number;
+  falta: number;
+  excedente: number;
+  tickets: number;
+  completo: boolean;
+  porcentaje: number;
+  mensaje: string;
+};
+
+export type TicketComprobacion = {
+  id: number;
+  tipo: string;
+  monto: number;
+  fechaHora: string;
+  estacionComercio?: string | null;
+  fotoUrl: string;
+  estado: string;
+  motivoRechazo?: string | null;
+  dudas: string[];
+};
+
+export type ComprobacionViatico = {
+  viaticoId: number;
+  puedeSubir: boolean;
+  iaDisponible: boolean;
+  avance: AvanceComprobacion;
+  tickets: TicketComprobacion[];
+};
+
+export function fetchComprobacion(token: string, viaticoId: number) {
+  return getJson<ComprobacionViatico>(token, `gestion-viaticos/viaticos/${viaticoId}/comprobacion`);
+}
+
+/** Error de la API con su código (p. ej. `TICKET_SIN_TOTAL`: la IA no leyó el total y hay que escribirlo). */
+export class ErrorConCodigo extends Error {
+  constructor(message: string, readonly code?: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+/**
+ * Sube la foto de un ticket para comprobar: la IA lee el total, la fecha y el comercio. Sin `monto`, la API usa lo
+ * leído; si no lo pudo leer contesta `TICKET_SIN_TOTAL` y se vuelve a mandar con el monto escrito (la segunda vez la
+ * lectura sale de memoria y no se paga).
+ */
+export async function subirTicketComprobacion(token: string, viaticoId: number, foto: File, monto?: number) {
+  const form = new FormData();
+  form.append("viaticoId", String(viaticoId));
+  if (monto != null) form.append("monto", String(monto));
+  form.append("foto", foto);
+  const res = await apiRequest("gestion-viaticos/tickets", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    let message = `HTTP ${res.status}`;
+    let code: string | undefined;
+    try {
+      const json = JSON.parse(text);
+      message = Array.isArray(json?.message) ? json.message.join(", ") : json?.message || message;
+      code = typeof json?.code === "string" ? json.code : undefined;
+    } catch {
+      if (text) message = text;
+    }
+    throw new ErrorConCodigo(message, code, res.status);
+  }
+  return res.json() as Promise<{ id: number; monto: number; dudas: string[]; avance: AvanceComprobacion }>;
+}

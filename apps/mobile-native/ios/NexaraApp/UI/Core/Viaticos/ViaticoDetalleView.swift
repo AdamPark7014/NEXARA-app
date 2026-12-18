@@ -128,11 +128,10 @@ struct ViaticoDetalleView: View {
             }
         }
         .sheet(isPresented: $comprobando) {
-            if let viatico {
-                HojaComprobarViatico(viatico: viatico) { texto in
-                    comprobando = false
-                    avisar(texto)
-                }
+            // Con fotos de los tickets: la IA lee cada total y dice cuánto falta (Adam, 18-12-2026).
+            HojaComprobarTicketsView(viaticoId: viaticoId) { texto in
+                comprobando = false
+                if let texto { avisar(texto) } else { Task { await cargar() } }
             }
         }
         .sheet(isPresented: $decidiendo) {
