@@ -214,6 +214,8 @@ struct ProyectoDetalleView: View {
     @State private var errorCambio: String?
     /// «Nueva actividad» del siguiente paso: el alta con el proyecto ya elegido.
     @State private var nuevaActividad = false
+    /// «Asignar <paso>» (levantamiento, planos…) abierto, o nil (18-12-2026).
+    @State private var pasoAsignando: String?
     /// Reestructura 3.5: cuánto del plan le toca a cada quien y por día.
     @State private var planeacion = PlaneacionLeida()
     /// 3.1: del lead a proyectos anteriores (`proyectos/:id/expediente` → `flujo`). nil = no se pinta.
@@ -259,6 +261,14 @@ struct ProyectoDetalleView: View {
                 }
             )
         }
+        .sheet(item: Binding(
+            get: { pasoAsignando.map { PasoElegido(clave: $0) } },
+            set: { pasoAsignando = $0?.clave }
+        )) { elegido in
+            HojaAsignarPaso(proyectoId: proyectoId, proyecto: proyecto?.title ?? "", paso: elegido.clave) {
+                Task { await cargar() }
+            }
+        }
         .sheet(isPresented: $nuevaActividad) {
             CoreSelfAssignSheet(onCreated: { _ in Task { await cargar() } }, proyectoInicial: proyectoId)
         }
@@ -275,6 +285,21 @@ struct ProyectoDetalleView: View {
         }
         if let paso = ProyectoDetalleRules.pasoVisible(ProyectoDetalleRules.siguientePaso(p), gestiona: gestiona, veDinero: veDinero) {
             siguientePasoTarjeta(paso, p)
+        }
+        // El paso que toca se asigna como actividad con gente e indicaciones (web 89e736cc4, 18-12-2026).
+        if gestiona, let clave = PasoAsignableRules.pasoActual(flujo) {
+            let nombre = (PasoAsignableRules.nombre[clave] ?? clave).lowercased()
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Toca: \(nombre)").font(NxV2Type.cuerpo.weight(.semibold)).foregroundStyle(NxColors.fg)
+                Text("Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.")
+                    .font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxPrimaryButton("Asignar \(nombre)") { pasoAsignando = clave }
+                    .padding(.top, 4)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         // Sin gestionar no se ve el plan: ni lo que le falta, ni el cierre, ni equipo, cronograma, alcance o historial.
         let faltan = gestiona ? ProyectoDetalleRules.faltantes(p) : []
@@ -749,4 +774,10 @@ private struct HojaAccionDeEstado: View {
             }
         }
     }
+}
+
+/// Para `.sheet(item:)` del paso que se asigna.
+private struct PasoElegido: Identifiable {
+    let clave: String
+    var id: String { clave }
 }

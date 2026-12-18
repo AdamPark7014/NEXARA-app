@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.data.api
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -58,6 +59,17 @@ interface CoreExtrasApi {
     /** Expediente: el flujo del prospecto al cierre (3.1) y los diseños con su actividad (3.16). */
     @GET("proyectos/{id}/expediente")
     suspend fun expedienteProyecto(@Path("id") id: Long): ProyectoExpedienteDto
+
+    /** Paso del proyecto hecho actividad (18-12-2026): `paso` pone el paso en el título; `indicaciones` = qué documentar. */
+    @POST("operational-projects/{id}/activities")
+    suspend fun crearActividadDeProyecto(@Path("id") id: Long, @Body body: CrearActividadDeProyectoBody): ActividadCreadaDto
+
+    /** Qué documentar en el paso, redactado por la IA (o la lista base). No crea nada. */
+    @POST("operational-projects/{id}/pasos/{paso}/indicaciones")
+    suspend fun indicacionesDePaso(@Path("id") id: Long, @Path("paso") paso: String, @Body body: NotaDePasoBody): IndicacionesDePasoDto
+
+    @POST("activities/{id}/team")
+    suspend fun sumarAlEquipo(@Path("id") activityId: Long, @Body body: AddTeamMemberRequest): okhttp3.ResponseBody
 
     @GET("costos/proyectos/{id}")
     suspend fun costosProyecto(@Path("id") id: Long): CostosProyectoDto
@@ -412,6 +424,24 @@ data class PartidaDeLaPersonaDto(
     val cantidad: Double? = null,
     val horas: Double? = null,
     val porDia: Double? = null,
+)
+
+data class CrearActividadDeProyectoBody(
+    val titulo: String,
+    val responsableId: Long,
+    val fecha: String? = null,
+    val indicaciones: String? = null,
+    val paso: String? = null,
+)
+
+data class ActividadCreadaDto(val id: Long = 0L)
+
+data class NotaDePasoBody(val nota: String? = null)
+
+data class IndicacionesDePasoDto(
+    val titulo: String? = null,
+    val indicaciones: List<String>? = null,
+    val conIa: Boolean? = null,
 )
 
 /** `GET proyectos/:id/expediente`, solo lo que pinta el teléfono (sin montos). */

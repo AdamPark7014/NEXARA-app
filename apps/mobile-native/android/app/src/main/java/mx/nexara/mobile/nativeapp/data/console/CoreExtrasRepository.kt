@@ -56,6 +56,22 @@ class CoreExtrasRepository(context: Context) {
     suspend fun expedienteProyecto(id: Long): ProyectoExpedienteDto =
         withContext(Dispatchers.IO) { api.expedienteProyecto(id) }
 
+    suspend fun indicacionesDePaso(id: Long, paso: String, nota: String?): mx.nexara.mobile.nativeapp.data.api.IndicacionesDePasoDto =
+        withContext(Dispatchers.IO) { api.indicacionesDePaso(id, paso, mx.nexara.mobile.nativeapp.data.api.NotaDePasoBody(nota?.trim()?.ifBlank { null })) }
+
+    /** Crea la actividad del paso y suma a los demás como técnicos (como la web). Devuelve el id de la actividad. */
+    suspend fun asignarPaso(
+        id: Long,
+        body: mx.nexara.mobile.nativeapp.data.api.CrearActividadDeProyectoBody,
+        vanTambien: List<Long>,
+    ): Long = withContext(Dispatchers.IO) {
+        val creada = api.crearActividadDeProyecto(id, body)
+        vanTambien.filter { it != body.responsableId }.distinct().forEach { u ->
+            api.sumarAlEquipo(creada.id, mx.nexara.mobile.nativeapp.data.api.AddTeamMemberRequest(userId = u, rol = "TECNICO")).close()
+        }
+        creada.id
+    }
+
     suspend fun costosProyecto(id: Long): mx.nexara.mobile.nativeapp.data.api.CostosProyectoDto =
         withContext(Dispatchers.IO) { api.costosProyecto(id) }
 

@@ -167,9 +167,23 @@ fun ProyectoDetalleScreen(
     val state by vm.state.collectAsState()
     var seccionNombre by rememberSaveable { mutableStateOf(ProyectoDetalleRules.Seccion.RESUMEN.name) }
     var accionPedida by remember { mutableStateOf<ProyectoDetalleRules.AccionDeEstado?>(null) }
+    /** «Asignar <paso>» abierto (levantamiento, planos…), o null. */
+    var pasoAsignando by remember { mutableStateOf<String?>(null) }
     val hoy = remember { NxFormat.hoyMexico().toString() }
 
     LaunchedEffect(proyectoId) { vm.cargar(proyectoId) }
+    pasoAsignando?.let { paso ->
+        HojaAsignarPaso(
+            proyectoId = proyectoId,
+            proyecto = state.proyecto?.title,
+            paso = paso,
+            onCerrar = { pasoAsignando = null },
+            onAsignado = {
+                pasoAsignando = null
+                vm.cargar(proyectoId, refresco = true)
+            },
+        )
+    }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.cargar(proyectoId, refresco = true) }) {
         val p = state.proyecto
@@ -210,6 +224,22 @@ fun ProyectoDetalleScreen(
                                     null -> null
                                 },
                             )
+                        }
+                    }
+                    // El paso que toca se asigna como actividad con gente e indicaciones (web 89e736cc4, 18-12-2026).
+                    PasoAsignableRules.pasoActual(state.expediente?.flujo)?.takeIf { gestiona }?.let { paso ->
+                        item(key = "asignar-paso") {
+                            val nombre = PasoAsignableRules.NOMBRE[paso].orEmpty().lowercase()
+                            MoreTarjeta {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text("Toca: $nombre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                                    Text("Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.", fontSize = 15.sp, color = NxUi.Fg2)
+                                    NxPrimaryButton(text = "Asignar $nombre", onClick = { pasoAsignando = paso }, modifier = Modifier.padding(top = 4.dp))
+                                }
+                            }
                         }
                     }
                     item(key = "secciones") {
