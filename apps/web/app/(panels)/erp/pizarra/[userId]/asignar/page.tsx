@@ -937,6 +937,7 @@ export default function AsignarActividadPage() {
                     coreKind={kind ?? undefined}
                     tipoClave={tipo?.clave}
                     tituloInicial={tipo?.titulo ?? undefined}
+                    pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
                     assignmentCharge={effectiveCharge ?? undefined}
                     initialResponsableId={userId}
                     extraTeamIds={extraIds}

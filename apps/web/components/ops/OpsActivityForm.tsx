@@ -1,5 +1,7 @@
 "use client";
-
+
+import EquiposDeActividad from "./EquiposDeActividad";
+import { camposConEquipos, guardarEquiposDeActividad, type EquipoElegido } from "@/lib/equipos-api";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import {
@@ -160,6 +162,8 @@ type Props = {
   tipoClave?: string;
   /** Arranque del título que propone el tipo («Traslado a »). */
   tituloInicial?: string;
+  /** El tipo lleva equipos (instalación, preventivo, levantamiento…): sale el buscador del catálogo. */
+  pideEquipos?: boolean;
   /** Encargo: ejecucion | despacho */
   assignmentCharge?: string;
   /** Fotos de evidencia 2–8 (default 4). */
@@ -198,6 +202,7 @@ export default function OpsActivityForm({
   coreKind,
   tipoClave,
   tituloInicial,
+  pideEquipos = false,
   assignmentCharge,
   evidencePhotoRequired = 4,
   selfAssign = false,
@@ -290,6 +295,18 @@ export default function OpsActivityForm({
   // La API pide gestión de actividades para definirlos; editar va en el detalle de la actividad.
   const puedeDefinirCampos = !isEdit && hasPermission(user, PERMISSIONS.ACTIVITIES_MANAGE);
   const [campos, setCampos] = useState<CampoBorrador[]>([]);
+  /** Equipos de la actividad (modelo único, 18-12-2026): cada unidad suma un punto a documentar. */
+  const [equipos, setEquipos] = useState<EquipoElegido[]>([]);
+  const conEquipos = pideEquipos && puedeDefinirCampos && equipos.length > 0;
+  const camposFinales = useMemo(
+    () => (conEquipos ? camposConEquipos(campos, equipos, tipoClave) : campos),
+    [conEquipos, campos, equipos, tipoClave],
+  );
+  /** Equipos primero (para que la ficha los tenga) y luego los puntos con fotos. */
+  const guardarEquiposYCampos = async (id: number) => {
+    if (conEquipos) await guardarEquiposDeActividad(token, id, equipos);
+    await definirCamposEvidencia(token, id, camposFinales);
+  };
   const [camposIntentado, setCamposIntentado] = useState(false);
   /** La actividad ya se creó pero el PUT de campos falló: no se vuelve a crear, se reintenta. */
   const [camposPendiente, setCamposPendiente] = useState<{ id: number; error: string } | null>(null);
@@ -824,9 +841,9 @@ export default function OpsActivityForm({
             (selfAssign ? await createMyActivity(token, payload) : await createActivity(token, payload))?.id,
           );
         if (!yaCreada && newId > 0) creadaRef.current = newId;
-        if (puedeDefinirCampos && campos.length > 0 && newId > 0) {
+        if (puedeDefinirCampos && camposFinales.length > 0 && newId > 0) {
           try {
-            await definirCamposEvidencia(token, newId, campos);
+            await guardarEquiposYCampos(newId);
           } catch (e) {
             setCamposPendiente({
               id: newId,
@@ -910,6 +927,7 @@ export default function OpsActivityForm({
     setForm({ ...EMPTY_ACTIVITY_FORM });
     setPeriodoAuto(true);
     setCampos([]);
+    setEquipos([]);
     setCamposIntentado(false);
     setHerramientas([]);
     setHerramientasIntentado(false);
@@ -958,7 +976,7 @@ export default function OpsActivityForm({
     setSaving(true);
     setError(null);
     try {
-      await definirCamposEvidencia(token, id, campos);
+      await guardarEquiposYCampos(id);
     } catch (e) {
       setCamposPendiente({ id, error: apiErrorMessage(e, "No se pudo guardar qué hay que fotografiar") });
       setSaving(false);
@@ -2109,6 +2127,17 @@ export default function OpsActivityForm({
                   </span>
                   <span className={s.nota}>(de 2 a 8)</span>
                 </div>
+              ) : null}
+              {pideEquipos && puedeDefinirCampos ? (
+                <section aria-label="Equipos" className={s.subseccion}>
+                  <h3 className={s.subseccionT}>
+                    Equipos{" "}
+                    <Badge tone="outline" size="sm">
+                      Opcional
+                    </Badge>
+                  </h3>
+                  <EquiposDeActividad token={token} value={equipos} onChange={setEquipos} disabled={saving} />
+                </section>
               ) : null}
               {puedeDefinirCampos ? (
                 <section aria-labelledby={camposTituloId} className={s.subseccion}>

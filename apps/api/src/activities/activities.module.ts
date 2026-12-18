@@ -18,6 +18,8 @@ import { ResumenDiarioService } from './resumen-diario.service.js';
 import { ActivityLifecycleService } from './activity-lifecycle.service.js';
 import { ActivityTeamService } from './activity-team.service.js';
 import { ActivityTeamController, ActivityReassignController } from './activity-team.controller.js';
+import { EquiposActividadController, EquiposCatalogoController } from './equipos/equipos-actividad.controller.js';
+import { EquiposActividadService } from './equipos/equipos-actividad.service.js';
 import { ActivityIssuesService } from './activity-issues.service.js';
 import { ActivityAttachmentsController } from './attachments/activity-attachments.controller.js';
 import { ActivityAttachmentsService } from './attachments/activity-attachments.service.js';
@@ -39,6 +41,8 @@ import {
   // El orden importa: los controladores con rutas literales van primero para
   // que `activities/reportes/...` no caiga en `activities/:id`.
   controllers: [
+    EquiposCatalogoController,
+    EquiposActividadController,
     ActivityIssuesReportController,
     ActivityIncidentsController,
     ActivityRecommendationsController,
@@ -48,6 +52,7 @@ import {
     ActivitiesController,
   ],
   providers: [
+    EquiposActividadService,
     ActivityTeamService,
     ActivityAttachmentsService,
     ActivityIssuesService,

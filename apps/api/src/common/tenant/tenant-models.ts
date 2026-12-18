@@ -164,6 +164,9 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'VehiculoCarga',
   'ProcesoTiempo',
   'FormatoActividad',
+  // Modelo único de actividades: catálogo de equipos (migración 20261218224500_catalogo_equipos).
+  'EquipoCatalogo',
+  'ActividadEquipo',
   'SalidaDeshecha',
   'FormatoAplicacion',
   'ActividadTiempoDicho',

@@ -10526,3 +10526,48 @@ model LlamadaParticipante {
   @@index([userId, estado])
   @@map("llamada_participantes")
 }
+
+/// Equipo que una empresa suma al catálogo general («Agregar otro»), con marca y modelo. Modelo único de
+/// actividades (18-12-2026): familias, campos y equipos base viven en `activities/equipos/familias-equipo.ts`.
+/// Columnas sueltas, como `CctvEquipo`.
+model EquipoCatalogo {
+  id          Int       @id @default(autoincrement())
+  companyId   Int
+  /// camaras | grabacion | acceso | alarmas | red | computo | energia | cableado | otros
+  familia     String    @db.VarChar(24)
+  nombre      String    @db.VarChar(120)
+  marca       String    @default("") @db.VarChar(80)
+  modelo      String    @default("") @db.VarChar(120)
+  creadoPorId Int?
+  /// Archivado (no se borra): lo ya puesto en actividades guarda su copia del nombre.
+  archivadoAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([companyId, familia])
+  @@map("equipos_catalogo")
+}
+
+/// Los equipos de una actividad (cuántos y cuáles). Cada unidad es un punto a documentar y lo que se llena en
+/// sitio (serie, IP, ubicación…) va en `valores`, una entrada por unidad.
+model ActividadEquipo {
+  id         Int      @id @default(autoincrement())
+  companyId  Int
+  activityId Int
+  /// `EquipoCatalogo.id` si es de la empresa.
+  equipoId   Int?
+  /// Clave del equipo base (`base-3`) si es genérico.
+  equipoBase String?  @db.VarChar(16)
+  familia    String   @db.VarChar(24)
+  /// Copia del nombre al ponerlo: si el catálogo cambia, la actividad no.
+  nombre     String   @db.VarChar(200)
+  cantidad   Int      @default(1)
+  valores    Json     @default("[]")
+  orden      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([activityId])
+  @@index([companyId])
+  @@map("actividad_equipos")
+}

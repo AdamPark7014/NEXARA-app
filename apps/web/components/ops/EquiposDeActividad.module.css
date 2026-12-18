@@ -1,0 +1,105 @@
+.equipos {
+  display: grid;
+  gap: 12px;
+}
+.elegidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.elegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border, rgba(0, 0, 0, 0.12));
+  border-radius: 10px;
+  min-width: 0;
+}
+.elegidoNombre {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.elegidoNombre strong {
+  overflow-wrap: anywhere;
+}
+.elegidoNombre small,
+.resultado small {
+  color: var(--ui-text-muted, inherit);
+  font-size: var(--ui-text-xs, 0.75rem);
+}
+.cantidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cantidad strong {
+  min-width: 2ch;
+  text-align: center;
+}
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+.resultado {
+  display: inline-grid;
+  text-align: left;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border, rgba(0, 0, 0, 0.12));
+  background: var(--ui-surface, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: var(--ui-text-sm, 0.875rem);
+  cursor: pointer;
+  min-height: 40px;
+}
+.resultado:hover:not(:disabled) {
+  border-color: var(--ui-accent, currentColor);
+}
+.resultado:focus-visible {
+  outline: 2px solid var(--ui-accent, currentColor);
+  outline-offset: 2px;
+}
+.nota {
+  margin: 0;
+  color: var(--ui-text-muted, inherit);
+  font-size: var(--ui-text-sm, 0.875rem);
+}
+.error {
+  margin: 0;
+  color: var(--ui-danger, #b42318);
+  font-size: var(--ui-text-sm, 0.875rem);
+}
+.otro {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--ui-border, rgba(0, 0, 0, 0.2));
+}
+.otroCampos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.otroAcciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .elegido {
+    flex-wrap: wrap;
+  }
+}
