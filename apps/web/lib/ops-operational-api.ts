@@ -117,6 +117,19 @@ export function deleteOperationalProject(token: string, id: number) {
   );
 }
 
+/**
+ * Solo Christian: lo comercial que se dio de alta como proyecto (suministros, licencias, equipos) pasa a la parte
+ * comercial del mismo cliente (Operativo › Comercial) con sus actividades, cotizaciones, documentos y reuniones.
+ */
+export function pasarProyectoAComercial(token: string, id: number) {
+  return opsProjectRequest<{
+    ok: boolean;
+    id: number;
+    clienteFinal: { id: number; nombre: string };
+    movidas: { actividades: number; cotizaciones: number; documentos: number; reuniones: number };
+  }>(`operational-projects/${id}/pasar-a-comercial`, token, { method: "POST" }, "No se pudo pasar el proyecto a Comercial");
+}
+
 export type UpdateOperationalProjectPayload = {
   title?: string;
   description?: string;

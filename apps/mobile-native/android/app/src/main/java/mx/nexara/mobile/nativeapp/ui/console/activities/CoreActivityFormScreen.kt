@@ -883,10 +883,11 @@ internal fun ActivityFormPanel(
         if (form.projectMode == k.WITH_PROJECT) {
             PickerField(
                 label = "¿De qué proyecto es?",
-                value = selectedProject?.title,
+                value = selectedProject?.let { ProyectoEtiquetaRules.etiqueta(it.title, it.client?.let { c -> c.name ?: c.nombre ?: c.razonSocial }) },
                 placeholder = "Seleccionar proyecto…",
-                options = activeProjects.filter { form.clientId == null || it.client?.id == form.clientId },
-                optionText = { it.title },
+                // El cliente sale del proyecto: filtrar por él dejaba solo los del ya elegido (Adam, 18-12-2026).
+                options = ProyectoEtiquetaRules.ordenar(activeProjects, if (form.projectId == null) form.clientId else null) { it.client?.id },
+                optionText = { ProyectoEtiquetaRules.etiqueta(it.title, it.client?.let { c -> c.name ?: c.nombre ?: c.razonSocial }) },
                 onPick = { p -> form = form.copy(projectId = p?.id, clientId = p?.client?.id) },
             )
             Gap()

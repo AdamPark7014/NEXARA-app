@@ -92,6 +92,7 @@ import { ligarActividad } from "@/lib/ligar-actividad-api";
 import { expandirPropuestasMultiDia } from "@/lib/asistente-desglose-dias";
 
 import { forcesDespachoOnly } from "@/lib/activity-kinds";
+import { etiquetaProyecto, proyectosPorCliente } from "@/lib/proyecto-etiqueta";
 import type { ActivityKind } from "@/lib/activity-kinds";
 import c from "./comun.module.css";
 import s from "./AsistenteIA.module.css";
@@ -965,9 +966,11 @@ function Contenido({
           const altaNombre = clienteId || pendiente ? null : nombreParaAlta(p, aj, todosLosClientes);
           const clienteNuevo = clienteId ? clientesNuevos.find((x) => x.id === clienteId) : undefined;
           const proyectoId = Number(payload.projectId) || proyectoEfectivo(p, aj);
+          // La misma opción del catálogo (trae el cliente) en lugar de la referencia suelta de la propuesta.
+          const delCatalogo = (x: { id: number; nombre: string }) => opciones?.proyectos?.find((y) => y.id === x.id) ?? x;
           const proyectosLista = [
-            ...(p.proyecto ? [p.proyecto] : []),
-            ...p.proyectoCandidatos,
+            ...(p.proyecto ? [delCatalogo(p.proyecto)] : []),
+            ...p.proyectoCandidatos.map(delCatalogo),
             ...(opciones?.proyectos ?? []),
           ].filter((x, k, arr) => arr.findIndex((y) => y.id === x.id) === k);
           const etapa = etapas[i]?.nombre;
@@ -983,7 +986,8 @@ function Contenido({
           const agendaMal = !compromisoValido(agenda) || Boolean(agenda.dia && agenda.hasta && agenda.hasta < agenda.dia) || ((tipo === "servicio" || tipo === "obra") && !agenda.dia);
           const nombrePersona = personas.find((x) => x.id === responsableId)?.nombre ?? (responsableId === p.responsable?.id ? p.responsable?.nombre : undefined);
           const nombreCliente = pendiente ?? (clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.nombre ?? p.cliente?.nombre : undefined);
-          const nombreProyecto = proyectosLista.find((x) => x.id === proyectoId)?.nombre;
+          const proyectoVisto = proyectosLista.find((x) => x.id === proyectoId);
+          const nombreProyecto = proyectoVisto ? etiquetaProyecto(proyectoVisto) : undefined;
           // Dónde vive al crearla, con lo que hay elegido ahora en la tarjeta (no lo que propuso la IA).
           // En una de las cuatro áreas de Nexara (Adam, 18-12-2026): Operativo, Proyectos, Servicios o Comercial.
           const quedaEn = nombreProyecto
@@ -1294,15 +1298,36 @@ function Contenido({
                           delete copia[i];
                           return copia;
                         });
-                        ajustar(i, { projectId: Number(e.target.value) || null, dia: undefined, hasta: undefined, etapaId: undefined });
+                        // Un proyecto de otro cliente también se puede elegir (Adam, 18-12-2026: «no me deja
+                        // seleccionar Bodega Cuautitlán»): el cliente de la tarjeta pasa a ser el de ese proyecto.
+                        const elegido = Number(e.target.value) || null;
+                        const suCliente = proyectosLista.find((o) => o.id === elegido);
+                        ajustar(i, {
+                          projectId: elegido,
+                          ...(suCliente && "clientId" in suCliente && typeof suCliente.clientId === "number" && suCliente.clientId !== clienteId ? { clientId: suCliente.clientId } : {}),
+                          dia: undefined,
+                          hasta: undefined,
+                          etapaId: undefined,
+                        });
                       }}
                     >
                       <option value="">Elige el proyecto</option>
-                      {proyectosLista.filter((o) => !("clientId" in o) || !clienteId || o.clientId === clienteId).map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.nombre}
-                        </option>
-                      ))}
+                      {(() => {
+                        const { delCliente, otros } = proyectosPorCliente(proyectosLista, clienteId);
+                        const opcion = (o: (typeof proyectosLista)[number]) => (
+                          <option key={o.id} value={o.id}>
+                            {etiquetaProyecto(o)}
+                          </option>
+                        );
+                        if (!otros.length) return delCliente.map(opcion);
+                        if (!delCliente.length) return otros.map(opcion);
+                        return (
+                          <>
+                            <optgroup label="De este cliente">{delCliente.map(opcion)}</optgroup>
+                            <optgroup label="De otros clientes">{otros.map(opcion)}</optgroup>
+                          </>
+                        );
+                      })()}
                     </Select>
                   </Renglon>
                 ) : (

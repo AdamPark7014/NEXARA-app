@@ -14,6 +14,7 @@ import { resolveRequiredCompanyId, companyWhere, requireCompanyId, assertCompany
 import { canDeleteOrDeactivateClient, type ClientActor } from '../ventas/client-permissions.js';
 import { assertPuedeVerCliente, type ActorDelPadron } from '../ventas/client-access.js';
 import { marcarClienteDeProyectoSinFallar } from './cliente-de-proyecto.js';
+import { actividadEnComercial, cierreDelProyecto, motivoParaNoPasar, nombreComercial } from './pasar-a-comercial.js';
 import {
   esEstadoProyecto,
   etiquetaEstadoProyecto,
@@ -863,5 +864,100 @@ export class OperationalProjectsService {
     await this.findById(id, companyId);
     await this.prisma.operationalProject.update({ where: { id }, data: { deletedAt: new Date() } });
     return { ok: true, id };
+  }
+
+  /**
+   * Pasar a Comercial (Adam, 18-12-2026): lo que se dio de alta como proyecto y es comercial (suministro de
+   * consumibles, renovación de licencias, suministro de equipos) se va a la parte comercial del mismo cliente, su
+   * cliente final en Operativo › Comercial, y el proyecto queda cancelado (borrado lógico). Mismo permiso que eliminar.
+   */
+  async pasarAComercial(id: number, actor: ClientActor | null | undefined, companyId?: number | null) {
+    if (!canDeleteOrDeactivateClient(actor)) throw new ForbiddenException(PROJECT_DELETE_FORBIDDEN);
+    const tenantId = requireCompanyId(companyId);
+    const p = this.prisma as any;
+    const proyecto = await p.operationalProject.findFirst({
+      where: { id, companyId: tenantId, deletedAt: null },
+      select: {
+        id: true,
+        title: true,
+        clientId: true,
+        client: { select: { id: true, name: true } },
+        maintenanceContract: { select: { id: true } },
+        _count: {
+          select: {
+            facturas: true,
+            viaticosDestino: true,
+            prestamosVehiculo: true,
+            prestamosHerramienta: true,
+            stockMovements: true,
+          },
+        },
+      },
+    });
+    if (!proyecto) throw new NotFoundException('Proyecto no encontrado');
+    const motivo = motivoParaNoPasar({
+      facturas: proyecto._count.facturas,
+      viaticos: proyecto._count.viaticosDestino,
+      prestamosVehiculo: proyecto._count.prestamosVehiculo,
+      prestamosHerramienta: proyecto._count.prestamosHerramienta,
+      movimientosAlmacen: proyecto._count.stockMovements,
+      contratoMantenimiento: Boolean(proyecto.maintenanceContract),
+    });
+    if (motivo) throw new BadRequestException(motivo);
+
+    const padron = await p.salesClient.findFirst({
+      where: { companyId: tenantId, serviceClientId: proyecto.clientId },
+      orderBy: { id: 'asc' },
+      select: { id: true, name: true },
+    });
+    const nombre = nombreComercial(padron, proyecto.client);
+    if (!nombre) throw new BadRequestException('El proyecto no tiene cliente: elige su cliente antes de pasarlo a Comercial.');
+
+    return this.prisma.$transaction(async (tx: any) => {
+      // Su cliente comercial: el que ya salió del padrón, uno con el mismo nombre, o uno nuevo.
+      let comercial =
+        (padron
+          ? await tx.clienteFinal.findFirst({ where: { companyId: tenantId, origenSalesClientId: padron.id }, orderBy: { id: 'asc' } })
+          : null) ??
+        (await tx.clienteFinal.findFirst({ where: { companyId: tenantId, nombre: { equals: nombre, mode: 'insensitive' } }, orderBy: { id: 'asc' } }));
+      if (!comercial) {
+        comercial = await tx.clienteFinal.create({
+          data: { companyId: tenantId, nombre, origenSalesClientId: padron?.id ?? null, createdById: Number(actor?.id) || null },
+        });
+      } else if (comercial.archivadoAt) {
+        comercial = await tx.clienteFinal.update({ where: { id: comercial.id }, data: { archivadoAt: null } });
+      }
+      // En el padrón, el cliente queda también con su cara comercial.
+      if (padron) {
+        await tx.salesClientSector.upsert({
+          where: { salesClientId_sector: { salesClientId: padron.id, sector: 'COMERCIAL' } },
+          create: { salesClientId: padron.id, sector: 'COMERCIAL', companyId: tenantId },
+          update: {},
+        });
+      }
+      const actividades = await tx.activity.updateMany({
+        where: { companyId: tenantId, projectId: id },
+        data: actividadEnComercial(comercial.id),
+      });
+      const cotizaciones = await tx.cotizacion.updateMany({
+        where: { companyId: tenantId, proyectoId: id },
+        data: { proyectoId: null, clienteFinalId: comercial.id, destino: 'OPERATIVO' },
+      });
+      const documentos = await tx.documento.updateMany({
+        where: { companyId: tenantId, proyectoId: id },
+        data: { proyectoId: null, clienteFinalId: comercial.id, destino: 'OPERATIVO' },
+      });
+      const reuniones = await tx.operationalMeeting.updateMany({
+        where: { companyId: tenantId, projectId: id },
+        data: { projectId: null, clienteFinalId: comercial.id },
+      });
+      await tx.operationalProject.update({ where: { id }, data: cierreDelProyecto(comercial.nombre, new Date()) });
+      return {
+        ok: true,
+        id,
+        clienteFinal: { id: comercial.id, nombre: comercial.nombre },
+        movidas: { actividades: actividades.count, cotizaciones: cotizaciones.count, documentos: documentos.count, reuniones: reuniones.count },
+      };
+    });
   }
 }

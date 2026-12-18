@@ -34,6 +34,8 @@ import {
   type RecordStep,
 } from "@/components/base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import { pasarProyectoAComercial } from "@/lib/ops-operational-api";
+import { getClientPermissions } from "@/lib/sales-api";
 import { gruposVisibles, papelDe } from "@/lib/proyecto-papel";
 import { formatApiError } from "@/lib/erp-api";
 import { leerConflicto } from "@/lib/edicion-simultanea";
@@ -255,6 +257,18 @@ export default function ProyectoDetallePage() {
   const regreso = useRegreso({ href: "/erp/proyectos", label: "Proyectos" });
   const accesoCostos = useAccesoCostos(token);
   const hoy = useMemo(() => hoyISO(), []);
+  /** «Pasar a Comercial»: mismo permiso que eliminar un proyecto (Dirección General). La API vuelve a decidir. */
+  const [puedePasarAComercial, setPuedePasarAComercial] = useState(false);
+  useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    void getClientPermissions(token)
+      .then((r) => vivo && setPuedePasarAComercial(Boolean(r.puedeEliminar)))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
 
   const [pestana, setPestana] = useState<Pestana>("resumen");
   const [proyecto, setProyecto] = useState<ProyectoDetalle | null>(null);
@@ -487,6 +501,29 @@ export default function ProyectoDetallePage() {
           () => cambiarEstado(token, p, accion.hacia, {}, hoy),
           `Proyecto ${ESTADO_PROYECTO_LABEL[accion.hacia].toLowerCase()}.`,
         );
+      },
+    });
+  }
+
+  /**
+   * Adam, 18-12-2026: «un cliente puede tener su parte comercial, que se iría en la sección comercial como un cliente
+   * independiente, y su parte de proyectos». Lo que no es obra se va a la parte comercial del mismo cliente.
+   */
+  function pedirPasarAComercial() {
+    const cliente = p.client?.name ?? "el cliente";
+    setConfirmacion({
+      title: "Pasar a Comercial",
+      message: `«${p.title}» deja de ser proyecto y pasa a la parte comercial de ${cliente} (Operativo › Comercial), con sus actividades, cotizaciones, documentos y reuniones. El proyecto queda cancelado con esa nota en su historial.`,
+      confirmLabel: "Pasar a Comercial",
+      danger: false,
+      fn: async () => {
+        if (!token) return;
+        try {
+          const r = await pasarProyectoAComercial(token, p.id);
+          if (r.clienteFinal?.id) router.push("/erp/operativo?area=comercial");
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "No se pudo pasar el proyecto a Comercial.");
+        }
       },
     });
   }
@@ -808,13 +845,20 @@ export default function ProyectoDetallePage() {
               <SeccionResumen {...seccion} veCostos={veCostos} />
               <ReunionesDelProyecto proyectoId={p.id} token={seccion.token} />
               {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
-              {papel.gestiona && acciones.some((a) => a.peligro) ? (
+              {(papel.gestiona && acciones.some((a) => a.peligro)) || puedePasarAComercial ? (
                 <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">
-                  {acciones.filter((a) => a.peligro).map((a) => (
-                    <Button key={a.hacia} variant="danger-ghost" disabled={ocupado} onClick={() => pedirCambio(a)}>
-                      {a.etiqueta}
+                  {puedePasarAComercial ? (
+                    <Button variant="secondary" disabled={ocupado} onClick={pedirPasarAComercial}>
+                      Pasar a Comercial
                     </Button>
-                  ))}
+                  ) : null}
+                  {papel.gestiona
+                    ? acciones.filter((a) => a.peligro).map((a) => (
+                        <Button key={a.hacia} variant="danger-ghost" disabled={ocupado} onClick={() => pedirCambio(a)}>
+                          {a.etiqueta}
+                        </Button>
+                      ))
+                    : null}
                 </div>
               ) : null}
             </>

@@ -359,7 +359,7 @@ struct CoreActivityFormView: View {
                     Picker("Proyecto", selection: $projectId) {
                         Text("Seleccionar proyecto…").tag(Int?.none)
                         ForEach(activeProjects) { project in
-                            Text(project.title).tag(Int?.some(project.id))
+                            Text(ProyectoEtiquetaRules.etiqueta(titulo: project.title, cliente: project.clientName)).tag(Int?.some(project.id))
                         }
                     }
                     LabeledContent("Cliente", value: selectedProject.map { $0.clientName.isEmpty ? "—" : $0.clientName } ?? "Automático")

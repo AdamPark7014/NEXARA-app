@@ -128,7 +128,7 @@ export type PropuestaActividad = {
   payload: Record<string, unknown>;
 };
 
-export type ProyectoOpcion = Referencia & { clientId: number };
+export type ProyectoOpcion = Referencia & { clientId: number; /** API anterior al 18-12: no viene. */ clienteNombre?: string | null };
 
 /** Sucursal registrada: el lugar de la tarjeta se elige de aquí o se escribe libre. */
 export type SucursalOpcion = Referencia & {

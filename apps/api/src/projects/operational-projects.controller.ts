@@ -176,6 +176,17 @@ export class OperationalProjectsController {
     return this.operationalProjectsService.setActive(id, true, user, companyId);
   }
 
+  /** Pasar a Comercial (Adam, 18-12-2026): lo comercial dado de alta como proyecto va al cliente comercial. Solo Christian. */
+  @Post(':id/pasar-a-comercial')
+  @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.ACTIVITIES_MANAGE] })
+  pasarAComercial(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: any,
+  ) {
+    return this.operationalProjectsService.pasarAComercial(id, user, companyId);
+  }
+
   /** Eliminar (borrado lógico: las actividades conservan su historial): solo Christian. */
   @Delete(':id')
   @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.ACTIVITIES_MANAGE] })

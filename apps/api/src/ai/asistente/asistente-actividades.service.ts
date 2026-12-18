@@ -140,7 +140,8 @@ export class AsistenteActividadesService {
         clientes: catalogos.clientes
           .map((c) => ({ id: c.id, nombre: c.name }))
           .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-        proyectos: catalogos.proyectos.map((p) => ({ id: p.id, nombre: p.title, clientId: p.clientId })),
+        // Con el nombre del cliente: «Gestión de vigilancia» sola no dice de quién es (Adam, 18-12-2026).
+        proyectos: catalogos.proyectos.map((p) => ({ id: p.id, nombre: p.title, clientId: p.clientId, clienteNombre: p.clientName || null })),
         sucursales: catalogos.sucursales.map((s) => ({
           id: s.id,
           nombre: s.name,

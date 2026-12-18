@@ -41,6 +41,7 @@ import {
 } from "@/lib/herramientas-checklist";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
+import { etiquetaProyecto, proyectosPorCliente } from "@/lib/proyecto-etiqueta";
 import { desglosarPorDias, MENSAJE_UN_SOLO_DIA, type DiaDesglose } from "@/lib/actividad-un-solo-dia";
 import {
   activitySubmitLabel,
@@ -1610,11 +1611,26 @@ export default function OpsActivityForm({
                         }}
                       >
                         <option value="">Seleccionar proyecto…</option>
-                        {activeProjects
-                          .filter((p) => !form.clientId || String(p.client.id) === form.clientId)
-                          .map((project) => (
-                            <option key={project.id} value={project.id}>{project.title}</option>
-                          ))}
+                        {(() => {
+                          // El cliente sale del proyecto: filtrar por él dejaba ver solo los del proyecto ya elegido y
+                          // no se podía cambiar a otro (Adam, 18-12-2026: «no me deja seleccionar Bodega Cuautitlán»).
+                          // Con cliente y sin proyecto, los de ese cliente van primero; los demás siguen a la mano.
+                          const { delCliente, otros } = proyectosPorCliente(
+                            activeProjects,
+                            form.clientId && !form.projectId ? Number(form.clientId) : null,
+                          );
+                          const opcion = (project: (typeof activeProjects)[number]) => (
+                            <option key={project.id} value={project.id}>{etiquetaProyecto(project)}</option>
+                          );
+                          if (!otros.length) return delCliente.map(opcion);
+                          if (!delCliente.length) return otros.map(opcion);
+                          return (
+                            <>
+                              <optgroup label="De este cliente">{delCliente.map(opcion)}</optgroup>
+                              <optgroup label="De otros clientes">{otros.map(opcion)}</optgroup>
+                            </>
+                          );
+                        })()}
                       </Select>
                     </Field>
                     <Field label="Cliente">
