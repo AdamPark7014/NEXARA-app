@@ -1,4 +1,5 @@
-import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { asignoYQuiereAprobar, direccionCierra } from '../viaticos/autorizan-viaticos.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -320,6 +321,8 @@ export class GestionViaticosService {
         montoSolicitado: true,
         approvalStep: true,
         fechaSolicitud: true,
+        origen: true,
+        asignadoPorId: true,
         User: { select: { nombre: true, avatarUrl: true } },
       },
       take: 80,
@@ -332,11 +335,18 @@ export class GestionViaticosService {
         ? await this.reglasAprobacion.cadena('viaticos', this.num(v.montoSolicitado), companyId, v.fechaSolicitud)
         : null;
       const paso = cadena?.origen === 'reglas' ? cadena.chain[v.approvalStep ?? 0] : null;
+      const step = v.approvalStep ?? 0;
+      // Quien asignó el viático no lo revisa; lo asignado lo cierra dirección desde el principio (Adam, 18-12-2026).
+      const asignado = v.origen === 'ASIGNACION' && v.asignadoPorId != null;
+      const leTocaPorPaso = paso
+        ? actor.roleKey === paso.role
+        : step === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo';
       filas.push({
         clave: `via:${v.id}`,
-        puedeRevisar: actor.isSuperAdmin || (paso
-          ? actor.roleKey === paso.role
-          : v.approvalStep === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo'),
+        puedeRevisar:
+          actor.isSuperAdmin ||
+          (!asignoYQuiereAprobar(v, actor, actor.roleKey) &&
+            (leTocaPorPaso || direccionCierra(actor.roleKey, step, asignado && step === 0))),
         urgencia: 'viatico',
         titulo: paso ? `Viático por autorizar (${paso.label})` : v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
         resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(v.montoSolicitado)} · ${v.motivo || 'sin motivo'}`,
