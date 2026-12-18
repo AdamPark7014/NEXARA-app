@@ -59,10 +59,25 @@ class InicioCifrasRulesTest {
         assertEquals(3, o.porRevisar)
         assertEquals(1, o.vanTarde)
         assertEquals(mapOf("PROYECTO" to 1, "SERVICIO" to 0, "TRASLADO" to 1, "TAREA" to 1), o.porTipo)
+        // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.
         val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o)!!
-        assertEquals(listOf("actividades", "por revisar", "van tarde"), cifras.map { it.etiqueta })
-        assertEquals(InicioCifrasRules.Tono.ALERTA, cifras[1].tono)
+        assertEquals(listOf("tareas", "traslados", "van tarde"), cifras.map { it.etiqueta })
+        assertEquals(listOf(1, 1, 1), cifras.map { it.valor })
         assertEquals(InicioCifrasRules.Tono.PELIGRO, cifras[2].tono)
+        // Con el resumen del módulo, las tareas son las abiertas de Operativo.
+        val r = InicioCifrasRules.deResumen(mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto(tareasAbiertas = 7))
+        assertEquals(7, InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o, r)!![0].valor)
+    }
+
+    @Test
+    fun comercialCuentaClientesFinalesVentasYProspectos() {
+        assertNull(InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.COMERCIAL, null, null, null, null))
+        val r = InicioCifrasRules.deResumen(
+            mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto(comercialAbiertas = 4, clientesFinales = 12, prospectos = null),
+        )
+        val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.COMERCIAL, null, null, null, r)!!
+        assertEquals(listOf("clientes finales", "ventas abiertas", "prospectos"), cifras.map { it.etiqueta })
+        assertEquals(listOf(12, 4, 0), cifras.map { it.valor })
     }
 
     @Test

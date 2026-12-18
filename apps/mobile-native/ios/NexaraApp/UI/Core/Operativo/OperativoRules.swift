@@ -23,7 +23,8 @@ enum OperativoRules {
     /// oficina (en el teléfono, las tareas; actividades y traslados están en Actividades). Comercial: clientes
     /// finales y ventas, sin traslados.
     enum Area: String, CaseIterable {
-        case interna = "Interna"
+        /// En la web el área es `interna`, pero se rotula «Operativo», como su tarjeta del Inicio (18-12-2026).
+        case interna = "Operativo"
         case comercial = "Comercial"
 
         var vistas: [Vista] {
@@ -35,6 +36,19 @@ enum OperativoRules {
     }
 
     static func area(de v: Vista) -> Area { Area.allCases.first { $0.vistas.contains(v) } ?? .interna }
+
+    /// El área que pidió la tarjeta del Inicio que abrió Operativo (Comercial u Operativo). La pantalla la toma una
+    /// vez al abrir y la borra; sin tarjeta (lanzadera, menú) se queda en Tareas.
+    static var areaPedida: Area?
+
+    /// Lo que abre cada tarjeta del Inicio dentro de Operativo; nil = no es de este módulo.
+    static func area(deTarjeta v: ModulosRules.Vertiente) -> Area? {
+        switch v {
+        case .comercial: return .comercial
+        case .operativo: return .interna
+        case .proyectos, .servicios: return nil
+        }
+    }
 
     private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 

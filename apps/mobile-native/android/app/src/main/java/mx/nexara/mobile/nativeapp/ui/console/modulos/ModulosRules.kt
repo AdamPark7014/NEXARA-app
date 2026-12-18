@@ -165,14 +165,15 @@ object ModulosRules {
     // ── Vertientes (reestructura por vertientes, 12-12-2026) ─────────────────
 
     /**
-     * Las tres vertientes del negocio (Adam: «3 módulos grandotes: proyectos, servicios, operaciones»). Mientras
-     * llegan sus pantallas propias, cada una abre el módulo que hoy guarda ese trabajo y su frase dice lo que hay hoy.
-     * Mismas reglas que la web (`apps/web/lib/inicio-cuadros.ts`).
+     * Las cuatro áreas de Nexara (Adam, 18-12-2026: «son 4 puntos, no 3, es proyectos, servicios, comercial y
+     * operativo»). Cada una abre el módulo que guarda ese trabajo; Comercial y Operativo abren el módulo Operativo en su
+     * área. Mismas frases y orden que la web (`apps/web/lib/inicio-cuadros.ts`).
      */
     enum class Vertiente(val titulo: String, val frase: String) {
-        PROYECTOS("Proyectos", "Obra, planeación y cierre"),
-        SERVICIOS("Servicios", "Clientes y sucursales"),
-        OPERATIVO("Operativo", "Actividades y tareas"),
+        PROYECTOS("Proyectos", "Obra, instalaciones, CCTV, planeación, cronología y cierre"),
+        SERVICIOS("Servicios", "Clientes de servicio y sus sucursales"),
+        COMERCIAL("Comercial", "Clientes que solo piden suministro de equipo"),
+        OPERATIVO("Operativo", "Lo interno: tareas, traslados y lo administrativo, sin cliente"),
     }
 
     /** Un cuadro grande: la vertiente y el módulo que abre (`null` = la pestaña Actividades). */
@@ -194,6 +195,8 @@ object ModulosRules {
         return buildList {
             proyectos?.let { add(CuadroVertiente(Vertiente.PROYECTOS, it)) }
             servicios?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
+            // Comercial vive dentro del módulo Operativo (área Comercial): sin ese módulo no hay dónde abrirlo.
+            operativo?.let { add(CuadroVertiente(Vertiente.COMERCIAL, it)) }
             if (operativo != null) add(CuadroVertiente(Vertiente.OPERATIVO, operativo))
             else if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
         }
@@ -207,12 +210,14 @@ object ModulosRules {
 
     /**
      * El color de cada vertiente, el mismo de la web (13-12-2026): Proyectos azul (`--m-proyectos`), Servicios violeta
-     * (`--m-asistencia`) y Operativo tierra (`--m-almacen`) de `apps/web/app/ui-v2.scss`. En oscuro, como la web,
+     * (`--m-asistencia`), Comercial azul acero (`--m-clientes`, 18-12) y Operativo tierra (`--m-almacen`) de
+     * `apps/web/app/ui-v2.scss`. En oscuro, como la web,
      * 12 % más negro.
      */
     fun colorDeVertiente(v: Vertiente): Long = when (v) {
         Vertiente.PROYECTOS -> 0xFF0680B8
         Vertiente.SERVICIOS -> 0xFF7A68BA
+        Vertiente.COMERCIAL -> 0xFF4D75C1
         Vertiente.OPERATIVO -> 0xFFB05E2A
     }
 

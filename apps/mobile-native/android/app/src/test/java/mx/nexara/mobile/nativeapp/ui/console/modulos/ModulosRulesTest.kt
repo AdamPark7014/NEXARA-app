@@ -121,16 +121,23 @@ class ModulosRulesTest {
     }
 
     @Test
-    fun quienLlevaProyectosYClientesVeLasTresVertientesYNoSeRepitenAbajo() {
+    fun quienLlevaProyectosYClientesVeLasCuatroAreasYNoSeRepitenAbajo() {
         val v = ModulosRules.vertientes(todos, tieneActividades = true)
+        // Mismo orden y frases que la web (18-12-2026).
         assertEquals(
-            listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.OPERATIVO),
+            listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.COMERCIAL, ModulosRules.Vertiente.OPERATIVO),
             v.map { it.vertiente },
         )
-        // Servicios y Operativo abren sus módulos nuevos; Clientes queda abajo.
+        assertEquals("Clientes que solo piden suministro de equipo", ModulosRules.Vertiente.COMERCIAL.frase)
+        assertEquals("Lo interno: tareas, traslados y lo administrativo, sin cliente", ModulosRules.Vertiente.OPERATIVO.frase)
+        // Comercial y Operativo abren el módulo Operativo, cada una en su área; Clientes queda abajo.
         assertEquals(
-            listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, CoreExtraModule.OPERATIVO.key),
+            listOf(CoreExtraModule.PROYECTOS.key, CoreExtraModule.SERVICIOS.key, CoreExtraModule.OPERATIVO.key, CoreExtraModule.OPERATIVO.key),
             v.map { it.modulo?.clave },
+        )
+        assertEquals(
+            listOf(null, null, mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules.Area.COMERCIAL, mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules.Area.INTERNA),
+            v.map { mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules.areaDeTarjeta(it.vertiente) },
         )
         val abajo = ModulosRules.sinVertientes(todos, v).map { it.clave }
         assertFalse(CoreExtraModule.PROYECTOS.key in abajo)

@@ -206,6 +206,7 @@ struct ModulosView: View {
         let cifras = modelo.cifrasVertientes[cuadro.vertiente]
         return Button {
             NxHaptics.tick()
+            OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
             if let modulo = cuadro.modulo {
                 destino = destinoDe(modulo)
             } else {

@@ -580,14 +580,19 @@ final class ModulosRulesTests: XCTestCase {
 
     // MARK: Vertientes
 
-    func testQuienLlevaProyectosYClientesVeLasTresVertientesYNoSeRepitenAbajo() {
+    func testQuienLlevaProyectosYClientesVeLasCuatroAreasYNoSeRepitenAbajo() {
         let v = ModulosRules.vertientes(visibles: todos, tieneActividades: true)
-        XCTAssertEqual(v.map { $0.vertiente }, [.proyectos, .servicios, .operativo])
-        // Servicios y Operativo abren sus módulos nuevos; Clientes queda abajo.
+        // Mismo orden y frases que la web (18-12-2026).
+        XCTAssertEqual(v.map { $0.vertiente }, [.proyectos, .servicios, .comercial, .operativo])
+        XCTAssertEqual(ModulosRules.Vertiente.comercial.frase, "Clientes que solo piden suministro de equipo")
+        XCTAssertEqual(ModulosRules.Vertiente.operativo.frase, "Lo interno: tareas, traslados y lo administrativo, sin cliente")
+        // Comercial y Operativo abren el módulo Operativo, cada una en su área; Clientes queda abajo.
         XCTAssertEqual(
             v.map { $0.modulo?.clave },
-            [CoreExtraModule.proyectos.rawValue, CoreExtraModule.servicios.rawValue, CoreExtraModule.operativo.rawValue]
+            [CoreExtraModule.proyectos.rawValue, CoreExtraModule.servicios.rawValue, CoreExtraModule.operativo.rawValue, CoreExtraModule.operativo.rawValue]
         )
+        XCTAssertEqual(v.map { OperativoRules.area(deTarjeta: $0.vertiente) }, [nil, nil, .comercial, .interna])
+        XCTAssertEqual(v[2].icono, "cart")
         let abajo = claves(ModulosRules.sinVertientes(visibles: todos, vertientes: v))
         XCTAssertFalse(abajo.contains(CoreExtraModule.proyectos.rawValue))
         XCTAssertFalse(abajo.contains(CoreExtraModule.servicios.rawValue))

@@ -6,6 +6,7 @@ struct OperativoResumen: Decodable {
     var comercialAbiertas: Int?
     var tareasAbiertas: Int?
     var clientesFinales: Int?
+    var prospectos: Int?
 }
 
 struct OperativoRef: Decodable, Hashable {

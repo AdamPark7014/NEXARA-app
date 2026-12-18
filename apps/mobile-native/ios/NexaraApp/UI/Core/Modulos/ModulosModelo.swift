@@ -111,12 +111,15 @@ final class ModulosModelo: ObservableObject {
             ? (try? await ServiciosRepository.shared.panel()) : nil
         async let tablero: TeamBoardResponse? = vertientes.contains(.operativo)
             ? (try? await CoreRepository.shared.teamBoard()) : nil
-        let (p, s, t) = await (proyectos, panel, tablero)
+        async let resumen: OperativoResumen? = vertientes.contains(.comercial)
+            ? (try? await OperativoRepository.shared.resumen()) : nil
+        let (p, s, t, r) = await (proyectos, panel, tablero, resumen)
         if Task.isCancelled { return }
         var nuevas = cifrasVertientes
         if let p { nuevas[.proyectos] = CifrasDeVertientes.proyectos(p) }
         if let s, let cifras = CifrasDeVertientes.servicios(s) { nuevas[.servicios] = cifras }
-        if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t) }
+        if let t { nuevas[.operativo] = CifrasDeVertientes.operativo(t, tareasAbiertas: r?.tareasAbiertas) }
+        if let r { nuevas[.comercial] = CifrasDeVertientes.comercial(r) }
         cifrasVertientes = nuevas
     }
 

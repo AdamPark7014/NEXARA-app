@@ -40,7 +40,14 @@ final class CifrasDeVertientesTests: XCTestCase {
         ]}
         """#)
         let cifras = CifrasDeVertientes.operativo(tablero)
-        XCTAssertEqual(cifras.linea, "3 abiertas · 3 por revisar · 1 van tarde")
+        // Operativo cuenta lo interno, como la web: tareas, traslados y lo que va tarde.
+        XCTAssertEqual(cifras.linea, "1 tarea · 1 traslado · 1 van tarde")
         XCTAssertEqual(cifras.detalle, "Proyecto 1 · Traslado 1 · Interna 1")
+        XCTAssertEqual(CifrasDeVertientes.operativo(tablero, tareasAbiertas: 7).linea, "7 tareas · 1 traslado · 1 van tarde")
+    }
+
+    func testComercialCuentaClientesFinalesVentasYProspectos() {
+        let r = OperativoResumen(comercialAbiertas: 4, tareasAbiertas: nil, clientesFinales: 12, prospectos: nil)
+        XCTAssertEqual(CifrasDeVertientes.comercial(r).linea, "12 clientes finales · 4 ventas abiertas · 0 prospectos")
     }
 }

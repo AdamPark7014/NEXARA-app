@@ -51,6 +51,13 @@ class OperativoViewModel(app: Application) : AndroidViewModel(app) {
     private var arrancado = false
 
     fun arrancar() {
+        // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
+        OperativoRules.areaPedida?.let { area ->
+            OperativoRules.areaPedida = null
+            if (OperativoRules.areaDe(_state.value.vista) != area) {
+                if (arrancado) cambiarVista(area.vistas.first()) else _state.update { it.copy(vista = area.vistas.first()) }
+            }
+        }
         if (arrancado) return
         arrancado = true
         cargarVista(refresco = false)

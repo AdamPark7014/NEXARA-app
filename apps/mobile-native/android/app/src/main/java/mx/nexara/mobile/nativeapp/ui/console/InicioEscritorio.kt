@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.R
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.modulos.icono
+import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
+import mx.nexara.mobile.nativeapp.data.console.OperativoRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
@@ -353,12 +355,18 @@ internal fun InicioDeCuadros(
             }
         }
         if (vertientes.isNotEmpty()) {
-            // Las tres tarjetas del mismo alto aunque una etiqueta ocupe dos renglones («tickets abiertos»).
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
-                vertientes.forEach { (cuadro, tinta) ->
-                    CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+            // Las tarjetas del mismo alto aunque una etiqueta ocupe dos renglones («tickets abiertos»). Cuatro van de dos
+            // en dos: en una tableta, cuatro en fila cortarían las frases.
+            val porFila = if (vertientes.size > 3) 2 else 3
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                vertientes.chunked(porFila).forEach { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+                        fila.forEach { (cuadro, tinta) ->
+                            CuadroGrande(cuadro, tinta, cifras(cuadro.vertiente), onClick = { onVertiente(cuadro) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                        }
+                        repeat(porFila - fila.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
-                repeat(3 - vertientes.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -402,7 +410,7 @@ private fun CuadroGrande(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            NxMosaico(tinta, cuadro.modulo?.icono() ?: Icons.Outlined.TaskAlt, lado = 64.dp)
+            NxMosaico(tinta, cuadro.icono(), lado = 64.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(v.frase, fontSize = 14.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -551,11 +559,14 @@ internal fun InicioDeEscritorio(
         titulo = InicioEscritorioRules.titulo(ahora.hour, nombre),
         fecha = InicioEscritorioRules.fecha(ahora.toLocalDate()),
         vertientes = vertientes.map { it to ModulosRules.tintaDeVertiente(it, oscuro) },
-        onVertiente = { cuadro -> cuadro.modulo?.let(onModulo) ?: onPestana(ConsoleRoutes.Activities) },
+        onVertiente = { cuadro ->
+            OperativoRules.areaPedida = OperativoRules.areaDeTarjeta(cuadro.vertiente)
+            cuadro.modulo?.let(onModulo) ?: onPestana(ConsoleRoutes.Activities)
+        },
         mosaicos = mosaicos,
         frase = InicioCifrasRules.fraseDelDia(datos.decidir),
         chips = chips,
-        cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo) },
+        cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo, datos.resumen) },
     )
 }
 
@@ -564,6 +575,7 @@ internal data class DatosDeInicio(
     val proyectos: InicioCifrasRules.Proyectos? = null,
     val servicios: InicioCifrasRules.Servicios? = null,
     val operativo: InicioCifrasRules.Operativo? = null,
+    val resumen: InicioCifrasRules.Resumen? = null,
     val asistencia: InicioCifrasRules.Asistencia? = null,
     val decidir: Int? = null,
 )
@@ -583,6 +595,10 @@ private fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>): DatosDeInicio 
             if (ModulosRules.Vertiente.SERVICIOS in cuadros) launch {
                 val panel = runCatching { ServiciosRepository(app).panel() }.getOrNull()
                 datos = datos.copy(servicios = InicioCifrasRules.deServicios(panel))
+            }
+            if (ModulosRules.Vertiente.COMERCIAL in cuadros) launch {
+                val r = runCatching { OperativoRepository(app).resumen() }.getOrNull()
+                datos = datos.copy(resumen = InicioCifrasRules.deResumen(r))
             }
             if (ModulosRules.Vertiente.OPERATIVO in cuadros) launch {
                 val pizarra = runCatching { CoreActivitiesRepository(app).board() }.getOrNull()

@@ -30,12 +30,18 @@ enum CifrasDeVertientes {
         return Cifras(linea: partes.joined(separator: " · "))
     }
 
-    static func operativo(_ tablero: TeamBoardResponse) -> Cifras {
+    /// Comercial (18-12-2026), del resumen del módulo Operativo: «12 clientes finales · 4 ventas abiertas · 0 prospectos».
+    static func comercial(_ r: OperativoResumen) -> Cifras {
+        let c = r.clientesFinales ?? 0, v = r.comercialAbiertas ?? 0, p = r.prospectos ?? 0
+        return Cifras(linea: "\(c) \(c == 1 ? "cliente final" : "clientes finales") · \(v) \(v == 1 ? "venta abierta" : "ventas abiertas") · \(p) \(p == 1 ? "prospecto" : "prospectos")")
+    }
+
+    /// Operativo cuenta lo interno, como la web desde el 18-12: tareas (las abiertas del módulo si llegan), traslados
+    /// y lo que va tarde; el detalle sigue diciendo cuántas hay de cada tipo.
+    static func operativo(_ tablero: TeamBoardResponse, tareasAbiertas: Int? = nil) -> Cifras {
         var unicas: [Int: TeamBoardOpenActivity] = [:]
         var orden: [Int] = []
-        var porRevisar = 0
         for u in tablero.users {
-            porRevisar += u.enEsperaAprobacion ?? 0
             for a in u.openActivities ?? [] where unicas[a.id] == nil {
                 unicas[a.id] = a
                 orden.append(a.id)
@@ -50,8 +56,10 @@ enum CifrasDeVertientes {
             guard let n = porTipo[t], n > 0 else { return nil }
             return "\(t.etiqueta) \(n)"
         }.joined(separator: " · ")
+        let tareas = tareasAbiertas ?? porTipo[.tarea] ?? 0
+        let traslados = porTipo[.traslado] ?? 0
         return Cifras(
-            linea: "\(abiertas.count) \(abiertas.count == 1 ? "abierta" : "abiertas") · \(porRevisar) por revisar · \(tarde) van tarde",
+            linea: "\(tareas) \(tareas == 1 ? "tarea" : "tareas") · \(traslados) \(traslados == 1 ? "traslado" : "traslados") · \(tarde) van tarde",
             detalle: detalle.isEmpty ? nil : detalle
         )
     }

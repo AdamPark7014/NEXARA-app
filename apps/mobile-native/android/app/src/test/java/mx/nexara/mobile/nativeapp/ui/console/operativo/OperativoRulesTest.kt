@@ -63,6 +63,8 @@ class OperativoRulesTest {
     @Test
     fun dosAreasComoLaWeb() {
         org.junit.Assert.assertEquals(OperativoRules.Area.INTERNA, OperativoRules.areaDe(OperativoRules.Vista.TAREAS))
+        // El área interna se rotula «Operativo», como su tarjeta del Inicio.
+        org.junit.Assert.assertEquals("Operativo", OperativoRules.Area.INTERNA.etiqueta)
         org.junit.Assert.assertEquals(OperativoRules.Area.COMERCIAL, OperativoRules.areaDe(OperativoRules.Vista.PROSPECTOS))
         org.junit.Assert.assertEquals(
             listOf("Clientes", "Ventas", "Prospectos"),

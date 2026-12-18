@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Search
@@ -60,6 +61,7 @@ import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
+import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -164,6 +166,7 @@ fun ModulosScreen(
         vertientes = vertientes,
         onAbrirVertiente = { c ->
             haptics.tick()
+            OperativoRules.areaPedida = OperativoRules.areaDeTarjeta(c.vertiente)
             c.modulo?.let(onAbrir) ?: onAbrirActividades()
         },
     )
@@ -393,7 +396,8 @@ private fun NxThemeOscuro(): Boolean = NxTheme.colors.isDark
 // ── Piezas ──────────────────────────────────────────────────────────────────
 
 /** El ícono del cuadro grande: el de su módulo y, para Operativo, la palomita de las tareas. */
-private fun ModulosRules.CuadroVertiente.icono() = modulo?.icono() ?: Icons.Outlined.TaskAlt
+internal fun ModulosRules.CuadroVertiente.icono() =
+    if (vertiente == ModulosRules.Vertiente.COMERCIAL) Icons.Outlined.ShoppingCart else modulo?.icono() ?: Icons.Outlined.TaskAlt
 
 /** Vertiente: un renglón grande de lado a lado con su mosaico de 48, el nombre y qué hay dentro. */
 @Composable

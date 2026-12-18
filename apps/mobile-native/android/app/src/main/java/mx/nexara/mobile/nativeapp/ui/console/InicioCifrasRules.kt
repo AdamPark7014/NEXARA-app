@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
+import mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.ServiciosPanelDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
@@ -18,6 +19,13 @@ object InicioCifrasRules {
     data class Operativo(val actividades: Int, val porRevisar: Int, val vanTarde: Int, val porTipo: Map<String, Int>)
     data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
     data class Asistencia(val presentes: Int, val total: Int)
+
+    /** El resumen del módulo Operativo (`operativo/resumen`): tareas abiertas y lo de Comercial. */
+    data class Resumen(val tareasAbiertas: Int?, val clientesFinales: Int, val ventasAbiertas: Int, val prospectos: Int)
+
+    fun deResumen(r: OperativoResumenDto?): Resumen? = r?.let {
+        Resumen(it.tareasAbiertas, it.clientesFinales ?: 0, it.comercialAbiertas ?: 0, it.prospectos ?: 0)
+    }
 
     enum class Tono { NORMAL, ALERTA, PELIGRO }
     data class Cifra(val valor: Int, val etiqueta: String, val tono: Tono = Tono.NORMAL)
@@ -63,7 +71,7 @@ object InicioCifrasRules {
     }
 
     /** Las tres cifras de un cuadro grande, con las mismas etiquetas y tonos que la web; `null` sin datos. */
-    fun cifrasDe(v: ModulosRules.Vertiente, p: Proyectos?, s: Servicios?, o: Operativo?): List<Cifra>? = when (v) {
+    fun cifrasDe(v: ModulosRules.Vertiente, p: Proyectos?, s: Servicios?, o: Operativo?, r: Resumen? = null): List<Cifra>? = when (v) {
         ModulosRules.Vertiente.PROYECTOS -> p?.let {
             listOf(
                 Cifra(it.enObra, "en obra"),
@@ -74,12 +82,16 @@ object InicioCifrasRules {
         ModulosRules.Vertiente.SERVICIOS -> s?.let {
             listOf(Cifra(it.clientes, "clientes"), Cifra(it.ticketsAbiertos, "tickets abiertos"), Cifra(it.anteriores, "anteriores"))
         }
+        // Como la web desde el 18-12: lo interno cuenta tareas y traslados, no todas las actividades del equipo.
         ModulosRules.Vertiente.OPERATIVO -> o?.let {
             listOf(
-                Cifra(it.actividades, "actividades"),
-                Cifra(it.porRevisar, "por revisar", if (it.porRevisar > 0) Tono.ALERTA else Tono.NORMAL),
+                Cifra(r?.tareasAbiertas ?: it.porTipo["TAREA"] ?: 0, "tareas"),
+                Cifra(it.porTipo["TRASLADO"] ?: 0, "traslados"),
                 Cifra(it.vanTarde, "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
             )
+        }
+        ModulosRules.Vertiente.COMERCIAL -> r?.let {
+            listOf(Cifra(it.clientesFinales, "clientes finales"), Cifra(it.ventasAbiertas, "ventas abiertas"), Cifra(it.prospectos, "prospectos"))
         }
     }
 

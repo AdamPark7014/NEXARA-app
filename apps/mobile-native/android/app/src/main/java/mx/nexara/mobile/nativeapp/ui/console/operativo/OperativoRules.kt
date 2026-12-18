@@ -26,11 +26,26 @@ object OperativoRules {
      * prospectos, sin traslados.
      */
     enum class Area(val etiqueta: String, val vistas: List<Vista>) {
-        INTERNA("Interna", listOf(Vista.TAREAS)),
+        /** En la web el área es `interna`, pero se rotula «Operativo», como su tarjeta del Inicio (18-12-2026). */
+        INTERNA("Operativo", listOf(Vista.TAREAS)),
         COMERCIAL("Comercial", listOf(Vista.CLIENTES, Vista.COMERCIAL, Vista.PROSPECTOS)),
     }
 
     fun areaDe(v: Vista): Area = Area.entries.first { v in it.vistas }
+
+    /**
+     * El área que pidió la tarjeta del Inicio que abrió Operativo (Comercial u Operativo). La pantalla la toma una vez
+     * al abrir y la borra; sin tarjeta (lanzadera, menú) se queda en el área que ya tenía.
+     */
+    @Volatile
+    var areaPedida: Area? = null
+
+    /** Lo que abre cada tarjeta del Inicio dentro de Operativo; null = no es de este módulo. */
+    fun areaDeTarjeta(v: mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente): Area? = when (v) {
+        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente.COMERCIAL -> Area.COMERCIAL
+        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.Vertiente.OPERATIVO -> Area.INTERNA
+        else -> null
+    }
 
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 

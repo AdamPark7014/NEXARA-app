@@ -50,6 +50,8 @@ final class OperativoRulesTests: XCTestCase {
 
     func testDosAreasComoLaWeb() {
         XCTAssertEqual(OperativoRules.area(de: .tareas), .interna)
+        // El área interna se rotula «Operativo», como su tarjeta del Inicio.
+        XCTAssertEqual(OperativoRules.Area.interna.rawValue, "Operativo")
         XCTAssertEqual(OperativoRules.area(de: .comercial), .comercial)
         XCTAssertEqual(OperativoRules.Area.comercial.vistas.map(\.rawValue), ["Clientes", "Ventas"])
         for v in OperativoRules.Vista.allCases {

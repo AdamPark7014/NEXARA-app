@@ -320,19 +320,27 @@ struct InicioEscritorioView<Resumen: View>: View {
         }
     }
 
+    /// Cuatro tarjetas van de dos en dos: en un iPad, cuatro en fila cortarían las frases.
     private var cuadrosGrandes: some View {
-        HStack(alignment: .top, spacing: 16) {
-            ForEach(vertientes) { cuadro in
-                CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente]) {
-                    NxHaptics.tick()
-                    if let modulo = cuadro.modulo { camino.append(destino(de: modulo)) } else { onActividades() }
+        let porFila = vertientes.count > 3 ? 2 : 3
+        let filas = stride(from: 0, to: vertientes.count, by: porFila).map { Array(vertientes[$0..<min($0 + porFila, vertientes.count)]) }
+        return VStack(spacing: 16) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(fila) { cuadro in
+                        CuadroGrandeEscritorio(cuadro: cuadro, cifras: modelo.cifrasVertientes[cuadro.vertiente]) {
+                            NxHaptics.tick()
+                            OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
+                            if let modulo = cuadro.modulo { camino.append(destino(de: modulo)) } else { onActividades() }
+                        }
+                    }
+                    ForEach(0..<max(0, porFila - fila.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    }
                 }
-            }
-            ForEach(0..<max(0, 3 - vertientes.count), id: \.self) { _ in
-                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var cuadricula: some View {

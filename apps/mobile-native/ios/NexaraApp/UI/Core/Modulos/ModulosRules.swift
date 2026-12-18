@@ -450,11 +450,11 @@ enum ModulosRules {
 
     // MARK: Vertientes (reestructura por vertientes, 12-12-2026)
 
-    /// Las tres vertientes del negocio (Adam: «3 módulos grandotes: proyectos, servicios, operaciones»). Mientras
-    /// llegan sus pantallas propias, cada una abre el módulo que hoy guarda ese trabajo y su frase dice lo que hay hoy.
-    /// Mismas reglas que la web (`apps/web/lib/inicio-cuadros.ts`) y que Android (`ModulosRules.vertientes`).
+    /// Las cuatro áreas de Nexara (Adam, 18-12-2026: «son 4 puntos, no 3, es proyectos, servicios, comercial y
+    /// operativo»). Cada una abre el módulo que guarda ese trabajo; Comercial y Operativo abren el módulo Operativo en
+    /// su área. Mismas frases y orden que la web (`apps/web/lib/inicio-cuadros.ts`) y que Android.
     enum Vertiente: String, CaseIterable, Identifiable {
-        case proyectos, servicios, operativo
+        case proyectos, servicios, comercial, operativo
 
         var id: String { rawValue }
 
@@ -462,15 +462,17 @@ enum ModulosRules {
             switch self {
             case .proyectos: return "Proyectos"
             case .servicios: return "Servicios"
+            case .comercial: return "Comercial"
             case .operativo: return "Operativo"
             }
         }
 
         var frase: String {
             switch self {
-            case .proyectos: return "Obra, planeación y cierre"
-            case .servicios: return "Clientes y sucursales"
-            case .operativo: return "Actividades y tareas"
+            case .proyectos: return "Obra, instalaciones, CCTV, planeación, cronología y cierre"
+            case .servicios: return "Clientes de servicio y sus sucursales"
+            case .comercial: return "Clientes que solo piden suministro de equipo"
+            case .operativo: return "Lo interno: tareas, traslados y lo administrativo, sin cliente"
             }
         }
     }
@@ -481,14 +483,15 @@ enum ModulosRules {
         let modulo: Modulo?
 
         var id: String { vertiente.rawValue }
-        /// SF Symbol del cuadro: el de su módulo y, para Operativo, la palomita de las tareas.
-        var icono: String { modulo?.icono ?? "checkmark.square" }
+        /// SF Symbol del cuadro: el carrito para Comercial, el de su módulo y, para Operativo sin módulo, la palomita.
+        var icono: String { vertiente == .comercial ? "cart" : (modulo?.icono ?? "checkmark.square") }
         /// El color de la web (13-12-2026): Proyectos azul (`--m-proyectos`), Servicios violeta (`--m-asistencia`)
         /// y Operativo tierra (`--m-almacen`), como Android `ModulosRules.colorDeVertiente`.
         var tinta: NxTinta {
             switch vertiente {
             case .proyectos: return NxTintas.deWeb(0x0680B8)
             case .servicios: return NxTintas.deWeb(0x7A68BA)
+            case .comercial: return NxTintas.deWeb(0x4D75C1)
             case .operativo: return NxTintas.deWeb(0xB05E2A)
             }
         }
@@ -508,6 +511,8 @@ enum ModulosRules {
         var salida: [CuadroVertiente] = []
         if let proyectos { salida.append(CuadroVertiente(vertiente: .proyectos, modulo: proyectos)) }
         if let servicios { salida.append(CuadroVertiente(vertiente: .servicios, modulo: servicios)) }
+        // Comercial vive dentro del módulo Operativo (área Comercial): sin ese módulo no hay dónde abrirlo.
+        if let operativo { salida.append(CuadroVertiente(vertiente: .comercial, modulo: operativo)) }
         if let operativo {
             salida.append(CuadroVertiente(vertiente: .operativo, modulo: operativo))
         } else if tieneActividades {

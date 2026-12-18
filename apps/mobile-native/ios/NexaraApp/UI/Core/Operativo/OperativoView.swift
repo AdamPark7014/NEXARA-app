@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Operativo en el iPhone (reestructura 14-12) — Android `OperativoScreen`. Lo de la oficina que no es de un proyecto
-/// ni de un servicio: área Interna (Tareas) y área Comercial (Clientes y Ventas), lo vencido arriba y «Nueva tarea» en dos toques. Dar de alta
+/// ni de un servicio: área Operativo (Tareas) y área Comercial (Clientes y Ventas), lo vencido arriba y «Nueva tarea» en dos toques. Dar de alta
 /// clientes y actividades comerciales se queda en la web; aquí se consulta y se llama.
 struct OperativoView: View {
     @State private var vista: OperativoRules.Vista = .tareas
@@ -67,7 +67,18 @@ struct OperativoView: View {
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
-        .task { if tareas == nil { await cargar() } }
+        .task {
+            // La tarjeta Comercial u Operativo del Inicio pide su área; se toma una sola vez.
+            if let area = OperativoRules.areaPedida {
+                OperativoRules.areaPedida = nil
+                if OperativoRules.area(de: vista) != area, let primera = area.vistas.first {
+                    vista = primera
+                    await cargarSiFalta()
+                    return
+                }
+            }
+            if tareas == nil { await cargar() }
+        }
         .sheet(isPresented: $nueva) {
             NuevaTareaSheet(hoy: hoy) { aviso = nil; tareas = nil; Task { await cargar() } }
         }
