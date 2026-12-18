@@ -39,6 +39,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
@@ -103,7 +105,14 @@ fun ViaticosScreen(
     val actual = pestanas.getOrElse(pestana) { pestanas.first() }
     val enEquipo = actual == Pestana.EQUIPO
     val enMesa = actual == Pestana.MESA
-    val lista = if (enEquipo) state.delEquipo else state.mios
+    // Bandeja de quien aprueba (tanda 4): cuatro cifras y chips sobre lo del equipo.
+    var filtroEquipo by remember { mutableStateOf(ViaticosBandejaRules.Filtro.TODAS) }
+    val bandeja = enEquipo && state.puedeAutorizar
+    val lista = when {
+        bandeja -> ViaticosBandejaRules.filtrar(state.delEquipo, filtroEquipo, state.puedeAutorizar)
+        enEquipo -> state.delEquipo
+        else -> state.mios
+    }
     var vistaMesa by remember { mutableStateOf(MesaViaticosRules.Vista.BANDEJA) }
     var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
 
@@ -174,6 +183,34 @@ fun ViaticosScreen(
                     }
                 }
 
+                if (bandeja && state.delEquipo.isNotEmpty()) {
+                    item(key = "bandeja-cifras") {
+                        val cifras = ViaticosBandejaRules.cifras(state.delEquipo, state.puedeAutorizar, NxFormat.hoyMexico())
+                        NxMetricStrip(
+                            items = ViaticosBandejaRules.metricas(cifras),
+                            seleccion = filtroEquipo.name.takeIf { filtroEquipo != ViaticosBandejaRules.Filtro.TODAS },
+                            onSelect = { clave ->
+                                ViaticosBandejaRules.Filtro.entries.firstOrNull { it.name == clave }?.let { f ->
+                                    filtroEquipo = if (filtroEquipo == f) ViaticosBandejaRules.Filtro.TODAS else f
+                                }
+                            },
+                        )
+                    }
+                    item(key = "bandeja-chips") {
+                        NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
+                            ViaticosBandejaRules.Filtro.entries.forEach { f ->
+                                NxFilterPill(
+                                    label = f.etiqueta,
+                                    count = if (f == ViaticosBandejaRules.Filtro.TODAS) null
+                                    else ViaticosBandejaRules.cuantos(state.delEquipo, f, state.puedeAutorizar).takeIf { it > 0 },
+                                    selected = filtroEquipo == f,
+                                    onClick = { filtroEquipo = f },
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (state.loading && state.vacio) {
                     item { NxSkeletonList(itemCount = 4, itemHeight = 96.dp) }
                 }
@@ -188,7 +225,13 @@ fun ViaticosScreen(
 
                 if (!state.loading && lista.isEmpty()) {
                     item {
-                        if (enEquipo) {
+                        if (bandeja && state.delEquipo.isNotEmpty()) {
+                            NxEmptyState(
+                                title = ViaticosBandejaRules.vacio(filtroEquipo),
+                                subtitle = "Prueba con otro filtro.",
+                                icon = IconosModulo.Viaticos,
+                            )
+                        } else if (enEquipo) {
                             // La acción de la pantalla es el botón flotante (con lista o sin ella): el vacío
                             // solo explica, sin un segundo botón.
                             NxEmptyState(

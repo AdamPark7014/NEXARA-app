@@ -15,8 +15,8 @@ class ModulosRulesTest {
 
     @Test
     fun haceDoceModulosYSusClavesNoSeRepiten() {
-        assertEquals(17, ModulosRules.CATALOGO.size)
-        assertEquals(17, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
+        assertEquals(18, ModulosRules.CATALOGO.size)
+        assertEquals(18, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
         CoreExtraModule.entries.forEach { assertNotNull("${it.label} no está en la lanzadera", ModulosRules.porClave(it.key)) }
     }
 

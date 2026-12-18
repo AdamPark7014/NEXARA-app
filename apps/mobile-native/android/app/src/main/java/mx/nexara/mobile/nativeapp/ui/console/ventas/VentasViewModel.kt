@@ -49,7 +49,13 @@ data class VentasUiState(
  */
 class VentasViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = VentasRepository(app.applicationContext)
-    private val _state = MutableStateFlow(VentasUiState())
+    // Dirección y externas no prospectan: abren viendo al equipo (web 71740c6).
+    private val _state = MutableStateFlow(
+        VentasUiState(
+            vista = runCatching { mx.nexara.mobile.nativeapp.data.AuthRepository(app.applicationContext).loadSession() }.getOrNull()
+                .let { u -> VentasRules.vistaInicial(mx.nexara.mobile.nativeapp.access.PlatformAccounts.sinActividades(u?.email, u?.roleKey)) },
+        ),
+    )
     val state: StateFlow<VentasUiState> = _state
     private var arrancado = false
     private var carga: Job? = null

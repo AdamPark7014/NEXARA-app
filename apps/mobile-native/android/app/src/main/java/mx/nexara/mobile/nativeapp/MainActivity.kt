@@ -92,8 +92,12 @@ class MainActivity : FragmentActivity() {
                         // cancelaba el sistema y la app se quedaba en el candado sin aviso: «trabada».
                         activity.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
                         isUnlocking = true
-                        val ok = AppLock.authenticate(activity)
-                        isUnlocking = false
+                        // Si el efecto se cancela a media huella, el botón «Desbloquear» no se queda muerto.
+                        val ok = try {
+                            AppLock.authenticate(activity)
+                        } finally {
+                            isUnlocking = false
+                        }
                         if (ok) {
                             AppLock.clearBackground(activity)
                             locked = false
@@ -111,10 +115,12 @@ class MainActivity : FragmentActivity() {
                             }
                             override fun onActivityStarted(a: android.app.Activity) {
                                 if (a !== activity) return
-                                if (
-                                    authRepo.loadSession() != null &&
-                                    AppLock.shouldLockAfterBackground(activity)
-                                ) {
+                                if (authRepo.loadSession() == null) return
+                                if (locked) {
+                                    // Ya estaba con candado (salió mientras se lo pedía y el sistema canceló la huella):
+                                    // al volver se vuelve a pedir solo, sin dejar el candado esperando un toque.
+                                    if (!isUnlocking) unlockAttempt++
+                                } else if (AppLock.shouldLockAfterBackground(activity)) {
                                     locked = true
                                 }
                             }

@@ -140,6 +140,7 @@ fun ViaticoDetalleScreen(
             }
 
             item { Encabezado(viatico) }
+            item(key = "cadena") { CadenaDelViatico(ViaticoCadenaRules.cadena(viatico)) }
             item { BloqueImportes(viatico) }
             item {
                 BloqueReparto(

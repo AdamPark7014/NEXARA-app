@@ -29,6 +29,9 @@ object VentasRules {
     }
 
     /** «Sin dueño» solo en prospectos (toda oportunidad nace con quien la lleva); «Equipo» solo a quien lo ve. */
+    /** Dirección y externas (sin actividades propias) abren en el equipo; el resto, en lo suyo. */
+    fun vistaInicial(soloSupervisa: Boolean): Vista = if (soloSupervisa) Vista.EQUIPO else Vista.MIOS
+
     fun vistas(seccion: Seccion, veEquipo: Boolean): List<Vista> = buildList {
         add(Vista.MIOS)
         if (seccion == Seccion.PROSPECTOS) add(Vista.SIN_DUENO)

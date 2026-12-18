@@ -55,6 +55,9 @@ object CoreKeys {
      */
     const val VENTAS = "erp-ventas"
 
+    /** Documentos (`/erp/documentos`): cartas, oficios e informes con la portada de las cotizaciones. */
+    const val DOCUMENTOS = "erp-documentos"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

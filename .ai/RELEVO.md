@@ -2014,6 +2014,17 @@
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
 
+## 2026-12-17 21:30 México · 2026-12-18 03:30 UTC — Android ronda 13: paridad con los 87 (hilo «Llevar la app Android a 10», nube)
+
+- Adam (tarjeta «Sí, súbelo a main», 03:28 UTC). Compilado y probado en la laptop (clon r13, 1,927 pruebas, 0 fallas).
+- Desempeño por semana/mes + Atención a solicitudes (`ui/console/desempeno`, API `desempeno`, `desempeno/atencion`); el menú «Desempeño» abre `/erp/desempeno`.
+- Módulo Documentos `erp-documentos` (`ui/console/documentos`): lista por destino, estado, búsqueda; borrador, vista previa PDF, emitir, eliminar.
+- Ficha de proyecto › Resumen: Cronología por día, Para cerrar, Equipo y su papel, Dinero (`GET costos/proyectos/:id`, sale solo si la API deja) — `ProyectoResumenRules`.
+- Viáticos › Equipo: cuatro cifras + chips (`ViaticosBandejaRules`) y cadena de aprobación en el detalle (`ViaticoCadenaRules`).
+- Barrido 71740c6: perfil sin checador para externas; Ventas abre en «Equipo» para quien solo supervisa.
+- Candado: si se sale con el candado puesto, al volver se pide solo; `isUnlocking` con finally.
+- No en Play aún. 1.5.4 (29) frenada por la declaración de servicios en primer plano (cámara/micrófono): en curso.
+
 ## Turno claude-code - 27-11-2026: datos fuera del repo
 
 - Pedido de Adam: salieron listas de personas (auditoria de organigrama, usuarios retirados, jefes) y un revisor de cuentas de prueba; copias locales en `C:\dev\secrets\nexara\datos-fuera-del-repo-2026-11-25`. `nexara.sh` ya no trae `cleanup-users`, `delete-ghost-users` ni `audit-users`.

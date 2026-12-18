@@ -50,6 +50,9 @@ class CoreExtrasRepository(context: Context) {
     suspend fun expedienteProyecto(id: Long): ProyectoExpedienteDto =
         withContext(Dispatchers.IO) { api.expedienteProyecto(id) }
 
+    suspend fun costosProyecto(id: Long): mx.nexara.mobile.nativeapp.data.api.CostosProyectoDto =
+        withContext(Dispatchers.IO) { api.costosProyecto(id) }
+
     suspend fun cambiarEstadoProyecto(
         id: Long,
         estado: String,

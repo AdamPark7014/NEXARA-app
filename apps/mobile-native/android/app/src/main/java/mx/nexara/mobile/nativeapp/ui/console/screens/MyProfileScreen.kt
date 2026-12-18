@@ -363,7 +363,8 @@ fun MyProfileScreen(
             (sinChecador || !delegacionesEstado.cargando)
         val conFirma = sinChecador || puedeDelegar
         // Posición del bloque «Mis datos» (hero + accesos + resumen; la semana y la firma van después), para llevar ahí a «Completar».
-        val conSemana = !sinChecador && !user.isClient && !user.isBranchUser
+        // Las externas (Tere, Liz) tampoco checan (Adam, 17-12-2026): sin su semana de checadas.
+        val conSemana = !sinChecador && !PlatformAccounts.esExterna(user.email, user.roleKey) && !user.isClient && !user.isBranchUser
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
         val indiceDatos = 2 + (if (conResumen) 1 else 0)
 
@@ -384,6 +385,7 @@ fun MyProfileScreen(
             item {
                 ProfileCoreSummary(
                     state = profileState,
+                    checa = !PlatformAccounts.esExterna(user.email, user.roleKey),
                     brand = Brand,
                     sub = Sub,
                     slate = Slate,
@@ -685,6 +687,8 @@ private fun hhmmMexico(iso: String?): String? = iso?.takeIf { it.isNotBlank() }?
 @Composable
 private fun ProfileCoreSummary(
     state: MyProfileUiState,
+    /** Las externas (Tere, Liz) no checan: sin control de acceso ni asistencia de hoy. */
+    checa: Boolean = true,
     brand: Color,
     sub: Color,
     slate: Color,
@@ -730,43 +734,45 @@ private fun ProfileCoreSummary(
             ProfileInfoRow("Departamento", state.departmentName ?: "—", brand, sub)
             ProfileInfoRow("Rol", state.roleName ?: "—", brand, sub)
             ProfileInfoRow("Nº de empleado", state.acsEmployeeNumber, brand, sub)
-            ProfileInfoRow("Control de acceso", state.integraStatusLabel, brand, sub)
-            if (state.identity?.status == "linked" && state.integraLinkedName.isNotEmpty()) {
-                ProfileInfoRow("Nombre", state.integraLinkedName, brand, sub)
-            }
+            if (checa) {
+                ProfileInfoRow("Control de acceso", state.integraStatusLabel, brand, sub)
+                if (state.identity?.status == "linked" && state.integraLinkedName.isNotEmpty()) {
+                    ProfileInfoRow("Nombre", state.integraLinkedName, brand, sub)
+                }
 
-            HorizontalDivider()
+                HorizontalDivider()
 
-            Text("Acceso y asistencia (hoy)", fontWeight = FontWeight.SemiBold, color = slate)
-            val erp = state.hybrid?.erp
-            val acs = state.hybrid?.acs
-            if (erp?.checkIn != null) {
-                ProfileInfoRow("Entrada", hhmmMexico(erp.checkIn) ?: "—", brand, sub)
-                hhmmMexico(erp.checkOut)?.let { ProfileInfoRow("Salida", it, brand, sub) }
-            } else {
-                ProfileInfoRow("Checador de la app", "Sin entrada", brand, sub)
-            }
-            if (acs?.firstAt != null) {
-                ProfileInfoRow("Pases en puertas", "${acs.passes ?: 0} pases", brand, sub)
-                ProfileInfoRow("Puerta", acs.firstDoor ?: "puerta", brand, sub)
-                ProfileInfoRow("Hora", hhmmMexico(acs.firstAt) ?: "—", brand, sub)
-            } else if (state.identity?.status == "linked") {
-                ProfileInfoRow("Pases en puertas", "Sin pases hoy", brand, sub)
-            } else {
-                ProfileInfoRow("Pases en puertas", "Sin vincular", brand, sub)
-            }
-            Text(
-                "El checador de la app es el que cuenta para tu nómina.",
-                style = MaterialTheme.typography.bodySmall,
-                color = sub,
-            )
-            if (state.identity?.status != "linked") {
+                Text("Acceso y asistencia (hoy)", fontWeight = FontWeight.SemiBold, color = slate)
+                val erp = state.hybrid?.erp
+                val acs = state.hybrid?.acs
+                if (erp?.checkIn != null) {
+                    ProfileInfoRow("Entrada", hhmmMexico(erp.checkIn) ?: "—", brand, sub)
+                    hhmmMexico(erp.checkOut)?.let { ProfileInfoRow("Salida", it, brand, sub) }
+                } else {
+                    ProfileInfoRow("Checador de la app", "Sin entrada", brand, sub)
+                }
+                if (acs?.firstAt != null) {
+                    ProfileInfoRow("Pases en puertas", "${acs.passes ?: 0} pases", brand, sub)
+                    ProfileInfoRow("Puerta", acs.firstDoor ?: "puerta", brand, sub)
+                    ProfileInfoRow("Hora", hhmmMexico(acs.firstAt) ?: "—", brand, sub)
+                } else if (state.identity?.status == "linked") {
+                    ProfileInfoRow("Pases en puertas", "Sin pases hoy", brand, sub)
+                } else {
+                    ProfileInfoRow("Pases en puertas", "Sin vincular", brand, sub)
+                }
                 Text(
-                    // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
-                    "Pide a RH que vincule tu número de empleado con el control de acceso.",
+                    "El checador de la app es el que cuenta para tu nómina.",
                     style = MaterialTheme.typography.bodySmall,
                     color = sub,
                 )
+                if (state.identity?.status != "linked") {
+                    Text(
+                        // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
+                        "Pide a RH que vincule tu número de empleado con el control de acceso.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = sub,
+                    )
+                }
             }
         }
     }

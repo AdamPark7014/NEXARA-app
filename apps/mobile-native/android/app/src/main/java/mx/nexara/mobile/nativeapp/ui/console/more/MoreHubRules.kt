@@ -22,7 +22,7 @@ object MoreHubRules {
     }
 
     fun seccionDe(modulo: CoreExtraModule): Seccion = when (modulo) {
-        CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS -> Seccion.CLIENTES_OBRA
+        CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS, CoreExtraModule.SERVICIOS, CoreExtraModule.OPERATIVO, CoreExtraModule.VENTAS, CoreExtraModule.DOCUMENTOS -> Seccion.CLIENTES_OBRA
         CoreExtraModule.APROBACIONES, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
         CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.REUNIONES -> Seccion.RECURSOS
         CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
@@ -47,7 +47,7 @@ object MoreHubRules {
         CoreExtraModule.COTIZACIONES ->
             if (rol.direccion) "Revisa, aprueba y abre el PDF" else "Folio, PDF y envío"
         CoreExtraModule.PROYECTOS -> "Fechas, avance y equipo"
-        CoreExtraModule.KPIS_EQUIPO -> "Cumplimiento y horas del equipo"
+        CoreExtraModule.KPIS_EQUIPO -> "Contra lo planeado, por semana o mes"
         CoreExtraModule.APROBACIONES -> "Esperan tu aprobación"
         CoreExtraModule.REUNIONES -> "Actas y acuerdos que te tocan"
         CoreExtraModule.ALMACEN -> when {
@@ -75,6 +75,7 @@ object MoreHubRules {
         CoreExtraModule.SERVICIOS -> "Tus tickets: entrada, salida y fotos"
         CoreExtraModule.OPERATIVO -> "Tareas de oficina y clientes finales"
         CoreExtraModule.VENTAS -> "Tus prospectos y tu embudo"
+        CoreExtraModule.DOCUMENTOS -> "Cartas, oficios e informes"
     }
 
     /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */

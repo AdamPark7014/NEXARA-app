@@ -90,6 +90,8 @@ data class ProyectoDetalleUiState(
     val planeacion: ProyectoPlaneacionDto? = null,
     /** Flujo del prospecto al cierre (3.1) y diseños con su actividad (3.16). Igual: opcional. */
     val expediente: ProyectoExpedienteDto? = null,
+    /** «Dinero del proyecto»: solo si la API deja ver costos (si contesta 403, la tarjeta no sale). */
+    val dinero: mx.nexara.mobile.nativeapp.data.api.CostosProyectoDto? = null,
 )
 
 class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
@@ -114,6 +116,9 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             runCatching { repo.expedienteProyecto(id) }.onSuccess { r -> _state.update { it.copy(expediente = r) } }
+        }
+        viewModelScope.launch {
+            runCatching { repo.costosProyecto(id) }.onSuccess { r -> _state.update { it.copy(dinero = r) } }
         }
         viewModelScope.launch {
             try {
@@ -258,6 +263,35 @@ fun ProyectoDetalleScreen(
                                 }
                             }
                             item(key = "resumen") { Resumen(p) }
+                            // Tarjetas de la maqueta (tanda 2): cronología por día, para cerrar, equipo y dinero.
+                            val diaHoy = java.time.LocalDate.parse(hoy)
+                            val crono = ProyectoResumenRules.cronologia(p.activities.orEmpty(), diaHoy, p.title)
+                            if (crono.dias.isNotEmpty()) {
+                                item(key = "cronologia-dia") {
+                                    CronologiaPorDia(
+                                        crono = crono,
+                                        hoy = diaHoy,
+                                        onVerTodos = { seccionNombre = ProyectoDetalleRules.Seccion.ACTIVIDADES.name },
+                                    )
+                                }
+                            }
+                            if (!ProyectoDetalleRules.cerrado(p.status)) {
+                                item(key = "para-cerrar") {
+                                    ParaCerrarTarjeta(ProyectoResumenRules.paraCerrar(p, diaHoy)) { ir ->
+                                        seccionNombre = when (ir) {
+                                            ProyectoResumenRules.Ir.REQUERIMIENTOS -> ProyectoDetalleRules.Seccion.REQUERIMIENTOS
+                                            ProyectoResumenRules.Ir.ACTIVIDADES -> ProyectoDetalleRules.Seccion.ACTIVIDADES
+                                            ProyectoResumenRules.Ir.DOCUMENTOS -> ProyectoDetalleRules.Seccion.DOCUMENTOS
+                                        }.name
+                                    }
+                                }
+                            }
+                            item(key = "equipo-papel") {
+                                EquipoYSuPapel(ProyectoResumenRules.equipo(p))
+                            }
+                            state.dinero?.let { d ->
+                                item(key = "dinero") { DineroDelProyecto(ProyectoResumenRules.dinero(d)) }
+                            }
                             ProyectoPlanRules.textoFechaEsperada(state.planeacion?.fechaEsperada)?.let { texto ->
                                 item(key = "fecha-esperada") {
                                     MoreTarjeta { Text(texto, fontSize = 14.sp, color = NxUi.Fg2) }

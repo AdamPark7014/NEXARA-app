@@ -89,7 +89,6 @@ import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioViewModel
 import mx.nexara.mobile.nativeapp.ui.console.inicio.MiniReproductor
 import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenScreen
-import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
@@ -191,6 +190,7 @@ internal object ConsoleRoutes {
     const val Servicios = "console/servicios"
     const val Operativo = "console/operativo"
     const val Ventas = "console/ventas"
+    const val Documentos = "console/documentos"
     const val ReunionDetalle = "console/reuniones/{id}"
 
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
@@ -278,6 +278,7 @@ internal object ConsoleRoutes {
         CoreExtraModule.SERVICIOS -> Servicios
         CoreExtraModule.OPERATIVO -> Operativo
         CoreExtraModule.VENTAS -> Ventas
+        CoreExtraModule.DOCUMENTOS -> Documentos
     }
 
     /**
@@ -641,6 +642,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Servicios -> "Servicios"
         ConsoleRoutes.Operativo -> "Operativo"
         ConsoleRoutes.Ventas -> "Ventas"
+        ConsoleRoutes.Documentos -> "Documentos"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
         ConsoleRoutes.Almacen -> "Almacén"
         ConsoleRoutes.Herramientas -> "Herramientas"
@@ -1084,7 +1086,7 @@ fun ConsoleNavHost(
             // Los tres de solo consulta. Cada uno comprueba su permiso igual que
             // el resto de «Más»: sin el módulo en el rol, de vuelta a la casa.
             nxComposable(ConsoleRoutes.KpisEquipo, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.KPIS_EQUIPO in extras) KpisEquipoScreen()
+                if (CoreExtraModule.KPIS_EQUIPO in extras) mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoScreen()
             }
             nxComposable(ConsoleRoutes.Proyectos, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.PROYECTOS in extras) {
@@ -1120,6 +1122,9 @@ fun ConsoleNavHost(
                         onAbrirProyecto = { id -> navController.navigate(ConsoleRoutes.proyectoDetalle(id)) { launchSingleTop = true } },
                     )
                 }
+            }
+            nxComposable(ConsoleRoutes.Documentos, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.DOCUMENTOS in extras) mx.nexara.mobile.nativeapp.ui.console.documentos.DocumentosScreen()
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()

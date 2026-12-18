@@ -1,0 +1,157 @@
+package mx.nexara.mobile.nativeapp.ui.console.viaticos
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.roundToLong
+import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+
+/**
+ * La bandeja de quien aprueba viáticos (maqueta aprobada, tanda 4), sin Android (`ViaticosBandejaRulesTest`):
+ * las cuatro cifras y los chips «Te tocan · Falta comprobar · Comprobadas». Espejo de `apps/web/lib/viaticos-bandeja.ts`.
+ * «Te toca» es lo que esta pantalla ya deja autorizar: «Pendiente» para quien puede aprobar.
+ */
+object ViaticosBandejaRules {
+    private val MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
+    private val MESES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    private const val AVISO = 0xFFB45309
+
+    enum class Filtro(val etiqueta: String) {
+        TODAS("Todas"),
+        TE_TOCAN("Te tocan"),
+        FALTA_COMPROBAR("Falta comprobar"),
+        COMPROBADAS("Comprobadas"),
+    }
+
+    private fun conTicket(v: ViaticoDto) = !v.ticketEvidenciaUrl.isNullOrBlank()
+
+    private fun dia(iso: String?): LocalDate? = iso?.let {
+        runCatching { Instant.parse(it).atZone(MEXICO).toLocalDate() }.getOrNull()
+            ?: runCatching { LocalDate.parse(it.take(10)) }.getOrNull()
+    }
+
+    /** Lo apunta solo el traslado: categoría TRANSPORTE y motivo «Pasaje de …». */
+    fun esPasajeDeTraslado(v: ViaticoDto): Boolean =
+        v.categoria == "TRANSPORTE" && v.motivo?.trimStart()?.startsWith("pasaje de ", ignoreCase = true) == true
+
+    fun pasa(v: ViaticoDto, f: Filtro, puedeAprobar: Boolean): Boolean = when (f) {
+        Filtro.TE_TOCAN -> puedeAprobar && v.estatus == "Pendiente"
+        Filtro.FALTA_COMPROBAR -> (v.estatus == "Aprobado" || v.estatus == "Pagado") && !conTicket(v)
+        Filtro.COMPROBADAS -> v.estatus != "Rechazado" && conTicket(v)
+        Filtro.TODAS -> true
+    }
+
+    fun filtrar(lista: List<ViaticoDto>, f: Filtro, puedeAprobar: Boolean): List<ViaticoDto> = lista.filter { pasa(it, f, puedeAprobar) }
+
+    fun cuantos(lista: List<ViaticoDto>, f: Filtro, puedeAprobar: Boolean): Int = lista.count { pasa(it, f, puedeAprobar) }
+
+    data class Cifras(
+        val esperan: Int,
+        val porComprobar: Double,
+        val comprobadoMes: Double,
+        val mes: String,
+        val pasajesHoy: Double,
+        val trasladosHoy: Int,
+    )
+
+    fun cifras(lista: List<ViaticoDto>, puedeAprobar: Boolean, hoy: LocalDate): Cifras {
+        val esperan = cuantos(lista, Filtro.TE_TOCAN, puedeAprobar)
+        val porComprobar = lista.filter { pasa(it, Filtro.FALTA_COMPROBAR, puedeAprobar) }.sumOf { it.montoSolicitado ?: 0.0 }
+        // La API no manda cuándo se comprobó: el mes se lee de la solicitud, como en la web.
+        val comprobadoMes = lista
+            .filter { pasa(it, Filtro.COMPROBADAS, puedeAprobar) && dia(it.fechaSolicitud)?.let { d -> d.year == hoy.year && d.month == hoy.month } == true }
+            .sumOf { (it.montoComprobado?.takeIf { m -> m != 0.0 }) ?: it.montoSolicitado ?: 0.0 }
+        val pasajes = lista.filter { esPasajeDeTraslado(it) && it.estatus != "Rechazado" && dia(it.fechaSolicitud) == hoy }
+        return Cifras(
+            esperan = esperan,
+            porComprobar = porComprobar,
+            comprobadoMes = comprobadoMes,
+            mes = MESES[hoy.monthValue - 1],
+            pasajesHoy = (pasajes.sumOf { it.montoSolicitado ?: 0.0 } * 100).roundToLong() / 100.0,
+            trasladosHoy = pasajes.size,
+        )
+    }
+
+    private fun pesos(v: Double) = Dinero.pesos((v * 100).roundToLong())
+
+    /** Las cuatro celdas; tocar una aplica su chip (la de pasajes no filtra). */
+    fun metricas(c: Cifras): List<NxMetric> = listOf(
+        NxMetric(
+            clave = Filtro.TE_TOCAN.name,
+            etiqueta = "Te toca aprobar",
+            valor = c.esperan.toString(),
+            pista = if (c.esperan == 0) "Nada esperando" else "Esperan tu visto bueno",
+            color = if (c.esperan > 0) AVISO else null,
+        ),
+        NxMetric(clave = Filtro.FALTA_COMPROBAR.name, etiqueta = "Falta comprobar", valor = pesos(c.porComprobar), pista = "Aprobado sin ticket"),
+        NxMetric(clave = Filtro.COMPROBADAS.name, etiqueta = "Comprobado en ${c.mes}", valor = pesos(c.comprobadoMes), pista = "Con ticket"),
+        NxMetric(
+            clave = "pasajes",
+            etiqueta = "Pasajes de hoy",
+            valor = pesos(c.pasajesHoy),
+            pista = when (c.trasladosHoy) {
+                0 -> "Sin traslados hoy"
+                1 -> "1 traslado"
+                else -> "${c.trasladosHoy} traslados"
+            },
+        ),
+    )
+
+    fun vacio(f: Filtro): String = when (f) {
+        Filtro.TODAS -> "Tu equipo no tiene viáticos."
+        Filtro.TE_TOCAN -> "Nada espera tu aprobación."
+        Filtro.FALTA_COMPROBAR -> "Todo lo aprobado ya trae su ticket."
+        Filtro.COMPROBADAS -> "Todavía no hay viáticos comprobados."
+    }
+}
+
+/**
+ * La cadena de un viático (maqueta, tanda 4): lo pidió → coordinación (Liz) → dirección (Christian) → depósito →
+ * comprobación. Del estatus que ya manda la API y, si el rastro trae quién aprobó, su nombre. Espejo de
+ * `apps/web/lib/viatico-cadena.ts`.
+ */
+object ViaticoCadenaRules {
+    enum class EstadoPaso { HECHO, ACTUAL, PENDIENTE, RECHAZADO }
+
+    data class Paso(val id: String, val etiqueta: String, val estado: EstadoPaso)
+
+    private fun primerNombre(n: String?): String = n?.trim()?.split(Regex("\\s+"))?.firstOrNull().orEmpty()
+
+    /** Los nombres de quien aprobó, en orden; tolera un rastro que no sea lista. */
+    fun firmas(rastro: Any?): List<String?> = (rastro as? List<*>).orEmpty().mapNotNull { e ->
+        val m = e as? Map<*, *> ?: return@mapNotNull null
+        val accion = m["action"]?.toString().orEmpty()
+        if (Regex("aprob|approve", RegexOption.IGNORE_CASE).containsMatchIn(accion)) m["userName"]?.toString() ?: "" else null
+    }
+
+    fun cadena(v: ViaticoDto): List<Paso> {
+        val st = v.estatus ?: "Pendiente"
+        val nivel = when (st) {
+            "Pendiente" -> 1
+            "Aprobado_Coordinador" -> 2
+            "Aprobado" -> 3
+            "Pagado" -> 4
+            else -> 0
+        }
+        val firmas = firmas(v.approvalTrail)
+        val quien = primerNombre(v.usuario?.nombre)
+        val base = listOf(
+            "pidio" to (if (quien.isNotEmpty()) "Lo pidió $quien" else "Solicitud"),
+            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { "Coordinación" },
+            "direccion" to primerNombre(firmas.getOrNull(1)).ifEmpty { "Dirección" },
+            "deposito" to "Depósito",
+            "comprobacion" to "Comprobación",
+        )
+        if (st == "Rechazado") {
+            val donde = (v.approvalStep ?: 0).coerceIn(0, 1) + 1
+            return base.mapIndexed { i, (id, e) ->
+                Paso(id, e, if (i < donde) EstadoPaso.HECHO else if (i == donde) EstadoPaso.RECHAZADO else EstadoPaso.PENDIENTE)
+            }
+        }
+        val actual = if (nivel == 4 && !v.ticketEvidenciaUrl.isNullOrBlank()) 5 else nivel
+        return base.mapIndexed { i, (id, e) ->
+            Paso(id, e, if (i < actual) EstadoPaso.HECHO else if (i == actual) EstadoPaso.ACTUAL else EstadoPaso.PENDIENTE)
+        }
+    }
+}

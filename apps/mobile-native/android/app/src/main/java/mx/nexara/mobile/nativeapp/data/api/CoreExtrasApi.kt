@@ -48,6 +48,9 @@ interface CoreExtrasApi {
     @GET("proyectos/{id}/expediente")
     suspend fun expedienteProyecto(@Path("id") id: Long): ProyectoExpedienteDto
 
+    @GET("costos/proyectos/{id}")
+    suspend fun costosProyecto(@Path("id") id: Long): CostosProyectoDto
+
     /** Pide `activities.manage`. Cancelar exige motivo; contesta el proyecto ya cambiado. */
     @PATCH("proyectos/{id}/estado")
     suspend fun cambiarEstadoProyecto(
@@ -301,6 +304,8 @@ data class ProyectoPersonaDto(
     val nombre: String? = null,
     val email: String? = null,
     val avatarUrl: String? = null,
+    /** Solo en los miembros del equipo. */
+    val puesto: String? = null,
 )
 
 data class ProyectoClienteDto(
@@ -463,12 +468,16 @@ data class ProyectoRequerimientoDto(
     val status: String? = null,
     val dueDate: String? = null,
     val responsable: ProyectoPersonaDto? = null,
+    val completedAt: String? = null,
 )
 
 data class ProyectoMiembroDto(
     val id: Long? = null,
+    val userId: Long? = null,
     val rolEtiqueta: String? = null,
     val role: String? = null,
+    /** Qué hará en el proyecto (lo escribe quien arma el equipo). */
+    val notas: String? = null,
     val user: ProyectoPersonaDto? = null,
 )
 
@@ -477,6 +486,7 @@ data class ProyectoDocumentoDto(
     val nombre: String? = null,
     val fileUrl: String? = null,
     val kind: String? = null,
+    val createdAt: String? = null,
 )
 
 data class ProyectoActividadDto(
@@ -487,7 +497,22 @@ data class ProyectoActividadDto(
     val branchName: String? = null,
     val fechaEntregaEsperada: String? = null,
     val responsable: ProyectoPersonaDto? = null,
+    /** Instante real: se lee en hora de México. */
+    val fechaInicio: String? = null,
+    /** Día de calendario (medianoche UTC): se toma tal cual. */
+    val periodoInicio: String? = null,
 )
+
+/**
+ * `GET costos/proyectos/:id`, solo lo que pinta «Dinero del proyecto»: costo de obra contra lo cotizado y el avance.
+ * La venta y el margen no se leen aquí (confidenciales). Sin permiso la API contesta 403 y la tarjeta no sale.
+ */
+data class CostosProyectoDto(
+    val directo: CostoDirectoDto? = null,
+    val avance: Double? = null,
+)
+
+data class CostoDirectoDto(val cotizado: Double? = null, val real: Double? = null)
 
 /** `GET proyectos/:id`. */
 data class ProyectoDetalleDto(
