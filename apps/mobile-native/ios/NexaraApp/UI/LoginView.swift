@@ -418,7 +418,7 @@ struct LoginView: View {
         isBiometricLoading = true
         errorMessage = nil
         infoMessage = nil
-        let ok = await AppLock.authenticate(reason: "Confirma tu identidad para continuar")
+        let ok = await AppLock.authenticate(reason: "Confirma tu identidad para continuar") == .ok
         isBiometricLoading = false
         if ok {
             email = profile.email

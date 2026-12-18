@@ -19,7 +19,7 @@ struct CoreExtraDestination: View {
         case .vehiculos:
             VehiculosView()
         case .kpisEquipo:
-            KpisEquipoView()
+            DesempenoView()
         case .proyectos:
             ProyectosView()
         case .almacen:
@@ -46,6 +46,8 @@ struct CoreExtraDestination: View {
             ServiciosView()
         case .operativo:
             OperativoView()
+        case .documentos:
+            DocumentosView()
         }
     }
 
@@ -54,7 +56,8 @@ struct CoreExtraDestination: View {
     static func tienePantallaNativa(_ module: CoreExtraModule) -> Bool {
         switch module {
         case .vehiculos, .kpisEquipo, .proyectos, .almacen, .viaticos, .herramientas,
-             .cotizaciones, .gastos, .aprobaciones, .pagosEmpleados, .control, .reuniones, .usuarios, .servicios, .operativo:
+             .cotizaciones, .gastos, .aprobaciones, .pagosEmpleados, .control, .reuniones, .usuarios, .servicios, .operativo,
+             .documentos:
             return true
         }
     }

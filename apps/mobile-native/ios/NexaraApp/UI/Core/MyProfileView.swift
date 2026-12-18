@@ -195,6 +195,12 @@ struct MyProfileView: View {
         esDireccion(user.email) || CoreOrg.isNonEmployee(user.email)
     }
 
+    /// Quien checa: ni dirección ni las externas (Tere y Liz, web 71740c6). Sin checador no salen «Asistencia de
+    /// hoy», el control de acceso ni sus horas de la semana.
+    private static func checa(_ user: SessionUser) -> Bool {
+        !cuentaDireccion(user) && !CoreOrg.esExterna(email: user.email, roleKey: user.roleKey)
+    }
+
     /// El puesto como lo lee una persona: el del perfil (el nombre humano de su rol) y, si no
     /// llega, el de la sesión. «Super Administrador» y las claves técnicas («enc_soporte») no se
     /// enseñan: dirección dice «Dirección general» y el resto «Colaborador».
@@ -388,7 +394,7 @@ struct MyProfileView: View {
             seccionContacto(user, editarAqui: direccion)
             if !direccion { seccionDatosPersonales }
             seccionTrabajo(user, direccion: direccion)
-            if !direccion { seccionAsistencia }
+            if Self.checa(user) { seccionAsistencia }
         }
     }
 
@@ -478,8 +484,10 @@ struct MyProfileView: View {
         var chips: [String: NxTone] = [:]
         if !direccion {
             filas.append(("Número de empleado", numeroDeEmpleado))
-            filas.append(("Control de acceso", estadoIntegra))
-            chips["Control de acceso"] = (identity?.status == "linked") ? NxTone.success : NxTone.warning
+            if Self.checa(user) {
+                filas.append(("Control de acceso", estadoIntegra))
+                chips["Control de acceso"] = (identity?.status == "linked") ? NxTone.success : NxTone.warning
+            }
             if let registrado = nombreVinculado, !Self.mismoNombre(registrado, user.nombre) {
                 filas.append(("Registrado como", registrado))
             }
@@ -793,7 +801,7 @@ struct MyProfileView: View {
     private func cargarSemana() async {
         guard let user = session.currentUser,
               PerfilV2Rules.muestraSemana(
-                  cuentaDireccion: Self.cuentaDireccion(user),
+                  cuentaDireccion: !Self.checa(user),
                   esCliente: user.isClient,
                   esSucursal: user.isBranchUser
               )

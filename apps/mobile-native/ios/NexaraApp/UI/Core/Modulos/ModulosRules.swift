@@ -65,7 +65,7 @@ enum ModulosRules {
         )
     }
 
-    /// Los quince módulos, en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android
+    /// Los dieciséis módulos (más Clientes), en el orden en que se pintan dentro de su familia. Mismas variaciones de tono que Android
     /// (`ModulosRules.CATALOGO`, la fuente): antes Viáticos, Gastos y Nómina salían de otro tono en iPhone (13-12).
     static let catalogo: [Modulo] = [
         Modulo(
@@ -76,6 +76,7 @@ enum ModulosRules {
         deExtra(.proyectos, familia: .clientesObra, variacion: 20, icono: "folder"),
         deExtra(.servicios, familia: .clientesObra, variacion: -48, icono: "headset"),
         deExtra(.operativo, familia: .clientesObra, variacion: 100, icono: "checklist"),
+        deExtra(.documentos, familia: .clientesObra, variacion: 60, icono: "doc.richtext"),
         deExtra(.aprobaciones, familia: .equipo, variacion: -26, icono: "checkmark.seal"),
         deExtra(.kpisEquipo, familia: .equipo, variacion: 14, icono: "chart.line.uptrend.xyaxis"),
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
@@ -442,6 +443,8 @@ enum ModulosRules {
             return "Tus tickets: entrada, salida y fotos"
         case .operativo:
             return "Tareas de oficina y clientes finales"
+        case .documentos:
+            return "Cartas, oficios e informes"
         }
     }
 

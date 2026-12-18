@@ -1,0 +1,414 @@
+import SwiftUI
+
+/// Desempeño por rango (web `/erp/desempeno`, reestructura 12.3): Semana · Mes, «‹ Esta semana ›», el rango de cada
+/// quien («Campo y soporte» / «Administración y mandos»; dirección y RH ven los dos), «Vas en el lugar…», el ranking con
+/// su barra contra lo planeado, los que aún no tienen lugar y, al final, «Atención a solicitudes» (Liz).
+struct DesempenoView: View {
+    @State private var periodo: DesempenoRules.Periodo = .semana
+    @State private var rango = DesempenoRules.periodoDe(.semana, DesempenoRules.hoyMx())
+    @State private var grupo: String?
+    @State private var estado = CoreExtrasEstado<DesempenoRanking>()
+    @State private var atencion: [AtencionSolicitudes] = []
+    @State private var verComo = false
+
+    private var esActual: Bool { rango == DesempenoRules.periodoDe(periodo, DesempenoRules.hoyMx()) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            cabecera
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    if let aviso = estado.avisoDesactualizado {
+                        MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
+                    }
+                    if estado.mostrandoEsqueleto {
+                        NxSkeletonList(itemCount: 6, itemHeight: 64)
+                    } else if let error = estado.error {
+                        NxErrorBlock(message: error) { Task { await cargar() } }
+                    } else if let datos = estado.datos {
+                        contenido(datos)
+                    }
+                    ForEach(atencion) { AtencionSolicitudesCard(a: $0) }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, NxSpacing.s)
+            }
+            .refreshable { await cargar() }
+        }
+        .background(NxColors.surface)
+        .navigationDestination(for: DesempenoPersona.self) { p in
+            DesempenoPersonaView(persona: p, periodo: periodo, rango: rango)
+        }
+        .task(id: "\(rango.desde)|\(grupo ?? "")") { await cargar() }
+        .task { atencion = (try? await DesempenoRepository.atencion()) ?? [] }
+        .sheet(isPresented: $verComo) {
+            NxSheet(title: "Cómo se calcula", onCancel: { verComo = false }) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(estado.datos?.comoSeCalcula ?? [], id: \.self) { linea in
+                        Label(linea, systemImage: "circle.fill")
+                            .labelStyle(VinetaLabelStyle())
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg)
+                    }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
+            }
+        }
+    }
+
+    private var cabecera: some View {
+        VStack(spacing: NxSpacing.s) {
+            NxSegmented(
+                options: DesempenoRules.Periodo.allCases.map(\.etiqueta),
+                selectedIndex: DesempenoRules.Periodo.allCases.firstIndex(of: periodo) ?? 0
+            ) { i in
+                let nuevo = DesempenoRules.Periodo.allCases[i]
+                guard nuevo != periodo else { return }
+                periodo = nuevo
+                rango = DesempenoRules.periodoDe(nuevo, DesempenoRules.hoyMx())
+            }
+            NxPeriodNavigator(
+                titulo: esActual ? (periodo == .semana ? "Esta semana" : "Este mes") : DesempenoRules.etiqueta(periodo, rango),
+                subtitulo: esActual ? DesempenoRules.etiqueta(periodo, rango) : nil,
+                puedeIrAtras: true,
+                puedeIrAdelante: !esActual,
+                motivoAdelante: esActual ? (periodo == .semana ? "Es la semana más reciente" : "Es el mes más reciente") : nil,
+                onAtras: { rango = DesempenoRules.mover(periodo, rango.desde, -1) },
+                onAdelante: { if !esActual { rango = DesempenoRules.mover(periodo, rango.desde, 1) } }
+            )
+            if let datos = estado.datos, datos.grupos.count > 1 {
+                NxSegmented(
+                    options: datos.grupos.map(\.titulo),
+                    selectedIndex: datos.grupos.firstIndex { $0.id == datos.grupo } ?? 0
+                ) { i in grupo = datos.grupos[i].id }
+                .accessibilityIdentifier("desempeno-rango")
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s)
+        .background(NxColors.surface)
+    }
+
+    @ViewBuilder
+    private func contenido(_ d: DesempenoRanking) -> some View {
+        HStack {
+            Text(d.tituloGrupo.map { "\($0): contra lo planeado" } ?? "Contra lo planeado")
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.fg2)
+            Spacer(minLength: 0)
+            if !d.comoSeCalcula.isEmpty {
+                Button("¿Cómo se calcula?") { verComo = true }
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(NxColors.brandText)
+            }
+        }
+        if let yo = d.yo {
+            TuLugarCard(fila: yo, total: d.conLugar.count, minimo: d.minimoMedidas)
+        }
+        if d.conLugar.isEmpty {
+            NxEmptyState(
+                title: d.sinLugar.contains { $0.resumen.medidas > 0 } ? "Todavía nadie completa el mínimo" : "Sin actividades terminadas en este periodo",
+                subtitle: "Para entrar al ranking hacen falta \(d.minimoMedidas) actividades terminadas con horas planeadas.",
+                systemImage: "chart.bar.xaxis",
+                actionLabel: esActual ? (periodo == .semana ? "Ver la semana pasada" : "Ver el mes pasado") : nil,
+                onAction: esActual ? { rango = DesempenoRules.mover(periodo, rango.desde, -1) } : nil
+            )
+        } else {
+            VStack(spacing: 0) {
+                ForEach(Array(d.conLugar.enumerated()), id: \.element.id) { i, fila in
+                    if i > 0 { NxAgrupadaDivisor() }
+                    NavigationLink(value: fila.persona) { FilaRankingView(fila: fila) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .nxCard(padding: 0)
+        }
+        if !d.sinLugar.isEmpty {
+            Text("Sin lugar todavía (menos de \(d.minimoMedidas) actividades medidas)")
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.fg2)
+                .padding(.top, 6)
+            FlowChips(filas: d.sinLugar)
+        }
+    }
+
+    private func cargar() async {
+        estado.empezar()
+        do {
+            estado.exito(try await DesempenoRepository.ranking(desde: rango.desde, hasta: rango.hasta, grupo: grupo))
+        } catch {
+            estado.fallo(error.toUserMessage(fallback: "No se pudo cargar el desempeño."))
+        }
+    }
+}
+
+private struct VinetaLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            configuration.icon.font(.system(size: 5)).foregroundStyle(NxColors.muted)
+            configuration.title
+        }
+    }
+}
+
+private struct TuLugarCard: View {
+    let fila: DesempenoFila
+    let total: Int
+    let minimo: Int
+
+    var body: some View {
+        let r = fila.resumen
+        HStack(spacing: 14) {
+            Text(fila.lugar.map { "#\($0)" } ?? "—")
+                .font(NxV2Type.cifraGrande)
+                .foregroundStyle(NxColors.fg)
+                .monospacedDigit()
+            VStack(alignment: .leading, spacing: 3) {
+                Text(DesempenoRules.tuLugar(fila, total: total, minimo: minimo))
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                Text("\(r.indice.map { "Índice \($0): " } ?? "")\(r.alto) antes del plan · \(r.enTiempo) en tiempo · \(r.bajo) después\(r.noCumplidas > 0 ? " · \(r.noCumplidas) no cumplidas" : "")")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            if let n = DesempenoRules.nivel(r.nivel) { NxStatusChip(text: n.texto, tone: n.tono) }
+        }
+        .nxCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct FilaRankingView: View {
+    let fila: DesempenoFila
+
+    var body: some View {
+        let r = fila.resumen
+        let nivel = DesempenoRules.nivel(r.nivel)
+        HStack(spacing: 12) {
+            Text("\(fila.lugar ?? 0)")
+                .font(NxV2Type.cuerpoFuerte)
+                .monospacedDigit()
+                .foregroundStyle((fila.lugar ?? 99) <= 3 ? NxColors.brandText : NxColors.fg2)
+                .frame(width: 26)
+            NxAvatar(nombre: fila.persona.nombre, url: fila.persona.avatarUrl, size: 38, estilo: .persona)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(fila.persona.nombre + (fila.soyYo ? " (tú)" : ""))
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                Text(DesempenoRules.lectura(r))
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg2)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(NxColors.border)
+                        Capsule().fill(nivel?.tono.fg ?? NxColors.infoText)
+                            .frame(width: geo.size.width * DesempenoRules.ancho(r.indice))
+                        // La marca del plan (índice 100) a la mitad.
+                        Rectangle().fill(NxColors.fg2).frame(width: 1.5, height: 10).offset(x: geo.size.width * 0.5)
+                    }
+                }
+                .frame(height: 6)
+                .accessibilityHidden(true)
+            }
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(r.indice.map(String.init) ?? "—")
+                    .font(NxV2Type.cifra)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                if let nivel { NxStatusChip(text: nivel.texto, tone: nivel.tono) }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(fila.soyYo ? NxColors.seleccion : Color.clear)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Lugar \(fila.lugar ?? 0): \(fila.persona.nombre), índice \(r.indice.map(String.init) ?? "sin dato")\(nivel.map { ", \($0.texto)" } ?? "")")
+    }
+}
+
+/// Los que aún no tienen lugar: una tira de chips con su foto y cuántas actividades llevan medidas.
+private struct FlowChips: View {
+    let filas: [DesempenoFila]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(filas) { f in
+                    NavigationLink(value: f.persona) {
+                        HStack(spacing: 8) {
+                            NxAvatar(nombre: f.persona.nombre, url: f.persona.avatarUrl, size: 28, estilo: .persona)
+                            Text("\(f.persona.nombre.split(separator: " ").prefix(2).joined(separator: " ")) · \(f.resumen.medidas)")
+                                .font(NxV2Type.secundario)
+                                .foregroundStyle(NxColors.fg)
+                        }
+                        .padding(.leading, 6)
+                        .padding(.trailing, 12)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .background(NxColors.card, in: Capsule())
+                        .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// «Atención a solicitudes · últimos 30 días» (Liz): qué tan rápido aprueba o rechaza viáticos y vehículos.
+struct AtencionSolicitudesCard: View {
+    let a: AtencionSolicitudes
+
+    var body: some View {
+        let tono = DesempenoRules.tonoAtencion(a)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Atención a solicitudes · últimos 30 días")
+                .font(NxV2Type.seccion)
+                .foregroundStyle(NxColors.fg)
+            HStack(spacing: 12) {
+                NxAvatar(nombre: a.nombre, url: a.avatarUrl, size: 44, estilo: .persona, borde: tono.fg)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(a.nombre).font(NxV2Type.cuerpoFuerte).foregroundStyle(NxColors.fg)
+                    Text("Viáticos y vehículos: qué tan rápido los aprueba o rechaza. Meta: \(Int(a.metaHoras)) h.")
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
+                cifra("A tiempo", a.dentroDeMetaPct.map { "\(Int($0.rounded())) %" } ?? "—", nil, tono)
+                cifra("Responde en", DesempenoRules.horasCortas(a.medianaHoras), nil, nil)
+                cifra("Atendidas", "\(a.atendidas)", "\(a.aprobadas) aprobadas · \(a.rechazadas) rechazadas", nil)
+                cifra("Esperando", "\(a.pendientes)", esperando, a.pendientesFueraDeMeta > 0 ? .danger : nil)
+            }
+        }
+        .nxCard()
+    }
+
+    private var esperando: String {
+        if a.pendientes == 0 { return "nada pendiente" }
+        let vieja = "la más vieja \(DesempenoRules.horasCortas(a.masAntiguaHoras))"
+        if a.pendientesFueraDeMeta > 0 {
+            return "\(a.pendientesFueraDeMeta) \(a.pendientesFueraDeMeta == 1 ? "pasada" : "pasadas") de la meta · \(vieja)"
+        }
+        return vieja
+    }
+
+    private func cifra(_ titulo: String, _ valor: String, _ pie: String?, _ tono: NxTone?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+            Text(valor).font(NxV2Type.cifra).monospacedDigit().foregroundStyle(tono?.fg ?? NxColors.fg)
+            if let pie {
+                Text(pie).font(NxV2Type.nota).foregroundStyle(NxColors.fg2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Una persona: cada actividad del periodo contra sus horas planeadas.
+struct DesempenoPersonaView: View {
+    let persona: DesempenoPersona
+    let periodo: DesempenoRules.Periodo
+    let rango: DesempenoRules.Rango
+
+    @State private var estado = CoreExtrasEstado<DesempenoDetalle>()
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                HStack(spacing: 12) {
+                    NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 48, estilo: .persona)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(persona.nombre).font(NxV2Type.titulo).foregroundStyle(NxColors.fg)
+                        Text([persona.puesto, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(NxColors.fg2)
+                    }
+                    Spacer(minLength: 0)
+                    if let n = DesempenoRules.nivel(estado.datos?.resumen.nivel) { NxStatusChip(text: n.texto, tone: n.tono) }
+                }
+                if estado.mostrandoEsqueleto {
+                    NxSkeletonList(itemCount: 5, itemHeight: 64)
+                } else if let error = estado.error {
+                    NxErrorBlock(message: error) { Task { await cargar() } }
+                } else if let d = estado.datos {
+                    let r = d.resumen
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                        cifra("Índice", r.indice.map(String.init) ?? "—")
+                        cifra("Horas planeadas", horas(r.horasPlan))
+                        cifra("Horas reales", horas(r.horasReales))
+                        cifra("No cumplidas", "\(r.noCumplidas)")
+                    }
+                    if d.actividades.isEmpty {
+                        NxEmptyState(title: "Sin actividades terminadas en este periodo", subtitle: "Cuando termine actividades con horas planeadas, salen aquí.", systemImage: "checklist")
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(Array(d.actividades.enumerated()), id: \.element.id) { i, a in
+                                if i > 0 { NxAgrupadaDivisor() }
+                                actividad(a)
+                            }
+                        }
+                        .nxCard(padding: 0)
+                    }
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.s)
+        }
+        .background(NxColors.surface)
+        .navigationTitle("Desempeño")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await cargar() }
+        .refreshable { await cargar() }
+    }
+
+    private func horas(_ h: Double) -> String {
+        h == h.rounded() ? "\(Int(h))" : String(format: "%.1f", h)
+    }
+
+    private func cifra(_ titulo: String, _ valor: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+            Text(valor).font(NxV2Type.cifra).monospacedDigit().foregroundStyle(NxColors.fg)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nxCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func actividad(_ a: DesempenoActividad) -> some View {
+        let res = DesempenoRules.resultado(a.resultado)
+        var tiempos = "\(DesempenoRules.diaCorto(a.dia)) · Plan \(DesempenoRules.minutos(a.planMin)) · Real \(DesempenoRules.minutos(a.realMin))"
+        if let d = a.desviacionPct, a.resultado != "NO_CUMPLIDA" {
+            tiempos += " · \(d > 0 ? "+" : "")\(Int(d.rounded())) %"
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(a.folio) · \(a.titulo)")
+                    .font(NxV2Type.cuerpo)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                NxStatusChip(text: res.texto, tone: res.tono)
+            }
+            Text(tiempos).font(NxV2Type.nota).foregroundStyle(NxColors.fg2)
+        }
+        .padding(14)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func cargar() async {
+        estado.empezar()
+        do {
+            estado.exito(try await DesempenoRepository.detalle(persona: persona.id, desde: rango.desde, hasta: rango.hasta))
+        } catch {
+            estado.fallo(error.toUserMessage(fallback: "No se pudo cargar el desempeño de esta persona."))
+        }
+    }
+}

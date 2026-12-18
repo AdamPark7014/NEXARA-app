@@ -23,6 +23,11 @@ on:
         description: "Build number (CFBundleVersion). Empty = unchanged."
         required: false
         default: ""
+      soloIphone:
+        description: "Solo iPhone (TARGETED_DEVICE_FAMILY=1): para publicar sin capturas de iPad en la tienda"
+        type: boolean
+        required: false
+        default: false
       upload:
         description: "Upload to TestFlight (uncheck to only build/sign)"
         type: boolean
@@ -412,6 +417,7 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/BuildResult" \
             INFOPLIST_FILE="$GITHUB_WORKSPACE/apps/mobile-native/ios/Resources/Info.plist" \
             GENERATE_INFOPLIST_FILE=NO \
+            ${{ inputs.soloIphone && 'TARGETED_DEVICE_FAMILY=1' || '' }} \
             archive -archivePath "$ARCHIVE_PATH" 2>&1 | tee "$ARCH_LOG"
           STATUS=${PIPESTATUS[0]}
           if [ $STATUS -ne 0 ]; then

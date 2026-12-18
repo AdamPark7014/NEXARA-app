@@ -123,6 +123,12 @@ extension DemoStore {
                 return routeAdjuntos(method: method, activityId: id, parts: parts, body: body, now: now)
             }
             return routeActivities(method: method, parts: parts, json: json)
+        case "documentos":
+            let r = routeDocumentos(method: method, parts: parts)
+            return reply(r.payload, status: r.status)
+        case "desempeno":
+            let r = routeDesempeno(parts: parts, query: query)
+            return reply(r.payload, status: r.status)
         case "activity-evidence":
             if !isGet, let id = intAt(parts, 1) { reanudarPorEvidencia(id, now: now) }
             return routeEvidence(method: method, parts: parts, json: json, now: now)

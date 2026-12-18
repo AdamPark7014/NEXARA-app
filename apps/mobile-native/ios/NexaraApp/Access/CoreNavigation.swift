@@ -57,8 +57,8 @@ enum CoreModule: String, CaseIterable, Identifiable, Hashable {
 /// las mismas que la web registra en `apps/web/lib/core-surface.ts`. Mismo
 /// orden, textos y grupos que el hub «Más» de Android.
 ///
-/// Ejecutivo (`executive`) y Documentos (`erp-documentos`) ya no están: solo
-/// mandaban a la web. Si `me/navigation` los nombra, se ignoran.
+/// Ejecutivo (`executive`) ya no está: solo mandaba a la web. Documentos (`erp-documentos`) volvió el 18-12-2026
+/// con pantalla propia (reestructura 12.3).
 enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     case cotizaciones = "erp-cotizaciones"
     case proyectos = "erp-proyectos"
@@ -83,6 +83,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     case usuarios = "users"
     /// Centro de control de Nexara Piloto. Solo la plataforma (super admin): rige para todas las empresas.
     case control = "erp-control"
+    /// Documentos (`/erp/documentos`, reestructura 12.3): cartas, oficios, informes y constancias con su PDF.
+    case documentos = "erp-documentos"
 
     var id: String { rawValue }
 
@@ -103,6 +105,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .viaticos: return "Viáticos"
         case .usuarios: return "Usuarios"
         case .control: return "Centro de control"
+        case .documentos: return "Documentos"
         }
     }
 
@@ -125,6 +128,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .viaticos: return "banknote.fill"                         // Payments
         case .usuarios: return "person.crop.circle.badge.checkmark"    // ManageAccounts
         case .control: return "slider.horizontal.3"                    // Tune
+        case .documentos: return "doc.richtext.fill"                   // Description
         }
     }
 
@@ -135,7 +139,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .proyectos: return "/erp/proyectos"
         case .servicios: return "/erp/servicios"
         case .operativo: return "/erp/operativo"
-        case .kpisEquipo: return "/erp/asistencias/indicadores"
+        case .kpisEquipo: return "/erp/desempeno"
         case .almacen: return "/erp/almacen"
         case .herramientas: return "/erp/almacen/herramientas"
         case .vehiculos: return "/erp/vehiculos"
@@ -146,6 +150,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .viaticos: return "/erp/finance/viatics"
         case .usuarios: return "/erp/users"
         case .control: return "/erp/control"
+        case .documentos: return "/erp/documentos"
         }
     }
 
@@ -156,7 +161,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .proyectos: return "Fechas, cronograma, alcance, equipo, presupuesto y documentos."
         case .servicios: return "Tickets de los clientes de servicio: entrada, salida y fotos."
         case .operativo: return "Tareas de la oficina, actividades comerciales y clientes finales."
-        case .kpisEquipo: return "Cumplimiento, retardos, uniforme y horas del equipo."
+        case .kpisEquipo: return "Ranking del equipo contra lo planeado."
         case .almacen: return "Inventario, entradas y salidas, y reabastecimiento."
         case .herramientas: return "Pide herramienta, revisa tu kit y tus préstamos."
         case .vehiculos: return "Pide un vehículo; entrega y recepción con fotos."
@@ -167,6 +172,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .viaticos: return "Lo que pides o autorizas, con la foto del ticket."
         case .usuarios: return "Quién tiene cuenta, su puesto y su último acceso."
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
+        case .documentos: return "Cartas, oficios, informes y constancias con su PDF."
         }
     }
 
@@ -202,7 +208,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios, .servicios, .operativo, .documentos:
             return summary
         }
     }
@@ -240,7 +246,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .cotizaciones, .proyectos, .servicios, .operativo, .kpisEquipo, .aprobaciones: return .hoy
         case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
-        case .control, .usuarios: return .gobierno
+        case .control, .usuarios, .documentos: return .gobierno
         }
     }
 }
