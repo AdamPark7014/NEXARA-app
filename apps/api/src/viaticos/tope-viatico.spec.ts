@@ -1,4 +1,4 @@
-import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
+import { fueraDePolitica, topeDeViatico, montosEnNumero } from './tope-viatico.js';
 
 describe('topes de viáticos (18-12-2026)', () => {
   it('comida $80 por día y hotel $600 por noche', () => {
@@ -19,5 +19,14 @@ describe('topes de viáticos (18-12-2026)', () => {
     expect(topeDeViatico('ALIMENTACION', 'x')).toBe(80);
     expect(topeDeViatico('ALIMENTACION', 0)).toBe(80);
     expect(topeDeViatico('ALIMENTACION', 500)).toBe(80);
+  });
+});
+
+describe('montosEnNumero', () => {
+  it('manda los importes como número aunque Prisma los dé como texto (la app de iPhone enseñaba $0.00)', () => {
+    const r = montosEnNumero({ id: 2, montoSolicitado: '1000.00', montoAprobado: null, repartos: [{ id: 1, monto: '250.5' }] } as any);
+    expect(r.montoSolicitado).toBe(1000);
+    expect(r.montoAprobado).toBeNull();
+    expect(r.repartos[0].monto).toBe(250.5);
   });
 });

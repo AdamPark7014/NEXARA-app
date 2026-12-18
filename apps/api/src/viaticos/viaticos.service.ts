@@ -1,5 +1,5 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
+import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
 import {
   CADENA_ASIGNADO_POR_ADMIN,
   asignoYQuiereAprobar,
@@ -911,7 +911,7 @@ export class ViaticosService implements OnModuleInit {
     const where = this.buildListWhere(currentUser, companyId);
 
     const mapRow = (row: any) => ({
-      ...row,
+      ...montosEnNumero(row),
       actividad: row.Activity,
       usuario: row.User,
       liquidacion: resumenLiquidacion(row),
@@ -1019,7 +1019,7 @@ export class ViaticosService implements OnModuleInit {
       if (exists) throw new ForbiddenException('No tienes acceso a este viático');
     }
     if (row) assertCompanyAccess(row, companyId, 'Viático');
-    return row ? { ...row, liquidacion: resumenLiquidacion(row) } : row;
+    return row ? { ...montosEnNumero(row), liquidacion: resumenLiquidacion(row) } : row;
   }
 
   async approveOrReject(
