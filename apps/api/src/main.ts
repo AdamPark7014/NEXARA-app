@@ -27,6 +27,7 @@ import {
   resolveCorsOrigin,
 } from './common/security/security.utils';
 import { isPrivateUploadPath, isPublicUploadPath, readUploadToken } from './common/security/uploads-access';
+import { esTokenDelPortalServicio, portalServicioPuedeVer, type SesionPortalUploads } from './common/security/uploads-portal-servicio';
 import { uploadHeadersFor } from './common/security/upload-content-type.js';
 import { PrismaService } from './prisma/prisma.service';
 import { VisibilidadService } from './common/visibilidad/visibilidad.service.js';
@@ -569,6 +570,20 @@ async function bootstrap() {
       payload = require('jsonwebtoken').verify(token, secret);
     } catch {
       res.status(401).json({ statusCode: 401, message: 'Invalid or expired token' });
+      return;
+    }
+    // Portal de servicio (cliente o sucursal): solo las fotos de sus tickets, y solo para leer.
+    if (esTokenDelPortalServicio(payload as SesionPortalUploads)) {
+      const permitido =
+        isRead &&
+        (await portalServicioPuedeVer(req.path || req.url || '', payload as SesionPortalUploads, (where) =>
+          prismaUploads.servicioEvidencia.findFirst({ where, select: { id: true } }),
+        ).catch(() => false));
+      if (!permitido) {
+        res.status(404).json({ statusCode: 404, message: 'Not found' });
+        return;
+      }
+      next();
       return;
     }
     const ruta = (req.path || req.url || '').toLowerCase();
