@@ -13,13 +13,24 @@ const ASISTENCIA = ['asistencias', 'attendance', 'lunch-breaks', ...COMIDA_PROPI
 const ACTIVIDADES = ['pizarra', 'ops-activities', 'ops-my-activities', 'ops-evidences', 'ops-my-evidences', 'mis-actividades', 'my-activities'];
 
 /**
+ * Tere «no ve precios ni cotizaciones» (Adam, 18-12-2026): fuera ventas, cotizaciones y el tablero ejecutivo.
+ * Tampoco hace salidas propias, así que no lleva vehículos ni viáticos propios (Liz sí: los atiende y puede pedir los
+ * suyos). Nómina y RH se quedan: el control semanal es suyo.
+ */
+const DINERO_Y_SALIDAS_DE_TERE = [
+  'crm-quotes', 'crm-opportunities', 'crm-pipeline', 'cotizaciones', 'ventas', 'gestion-vendedores', 'executive',
+  'erp-vehiculos', 'ops-my-vehicles', 'ops-vehicles', 'my-vehicles', 'vehicles',
+  'ops-my-viatics', 'ops-viatics', 'viatics-admin', 'my-viatics', 'viatics',
+];
+
+/**
  * Tere y Liz son externas (Adam, 17-12-2026): no checan, no registran comida ni llevan actividades
  * propias. Tere supervisa la asistencia de todos; Liz atiende viáticos, vehículos y caja chica.
  */
 export function recortarExternas<T extends Nav>(nav: T, quien: { email?: string | null; roleKey?: string | null }): T {
   if (!esExterna(quien)) return nav;
   const esRh = String(quien.roleKey ?? '').trim().toLowerCase() === 'rh';
-  const quitar = new Set(esRh ? COMIDA_PROPIA : [...ASISTENCIA, ...ACTIVIDADES]);
+  const quitar = new Set(esRh ? [...COMIDA_PROPIA, ...DINERO_Y_SALIDAS_DE_TERE] : [...ASISTENCIA, ...ACTIVIDADES]);
   return {
     ...nav,
     webModuleIds: nav.webModuleIds.filter((m) => !quitar.has(m)),
