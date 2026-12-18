@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsDateString, MinLength, IsEnum, IsInt } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsDateString, MinLength, IsEnum, IsInt, IsIn } from 'class-validator';
 import { ServiceProjectType } from '@prisma/client';
 
 export class CreateOperationalProjectDto {
@@ -130,6 +130,16 @@ export class CreateProjectActivityDto {
   @IsOptional()
   @IsDateString()
   fecha?: string;
+
+  /** Qué deben documentar (una indicación por renglón). Se pueden redactar con IA. */
+  @IsOptional()
+  @IsString()
+  indicaciones?: string;
+
+  /** Paso del proyecto que se trabaja (levantamiento, planos, cronologia, cierre): el título lo dice. */
+  @IsOptional()
+  @IsIn(['levantamiento', 'planos', 'cronologia', 'cierre'])
+  paso?: 'levantamiento' | 'planos' | 'cronologia' | 'cierre';
 }
 
 export class RemoveProjectEngineerDto {

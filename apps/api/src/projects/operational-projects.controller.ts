@@ -238,6 +238,18 @@ export class OperationalProjectsController {
     return this.operationalProjectsService.createProjectActivity(projectId, dto, user.id, companyId);
   }
 
+  /** Qué documentar en un paso (levantamiento, planos…), redactado por la IA para este proyecto. No crea nada. */
+  @Post(':id/pasos/:paso/indicaciones')
+  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  indicacionesDePaso(
+    @Param('id', ParseIntPipe) projectId: number,
+    @Param('paso') paso: string,
+    @Body() body: { nota?: string | null },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.operationalProjectsService.indicacionesDePaso(projectId, paso, body?.nota ?? null, companyId);
+  }
+
   @Post(':id/activities/from-sites')
   @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
   createSiteActivities(

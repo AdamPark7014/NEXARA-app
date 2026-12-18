@@ -807,3 +807,34 @@ a.tituloFila:hover {
   align-items: start;
   min-width: 0;
 }
+
+/* Paso del proyecto como actividad (18-12-2026): varias personas y «Redactar con IA». */
+.ayudantes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ayudantes legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--ui-text-sm, 0.875rem);
+  font-weight: 600;
+}
+.ayudantesLista {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ayudantesLista > :not(button) {
+  width: 100%;
+}
+.conIa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: -4px;
+  color: var(--ui-text-muted, inherit);
+  font-size: var(--ui-text-sm, 0.875rem);
+}

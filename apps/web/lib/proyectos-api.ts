@@ -568,15 +568,26 @@ export function cambiarEstadoProyecto(
 }
 
 /** Actividad que nace del proyecto: cliente y proyecto se heredan. */
+export type PasoConActividad = "levantamiento" | "planos" | "cronologia" | "cierre";
+
 export function crearActividadDeProyecto(
   token: string,
   id: number,
-  datos: { titulo: string; responsableId: number; fecha?: string },
+  datos: { titulo: string; responsableId: number; fecha?: string; indicaciones?: string; paso?: PasoConActividad },
 ) {
   return pedir<{ id: number }>(`operational-projects/${id}/activities`, token, {
     method: "POST",
     body: JSON.stringify(datos),
   });
+}
+
+/** Qué documentar en un paso, redactado por la IA para este proyecto (Adam, 18-12-2026). No crea nada. */
+export function indicacionesDePaso(token: string, id: number, paso: PasoConActividad, nota?: string) {
+  return pedir<{ titulo: string; indicaciones: string[]; conIa: boolean }>(
+    `operational-projects/${id}/pasos/${paso}/indicaciones`,
+    token,
+    { method: "POST", body: JSON.stringify({ nota: nota?.trim() || null }) },
+  );
 }
 
 export function agregarHito(token: string, id: number, datos: NuevoHito) {

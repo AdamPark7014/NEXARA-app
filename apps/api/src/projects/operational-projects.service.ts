@@ -1,4 +1,15 @@
 import { ProyectosIncompletosService } from '../projects/proyectos-incompletos.service.js';
+import { ModuleRef } from '@nestjs/core';
+import { ClaudeService } from '../ai/claude/claude.service.js';
+import {
+  ESQUEMA_PASO,
+  SISTEMA_PASO,
+  esPasoConActividad,
+  indicacionesBase,
+  indicacionesValidas,
+  pedidoDePaso,
+  tituloConPaso,
+} from './indicaciones-paso.js';
 import { Optional as ProyectoOptional } from '@nestjs/common';
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { esNombreDeRelleno } from '../ventas/client-sectors.js';
@@ -40,7 +51,43 @@ export class OperationalProjectsService {
     @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
     /** `proyectos.exigir_papel_equipo` (3.9). Sin el servicio no se exige. */
     @ProyectoOptional() private readonly parametros?: ParametrosService,
+    // Perezoso, como en el chat: la IA solo hace falta al redactar indicaciones.
+    @ProyectoOptional() private readonly moduleRef?: ModuleRef,
   ) {}
+
+  /**
+   * Qué documentar en un paso del proyecto (Adam, 18-12-2026). Haiku lo adapta al proyecto; sin IA, la lista base.
+   * No crea nada: quien asigna lo revisa y lo edita antes de crear la actividad.
+   */
+  async indicacionesDePaso(projectId: number, paso: string, nota: string | null, companyId?: number | null) {
+    if (!esPasoConActividad(paso)) throw new BadRequestException('Ese paso no se asigna como actividad.');
+    const p: any = await this.findById(projectId, companyId);
+    const base = indicacionesBase(paso, p.title);
+    let claude: ClaudeService | null = null;
+    try {
+      claude = this.moduleRef?.get(ClaudeService, { strict: false }) ?? null;
+    } catch {
+      claude = null;
+    }
+    if (!claude) return { ...base, conIa: false };
+    try {
+      const { datos } = await claude.json<unknown>({
+        proceso: 'indicaciones-paso-proyecto',
+        companyId: p.companyId,
+        sistema: SISTEMA_PASO,
+        usuario: pedidoDePaso(paso, { ...p, cliente: p.client?.name ?? null }, nota),
+        esquema: ESQUEMA_PASO,
+        maxTokens: 500,
+        esfuerzo: 'low',
+        pensar: false,
+        timeoutMs: 25_000,
+      });
+      const lista = indicacionesValidas(datos);
+      return lista ? { titulo: base.titulo, indicaciones: lista, conIa: true } : { ...base, conIa: false };
+    } catch {
+      return { ...base, conIa: false };
+    }
+  }
 
   private get projectRepo() {
     return (this.prisma as any).operationalProject;
@@ -801,8 +848,9 @@ export class OperationalProjectsService {
     const project = await this.findById(projectId, companyId);
     return this.activitiesService.create(
       {
-        titulo: dto.titulo,
+        titulo: tituloConPaso(dto.paso, dto.titulo),
         descripcion: dto.descripcion,
+        indicaciones: dto.indicaciones?.trim() || undefined,
         projectId,
         clientId: project.clientId,
         activityType: 'CLIENT',

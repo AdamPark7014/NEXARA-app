@@ -6,10 +6,14 @@ vi.mock("@/components/UserContext", () => ({ useUser: () => ({ user: { id: 1, no
 
 const crearActividadDeProyecto = vi.fn();
 const obtenerProyecto = vi.fn();
+const indicacionesDePaso = vi.fn();
+const addActivityTeamMember = vi.fn();
+vi.mock("@/lib/ops-activities-api", () => ({ addActivityTeamMember: (...a: unknown[]) => addActivityTeamMember(...a) }));
 vi.mock("@/lib/proyectos-api", async (original) => ({
   ...(await original<typeof import("@/lib/proyectos-api")>()),
   crearActividadDeProyecto: (...a: unknown[]) => crearActividadDeProyecto(...a),
   obtenerProyecto: (...a: unknown[]) => obtenerProyecto(...a),
+  indicacionesDePaso: (...a: unknown[]) => indicacionesDePaso(...a),
 }));
 
 import NuevaActividad from "./NuevaActividad";
@@ -90,5 +94,42 @@ describe("actividad que nace del proyecto", () => {
     expect(onCerrar).not.toHaveBeenCalled();
     expect(onCreada).not.toHaveBeenCalled();
     expect(titulo).toHaveValue("Instalar cámaras");
+  });
+});
+
+describe("paso del proyecto como actividad (Adam, 18-12-2026)", () => {
+  it("levantamiento: varias personas y qué documentar redactado con IA", async () => {
+    crearActividadDeProyecto.mockResolvedValue({ id: 77 });
+    obtenerProyecto.mockResolvedValue(PROYECTO);
+    indicacionesDePaso.mockResolvedValue({ titulo: "x", indicaciones: ["Foto de cada punto", "Distancia al rack"], conIa: true });
+    const mutar = vi.fn(async (accion: () => Promise<unknown>) => {
+      await accion();
+      return true;
+    });
+    render(
+      <NuevaActividad
+        proyecto={PROYECTO}
+        token="jwt"
+        personas={PERSONAS}
+        ocupado={false}
+        mutar={mutar as unknown as SeccionProps["mutar"]}
+        abierto
+        paso="levantamiento"
+        onCerrar={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText(/¿Qué hay que hacer\?/)).toHaveValue("Levantamiento: Videovigilancia Plaza Norte");
+    fireEvent.click(screen.getByRole("button", { name: "Redactar con IA" }));
+    await waitFor(() => expect(screen.getByLabelText(/¿Qué deben documentar\?/)).toHaveValue("Foto de cada punto\nDistancia al rack"));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar persona" }));
+    fireEvent.change(screen.getByLabelText("Persona 2"), { target: { value: "21" } });
+    fireEvent.click(screen.getByRole("button", { name: "Asignar" }));
+    await waitFor(() => expect(addActivityTeamMember).toHaveBeenCalledWith("jwt", 77, { userId: 21, rol: "TECNICO" }));
+    expect(crearActividadDeProyecto).toHaveBeenCalledWith("jwt", 9, expect.objectContaining({
+      titulo: "Levantamiento: Videovigilancia Plaza Norte",
+      responsableId: 20,
+      paso: "levantamiento",
+      indicaciones: "• Foto de cada punto\n• Distancia al rack",
+    }));
   });
 });

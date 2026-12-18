@@ -50,6 +50,7 @@ import {
   type FlujoProyecto,
   type ProyectoDetalle,
 } from "@/lib/proyectos-api";
+import type { PasoConActividad } from "@/lib/proyectos-api";
 import { pasosDelFlujo } from "@/lib/flujo-proyecto";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
 import { cronologiaDeEtapas, tieneCronologia } from "@/lib/proyecto-cronologia";
@@ -246,6 +247,13 @@ function pasosDe(p: ProyectoDetalle): RecordStep[] | undefined {
   ];
 }
 
+const NOMBRE_PASO_ASIGNABLE: Record<PasoConActividad, string> = {
+  levantamiento: "Levantamiento",
+  planos: "Planos",
+  cronologia: "Instalación",
+  cierre: "Cierre y entrega",
+};
+
 export default function ProyectoDetallePage() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
@@ -281,6 +289,8 @@ export default function ProyectoDetallePage() {
   const [cambio, setCambio] = useState<{ accion: AccionDeEstado; motivo: string; fecha: string } | null>(null);
   const [errorCambio, setErrorCambio] = useState<string | null>(null);
   const [nuevaActividad, setNuevaActividad] = useState(false);
+  /** Paso del proyecto que se asigna como actividad (levantamiento, planos…), o null para una actividad suelta. */
+  const [pasoNueva, setPasoNueva] = useState<PasoConActividad | null>(null);
 
   // ?tab=cronograma abre directo en esa sección.
   useEffect(() => {
@@ -584,6 +594,14 @@ export default function ProyectoDetallePage() {
         : undefined;
 
   const siguiente = siguientePasoDeProyecto(p);
+  // El paso que toca, si se trabaja como actividad y todavía no tiene una (Adam, 18-12-2026).
+  const pasoActualAsignable: PasoConActividad | null = (() => {
+    const clave = flujo?.actual;
+    if (!clave || !(clave in NOMBRE_PASO_ASIGNABLE)) return null;
+    const paso = flujo?.pasos.find((x) => x.clave === clave);
+    if (clave === "levantamiento" && paso && /programado/i.test(paso.detalle)) return null;
+    return clave as PasoConActividad;
+  })();
   const falta = faltaDeProyecto(p);
   const clienteDeVenta = p.client?.salesClients?.[0]?.id;
   // La ficha del cliente de proyecto vive dentro de Proyectos (punto 2.3) y su flecha regresa a este proyecto.
@@ -628,7 +646,11 @@ export default function ProyectoDetallePage() {
         <NuevaActividad
           {...seccion}
           abierto={nuevaActividad}
-          onCerrar={() => setNuevaActividad(false)}
+          paso={pasoNueva}
+          onCerrar={() => {
+            setNuevaActividad(false);
+            setPasoNueva(null);
+          }}
           onCreada={() => elegirPestana("actividades")}
         />
       ) : null}
@@ -683,6 +705,24 @@ export default function ProyectoDetallePage() {
         steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={
           <>
+          {pasoActualAsignable && papel.gestiona ? (
+            <section className={styles.siguiente} aria-label="Paso del proyecto">
+              <div className={styles.siguienteTexto}>
+                <strong>Toca: {NOMBRE_PASO_ASIGNABLE[pasoActualAsignable].toLowerCase()}</strong>
+                <span>Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.</span>
+              </div>
+              <Button
+                variant="primary"
+                disabled={ocupado}
+                onClick={() => {
+                  setPasoNueva(pasoActualAsignable);
+                  setNuevaActividad(true);
+                }}
+              >
+                Asignar {NOMBRE_PASO_ASIGNABLE[pasoActualAsignable].toLowerCase()}
+              </Button>
+            </section>
+          ) : null}
           {siguiente && papel.gestiona ? (
             <section className={styles.siguiente} aria-label="Siguiente paso">
               <div className={styles.siguienteTexto}>
