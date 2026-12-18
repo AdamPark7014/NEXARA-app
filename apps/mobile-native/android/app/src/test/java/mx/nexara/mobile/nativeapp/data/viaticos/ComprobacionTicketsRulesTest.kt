@@ -38,4 +38,11 @@ class ComprobacionTicketsRulesTest {
         assertEquals("Rechazado: Foto ilegible. Sube otro en su lugar.", ComprobacionTicketsRules.nota(rechazado))
         assertNull(ComprobacionTicketsRules.nota(TicketComprobacionDto(id = 3, estado = "APROBADO")))
     }
+
+    @Test
+    fun variosTicketsDeUnEscaneo() {
+        val r = TicketSubidoDto(monto = 100.0, avance = AvanceComprobacionDto(mensaje = "Te faltan $300.00 por comprobar."))
+        org.junit.Assert.assertEquals("Se guardaron 3 tickets. Te faltan $300.00 por comprobar.", ComprobacionTicketsRules.alGuardarVarios(3, r))
+        org.junit.Assert.assertEquals(ComprobacionTicketsRules.alGuardar(r), ComprobacionTicketsRules.alGuardarVarios(1, r))
+    }
 }

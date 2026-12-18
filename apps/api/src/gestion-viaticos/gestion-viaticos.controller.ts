@@ -11,7 +11,8 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { readFile, unlink } from 'node:fs/promises';
+import { readFile, rename, unlink } from 'node:fs/promises';
+import { esPdf } from '../costos/vehiculos/foto-ticket.js';
 import { AuthGuard } from '@nestjs/passport';
 import { FileFieldsInterceptor, FileInterceptor } from '../common/files/interceptores-subida.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
@@ -43,7 +44,11 @@ export class GestionViaticosController {
   @Post('tickets')
   @UseInterceptors(FileInterceptor('foto', { dest: getUploadSubdir(__dirname, 'viatico-tickets'),
     limits: { fileSize: 12 * 1024 * 1024 },
-    fileFilter: (_req, file, cb) => cb(/^image\/(jpeg|png|webp)$/.test(file.mimetype) ? null : new BadRequestException('Sube una imagen JPG, PNG o WebP.'), /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+    // Foto del ticket o, desde el 18-12-2026, PDF de la factura o del comprobante del banco (Adam: «sí por supuesto»).
+    fileFilter: (_req, file, cb) => {
+      const ok = /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.mimetype);
+      cb(ok ? null : new BadRequestException('Sube una foto (JPG, PNG o WebP) o un PDF.'), ok);
+    },
   }))
   crearTicket(
     @CurrentUser() user: any,
@@ -59,6 +64,12 @@ export class GestionViaticosController {
   /** La IA lee la foto ya guardada; si el ticket no se crea (falta el total, viático ajeno…), la foto se borra. */
   private async guardarTicket(user: any, companyId: number | null, body: any, fotoUrl: string, ruta?: string) {
     const foto = ruta ? await readFile(ruta).catch(() => undefined) : undefined;
+    // Un PDF se guarda con su extensión para que se abra como PDF (la foto sigue sin extensión, como siempre).
+    if (ruta && esPdf(foto)) {
+      await rename(ruta, `${ruta}.pdf`);
+      ruta = `${ruta}.pdf`;
+      fotoUrl = `${fotoUrl}.pdf`;
+    }
     try {
       return await this.service.crearTicket(user, companyId, body, fotoUrl, foto);
     } catch (e) {

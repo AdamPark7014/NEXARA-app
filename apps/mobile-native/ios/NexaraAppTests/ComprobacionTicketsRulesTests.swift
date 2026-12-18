@@ -60,4 +60,25 @@ final class ComprobacionTicketsRulesTests: XCTestCase {
         XCTAssertFalse(ComprobacionTicketsReglas.pideTotal(ApiError.http(400, #"{"message":"otro"}"#)))
         XCTAssertFalse(ComprobacionTicketsReglas.pideTotal(ApiError.http(500, "TICKET_SIN_TOTAL")))
     }
+
+    func testVariosTicketsDeUnEscaneo() {
+        var avance = AvanceComprobacion()
+        avance.mensaje = "Te faltan $300.00 por comprobar."
+        let r = TicketSubido(monto: 100, avance: avance)
+        XCTAssertEqual(ComprobacionTicketsReglas.alGuardarVarios(3, r), "Se guardaron 3 tickets. Te faltan $300.00 por comprobar.")
+        XCTAssertEqual(ComprobacionTicketsReglas.alGuardarVarios(1, r), ComprobacionTicketsReglas.alGuardar(r))
+    }
+
+    func testTicketLargoCuidaElAncho() {
+        XCTAssertEqual(4000 * TamanoEscaneo.escala(ancho: 3000, alto: 4000), 1600, accuracy: 0.5)
+        XCTAssertEqual(6000 * TamanoEscaneo.escala(ancho: 900, alto: 6000), 2400, accuracy: 0.5)
+        XCTAssertEqual(1200 * TamanoEscaneo.escala(ancho: 1200, alto: 3000), 720, accuracy: 0.5)
+        XCTAssertEqual(TamanoEscaneo.escala(ancho: 500, alto: 800), 1)
+    }
+
+    func testPdfSeReconocePorSuFirma() {
+        XCTAssertNotNil(ArchivoTicket.pdf(Data("%PDF-1.7 ...".utf8), nombre: "factura.pdf"))
+        XCTAssertNil(ArchivoTicket.pdf(Data([0xFF, 0xD8, 0xFF, 0xE0, 0, 0]), nombre: "foto.pdf"))
+        XCTAssertEqual(ArchivoTicket.pdf(Data("%PDF-1.7 ...".utf8), nombre: "x")?.nombre, "comprobante.pdf")
+    }
 }

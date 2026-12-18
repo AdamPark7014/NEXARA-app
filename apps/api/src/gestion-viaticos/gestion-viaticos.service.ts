@@ -40,6 +40,7 @@ import { portalDeGasolinera } from '../accounting/buzon-sat/portales-gasolina.js
 import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
 import {
   avanceComprobacion,
+  corregirDiaMes,
   dudasDeNotas,
   dudasDelTicket,
   instanteDelTicket,
@@ -566,6 +567,7 @@ export class GestionViaticosService {
     if (foto?.length && this.lectura.disponible()) {
       try {
         leido = await this.lectura.leerTicket(companyId, foto);
+        if (leido?.fecha) leido = { ...leido, fecha: corregirDiaMes(leido.fecha, viatico.fechaSolicitud) };
       } catch (e) {
         this.logger.warn(`Lectura del ticket del viático ${viaticoId} falló: ${(e as Error).message}`);
       }

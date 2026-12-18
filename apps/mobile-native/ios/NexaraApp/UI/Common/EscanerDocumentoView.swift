@@ -3,10 +3,11 @@ import UIKit
 import VisionKit
 
 /// Escáner de documentos de Apple (como CamScanner, Adam 18-12-2026): detecta los bordes del ticket, lo endereza y lo
-/// limpia. Entrega la primera página; si el teléfono no lo soporta, quien llama usa la cámara de siempre
+/// limpia, con ajuste manual de esquinas y filtros. Entrega todas las páginas (cada una, un ticket: se pueden escanear
+/// varios seguidos); si el teléfono no lo soporta, quien llama usa la cámara de siempre
 /// (`EscanerDocumentoView.disponible`).
 struct EscanerDocumentoView: UIViewControllerRepresentable {
-    let onEscaneado: (UIImage) -> Void
+    let onEscaneado: ([UIImage]) -> Void
     let onCancelar: () -> Void
     var onError: ((Error) -> Void)? = nil
 
@@ -28,7 +29,7 @@ struct EscanerDocumentoView: UIViewControllerRepresentable {
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
             guard scan.pageCount > 0 else { padre.onCancelar(); return }
-            padre.onEscaneado(scan.imageOfPage(at: 0))
+            padre.onEscaneado((0..<scan.pageCount).map { scan.imageOfPage(at: $0) })
         }
 
         func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {

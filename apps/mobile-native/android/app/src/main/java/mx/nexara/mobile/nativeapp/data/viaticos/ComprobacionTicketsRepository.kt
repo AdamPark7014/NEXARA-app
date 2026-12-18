@@ -85,7 +85,6 @@ class ComprobacionTicketsRepository(context: Context) {
     ).create(ComprobacionTicketsApi::class.java)
 
     private val texto = "text/plain".toMediaType()
-    private val jpeg = "image/jpeg".toMediaType()
 
     suspend fun comprobacion(viaticoId: Long): ComprobacionViaticoDto = api.comprobacion(viaticoId)
 
@@ -95,7 +94,12 @@ class ComprobacionTicketsRepository(context: Context) {
      */
     suspend fun subir(viaticoId: Long, foto: GeoPhoto, centavos: Long?): TicketSubidoDto {
         val bytes = jpegBytes(foto.dataUrl) ?: ByteArray(0)
-        val parte = MultipartBody.Part.createFormData("foto", "ticket.jpg", bytes.toRequestBody(jpeg))
+        return subir(viaticoId, bytes, "image/jpeg", "ticket.jpg", centavos)
+    }
+
+    /** Imagen escaneada o PDF (factura, comprobante del banco): el mismo campo `foto`, con su tipo. */
+    suspend fun subir(viaticoId: Long, bytes: ByteArray, mime: String, nombre: String, centavos: Long?): TicketSubidoDto {
+        val parte = MultipartBody.Part.createFormData("foto", nombre, bytes.toRequestBody(mime.toMediaType()))
         val monto = centavos?.let { ComprobacionTicketsRules.importe(it).toRequestBody(texto) }
         return api.subir(viaticoId.toString().toRequestBody(texto), monto, parte)
     }

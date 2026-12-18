@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -60,7 +61,9 @@ import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules.Tono
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionViaticoDto
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.data.viaticos.TicketSubidoDto
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
@@ -76,9 +79,13 @@ data class ComprobarTicketsUiState(
     val datos: ComprobacionViaticoDto? = null,
     val error: String? = null,
     val subiendo: Boolean = false,
-    /** La foto que la IA no pudo leer, esperando el total escrito a mano. */
-    val pendiente: GeoPhoto? = null,
+    /** «Leyendo 2 de 3…» cuando se escanearon varios tickets seguidos. */
+    val progreso: String? = null,
+    /** El ticket que la IA no pudo leer, esperando el total escrito a mano. */
+    val pendiente: ArchivoTicket? = null,
     val avisoPendiente: String? = null,
+    /** Otros tickets del mismo escaneo que también esperan su total, en orden. */
+    val cola: List<ArchivoTicket> = emptyList(),
     /** Lo que se dijo al guardar el último ticket (cuánto falta o las gracias). */
     val mensaje: String? = null,
     /** Dudas del último ticket: no se rechaza, lo revisa administración. */
@@ -86,7 +93,8 @@ data class ComprobarTicketsUiState(
 )
 
 /**
- * Comprobar ticket por ticket (Adam, 18-12-2026): foto → la IA de la API lee el total → la API dice cuánto falta.
+ * Comprobar ticket por ticket (Adam, 18-12-2026): escaneo o PDF → la IA de la API lee el total → la API dice cuánto
+ * falta. Varios tickets de un escaneo se suben uno tras otro; los que la IA no leyó esperan su total en fila.
  * Doble toque: mientras sube, no se manda otra. Sin red: el ticket queda en la cola y se dice.
  */
 class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
@@ -108,35 +116,59 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun subir(foto: GeoPhoto, centavos: Long? = null, onCambio: () -> Unit) {
-        if (_state.value.subiendo || viaticoId <= 0L) return
+    fun subir(archivo: ArchivoTicket, centavos: Long? = null, onCambio: () -> Unit) = subirVarios(listOf(archivo), centavos, onCambio)
+
+    /** Los tickets de un escaneo, uno tras otro. `centavos` solo para el pendiente (uno). */
+    fun subirVarios(archivos: List<ArchivoTicket>, centavos: Long? = null, onCambio: () -> Unit) {
+        if (_state.value.subiendo || viaticoId <= 0L || archivos.isEmpty()) return
         _state.update { it.copy(subiendo = true, error = null) }
         viewModelScope.launch {
-            try {
-                val r = withContext(Dispatchers.IO) { repo.subir(viaticoId, foto, centavos) }
-                _state.update {
-                    it.copy(
-                        subiendo = false,
-                        pendiente = null,
-                        avisoPendiente = null,
-                        mensaje = ComprobacionTicketsRules.alGuardar(r),
-                        ultimasDudas = r.dudas.orEmpty(),
-                    )
+            val sinTotal = mutableListOf<Pair<ArchivoTicket, String>>()
+            var ultimo: TicketSubidoDto? = null
+            var error: String? = null
+            var guardados = 0
+            archivos.forEachIndexed { i, a ->
+                if (archivos.size > 1) _state.update { it.copy(progreso = "Leyendo ${i + 1} de ${archivos.size}…") }
+                try {
+                    ultimo = withContext(Dispatchers.IO) { repo.subir(viaticoId, a.bytes, a.mime, a.nombre, centavos) }
+                    guardados++
+                } catch (e: Throwable) {
+                    val err = e.errorDeApi("No se pudo subir el ticket")
+                    if (err.codigo == ComprobacionTicketsRules.SIN_TOTAL) sinTotal += a to err.mensaje else error = err.mensaje
                 }
+            }
+            _state.update { st ->
+                // Los que la IA no leyó esperan su total, antes de los que ya estaban en la fila.
+                val todos = sinTotal.map { it.first } + st.cola
+                st.copy(
+                    subiendo = false,
+                    progreso = null,
+                    error = error,
+                    pendiente = todos.firstOrNull(),
+                    avisoPendiente = sinTotal.firstOrNull()?.second ?: if (todos.isNotEmpty()) "Escribe el total de este ticket." else null,
+                    cola = todos.drop(1),
+                    mensaje = ultimo?.let { ComprobacionTicketsRules.alGuardarVarios(guardados, it) } ?: st.mensaje,
+                    ultimasDudas = ultimo?.dudas.orEmpty(),
+                )
+            }
+            if (ultimo != null) {
                 onCambio()
-                if (r.queued != true) cargar(viaticoId)
-            } catch (e: Throwable) {
-                val err = e.errorDeApi("No se pudo subir el ticket")
-                if (err.codigo == ComprobacionTicketsRules.SIN_TOTAL) {
-                    _state.update { it.copy(subiendo = false, pendiente = foto, avisoPendiente = err.mensaje) }
-                } else {
-                    _state.update { it.copy(subiendo = false, error = err.mensaje) }
-                }
+                if (ultimo?.queued != true) cargar(viaticoId)
             }
         }
     }
 
-    fun cancelarPendiente() = _state.update { it.copy(pendiente = null, avisoPendiente = null) }
+    /** Se salta el pendiente (no se sube) y sigue el siguiente de la fila. */
+    fun cancelarPendiente() = _state.update {
+        it.copy(pendiente = it.cola.firstOrNull(), avisoPendiente = it.cola.firstOrNull()?.let { "Escribe el total de este ticket." }, cola = it.cola.drop(1))
+    }
+
+    /** El total escrito a mano para el pendiente: se sube y se quita de la fila. */
+    fun guardarPendiente(centavos: Long, onCambio: () -> Unit) {
+        val p = _state.value.pendiente ?: return
+        _state.update { it.copy(pendiente = null, avisoPendiente = null) }
+        subirVarios(listOf(p), centavos, onCambio)
+    }
 }
 
 /** La hoja de comprobar: barra de avance, «Te faltan $X», subir con cámara o galería y la lista de tickets. */
@@ -156,9 +188,22 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
         if (uri != null) {
             alcance.launch {
                 errorGaleria = null
-                runCatching { withContext(Dispatchers.IO) { comprobanteDeGaleria(context, uri) } }
+                runCatching { withContext(Dispatchers.IO) { imagenDeTicket(context, uri) } }
                     .onSuccess { vm.subir(it, null, onCambio) }
                     .onFailure { errorGaleria = it.message ?: "No se pudo leer la imagen" }
+            }
+        }
+    }
+    // PDF de la factura o del comprobante del banco (Adam, 18-12-2026).
+    val pdf = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            alcance.launch {
+                errorGaleria = null
+                runCatching { withContext(Dispatchers.IO) { pdfDeTicket(context, uri) } }
+                    .onSuccess { vm.subir(it, null, onCambio) }
+                    .onFailure { errorGaleria = it.message ?: "No se pudo leer el PDF" }
             }
         }
     }
@@ -168,12 +213,13 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
     val escaner = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
     ) { r ->
-        val uri = GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pages?.firstOrNull()?.imageUri
-        if (r.resultCode == android.app.Activity.RESULT_OK && uri != null) {
+        // Cada página del escaneo es un ticket: se pueden escanear varios seguidos y se suben uno tras otro.
+        val uris = GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pages.orEmpty().map { it.imageUri }
+        if (r.resultCode == android.app.Activity.RESULT_OK && uris.isNotEmpty()) {
             alcance.launch {
                 errorGaleria = null
-                runCatching { withContext(Dispatchers.IO) { comprobanteDeGaleria(context, uri) } }
-                    .onSuccess { vm.subir(it, null, onCambio) }
+                runCatching { withContext(Dispatchers.IO) { uris.map { ticketEscaneado(context, it) } } }
+                    .onSuccess { vm.subirVarios(it, null, onCambio) }
                     .onFailure { errorGaleria = it.message ?: "No se pudo leer el escaneo" }
             }
         }
@@ -236,6 +282,19 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
             val pendiente = st.pendiente
             if (pendiente != null) {
                 Text(st.avisoPendiente ?: "Escribe el total del ticket.", style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                // Cuál ticket es: con varios escaneados, se enseña el que espera su total.
+                val vista = remember(pendiente) {
+                    if (pendiente.esPdf) null
+                    else runCatching { android.graphics.BitmapFactory.decodeByteArray(pendiente.bytes, 0, pendiente.bytes.size)?.asImageBitmap() }.getOrNull()
+                }
+                if (vista != null) {
+                    Image(vista, contentDescription = "Ticket sin total leído", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp))
+                } else if (pendiente.esPdf) {
+                    Text("PDF: ${pendiente.nombre}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                }
+                if (st.cola.isNotEmpty()) {
+                    Text("Después de este, ${st.cola.size} más esperan su total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                }
                 CampoImporte(valor = total, onValorChange = { total = it }, label = "Total del ticket", enabled = !st.subiendo, imeAction = ImeAction.Done)
                 val centavos = Dinero.parsearCentavos(total)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -243,7 +302,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                         Text("Cancelar")
                     }
                     MoreBoton(
-                        onClick = { centavos?.let { vm.subir(pendiente, it, onCambio); total = "" } },
+                        onClick = { centavos?.let { vm.guardarPendiente(it, onCambio); total = "" } },
                         enabled = !st.subiendo && centavos != null && centavos > 0,
                         modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
                     ) { Text("Guardar", fontWeight = FontWeight.SemiBold) }
@@ -257,7 +316,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                     if (st.subiendo) {
                         CircularProgressIndicator(color = LocalContentColor.current, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text("Leyendo el ticket…")
+                        Text(st.progreso ?: "Leyendo el ticket…")
                     } else {
                         Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
@@ -279,6 +338,20 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                     Spacer(Modifier.size(8.dp))
                     Text("Elegir de la galería")
                 }
+                MoreBotonContorno(
+                    onClick = { pdf.launch(arrayOf(ArchivoTicket.MIME_PDF)) },
+                    enabled = !st.subiendo,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text("Subir PDF (factura o banco)")
+                }
+                Text(
+                    "Puedes escanear varios tickets seguidos: cada página es un ticket.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
                 if (d.iaDisponible == false) {
                     Text("La lectura automática no está disponible: te pediremos el total.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
@@ -323,18 +396,21 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
             subtitle = "Que se vea el ticket completo, con el total.",
             onCaptured = {
                 camara = false
-                vm.subir(it, null, onCambio)
+                ArchivoTicket.deFoto(it)?.let { a -> vm.subir(a, null, onCambio) }
             },
             onDismiss = { camara = false },
         )
     }
 }
 
-/** Una página, JPEG, con recorte automático de bordes y limpieza; deja elegir de la galería dentro del escáner. */
+/** Tickets por escaneo: cada página es un ticket. */
+private const val PAGINAS_ESCANEO = 10
+
+/** Hasta 10 páginas (tickets), JPEG, con recorte automático de bordes y limpieza; deja elegir de la galería dentro del escáner. */
 private val OPCIONES_ESCANER: GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
     .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
     .setGalleryImportAllowed(true)
-    .setPageLimit(1)
+    .setPageLimit(PAGINAS_ESCANEO)
     .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
     .build()
 

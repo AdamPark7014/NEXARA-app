@@ -1,3 +1,5 @@
+import { PDFDocument } from 'pdf-lib';
+
 /**
  * La foto de un ticket, lista para la IA con el menor número de pixeles que todavía se lee bien
  * (Adam, 18-12-2026: «que casi no gaste tokens… que aunque esté un poco arrugado sepa interpretarlo»).
@@ -182,4 +184,26 @@ export async function prepararFotoTicket(
     tokensAprox: Math.ceil((ancho * alto) / 750),
     recortada: !!caja,
   };
+}
+
+/** ¿Es un PDF? (factura o comprobante del banco). Se mira la firma, no el nombre ni el tipo que dice el teléfono. */
+export function esPdf(buffer: Buffer | undefined): boolean {
+  return !!buffer && buffer.length > 4 && buffer.subarray(0, 5).toString('latin1') === '%PDF-';
+}
+
+/** Páginas que se mandan a la IA: el total de una factura o un comprobante está en la primera o la segunda. */
+export const PAGINAS_PDF_TICKET = 2;
+
+/**
+ * El PDF recortado a sus primeras páginas, para no pagar las condiciones, anexos y avisos de privacidad
+ * (cada página cuesta como una foto más su texto). Si ya es corto, se manda tal cual.
+ */
+export async function prepararPdfTicket(buffer: Buffer, paginas = PAGINAS_PDF_TICKET): Promise<{ base64: string; paginas: number }> {
+  const origen = await PDFDocument.load(buffer, { ignoreEncryption: true });
+  const total = origen.getPageCount();
+  if (total <= paginas) return { base64: buffer.toString('base64'), paginas: total };
+  const corto = await PDFDocument.create();
+  const copias = await corto.copyPages(origen, Array.from({ length: paginas }, (_, i) => i));
+  copias.forEach((p) => corto.addPage(p));
+  return { base64: Buffer.from(await corto.save()).toString('base64'), paginas };
 }

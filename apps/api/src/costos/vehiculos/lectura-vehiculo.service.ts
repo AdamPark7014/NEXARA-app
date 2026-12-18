@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ClaudeService } from '../../ai/claude/claude.service.js';
 import { CATALOGO_CONUEE_2023 } from './conuee-2023.js';
-import { prepararFotoTicket } from './foto-ticket.js';
+import { esPdf, prepararFotoTicket, prepararPdfTicket } from './foto-ticket.js';
 import { MemoriaLecturas } from '../../ai/claude/memoria-lecturas.js';
 import {
   CONFIG_LECTURA,
@@ -154,18 +154,22 @@ export class LecturaVehiculoService {
     const llave = MemoriaLecturas.llave(companyId, 'viatico-ticket', foto);
     const guardada = this.lecturasTicket.leer(llave);
     if (guardada) return guardada;
-    let imagen: { mediaType: 'image/jpeg'; base64: string };
+    // Factura o comprobante del banco en PDF: la IA lo lee directo (texto y página), solo las primeras páginas.
+    let imagen: { mediaType: 'image/jpeg'; base64: string } | null = null;
+    let pdf: { base64: string } | null = null;
     try {
-      imagen = await prepararFotoTicket(cargarSharp(), foto);
+      if (esPdf(foto)) pdf = await prepararPdfTicket(foto);
+      else imagen = await prepararFotoTicket(cargarSharp(), foto);
     } catch {
-      throw new BadRequestException('Esa foto no se pudo abrir: usa JPG, PNG o WebP.');
+      throw new BadRequestException(esPdf(foto) ? 'Ese PDF no se pudo abrir: puede estar dañado o con contraseña.' : 'Esa foto no se pudo abrir: usa JPG, PNG o WebP.');
     }
     const { datos } = await this.claude.json<Record<string, unknown>>({
       proceso: 'vehiculo-ticket',
       companyId,
       sistema: [PROMPT_TICKET],
-      usuario: 'Lee este ticket.',
-      imagenes: [{ mediaType: imagen.mediaType, base64: imagen.base64 }],
+      usuario: pdf ? 'Lee este documento.' : 'Lee este ticket.',
+      ...(imagen ? { imagenes: [{ mediaType: imagen.mediaType, base64: imagen.base64 }] } : {}),
+      ...(pdf ? { pdfs: [{ base64: pdf.base64 }] } : {}),
       esquema: ESQUEMA_TICKET,
       modelo: CONFIG_LECTURA.modelo,
       esfuerzo: CONFIG_LECTURA.esfuerzo,

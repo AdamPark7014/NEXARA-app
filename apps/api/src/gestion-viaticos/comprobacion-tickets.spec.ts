@@ -1,6 +1,7 @@
 import { totalDelTicket, limpiarTicket } from '../costos/vehiculos/lectura-ia.js';
-import { cajaDelPapel, umbralOtsu } from '../costos/vehiculos/foto-ticket.js';
-import { avanceComprobacion, dudasDeNotas, dudasDelTicket, instanteDelTicket, notasConDudas } from './comprobacion-tickets.js';
+import { cajaDelPapel, esPdf, prepararPdfTicket, umbralOtsu } from '../costos/vehiculos/foto-ticket.js';
+import { PDFDocument } from 'pdf-lib';
+import { avanceComprobacion, corregirDiaMes, dudasDeNotas, dudasDelTicket, instanteDelTicket, notasConDudas } from './comprobacion-tickets.js';
 
 describe('avance de la comprobación', () => {
   it('sin tickets: falta todo', () => {
@@ -121,5 +122,39 @@ describe('recorte del papel', () => {
   });
   it('sin contraste no recorta', () => {
     expect(cajaDelPapel(new Uint8Array(400).fill(200), 20, 20)).toBeNull();
+  });
+});
+
+describe('día y mes volteados', () => {
+  it('06/10 leído como 10 de junio se voltea si el viático es de octubre', () => {
+    expect(corregirDiaMes('2026-06-10', '2026-10-05T18:00:00Z', '2026-10-08')).toBe('2026-10-06');
+  });
+  it('si la fecha ya cae en el viático, no se toca', () => {
+    expect(corregirDiaMes('2026-10-06', '2026-10-05T18:00:00Z', '2026-10-08')).toBe('2026-10-06');
+  });
+  it('si voltearla tampoco cuadra, o el día pasa de 12, se deja', () => {
+    expect(corregirDiaMes('2026-03-04', '2026-10-05T18:00:00Z', '2026-10-08')).toBe('2026-03-04');
+    expect(corregirDiaMes('2026-06-18', '2026-10-05T18:00:00Z', '2026-10-08')).toBe('2026-06-18');
+    expect(corregirDiaMes(null, '2026-10-05T18:00:00Z')).toBeNull();
+  });
+});
+
+describe('PDF de factura o comprobante', () => {
+  const pdfDe = async (paginas: number) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < paginas; i++) doc.addPage([300, 400]);
+    return Buffer.from(await doc.save());
+  };
+  it('se reconoce por su firma, no por el nombre', async () => {
+    expect(esPdf(await pdfDe(1))).toBe(true);
+    expect(esPdf(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]))).toBe(false);
+    expect(esPdf(undefined)).toBe(false);
+  });
+  it('a la IA solo van las dos primeras páginas', async () => {
+    const corto = await prepararPdfTicket(await pdfDe(5));
+    expect(corto.paginas).toBe(2);
+    expect((await PDFDocument.load(Buffer.from(corto.base64, 'base64'))).getPageCount()).toBe(2);
+    const uno = await prepararPdfTicket(await pdfDe(1));
+    expect(uno.paginas).toBe(1);
   });
 });

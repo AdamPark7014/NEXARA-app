@@ -398,7 +398,7 @@ export const PROMPT_TICKET = `Lees la foto de un ticket o nota de compra de Méx
 - litros, precioLitro, combustible (Magna/Premium/Diésel) solo en gasolina; si no, null.
 - fecha (AAAA-MM-DD; en México el ticket la imprime día/mes/año: 06/10/2026 es 6 de octubre), hora (HH:MM), comercio (nombre del negocio), rfc del emisor, folio, webFacturacion (URL para facturar), o null.
 - tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO. concepto: qué se compró, en pocas palabras (vacío si no se ve).
-- esTicket: false si la foto no es un ticket o nota de compra (p. ej. una captura de transferencia, una factura en pantalla, otra cosa).
+- esTicket: true si comprueba una compra: ticket, nota, factura (CFDI) o comprobante de pago a un negocio (hotel, gasolinera, tienda). false si no: una transferencia o depósito a una persona (como el depósito del viático), una foto de otra cosa.
 - legible: true solo si el total se lee con claridad. No adivines: lo que no se lea, null.
 
 "litros" es la cantidad despachada, no el número de bomba. El precio por litro suele estar entre 15 y 40 pesos.`;

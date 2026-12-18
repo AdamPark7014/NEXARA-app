@@ -1,10 +1,12 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// «Comprobar con tickets» (Adam, 18-12-2026). Se toma foto de cada ticket y la API lo lee con IA: total, fecha,
 /// comercio. Arriba, cuánto falta por comprobar; al llegar a lo entregado, «Ya comprobaste todos tus gastos,
 /// gracias». Si la IA no lee el total, la hoja lo pide y reintenta con la misma foto (la lectura ya quedó en memoria,
-/// no se paga dos veces). Espejo de `HojaComprobarTickets.kt` (Android) y `ComprobarConTickets.tsx` (web).
+/// no se paga dos veces). Se pueden escanear varios tickets seguidos (cada página, uno) y subir el PDF de una factura
+/// o del comprobante del banco. Espejo de `HojaComprobarTickets.kt` (Android) y `ComprobarConTickets.tsx` (web).
 struct HojaComprobarTicketsView: View {
     let viaticoId: Int
     let onListo: (String?) -> Void
@@ -18,8 +20,12 @@ struct HojaComprobarTicketsView: View {
     @State private var camara = false
     @State private var escaner = false
     @State private var galeria: PhotosPickerItem?
-    /// Foto cuyo total no leyó la IA: se pide escribirlo.
-    @State private var pendiente: CapturedGeoPhoto?
+    @State private var eligiendoPdf = false
+    /// «Leyendo 2 de 3…» con varios tickets de un escaneo.
+    @State private var progreso: String?
+    /// Ticket cuyo total no leyó la IA: se pide escribirlo. Los demás del escaneo esperan en `cola`.
+    @State private var pendiente: ArchivoTicket?
+    @State private var cola: [ArchivoTicket] = []
     @State private var total = ""
     @State private var cambio = false
 
@@ -46,7 +52,7 @@ struct HojaComprobarTicketsView: View {
                     if subiendo {
                         HStack(spacing: NxSpacing.s) {
                             ProgressView()
-                            Text("Leyendo el ticket…").font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
+                            Text(progreso ?? "Leyendo el ticket…").font(NxType.bodyMedium).foregroundStyle(NxColors.muted)
                         }
                     }
                     if let aviso {
@@ -67,15 +73,26 @@ struct HojaComprobarTicketsView: View {
             guard let item else { return }
             Task { await cargarDeGaleria(item) }
         }
+        .fileImporter(isPresented: $eligiendoPdf, allowedContentTypes: [.pdf]) { resultado in
+            guard case .success(let url) = resultado else { return }
+            let acceso = url.startAccessingSecurityScopedResource()
+            defer { if acceso { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url), let archivo = ArchivoTicket.pdf(data, nombre: url.lastPathComponent) else {
+                error = "Ese archivo no es un PDF o pesa más de 12 MB."
+                return
+            }
+            subir([archivo], centavos: nil)
+        }
         .fullScreenCover(isPresented: $escaner) {
             EscanerDocumentoView(
-                onEscaneado: { imagen in
+                onEscaneado: { paginas in
                     escaner = false
-                    guard let jpeg = CorePhotoProcessing.jpeg(from: imagen) else {
+                    let archivos = paginas.compactMap { ArchivoTicket.imagen($0) }
+                    guard !archivos.isEmpty else {
                         error = "No se pudo leer el escaneo, intenta otra vez."
                         return
                     }
-                    subir(CapturedGeoPhoto(image: imagen, jpeg: jpeg, coords: nil, capturedAt: Date()), centavos: nil)
+                    subir(archivos, centavos: nil)
                 },
                 onCancelar: { escaner = false },
                 onError: { _ in
@@ -94,7 +111,7 @@ struct HojaComprobarTicketsView: View {
                 subtitulo: "Que se vea el total. Aunque esté arrugado, se lee.",
                 onConfirm: { capturada in
                     camara = false
-                    subir(capturada, centavos: nil)
+                    if let archivo = ArchivoTicket.imagen(capturada.image) { subir([archivo], centavos: nil) }
                     return nil
                 },
                 onCancel: { camara = false }
@@ -143,15 +160,40 @@ struct HojaComprobarTicketsView: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .disabled(subiendo)
+            Button { eligiendoPdf = true } label: {
+                Label("Subir PDF (factura o banco)", systemImage: "doc.richtext")
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .disabled(subiendo)
+            Text("Puedes escanear varios tickets seguidos: cada página es un ticket.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
         }
     }
 
-    private func pedirTotal(_ foto: CapturedGeoPhoto) -> some View {
+    private func pedirTotal(_ archivo: ArchivoTicket) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
             Text("No se alcanzó a leer el total. Escríbelo tal como viene en el ticket.")
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.warningText)
                 .fixedSize(horizontal: false, vertical: true)
+            // Cuál ticket es: con varios escaneados, se enseña el que espera su total.
+            if let vista = archivo.vista {
+                Image(uiImage: vista)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 220)
+                    .accessibilityLabel("Ticket sin total leído")
+            } else if archivo.esPdf {
+                Label(archivo.nombre, systemImage: "doc.richtext").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+            }
+            if !cola.isEmpty {
+                Text("Después de este, \(cola.count) más esperan su total.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            }
             CampoImporte(titulo: "Total del ticket", crudo: $total, ayuda: nil, error: nil, habilitado: !subiendo)
             HStack(spacing: NxSpacing.s) {
                 NxPrimaryButton(
@@ -160,9 +202,12 @@ struct HojaComprobarTicketsView: View {
                     enabled: !subiendo && (Dinero.parsearCentavos(total) ?? 0) > 0,
                     fullWidth: false
                 ) {
-                    if let c = Dinero.parsearCentavos(total) { subir(foto, centavos: c) }
+                    if let c = Dinero.parsearCentavos(total) {
+                        pendiente = nil
+                        subir([archivo], centavos: c)
+                    }
                 }
-                Button("Cancelar") { pendiente = nil; total = "" }
+                Button(cola.isEmpty ? "Cancelar" : "Saltar") { siguientePendiente(); total = "" }
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.brandText)
                     .frame(minHeight: 44)
@@ -174,7 +219,7 @@ struct HojaComprobarTicketsView: View {
     @ViewBuilder
     private func lista(_ tickets: [TicketComprobacion]) -> some View {
         if tickets.isEmpty {
-            Text("Aún no hay tickets. Toma foto de cada uno y aquí verás cuánto te falta.")
+            Text("Aún no hay tickets. Escanea cada uno (o sube su PDF) y aquí verás cuánto te falta.")
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -228,30 +273,49 @@ struct HojaComprobarTicketsView: View {
             error = "No se pudo leer la imagen: usa una foto JPG o PNG."
             return
         }
-        subir(CapturedGeoPhoto(image: UIImage(data: jpeg) ?? imagen, jpeg: jpeg, coords: nil, capturedAt: Date()), centavos: nil)
+        guard let archivo = ArchivoTicket.imagen(UIImage(data: jpeg) ?? imagen) else { return }
+        subir([archivo], centavos: nil)
     }
 
-    private func subir(_ foto: CapturedGeoPhoto, centavos: Int?) {
-        guard !subiendo else { return }
+    private func siguientePendiente() {
+        pendiente = cola.first
+        cola = Array(cola.dropFirst())
+    }
+
+    /// Los tickets de un escaneo, uno tras otro. `centavos` solo cuando se escribió el total del pendiente (uno).
+    private func subir(_ archivos: [ArchivoTicket], centavos: Int?) {
+        guard !subiendo, !archivos.isEmpty else { return }
         subiendo = true
         error = nil
         aviso = nil
         Task {
-            do {
-                let r = try await repo.subir(viaticoId: viaticoId, foto: foto, centavos: centavos)
-                pendiente = nil
-                total = ""
-                cambio = true
-                aviso = ComprobacionTicketsReglas.alGuardar(r)
-                subiendo = false
-                await cargar()
-            } catch {
-                subiendo = false
-                if ComprobacionTicketsReglas.pideTotal(error) {
-                    pendiente = foto
-                } else {
-                    self.error = error.toUserMessage(fallback: "No se pudo subir el ticket")
+            var sinTotal: [ArchivoTicket] = []
+            var ultimo: TicketSubido?
+            var guardados = 0
+            for (i, archivo) in archivos.enumerated() {
+                if archivos.count > 1 { progreso = "Leyendo \(i + 1) de \(archivos.count)…" }
+                do {
+                    ultimo = try await repo.subir(viaticoId: viaticoId, archivo: archivo, centavos: centavos)
+                    guardados += 1
+                } catch {
+                    if ComprobacionTicketsReglas.pideTotal(error) {
+                        sinTotal.append(archivo)
+                    } else {
+                        self.error = error.toUserMessage(fallback: "No se pudo subir el ticket")
+                    }
                 }
+            }
+            progreso = nil
+            subiendo = false
+            // Los que la IA no leyó esperan su total, antes de los que ya estaban en la fila.
+            let fila = sinTotal + cola
+            pendiente = fila.first
+            cola = Array(fila.dropFirst())
+            total = ""
+            if let ultimo {
+                cambio = true
+                aviso = ComprobacionTicketsReglas.alGuardarVarios(guardados, ultimo)
+                await cargar()
             }
         }
     }

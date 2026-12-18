@@ -58,5 +58,11 @@ object ComprobacionTicketsRules {
         else -> listOfNotNull("Ticket de ${pesos(r.monto)} guardado.", r.avance?.mensaje).joinToString(" ")
     }
 
+    /** Varios tickets de un mismo escaneo: cuántos se guardaron y cuánto falta (del último avance). */
+    fun alGuardarVarios(guardados: Int, ultimo: TicketSubidoDto): String = when {
+        guardados <= 1 || ultimo.queued == true -> alGuardar(ultimo)
+        else -> listOfNotNull("Se guardaron $guardados tickets.", ultimo.avance?.mensaje).joinToString(" ")
+    }
+
     enum class Tono { Bien, Aviso, Mal, Neutro }
 }

@@ -159,11 +159,13 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
           <input
             ref={camara}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
+            // Foto del ticket o PDF de la factura o del comprobante del banco (sin `capture`: así el teléfono deja
+            // elegir entre la cámara y un archivo).
+            accept="image/jpeg,image/png,image/webp,application/pdf"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
+              e.target.value = "";
               if (f) void subir(f);
             }}
           />
@@ -173,7 +175,7 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
             disabled={subiendo}
             onClick={() => camara.current?.click()}
           >
-            {subiendo ? "Leyendo el ticket…" : a.tickets ? "Subir otro ticket" : "Subir ticket"}
+            {subiendo ? "Leyendo el ticket…" : a.tickets ? "Subir otro ticket o PDF" : "Subir ticket o PDF"}
           </Button>
           {!datos.iaDisponible ? (
             <span className={s.nota}>La lectura automática no está disponible: te pediremos el total.</span>
@@ -188,7 +190,7 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
             return (
               <li key={t.id} data-rechazado={t.estado === "RECHAZADO" || undefined}>
                 <a href={`${getApiAssetOrigin()}${t.fotoUrl}`} target="_blank" rel="noreferrer" className={s.foto}>
-                  Ver foto
+                  {/\.pdf$/i.test(t.fotoUrl ?? "") ? "Ver PDF" : "Ver foto"}
                 </a>
                 <div className={s.renglon}>
                   <span className={s.comercio}>

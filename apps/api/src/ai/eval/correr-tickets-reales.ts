@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ClaudeService } from '../claude/claude.service.js';
 import { CONFIG_LECTURA, ESQUEMA_TICKET, PROMPT_TICKET, limpiarTicket } from '../../costos/vehiculos/lectura-ia.js';
-import { prepararFotoTicket } from '../../costos/vehiculos/foto-ticket.js';
+import { esPdf, prepararFotoTicket, prepararPdfTicket } from '../../costos/vehiculos/foto-ticket.js';
 import { asegurarPresupuesto, cargarLlave, gastado, registrarGasto } from './comun.js';
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -57,15 +57,20 @@ async function main() {
       console.log(`  falta ${c.archivo}`);
       continue;
     }
-    for (const [nombre, buf] of await variantes(readFileSync(ruta), args.variantes !== 'no')) {
+    const original = readFileSync(ruta);
+    const lista: Array<[string, Buffer]> = esPdf(original) ? [['pdf', original]] : await variantes(original, args.variantes !== 'no');
+    for (const [nombre, buf] of lista) {
       asegurarPresupuesto(0.01);
-      const foto = await prepararFotoTicket(sharp, buf, lado);
+      // PDF (factura, comprobante del banco): va como documento, solo sus primeras páginas.
+      const pdf = esPdf(buf) ? await prepararPdfTicket(buf) : null;
+      const foto = pdf ? null : await prepararFotoTicket(sharp, buf, lado);
       const { datos, uso } = await claude.json<Record<string, unknown>>({
         proceso: 'eval-tickets-reales',
         companyId: 0,
         sistema: [PROMPT_TICKET],
-        usuario: 'Lee este ticket.',
-        imagenes: [{ mediaType: foto.mediaType, base64: foto.base64 }],
+        usuario: pdf ? 'Lee este documento.' : 'Lee este ticket.',
+        ...(foto ? { imagenes: [{ mediaType: foto.mediaType, base64: foto.base64 }] } : {}),
+        ...(pdf ? { pdfs: [{ base64: pdf.base64 }] } : {}),
         esquema: ESQUEMA_TICKET,
         modelo: args.modelo || CONFIG_LECTURA.modelo,
         esfuerzo: CONFIG_LECTURA.esfuerzo,
@@ -92,7 +97,7 @@ async function main() {
       total++;
       if (!fallas.length) ok++;
       console.log(
-        `${fallas.length ? (grave ? 'MAL ' : 'ojo ') : 'bien'} ${c.archivo} [${nombre}] ${foto.ancho}x${foto.alto}` +
+        `${fallas.length ? (grave ? 'MAL ' : 'ojo ') : 'bien'} ${c.archivo} [${nombre}] ${foto ? `${foto.ancho}x${foto.alto}` : `${pdf?.paginas} pág.`}` +
           ` entrada ${uso.tokensEntrada} salida ${uso.tokensSalida} · $${r.importe ?? '—'} ${r.fecha ?? ''} ${r.tipo}` +
           ` conf ${r.confianza}${fallas.length ? ' · ' + fallas.join('; ') : ''}`,
       );

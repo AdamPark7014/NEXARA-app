@@ -80,6 +80,8 @@ type PeticionBase = {
   usuario: string;
   /** Fotos que acompañan el mensaje. Van antes del texto. */
   imagenes?: ReadonlyArray<{ mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string }>;
+  /** PDFs (facturas, comprobantes del banco). Van antes que las fotos y el texto. */
+  pdfs?: ReadonlyArray<{ base64: string }>;
   modelo?: string;
   maxTokens?: number;
   /** Esfuerzo de razonamiento. `low` para clasificar y extraer. */
@@ -184,10 +186,14 @@ function modoDeEntorno(): ModoIa {
 }
 
 /** Sin fotos, el mensaje es texto y nada más: es lo que la caché de las demás funciones ya conoce. */
-export function contenidoDelMensaje(peticion: Pick<PeticionBase, 'usuario' | 'imagenes'>): Anthropic.MessageParam['content'] {
-  if (!peticion.imagenes?.length) return peticion.usuario;
+export function contenidoDelMensaje(peticion: Pick<PeticionBase, 'usuario' | 'imagenes' | 'pdfs'>): Anthropic.MessageParam['content'] {
+  if (!peticion.imagenes?.length && !peticion.pdfs?.length) return peticion.usuario;
   return [
-    ...peticion.imagenes.map((i) => ({
+    ...(peticion.pdfs ?? []).map((d) => ({
+      type: 'document' as const,
+      source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: d.base64 },
+    })),
+    ...(peticion.imagenes ?? []).map((i) => ({
       type: 'image' as const,
       source: { type: 'base64' as const, media_type: i.mediaType, data: i.base64 },
     })),

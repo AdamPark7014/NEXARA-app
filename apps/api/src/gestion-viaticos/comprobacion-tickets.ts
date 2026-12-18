@@ -120,6 +120,21 @@ const diaMx = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 
 /**
+ * Un 06/10 puede ser 6 de octubre o 10 de junio. Si la fecha leída cae fuera del viático (de una semana antes de
+ * pedirlo a hoy) y al voltear día y mes cae dentro, se voltea. Código, no tokens: la IA ya leyó los números.
+ */
+export function corregirDiaMes(fecha: string | null, fechaSolicitud: Date | string, hoy = diaMx(new Date())): string | null {
+  const m = fecha && /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!m) return fecha;
+  const [, a, mes, dia] = m;
+  if (Number(dia) > 12 || mes === dia) return fecha;
+  const pedido = diaMx(new Date(fechaSolicitud));
+  const dentro = (f: string) => diasEntre(f, hoy) <= 0 && diasEntre(pedido, f) <= 7;
+  const volteada = `${a}-${dia}-${mes}`;
+  return !dentro(fecha) && dentro(volteada) ? volteada : fecha;
+}
+
+/**
  * Las dudas de un ticket contra su viático. Ninguna rechaza: el ticket se guarda y va a revisión de la gestora.
  * `leido` es nulo si la IA no estaba disponible (se confía en lo capturado).
  */

@@ -212,6 +212,13 @@ describe('contenido del mensaje', () => {
       { type: 'text', text: 'Lee este ticket.' },
     ]);
   });
+
+  it('un PDF va como documento, antes del texto', () => {
+    expect(contenidoDelMensaje({ usuario: 'Lee este documento.', pdfs: [{ base64: 'JVBE' }] })).toEqual([
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBE' } },
+      { type: 'text', text: 'Lee este documento.' },
+    ]);
+  });
 });
 
 // ── La compuerta en ClaudeService (corte de circuito, sonda, cupo, interruptor) ──────────────────────────────────────
