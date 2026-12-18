@@ -921,6 +921,12 @@ fun ConsoleNavHost(
                 FormatosScreen(
                     onBack = { navController.popBackStack() },
                     onOpenActivity = { id -> openActivity(id, null) },
+                    onAsignarA = { userId ->
+                        val yo = user?.id
+                        navController.navigate(if (yo != null && yo == userId) ConsoleRoutes.selfAssign() else ConsoleRoutes.assignTo(userId)) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
             nxComposable(ConsoleRoutes.NewActivity, style = NxNavAnimStyle.Modal) { entry ->

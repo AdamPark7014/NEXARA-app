@@ -123,6 +123,8 @@ struct FormatosView: View {
     @State private var segundos = 0
     /// Actividad recién creada que se abrió desde el resultado.
     @State private var actividadAbierta: Int?
+    /// Asignar como en la web (Adam, 18-12-2026): la persona elegida abre el mismo formulario de la web.
+    @State private var asignarA: PersonaAsignable?
 
     private var total: Int { renglones.reduce(0) { $0 + $1.minutos } }
 
@@ -153,6 +155,10 @@ struct FormatosView: View {
             ActivityCoreDetailView(activityId: id, initialTab: nil)
                 .nxBrandNavBar()
         }
+        .navigationDestination(item: $asignarA) { persona in
+            CoreAssignActivityView(userId: persona.id)
+                .nxBrandNavBar()
+        }
     }
 
     // MARK: Contenido
@@ -165,6 +171,33 @@ struct FormatosView: View {
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        // Primero el camino de la web: la persona, luego el tipo que puede recibir y su proyecto, servicio o cliente.
+        Text("Elige a la persona: verás los tipos que puede recibir y el proyecto, servicio o cliente, igual que en la web.")
+            .font(.system(size: 13))
+            .foregroundStyle(NxColors.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        Menu {
+            ForEach(personas) { persona in
+                Button(persona.nombre) { asignarA = persona }
+            }
+        } label: {
+            Text("¿A quién se la asignas?")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        }
+        .disabled(personas.isEmpty)
+        titulo("O usa un formato")
+        Text("Atajo: ya trae las actividades, sus pasos y su evidencia.")
+            .font(.system(size: 13))
+            .foregroundStyle(NxColors.muted)
         if formatos == nil && fallo == nil {
             NxSkeletonList(itemCount: 2, itemHeight: 72)
         }

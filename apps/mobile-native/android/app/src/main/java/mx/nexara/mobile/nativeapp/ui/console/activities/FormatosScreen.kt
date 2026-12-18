@@ -152,6 +152,11 @@ data class RenglonEditable(
 fun FormatosScreen(
     onBack: () -> Unit,
     onOpenActivity: (Long) -> Unit,
+    /**
+     * Asignar como en la web (Adam, 18-12-2026): eliges a la persona y se abre el mismo formulario de la web
+     * (tipo que puede recibir → proyecto, servicio o cliente según el tipo). El formato queda como atajo.
+     */
+    onAsignarA: ((Long) -> Unit)? = null,
     /** Solo para las capturas en la JVM: sin red. */
     formatosDePrueba: List<FormatoActividadDto>? = null,
 ) {
@@ -178,6 +183,7 @@ fun FormatosScreen(
     var responsable by remember { mutableStateOf<VisibleUserDto?>(null) }
     var fecha by remember { mutableStateOf(FormatosRules.siguienteDiaLaboral(LocalDate.now(zona))) }
     var abreQuien by remember { mutableStateOf(false) }
+    var abreQuienWeb by remember { mutableStateOf(false) }
     var intento by remember { mutableStateOf(false) }
     var enviando by remember { mutableStateOf(false) }
     var resultado by remember { mutableStateOf<ResultadoAplicarDto?>(null) }
@@ -297,10 +303,36 @@ fun FormatosScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            NxSectionTitle(
-                title = "Asignar actividad",
-                subtitle = "Elige un formato: ya trae las actividades, sus pasos y su evidencia.",
-            )
+            if (onAsignarA != null) {
+                NxSectionTitle(
+                    title = "Asignar actividad",
+                    subtitle = "Elige a la persona: verás los tipos que puede recibir y el proyecto, servicio o cliente, igual que en la web.",
+                )
+                Column {
+                    NxSecondaryButton(
+                        text = "¿A quién se la asignas?",
+                        onClick = { abreQuienWeb = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DropdownMenu(expanded = abreQuienWeb, onDismissRequest = { abreQuienWeb = false }) {
+                        personas.forEach { p ->
+                            DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
+                                abreQuienWeb = false
+                                onAsignarA(p.id)
+                            })
+                        }
+                    }
+                }
+                NxSectionTitle(
+                    title = "O usa un formato",
+                    subtitle = "Atajo: ya trae las actividades, sus pasos y su evidencia.",
+                )
+            } else {
+                NxSectionTitle(
+                    title = "Asignar actividad",
+                    subtitle = "Elige un formato: ya trae las actividades, sus pasos y su evidencia.",
+                )
+            }
             error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
             val lista = formatos
             if (lista == null && error == null) NxSkeletonList(itemCount = 2, itemHeight = 72.dp)
