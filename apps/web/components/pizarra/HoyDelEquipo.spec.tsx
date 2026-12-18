@@ -32,6 +32,14 @@ describe("Hoy del equipo: cifras, de qué son y el equipo con sus fotos", () => 
     expect(within(cifras).getByText("van tarde").previousSibling).toHaveTextContent("1");
   });
 
+  it("«en curso» lleva a «Qué hace cada quien» solo si le dan la dirección (dirección, Luis y Tere)", () => {
+    const { rerender } = render(<HoyDelEquipo users={USERS} renglones={RENGLONES} ver="todas" onVer={vi.fn()} persona={null} onPersona={vi.fn()} />);
+    const cifras = () => screen.getByRole("group", { name: "Actividades de hoy en cifras" });
+    expect(within(cifras()).queryByRole("link", { name: /en curso/ })).toBeNull();
+    rerender(<HoyDelEquipo users={USERS} renglones={RENGLONES} ver="todas" onVer={vi.fn()} persona={null} onPersona={vi.fn()} enCursoHref="/erp/actividades/ahora" />);
+    expect(within(cifras()).getByRole("link", { name: /1\s*en curso/ })).toHaveAttribute("href", "/erp/actividades/ahora");
+  });
+
   it("tocar un tipo filtra la lista; tocarlo otra vez la deja como estaba", () => {
     const onVer = vi.fn();
     const { rerender } = render(<HoyDelEquipo users={USERS} renglones={RENGLONES} ver="todas" onVer={onVer} persona={null} onPersona={vi.fn()} />);

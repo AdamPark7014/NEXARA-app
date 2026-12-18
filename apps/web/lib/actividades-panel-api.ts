@@ -35,3 +35,15 @@ export function duracion(minutos: number): string {
   const h = Math.floor(m / 60);
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
 }
+
+/**
+ * Quién abre «Qué hace cada quien» (`/erp/actividades/ahora`): los mismos roles a los que la API les contesta
+ * `actividades-panel/en-curso` (dirección, Luis y Tere, 18-12-2026). Sin esto el botón llevaba a un 403.
+ */
+const ROLES_VEN_EN_CURSO = new Set(["super_admin", "ceo", "dir_operaciones", "dir_admin", "rh"]);
+
+export function veQueHaceCadaQuien(user: { email?: string | null; roleKey?: string | null; isSuperAdmin?: boolean } | null | undefined): boolean {
+  if (!user) return false;
+  if (user.isSuperAdmin) return true;
+  return ROLES_VEN_EN_CURSO.has(String(user.roleKey ?? "").trim().toLowerCase());
+}

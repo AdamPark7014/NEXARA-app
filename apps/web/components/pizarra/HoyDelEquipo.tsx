@@ -51,6 +51,7 @@ export default function HoyDelEquipo({
   onVer,
   persona,
   onPersona,
+  enCursoHref,
 }: {
   users: readonly TeamBoardUser[];
   renglones: readonly RenglonActividad[];
@@ -58,6 +59,8 @@ export default function HoyDelEquipo({
   onVer: (v: VerActividades) => void;
   persona: number | null;
   onPersona: (id: number | null) => void;
+  /** «Qué hace cada quien» (`/erp/actividades/ahora`), solo para quien la API le contesta. */
+  enCursoHref?: string;
 }) {
   const conteo = useMemo(() => contarPorVer(renglones), [renglones]);
   const enCurso = renglones.filter((r) => r.estado === "En curso").length;
@@ -82,13 +85,15 @@ export default function HoyDelEquipo({
           <span className={s.valor}>{porRevisar}</span>
           <span className={s.texto}>por revisar</span>
         </Link>
-        <div className={s.cifra}>
-          <span className={s.icono} data-tinta="cielo" aria-hidden="true">
-            <BoltOutlinedIcon fontSize="inherit" />
-          </span>
-          <span className={s.valor}>{enCurso}</span>
-          <span className={s.texto}>en curso</span>
-        </div>
+        {enCursoHref ? (
+          <Link className={s.cifra} href={enCursoHref} title="Qué hace cada quien ahora">
+            <CifraEnCurso valor={enCurso} />
+          </Link>
+        ) : (
+          <div className={s.cifra}>
+            <CifraEnCurso valor={enCurso} />
+          </div>
+        )}
         <div className={s.cifra} data-tono={tarde ? "peligro" : undefined}>
           <span className={s.icono} data-tinta="rojo" aria-hidden="true">
             <WarningAmberOutlinedIcon fontSize="inherit" />
@@ -162,5 +167,17 @@ export default function HoyDelEquipo({
         </section>
       ) : null}
     </div>
+  );
+}
+
+function CifraEnCurso({ valor }: { valor: number }) {
+  return (
+    <>
+      <span className={s.icono} data-tinta="cielo" aria-hidden="true">
+        <BoltOutlinedIcon fontSize="inherit" />
+      </span>
+      <span className={s.valor}>{valor}</span>
+      <span className={s.texto}>en curso</span>
+    </>
   );
 }

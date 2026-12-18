@@ -60,7 +60,8 @@ export class PanelActividadesController {
   constructor(private readonly service: PanelActividadesService) {}
 
   @Get('en-curso')
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
+  // Quien asigna (ACTIVITIES_MANAGE) y RH (Tere supervisa a todos, 18-12-2026); la matriz de URLs cierra al resto.
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.HR_MANAGE] })
   enCurso(@CurrentCompanyId() companyId: number | null) {
     return this.service.enCurso(companyId);
   }

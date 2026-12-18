@@ -3,6 +3,7 @@ import { AuthService } from '../../auth/auth.service';
 import { UsersController } from '../../users/users.controller';
 import { AttendanceController } from '../../attendance/attendance.controller';
 import { AnalyticsController } from '../../analytics/analytics.controller';
+import { PanelActividadesController } from '../../panel-actividades/panel-actividades.module';
 import { PERMISSIONS } from '../permissions';
 import { checkUrlAccess } from './url-matrix';
 import { ROLES } from './roles.v2';
@@ -43,11 +44,17 @@ describe('rol rh (Tere): plantilla, ficha, KPIs y asistencias', () => {
     ['PATCH', '/api/users/42/hr', UsersController.prototype, 'updateHrFields'],
     ['GET', '/api/attendance/hierarchy/range', AttendanceController.prototype, 'hierarchyRange'],
     ['GET', '/api/analytics/bi/engineers', AnalyticsController.prototype, 'engineerRanking'],
+    // 18-12-2026 (Adam): supervisa las actividades de todos «tipo Christian»: qué hace cada quien ahora (solo lectura).
+    ['GET', '/api/actividades-panel/en-curso', PanelActividadesController.prototype, 'enCurso'],
   ];
 
   it.each(SI)('%s %s pasa la matriz y el @RBAC', (metodo, ruta, proto, handler) => {
     expect([ruta, checkUrlAccess(ROLES.RH, ruta, metodo).allowed]).toEqual([ruta, true]);
     expect([handler, pasaRbac(proto, handler)]).toEqual([handler, true]);
+  });
+
+  it('«Actividades ahora» sigue cerrado para un técnico', () => {
+    expect(checkUrlAccess(ROLES.ING_CAMPO, '/api/actividades-panel/en-curso', 'GET').allowed).toBe(false);
   });
 
   it('no administra cuentas: ni editar el usuario, ni sesiones, ni contraseñas, ni roles', () => {

@@ -648,6 +648,8 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/desempeno',
     '/erp/desempeno/**',
     ...ACTIVIDAD_PROPIA_PAGE_PATHS,
+    // 18-12-2026 (Adam): supervisa «tipo Christian»: qué hace cada quien ahora (solo lectura; espejo de url-matrix).
+    '/erp/actividades/ahora',
     ...CORE_RECURSOS_PATHS,
     '/erp',
     '/erp/dashboard',

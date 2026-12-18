@@ -38,3 +38,29 @@ describe("Liz no entra a Asistencias ni a Comidas (Adam, 18-12-2026: «tampoco t
     expect(canUserAccessPath({ email: "tere.garcia@nexara.com.mx", roleKey: "rh" }, "/erp/asistencias")).toBe(true);
   });
 });
+
+describe("Tere supervisa las actividades de todos (Adam, 18-12-2026)", () => {
+  it("abre «Actividades ahora» (qué hace cada quien, solo lectura)", async () => {
+    const { canUserAccessPath } = await import("./user-access");
+    expect(canUserAccessPath({ email: "tere.garcia@nexara.com.mx", roleKey: "rh" }, "/erp/actividades/ahora")).toBe(true);
+  });
+
+  it("pero no precios: ni cotizaciones, ni costos, ni contabilidad, ni proyectos con su dinero", async () => {
+    const { canUserAccessPath } = await import("./user-access");
+    const tere = { email: "tere.garcia@nexara.com.mx", roleKey: "rh" };
+    for (const ruta of ["/erp/cotizaciones", "/erp/costos", "/erp/contabilidad", "/erp/proyectos", "/erp/ventas", "/erp/executive"]) {
+      expect([ruta, canUserAccessPath(tere, ruta)]).toEqual([ruta, false]);
+    }
+  });
+});
+
+describe("botón «Qué hace cada quien» en la Pizarra: solo a quien la API le contesta", () => {
+  it("dirección, Luis y Tere sí; David y un técnico no", async () => {
+    const { veQueHaceCadaQuien } = await import("./actividades-panel-api");
+    expect(veQueHaceCadaQuien({ email: "gerencia@nexara.com.mx", roleKey: "ceo" })).toBe(true);
+    expect(veQueHaceCadaQuien({ email: "direccion.operaciones@nexara.com.mx", roleKey: "dir_operaciones" })).toBe(true);
+    expect(veQueHaceCadaQuien({ email: "tere.garcia@nexara.com.mx", roleKey: "rh" })).toBe(true);
+    expect(veQueHaceCadaQuien({ email: "operaciones@nexara.com.mx", roleKey: "coord_operaciones" })).toBe(false);
+    expect(veQueHaceCadaQuien({ email: "ivan.tapia@nexara.com.mx", roleKey: "ing_campo" })).toBe(false);
+  });
+});

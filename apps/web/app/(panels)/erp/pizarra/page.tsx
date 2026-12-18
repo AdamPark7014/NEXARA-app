@@ -48,6 +48,9 @@ import { ARO_DE_ESTADO, ARO_LABEL, esFinDeSemanaMx, hayFlujo, resumenEquipo } fr
 import { RangoSelector } from "@/components/pizarra/PizarraKpi";
 import { isCeoEmail } from "@/lib/activity-kinds";
 import { resolveV2RoleKey } from "@/lib/user-access";
+import { veQueHaceCadaQuien } from "@/lib/actividades-panel-api";
+import { pestanasDePizarra } from "@/lib/pizarra-pestanas";
+import { sinActividades } from "@/lib/platform-accounts";
 import { formatHourMinute } from "@/lib/activity-labels";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
@@ -338,13 +341,7 @@ export default function PizarraPage() {
   const revisaAlgo = porRevisar > 0 || (revisiones?.revisadas.length ?? 0) > 0;
   // Christian solo asigna y revisa: ve el tablero, lo que repartió y lo que espera su
   // revisión. Encargados con subordinados, además lo suyo.
-  const pestanas: Vista[] = isCeo
-    ? ["equipo", "revision", "terminadas", "asignadas", "solicitudes"]
-    : tieneEquipo
-      ? ["mias", "equipo", "revision", "terminadas", "asignadas", "solicitudes"]
-      : revisaAlgo
-        ? ["mias", "revision", "solicitudes"]
-        : ["mias", "solicitudes"];
+  const pestanas: Vista[] = pestanasDePizarra({ isCeo, sinActividades: sinActividades(user), tieneEquipo, revisaAlgo });
   const conPestanas = pestanas.length > 0;
   const vistaActiva: Vista = conPestanas && pestanas.includes(vista) ? vista : pestanas[0] ?? "equipo";
   const verMias = vistaActiva === "mias";
@@ -701,7 +698,15 @@ export default function PizarraPage() {
           <>
             {/* Maqueta «Actividades de hoy» (16-12): cifras, de qué son y el equipo con sus fotos encima de la lista. */}
             {renglonesHoy ? (
-              <HoyDelEquipo users={users} renglones={renglonesHoy} ver={verHoy} onVer={setVerHoy} persona={personaHoy} onPersona={setPersonaHoy} />
+              <HoyDelEquipo
+                users={users}
+                renglones={renglonesHoy}
+                ver={verHoy}
+                onVer={setVerHoy}
+                persona={personaHoy}
+                onPersona={setPersonaHoy}
+                enCursoHref={veQueHaceCadaQuien(user) ? "/erp/actividades/ahora" : undefined}
+              />
             ) : null}
             <ListaActividades
               renglones={renglonesHoy}

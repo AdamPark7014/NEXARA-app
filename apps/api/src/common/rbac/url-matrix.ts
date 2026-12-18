@@ -1404,6 +1404,9 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/festivos/mio', methods: ['GET'], scope: 'read' },
     { path: '/erp/pizarra', scope: 'write' },
     { path: '/erp/pizarra/**', scope: 'write' },
+    // 18-12-2026 (Adam): supervisa «tipo Christian»: qué hace cada quien ahora, solo lectura.
+    { path: '/erp/actividades/ahora', scope: 'read' },
+    { path: '/api/actividades-panel/en-curso', methods: ['GET'], scope: 'read' },
     { path: '/api/activities/**', methods: ['GET'], scope: 'read' },
     { path: '/api/me/**', methods: ['GET'], scope: 'read' },
     ...USERS_ASSIGNABLE_URL_RULES,
