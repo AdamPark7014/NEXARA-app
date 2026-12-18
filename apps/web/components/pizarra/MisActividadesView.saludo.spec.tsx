@@ -34,6 +34,7 @@ describe("Mis actividades: saludo como la maqueta «Mi día»", () => {
     render(<MisActividadesView />);
     const saludo = await screen.findByRole("region", { name: "Tu día" });
     expect(within(saludo).getByRole("button", { name: "Actualizar" })).toBeTruthy();
-    expect(within(saludo).getByRole("button", { name: /Auto-asignarme/ })).toBeTruthy();
+    // El botón sale cuando llega `canSelfAssign`: en CI (más lento) aún no está al aparecer el saludo.
+    expect(await within(saludo).findByRole("button", { name: /Auto-asignarme/ })).toBeTruthy();
   });
 });
