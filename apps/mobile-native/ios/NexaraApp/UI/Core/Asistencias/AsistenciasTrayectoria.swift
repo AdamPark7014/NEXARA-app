@@ -10,6 +10,8 @@ import MapKit
 /// va el estado vacío «Sin recorrido hoy», no un mapa en blanco.
 struct AsistenciasTrayectoriaSection: View {
     @ObservedObject var vm: AttendanceVM
+    /// «Mi trayecto» solo a quien checa y manda su GPS (`AsistenciasAccess.canSeeOwnTrajectory`).
+    var miTrayecto: Bool = true
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -28,25 +30,27 @@ struct AsistenciasTrayectoriaSection: View {
                     equipo
                 }
 
-                NxSectionHeader(
-                    title: vm.trajectory.isEmpty ? "Mi trayecto" : "Mi trayecto · \(vm.trajectory.count) puntos"
-                )
-                .padding(.top, NxSpacing.listGap)
-                let puntos = vm.routePoints
-                if vm.trajectory.isEmpty || puntos.count < 2 {
-                    NxEmptyState(
-                        title: vm.isToday ? "Sin recorrido hoy" : "Sin recorrido ese día",
-                        subtitle: vm.isToday
-                            ? "Aparece cuando registras tu entrada y compartes tu ubicación."
-                            : "No hay ubicación registrada de tu jornada ese día.",
-                        systemImage: "location.slash"
+                if miTrayecto {
+                    NxSectionHeader(
+                        title: vm.trajectory.isEmpty ? "Mi trayecto" : "Mi trayecto · \(vm.trajectory.count) puntos"
                     )
-                } else {
-                    // El recorrido dibujado, como la vista previa de la web.
-                    TrajectoryMap(points: puntos)
-                    if let url = AttendanceClock.routeUrl(vm.trajectoryRoute) {
-                        NxSecondaryButton("Ver recorrido en Maps", systemImage: "map", fullWidth: true) {
-                            openURL(url)
+                    .padding(.top, NxSpacing.listGap)
+                    let puntos = vm.routePoints
+                    if vm.trajectory.isEmpty || puntos.count < 2 {
+                        NxEmptyState(
+                            title: vm.isToday ? "Sin recorrido hoy" : "Sin recorrido ese día",
+                            subtitle: vm.isToday
+                                ? "Aparece cuando registras tu entrada y compartes tu ubicación."
+                                : "No hay ubicación registrada de tu jornada ese día.",
+                            systemImage: "location.slash"
+                        )
+                    } else {
+                        // El recorrido dibujado, como la vista previa de la web.
+                        TrajectoryMap(points: puntos)
+                        if let url = AttendanceClock.routeUrl(vm.trajectoryRoute) {
+                            NxSecondaryButton("Ver recorrido en Maps", systemImage: "map", fullWidth: true) {
+                                openURL(url)
+                            }
                         }
                     }
                 }

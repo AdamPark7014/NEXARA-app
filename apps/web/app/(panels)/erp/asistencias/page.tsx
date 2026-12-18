@@ -302,7 +302,9 @@ export default function ErpAsistenciasPage() {
   // Claudia— por el contrato del viernes 18-09. Un encargado ve las checadas de
   // su gente, con su punto y su distancia al sitio, no el rastro del día.
   const canLiveGps = isCeoEquivalentEmail(user?.email);
-  const canSeeOwnTrajectory = canLiveGps;
+  // «Mi recorrido del día» solo a quien checa y manda su GPS. Dirección (Christian, Getzemani, Claudia) ve el
+  // mapa del equipo pero no se rastrea: a ellos no les sale (Adam, 17-12: «él no tiene localización de GPS»).
+  const canSeeOwnTrajectory = canLiveGps && canRegister && !isNonEmployeeEmail(user?.email);
   const angosto = useAngosto();
 
   const [tab, setTab] = useState<TabId>("equipo");
@@ -1229,13 +1231,7 @@ export default function ErpAsistenciasPage() {
               )}
             </div>
           </Card>
-        ) : (
-          <EmptyState
-            icon={<PlaceOutlinedIcon fontSize="inherit" aria-hidden="true" />}
-            title="Tu recorrido no se muestra aquí"
-            description="El recorrido de cada persona de tu equipo está en su ficha, en «Equipo del día»."
-          />
-        )}
+        ) : null}
       </div>
     );
   }
@@ -1279,7 +1275,9 @@ export default function ErpAsistenciasPage() {
               ? "Quién trabaja cada sábado y domingo de las próximas semanas."
               : tab === "festivos"
                 ? "Qué días no se labora y, en los que sí, con qué horario y quién trabaja."
-                : "Dónde está tu equipo ahora y tu propio recorrido del día.";
+                : canSeeOwnTrajectory
+                  ? "Dónde está tu equipo ahora y tu propio recorrido del día."
+                  : "Dónde está tu equipo ahora.";
 
   /* ─── Ficha del día de una persona ────────────────────────────────────── */
 

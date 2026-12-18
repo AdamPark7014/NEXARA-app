@@ -101,6 +101,8 @@ final class AttendanceVM: ObservableObject {
     var canManageTeam: Bool { mode.canManageTeam }
     /// «Trayectoria» (GPS del equipo y mi trayecto): solo dirección, como Android.
     var canSeeTrajectory: Bool { AsistenciasAccess.canSeeTrajectory(user) }
+    /// «Mi trayecto» solo a quien checa y manda su GPS; dirección ve el equipo, no se rastrea.
+    var canSeeOwnTrajectory: Bool { AsistenciasAccess.canSeeOwnTrajectory(user, checa: canRegisterSelf) }
     /// «Justificar falta»: solo Christian (y su equivalente); el API lo vuelve a exigir.
     var canJustifyAbsence: Bool { AsistenciasAccess.canJustify(user) }
 
@@ -692,7 +694,10 @@ struct AttendanceView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     selectorDia
-                    AsistenciasTrayectoriaSection(vm: vm)
+                    AsistenciasTrayectoriaSection(
+                        vm: vm,
+                        miTrayecto: vm.canSeeOwnTrajectory
+                    )
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.xs)

@@ -296,6 +296,9 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
 
     val viewMode: AttendanceViewMode = attendanceViewMode(sesion)
     val puedeVerTrayectoria: Boolean = attendanceCanSeeTrajectory(sesion)
+    /** «Mi recorrido» solo a quien checa y manda su GPS; dirección ve el equipo, no se rastrea (Adam, 17-12). */
+    val puedeVerMiRecorrido: Boolean = puedeVerTrayectoria && viewMode.canRegisterSelf &&
+        !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(sesion?.email)
     /** «Justificar falta»: solo Christian. */
     val puedeJustificar: Boolean = FaltasJustificadas.puedeJustificar(sesion?.email)
     private val scope: String? = attendanceScopeParam(sesion)
@@ -707,6 +710,7 @@ fun ConsoleAttendanceScreen(
                 state = state,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = contentPadding,
+                conMiRecorrido = vm.puedeVerMiRecorrido,
                 onReintentar = vm::cargarTrayectoria,
                 onAbrir = { url -> openExternalUrl(context, url) },
             )
@@ -1588,6 +1592,7 @@ private fun TrayectoriaTab(
     state: AttendanceUiState,
     modifier: Modifier,
     contentPadding: PaddingValues,
+    conMiRecorrido: Boolean,
     onReintentar: () -> Unit,
     onAbrir: (String) -> Unit,
 ) {
@@ -1681,44 +1686,47 @@ private fun TrayectoriaTab(
             }
         }
 
-        item {
-            NxSectionTitle(
-                title = "Mi recorrido",
-                subtitle = "Entrada, GPS y salida del día que estás viendo.",
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
-
-        if (state.trayecto.isEmpty()) {
+        if (conMiRecorrido) {
             item {
-                NxEmptyState(
-                    icon = NxGlyph.ATTENDANCE.icon,
-                    title = if (esHoy) "Sin recorrido hoy" else "Sin recorrido ese día",
-                    subtitle = "Aquí aparece por dónde pasaste cuando hay puntos de GPS.",
+                NxSectionTitle(
+                    title = "Mi recorrido",
+                    subtitle = "Entrada, GPS y salida del día que estás viendo.",
+                    modifier = Modifier.padding(top = 12.dp),
                 )
             }
-        } else {
-            item {
-                val ruta = state.trayecto.mapNotNull { p ->
-                    val lat = attendanceCoord(p.latitud)
-                    val lng = attendanceCoord(p.longitud)
-                    if (lat != null && lng != null) "${"%.6f".format(lat)},${"%.6f".format(lng)}" else null
-                }
-                if (ruta.isNotEmpty()) {
-                    val muestra = if (ruta.size <= 18) {
-                        ruta
-                    } else {
-                        val paso = (ruta.size - 1).toDouble() / 17
-                        (0..17).map { ruta[Math.round(it * paso).toInt()] }
-                    }
-                    NxSecondaryButton(
-                        text = "Ver recorrido en Maps",
-                        onClick = { onAbrir("https://www.google.com/maps/dir/${muestra.joinToString("/")}") },
-                        icon = Icons.Outlined.GpsFixed,
-                        modifier = Modifier.fillMaxWidth(),
+
+            if (state.trayecto.isEmpty()) {
+                item {
+                    NxEmptyState(
+                        icon = NxGlyph.ATTENDANCE.icon,
+                        title = if (esHoy) "Sin recorrido hoy" else "Sin recorrido ese día",
+                        subtitle = "Aquí aparece por dónde pasaste cuando hay puntos de GPS.",
                     )
                 }
+            } else {
+                item {
+                    val ruta = state.trayecto.mapNotNull { p ->
+                        val lat = attendanceCoord(p.latitud)
+                        val lng = attendanceCoord(p.longitud)
+                        if (lat != null && lng != null) "${"%.6f".format(lat)},${"%.6f".format(lng)}" else null
+                    }
+                    if (ruta.isNotEmpty()) {
+                        val muestra = if (ruta.size <= 18) {
+                            ruta
+                        } else {
+                            val paso = (ruta.size - 1).toDouble() / 17
+                            (0..17).map { ruta[Math.round(it * paso).toInt()] }
+                        }
+                        NxSecondaryButton(
+                            text = "Ver recorrido en Maps",
+                            onClick = { onAbrir("https://www.google.com/maps/dir/${muestra.joinToString("/")}") },
+                            icon = Icons.Outlined.GpsFixed,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
+
         }
 
         item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }

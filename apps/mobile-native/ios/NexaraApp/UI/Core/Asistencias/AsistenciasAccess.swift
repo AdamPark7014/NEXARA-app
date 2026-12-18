@@ -75,6 +75,12 @@ enum AsistenciasAccess {
         CoreOrg.isCeo(user?.email)
     }
 
+    /// «Mi trayecto»: solo a quien también se rastrea. Dirección ve el GPS del equipo pero no checa ni manda su
+    /// ubicación, así que a ellos no les sale (Adam, 17-12). Android: `puedeVerMiRecorrido`; web: `canSeeOwnTrajectory`.
+    static func canSeeOwnTrajectory(_ user: SessionUser?, checa: Bool) -> Bool {
+        canSeeTrajectory(user) && checa && !CoreOrg.isNonEmployee(user?.email)
+    }
+
     /// «Justificar falta»: solo Christian (y su equivalente); el API lo vuelve a exigir.
     static func canJustify(_ user: SessionUser?) -> Bool {
         CoreOrg.isCeo(user?.email)
