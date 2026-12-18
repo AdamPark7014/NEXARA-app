@@ -149,7 +149,7 @@ export default function HoyDelEquipo({
                     onClick={() => onPersona(activo ? null : u.id)}
                   >
                     <span className={s.marco}>
-                      <Avatar name={u.nombre} avatarUrl={u.avatarUrl} size={56} />
+                      <Avatar name={u.nombre} avatarUrl={u.avatarUrl} size={64} className={s.foto} />
                     </span>
                     <span className={s.nombre}>{primerNombre(u.nombre)}</span>
                     <Rayitas hechas={hechas} total={total} />

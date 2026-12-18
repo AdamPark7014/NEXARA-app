@@ -228,25 +228,41 @@ a.cifra:focus-visible,
   background: var(--ui-active);
 }
 
-/* Foto real en su marco claro (Adam: «foto en un fondito»). */
+/*
+ * Foto real que llena todo el cuadro blanco (Adam, 17-12: «se vea blanco completo el cuadrado, como el fondo de la
+ * persona», también en tema oscuro) y aro de color marcado según cómo va: rojo atrasado, verde trabajando,
+ * azul libre, gris sin nada.
+ */
 .marco {
+  --aro: var(--ui-border-strong, #9aa3af);
+  --halo: transparent;
   display: inline-flex;
-  padding: 4px;
-  border-radius: 18px;
-  background: var(--ui-photo-bg, #eef1f5);
-  box-shadow: 0 0 0 1px var(--ui-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--aro), 0 0 0 7px var(--halo);
+  transition: box-shadow 0.15s ease;
 }
 
-.marco > span {
-  border-radius: 14px;
+.marco .foto {
+  border-radius: 0;
+  background: #fff;
+  color: #4b5563;
 }
 
 .persona[data-estado="atrasado"] .marco {
-  box-shadow: 0 0 0 2px #e0533d;
+  --aro: #e0533d;
+  --halo: rgba(224, 83, 61, 0.22);
 }
 
 .persona[data-estado="activo"] .marco {
-  box-shadow: 0 0 0 2px #2fa37a;
+  --aro: #2fa37a;
+  --halo: rgba(47, 163, 122, 0.22);
+}
+
+.persona[data-estado="libre"] .marco {
+  --aro: #4f8df7;
+  --halo: rgba(79, 141, 247, 0.18);
 }
 
 .nombre {
