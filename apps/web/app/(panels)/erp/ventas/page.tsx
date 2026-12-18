@@ -5,6 +5,7 @@ import { Alert, Button, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segm
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { sinActividades } from "@/lib/platform-accounts";
 import { quienEs } from "@/lib/operativo-api";
 import {
   cambiarOportunidad,
@@ -51,9 +52,11 @@ const VACIO: Record<EstadoProspectos, Record<VistaVentas, { title: string; descr
 
 /** Ventas (9.1 y 9.2): los prospectos de quien vende y su embudo. Cada quien ve lo suyo; coordinación y dirección, al equipo. */
 export default function VentasPage() {
-  const { token } = useUser();
+  const { user, token } = useUser();
+  // Dirección no prospecta: abre viendo al equipo.
+  const soloSupervisa = sinActividades(user);
   const [seccion, setSeccion] = useState<Seccion>("prospectos");
-  const [vista, setVista] = useState<VistaVentas>("mios");
+  const [vista, setVista] = useState<VistaVentas>(soloSupervisa ? "equipo" : "mios");
   const [estado, setEstado] = useState<EstadoProspectos>("abiertos");
   const [buscar, setBuscar] = useState("");
   const [buscarYa, setBuscarYa] = useState("");
@@ -195,7 +198,7 @@ export default function VentasPage() {
     <>
       <ModulePage
         title="Ventas"
-        description="Tus prospectos y lo que estás por cerrar"
+        description={soloSupervisa ? "Los prospectos del equipo y lo que está por cerrar" : "Tus prospectos y lo que estás por cerrar"}
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Seccion>

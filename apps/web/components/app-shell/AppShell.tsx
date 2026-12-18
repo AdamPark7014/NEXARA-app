@@ -24,6 +24,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useUser } from "@/components/UserContext";
+import { sinActividades } from "@/lib/platform-accounts";
 import { useTheme } from "@/components/ThemeContext";
 import CompanySwitcher from "@/components/CompanySwitcher";
 import { cargarContextoAlta } from "@/lib/delegated-users-api";
@@ -839,7 +840,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const presenceLabel = presence === "on" ? "En línea" : "Sin conexión";
   // Entró por la dirección a un módulo que su rol no puede leer: «Sin acceso» en vez de la pantalla con error (07-12).
   const sinAcceso = !isSuperAdmin ? moduloSinAcceso(pathname, serverNav?.hiddenModuleIds) : null;
-  const canCreateActivity = panel === "erp" && canUserAccessPath(user, NEW_ACTIVITY_PATH);
+  // Dirección y externas no llevan actividades propias: este formulario es para autoasignarse.
+  const canCreateActivity = panel === "erp" && !sinActividades(user) && canUserAccessPath(user, NEW_ACTIVITY_PATH);
   // Quien tiene «Asignar» llega al formulario desde el cajón («Formulario completo»); sin él, el primario de siempre.
   const showNewActivity = canCreateActivity && !OWN_PRIMARY_ROUTE_RE.test(pathname || "") && !asignarDisponible;
   const abrirAsignar = (dictar: boolean) => {

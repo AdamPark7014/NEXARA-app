@@ -9,7 +9,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { useUser } from "@/components/UserContext";
-import { isCeoEquivalentEmail, isNonEmployeeEmail } from "@/lib/platform-accounts";
+import { isCeoEquivalentEmail, isNonEmployeeEmail, sinChecador } from "@/lib/platform-accounts";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
 import PhoneField from "@/components/PhoneField";
@@ -106,6 +106,8 @@ export default function MyProfilePage() {
   const token = user?.token ?? "";
   // Dirección y cuentas de sistema: sin expediente de RH, documentos ni checador.
   const cuentaDireccion = isCeoEquivalentEmail(user?.email) || isNonEmployeeEmail(user?.email);
+  // Las externas (RH y coordinación administrativa) tampoco checan: ni asistencia ni control de acceso.
+  const checa = !cuentaDireccion && !sinChecador(user);
 
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [form, setForm] = useState<Profile>({ ...emptyForm });
@@ -129,8 +131,8 @@ export default function MyProfilePage() {
       const today = new Date().toLocaleDateString("sv-SE");
       const [data, idn, hyb] = await Promise.all([
         apiFetch("users/profile/me", token),
-        apiFetch("integra/identity/me", token).catch(() => null),
-        apiFetch(`attendance/hybrid?date=${today}`, token).catch(() => null),
+        checa ? apiFetch("integra/identity/me", token).catch(() => null) : null,
+        checa ? apiFetch(`attendance/hybrid?date=${today}`, token).catch(() => null) : null,
       ]);
       setProfile(data);
       setIdentity(idn);
@@ -148,7 +150,7 @@ export default function MyProfilePage() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, checa]);
 
   useEffect(() => {
     void load();
@@ -271,8 +273,8 @@ export default function MyProfilePage() {
             <dl className={s.facts}>
               <div className={s.fact}><dt>Nombre</dt><dd>{profile.nombre}</dd></div>
               <div className={s.fact}><dt>Correo</dt><dd>{profile.email}</dd></div>
-              <div className={s.fact}><dt>Número de empleado</dt><dd className={s.mono}>{employeeNumber ?? "—"}</dd></div>
-              <div className={s.fact}>
+              {!cuentaDireccion && <div className={s.fact}><dt>Número de empleado</dt><dd className={s.mono}>{employeeNumber ?? "—"}</dd></div>}
+              {checa && <div className={s.fact}>
                 <dt>Control de acceso</dt>
                 <dd>
                   {identity?.status === "linked"
@@ -283,13 +285,13 @@ export default function MyProfilePage() {
                         ? "Sin número de empleado"
                         : "—"}
                 </dd>
-              </div>
+              </div>}
             </dl>
           </Section>
 
           <DosPasos token={token} />
 
-          {!cuentaDireccion && (
+          {checa && (
             <Section title="Tu asistencia de hoy" subtitle="El checador de la app es el que cuenta para tu nómina.">
               <dl className={s.facts}>
                 <div className={s.fact}>

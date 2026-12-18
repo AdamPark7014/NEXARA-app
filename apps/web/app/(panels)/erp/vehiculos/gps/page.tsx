@@ -9,6 +9,7 @@ import ContextRail from "@/components/ui/ContextRail";
 import { Tag } from "@/components/ui/DataTable";
 import VehiculosFlotaMapa from "@/components/VehiculosFlotaMapa";
 import { useUser } from "@/components/UserContext";
+import { sinActividades } from "@/lib/platform-accounts";
 import {
   MIS_VEHICULOS_PATH,
   VEHICULOS_GPS_PATH,
@@ -80,7 +81,7 @@ export default function VehiculosGpsPage() {
             ariaLabel="Vehículos"
             items={[
               { id: "flotilla", label: "Flotilla", href: VEHICULOS_PATH },
-              { id: "mios", label: "Mis vehículos", href: MIS_VEHICULOS_PATH },
+              ...(sinActividades(user) ? [] : [{ id: "mios", label: "Mis vehículos", href: MIS_VEHICULOS_PATH }]),
               { id: "gps", label: "GPS", href: VEHICULOS_GPS_PATH, active: true },
             ]}
           />

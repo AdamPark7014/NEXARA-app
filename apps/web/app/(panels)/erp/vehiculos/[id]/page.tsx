@@ -12,6 +12,7 @@ import { Tag } from "@/components/ui/DataTable";
 import { ButtonLink, Historial, SkeletonRows } from "@/components/base";
 import { Aviso } from "@/components/mesa-contable/piezas";
 import { useUser } from "@/components/UserContext";
+import { sinActividades } from "@/lib/platform-accounts";
 import EspecificacionesVehiculo from "@/components/vehiculos/EspecificacionesVehiculo";
 import GasolinaVehiculo, { CargarGasolina } from "@/components/vehiculos/GasolinaVehiculo";
 import MantenimientoVehiculo, { RegistrarServicio } from "@/components/vehiculos/MantenimientoVehiculo";
@@ -227,7 +228,7 @@ export default function VehiculoDetallePage() {
           <ResumenVehiculo
             ficha={ficha}
             estado={panelEstado}
-            faltantes={puedeEditar ? <FaltaPorCapturar ficha={ficha} onDocumentos={() => cambiarPestana("especificaciones")} onGasolina={() => setDialogo("gasolina")} /> : null}
+            faltantes={puedeEditar ? <FaltaPorCapturar ficha={ficha} pideVehiculos={!sinActividades(user)} onDocumentos={() => cambiarPestana("especificaciones")} onGasolina={() => setDialogo("gasolina")} /> : null}
           />
         ) : (
           panelEstado

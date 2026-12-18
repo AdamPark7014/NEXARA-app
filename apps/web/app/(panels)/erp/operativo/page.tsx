@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Avatar, Badge, Button, LinkButton, ModulePage, ModuleToolbar, SearchInput, Segmented, Tabs } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
+import { canUserAccessPath } from "@/lib/user-access";
 import {
   filtrarProspectos,
   listarActividadesOperativas,
@@ -49,8 +50,11 @@ const TEXTO: Record<TipoOperativo, { nueva: string; vacioTitulo: string; vacioAb
 };
 
 export default function OperativoPage() {
-  const { token } = useUser();
-  const [vista, setVista] = useState<Vista>("actividades");
+  const { user, token } = useUser();
+  // Todo en «Actividades» lleva a la pizarra: a quien no la abre (coordinación administrativa) no se le ofrece.
+  const verActividades = !user || canUserAccessPath(user, "/erp/pizarra");
+  const [vistaPedida, setVista] = useState<Vista>("actividades");
+  const vista: Vista = vistaPedida === "actividades" && !verActividades ? "traslados" : vistaPedida;
   const [estado, setEstado] = useState<EstadoLista>("abiertas");
   const [buscar, setBuscar] = useState("");
   const [buscarYa, setBuscarYa] = useState("");
@@ -166,7 +170,7 @@ export default function OperativoPage() {
     <>
       <ModulePage
         title="Operativo"
-        description="Actividades y traslados de hoy, clientes finales, tareas, ventas sueltas y prospectos"
+        description={`${verActividades ? "Actividades y traslados" : "Traslados"} de hoy, clientes finales, tareas, ventas sueltas y prospectos`}
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Vista>
@@ -175,7 +179,7 @@ export default function OperativoPage() {
             onChange={cambiarVista}
             todasVisibles
             items={[
-              { id: "actividades", label: "Actividades" },
+              ...(verActividades ? [{ id: "actividades" as const, label: "Actividades" }] : []),
               { id: "traslados", label: "Traslados" },
               { id: "clientes", label: "Clientes finales", count: resumen?.clientesFinales },
               { id: "tarea", label: "Tareas", count: resumen?.tareasAbiertas },

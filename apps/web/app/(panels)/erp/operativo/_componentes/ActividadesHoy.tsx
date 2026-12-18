@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Avatar, EmptyState, LinkButton, SkeletonRows } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { sinActividades } from "@/lib/platform-accounts";
 import { formatApiError } from "@/lib/erp-api";
 import { cifrasDeOperativo } from "@/lib/inicio-cifras";
 import { fetchTeamBoard, type TeamBoardResponse } from "@/lib/team-board-api";
@@ -35,7 +36,8 @@ const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n;
  * cada persona. Lee la misma pizarra que el Inicio (`me/board`); revisar y aprobar sigue en la pizarra.
  */
 export default function ActividadesHoy() {
-  const { token } = useUser();
+  const { user, token } = useUser();
+  const llevaActividades = !sinActividades(user);
   const [tablero, setTablero] = useState<TeamBoardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,9 +69,9 @@ export default function ActividadesHoy() {
     return (
       <EmptyState
         tone="neutral"
-        title="Nadie a tu cargo lleva actividades hoy"
-        description="Tus propias actividades están en Mis actividades."
-        action={<Link href="/erp/mis-actividades">Ir a Mis actividades</Link>}
+        title={llevaActividades ? "Nadie a tu cargo lleva actividades hoy" : "Nadie lleva actividades hoy"}
+        description={llevaActividades ? "Tus propias actividades están en Mis actividades." : undefined}
+        action={llevaActividades ? <Link href="/erp/mis-actividades">Ir a Mis actividades</Link> : undefined}
       />
     );
   }

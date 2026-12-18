@@ -49,4 +49,20 @@ describe("Mi perfil · perfil único", () => {
 
     expect(screen.queryByTestId("perfil-unico")).not.toBeInTheDocument();
   });
+
+  it("a las externas no les habla del checador ni pide su asistencia", async () => {
+    sesion.user.roleKey = "rh";
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      String(url).includes("users/profile/me")
+        ? new Response(JSON.stringify({ id: 27, nombre: "Persona de RH", email: "rh@nexara.test", perfil: null }), { status: 200, headers: { "Content-Type": "application/json" } })
+        : new Response("{}", { status: 500 }),
+    );
+    render(<MyProfilePage />);
+
+    expect(await screen.findByText("Datos de cuenta")).toBeInTheDocument();
+    expect(screen.queryByText("Tu asistencia de hoy")).not.toBeInTheDocument();
+    expect(screen.queryByText("Control de acceso")).not.toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("attendance/hybrid"))).toBe(false);
+    sesion.user.roleKey = "ing_campo";
+  });
 });

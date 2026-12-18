@@ -11,12 +11,15 @@ export default function FaltaPorCapturar({
   ficha,
   onDocumentos,
   onGasolina,
+  pideVehiculos = true,
 }: {
   ficha: FichaVehiculo;
   onDocumentos: () => void;
   onGasolina: () => void;
+  /** Dirección y externas no piden vehículo para sí: a ellas no se les pide la primera salida. */
+  pideVehiculos?: boolean;
 }) {
-  const faltan = faltantesDeFicha(ficha);
+  const faltan = faltantesDeFicha(ficha).filter((x) => pideVehiculos || x.accion !== "salida");
   if (!faltan.length) return null;
 
   const accion = (x: Faltante) => {

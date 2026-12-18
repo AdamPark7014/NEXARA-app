@@ -2,7 +2,9 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "tok-sesion" }) }));
+const sesion = vi.hoisted(() => ({ user: undefined as undefined | { email: string; roleKey: string }, token: "tok-sesion" }));
+vi.mock("@/components/UserContext", () => ({ useUser: () => sesion }));
+vi.mock("@/lib/user-access", () => ({ canUserAccessPath: (u: { roleKey: string }) => u.roleKey !== "coord_admin" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const api = vi.hoisted(() => ({
   resumenOperativo: vi.fn(),
@@ -50,5 +52,13 @@ describe("Operativo: pestañas de la maqueta aprobada", () => {
     expect(await screen.findByText("Sin tareas")).toBeTruthy();
     expect(screen.getByLabelText("Buscar")).toBeTruthy();
     expect(api.listarActividadesOperativas).toHaveBeenCalledWith("tok-sesion", { tipo: "tarea", estado: "abiertas", buscar: "" });
+  });
+
+  it("a quien no abre la pizarra no le ofrece Actividades: abre en Traslados", async () => {
+    sesion.user = { email: "coordinacion@nexara.test", roleKey: "coord_admin" };
+    render(<OperativoPage />);
+    expect(await screen.findByText("Vista de traslados de hoy")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Actividades" })).toBeNull();
+    sesion.user = undefined;
   });
 });

@@ -14,6 +14,7 @@ import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import { SkeletonRows } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
+import { sinActividades } from "@/lib/platform-accounts";
 import { formatApiError } from "@/lib/erp-api";
 import { pesos } from "@/lib/costos";
 import {
@@ -274,7 +275,7 @@ export default function RevisionVehiculosPage() {
           ariaLabel="Vehículos"
           items={[
             { id: "flotilla", label: "Flotilla", href: VEHICULOS_PATH },
-            { id: "mios", label: "Mis vehículos", href: MIS_VEHICULOS_PATH },
+            ...(sinActividades(user) ? [] : [{ id: "mios", label: "Mis vehículos", href: MIS_VEHICULOS_PATH }]),
             { id: "revision", label: "Revisión", href: VEHICULOS_REVISION_PATH, active: true },
             ...(verGps ? [{ id: "gps", label: "GPS", href: VEHICULOS_GPS_PATH }] : []),
           ]}

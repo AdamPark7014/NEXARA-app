@@ -9,7 +9,7 @@ import { canOpenPage } from '@/lib/rbac/page-matrix';
 import { canUsarMesaContable, canUsarNominaPorCorreo } from '@/lib/mesa-por-correo';
 import { ROLES, ROLE_TIER, type RoleKey } from '@/lib/rbac/roles';
 import { resolveV2RoleKey, type UserAccessInput } from '@/lib/rbac/role-mapping';
-import { esExterna } from '@/lib/platform-accounts';
+import { esExterna, noSeMide, sinActividades } from '@/lib/platform-accounts';
 import { isAdvancedOnlyModuleId, isNavAdvanced } from '@/lib/nav-mode';
 import { PERMISSIONS } from '@/lib/permissions';
 import { canCreateToolLoan, canManageTools } from '@/lib/tools-access';
@@ -524,6 +524,14 @@ export function adaptModulePresentation(
   if (!v2) return module;
 
   const copy: Partial<Record<ModuleId, { label: string; description: string }>> = {
+    // Dirección y externas no piden para sí ni entran al ranking: el menú les habla del equipo.
+    ...(noSeMide(user) ? { 'kpis-equipo': { label: 'Desempeño', description: 'Ranking del equipo contra lo planeado' } } : {}),
+    ...(sinActividades(user)
+      ? {
+          'erp-herramientas': { label: 'Herramientas', description: 'Inventario, préstamos y kits del equipo' },
+          'erp-vehiculos': { label: 'Vehículos', description: 'Flotilla, solicitudes y entregas con fotos' },
+        }
+      : {}),
     'ops-activities': {
       label: isSupportRole(v2)
         ? 'Actividades'
