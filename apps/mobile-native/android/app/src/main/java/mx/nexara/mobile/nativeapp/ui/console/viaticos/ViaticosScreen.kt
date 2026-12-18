@@ -505,7 +505,8 @@ private fun TarjetaViatico(
                             .joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Muted,
-                        maxLines = 1,
+                        // Categoría, fecha y actividad bajan a un segundo renglón antes de cortarse (web 16afc6c).
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

@@ -95,6 +95,7 @@ import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionesScreen
 import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
+import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
@@ -1224,7 +1225,11 @@ fun ConsoleNavHost(
             // (solo dirección lo tiene); el permiso de verdad y hasta dónde llega
             // el alcance los decide el API, y su 403 se enseña tal cual.
             nxComposable(ConsoleRoutes.PagosEmpleados, style = NxNavAnimStyle.Push) {
-                if (CoreExtraModule.PAGOS_EMPLEADOS in extras) PagosEmpleadosConSemana()
+                if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
+                    PagosEmpleadosConSemana(
+                        veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
+                    )
+                }
             }
             // Aprobaciones: aquí sí se decide. Comprueba el módulo igual que el
             // resto de «Más»; quién puede firmar **qué paso** lo decide el API

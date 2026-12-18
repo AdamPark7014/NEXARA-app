@@ -261,7 +261,7 @@ private fun TarjetaActividad(a: OperativoActividadDto, hoy: String) {
             OperativoRules.entrega(a.entrega, hoy)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
         }
         OperativoRules.subtitulo(a).takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -634,4 +634,14 @@ class PagosRulesTest {
         assertFalse(pie.contains("Consulta"))
         assertFalse(pie.contains("registrar un pago"))
     }
+
+    // Barrido por perfil 18-12-2026 (web c1102bb): RH lee la semana, pero la lista pide contabilidad.view.
+    @Test
+    fun `la lista de pagos solo para quien lleva las cuentas`() {
+        assertTrue(PagosRules.veListaDePagos(listOf("contabilidad.view"), superAdmin = false))
+        assertTrue(PagosRules.veListaDePagos(listOf("CONTABILIDAD_MANAGE"), superAdmin = false))
+        assertTrue(PagosRules.veListaDePagos(emptyList(), superAdmin = true))
+        assertFalse(PagosRules.veListaDePagos(listOf("hr.manage"), superAdmin = false))
+        assertFalse(PagosRules.veListaDePagos(emptyList(), superAdmin = false))
+    }
 }

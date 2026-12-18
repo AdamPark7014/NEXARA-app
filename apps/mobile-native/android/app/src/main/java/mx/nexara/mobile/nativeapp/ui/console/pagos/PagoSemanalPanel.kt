@@ -177,10 +177,17 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** «Pagos a empleados»: la semana por pagar y la lista de siempre. */
+/**
+ * «Pagos a empleados»: la semana por pagar y la lista de siempre. Sin [veLista] (RH sin contabilidad) solo queda
+ * la semana: la lista pediría `employee-payments` y el servidor contesta 403.
+ */
 @Composable
-fun PagosEmpleadosConSemana() {
+fun PagosEmpleadosConSemana(veLista: Boolean = true) {
     var semana by rememberSaveable { mutableStateOf(true) }
+    if (!veLista) {
+        PagoSemanalPanel(Modifier.fillMaxSize().background(NxColors.Surface))
+        return
+    }
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         // Vistas del módulo: pestañas de subrayado, lo único fijo además de la barra de título.
         NxTabs(

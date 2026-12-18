@@ -34,6 +34,19 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
  */
 object PagosRules {
 
+    /**
+     * ¿Le pedimos la «Lista de pagos»? `GET employee-payments` pide `contabilidad.view`; RH (`hr.manage`) solo lee el
+     * control semanal y la lista le contestaba 403 (barrido por perfil del 18-12-2026, web c1102bb). Sin ella, la
+     * pantalla se queda en «Semana» y no pide la lista.
+     */
+    fun veListaDePagos(permisos: Collection<String>, superAdmin: Boolean): Boolean =
+        superAdmin || permisos.any { it in PERMISOS_DE_LISTA }
+
+    private val PERMISOS_DE_LISTA = setOf(
+        "contabilidad.view", "CONTABILIDAD_VIEW", "contabilidad.manage", "CONTABILIDAD_MANAGE", "console.admin", "CONSOLE_ADMIN",
+    )
+
+
     /** La zona en la que trabaja la gente; con ella se decide qué día fue un instante. */
     val ZONA: ZoneId = ZoneId.of("America/Mexico_City")
 

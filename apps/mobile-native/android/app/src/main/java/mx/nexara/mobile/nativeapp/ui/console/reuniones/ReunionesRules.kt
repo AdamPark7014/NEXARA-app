@@ -28,8 +28,18 @@ object ReunionesRules {
 
     enum class Pestana(val etiqueta: String) { REUNIONES("Reuniones"), MIS_ACUERDOS("Mis acuerdos") }
 
-    /** El día de la reunión en México (la API guarda la fecha como instante). */
-    fun dia(fecha: String?): LocalDate? = fecha?.let { runCatching { Instant.parse(it).atZone(MX).toLocalDate() }.getOrNull() ?: runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+    /**
+     * El día de la reunión. `fecha` y `fechaCompromiso` son columnas de solo fecha (`@db.Date`): llegan como
+     * medianoche UTC y ese día es el que vale. Pasarlas a México las corría un día atrás (la reunión del 17 salía
+     * «mié 16 dic», 18-12-2026). Un instante con hora sí se lee en México.
+     */
+    fun dia(fecha: String?): LocalDate? = fecha?.let {
+        if (it.length == 10 || it.startsWith("T00:00:00", startIndex = 10)) {
+            runCatching { LocalDate.parse(it.take(10)) }.getOrNull()
+        } else {
+            runCatching { Instant.parse(it).atZone(MX).toLocalDate() }.getOrNull() ?: runCatching { LocalDate.parse(it.take(10)) }.getOrNull()
+        }
+    }
 
     /** «jue 11 dic · 10:00»; sin hora, solo el día. */
     fun cuando(fecha: String?, hora: String?): String {

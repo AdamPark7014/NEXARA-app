@@ -1255,7 +1255,7 @@ internal fun OpenActivityCard(
                         fontSize = 13.sp,
                         color = NxColors.Muted,
                         iconSize = 16.dp,
-                        maxLines = 1,
+                        maxLines = 2, // como la Pizarra de la web (7acf7a2): dos renglones antes de «…»
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

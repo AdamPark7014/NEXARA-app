@@ -14,6 +14,9 @@ class ReunionesRulesTest {
     fun `el dia se lee en hora de Mexico`() {
         // 03:00 UTC del 12 = 21:00 del 11 en México.
         assertEquals(LocalDate.of(2026, 12, 11), ReunionesRules.dia("2026-12-12T03:00:00.000Z"))
+        // Columna de solo fecha: medianoche UTC es ese mismo día, no el anterior en México.
+        assertEquals(LocalDate.of(2026, 12, 17), ReunionesRules.dia("2026-12-17T00:00:00.000Z"))
+        assertEquals(LocalDate.of(2026, 12, 17), ReunionesRules.dia("2026-12-17"))
         assertEquals("vie 11 dic · 10:00", ReunionesRules.cuando("2026-12-11T16:00:00.000Z", "10:00"))
     }
 
