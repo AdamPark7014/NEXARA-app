@@ -28,7 +28,7 @@ import styles from "./secciones.module.css";
  * JWT: el enlace va por la ruta relativa (el proxy de Next manda la cookie de sesión) y la
  * descarga manda además el token, igual que las evidencias y la hoja de servicio.
  */
-export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, confirmar }: SeccionProps) {
+export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, confirmar, soloLectura = false }: SeccionProps) {
   const [tipo, setTipo] = useState<TipoDocumento>("PLANO");
   const [nombre, setNombre] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -143,7 +143,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
                   <Button size="sm" variant="ghost" iconStart={<DownloadRoundedIcon />} onClick={() => void descargar(d)}>
                     Descargar
                   </Button>
-                  <Button
+                  {soloLectura ? null : <Button
                     size="sm"
                     variant="danger-ghost"
                     disabled={ocupado}
@@ -159,7 +159,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
                     }
                   >
                     Borrar
-                  </Button>
+                  </Button>}
                 </div>
               </li>
             ))}
@@ -167,7 +167,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
         )}
       </RecordSection>
 
-      <form className={styles.alta} onSubmit={subir} aria-labelledby="doc-subir" noValidate>
+      {soloLectura ? null : <form className={styles.alta} onSubmit={subir} aria-labelledby="doc-subir" noValidate>
         <h3 id="doc-subir" className={styles.altaTitulo}>
           Subir documentos
         </h3>
@@ -213,7 +213,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
             Subir
           </Button>
         </div>
-      </form>
+      </form>}
     </div>
   );
 }

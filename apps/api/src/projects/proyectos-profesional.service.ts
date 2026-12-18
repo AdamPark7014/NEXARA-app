@@ -1,4 +1,5 @@
 import { ProyectosIncompletosService } from '../projects/proyectos-incompletos.service.js';
+import { papelEnProyecto, type ActorPapel, type PapelEnProyecto } from './mi-papel.js';
 import { Optional as ProyectoOptional } from '@nestjs/common';
 /**
  * El proyecto completo: plan, alcance, requerimientos, equipo y documentos.
@@ -351,6 +352,21 @@ export class ProyectosProfesionalService {
       activities: ordenarActividadesDeProyecto(p.activities).map((a) => ({ ...a, periodo: periodoDto(a, ahora, esCerrada(a.estatus)) })),
       resumen: this.resumen(p as any, await this.exigePapelEquipo(tenantId)),
     };
+  }
+
+  /** Qué le toca a quien abre la ficha: gestionarla y ver su dinero (`mi-papel.ts`). */
+  async miPapel(id: number, companyId: number | null | undefined, actor: ActorPapel): Promise<PapelEnProyecto> {
+    const tenantId = requireCompanyId(companyId);
+    const p = await this.prisma.operationalProject.findFirst({
+      where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
+      select: {
+        responsableId: true,
+        vendorId: true,
+        cotizacion: { select: { createdById: true } },
+        cotizacionesLigadas: { select: { createdById: true } },
+      },
+    });
+    return p ? papelEnProyecto(actor, p) : { gestiona: false, veDinero: false };
   }
 
   /** Estados y papeles disponibles, para que la interfaz no los repita a mano. */

@@ -150,8 +150,13 @@ export class ProyectosProfesionalController {
 
   @Get(':id')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ACCESS] })
-  detalle(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
-    return this.proyectos.detalle(id, companyId);
+  async detalle(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null, @CurrentUser() user: any) {
+    const [detalle, miPapel] = await Promise.all([
+      this.proyectos.detalle(id, companyId),
+      this.proyectos.miPapel(id, companyId, { ...this.actor(user), puesto: user?.puesto ?? null }),
+    ]);
+    // Qué le toca a quien abre la ficha (Adam, 18-12-2026: «que un proyecto solo vea lo que tiene que ver»).
+    return { ...detalle, miPapel };
   }
 
   // ---------------------------------------------------------------------------

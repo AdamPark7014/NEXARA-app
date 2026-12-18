@@ -156,6 +156,7 @@ export default function SeccionResumen({
   recargar,
   irA,
   veCostos = false,
+  soloLectura = false,
 }: SeccionProps & {
   /** Quien puede ver los costos del proyecto (la página ya lo calcula; la API revisa lo mismo). */
   veCostos?: boolean;
@@ -313,7 +314,7 @@ export default function SeccionResumen({
       {p.status !== "CANCELLED" ? <ParaCerrar entrada={p} irA={irA} /> : null}
 
       <div className={styles.dosColumnas}>
-        <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={irA} />
+        <EquipoYSuPapel miembros={p.members} responsable={p.responsable} irA={soloLectura ? undefined : irA} />
         {veCostos ? <DineroDelProyecto token={token} proyectoId={p.id} irA={irA} /> : null}
       </div>
 
@@ -385,9 +386,11 @@ export default function SeccionResumen({
         <RecordSection
           title="Datos del proyecto"
           end={
-            <Button size="sm" onClick={abrirEdicion} disabled={ocupado} iconStart={<EditOutlinedIcon />}>
-              Editar datos
-            </Button>
+            soloLectura ? undefined : (
+              <Button size="sm" onClick={abrirEdicion} disabled={ocupado} iconStart={<EditOutlinedIcon />}>
+                Editar datos
+              </Button>
+            )
           }
         >
           <div className={styles.pila}>
@@ -442,7 +445,7 @@ export default function SeccionResumen({
                 <p className={styles.texto}>{p.scopeSummary}</p>
               </div>
             ) : null}
-            {!p.objective && !p.description ? (
+            {!soloLectura && !p.objective && !p.description ? (
               <p className={styles.ayuda}>
                 <Badge tone="warning" size="sm">
                   Pendiente

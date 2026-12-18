@@ -356,6 +356,8 @@ export type ResultadoProgramacion = {
 };
 
 export type ProyectoDetalle = CabeceraProyecto & {
+  /** Qué le toca a quien abre la ficha: gestionarla y ver su dinero. Una API vieja no lo manda. */
+  miPapel?: { gestiona: boolean; veDinero: boolean };
   client?: {
     id: number;
     name: string;

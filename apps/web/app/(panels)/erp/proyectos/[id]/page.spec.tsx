@@ -140,6 +140,22 @@ describe("detalle del proyecto", () => {
     expect(within(cierre).getByRole("button", { name: "Cancelar proyecto" })).toBeInTheDocument();
   });
 
+  // Adam, 18-12-2026: «que un proyecto solo vea lo que tiene que ver». Quien no lo lleva (Liz, Luis, el equipo) lo ve
+  // sin botones de estado ni edición, sin Plan y sin dinero; conserva su parte (actividades, gastos, vehículos).
+  it("quien no lleva el proyecto lo ve sin botones, sin Plan y sin dinero", async () => {
+    servidor([
+      (l) => (l.url.endsWith("proyectos/7") && l.method === "GET" ? json(proyecto({ miPapel: { gestiona: false, veDinero: false } })) : undefined),
+    ]);
+    render(<ProyectoDetallePage />);
+    await screen.findByRole("heading", { name: "Videovigilancia Plaza Norte" });
+    expect(screen.queryByRole("group", { name: "Cambiar estado del proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Cancelar el proyecto" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Editar datos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Plan" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Dinero" })).toBeInTheDocument();
+    expect(screen.queryByText("Presupuesto")).not.toBeInTheDocument();
+  });
+
   // Punto 2.3: «Clientes de proyecto viven en Proyectos». Desde el proyecto, su cliente abre la ficha dentro de Proyectos.
   it("el cliente del proyecto abre su ficha dentro de Proyectos, y esa ficha regresa al proyecto", async () => {
     servidor([

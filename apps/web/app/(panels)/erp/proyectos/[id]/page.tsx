@@ -34,6 +34,7 @@ import {
   type RecordStep,
 } from "@/components/base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import { gruposVisibles, papelDe } from "@/lib/proyecto-papel";
 import { formatApiError } from "@/lib/erp-api";
 import { leerConflicto } from "@/lib/edicion-simultanea";
 import {
@@ -358,17 +359,31 @@ export default function ProyectoDetallePage() {
     router.replace(`/erp/proyectos/${id}${texto ? `?${texto}` : ""}`, { scroll: false });
   }
 
+  /** Quien lleva el proyecto ve sus totales; la API revisa lo mismo. */
+  function veCostosDe(x: ProyectoDetalle) {
+    return Boolean(
+      accesoCostos?.veTodo ||
+        accesoCostos?.puedeLigar ||
+        (user?.id != null && (Number(user.id) === x.responsableId || Number(user.id) === x.vendorId)),
+    );
+  }
+  /** Los grupos y secciones que le tocan a quien abre la ficha (Adam, 18-12-2026: «solo vea lo que tiene que ver»). */
+  function gruposActuales() {
+    return proyecto ? gruposVisibles(GRUPOS, papelDe(proyecto.miPapel), veCostosDe(proyecto)) : [...GRUPOS];
+  }
+
   /** Flechas, Inicio y Fin mueven entre pestañas, como en cualquier lista de pestañas. */
   function teclaEnPestanas(e: KeyboardEvent<HTMLDivElement>) {
-    const actual = GRUPOS.findIndex((g) => g.id === grupoDe(pestana).id);
+    const grupos = gruposActuales();
+    const actual = Math.max(0, grupos.findIndex((g) => g.secciones.includes(pestana)));
     let siguiente = actual;
-    if (e.key === "ArrowRight") siguiente = (actual + 1) % GRUPOS.length;
-    else if (e.key === "ArrowLeft") siguiente = (actual - 1 + GRUPOS.length) % GRUPOS.length;
+    if (e.key === "ArrowRight") siguiente = (actual + 1) % grupos.length;
+    else if (e.key === "ArrowLeft") siguiente = (actual - 1 + grupos.length) % grupos.length;
     else if (e.key === "Home") siguiente = 0;
-    else if (e.key === "End") siguiente = GRUPOS.length - 1;
+    else if (e.key === "End") siguiente = grupos.length - 1;
     else return;
     e.preventDefault();
-    elegirPestana(GRUPOS[siguiente].secciones[0]);
+    elegirPestana(grupos[siguiente].secciones[0]);
     e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[siguiente]?.focus();
   }
 
@@ -429,19 +444,19 @@ export default function ProyectoDetallePage() {
   }
 
   const p = proyecto;
-  // Quien lleva el proyecto ve sus totales; la API revisa lo mismo.
-  const veCostos = Boolean(
-    accesoCostos?.veTodo ||
-      accesoCostos?.puedeLigar ||
-      (user?.id != null && (Number(user.id) === p.responsableId || Number(user.id) === p.vendorId)),
-  );
+  const papel = papelDe(p.miPapel);
+  const veCostos = veCostosDe(p) && papel.veDinero;
+  const grupos = gruposActuales();
+  const grupoVisible = (sec: Pestana) => grupos.find((g) => g.secciones.includes(sec)) ?? grupos[0];
+  // Una dirección vieja (?tab=alcance) de alguien que no gestiona abre en el Resumen.
+  const pestanaVisible: Pestana = grupos.some((g) => g.secciones.includes(pestana)) ? pestana : "resumen";
   // Orden del sistema: peligro → secundarias → la principal al final.
   const acciones = [...accionesDeEstado(p.status)].sort((a, b) => {
     const peso = (x: AccionDeEstado) => (x.peligro ? 0 : esPrincipal(p, x) ? 2 : 1);
     return peso(a) - peso(b);
   });
   const seccion: SeccionProps | null = token
-    ? { proyecto: p, token, hoy, ocupado, personas, mutar, recargar: cargar, confirmar: setConfirmacion, irA: elegirPestana }
+    ? { proyecto: p, token, hoy, ocupado, personas, mutar, recargar: cargar, confirmar: setConfirmacion, irA: elegirPestana, soloLectura: !papel.gestiona }
     : null;
 
   function pedirCambio(accion: AccionDeEstado) {
@@ -555,7 +570,7 @@ export default function ProyectoDetallePage() {
       hint: comoVa ? <span className={r.diasDeRetraso > 0 && !p.actualEndDate ? styles.vencido : undefined}>{comoVa}</span> : undefined,
     },
     { label: "Cliente", value: p.client?.name ?? <span className={styles.tenue}>Sin cliente</span> },
-    {
+    ...(!papel.veDinero ? [] : [{
       label: "Presupuesto",
       value: p.montosOcultos ? (
         <span className={styles.tenue}>Confidencial</span>
@@ -565,7 +580,7 @@ export default function ProyectoDetallePage() {
         formatoMoneda(p.budgetAmount, p.currency ?? "MXN")
       ),
       hint: p.cotizacion ? `Cotización ${p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}` : undefined,
-    },
+    }]),
     { label: "Equipo", value: `${p.members.length} persona${p.members.length === 1 ? "" : "s"}` },
   ];
 
@@ -611,7 +626,7 @@ export default function ProyectoDetallePage() {
             : []),
         ]}
         primaryAction={
-          acciones.some((a) => !a.peligro) ? (
+          papel.gestiona && acciones.some((a) => !a.peligro) ? (
             <div className={styles.acciones} role="group" aria-label="Cambiar estado del proyecto">
               {acciones.filter((a) => !a.peligro).map((a) => (
                 <Button
@@ -630,7 +645,7 @@ export default function ProyectoDetallePage() {
         steps={(flujo && pasosDelFlujo(flujo)) ?? pasosDe(p)}
         tabs={
           <>
-          {siguiente ? (
+          {siguiente && papel.gestiona ? (
             <section className={styles.siguiente} aria-label="Siguiente paso">
               <div className={styles.siguienteTexto}>
                 <strong>{siguiente.titulo}</strong>
@@ -650,24 +665,24 @@ export default function ProyectoDetallePage() {
           <div onKeyDown={teclaEnPestanas} className={styles.pestanas}>
             <Tabs<string>
               ariaLabel="Secciones del proyecto"
-              items={GRUPOS.map((g) => ({ id: g.id, label: g.titulo }))}
-              value={grupoDe(pestana).id}
-              onChange={(g) => elegirPestana((GRUPOS.find((x) => x.id === g) ?? GRUPOS[0]).secciones[0])}
+              items={grupos.map((g) => ({ id: g.id, label: g.titulo }))}
+              value={grupoVisible(pestanaVisible).id}
+              onChange={(g) => elegirPestana((grupos.find((x) => x.id === g) ?? grupos[0]).secciones[0])}
               todasVisibles
             />
           </div>
           {(() => {
-            const secciones = grupoDe(pestana).secciones.filter((t) => t !== "costos" || veCostos);
+            const secciones = grupoVisible(pestanaVisible).secciones;
             return secciones.length > 1 ? (
               <div className={styles.subpestanas}>
                 <Tabs<Pestana>
-                  ariaLabel={`Partes de ${grupoDe(pestana).titulo}`}
+                  ariaLabel={`Partes de ${grupoVisible(pestanaVisible).titulo}`}
                   items={secciones.map((t) => ({
                     id: t,
                     label: PESTANAS.find((x) => x.id === t)?.titulo ?? t,
                     count: conteoDe(p, t),
                   }))}
-                  value={pestana}
+                  value={pestanaVisible}
                   onChange={elegirPestana}
                   todasVisibles
                 />
@@ -677,9 +692,9 @@ export default function ProyectoDetallePage() {
           </>
         }
         asideTop={
-          p.cotizacion || falta.length ? (
-            <AsideCard title={p.cotizacion ? "De dónde viene" : "Falta"}>
-              {p.cotizacion ? (
+          (p.cotizacion && papel.veDinero) || (falta.length && papel.gestiona) ? (
+            <AsideCard title={p.cotizacion && papel.veDinero ? "De dónde viene" : "Falta"}>
+              {p.cotizacion && papel.veDinero ? (
                 <KeyFacts
                   items={[
                     ...(p.client?.name
@@ -702,8 +717,8 @@ export default function ProyectoDetallePage() {
                   ]}
                 />
               ) : null}
-              {p.cotizacion && falta.length ? <h2 className={styles.faltaTitulo}>Falta</h2> : null}
-              {falta.length ? (
+              {p.cotizacion && papel.veDinero && falta.length && papel.gestiona ? <h2 className={styles.faltaTitulo}>Falta</h2> : null}
+              {falta.length && papel.gestiona ? (
                 <ul className={styles.faltaLista}>
                   {falta.map((f) => (
                     <li key={f.etiqueta}>
@@ -772,7 +787,7 @@ export default function ProyectoDetallePage() {
           </Alert>
         ) : null}
         {/* Lo que falta se enseña en Resumen; la ficha incompleta, en todas (sin ella el proyecto no cuenta). */}
-        {seccion && (pestana === "resumen" || p.resumen.completitud?.fichaOk === false) ? <CompletarFicha key={p.id} {...seccion} /> : null}
+        {seccion && papel.gestiona && (pestanaVisible === "resumen" || p.resumen.completitud?.fichaOk === false) ? <CompletarFicha key={p.id} {...seccion} /> : null}
         {error ? (
           <Alert tone="danger" role="alert" onDismiss={() => setError(null)}>
             {error}
@@ -784,14 +799,14 @@ export default function ProyectoDetallePage() {
           </Alert>
         ) : null}
 
-        <div role="tabpanel" aria-label={PESTANAS.find((t) => t.id === pestana)?.titulo}>
+        <div role="tabpanel" aria-label={PESTANAS.find((t) => t.id === pestanaVisible)?.titulo}>
           {!seccion ? (
             <p className={styles.tenue}>Inicia sesión para ver el proyecto.</p>
-          ) : pestana === "resumen" ? (
+          ) : pestanaVisible === "resumen" ? (
             <>
               <SeccionResumen {...seccion} veCostos={veCostos} />
               {/* Lo que no tiene vuelta atrás (cancelar) va al final del Resumen, no junto a la acción del día. */}
-              {acciones.some((a) => a.peligro) ? (
+              {papel.gestiona && acciones.some((a) => a.peligro) ? (
                 <div className={styles.zonaCierre} role="group" aria-label="Cancelar el proyecto">
                   {acciones.filter((a) => a.peligro).map((a) => (
                     <Button key={a.hacia} variant="danger-ghost" disabled={ocupado} onClick={() => pedirCambio(a)}>
@@ -801,23 +816,23 @@ export default function ProyectoDetallePage() {
                 </div>
               ) : null}
             </>
-          ) : pestana === "cronograma" ? (
+          ) : pestanaVisible === "cronograma" ? (
             <SeccionCronograma {...seccion} />
-          ) : pestana === "alcance" ? (
+          ) : pestanaVisible === "alcance" ? (
             <SeccionAlcance {...seccion} />
-          ) : pestana === "requerimientos" ? (
+          ) : pestanaVisible === "requerimientos" ? (
             <SeccionRequerimientos {...seccion} />
-          ) : pestana === "equipo" ? (
+          ) : pestanaVisible === "equipo" ? (
             <SeccionEquipo {...seccion} />
-          ) : pestana === "documentos" ? (
+          ) : pestanaVisible === "documentos" ? (
             <SeccionDocumentos {...seccion} />
-          ) : pestana === "cotizaciones" || pestana === "planos" || pestana === "gastos" || pestana === "vehiculos" || pestana === "gente" ? (
-            <SeccionExpediente proyectoId={p.id} token={seccion.token} vista={pestana} planos={p.documents.filter((d) => d.kind === "PLANO")} />
-          ) : pestana === "planeacion" ? (
-            <SeccionPlaneacion proyectoId={p.id} token={seccion.token} puedeEditar />
-          ) : pestana === "costos" ? (
+          ) : pestanaVisible === "cotizaciones" || pestanaVisible === "planos" || pestanaVisible === "gastos" || pestanaVisible === "vehiculos" || pestanaVisible === "gente" ? (
+            <SeccionExpediente proyectoId={p.id} token={seccion.token} vista={pestanaVisible} planos={p.documents.filter((d) => d.kind === "PLANO")} />
+          ) : pestanaVisible === "planeacion" ? (
+            <SeccionPlaneacion proyectoId={p.id} token={seccion.token} puedeEditar={papel.gestiona} />
+          ) : pestanaVisible === "costos" ? (
             veCostos ? <SeccionCostos proyecto={p} token={seccion.token} /> : null
-          ) : pestana === "historial" ? (
+          ) : pestanaVisible === "historial" ? (
             <Historial tipo="OperationalProject" registroId={p.id} variante="incrustado" />
           ) : (
             <SeccionActividades {...seccion} />

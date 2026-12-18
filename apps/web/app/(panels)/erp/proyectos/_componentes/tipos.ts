@@ -31,6 +31,8 @@ export type SeccionProps = {
   /** Vuelve a leer el proyecto. Devuelve el detalle nuevo, o `null` si no se pudo leer. */
   recargar?: () => Promise<ProyectoDetalle | null>;
   confirmar: (estado: ConfirmState) => void;
+  /** Quien no lleva el proyecto lo ve sin botones de edición (Adam, 18-12-2026: «solo vea lo que tiene que ver»). */
+  soloLectura?: boolean;
   /** Abre otra pestaña del proyecto. */
   irA?: (pestana: "resumen" | "alcance" | "cronograma" | "actividades" | "documentos" | "equipo" | "requerimientos" | "costos") => void;
 };
