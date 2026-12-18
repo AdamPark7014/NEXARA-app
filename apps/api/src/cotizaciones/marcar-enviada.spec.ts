@@ -21,7 +21,7 @@ function armar(quote: Record<string, unknown>) {
     folioParaEnvio: jest.fn().mockResolvedValue('NEX-LJ-0007-LJ-R1'),
     avisar: jest.fn().mockResolvedValue(undefined),
   };
-  const aprobacion = { exigir: jest.fn().mockResolvedValue(undefined) };
+  const aprobacion = { exigir: jest.fn().mockResolvedValue(undefined), umbrales: jest.fn().mockResolvedValue({}) };
   const service = new CotizacionesService(
     prisma,
     { requestAutoApproval: jest.fn(), publishEntityLifecycle: jest.fn() } as any,
@@ -93,6 +93,16 @@ describe('«Ya la envié»', () => {
     const { service, aprobacion } = armar(borrador());
     await service.marcarEnviada(4, { medio: 'EN_PERSONA' }, 15, 1);
     expect(aprobacion.exigir).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'COTIZACION', entityId: 4, monto: 1000 }));
+  });
+
+  it('con margen mínimo fijado, sin costo ni margen capturado no sale; con margen, pasa el margen a la firma', async () => {
+    const sin = armar(borrador({ items: [{ id: 1, unitPrice: 100 }] }));
+    sin.aprobacion.umbrales.mockResolvedValue({ margenMinimoCotizacion: 20 });
+    await expect(sin.service.marcarEnviada(4, { medio: 'OTRO' }, 15, 1)).rejects.toThrow('Captura el costo o el margen');
+    const con = armar(borrador({ items: [{ id: 1, unitPrice: 115, unitCost: 100, qty: 1 }] }));
+    con.aprobacion.umbrales.mockResolvedValue({ margenMinimoCotizacion: 20 });
+    await con.service.marcarEnviada(4, { medio: 'OTRO' }, 15, 1);
+    expect(con.aprobacion.exigir).toHaveBeenCalledWith(expect.objectContaining({ margen: 15 }));
   });
 
   it('un doble toque no crea otra revisión', async () => {

@@ -5,7 +5,9 @@ import {
   APPROVAL_THRESHOLDS_SETTING_KEY,
   ENTITY_TYPE_DE_TOPE,
   ETIQUETA_TOPE,
+  margenBajo,
   mensajeDeAutorizacion,
+  mensajeMargenBajo,
   parsearUmbrales,
   requiereAutorizacion,
   type TipoConTope,
@@ -21,6 +23,8 @@ export type PeticionTope = {
   /** Quien intenta enviar/aprobar. Sin él (tareas del sistema) no se exige nada. */
   actorId?: number | null;
   companyId: number;
+  /** Margen de la cotización sobre el costo (%), si se puede medir. Debajo del mínimo de la empresa pide firma. */
+  margen?: number | null;
 };
 
 /**
@@ -63,7 +67,8 @@ export class ApprovalThresholdService {
   async exigir(p: PeticionTope): Promise<void> {
     if (p.actorId == null || !Number.isFinite(Number(p.actorId))) return;
     const umbrales = await this.umbrales(p.companyId);
-    if (!requiereAutorizacion(umbrales, p.tipo, p.monto)) return;
+    const porMargen = p.tipo === 'COTIZACION' && margenBajo(umbrales, p.margen);
+    if (!requiereAutorizacion(umbrales, p.tipo, p.monto) && !porMargen) return;
 
     const actor = await this.prisma.user.findUnique({
       where: { id: Number(p.actorId) },
@@ -106,7 +111,11 @@ export class ApprovalThresholdService {
       }
     }
 
-    throw new ConflictException(mensajeDeAutorizacion(p.tipo, p.monto, Boolean(abierta)));
+    throw new ConflictException(
+      porMargen && !requiereAutorizacion(umbrales, p.tipo, p.monto)
+        ? mensajeMargenBajo(Number(p.margen), Number(umbrales.margenMinimoCotizacion), Boolean(abierta))
+        : mensajeDeAutorizacion(p.tipo, p.monto, Boolean(abierta)),
+    );
   }
 
   /** El flujo de OC ya viene sembrado; el de cotizaciones por monto se crea la primera vez. */

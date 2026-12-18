@@ -29,7 +29,7 @@ function armar(quote: Record<string, unknown>, opciones: { parametros?: unknown;
     {} as any,
     {} as any,
     core as any,
-    { exigir: jest.fn().mockResolvedValue(undefined) } as any,
+    { exigir: jest.fn().mockResolvedValue(undefined), umbrales: jest.fn().mockResolvedValue({}) } as any,
     undefined,
     undefined,
     opciones.parametros as any,

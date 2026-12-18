@@ -1,5 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import {
+  margenBajo,
+  margenDeCotizacion,
   mensajeDeAutorizacion,
   parsearUmbrales,
   requiereAutorizacion,
@@ -91,6 +93,18 @@ describe('ApprovalThresholdService.exigir', () => {
     ...over,
   });
 
+  it('margen debajo del mínimo pide la firma aunque el monto sea chico, y lo dice', async () => {
+    const { servicio, workflow } = crear({ setting: '{"COTIZACION":{"margenMinimo":20}}' });
+    await expect(servicio.exigir(cot({ monto: 5000, margen: 12.5 }))).rejects.toThrow(/12\.5 % de margen, debajo del 20 %/);
+    expect(workflow.requestApproval).toHaveBeenCalled();
+  });
+
+  it('con margen suficiente y monto chico pasa sin pedir nada', async () => {
+    const { servicio, workflow } = crear({ setting: '{"COTIZACION":{"desde":100000,"margenMinimo":20}}' });
+    await expect(servicio.exigir(cot({ monto: 5000, margen: 25 }))).resolves.toBeUndefined();
+    expect(workflow.requestApproval).not.toHaveBeenCalled();
+  });
+
   it('sin tope configurado no cambia nada', async () => {
     const { servicio, workflow } = crear({ setting: null });
     await expect(servicio.exigir(cot())).resolves.toBeUndefined();
@@ -151,5 +165,34 @@ describe('ApprovalThresholdService.exigir', () => {
     prisma.systemSetting.findMany.mockImplementation(async (a: any) => (a.where.OR.some((o: any) => o.companyId === 7) ? [{ companyId: 7, value: '{"COTIZACION":{"desde":1}}' }] : []));
     await expect(servicio.exigir(cot({ companyId: 9 }))).resolves.toBeUndefined();
     await expect(servicio.exigir(cot({ companyId: 7 }))).rejects.toBeInstanceOf(ConflictException);
+  });
+});
+
+describe('margen mínimo de cotizaciones (decisión 2, 18-12-2026)', () => {
+  it('se lee de COTIZACION.margenMinimo y convive con el tope por monto', () => {
+    expect(parsearUmbrales('{"COTIZACION":{"desde":232000,"margenMinimo":20}}')).toEqual({
+      COTIZACION: { desde: 232000 },
+      margenMinimoCotizacion: 20,
+    });
+    expect(parsearUmbrales('{"COTIZACION":{"margenMinimo":20}}')).toEqual({ margenMinimoCotizacion: 20 });
+    expect(parsearUmbrales('{"COTIZACION":{"margenMinimo":"x"}}')).toEqual({});
+  });
+
+  it('mide el margen sobre el costo, con descuento y margen general, sin IVA', () => {
+    // 2 × 100 de costo, vendido a 120 con 10 % de descuento = 216; margen general 10 % → 237.6; +18.8 %.
+    const m = margenDeCotizacion([{ unitPrice: 120, unitCost: 100, qty: 2, discount: 10 }], 10);
+    expect(m).toEqual({ capturado: true, porcentaje: 18.8 });
+  });
+
+  it('sin costo en alguna partida no juzga, pero sabe si hay margen capturado', () => {
+    expect(margenDeCotizacion([{ unitPrice: 100, marginPercent: 25 }, { unitPrice: 50 }], null)).toEqual({ capturado: true, porcentaje: null });
+    expect(margenDeCotizacion([{ unitPrice: 100 }], null)).toEqual({ capturado: false, porcentaje: null });
+  });
+
+  it('margenBajo solo con mínimo fijado y margen medible', () => {
+    expect(margenBajo({ margenMinimoCotizacion: 20 }, 15)).toBe(true);
+    expect(margenBajo({ margenMinimoCotizacion: 20 }, 20)).toBe(false);
+    expect(margenBajo({ margenMinimoCotizacion: 20 }, null)).toBe(false);
+    expect(margenBajo({}, 5)).toBe(false);
   });
 });

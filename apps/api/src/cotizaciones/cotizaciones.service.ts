@@ -26,6 +26,7 @@ import {
   type ContextoChoque,
 } from '../common/edicion-simultanea/edicion-simultanea.js';
 import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
+import { margenDeCotizacion } from '../workflow/approval-thresholds.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CotizacionStatus, Prisma } from '@prisma/client';
 import { CreateCotizacionDto } from './dto/create-cotizacion.dto.js';
@@ -1591,13 +1592,22 @@ export class CotizacionesService {
       throw new BadRequestException('Elige o crea el cliente antes de enviar la cotización.');
     }
     await this.exigirDestinoParaSalir({ id, destino: quote.destino, companyId: quote.companyId });
-    // Si la empresa fijó un tope y esta cotización lo supera, sale solo con la autorización de dirección.
+    // Margen (decisión 2, 18-12-2026): con mínimo fijado por la empresa, sin margen capturado no sale y debajo del
+    // mínimo pide la firma de dirección, igual que el tope por monto.
+    const margen = margenDeCotizacion(quote.items ?? [], quote.marginPercent);
+    const umbrales = await this.aprobacionPorMonto?.umbrales(quote.companyId);
+    if (umbrales?.margenMinimoCotizacion != null && !margen.capturado) {
+      throw new BadRequestException('Captura el costo o el margen de las partidas antes de enviar: sin margen no se sabe si la cotización deja ganancia.');
+    }
+    // Si la empresa fijó un tope y esta cotización lo supera, o deja menos margen del mínimo, sale solo con la
+    // autorización de dirección.
     await this.aprobacionPorMonto?.exigir({
       tipo: 'COTIZACION',
       entityId: id,
       monto: Number(quote.total),
       actorId: senderId ?? quote.createdById,
       companyId: quote.companyId,
+      margen: margen.porcentaje,
     });
   }
 
