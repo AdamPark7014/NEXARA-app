@@ -47,6 +47,7 @@ struct ViaticoDetalleView: View {
     private var puedeDecidir: Bool {
         guard let viatico else { return false }
         return administra && !esMio && viatico.estaPendiente
+            && ViaticoFirmaRules.lePuedeTocar(rol: ViaticoFirmaRules.miRol, paso: viatico.approvalStep, monto: viatico.montoSolicitado)
     }
 
     /// Pagar genera la póliza: la API pide `contabilidad.manage` (no basta administrar viáticos).

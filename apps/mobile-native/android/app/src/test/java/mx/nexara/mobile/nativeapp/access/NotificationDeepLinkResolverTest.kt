@@ -21,6 +21,24 @@ class NotificationDeepLinkResolverTest {
         assertEquals(22L, dest.entityId)
     }
 
+    /** «Viático esperando tu autorización» (VIATICO_ASSIGNED, 18-12-2026): abre ese viático, con o sin URL. */
+    @Test
+    fun viaticoPorAutorizarAbreElViatico() {
+        val conUrl = NotificationDeepLinkResolver.resolve(
+            notification(entityType = "Viatico", relatedEntityId = 41L, relatedUrl = "/erp/finance/viatics/41", category = "viatics"),
+        ) as DeepLinkDestination.Module
+        assertEquals(CoreKeys.VIATICOS, conUrl.key)
+        assertEquals(41L, conUrl.entityId)
+        val sinUrl = NotificationDeepLinkResolver.resolve(
+            notification(entityType = "Viatico", relatedEntityId = 41L, category = "viatics"),
+        ) as DeepLinkDestination.Module
+        assertEquals(41L, sinUrl.entityId)
+        val push = NotificationDeepLinkResolver.resolveFromPushData(
+            mapOf("entityType" to "Viatico", "relatedEntityId" to "41", "category" to "viatics"),
+        ) as DeepLinkDestination.Module
+        assertEquals(41L, push.entityId)
+    }
+
     @Test
     fun pushChatMessageWithChannel() {
         val dest = NotificationDeepLinkResolver.resolveFromPushData(

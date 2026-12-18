@@ -56,6 +56,9 @@ class ViaticosRepository(context: Context) {
     /** Quién soy: para separar «mis viáticos» de los que me toca autorizar. */
     fun miUsuarioId(): Long? = authRepo.loadSession()?.id
 
+    /** La clave del rol (`ceo`, `coord_operaciones`…); null para super admin, que firma cualquier paso. */
+    fun rolQueFirma(): String? = authRepo.loadSession()?.takeUnless { it.isSuperAdmin }?.roleKey
+
     /** `viatics.manage` / super admin: quien puede autorizar, pagar y ver a su gente. */
     fun administraViaticos(): Boolean {
         val user = authRepo.loadSession() ?: return false
