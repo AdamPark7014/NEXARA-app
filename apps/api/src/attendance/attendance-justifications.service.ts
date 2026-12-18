@@ -14,14 +14,15 @@ import { isCeoEquivalentEmail, isNonEmployeeEmail } from '../common/platform-acc
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDateKey, workDayBounds } from '../common/time/workday.js';
 
-export const JUSTIFY_FORBIDDEN = 'Solo Christian (Dirección General) puede justificar faltas';
-export const UNJUSTIFY_FORBIDDEN = 'Solo Christian (Dirección General) puede quitar una falta justificada';
+export const JUSTIFY_FORBIDDEN = 'Solo Christian (Dirección General) y Recursos Humanos pueden justificar faltas';
+export const UNJUSTIFY_FORBIDDEN = 'Solo Christian (Dirección General) y Recursos Humanos pueden quitar una falta justificada';
 export const JUSTIFICATION_MOTIVO_MINIMO = 10;
 
 export type JustificationActor = {
   id: number;
   email?: string | null;
   isSuperAdmin?: boolean;
+  roleKey?: string | null;
   permissions?: string[] | null;
 };
 
@@ -38,9 +39,12 @@ export type AttendanceJustificationDto = {
   justificadaAt: string;
 };
 
-/** Solo Christian y su equivalente de pruebas justifican faltas. */
-export function canJustifyAbsence(actor?: { email?: string | null } | null): boolean {
-  return isCeoEquivalentEmail(actor?.email);
+/**
+ * Justifican faltas Christian (y su equivalente de pruebas) y Recursos Humanos (Adam, 18-12-2026: «Tere solamente
+ * decide faltas y ya»; tiempo extra y juntas siguen fuera de RH).
+ */
+export function canJustifyAbsence(actor?: { email?: string | null; roleKey?: string | null } | null): boolean {
+  return isCeoEquivalentEmail(actor?.email) || String(actor?.roleKey ?? '').toLowerCase() === 'rh';
 }
 
 /** `AAAA-MM-DD` válido y no futuro (en la zona de la jornada); `null` si no. */

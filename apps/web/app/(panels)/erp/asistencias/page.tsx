@@ -538,8 +538,8 @@ export default function ErpAsistenciasPage() {
     }
   };
 
-  // Faltas justificadas: solo Christian (y su equivalente) las marca o las quita; la API lo vuelve a exigir.
-  const puedeJustificar = isCeoEquivalentEmail(user?.email);
+  // Faltas justificadas: Christian (y su equivalente) y RH (Tere, 18-12) las marcan o las quitan; la API lo vuelve a exigir.
+  const puedeJustificar = isCeoEquivalentEmail(user?.email) || String(user?.roleKey ?? "").toLowerCase() === "rh";
   const [justificando, setJustificando] = useState<{ userId: number; nombre: string } | null>(null);
   const [motivoFalta, setMotivoFalta] = useState("");
   const [guardandoFalta, setGuardandoFalta] = useState(false);

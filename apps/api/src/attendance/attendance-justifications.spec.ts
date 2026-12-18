@@ -52,6 +52,8 @@ describe('faltas justificadas · reglas', () => {
     expect(canJustifyAbsence(CLAUDIA)).toBe(true);
     expect(canJustifyAbsence(ADAM)).toBe(false);
     expect(canJustifyAbsence(JEFE)).toBe(false);
+    expect(canJustifyAbsence({ id: 69, email: "tere@nexara.com.mx", roleKey: "rh" })).toBe(true);
+    expect(canJustifyAbsence({ id: 70, email: "otro@nexara.com.mx", roleKey: "coord_admin" })).toBe(false);
     expect(canJustifyAbsence(null)).toBe(false);
   });
 

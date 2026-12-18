@@ -12,8 +12,9 @@ object FaltasJustificadas {
     const val MOTIVO_MINIMO = 10
     const val ETIQUETA = "Falta justificada"
 
-    /** Solo Christian (y su equivalente de pruebas). */
-    fun puedeJustificar(email: String?): Boolean = PlatformAccounts.isCeoEquivalentEmail(email)
+    /** Christian (y su equivalente de pruebas) y Recursos Humanos (Adam, 18-12: Tere decide faltas). */
+    fun puedeJustificar(email: String?, roleKey: String? = null): Boolean =
+        PlatformAccounts.isCeoEquivalentEmail(email) || roleKey?.trim()?.lowercase() == "rh"
 
     /** La justificación de ese día (AAAA-MM-DD), si la hay. */
     fun delDia(lista: List<AttendanceJustificacionDto>?, fecha: String): AttendanceJustificacionDto? =

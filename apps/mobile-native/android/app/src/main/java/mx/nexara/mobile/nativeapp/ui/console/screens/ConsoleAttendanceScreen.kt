@@ -299,8 +299,8 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
     /** «Mi recorrido» solo a quien checa y manda su GPS; dirección ve el equipo, no se rastrea (Adam, 17-12). */
     val puedeVerMiRecorrido: Boolean = puedeVerTrayectoria && viewMode.canRegisterSelf &&
         !mx.nexara.mobile.nativeapp.access.PlatformAccounts.isNonEmployeeEmail(sesion?.email)
-    /** «Justificar falta»: solo Christian. */
-    val puedeJustificar: Boolean = FaltasJustificadas.puedeJustificar(sesion?.email)
+    /** «Justificar falta»: Christian y RH. */
+    val puedeJustificar: Boolean = FaltasJustificadas.puedeJustificar(sesion?.email, sesion?.roleKey)
     private val scope: String? = attendanceScopeParam(sesion)
 
     private val _state = MutableStateFlow(AttendanceUiState())

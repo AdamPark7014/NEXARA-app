@@ -29,6 +29,8 @@ class FaltasJustificadasTest {
         assertTrue(FaltasJustificadas.puedeJustificar("claudia.bernal@nexara.com.mx"))
         assertFalse(FaltasJustificadas.puedeJustificar("luis.perez@nexara.com.mx"))
         assertFalse(FaltasJustificadas.puedeJustificar(null))
+        assertTrue(FaltasJustificadas.puedeJustificar("tere@nexara.com.mx", "rh"))
+        assertFalse(FaltasJustificadas.puedeJustificar("tere@nexara.com.mx", "coord_admin"))
     }
 
     @Test

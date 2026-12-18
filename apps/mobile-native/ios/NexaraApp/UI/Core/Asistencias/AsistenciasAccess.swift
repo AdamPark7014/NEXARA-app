@@ -84,9 +84,9 @@ enum AsistenciasAccess {
         canSeeTrajectory(user) && checa && !CoreOrg.isNonEmployee(user?.email)
     }
 
-    /// «Justificar falta»: solo Christian (y su equivalente); el API lo vuelve a exigir.
+    /// «Justificar falta»: Christian (y su equivalente) y RH (Adam, 18-12: Tere decide faltas); el API lo vuelve a exigir.
     static func canJustify(_ user: SessionUser?) -> Bool {
-        CoreOrg.isCeo(user?.email)
+        CoreOrg.isCeo(user?.email) || user?.roleKey?.lowercased() == "rh"
     }
 }
 
