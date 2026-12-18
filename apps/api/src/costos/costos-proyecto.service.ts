@@ -156,7 +156,7 @@ export class CostosProyectoService {
       }),
       leerPaginasCostos((skip) => this.prisma.operationalProject.findMany({
         skip, take: 500,
-        where: { companyId: tenantId, deletedAt: null, status: { not: 'CANCELLED' },
+        where: { companyId: tenantId, deletedAt: null, archivadoAt: null, status: { not: 'CANCELLED' },
           ...(!veTodo && !coordina ? { OR: [{ responsableId: actor.id! }, { vendorId: actor.id! }] } : {}),
         },
         select: {

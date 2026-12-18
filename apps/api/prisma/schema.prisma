@@ -324,6 +324,11 @@ model OperationalProject {
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   deletedAt      DateTime?
+  /// Archivo (Adam, 18-12-2026): el proyecto que pasó su fecha sin estar en curso sale de la lista y queda en «Archivo»;
+  /// se ve y se reactiva, nada se borra.
+  archivadoAt     DateTime?
+  /// VENCIDO | MANUAL.
+  archivadoMotivo String?                 @db.VarChar(20)
 
   vendor              User                 @relation("ProjectVendor", fields: [vendorId], references: [id])
   responsable         User?                @relation("ProjectResponsable", fields: [responsableId], references: [id], onDelete: SetNull)
@@ -2977,6 +2982,11 @@ model Cotizacion {
   rejectedReason    String?                @db.Text
   rejectedByName    String?                @db.VarChar(180)
   expiredAt         DateTime?
+  /// Archivo (Adam, 18-12-2026: «todo lo que pase de su fecha quede archivado… se pueden reactivar… que los puedas ver»).
+  /// Con fecha = sale de la lista de trabajo y vive en «Archivo»; nada se borra. Reactivar la vacía.
+  archivadaAt       DateTime?
+  /// VENCIDA (pasó su vigencia) | BORRADOR_VIEJO (borrador sin mover; decisión 3 del 18-12) | MANUAL.
+  archivadaMotivo   String?                  @db.VarChar(20)
   /// FK al cliente comercial ERP (opcional: cotizaciones legacy solo con strings)
   salesClientId   Int?
   opportunityId   Int?
@@ -3083,6 +3093,7 @@ model Cotizacion {
   @@index([opportunityId])
   @@index([companyId])
   @@index([asignadoAId])
+  @@index([companyId, archivadaAt])
   @@map("cotizaciones")
 }
 

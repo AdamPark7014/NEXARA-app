@@ -766,9 +766,11 @@ export class CotizacionesService {
   }
 
   /** Lista para Core: folio, cliente, segmento, estado, total y quién intervino. */
-  async listaCore(query: PaginationQueryDto | undefined, companyId?: number | null, actor?: Actor) {
+  async listaCore(query: PaginationQueryDto | undefined, companyId?: number | null, actor?: Actor, archivo = false) {
     const where = {
       ...companyWhere(companyId ?? null),
+      // Lo vencido vive en «Archivo» (`archivo-cotizaciones.ts`, Adam 18-12-2026): se ve y se reactiva, no se borra.
+      archivadaAt: archivo ? { not: null } : null,
       // Solo borradores: lo mandado a un proyecto, servicio o cliente final vive allá (`destino-cotizacion.ts`).
       ...SOLO_SIN_DESTINO,
       ...(actor ? { AND: [whereCotizacionesVisibles(actor)] } : {}),

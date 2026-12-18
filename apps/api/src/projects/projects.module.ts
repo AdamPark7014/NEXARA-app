@@ -5,6 +5,7 @@ import { OperationalProjectsController } from './operational-projects.controller
 import { OperationalProjectsService } from './operational-projects.service';
 import { ProyectosProfesionalController } from './proyectos-profesional.controller';
 import { ProyectosProfesionalService } from './proyectos-profesional.service';
+import { ArchivoProyectosController, ArchivoProyectosService } from './archivo-proyectos';
 import { ProyectoProgramacionService } from './proyecto-programacion.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RealtimeModule } from '../realtime/realtime.module';
@@ -21,8 +22,8 @@ import { ProyectoPlaneacionService } from './proyecto-planeacion.service.js';
 
 @Module({
   imports: [PrismaModule, RealtimeModule, ActivitiesModule, CotizacionesModule, NotificationsModule, ProyectosAvisosModule],
-  controllers: [ProjectsController, OperationalProjectsController, ProyectosProfesionalController, CotizacionGanadaController],
-  providers: [ProjectsService, OperationalProjectsService, ProyectosProfesionalService, ProyectoProgramacionService, CotizacionGanadaService, ProyectoNasService, ProyectoExpedienteService, ProyectoPlaneacionService],
+  controllers: [ProjectsController, OperationalProjectsController, ProyectosProfesionalController, ArchivoProyectosController, CotizacionGanadaController],
+  providers: [ArchivoProyectosService, ProjectsService, OperationalProjectsService, ProyectosProfesionalService, ProyectoProgramacionService, CotizacionGanadaService, ProyectoNasService, ProyectoExpedienteService, ProyectoPlaneacionService],
   // `ProyectosProfesionalService` sale para Operativo: un prospecto de un cliente que ya existe abre su proyecto.
   exports: [ProyectosAvisosModule, ProyectosProfesionalService],
 })

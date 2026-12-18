@@ -118,6 +118,7 @@ export class ProyectosProfesionalController {
     @Query('q') q?: string,
     @Query('incluirCancelados') incluirCancelados?: string,
     @Query('incompletos') incompletos?: string,
+    @Query('archivo') archivo?: string,
   ) {
     return this.proyectos.listar(
       {
@@ -129,6 +130,7 @@ export class ProyectosProfesionalController {
         q,
         incluirCancelados: incluirCancelados === '1' || incluirCancelados === 'true',
         incompletos: incompletos === '1' || incompletos === 'true',
+        archivo: archivo === '1' || archivo === 'true',
       },
       companyId,
       whereProyectosVisibles(user),

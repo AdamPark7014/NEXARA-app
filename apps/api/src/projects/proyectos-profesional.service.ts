@@ -163,6 +163,8 @@ export type FiltrosProyecto = {
   q?: string;
   incluirCancelados?: boolean;
   incompletos?: boolean;
+  /** true = solo el archivo (lo vencido, `archivo-proyectos.ts`); si no, el archivo no sale. */
+  archivo?: boolean;
 };
 
 @Injectable()
@@ -248,6 +250,7 @@ export class ProyectosProfesionalService {
     const where: Prisma.OperationalProjectWhereInput = {
       ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput),
       deletedAt: null,
+      archivadoAt: filtros.archivo ? { not: null } : null,
     };
     if (filtros.clientId) where.clientId = filtros.clientId;
     if (filtros.vendorId) where.vendorId = filtros.vendorId;
