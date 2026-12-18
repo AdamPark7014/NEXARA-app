@@ -428,7 +428,9 @@ export class LunchBreaksService {
       select: { id: true, nombre: true, email: true, roleKey: true, avatarUrl: true, puesto: true, managerId: true },
       orderBy: { nombre: 'asc' },
     });
-    const todo = this.esSupervisorGeneral(viewer);
+    const decideTodo = this.esSupervisorGeneral(viewer);
+    // Tere (RH) supervisa a todos «tipo Christian» (Adam, 18-12-2026), pero solo decide sobre quien le reporta.
+    const todo = decideTodo || viewer.roleKey === 'rh';
     const jefes = this.cadenaJefes(usuarios);
     const visibles = usuarios.filter(
       (u) =>
@@ -456,14 +458,16 @@ export class LunchBreaksService {
           puesto: u.puesto,
           avatarUrl: u.avatarUrl,
           registro,
-          // Solo se listan subordinados (o todos para Christian): puede revisar lo que fue a destiempo.
-          puedoRevisar: Boolean(registro?.revisionEstado),
+          // Revisa lo que fue a destiempo quien decide sobre todos (Christian) o es su jefe.
+          puedoRevisar: Boolean(registro?.revisionEstado) && (decideTodo || Boolean(jefes.get(u.id)?.has(viewer.id))),
         };
       })
       .sort((a, b) => peso(a.registro) - peso(b.registro) || a.nombre.localeCompare(b.nombre));
     return {
       fecha: dia,
       alcance: todo ? 'todo' : filas.length ? 'equipo' : 'propio',
+      // Si aprueba o rechaza lo que fue a destiempo (Christian, o jefe de alguien de la lista); Tere solo mira.
+      decide: decideTodo || visibles.some((u) => Boolean(jefes.get(u.id)?.has(viewer.id))),
       filas,
       resumen: {
         total: filas.length,

@@ -61,6 +61,7 @@ import {
   type RoleKey,
 } from '@/lib/rbac/roles';
 import {
+  esExterna,
   isTechnicalSuperAdmin,
   resolveIsPlatformOwner,
 } from '@/lib/platform-accounts';
@@ -109,9 +110,19 @@ export function resolveDisplayOrgRoleKey(user: UserAccessInput | null | undefine
 }
 
 /** ¿Puede abrir esta URL? Misma función para sidebar y guard de ruta. */
+const RUTAS_DE_ASISTENCIA_Y_COMIDA = ["/erp/asistencias", "/erp/hr/attendance", "/erp/hr/lunch-breaks"];
+
+function esRutaDeAsistenciaOComida(pathname: string): boolean {
+  const p = (pathname ?? "").replace(/\/+$/, "");
+  return RUTAS_DE_ASISTENCIA_Y_COMIDA.some((r) => p === r || p.startsWith(`${r}/`));
+}
+
 export function canUserAccessPath(user: UserAccessInput | null | undefined, pathname: string): boolean {
   if (!user) return false;
   if (user.isSuperAdmin) return true;
+
+  // Liz es externa (Adam, 18-12-2026): no lleva asistencia ni comidas, tampoco abriendo la dirección a mano.
+  if (esExterna(user) && resolveV2RoleKey(user) !== ROLES.RH && esRutaDeAsistenciaOComida(pathname)) return false;
 
   // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.
   if (esInicioDeCuadros(pathname)) return resolveV2RoleKey(user) !== ROLES.CLIENTE;

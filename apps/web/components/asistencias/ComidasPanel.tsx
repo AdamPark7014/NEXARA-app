@@ -84,6 +84,8 @@ type FilaEquipo = {
 type Equipo = {
   fecha: string;
   alcance: "todo" | "equipo" | "propio";
+  /** Si aprueba o rechaza lo de destiempo; falta en API viejas (se toma como sí). */
+  decide?: boolean;
   filas: FilaEquipo[];
   resumen: { total: number; registraron: number; enComida: number; aDestiempo: number; pendientes: number };
 };
@@ -901,7 +903,7 @@ export default function ComidasPanel({ fecha }: { fecha: string }) {
         <Card aria-label="Comidas de tu equipo">
           <CardHead
             title="Comidas de tu equipo"
-            subtitle={`${equipo.alcance === "todo" ? "Toda la empresa." : "Tu gente por organigrama."} Oficina de 3:00 a 4:00 p.m.; cuadrilla, una hora libre entre 1:00 y 5:00 p.m. Lo que sea fuera de su ventana trae justificación y lo apruebas o rechazas.`}
+            subtitle={`${equipo.alcance === "todo" ? "Toda la empresa." : "Tu gente por organigrama."} Oficina de 3:00 a 4:00 p.m.; cuadrilla, una hora libre entre 1:00 y 5:00 p.m. Lo que sea fuera de su ventana trae justificación${equipo.decide === false ? " y la revisa su jefe." : " y lo apruebas o rechazas."}`}
             actions={
               <Button
                 size="sm"
