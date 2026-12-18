@@ -1,4 +1,5 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { fueraDePolitica } from './tope-viatico.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -465,7 +466,7 @@ export class ViaticosService implements OnModuleInit {
             entityId: viatico.id,
             userId: viatico.usuarioId,
             companyId: viatico.companyId ?? resolvedCompanyId,
-            payload: { amount, outOfPolicy: Boolean(dto?.outOfPolicy) },
+            payload: { amount, outOfPolicy: Boolean(dto?.outOfPolicy) || fueraDePolitica(categoria, amount, dto?.dias) },
           });
         },
       );
