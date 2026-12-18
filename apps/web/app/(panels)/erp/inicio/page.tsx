@@ -102,7 +102,7 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
   if (clave === "operativo" && c.operativo) {
     return [
       { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas" },
-      { valor: c.operativo.porTipo.TRASLADO, etiqueta: "traslados" },
+      { valor: c.operativo.trasladosInternos, etiqueta: "traslados" },
       { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined },
     ];
   }
@@ -122,6 +122,7 @@ function cifraDeAtajo(clave: CuadroDeVertiente["clave"], cifra: string | undefin
   if ((cifra === "PROYECTO" || cifra === "SERVICIO") && c.operativo) return c.operativo.porTipo[cifra] ?? null;
   if (clave === "proyectos" && c.proyectos) return (c.proyectos as Record<string, number>)[cifra] ?? null;
   if (clave === "servicios" && c.servicios) return (c.servicios as Record<string, number>)[cifra] ?? null;
+  if (clave === "operativo" && cifra === "TRASLADO" && c.operativo) return c.operativo.trasladosInternos;
   if (clave === "operativo" || clave === "comercial") {
     const deTipo = c.operativo ? (c.operativo.porTipo as Record<string, number>)[cifra] : undefined;
 

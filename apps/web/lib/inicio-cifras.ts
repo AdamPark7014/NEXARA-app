@@ -34,6 +34,8 @@ export type CifrasOperativo = {
   porRevisar: number;
   vanTarde: number;
   porTipo: Record<DeQueEsActividad, number>;
+  /** Traslados sin proyecto ni cliente: los de Operativo (Adam, 18-12-2026: el traslado de un proyecto va en Proyectos). */
+  trasladosInternos: number;
 };
 
 export function cifrasDeOperativo(pizarra: PizarraParaCifras | null | undefined): CifrasOperativo | null {
@@ -46,11 +48,14 @@ export function cifrasDeOperativo(pizarra: PizarraParaCifras | null | undefined)
   }
   const porTipo: Record<DeQueEsActividad, number> = { PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
   let vanTarde = 0;
+  let trasladosInternos = 0;
   for (const a of unicas.values()) {
-    porTipo[deQueEsDe(a as never) ?? "TAREA"] += 1;
+    const tipo = deQueEsDe(a as never) ?? "TAREA";
+    porTipo[tipo] += 1;
+    if (tipo === "TRASLADO" && (a.vertiente ?? "OPERATIVO") === "OPERATIVO") trasladosInternos += 1;
     if (a.atrasada) vanTarde += 1;
   }
-  return { actividades: unicas.size, porRevisar, vanTarde, porTipo };
+  return { actividades: unicas.size, porRevisar, vanTarde, porTipo, trasladosInternos };
 }
 
 export type CifrasServicios = { clientes: number; ticketsAbiertos: number; anteriores: number };

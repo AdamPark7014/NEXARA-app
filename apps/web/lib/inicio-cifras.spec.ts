@@ -39,8 +39,24 @@ describe("cifrasDeOperativo", () => {
       actividades: 4,
       porRevisar: 3,
       vanTarde: 1,
-      porTipo: { PROYECTO: 1, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 1, TAREA: 2 },
+      porTipo: { PROYECTO: 1, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 1, TAREA: 2 }, trasladosInternos: 1,
     });
+  });
+
+  it("en Operativo solo cuentan los traslados sin proyecto ni cliente (18-12-2026)", () => {
+    const c = cifrasDeOperativo({
+      users: [
+        {
+          openActivities: [
+            { id: 1, deQueEs: "TRASLADO", vertiente: "PROYECTO" },
+            { id: 2, deQueEs: "TRASLADO", vertiente: "OPERATIVO" },
+            { id: 3, deQueEs: "TRASLADO", vertiente: "SERVICIO" },
+          ],
+        },
+      ],
+    });
+    expect(c?.porTipo.TRASLADO).toBe(3);
+    expect(c?.trasladosInternos).toBe(1);
   });
 
   it("sin pizarra no inventa ceros", () => {
