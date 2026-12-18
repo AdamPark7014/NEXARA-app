@@ -6,6 +6,7 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AddChatMemberBody
 import mx.nexara.mobile.nativeapp.data.api.ChatApi
+import mx.nexara.mobile.nativeapp.data.api.FotoCanalBody
 import mx.nexara.mobile.nativeapp.data.api.ChatCarrilDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDetailDto
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
@@ -173,6 +174,12 @@ class ChatRepository(context: Context) {
     /** Ficha del canal: miembros, silencio y si la vista es supervisada. */
     suspend fun channelDetail(channelId: Long): ChatChannelDetailDto =
         api.getChannel(channelId)
+
+    /** Foto del canal: sube la imagen con `chat/upload` y la fija; `uri` nula la quita (18-12-2026). */
+    suspend fun ponerFotoCanal(channelId: Long, uri: android.net.Uri?): ChatChannelDetailDto {
+        val url = uri?.let { uploadAttachment(it).url.takeIf { u -> u.isNotBlank() } ?: throw IllegalStateException("No se pudo subir la foto") }
+        return api.ponerFotoCanal(channelId, FotoCanalBody(url))
+    }
 
     /** El API devuelve la ficha ya actualizada, así que no hace falta releer. */
     suspend fun setMuted(channelId: Long, muted: Boolean): ChatChannelDetailDto =

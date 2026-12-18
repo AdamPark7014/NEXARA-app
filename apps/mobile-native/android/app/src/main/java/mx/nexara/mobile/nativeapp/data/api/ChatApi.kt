@@ -36,7 +36,15 @@ data class ChatChannelDto(
     val peer: ChatPeerDto? = null,
     /** Conversación de otros que se ve por supervisión (solo lectura). */
     val supervised: Boolean = false,
+    /** Foto del canal (`/uploads/chat/…`); nula en directos o si no tiene (18-12-2026). */
+    val fotoUrl: String? = null,
+    /** Emoji que eligió la IA por el nombre, y su color (`azul`, `verde`…). */
+    val icono: String? = null,
+    val iconoColor: String? = null,
 )
+
+/** `PATCH chat/channels/:id/foto`: la `url` de `chat/upload`; nula la quita. */
+data class FotoCanalBody(val url: String?)
 
 /** La otra persona de un mensaje directo (`peer` de `GET chat/channels`). */
 data class ChatPeerDto(
@@ -236,6 +244,9 @@ data class ChatChannelDetailDto(
     val members: List<ChatChannelMemberDto> = emptyList(),
     /** Hay un cliente en la conversación: no se ofrece llamar (18-12-2026). Nulo con un API anterior. */
     val conCliente: Boolean? = null,
+    val fotoUrl: String? = null,
+    val icono: String? = null,
+    val iconoColor: String? = null,
 )
 
 data class SetChatMutedBody(
@@ -483,6 +494,12 @@ interface ChatApi {
 
     @POST("chat/channels")
     suspend fun createChannel(@Body body: CreateChatChannelBody): ChatChannelDto
+
+    @PATCH("chat/channels/{id}/foto")
+    suspend fun ponerFotoCanal(
+        @Path("id") channelId: Long,
+        @Body body: FotoCanalBody,
+    ): ChatChannelDetailDto
 
     @PATCH("chat/channels/{id}/topic")
     suspend fun updateTopic(

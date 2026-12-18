@@ -133,8 +133,19 @@ class RealtimeClient {
         val obj = args.firstOrNull() as? JSONObject ?: return@Listener
         val id = obj.optLong("id")
         if (id <= 0L) return@Listener
-        val topic = if (obj.isNull("topic")) null else obj.optString("topic").takeIf { it.isNotBlank() }
-        _chatChannelUpdated.tryEmit(ChatChannelUpdatedEvent(id = id, topic = topic))
+        fun texto(k: String) = if (obj.isNull(k)) null else obj.optString(k).takeIf { it.isNotBlank() }
+        _chatChannelUpdated.tryEmit(
+            ChatChannelUpdatedEvent(
+                id = id,
+                topic = texto("topic"),
+                cambioTopic = obj.has("topic"),
+                fotoUrl = texto("fotoUrl"),
+                cambioFoto = obj.has("fotoUrl"),
+                icono = texto("icono"),
+                iconoColor = texto("iconoColor"),
+                cambioIcono = obj.has("icono") || obj.has("iconoColor"),
+            ),
+        )
     }
 
     private val onChatMembersChanged = Emitter.Listener { args ->

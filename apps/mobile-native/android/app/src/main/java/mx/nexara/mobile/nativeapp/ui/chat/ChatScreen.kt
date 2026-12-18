@@ -72,6 +72,9 @@ import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -726,16 +729,37 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Trae solo lo que cambió (tema, foto o ícono): se mezcla sin borrar lo demás (18-12-2026). */
     private fun handleChannelUpdated(ev: ChatChannelUpdatedEvent) {
-        val topic = ev.topic
         _state.update { s ->
             s.copy(
-                channels = s.channels.map { ch ->
-                    if (ch.id != ev.id) ch else ch.copy(topic = topic)
-                },
-                selectedChannel = s.selectedChannel?.takeIf { it.id == ev.id }?.copy(topic = topic)
-                    ?: s.selectedChannel,
+                channels = s.channels.map { ch -> ChatIconoCanal.mezclar(ch, ev) },
+                selectedChannel = s.selectedChannel?.let { ChatIconoCanal.mezclar(it, ev) },
             )
+        }
+    }
+
+    /** Poner (`uri`) o quitar (null) la foto del canal: la sube con `chat/upload` y la fija. */
+    fun ponerFotoCanal(uri: android.net.Uri?) {
+        val ch = _state.value.selectedChannel ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(channelActionLoading = true, channelActionError = null) }
+            runCatching { withContext(Dispatchers.IO) { repo.ponerFotoCanal(ch.id, uri) } }
+                .onSuccess { detail ->
+                    _state.update { s ->
+                        s.copy(
+                            channelActionLoading = false,
+                            channelDetail = detail,
+                            channels = s.channels.map { c -> if (c.id == ch.id) c.copy(fotoUrl = detail.fotoUrl) else c },
+                            selectedChannel = s.selectedChannel?.let { c -> if (c.id == ch.id) c.copy(fotoUrl = detail.fotoUrl) else c },
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(channelActionLoading = false, channelActionError = e.toUserMessage("No se pudo cambiar la foto del canal"))
+                    }
+                }
         }
     }
 
@@ -2161,6 +2185,10 @@ fun ChatScreen(
         // Salir de un canal borra la membresía en el servidor; se confirma.
         var confirmLeave by remember { mutableStateOf(false) }
         val canEditTopic = channel.kind.uppercase() != "DIRECT"
+        val galeriaFotoCanal = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+        ) { uri -> if (uri != null) vm.ponerFotoCanal(uri) }
+        val camaraFotoCanal = mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture { media -> vm.ponerFotoCanal(media.uri) }
         val canInviteMembers = channel.kind.uppercase() != "DIRECT"
         val messageListItems = remember(state.messages, state.unreadBoundaryAt, state.currentUserId, state.carrilActivo, state.esSala) {
             val visibles = if (state.esSala) ChatSala.filtrar(state.messages, state.carrilActivo) else state.messages
@@ -2285,6 +2313,42 @@ fun ChatScreen(
                                             vm.setShowInviteMember(true)
                                         },
                                     )
+                                }
+                                // Foto del canal (Adam, 18-12-2026): galería o cámara; quitarla si ya tiene. Quien puede escribir.
+                                if (canEditTopic && ChatIconoCanal.llevaFoto(channel.kind) && state.channelDetail?.readOnly != true) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (channel.fotoUrl.isNullOrBlank()) "Poner foto (galería)" else "Cambiar foto (galería)") },
+                                        leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                                        enabled = !state.channelActionLoading,
+                                        onClick = {
+                                            channelMenuExpanded = false
+                                            galeriaFotoCanal.launch(
+                                                androidx.activity.result.PickVisualMediaRequest(
+                                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Tomar foto del canal") },
+                                        leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                                        enabled = !state.channelActionLoading,
+                                        onClick = {
+                                            channelMenuExpanded = false
+                                            camaraFotoCanal()
+                                        },
+                                    )
+                                    if (!channel.fotoUrl.isNullOrBlank()) {
+                                        DropdownMenuItem(
+                                            text = { Text("Quitar foto") },
+                                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                            enabled = !state.channelActionLoading,
+                                            onClick = {
+                                                channelMenuExpanded = false
+                                                vm.ponerFotoCanal(null)
+                                            },
+                                        )
+                                    }
                                 }
                                 if (canEditTopic) {
                                     DropdownMenuItem(
@@ -3157,9 +3221,18 @@ internal fun AvatarCanal(ch: ChatChannelDto, lado: androidx.compose.ui.unit.Dp) 
     if (ch.kind.equals("DIRECT", ignoreCase = true)) {
         NxAvatar(ch.name, lado = lado, semilla = ch.id.toString(), fotoUrl = ch.peer?.avatarUrl?.let { toAbsoluteAssetUrl(it) })
     } else {
+        // Foto del canal primero; luego el ícono que eligió la IA sobre su color; si no, iniciales (Adam, 18-12-2026).
+        val colorIcono = ChatIconoCanal.colorArgb(ch.iconoColor)?.let { Color(it) }
         val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
-        Box(Modifier.size(lado).clip(RoundedCornerShape(lado * 0.29f)).background(tinta), contentAlignment = Alignment.Center) {
-            if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
+        Box(
+            Modifier.size(lado).clip(RoundedCornerShape(lado * 0.29f)).background(if (!ch.icono.isNullOrBlank() && colorIcono != null) colorIcono else tinta),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!ch.fotoUrl.isNullOrBlank()) {
+                mx.nexara.mobile.nativeapp.ui.common.AvatarFoto(url = ch.fotoUrl, modifier = Modifier.size(lado))
+            } else if (!ch.icono.isNullOrBlank()) {
+                Text(ch.icono, fontSize = (lado.value * 0.5f).sp)
+            } else if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(lado * 0.46f))
             } else {
                 Text(

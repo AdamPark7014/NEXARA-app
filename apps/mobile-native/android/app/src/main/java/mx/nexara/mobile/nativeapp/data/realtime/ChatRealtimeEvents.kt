@@ -26,9 +26,16 @@ data class ChatMessageDeletedEvent(
     val parentId: Long?,
 )
 
+/** Trae solo lo que cambió (tema, foto o ícono): `cambio*` dice qué venía en el evento (18-12-2026). */
 data class ChatChannelUpdatedEvent(
     val id: Long,
-    val topic: String?,
+    val topic: String? = null,
+    val cambioTopic: Boolean = true,
+    val fotoUrl: String? = null,
+    val cambioFoto: Boolean = false,
+    val icono: String? = null,
+    val iconoColor: String? = null,
+    val cambioIcono: Boolean = false,
 )
 
 data class ChatMembersChangedEvent(
