@@ -16,7 +16,8 @@ import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 object InicioCifrasRules {
 
     data class Proyectos(val enObra: Int, val porCerrar: Int, val enRiesgo: Int, val programados: Int)
-    data class Operativo(val actividades: Int, val porRevisar: Int, val vanTarde: Int, val porTipo: Map<String, Int>)
+    /** `trasladosInternos`: traslados sin proyecto ni cliente (Adam, 18-12-2026: el de un proyecto va en Proyectos). */
+    data class Operativo(val actividades: Int, val porRevisar: Int, val vanTarde: Int, val porTipo: Map<String, Int>, val trasladosInternos: Int = 0)
     data class Servicios(val clientes: Int, val ticketsAbiertos: Int, val anteriores: Int)
     data class Asistencia(val presentes: Int, val total: Int)
 
@@ -50,11 +51,13 @@ object InicioCifrasRules {
             u.openActivities.orEmpty().forEach { a -> if (a.id !in unicas) unicas[a.id] = a }
         }
         val porTipo = linkedMapOf("PROYECTO" to 0, "SERVICIO" to 0, "TRASLADO" to 0, "TAREA" to 0)
+        var trasladosInternos = 0
         unicas.values.forEach { a ->
             val tipo = EquipoEstado.deQueEs(a)?.takeIf { it in porTipo } ?: "TAREA"
             porTipo[tipo] = porTipo.getValue(tipo) + 1
+            if (tipo == "TRASLADO" && (a.vertiente ?: "OPERATIVO") == "OPERATIVO") trasladosInternos += 1
         }
-        return Operativo(unicas.size, porRevisar, unicas.values.count { it.atrasada == true }, porTipo)
+        return Operativo(unicas.size, porRevisar, unicas.values.count { it.atrasada == true }, porTipo, trasladosInternos)
     }
 
     fun deServicios(panel: ServiciosPanelDto?): Servicios? {
@@ -86,7 +89,7 @@ object InicioCifrasRules {
         ModulosRules.Vertiente.OPERATIVO -> o?.let {
             listOf(
                 Cifra(r?.tareasAbiertas ?: it.porTipo["TAREA"] ?: 0, "tareas"),
-                Cifra(it.porTipo["TRASLADO"] ?: 0, "traslados"),
+                Cifra(it.trasladosInternos, "traslados"),
                 Cifra(it.vanTarde, "van tarde", if (it.vanTarde > 0) Tono.PELIGRO else Tono.NORMAL),
             )
         }

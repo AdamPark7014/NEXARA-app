@@ -63,6 +63,15 @@ class InicioCifrasRulesTest {
         val cifras = InicioCifrasRules.cifrasDe(ModulosRules.Vertiente.OPERATIVO, null, null, o)!!
         assertEquals(listOf("tareas", "traslados", "van tarde"), cifras.map { it.etiqueta })
         assertEquals(listOf(1, 1, 1), cifras.map { it.valor })
+        // Un traslado de un proyecto va en Proyectos: Operativo cuenta solo los internos (como la web).
+        val deProyecto = InicioCifrasRules.deOperativo(
+            TeamBoardResponseDto(users = listOf(TeamBoardUserDto(id = 1, openActivities = listOf(
+                TeamBoardOpenActivityDto(id = 7, deQueEs = "TRASLADO", vertiente = "PROYECTO"),
+                TeamBoardOpenActivityDto(id = 8, deQueEs = "TRASLADO"),
+            )))),
+        )!!
+        assertEquals(2, deProyecto.porTipo["TRASLADO"])
+        assertEquals(1, deProyecto.trasladosInternos)
         assertEquals(InicioCifrasRules.Tono.PELIGRO, cifras[2].tono)
         // Con el resumen del módulo, las tareas son las abiertas de Operativo.
         val r = InicioCifrasRules.deResumen(mx.nexara.mobile.nativeapp.data.api.OperativoResumenDto(tareasAbiertas = 7))

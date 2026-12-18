@@ -46,6 +46,19 @@ final class CifrasDeVertientesTests: XCTestCase {
         XCTAssertEqual(CifrasDeVertientes.operativo(tablero, tareasAbiertas: 7).linea, "7 tareas · 1 traslado · 1 van tarde")
     }
 
+    func testOperativoCuentaSoloTrasladosInternos() throws {
+        let tablero = try decodificar(TeamBoardResponse.self, #"""
+        {"scope": "team", "users": [
+          {"id": 1, "nombre": "Mariana López Herrera", "openActivities": [
+            {"id": 20, "deQueEs": "TRASLADO", "vertiente": "PROYECTO"},
+            {"id": 21, "deQueEs": "TRASLADO"}
+          ]}
+        ]}
+        """#)
+        // Un traslado de un proyecto va en Proyectos: Operativo cuenta solo el interno, como la web.
+        XCTAssertEqual(CifrasDeVertientes.operativo(tablero).linea, "0 tareas · 1 traslado · 0 van tarde")
+    }
+
     func testComercialCuentaClientesFinalesVentasYProspectos() {
         let r = OperativoResumen(comercialAbiertas: 4, tareasAbiertas: nil, clientesFinales: 12, prospectos: nil)
         XCTAssertEqual(CifrasDeVertientes.comercial(r).linea, "12 clientes finales · 4 ventas abiertas · 0 prospectos")
