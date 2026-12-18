@@ -376,6 +376,10 @@ struct ChatConversationView: View {
     @State private var showPhotos = false
     @State private var showPdf = false
     @State private var showCamera = false
+    /// Foto del canal (18-12-2026): galería o cámara, aparte de los adjuntos.
+    @State private var fotoCanalGaleria = false
+    @State private var fotoCanalCamara = false
+    @State private var fotoCanalPdf = false
     @State private var confirmLeave = false
     @State private var reactors: ChatReactorsItem?
     @State private var scrollToTop = 0
@@ -470,6 +474,13 @@ struct ChatConversationView: View {
             showCamera: $showCamera,
             onPicked: { data, name, mime in upload(data: data, fileName: name, mimeType: mime) },
             onError: { store.messagesError = $0 }
+        ))
+        .modifier(ChatAttachmentPickers(
+            showPhotos: $fotoCanalGaleria,
+            showPdf: $fotoCanalPdf,
+            showCamera: $fotoCanalCamara,
+            onPicked: { data, _, _ in Task { await store.ponerFotoCanal(data) } },
+            onError: { store.channelActionError = $0 }
         ))
     }
 
@@ -663,6 +674,31 @@ struct ChatConversationView: View {
                 store.setShowEditTopic(true)
             } label: {
                 Label("Editar tema", systemImage: "pencil")
+            }
+            // Foto del canal (Adam, 18-12-2026): quien puede escribir; galería o cámara, y quitarla si ya tiene.
+            if let ch = channel, ChatIconoCanal.llevaFoto(kind: ch.kind), store.channelDetail?.readOnly != true {
+                Button {
+                    fotoCanalGaleria = true
+                } label: {
+                    Label(ch.fotoUrl.isEmpty ? "Poner foto (galería)" : "Cambiar foto (galería)", systemImage: "photo")
+                }
+                .disabled(store.channelActionLoading)
+                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                    Button {
+                        fotoCanalCamara = true
+                    } label: {
+                        Label("Tomar foto del canal", systemImage: "camera")
+                    }
+                    .disabled(store.channelActionLoading)
+                }
+                if !ch.fotoUrl.isEmpty {
+                    Button(role: .destructive) {
+                        Task { await store.ponerFotoCanal(nil) }
+                    } label: {
+                        Label("Quitar foto", systemImage: "trash")
+                    }
+                    .disabled(store.channelActionLoading)
+                }
             }
         }
         if store.canMuteChannel {

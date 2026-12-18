@@ -221,21 +221,8 @@ struct ChatV2FilaCanal: View {
         if canal.isDirect {
             NxAvatar(nombre: canal.name, url: canal.peerAvatarUrl.nilIfEmpty, size: 52, estilo: .persona)
         } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(NxTintas.dePersona(canal.name))
-                if canal.isPrivate {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Color.white)
-                } else {
-                    Text(ChatV2Rules.monograma(canal.name))
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Color.white)
-                }
-            }
-            .frame(width: 52, height: 52)
-            .accessibilityHidden(true)
+            // Foto del canal; si no, el emoji de la IA sobre su color; si no, iniciales (18-12-2026).
+            ChatCuadroCanal(canal: canal, lado: 52)
         }
     }
 }

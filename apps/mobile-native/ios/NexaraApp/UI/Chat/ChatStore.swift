@@ -1482,6 +1482,28 @@ final class ChatStore: ObservableObject {
         channelActionLoading = false
     }
 
+    /// Poner (`data`) o quitar (`nil`) la foto del canal: se sube con `chat/upload` y se fija.
+    func ponerFotoCanal(_ data: Data?) async {
+        guard let channelId = selectedChannel?.id else { return }
+        channelActionLoading = true
+        channelActionError = nil
+        do {
+            var url: String?
+            if let data {
+                url = try await ChatRepository.shared.uploadAttachment(
+                    data: data,
+                    fileName: "canal-\(channelId).jpg",
+                    mimeType: "image/jpeg"
+                ).url
+            }
+            let detail = try await ChatRepository.shared.ponerFotoCanal(channelId: channelId, url: url)
+            applyDetail(detail, channelId: channelId)
+        } catch {
+            channelActionError = error.toUserMessage(fallback: "No se pudo cambiar la foto del canal")
+        }
+        channelActionLoading = false
+    }
+
     func updateTopic(_ topic: String) async {
         guard let channelId = selectedChannel?.id else { return }
         channelActionLoading = true
@@ -1567,15 +1589,10 @@ final class ChatStore: ObservableObject {
             guard channelId == selectedChannel?.id, userId > 0, userId != currentUserId else { return }
             typingUsers[userId] = ChatTypingUser(nombre: StockParse.str(payload["nombre"]), at: Date())
         case "chat:channel-updated":
+            // Trae solo lo que cambió (tema, foto o ícono): se mezcla sin borrar lo demás (18-12-2026).
             let id = StockParse.int64(payload["id"]) ?? 0
-            let topic = StockParse.str(payload["topic"])
-            channels = channels.map { channel in
-                guard channel.id == id else { return channel }
-                var copy = channel
-                copy.topic = topic
-                return copy
-            }
-            if selectedChannel?.id == id { selectedChannel?.topic = topic }
+            channels = channels.map { $0.id == id ? ChatIconoCanal.mezclar($0, payload) : $0 }
+            if let actual = selectedChannel, actual.id == id { selectedChannel = ChatIconoCanal.mezclar(actual, payload) }
         case "chat:members-changed":
             let channelId = StockParse.int64(payload["channelId"]) ?? 0
             Task { await refreshChannels() }

@@ -114,6 +114,20 @@ final class ChatRepository {
         return ChatChannelDetail(raw: ConsoleHelpers.decodeMap(data))
     }
 
+    /// PATCH `chat/channels/:id/foto`: la `url` de `chat/upload`; `nil` la quita (18-12-2026).
+    func ponerFotoCanal(channelId: Int64, url: String?) async throws -> ChatChannelDetail {
+        struct Body: Encodable {
+            let url: String?
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encode(url, forKey: .url)
+            }
+            enum CodingKeys: String, CodingKey { case url }
+        }
+        let data = try await api.patchJSON("chat/channels/\(channelId)/foto", body: Body(url: url))
+        return ChatChannelDetail(raw: ConsoleHelpers.decodeMap(data))
+    }
+
     /// POST `chat/channels/:id/members`. Devuelve la ficha del canal.
     func addMember(channelId: Int64, userId: Int64) async throws -> ChatChannelDetail {
         struct Body: Encodable { let userId: Int64 }

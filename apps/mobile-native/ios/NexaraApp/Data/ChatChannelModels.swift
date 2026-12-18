@@ -64,6 +64,10 @@ struct ChatChannelRow: Identifiable, Equatable {
     var readOnly: Bool
     /// Foto de la otra persona en un directo (`peer.avatarUrl`); vacía si no tiene.
     var peerAvatarUrl: String = ""
+    /// Foto del canal (`/uploads/chat/…`) y el emoji que eligió la IA con su color (18-12-2026); vacíos si no hay.
+    var fotoUrl: String = ""
+    var icono: String = ""
+    var iconoColor: String = ""
 
     var isDirect: Bool { kind.uppercased() == "DIRECT" }
     var isPrivate: Bool { kind.uppercased() == "PRIVATE" }
@@ -86,6 +90,9 @@ struct ChatChannelRow: Identifiable, Equatable {
         muted = ChatJSON.bool(raw["muted"])
         supervised = ChatJSON.bool(raw["supervised"])
         readOnly = ChatJSON.bool(raw["readOnly"])
+        fotoUrl = StockParse.str(raw["fotoUrl"])
+        icono = StockParse.str(raw["icono"])
+        iconoColor = StockParse.str(raw["iconoColor"])
     }
 
     /// Lo que cambia con la ficha (`chat/channels/:id`) sin perder lo que solo
@@ -98,6 +105,11 @@ struct ChatChannelRow: Identifiable, Equatable {
         copy.muted = detail.muted
         copy.supervised = detail.supervised
         copy.readOnly = detail.readOnly
+        if detail.raw.keys.contains("fotoUrl") { copy.fotoUrl = detail.fotoUrl }
+        if detail.raw.keys.contains("icono") {
+            copy.icono = detail.icono
+            copy.iconoColor = detail.iconoColor
+        }
         return copy
     }
 }
@@ -297,6 +309,9 @@ struct ChatChannelDetail {
     let peerName: String
     /// Hay un cliente en la conversación: no se ofrece llamar (18-12-2026). Ver `LlamadaTextos.conversacionConCliente`.
     let conCliente: Bool
+    let fotoUrl: String
+    let icono: String
+    let iconoColor: String
     let raw: [String: Any]
 
     var isDirect: Bool { kind.uppercased() == "DIRECT" }
@@ -323,6 +338,9 @@ struct ChatChannelDetail {
         readOnly = ChatJSON.bool(raw["readOnly"])
         muted = ChatJSON.bool(raw["muted"])
         peerName = StockParse.str(peer?["nombre"], peer?["name"], peer?["email"])
+        fotoUrl = StockParse.str(raw["fotoUrl"])
+        icono = StockParse.str(raw["icono"])
+        iconoColor = StockParse.str(raw["iconoColor"])
         conCliente = LlamadaTextos.conversacionConCliente(marcado: raw["conCliente"] == nil ? nil : ChatJSON.bool(raw["conCliente"]), slug: slug)
     }
 }
