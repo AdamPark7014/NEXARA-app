@@ -85,6 +85,29 @@ describe("lista de proyectos", () => {
     expect(screen.getByText("Con sobrecosto").parentElement?.parentElement).toHaveTextContent("1");
     expect(screen.getByText(/Sin ligar:/)).toHaveTextContent("$800");
   });
+  // Adam, 17-12-2026: «que cada texto y cosa vaya acorde a rol». Quien no ve precios (Luis, con el interruptor
+  // prendido) no debe leer «Sin venta» como si el proyecto no tuviera venta: la columna se va, o dice «Confidencial»
+  // en el renglón que no lleva.
+  it("sin permiso de precios en ningún proyecto, la columna «Margen real» no aparece", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).includes("/costos/proyectos") ? json({
+      proyectos: FILAS.map((f) => ({ id: f.id, margen: null, montosOcultos: true })),
+    }) : json(FILAS)));
+    render(<ProyectosPage />);
+    expect(await screen.findByText("Acceso corporativo Torre A")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Margen real")).not.toBeInTheDocument());
+    expect(screen.queryByText("Sin venta")).not.toBeInTheDocument();
+  });
+  it("el renglón cuyo dinero no le toca dice «Confidencial», no «Sin venta»", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).includes("/costos/proyectos") ? json({
+      proyectos: [
+        { id: 1, margen: { importe: 6000, pct: 30 }, semaforoMargen: "verde", sobrecosto: false },
+        { id: 2, margen: null, montosOcultos: true },
+      ],
+    }) : json(FILAS)));
+    render(<ProyectosPage />);
+    const fila2 = (await screen.findByText("CCTV bodega Cuautlancingo")).closest("tr")!;
+    await waitFor(() => expect(within(fila2).getByText("Confidencial")).toBeInTheDocument());
+  });
   it("pide todo una vez y esconde los cancelados en «Actuales»", async () => {
     const fetchMock = vi.fn(async () => json(FILAS));
     vi.stubGlobal("fetch", fetchMock);

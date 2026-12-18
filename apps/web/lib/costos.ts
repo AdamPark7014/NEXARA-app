@@ -197,6 +197,8 @@ export type ListaProyectos = {
     margenCotizado?: Margen | null;
     semaforoMargen?: "verde" | "ambar" | "rojo" | null;
     sobrecosto?: boolean;
+    /** La API lo pone cuando quien pide no ve el dinero de ese proyecto (montos en `null`). */
+    montosOcultos?: boolean;
   }>;
   conSobrecosto?: number;
   sinLigar?: { etiqueta: "Sin ligar"; importe: number; movimientos: MovimientoCostoProyecto[] };

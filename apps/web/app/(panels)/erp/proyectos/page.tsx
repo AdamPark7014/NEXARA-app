@@ -212,6 +212,8 @@ export default function ProyectosPage() {
     catch (e) { setErrorCostos(formatApiError(e, "No se pudieron cargar los márgenes reales.")); }
     finally { setCargandoCostos(false); }
   }, [token]);
+  // Quien no ve el dinero de ningún proyecto (interruptor de visibilidad prendido) no lleva la columna «Margen real».
+  const veAlgunMargen = !costos?.proyectos?.length || costos.proyectos.some((p) => !p.montosOcultos);
   const costoPorId = useMemo(() => new Map((costos?.proyectos ?? []).map((p) => [p.id, p])), [costos]);
   const conSobrecosto = useMemo(() => items.filter((p) => esVigente(p) && costoPorId.get(p.id)?.sobrecosto).length, [items, costoPorId]);
 
@@ -478,6 +480,7 @@ export default function ProyectosPage() {
       label: "Margen real",
       render: (p) => {
         const costo = costoPorId.get(p.id);
+        if (costo?.montosOcultos && !costo.margen) return <span className={styles.tenue} title="El dinero de este proyecto solo lo ve quien lo lleva o lo cotizó">Confidencial</span>;
         if (!costo?.margen || costo.margen.pct == null) return <span className={styles.tenue}>{cargandoCostos ? "Cargando…" : errorCostos ? "No disponible" : "Sin venta"}</span>;
         const tono = costo.semaforoMargen === "rojo" ? "danger" : costo.semaforoMargen === "ambar" ? "warning" : costo.semaforoMargen === "verde" ? "success" : "neutral";
         // Sin un solo costo capturado el margen «real» saldría 100 %: no es un dato, es que aún no hay con qué medir.
@@ -568,7 +571,7 @@ export default function ProyectosPage() {
 
   // Dentro de la sección el cliente ya está en el encabezado: la columna «Cliente» sobra.
   const columnasPorCliente = columnas
-    .filter((c) => c.key !== "cliente")
+    .filter((c) => c.key !== "cliente" && (c.key !== "margen" || veAlgunMargen))
     .map((c) =>
       c.key !== "proyecto"
         ? c
