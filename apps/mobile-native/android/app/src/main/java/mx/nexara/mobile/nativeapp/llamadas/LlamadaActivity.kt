@@ -5,6 +5,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -103,6 +105,7 @@ import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import livekit.org.webrtc.RendererCommon
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 
@@ -170,8 +173,11 @@ class LlamadaActivity : ComponentActivity() {
             val faltan = buildList {
                 if (!tiene(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
                 if (conVideo && !tiene(Manifest.permission.CAMERA)) add(Manifest.permission.CAMERA)
-                // Audífonos Bluetooth: si lo niega, la llamada sigue por la bocina o el auricular.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !tiene(Manifest.permission.BLUETOOTH_CONNECT)) add(Manifest.permission.BLUETOOTH_CONNECT)
+                // «Dispositivos cercanos» solo si hay audífonos Bluetooth conectados ahora: sin ellos el permiso no sirve
+                // y Android lo pide sin explicar para qué. Si lo niega, la llamada sigue por la bocina o el auricular.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hayAudifonosBluetooth() &&
+                    !tiene(Manifest.permission.BLUETOOTH_CONNECT)
+                ) add(Manifest.permission.BLUETOOTH_CONNECT)
             }
             if (faltan.isEmpty()) {
                 alcance.launch { ejecutar(paso, { ocupado = it }, { aviso = it }) }
@@ -246,6 +252,16 @@ class LlamadaActivity : ComponentActivity() {
     }
 
     private fun tiene(permiso: String) = ContextCompat.checkSelfPermission(this, permiso) == PackageManager.PERMISSION_GRANTED
+
+    /** Audífonos Bluetooth conectados como salida de audio. `AudioManager.getDevices` no pide permiso de Bluetooth. */
+    private fun hayAudifonosBluetooth(): Boolean {
+        val audio = getSystemService(AudioManager::class.java) ?: return false
+        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { d ->
+            d.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                d.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && d.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+        }
+    }
 
     companion object {
         const val EXTRA_ID = "llamadaId"
@@ -667,7 +683,8 @@ internal fun EnCurso(sesion: SesionLlamada, ocupado: Boolean, aviso: String?, re
         ModalBottomSheet(onDismissRequest = { elegir = null }, containerColor = Superficie, scrimColor = Color(0x99000000), sheetMaxWidth = 640.dp) {
             // Quien ya está dentro o sonando no sale en la lista (igual que la web).
             val dentro = l.participantes.orEmpty().filter { it.estado == "DENTRO" || it.estado == "SONANDO" }.mapNotNull { it.userId }.toSet() + yoId
-            AgregarPersona(l.id, modo, dentro, repo) { elegir = null }
+            // Al cliente se le invita con la llamada ya contestada (tiene su reunión y su enlace).
+            AgregarPersona(l.id, modo, dentro, repo, conClientes = modo == "sumar" && l.estado == "EN_CURSO") { elegir = null }
         }
     }
 }
@@ -772,22 +789,43 @@ internal fun AgregarPersona(
     modo: String,
     yaEstan: Set<Long>,
     repo: LlamadasRepository,
+    /** «Clientes · cuenta principal» al final: solo los que quien llama puede invitar (Adam, 18-12-2026). */
+    conClientes: Boolean = false,
     // Solo para capturas en la JVM: equipo ya cargado y alguien ya elegido. En la app van nulos.
     colegasIniciales: List<ColegaDto>? = null,
     elegidoInicial: ColegaDto? = null,
+    clientesIniciales: List<ClienteInvitableDto>? = null,
+    clienteInicial: ClienteInvitableDto? = null,
     cerrar: () -> Unit,
 ) {
     val alcance = rememberCoroutineScope()
     val pasar = modo == "pasar"
     var colegas by remember { mutableStateOf(colegasIniciales) }
+    var clientes by remember { mutableStateOf(clientesIniciales.orEmpty()) }
     var buscar by remember { mutableStateOf("") }
     var elegido by remember { mutableStateOf(elegidoInicial) }
+    var cliente by remember { mutableStateOf(clienteInicial) }
+    var invitado by remember { mutableStateOf<String?>(null) }
     var nota by remember { mutableStateOf("") }
     var enviando by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { if (colegas == null) colegas = runCatching { repo.colegas() }.getOrElse { aviso = "No se pudo cargar al equipo."; emptyList() } }
+    LaunchedEffect(conClientes) { if (conClientes && clientesIniciales == null) clientes = repo.clientesInvitables() }
     val grupos = remember(colegas, buscar, yaEstan) { LlamadaTextos.gruposColegas(colegas.orEmpty(), yaEstan, buscar) }
+    val clientesVisibles = remember(clientes, buscar, conClientes) { if (conClientes) LlamadaTextos.filtrarClientes(clientes, buscar) else emptyList() }
     val pila = LlamadaTextos.pila(elegido?.nombre)
+
+    fun invitar() {
+        val c = cliente ?: return
+        enviando = true
+        aviso = null
+        alcance.launch {
+            runCatching { repo.invitarCliente(llamadaId, c.clienteId) }
+                .onSuccess { invitado = LlamadaTextos.avisoDeInvitacion(it) }
+                .onFailure { aviso = LlamadaTextos.error(it.message) }
+            enviando = false
+        }
+    }
 
     fun enviar(directo: Boolean) {
         val c = elegido ?: return
@@ -808,7 +846,7 @@ internal fun AgregarPersona(
         LazyColumn(mod) {
             when {
                 colegas == null -> item { Text("Cargando…", color = Tenue, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp)) }
-                grupos.isEmpty() -> item {
+                grupos.isEmpty() && clientesVisibles.isEmpty() -> item {
                     Text(if (buscar.isNotBlank()) "Nadie con ese nombre." else "Todo el equipo ya está en la llamada.", color = Tenue, fontSize = 14.sp, modifier = Modifier.padding(vertical = 16.dp))
                 }
             }
@@ -831,7 +869,10 @@ internal fun AgregarPersona(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (esEl) Vidrio else Color.Transparent)
-                            .selectable(selected = esEl, role = Role.RadioButton) { elegido = c }
+                            .selectable(selected = esEl, role = Role.RadioButton) {
+                                elegido = c
+                                cliente = null
+                            }
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -864,10 +905,80 @@ internal fun AgregarPersona(
                     }
                 }
             }
+            if (clientesVisibles.isNotEmpty()) {
+                item(key = "g-clientes") {
+                    Text(
+                        "CLIENTES · CUENTA PRINCIPAL",
+                        color = Tenue2,
+                        fontSize = 11.sp,
+                        fontFamily = Mono,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() },
+                    )
+                }
+                items(clientesVisibles, key = { "k-${it.clienteId}" }) { c ->
+                    val esEl = cliente?.clienteId == c.clienteId
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (esEl) Vidrio else Color.Transparent)
+                            .selectable(selected = esEl, role = Role.RadioButton) {
+                                cliente = c
+                                elegido = null
+                                invitado = null
+                            }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Avatar(c.nombre.orEmpty(), 40)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.nombre.orEmpty(), color = Texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                listOfNotNull(c.contacto?.takeIf { it.isNotBlank() }, LlamadaTextos.comoLlegaInvitacion(c)).joinToString(" · "),
+                                color = Tenue,
+                                fontSize = 13.sp,
+                                lineHeight = 17.sp,
+                                // Dos renglones: con «Elegido» a un lado, «…y a su correo» no se corta.
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (esEl) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Elegido",
+                                color = Habla,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.clip(CircleShape).background(Habla.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
     val acciones = @Composable {
-        if (pasar) {
+        val c = cliente
+        if (c != null) {
+            val listo = invitado
+            if (listo != null) {
+                Text("$listo Entra en cuanto lo abra, sin sala de espera desde su portal.", color = Tenue, fontSize = 13.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(10.dp))
+                Pastilla("Listo", Claro, Tinta, habilitado = true, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { cerrar() }
+            } else {
+                Pastilla(
+                    if (enviando) "Invitando…" else "Invitar a ${c.nombre.orEmpty()}",
+                    Claro,
+                    Tinta,
+                    habilitado = !enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { invitar() }
+            }
+        } else if (pasar) {
             OutlinedTextField(
                 value = nota,
                 onValueChange = { nota = it.take(160) },
@@ -918,7 +1029,7 @@ internal fun AgregarPersona(
         OutlinedTextField(
             value = buscar,
             onValueChange = { buscar = it },
-            placeholder = { Text("Buscar persona o área") },
+            placeholder = { Text(if (conClientes) "Buscar persona, área o cliente" else "Buscar persona o área") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Tenue) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),

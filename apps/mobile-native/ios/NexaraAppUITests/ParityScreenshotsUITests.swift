@@ -1470,9 +1470,11 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("\(nombre): no hay conversaciones")
             return
         }
-        Thread.sleep(forTimeInterval: 1.5)
-        guard tocarSiExiste([app.buttons["Opciones"]], timeout: 6) else {
-            omitir("\(nombre): no está el botón «Opciones»")
+        // Llamar y videollamada van a la vista en la barra de arriba (Adam 18-12-2026), ya no dentro de «Opciones».
+        guard app.buttons["chat-llamar"].waitForExistence(timeout: 8),
+              app.buttons["chat-videollamada"].exists else {
+            adjuntarJerarquia("dbg-\(nombre)")
+            omitir("\(nombre): no están los íconos de llamar y videollamada")
             return
         }
         Thread.sleep(forTimeInterval: 0.8)

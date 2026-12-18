@@ -1,0 +1,92 @@
+/* Invitación a videollamada en el portal del cliente. Solo tokens --ui-*. */
+
+.caja {
+  display: grid;
+  gap: var(--ui-s2);
+  margin-bottom: var(--ui-s4);
+}
+
+.tarjeta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-s3);
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ui-hover);
+  color: var(--ui-fg-2);
+}
+
+.icono[data-vivo] {
+  background: #17806a;
+  color: #fff;
+}
+
+.texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.texto strong {
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.texto span {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.boton {
+  min-height: var(--ui-touch-min, 44px);
+  padding: 0 var(--ui-s4);
+  border: 0;
+  border-radius: 12px;
+  background: #17806a;
+  color: #fff;
+  font: inherit;
+  font-weight: var(--ui-fw-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.boton:disabled {
+  background: var(--ui-hover);
+  color: var(--ui-fg-3);
+  cursor: default;
+}
+
+.boton:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus-ring);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-danger, #c0392b);
+}
+
+@media (max-width: 560px) {
+  .tarjeta {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .boton {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}

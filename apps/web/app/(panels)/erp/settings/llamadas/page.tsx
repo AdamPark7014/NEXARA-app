@@ -39,6 +39,17 @@ const ESTADO: Record<FilaHistorial["estado"], string> = {
   PERDIDA: "Perdida",
 };
 
+/** Políticas de llamadas con clientes (Adam, 18-12-2026). El servidor las aplica: `apps/api/src/llamadas/invitar-cliente.ts`. */
+const POLITICAS: Array<[string, string]> = [
+  ["Llamada grupal, solo entre el equipo", "Un grupo del chat se puede llamar solo si todos son trabajadores de NEXARA. Si hay un cliente, no sale el botón."],
+  ["Reuniones, con quien sea", "A una reunión puede ir el equipo, clientes y gente de fuera con el enlace del día."],
+  [
+    "Quién invita a un cliente",
+    "Dirección, quien lleva su cuenta o quien ya lo atiende en su sala del chat. Ingenieros e instaladores no ven la opción.",
+  ],
+  ["Al cliente, con su cuenta principal", "Se le invita uno a uno, a su cuenta principal (no a cada sucursal). Le llega a su portal y a su correo."],
+];
+
 export default function LlamadasConfigPage() {
   const { user } = useUser();
   const token = user?.token ?? "";
@@ -242,6 +253,20 @@ export default function LlamadasConfigPage() {
               </Section>
             );
           })}
+
+          {/* Políticas de Adam (18-12-2026). Las aplica el servidor; aquí quedan escritas para que todos las conozcan. */}
+          <Section title="Políticas con clientes" subtitle="Las aplica la plataforma en la web y en las apps; no se pueden saltar." dense>
+            <ul className={s.lista}>
+              {POLITICAS.map(([titulo, texto]) => (
+                <li key={titulo} className={s.fila}>
+                  <div className={s.texto}>
+                    <span className={s.etiqueta}>{titulo}</span>
+                    <span className={s.ayuda}>{texto}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Section>
 
           <Section
             title="Cuentas clave"

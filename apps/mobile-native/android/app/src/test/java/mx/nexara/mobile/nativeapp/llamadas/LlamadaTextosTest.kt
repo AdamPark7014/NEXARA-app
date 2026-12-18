@@ -1,9 +1,13 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -24,13 +28,13 @@ class LlamadaTextosTest {
         val l = LlamadaDto(
             origen = "INTERNA",
             participantes = listOf(
-                ParticipanteDto(userId = 1, nombre = "Christian Del Pozo", estado = "DENTRO"),
-                ParticipanteDto(userId = 8, nombre = "David Morales", estado = "DENTRO"),
-                ParticipanteDto(userId = 6, nombre = "Daniela Galindo", estado = "SONANDO"),
-                ParticipanteDto(userId = 5, nombre = "Mónica García", estado = "SALIO"),
+                ParticipanteDto(userId = 1, nombre = "Lorenzo Acosta", estado = "DENTRO"),
+                ParticipanteDto(userId = 8, nombre = "Jorge Andrade", estado = "DENTRO"),
+                ParticipanteDto(userId = 6, nombre = "Diana Guerrero", estado = "SONANDO"),
+                ParticipanteDto(userId = 5, nombre = "Marisol Gil", estado = "SALIO"),
             ),
         )
-        assertEquals("David, Daniela", LlamadaTextos.titulo(l, 1))
+        assertEquals("Jorge, Diana", LlamadaTextos.titulo(l, 1))
         assertEquals("ACME", LlamadaTextos.titulo(LlamadaDto(origen = "CLIENTE", cliente = "ACME"), 1))
         assertEquals("Llamada", LlamadaTextos.titulo(LlamadaDto(origen = "INTERNA"), 1))
     }
@@ -40,7 +44,7 @@ class LlamadaTextosTest {
         assertEquals("00:00", LlamadaTextos.cronometro(-5))
         assertEquals("02:14", LlamadaTextos.cronometro(134))
         assertEquals("1:00:05", LlamadaTextos.cronometro(3605))
-        assertEquals("CJ", LlamadaTextos.iniciales("Carolina Juárez Álvarez"))
+        assertEquals("CJ", LlamadaTextos.iniciales("Carla Jiménez Álvarez"))
         assertEquals("·", LlamadaTextos.iniciales("  "))
     }
 
@@ -59,6 +63,33 @@ class LlamadaTextosTest {
         assertEquals(emptyList<Long>(), LlamadaTextos.destinatarios("DIRECT", 8, null, 1, true))
         assertEquals(listOf(5L, 6L), LlamadaTextos.destinatarios("PRIVATE", null, listOf(1, 5, 6, 5), 1, false))
         assertEquals(emptyList<Long>(), LlamadaTextos.destinatarios("PUBLIC", null, (1L..20L).toList(), 1, false))
+    }
+
+    /** Adam, 18-12-2026: llamada grupal solo entre trabajadores; con un cliente en la conversación no se llama. */
+    @Test
+    fun conUnClienteNoSeLlama() {
+        assertEquals(emptyList<Long>(), LlamadaTextos.destinatarios("PRIVATE", null, listOf(1, 5, 6), 1, false, conCliente = true))
+        assertEquals(emptyList<Long>(), LlamadaTextos.destinatarios("DIRECT", 8, null, 1, false, conCliente = true))
+        assertTrue(LlamadaTextos.conversacionConCliente(null, "servicio-12"))
+        assertTrue(LlamadaTextos.conversacionConCliente(null, "mesa-clientes"))
+        assertFalse(LlamadaTextos.conversacionConCliente(null, "soporte"))
+        assertFalse(LlamadaTextos.conversacionConCliente(null, null))
+        assertFalse("manda lo que dice el servidor", LlamadaTextos.conversacionConCliente(false, "servicio-12"))
+        assertTrue(LlamadaTextos.conversacionConCliente(true, null))
+    }
+
+    @Test
+    fun invitarClienteEnPalabras() {
+        val c = ClienteInvitableDto(clienteId = 31, nombre = "Clínica Norte", contacto = "Laura Méndez", conPortal = true, conCorreo = true)
+        assertEquals("Le llega a su portal y a su correo", LlamadaTextos.comoLlegaInvitacion(c))
+        assertEquals("Le llega a su correo", LlamadaTextos.comoLlegaInvitacion(c.copy(conPortal = false)))
+        assertEquals("Sin portal ni correo: comparte el enlace", LlamadaTextos.comoLlegaInvitacion(c.copy(conPortal = null, conCorreo = false)))
+        assertEquals(1, LlamadaTextos.filtrarClientes(listOf(c), "clinica").size)
+        assertEquals(1, LlamadaTextos.filtrarClientes(listOf(c), "LAURA").size)
+        assertEquals(0, LlamadaTextos.filtrarClientes(listOf(c), "otro").size)
+        val r = ClienteInvitadoDto(cliente = "Clínica Norte", link = "https://nexara.com.mx/sala/K7P-42Q", enSala = true, porCorreo = false)
+        assertEquals("Listo. Clínica Norte ya tiene el enlace en su portal.", LlamadaTextos.avisoDeInvitacion(r))
+        assertTrue(LlamadaTextos.avisoDeInvitacion(r.copy(enSala = false)).endsWith("https://nexara.com.mx/sala/K7P-42Q"))
     }
 
     @Test

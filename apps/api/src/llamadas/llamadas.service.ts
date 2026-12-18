@@ -27,6 +27,7 @@ import { ClaudeService } from '../ai/claude/claude.service.js';
 import { TranscriptorService } from '../ai/voz/transcriptor.service.js';
 import { GrabacionService } from '../meetings/grabacion.service.js';
 import { esDireccion, type Alcanzador } from '../me/equipo-alcance.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { workDateColumn, workDateKey, WORKDAY_TIMEZONE } from '../common/time/workday.js';
 import { ESTADOS_ABIERTOS } from '../servicios/servicios-reglas.js';
@@ -66,6 +67,12 @@ const TIMBRE_REUNION_S = 60;
 const MAX_PARTICIPANTES = 12;
 const MAX_INVITADOS = 20;
 const ACTIVAS = ['RECEPCION', 'SONANDO', 'EN_CURSO'];
+/**
+ * Solo personal de NEXARA: una cuenta con papel de cliente no se llama ni se suma desde el equipo (Adam, 18-12-2026:
+ * al cliente se le invita con su cuenta principal, aparte). `roleKey` puede venir vacío en cuentas viejas.
+ */
+const SOLO_PERSONAL = { OR: [{ roleKey: null }, { roleKey: { not: ROLES.CLIENTE } }] };
+const NO_A_CLIENTES = 'A un cliente se le invita con «Invitar cliente», no como alguien del equipo.';
 
 type Llamada = Awaited<ReturnType<PrismaService['llamada']['findFirstOrThrow']>>;
 type Participante = Awaited<ReturnType<PrismaService['llamadaParticipante']['findFirstOrThrow']>>;
@@ -177,7 +184,7 @@ export class LlamadasService implements OnModuleDestroy {
     const [config, personas, ocupados] = await Promise.all([
       this.config(companyId),
       this.prisma.user.findMany({
-        where: { companyMemberships: { some: { companyId } }, isActive: true, id: { not: actor.id } },
+        where: { companyMemberships: { some: { companyId } }, isActive: true, id: { not: actor.id }, ...SOLO_PERSONAL },
         select: { id: true, nombre: true, puesto: true, avatarUrl: true },
         orderBy: { nombre: 'asc' },
         take: 300,
@@ -239,9 +246,10 @@ export class LlamadasService implements OnModuleDestroy {
     if (!ids.length) throw new BadRequestException('Elige a quién llamar.');
     const personas = await this.prisma.user.findMany({
       where: { id: { in: ids }, companyMemberships: { some: { companyId } }, isActive: true },
-      select: { id: true },
+      select: { id: true, roleKey: true },
     });
     if (personas.length !== ids.length) throw new BadRequestException('Alguien ya no está activo.');
+    if (personas.some((p) => p.roleKey === ROLES.CLIENTE)) throw new BadRequestException(NO_A_CLIENTES);
 
     const llamada = await this.prisma.llamada.create({
       data: {
@@ -345,9 +353,10 @@ export class LlamadasService implements OnModuleDestroy {
     const userId = Number(cuerpo.userId);
     const persona = await this.prisma.user.findFirst({
       where: { id: userId, companyMemberships: { some: { companyId } }, isActive: true },
-      select: { id: true },
+      select: { id: true, roleKey: true },
     });
     if (!persona || userId === actor.id) throw new BadRequestException('Elige a otra persona del equipo.');
+    if (persona.roleKey === ROLES.CLIENTE) throw new BadRequestException(NO_A_CLIENTES);
     const total = await this.prisma.llamadaParticipante.count({
       where: { llamadaId: id, estado: { in: ['DENTRO', 'SONANDO'] } },
     });
@@ -754,7 +763,7 @@ export class LlamadasService implements OnModuleDestroy {
     const { r } = await this.reunionPorCodigo(codigo);
     if (!this.claveValida(participanteId, clave)) throw new ForbiddenException('Vuelve a entrar con el link.');
     const p = await this.prisma.llamadaParticipante.findFirst({
-      where: { id: participanteId, rol: 'INVITADO', llamada: { meetingId: r.id } },
+      where: { id: participanteId, rol: { in: ['INVITADO', 'CLIENTE'] }, llamada: { meetingId: r.id } },
       include: { llamada: true },
     });
     if (!p) throw new NotFoundException('Vuelve a entrar con el link.');
@@ -768,7 +777,7 @@ export class LlamadasService implements OnModuleDestroy {
         sala: p.llamada.sala,
         identidad: `g:${p.id}`,
         nombre: p.nombre ?? 'Invitado',
-        metadatos: { rol: 'INVITADO', empresa: p.empresa ?? null },
+        metadatos: { rol: p.rol === 'CLIENTE' ? 'CLIENTE' : 'INVITADO', empresa: p.empresa ?? null },
       }),
     };
   }
@@ -776,12 +785,50 @@ export class LlamadasService implements OnModuleDestroy {
   async salirInvitado(codigo: string, participanteId: number, clave: string) {
     await this.reunionPorCodigo(codigo);
     if (!this.claveValida(participanteId, clave)) throw new ForbiddenException('Vuelve a entrar con el link.');
-    const p = await this.prisma.llamadaParticipante.findFirst({ where: { id: participanteId, rol: 'INVITADO' } });
+    const p = await this.prisma.llamadaParticipante.findFirst({ where: { id: participanteId, rol: { in: ['INVITADO', 'CLIENTE'] } } });
     if (p && (p.estado === 'DENTRO' || p.estado === 'ESPERANDO')) {
       await this.prisma.llamadaParticipante.update({ where: { id: p.id }, data: { estado: 'SALIO', salioAt: new Date() } });
       this.avisarSala(p.llamadaId, 'llamada:cambio');
     }
     return { ok: true };
+  }
+
+  /**
+   * El código de invitados de una reunión (lo crea si falta) y la vuelve videollamada. Lo usa «Invitar cliente»
+   * (`invitar-cliente.service.ts`): sin «Invitados con link» encendido en Parámetros no hay enlace que mandar.
+   */
+  async codigoDeSala(companyId: number, meetingId: number): Promise<string> {
+    const config = await this.exigirActivo(companyId);
+    if (!config.invitadosPorLink) {
+      throw new ForbiddenException('Para invitar clientes enciende «Invitados con link» en Parámetros › Llamadas.');
+    }
+    const r = await this.prisma.operationalMeeting.findFirst({ where: { id: meetingId, companyId }, select: { salaCodigo: true, videollamada: true } });
+    if (!r) throw new NotFoundException('Reunión no encontrada.');
+    let codigo = r.salaCodigo;
+    for (let i = 0; i < 5 && !codigo; i++) {
+      const c = codigoInvitados(randomBytes(6));
+      const choca = await this.prisma.operationalMeeting.findFirst({ where: { salaCodigo: c }, select: { id: true } });
+      if (!choca) codigo = c;
+    }
+    if (!codigo) throw new ServiceUnavailableException('No se pudo crear el enlace; intenta de nuevo.');
+    if (codigo !== r.salaCodigo || !r.videollamada) {
+      await this.prisma.operationalMeeting.update({ where: { id: meetingId }, data: { videollamada: true, salaCodigo: codigo } });
+    }
+    return codigo;
+  }
+
+  /**
+   * El cliente invitado entra desde su portal (ya inició sesión): pasa directo, sin sala de espera. Devuelve lo mismo
+   * que un invitado con link para que la página `/sala/:codigo` siga igual.
+   */
+  async entrarClienteInvitado(llamadaId: number, nombre: string, empresa: string) {
+    const dentro = await this.prisma.llamadaParticipante.count({ where: { llamadaId, estado: { in: ['DENTRO', 'SONANDO'] } } });
+    if (dentro >= MAX_PARTICIPANTES + MAX_INVITADOS) throw new BadRequestException('La sala está llena.');
+    const p = await this.prisma.llamadaParticipante.create({
+      data: { llamadaId, rol: 'CLIENTE', estado: 'DENTRO', nombre: nombre.slice(0, 120), empresa: empresa.slice(0, 120), entroAt: new Date() },
+    });
+    this.avisarSala(llamadaId, 'llamada:cambio');
+    return { participanteId: p.id, clave: this.claveInvitado(p.id), estado: 'DENTRO' as const };
   }
 
   private secretoInvitados(): string {

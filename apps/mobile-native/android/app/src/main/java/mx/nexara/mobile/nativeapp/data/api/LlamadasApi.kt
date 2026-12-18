@@ -60,7 +60,32 @@ interface LlamadasApi {
     /** Respaldo para un API anterior a `llamadas/colegas` (404): solo nombre y foto. */
     @GET("chat/colleagues?todos=1")
     suspend fun colegasChat(): List<ColegaDto>
+
+    /** Solo los clientes que quien llama puede invitar (dirección, quien lleva la cuenta o quien lo atiende), 18-12-2026. */
+    @GET("llamadas/clientes-invitables")
+    suspend fun clientesInvitables(): List<ClienteInvitableDto>
+
+    /** Invita a la cuenta principal del cliente a la llamada en curso: le llega el enlace a su portal y a su correo. */
+    @POST("llamadas/{id}/clientes")
+    suspend fun invitarCliente(@Path("id") id: Long, @Body cuerpo: InvitarClienteRequest): ClienteInvitadoDto
 }
+
+data class ClienteInvitableDto(
+    val clienteId: Long = 0L,
+    val nombre: String? = null,
+    val contacto: String? = null,
+    val conPortal: Boolean? = null,
+    val conCorreo: Boolean? = null,
+)
+
+data class InvitarClienteRequest(val clienteId: Long)
+
+data class ClienteInvitadoDto(
+    val cliente: String? = null,
+    val link: String? = null,
+    val enSala: Boolean? = null,
+    val porCorreo: Boolean? = null,
+)
 
 data class EstadoLlamadasDto(
     val activo: Boolean? = null,

@@ -20,8 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatPeerDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 import mx.nexara.mobile.nativeapp.data.api.ParticipanteDto
@@ -234,9 +233,23 @@ class CapturasLlamadasTest {
     @Config(qualifiers = "w360dp-h780dp-xxhdpi")
     fun vozConCamara360() = capturar("02b-voz-360-seis-botones.png") { pantallaVoz(camara = true) }
 
+    /** Clientes de ejemplo (nombres inventados) para «Clientes · cuenta principal» (18-12-2026). */
+    private val clientes = listOf(
+        ClienteInvitableDto(clienteId = 31, nombre = "Clínica Norte", contacto = "Laura Méndez", conPortal = true, conCorreo = true),
+        ClienteInvitableDto(clienteId = 32, nombre = "Farmacias del Valle", contacto = "Óscar Ibarra", conPortal = false, conCorreo = true),
+    )
+
+    @Test
+    fun agregarConClientes() = capturar("04f-agregar-con-clientes.png") { hojaElegir("sumar", elegido = null, conClientes = true) }
+
+    @Test
+    fun agregarClienteElegido() = capturar("04g-agregar-cliente-elegido.png") {
+        hojaElegir("sumar", elegido = null, conClientes = true, cliente = clientes[0])
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun hojaElegir(modo: String, elegido: ColegaDto?) {
+    private fun hojaElegir(modo: String, elegido: ColegaDto?, conClientes: Boolean = false, cliente: ClienteInvitableDto? = null) {
         Fondo { Box(Modifier.fillMaxSize()) }
         // Igual que EnCurso: la hoja oscura sobre la llamada.
         ModalBottomSheet(
@@ -250,8 +263,11 @@ class CapturasLlamadasTest {
                 modo = modo,
                 yaEstan = setOf(900L, 901L),
                 repo = LlamadasRepository(compose.activity),
-                colegasIniciales = equipo,
+                conClientes = conClientes,
+                colegasIniciales = if (conClientes) equipo.take(3) else equipo,
                 elegidoInicial = elegido,
+                clientesIniciales = if (conClientes) clientes else null,
+                clienteInicial = cliente,
             ) {}
         }
     }
@@ -262,26 +278,42 @@ class CapturasLlamadasTest {
     @Test
     fun chatMenuOscuro() = capturar("05-chat-menu-llamar-oscuro.png", tema = true) { chatMenu() }
 
+    /** Sala de un cliente: la misma regla que ChatScreen (`destinatarios` + `conversacionConCliente`) quita los dos íconos. */
+    @Test
+    fun chatSalaCliente() = capturar("05c-chat-sala-cliente-sin-llamar.png", tema = false) {
+        chatMenu(
+            ChatChannelDto(id = 14, name = "Clínica Norte", kind = "PRIVATE", slug = "servicio-30"),
+            "Sala del cliente",
+            miembros = listOf(1L, 8L, 13L),
+        )
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun chatMenu() {
+    private fun chatMenu(
+        canal: ChatChannelDto = ChatChannelDto(id = 3, name = "Luis Hernández", kind = "DIRECT", peer = ChatPeerDto(id = 900, nombre = "Luis Hernández")),
+        subtitulo: String = "Mensaje directo",
+        miembros: List<Long>? = null,
+    ) {
+        // La misma regla que ChatScreen: sin destinatarios (por ejemplo, con un cliente) no salen los íconos.
+        val aQuien = LlamadaTextos.destinatarios(
+            kind = canal.kind,
+            peerId = canal.peer?.id,
+            miembros = miembros,
+            yoId = 1L,
+            supervisada = false,
+            conCliente = LlamadaTextos.conversacionConCliente(null, canal.slug),
+        )
         Column(Modifier.fillMaxSize().background(NxTheme.colors.surface)) {
             TopAppBar(
                 colors = NxCoreTopAppBarColors(),
-                title = {
-                    ChatCabeceraTitulo(
-                        ChatChannelDto(id = 3, name = "Luis Hernández", kind = "DIRECT", peer = ChatPeerDto(id = 900, nombre = "Luis Hernández")),
-                        "Mensaje directo",
-                    )
-                },
+                title = { ChatCabeceraTitulo(canal, subtitulo) },
                 navigationIcon = { IconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
+                // Igual que ChatScreen (18-12-2026): llamar y videollamada a la vista, sin menú de por medio.
                 actions = {
-                    Box {
+                    if (aQuien.isNotEmpty()) {
                         IconButton(onClick = {}) { Icon(Icons.Default.Call, "Llamar") }
-                        DropdownMenu(expanded = true, onDismissRequest = {}, containerColor = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                            DropdownMenuItem(text = { Text("Llamada") }, leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) }, onClick = {})
-                            DropdownMenuItem(text = { Text("Videollamada") }, leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) }, onClick = {})
-                        }
+                        IconButton(onClick = {}) { Icon(Icons.Default.Videocam, "Videollamada") }
                     }
                 },
             )

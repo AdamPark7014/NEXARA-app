@@ -20,9 +20,12 @@ import {
   llamadasApi,
   notasEnVivo,
   type ColegaLlamada,
+  type ClienteInvitable,
   type Entrante,
   type EstadoModulo,
   type Llamada,
+  avisoDeInvitacion,
+  comoLlegaInvitacion,
 } from "@/lib/llamadas-api";
 import { AudiosSala, Avatar, Controles, IconoLlamada, Mosaico, useSalaVideo, type Sala } from "./SalaVideo";
 import s from "./llamadas.module.css";
@@ -560,6 +563,12 @@ function PantallaLlamada({
           modo={elegir}
           excluir={new Set(enLlamada.map((p) => p.userId ?? 0))}
           onCancelar={() => setElegir(null)}
+          onInvitarCliente={
+            // Al cliente se le invita con su cuenta principal; solo con la llamada ya contestada (tiene su reunión).
+            elegir === "sumar" && llamada.estado === "EN_CURSO"
+              ? async (clienteId) => avisoDeInvitacion(await llamadasApi.invitarClienteALlamada(token, llamada.id, clienteId))
+              : undefined
+          }
           onElegir={async (userId, modo, nota) => {
             const v = elegir === "sumar" ? await llamadasApi.sumar(token, llamada.id, userId) : await llamadasApi.pasar(token, llamada.id, userId, modo, nota);
             onCambio(v);
@@ -579,22 +588,33 @@ function ElegirPersona({
   excluir,
   onCancelar,
   onElegir,
+  onInvitarCliente,
 }: {
   token: string;
   modo: "sumar" | "pasar";
   excluir: Set<number>;
   onCancelar: () => void;
   onElegir: (userId: number, modo: "presentar" | "directo", nota?: string) => Promise<void>;
+  /** «Clientes» en «Agregar»: solo los que quien llama puede invitar (Adam, 18-12-2026). Devuelve el aviso. */
+  onInvitarCliente?: (clienteId: number) => Promise<string>;
 }) {
   const [equipo, setEquipo] = useState<ColegaLlamada[] | null>(null);
+  const [clientes, setClientes] = useState<ClienteInvitable[]>([]);
   const [q, setQ] = useState("");
   const [elegido, setElegido] = useState<ColegaLlamada | null>(null);
+  const [cliente, setCliente] = useState<ClienteInvitable | null>(null);
+  const [invitado, setInvitado] = useState<string | null>(null);
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   useEffect(() => {
     void llamadasApi.equipo(token).then(setEquipo).catch(() => setEquipo([]));
   }, [token]);
+  const conClientes = !!onInvitarCliente;
+  useEffect(() => {
+    if (!conClientes) return;
+    void llamadasApi.clientesInvitables(token).then(setClientes).catch(() => setClientes([]));
+  }, [token, conClientes]);
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => ev.key === "Escape" && onCancelar();
     window.addEventListener("keydown", tecla);
@@ -614,6 +634,23 @@ function ElegirPersona({
     if (g) g.gente.push(c);
     else grupos.push({ nombre, gente: [c] });
   }
+
+  const clientesVisibles = conClientes
+    ? clientes.filter((c) => !filtro || sinAcentos(`${c.nombre} ${c.contacto ?? ""} cliente`).includes(filtro))
+    : [];
+
+  const invitar = async () => {
+    if (!cliente || !onInvitarCliente) return;
+    setEnviando(true);
+    setError(null);
+    try {
+      setInvitado(await onInvitarCliente(cliente.clienteId));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo invitar.");
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   const enviar = async (m: "presentar" | "directo") => {
     if (!elegido) return;
@@ -640,11 +677,20 @@ function ElegirPersona({
         </div>
         <div className={s.buscarCaja}>
           <IconoLlamada nombre="buscar" talla={17} />
-          <input className={s.buscar} placeholder="Buscar persona o área" value={q} onChange={(e) => setQ(e.target.value)} autoFocus aria-label="Buscar persona o área" />
+          <input
+            className={s.buscar}
+            placeholder={conClientes ? "Buscar persona, área o cliente" : "Buscar persona o área"}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            autoFocus
+            aria-label={conClientes ? "Buscar persona, área o cliente" : "Buscar persona o área"}
+          />
         </div>
         <div className={s.lista} role="listbox" aria-label="Personas">
           {equipo == null ? <p className={s.aviso}>Cargando…</p> : null}
-          {equipo && !lista.length ? <p className={s.aviso}>{filtro ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p> : null}
+          {equipo && !lista.length && !clientesVisibles.length ? (
+            <p className={s.aviso}>{filtro ? "Nadie con ese nombre." : "Todo el equipo ya está en la llamada."}</p>
+          ) : null}
           {grupos.map((g) => (
             <div key={g.nombre} role="group" aria-label={g.nombre}>
               <div className={`${s.etiqueta} ${s.grupo}`}>{g.nombre}</div>
@@ -655,7 +701,10 @@ function ElegirPersona({
                   role="option"
                   aria-selected={elegido?.id === c.id}
                   className={s.opcion}
-                  onClick={() => setElegido(c)}
+                  onClick={() => {
+                    setElegido(c);
+                    setCliente(null);
+                  }}
                 >
                   <span className={s.conPunto} data-ocupado={c.enLlamada}>
                     <Avatar nombre={c.nombre} foto={c.avatarUrl} talla={36} />
@@ -671,6 +720,32 @@ function ElegirPersona({
               ))}
             </div>
           ))}
+          {clientesVisibles.length ? (
+            <div role="group" aria-label="Clientes">
+              <div className={`${s.etiqueta} ${s.grupo}`}>Clientes · cuenta principal</div>
+              {clientesVisibles.map((c) => (
+                <button
+                  key={`cliente-${c.clienteId}`}
+                  type="button"
+                  role="option"
+                  aria-selected={cliente?.clienteId === c.clienteId}
+                  className={s.opcion}
+                  onClick={() => {
+                    setCliente(c);
+                    setElegido(null);
+                    setInvitado(null);
+                  }}
+                >
+                  <Avatar nombre={c.nombre} foto={null} talla={36} />
+                  <div>
+                    <b>{c.nombre}</b>
+                    <small>{[c.contacto, comoLlegaInvitacion(c)].filter(Boolean).join(" · ")}</small>
+                  </div>
+                  {cliente?.clienteId === c.clienteId ? <span className={`${s.pildora} ${s.pVerde}`}>Elegido</span> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
         {modo === "pasar" ? (
           <>
@@ -689,6 +764,21 @@ function ElegirPersona({
                 : "Elige a quién. «Presentar primero» te deja hablar con esa persona antes de soltar la llamada; «Pasar directo» la manda de una vez."}
             </p>
           </>
+        ) : cliente ? (
+          invitado ? (
+            <>
+              <p className={s.aviso} role="status">
+                {invitado} Entra en cuanto lo abra, sin sala de espera desde su portal.
+              </p>
+              <button type="button" className={`${s.boton} ${s.principal}`} style={{ minHeight: 48 }} onClick={onCancelar}>
+                Listo
+              </button>
+            </>
+          ) : (
+            <button type="button" className={`${s.boton} ${s.principal}`} style={{ minHeight: 48 }} disabled={enviando} onClick={() => void invitar()}>
+              {enviando ? "Invitando…" : `Invitar a ${cliente.nombre}`}
+            </button>
+          )
         ) : (
           <button type="button" className={`${s.boton} ${s.principal}`} style={{ minHeight: 48 }} disabled={!elegido || enviando} onClick={() => void enviar("presentar")}>
             {elegido ? `Llamar a ${pila} ahora` : "Elige a quién agregar"}

@@ -1,6 +1,8 @@
 package mx.nexara.mobile.nativeapp.llamadas
 
 import java.text.Normalizer
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 
@@ -72,13 +74,46 @@ object LlamadaTextos {
 
     /**
      * A quién le suena si llamas desde esta conversación (igual que la web): en un mensaje directo, la otra
-     * persona; en un grupo de hasta 12, todos menos tú. Una conversación supervisada (solo lectura) no llama.
+     * persona; en un grupo de hasta 12, todos menos tú. Una conversación supervisada (solo lectura) no llama, ni una
+     * con un cliente (Adam, 18-12-2026: llamada grupal solo entre trabajadores; al cliente se le invita aparte).
      */
-    fun destinatarios(kind: String?, peerId: Long?, miembros: List<Long>?, yoId: Long, supervisada: Boolean): List<Long> {
-        if (supervisada) return emptyList()
+    fun destinatarios(kind: String?, peerId: Long?, miembros: List<Long>?, yoId: Long, supervisada: Boolean, conCliente: Boolean = false): List<Long> {
+        if (supervisada || conCliente) return emptyList()
         if (kind.equals("DIRECT", true)) return listOfNotNull(peerId?.takeIf { it > 0 && it != yoId })
         val otros = miembros.orEmpty().filter { it > 0 && it != yoId }.distinct()
         return if (otros.size in 1..11) otros else emptyList()
+    }
+
+    /**
+     * Hay un cliente en la conversación. Lo dice el servidor (`conCliente`); con un API anterior que no lo manda, se
+     * reconoce por el canal: la sala de un cliente (`servicio-12`) o la mesa de prospectos.
+     */
+    fun conversacionConCliente(marcado: Boolean?, slug: String?): Boolean =
+        marcado ?: (slug == "mesa-clientes" || Regex("^servicio-\\d+$").matches(slug.orEmpty()))
+
+    /** Por dónde le llega la invitación al cliente (igual que la web). */
+    fun comoLlegaInvitacion(c: ClienteInvitableDto): String = when {
+        c.conPortal == true -> "Le llega a su portal y a su correo"
+        c.conCorreo == true -> "Le llega a su correo"
+        else -> "Sin portal ni correo: comparte el enlace"
+    }
+
+    /** Lo que se le dice a quien invitó (igual que la web). */
+    fun avisoDeInvitacion(r: ClienteInvitadoDto): String {
+        val quien = r.cliente ?: "El cliente"
+        return when {
+            r.enSala == true && r.porCorreo == true -> "Listo. $quien ya tiene el enlace en su portal y en su correo."
+            r.enSala == true -> "Listo. $quien ya tiene el enlace en su portal."
+            r.porCorreo == true -> "Listo. $quien ya tiene el enlace en su correo."
+            else -> "No se pudo avisar a $quien. Compártele este enlace: ${r.link.orEmpty()}"
+        }
+    }
+
+    /** Clientes que coinciden con lo que se busca (sin acentos). */
+    fun filtrarClientes(clientes: List<ClienteInvitableDto>, buscar: String): List<ClienteInvitableDto> {
+        val filtro = sinAcentos(buscar.trim())
+        if (filtro.isEmpty()) return clientes
+        return clientes.filter { sinAcentos("${it.nombre.orEmpty()} ${it.contacto.orEmpty()} cliente").contains(filtro) }
     }
 
     /** ID de la notificación de una llamada: fijo por llamada para reemplazarla y quitarla. */

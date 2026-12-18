@@ -57,6 +57,31 @@ final class LlamadaTextosTests: XCTestCase {
         XCTAssertEqual(LlamadaTextos.destinatarios(kind: "PUBLIC", peerId: nil, miembros: Array(1...20), yoId: 1, supervisada: false), [])
     }
 
+    /// Adam, 18-12-2026: llamada grupal solo entre trabajadores; con un cliente en la conversación no se llama.
+    func testConUnClienteNoSeLlama() {
+        XCTAssertEqual(LlamadaTextos.destinatarios(kind: "PRIVATE", peerId: nil, miembros: [1, 5, 6], yoId: 1, supervisada: false, conCliente: true), [])
+        XCTAssertEqual(LlamadaTextos.destinatarios(kind: "DIRECT", peerId: 8, miembros: nil, yoId: 1, supervisada: false, conCliente: true), [])
+        XCTAssertTrue(LlamadaTextos.conversacionConCliente(marcado: nil, slug: "servicio-12"))
+        XCTAssertTrue(LlamadaTextos.conversacionConCliente(marcado: nil, slug: "mesa-clientes"))
+        XCTAssertFalse(LlamadaTextos.conversacionConCliente(marcado: nil, slug: "soporte"))
+        XCTAssertFalse(LlamadaTextos.conversacionConCliente(marcado: false, slug: "servicio-12"), "manda lo que dice el servidor")
+        XCTAssertTrue(LlamadaTextos.conversacionConCliente(marcado: true, slug: ""))
+        XCTAssertTrue(ChatChannelDetail(raw: ["id": 4, "kind": "PRIVATE", "slug": "servicio-4"]).conCliente)
+        XCTAssertFalse(ChatChannelDetail(raw: ["id": 5, "kind": "PRIVATE", "slug": "obra", "conCliente": false]).conCliente)
+    }
+
+    func testInvitarClienteEnPalabras() throws {
+        let datosCliente: [String: Any] = ["clienteId": 31, "nombre": "Clínica Norte", "contacto": "Laura Méndez", "conPortal": true, "conCorreo": true]
+        let c = try JSONDecoder().decode(ClienteInvitableDto.self, from: JSONSerialization.data(withJSONObject: datosCliente))
+        XCTAssertEqual(LlamadaTextos.comoLlegaInvitacion(c), "Le llega a su portal y a su correo")
+        XCTAssertEqual(LlamadaTextos.filtrarClientes([c], buscar: "clinica").count, 1)
+        XCTAssertEqual(LlamadaTextos.filtrarClientes([c], buscar: "laura").count, 1)
+        XCTAssertEqual(LlamadaTextos.filtrarClientes([c], buscar: "otro").count, 0)
+        let datosInvitado: [String: Any] = ["cliente": "Clínica Norte", "link": "https://nexara.com.mx/sala/K7P-42Q", "codigo": "K7P-42Q", "enSala": true, "porCorreo": false]
+        let r = try JSONDecoder().decode(ClienteInvitadoDto.self, from: JSONSerialization.data(withJSONObject: datosInvitado))
+        XCTAssertEqual(LlamadaTextos.avisoDeInvitacion(r), "Listo. Clínica Norte ya tiene el enlace en su portal.")
+    }
+
     func testErroresEnPalabras() {
         XCTAssertEqual(LlamadaTextos.error(ApiError.http(503, nil)), "El servidor de video aún no está listo.")
         XCTAssertEqual(LlamadaTextos.error(URLError(.notConnectedToInternet)), "Sin señal. Intenta de nuevo.")

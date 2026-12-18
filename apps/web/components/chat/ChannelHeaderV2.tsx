@@ -146,10 +146,11 @@ export default function ChannelHeaderV2({
     </button>
   );
 
-  // Llamar (16-12-2026): en mensajes directos a la otra persona; en grupos de hasta 12, a todos.
+  // Llamar (16-12-2026): en mensajes directos a la otra persona; en grupos de hasta 12, a todos. Si hay un cliente en
+  // la conversación no se llama (Adam, 18-12-2026: llamada grupal solo entre trabajadores; al cliente se le invita aparte).
   const llamadas = useLlamadas();
   const aQuien = (() => {
-    if (!llamadas?.modulo?.activo || !detail || readOnly || detail.supervised) return [] as number[];
+    if (!llamadas?.modulo?.activo || !detail || readOnly || detail.supervised || detail.conCliente) return [] as number[];
     if (isDirect) return detail.peer?.id ? [detail.peer.id] : [];
     const ids = (detail.members ?? []).map((m) => m.id);
     return ids.length > 1 && ids.length <= 12 ? ids : [];

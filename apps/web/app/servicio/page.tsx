@@ -15,6 +15,8 @@ import CajaFuerte from "@/components/servicios/CajaFuerte";
 import SalaPortal, { type SalaPortalApi } from "@/components/servicios/SalaPortal";
 import salaEstilos from "@/components/servicios/sala-portal.module.css";
 import { BotonLlamarNexara } from "@/components/llamadas/LlamadaCliente";
+import InvitacionesPortal from "@/components/llamadas/InvitacionesPortal";
+import type { EntradaPortal, InvitacionPortal } from "@/lib/llamadas-api";
 import type { CajaApi } from "@/lib/caja-fuerte";
 import s from "./portal.module.css";
 
@@ -200,6 +202,7 @@ export default function PortalServicio() {
             {aviso}
           </Alert>
         ) : null}
+        {yo?.tipo === "cliente" && token ? <InvitacionesDelCliente token={token} /> : null}
         {!yo ? (
           <SkeletonRows rows={5} />
         ) : vista === "caja" ? (
@@ -234,6 +237,16 @@ export default function PortalServicio() {
       </main>
     </div>
   );
+}
+
+/** Videollamadas a las que invitaron a la cuenta principal (18-12-2026): «Entrar» pasa directo a la sala. */
+function InvitacionesDelCliente({ token }: { token: string }) {
+  const ver = useCallback(() => llamar<{ invitaciones?: InvitacionPortal[] }>("/llamadas/estado", token), [token]);
+  const entrar = useCallback(
+    (codigo: string) => llamar<EntradaPortal>(`/llamadas/invitaciones/${encodeURIComponent(codigo)}/entrar`, token, { method: "POST" }),
+    [token],
+  );
+  return <InvitacionesPortal ver={ver} entrar={entrar} />;
 }
 
 /** Mensajes con NEXARA: la sala del cliente vista desde el portal (`components/servicios/SalaPortal.tsx`). */

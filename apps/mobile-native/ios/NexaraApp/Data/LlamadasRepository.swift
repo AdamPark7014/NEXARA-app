@@ -66,6 +66,24 @@ struct LlamadaColegaDto: Decodable, Identifiable, Equatable {
     var enLlamada: Bool? = nil
 }
 
+/// Un cliente que quien llama puede invitar (`GET /llamadas/clientes-invitables`, 18-12-2026): su cuenta principal.
+struct ClienteInvitableDto: Decodable, Identifiable, Equatable {
+    let clienteId: Int64
+    let nombre: String?
+    let contacto: String?
+    let conPortal: Bool?
+    let conCorreo: Bool?
+    var id: Int64 { clienteId }
+}
+
+/// Lo que contesta «Invitar cliente»: por dónde le llegó el enlace.
+struct ClienteInvitadoDto: Decodable, Equatable {
+    let cliente: String?
+    let link: String?
+    let enSala: Bool?
+    let porCorreo: Bool?
+}
+
 final class LlamadasRepository {
     static let shared = LlamadasRepository()
     private let api = ApiClient.shared
@@ -123,6 +141,20 @@ final class LlamadasRepository {
 
     func entrarReunion(_ meetingId: Int64) async throws -> LlamadaDto {
         try JSONDecoder().decode(LlamadaDto.self, from: try await api.postJSON("llamadas/reuniones/\(meetingId)/entrar", body: Vacio()))
+    }
+
+    /// Solo los clientes que puede invitar quien pregunta (dirección, quien lleva la cuenta o quien ya lo atiende en su
+    /// sala). Con un API anterior que no lo tiene, ninguno: no se ofrece la sección.
+    func clientesInvitables() async -> [ClienteInvitableDto] {
+        guard let data = try? await api.get("llamadas/clientes-invitables"),
+              let lista = try? JSONDecoder().decode([ClienteInvitableDto].self, from: data) else { return [] }
+        return lista
+    }
+
+    /// Invita a la cuenta principal del cliente a la llamada en curso: le llega el enlace a su portal y a su correo.
+    func invitarCliente(_ id: Int64, clienteId: Int64) async throws -> ClienteInvitadoDto {
+        struct Cuerpo: Encodable { let clienteId: Int64 }
+        return try JSONDecoder().decode(ClienteInvitadoDto.self, from: try await api.postJSON("llamadas/\(id)/clientes", body: Cuerpo(clienteId: clienteId)))
     }
 
     /// El equipo por área y con quién está libre. Si el API todavía no tiene `llamadas/colegas`, la lista de siempre.

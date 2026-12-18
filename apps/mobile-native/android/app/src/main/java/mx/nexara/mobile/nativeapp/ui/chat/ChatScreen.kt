@@ -2148,8 +2148,7 @@ fun ChatScreen(
         val listState = rememberLazyListState()
         val prevMessageCount = remember { mutableIntStateOf(0) }
         var channelMenuExpanded by remember { mutableStateOf(false) }
-        // Llamadas (16-12-2026): un solo ícono que abre «Llamada / Videollamada»; solo con el módulo encendido.
-        var menuLlamar by remember { mutableStateOf(false) }
+        // Llamadas: dos íconos a la vista, llamar y videollamada (18-12-2026); solo con el módulo encendido.
         val llamadasEncendidas by produceState(false) { value = mx.nexara.mobile.nativeapp.llamadas.LlamadasRepository(ctx).activo() }
         val aQuienLlamar = mx.nexara.mobile.nativeapp.llamadas.LlamadaTextos.destinatarios(
             kind = channel.kind,
@@ -2157,6 +2156,7 @@ fun ChatScreen(
             miembros = state.channelDetail?.members?.map { it.id },
             yoId = state.currentUserId,
             supervisada = channel.supervised || state.channelDetail?.readOnly == true,
+            conCliente = mx.nexara.mobile.nativeapp.llamadas.LlamadaTextos.conversacionConCliente(state.channelDetail?.conCliente, channel.slug),
         )
         // Salir de un canal borra la membresía en el servidor; se confirma.
         var confirmLeave by remember { mutableStateOf(false) }
@@ -2226,34 +2226,17 @@ fun ChatScreen(
                     },
                     actions = {
                         if (llamadasEncendidas && aQuienLlamar.isNotEmpty()) {
-                            Box {
-                                IconButton(onClick = { menuLlamar = true }) {
-                                    Icon(Icons.Default.Call, "Llamar")
-                                }
-                                DropdownMenu(
-                                    expanded = menuLlamar,
-                                    onDismissRequest = { menuLlamar = false },
-                                    // En claro el contenedor por omisión (surfaceContainer = fondo) se pierde contra la pantalla.
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Llamada") },
-                                        leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) },
-                                        onClick = {
-                                            menuLlamar = false
-                                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = false))
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Videollamada") },
-                                        leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) },
-                                        onClick = {
-                                            menuLlamar = false
-                                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
-                                        },
-                                    )
-                                }
+                            // Llamar y videollamada a la vista, como en la web (Adam 18-12-2026: «falta el icono
+                            // de llamada o videollamada en el chat»).
+                            IconButton(onClick = {
+                                ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = false))
+                            }) {
+                                Icon(Icons.Default.Call, "Llamar")
+                            }
+                            IconButton(onClick = {
+                                ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
+                            }) {
+                                Icon(Icons.Default.Videocam, "Videollamada")
                             }
                         }
                         if (state.pinnedMessages.isNotEmpty()) {

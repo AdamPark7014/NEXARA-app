@@ -170,7 +170,33 @@ export const llamadasApi = {
   colegas: (t: string) => pedir<Colega[]>(t, "/chat/colleagues?todos=1"),
   /** El equipo para «Agregar» y «Pasar»: con su área de llamadas y si ahora está en otra llamada. Sin uno mismo. */
   equipo: (t: string) => pedir<ColegaLlamada[]>(t, "/llamadas/colegas"),
+  /**
+   * «Invitar cliente» (18-12-2026): solo los clientes que puede invitar quien pregunta (dirección, quien lleva la cuenta
+   * o quien ya lo atiende en su sala). Se invita la cuenta principal; le llega a su sala, a su correo y a su portal.
+   */
+  clientesInvitables: (t: string) => pedir<ClienteInvitable[]>(t, "/llamadas/clientes-invitables"),
+  invitarClienteAReunion: (t: string, meetingId: number, clienteId: number) =>
+    pedir<ClienteInvitado>(t, `/llamadas/reuniones/${meetingId}/clientes`, post({ clienteId })),
+  invitarClienteALlamada: (t: string, id: number, clienteId: number) => pedir<ClienteInvitado>(t, `/llamadas/${id}/clientes`, post({ clienteId })),
 };
+
+export type ClienteInvitable = { clienteId: number; nombre: string; contacto: string | null; conPortal: boolean; conCorreo: boolean };
+export type ClienteInvitado = { cliente: string; link: string; codigo: string; enSala: boolean; porCorreo: boolean };
+
+/** Por dónde le llega la invitación, en palabras. */
+export function comoLlegaInvitacion(c: Pick<ClienteInvitable, "conPortal" | "conCorreo">): string {
+  if (c.conPortal) return "Le llega a su portal y a su correo";
+  if (c.conCorreo) return "Le llega a su correo";
+  return "Sin portal ni correo: comparte el enlace";
+}
+
+/** Lo que se le dice a quien invitó. */
+export function avisoDeInvitacion(r: ClienteInvitado): string {
+  if (r.enSala && r.porCorreo) return `Listo. ${r.cliente} ya tiene el enlace en su portal y en su correo.`;
+  if (r.enSala) return `Listo. ${r.cliente} ya tiene el enlace en su portal.`;
+  if (r.porCorreo) return `Listo. ${r.cliente} ya tiene el enlace en su correo.`;
+  return `No se pudo avisar a ${r.cliente}. Compártele este enlace: ${r.link}`;
+}
 
 export type ResumenCliente = {
   llamadaId: number;
@@ -222,7 +248,21 @@ export const portalLlamadasApi = {
   colgar: (t: string, id: number) => pedir<LlamadaCliente>(t, `/servicios/portal/llamadas/${id}/colgar`, post()),
 };
 
+/** Videollamadas de hoy a las que está invitada la cuenta principal del cliente (`GET …/llamadas/estado`). */
+export type InvitacionPortal = { codigo: string; titulo: string; hora: string | null; empezo: boolean; termino: boolean };
+export type EntradaPortal = { participanteId: number; clave: string; codigo: string };
+
 // ── Invitados con link ───────────────────────────────────────────────
+
+/** La misma llave que lee `/sala/[codigo]`: con ella la página entra directo, sin pedir nombre ni esperar. */
+const LLAVE_SALA = "nexara_sala_invitado";
+export function recordarEntradaDeSala(e: EntradaPortal) {
+  try {
+    window.sessionStorage.setItem(LLAVE_SALA, JSON.stringify({ c: e.codigo.toUpperCase(), p: e.participanteId, k: e.clave }));
+  } catch {
+    /* modo privado: la página pedirá el nombre */
+  }
+}
 
 export type SalaPublica = { titulo: string; fecha: string; hora: string | null; vigente: boolean; empezo: boolean; empresa: string };
 export type EstadoInvitado = { estado: EstadoParticipante; terminada: boolean; url?: string; token?: string };

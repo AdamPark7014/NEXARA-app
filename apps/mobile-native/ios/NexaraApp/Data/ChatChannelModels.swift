@@ -295,6 +295,8 @@ struct ChatChannelDetail {
     let muted: Bool
     let members: [ChatChannelMemberRow]
     let peerName: String
+    /// Hay un cliente en la conversación: no se ofrece llamar (18-12-2026). Ver `LlamadaTextos.conversacionConCliente`.
+    let conCliente: Bool
     let raw: [String: Any]
 
     var isDirect: Bool { kind.uppercased() == "DIRECT" }
@@ -321,6 +323,7 @@ struct ChatChannelDetail {
         readOnly = ChatJSON.bool(raw["readOnly"])
         muted = ChatJSON.bool(raw["muted"])
         peerName = StockParse.str(peer?["nombre"], peer?["name"], peer?["email"])
+        conCliente = LlamadaTextos.conversacionConCliente(marcado: raw["conCliente"] == nil ? nil : ChatJSON.bool(raw["conCliente"]), slug: slug)
     }
 }
 

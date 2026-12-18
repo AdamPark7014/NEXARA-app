@@ -1066,6 +1066,12 @@ export default function ReunionesPage() {
                 puedeCambiar={puedeConvocar}
                 cancelada={detalle.estado === "CANCELADA"}
                 onCambio={(v) => setDetalle((d) => (d && d.id === detalle.id ? { ...d, ...v } : d))}
+                onInvitado={() => {
+                  const id = detalle.id;
+                  void getMeeting(token, id)
+                    .then((m) => setDetalle((d) => (d && d.id === id ? m : d)))
+                    .catch(() => undefined);
+                }}
               />
             ) : null}
 

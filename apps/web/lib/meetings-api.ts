@@ -133,7 +133,14 @@ export type MeetingRow = {
 };
 
 /** Invitado de fuera (Adam, 11-12-2026): no tiene cuenta en la plataforma. */
-export type InvitadoExterno = { nombre: string; empresa: string | null; puesto: string | null; correo: string | null };
+export type InvitadoExterno = {
+  nombre: string;
+  empresa: string | null;
+  puesto: string | null;
+  correo: string | null;
+  /** Cliente invitado con su cuenta principal (lo pone el servidor; entra desde su portal). */
+  clienteId?: number;
+};
 
 export type MeetingDetail = Omit<MeetingRow, "asistentes" | "acuerdos"> & {
   asistentes: Attendee[];

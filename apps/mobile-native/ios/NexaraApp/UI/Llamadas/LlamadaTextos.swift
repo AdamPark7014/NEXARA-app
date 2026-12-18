@@ -120,8 +120,10 @@ enum LlamadaTextos {
 
     /// A quién le suena desde esta conversación (igual que la web): en un directo, la otra persona; en un grupo de
     /// hasta 12, todos menos tú. Una conversación supervisada no llama.
-    static func destinatarios(kind: String?, peerId: Int64?, miembros: [Int64]?, yoId: Int64, supervisada: Bool) -> [Int64] {
-        if supervisada { return [] }
+    /// `conCliente`: en la conversación hay un cliente (sala, prospectos o una cuenta de cliente). Ahí no se llama
+    /// (Adam, 18-12-2026: llamada grupal solo entre trabajadores; al cliente se le invita aparte, con su cuenta principal).
+    static func destinatarios(kind: String?, peerId: Int64?, miembros: [Int64]?, yoId: Int64, supervisada: Bool, conCliente: Bool = false) -> [Int64] {
+        if supervisada || conCliente { return [] }
         if kind?.uppercased() == "DIRECT" {
             guard let p = peerId, p > 0, p != yoId else { return [] }
             return [p]
@@ -129,6 +131,39 @@ enum LlamadaTextos {
         var vistos = Set<Int64>()
         let otros = (miembros ?? []).filter { $0 > 0 && $0 != yoId && vistos.insert($0).inserted }
         return (1...11).contains(otros.count) ? otros : []
+    }
+
+    /// Hay un cliente en la conversación. Lo dice el servidor (`conCliente`); con un API anterior que no lo manda, se
+    /// reconoce por el canal: la sala de un cliente (`servicio-12`) o la mesa de prospectos.
+    static func conversacionConCliente(marcado: Bool?, slug: String) -> Bool {
+        if let marcado { return marcado }
+        return slug == "mesa-clientes" || slug.range(of: #"^servicio-\d+$"#, options: .regularExpression) != nil
+    }
+
+    /// Por dónde le llega la invitación al cliente (igual que la web).
+    static func comoLlegaInvitacion(_ c: ClienteInvitableDto) -> String {
+        if c.conPortal == true { return "Le llega a su portal y a su correo" }
+        if c.conCorreo == true { return "Le llega a su correo" }
+        return "Sin portal ni correo: comparte el enlace"
+    }
+
+    /// Lo que se le dice a quien invitó (igual que la web).
+    static func avisoDeInvitacion(_ r: ClienteInvitadoDto) -> String {
+        let quien = r.cliente ?? "El cliente"
+        switch (r.enSala == true, r.porCorreo == true) {
+        case (true, true): return "Listo. \(quien) ya tiene el enlace en su portal y en su correo."
+        case (true, false): return "Listo. \(quien) ya tiene el enlace en su portal."
+        case (false, true): return "Listo. \(quien) ya tiene el enlace en su correo."
+        default: return "No se pudo avisar a \(quien). Compártele este enlace: \(r.link ?? "")"
+        }
+    }
+
+    /// Clientes que coinciden con lo que se busca (sin acentos, como la gente).
+    static func filtrarClientes(_ clientes: [ClienteInvitableDto], buscar: String) -> [ClienteInvitableDto] {
+        let limpio: (String) -> String = { $0.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX")) }
+        let filtro = limpio(buscar.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !filtro.isEmpty else { return clientes }
+        return clientes.filter { limpio("\($0.nombre ?? "") \($0.contacto ?? "") cliente").contains(filtro) }
     }
 
     /// El error dicho para la persona.

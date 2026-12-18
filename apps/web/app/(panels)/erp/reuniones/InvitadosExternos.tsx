@@ -76,7 +76,9 @@ export default function InvitadosExternos({
           {invitados.map((i, n) => (
             <li key={`${i.nombre}-${n}`} className={s.chip}>
               <span className={s.nombre}>{i.nombre}</span>
-              {i.empresa || i.puesto ? <span className={s.detalle}>{[i.puesto, i.empresa].filter(Boolean).join(" · ")}</span> : null}
+              {i.empresa || i.puesto || i.clienteId ? (
+                <span className={s.detalle}>{[i.clienteId ? "Cliente" : null, i.puesto, i.empresa].filter(Boolean).join(" · ")}</span>
+              ) : null}
               <button
                 type="button"
                 className={s.quitar}

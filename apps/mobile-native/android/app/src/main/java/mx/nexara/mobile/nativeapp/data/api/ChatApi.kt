@@ -234,6 +234,8 @@ data class ChatChannelDetailDto(
     val muted: Boolean = false,
     val mutedUntil: String? = null,
     val members: List<ChatChannelMemberDto> = emptyList(),
+    /** Hay un cliente en la conversación: no se ofrece llamar (18-12-2026). Nulo con un API anterior. */
+    val conCliente: Boolean? = null,
 )
 
 data class SetChatMutedBody(

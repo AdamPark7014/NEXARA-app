@@ -28,8 +28,10 @@ import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
 import { audienciaParaGuardar, destinatariosDeAudiencia, filtroAudiencia, vistaPreviaPublica } from './chat-audiencias.js';
+import { conversacionConCliente } from './conversacion-con-cliente.js';
 import { SIN_HILO_EN_MESA, exigeHilo } from '../ai/mesa-clientes/mesa-clientes.js';
 import { carrilPorOmision, esSlugDeSala } from '../servicios/sala-reglas.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -647,12 +649,16 @@ export class ChatService {
   async getChannel(channelId: number, userId: number, companyId?: number | null) {
     const access = await this.assertChannelAccess(channelId, userId, undefined, companyId);
     const channel = access.channel;
-    const members = await this.prisma.chatChannelMember.findMany({
-      where: { channelId, user: { isActive: true } },
-      include: { user: { select: authorSelect } },
-      orderBy: { joinedAt: 'asc' },
-      take: 200,
-    });
+    const [members, carrilesExternos, miembrosCliente] = await Promise.all([
+      this.prisma.chatChannelMember.findMany({
+        where: { channelId, user: { isActive: true } },
+        include: { user: { select: authorSelect } },
+        orderBy: { joinedAt: 'asc' },
+        take: 200,
+      }),
+      this.prisma.chatAudiencia.count({ where: { channelId, externa: true } }),
+      this.prisma.chatChannelMember.count({ where: { channelId, user: { isActive: true, roleKey: ROLES.CLIENTE } } }),
+    ]);
 
     let displayName = channel.name;
     let peer: { id: number; nombre: string; email: string } | null = null;
@@ -679,6 +685,8 @@ export class ChatService {
       peer,
       lastMessageAt: channel.lastMessageAt,
       memberCount: members.length,
+      /** Hay un cliente aquí: no se llama al grupo (`conversacion-con-cliente.ts`). */
+      conCliente: conversacionConCliente({ slug: channel.slug, carrilesExternos, miembrosCliente }),
       supervised: access.supervised,
       readOnly: access.readOnly,
       muted:

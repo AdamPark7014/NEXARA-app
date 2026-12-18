@@ -5,6 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitableDto
+import mx.nexara.mobile.nativeapp.data.api.ClienteInvitadoDto
+import mx.nexara.mobile.nativeapp.data.api.InvitarClienteRequest
 import mx.nexara.mobile.nativeapp.data.api.ColegaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadaDto
 import mx.nexara.mobile.nativeapp.data.api.LlamadasApi
@@ -39,6 +42,11 @@ class LlamadasRepository(context: Context) {
         withContext(Dispatchers.IO) { api.pasar(id, PasarRequest(userId, if (directo) "directo" else "presentar", nota?.takeIf { it.isNotBlank() })) }
     suspend fun pase(id: Long): PaseDto = withContext(Dispatchers.IO) { api.pase(id) }
     suspend fun entrarReunion(meetingId: Long): LlamadaDto = withContext(Dispatchers.IO) { api.entrarReunion(meetingId) }
+    /** Con un API anterior que no lo tiene, ninguno: no se ofrece la sección «Clientes». */
+    suspend fun clientesInvitables(): List<ClienteInvitableDto> =
+        withContext(Dispatchers.IO) { runCatching { api.clientesInvitables() }.getOrDefault(emptyList()) }
+    suspend fun invitarCliente(id: Long, clienteId: Long): ClienteInvitadoDto =
+        withContext(Dispatchers.IO) { api.invitarCliente(id, InvitarClienteRequest(clienteId)) }
     suspend fun colegas(): List<ColegaDto> = withContext(Dispatchers.IO) {
         try {
             api.colegas()

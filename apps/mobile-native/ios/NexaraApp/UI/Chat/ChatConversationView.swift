@@ -381,7 +381,8 @@ struct ChatConversationView: View {
     @State private var scrollToTop = 0
     /// «Crear actividad desde este mensaje».
     @State private var crearOrigen: ChatActividadOrigen?
-    /// Llamadas (16-12-2026): «Llamar» y «Videollamada» en el menú Opciones, solo con el módulo encendido.
+    /// Llamadas: «Llamar» y «Videollamada» como dos íconos a la vista junto a «Opciones» (Adam 18-12-2026: «falta el
+    /// icono de llamada o videollamada en el chat»), solo con el módulo encendido.
     @State private var llamadasActivas = false
 
     private var channel: ChatChannelRow? { store.selectedChannel }
@@ -453,8 +454,8 @@ struct ChatConversationView: View {
         .background(NxColors.surface.ignoresSafeArea())
         .navigationTitle(title)
         .nxBrandNavBar(showsBell: false)
-        // Título centrado: a los lados solo la flecha de volver y UN menú «Opciones» (la búsqueda y los
-        // fijados viven dentro), para que el título no se corra hacia la izquierda (ronda 2, T4).
+        // Título centrado: a la izquierda la flecha de volver; a la derecha llamar y videollamada (si el módulo
+        // está prendido) y UN menú «Opciones» con la búsqueda y los fijados (ronda 2, T4).
         .toolbar {
             ToolbarItem(placement: .principal) { header }
             ToolbarItem(placement: .topBarTrailing) { trailingButtons }
@@ -580,8 +581,33 @@ struct ChatConversationView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// El único botón de la derecha: «Opciones» con buscar, fijados y lo del canal.
+    /// A la derecha: llamar y videollamada a la vista (como en la web) y «Opciones» con buscar, fijados y lo del canal.
     private var trailingButtons: some View {
+        HStack(spacing: 0) {
+            if llamadasActivas, !aQuienLlamar.isEmpty {
+                botonLlamar(video: false)
+                botonLlamar(video: true)
+            }
+            menuOpciones
+        }
+    }
+
+    private func botonLlamar(video: Bool) -> some View {
+        Button {
+            LlamadasCentro.shared.llamar(aQuienLlamar, video: video)
+        } label: {
+            Image(systemName: video ? "video" : "phone")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(NxColors.fg)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(video ? "Videollamada" : "Llamar")
+        .accessibilityIdentifier(video ? "chat-videollamada" : "chat-llamar")
+    }
+
+    private var menuOpciones: some View {
         Menu {
             channelMenu
         } label: {
@@ -602,25 +628,14 @@ struct ChatConversationView: View {
             peerId: store.interlocutorId,
             miembros: store.channelDetail?.members.map { $0.id },
             yoId: store.currentUserId,
-            supervisada: channel.supervised || channel.readOnly || store.channelDetail?.supervised == true
+            supervisada: channel.supervised || channel.readOnly || store.channelDetail?.supervised == true,
+            conCliente: store.channelDetail?.conCliente
+                ?? LlamadaTextos.conversacionConCliente(marcado: nil, slug: channel.slug)
         )
     }
 
     @ViewBuilder
     private var channelMenu: some View {
-        if llamadasActivas, !aQuienLlamar.isEmpty {
-            Button {
-                LlamadasCentro.shared.llamar(aQuienLlamar, video: false)
-            } label: {
-                Label("Llamar", systemImage: "phone")
-            }
-            Button {
-                LlamadasCentro.shared.llamar(aQuienLlamar, video: true)
-            } label: {
-                Label("Videollamada", systemImage: "video")
-            }
-            Divider()
-        }
         Button {
             store.toggleSearch()
         } label: {

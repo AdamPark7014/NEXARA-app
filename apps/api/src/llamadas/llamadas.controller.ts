@@ -28,6 +28,7 @@ import { ServicioPortalGuard } from '../servicios/servicio-portal.guard.js';
 import type { SesionPortal } from '../servicios/servicios-portal.service.js';
 import { LlamadasService, type Actor } from './llamadas.service.js';
 import { ResumenClienteService } from './resumen-cliente.service.js';
+import { InvitarClienteService } from './invitar-cliente.service.js';
 
 type MulterFile = { originalname: string; mimetype: string; size: number; buffer: Buffer };
 
@@ -38,7 +39,34 @@ export class LlamadasController {
   constructor(
     private readonly llamadas: LlamadasService,
     private readonly resumen: ResumenClienteService,
+    private readonly invitar: InvitarClienteService,
   ) {}
+
+  /** «Invitar cliente»: solo los que puede invitar quien pregunta (cuenta principal). Va antes de `:id`. */
+  @Get('clientes-invitables')
+  clientesInvitables(@CurrentUser() u: Actor, @CurrentCompanyId() companyId: number | null, @Query('q') q?: string) {
+    return this.invitar.invitables(u, requireCompanyId(companyId), q);
+  }
+
+  @Post('reuniones/:meetingId/clientes')
+  invitarClienteAReunion(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('meetingId', ParseIntPipe) meetingId: number,
+    @Body() body: { clienteId?: unknown },
+  ) {
+    return this.invitar.invitarAReunion(u, requireCompanyId(companyId), meetingId, body ?? {});
+  }
+
+  @Post(':id/clientes')
+  invitarClienteALlamada(
+    @CurrentUser() u: Actor,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { clienteId?: unknown },
+  ) {
+    return this.invitar.invitarALlamada(u, requireCompanyId(companyId), id, body ?? {});
+  }
 
   /** El resumen corto para el cliente: borrador desde la minuta; lo manda quien atendió, ya revisado. */
   @Get(':id/resumen-cliente')
@@ -207,12 +235,25 @@ export class LlamadasController {
 @Controller('servicios/portal/llamadas')
 @UseGuards(ServicioPortalGuard)
 export class LlamadasPortalController {
-  constructor(private readonly llamadas: LlamadasService) {}
+  constructor(
+    private readonly llamadas: LlamadasService,
+    private readonly invitar: InvitarClienteService,
+  ) {}
 
-  /** Si el portal muestra el botón. Va antes de `:id`. */
+  /** Si el portal muestra el botón, y las videollamadas de hoy a las que está invitado. Va antes de `:id`. */
   @Get('estado')
-  estadoPortal(@Req() req: { servicioPortal: SesionPortal }) {
-    return this.llamadas.estadoPortal(req.servicioPortal);
+  async estadoPortal(@Req() req: { servicioPortal: SesionPortal }) {
+    const [estado, invitaciones] = await Promise.all([
+      this.llamadas.estadoPortal(req.servicioPortal),
+      this.invitar.invitacionesPortal(req.servicioPortal),
+    ]);
+    return { ...estado, invitaciones };
+  }
+
+  /** «Entrar a la videollamada» desde el portal: pasa directo y recibe lo mismo que un invitado con link. */
+  @Post('invitaciones/:codigo/entrar')
+  entrarInvitacion(@Req() req: { servicioPortal: SesionPortal }, @Param('codigo') codigo: string) {
+    return this.invitar.entrarDesdePortal(req.servicioPortal, codigo);
   }
 
   @Post()

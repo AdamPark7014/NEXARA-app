@@ -25,6 +25,8 @@ export type Channel = {
   lastReadAt?: string | null;
   muted?: boolean;
   mutedUntil?: string | null;
+  /** Hay un cliente en la conversación (sala, prospectos o una cuenta de cliente): no se llama al grupo (18-12-2026). */
+  conCliente?: boolean;
   /** Vista por jerarquía (dueño / supervisor), no membresía propia */
   supervised?: boolean;
   readOnly?: boolean;

@@ -344,7 +344,9 @@ private struct EnCurso: View {
                 ElegirPersona(
                     modo: modo,
                     llamadaId: id,
-                    yaEstan: Set((l?.participantes ?? []).filter { $0.estado == "DENTRO" || $0.estado == "SONANDO" }.compactMap { $0.userId })
+                    yaEstan: Set((l?.participantes ?? []).filter { $0.estado == "DENTRO" || $0.estado == "SONANDO" }.compactMap { $0.userId }),
+                    // Al cliente se le invita con la llamada ya contestada (tiene su reunión y su enlace).
+                    conClientes: modo == .sumar && l?.estado == "EN_CURSO"
                 ) { elegir = nil }
                 .presentationDetents([.large])
             }
@@ -556,10 +558,15 @@ private struct ElegirPersona: View {
     let modo: ModoElegir
     let llamadaId: Int64
     let yaEstan: Set<Int64>
+    /// «Clientes · cuenta principal» al final: solo los que quien llama puede invitar (Adam, 18-12-2026).
+    var conClientes = false
     let cerrar: () -> Void
     @State private var colegas: [LlamadaColegaDto]?
+    @State private var clientes: [ClienteInvitableDto] = []
     @State private var buscar = ""
     @State private var elegido: LlamadaColegaDto?
+    @State private var cliente: ClienteInvitableDto?
+    @State private var invitado: String?
     @State private var nota = ""
     @State private var aviso: String?
     @State private var enviando = false
@@ -569,10 +576,11 @@ private struct ElegirPersona: View {
     var body: some View {
         NavigationStack {
             let grupos = LlamadaTextos.gruposColegas(colegas ?? [], buscar: buscar, excluir: yaEstan)
+            let clientesVisibles = conClientes ? LlamadaTextos.filtrarClientes(clientes, buscar: buscar) : []
             List {
                 if colegas == nil {
                     Text("Cargando…").foregroundStyle(Tono.tenue).listRowBackground(Tono.tarjeta)
-                } else if grupos.isEmpty {
+                } else if grupos.isEmpty && clientesVisibles.isEmpty {
                     Text(buscar.isEmpty ? "Todo el equipo ya está en la llamada." : "Nadie con ese nombre.")
                         .foregroundStyle(Tono.tenue)
                         .listRowBackground(Tono.tarjeta)
@@ -584,10 +592,17 @@ private struct ElegirPersona: View {
                         Etiqueta(texto: g.titulo)
                     }
                 }
+                if !clientesVisibles.isEmpty {
+                    Section {
+                        ForEach(clientesVisibles) { c in filaCliente(c) }
+                    } header: {
+                        Etiqueta(texto: "Clientes · cuenta principal")
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Tono.tinta)
-            .searchable(text: $buscar, placement: .navigationBarDrawer(displayMode: .always), prompt: "Buscar persona o área")
+            .searchable(text: $buscar, placement: .navigationBarDrawer(displayMode: .always), prompt: conClientes ? "Buscar persona, área o cliente" : "Buscar persona o área")
             .navigationTitle(modo == .sumar ? "Agregar a la llamada" : "Pasar llamada a…")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar", action: cerrar) } }
@@ -597,6 +612,7 @@ private struct ElegirPersona: View {
                     colegas = []
                     aviso = "No se pudo cargar al equipo."
                 }
+                if conClientes { clientes = await LlamadasRepository.shared.clientesInvitables() }
             }
         }
         .preferredColorScheme(.dark)
@@ -607,6 +623,7 @@ private struct ElegirPersona: View {
         let esEl = elegido?.id != nil && elegido?.id == c.id
         return Button {
             elegido = c
+            cliente = nil
         } label: {
             HStack(spacing: 12) {
                 Avatar(nombre: c.nombre ?? "", tam: 40)
@@ -643,12 +660,54 @@ private struct ElegirPersona: View {
         .accessibilityAddTraits(esEl ? .isSelected : [])
     }
 
+    private func filaCliente(_ c: ClienteInvitableDto) -> some View {
+        let esEl = cliente?.clienteId == c.clienteId
+        return Button {
+            cliente = c
+            elegido = nil
+            invitado = nil
+        } label: {
+            HStack(spacing: 12) {
+                Avatar(nombre: c.nombre ?? "", tam: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.nombre ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(Tono.texto).lineLimit(1)
+                    Text([c.contacto, LlamadaTextos.comoLlegaInvitacion(c)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.system(size: 12.5)).foregroundStyle(Tono.tenue).lineLimit(2)
+                }
+                Spacer(minLength: 8)
+                if esEl {
+                    Text("Elegido")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Tono.hablaTexto)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Tono.habla.opacity(0.16), in: Capsule())
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(esEl ? Tono.habla.opacity(0.10) : Tono.tarjeta)
+        .accessibilityIdentifier("cliente-fila")
+        .accessibilityAddTraits(esEl ? .isSelected : [])
+    }
+
     private var panel: some View {
         VStack(spacing: 10) {
             if let aviso {
                 Text(aviso).font(.footnote).foregroundStyle(Tono.coral).frame(maxWidth: .infinity, alignment: .leading)
             }
-            if modo == .pasar {
+            if let cliente {
+                if let invitado {
+                    Text("\(invitado) Entra en cuanto lo abra, sin sala de espera desde su portal.")
+                        .font(.footnote)
+                        .foregroundStyle(Tono.tenue)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    principal("Listo", habilitado: true) { cerrar() }
+                } else {
+                    principal(enviando ? "Invitando…" : "Invitar a \(cliente.nombre ?? "este cliente")", habilitado: !enviando) { invitar() }
+                }
+            } else if modo == .pasar {
                 TextField("Nota para quien recibe (opcional)", text: $nota)
                     .foregroundStyle(Tono.texto)
                     .padding(.horizontal, 14)
@@ -684,16 +743,29 @@ private struct ElegirPersona: View {
         .overlay(alignment: .top) { Rectangle().fill(Tono.linea).frame(height: 1) }
     }
 
-    private func principal(_ texto: String, accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
+    private func principal(_ texto: String, habilitado: Bool? = nil, accion: @escaping () -> Void) -> some View {
+        let activo = habilitado ?? (elegido != nil && !enviando)
+        return Button(action: accion) {
             Text(texto)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Tono.claroTexto)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Tono.claro.opacity(elegido == nil ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Tono.claro.opacity(activo ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(Presion())
-        .disabled(elegido == nil || enviando)
+        .disabled(!activo)
+    }
+
+    private func invitar() {
+        guard let c = cliente else { return }
+        enviando = true
+        aviso = nil
+        Task {
+            do {
+                invitado = LlamadaTextos.avisoDeInvitacion(try await LlamadasRepository.shared.invitarCliente(llamadaId, clienteId: c.clienteId))
+            } catch { aviso = LlamadaTextos.error(error) }
+            enviando = false
+        }
     }
 
     private func sumar() {

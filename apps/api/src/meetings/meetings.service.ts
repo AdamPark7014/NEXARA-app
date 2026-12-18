@@ -19,7 +19,7 @@ import {
 } from './meeting-rhythm.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
-import { leerInvitados, normalizarInvitados } from './invitados-externos.js';
+import { conservarClientes, leerInvitados, normalizarInvitados } from './invitados-externos.js';
 import { SELECT_VISIBILIDAD, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
 
 const USER_BRIEF = { select: { id: true, nombre: true, email: true } };
@@ -113,7 +113,8 @@ export class MeetingsService {
   async setInvitados(id: number, entrada: unknown, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     await this.loadMeeting(id, tenantId);
-    const invitados = normalizarInvitados(entrada);
+    const antes = await this.prisma.operationalMeeting.findUnique({ where: { id }, select: { invitadosExternos: true } });
+    const invitados = conservarClientes(normalizarInvitados(entrada), leerInvitados(antes?.invitadosExternos));
     await this.prisma.operationalMeeting.update({ where: { id }, data: { invitadosExternos: invitados } });
     return invitados;
   }
