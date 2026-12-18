@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **18-12-2026 22:15 México (04:15 UTC) · iOS (hilo «Llevar la app iOS a 10»)**: 1.5.4 (22) en revisión de Apple (solo iPhone). Paridad del barrido por perfil: Tere sin Viáticos propios (`permitePorRol`), Nómina sin «Lista de pagos» sin `contabilidad.view` (`NominaRules`), segunda línea de las filas de Actividades en 2 renglones. No aplican en iOS: margen «Confidencial» de Proyectos (la app no lee `costos/proyectos`) y el atajo «En obra» (el Inicio iOS no tiene atajos por vertiente). Menú de contadora/Tere/Liz llega por `me/navigation`.
 - **17-12 22:20 México / 18-12 04:20 UTC (claude-code, nube, hilo «Continuar el proyecto Nexara desde Chrome») — Revisión por perfil a 960 px: texto cortado y módulos que se ofrecían y luego decían «sin permiso». En main, SIN desplegar, sin migraciones.**
   Adam (03:19 UTC, captura de «Asignar con IA»): «Cuidas estas cosas… aquí se corta». Barrido automático (`perfil.js`: cada liga del Inicio de 11 perfiles locales, texto cortado y avisos) y capturas.
   - Texto cortado: `12eeb88` campo de «Asignar con IA» crece con el texto; `d8d34a3` organigrama (puesto en 2 renglones, «Sin jefe» sin taparlo); `049952f` tabla de Proyectos cabe a 960; `7acf7a2` Actividades: la segunda línea baja a 2 renglones; `16afc6c` Viáticos: motivo en 2 renglones y etapas centradas.

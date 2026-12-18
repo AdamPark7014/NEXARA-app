@@ -34,3 +34,18 @@ final class ComidasDecideTests: XCTestCase {
         XCTAssertTrue(t.subtitulo.hasSuffix("Aprueba o rechaza las que fueron fuera de su horario."))
     }
 }
+
+/// Barrido por perfil del 18-12 (API 7adeb41, c1102bb): Tere sin viáticos propios; Nómina sin lista para RH.
+final class TereMenuYNominaTests: XCTestCase {
+    func testTereSinViaticosPropios() {
+        XCTAssertFalse(CoreNavigation.permitePorRol(.viaticos, esDireccion: false, esRh: true))
+        XCTAssertTrue(CoreNavigation.permitePorRol(.viaticos, esDireccion: false, esRh: false))
+        XCTAssertTrue(CoreNavigation.permitePorRol(.pagosEmpleados, esDireccion: false, esRh: true))
+    }
+
+    func testNominaSinContabilidadSoloControlSemanal() {
+        XCTAssertFalse(NominaRules.vePagos(permisos: ["hr.manage"], isSuperAdmin: false, demo: false))
+        XCTAssertTrue(NominaRules.vePagos(permisos: ["contabilidad.view"], isSuperAdmin: false, demo: false))
+        XCTAssertTrue(NominaRules.vePagos(permisos: [], isSuperAdmin: true, demo: false))
+    }
+}

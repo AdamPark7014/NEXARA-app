@@ -6,20 +6,36 @@ import SwiftUI
 /// cabecera fija (barra + segmentado); lo demás se desplaza con la lista.
 struct PagosEmpleadosConSemana: View {
     @State private var vista = 0
+    @ObservedObject private var session = SessionStore.shared
 
     var body: some View {
+        let vePagos = NominaRules.vePagos(
+            permisos: session.currentUser?.permissions ?? [],
+            isSuperAdmin: session.currentUser?.isSuperAdmin ?? false,
+            demo: DemoMode.isActive
+        )
         VStack(spacing: 0) {
-            NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, NxSpacing.listGap)
-                .padding(.bottom, NxSpacing.xs)
-            if vista == 0 {
+            if vePagos {
+                NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, NxSpacing.listGap)
+                    .padding(.bottom, NxSpacing.xs)
+            }
+            if vista == 0 || !vePagos {
                 PagoSemanalView()
             } else {
                 PagosEmpleadosView()
             }
         }
         .nxScreenBackground()
+    }
+}
+
+/// Quién ve la «Lista de pagos» (web `pestanasDeNomina`, c1102bb): sin `contabilidad.view` el API responde 403, así
+/// que RH (Tere) solo ve el control semanal y la lista ni se pide.
+enum NominaRules {
+    static func vePagos(permisos: [String], isSuperAdmin: Bool, demo: Bool) -> Bool {
+        demo || isSuperAdmin || permisos.contains("contabilidad.view")
     }
 }
 

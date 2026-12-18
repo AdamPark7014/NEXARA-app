@@ -312,6 +312,8 @@ enum CoreNavigation {
     /// y al modo demostración, nunca se les enseña.
     static func permitePorRol(_ modulo: CoreExtraModule, esDireccion: Bool, esRh: Bool = false) -> Bool {
         if modulo == .control { return false }
+        // Tere (rh) no hace salidas propias: sin Viáticos aunque sea «para todo el personal» (API 7adeb41).
+        if modulo == .viaticos, esRh, !esDireccion { return false }
         return modulo != .pagosEmpleados || esDireccion || esRh
     }
 

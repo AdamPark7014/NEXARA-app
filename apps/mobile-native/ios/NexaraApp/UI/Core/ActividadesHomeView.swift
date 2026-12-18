@@ -453,7 +453,7 @@ private struct PorRevisarRow: View {
                 Text(EnEsperaRevision.detalle(r))
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text("Revisar")
@@ -509,7 +509,7 @@ private struct AsignadaPorMiRow: View {
                     Text(secundaria)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 // Un chip de estado («Sin iniciar» si aún no empieza) y, solo si hay alerta, la luz.
                 ActividadesFlow(horizontal: 6, vertical: 6) {
@@ -806,7 +806,7 @@ private struct PersonBoardCard: View {
                     Text(lugar)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
                 ForEach(Array(lineasContexto.enumerated()), id: \.offset) { indice, linea in
