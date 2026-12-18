@@ -94,6 +94,7 @@
 .etapas {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--ui-s2);
 }
 
@@ -254,11 +255,14 @@
 }
 
 .motivo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .monto {

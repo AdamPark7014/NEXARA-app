@@ -253,7 +253,7 @@ function Renglon(p: {
           {f.rubro}
           {f.foraneo ? " · foráneo" : ""}
         </span>
-        {f.motivo ? <span className={styles.motivo}>{f.motivo}</span> : null}
+        {f.motivo ? <span className={styles.motivo} title={f.motivo}>{f.motivo}</span> : null}
       </div>
       <div className={styles.monto}>
         <span>{dinero(f.monto)}</span>

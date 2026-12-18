@@ -106,3 +106,21 @@ describe("Viáticos y gastos operativos", () => {
     await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo));
   });
 });
+
+/**
+ * Adam, 18-12-2026: «Cuidas estas cosas… aquí se corta». A 960 px el motivo del viático («Combustible Puebla →
+ * Amozoc, servicio en Planta…») se cortaba en un renglón, y las etapas sin cifra quedaban altas con el texto pegado
+ * arriba. El motivo baja hasta dos renglones y cada etapa centra su texto.
+ */
+describe("viáticos a 960 px sin texto cortado", () => {
+  it("el motivo baja hasta dos renglones y las etapas centran su texto", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const hoja = readFileSync(join(__dirname, "gestion-viaticos.module.css"), "utf8");
+    const motivo = /^\.motivo \{([^}]*)\}/m.exec(hoja)?.[1] ?? "";
+    expect(motivo).not.toMatch(/white-space:\s*nowrap/);
+    expect(motivo).toMatch(/-webkit-line-clamp:\s*2/);
+    const etapas = /^\.etapas \{([^}]*)\}/m.exec(hoja)?.[1] ?? "";
+    expect(etapas).toMatch(/align-items:\s*(center|flex-start|start)/);
+  });
+});
