@@ -99,6 +99,8 @@ data class ViaticoDto(
     val approvalStep: Int? = null,
     /** Rastro JSON de quién aprobó (`[{action, userName}]`); se lee tolerante en `ViaticoCadenaRules`. */
     val approvalTrail: Any? = null,
+    /** Tope de la política (18-12-2026): 80 la comida por día, 600 el hotel por noche; null en lo demás. */
+    val topePorUnidad: Double? = null,
 ) {
     /** Lo entregado: lo autorizado si ya lo hay; si no, lo solicitado. */
     fun montoVigente(): Double = montoAprobado ?: montoSolicitado ?: 0.0

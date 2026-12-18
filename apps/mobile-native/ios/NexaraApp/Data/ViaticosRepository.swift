@@ -171,13 +171,15 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var usuario: ViaticoPersonaRef?
     var repartos: [ViaticoReparto] = []
     var liquidacion: ViaticoLiquidacion?
+    /// Tope de la política (18-12-2026): 80 la comida por día, 600 el hotel por noche; nil en lo demás.
+    var topePorUnidad: Double?
 
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, estatus, categoria, motivo
         case montoSolicitado, montoAprobado, montoComprobado
         case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
         case approvalStep, approvalTrail
-        case actividadId, actividad, usuario, repartos, liquidacion
+        case actividadId, actividad, usuario, repartos, liquidacion, topePorUnidad
     }
 
     init(from decoder: Decoder) throws {
@@ -204,6 +206,14 @@ struct Viatico: Decodable, Identifiable, Hashable {
         usuario = try? c.decode(ViaticoPersonaRef.self, forKey: .usuario)
         repartos = (try? c.decode([ViaticoReparto].self, forKey: .repartos)) ?? []
         liquidacion = try? c.decode(ViaticoLiquidacion.self, forKey: .liquidacion)
+        topePorUnidad = try? c.decode(Double.self, forKey: .topePorUnidad)
+    }
+
+    /// «Tope · $600.00 por noche» (hospedaje) o «… por día», como la web; nil sin tope o con una API anterior.
+    var textoTope: String? {
+        guard let topePorUnidad, !categoria.isEmpty else { return nil }
+        let unidad = categoria.caseInsensitiveCompare("HOSPEDAJE") == .orderedSame ? "por noche" : "por día"
+        return "Tope · \(Dinero.pesos(Dinero.deApi(topePorUnidad))) \(unidad)"
     }
 
     // MARK: Estado

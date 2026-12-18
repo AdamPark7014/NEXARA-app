@@ -255,6 +255,14 @@ private fun Encabezado(viatico: ViaticoDto) {
     }
 }
 
+/** «Tope · $600.00 por noche» (hospedaje) o «… por día»; null si la categoría no tiene tope o la API es vieja. */
+internal fun textoTope(viatico: ViaticoDto): String? {
+    val tope = viatico.topePorUnidad ?: return null
+    if (viatico.categoria.isNullOrBlank()) return null
+    val unidad = if (viatico.categoria.equals("HOSPEDAJE", ignoreCase = true)) "por noche" else "por día"
+    return "Tope · ${Dinero.pesos(Dinero.deApi(tope))} $unidad"
+}
+
 /** Solicitado, autorizado, comprobado y el saldo, con lo que falta dicho en una línea. */
 @Composable
 private fun BloqueImportes(viatico: ViaticoDto) {
@@ -280,6 +288,9 @@ private fun BloqueImportes(viatico: ViaticoDto) {
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.WarningText,
                 )
+            }
+            textoTope(viatico)?.let { tope ->
+                Text(tope, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
             HorizontalDivider()
             ParDeImportes(
@@ -579,6 +590,10 @@ private fun HojaDecision(
             )
             viatico.motivo?.trim()?.takeIf { it.isNotEmpty() }?.let { motivo ->
                 Text(motivo, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+            }
+            // Como la web: quien autoriza ve el tope de la política junto al monto pedido.
+            textoTope(viatico)?.let { tope ->
+                Text(tope, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
             CampoImporte(
                 valor = recorte,

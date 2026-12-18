@@ -197,6 +197,11 @@ struct ViaticoDetalleView: View {
                         .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let tope = viatico.textoTope {
+                    Text(tope)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
                 Rectangle().fill(NxColors.border).frame(height: 1)
                 ParDeImportes(
                     izquierda: "Comprobado",
@@ -535,6 +540,12 @@ struct HojaDecisionViatico: View {
                             .font(NxType.bodyMedium)
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // Como la web: quien autoriza ve el tope de la política junto al monto pedido.
+                    if let tope = viatico.textoTope {
+                        Text(tope)
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.fg)
                     }
                 }
 
