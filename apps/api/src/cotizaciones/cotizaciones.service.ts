@@ -67,6 +67,7 @@ import {
 } from './cotizacion-totals.js';
 import { CtPurchaseOrderService } from '../smart-quote/orders/ct-purchase-order.service.js';
 import { CotizacionesCoreService } from './cotizaciones-core.service.js';
+import { ActividadDeCotizacionService } from './actividad-de-cotizacion.js';
 import {
   ESTADO,
   ETIQUETA_ESTADO,
@@ -168,6 +169,8 @@ export class CotizacionesService {
     @Optional() private readonly reglasNuevas?: ReglasNuevasService,
     /** Parámetros › Cotizaciones (desde qué diferencia se avisa del costo). Sin él, o si falla, el 3 % de fábrica. */
     @Optional() private readonly parametros?: ParametrosService,
+    /** Toda cotización es una actividad (Adam, 18-12-2026). Sin él, como antes. */
+    @Optional() private readonly actividadDeCotizacion?: ActividadDeCotizacionService,
   ) {}
 
   /** Desde qué diferencia contra CT avisa esta empresa, como fracción. */
@@ -359,6 +362,8 @@ export class CotizacionesService {
     let clientAddress = dto.clientAddress?.trim() || null;
 
     const resolvedCompanyId = await resolveRequiredCompanyId(this.db, companyId);
+    // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
+    if (dto.activityId) await this.actividadDeCotizacion?.exigirIniciada(Number(dto.activityId), resolvedCompanyId);
 
     if (opportunityId) {
       const opportunity = await this.db.salesOpportunity.findFirst({
@@ -490,6 +495,11 @@ export class CotizacionesService {
       await this.ligarActividad(created.id, Number(dto.activityId), resolvedCompanyId).catch((error) => {
         console.error('No se pudo ligar la actividad a la cotización:', error);
       });
+      // La actividad va a la parte de su cliente si todavía no vive en ninguna.
+      await this.actividadDeCotizacion?.ubicar(created.id).catch(() => undefined);
+    } else if (createdById) {
+      // Sin actividad de origen, la cotización crea la suya (Adam, 18-12-2026: «siempre tiene que ser una actividad»).
+      await this.actividadDeCotizacion?.crearParaCotizacion(created, createdById);
     }
 
     if (opportunityId && createdById) {
@@ -2248,6 +2258,8 @@ export class CotizacionesService {
     });
 
     void this.sincronizarActividad(updated.id, updated.status).catch(() => undefined);
+    // «Si el cliente no aprueba la cotización, ese cliente se archiva» (Adam, 18-12-2026), si no tiene más trabajo.
+    void this.actividadDeCotizacion?.archivarClienteSiRechazo(updated.id).catch(() => undefined);
     void this.core
       .avisar({
         cotizacionId: updated.id,

@@ -41,6 +41,7 @@ function armar(
   o: {
     evidence?: Record<string, unknown>;
     activity?: Record<string, unknown>;
+    cotizacion?: Record<string, unknown> | null;
     asignacion?: Record<string, unknown> | null;
     modo?: Modo;
     sinReglas?: boolean;
@@ -115,6 +116,7 @@ function armar(
       update: jest.fn(async ({ data }: any) => data),
     },
     user: { findUnique: jest.fn().mockResolvedValue({ id: 3, nombre: 'Antonio', managerId: null }) },
+    cotizacion: { findUnique: jest.fn().mockResolvedValue(o.cotizacion ?? null) },
     $transaction: jest.fn(async (fn: any) => fn(prisma)),
   };
 
@@ -559,6 +561,28 @@ describe('(9) formulario repetido', () => {
     const out = await c.service.completeServiceSheetForm(7, 3, datos, 1);
     expect(out.status).toBe('EXIT_PHOTO');
     expect(c.reglas.decidir).not.toHaveBeenCalled();
+  });
+
+  // Adam, 18-12-2026: «la evidencia de esa actividad, si es una cotización, debe de ser hacer la cotización y enviársela».
+  it('actividad de cotización sin enviar: no se llena a mano, pide terminarla y enviarla', async () => {
+    const c = armar({
+      activity: { coreKind: 'comercial', cotizacionId: 500 },
+      cotizacion: { id: 500, quoteNumber: 'NEX-0007', status: 'DRAFT', sentAt: null },
+      evidence: { status: 'SERVICE_SHEET_DATA' },
+    });
+    await expect(c.service.completeServiceSheetForm(7, 3, datos, 1)).rejects.toThrow(/La evidencia de esta actividad es la cotización/);
+    expect(c.evidence.status).toBe('SERVICE_SHEET_DATA');
+  });
+
+  it('actividad de cotización ya enviada: el paso queda hecho con la cotización', async () => {
+    const c = armar({
+      activity: { coreKind: 'comercial', cotizacionId: 500 },
+      cotizacion: { id: 500, quoteNumber: 'NEX-0007', status: 'SENT', sentAt: SUBIDA },
+      evidence: { status: 'SERVICE_SHEET_DATA' },
+    });
+    const out = await c.service.completeServiceSheetForm(7, 3, datos, 1);
+    expect(out.status).toBe('EXIT_PHOTO');
+    expect(out.serviceSheetData).toMatchObject({ tipo: 'cotizacion', cotizacionId: 500, folio: 'NEX-0007' });
   });
 });
 

@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { CotizacionesService } from './cotizaciones.service.js';
+import { ActividadDeCotizacionController, ActividadDeCotizacionService } from './actividad-de-cotizacion.js';
 import { DestinoCotizacionController, DestinoCotizacionService } from './destino-cotizacion.service.js';
 import { CotizacionesCoreService } from './cotizaciones-core.service.js';
 import { CotizacionesController } from './cotizaciones.controller.js';
@@ -29,8 +30,8 @@ import { NasExportGuard } from '../common/nas-export.guard.js';
     AiModule,
   ],
   // Las rutas literales (public, exportables) van antes que `cotizaciones/:id`.
-  controllers: [CotizacionesPublicasController, ExportablesNasController, CotizacionesController, DestinoCotizacionController],
-  providers: [DestinoCotizacionService, CotizacionesService, CotizacionesCoreService, CotizarFraseService, RedactarTextosService, SeguimientoCotizacionService, ExportablesNasService, NasExportGuard],
+  controllers: [ActividadDeCotizacionController, CotizacionesPublicasController, ExportablesNasController, CotizacionesController, DestinoCotizacionController],
+  providers: [ActividadDeCotizacionService, DestinoCotizacionService, CotizacionesService, CotizacionesCoreService, CotizarFraseService, RedactarTextosService, SeguimientoCotizacionService, ExportablesNasService, NasExportGuard],
   exports: [CotizacionesService, CotizacionesCoreService],
 })
 export class CotizacionesModule {}

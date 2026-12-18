@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, HttpCode, Injectable, NotFoundException, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, HttpCode, Injectable, NotFoundException, Optional, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
@@ -8,10 +8,15 @@ import { PERMISSIONS } from '../common/permissions.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { limpiarDestino, type DestinoEntrada } from './destino-cotizacion.js';
+import { ActividadDeCotizacionService } from './actividad-de-cotizacion.js';
 
 @Injectable()
 export class DestinoCotizacionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Su actividad se va con ella (Adam, 18-12-2026). Sin él, como antes. */
+    @Optional() private readonly actividad?: ActividadDeCotizacionService,
+  ) {}
 
   /** Manda la cotización a su proyecto, cliente de servicio o cliente final; con `destino: null` la regresa. */
   async mandar(actor: Actor & { id: number }, companyId: number | null, id: number, cuerpo: DestinoEntrada) {
@@ -49,6 +54,7 @@ export class DestinoCotizacionService {
       where: { id },
       data: { ...d, destinoAt: d.destino ? new Date() : null, destinoPorId: d.destino ? actor.id : null },
     });
+    if (d.destino) await this.actividad?.moverConSuCotizacion(id).catch(() => 0);
     return { id, destino: d.destino, a };
   }
 }

@@ -51,8 +51,10 @@ import {
   evidenceProgressPct,
   evidenceStepsForKind,
   fotosAlCerrarPaso,
+  pasoCubiertoPorCotizacion,
   type EvidenceStep,
 } from './evidence-flow.helpers.js';
+import { MENSAJE_EVIDENCIA_COTIZACION, cotizacionYaEnviada } from '../../cotizaciones/actividad-de-cotizacion.js';
 import { leerRevisores } from '../../me/revision-evidencias.js';
 import { ETIQUETA_PRIORIDAD, etiquetaDe } from '../../common/excel/etiquetas.js';
 import { generarReporteHistorialEvidencias, type FilaDeHistorial } from './reporte-historial-evidencias-pdf.js';
@@ -539,10 +541,29 @@ export class ActivityEvidenceService {
         evidencePhotoRequired: true,
         responsableId: true,
         indicaciones: true,
+        cotizacionId: true,
       },
     });
     assertCompanyAccess(activity, tenantId, 'Actividad');
     return activity!;
+  }
+
+  /**
+   * Actividad de cotización (Adam, 18-12-2026: «la evidencia de esa actividad debe de ser hacer la cotización y
+   * enviársela al cliente»): si su cotización ya salió, el paso de hoja queda cubierto con ella; si no, null.
+   */
+  private async hojaCubiertaPorCotizacion(activity: { coreKind?: string | null; cotizacionId?: number | null }) {
+    if (!activity.cotizacionId || !pasoCubiertoPorCotizacion(activity.coreKind)) return null;
+    const c = await this.prisma.cotizacion.findUnique({
+      where: { id: activity.cotizacionId },
+      select: { id: true, quoteNumber: true, status: true, sentAt: true },
+    });
+    if (!c || !cotizacionYaEnviada(c.status)) return null;
+    return {
+      serviceSheetData: { tipo: 'cotizacion', cotizacionId: c.id, folio: c.quoteNumber, enviadaAt: c.sentAt ?? new Date() } as Prisma.InputJsonValue,
+      serviceSheetCompletedAt: new Date(),
+      status: 'EXIT_PHOTO' as const,
+    };
   }
 
   /**
@@ -984,6 +1005,8 @@ export class ActivityEvidenceService {
         evidencePhotosUploadedAt: new Date(),
         ...(geo ? { evidencePhotosGeo: geo } : {}),
         status: nextEvidenceStep('EVIDENCE_PHOTOS', activity.coreKind),
+        // La cotización ya se envió: su paso de hoja está hecho y sigue la foto de salida.
+        ...((await this.hojaCubiertaPorCotizacion(activity)) ?? {}),
       },
     });
     this.avisarAvance({ activityId, actorId: userId, paso: 'evidencias', fotos: fotos.length });
@@ -1109,6 +1132,14 @@ export class ActivityEvidenceService {
 
     if (evidence.status !== 'SERVICE_SHEET_DATA') {
       throw new BadRequestException(rechazoPasoIncorrecto('SERVICE_SHEET_DATA', evidence.status));
+    }
+    if (activity.cotizacionId && pasoCubiertoPorCotizacion(activity.coreKind)) {
+      // Actividad de cotización: la hoja ES la cotización enviada, no un formulario.
+      const cubierta = await this.hojaCubiertaPorCotizacion(activity);
+      if (!cubierta) throw new BadRequestException(MENSAJE_EVIDENCIA_COTIZACION);
+      const hecha = await this.prisma.activityEvidence.update({ where: { id: evidence.id }, data: cubierta });
+      this.avisarAvance({ activityId, actorId: userId, paso: 'formulario' });
+      return hecha;
     }
 
     const updated = await this.prisma.activityEvidence.update({
