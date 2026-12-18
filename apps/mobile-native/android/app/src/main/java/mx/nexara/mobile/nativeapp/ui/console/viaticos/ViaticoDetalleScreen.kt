@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
@@ -237,6 +238,22 @@ private fun HojaPago(
     val monto = Dinero.deApi(viatico.montoVigente())
     var foto by remember { mutableStateOf<GeoPhoto?>(null) }
     var camara by remember { mutableStateOf(false) }
+    var errorGaleria by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    // La captura de la app del banco: casi siempre es así como llega el comprobante.
+    val galeria = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            alcance.launch {
+                errorGaleria = null
+                runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { comprobanteDeGaleria(context, uri) }
+                }.onSuccess { foto = it }.onFailure { errorGaleria = it.message ?: "No se pudo leer la imagen" }
+            }
+        }
+    }
 
     NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
         Column(
@@ -270,8 +287,22 @@ private fun HojaPago(
             ) {
                 Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(if (foto == null) "Foto de la transferencia" else "Tomar otra")
+                Text(if (foto == null) "Tomar foto" else "Tomar otra")
             }
+            MoreBotonContorno(
+                onClick = {
+                    galeria.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                },
+                enabled = !enviando,
+                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+            ) {
+                Text("Elegir captura de la galería")
+            }
+            errorGaleria?.let { NxErrorBlock(it) }
             if (error != null) NxErrorBlock(error)
             MoreBoton(
                 onClick = { foto?.let(onPagar) },

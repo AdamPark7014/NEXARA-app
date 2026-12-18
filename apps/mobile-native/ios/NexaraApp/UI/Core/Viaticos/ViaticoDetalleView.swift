@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// «Viático» (Android `ViaticoDetalleScreen`): cuánto se pidió, cuánto se
@@ -373,6 +374,7 @@ struct HojaPagoViatico: View {
     @Environment(\.dismiss) private var dismiss
     @State private var foto: CapturedGeoPhoto?
     @State private var camara = false
+    @State private var galeria: PhotosPickerItem?
     @State private var enviando = false
     @State private var error: String?
 
@@ -405,10 +407,23 @@ struct HojaPagoViatico: View {
                     onTomar: { camara = true }
                 )
 
+                // La captura de la app del banco: casi siempre es así como llega el comprobante.
+                PhotosPicker(selection: $galeria, matching: .images) {
+                    Label("Elegir captura de la galería", systemImage: "photo.on.rectangle")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .disabled(enviando)
+
                 if let error {
                     NxErrorBlock(message: error)
                 }
             }
+        }
+        .onChange(of: galeria) { _, item in
+            guard let item else { return }
+            Task { await cargarDeGaleria(item) }
         }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
@@ -423,6 +438,17 @@ struct HojaPagoViatico: View {
                 onCancel: { camara = false }
             )
         }
+    }
+
+    private func cargarDeGaleria(_ item: PhotosPickerItem) async {
+        defer { galeria = nil }
+        guard let data = try? await item.loadTransferable(type: Data.self), let imagen = UIImage(data: data),
+              let jpeg = CorePhotoProcessing.jpeg(from: imagen) else {
+            error = "No se pudo leer la imagen: usa una captura, JPG o PNG."
+            return
+        }
+        error = nil
+        foto = CapturedGeoPhoto(image: UIImage(data: jpeg) ?? imagen, jpeg: jpeg, coords: nil, capturedAt: Date())
     }
 
     private func pagar() {

@@ -2,6 +2,8 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **18-12 16:00 México / 22:00 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par») — «Marcar como pagado» en las apps también deja elegir la captura de la app del banco desde la galería. En main, SIN desplegar.**
+  - Android: `HojaPago` con «Elegir captura de la galería» (`PickVisualMedia.ImageOnly`) → `comprobanteDeGaleria` (`ComprobantePagoGaleria.kt`, comprime igual que la cámara). iOS: `HojaPagoViatico` con `PhotosPicker` → `CorePhotoProcessing.jpeg`. Sigue la opción de tomar foto. Android compila; iOS en CI.
 - **18-12 15:45 México / 21:45 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par») — Viáticos en las apps: los tickets los sube solo quien gastó y «Marcar como pagado» pide la evidencia de la transferencia. En main, SIN desplegar.**
   - Adam: «ellos tienen que subir los tickets… yo solo tengo que subir que se hizo la transferencia o el pago» (paridad de 3230b8a25 y de la mesa web).
   - «Comprobar con tickets»: `puedeComprobar` = (Aprobado o Pagado) y es mío; ya no a quien administra (Android `ViaticoDetalleUiState`, iOS `ViaticoDetalleView`).
