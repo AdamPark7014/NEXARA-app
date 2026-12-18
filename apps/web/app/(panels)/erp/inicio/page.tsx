@@ -21,12 +21,13 @@ import {
 import { listarProyectos } from "@/lib/proyectos-api";
 import { serviciosApi } from "@/lib/servicios-api";
 import { fetchTeamBoard } from "@/lib/team-board-api";
+import { resumenOperativo, type ResumenOperativo } from "@/lib/operativo-api";
 import { asistenciaDeHoy, veAsistenciaDelEquipo } from "@/lib/inicio-asistencia";
 import { listMyPendingApprovals } from "@/lib/workflow-api";
 import styles from "./inicio.module.css";
 
 /**
- * Inicio de cuadros (fila 1.3, maqueta «Inicio» aprobada por Adam el 16-12-2026): tres cuadros grandes con sus tres
+ * Inicio de cuadros (fila 1.3, maqueta «Inicio» aprobada por Adam el 16-12-2026): cuatro cuadros grandes (las cuatro áreas, 18-12-2026) con sus tres
  * cifras y cuatro atajos, lo que te toca decidir arriba y, debajo, los módulos de tu puesto. Es el menú de Core (no
  * hay barra lateral). Las cifras salen de las mismas llamadas que ya usa cada módulo; cada una falla sola y, si no
  * llega, su cuadro se queda sin números en vez de enseñar un cero que no es.
@@ -39,6 +40,8 @@ type Cifras = {
   servicios?: CifrasServicios | null;
   servicioGestiona?: boolean;
   operativo?: CifrasOperativo | null;
+  /** Clientes finales, ventas, tareas y prospectos de Operativo: cifras de Interna y Comercial. */
+  resumen?: ResumenOperativo | null;
   asistencia?: { presentes: number; total: number } | null;
   decidir?: number | null;
 };
@@ -64,8 +67,11 @@ function useCifras(
     if (claves.includes("servicios")) {
       void callado(serviciosApi.panel(token)).then((p) => poner({ servicios: cifrasDeServicios(p), servicioGestiona: p?.nivel === "gestion" }));
     }
-    if (claves.includes("operativo")) {
+    if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) {
       void callado(fetchTeamBoard(token)).then((b) => poner({ operativo: cifrasDeOperativo(b) }));
+    }
+    if (claves.includes("operativo") || claves.includes("comercial")) {
+      void callado(resumenOperativo(token)).then((r) => poner({ resumen: r }));
     }
     // La misma gente que Asistencias, sin contarse a sí mismo; solo para quien ve a su equipo ahí.
     if (conAsistencia && user) void callado(asistenciaDeHoy(token, user)).then((a) => poner({ asistencia: a }));
@@ -95,9 +101,16 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
   }
   if (clave === "operativo" && c.operativo) {
     return [
-      { valor: c.operativo.actividades, etiqueta: "actividades" },
-      { valor: c.operativo.porRevisar, etiqueta: "por revisar", tono: c.operativo.porRevisar ? "alerta" : undefined },
+      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas" },
+      { valor: c.operativo.porTipo.TRASLADO, etiqueta: "traslados" },
       { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined },
+    ];
+  }
+  if (clave === "comercial" && c.resumen) {
+    return [
+      { valor: c.resumen.clientesFinales, etiqueta: "clientes finales" },
+      { valor: c.resumen.comercialAbiertas, etiqueta: "ventas abiertas" },
+      { valor: c.resumen.prospectos ?? 0, etiqueta: "prospectos" },
     ];
   }
   return null;
@@ -105,9 +118,16 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
 
 function cifraDeAtajo(clave: CuadroDeVertiente["clave"], cifra: string | undefined, c: Cifras): number | null {
   if (!cifra) return null;
+  // «Actividades» de Proyectos y Servicios cuentan lo abierto del equipo de ese tipo.
+  if ((cifra === "PROYECTO" || cifra === "SERVICIO") && c.operativo) return c.operativo.porTipo[cifra] ?? null;
   if (clave === "proyectos" && c.proyectos) return (c.proyectos as Record<string, number>)[cifra] ?? null;
   if (clave === "servicios" && c.servicios) return (c.servicios as Record<string, number>)[cifra] ?? null;
-  if (clave === "operativo" && c.operativo) return (c.operativo.porTipo as Record<string, number>)[cifra] ?? null;
+  if (clave === "operativo" || clave === "comercial") {
+    const deTipo = c.operativo ? (c.operativo.porTipo as Record<string, number>)[cifra] : undefined;
+
+    const deResumen = c.resumen ? (c.resumen as Record<string, number | undefined>)[cifra] : undefined;
+    return deTipo ?? deResumen ?? null;
+  }
   return null;
 }
 

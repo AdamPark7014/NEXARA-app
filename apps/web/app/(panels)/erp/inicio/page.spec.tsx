@@ -6,6 +6,7 @@ import { MenuDeCuadrosContext, type MenuDeCuadros } from "@/components/app-shell
 const listarProyectos = vi.fn();
 const panel = vi.fn();
 const fetchTeamBoard = vi.fn();
+const resumenOperativo = vi.fn();
 const listMyPendingApprovals = vi.fn();
 const asistenciaDeHoy = vi.fn();
 let veAsistencia = true;
@@ -18,6 +19,7 @@ vi.mock("@/lib/inicio-asistencia", () => ({
 vi.mock("@/lib/proyectos-api", () => ({ listarProyectos: (...a: unknown[]) => listarProyectos(...a) }));
 vi.mock("@/lib/servicios-api", () => ({ serviciosApi: { panel: (...a: unknown[]) => panel(...a) } }));
 vi.mock("@/lib/team-board-api", () => ({ fetchTeamBoard: (...a: unknown[]) => fetchTeamBoard(...a) }));
+vi.mock("@/lib/operativo-api", () => ({ resumenOperativo: (...a: unknown[]) => resumenOperativo(...a) }));
 vi.mock("@/lib/workflow-api", () => ({ listMyPendingApprovals: (...a: unknown[]) => listMyPendingApprovals(...a) }));
 
 import InicioDeCuadros from "./page";
@@ -58,6 +60,7 @@ beforeEach(() => {
     ],
   });
   listMyPendingApprovals.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  resumenOperativo.mockResolvedValue({ comercialAbiertas: 4, tareasAbiertas: 7, clientesFinales: 12, prospectos: 3 });
 });
 
 describe("Inicio de cuadros con cifras (fila 1.3)", () => {
@@ -67,9 +70,14 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
     await waitFor(() => expect(within(proyectos).getByText("en obra").nextSibling?.textContent).toBe("2"));
     expect(within(proyectos).getByText("por cerrar").nextSibling?.textContent).toBe("1");
     expect(within(proyectos).getByText("en riesgo").nextSibling?.textContent).toBe("1");
+    // Las cuatro áreas (18-12-2026): Operativo cuenta solo lo interno; Comercial, sus clientes finales y ventas.
     const operativo = screen.getByRole("region", { name: "Operativo" });
-    await waitFor(() => expect(within(operativo).getByText("actividades").nextSibling?.textContent).toBe("2"));
+    await waitFor(() => expect(within(operativo).getByText("tareas").nextSibling?.textContent).toBe("7"));
+    expect(within(operativo).getByText("traslados").nextSibling?.textContent).toBe("1");
     expect(within(operativo).getByText("van tarde").nextSibling?.textContent).toBe("1");
+    const comercial = screen.getByRole("region", { name: "Comercial" });
+    await waitFor(() => expect(within(comercial).getByText("clientes finales").nextSibling?.textContent).toBe("12"));
+    expect(within(comercial).getByText("ventas abiertas").nextSibling?.textContent).toBe("4");
     const servicios = screen.getByRole("region", { name: "Servicios" });
     await waitFor(() => expect(within(servicios).getByText("anteriores").nextSibling?.textContent).toBe("2"));
   });
@@ -77,7 +85,9 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
   it("los atajos llevan a la pantalla ya filtrada", async () => {
     montar();
     const operativo = screen.getByRole("region", { name: "Operativo" });
-    expect(within(operativo).getByRole("link", { name: /Traslados/ }).getAttribute("href")).toBe("/erp/pizarra?vista=equipo&de=TRASLADO");
+    expect(within(operativo).getByRole("link", { name: /Traslados/ }).getAttribute("href")).toBe("/erp/operativo?vista=traslados");
+    expect(within(operativo).queryByRole("link", { name: /De proyectos/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Operativo/ }).getAttribute("href") ?? "").toContain("area=interna");
     const proyectos = screen.getByRole("region", { name: "Proyectos" });
     expect(within(proyectos).getByRole("link", { name: /Cotizaciones/ }).getAttribute("href")).toBe("/erp/cotizaciones");
     expect(within(proyectos).queryByRole("link", { name: /Ventas/ })).toBeNull();
@@ -103,7 +113,7 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
     listarProyectos.mockRejectedValue(new Error("caído"));
     montar();
     const operativo = screen.getByRole("region", { name: "Operativo" });
-    await waitFor(() => expect(within(operativo).getByText("actividades")).toBeTruthy());
+    await waitFor(() => expect(within(operativo).getByText("traslados")).toBeTruthy());
     expect(within(screen.getByRole("region", { name: "Proyectos" })).queryByText("en obra")).toBeNull();
   });
 

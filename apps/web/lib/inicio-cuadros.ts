@@ -12,25 +12,42 @@ export function esInicioDeCuadros(pathname: string | null | undefined): boolean 
   return (pathname ?? "").replace(/\/+$/, "") === INICIO_DE_CUADROS;
 }
 
+/** Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial. */
+export type ClaveVertiente = "proyectos" | "servicios" | "operativo" | "comercial";
+
 export type Vertiente = {
-  clave: "proyectos" | "servicios" | "operativo";
+  clave: ClaveVertiente;
   nombre: string;
   frase: string;
   tinta: TintaModulo;
   glifo: ShellIconName;
   /** Módulos que hoy abren esta vertiente; se usa el primero que la persona tenga. */
   destinos: readonly string[];
+  /** Lo que se agrega a la dirección de ese módulo para abrir el área (Interna y Comercial comparten módulo). */
+  consulta?: Readonly<Record<string, string>>;
 };
 
 /**
- * Las tres vertientes. Mientras llegan sus pantallas propias (olas 1 a 5 de la reestructura), cada una abre el módulo
- * que hoy guarda ese trabajo, y su frase dice lo que hay hoy, no lo que habrá.
+ * Las cuatro áreas (Adam, 18-12-2026): «son 4 puntos, no 3, es proyectos, servicios, comercial y operativo».
+ *  · Proyectos: obra, instalaciones, CCTV, planeación, cronología y cierre; sus actividades, traslados y cotizaciones.
+ *  · Servicios: clientes de servicio y sus sucursales; sus tickets, actividades, traslados y cotizaciones.
+ *  · Comercial: clientes que solo piden suministro de equipo; sus ventas, cotizaciones y traslados mínimos.
+ *  · Operativo (clave `operativo`, área `interna` del módulo): lo que no es de ningún cliente ni proyecto: tareas, traslados y lo administrativo.
+ * Comercial y Operativo abren el módulo Operativo en su área.
  */
 export const VERTIENTES: readonly Vertiente[] = [
-  { clave: "proyectos", nombre: "Proyectos", frase: "Obra, planeación y cierre", tinta: "proyectos", glifo: "folder", destinos: ["erp-proyectos"] },
-  { clave: "servicios", nombre: "Servicios", frase: "Clientes y sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios"] },
-  { clave: "operativo", nombre: "Operativo", frase: "Actividades y tareas", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"] },
+  { clave: "proyectos", nombre: "Proyectos", frase: "Obra, instalaciones, CCTV, planeación, cronología y cierre", tinta: "proyectos", glifo: "folder", destinos: ["erp-proyectos"] },
+  { clave: "servicios", nombre: "Servicios", frase: "Clientes de servicio y sus sucursales", tinta: "asistencia", glifo: "users", destinos: ["erp-servicios"] },
+  { clave: "comercial", nombre: "Comercial", frase: "Clientes que solo piden suministro de equipo", tinta: "clientes", glifo: "cart", destinos: ["erp-operativo", "erp-ventas"], consulta: { area: "comercial" } },
+  { clave: "operativo", nombre: "Operativo", frase: "Lo interno: tareas, traslados y lo administrativo, sin cliente", tinta: "almacen", glifo: "task", destinos: ["erp-operativo", "pizarra", "mis-actividades"], consulta: { area: "interna" } },
 ];
+
+/** La dirección del cuadro: la del módulo y, si es Operativo, el área que abre. */
+function urlDeVertiente(v: Vertiente, moduloId: string, url: string): string {
+  if (!v.consulta || moduloId !== "erp-operativo") return url;
+  const q = new URLSearchParams(v.consulta).toString();
+  return `${url}${url.includes("?") ? "&" : "?"}${q}`;
+}
 
 /** El tablero de antes se llamaba «Inicio»; ahora el inicio son los cuadros. */
 const ETIQUETA: Readonly<Record<string, string>> = { executive: "Resumen", dashboard: "Resumen" };
@@ -47,9 +64,9 @@ export function cuadrosDeVertiente<M extends { id: string; url: string }>(modulo
   const salida: CuadroDeVertiente[] = [];
   for (const v of VERTIENTES) {
     const id = v.destinos.find((d) => porId.has(d));
-    if (id) salida.push({ ...v, url: porId.get(id)!, moduloId: id });
+    if (id) salida.push({ ...v, url: urlDeVertiente(v, id, porId.get(id)!), moduloId: id });
   }
-  return salida.some((v) => v.clave !== "operativo") ? salida : [];
+  return salida.some((v) => v.clave === "proyectos" || v.clave === "servicios") ? salida : [];
 }
 
 /** Los módulos de abajo: todos los de la persona menos los que ya abre un cuadro grande. */

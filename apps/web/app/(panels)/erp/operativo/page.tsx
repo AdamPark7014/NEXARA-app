@@ -190,11 +190,11 @@ export default function OperativoPage() {
   return (
     <>
       <ModulePage
-        title={area === "comercial" ? "Comercial" : "Interna"}
+        title={area === "comercial" ? "Comercial" : "Operativo"}
         description={
           area === "comercial"
-            ? "Ventas a clientes finales, ligeros o pesados, y los prospectos que llegan"
-            : `${verActividades ? "Actividades, traslados" : "Traslados"} y tareas de la oficina: lo que no es de un proyecto ni de un servicio`
+            ? "Clientes que solo piden suministro de equipo: sus ventas, cotizaciones y prospectos"
+            : `${verActividades ? "Actividades, traslados" : "Traslados"} y tareas internas: lo que no es de ningún cliente ni proyecto`
         }
         meta={
           <Segmented<Area>
@@ -202,7 +202,7 @@ export default function OperativoPage() {
             value={area}
             onChange={cambiarArea}
             items={[
-              { id: "interna", label: "Interna" },
+              { id: "interna", label: "Operativo" },
               { id: "comercial", label: "Comercial" },
             ]}
           />
@@ -210,7 +210,7 @@ export default function OperativoPage() {
         primaryAction={accionPrincipal}
         tabs={
           <Tabs<Vista>
-            ariaLabel={area === "comercial" ? "Secciones de Comercial" : "Secciones de Interna"}
+            ariaLabel={area === "comercial" ? "Secciones de Comercial" : "Secciones de Operativo"}
             value={vista}
             onChange={cambiarVista}
             todasVisibles

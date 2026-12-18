@@ -105,7 +105,7 @@
   color: var(--ui-fg-3);
 }
 
-/* ── Tres cuadros grandes ─────────────────────────────────────────────── */
+/* ── Cuadros grandes (las cuatro áreas) ─────────────────────────────────────────────── */
 .vertientes,
 .cuadros {
   list-style: none;
@@ -121,6 +121,11 @@
 }
 
 .vertientes[data-n="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Las cuatro áreas: dos por renglón, cada cuadro con aire para sus cifras y atajos. */
+.vertientes[data-n="4"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -514,7 +519,8 @@
   }
 
   .vertientes,
-  .vertientes[data-n="2"] {
+  .vertientes[data-n="2"],
+  .vertientes[data-n="4"] {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     margin-bottom: 28px;
