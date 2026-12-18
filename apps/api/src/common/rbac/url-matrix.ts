@@ -863,7 +863,6 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/banking/**', scope: 'write' },
     { path: '/erp/contabilidad/**', scope: 'write' },
     { path: '/erp/contabilidad', scope: 'write' },
-    { path: '/erp/invoicing/**', scope: 'write' },
     { path: '/erp/finance/**', scope: 'approve' },
     { path: '/erp/procurement/**', scope: 'approve' },
     { path: '/erp/warehouse/**', scope: 'write' },
@@ -946,7 +945,6 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/finance/employee-payments/**', scope: 'write' },
     { path: '/erp/finance/prenomina/**', scope: 'write' },
     { path: '/erp/finance/prenomina', methods: ['GET'], scope: 'write' },
-    { path: '/erp/invoicing/**', scope: 'write' },
     { path: '/erp/procurement/**', scope: 'write' },
     { path: '/erp/warehouse/**', scope: 'write' },
     { path: '/erp/hr/attendance', scope: 'write' },
@@ -1665,6 +1663,9 @@ export const MESA_CONTABLE_POR_CORREO_URL_RULES: UrlRule[] = [
   { path: '/erp/banking', scope: 'write' },
   { path: '/erp/banking/**', scope: 'write' },
   { path: '/api/accounting/**', scope: 'write' },
+  // Facturas: «que lo tenga la contadora y ya» (Adam, 13-12-2026; 10.7).
+  { path: '/erp/invoicing', scope: 'write' },
+  { path: '/erp/invoicing/**', scope: 'write' },
 ];
 
 /** Igual que `checkUrlAccess`, contra una lista de reglas dada (concesiones por persona). */

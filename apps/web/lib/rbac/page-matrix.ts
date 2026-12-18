@@ -329,7 +329,6 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/contabilidad/**',
     // El detalle de una factura vive en `/erp/invoicing/:id`: sin el comodín se
     // abría el listado y no se podía entrar a ninguna.
-    '/erp/invoicing/**',
     '/erp/finance/**',
     '/erp/procurement/**',
     '/erp/warehouse',
@@ -396,7 +395,6 @@ export const PAGE_MATRIX: Record<RoleKey, PageRule[]> = {
     '/erp/finance/expenses',
     // Facturación es su función #1 en el organigrama (`docs/AREAS-VS-SISTEMA.md`
     // §2). El path desnudo dejaba abrir el listado pero ninguna factura.
-    '/erp/invoicing/**',
     // "Compras con Mayorista" y almacén, también función propia del área.
     '/erp/procurement/**',
     '/erp/warehouse/**',

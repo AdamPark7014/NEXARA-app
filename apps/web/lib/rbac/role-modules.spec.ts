@@ -548,7 +548,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'fines',
     'gestion-viaticos',
     'hr',
-    'invoicing',
     'kb',
     'kpis-equipo',
     'kpis-hr',
@@ -592,7 +591,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-videovigilancia',
     'expenses-admin',
     'gestion-viaticos',
-    'invoicing',
     'kpis-equipo',
     'lunch-breaks',
     'my-profile',
@@ -1123,10 +1121,8 @@ describe('el modulo se abre entero, no solo su listado', () => {
   // Un path sin `/**` deja ver la lista y bloquea el detalle: el usuario cree
   // que tiene el modulo hasta que hace clic en la primera fila.
   const LIST_AND_DETAIL: Array<[RoleKey, string]> = [
-    [ROLES.ADMINISTRATIVO, '/erp/invoicing'],
     [ROLES.ADMINISTRATIVO, '/erp/warehouse'],
     [ROLES.ADMINISTRATIVO, '/erp/procurement'],
-    [ROLES.COORD_ADMIN, '/erp/invoicing'],
     [ROLES.COORD_ADMIN, '/erp/procurement'],
     [ROLES.CONTABILIDAD, '/erp/invoicing'],
     [ROLES.CONTABILIDAD, '/crm/quotes'],
@@ -1175,9 +1171,11 @@ describe('el modulo se abre entero, no solo su listado', () => {
 describe('cada puesto llega a su objeto de trabajo', () => {
   // Casos reportados por el dueno del producto. Cada asercion nombra la funcion
   // documentada en `docs/AREAS-VS-SISTEMA.md` que la justifica.
-  it('administrativo factura: es su funcion #1 en el organigrama', () => {
-    expect(visibleModules(ROLES.ADMINISTRATIVO)).toContain('invoicing');
-    expect(canOpenPage(ROLES.ADMINISTRATIVO, '/erp/invoicing/42')).toBe(true);
+  it('facturas solo la contadora (Adam, 13-12-2026; 10.7): ni administrativo ni coord_admin', () => {
+    for (const rol of [ROLES.ADMINISTRATIVO, ROLES.COORD_ADMIN]) {
+      expect(visibleModules(rol)).not.toContain('invoicing');
+      expect(canOpenPage(rol, '/erp/invoicing/42')).toBe(false);
+    }
   });
 
   it('administrativo da seguimiento a clientes: leads, embudo y agenda', () => {

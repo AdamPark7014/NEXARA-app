@@ -27,7 +27,8 @@ export function canUsarNominaPorCorreo(email: string | null | undefined): boolea
 export function esRutaDeMesaPorCorreo(pathname: string): boolean {
   const limpio = String(pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
   if (/^\/erp\/contabilidad\/(pre-nomina|auditoria)(\/|$)/.test(limpio)) return false;
-  return /^\/erp\/(contabilidad|accounting|banking)(\/|$)/.test(limpio);
+  // Facturas solo la contadora (Adam, 13-12-2026; 10.7).
+  return /^\/erp\/(contabilidad|accounting|banking|invoicing)(\/|$)/.test(limpio);
 }
 
 export function esRutaDeNominaPorCorreo(pathname: string): boolean {
