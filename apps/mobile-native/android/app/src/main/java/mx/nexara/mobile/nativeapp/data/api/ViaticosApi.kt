@@ -101,6 +101,9 @@ data class ViaticoDto(
     val approvalTrail: Any? = null,
     /** Tope de la política (18-12-2026): 80 la comida por día, 600 el hotel por noche; null en lo demás. */
     val topePorUnidad: Double? = null,
+    /** `SOLICITUD` o `ASIGNACION`; con `asignadoPorId`, quien lo asignó no lo aprueba (18-12-2026). */
+    val origen: String? = null,
+    val asignadoPorId: Long? = null,
 ) {
     /** Lo entregado: lo autorizado si ya lo hay; si no, lo solicitado. */
     fun montoVigente(): Double = montoAprobado ?: montoSolicitado ?: 0.0

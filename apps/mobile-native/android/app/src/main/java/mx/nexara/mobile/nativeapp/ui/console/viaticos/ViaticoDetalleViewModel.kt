@@ -71,7 +71,15 @@ data class ViaticoDetalleUiState(
         get() {
             val v = viatico ?: return false
             return administraViaticos && !esMio && v.estaPendiente() &&
-                ViaticoFirmaRules.lePuedeTocar(rol, v.approvalStep, v.montoSolicitado)
+                ViaticoFirmaRules.lePuedeTocar(rol, v.approvalStep, v.montoSolicitado, v.origen, v.asignadoPorId, miUsuarioId)
+        }
+
+    /** Lo asignó quien mira (y no es dirección): en lugar del botón, «Lo autoriza dirección». */
+    val loAutorizaDireccion: Boolean
+        get() {
+            val v = viatico ?: return false
+            return administraViaticos && v.estaPendiente() &&
+                ViaticoFirmaRules.loAsigneYo(rol, v.origen, v.asignadoPorId, miUsuarioId)
         }
 
     /** Pagar es de contabilidad, no de quien solo administra viáticos (VI-07): `contabilidad.manage` y ya aprobado. */

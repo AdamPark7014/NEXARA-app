@@ -47,7 +47,18 @@ struct ViaticoDetalleView: View {
     private var puedeDecidir: Bool {
         guard let viatico else { return false }
         return administra && !esMio && viatico.estaPendiente
-            && ViaticoFirmaRules.lePuedeTocar(rol: ViaticoFirmaRules.miRol, paso: viatico.approvalStep, monto: viatico.montoSolicitado)
+            && ViaticoFirmaRules.lePuedeTocar(
+                rol: ViaticoFirmaRules.miRol, paso: viatico.approvalStep, monto: viatico.montoSolicitado,
+                origen: viatico.origen, asignadoPorId: viatico.asignadoPorId, miId: miId
+            )
+    }
+
+    /// Lo asignó quien mira (y no es dirección): en lugar del botón, «Lo autoriza dirección».
+    private var loAutorizaDireccion: Bool {
+        guard let viatico else { return false }
+        return administra && viatico.estaPendiente && ViaticoFirmaRules.loAsigneYo(
+            rol: ViaticoFirmaRules.miRol, origen: viatico.origen, asignadoPorId: viatico.asignadoPorId, miId: miId
+        )
     }
 
     /// Pagar genera la póliza: la API pide `contabilidad.manage` (no basta administrar viáticos).
@@ -293,6 +304,12 @@ struct ViaticoDetalleView: View {
     /// pagado es secundario.
     @ViewBuilder
     private var acciones: some View {
+        if loAutorizaDireccion {
+            Text(ViaticoFirmaRules.loAutorizaDireccion)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
         if puedeDecidir || puedeComprobar || puedePagar {
             VStack(spacing: 10) {
                 if puedeDecidir {

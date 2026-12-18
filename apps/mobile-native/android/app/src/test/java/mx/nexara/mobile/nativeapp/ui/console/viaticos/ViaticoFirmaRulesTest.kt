@@ -20,6 +20,21 @@ class ViaticoFirmaRulesTest {
     }
 
     @Test
+    fun quienAsignoNoApruebaYDireccionCierraDesdeElPrimerPaso() {
+        // Liz asignó (id 7): no lo aprueba; ve «Lo autoriza dirección».
+        assertFalse(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "ASIGNACION", 7L, 7L))
+        assertTrue(ViaticoFirmaRules.loAsigneYo("coord_admin", "ASIGNACION", 7L, 7L))
+        // Otro de administración sí lo revisa; lo pedido por la persona, como siempre.
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "ASIGNACION", 7L, 8L))
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "SOLICITUD", null, 7L))
+        // Dirección cierra lo asignado desde el paso 0, aunque lo haya asignado ella.
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 20_000.0, "ASIGNACION", 7L, 3L))
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 900.0, "ASIGNACION", 3L, 3L))
+        assertFalse(ViaticoFirmaRules.loAsigneYo("ceo", "ASIGNACION", 3L, 3L))
+        assertFalse(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 900.0, "SOLICITUD", null, 3L))
+    }
+
+    @Test
     fun elBotonSaleSoloCuandoLeToca() {
         fun estado(rol: String?, paso: Int?) = ViaticoDetalleUiState(
             viatico = ViaticoDto(id = 1, usuarioId = 5, estatus = "Pendiente", montoSolicitado = 1_200.0, approvalStep = paso),

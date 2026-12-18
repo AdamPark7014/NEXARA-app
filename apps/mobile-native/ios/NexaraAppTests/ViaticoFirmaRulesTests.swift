@@ -13,4 +13,14 @@ final class ViaticoFirmaRulesTests: XCTestCase {
         XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: "coord_admin", paso: 0, monto: 900))
         XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: nil, paso: 0, monto: 900))
     }
+
+    func testQuienAsignoNoApruebaYDireccionCierraDesdeElPrimerPaso() {
+        XCTAssertFalse(ViaticoFirmaRules.lePuedeTocar(rol: "coord_admin", paso: 0, monto: 900, origen: "ASIGNACION", asignadoPorId: 7, miId: 7))
+        XCTAssertTrue(ViaticoFirmaRules.loAsigneYo(rol: "coord_admin", origen: "ASIGNACION", asignadoPorId: 7, miId: 7))
+        XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: "coord_admin", paso: 0, monto: 900, origen: "ASIGNACION", asignadoPorId: 7, miId: 8))
+        XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: "ceo", paso: 0, monto: 20_000, origen: "ASIGNACION", asignadoPorId: 7, miId: 3))
+        XCTAssertTrue(ViaticoFirmaRules.lePuedeTocar(rol: "ceo", paso: 0, monto: 900, origen: "ASIGNACION", asignadoPorId: 3, miId: 3))
+        XCTAssertFalse(ViaticoFirmaRules.loAsigneYo(rol: "ceo", origen: "ASIGNACION", asignadoPorId: 3, miId: 3))
+        XCTAssertFalse(ViaticoFirmaRules.lePuedeTocar(rol: "ceo", paso: 0, monto: 900, origen: "SOLICITUD", asignadoPorId: nil, miId: 3))
+    }
 }

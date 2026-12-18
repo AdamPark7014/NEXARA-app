@@ -158,6 +158,9 @@ fun ViaticoDetalleScreen(
             }
 
             item {
+                if (state.loAutorizaDireccion) {
+                    Text(ViaticoFirmaRules.LO_AUTORIZA_DIRECCION, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+                }
                 Acciones(
                     puedeComprobar = state.puedeComprobar,
                     puedeDecidir = state.puedeDecidir,
