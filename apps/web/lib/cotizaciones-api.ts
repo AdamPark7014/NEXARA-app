@@ -359,6 +359,12 @@ async function cotFetch<T>(path: string, token: string, init?: RequestInit): Pro
   return payload as T;
 }
 
+/** Mis actividades de cotización sin cotización todavía (las iniciadas primero), para empezar desde una. */
+export type ActividadParaCotizar = { id: number; anNumber: string; titulo: string; estatus: string; iniciada: boolean };
+export function actividadesParaCotizar(token: string) {
+  return cotFetch<ActividadParaCotizar[]>("cotizaciones/para-cotizar", token);
+}
+
 export function listarCotizaciones(token: string, busqueda?: string) {
   const qs = busqueda?.trim() ? `?search=${encodeURIComponent(busqueda.trim())}` : "";
   return cotFetch<CotizacionRow[]>(`cotizaciones/core${qs}`, token);
