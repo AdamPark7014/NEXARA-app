@@ -28,7 +28,7 @@ struct ViaticoReparto: Decodable, Identifiable, Hashable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         actividadId = (try? c.decode(Int.self, forKey: .actividadId)) ?? 0
-        monto = (try? c.decode(Double.self, forKey: .monto)) ?? 0
+        monto = c.dineroFlexible(.monto) ?? 0
         nota = try? c.decode(String.self, forKey: .nota)
         actividad = try? c.decode(ViaticoActividadRef.self, forKey: .actividad)
     }
@@ -84,9 +84,9 @@ struct ViaticoLiquidacion: Decodable, Hashable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        entregado = (try? c.decode(Double.self, forKey: .entregado)) ?? 0
-        comprobado = try? c.decode(Double.self, forKey: .comprobado)
-        saldo = try? c.decode(Double.self, forKey: .saldo)
+        entregado = c.dineroFlexible(.entregado) ?? 0
+        comprobado = c.dineroFlexible(.comprobado)
+        saldo = c.dineroFlexible(.saldo)
         estadoRaw = (try? c.decode(String.self, forKey: .estadoRaw)) ?? ""
     }
 
@@ -192,9 +192,9 @@ struct Viatico: Decodable, Identifiable, Hashable {
         estatus = (try? c.decode(String.self, forKey: .estatus)) ?? ""
         categoria = (try? c.decode(String.self, forKey: .categoria)) ?? ""
         motivo = (try? c.decode(String.self, forKey: .motivo)) ?? ""
-        montoSolicitado = (try? c.decode(Double.self, forKey: .montoSolicitado)) ?? 0
-        montoAprobado = try? c.decode(Double.self, forKey: .montoAprobado)
-        montoComprobado = try? c.decode(Double.self, forKey: .montoComprobado)
+        montoSolicitado = c.dineroFlexible(.montoSolicitado) ?? 0
+        montoAprobado = c.dineroFlexible(.montoAprobado)
+        montoComprobado = c.dineroFlexible(.montoComprobado)
         fechaSolicitud = try? c.decode(String.self, forKey: .fechaSolicitud)
         fechaComprobacion = try? c.decode(String.self, forKey: .fechaComprobacion)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
@@ -209,7 +209,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         usuario = try? c.decode(ViaticoPersonaRef.self, forKey: .usuario)
         repartos = (try? c.decode([ViaticoReparto].self, forKey: .repartos)) ?? []
         liquidacion = try? c.decode(ViaticoLiquidacion.self, forKey: .liquidacion)
-        topePorUnidad = try? c.decode(Double.self, forKey: .topePorUnidad)
+        topePorUnidad = c.dineroFlexible(.topePorUnidad)
         origen = try? c.decode(String.self, forKey: .origen)
         asignadoPorId = try? c.decode(Int.self, forKey: .asignadoPorId)
     }
@@ -571,7 +571,7 @@ struct FilaMesa: Decodable, Identifiable, Hashable {
         accion = (try? c.decode(String.self, forKey: .accion)) ?? ""
         entidadId = (try? c.decode(Int.self, forKey: .entidadId)) ?? 0
         venceHoy = (try? c.decode(Bool.self, forKey: .venceHoy)) ?? false
-        monto = try? c.decode(Double.self, forKey: .monto)
+        monto = c.dineroFlexible(.monto)
         puedeRevisar = (try? c.decode(Bool.self, forKey: .puedeRevisar)) ?? false
     }
 }
@@ -610,11 +610,11 @@ struct SaldoViaticos: Decodable, Equatable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        paraGastar = (try? c.decode(Double.self, forKey: .paraGastar)) ?? 0
+        paraGastar = c.dineroFlexible(.paraGastar) ?? 0
         porComprobar = (try? c.decode(Int.self, forKey: .porComprobar)) ?? 0
-        porRecibir = (try? c.decode(Double.self, forKey: .porRecibir)) ?? 0
+        porRecibir = c.dineroFlexible(.porRecibir) ?? 0
         porRecibirCuantos = (try? c.decode(Int.self, forKey: .porRecibirCuantos)) ?? 0
-        porAprobar = (try? c.decode(Double.self, forKey: .porAprobar)) ?? 0
+        porAprobar = c.dineroFlexible(.porAprobar) ?? 0
         porAprobarCuantos = (try? c.decode(Int.self, forKey: .porAprobarCuantos)) ?? 0
     }
 
@@ -668,5 +668,24 @@ private struct ViaticoFirma: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         action = try? c.decode(String.self, forKey: .action)
         userName = try? c.decode(String.self, forKey: .userName)
+    }
+}
+
+/// Número o texto: Prisma `Decimal` puede salir como «1000.00» y un `decode(Double)` a secas lo volvía $0.00 en el
+/// iPhone (18-12-2026). Se aceptan los dos, para que un cambio de la API no vuelva a dejar los montos en cero.
+fileprivate extension KeyedDecodingContainer {
+    func dineroFlexible(_ key: Key) -> Double? {
+        if let d = try? decode(Double.self, forKey: key) { return d }
+        if let s = try? decode(String.self, forKey: key) { return ViaticoNumero.deTexto(s) }
+        return nil
+    }
+}
+
+/// Texto del servidor → número («1000.00», «1,000.50»). nil si no es número.
+enum ViaticoNumero {
+    static func deTexto(_ s: String) -> Double? {
+        let limpio = s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "")
+        guard !limpio.isEmpty, let d = Double(limpio), d.isFinite else { return nil }
+        return d
     }
 }

@@ -505,8 +505,20 @@ struct HojaDecisionViatico: View {
     let viatico: Viatico
     let onResuelto: (String) -> Void
 
+    init(viatico: Viatico, onResuelto: @escaping (String) -> Void) {
+        self.viatico = viatico
+        self.onResuelto = onResuelto
+        _recorte = State(initialValue: HojaDecisionViatico.montoInicial(viatico))
+    }
+
+    /// El monto asignado, listo para el campo («1000.00»); vacío si no hay monto.
+    static func montoInicial(_ viatico: Viatico) -> String {
+        viatico.solicitadoCentavos > 0 ? Dinero.textoApi(viatico.solicitadoCentavos) : ""
+    }
+
     @Environment(\.dismiss) private var dismiss
-    @State private var recorte = ""
+    /// Ya trae puesto lo asignado (Adam, 18-12-2026): solo se toca para recortar.
+    @State private var recorte: String
     @State private var nota = ""
     @State private var enviando = false
     @State private var error: String?
@@ -569,9 +581,9 @@ struct HojaDecisionViatico: View {
 
                 VStack(alignment: .leading, spacing: NxSpacing.m) {
                     CampoImporte(
-                        titulo: "Aprobar otra cantidad (opcional)",
+                        titulo: "Monto a aprobar",
                         crudo: $recorte,
-                        ayuda: "Vacío aprueba los \(Dinero.pesos(solicitado)) completos.",
+                        ayuda: "Ya trae lo asignado. Cámbialo solo si lo recortas.",
                         error: errorRecorte,
                         habilitado: !enviando
                     )

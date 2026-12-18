@@ -565,7 +565,8 @@ private fun HojaDecision(
     onRechazar: (nota: String?) -> Unit,
 ) {
     val solicitado = Dinero.deApi(viatico.montoSolicitado)
-    var recorte by remember { mutableStateOf("") }
+    // Ya trae puesto lo asignado (Adam, 18-12-2026): solo se toca para recortar.
+    var recorte by remember { mutableStateOf(montoInicial(viatico)) }
     var nota by remember { mutableStateOf("") }
 
     val centavosRecorte = Dinero.parsearCentavos(recorte)
@@ -601,9 +602,9 @@ private fun HojaDecision(
             CampoImporte(
                 valor = recorte,
                 onValorChange = { recorte = it },
-                label = "Aprobar otra cantidad (opcional)",
+                label = "Monto a aprobar",
                 error = errorRecorte,
-                ayuda = "Vacío aprueba los ${Dinero.pesos(solicitado)} completos.",
+                ayuda = "Ya trae lo asignado. Cámbialo solo si lo recortas.",
                 enabled = !enviando,
                 imeAction = ImeAction.Next,
             )
@@ -643,4 +644,10 @@ private fun HojaDecision(
             ) { Text("Rechazar", color = NxColors.DangerText) }
         }
     }
+}
+
+/** El monto asignado, listo para el campo de la hoja («1000.00»); vacío si no hay monto. */
+internal fun montoInicial(viatico: ViaticoDto): String {
+    val centavos = Dinero.deApi(viatico.montoSolicitado)
+    return if (centavos > 0L) Dinero.formatear(centavos).replace(",", "") else ""
 }
