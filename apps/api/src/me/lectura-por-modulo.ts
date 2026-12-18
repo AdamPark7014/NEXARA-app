@@ -59,6 +59,10 @@ export const LECTURA_POR_MODULO: LecturaDeModulo[] = [
     url: '/api/employee-payments/control-semanal',
     algunPermiso: [PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.CONTABILIDAD_MANAGE, PERMISSIONS.HR_MANAGE],
     fuente: 'ControlNominaController.consultar',
+    // Punto 7.10 (lista de Adam): «Contadora sin nómina». La dirección (y el superadmin) sí la ven.
+    regla: (q) =>
+      q.isSuperAdmin ||
+      !esContadora({ roleKey: q.roleKey, email: q.email ?? null, puesto: q.puesto ?? null, isSuperAdmin: false }),
   },
   {
     pagina: '/erp/hr',
@@ -102,12 +106,14 @@ export const LECTURA_POR_MODULO: LecturaDeModulo[] = [
     fuente: 'VehiclesController.listarFlotilla',
   },
   {
-    // `GestionViaticosService.bandeja`: la gestora (coord_admin), el CEO o la contadora.
+    // La pantalla lee el panel nuevo (`viatics/panel`): la gestora (coord_admin), el CEO o la contadora (que factura
+    // desde «Por facturar»).
     pagina: '/erp/gestion-viaticos',
     web: ['gestion-viaticos'],
     app: ['gestion-viaticos'],
-    url: '/api/gestion-viaticos/bandeja',
-    fuente: 'GestionViaticosController.bandeja',
+    url: '/api/viatics/panel',
+    algunPermiso: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.CONTABILIDAD_MANAGE],
+    fuente: 'PanelGastosController.ver',
     regla: (q) =>
       esGestora(q.roleKey, q.isSuperAdmin) ||
       esContadora({ roleKey: q.roleKey, email: q.email ?? null, puesto: q.puesto ?? null, isSuperAdmin: q.isSuperAdmin }),

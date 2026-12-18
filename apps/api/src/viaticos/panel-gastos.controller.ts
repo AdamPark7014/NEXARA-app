@@ -21,8 +21,9 @@ export class PanelGastosController {
     private readonly viaticos: ViaticosService,
   ) {}
 
+  /** La contadora también lo abre: factura desde «Por facturar» (sin ella la mesa le decía «No tienes permisos»). */
   @Get()
-  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.CONTABILIDAD_MANAGE] })
   ver(
     @CurrentCompanyId() companyId: number | null,
     @Query('destino') destino?: string,

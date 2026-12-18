@@ -7,6 +7,7 @@ import { FinesController } from '../fines/fines.controller.js';
 import { InvoicesController } from '../accounting/invoices.controller.js';
 import { ProyectosProfesionalController } from '../projects/proyectos-profesional.controller.js';
 import { GestionViaticosController } from '../gestion-viaticos/gestion-viaticos.controller.js';
+import { PanelGastosController } from '../viaticos/panel-gastos.controller.js';
 import { VehiclesController } from '../vehicles/vehicles.controller.js';
 import { ALL_ROLES, ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 import { listAllowedUrls } from '../common/rbac/url-matrix.js';
@@ -26,6 +27,7 @@ const CONTROLADORES: Record<string, any> = {
   InvoicesController,
   ProyectosProfesionalController,
   GestionViaticosController,
+  PanelGastosController,
   VehiclesController,
 };
 
@@ -92,7 +94,8 @@ describe('lectura por módulo: el menú solo enseña lo que se puede leer', () =
       puedeLeer(l, { roleKey, permisos: permisosDe(roleKey), isSuperAdmin: false, ...extra });
     expect(de(ROLES.COORD_ADMIN)).toBe(true);
     expect(de(ROLES.CONTABILIDAD)).toBe(true);
-    expect(de(ROLES.ADMINISTRATIVO, { puesto: 'Contadora general' })).toBe(true);
+    // El panel pide «contabilidad.manage»: un puesto de contadora sin ese permiso no lo abriría, así que no se ofrece.
+    expect(de(ROLES.ADMINISTRATIVO, { puesto: 'Contadora general' })).toBe(false);
     expect(de(ROLES.ADMINISTRATIVO)).toBe(false);
     expect(de(ROLES.DIR_ADMIN)).toBe(false);
   });
@@ -107,13 +110,28 @@ describe('lectura por módulo: el menú solo enseña lo que se puede leer', () =
     expect(ops.secciones).not.toContain('erp-vehiculos:flotilla');
   });
 
-  it('Contabilidad y Dirección sí los ven', () => {
+  // Punto 7.10 de la lista de Adam: «Contadora sin nómina» (pidió que la contadora nunca vea «Nómina y pagos»).
+  it('7.10: la contadora ya no ve Nómina; Dirección sí', () => {
+    const web = menuDe(ROLES.CONTABILIDAD).web;
+    for (const k of ['employee-payments', 'erp-pagos-empleados']) expect(web).not.toContain(k);
+    const nomina = LECTURA_POR_MODULO.find((x) => x.pagina === '/erp/finance/employee-payments')!;
+    const admin = ROLES.ADMINISTRATIVO;
+    expect(puedeLeer(nomina, { roleKey: admin, permisos: [...permisosDe(admin), 'contabilidad:view'], isSuperAdmin: false, puesto: 'Contadora general' })).toBe(false);
+    expect(puedeLeer(nomina, { roleKey: ROLES.CEO, permisos: permisosDe(ROLES.CEO), isSuperAdmin: false })).toBe(true);
+  });
+
+  it('Mesa de viáticos: la página lee el panel nuevo, y la contadora lo abre (antes caía en «No tienes permisos»)', () => {
+    const l = LECTURA_POR_MODULO.find((x) => x.pagina === '/erp/gestion-viaticos')!;
+    expect(l.url).toBe('/api/viatics/panel');
+  });
+
+  it('Contabilidad y Dirección ven Gastos; Dirección también Nómina', () => {
     for (const rol of [ROLES.CONTABILIDAD, ROLES.CEO]) {
       const web = menuDe(rol).web;
       // El CEO los recibe con las claves de Core (`erp-gastos`), Contabilidad con las de Finanzas: cualquiera vale.
       const gastos = web.includes('expenses-admin') || web.includes('erp-gastos');
       const nomina = web.includes('employee-payments') || web.includes('erp-pagos-empleados');
-      expect({ rol, gastos, nomina }).toEqual({ rol, gastos: true, nomina: true });
+      expect({ rol, gastos, nomina }).toEqual({ rol, gastos: true, nomina: rol === ROLES.CEO });
     }
   });
 });

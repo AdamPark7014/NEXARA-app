@@ -48,6 +48,7 @@ import SugerenciaNomina from "@/components/finance/SugerenciaNomina";
 import AnalisisNomina from "@/components/finance/AnalisisNomina";
 import { FinanceModuleShell } from "@/components/finance/FinanceModuleShell";
 import { useUser } from "@/components/UserContext";
+import { pestanasDeNomina } from "@/lib/nomina-pestanas";
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { toast } from "@/components/Toast";
 import { getApiAssetOrigin } from "@/lib/api-base";
@@ -308,7 +309,12 @@ function EmployeePaymentsContent() {
   const [error, setError] = useState<string | null>(null);
   /** Fallo de una acción de fila: sobrevive al diálogo que lo provocó. */
   const [actionError, setActionError] = useState<string | null>(null);
-  const [tab, setTab] = useState<PaymentsTab>("lista");
+  const nomina = useMemo(() => pestanasDeNomina(user), [user]);
+  const [tab, setTab] = useState<PaymentsTab>(nomina.inicial);
+  // El usuario llega después del primer render: si no ve pagos, la pantalla se queda en el control semanal.
+  useEffect(() => {
+    if (!nomina.vePagos) setTab("control");
+  }, [nomina.vePagos]);
   const [searchQ, setSearchQ] = useState("");
   const deferredQ = useDeferredValue(searchQ);
   const [filterUser, setFilterUser] = useState("");
@@ -335,6 +341,11 @@ function EmployeePaymentsContent() {
 
   const load = useCallback(async () => {
     if (!isContextReady) return;
+    if (!nomina.vePagos) {
+      // Sin «contabilidad.view» la lista respondería 403: no se pide.
+      setLoading(false);
+      return;
+    }
     if (!token) {
       // Antes salía en silencio y la pantalla se quedaba en «Cargando pagos…»
       // para siempre. Ahora dice qué pasa y qué hacer.
@@ -374,7 +385,7 @@ function EmployeePaymentsContent() {
     } finally {
       setLoading(false);
     }
-  }, [token, isContextReady]);
+  }, [token, isContextReady, nomina.vePagos]);
 
   const loadAnalytics = useCallback(async () => {
     if (!token) {
@@ -917,12 +928,7 @@ function EmployeePaymentsContent() {
         title={cfg.title || "Pagos a empleados"}
         subtitle={cfg.subtitle}
         actions={primaryAction}
-        tabs={[
-          { id: "lista", label: "Lista" },
-          { id: "analytics", label: "Análisis" },
-          { id: "sugerencia", label: "Sugerencia de nómina" },
-          { id: "control", label: "Control semanal" },
-        ]}
+        tabs={nomina.pestanas}
         activeTab={tab}
         onTabChange={(id) => setTab(id as PaymentsTab)}
       >
