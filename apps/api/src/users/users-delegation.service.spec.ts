@@ -15,6 +15,8 @@ const PERSONAS: Record<number, any> = {
   4: { id: 4, email: 'direccion.operaciones@nexara.com.mx', roleKey: 'coord_operaciones', departmentId: 31, isActive: true },
   5: { id: 5, email: 'carolina@nexara.com.mx', roleKey: 'ing_soporte', departmentId: 20, isActive: true },
   6: { id: 6, email: 'baja@nexara.com.mx', roleKey: 'ing_soporte', departmentId: 20, isActive: false },
+  // Tere (RH): sin gente a su cargo, administra el personal un nivel abajo de Christian (Adam, 17-12-2026).
+  8: { id: 8, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh', departmentId: 40, isActive: true },
 };
 
 const ROLES: Record<string, any> = {
@@ -393,6 +395,43 @@ describe('UsersDelegationService.cambiarActivo', () => {
     const { servicio, prisma } = crear();
     prisma.user.findFirst.mockResolvedValue(null);
     await expect(servicio.cambiarActivo({ id: 1 }, 99, false, 7)).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('Tere (RH) administra el personal como dirección, un nivel abajo de Christian', () => {
+  it('da de alta cualquier tipo por debajo de dirección aunque no tenga gente a su cargo', async () => {
+    const { servicio, create } = crear();
+    await servicio.crear({ id: 8 }, alta('dir_admin', { departmentId: 30, managerId: 3 }), 7);
+    expect(create).toHaveBeenCalled();
+    const ctx = await servicio.contexto({ id: 8 }, 7);
+    expect(ctx.puede).toBe(true);
+    expect(ctx.formulario).toBe('completo');
+    await expect(servicio.crear({ id: 8 }, alta('ceo'), 7)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('desactiva y reactiva a cualquiera del personal', async () => {
+    const { servicio, prisma, updateHrFields } = crear();
+    prisma.user.findFirst.mockResolvedValue({ id: 5, nombre: 'Carolina', email: 'carolina@nexara.com.mx', isActive: true });
+    await servicio.cambiarActivo({ id: 8 }, 5, false, 7);
+    expect(updateHrFields).toHaveBeenCalledWith(5, { isActive: false, estadoRRHH: 'Baja' }, 7);
+  });
+
+  it('nunca toca a Christian, Adam ni Getsemaní', async () => {
+    for (const email of [PLATFORM_OWNER_EMAIL, PLATFORM_DEVELOPER_EMAIL, 'getzemani.delvalle@nexara.com.mx']) {
+      const { servicio, prisma, updateHrFields, update } = crear();
+      prisma.user.findFirst.mockResolvedValue({ id: 9, nombre: 'Protegida', email, managerId: null, isActive: true });
+      await expect(servicio.cambiarActivo({ id: 8 }, 9, false, 7)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(servicio.actualizarFoto({ id: 8 }, 9, { nombre: 'Otro Nombre' }, 7)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(updateHrFields).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    }
+  });
+
+  it('cambia rol, departamento y jefe de alguien del personal', async () => {
+    const { servicio, prisma, update } = crear();
+    prisma.user.findFirst.mockResolvedValue({ id: 5, nombre: 'Carolina', email: 'carolina@nexara.com.mx', managerId: 2, isActive: true });
+    await servicio.actualizarFoto({ id: 8 }, 5, { departmentId: 30, managerId: 3 }, 7);
+    expect(update).toHaveBeenCalled();
   });
 });
 

@@ -13,7 +13,7 @@ import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js
 import { ultimosDiasLaborales, workClock, workDateKey } from '../common/time/workday.js';
 import { IntegraAcsFanoutService } from '../integra/integra-acs-fanout.service.js';
 import { CredentialVaultService } from '../credential-vault/credential-vault.service.js';
-import { NON_EMPLOYEE_EMAILS, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL, sinActividades } from '../common/platform-accounts.js';
+import { NON_EMPLOYEE_EMAILS, isCeoEquivalentEmail, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL, sinActividades } from '../common/platform-accounts.js';
 import { asignablesDe, esJefe } from '../me/equipo-alcance.js';
 import { horarioDePersona } from '../me/kpis-equipo.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
@@ -1649,8 +1649,9 @@ export class UsersService {
       },
       select: { id: true, email: true },
     });
+    // Ni las cuentas de la plataforma ni las de dirección (Getsemaní, Claudia) se desactivan en bloque.
     const allowed = users
-      .filter((u) => !this.isProtectedSuperAdminEmail(u.email))
+      .filter((u) => !this.isProtectedSuperAdminEmail(u.email) && !isCeoEquivalentEmail(u.email))
       .map((u) => u.id);
     const result = await this.prisma.user.updateMany({
       where: { id: { in: allowed } },

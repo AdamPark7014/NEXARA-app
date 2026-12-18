@@ -71,3 +71,18 @@ describe('Usuarios · edición de cuentas protegidas', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('Usuarios · borrar cuentas protegidas (17-12-2026)', () => {
+  function conDestino(email: string) {
+    const usersService = { findOne: jest.fn(async () => ({ id: 9, email, departmentId: 1 })), remove: jest.fn() };
+    return { c: new UsersController(usersService as never, {} as never, {} as never), usersService };
+  }
+
+  it('nadie borra a Christian, Adam, Getsemaní ni Claudia, aunque sea de su departamento', async () => {
+    for (const email of ['gerencia@nexara.com.mx', 'developer@nexara.com.mx', 'getzemani.delvalle@nexara.com.mx', 'claudia.bernal@nexara.com.mx']) {
+      const { c, usersService } = conDestino(email);
+      await expect(c.remove({ id: 20, isSuperAdmin: false, departmentId: 1 }, '9', 7)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(usersService.remove).not.toHaveBeenCalled();
+    }
+  });
+});

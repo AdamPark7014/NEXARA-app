@@ -55,13 +55,16 @@ describe('parsearConcesiones', () => {
 
 describe('RH da de alta personal', () => {
   const tere = { email: 'tere@nexara.com.mx', roleKey: 'rh' };
-  it('puede crear roles operativos fijos, nunca dirección ni cliente', () => {
-    expect(rolesQuePuedeCrear(tere, {}, DUENO)).toEqual(ROLES_RH_PUEDE_CREAR);
+  it('un nivel abajo de Christian (Adam, 17-12-2026): todo lo de abajo de dirección, nunca dirección ni cliente', () => {
+    expect(rolesQuePuedeCrear(tere, {}, DUENO)).toEqual(rolesBajoDireccion());
     expect(puedeCrearRol(tere, 'ing_campo', {}, DUENO)).toBe(true);
-    expect(puedeCrearRol(tere, 'contabilidad', {}, DUENO)).toBe(true);
-    for (const r of ['ceo', 'super_admin', 'cliente', 'coord_admin', 'dir_admin']) {
+    expect(puedeCrearRol(tere, 'coord_admin', {}, DUENO)).toBe(true);
+    expect(puedeCrearRol(tere, 'dir_admin', {}, DUENO)).toBe(true);
+    for (const r of ['ceo', 'super_admin', 'cliente']) {
       expect(puedeCrearRol(tere, r, {}, DUENO)).toBe(false);
     }
+    expect(formularioDeAlta(tere, DUENO)).toBe('completo');
+    expect(ROLES_RH_PUEDE_CREAR.length).toBeGreaterThan(0);
   });
 });
 

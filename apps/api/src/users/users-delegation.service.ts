@@ -14,7 +14,7 @@ import { ROLE_LABELS, type RoleKey } from '../common/rbac/roles.v2.js';
 import {
   USER_CREATION_GRANTS_SETTING_KEY,
   contrasenaAceptable,
-  esDireccion,
+  administraPersonal,
   parsearConcesiones,
   puedeCrearRol,
   rolesQuePuedeCrear,
@@ -269,9 +269,10 @@ export class UsersDelegationService {
   async contexto(sesion: UsuarioSesion, companyId: number): Promise<ContextoAlta> {
     const actor = await this.actor(sesion);
     const concesiones = await this.concesiones(companyId);
-    const direccion = esDireccion(actor, PLATFORM_OWNER_EMAIL);
+    const direccion = administraPersonal(actor, PLATFORM_OWNER_EMAIL);
     const roles = rolesQuePuedeCrear(actor, concesiones, PLATFORM_OWNER_EMAIL);
-    const conGente = await this.tieneSubordinados(actor.id, companyId);
+    // Dirección y RH administran a toda la empresa aunque nadie les reporte directo.
+    const conGente = direccion || (await this.tieneSubordinados(actor.id, companyId));
     if (!conGente || roles.length === 0) {
       return { ...CONTEXTO_VACIO, formulario: direccion ? 'completo' : 'basico' };
     }
@@ -324,11 +325,11 @@ export class UsersDelegationService {
 
   async crear(sesion: UsuarioSesion, dto: AltaDelegada, companyId: number) {
     const actor = await this.actor(sesion);
-    if (!(await this.tieneSubordinados(actor.id, companyId))) {
+    if (!administraPersonal(actor, PLATFORM_OWNER_EMAIL) && !(await this.tieneSubordinados(actor.id, companyId))) {
       throw new ForbiddenException('Solo quien tiene personal a su cargo puede dar de alta usuarios.');
     }
     const concesiones = await this.concesiones(companyId);
-    const direccion = esDireccion(actor, PLATFORM_OWNER_EMAIL);
+    const direccion = administraPersonal(actor, PLATFORM_OWNER_EMAIL);
     const permitidos = rolesQuePuedeCrear(actor, concesiones, PLATFORM_OWNER_EMAIL);
     let roleKey = String(dto.roleKey ?? '').trim();
     if (!roleKey && permitidos.length === 1) roleKey = permitidos[0];
@@ -447,11 +448,11 @@ export class UsersDelegationService {
     companyId: number,
   ) {
     const actor = await this.actor(sesion);
-    if (!(await this.tieneSubordinados(actor.id, companyId))) {
+    if (!administraPersonal(actor, PLATFORM_OWNER_EMAIL) && !(await this.tieneSubordinados(actor.id, companyId))) {
       throw new ForbiddenException('Solo quien tiene personal a su cargo puede editar perfiles.');
     }
     const concesiones = await this.concesiones(companyId);
-    const direccion = esDireccion(actor, PLATFORM_OWNER_EMAIL);
+    const direccion = administraPersonal(actor, PLATFORM_OWNER_EMAIL);
     if (!direccion && rolesQuePuedeCrear(actor, concesiones, PLATFORM_OWNER_EMAIL).length === 0) {
       throw new ForbiddenException('No tienes permiso para dar de alta usuarios.');
     }
@@ -555,8 +556,8 @@ export class UsersDelegationService {
    */
   async cambiarActivo(sesion: UsuarioSesion, userId: number, activo: boolean, companyId: number) {
     const actor = await this.actor(sesion);
-    if (!esDireccion(actor, PLATFORM_OWNER_EMAIL)) {
-      throw new ForbiddenException('Solo dirección activa o desactiva perfiles.');
+    if (!administraPersonal(actor, PLATFORM_OWNER_EMAIL)) {
+      throw new ForbiddenException('Solo dirección y Recursos Humanos activan o desactivan perfiles.');
     }
     if (userId === actor.id) throw new BadRequestException('No puedes desactivar tu propia cuenta.');
     const destino = await this.prisma.user.findFirst({
@@ -564,7 +565,8 @@ export class UsersDelegationService {
       select: { id: true, nombre: true, email: true, isActive: true },
     });
     if (!destino) throw new BadRequestException('No encontramos a esa persona.');
-    if (isPlatformOwnerEmail(destino.email) || isDeveloperSuperAdminEmail(destino.email)) {
+    // Christian, Adam, Getsemaní (y Claudia, que es igual a Christian) no se tocan desde aquí.
+    if (isPlatformOwnerEmail(destino.email) || isDeveloperSuperAdminEmail(destino.email) || isCeoEquivalentEmail(destino.email)) {
       throw new ForbiddenException('Esa cuenta no se activa ni desactiva desde aquí.');
     }
     if ((destino.isActive !== false) === activo) return { id: destino.id, nombre: destino.nombre, activo };

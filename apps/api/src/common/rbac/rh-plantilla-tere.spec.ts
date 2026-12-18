@@ -30,7 +30,12 @@ describe('rol rh (Tere): plantilla, ficha, KPIs y asistencias', () => {
     return true;
   }
 
-  const SI: Array<['GET' | 'PATCH', string, any, string]> = [
+  const SI: Array<['GET' | 'PATCH' | 'POST', string, any, string]> = [
+    // 17-12-2026 (Adam): da de alta, edita y desactiva personal desde «Perfiles», como dirección.
+    ['POST', '/api/users/delegated', UsersController.prototype, 'createDelegated'],
+    ['GET', '/api/users/delegated/contexto', UsersController.prototype, 'delegatedContexto'],
+    ['PATCH', '/api/users/delegated/42', UsersController.prototype, 'updateDelegatedPhoto'],
+    ['PATCH', '/api/users/delegated/42/activo', UsersController.prototype, 'setDelegatedActivo'],
     ['GET', '/api/users/hr-staff', UsersController.prototype, 'findHrStaff'],
     ['GET', '/api/users/roles', UsersController.prototype, 'listRoles'],
     ['GET', '/api/users/departments', UsersController.prototype, 'listDepartments'],

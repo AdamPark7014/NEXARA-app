@@ -67,7 +67,7 @@ export type TipoUsuario = { roleKey: RoleKey; etiqueta: string };
 export type FormularioAlta = 'basico' | 'completo';
 
 export function formularioDeAlta(actor: ActorAlta | null | undefined, correoDueno = ''): FormularioAlta {
-  return esDireccion(actor, correoDueno) ? 'completo' : 'basico';
+  return administraPersonal(actor, correoDueno) ? 'completo' : 'basico';
 }
 
 const normalizarCorreo = (correo: unknown): string => String(correo ?? '').trim().toLowerCase();
@@ -108,6 +108,16 @@ export function esDireccion(actor: ActorAlta | null | undefined, correoDueno: st
   return correoDueno !== '' && normalizarCorreo(actor.email) === normalizarCorreo(correoDueno);
 }
 
+/**
+ * Administra el personal como dirección: dirección y Tere (RH), que hace todo lo de Christian un
+ * nivel abajo (Adam, 17-12-2026): alta de cualquier tipo bajo dirección, rol, área, jefe, activar y
+ * desactivar. Las cuentas de dirección y de la plataforma siguen fuera de su alcance.
+ */
+export function administraPersonal(actor: ActorAlta | null | undefined, correoDueno: string): boolean {
+  if (!actor) return false;
+  return esDireccion(actor, correoDueno) || actor.roleKey === ROLES.RH;
+}
+
 /** Roles por debajo de dirección que se pueden dar de alta, del más alto al más bajo. */
 export function rolesBajoDireccion(): RoleKey[] {
   return ALL_ROLES.filter((r) => !FUERA_DE_ALCANCE.has(r)).sort((a, b) => ROLE_TIER[b] - ROLE_TIER[a]);
@@ -120,9 +130,7 @@ export function rolesQuePuedeCrear(
   correoDueno = '',
 ): RoleKey[] {
   if (!actor) return [];
-  if (esDireccion(actor, correoDueno)) return rolesBajoDireccion();
-
-  if (actor.roleKey === ROLES.RH) return [...ROLES_RH_PUEDE_CREAR];
+  if (administraPersonal(actor, correoDueno)) return rolesBajoDireccion();
 
   const propios = concesiones[normalizarCorreo(actor.email)] ?? [];
   return propios.filter((r) => ROLES_DELEGABLES.includes(r));

@@ -722,8 +722,8 @@ export class UsersController {
   ) {
     const target = await this.usersService.findOne(+id, companyId);
     if (!target) throw new ForbiddenException('Usuario no encontrado');
-    const protectedEmails = ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'];
-    if (protectedEmails.includes(target.email.toLowerCase())) {
+    // Christian, Adam (developer), Getsemaní y Claudia: nunca se borran (antes solo los dos primeros).
+    if (isSuperAdminEmail(target.email) || isCeoEquivalentEmail(target.email)) {
       throw new ForbiddenException('Este usuario no puede eliminarse');
     }
     if (!user.isSuperAdmin && target.departmentId !== user.departmentId) {
