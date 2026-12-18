@@ -22,13 +22,14 @@ describe('navegación de los 5 perfiles (cola-10)', () => {
     );
   });
 
-  it('Liz (coord_admin): actividades, gestión de viáticos, vehículos, aprobaciones', () => {
+  it('Liz (coord_admin): gestión de viáticos, vehículos, aprobaciones; externa sin actividades propias', () => {
     const { moduleKeys, webModuleIds } = navDe(ROLES.COORD_ADMIN);
     expect(moduleKeys).toEqual(expect.arrayContaining(['mis-actividades', 'pizarra', 'erp-vehiculos']));
     expect(webModuleIds).toContain('gestion-viaticos');
     expect(moduleKeys).toContain('gestion-viaticos');
     expect(moduleKeys).toContain('erp-aprobaciones');
-    expect(sinActividades({ email: 'lizeth.antonio@nexara.com.mx', roleKey: 'coord_admin' })).toBe(false);
+    // Externa (Adam, 17-12-2026): el servicio de navegación le quita «Mis actividades» por su correo.
+    expect(sinActividades({ email: 'lizeth.antonio@nexara.com.mx', roleKey: 'coord_admin' })).toBe(true);
   });
 
   it('Tere (rh): pizarra + hr + prenómina; sin mis-actividades de página; sinActividades', () => {

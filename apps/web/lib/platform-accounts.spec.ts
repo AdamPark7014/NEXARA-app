@@ -17,12 +17,12 @@ describe("sinActividades", () => {
     expect(isNonEmployeeEmail(tere.email)).toBe(false);
   });
 
-  it("Luis y Liz sí llevan actividades", () => {
+  it("Luis sí lleva actividades; Liz ya no (externa desde el 17-12-2026)", () => {
     expect(
       sinActividades({ email: "direccion.operaciones@nexara.com.mx", roleKey: "dir_operaciones" }),
     ).toBe(false);
     expect(sinActividades({ email: "lizeth.antonio@nexara.com.mx", roleKey: "coord_admin" })).toBe(
-      false,
+      true,
     );
   });
 });

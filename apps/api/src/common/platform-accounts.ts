@@ -51,9 +51,26 @@ export function isNonEmployeeEmail(email?: string | null): boolean {
   return NON_EMPLOYEE_EMAILS.includes(normalizePlatformEmail(email));
 }
 
+/** Liz (gestora de vehículos, viáticos, caja chica y gastos). */
+export const COORD_ADMIN_KPI_EMAIL = 'lizeth.antonio@nexara.com.mx';
+
+/**
+ * Externas (Adam, 17-12-2026): Tere (rol rh) y Liz. No checan, no registran comidas ni llevan
+ * actividades o salidas propias. Tere supervisa a todos; Liz atiende y aprueba vehículos,
+ * viáticos y caja chica, y se le califica por qué tan rápido responde.
+ */
+export function esExterna(user: {
+  email?: string | null;
+  roleKey?: string | null;
+} | null | undefined): boolean {
+  if (!user) return false;
+  if (String(user.roleKey ?? '').trim().toLowerCase() === 'rh') return true;
+  return normalizePlatformEmail(user.email) === COORD_ADMIN_KPI_EMAIL;
+}
+
 /**
  * Quien supervisa sin llevar actividades propias: dirección/plataforma
- * (`isNonEmployeeEmail`) o el rol de RH (Tere). Siguen en asistencia, nómina
+ * (`isNonEmployeeEmail`) o las externas (Tere y Liz, `esExterna`). Siguen en nómina
  * y expediente; no salen en pizarra, asignables ni KPIs de actividades.
  */
 export function sinActividades(user: {
@@ -62,15 +79,13 @@ export function sinActividades(user: {
 } | null | undefined): boolean {
   if (!user) return false;
   if (isNonEmployeeEmail(user.email)) return true;
-  return String(user.roleKey ?? '').trim().toLowerCase() === 'rh';
+  return esExterna(user);
 }
 
-/** Liz (gestora de viáticos/vehículos): tiene actividades y checa, pero no se mide en KPIs. */
-export const COORD_ADMIN_KPI_EMAIL = 'lizeth.antonio@nexara.com.mx';
 
 /**
  * Externos y dirección: no salen en KPIs / Desempeño (ranking, promedios, denominador).
- * Tere (rol rh) y Liz (coord_admin). Liz sí tiene actividades; solo no se mide.
+ * Tere (rol rh) y Liz (coord_admin).
  */
 export function noSeMide(user: {
   email?: string | null;
@@ -84,8 +99,7 @@ export function noSeMide(user: {
 }
 
 /**
- * Quién no registra checada: dirección/plataforma y RH (Tere).
- * Liz (coord_admin) sí checa.
+ * Quién no registra checada ni comidas: dirección/plataforma y las externas (Tere y Liz).
  */
 export function sinChecador(user: {
   email?: string | null;
@@ -93,7 +107,7 @@ export function sinChecador(user: {
 } | null | undefined): boolean {
   if (!user) return false;
   if (isNonEmployeeEmail(user.email)) return true;
-  return String(user.roleKey ?? '').trim().toLowerCase() === 'rh';
+  return esExterna(user);
 }
 
 /** Acceso técnico total (API/JWT) — dueño + desarrollador. */

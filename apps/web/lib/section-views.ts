@@ -9,6 +9,7 @@ import { canOpenPage } from '@/lib/rbac/page-matrix';
 import { canUsarMesaContable, canUsarNominaPorCorreo } from '@/lib/mesa-por-correo';
 import { ROLES, ROLE_TIER, type RoleKey } from '@/lib/rbac/roles';
 import { resolveV2RoleKey, type UserAccessInput } from '@/lib/rbac/role-mapping';
+import { esExterna } from '@/lib/platform-accounts';
 import { isAdvancedOnlyModuleId, isNavAdvanced } from '@/lib/nav-mode';
 import { PERMISSIONS } from '@/lib/permissions';
 import { canCreateToolLoan, canManageTools } from '@/lib/tools-access';
@@ -922,11 +923,10 @@ export function getAttendanceViewMode(
   const v2 = resolveV2RoleKey(user);
   if (!user || user.isSuperAdmin) return 'manage';
   if (!v2) return 'register';
-  // Dirección (Christian y super admin) y RH (Tere): solo tablero, sin checador propio.
-  if (EXECUTIVE.has(v2) || v2 === ROLES.RH) return 'manage';
+  // Dirección (Christian y super admin) y las externas (Tere y Liz, 17-12-2026): solo tablero, sin checador propio.
+  if (EXECUTIVE.has(v2) || v2 === ROLES.RH || esExterna(user)) return 'manage';
   // Encargados de gente: ven equipo (entrada/salida / en sitio) + checan ellos.
   // GPS en vivo sigue siendo GPS_MANAGE (API), no este viewMode.
-  // Liz (coord_admin) sí checa; Tere ya salió arriba.
   if (
     HR_MANAGERS.has(v2) ||
     // Supervisor general (Luis): ve a todo su equipo y también checa su jornada.

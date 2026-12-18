@@ -14,16 +14,16 @@ const personas = [
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-it("la pizarra conserva a Luis y Liz y excluye a RH y dirección", async () => {
+it("la pizarra conserva a Luis y excluye a las externas (Tere, Liz) y a dirección", async () => {
   vi.mocked(erpFetch).mockResolvedValue({ users: personas, scope: "company" });
   const board = await fetchTeamBoard("sesion");
-  expect(board.users.map((u) => u.id)).toEqual([7, 8]);
+  expect(board.users.map((u) => u.id)).toEqual([7]);
   expect(board.scope).toBe("company");
 });
 
 it("asignables filtra también respuestas de un servidor anterior", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(personas))));
-  expect((await listAssignableUsers("sesion")).map((u) => u.id)).toEqual([7, 8]);
+  expect((await listAssignableUsers("sesion")).map((u) => u.id)).toEqual([7]);
 });
 
 it("un error de pizarra se propaga; no se presenta como equipo vacío", async () => {

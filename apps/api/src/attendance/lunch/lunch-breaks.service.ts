@@ -11,7 +11,7 @@ import { NotificationHierarchyService } from '../../notifications/notification-h
 import { CreateLunchBreakDto, RevisarComidaDto, UpdateLunchBreakDto, type FotoDeComida } from './dto/lunch-break.dto.js';
 import { companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { parseWorkDate, workDateColumn, workDayAtClock } from '../../common/time/workday.js';
-import { NON_EMPLOYEE_EMAILS } from '../../common/platform-accounts.js';
+import { NON_EMPLOYEE_EMAILS, sinChecador } from '../../common/platform-accounts.js';
 import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
 import { horarioDePersona } from '../../me/kpis-equipo.js';
@@ -425,7 +425,7 @@ export class LunchBreaksService {
     const dia = fecha ? workDateColumn(parseWorkDate(fecha)) : this.dayColumn();
     const usuarios = await this.prisma.user.findMany({
       where: { isActive: true, companyMemberships: { some: { companyId: tenantId } } },
-      select: { id: true, nombre: true, email: true, avatarUrl: true, puesto: true, managerId: true },
+      select: { id: true, nombre: true, email: true, roleKey: true, avatarUrl: true, puesto: true, managerId: true },
       orderBy: { nombre: 'asc' },
     });
     const todo = this.esSupervisorGeneral(viewer);
@@ -434,6 +434,8 @@ export class LunchBreaksService {
       (u) =>
         u.id !== viewer.id &&
         !SIN_COMIDA.has(norm(u.email)) &&
+        // Las externas (Tere, Liz) no registran comida: no salen como «sin registrar».
+        !sinChecador(u) &&
         (todo || Boolean(jefes.get(u.id)?.has(viewer.id))),
     );
     const registros = visibles.length
@@ -513,7 +515,9 @@ export class LunchBreaksService {
   }
 
   private debeRegistrar(viewer: LunchViewer) {
-    return !viewer.isSuperAdmin && viewer.roleKey !== 'ceo' && !SIN_COMIDA.has(norm(viewer.email));
+    return (
+      !viewer.isSuperAdmin && viewer.roleKey !== 'ceo' && !SIN_COMIDA.has(norm(viewer.email)) && !sinChecador(viewer)
+    );
   }
 
   /** Christian y cuentas de plataforma supervisan a toda la empresa. */
