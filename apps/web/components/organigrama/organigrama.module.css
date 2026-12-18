@@ -172,9 +172,12 @@
 .puesto {
   flex: 1 1 auto;
   min-width: 0;
+  /* El puesto completo, en dos renglones si hace falta: «Arquitecto / Director Técnico» no se corta (Adam, 18-12). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--ui-fs-label, 13px);
   line-height: 1.3;
   color: var(--ui-fg-2);
@@ -242,8 +245,12 @@
   border-color: var(--ui-border-strong);
 }
 
+/* En la esquina, fuera del renglón del puesto, para que no se lo coma. */
 .marcaSinJefe {
-  flex: 0 0 auto;
+  position: absolute;
+  top: 0;
+  right: 10px;
+  transform: translateY(-72%);
   padding: 0 6px;
   border: 1px solid var(--ui-warning-border);
   border-radius: 999px;
