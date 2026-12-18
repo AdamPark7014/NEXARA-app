@@ -242,3 +242,33 @@ export async function subirTicketComprobacion(token: string, viaticoId: number, 
   }
   return res.json() as Promise<{ id: number; monto: number; dudas: string[]; avance: AvanceComprobacion }>;
 }
+
+/** Reporte: solicitado contra aprobado, comprobado y lo que falta, por persona y por mes (Adam, 18-12-2026). */
+export type TotalesReporte = {
+  viaticos: number;
+  solicitado: number;
+  aprobado: number;
+  noAprobado: number;
+  enTramite: number;
+  comprobado: number;
+  enRevision: number;
+  porComprobar: number;
+  excedente: number;
+  porcentaje: number;
+};
+export type ReporteViaticos = {
+  desde: string;
+  hasta: string;
+  totales: TotalesReporte;
+  personas: (TotalesReporte & { usuarioId: number; nombre: string })[];
+  meses: (TotalesReporte & { mes: string })[];
+};
+
+export function fetchReporteViaticos(token: string, q: { mes?: string; desde?: string; hasta?: string; usuarioId?: number }) {
+  const p = new URLSearchParams();
+  if (q.mes) p.set("mes", q.mes);
+  if (q.desde) p.set("desde", q.desde);
+  if (q.hasta) p.set("hasta", q.hasta);
+  if (q.usuarioId) p.set("usuarioId", String(q.usuarioId));
+  return getJson<ReporteViaticos>(token, `gestion-viaticos/reporte?${p.toString()}`);
+}

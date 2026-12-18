@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **18-12 18:45 México / 00:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Viáticos: «Reporte» de solicitado contra aprobado, comprobado y lo que falta comprobar o devolver, por mes o por fechas y por persona. Web, API, Android, iOS. En main, SIN desplegar; SIN migración.**
+  - Adam: «Y que haga el sistema el versus del total del mes y así o dinámico por fechas de solicitados versus los que se comprobaron y demás y por persona».
+  - API: `GET gestion-viaticos/reporte?mes=AAAA-MM` o `?desde=&hasta=` (días de México; sin nada, el mes en curso; máximo 2 años) y `usuarioId` opcional. Gestora, dirección o contadora. Cuentas en `reporte-viaticos.ts` (puro, sin IA): aprobado = Aprobado/Pagado (montoAprobado o solicitado); comprobado = tickets no rechazados (si no hay tickets, `montoComprobado` viejo); en revisión = tickets PENDIENTE; falta = aprobado − comprobado; excedente aparte; en trámite y no aprobado. Por persona (primero a quien más le falta) y por mes. `reporte-viaticos.spec.ts` 5/5.
+  - Web: botón «Reporte» en /erp/gestion-viaticos (`?vista=reporte`), `components/finance/ReporteViaticos.tsx`: Por mes / Por fechas, 4 cifras, barra, tabla por persona (tocar el nombre filtra) y por mes. vitest verde.
+  - Android: pastilla «Reporte» en la Mesa (`MesaViaticosRules.Vista.REPORTE`, `ReporteViaticosSeccion.kt`, `data/viaticos/ReporteViaticos.kt`): mes con flechas o Desde/Hasta, tira de cifras y tarjetas por persona. Compila; `ReporteViaticosRulesTest` y `MesaViaticosRulesTest` en verde.
+  - iOS: lo mismo (`ReporteViaticosView.swift`, `MesaViaticosView.swift`), pruebas `ReporteViaticosReglasTests` (CI).
+
 - **18-12 18:10 México / 00:10 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Comprobar viáticos: PDF (factura o comprobante del banco) que la IA también lee, escaneo de varios tickets seguidos sin perder nitidez, y día/mes volteados corregidos. Web, API, Android, iOS. En main, SIN desplegar; SIN migración.**
   - Adam: «Sí por supuesto» (subir PDF), «revisa que la IA haya interpretado el ticket que subió Antonio» y «perfecciona el escaneado».
   - Tickets de Antonio (viáticos 2 y 3 de jose.ramirez, subidos con el flujo viejo, fotos en `/uploads/viatics`): la lectura nueva da gasolina $500.00 del 18-12 (Gasolinera Alfa) y caseta CAPUFE $180.00 del 18-12, en las 6 variantes cada uno. Agregados al eval (`tickets-eval/casos.json`, fuera del repo).

@@ -6,6 +6,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
   UploadedFile,
   UploadedFiles,
   UseGuards,
@@ -76,6 +77,16 @@ export class GestionViaticosController {
       if (ruta) await unlink(ruta).catch(() => undefined);
       throw e;
     }
+  }
+
+  /** Solicitado contra comprobado por persona y por mes. `?mes=AAAA-MM` o `?desde=&hasta=` (días de México). */
+  @Get('reporte')
+  reporte(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Query() q: { desde?: string; hasta?: string; mes?: string; usuarioId?: string },
+  ) {
+    return this.service.reporte(user, companyId, q ?? {});
   }
 
   /** Cuánto lleva comprobado y cuánto le falta, con sus tickets. Quien gastó y la gestora. */

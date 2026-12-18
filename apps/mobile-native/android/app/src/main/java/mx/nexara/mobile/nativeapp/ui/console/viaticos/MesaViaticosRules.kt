@@ -15,6 +15,8 @@ object MesaViaticosRules {
     enum class Vista(val etiqueta: String) {
         BANDEJA("Bandeja"),
         TICKETS("Tickets por revisar"),
+        /** Solicitado contra comprobado por mes o fechas y por persona (Adam, 18-12-2026). */
+        REPORTE("Reporte"),
     }
 
     /** Lo que se puede hacer con una fila desde el teléfono. */
@@ -35,6 +37,7 @@ object MesaViaticosRules {
     fun filas(items: List<FilaMesaDto>, vista: Vista): List<FilaMesaDto> = when (vista) {
         Vista.BANDEJA -> items
         Vista.TICKETS -> items.filter { it.clave.startsWith("ticket_") }
+        Vista.REPORTE -> emptyList()
     }
 
     fun conteos(items: List<FilaMesaDto>): Map<Vista, Int> = Vista.entries.associateWith { filas(items, it).size }

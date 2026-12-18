@@ -6,7 +6,7 @@ import SwiftUI
 enum MesaViaticosRules {
     /// Las vistas de la web, menos «Por facturar».
     enum Vista: String, CaseIterable, Identifiable {
-        case bandeja, tickets
+        case bandeja, tickets, reporte
 
         var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum MesaViaticosRules {
             switch self {
             case .bandeja: return "Bandeja"
             case .tickets: return "Tickets por revisar"
+            case .reporte: return "Reporte"
             }
         }
     }
@@ -39,6 +40,7 @@ enum MesaViaticosRules {
         switch vista {
         case .bandeja: return items
         case .tickets: return items.filter { $0.clave.hasPrefix("ticket_") }
+        case .reporte: return []
         }
     }
 
@@ -92,21 +94,34 @@ struct MesaViaticosView: View {
     @State private var ocupada: String?
     @State private var rechazando: FilaMesa?
 
-    var body: some View {
-        let visibles = MesaViaticosRules.filas(filas, vista)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                FilaDePastillasDeConsulta(
-                    pastillas: MesaViaticosRules.Vista.allCases.map { v in
-                        PastillaDeConsulta(
-                            etiqueta: v.etiqueta,
-                            conteo: MesaViaticosRules.filas(filas, v).count,
-                            seleccionada: v == vista,
-                            onClick: { vista = v }
-                        )
-                    },
-                    alBorde: true
+    private var pastillas: some View {
+        FilaDePastillasDeConsulta(
+            pastillas: MesaViaticosRules.Vista.allCases.map { v in
+                PastillaDeConsulta(
+                    etiqueta: v.etiqueta,
+                    conteo: v == .reporte ? nil : MesaViaticosRules.filas(filas, v).count,
+                    seleccionada: v == vista,
+                    onClick: { vista = v }
                 )
+            },
+            alBorde: true
+        )
+    }
+
+    var body: some View {
+        if vista == .reporte {
+            // Solicitado contra comprobado, por mes o fechas y por persona (Adam, 18-12-2026).
+            ReporteViaticosView { pastillas }
+        } else {
+            bandeja
+        }
+    }
+
+    private var bandeja: some View {
+        let visibles = MesaViaticosRules.filas(filas, vista)
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                pastillas
                 if let error {
                     NxAlertBanner(
                         alert: NxAlert(

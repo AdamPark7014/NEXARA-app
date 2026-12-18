@@ -41,10 +41,11 @@ import {
   type PanelGastos,
   type Rubro,
 } from "@/lib/gastos-panel-api";
+import ReporteViaticos from "@/components/finance/ReporteViaticos";
 import styles from "./gestion-viaticos.module.css";
 
 type Pestana = "TODO" | DestinoGasto;
-type FiltroEtapa = "ABIERTOS" | EtapaViatico | "TICKETS" | "FACTURAR";
+type FiltroEtapa = "ABIERTOS" | EtapaViatico | "TICKETS" | "FACTURAR" | "REPORTE";
 
 const ABIERTAS: EtapaViatico[] = ["POR_APROBAR", "POR_PAGAR", "POR_COMPROBAR"];
 
@@ -54,7 +55,7 @@ function archivo(url: string | null) {
 }
 
 export default function ViaticosGastosPage() {
-  const { user } = useUser();
+  const { user, token } = useUser();
   const yoId = user?.id ?? null;
   const soyDireccion = user?.roleKey === "ceo" || Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin);
   const [datos, setDatos] = useState<PanelGastos | null>(null);
@@ -64,7 +65,7 @@ export default function ViaticosGastosPage() {
   const [pestana, setPestana] = useState<Pestana>("TODO");
   const vistaUrl = useSearchParams()?.get("vista");
   const [etapa, setEtapa] = useState<FiltroEtapa>(
-    vistaUrl === "por-facturar" ? "FACTURAR" : vistaUrl === "tickets" ? "TICKETS" : "ABIERTOS",
+    vistaUrl === "por-facturar" ? "FACTURAR" : vistaUrl === "tickets" ? "TICKETS" : vistaUrl === "reporte" ? "REPORTE" : "ABIERTOS",
   );
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [asignando, setAsignando] = useState(false);
@@ -164,6 +165,7 @@ export default function ViaticosGastosPage() {
           <BotonEtapa activo={etapa === "TICKETS"} onClick={() => setEtapa("TICKETS")} titulo="Tickets" valor={null} />
           <BotonEtapa activo={etapa === "FACTURAR"} onClick={() => setEtapa("FACTURAR")} titulo="Por facturar" valor={null} />
           <BotonEtapa activo={etapa === "CERRADO"} onClick={() => setEtapa("CERRADO")} titulo="Cerrados" valor={null} />
+          <BotonEtapa activo={etapa === "REPORTE"} onClick={() => setEtapa("REPORTE")} titulo="Reporte" valor={null} />
         </div>
 
         {error ? (
@@ -177,7 +179,9 @@ export default function ViaticosGastosPage() {
           </p>
         ) : null}
 
-        {etapa === "TICKETS" || etapa === "FACTURAR" ? (
+        {etapa === "REPORTE" ? (
+          <ReporteViaticos token={token ?? null} />
+        ) : etapa === "TICKETS" || etapa === "FACTURAR" ? (
           <Tickets modo={etapa} onAviso={setAviso} onError={setError} />
         ) : cargando && !datos ? (
           <div className={styles.lista} aria-busy="true">

@@ -1,0 +1,197 @@
+/* Reporte de viáticos. Solo tokens --ui-*. */
+
+.reporte {
+  display: grid;
+  gap: var(--ui-s4);
+  min-width: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ui-s3);
+}
+
+.segmento {
+  display: inline-flex;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.seg,
+.segActivo {
+  min-height: 40px;
+  padding: 0 var(--ui-s3);
+  border: 0;
+  background: transparent;
+  color: var(--ui-fg-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segActivo {
+  background: var(--ui-accent, var(--ui-fg));
+  color: var(--ui-bg, #fff);
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.campo input {
+  min-height: 40px;
+  padding: 0 var(--ui-s2);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+}
+
+.quitar {
+  min-height: 40px;
+  padding: 0 var(--ui-s3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--ui-s3);
+}
+
+.tarjeta {
+  display: grid;
+  gap: 4px;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.tarjeta strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg);
+}
+
+.tarjetaTitulo {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.mini {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ui-fg-3);
+}
+
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ui-border-subtle);
+  overflow: hidden;
+}
+
+.barraComp {
+  display: block;
+  height: 100%;
+  background: var(--ui-success, #1f8a4c);
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.tablaCaja {
+  overflow-x: auto;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla th,
+.tabla td {
+  padding: 10px var(--ui-s3);
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.tabla thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-fg-3);
+}
+
+.tabla th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.tabla tbody tr:last-child th,
+.tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-accent, var(--ui-fg));
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.alerta {
+  color: var(--ui-warning-fg, var(--ui-fg));
+  font-weight: 600;
+}
+
+.ok {
+  color: var(--ui-success, #1f8a4c);
+}
+
+.vacio {
+  margin: 0;
+  color: var(--ui-fg-3);
+}
+
+.error {
+  margin: 0;
+  color: var(--ui-danger, #b42318);
+}
+
+.esqueleto {
+  height: 120px;
+  border-radius: 14px;
+  background: var(--ui-border-subtle);
+  opacity: 0.5;
+}
+
+@media (max-width: 480px) {
+  .tarjeta strong {
+    font-size: 18px;
+  }
+}

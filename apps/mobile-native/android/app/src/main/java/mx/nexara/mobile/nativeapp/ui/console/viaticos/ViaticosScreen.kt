@@ -306,18 +306,28 @@ private fun MesaDeViaticos(
 ) {
     val filas = MesaViaticosRules.filas(state.mesa, vista)
     val conteos = MesaViaticosRules.conteos(state.mesa)
+    val pastillas: @Composable () -> Unit = {
+        MoreFilaDePastillas(
+            MesaViaticosRules.Vista.entries.map { v ->
+                MorePastilla(
+                    etiqueta = v.etiqueta,
+                    conteo = conteos[v].takeIf { v != MesaViaticosRules.Vista.REPORTE },
+                    seleccionada = v == vista,
+                    onClick = { onVista(v) },
+                )
+            },
+        )
+    }
+    if (vista == MesaViaticosRules.Vista.REPORTE) {
+        ReporteViaticosSeccion(cabecera = pastillas)
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "vistas") {
-            MoreFilaDePastillas(
-                MesaViaticosRules.Vista.entries.map { v ->
-                    MorePastilla(etiqueta = v.etiqueta, conteo = conteos[v], seleccionada = v == vista, onClick = { onVista(v) })
-                },
-            )
-        }
+        item(key = "vistas") { pastillas() }
         state.mesaError?.let { msg ->
             item(key = "error") {
                 NxAlertBanner(

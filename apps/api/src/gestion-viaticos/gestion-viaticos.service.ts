@@ -47,6 +47,7 @@ import {
   notasConDudas,
   pesos,
 } from './comprobacion-tickets.js';
+import { armarReporte, rangoReporte } from './reporte-viaticos.js';
 
 type Sesion = {
   id?: number | string | null;
@@ -720,6 +721,49 @@ export class GestionViaticosService {
       avance: avanceComprobacion(viatico.montoAprobado ?? viatico.montoSolicitado, tickets),
       tickets: tickets.map((t) => ({ ...t, monto: Number(t.monto), dudas: dudasDeNotas(t.notas) })),
     };
+  }
+
+  /**
+   * Solicitado contra aprobado, comprobado y lo que falta comprobar o devolver, por persona y por mes (Adam, 18-12-2026).
+   * Lo ven la gestora, dirección y la contadora. `usuarioId` filtra a una persona.
+   */
+  async reporte(
+    sesion: Sesion,
+    companyIdRaw: number | null,
+    q: { desde?: string; hasta?: string; mes?: string; usuarioId?: string },
+  ) {
+    const companyId = requireCompanyId(companyIdRaw);
+    const actor = await this.actor(sesion, companyId);
+    if (!esGestora(actor.roleKey, actor.isSuperAdmin) && !esContadora(actor)) {
+      throw new ForbiddenException('Solo la gestora de viáticos, dirección o la contadora ven el reporte.');
+    }
+    let rango: ReturnType<typeof rangoReporte>;
+    try {
+      rango = rangoReporte(q);
+    } catch (e) {
+      throw new BadRequestException((e as Error).message);
+    }
+    const usuarioId = Number(q.usuarioId);
+    const filas = await this.prisma.viatico.findMany({
+      where: {
+        deletedAt: null,
+        ...companyWhere(companyId),
+        fechaSolicitud: { gte: rango.inicio, lt: rango.fin },
+        ...(Number.isInteger(usuarioId) && usuarioId > 0 ? { usuarioId } : {}),
+      },
+      select: {
+        id: true, usuarioId: true, estatus: true, fechaSolicitud: true,
+        montoSolicitado: true, montoAprobado: true, montoComprobado: true,
+        User: { select: { nombre: true } },
+        tickets: { select: { estado: true, monto: true } },
+      },
+      take: 5000,
+    });
+    return armarReporte(
+      filas.map((f) => ({ ...f, nombre: f.User?.nombre ?? null })),
+      rango.desde,
+      rango.hasta,
+    );
   }
 
   async misTickets(sesion: Sesion, companyIdRaw: number | null) {
