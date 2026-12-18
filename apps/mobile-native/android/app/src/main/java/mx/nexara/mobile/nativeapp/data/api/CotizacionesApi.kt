@@ -42,6 +42,14 @@ interface CotizacionesApi {
     @GET("cotizaciones/core")
     suspend fun lista(@Query("search") search: String? = null): List<CotizacionResumenDto>
 
+    /** El archivo: lo vencido, fuera de la lista (Adam, 18-12-2026). Misma fila que la lista. */
+    @GET("cotizaciones/archivo")
+    suspend fun archivo(): List<CotizacionResumenDto>
+
+    /** La regresa a la lista: la vencida vuelve a borrador con vigencia nueva. */
+    @POST("cotizaciones/{id}/reactivar")
+    suspend fun reactivar(@Path("id") id: Long, @Body body: Map<String, String> = emptyMap()): ResponseBody
+
     /** Detalle de Core: el mismo que lee el editor de la web, ya presentado. */
     @GET("cotizaciones/core/{id}")
     suspend fun detalle(@Path("id") id: Long): CotizacionDetalleDto

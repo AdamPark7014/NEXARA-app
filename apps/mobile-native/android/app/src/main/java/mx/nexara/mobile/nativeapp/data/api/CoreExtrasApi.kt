@@ -32,6 +32,17 @@ interface CoreExtrasApi {
     @GET("proyectos")
     suspend fun proyectos(): List<ProyectoResumenDto>
 
+    /** El archivo: planeados o en pausa que pasaron su fecha de fin (Adam, 18-12-2026). */
+    @GET("proyectos")
+    suspend fun proyectosArchivo(
+        @Query("archivo") archivo: String = "1",
+        @Query("incluirCancelados") incluirCancelados: String = "1",
+    ): List<ProyectoResumenDto>
+
+    /** Lo regresa a la lista; si su fin ya pasó, `fin` (AAAA-MM-DD) es obligatorio. */
+    @retrofit2.http.POST("proyectos/{id}/reactivar")
+    suspend fun reactivarProyecto(@Path("id") id: Long, @Body body: Map<String, String>): okhttp3.ResponseBody
+
     /** Clientes actuales y anteriores (2.3, 2.7). Va antes de `proyectos/{id}` en la API; sin nombres ni montos. */
     @GET("proyectos/clientes/situacion")
     suspend fun situacionClientes(): List<SituacionClienteDto>

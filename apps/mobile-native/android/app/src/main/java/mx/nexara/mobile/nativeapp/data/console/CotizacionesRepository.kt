@@ -60,6 +60,11 @@ class CotizacionesRepository internal constructor(
     suspend fun lista(): List<CotizacionResumenDto> =
         withContext(Dispatchers.IO) { api.lista() }
 
+    suspend fun archivo(): List<CotizacionResumenDto> = withContext(Dispatchers.IO) { apiSinCola.archivo() }
+
+    /** Solo en línea: el servidor decide la vigencia nueva. */
+    suspend fun reactivar(id: Long) = withContext(Dispatchers.IO) { apiSinCola.reactivar(id).close() }
+
     suspend fun detalle(id: Long): CotizacionDetalleDto =
         withContext(Dispatchers.IO) { api.detalle(id) }
 

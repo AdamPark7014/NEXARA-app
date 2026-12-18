@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -48,7 +49,12 @@ fun ProyectosScreen(
     vm: ProyectosViewModel = viewModel(),
     resaltarId: Long? = null,
     onOpenProyecto: (Long) -> Unit = {},
+    /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
+    onArchivo: (() -> Unit)? = null,
 ) {
+    if (onArchivo != null) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
+        androidx.compose.material3.TextButton(onClick = onArchivo, modifier = Modifier.padding(end = 8.dp)) { Text("Archivo") }
+    }
     val state by vm.state.collectAsState()
     val filtro by vm.filtro.collectAsState()
     val consulta by vm.consulta.collectAsState()

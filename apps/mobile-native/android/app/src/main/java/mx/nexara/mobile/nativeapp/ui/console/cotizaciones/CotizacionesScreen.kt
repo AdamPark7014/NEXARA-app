@@ -92,6 +92,8 @@ fun CotizacionesScreen(
     onAbrirCotizacion: (Long) -> Unit,
     /** «Nueva» en la barra: abre el flujo corto de «Nueva cotización». null = no se ofrece. */
     onNueva: (() -> Unit)? = null,
+    /** «Archivo» en la barra: lo vencido, que se ve y se reactiva (Adam, 18-12-2026). */
+    onArchivo: (() -> Unit)? = null,
     /** Se creó una cotización: la lista se relee y [onRecargaConsumida] apaga la marca. */
     recargar: Boolean = false,
     onRecargaConsumida: () -> Unit = {},
@@ -111,7 +113,10 @@ fun CotizacionesScreen(
         }
     }
     // «Nueva» como pastilla en la barra (la maqueta): la acción principal de la pantalla, siempre a la vista.
-    if (onNueva != null) NxCabeceraAcciones { BotonNueva(onNueva) }
+    if (onNueva != null || onArchivo != null) NxCabeceraAcciones {
+        if (onArchivo != null) androidx.compose.material3.TextButton(onClick = onArchivo) { Text("Archivo") }
+        if (onNueva != null) BotonNueva(onNueva)
+    }
 
     val todas = state.datos.orEmpty()
     val visibles = remember(todas, filtro, consulta) { CotizacionesRules.aplicar(todas, filtro, consulta) }

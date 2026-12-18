@@ -171,6 +171,9 @@ internal object ConsoleRoutes {
      * con [CotizacionDetalle] al resolver la ruta (mismo motivo que [NuevoViatico]).
      */
     const val NuevaCotizacion = "console/cotizaciones-nueva"
+    /** El archivo de lo vencido (Adam, 18-12-2026). Sin «/» para no chocar con `cotizaciones/{id}`. */
+    const val ArchivoCotizaciones = "console/cotizaciones-archivo"
+    const val ArchivoProyectos = "console/proyectos-archivo"
 
     /** Marca en la lista de Cotizaciones: se creó o cambió una y toca releerla. */
     const val COTIZACIONES_CHANGED_KEY = "cotizaciones_cambiaron"
@@ -650,6 +653,8 @@ fun ConsoleNavHost(
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
         ConsoleRoutes.CotizacionDetalle -> "Cotización"
         ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
+        ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
+        ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
         ConsoleRoutes.Gastos -> "Gastos"
         ConsoleRoutes.Aprobaciones -> "Aprobaciones"
@@ -1096,6 +1101,15 @@ fun ConsoleNavHost(
                         onOpenProyecto = { id ->
                             navController.navigate("console/proyectos/$id") { launchSingleTop = true }
                         },
+                        onArchivo = { navController.navigate(ConsoleRoutes.ArchivoProyectos) { launchSingleTop = true } },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.ArchivoProyectos, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.PROYECTOS in extras) {
+                    mx.nexara.mobile.nativeapp.ui.console.archivo.ArchivoScreen(
+                        tipo = mx.nexara.mobile.nativeapp.ui.console.archivo.ArchivoRules.Tipo.PROYECTOS,
+                        onAbrir = { id -> navController.navigate("console/proyectos/$id") { launchSingleTop = true } },
                     )
                 }
             }
@@ -1191,8 +1205,17 @@ fun ConsoleNavHost(
                         },
                         // «Nueva» en la barra: un flujo corto (cliente, partidas, guardar) que deja un borrador con folio.
                         onNueva = { navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true } },
+                        onArchivo = { navController.navigate(ConsoleRoutes.ArchivoCotizaciones) { launchSingleTop = true } },
                         recargar = recargar,
                         onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.ArchivoCotizaciones, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.COTIZACIONES in extras) {
+                    mx.nexara.mobile.nativeapp.ui.console.archivo.ArchivoScreen(
+                        tipo = mx.nexara.mobile.nativeapp.ui.console.archivo.ArchivoRules.Tipo.COTIZACIONES,
+                        onAbrir = { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } },
                     )
                 }
             }
