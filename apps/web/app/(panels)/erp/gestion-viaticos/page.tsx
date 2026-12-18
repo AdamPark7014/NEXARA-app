@@ -267,7 +267,7 @@ function Renglon(p: {
       </div>
       <div className={styles.acciones}>
         {f.etapa === "POR_APROBAR" && p.loAsigneYo ? (
-          <span className={styles.fecha}>Lo autoriza dirección</span>
+          <span className={styles.fecha}>Lo autorizan David y dirección</span>
         ) : f.etapa === "POR_APROBAR" ? (
           <>
             <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>

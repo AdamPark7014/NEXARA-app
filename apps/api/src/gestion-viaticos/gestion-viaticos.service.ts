@@ -1,5 +1,10 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import { asignoYQuiereAprobar, direccionCierra } from '../viaticos/autorizan-viaticos.js';
+import {
+  CADENA_ASIGNADO_POR_ADMIN,
+  asignoYQuiereAprobar,
+  direccionCierra,
+  esAsignadoPorAdministracion,
+} from '../viaticos/autorizan-viaticos.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -323,6 +328,7 @@ export class GestionViaticosService {
         fechaSolicitud: true,
         origen: true,
         asignadoPorId: true,
+        asignadoPor: { select: { roleKey: true } },
         User: { select: { nombre: true, avatarUrl: true } },
       },
       take: 80,
@@ -331,9 +337,13 @@ export class GestionViaticosService {
     for (const v of viaticosPend) {
       // Con la cadena de fábrica los textos son los de siempre; si dirección cambió quién firma,
       // el paso dice su propio nombre y lo puede revisar quien tenga ese rol.
-      const cadena = this.reglasAprobacion
-        ? await this.reglasAprobacion.cadena('viaticos', this.num(v.montoSolicitado), companyId, v.fechaSolicitud)
-        : null;
+      // Lo que asignó Liz: David y luego dirección (Adam, 18-12-2026), como en viaticos.service.
+      const deLiz = esAsignadoPorAdministracion(v, v.asignadoPor?.roleKey);
+      const cadena = deLiz
+        ? { origen: 'reglas' as const, chain: CADENA_ASIGNADO_POR_ADMIN as unknown as Array<{ role: string; label: string; isFinal?: boolean }> }
+        : this.reglasAprobacion
+          ? await this.reglasAprobacion.cadena('viaticos', this.num(v.montoSolicitado), companyId, v.fechaSolicitud)
+          : null;
       const paso = cadena?.origen === 'reglas' ? cadena.chain[v.approvalStep ?? 0] : null;
       const step = v.approvalStep ?? 0;
       // Quien asignó el viático no lo revisa; lo asignado lo cierra dirección desde el principio (Adam, 18-12-2026).
@@ -346,7 +356,7 @@ export class GestionViaticosService {
         puedeRevisar:
           actor.isSuperAdmin ||
           (!asignoYQuiereAprobar(v, actor, actor.roleKey) &&
-            (leTocaPorPaso || direccionCierra(actor.roleKey, step, asignado && step === 0))),
+            (leTocaPorPaso || direccionCierra(actor.roleKey, step, asignado && step === 0 && !deLiz))),
         urgencia: 'viatico',
         titulo: paso ? `Viático por autorizar (${paso.label})` : v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
         resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(v.montoSolicitado)} · ${v.motivo || 'sin motivo'}`,

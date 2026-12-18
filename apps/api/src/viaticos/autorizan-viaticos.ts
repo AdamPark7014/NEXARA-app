@@ -32,6 +32,22 @@ export function asignoYQuiereAprobar(
   return v.origen === 'ASIGNACION' && v.asignadoPorId != null && Number(v.asignadoPorId) === Number(actor.id);
 }
 
+/**
+ * Lo que asigna la administración (Liz) no pasa por su propia revisión: lo autoriza primero David (project manager) y
+ * luego dirección, sea del monto que sea (Adam, 18-12-2026: «que David le apruebe los viáticos a Liz, y luego yo»).
+ */
+export const CADENA_ASIGNADO_POR_ADMIN = [
+  { role: 'coord_operaciones', label: 'David, project manager' },
+  { role: 'ceo', label: 'Dirección', isFinal: true },
+] as const;
+
+export function esAsignadoPorAdministracion(
+  v: { origen?: string | null; asignadoPorId?: number | null },
+  rolDeQuienAsigno: string | null | undefined,
+): boolean {
+  return v.origen === 'ASIGNACION' && v.asignadoPorId != null && rolDeQuienAsigno === 'coord_admin';
+}
+
 /** A quién avisar, sin repetir al que ya se le avisa por ser el siguiente paso. */
 export function rolesParaAvisar(siguiente: string | null | undefined): string[] {
   return ROLES_AVISO_VIATICOS.filter((r) => r !== siguiente);

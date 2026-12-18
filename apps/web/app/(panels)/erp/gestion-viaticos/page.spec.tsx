@@ -87,14 +87,14 @@ describe("Viáticos y gastos operativos", () => {
     await waitFor(() => expect(decidirViatico).toHaveBeenCalledWith(1, "approve"));
   });
 
-  it("lo que asignó Liz no lo aprueba ella: dice que lo autoriza dirección (Adam, 18-12-2026)", async () => {
+  it("lo que asignó Liz no lo aprueba ella: dice que lo autorizan David y dirección (Adam, 18-12-2026)", async () => {
     fetchPanelGastos.mockResolvedValue({
       resumen: { porAprobar: 1, porPagar: 0, porComprobar: 0, montoPorPagar: 0 },
       porDestino: [{ destino: "PROYECTO", monto: 470, abiertos: 1 }],
       filas: [fila({ id: 9, origen: "ASIGNACION", asignadoPorId: 7, monto: 470 })],
     });
     render(<ViaticosGastosPage />);
-    expect(await screen.findByText("Lo autoriza dirección")).toBeTruthy();
+    expect(await screen.findByText("Lo autorizan David y dirección")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 

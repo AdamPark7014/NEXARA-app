@@ -1,6 +1,12 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
-import { asignoYQuiereAprobar, direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
+import {
+  CADENA_ASIGNADO_POR_ADMIN,
+  asignoYQuiereAprobar,
+  direccionCierra,
+  esAsignadoPorAdministracion,
+  rolesParaAvisar,
+} from './autorizan-viaticos.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -562,9 +568,11 @@ export class ViaticosService implements OnModuleInit {
           amount,
           motivo,
         );
-        // Lo que alguien asigna lo autoriza dirección, no quien lo asignó (Adam, 18-12-2026).
-        const primerPaso = await this.rolPrimerPaso(viatico, amount);
-        const avisar = primerPaso === this.resolveActorRole(actor) ? 'ceo' : primerPaso;
+        // Lo que asigna Liz lo autoriza David y luego dirección; nunca quien lo asignó (Adam, 18-12-2026).
+        const rolQuienAsigna = this.resolveActorRole(actor);
+        const primerPaso =
+          rolQuienAsigna === 'coord_admin' ? CADENA_ASIGNADO_POR_ADMIN[0].role : await this.rolPrimerPaso(viatico, amount);
+        const avisar = primerPaso === rolQuienAsigna ? 'ceo' : primerPaso;
         await this.notificationHierarchy.notifyViaticRequested(
           usuarioId,
           viatico.id,
@@ -1047,20 +1055,22 @@ export class ViaticosService implements OnModuleInit {
         );
       }
     }
-    const chain = this.reglasAprobacion
-      ? (await this.reglasAprobacion.cadena('viaticos', amount, (viatico as any).companyId ?? companyId, (viatico as any).fechaSolicitud ?? null)).chain
-      : buildApprovalChain('viaticos', amount);
+    const deQuienAsigno = (viatico as any).asignadoPorId
+      ? await this.prisma.user.findUnique({ where: { id: Number((viatico as any).asignadoPorId) }, select: { roleKey: true } })
+      : null;
+    const chain = esAsignadoPorAdministracion(viatico as any, deQuienAsigno?.roleKey)
+      ? (CADENA_ASIGNADO_POR_ADMIN.map((p) => ({ ...p })) as unknown as ReturnType<typeof buildApprovalChain>)
+      : this.reglasAprobacion
+        ? (await this.reglasAprobacion.cadena('viaticos', amount, (viatico as any).companyId ?? companyId, (viatico as any).fechaSolicitud ?? null)).chain
+        : buildApprovalChain('viaticos', amount);
     const step = viatico.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
     if (action === 'approve' && asignoYQuiereAprobar(viatico as any, actor, actorRole)) {
-      throw new ForbiddenException('Este viático lo asignaste tú: lo autoriza dirección (Christian, Adam o Getzemaní).');
+      throw new ForbiddenException('Este viático lo asignaste tú: lo autorizan David y luego dirección.');
     }
     // Lo que asignó quien firma el primer paso (Liz) no espera su propia revisión: lo cierra dirección.
-    const asignadoPorPrimerPaso =
-      (viatico as any).origen === 'ASIGNACION' && (viatico as any).asignadoPorId != null && step === 0;
-    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step, asignadoPorPrimerPaso);
-    const canAct =
-      actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step, asignadoPorPrimerPaso);
+    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step);
+    const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step);
 
     if (!canAct) {
       throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');
