@@ -44,6 +44,17 @@ describe('menú de las externas (Adam, 17-12-2026)', () => {
     expect(r.moduleKeys).toEqual(['my-viatics', 'vehicles']);
   });
 
+  // Adam, 18-12-2026 (tarjeta del menú de Liz → «Quitar solo Cotizaciones»): conserva Proyectos.
+  it('Liz: sin Cotizaciones, con Proyectos', () => {
+    const r = recortarExternas(
+      { webModuleIds: ['crm-quotes', 'erp-cotizaciones', 'erp-proyectos', 'gestion-viaticos'], moduleKeys: ['cotizaciones', 'erp-proyectos'], hiddenModuleIds: [] },
+      { email: 'lizeth.antonio@nexara.com.mx', roleKey: 'coord_admin' },
+    );
+    expect(r.webModuleIds).toEqual(['erp-proyectos', 'gestion-viaticos']);
+    expect(r.moduleKeys).toEqual(['erp-proyectos']);
+    expect(r.hiddenModuleIds).toEqual(expect.arrayContaining(['erp-cotizaciones', 'cotizaciones']));
+  });
+
   it('a los demás no les quita nada', () => {
     expect(recortarExternas(nav(), { email: 'ivan@nexara.com.mx', roleKey: 'ing_campo' })).toEqual(nav());
   });

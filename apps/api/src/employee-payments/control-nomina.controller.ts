@@ -79,8 +79,9 @@ export class ControlNominaController {
       superAdmin ||
       permisos.includes(PERMISSIONS.CONTABILIDAD_VIEW) ||
       permisos.includes(PERMISSIONS.CONTABILIDAD_MANAGE);
+    // Adam, 18-12-2026 («Sin montos»): RH (Tere) revisa horas, faltas y extras, sin sueldos ni totales.
     return {
-      verMontos: modulo && (contable || rh || contadora),
+      verMontos: modulo && (contable || contadora) && (superAdmin || !rh),
       puedeEditar: modulo && (superAdmin || permisos.includes(PERMISSIONS.CONTABILIDAD_MANAGE) || rh),
     };
   }
