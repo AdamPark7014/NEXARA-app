@@ -540,7 +540,12 @@ data class ProyectoDetalleDto(
     val cotizacion: ProyectoCotizacionRefDto? = null,
     /** La factura de esa cotización: SIN_FACTURA, BORRADOR o FACTURADA. */
     val factura: ProyectoFacturaDto? = null,
+    /** Qué le toca a quien abre la ficha (API 438f101). Nulo = API vieja: la ficha queda como antes. */
+    val miPapel: ProyectoMiPapelDto? = null,
 )
+
+/** `gestiona`: quien lleva el proyecto (responsable, quien lo cotizó o vendió) y dirección. `veDinero`: ellos y la contadora. */
+data class ProyectoMiPapelDto(val gestiona: Boolean? = null, val veDinero: Boolean? = null)
 
 data class ProyectoCotizacionRefDto(
     val id: Long? = null,

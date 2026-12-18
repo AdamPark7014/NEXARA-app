@@ -4,6 +4,7 @@ import mx.nexara.mobile.nativeapp.data.api.ProyectoActividadDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAlcanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoEtapaDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoMiPapelDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +24,22 @@ class ProyectoDetalleRulesTest {
         assertEquals(1, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.CRONOGRAMA))
         assertEquals(0, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.EQUIPO))
         assertEquals(null, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.RESUMEN))
+    }
+
+    // Adam 18-12-2026: «que un proyecto solo vea lo que tiene que ver» (API 438f101).
+    @Test
+    fun `quien no gestiona ve Resumen, Documentos y Actividades, y sin dinero`() {
+        val liz = ProyectoDetalleDto(miPapel = ProyectoMiPapelDto(gestiona = false, veDinero = false))
+        assertEquals(listOf("Resumen", "Documentos", "Actividades"), ProyectoDetalleRules.secciones(liz).map { it.etiqueta })
+        assertFalse(ProyectoDetalleRules.gestiona(liz))
+        assertFalse(ProyectoDetalleRules.veDinero(liz))
+        val contadora = ProyectoDetalleDto(miPapel = ProyectoMiPapelDto(gestiona = false, veDinero = true))
+        assertTrue(ProyectoDetalleRules.veDinero(contadora))
+        // API vieja sin miPapel: como antes.
+        val viejo = ProyectoDetalleDto()
+        assertTrue(ProyectoDetalleRules.gestiona(viejo))
+        assertTrue(ProyectoDetalleRules.veDinero(viejo))
+        assertEquals(7, ProyectoDetalleRules.secciones(viejo).size)
     }
 
     @Test

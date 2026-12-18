@@ -27,7 +27,17 @@ object ProyectoDetalleRules {
      * Las mismas pestañas que la web, siempre: el aviso «Al plan le falta» manda a Equipo o a Requerimientos
      * aunque estén vacías, y cada una dice qué falta en su estado vacío.
      */
-    fun secciones(@Suppress("UNUSED_PARAMETER") p: ProyectoDetalleDto): List<Seccion> = Seccion.entries
+    fun secciones(p: ProyectoDetalleDto): List<Seccion> =
+        if (gestiona(p)) Seccion.entries else listOf(Seccion.RESUMEN, Seccion.DOCUMENTOS, Seccion.ACTIVIDADES)
+
+    /**
+     * Adam (18-12-2026): «que un proyecto solo vea lo que tiene que ver». Sin `gestiona` la ficha va sin botones de
+     * estado ni edición y sin Plan, Alcance, Requerimientos, Historial ni Equipo. Sin `miPapel` (API vieja), como antes.
+     */
+    fun gestiona(p: ProyectoDetalleDto): Boolean = p.miPapel?.gestiona != false
+
+    /** Sin `veDinero`: sin cotización, costos ni presupuesto. */
+    fun veDinero(p: ProyectoDetalleDto): Boolean = p.miPapel?.veDinero != false
 
     /** Cuántos renglones tiene cada pestaña (la web los pone a la derecha del nombre); nulo = sin número. */
     fun conteo(p: ProyectoDetalleDto, s: Seccion): Int? = when (s) {

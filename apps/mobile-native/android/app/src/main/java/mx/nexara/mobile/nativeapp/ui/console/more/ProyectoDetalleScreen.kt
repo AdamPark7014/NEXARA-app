@@ -185,18 +185,20 @@ fun ProyectoDetalleScreen(
                 }
                 else -> {
                     val secciones = ProyectoDetalleRules.secciones(p)
+                    val gestiona = ProyectoDetalleRules.gestiona(p)
+                    val veDinero = ProyectoDetalleRules.veDinero(p)
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
                     item(key = "cabecera") {
                         Cabecera(
                             p = p,
                             hoy = hoy,
-                            acciones = if (vm.puedeCambiarEstado) ProyectoDetalleRules.accionesDeEstado(p.status) else emptyList(),
+                            acciones = if (vm.puedeCambiarEstado && gestiona) ProyectoDetalleRules.accionesDeEstado(p.status) else emptyList(),
                             ocupado = state.cambiando,
                             error = state.errorCambio,
                             onAccion = { accionPedida = it },
                         )
                     }
-                    ProyectoDetalleRules.siguientePaso(p)?.let { paso ->
+                    ProyectoDetalleRules.siguientePaso(p)?.takeIf { gestiona }?.let { paso ->
                         item(key = "siguiente") {
                             val cotizacionId = p.cotizacion?.id
                             SiguientePasoTarjeta(
@@ -220,7 +222,7 @@ fun ProyectoDetalleScreen(
                                     onClick = { seccionNombre = s.name },
                                 )
                             }
-                            onOpenHistorial?.let { abrir ->
+                            onOpenHistorial?.takeIf { gestiona }?.let { abrir ->
                                 NxFilterPill(
                                     label = "Historial",
                                     count = null,
@@ -240,7 +242,7 @@ fun ProyectoDetalleScreen(
                     when (seccion) {
                         ProyectoDetalleRules.Seccion.RESUMEN -> {
                             val faltan = ProyectoPlanRules.faltantes(p)
-                            if (faltan.isNotEmpty()) {
+                            if (faltan.isNotEmpty() && gestiona) {
                                 item(key = "falta") {
                                     MoreTarjeta {
                                         Text(
@@ -262,7 +264,7 @@ fun ProyectoDetalleScreen(
                                     }
                                 }
                             }
-                            item(key = "resumen") { Resumen(p) }
+                            item(key = "resumen") { Resumen(p, veDinero) }
                             // Tarjetas de la maqueta (tanda 2): cronología por día, para cerrar, equipo y dinero.
                             val diaHoy = java.time.LocalDate.parse(hoy)
                             val crono = ProyectoResumenRules.cronologia(p.activities.orEmpty(), diaHoy, p.title)
@@ -286,10 +288,12 @@ fun ProyectoDetalleScreen(
                                     }
                                 }
                             }
-                            item(key = "equipo-papel") {
-                                EquipoYSuPapel(ProyectoResumenRules.equipo(p))
+                            if (gestiona) {
+                                item(key = "equipo-papel") {
+                                    EquipoYSuPapel(ProyectoResumenRules.equipo(p))
+                                }
                             }
-                            state.dinero?.let { d ->
+                            state.dinero?.takeIf { veDinero }?.let { d ->
                                 item(key = "dinero") { DineroDelProyecto(ProyectoResumenRules.dinero(d)) }
                             }
                             ProyectoPlanRules.textoFechaEsperada(state.planeacion?.fechaEsperada)?.let { texto ->
@@ -560,14 +564,14 @@ private fun Subtitulo(texto: String) {
 }
 
 @Composable
-private fun Resumen(p: ProyectoDetalleDto) {
+private fun Resumen(p: ProyectoDetalleDto, veDinero: Boolean) {
     MoreTarjeta {
         p.resumen?.avance?.porcentaje?.let { Dato("Avance", "$it %") }
         ProyectoDetalleRules.nombreDeEtapaActual(p.milestones)?.let { Dato("Etapa actual", it) }
         ProyectoDetalleRules.conteoDeEtapas(p.milestones)?.let { Dato("Etapas", it) }
         ProyectosRules.fechaCorta(p.startDate)?.let { Dato("Inicio", it) }
         Dato("Entrega", ProyectosRules.fechaCorta(p.actualEndDate ?: p.endDate) ?: "Sin fecha")
-        p.cotizacion?.quoteNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Cotización", it) }
+        p.cotizacion?.quoteNumber?.trim()?.takeIf { it.isNotEmpty() && veDinero }?.let { Dato("Cotización", it) }
         p.objective?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Objetivo", it) }
         p.description?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Descripción", it) }
         p.cancelReason?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Por qué se canceló", it) }
