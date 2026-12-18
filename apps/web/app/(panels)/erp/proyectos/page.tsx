@@ -872,7 +872,7 @@ export default function ProyectosPage() {
                 ref={buscador}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar proyecto o cliente"
+                placeholder="Proyecto o cliente"
                 aria-label="Buscar proyectos"
                 shortcut="/"
               />

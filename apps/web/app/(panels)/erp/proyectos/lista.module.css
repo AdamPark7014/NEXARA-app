@@ -226,6 +226,50 @@
   }
 }
 
+/*
+ * Laptop (Adam ve a ~960 px): la tabla medía 1 200 px en 896 y «Estado» quedaba fuera, con «22 ene 20…» cortado.
+ * Aquí el nombre del proyecto y el del responsable usan dos renglones, la entrega va con su plazo abajo, la barra de
+ * avance es más corta y la flecha de la fila se quita (la fila entera abre la ficha).
+ */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .tabla.tabla tbody td {
+    white-space: normal;
+  }
+  .celdaProyecto .titulo {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+  .celdaProyecto {
+    max-width: 14rem;
+  }
+  .tabla td[data-label="Responsable"] {
+    max-width: 11rem;
+  }
+  .tabla td[data-label="Responsable"] :is(span, a) {
+    white-space: normal;
+  }
+  .tabla td[data-label="Entrega"] .enLinea {
+    flex-wrap: wrap;
+    row-gap: 0;
+    max-width: 7.5rem;
+    white-space: normal;
+  }
+  .avance {
+    min-width: 0;
+  }
+  .avance [role="progressbar"],
+  .avance > span:first-child {
+    max-width: 72px;
+  }
+  .tabla th:last-child,
+  .tabla td:last-child {
+    display: none;
+  }
+}
+
 /* Teléfono: proyecto (con su cliente), avance y estado; la fila abre la ficha. */
 @media (max-width: 640px) {
   .soloTelefono {
