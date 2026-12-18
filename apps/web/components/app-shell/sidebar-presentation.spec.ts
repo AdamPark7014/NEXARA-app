@@ -112,8 +112,8 @@ describe("el menú de cada persona", () => {
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
-      Recursos: ["Almacén", "Reuniones"],
-      Dinero: ["Viáticos y gastos", "Facturar"],
+      Recursos: ["Reuniones"],
+      Dinero: ["Viáticos y gastos"],
       Personas: ["Organigrama"],
     });
   });
@@ -123,7 +123,7 @@ describe("el menú de cada persona", () => {
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
-      Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
+      Recursos: ["Vehículos", "Herramientas", "Reuniones"],
       Personas: ["Organigrama"],
     });
   });
@@ -133,7 +133,7 @@ describe("el menú de cada persona", () => {
       Inicio: ["Inicio", "Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
       "Clientes y obra": ["Ventas", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
-      Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
+      Recursos: ["Vehículos", "Herramientas", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Nómina y pagos", "Facturar"],
       Personas: ["Usuarios", "Incidencias y sanciones", "Organigrama"],
     });

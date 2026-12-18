@@ -21,6 +21,9 @@ export const ADVANCED_ONLY_MODULE_IDS = [
   'calendar',
   'facilities-access',
   'ops-service-clients',
+  // Almacén: fuera del menú corto mientras el inventario siga en cero (decisión 7 de «Cómo opera
+  // Nexara hoy», 18-12-2026). La página abre por enlace y con el Menú avanzado.
+  'erp-almacen',
 ] as const;
 
 export type AdvancedOnlyModuleId = (typeof ADVANCED_ONLY_MODULE_IDS)[number];
