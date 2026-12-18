@@ -11,12 +11,26 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
  */
 object OperativoRules {
     enum class Vista(val etiqueta: String, val tipoApi: String?) {
-        COMERCIAL("Comercial", "comercial"),
+        /** Las actividades comerciales: en el área Comercial se llaman «Ventas» (como la web, 18-12-2026). */
+        COMERCIAL("Ventas", "comercial"),
         TAREAS("Tareas", "tarea"),
         CLIENTES("Clientes", null),
         /** Quien escribió y sigue esperando; a quien ya es cliente se le manda directo (5.4). */
         PROSPECTOS("Prospectos", null),
     }
+
+    /**
+     * Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial. Proyectos y Servicios
+     * tienen su módulo; aquí viven las otras dos, igual que la web (`erp/operativo`). Interna: lo de la oficina (en el
+     * teléfono, las tareas; actividades y traslados están en Actividades). Comercial: clientes finales, ventas y
+     * prospectos, sin traslados.
+     */
+    enum class Area(val etiqueta: String, val vistas: List<Vista>) {
+        INTERNA("Interna", listOf(Vista.TAREAS)),
+        COMERCIAL("Comercial", listOf(Vista.CLIENTES, Vista.COMERCIAL, Vista.PROSPECTOS)),
+    }
+
+    fun areaDe(v: Vista): Area = Area.entries.first { v in it.vistas }
 
     private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 

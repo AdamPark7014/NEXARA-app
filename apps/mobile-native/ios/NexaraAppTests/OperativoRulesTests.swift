@@ -47,4 +47,13 @@ final class OperativoRulesTests: XCTestCase {
         XCTAssertNil(OperativoRules.fecha(.sinFecha, hoy: "2026-12-14"))
         XCTAssertEqual(OperativoRules.fecha(.manana, hoy: "2026-12-14"), "2026-12-15")
     }
+
+    func testDosAreasComoLaWeb() {
+        XCTAssertEqual(OperativoRules.area(de: .tareas), .interna)
+        XCTAssertEqual(OperativoRules.area(de: .comercial), .comercial)
+        XCTAssertEqual(OperativoRules.Area.comercial.vistas.map(\.rawValue), ["Clientes", "Ventas"])
+        for v in OperativoRules.Vista.allCases {
+            XCTAssertEqual(OperativoRules.Area.allCases.filter { $0.vistas.contains(v) }.count, 1)
+        }
+    }
 }

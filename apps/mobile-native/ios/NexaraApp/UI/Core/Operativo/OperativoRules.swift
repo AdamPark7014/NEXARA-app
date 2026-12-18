@@ -5,7 +5,8 @@ import Foundation
 enum OperativoRules {
     enum Vista: String, CaseIterable {
         case tareas = "Tareas"
-        case comercial = "Comercial"
+        /// Las actividades comerciales: en el área Comercial se llaman «Ventas» (como la web, 18-12-2026).
+        case comercial = "Ventas"
         case clientes = "Clientes"
 
         var tipoApi: String? {
@@ -16,6 +17,24 @@ enum OperativoRules {
             }
         }
     }
+
+    /// Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial. Proyectos y
+    /// Servicios tienen su módulo; aquí viven las otras dos, como la web (`erp/operativo`). Interna: lo de la
+    /// oficina (en el teléfono, las tareas; actividades y traslados están en Actividades). Comercial: clientes
+    /// finales y ventas, sin traslados.
+    enum Area: String, CaseIterable {
+        case interna = "Interna"
+        case comercial = "Comercial"
+
+        var vistas: [Vista] {
+            switch self {
+            case .interna: return [.tareas]
+            case .comercial: return [.clientes, .comercial]
+            }
+        }
+    }
+
+    static func area(de v: Vista) -> Area { Area.allCases.first { $0.vistas.contains(v) } ?? .interna }
 
     private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 

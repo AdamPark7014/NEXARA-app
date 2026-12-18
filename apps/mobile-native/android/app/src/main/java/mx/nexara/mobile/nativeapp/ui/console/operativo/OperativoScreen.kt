@@ -53,6 +53,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -76,7 +77,7 @@ internal fun hoyMexico(): String =
 
 /**
  * Operativo en el teléfono (reestructura 14-12): lo de la oficina que no es de un proyecto ni de un servicio.
- * Tres pastillas (Tareas, Comercial, Clientes), lo vencido arriba, y «Nueva tarea» en dos toques. Crear clientes y
+ * Dos áreas (Interna con sus tareas; Comercial con Clientes, Ventas y Prospectos), lo vencido arriba, y «Nueva tarea» en dos toques. Crear clientes y
  * actividades comerciales se queda en la web: en el teléfono se consulta y se llama.
  */
 @Composable
@@ -114,10 +115,19 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "vistas") {
+            item(key = "area") {
+                val areas = OperativoRules.Area.entries
+                NxSegmented(
+                    options = areas.map { it.etiqueta },
+                    selectedIndex = areas.indexOf(OperativoRules.areaDe(state.vista)),
+                    onSelect = { i -> if (areas[i] != OperativoRules.areaDe(state.vista)) vm.cambiarVista(areas[i].vistas.first()) },
+                )
+            }
+            val vistasDelArea = OperativoRules.areaDe(state.vista).vistas
+            if (vistasDelArea.size > 1) item(key = "vistas") {
                 val r = state.resumen
                 MoreFilaDePastillas(
-                    OperativoRules.Vista.entries.map { v ->
+                    vistasDelArea.map { v ->
                         val n = when (v) {
                             OperativoRules.Vista.COMERCIAL -> r?.comercialAbiertas
                             OperativoRules.Vista.TAREAS -> r?.tareasAbiertas
@@ -187,7 +197,7 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
                 }
                 ordenadas.isNullOrEmpty() -> item(key = "vacio") {
                     NxEmptyState(
-                        title = if (state.vista == OperativoRules.Vista.TAREAS) "Sin tareas abiertas" else "Sin actividades comerciales abiertas",
+                        title = if (state.vista == OperativoRules.Vista.TAREAS) "Sin tareas abiertas" else "Sin ventas abiertas",
                         subtitle = if (state.vista == OperativoRules.Vista.TAREAS) "Apunta aquí lo de la oficina que no es de un proyecto." else "",
                         icon = IconosModulo.Operativo,
                     )

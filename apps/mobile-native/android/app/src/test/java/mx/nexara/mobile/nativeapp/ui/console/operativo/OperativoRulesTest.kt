@@ -59,4 +59,18 @@ class OperativoRulesTest {
         assertNull(OperativoRules.fecha(OperativoRules.Cuando.SIN_FECHA, "2026-12-14"))
         assertEquals("2026-12-15", OperativoRules.fecha(OperativoRules.Cuando.MANANA, "2026-12-14"))
     }
+
+    @Test
+    fun dosAreasComoLaWeb() {
+        org.junit.Assert.assertEquals(OperativoRules.Area.INTERNA, OperativoRules.areaDe(OperativoRules.Vista.TAREAS))
+        org.junit.Assert.assertEquals(OperativoRules.Area.COMERCIAL, OperativoRules.areaDe(OperativoRules.Vista.PROSPECTOS))
+        org.junit.Assert.assertEquals(
+            listOf("Clientes", "Ventas", "Prospectos"),
+            OperativoRules.Area.COMERCIAL.vistas.map { it.etiqueta },
+        )
+        // Cada vista vive en una sola área.
+        OperativoRules.Vista.entries.forEach { v ->
+            org.junit.Assert.assertEquals(1, OperativoRules.Area.entries.count { v in it.vistas })
+        }
+    }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Operativo en el iPhone (reestructura 14-12) — Android `OperativoScreen`. Lo de la oficina que no es de un proyecto
-/// ni de un servicio: Tareas, Comercial y Clientes, lo vencido arriba y «Nueva tarea» en dos toques. Dar de alta
+/// ni de un servicio: área Interna (Tareas) y área Comercial (Clientes y Ventas), lo vencido arriba y «Nueva tarea» en dos toques. Dar de alta
 /// clientes y actividades comerciales se queda en la web; aquí se consulta y se llama.
 struct OperativoView: View {
     @State private var vista: OperativoRules.Vista = .tareas
@@ -20,8 +20,21 @@ struct OperativoView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                Picker("Área", selection: Binding(
+                    get: { OperativoRules.area(de: vista) },
+                    set: { nueva in
+                        guard nueva != OperativoRules.area(de: vista), let primera = nueva.vistas.first else { return }
+                        vista = primera
+                        Task { await cargarSiFalta() }
+                    }
+                )) {
+                    ForEach(OperativoRules.Area.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("operativo-area")
+                if OperativoRules.area(de: vista).vistas.count > 1 {
                 FilaDePastillasDeConsulta(
-                    pastillas: OperativoRules.Vista.allCases.map { v in
+                    pastillas: OperativoRules.area(de: vista).vistas.map { v in
                         let n: Int? = switch v {
                         case .tareas: resumen?.tareasAbiertas
                         case .comercial: resumen?.comercialAbiertas
@@ -36,6 +49,7 @@ struct OperativoView: View {
                     },
                     alBorde: true
                 )
+                }
                 if vista == .tareas {
                     NxSecondaryButton("Nueva tarea", systemImage: "plus", fullWidth: true) { nueva = true }
                         .accessibilityIdentifier("operativo-nueva-tarea")
@@ -87,7 +101,7 @@ struct OperativoView: View {
             let l = OperativoRules.ordenar(actividadesDeLaVista ?? [])
             if l.isEmpty {
                 NxEmptyState(
-                    title: vista == .tareas ? "Sin tareas abiertas" : "Sin actividades comerciales abiertas",
+                    title: vista == .tareas ? "Sin tareas abiertas" : "Sin ventas abiertas",
                     subtitle: vista == .tareas ? "Apunta aquí lo de la oficina que no es de un proyecto." : "",
                     systemImage: CoreExtraModule.operativo.systemImage
                 )
