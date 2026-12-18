@@ -188,6 +188,10 @@ struct AsistentePropuestaDto: Decodable, Equatable {
     var avisos: [String]?
     /// Pregunta cuando la actividad es ambigua (API del 18-12-2026); nil en una API anterior.
     var duda: String?
+    /// Cliente comercial (cliente final, área Comercial): se liga al crear.
+    var clienteComercial: AsistenteReferenciaDto?
+    /// `PROYECTO` · `SERVICIO` · `COMERCIAL` · `INTERNO` (las cuatro áreas de Nexara).
+    var destino: String?
     /// Cuerpo listo para `POST activities`; se reenvía con lo que la persona corrigió.
     var payload: [String: AsistenteJson]?
 }
@@ -327,6 +331,14 @@ final class AsistenteIaRepository {
         let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
         guard id > 0 else { throw CoreError.message("El servidor no devolvió la actividad creada") }
         return .creada(id)
+    }
+
+    /// Área Comercial: `POST activities/:id/ligar` con su cliente final (el alta no acepta `clienteFinalId`).
+    func ligarComercial(actividad: Int, clienteFinalId: Int) async throws {
+        _ = try await api.postJSON("activities/\(actividad)/ligar", body: [
+            "destino": AsistenteJson.string("COMERCIAL"),
+            "clienteFinalId": AsistenteJson.int(clienteFinalId),
+        ])
     }
 
     // MARK: Privado

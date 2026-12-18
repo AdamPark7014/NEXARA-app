@@ -749,7 +749,8 @@ internal fun TarjetaPropuesta(
 
             if (!paraMi && p.herramientas.isNotEmpty()) Text("Lleva: ${p.herramientas.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             if (!paraMi && p.ayudantes.isNotEmpty()) Text("Con: ${p.ayudantes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
-            (p.avisos + p.faltantes).distinct().forEach { aviso ->
+            Text("Queda en: ${AsistenteIaRules.quedaEn(p)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            AsistenteIaRules.avisosVisibles(p).forEach { aviso ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(16.dp).padding(top = 2.dp))
                     Text(aviso, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
@@ -758,7 +759,10 @@ internal fun TarjetaPropuesta(
 
             // El pie: lo que impide crearla, o el botón.
             when (val c = p.creacion) {
-                is AsistenteIaRules.Creacion.Creada -> NxStatusChip("Asignada", NxTone.Success, Icons.Default.Check)
+                is AsistenteIaRules.Creacion.Creada -> {
+                    NxStatusChip("Asignada", NxTone.Success, Icons.Default.Check)
+                    p.avisoPosterior?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
+                }
                 AsistenteIaRules.Creacion.EnCola -> NxStatusChip("Guardada: se envía al volver la señal", NxTone.Warning)
                 else -> {
                     if (c is AsistenteIaRules.Creacion.Fallo) Text(c.mensaje, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

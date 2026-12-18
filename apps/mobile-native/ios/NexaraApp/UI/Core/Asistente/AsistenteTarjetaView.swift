@@ -340,10 +340,7 @@ struct AsistenteTarjeta: View {
         propuesta.ayudantes.map { $0.nombre }.joined(separator: ", ")
     }
 
-    private var avisos: [String] {
-        var vistos = Set<String>()
-        return propuesta.avisos.filter { vistos.insert($0).inserted }
-    }
+    private var avisos: [String] { AsistenteIaRules.avisosVisibles(propuesta) }
 
     private var bloqueada: Bool { propuesta.yaCreada || propuesta.creandose }
 
@@ -599,6 +596,10 @@ struct AsistenteTarjeta: View {
                     .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            Text("Queda en: \(AsistenteIaRules.quedaEn(propuesta))")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.fg2)
+                .fixedSize(horizontal: false, vertical: true)
             ForEach(avisos, id: \.self) { aviso in
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")

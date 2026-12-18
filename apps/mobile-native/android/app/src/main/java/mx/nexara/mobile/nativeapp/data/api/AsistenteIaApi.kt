@@ -83,6 +83,10 @@ data class PropuestaActividadDto(
     val indicaciones: String? = null,
     val responsableOrigen: String? = null,
     val clienteNuevo: String? = null,
+    /** Cliente comercial (cliente final) cuando lo dicho no es cliente de servicio ni proyecto: se liga al crear. */
+    val clienteComercial: ReferenciaDto? = null,
+    /** `PROYECTO` · `SERVICIO` · `COMERCIAL` · `INTERNO` (las cuatro áreas de Nexara). */
+    val destino: String? = null,
     /** `dicha` · `estimada`. */
     val duracionOrigen: String? = null,
     val duracionDetalle: String? = null,

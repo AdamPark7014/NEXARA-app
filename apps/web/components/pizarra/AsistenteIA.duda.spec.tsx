@@ -52,7 +52,7 @@ const curso: PropuestaActividad = {
   indicaciones: null,
   duda: "¿De qué es el curso, quién lo da o a quién se le da, y para qué es?",
   destino: "INTERNO",
-  destinoEtiqueta: "Interna (sin proyecto ni cliente)",
+  destinoEtiqueta: "Interna",
   faltantes: ["aclaración"],
   avisos: ["Falta claridad: ¿De qué es el curso, quién lo da o a quién se le da, y para qué es?"],
   payload: {
@@ -122,7 +122,7 @@ describe("AsistenteIA no deja crear una actividad ambigua (Adam, 18-12-2026)", (
     expect(api.interpretar.mock.calls[1][1]).toBe("Que Carolina Pérez: Tomar curso — de Hik-Connect para los técnicos");
     expect(await screen.findByText("Tomar curso de Hik-Connect para técnicos")).toBeInTheDocument();
     expect(screen.queryByText(/Antes de crearla/)).toBeNull();
-    expect(screen.getByText(/Queda en: interna/)).toBeInTheDocument();
+    expect(screen.getByText(/Queda en: Interna/)).toBeInTheDocument();
   });
 
   it("un levantamiento para un cliente comercial se liga a él al crearla", async () => {
@@ -138,7 +138,7 @@ describe("AsistenteIA no deja crear una actividad ambigua (Adam, 18-12-2026)", (
     render(<AsistenteIA />);
     await usuario.type(await screen.findByLabelText("Instrucción para la IA"), "que Carolina haga levantamiento para catastro de cholula");
     await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
-    expect(await screen.findByText(/Queda en: cliente comercial «Catastro Municipal de Cholula»/)).toBeInTheDocument();
+    expect(await screen.findByText(/Queda en: Comercial · «Catastro Municipal de Cholula»/)).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: /Confirmar/ }));
     await waitFor(() => expect(ligar.ligarActividad).toHaveBeenCalledWith("tok", 501, { destino: "COMERCIAL", clienteFinalId: 40 }));
   });

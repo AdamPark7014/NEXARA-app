@@ -985,15 +985,16 @@ function Contenido({
           const nombreCliente = pendiente ?? (clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.nombre ?? p.cliente?.nombre : undefined);
           const nombreProyecto = proyectosLista.find((x) => x.id === proyectoId)?.nombre;
           // Dónde vive al crearla, con lo que hay elegido ahora en la tarjeta (no lo que propuso la IA).
+          // En una de las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios o Comercial.
           const quedaEn = nombreProyecto
-            ? `proyecto «${nombreProyecto}»`
+            ? `Proyectos · «${nombreProyecto}»`
             : proyectoNuevo
-              ? `proyecto nuevo «${proyectoNuevo}»`
+              ? `Proyectos · «${proyectoNuevo}» (proyecto nuevo)`
               : nombreCliente
-                ? `cliente de servicio «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
+                ? `Servicios · «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
                 : p.clienteComercial
-                  ? `cliente comercial «${p.clienteComercial.nombre}»`
-                  : "interna, sin proyecto ni cliente";
+                  ? `Comercial · «${p.clienteComercial.nombre}»`
+                  : "Interna";
           // Lo que ya se dice en su renglón no se repite abajo.
           const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:"));
 

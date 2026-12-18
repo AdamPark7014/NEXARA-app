@@ -1,4 +1,4 @@
-import { destinoDe, dudaDeActividad, dudaFinal } from './entendimiento.js';
+import { areaAdmiteTraslado, destinoDe, dudaDeActividad, dudaFinal } from './entendimiento.js';
 
 const base = { tipo: 'tarea' as const, conDestino: false, indicaciones: null };
 
@@ -55,5 +55,14 @@ describe('destinoDe: dónde queda la actividad', () => {
     expect(destinoDe({ clienteNuevo: 'Catastro' }).etiqueta).toMatch(/se da de alta/);
     expect(destinoDe({ clienteComercial: { nombre: 'Juan Pérez' } }).destino).toBe('COMERCIAL');
     expect(destinoDe({}).destino).toBe('INTERNO');
+  });
+
+  it('dice el área de Nexara: Interna, Proyectos, Servicios o Comercial (Adam, 18-12-2026)', () => {
+    expect(destinoDe({ proyecto: { nombre: 'CCTV IPADE' } })).toEqual({ destino: 'PROYECTO', area: 'Proyectos', etiqueta: 'Proyectos · «CCTV IPADE»' });
+    expect(destinoDe({ cliente: { nombre: 'IPADE' } }).etiqueta).toBe('Servicios · «IPADE»');
+    expect(destinoDe({ clienteComercial: { nombre: 'Juan Pérez' } }).area).toBe('Comercial');
+    expect(destinoDe({}).etiqueta).toBe('Interna');
+    expect(areaAdmiteTraslado('COMERCIAL')).toBe(false);
+    expect(areaAdmiteTraslado('INTERNO')).toBe(true);
   });
 });

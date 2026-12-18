@@ -124,6 +124,8 @@ struct AsistentePropuesta: Identifiable, Equatable {
     var aclarando = false
     /// Por qué no se pudo usar la respuesta (sin señal, la IA tardó…).
     var falloAclaracion: String?
+    /// Cliente comercial (área Comercial): la actividad se liga a él después de crearla.
+    var clienteComercial: AsistenteReferencia?
 
     var id: Int { indice }
 
@@ -198,6 +200,28 @@ enum AsistenteIaRules {
         return duda
     }
 
+    /// En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Interna, Proyectos, Servicios y Comercial), con lo
+    /// elegido ahora en la tarjeta: mismo texto que la web y Android.
+    static func quedaEn(_ p: AsistentePropuesta) -> String {
+        if p.proyectoId != nil, let nombre = p.proyectoNombre { return "Proyectos · «\(nombre)»" }
+        if p.clienteId != nil, let nombre = p.clienteNombre { return "Servicios · «\(nombre)»" }
+        if let nuevo = p.clienteNuevo { return "Servicios · «\(nuevo)» (se da de alta al confirmar)" }
+        if let comercial = p.clienteComercial { return "Comercial · «\(comercial.nombre)»" }
+        return "Interna"
+    }
+
+    /// Se liga al cliente comercial al crear solo si sigue sin proyecto ni cliente de servicio.
+    static func ligaComercial(_ p: AsistentePropuesta) -> Int? {
+        guard p.proyectoId == nil, p.clienteId == nil, p.clienteNuevo == nil else { return nil }
+        return p.clienteComercial?.id
+    }
+
+    /// Avisos para la tarjeta: la duda ya sale con su caja de respuesta, no se repite.
+    static func avisosVisibles(_ p: AsistentePropuesta) -> [String] {
+        var vistos = Set<String>()
+        return p.avisos.filter { !$0.hasPrefix("Falta claridad:") && vistos.insert($0).inserted }
+    }
+
     /// El encargo que se vuelve a interpretar con la respuesta (mismo formato que la web y Android).
     static func textoAclarado(_ propuesta: AsistentePropuesta, respuesta: String, paraMi: Bool = false) -> String {
         let quien = paraMi ? "" : limpio(propuesta.responsableNombre ?? propuesta.textoResponsable)
@@ -259,6 +283,9 @@ enum AsistenteIaRules {
         propuesta.titulo = limpio(dto.titulo ?? payload["titulo"]?.stringValue)
         propuesta.tituloOriginal = propuesta.titulo
         propuesta.duda = limpio(dto.duda).isEmpty ? nil : limpio(dto.duda)
+        if let comercial = dto.clienteComercial, let id = comercial.id, id > 0, !limpio(comercial.nombre).isEmpty {
+            propuesta.clienteComercial = AsistenteReferencia(id: id, nombre: limpio(comercial.nombre))
+        }
         propuesta.responsableId = payload["responsableId"]?.intValue ?? positivo(dto.responsable?.id)
         propuesta.responsableNombre = nombreDe(dto.responsable)
         propuesta.textoResponsable = limpio(dto.textoResponsable).isEmpty ? nil : limpio(dto.textoResponsable)

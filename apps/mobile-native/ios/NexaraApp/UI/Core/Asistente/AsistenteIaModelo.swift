@@ -585,6 +585,14 @@ final class AsistenteIaModelo: ObservableObject {
                 // Al autoasignarse no se arma equipo: la API ya la dejó a su nombre.
                 let nota = paraMi ? nil : await sumarAlEquipo(actividad: id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email)
                 if let nota { marcarAviso(indice, nota) }
+                // Área Comercial: se liga a su cliente final, como en la web y Android.
+                if let comercial = AsistenteIaRules.ligaComercial(propuesta) {
+                    do {
+                        try await repositorio.ligarComercial(actividad: id, clienteFinalId: comercial)
+                    } catch {
+                        marcarAviso(indice, "Se creó, pero no quedó en Comercial · «\(propuesta.clienteComercial?.nombre ?? "")». Lígala desde su detalle.")
+                    }
+                }
                 ofrecerDeshacer()
                 alCrear?()
             }

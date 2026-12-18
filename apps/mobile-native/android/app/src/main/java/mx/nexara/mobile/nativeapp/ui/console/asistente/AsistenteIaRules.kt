@@ -5,6 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import mx.nexara.mobile.nativeapp.data.api.PropuestaActividadDto
+import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.TiempoEstandar
 
@@ -99,6 +100,10 @@ object AsistenteIaRules {
         val aclarando: Boolean = false,
         /** Por qué no se pudo usar la respuesta (sin señal, la IA tardó…). */
         val falloAclaracion: String? = null,
+        /** Cliente comercial (área Comercial): la actividad se liga a él después de crearla. */
+        val clienteComercial: ReferenciaDto? = null,
+        /** Lo que pasó después de crear (no se pudo ligar al cliente comercial). */
+        val avisoPosterior: String? = null,
     ) {
         val yaCreada: Boolean get() = creacion is Creacion.Creada || creacion is Creacion.EnCola
     }
@@ -143,8 +148,29 @@ object AsistenteIaRules {
             ayudantes = dto.ayudantes.orEmpty().map { it.nombre }.filter { it.isNotBlank() },
             payload = payload,
             duda = dto.duda?.trim()?.takeIf { it.isNotBlank() },
+            clienteComercial = dto.clienteComercial?.takeIf { it.id > 0 && it.nombre.isNotBlank() },
         )
     }
+
+    /**
+     * En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Interna, Proyectos, Servicios y Comercial), con lo
+     * elegido ahora en la tarjeta: mismo texto que la web.
+     */
+    fun quedaEn(p: Propuesta): String = when {
+        p.proyectoId != null && p.proyectoNombre != null -> "Proyectos · «${p.proyectoNombre}»"
+        p.clienteId != null && p.clienteNombre != null -> "Servicios · «${p.clienteNombre}»"
+        p.clienteNuevo != null -> "Servicios · «${p.clienteNuevo}» (se da de alta al confirmar)"
+        p.clienteComercial != null -> "Comercial · «${p.clienteComercial.nombre}»"
+        else -> "Interna"
+    }
+
+    /** Se liga al cliente comercial al crear solo si sigue sin proyecto ni cliente de servicio. */
+    fun ligaComercial(p: Propuesta): Long? =
+        p.clienteComercial?.id?.takeIf { p.proyectoId == null && p.clienteId == null && p.clienteNuevo == null }
+
+    /** Avisos para la tarjeta: la duda ya sale arriba con su caja de respuesta, no se repite. */
+    fun avisosVisibles(p: Propuesta): List<String> =
+        (p.avisos.filterNot { it.startsWith("Falta claridad:") } + p.faltantes.filterNot { it == "aclaración" }).distinct()
 
     /** La pregunta que sigue abierta (espejo de `dudaPendiente` de la web): se cierra con un título de 3+ palabras nuevo. */
     fun dudaPendiente(p: Propuesta): String? {

@@ -897,4 +897,28 @@ final class AsistenteIaRulesTests: XCTestCase {
         pensando.aclarando = true
         XCTAssertTrue(AsistenteIaRules.bloqueos(pensando, paraMi: true).contains("Entendiendo tu respuesta…"))
     }
+
+    func testDiceEnCualDeLasCuatroAreasQueda() {
+        var dto = AsistentePropuestaDto()
+        dto.tipo = "tarea"
+        dto.titulo = "Levantamiento en Catastro de Cholula"
+        dto.clienteComercial = AsistenteReferenciaDto(id: 40, nombre: "Catastro Municipal")
+        dto.avisos = ["Falta claridad: ¿de qué?", "Revisa la fecha."]
+        let p = AsistenteIaRules.aPropuesta(dto, indice: 0)
+        XCTAssertEqual(AsistenteIaRules.quedaEn(p), "Comercial · «Catastro Municipal»")
+        XCTAssertEqual(AsistenteIaRules.ligaComercial(p), 40)
+        XCTAssertEqual(AsistenteIaRules.avisosVisibles(p), ["Revisa la fecha."])
+        var servicio = p
+        servicio.clienteId = 9
+        servicio.clienteNombre = "IPADE"
+        XCTAssertEqual(AsistenteIaRules.quedaEn(servicio), "Servicios · «IPADE»")
+        XCTAssertNil(AsistenteIaRules.ligaComercial(servicio))
+        var proyecto = servicio
+        proyecto.proyectoId = 3
+        proyecto.proyectoNombre = "CCTV IPADE"
+        XCTAssertEqual(AsistenteIaRules.quedaEn(proyecto), "Proyectos · «CCTV IPADE»")
+        var interna = p
+        interna.clienteComercial = nil
+        XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Interna")
+    }
 }

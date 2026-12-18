@@ -74,6 +74,7 @@ interface AsistenteControl {
  */
 class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteControl {
     private val repo = AsistenteIaRepository(app.applicationContext)
+    private val actividades by lazy { mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(app.applicationContext) }
     private val grabador = GrabadorVoz(app.applicationContext)
     private val sesion = AuthRepository(app.applicationContext).loadSession()
 
@@ -314,6 +315,21 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 val id = if (paraMi) repo.crearMia(payload) else repo.crear(payload)
                 cambiarCreacion(indice, if (id != null) AsistenteIaRules.Creacion.Creada(id) else AsistenteIaRules.Creacion.EnCola)
                 _state.update { it.copy(creadas = it.creadas + 1) }
+                // Área Comercial: se liga a su cliente final (el alta no acepta `clienteFinalId`), como en la web.
+                val comercial = AsistenteIaRules.ligaComercial(p)
+                if (id != null && comercial != null) {
+                    try {
+                        actividades.ligar(id, mx.nexara.mobile.nativeapp.data.api.LigarPedidoDto(destino = "COMERCIAL", clienteFinalId = comercial))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        _state.update { s ->
+                            s.copy(propuestas = s.propuestas.map {
+                                if (it.indice == indice) it.copy(avisoPosterior = "Se creó, pero no quedó en Comercial · «${p.clienteComercial?.nombre}». Lígala desde su detalle.") else it
+                            })
+                        }
+                    }
+                }
                 // «Deshacer» de 5 s, el mismo de la asignación normal (la API decide si todavía se puede).
                 if (id != null) {
                     Deshacer.ofrecer(

@@ -239,4 +239,19 @@ class AsistenteIaRulesTest {
         // Mientras se reinterpreta no se puede crear.
         assertTrue("Entendiendo tu respuesta…" in AsistenteIaRules.bloqueos(p.copy(aclarando = true), paraMi = true))
     }
+
+    @Test
+    fun diceEnCualDeLasCuatroAreasQueda() {
+        val dto = moshi.adapter(PropuestaActividadDto::class.java)
+            .fromJson("""{"tipo":"tarea","titulo":"Levantamiento en Catastro de Cholula","clienteComercial":{"id":40,"nombre":"Catastro Municipal"},"destino":"COMERCIAL","avisos":["Falta claridad: ¿de qué?"],"faltantes":["aclaración","fecha"],"payload":{"responsableId":7}}""")!!
+        val p = AsistenteIaRules.aPropuesta(dto, 0)
+        assertEquals("Comercial · «Catastro Municipal»", AsistenteIaRules.quedaEn(p))
+        assertEquals(40L, AsistenteIaRules.ligaComercial(p))
+        assertEquals(listOf("fecha"), AsistenteIaRules.avisosVisibles(p))
+        val servicio = p.copy(clienteId = 9, clienteNombre = "IPADE")
+        assertEquals("Servicios · «IPADE»", AsistenteIaRules.quedaEn(servicio))
+        assertNull(AsistenteIaRules.ligaComercial(servicio))
+        assertEquals("Proyectos · «CCTV IPADE»", AsistenteIaRules.quedaEn(servicio.copy(proyectoId = 3, proyectoNombre = "CCTV IPADE")))
+        assertEquals("Interna", AsistenteIaRules.quedaEn(p.copy(clienteComercial = null)))
+    }
 }

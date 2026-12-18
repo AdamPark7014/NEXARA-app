@@ -94,17 +94,36 @@ export function dudaFinal(deIa: string | null | undefined, delCodigo: string | n
 /** Dónde queda la actividad al crearla (`activities/donde-vive.ts` usa los mismos nombres). */
 export type DestinoPropuesta = 'PROYECTO' | 'SERVICIO' | 'COMERCIAL' | 'INTERNO';
 
+/**
+ * Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial (clientes finales,
+ * ventas). Actividades y cotizaciones van en las cuatro; traslados en todas menos Comercial.
+ */
+export type AreaNexara = 'Interna' | 'Proyectos' | 'Servicios' | 'Comercial';
+export const AREA_DE: Record<DestinoPropuesta, AreaNexara> = {
+  PROYECTO: 'Proyectos',
+  SERVICIO: 'Servicios',
+  COMERCIAL: 'Comercial',
+  INTERNO: 'Interna',
+};
+/** Traslados en todas las áreas menos Comercial. */
+export const areaAdmiteTraslado = (destino: DestinoPropuesta) => destino !== 'COMERCIAL';
+
 export function destinoDe(p: {
   proyecto?: { nombre: string } | null;
   proyectoNuevo?: string | null;
   cliente?: { nombre: string } | null;
   clienteNuevo?: string | null;
   clienteComercial?: { nombre: string } | null;
-}): { destino: DestinoPropuesta; etiqueta: string } {
-  if (p.proyecto) return { destino: 'PROYECTO', etiqueta: `Proyecto «${p.proyecto.nombre}»` };
-  if (p.proyectoNuevo) return { destino: 'PROYECTO', etiqueta: `Proyecto nuevo «${p.proyectoNuevo}»` };
-  if (p.cliente) return { destino: 'SERVICIO', etiqueta: `Cliente de servicio «${p.cliente.nombre}»` };
-  if (p.clienteNuevo) return { destino: 'SERVICIO', etiqueta: `Cliente nuevo «${p.clienteNuevo}» (se da de alta al confirmar)` };
-  if (p.clienteComercial) return { destino: 'COMERCIAL', etiqueta: `Cliente comercial «${p.clienteComercial.nombre}»` };
-  return { destino: 'INTERNO', etiqueta: 'Interna (sin proyecto ni cliente)' };
+}): { destino: DestinoPropuesta; area: AreaNexara; etiqueta: string } {
+  const en = (destino: DestinoPropuesta, detalle?: string) => ({
+    destino,
+    area: AREA_DE[destino],
+    etiqueta: detalle ? `${AREA_DE[destino]} · ${detalle}` : AREA_DE[destino],
+  });
+  if (p.proyecto) return en('PROYECTO', `«${p.proyecto.nombre}»`);
+  if (p.proyectoNuevo) return en('PROYECTO', `«${p.proyectoNuevo}» (proyecto nuevo)`);
+  if (p.cliente) return en('SERVICIO', `«${p.cliente.nombre}»`);
+  if (p.clienteNuevo) return en('SERVICIO', `«${p.clienteNuevo}» (se da de alta al confirmar)`);
+  if (p.clienteComercial) return en('COMERCIAL', `«${p.clienteComercial.nombre}»`);
+  return en('INTERNO');
 }

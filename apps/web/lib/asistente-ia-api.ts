@@ -76,6 +76,8 @@ export type PropuestaActividad = {
   clienteComercial?: Referencia | null;
   /** Dónde queda: proyecto, cliente de servicio, cliente comercial o interna, y la frase para la tarjeta. */
   destino?: "PROYECTO" | "SERVICIO" | "COMERCIAL" | "INTERNO";
+  /** El área de Nexara (Adam, 18-12-2026). */
+  area?: "Interna" | "Proyectos" | "Servicios" | "Comercial";
   destinoEtiqueta?: string;
   /** Campos de evidencia por elemento; se guardan al crear la actividad. */
   camposEvidencia?: CampoPropuesto[];

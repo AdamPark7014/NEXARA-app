@@ -35,7 +35,7 @@ import {
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
-import { destinoDe, dudaDeActividad, dudaFinal, type DestinoPropuesta } from './entendimiento.js';
+import { destinoDe, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, jornadaMin, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
 
 export { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, tiposQueCrea, tiposQueRecibe, type TipoActividad } from './tipos-actividad.js';
@@ -727,6 +727,8 @@ export type PropuestaActividad = {
   clienteComercial: Referencia | null;
   /** Dónde queda: proyecto, cliente de servicio, cliente comercial o interna, con la frase para la tarjeta. */
   destino: DestinoPropuesta;
+  /** El área de Nexara: Interna, Proyectos, Servicios o Comercial (Adam, 18-12-2026). */
+  area: AreaNexara;
   destinoEtiqueta: string;
   /**
    * Pregunta para quien escribió cuando la actividad es ambigua («curso» → «¿De qué es el curso…?»). Mientras la
@@ -1390,7 +1392,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   if (ayudantes.length) {
     avisos.push(`Van también: ${ayudantes.map((a) => a.nombre).join(', ')}.`);
   }
-  const { destino, etiqueta: destinoEtiqueta } = destinoDe({ proyecto, proyectoNuevo, cliente, clienteNuevo, clienteComercial });
+  const { destino, area, etiqueta: destinoEtiqueta } = destinoDe({ proyecto, proyectoNuevo, cliente, clienteNuevo, clienteComercial });
   const duda = dudaFinal(
     accion.duda,
     dudaDeActividad({
@@ -1421,6 +1423,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     proyectoNuevo,
     clienteComercial,
     destino,
+    area,
     destinoEtiqueta,
     duda,
     camposEvidencia,
