@@ -22,8 +22,24 @@ import {
 /** Cuánto dura el gesto de «acaba de contestar» en la presencia. */
 const HABLA_MS = 2400;
 
-/** Por dónde empezar: todas las contesta el código con la base, sin gastar una pregunta abierta. */
+/**
+ * Por dónde empezar: todas las contesta el código con la base, sin gastar una pregunta abierta. El API manda las de
+ * cada perfil (al CEO no le ofrece subir evidencias); estas quedan para un API anterior.
+ */
 const PARA_EMPEZAR = ["¿Qué tengo pendiente hoy?", "¿Quién está en jornada?", "¿Cómo subo evidencias?", "¿Cómo pido viáticos?"];
+const BIENVENIDA =
+  "Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o pídeme que asigne una actividad. Si algo te falló, cuéntamelo: lo reviso contra los registros.";
+
+/** Lo que manda el API si trae algo usable; si no, lo de siempre. */
+function preguntasParaEmpezar(estado: EstadoAsistenteChat | null): string[] {
+  const delApi = (estado?.paraEmpezar ?? []).filter((p): p is string => typeof p === "string" && p.trim() !== "").slice(0, 4);
+  return delApi.length ? delApi : PARA_EMPEZAR;
+}
+
+function textoDeBienvenida(estado: EstadoAsistenteChat | null): string {
+  const delApi = typeof estado?.bienvenida === "string" ? estado.bienvenida.trim() : "";
+  return delApi || BIENVENIDA;
+}
 
 type Turno = {
   /** Estable en pantalla: `g-<id>` para lo guardado, `l-<n>` para lo de esta sesión. */
@@ -355,12 +371,9 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
             <div className={a.bienvenida} data-testid="asistente-bienvenida">
               <Presencia talla={96} estado={presencia} />
               <h3>Hola, soy el Asistente NEXARA</h3>
-              <p>
-                Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o pídeme que asigne una actividad. Si algo te falló, cuéntamelo: lo
-                reviso contra los registros.
-              </p>
+              <p>{textoDeBienvenida(estado)}</p>
               <div className={a.chips}>
-                {PARA_EMPEZAR.map((s) => (
+                {preguntasParaEmpezar(estado).map((s) => (
                   <button key={s} type="button" className={a.chip} disabled={esperando} onClick={() => void preguntar(s)}>
                     {s}
                   </button>

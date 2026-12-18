@@ -24,6 +24,10 @@ struct ChatEstadoAsistente: Equatable {
     /// Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy.
     var tope: Int = 0
     var restantes: Int = 0
+    /// Preguntas de un toque según lo que hace quien entra (al CEO no le ofrece subir evidencias). Vacía: las de siempre.
+    var paraEmpezar: [String] = []
+    /// Saludo de la conversación vacía según su perfil. `nil`: el de siempre.
+    var bienvenida: String?
 }
 
 /// Qué se hace con lo que la persona manda desde el redactor de un canal.
@@ -115,11 +119,32 @@ enum ChatAsistente {
 
     /// El estado tal como llega. Un API anterior no trae `grupos`: entonces no se sabe nada (`nil`) y queda lo de
     /// siempre, igual que hace la web.
-    static func estadoDe(privado: Bool?, grupos: Bool?, ia: Bool, tope: Int, restantes: Int) -> ChatEstadoAsistente? {
+    static func estadoDe(
+        privado: Bool?, grupos: Bool?, ia: Bool, tope: Int, restantes: Int,
+        paraEmpezar: [String]? = nil, bienvenida: String? = nil
+    ) -> ChatEstadoAsistente? {
         guard let grupos else { return nil }
+        let preguntas = (paraEmpezar ?? [])
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let saludo = bienvenida?.trimmingCharacters(in: .whitespacesAndNewlines)
         return ChatEstadoAsistente(
-            privado: privado == true, grupos: grupos, ia: ia, tope: max(0, tope), restantes: max(0, restantes)
+            privado: privado == true, grupos: grupos, ia: ia, tope: max(0, tope), restantes: max(0, restantes),
+            paraEmpezar: Array(preguntas.prefix(4)),
+            bienvenida: (saludo?.isEmpty ?? true) ? nil : saludo
         )
+    }
+
+    /// Las preguntas de un toque de quien entra; con un API anterior, las de siempre. Misma regla que la web y Android.
+    static func preguntasParaEmpezar(_ estado: ChatEstadoAsistente?) -> [String] {
+        guard let estado, !estado.paraEmpezar.isEmpty else { return paraEmpezar }
+        return estado.paraEmpezar
+    }
+
+    /// El saludo de quien entra; con un API anterior, el de siempre.
+    static func textoDeBienvenida(_ estado: ChatEstadoAsistente?) -> String {
+        guard let saludo = estado?.bienvenida, !saludo.isEmpty else { return bienvenidaTexto }
+        return saludo
     }
 
     /// Lo mismo, leído del JSON de `GET chat/asistente/estado`.
@@ -133,7 +158,9 @@ enum ChatAsistente {
             grupos: opcional(raw["grupos"]),
             ia: ChatJSON.bool(raw["ia"]),
             tope: StockParse.int(raw["tope"]) ?? 0,
-            restantes: StockParse.int(raw["restantes"]) ?? 0
+            restantes: StockParse.int(raw["restantes"]) ?? 0,
+            paraEmpezar: (raw["paraEmpezar"] as? [Any])?.compactMap { $0 as? String },
+            bienvenida: raw["bienvenida"] as? String
         )
     }
 

@@ -373,6 +373,10 @@ data class ChatEstadoAsistenteDto(
     /** Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy. */
     val tope: Int = 0,
     val restantes: Int = 0,
+    /** Preguntas de un toque según lo que hace quien entra (18-12-2026). `null`: API anterior. */
+    val paraEmpezar: List<String>? = null,
+    /** Saludo de la conversación vacía según su perfil. `null`: API anterior. */
+    val bienvenida: String? = null,
 )
 
 /** Un renglón guardado de la conversación privada con el asistente (`GET chat/asistente/conversacion`). */

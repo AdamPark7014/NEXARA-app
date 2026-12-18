@@ -12,6 +12,17 @@ import { ClaudeService } from '../claude/claude.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { AsistenteActividadesService } from '../asistente/asistente-actividades.service.js';
 import { TEMAS_AYUDA } from './ayuda-core.js';
+import { puedeAsignarConIa } from '../asistente/quien-asigna.js';
+import {
+  ayudaSegunPerfil,
+  bienvenidaDe,
+  paraEmpezar,
+  perfilDeUso,
+  perfilParaIA,
+  sugerenciasDe,
+  textoDeAyuda,
+  type PerfilDeUso,
+} from './perfil-de-uso.js';
 import { detectarIntencion, type CuandoPendientes, type Intencion } from './intenciones.js';
 import {
   LARGO_PREGUNTA,
@@ -86,8 +97,6 @@ const TOPE_LARGAS_POR_PERSONA = 5;
 
 const AVISO_SISTEMA = 'Solo tú ves este aviso.';
 
-const SUGERENCIAS_BASE = ['Mis pendientes de hoy', '¿Quién está en jornada?', '¿Cómo subo evidencias?'];
-
 const FUERA_DE_TEMA =
   'Solo te ayudo con NEXARA: actividades, asistencia, cotizaciones, clientes, proyectos, viáticos, reuniones y el chat. Pregúntame algo de eso.';
 
@@ -131,6 +140,7 @@ export class AsistenteChatService {
     const dia = workDateKey(new Date());
     const tenantId = companyId != null && companyId > 0 ? companyId : null;
     const lugares = tenantId ? await this.lugares(tenantId) : new Set<LugarAsistente>(['grupos']);
+    const perfil = tenantId ? await this.perfilDeUsoDe(user, tenantId) : null;
     const tope = tenantId ? await this.topePersona(tenantId) : TOPE_IA_POR_PERSONA;
     const usadas = tenantId ? (this.usoIA.get(`${tenantId}:${user.id}:${dia}`) ?? 0) : 0;
     const hoy = [...this.conteo.entries()].filter(([k]) => k.endsWith(`:${dia}`)).map(([, v]) => v);
@@ -153,6 +163,9 @@ export class AsistenteChatService {
       /** Preguntas abiertas (las que van a la IA) que le quedan hoy a esta persona. */
       tope,
       restantes: Math.max(0, tope - usadas),
+      /** Preguntas de un toque al abrirlo, según lo que hace quien entra (18-12-2026; las apps anteriores no lo leen). */
+      paraEmpezar: paraEmpezar(perfil),
+      bienvenida: bienvenidaDe(perfil),
       ...(isChainTopAuthority(user) ? { hoy: total } : {}),
     };
   }
@@ -301,7 +314,9 @@ export class AsistenteChatService {
     tenantId: number,
     ctx: Contexto = SIN_MODO,
   ): Promise<RespuestaAsistenteChat> {
-    const de = (texto: string, sugerencias = SUGERENCIAS_BASE): RespuestaAsistenteChat => ({
+    // Lo que su puesto hace y no hace: decide las respuestas de «cómo se hace», las sugerencias y lo que sabe la IA.
+    const perfil = await this.perfilDeUsoDe(user, tenantId);
+    const de = (texto: string, sugerencias = sugerenciasDe(perfil)): RespuestaAsistenteChat => ({
       intencion: intencion.tipo,
       fuente: 'codigo',
       texto,
@@ -325,9 +340,11 @@ export class AsistenteChatService {
             ctx.modo === 'grupo'
               ? 'Te ayudo con NEXARA. En un grupo contesto a la vista de todos lo que es de todos; lo tuyo te lo contesto solo a ti:'
               : 'Te ayudo con NEXARA aquí mismo (solo tú ves mis respuestas):',
-            '• Tus pendientes de hoy, de mañana o los vencidos.',
-            '• Quién está en jornada o quién no ha checado (si tienes equipo).',
-            '• Tu asistencia de hoy.',
+            ...(perfil?.sinActividades ? [] : ['• Tus pendientes de hoy, de mañana o los vencidos.']),
+            ...(perfil && !perfil.conEquipo
+              ? []
+              : [perfil ? '• Quién está en jornada o quién no ha checado.' : '• Quién está en jornada o quién no ha checado (si tienes equipo).']),
+            ...(perfil?.sinChecador ? [] : ['• Tu asistencia de hoy.']),
             '• El estado de una actividad o cotización: escribe su folio (AN-0351, NEX-…).',
             '• Cómo hacer algo o dónde está: «¿cómo pido viáticos?», «¿dónde veo mis retardos?».',
             '• Si algo te falló («registré mi entrada y no se ve»), lo reviso contra los registros, te digo qué pasó y lo dejo anotado en soporte.',
@@ -338,12 +355,10 @@ export class AsistenteChatService {
         );
       case 'fuera-de-tema':
         return de(FUERA_DE_TEMA);
-      case 'ayuda': {
-        const tema = TEMAS_AYUDA.find((t) => t.id === intencion.temaId)!;
-        return de(`${tema.respuesta}\n[Abrir ${tema.titulo}](${tema.ruta})`, []);
-      }
+      case 'ayuda':
+        return de(textoDeAyuda(ayudaSegunPerfil(intencion.temaId, perfil)), []);
       case 'pendientes':
-        return de(await this.pendientes(user, tenantId, intencion.cuando));
+        return de(await this.pendientes(user, tenantId, intencion.cuando, perfil));
       case 'jornada':
         return de(await this.jornada(user, tenantId, intencion.ver), ['Mis pendientes de hoy', '¿Quién no ha checado?']);
       case 'mi-asistencia':
@@ -351,7 +366,7 @@ export class AsistenteChatService {
       case 'folios':
         return de(await this.folios(user, tenantId, intencion.folios), []);
       case 'asignar':
-        return this.asignar(pregunta, user, tenantId);
+        return this.asignar(pregunta, user, tenantId, perfil);
       case 'reporte-falla':
         // Sin poder leer los registros no hay veredicto: se dice tal cual, nunca «no hay nada tuyo».
         return de(
@@ -369,7 +384,9 @@ export class AsistenteChatService {
       }
       case 'ia':
       default:
-        return ctx.modo ? this.conIAv2(pregunta, user, tenantId, ctx.modo, ctx.previos) : this.conIA(pregunta, user, tenantId);
+        return ctx.modo
+          ? this.conIAv2(pregunta, user, tenantId, ctx.modo, ctx.previos, perfil)
+          : this.conIA(pregunta, user, tenantId, perfil);
     }
   }
 
@@ -381,7 +398,7 @@ export class AsistenteChatService {
 
   // ─────────────────────────── consultas (sin IA) ───────────────────────────
 
-  private async pendientes(user: Actor, tenantId: number, cuando: CuandoPendientes): Promise<string> {
+  private async pendientes(user: Actor, tenantId: number, cuando: CuandoPendientes, perfil: PerfilDeUso | null): Promise<string> {
     const filas = await this.prisma.activityAssignee.findMany({
       where: { userId: user.id, retiradoAt: null, companyId: tenantId, activity: { ...OPEN_ACTIVITY_WHERE, companyId: tenantId } },
       select: {
@@ -411,9 +428,14 @@ export class AsistenteChatService {
 
     const que = { hoy: 'para hoy', manana: 'para mañana', vencidas: 'vencidas', todas: 'abiertas' }[cuando];
     if (!elegidas.length) {
+      if (perfil?.sinActividades) {
+        return perfil.conEquipo
+          ? 'No llevas actividades propias: lo tuyo es lo que espera tu revisión y el día de tu equipo.\n[Abrir Por revisar](/erp/pizarra?vista=revision)\n[Abrir Hoy del equipo](/erp/pizarra?vista=equipo)'
+          : 'No llevas actividades propias, así que no tienes pendientes en Actividades.';
+      }
       const extra = isChainTopAuthority(user)
-        ? '\nTu bandeja como CEO es lo que espera revisión: [En espera de revisión](/erp/pizarra?vista=revision)'
-        : '\n[Abrir Mis actividades](/erp/pizarra?vista=mias)';
+        ? '\nTu bandeja como CEO es lo que espera revisión: [Por revisar](/erp/pizarra?vista=revision)'
+        : '\n[Abrir Mías](/erp/pizarra?vista=mias)';
       return `No tienes actividades ${que} a tu nombre.${extra}`;
     }
     const hora = (d: Date) =>
@@ -429,7 +451,7 @@ export class AsistenteChatService {
       return `• [${a.anNumber} · ${a.titulo}](${rutaDeLiga.actividad(a.id)}) · ${a.estatus}${limite}`;
     });
     const resto = elegidas.length > 8 ? `\n…y ${elegidas.length - 8} más.` : '';
-    return `Tienes ${elegidas.length} ${elegidas.length === 1 ? 'actividad' : 'actividades'} ${que}:\n${lineas.join('\n')}${resto}\n[Abrir Mis actividades](/erp/pizarra?vista=mias)`;
+    return `Tienes ${elegidas.length} ${elegidas.length === 1 ? 'actividad' : 'actividades'} ${que}:\n${lineas.join('\n')}${resto}\n[Abrir Mías](/erp/pizarra?vista=mias)`;
   }
 
   private async jornada(user: Actor, tenantId: number, ver: 'en-jornada' | 'sin-entrada'): Promise<string> {
@@ -503,14 +525,14 @@ export class AsistenteChatService {
   // ─────────────────────────── acciones ───────────────────────────
 
   /** «Asígnale a…»: reusa el asistente de actividades (el del CEO) y no crea nada sin confirmar. */
-  private async asignar(pregunta: string, user: Actor, tenantId: number): Promise<RespuestaAsistenteChat> {
+  private async asignar(pregunta: string, user: Actor, tenantId: number, perfil: PerfilDeUso | null): Promise<RespuestaAsistenteChat> {
     const base = { intencion: 'asignar' as const, sugerencias: [] as string[] };
     if (!isChainTopAuthority(user)) {
+      // Lo que sí puede hacer según su puesto: asignar en Actividades, darse trabajo a sí mismo o ninguno de los dos.
       return {
         ...base,
         fuente: 'codigo',
-        texto:
-          'Asignar con IA es solo del CEO. Tú puedes asignar desde Actividades › «Mi equipo» (botón «＋ Asignar») o crearte una con «Nueva actividad».\n[Abrir Mi equipo](/erp/pizarra?vista=equipo)',
+        texto: `Asignar desde este chat es solo del CEO. ${textoDeAyuda(ayudaSegunPerfil('asignar', perfil))}`,
         accion: null,
       };
     }
@@ -587,8 +609,8 @@ export class AsistenteChatService {
     }
   }
 
-  private async conIA(pregunta: string, user: Actor, tenantId: number): Promise<RespuestaAsistenteChat> {
-    const base = { intencion: 'ia' as const, sugerencias: SUGERENCIAS_BASE, accion: null };
+  private async conIA(pregunta: string, user: Actor, tenantId: number, perfil: PerfilDeUso | null): Promise<RespuestaAsistenteChat> {
+    const base = { intencion: 'ia' as const, sugerencias: sugerenciasDe(perfil), accion: null };
     if (!this.claude.disponible()) {
       return { ...base, fuente: 'codigo', texto: 'Esa no la sé contestar sin la IA, y ahora no está disponible. Prueba con «¿qué puedes hacer?».' };
     }
@@ -599,7 +621,7 @@ export class AsistenteChatService {
     }
     let salida: SalidaAsistenteChat;
     try {
-      const peticion = peticionAsistenteChat(pregunta, user.roleKey ?? null);
+      const peticion = peticionAsistenteChat(pregunta, user.roleKey ?? null, perfilParaIA(perfil));
       const { datos } = await this.claude.json<SalidaAsistenteChat>({
         ...peticion,
         proceso: 'chat-asistente',
@@ -616,9 +638,12 @@ export class AsistenteChatService {
       return { ...base, fuente: 'codigo', texto: motivo };
     }
     if (salida.fueraDeTema) return { ...base, fuente: 'ia', intencion: 'ia', texto: FUERA_DE_TEMA };
-    const tema = salida.tema ? TEMAS_AYUDA.find((t) => t.id === salida.tema) : null;
-    const texto = salida.respuesta || (tema ? tema.respuesta : 'No tengo esa información; pregúntale a tu jefe o a administración.');
-    return { ...base, fuente: 'ia', texto: tema ? `${texto}\n[Abrir ${tema.titulo}](${tema.ruta})` : texto, sugerencias: [] };
+    return {
+      ...base,
+      fuente: 'ia',
+      texto: conTema(salida, perfil, 'No tengo esa información; pregúntale a tu jefe o a administración.'),
+      sugerencias: [],
+    };
   }
 
   // ─────────────────────────── IA del chat privado y de los grupos ───────────────────────────
@@ -630,6 +655,23 @@ export class AsistenteChatService {
     if (usadas >= TOPE_LARGAS_POR_PERSONA) return false;
     this.usoIA.set(clave, usadas + 1);
     return true;
+  }
+
+  /**
+   * Lo que su puesto hace en la plataforma (`perfil-de-uso.ts`), con las mismas reglas que las pantallas. Si la base no
+   * contesta, `null`: el asistente da la respuesta general, como antes, en lugar de fallar.
+   */
+  private async perfilDeUsoDe(user: Actor, tenantId: number): Promise<PerfilDeUso | null> {
+    try {
+      const [alcance, asignaAOtros] = await Promise.all([
+        this.chat.resolveChatScope(user.id, tenantId),
+        puedeAsignarConIa(this.prisma, user),
+      ]);
+      return perfilDeUso(user, { alcance, asignaAOtros });
+    } catch (e) {
+      this.logger.warn(`perfil de uso sin leer; contesta lo general: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      return null;
+    }
   }
 
   /**
@@ -701,6 +743,7 @@ export class AsistenteChatService {
     tenantId: number,
     modo: ModoAsistente,
     previos: Turno[],
+    perfilDeUsoActual: PerfilDeUso | null,
   ): Promise<RespuestaAsistenteChat> {
     const base = { intencion: 'ia' as const, sugerencias: [] as string[], accion: null, contacto: null, base: null };
     if (!this.claude.disponible()) {
@@ -718,6 +761,7 @@ export class AsistenteChatService {
       pregunta,
       rol: user.roleKey ?? null,
       modo,
+      perfil: perfilParaIA(perfilDeUsoActual),
       ficha: perfil?.ficha ?? null,
       conversacion: privado ? transcripcion(previos) : null,
       conocimiento: await this.conocimiento.paraIA(tenantId, 'PERSONAL', audiencias),
@@ -751,17 +795,26 @@ export class AsistenteChatService {
       this.logger.warn(`[chat-asistente] sin respuesta de la IA (${modo}): ${motivo}`);
       return { ...base, fuente: 'codigo', texto: motivo };
     }
-    if (salida.fueraDeTema) return { ...base, fuente: 'ia', texto: FUERA_DE_TEMA, sugerencias: SUGERENCIAS_BASE };
-    const tema = salida.tema ? TEMAS_AYUDA.find((t) => t.id === salida.tema) : null;
-    const texto = salida.respuesta || (tema ? tema.respuesta : SIN_DATO);
+    if (salida.fueraDeTema) return { ...base, fuente: 'ia', texto: FUERA_DE_TEMA, sugerencias: sugerenciasDe(perfilDeUsoActual) };
     return {
       ...base,
       fuente: 'ia',
-      texto: tema ? `${texto}\n[Abrir ${tema.titulo}](${tema.ruta})` : texto,
+      texto: conTema(salida, perfilDeUsoActual, SIN_DATO),
       base: salida.base,
       contacto: perfil ? await this.contactoDe(salida.derivar, perfil.jefe, user, tenantId) : null,
     };
   }
+}
+
+/**
+ * La respuesta de la IA con la liga del tema que sugirió, la que le sirve a quien pregunta (al CEO, «Por revisar» en vez
+ * de «Mías»). Sin texto de la IA, la respuesta del tema según su perfil; sin tema, `sinDato`.
+ */
+function conTema(salida: { tema: string | null; respuesta: string }, perfil: PerfilDeUso | null, sinDato: string): string {
+  const tema = salida.tema ? TEMAS_AYUDA.find((t) => t.id === salida.tema) : null;
+  if (!tema) return salida.respuesta || sinDato;
+  const ayuda = ayudaSegunPerfil(tema.id, perfil);
+  return textoDeAyuda({ texto: salida.respuesta || ayuda.texto, enlaces: ayuda.enlaces });
 }
 
 function fechaLarga(d: Date): string {

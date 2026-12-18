@@ -456,7 +456,7 @@ internal fun AsistentePrivadoScreen(
                     title = "No se pudo cargar tu conversación",
                     onRetry = { vm.cargar() },
                 )
-                ui.turnos.isEmpty() -> BienvenidaDelAsistente(presencia = presencia, ocupado = esperando, onEmpezar = preguntar)
+                ui.turnos.isEmpty() -> BienvenidaDelAsistente(estado = estado, presencia = presencia, ocupado = esperando, onEmpezar = preguntar)
                 else -> LazyColumn(
                     state = lista,
                     modifier = Modifier.fillMaxSize(),
@@ -619,7 +619,12 @@ internal fun AsistenteContestando() {
 
 /** Conversación vacía: el asistente se presenta y propone por dónde empezar. */
 @Composable
-private fun BienvenidaDelAsistente(presencia: EstadoPresencia, ocupado: Boolean, onEmpezar: (String) -> Unit) {
+private fun BienvenidaDelAsistente(
+    estado: EstadoAsistente?,
+    presencia: EstadoPresencia,
+    ocupado: Boolean,
+    onEmpezar: (String) -> Unit,
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -640,14 +645,14 @@ private fun BienvenidaDelAsistente(presencia: EstadoPresencia, ocupado: Boolean,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            ChatAsistente.BIENVENIDA_TEXTO,
+            ChatAsistente.textoDeBienvenida(estado),
             style = MaterialTheme.typography.bodyMedium,
             color = NxColors.Fg2,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(20.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChatAsistente.PARA_EMPEZAR.forEach { pregunta ->
+            ChatAsistente.preguntasParaEmpezar(estado).forEach { pregunta ->
                 NxFilterChip(
                     selected = false,
                     onClick = { onEmpezar(pregunta) },

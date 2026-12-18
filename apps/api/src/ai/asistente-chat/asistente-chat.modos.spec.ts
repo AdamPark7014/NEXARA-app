@@ -18,6 +18,8 @@ function armar(
     conocimiento?: string;
     tarjetas?: Record<string, unknown>;
     seguimiento?: { texto: string; veredicto: string; casoId: number; avisado: boolean } | null;
+    /** Personas a su cargo (`puedeAsignarConIa`). */
+    aCargo?: number;
   } = {},
 ) {
   const persona =
@@ -36,6 +38,7 @@ function armar(
     user: {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockImplementation(async (q: any) => (q?.where?.roleKey ? (opts.rh ?? null) : persona)),
+      count: jest.fn().mockResolvedValue(opts.aCargo ?? 0),
     },
     attendance: { findMany: jest.fn().mockResolvedValue([]) },
     leaveRequest: { findMany: jest.fn().mockResolvedValue([]) },
@@ -360,3 +363,97 @@ describe('AsistenteChatService · soporte (Adam, 16-12-2026)', () => {
   });
 });
 
+
+describe('AsistenteChatService · según el perfil de quien pregunta (Adam, 18-12-2026)', () => {
+  const ceo = { id: 1, nombre: 'Christian', email: 'gerencia@nexara.com.mx', roleKey: 'ceo', permissions: [] };
+  const jefe = { id: 7, nombre: 'David', email: 'david@nexara.com.mx', roleKey: 'coord_operaciones', permissions: [] };
+
+  it('al CEO que pregunta cómo subir evidencias le dice que no las sube y cómo revisarlas, sin IA', async () => {
+    const { svc, claude } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    const r = await svc.responder(ceo, 1, { texto: '¿Cómo subo evidencias?', modo: 'privado' });
+    expect(r).toMatchObject({ intencion: 'ayuda', fuente: 'codigo' });
+    expect(r.texto).toMatch(/no subes evidencias/i);
+    expect(r.texto).toContain('[Abrir Por revisar](/erp/pizarra?vista=revision)');
+    expect(r.texto).not.toContain('foto de entrada');
+    expect(r.sugerencias).not.toContain('¿Cómo subo evidencias?');
+    expect(claude.json).not.toHaveBeenCalled();
+  });
+
+  it('al técnico le da los pasos para subirlas, como siempre', async () => {
+    const { svc } = armar();
+    const r = await svc.responder(yo, 1, { texto: '¿Cómo subo evidencias?', modo: 'privado' });
+    expect(r.texto).toContain('foto de entrada');
+    expect(r.texto).not.toContain('Por revisar');
+  });
+
+  it('en un grupo también contesta según quien preguntó', async () => {
+    const { svc, chat } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    const r = await svc.responder(ceo, 1, { texto: '[@Asistente](user:0) ¿cómo subo evidencias?', channelId: 77, modo: 'grupo' });
+    expect(r.publicado).toBe(true);
+    expect(chat.publicarComoAsistente.mock.calls[0][2]).toMatch(/no subes evidencias/i);
+  });
+
+  it('la IA recibe lo que su puesto hace y no hace, en privado y en grupos', async () => {
+    const { svc, claude } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    await svc.responder(ceo, 1, { texto: ABIERTA, modo: 'privado' });
+    expect(claude.json.mock.calls[0][0].usuario).toMatch(/Qué hace en la plataforma: .*no lleva actividades propias/);
+    await svc.responder(ceo, 1, { texto: `[@Asistente](user:0) ${ABIERTA}`, channelId: 77, modo: 'grupo' });
+    expect(claude.json.mock.calls[1][0].usuario).toMatch(/Qué hace en la plataforma: .*no checa/);
+  });
+
+  it('si la IA sugiere un tema, la liga es la que le sirve a quien pregunta', async () => {
+    const { svc, claude } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    claude.json.mockResolvedValue({ datos: { fueraDeTema: false, tema: 'evidencias', base: 'plataforma', derivar: null, respuesta: 'Las revisas tú.' } });
+    const r = await svc.responder(ceo, 1, { texto: ABIERTA, modo: 'privado' });
+    expect(r.texto).toBe('Las revisas tú.\n[Abrir Por revisar](/erp/pizarra?vista=revision)');
+  });
+
+  it('el estado trae las preguntas para empezar de su perfil', async () => {
+    const delCeo = await armar({ alcance: { isOmniscient: true, reportIds: [] } }).svc.estado(ceo, 1);
+    expect(delCeo.paraEmpezar).toEqual(['¿Quién está en jornada?', '¿Quién no ha checado?', '¿Cómo reviso evidencias?', '¿Cómo asigno una actividad?']);
+    const delJefe = await armar({ alcance: { isOmniscient: false, reportIds: [8] }, aCargo: 1 }).svc.estado(jefe, 1);
+    expect(delJefe.paraEmpezar).toContain('¿Cómo reviso evidencias?');
+    expect(delJefe.paraEmpezar).toContain('¿Qué tengo pendiente hoy?');
+    expect(delCeo.bienvenida).not.toContain('qué tienes pendiente');
+    const delTecnico = await armar().svc.estado(yo, 1);
+    expect(delTecnico.paraEmpezar).not.toContain('¿Quién está en jornada?');
+    expect(delTecnico.bienvenida).toContain('qué tienes pendiente');
+  });
+
+  it('si no se puede leer el perfil, contesta lo general (como antes) y no truena', async () => {
+    const { svc, chat } = armar();
+    chat.resolveChatScope.mockRejectedValue(new Error('base caída'));
+    const r = await svc.responder(ceo, 1, { texto: '¿Cómo subo evidencias?', modo: 'privado' });
+    expect(r.texto).toContain('foto de entrada');
+    const hola = await svc.responder(ceo, 1, { texto: 'hola', modo: 'privado' });
+    expect(hola.sugerencias).toEqual(['Mis pendientes de hoy', '¿Quién está en jornada?', '¿Cómo subo evidencias?']);
+  });
+
+  it('«qué puedes hacer» no le ofrece al CEO sus pendientes ni su asistencia', async () => {
+    const { svc } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    const r = await svc.responder(ceo, 1, { texto: '¿Qué puedes hacer?', modo: 'privado' });
+    expect(r.texto).not.toContain('Tus pendientes');
+    expect(r.texto).not.toContain('Tu asistencia de hoy');
+    expect(r.texto).toContain('Quién está en jornada');
+    const delTecnico = await armar().svc.responder(yo, 1, { texto: '¿Qué puedes hacer?', modo: 'privado' });
+    expect(delTecnico.texto).toContain('Tus pendientes');
+    expect(delTecnico.texto).not.toContain('Quién está en jornada');
+  });
+
+  it('«asígnale a…» de un jefe le dice dónde asignar; de un técnico, que se auto-asigne', async () => {
+    const { svc } = armar({ alcance: { isOmniscient: false, reportIds: [8] }, aCargo: 1 });
+    const r = await svc.responder(jefe, 1, { texto: 'asígnale a Raúl revisar cámaras', modo: 'privado' });
+    expect(r.texto).toMatch(/solo del CEO/);
+    expect(r.texto).toContain('«Asignar con IA»');
+    const t = await armar().svc.responder(yo, 1, { texto: 'asígnale a Raúl revisar cámaras', modo: 'privado' });
+    expect(t.texto).toContain('«Auto-asignarme»');
+    expect(t.texto).not.toContain('＋ Asignar');
+  });
+
+  it('«mis pendientes» de quien no lleva actividades le dice dónde está lo suyo', async () => {
+    const { svc } = armar({ alcance: { isOmniscient: true, reportIds: [] } });
+    const r = await svc.responder({ ...ceo, email: 'tere@nexara.com.mx', roleKey: 'rh' }, 1, { texto: 'mis pendientes de hoy', modo: 'privado' });
+    expect(r.texto).toMatch(/no llevas actividades propias/i);
+    expect(r.texto).toContain('[Abrir Por revisar](/erp/pizarra?vista=revision)');
+  });
+});

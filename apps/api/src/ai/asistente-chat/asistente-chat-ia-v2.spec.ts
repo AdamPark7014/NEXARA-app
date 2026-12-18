@@ -16,6 +16,20 @@ describe('petición v2 del asistente (chat privado y grupos)', () => {
     expect(p).toMatchObject({ modelo: 'claude-haiku-5-5', maxTokens: 350, timeoutMs: 8_000, reintentos: 1 });
   });
 
+  it('el perfil de uso va en el mensaje de la persona (no en el bloque con caché) y las reglas dicen cómo usarlo', () => {
+    const linea = 'Qué hace en la plataforma: no lleva actividades propias (no sube evidencias, no inicia ni se auto-asigna actividades).';
+    const v1 = peticionAsistenteChat('¿cómo subo evidencias?', 'ceo', linea);
+    expect(v1.usuario).toBe(`Rol de quien pregunta: ceo\n${linea}\nPregunta: ¿cómo subo evidencias?`);
+    expect(v1.sistema).toEqual([PROMPT_ASISTENTE_CHAT]);
+    for (const modo of ['privado', 'grupo'] as const) {
+      const v2 = peticionAsistenteV2({ pregunta: '¿cómo subo evidencias?', rol: 'ceo', modo, perfil: linea });
+      expect(v2.usuario).toContain(linea);
+      expect(v2.sistema.join('\n')).not.toContain(linea);
+    }
+    expect(PROMPT_ASISTENTE_CHAT).toContain('«Qué hace en la plataforma»');
+    expect(PROMPT_ASISTENTE_V2).toContain('«Qué hace en la plataforma»');
+  });
+
   it('en privado viajan sus datos y su conversación; los textos de la empresa van en un bloque aparte', () => {
     const p = peticionAsistenteV2({
       pregunta: '¿y si me enfermo?',

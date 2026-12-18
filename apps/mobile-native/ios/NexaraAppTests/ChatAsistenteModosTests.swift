@@ -42,6 +42,29 @@ final class ChatAsistenteModosTests: XCTestCase {
         )
     }
 
+    func testLasPreguntasParaEmpezarYElSaludoSonLosDelPerfilQueMandaElApi() {
+        let delCeo = ChatAsistente.estadoDe(raw: [
+            "privado": true, "grupos": true, "ia": true, "tope": 20, "restantes": 20,
+            "paraEmpezar": ["¿Quién está en jornada?", " ", 7, "¿Cómo reviso evidencias?"] as [Any],
+            "bienvenida": "  Pregúntame quién está en jornada.  ",
+        ])
+        XCTAssertEqual(ChatAsistente.preguntasParaEmpezar(delCeo), ["¿Quién está en jornada?", "¿Cómo reviso evidencias?"])
+        XCTAssertEqual(ChatAsistente.textoDeBienvenida(delCeo), "Pregúntame quién está en jornada.")
+    }
+
+    func testUnApiAnteriorOUnaListaVaciaDejanLasPreguntasYElSaludoDeSiempre() {
+        XCTAssertEqual(ChatAsistente.preguntasParaEmpezar(nil), ChatAsistente.paraEmpezar)
+        let anterior = ChatAsistente.estadoDe(raw: ["privado": true, "grupos": true, "ia": true, "tope": 20, "restantes": 20])
+        XCTAssertEqual(ChatAsistente.preguntasParaEmpezar(anterior), ChatAsistente.paraEmpezar)
+        XCTAssertEqual(ChatAsistente.textoDeBienvenida(anterior), ChatAsistente.bienvenidaTexto)
+        let enBlanco = ChatAsistente.estadoDe(privado: true, grupos: true, ia: true, tope: 20, restantes: 20, paraEmpezar: [], bienvenida: "  ")
+        XCTAssertEqual(ChatAsistente.textoDeBienvenida(enBlanco), ChatAsistente.bienvenidaTexto)
+        let muchas = ChatAsistente.estadoDe(
+            privado: true, grupos: true, ia: true, tope: 20, restantes: 20, paraEmpezar: (1...6).map { "Pregunta \($0)" }
+        )
+        XCTAssertEqual(ChatAsistente.preguntasParaEmpezar(muchas).count, 4)
+    }
+
     func testConUnApiAnteriorArrobaAsistenteEnGeneralSePreguntaSinPublicar() {
         XCTAssertEqual(
             ChatAsistente.destino("@asistente mis pendientes", slug: "general", parentId: nil, conAdjunto: false, estado: nil),

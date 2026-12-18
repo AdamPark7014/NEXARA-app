@@ -67,6 +67,10 @@ export type EstadoAsistenteChat = {
   administra: boolean;
   /** Solo para quien ve la bandeja de soporte (dirección y quien administra la plataforma): casos que esperan. */
   soporte?: { nuevos: number };
+  /** Preguntas de un toque según lo que hace quien entra (18-12-2026). Un API anterior no las manda. */
+  paraEmpezar?: string[];
+  /** El saludo de la conversación vacía, también según su perfil. */
+  bienvenida?: string;
 };
 
 export type MensajeAsistente = {

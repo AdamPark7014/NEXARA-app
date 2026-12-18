@@ -315,14 +315,14 @@ struct AsistentePrivadoView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(ChatAsistente.bienvenidaTexto)
+                    Text(ChatAsistente.textoDeBienvenida(chat.asistenteEstado))
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg2)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 8)
                     VStack(spacing: 8) {
-                        ForEach(ChatAsistente.paraEmpezar, id: \.self) { pregunta in
+                        ForEach(ChatAsistente.preguntasParaEmpezar(chat.asistenteEstado), id: \.self) { pregunta in
                             ChatSugerenciaChip(texto: pregunta, habilitado: !esperando) { preguntar(pregunta) }
                         }
                     }

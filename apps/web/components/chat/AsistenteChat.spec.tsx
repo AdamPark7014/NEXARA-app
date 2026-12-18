@@ -81,6 +81,28 @@ describe("AsistenteChat · conversación privada con el Asistente NEXARA", () =>
     expect(api.conversacionAsistente).toHaveBeenCalledWith("tkn", undefined);
   });
 
+  it("las preguntas para empezar y el saludo son los de su perfil cuando el API los manda (Adam, 18-12-2026)", async () => {
+    pintar({
+      estado: {
+        ...estado,
+        paraEmpezar: ["¿Quién está en jornada?", "¿Cómo reviso evidencias?"],
+        bienvenida: "Pregúntame cómo se hace algo en la plataforma o quién está en jornada.",
+      },
+    });
+    const bienvenida = await screen.findByTestId("asistente-bienvenida");
+    expect(within(bienvenida).getByText("Pregúntame cómo se hace algo en la plataforma o quién está en jornada.")).toBeInTheDocument();
+    expect(within(bienvenida).getByRole("button", { name: "¿Cómo reviso evidencias?" })).toBeInTheDocument();
+    expect(within(bienvenida).queryByRole("button", { name: "¿Cómo subo evidencias?" })).not.toBeInTheDocument();
+    expect(within(bienvenida).getAllByRole("button")).toHaveLength(2);
+  });
+
+  it("un API anterior (sin preguntas ni saludo) deja los de siempre", async () => {
+    pintar({ estado: { ...estado, paraEmpezar: [], bienvenida: "  " } });
+    const bienvenida = await screen.findByTestId("asistente-bienvenida");
+    expect(within(bienvenida).getByRole("button", { name: "¿Cómo subo evidencias?" })).toBeInTheDocument();
+    expect(within(bienvenida).getByText(/pídeme que asigne una actividad/)).toBeInTheDocument();
+  });
+
   it("trae lo guardado y «Ver mensajes anteriores» pide lo que sigue hacia atrás", async () => {
     api.conversacionAsistente
       .mockResolvedValueOnce({ mensajes: [guardado(40, "persona", "¿Cuántos días de vacaciones tengo?"), guardado(41, "asistente", "No tengo ese dato.")], hayMas: true })

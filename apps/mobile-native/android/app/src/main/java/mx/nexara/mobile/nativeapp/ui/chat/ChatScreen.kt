@@ -1476,7 +1476,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun refrescarEstadoAsistente() {
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) { repo.asistenteEstado() } }.onSuccess { e ->
-                val estado = ChatAsistente.estadoDe(e.privado, e.grupos, e.ia, e.tope, e.restantes)
+                val estado = ChatAsistente.estadoDe(e.privado, e.grupos, e.ia, e.tope, e.restantes, e.paraEmpezar, e.bienvenida)
                 _state.update {
                     // Si dirección apagó el chat privado con él abierto, se vuelve a la lista.
                     it.copy(asistenteEstado = estado, asistenteAbierto = it.asistenteAbierto && estado?.privado == true)

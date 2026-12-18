@@ -39,7 +39,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     id: 'mis-actividades',
     titulo: 'Mis actividades del día',
     respuesta:
-      'En Actividades › «Mis actividades» está tu cola en orden: empieza por la #1. Abajo ves las que tienes en seguimiento, las hechas hoy y las no cumplidas de los últimos 7 días.',
+      'En Actividades › «Mías» está tu cola en orden: empieza por la #1. Abajo ves las que tienes en seguimiento, las hechas hoy y las no cumplidas de los últimos 7 días.',
     ruta: '/erp/pizarra?vista=mias',
     claves: ['mis actividades', 'mi cola', 'que me toca', 'que tengo que hacer', 'mis tareas', 'mis pendientes'],
   },
@@ -63,31 +63,31 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     id: 'asignar',
     titulo: 'Asignar una actividad a alguien',
     respuesta:
-      'En Actividades › «Mi equipo» cada tarjeta tiene «＋ Asignar». Lo pueden hacer dirección, coordinadores, arquitecto y encargado de soporte. El botón «Nueva actividad» de arriba es para ti mismo. «Asignar con IA» solo lo ve el CEO (también desde aquí: «@asistente asígnale a …»).',
+      'En Actividades, quien tiene gente a cargo usa «Asignar con IA» (arriba) o «＋ Asignar» en la tarjeta de cada persona en «Hoy»; para uno mismo es «Auto-asignarme» en «Mías». Asignar desde este chat («@asistente asígnale a …») es solo del CEO.',
     ruta: '/erp/pizarra?vista=equipo',
-    claves: ['asignar', 'asignarle', 'asignar actividad', 'crear actividad', 'nueva actividad', 'dar una tarea', 'mandar una tarea', 'asignar con ia'],
+    claves: ['asignar', 'asignarle', 'asigno', 'asignar actividad', 'crear actividad', 'nueva actividad', 'dar una tarea', 'mandar una tarea', 'asignar con ia'],
   },
   {
     id: 'auto-asignar',
     titulo: 'Auto-asignarme una actividad',
     respuesta:
-      'En Mis actividades toca «Auto-asignarme» (o «Nueva actividad» arriba), elige el tipo y pon título, lugar, día, hora y tiempo: queda solo a tu nombre. Los encargados además reordenan su cola con «Subir/Bajar», y cada cambio pide motivo.',
+      'En Actividades › «Mías» toca «Auto-asignarme», elige el tipo y pon título, lugar, día, hora y tiempo: queda solo a tu nombre. Los encargados además reordenan su cola con «Subir» y «Bajar», y cada cambio pide motivo.',
     ruta: '/erp/mis-actividades/nueva',
-    claves: ['auto asignar', 'autoasignar', 'auto asignarme', 'asignarme', 'actividad para mi', 'reordenar', 'subir bajar', 'cambiar orden'],
+    claves: ['auto asignar', 'autoasignar', 'auto asignarme', 'asignarme', 'me asigno', 'actividad para mi', 'reordenar', 'subir bajar', 'cambiar orden'],
   },
   {
     id: 'revisar',
     titulo: 'Revisar evidencias del equipo',
     respuesta:
-      'En «En espera de revisión» toca «Revisar», elige «Aprobar» o «Devolver», califica la eficiencia de 1 a 5 (obligatorio) y deja observaciones. La persona recibe tu decisión. Lo ven el CEO, los jefes con equipo y quien responde por el trabajo de otro.',
+      'En Actividades › «Por revisar» toca «Revisar»: apruebas con calificación de eficiencia de 1 a 5 (obligatoria) y observaciones, o devuelves el paso que falte; también puedes aprobar varias a la vez. La persona recibe tu decisión. Lo ven el CEO, los jefes con equipo y quien responde por el trabajo de otro.',
     ruta: '/erp/pizarra?vista=revision',
-    claves: ['revisar', 'revision', 'aprobar evidencia', 'devolver', 'en espera de revision', 'validar', 'calificar'],
+    claves: ['revisar', 'reviso', 'revision', 'revisar evidencias', 'reviso evidencias', 'reviso las evidencias', 'revisar las evidencias', 'aprobar evidencia', 'devolver', 'en espera de revision', 'validar', 'calificar'],
   },
   {
     id: 'equipo',
     titulo: 'Ver a mi equipo y quién está en jornada',
     respuesta:
-      'Actividades › «Mi equipo» muestra foto, semáforo y la actividad abierta de cada persona; Asistencias › «Equipo del día» muestra quién está en jornada, quién ya salió y quién no ha checado. Lo ven el CEO y los jefes con equipo (también: «@asistente quién está en jornada»).',
+      'Actividades › «Hoy» muestra a cada persona de tu equipo con su foto, su semáforo y su actividad abierta; Asistencias › «Equipo del día» muestra quién está en jornada, quién ya salió y quién no ha checado. Lo ven el CEO y los jefes con equipo (también: «@asistente quién está en jornada»).',
     ruta: '/erp/pizarra?vista=equipo',
     claves: ['mi equipo', 'pizarra', 'semaforo', 'equipo del dia', 'quien esta', 'quien trabaja'],
   },
@@ -119,7 +119,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     id: 'cotizaciones',
     titulo: 'Cotizaciones',
     respuesta:
-      'En Cotizaciones toca «Nueva cotización», llénala y usa «Enviar por correo»: le llega al cliente el PDF y un enlace para firmar o rechazar. El estado (Borrador, Enviada, Aprobada, Rechazada, Vencida) se ve en la lista. Cotizan dirección, coordinadores, administrativo y arquitecto.',
+      'En Cotizaciones toca «Nueva cotización», llénala y usa «Enviar por correo»: le llega al cliente el PDF y un enlace para firmar o rechazar. El estado (Borrador, Enviada, Aprobada, Rechazada, Vencida) se ve en la lista. Cotizan dirección, ventas, coordinadores, administración, arquitecto y encargado de soporte.',
     ruta: '/erp/cotizaciones',
     claves: [
       'cotizacion',

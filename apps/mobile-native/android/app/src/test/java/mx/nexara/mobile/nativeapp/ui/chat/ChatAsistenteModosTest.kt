@@ -137,4 +137,28 @@ class ChatAsistenteModosTest {
         // Sin el nombre (cuenta dada de baja) no queda un hueco a media frase.
         assertEquals("Lo pidió alguien del grupo · lo ve todo el grupo", ChatAsistente.pieDePedido(9, "  ", yoId = 7))
     }
+
+    @Test
+    fun `las preguntas para empezar y el saludo son los del perfil que manda el API`() {
+        val delCeo = ChatAsistente.estadoDe(
+            privado = true,
+            grupos = true,
+            ia = true,
+            tope = 20,
+            restantes = 20,
+            paraEmpezar = listOf("¿Quién está en jornada?", " ", "¿Cómo reviso evidencias?"),
+            bienvenida = "  Pregúntame quién está en jornada.  ",
+        )
+        assertEquals(listOf("¿Quién está en jornada?", "¿Cómo reviso evidencias?"), ChatAsistente.preguntasParaEmpezar(delCeo))
+        assertEquals("Pregúntame quién está en jornada.", ChatAsistente.textoDeBienvenida(delCeo))
+    }
+
+    @Test
+    fun `un API anterior o una lista vacia dejan las preguntas y el saludo de siempre`() {
+        assertEquals(ChatAsistente.PARA_EMPEZAR, ChatAsistente.preguntasParaEmpezar(null))
+        assertEquals(ChatAsistente.PARA_EMPEZAR, ChatAsistente.preguntasParaEmpezar(todo))
+        assertEquals(ChatAsistente.BIENVENIDA_TEXTO, ChatAsistente.textoDeBienvenida(todo.copy(bienvenida = " ")))
+        val muchas = ChatAsistente.estadoDe(true, true, true, 20, 20, paraEmpezar = List(6) { "Pregunta $it" }, bienvenida = null)
+        assertEquals(4, ChatAsistente.preguntasParaEmpezar(muchas).size)
+    }
 }

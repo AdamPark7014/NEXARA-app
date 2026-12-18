@@ -15,6 +15,10 @@ data class EstadoAsistente(
     /** Preguntas abiertas (las que van a la IA) por persona y día, y las que le quedan hoy. */
     val tope: Int = 0,
     val restantes: Int = 0,
+    /** Preguntas de un toque según lo que hace quien entra (al CEO no le ofrece subir evidencias). Vacía: las de siempre. */
+    val paraEmpezar: List<String> = emptyList(),
+    /** Saludo de la conversación vacía según su perfil. `null`: el de siempre. */
+    val bienvenida: String? = null,
 )
 
 /** Qué se hace con lo que la persona manda desde el redactor de un canal. */
@@ -120,8 +124,37 @@ object ChatAsistente {
      * El estado tal como llega. Un API anterior no trae `grupos`: entonces no se sabe nada (`null`) y queda lo de
      * siempre, igual que hace la web.
      */
-    fun estadoDe(privado: Boolean?, grupos: Boolean?, ia: Boolean, tope: Int, restantes: Int): EstadoAsistente? =
-        if (grupos == null) null else EstadoAsistente(privado == true, grupos, ia, tope.coerceAtLeast(0), restantes.coerceAtLeast(0))
+    fun estadoDe(
+        privado: Boolean?,
+        grupos: Boolean?,
+        ia: Boolean,
+        tope: Int,
+        restantes: Int,
+        paraEmpezar: List<String>? = null,
+        bienvenida: String? = null,
+    ): EstadoAsistente? =
+        if (grupos == null) {
+            null
+        } else {
+            EstadoAsistente(
+                privado = privado == true,
+                grupos = grupos,
+                ia = ia,
+                tope = tope.coerceAtLeast(0),
+                restantes = restantes.coerceAtLeast(0),
+                // Gson puede dejar un elemento nulo en la lista: se descarta, igual que uno en blanco.
+                paraEmpezar = paraEmpezar.orEmpty().mapNotNull { (it as String?)?.trim()?.takeIf(String::isNotEmpty) }.take(4),
+                bienvenida = bienvenida?.trim()?.takeIf(String::isNotEmpty),
+            )
+        }
+
+    /** Las preguntas de un toque de quien entra; con un API anterior, las de siempre. Misma regla que la web. */
+    fun preguntasParaEmpezar(estado: EstadoAsistente?): List<String> =
+        estado?.paraEmpezar?.takeIf { it.isNotEmpty() } ?: PARA_EMPEZAR
+
+    /** El saludo de quien entra; con un API anterior, el de siempre. */
+    fun textoDeBienvenida(estado: EstadoAsistente?): String =
+        estado?.bienvenida?.trim()?.takeIf(String::isNotEmpty) ?: BIENVENIDA_TEXTO
 
     /** ¿Este envío le habla al asistente? Solo un mensaje del canal, con texto y sin adjunto. */
     fun mencionaAlAsistente(texto: String?, parentId: Long?, conAdjunto: Boolean): Boolean =
