@@ -689,6 +689,18 @@ final class CotizacionesRepository {
         throw CotizacionesErrorLegible(mensaje: "No se pudieron leer las cotizaciones que mandó el servidor.")
     }
 
+    /// El archivo: lo vencido, fuera de la lista (Adam, 18-12-2026). Misma fila que la lista.
+    func archivo() async throws -> [CotizacionResumen] {
+        let data = try await ApiClient.shared.get("cotizaciones/archivo")
+        if let filas = try? JSONDecoder().decode([CotizacionResumen].self, from: data) { return filas }
+        return try ApiClient.decodeList(data)
+    }
+
+    /// La regresa a la lista: la vencida vuelve a borrador con vigencia nueva (la decide el servidor).
+    func reactivar(id: Int) async throws {
+        _ = try await ApiClient.shared.postJSON("cotizaciones/\(id)/reactivar", body: [String: String]())
+    }
+
     func detalle(id: Int) async throws -> CotizacionDetalle {
         let data = try await ApiClient.shared.get("cotizaciones/core/\(id)")
         guard let objeto = try? JSONSerialization.jsonObject(with: data) as? [String: Any], !objeto.isEmpty,

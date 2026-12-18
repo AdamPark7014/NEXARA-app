@@ -157,6 +157,15 @@ struct CotizacionesView: View {
         .sheet(item: $porEnviar) { item in
             hojaDeEnvio(item)
         }
+        // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink("Archivo") {
+                    ArchivoView(tipo: .cotizaciones).nxBrandNavBar(title: "Archivo de cotizaciones")
+                }
+                .accessibilityIdentifier("cotizaciones-archivo")
+            }
+        }
         .nxAddButton("Nueva cotización") {
             NxHaptics.tick()
             nueva = true

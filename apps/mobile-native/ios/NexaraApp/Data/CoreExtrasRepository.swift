@@ -791,9 +791,11 @@ struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
     var equipoCount: Int = 0
     var proximoHito: ProyectoHito?
     var resumen: ProyectoResumenSalud?
+    /// La fecha de fin planeada (la usa el archivo de vencidos).
+    var endDate: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, status, client, responsable, equipoCount, proximoHito, resumen
+        case id, title, status, client, responsable, equipoCount, proximoHito, resumen, endDate
     }
 
     init(from decoder: Decoder) throws {
@@ -807,6 +809,7 @@ struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
         equipoCount = (try? c.decode(Int.self, forKey: .equipoCount)) ?? 0
         proximoHito = try? c.decode(ProyectoHito.self, forKey: .proximoHito)
         resumen = try? c.decode(ProyectoResumenSalud.self, forKey: .resumen)
+        endDate = try? c.decode(String.self, forKey: .endDate)
     }
 
     /// «ACME · Ana» — cliente y responsable en una línea.
@@ -1019,6 +1022,18 @@ final class CoreExtrasRepository {
     func proyectos() async throws -> [ProyectoResumenFila] {
         let data = try await api.get("proyectos")
         return try ApiClient.decodeList(data)
+    }
+
+    /// El archivo: planeados o en pausa que pasaron su fecha de fin (Adam, 18-12-2026).
+    func proyectosArchivo() async throws -> [ProyectoResumenFila] {
+        let data = try await api.get("proyectos", query: ["archivo": "1", "incluirCancelados": "1"])
+        return try ApiClient.decodeList(data)
+    }
+
+    /// Lo regresa a la lista; si su fin ya pasó, `fin` (AAAA-MM-DD) es obligatorio.
+    func reactivarProyecto(id: Int, fin: String?) async throws {
+        let cuerpo: [String: String] = (fin?.isEmpty == false) ? ["fin": fin!] : [:]
+        _ = try await api.postJSON("proyectos/\(id)/reactivar", body: cuerpo)
     }
 
     /// `GET proyectos/clientes/situacion` (reestructura 2.3/2.7): quién es cliente de proyecto actual y quién anterior,

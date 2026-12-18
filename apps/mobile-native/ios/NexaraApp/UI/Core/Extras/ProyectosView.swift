@@ -120,6 +120,15 @@ struct ProyectosView: View {
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if !estado.hayDatos { await cargar() } }
+        // Lo vencido vive en su archivo: se ve y se reactiva (Adam, 18-12-2026).
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink("Archivo") {
+                    ArchivoView(tipo: .proyectos).nxBrandNavBar(title: "Archivo de proyectos")
+                }
+                .accessibilityIdentifier("proyectos-archivo")
+            }
+        }
     }
 
     @ViewBuilder
