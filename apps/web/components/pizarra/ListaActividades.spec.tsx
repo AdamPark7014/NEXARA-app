@@ -145,3 +145,19 @@ describe("lista de actividades: de qué cliente o proyecto es, y ligarla", () =>
     expect(screen.queryByRole("button", { name: /^Ligar / })).toBeNull();
   });
 });
+
+/**
+ * Adam, 18-12-2026 (captura de «Asignar con IA» cortado): «Cuidas estas cosas. Ve, por ejemplo, aquí se corta». En la
+ * lista del equipo a 960 px la segunda línea («… le asignó a … · venció hace 1 día · lugar») se cortaba con «…» y se
+ * perdía justo lo que dice cuándo venció. Ahora baja a un segundo renglón antes de cortarse.
+ */
+describe("segunda línea del renglón sin cortar", () => {
+  it("la regla base de .linea deja bajar el texto hasta dos renglones en vez de cortarlo en uno", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const hoja = readFileSync(join(__dirname, "ListaActividades.module.css"), "utf8");
+    const base = /^\.linea \{([^}]*)\}/m.exec(hoja)?.[1] ?? "";
+    expect(base).not.toMatch(/white-space:\s*nowrap/);
+    expect(base).toMatch(/-webkit-line-clamp:\s*2/);
+  });
+});
