@@ -449,6 +449,42 @@ final class AsistenteIaModelo: ObservableObject {
         }
     }
 
+    /// Responde la duda de una propuesta: se reinterpreta solo esa con la respuesta; las demás no se tocan.
+    func aclarar(_ indice: Int, respuesta: String) {
+        guard let actual = propuestas.first(where: { $0.indice == indice }),
+              !AsistenteIaRules.limpio(respuesta).isEmpty, !actual.aclarando, !actual.yaCreada else { return }
+        let consulta = AsistenteIaRules.textoAclarado(actual, respuesta: respuesta, paraMi: paraMi)
+        editar(indice) { $0.aclarando = true; $0.falloAclaracion = nil }
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let r = try await self.repositorio.interpretar(consulta)
+                let nuevas = r.propuestas ?? []
+                guard let primera = nuevas.first else {
+                    let nota = AsistenteIaRules.limpio(r.aclaracion)
+                    self.editar(indice) { $0.aclarando = false; $0.falloAclaracion = nota.isEmpty ? "Sigo sin entender de qué es. Escríbelo con otras palabras." : nota }
+                    return
+                }
+                guard let posicion = self.propuestas.firstIndex(where: { $0.indice == indice }) else { return }
+                self.propuestas[posicion] = AsistenteIaRules.aPropuesta(primera, indice: indice)
+                var siguiente = (self.propuestas.map(\.indice).max() ?? indice) + 1
+                for dto in nuevas.dropFirst() {
+                    self.propuestas.append(AsistenteIaRules.aPropuesta(dto, indice: siguiente))
+                    siguiente += 1
+                }
+                for referencia in r.opciones?.clientes ?? [] {
+                    let nombre = AsistenteIaRules.limpio(referencia.nombre)
+                    if let id = referencia.id, id > 0, !nombre.isEmpty, !self.clientes.contains(where: { $0.id == id }) {
+                        self.clientes.append(AsistenteReferencia(id: id, nombre: nombre))
+                    }
+                }
+            } catch {
+                let mensaje = AsistenteIaRules.clasificar(error).mensaje
+                self.editar(indice) { $0.aclarando = false; $0.falloAclaracion = mensaje }
+            }
+        }
+    }
+
     /// «Cambiar lo que dije»: vuelve al texto (solo si todavía no se creó nada: así no se duplica).
     func volverAEscribir() {
         guard !hayCreadas else { return }

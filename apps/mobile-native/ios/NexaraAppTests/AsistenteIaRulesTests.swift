@@ -881,4 +881,20 @@ final class AsistenteIaRulesTests: XCTestCase {
         // Sin duda (API anterior o actividad clara) no cambia nada.
         XCTAssertNil(AsistenteIaRules.dudaPendiente(AsistenteIaRules.aPropuesta(AsistentePropuestaDto(), indice: 1)))
     }
+
+    func testLaRespuestaALaDudaSeVuelveAInterpretarConElEncargo() {
+        var p = AsistentePropuesta(indice: 0)
+        p.titulo = "Tomar curso"
+        p.responsableNombre = "Diana"
+        p.clienteNombre = "IPADE"
+        p.duda = "¿De qué es el curso?"
+        XCTAssertEqual(AsistenteIaRules.textoAclarado(p, respuesta: " de Hik-Connect para soporte "),
+                       "Que Diana: Tomar curso de IPADE — de Hik-Connect para soporte")
+        var propio = p
+        propio.titulo = "Curso IPADE"
+        XCTAssertEqual(AsistenteIaRules.textoAclarado(propio, respuesta: "de cámaras", paraMi: true), "Curso IPADE — de cámaras")
+        var pensando = p
+        pensando.aclarando = true
+        XCTAssertTrue(AsistenteIaRules.bloqueos(pensando, paraMi: true).contains("Entendiendo tu respuesta…"))
+    }
 }

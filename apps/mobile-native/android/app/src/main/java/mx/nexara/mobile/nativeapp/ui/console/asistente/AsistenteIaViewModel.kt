@@ -63,6 +63,8 @@ interface AsistenteControl {
     fun elegirPersona(indice: Int, persona: PersonaAsignableDto)
     fun elegirCliente(indice: Int, cliente: ReferenciaDto?)
     fun crear(indice: Int)
+    /** Responde la duda de una propuesta: se reinterpreta solo esa, con la respuesta. */
+    fun aclarar(indice: Int, respuesta: String) {}
     fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>?
 }
 
@@ -222,6 +224,40 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 } else {
                     _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = falla, mensajeFalla = msg) }
                 }
+            }
+        }
+    }
+
+    // ── Responder la duda de una propuesta ─────────────────────────────────
+
+    override fun aclarar(indice: Int, respuesta: String) {
+        val p = _state.value.propuestas.firstOrNull { it.indice == indice } ?: return
+        if (respuesta.isBlank() || p.aclarando || p.yaCreada) return
+        val texto = AsistenteIaRules.textoAclarado(p, respuesta, _state.value.paraMi)
+        editar(indice) { it.copy(aclarando = true, falloAclaracion = null) }
+        viewModelScope.launch {
+            try {
+                val r = withTimeout(ESPERA_TOTAL_MS) { repo.interpretar(texto) }
+                val nuevas = r.propuestas.orEmpty()
+                if (nuevas.isEmpty()) {
+                    editar(indice) { it.copy(aclarando = false, falloAclaracion = r.aclaracion ?: "Sigo sin entender de qué es. Escríbelo con otras palabras.") }
+                    return@launch
+                }
+                _state.update { s ->
+                    var siguiente = (s.propuestas.maxOfOrNull { it.indice } ?: indice) + 1
+                    val extra = nuevas.drop(1).map { dto -> AsistenteIaRules.aPropuesta(dto, siguiente++) }
+                    s.copy(
+                        propuestas = s.propuestas.map { if (it.indice == indice) AsistenteIaRules.aPropuesta(nuevas.first(), indice) else it } + extra,
+                        clientes = (s.clientes + r.opciones?.clientes.orEmpty()).distinctBy { it.id },
+                    )
+                }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                // Va antes que CancellationException: el tiempo agotado también es una cancelación.
+                editar(indice) { it.copy(aclarando = false, falloAclaracion = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.TARDO)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                editar(indice) { it.copy(aclarando = false, falloAclaracion = clasificar(e).second) }
             }
         }
     }

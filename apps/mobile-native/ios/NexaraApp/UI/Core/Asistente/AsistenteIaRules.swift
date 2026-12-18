@@ -120,6 +120,10 @@ struct AsistentePropuesta: Identifiable, Equatable {
     var duda: String?
     /// Título con que llegó: si la persona lo reescribe con lo que falta, la duda queda respondida.
     var tituloOriginal = ""
+    /// La respuesta a la duda se está reinterpretando (no se puede crear mientras).
+    var aclarando = false
+    /// Por qué no se pudo usar la respuesta (sin señal, la IA tardó…).
+    var falloAclaracion: String?
 
     var id: Int { indice }
 
@@ -192,6 +196,19 @@ enum AsistenteIaRules {
         let palabras = nuevo.split(whereSeparator: { $0.isWhitespace }).filter { $0.count > 2 }.count
         if !nuevo.isEmpty && nuevo != limpio(propuesta.tituloOriginal) && palabras >= 3 { return nil }
         return duda
+    }
+
+    /// El encargo que se vuelve a interpretar con la respuesta (mismo formato que la web y Android).
+    static func textoAclarado(_ propuesta: AsistentePropuesta, respuesta: String, paraMi: Bool = false) -> String {
+        let quien = paraMi ? "" : limpio(propuesta.responsableNombre ?? propuesta.textoResponsable)
+        let cliente = limpio(propuesta.clienteNombre ?? propuesta.textoCliente)
+        var partes: [String] = []
+        if !quien.isEmpty { partes.append("Que \(quien):") }
+        partes.append(limpio(propuesta.titulo))
+        if !cliente.isEmpty && !propuesta.titulo.contains(cliente) { partes.append("de \(cliente)") }
+        partes.append("—")
+        partes.append(limpio(respuesta))
+        return String(partes.filter { !$0.isEmpty }.joined(separator: " ").prefix(2000))
     }
 
     static func limpio(_ texto: String?) -> String {
@@ -534,8 +551,9 @@ enum AsistenteIaRules {
         var motivos: [String] = []
         let tipo = propuesta.tipo
         if let duda = dudaPendiente(propuesta) {
-            motivos.append("Antes de crearla: \(duda) Vuelve a dictarla con lo que falta o escribe un título que diga de qué es.")
+            motivos.append("Antes de crearla: \(duda) Respóndela aquí abajo o escribe un título que diga de qué es.")
         }
+        if propuesta.aclarando { motivos.append("Entendiendo tu respuesta…") }
         if propuesta.responsableId == nil { motivos.append("Elige a quién se le asigna.") }
         if tipo == .servicio && propuesta.clienteId == nil {
             if let nuevo = propuesta.clienteNuevo {

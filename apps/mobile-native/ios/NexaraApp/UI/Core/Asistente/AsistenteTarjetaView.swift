@@ -274,6 +274,7 @@ struct AsistenteTarjeta: View {
     @ObservedObject var modelo: AsistenteIaModelo
 
     @State private var hojaAbierta: Hoja?
+    @State private var respuesta = ""
 
     init(propuesta: AsistentePropuesta, total: Int, modelo: AsistenteIaModelo) {
         self.propuesta = propuesta
@@ -662,6 +663,30 @@ struct AsistenteTarjeta: View {
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxTone.warning.fg)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            // La IA no entendió de qué es: se responde aquí mismo y se reinterpreta solo esta propuesta.
+            if AsistenteIaRules.dudaPendiente(propuesta) != nil {
+                TextField("Tu respuesta", text: $respuesta, prompt: Text("Ej.: de Hik-Connect, para dar soporte").foregroundStyle(NxColors.muted), axis: .vertical)
+                    .lineLimit(1...3)
+                    .font(NxType.bodyLarge)
+                    .foregroundStyle(NxColors.fg)
+                    .tint(NxColors.brand)
+                    .padding(12)
+                    .frame(minHeight: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(NxColors.borderStrong))
+                    .disabled(propuesta.aclarando)
+                    .accessibilityLabel("Tu respuesta")
+                if let fallo = propuesta.falloAclaracion {
+                    Text(fallo)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxTone.danger.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NxPrimaryButton(propuesta.aclarando ? "Entendiendo…" : "Responder", loading: propuesta.aclarando,
+                                enabled: !AsistenteIaRules.limpio(respuesta).isEmpty && !propuesta.aclarando) {
+                    modelo.aclarar(propuesta.indice, respuesta: respuesta)
+                }
+                .accessibilityIdentifier("asistente-responder-\(propuesta.indice + 1)")
             }
             // Una sola propuesta: «Asignar» vive fijo abajo de la hoja. Con varias, cada tarjeta lleva el suyo.
             if total > 1 {

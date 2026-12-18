@@ -95,6 +95,10 @@ object AsistenteIaRules {
         val duda: String? = null,
         /** Título con que llegó la propuesta: si la persona lo reescribe bien, la duda se da por respondida. */
         val tituloOriginal: String = titulo,
+        /** La respuesta a la duda se está reinterpretando (no se puede crear mientras). */
+        val aclarando: Boolean = false,
+        /** Por qué no se pudo usar la respuesta (sin señal, la IA tardó…). */
+        val falloAclaracion: String? = null,
     ) {
         val yaCreada: Boolean get() = creacion is Creacion.Creada || creacion is Creacion.EnCola
     }
@@ -148,6 +152,16 @@ object AsistenteIaRules {
         val nuevo = p.titulo.trim()
         val palabras = nuevo.split(Regex("\\s+")).count { it.length > 2 }
         return if (nuevo.isNotEmpty() && nuevo != p.tituloOriginal.trim() && palabras >= 3) null else duda
+    }
+
+    /** El encargo que se vuelve a interpretar con la respuesta: mismo formato que la web. */
+    fun textoAclarado(p: Propuesta, respuesta: String, paraMi: Boolean = false): String {
+        val quien = if (paraMi) null else (p.responsableNombre ?: p.textoResponsable)
+        val cliente = (p.clienteNombre ?: p.textoCliente)?.takeIf { it.isNotBlank() && !p.titulo.contains(it) }
+        return listOfNotNull(quien?.let { "Que $it:" }, p.titulo, cliente?.let { "de $it" }, "—", respuesta.trim())
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .take(2000)
     }
 
     private fun subtipoInicial(tipo: String, payload: Map<String, Any?>): String? = when (tipo) {
@@ -275,7 +289,8 @@ object AsistenteIaRules {
      * fija el sistema al crearla, como en el formulario de autoasignación: no se piden.
      */
     fun bloqueos(p: Propuesta, permitidos: List<String>? = null, paraMi: Boolean = false): List<String> = buildList {
-        dudaPendiente(p)?.let { add("Antes de crearla: $it Vuelve a dictarla con lo que falta o escribe un título que diga de qué es.") }
+        dudaPendiente(p)?.let { add("Antes de crearla: $it Respóndela aquí abajo o escribe un título que diga de qué es.") }
+        if (p.aclarando) add("Entendiendo tu respuesta…")
         if (p.responsableId == null && !paraMi) add("Elige a quién se le asigna.")
         if (p.tipo == CoreActivityKinds.SERVICIO && p.clienteId == null) {
             add(if (p.clienteNuevo != null) "«${p.clienteNuevo}» no está registrado: dalo de alta en Clientes o elige otro." else "Un servicio necesita un cliente registrado.")

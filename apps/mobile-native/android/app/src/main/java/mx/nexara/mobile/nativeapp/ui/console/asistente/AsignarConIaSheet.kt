@@ -765,6 +765,18 @@ internal fun TarjetaPropuesta(
                     if (bloqueos.isNotEmpty()) {
                         bloqueos.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
                     }
+                    // La IA no entendió de qué es: se responde aquí mismo y se reinterpreta solo esta propuesta.
+                    if (AsistenteIaRules.dudaPendiente(p) != null) {
+                        var respuesta by remember(p.indice, p.duda) { mutableStateOf("") }
+                        CampoTexto(respuesta, "Tu respuesta", !p.aclarando, minLineas = 1) { respuesta = it.take(500) }
+                        p.falloAclaracion?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                        NxPrimaryButton(
+                            text = if (p.aclarando) "Entendiendo…" else "Responder",
+                            onClick = { vm.aclarar(p.indice, respuesta) },
+                            enabled = respuesta.isNotBlank() && !p.aclarando,
+                            loading = p.aclarando,
+                        )
+                    }
                     // Una sola propuesta: el botón vive fijo en la hoja (ver AsignarConIaSheet).
                     if (total > 1) {
                         NxPrimaryButton(

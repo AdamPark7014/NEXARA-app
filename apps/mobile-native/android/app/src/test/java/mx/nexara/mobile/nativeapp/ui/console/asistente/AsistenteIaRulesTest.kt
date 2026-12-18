@@ -229,4 +229,14 @@ class AsistenteIaRulesTest {
         // Sin duda (API anterior o actividad clara) no cambia nada.
         assertNull(AsistenteIaRules.dudaPendiente(propuesta()))
     }
+
+    @Test
+    fun laRespuestaALaDudaSeVuelveAInterpretarConElEncargo() {
+        val p = propuesta().copy(titulo = "Tomar curso", responsableNombre = "Diana", clienteNombre = "IPADE", duda = "¿De qué es el curso?")
+        assertEquals("Que Diana: Tomar curso de IPADE — de Hik-Connect para soporte", AsistenteIaRules.textoAclarado(p, " de Hik-Connect para soporte "))
+        // Autoasignación: sin la persona; el cliente no se repite si ya va en el título.
+        assertEquals("Curso IPADE — de cámaras", AsistenteIaRules.textoAclarado(p.copy(titulo = "Curso IPADE"), "de cámaras", paraMi = true))
+        // Mientras se reinterpreta no se puede crear.
+        assertTrue("Entendiendo tu respuesta…" in AsistenteIaRules.bloqueos(p.copy(aclarando = true), paraMi = true))
+    }
 }
