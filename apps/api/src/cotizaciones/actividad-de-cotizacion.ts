@@ -39,10 +39,13 @@ const INICIADAS = ['En Proceso', 'Por Validar', 'Finalizada'];
  * «Para hacer una cotización se debe de iniciar la actividad de la cotización» (Adam, 18-12-2026). null si se puede
  * cotizar; si no, lo que se le dice.
  */
-export function motivoParaNoCotizar(a: { estatus?: string | null; titulo?: string | null } | null): string | null {
+export function motivoParaNoCotizar(
+  a: { estatus?: string | null; titulo?: string | null; assignees?: Array<{ inicioRealAt?: Date | string | null }> } | null,
+): string | null {
   if (!a) return 'Esa actividad no existe o no es de tu empresa.';
   if (String(a.estatus ?? '') === 'Cancelada') return 'Esa actividad está cancelada: no se puede cotizar desde ella.';
-  if (INICIADAS.includes(String(a.estatus ?? ''))) return null;
+  // Iniciada: «En Proceso» o más, o alguien ya marcó su inicio real («Iniciar» deja una «Asignada» igual).
+  if (INICIADAS.includes(String(a.estatus ?? '')) || (a.assignees ?? []).some((x) => !!x.inicioRealAt)) return null;
   return `Primero inicia la actividad «${(a.titulo ?? '').trim() || 'de la cotización'}» (foto de entrada) y luego haz la cotización.`;
 }
 
@@ -103,7 +106,7 @@ export class ActividadDeCotizacionService {
   async exigirIniciada(activityId: number, companyId: number): Promise<void> {
     const a = await this.prisma.activity.findFirst({
       where: { id: activityId, companyId, deletedAt: null },
-      select: { estatus: true, titulo: true },
+      select: { estatus: true, titulo: true, assignees: { select: { inicioRealAt: true } } },
     });
     const motivo = motivoParaNoCotizar(a);
     if (motivo) throw new BadRequestException(motivo);
@@ -123,12 +126,12 @@ export class ActividadDeCotizacionService {
         estatus: { notIn: ['Finalizada', 'Cancelada', 'Por Validar'] },
         OR: [{ responsableId: userId }, { assignees: { some: { userId } } }],
       },
-      select: { id: true, anNumber: true, titulo: true, estatus: true, fechaInicio: true },
+      select: { id: true, anNumber: true, titulo: true, estatus: true, fechaInicio: true, assignees: { select: { inicioRealAt: true } } },
       orderBy: { id: 'desc' },
       take: 50,
     });
     return filas
-      .map((a) => ({ ...a, iniciada: motivoParaNoCotizar(a) === null }))
+      .map(({ assignees, ...a }) => ({ ...a, iniciada: motivoParaNoCotizar({ ...a, assignees }) === null }))
       .sort((x, y) => Number(y.iniciada) - Number(x.iniciada));
   }
 

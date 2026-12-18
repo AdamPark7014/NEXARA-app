@@ -14,6 +14,8 @@ describe('toda cotización es una actividad (Adam, 18-12-2026)', () => {
     expect(motivoParaNoCotizar({ estatus: 'Pendiente', titulo: '' })).toMatch(/de la cotización/);
     expect(motivoParaNoCotizar({ estatus: 'Cancelada' })).toMatch(/cancelada/);
     expect(motivoParaNoCotizar(null)).toMatch(/no existe/);
+    // «Iniciar» marca el inicio real aunque la actividad siga «Asignada».
+    expect(motivoParaNoCotizar({ estatus: 'Asignada', assignees: [{ inicioRealAt: new Date() }] })).toBeNull();
   });
 
   it('el título de la actividad dice qué, de quién y el folio', () => {

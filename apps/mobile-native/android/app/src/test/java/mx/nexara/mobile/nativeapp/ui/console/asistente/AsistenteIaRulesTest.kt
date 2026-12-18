@@ -252,6 +252,6 @@ class AsistenteIaRulesTest {
         assertEquals("Servicios · «IPADE»", AsistenteIaRules.quedaEn(servicio))
         assertNull(AsistenteIaRules.ligaComercial(servicio))
         assertEquals("Proyectos · «CCTV IPADE»", AsistenteIaRules.quedaEn(servicio.copy(proyectoId = 3, proyectoNombre = "CCTV IPADE")))
-        assertEquals("Interna", AsistenteIaRules.quedaEn(p.copy(clienteComercial = null)))
+        assertEquals("Operativo", AsistenteIaRules.quedaEn(p.copy(clienteComercial = null)))
     }
 }

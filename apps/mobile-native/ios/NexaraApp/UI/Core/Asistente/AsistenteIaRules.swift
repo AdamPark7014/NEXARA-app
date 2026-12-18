@@ -200,14 +200,14 @@ enum AsistenteIaRules {
         return duda
     }
 
-    /// En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Interna, Proyectos, Servicios y Comercial), con lo
+    /// En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo
     /// elegido ahora en la tarjeta: mismo texto que la web y Android.
     static func quedaEn(_ p: AsistentePropuesta) -> String {
         if p.proyectoId != nil, let nombre = p.proyectoNombre { return "Proyectos · «\(nombre)»" }
         if p.clienteId != nil, let nombre = p.clienteNombre { return "Servicios · «\(nombre)»" }
         if let nuevo = p.clienteNuevo { return "Servicios · «\(nuevo)» (se da de alta al confirmar)" }
         if let comercial = p.clienteComercial { return "Comercial · «\(comercial.nombre)»" }
-        return "Interna"
+        return "Operativo"
     }
 
     /// Se liga al cliente comercial al crear solo si sigue sin proyecto ni cliente de servicio.

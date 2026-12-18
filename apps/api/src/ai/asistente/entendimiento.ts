@@ -95,18 +95,21 @@ export function dudaFinal(deIa: string | null | undefined, delCodigo: string | n
 export type DestinoPropuesta = 'PROYECTO' | 'SERVICIO' | 'COMERCIAL' | 'INTERNO';
 
 /**
- * Las cuatro áreas de Nexara (Adam, 18-12-2026): Interna, Proyectos, Servicios y Comercial (clientes finales,
- * ventas). Actividades y cotizaciones van en las cuatro; traslados en todas menos Comercial.
+ * Las cuatro áreas de Nexara (Adam, 18-12-2026): Operativo, Proyectos, Servicios y Comercial (clientes finales,
+ * ventas de suministro), con su descripción: Proyectos (obra, instalaciones, planeación, cierre: lo del cliente de
+ * proyecto), Servicios (clientes y sucursales de servicio, sus tickets), Comercial (clientes a los que solo se les
+ * suministra equipo) y Operativo (lo que no es de ningún cliente ni proyecto). Actividades, traslados y cotizaciones
+ * van en las cuatro.
  */
-export type AreaNexara = 'Interna' | 'Proyectos' | 'Servicios' | 'Comercial';
+export type AreaNexara = 'Operativo' | 'Proyectos' | 'Servicios' | 'Comercial';
 export const AREA_DE: Record<DestinoPropuesta, AreaNexara> = {
   PROYECTO: 'Proyectos',
   SERVICIO: 'Servicios',
   COMERCIAL: 'Comercial',
-  INTERNO: 'Interna',
+  INTERNO: 'Operativo',
 };
-/** Traslados en todas las áreas menos Comercial. */
-export const areaAdmiteTraslado = (destino: DestinoPropuesta) => destino !== 'COMERCIAL';
+/** Traslados en las cuatro (Adam, 18-12-2026 17:47: Comercial lleva los mínimos del suministro de equipo). */
+export const areaAdmiteTraslado = (_destino: DestinoPropuesta) => true;
 
 export function destinoDe(p: {
   proyecto?: { nombre: string } | null;

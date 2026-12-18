@@ -57,12 +57,12 @@ describe('destinoDe: dónde queda la actividad', () => {
     expect(destinoDe({}).destino).toBe('INTERNO');
   });
 
-  it('dice el área de Nexara: Interna, Proyectos, Servicios o Comercial (Adam, 18-12-2026)', () => {
+  it('dice el área de Nexara: Operativo, Proyectos, Servicios o Comercial (Adam, 18-12-2026)', () => {
     expect(destinoDe({ proyecto: { nombre: 'CCTV IPADE' } })).toEqual({ destino: 'PROYECTO', area: 'Proyectos', etiqueta: 'Proyectos · «CCTV IPADE»' });
     expect(destinoDe({ cliente: { nombre: 'IPADE' } }).etiqueta).toBe('Servicios · «IPADE»');
     expect(destinoDe({ clienteComercial: { nombre: 'Juan Pérez' } }).area).toBe('Comercial');
-    expect(destinoDe({}).etiqueta).toBe('Interna');
-    expect(areaAdmiteTraslado('COMERCIAL')).toBe(false);
+    expect(destinoDe({}).etiqueta).toBe('Operativo');
+    expect(areaAdmiteTraslado('COMERCIAL')).toBe(true);
     expect(areaAdmiteTraslado('INTERNO')).toBe(true);
   });
 });

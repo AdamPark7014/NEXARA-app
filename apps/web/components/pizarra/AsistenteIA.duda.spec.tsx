@@ -52,7 +52,7 @@ const curso: PropuestaActividad = {
   indicaciones: null,
   duda: "¿De qué es el curso, quién lo da o a quién se le da, y para qué es?",
   destino: "INTERNO",
-  destinoEtiqueta: "Interna",
+  destinoEtiqueta: "Operativo",
   faltantes: ["aclaración"],
   avisos: ["Falta claridad: ¿De qué es el curso, quién lo da o a quién se le da, y para qué es?"],
   payload: {
@@ -122,7 +122,7 @@ describe("AsistenteIA no deja crear una actividad ambigua (Adam, 18-12-2026)", (
     expect(api.interpretar.mock.calls[1][1]).toBe("Que Carolina Pérez: Tomar curso — de Hik-Connect para los técnicos");
     expect(await screen.findByText("Tomar curso de Hik-Connect para técnicos")).toBeInTheDocument();
     expect(screen.queryByText(/Antes de crearla/)).toBeNull();
-    expect(screen.getByText(/Queda en: Interna/)).toBeInTheDocument();
+    expect(screen.getByText(/Queda en: Operativo/)).toBeInTheDocument();
   });
 
   it("un levantamiento para un cliente comercial se liga a él al crearla", async () => {

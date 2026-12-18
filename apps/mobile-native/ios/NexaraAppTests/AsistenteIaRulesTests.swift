@@ -919,6 +919,6 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(AsistenteIaRules.quedaEn(proyecto), "Proyectos · «CCTV IPADE»")
         var interna = p
         interna.clienteComercial = nil
-        XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Interna")
+        XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Operativo")
     }
 }

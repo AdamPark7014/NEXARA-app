@@ -153,7 +153,7 @@ object AsistenteIaRules {
     }
 
     /**
-     * En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Interna, Proyectos, Servicios y Comercial), con lo
+     * En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo
      * elegido ahora en la tarjeta: mismo texto que la web.
      */
     fun quedaEn(p: Propuesta): String = when {
@@ -161,7 +161,7 @@ object AsistenteIaRules {
         p.clienteId != null && p.clienteNombre != null -> "Servicios · «${p.clienteNombre}»"
         p.clienteNuevo != null -> "Servicios · «${p.clienteNuevo}» (se da de alta al confirmar)"
         p.clienteComercial != null -> "Comercial · «${p.clienteComercial.nombre}»"
-        else -> "Interna"
+        else -> "Operativo"
     }
 
     /** Se liga al cliente comercial al crear solo si sigue sin proyecto ni cliente de servicio. */
