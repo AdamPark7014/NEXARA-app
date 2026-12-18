@@ -153,6 +153,13 @@ type Props = {
   requireSchedule?: boolean;
   /** Tipo Core (tarea|proyecto|obra|servicio|comercial|administrativa). */
   coreKind?: string;
+  /**
+   * Tipo del modelo único (`proyectos.levantamiento`…), elegido antes del formulario: se guarda en la
+   * actividad y el formulario ya no vuelve a preguntar el tipo de tarea.
+   */
+  tipoClave?: string;
+  /** Arranque del título que propone el tipo («Traslado a »). */
+  tituloInicial?: string;
   /** Encargo: ejecucion | despacho */
   assignmentCharge?: string;
   /** Fotos de evidencia 2–8 (default 4). */
@@ -189,6 +196,8 @@ export default function OpsActivityForm({
   forcedTicketTypeCustom,
   requireSchedule = false,
   coreKind,
+  tipoClave,
+  tituloInicial,
   assignmentCharge,
   evidencePhotoRequired = 4,
   selfAssign = false,
@@ -218,6 +227,7 @@ export default function OpsActivityForm({
     ...EMPTY_ACTIVITY_FORM,
     projectMode: forcedProjectMode ?? EMPTY_ACTIVITY_FORM.projectMode,
     responsableId: initialResponsableId ? String(initialResponsableId) : "",
+    titulo: tituloInicial ?? EMPTY_ACTIVITY_FORM.titulo,
     coreKind: coreKind ?? "",
     assignmentCharge: assignmentCharge ?? "",
     evidencePhotoRequired: String(
@@ -761,6 +771,7 @@ export default function OpsActivityForm({
       ? destinoDeTraslado(trasladoProyectoId, activeProjects)
       : null;
     if (trasladoDestino) Object.assign(payload, trasladoDestino);
+    if (tipoClave && !isEdit) payload.tipoClave = tipoClave;
 
     if (enviandoRef.current) return;
     enviandoRef.current = true;
@@ -1320,7 +1331,7 @@ export default function OpsActivityForm({
               </div>
             )}
 
-            {isTareaCore ? (
+            {isTareaCore && !tipoClave ? (
               <div className={s.grupo}>
                 <span className={s.etiqueta}>
                   Tipo de tarea <b className={s.req}>*</b>

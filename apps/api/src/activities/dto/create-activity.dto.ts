@@ -233,6 +233,12 @@ export class CreateActivityDto {
   @MaxLength(20, { message: 'El tipo de actividad no puede pasar de 20 caracteres' })
   coreKind?: string;
 
+  /** Tipo del modelo único (`proyectos.levantamiento`…); ver `activities/tipos-actividad.ts`. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(48)
+  tipoClave?: string;
+
   /** Encargo: ejecucion (la hace el responsable) | despacho (la reparte a su equipo) */
   @IsOptional()
   @IsString()

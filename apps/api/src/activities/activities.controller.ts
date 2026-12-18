@@ -1,4 +1,5 @@
 import { VisibilidadService } from '../common/visibilidad/visibilidad.service.js';
+import { catalogoDeTipos } from './tipos-actividad.js';
 import {
   Controller,
   Get,
@@ -168,6 +169,14 @@ export class ActivitiesController {
         e instanceof Error ? e.message : 'Archivo inválido o error de importación',
       );
     }
+  }
+
+  /** Modelo único: áreas y sus tipos (web y apps leen de aquí). */
+  @Get('tipos')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ACCESS] })
+  tipos() {
+    return catalogoDeTipos();
   }
 
   /**

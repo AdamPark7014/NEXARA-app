@@ -143,3 +143,19 @@
     display: none;
   }
 }
+
+/* Modelo único (18-12-2026): Área → Tipo dentro del mismo paso. */
+.areaTipo {
+  display: grid;
+  gap: 16px;
+}
+.areaTipoTitulo {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: var(--ui-text-sm, 0.875rem);
+}
+.areaTipoCierre {
+  margin: 10px 0 0;
+  color: var(--ui-text-muted, inherit);
+  font-size: var(--ui-text-sm, 0.875rem);
+}

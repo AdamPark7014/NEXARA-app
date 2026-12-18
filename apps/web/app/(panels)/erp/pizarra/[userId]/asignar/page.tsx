@@ -25,6 +25,14 @@ import {
   type AssignmentCharge,
 } from "@/lib/activity-kinds";
 import { formatApiError } from "@/lib/erp-api";
+import {
+  obtenerTiposActividad,
+  pideProyecto,
+  tiposPermitidos,
+  type AreaClave,
+  type CatalogoTipos,
+  type TipoActividad,
+} from "@/lib/tipos-actividad";
 import { resolveV2RoleKey } from "@/lib/user-access";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
 import { DurationWheelPicker } from "@/components/ui/DurationWheelPicker";
@@ -157,6 +165,14 @@ function horasPlanDe(horas: number, minutos: number): number {
   return Math.round((total / 60) * 100) / 100;
 }
 
+/** Ícono de cada área (los de los tipos Core que más se parecen). */
+const ICONO_AREA: Record<AreaClave, "proyecto" | "servicio" | "comercial" | "tarea"> = {
+  proyectos: "proyecto",
+  servicios: "servicio",
+  comercial: "comercial",
+  operativo: "tarea",
+};
+
 export default function AsignarActividadPage() {
   const params = useParams();
   const router = useRouter();
@@ -165,6 +181,10 @@ export default function AsignarActividadPage() {
   const userId = Number(params?.userId);
 
   const [kind, setKind] = useState<ActivityKind | null>(null);
+  /** Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la rejilla de tipos de antes. */
+  const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  const [area, setArea] = useState<AreaClave | null>(null);
+  const [tipo, setTipo] = useState<TipoActividad | null>(null);
   const [charge, setCharge] = useState<AssignmentCharge | null>(null);
   const [person, setPerson] = useState<TeamBoardUser | null>(null);
   const [roster, setRoster] = useState<TeamBoardUser[]>([]);
@@ -201,6 +221,10 @@ export default function AsignarActividadPage() {
   );
 
   const kindMeta = kind ? metaForKind(kind) : null;
+  const permitidos = useMemo(() => tiposPermitidos(catalogo, allowedKinds), [catalogo, allowedKinds]);
+  const conTipos = permitidos.tipos.length > 0;
+  const tiposDelArea = permitidos.tipos.filter((t) => t.area === area);
+  const nombreArea = permitidos.areas.find((x) => x.clave === tipo?.area)?.nombre ?? "";
   // Luis o Antonio + servicio: despacho, sin elegir al ingeniero.
   // Luis en tarea/proyecto/comercial: ejecución directa.
   // David/Josué: eligen ejecución vs despacho; si es despacho, ellos eligen al ejecutor después.
@@ -309,9 +333,34 @@ export default function AsignarActividadPage() {
   }, [load]);
 
   useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    obtenerTiposActividad(token)
+      .then((c) => vivo && setCatalogo(c))
+      .catch(() => vivo && setCatalogo(null));
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (conTipos) {
+      // Con el modelo único el tipo manda: kind sale de él. Una sola área o un solo tipo se eligen solos.
+      if (tipo && !permitidos.tipos.some((t) => t.clave === tipo.clave)) setTipo(null);
+      if (!area && permitidos.areas.length === 1) setArea(permitidos.areas[0].clave);
+      if (!tipo && permitidos.tipos.length === 1) {
+        setArea(permitidos.tipos[0].area);
+        setTipo(permitidos.tipos[0]);
+      }
+      return;
+    }
     if (allowedKinds.length === 1) setKind(allowedKinds[0]);
     else if (kind && !allowedKinds.includes(kind)) setKind(null);
-  }, [allowedKinds, kind]);
+  }, [allowedKinds, kind, conTipos, permitidos, tipo, area]);
+
+  useEffect(() => {
+    if (conTipos) setKind(tipo?.coreKind ?? null);
+  }, [conTipos, tipo]);
 
   useEffect(() => {
     const ok = new Set(teamForExtras.map((u) => u.id));
@@ -453,7 +502,7 @@ export default function AsignarActividadPage() {
     {
       id: "tipo",
       label: "Tipo de actividad",
-      hint: kindMeta ? kindMeta.title : "elige uno",
+      hint: tipo ? `${nombreArea} · ${tipo.nombre}` : kindMeta ? kindMeta.title : conTipos ? "elige área y tipo" : "elige uno",
       done: Boolean(kind),
       fieldId: ID_PASO.tipo,
     },
@@ -550,21 +599,59 @@ export default function AsignarActividadPage() {
                 <Skeleton height={112} radius={16} />
               </div>
             ) : null}
+            {conTipos ? (
+              <div className={a.areaTipo}>
+                <RejillaOpciones ariaLabel="Área">
+                  {permitidos.areas.map((x) => (
+                    <OpcionTarjeta
+                      key={x.clave}
+                      selected={area === x.clave}
+                      onClick={() => {
+                        setArea(x.clave);
+                        if (tipo?.area !== x.clave) setTipo(null);
+                      }}
+                      icon={<ActivityKindIcon kind={ICONO_AREA[x.clave]} variant="badge" size={36} />}
+                      title={x.nombre}
+                      help={x.ayuda}
+                    />
+                  ))}
+                </RejillaOpciones>
+                {area ? (
+                  <div role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
+                    <p className={a.areaTipoTitulo}>¿Qué tipo?</p>
+                    <RejillaOpciones ariaLabel="Tipo">
+                      {tiposDelArea.map((t) => (
+                        <OpcionTarjeta
+                          key={t.clave}
+                          selected={tipo?.clave === t.clave}
+                          onClick={() => setTipo(t)}
+                          icon={<ActivityKindIcon kind={ACTIVITY_KINDS[t.coreKind].icon} variant="badge" size={32} />}
+                          title={t.nombre}
+                          help={t.ayuda}
+                        />
+                      ))}
+                    </RejillaOpciones>
+                    {tipo ? <p className={a.areaTipoCierre}>Se da por terminada con: {tipo.cierre.toLowerCase()}.</p> : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
             <RejillaOpciones ariaLabel="Tipo de actividad">
-              {allowedKinds.map((id) => {
-                const opt = ACTIVITY_KINDS[id];
-                return (
-                  <OpcionTarjeta
-                    key={id}
-                    selected={kind === id}
-                    onClick={() => setKind(id)}
-                    icon={<ActivityKindIcon kind={opt.icon} variant="badge" size={36} />}
-                    title={opt.title}
-                    help={opt.help}
-                  />
-                );
-              })}
-            </RejillaOpciones>
+                {allowedKinds.map((id) => {
+                  const opt = ACTIVITY_KINDS[id];
+                  return (
+                    <OpcionTarjeta
+                      key={id}
+                      selected={kind === id}
+                      onClick={() => setKind(id)}
+                      icon={<ActivityKindIcon kind={opt.icon} variant="badge" size={36} />}
+                      title={opt.title}
+                      help={opt.help}
+                    />
+                  );
+                })}
+              </RejillaOpciones>
+            )}
           </FormSection>
 
           {kind && despachoOnly && !bridgeNeeded ? (
@@ -827,7 +914,7 @@ export default function AsignarActividadPage() {
                   <span className={a.tituloDatos}>
                     <ActivityKindIcon kind={kindMeta.icon} size={18} />
                     <span>
-                      {kindMeta.title}
+                      {tipo ? `${nombreArea} · ${tipo.nombre}` : kindMeta.title}
                       {effectiveCharge ? ` · ${CHARGE_LABEL[effectiveCharge]}` : ""}
                       {despachoOnly ? ` · ${headcount} persona${headcount === 1 ? "" : "s"}` : ""}
                     </span>
@@ -845,18 +932,20 @@ export default function AsignarActividadPage() {
                 ) : (
                   <OpsActivityForm
                     cronometro={cronometro}
-                    key={`${kind}-${effectiveCharge ?? "none"}-${despachoOnly ? headcount : "x"}`}
+                    key={`${tipo?.clave ?? kind}-${effectiveCharge ?? "none"}-${despachoOnly ? headcount : "x"}`}
                     tone="core"
                     coreKind={kind ?? undefined}
+                    tipoClave={tipo?.clave}
+                    tituloInicial={tipo?.titulo ?? undefined}
                     assignmentCharge={effectiveCharge ?? undefined}
                     initialResponsableId={userId}
                     extraTeamIds={extraIds}
                     hideResponsableSelect
-                    forcedProjectMode={kindMeta.projectMode}
+                    forcedProjectMode={pideProyecto(tipo) ? "with_project" : kindMeta.projectMode}
                     hideProjectModePicker
-                    forcedTicketType={kindMeta.ticketType}
-                    forcedTicketTypeCustom={kindMeta.ticketTypeCustom}
-                    requireSchedule={Boolean(kindMeta.requiresSchedule)}
+                    forcedTicketType={tipo?.ticketType ?? kindMeta.ticketType}
+                    forcedTicketTypeCustom={tipo ? tipo.ticketTypeCustom ?? undefined : kindMeta.ticketTypeCustom}
+                    requireSchedule={Boolean(kindMeta.requiresSchedule) || Boolean(tipo?.pide.includes("horario"))}
                     onTiempoTipico={(min) => {
                       const tope = Math.min(720, min);
                       setPlanHoras(Math.floor(tope / 60));
@@ -885,7 +974,7 @@ export default function AsignarActividadPage() {
           ) : kindMeta && offerCharge && !charge ? (
             <p className={a.siguiente}>Elige si la hace {nombreCorto} o si la reparte a su equipo para continuar.</p>
           ) : person ? (
-            <p className={a.siguiente}>Elige un tipo para continuar.</p>
+            <p className={a.siguiente}>{conTipos ? "Elige el área y el tipo para continuar." : "Elige un tipo para continuar."}</p>
           ) : null}
         </div>
 

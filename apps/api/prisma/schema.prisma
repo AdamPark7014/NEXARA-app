@@ -1316,6 +1316,9 @@ model Activity {
   ticketReportGeneratedAt DateTime?
   /// Tipo Core (hub Actividades): tarea|proyecto|obra|servicio|comercial
   coreKind                String?                  @db.VarChar(20)
+  /// Tipo del modelo único (Área → Tipo, 18-12-2026): `proyectos.levantamiento`, `servicios.preventivo`…
+  /// Catálogo en `activities/tipos-actividad.ts`. Null en las de antes: se deduce con `tipoDeActividad`.
+  tipoClave               String?                  @db.VarChar(48)
   /// Una actividad comercial **es** una cotización: su evidencia son los anexos de la propuesta y su
   /// avance sigue el estado de la cotización (ENVIADA → Por Validar, APROBADA → Finalizada).
   cotizacionId            Int?

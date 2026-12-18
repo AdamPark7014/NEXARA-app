@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
+import { tipoPorClave } from './tipos-actividad.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -396,6 +397,8 @@ export class ActivitiesService {
               ? null
               : normalizarPrioridad(createActivityDto.prioridad),
           coreKind: createActivityDto.coreKind?.trim() || null,
+          // Solo claves del catálogo; una desconocida (app más nueva o vieja) no rompe el alta.
+          tipoClave: tipoPorClave(createActivityDto.tipoClave)?.clave ?? null,
           assignmentCharge: (() => {
             const c = createActivityDto.assignmentCharge?.trim().toLowerCase();
             return c === 'ejecucion' || c === 'despacho' ? c : null;
