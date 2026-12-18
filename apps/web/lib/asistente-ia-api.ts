@@ -67,6 +67,16 @@ export type CampoPropuesto = { nombre: string; momentos: string[]; notas?: strin
 export type PropuestaActividad = {
   /** Proyecto que no existe y se crea al confirmar (con el cliente de la tarjeta). */
   proyectoNuevo?: string | null;
+  /**
+   * Pregunta cuando la actividad es ambigua («curso» → «¿De qué es el curso…?»). Mientras esté, no se crea: se responde
+   * en la tarjeta (se vuelve a interpretar) o se reescribe el título (Adam, 18-12-2026). Opcional: API anterior.
+   */
+  duda?: string | null;
+  /** Cliente comercial (Operativo › Clientes): la actividad se liga a él al crearla. */
+  clienteComercial?: Referencia | null;
+  /** Dónde queda: proyecto, cliente de servicio, cliente comercial o interna, y la frase para la tarjeta. */
+  destino?: "PROYECTO" | "SERVICIO" | "COMERCIAL" | "INTERNO";
+  destinoEtiqueta?: string;
   /** Campos de evidencia por elemento; se guardan al crear la actividad. */
   camposEvidencia?: CampoPropuesto[];
   tipo: ActivityKind;
@@ -254,6 +264,32 @@ export type Ajustes = {
   /** Motivo si se cambió el tiempo estimado respecto al estándar/estimado. */
   estandarCambiadoMotivo?: string | null;
 };
+
+/**
+ * La pregunta que sigue abierta en la tarjeta. Se cierra respondiéndola (se vuelve a interpretar y llega otra propuesta)
+ * o reescribiendo el título con al menos tres palabras que digan de qué es.
+ */
+export function dudaPendiente(p: Pick<PropuestaActividad, "duda" | "titulo">, aj: Pick<Ajustes, "titulo">): string | null {
+  if (!p.duda) return null;
+  const nuevo = (aj.titulo ?? "").trim();
+  const palabras = nuevo.split(/\s+/).filter((w) => w.length > 2);
+  if (nuevo && nuevo !== p.titulo.trim() && palabras.length >= 3) return null;
+  return p.duda;
+}
+
+/** El texto que se vuelve a mandar a la IA con la respuesta a su pregunta: la misma actividad, con lo que faltaba. */
+export function textoAclarado(
+  p: Pick<PropuestaActividad, "titulo" | "responsable" | "textoResponsable" | "cliente" | "textoCliente">,
+  respuesta: string,
+  paraMi = false,
+): string {
+  const quien = paraMi ? null : p.responsable?.nombre ?? p.textoResponsable;
+  const cliente = p.cliente?.nombre ?? p.textoCliente;
+  return [quien ? `Que ${quien}:` : null, p.titulo, cliente && !p.titulo.includes(cliente) ? `de ${cliente}` : null, "—", respuesta.trim()]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 2000);
+}
 
 export const TIPOS: ActivityKind[] = ["tarea", "servicio", "obra", "proyecto", "comercial", "administrativa"];
 export const ETIQUETA_TIPO: Record<ActivityKind, string> = Object.fromEntries(

@@ -35,6 +35,7 @@ import {
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
+import { destinoDe, dudaDeActividad, dudaFinal, type DestinoPropuesta } from './entendimiento.js';
 import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, jornadaMin, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
 
 export { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, tiposQueCrea, tiposQueRecibe, type TipoActividad } from './tipos-actividad.js';
@@ -84,6 +85,8 @@ export type AccionPlan = {
   cantidad?: number | null;
   /** Equipos/elementos a documentar (salida `elem` de la IA). */
   elementos?: ElementoPlan[] | null;
+  /** Pregunta de la IA cuando la actividad no se entiende («curso» → «¿curso de qué?»); null si se entiende. */
+  duda?: string | null;
 };
 
 export type PlanAsistente = {
@@ -115,6 +118,8 @@ export type AccionIA = {
   cant: number | null;
   /** [{n,c,u,f}] lo que se documenta: nombre, cantidad, unidad (piezas o metros) y la foto que lo comprueba; null si no hay. */
   elem: { n: string; c: number; u?: 'pza' | 'm'; f?: string | null }[] | null;
+  /** Pregunta si la actividad es ambigua; null casi siempre. */
+  duda: string | null;
 };
 export type SalidaIA = { acciones: AccionIA[]; aclaracion: string | null };
 
@@ -132,7 +137,7 @@ export const ESQUEMA_PLAN: Record<string, unknown> = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['tipo', 'sub', 'titulo', 'detalle', 'quien', 'cliente', 'lugar', 'inicio', 'limite', 'min', 'prio', 'encargo', 'comp', 'cant', 'elem'],
+        required: ['tipo', 'sub', 'titulo', 'detalle', 'quien', 'cliente', 'lugar', 'inicio', 'limite', 'min', 'prio', 'encargo', 'comp', 'cant', 'elem', 'duda'],
         properties: {
           tipo: { type: 'string', enum: [...TIPOS_ACTIVIDAD] },
           sub: enumONulo([...SUBTIPOS_TAREA, ...TIPOS_SERVICIO]),
@@ -162,6 +167,7 @@ export const ESQUEMA_PLAN: Record<string, unknown> = {
               { type: 'null' },
             ],
           },
+          duda: textoONulo,
         },
       },
     },
@@ -211,6 +217,7 @@ export function planDeSalida(salida: unknown): PlanAsistente {
               ...(typeof x.f === 'string' && x.f.trim() ? { nota: x.f.trim() } : {}),
             }))
         : null,
+      duda: texto('duda'),
     };
   });
   return { acciones, aclaracion: typeof s.aclaracion === 'string' && s.aclaracion.trim() ? s.aclaracion : null };
@@ -254,8 +261,9 @@ Campos:
 - encargo: despacho solo si debe mandar a alguien de su equipo o repartir el trabajo («que mande a su gente»); mandar un documento no lo es. Si no, ejecucion.
 - titulo: infinitivo + qué + dónde, máximo 80 caracteres («Revisar DVR que no graba en Angelópolis»).
 - detalle: las indicaciones para quien la hará: solo lo que dijeron y no cabe en el título (síntoma, cantidades, materiales, con quién, a quién llamar o entregar), con las mismas palabras que usaron («no prende», no «no enciende»), en una o dos frases profesionales. Si no dijeron nada más es null, y eso es lo normal: «que Carolina revise la compu» lleva detalle null. No repitas el título con otras palabras ni agregues pasos u objetivos que nadie dijo («revisar la causa», «acudir al sitio»), no expliques tu razonamiento, sin fechas, horas ni duración.
+- duda: casi siempre null. Solo si no se sabe QUÉ trabajo es (palabra suelta o genérica sin de qué: «curso», «junta», «el reporte», «lo de Juan», «cotización» sin cliente): una pregunta breve que pida solo eso («¿De qué es el curso y para qué?»). Nunca preguntes fecha, hora, persona, lugar exacto, quién imparte ni detalles: eso se completa en la tarjeta.
 - No inventes personas, clientes, sucursales, proyectos, fechas ni cantidades.
-- Si piden algún trabajo, devuelve la actividad aunque falten datos. Solo si no piden ningún trabajo: acciones vacío y en aclaracion una pregunta breve. Con actividades, aclaracion null.`;
+- Si piden algún trabajo, devuelve la actividad aunque falten datos (con su duda si es ambigua). Solo si no piden ningún trabajo: acciones vacío y en aclaracion una pregunta breve. Con actividades, aclaracion null.`;
 
 export { normalizar, sonido, puntaje, buscar, type Coincidencia } from './nombres.js';
 
@@ -712,6 +720,19 @@ export type PropuestaActividad = {
   clienteNuevo: string | null;
   /** Proyecto que no existe y se crea al confirmar; null si ya hay projectId o no aplica. */
   proyectoNuevo: string | null;
+  /**
+   * Cliente comercial (`ClienteFinal`, Operativo › Clientes) cuando lo dicho no es cliente de servicio ni proyecto:
+   * la actividad se liga a él después de crearla (`POST activities/:id/ligar`, destino COMERCIAL).
+   */
+  clienteComercial: Referencia | null;
+  /** Dónde queda: proyecto, cliente de servicio, cliente comercial o interna, con la frase para la tarjeta. */
+  destino: DestinoPropuesta;
+  destinoEtiqueta: string;
+  /**
+   * Pregunta para quien escribió cuando la actividad es ambigua («curso» → «¿De qué es el curso…?»). Mientras la
+   * tenga, la tarjeta no deja crearla: se responde y se vuelve a interpretar, o se escribe un título que se entienda.
+   */
+  duda: string | null;
   /** Campos de evidencia por elemento (Cámara 1 × ANTES/EN_PROGRESO/DESPUES, …). */
   camposEvidencia: { nombre: string; momentos: string[]; notas: string }[];
   /** Complejidad que leyó la IA (`comp`); viaja en el alta si está. */
@@ -746,6 +767,8 @@ export type CatalogosNexara = {
   clientes: ClienteNexara[];
   sucursales: SucursalNexara[];
   proyectos: ProyectoNexara[];
+  /** Clientes comerciales (`ClienteFinal`) activos: levantamientos y cotizaciones de quien no es cliente de servicio. */
+  clientesComerciales?: ClienteNexara[];
   /**
    * Nombres propios ya escritos en actividades que no son clientes («Toks», «Sephora»), para
    * escribir igual lo que el dictado oyó distinto. Opcional: el eval y las pruebas no lo usan.
@@ -1061,6 +1084,22 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     }
   }
 
+  // «Cotización de IPADE» va dentro del proyecto de IPADE (Adam, 18-12-2026): en comercial, administrativa o tarea
+  // de un cliente con proyectos activos se propone el que nombran o el último en que se trabajó. No es obligatorio.
+  if (!proyecto && cliente && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
+    const delCliente = catalogos.proyectos.filter((p) => p.clientId === cliente!.id);
+    if (delCliente.length) {
+      const porNombre = buscar(accion.titulo, delCliente, (p) => p.title, 5, aproximado);
+      const ultimoId = (catalogos.actividades ?? []).find((a) => a.clientId === cliente!.id && a.projectId && delCliente.some((p) => p.id === a.projectId))?.projectId;
+      const elegido = porNombre.elegido ?? (delCliente.length === 1 ? delCliente[0] : delCliente.find((p) => p.id === ultimoId)) ?? null;
+      proyectoCandidatos = delCliente.slice(0, 5).map((p) => ref(p.id, p.title));
+      if (elegido) {
+        proyecto = ref(elegido.id, elegido.title);
+        avisos.push(`Va dentro del proyecto «${elegido.title}» de ${cliente.nombre}. Quítalo o cámbialo si no es de ese proyecto.`);
+      }
+    }
+  }
+
   // Un servicio es en el sitio de un cliente: sin nadie a quien nombrar («la compu de recepción»)
   // o en un sitio propio («la oficina») es una tarea.
   if (tipo === 'servicio' && !cliente && !nombreDicho) pasarATarea();
@@ -1157,19 +1196,31 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // Cliente que no está registrado. Un servicio sí lo necesita (en producción, 5 de 5) y una
   // cotización también es para alguien: se propone darlo de alta al confirmar con el nombre ya
   // corregido; nada se crea antes. En una tarea (302 de 302 sin cliente) queda como lugar.
+  // Lo dicho no es cliente de servicio ni proyecto: ¿es un cliente comercial (Operativo › Clientes)?
+  let clienteComercial: Referencia | null = null;
+  if (!cliente && !proyecto && nombreDicho && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
+    const comerciales = (catalogos.clientesComerciales ?? []).filter((c) => !soloGiro(c.name));
+    const porComercial = elegirCliente(nombreDicho, comerciales);
+    if (porComercial.elegido) {
+      clienteComercial = ref(porComercial.elegido.id, porComercial.elegido.name);
+      avisos.push(`«${nombreDicho}» es cliente comercial: la actividad queda a su nombre (${clienteComercial.nombre}).`);
+      if (lugarLibre && !sinPalabrasDe(lugarLibre, clienteComercial.nombre)) lugarLibre = null;
+    }
+  }
+  const esLevantamiento = tipo === 'tarea' && normalizar(subtipo).startsWith('levantamiento');
   const nombreNuevo =
-    !cliente && !clienteCandidatos.length && nombreDicho && (tipo === 'servicio' || tipo === 'comercial' || tipo === 'administrativa' || tipo === 'proyecto' || tipo === 'obra')
+    !cliente && !clienteComercial && !clienteCandidatos.length && nombreDicho && (tipo === 'servicio' || tipo === 'comercial' || tipo === 'administrativa' || tipo === 'proyecto' || tipo === 'obra' || esLevantamiento)
       ? corregirEnTexto(nombreDicho, pares, { primera: true }).trim().slice(0, 200)
       : null;
   const clienteNuevo = nombreNuevo || null;
   // El nombre ya es el cliente: no se repite como lugar.
   if (clienteNuevo && lugarLibre && normalizar(lugarLibre) === normalizar(clienteNuevo)) lugarLibre = null;
   if (clienteNuevo) {
-    notaCliente = `«${clienteNuevo}» no está registrado: se da de alta como cliente nuevo al confirmar. Cámbialo si ya existe con otro nombre.`;
+    notaCliente = `«${clienteNuevo}» no está registrado como cliente. Si ya lo tienes con otro nombre, elígelo; si es nuevo, se da de alta al confirmar.`;
     avisos.push(notaCliente);
   } else if (!cliente && clienteCandidatos.length > 1) {
     avisos.push(`«${textoCliente}» puede ser ${clienteCandidatos.slice(0, 3).map((c) => c.nombre).join(' o ')}: elige el cliente.`);
-  } else if (!cliente && textoClienteDicho) {
+  } else if (!cliente && !clienteComercial && textoClienteDicho) {
     avisos.push(`«${lugarLibre ?? textoClienteDicho}» no es un cliente registrado: queda sin cliente${lugarLibre ? ' y como lugar de la actividad' : ''}.`);
   }
 
@@ -1339,6 +1390,21 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   if (ayudantes.length) {
     avisos.push(`Van también: ${ayudantes.map((a) => a.nombre).join(', ')}.`);
   }
+  const { destino, etiqueta: destinoEtiqueta } = destinoDe({ proyecto, proyectoNuevo, cliente, clienteNuevo, clienteComercial });
+  const duda = dudaFinal(
+    accion.duda,
+    dudaDeActividad({
+      titulo: tituloFinal,
+      indicaciones: propias,
+      tipo,
+      conDestino: Boolean(proyecto || proyectoNuevo || cliente || clienteNuevo || clienteComercial || sucursal || lugarLibre),
+      instruccion: contexto.instruccion,
+    }),
+  );
+  if (duda) {
+    faltantes.unshift('aclaración');
+    avisos.unshift(`Falta claridad: ${duda}`);
+  }
 
   return {
     tipo,
@@ -1353,6 +1419,10 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     responsableCandidatos: responsableOrigen === 'dicho' ? [] : candidatosPersona.map((p) => ref(p.id, p.nombre)),
     clienteNuevo,
     proyectoNuevo,
+    clienteComercial,
+    destino,
+    destinoEtiqueta,
+    duda,
     camposEvidencia,
     complejidad,
     ayudantes,

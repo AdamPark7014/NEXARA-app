@@ -88,6 +88,13 @@ object AsistenteIaRules {
         val ayudantes: List<String>,
         val payload: Map<String, Any?>,
         val creacion: Creacion = Creacion.Pendiente,
+        /**
+         * Pregunta de la API cuando la actividad es ambigua («curso» → «¿De qué es el curso…?», Adam 18-12-2026).
+         * Mientras siga abierta no se crea: se vuelve a dictar con lo que falta o se reescribe el título.
+         */
+        val duda: String? = null,
+        /** Título con que llegó la propuesta: si la persona lo reescribe bien, la duda se da por respondida. */
+        val tituloOriginal: String = titulo,
     ) {
         val yaCreada: Boolean get() = creacion is Creacion.Creada || creacion is Creacion.EnCola
     }
@@ -131,7 +138,16 @@ object AsistenteIaRules {
             herramientas = dto.herramientas.orEmpty().map { h -> if (h.cantidad > 1) "${h.cantidad} × ${h.descripcion}" else h.descripcion },
             ayudantes = dto.ayudantes.orEmpty().map { it.nombre }.filter { it.isNotBlank() },
             payload = payload,
+            duda = dto.duda?.trim()?.takeIf { it.isNotBlank() },
         )
+    }
+
+    /** La pregunta que sigue abierta (espejo de `dudaPendiente` de la web): se cierra con un título de 3+ palabras nuevo. */
+    fun dudaPendiente(p: Propuesta): String? {
+        val duda = p.duda ?: return null
+        val nuevo = p.titulo.trim()
+        val palabras = nuevo.split(Regex("\\s+")).count { it.length > 2 }
+        return if (nuevo.isNotEmpty() && nuevo != p.tituloOriginal.trim() && palabras >= 3) null else duda
     }
 
     private fun subtipoInicial(tipo: String, payload: Map<String, Any?>): String? = when (tipo) {
@@ -259,6 +275,7 @@ object AsistenteIaRules {
      * fija el sistema al crearla, como en el formulario de autoasignación: no se piden.
      */
     fun bloqueos(p: Propuesta, permitidos: List<String>? = null, paraMi: Boolean = false): List<String> = buildList {
+        dudaPendiente(p)?.let { add("Antes de crearla: $it Vuelve a dictarla con lo que falta o escribe un título que diga de qué es.") }
         if (p.responsableId == null && !paraMi) add("Elige a quién se le asigna.")
         if (p.tipo == CoreActivityKinds.SERVICIO && p.clienteId == null) {
             add(if (p.clienteNuevo != null) "«${p.clienteNuevo}» no está registrado: dalo de alta en Clientes o elige otro." else "Un servicio necesita un cliente registrado.")

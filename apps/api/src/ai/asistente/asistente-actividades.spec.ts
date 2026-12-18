@@ -119,7 +119,7 @@ describe('asistente de actividades', () => {
     // El nombre ya es el cliente: no se repite como lugar.
     expect(p.payload.branchName).toBeUndefined();
     expect(p.payload).toMatchObject({ coreKind: 'servicio', ticketType: 'CORRECTIVO' });
-    expect(p.avisos.join(' ')).toMatch(/«Farmacias Patito» no está registrado: se da de alta como cliente nuevo al confirmar/);
+    expect(p.avisos.join(' ')).toMatch(/«Farmacias Patito» no está registrado como cliente\. Si ya lo tienes con otro nombre, elígelo; si es nuevo, se da de alta al confirmar/);
   });
 
   it('una tarea no da de alta clientes: el nombre queda como lugar', () => {
@@ -396,7 +396,8 @@ describe('asistente de actividades', () => {
         fechaInicio: '2026-10-12T16:00:00.000Z',
       });
       expect(p.resumen).toContain('vence vie 16 oct');
-      expect(p.avisos).toEqual([]);
+      // El único aviso es el proyecto del cliente en que va (18-12-2026); nada de la agenda.
+      expect(p.avisos.filter((x) => !x.startsWith('Va dentro del proyecto'))).toEqual([]);
     });
 
     it('construirPropuestas desglosa varios días en N actividades de un día', () => {
@@ -742,5 +743,70 @@ describe('nombres mal oídos: el código los empata con el catálogo y lo dice',
       actividades: [{ responsableId: 8, coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Junta', clientId: 5 }],
     };
     expect(construirPropuesta({ ...base, cliente: 'Talks' }, conHistorial, { ...ctx, instruccion: 'junta en talks a las 3' }).cliente?.id).toBe(5);
+  });
+});
+
+describe('asignar con IA entiende y pregunta (Adam, 18-12-2026)', () => {
+  const conIpade: CatalogosNexara = {
+    ...catalogos,
+    clientes: [...catalogos.clientes, { id: 3, name: 'IPADE' }],
+    proyectos: [...catalogos.proyectos, { id: 301, title: 'CCTV campus Santa Fe', clientId: 3, clientName: 'IPADE' }],
+    clientesComerciales: [{ id: 40, name: 'Catastro Municipal de Cholula' }],
+  };
+  const accion = (x: Partial<AccionPlan>): AccionPlan => ({ ...base, tipo: 'comercial', subtipoTarea: null, responsable: 'Carolina', cliente: null, ...x });
+
+  it('«necesito hacer una cotización de IPADE» queda dentro del proyecto de IPADE, sin preguntas', () => {
+    const p = construirPropuesta(accion({ titulo: 'Hacer cotización de IPADE', cliente: 'IPADE' }), conIpade, { ...ctx, instruccion: 'necesito hacer una cotización de IPADE' });
+    expect(p.cliente).toEqual({ id: 3, nombre: 'IPADE' });
+    expect(p.proyecto).toEqual({ id: 301, nombre: 'CCTV campus Santa Fe' });
+    expect(p.payload.projectId).toBe(301);
+    expect(p.destino).toBe('PROYECTO');
+    expect(p.duda).toBeNull();
+    expect(p.faltantes).not.toContain('aclaración');
+  });
+
+  it('«curso» no se deja así: pregunta de qué es, y lo marca como faltante', () => {
+    const p = construirPropuesta(accion({ tipo: 'tarea', subtipoTarea: 'Capacitación', titulo: 'Curso', cliente: null }), conIpade, { ...ctx, instruccion: 'curso' });
+    expect(p.duda).toMatch(/De qué es el curso/);
+    expect(p.faltantes[0]).toBe('aclaración');
+    expect(p.avisos[0]).toMatch(/^Falta claridad:/);
+    expect(p.destino).toBe('INTERNO');
+  });
+
+  it('la pregunta de la IA manda sobre la del código', () => {
+    const p = construirPropuesta(accion({ tipo: 'tarea', titulo: 'Curso', duda: '¿Curso de qué tema y para quién?' }), conIpade, { ...ctx, instruccion: 'curso' });
+    expect(p.duda).toBe('¿Curso de qué tema y para quién?');
+  });
+
+  it('si la actividad ya se entiende, una pregunta de la IA por la fecha o quién imparte no la frena', () => {
+    const p = construirPropuesta(
+      accion({ tipo: 'tarea', titulo: 'Tomar el curso de Hik-Connect para dar soporte a clientes', duda: '¿Quién imparte el curso y en qué fecha?' }),
+      conIpade,
+      { ...ctx, instruccion: 'que Carolina tome el curso de Hik-Connect para dar soporte a clientes' },
+    );
+    expect(p.duda).toBeNull();
+    expect(p.faltantes).not.toContain('aclaración');
+  });
+
+  it('un levantamiento para alguien que es cliente comercial queda a su nombre y no propone darlo de alta', () => {
+    const p = construirPropuesta(
+      accion({ tipo: 'tarea', subtipo: 'Levantamiento', titulo: 'Hacer levantamiento para Catastro de Cholula', cliente: 'Catastro Municipal de Cholula' }),
+      conIpade,
+      { ...ctx, instruccion: 'hagan un levantamiento para el catastro municipal de cholula' },
+    );
+    expect(p.clienteComercial).toEqual({ id: 40, nombre: 'Catastro Municipal de Cholula' });
+    expect(p.clienteNuevo).toBeNull();
+    expect(p.destino).toBe('COMERCIAL');
+  });
+
+  it('un levantamiento para alguien que no existe pregunta cómo lo tienen o propone el alta', () => {
+    const p = construirPropuesta(
+      accion({ tipo: 'tarea', subtipo: 'Levantamiento', titulo: 'Levantamiento de cámaras en Colegio Cumbres', cliente: 'Colegio Cumbres' }),
+      conIpade,
+      { ...ctx, instruccion: 'levantamiento de cámaras en colegio cumbres' },
+    );
+    expect(p.clienteNuevo).toBe('Colegio Cumbres');
+    expect(p.notaCliente).toMatch(/Si ya lo tienes con otro nombre, elígelo/);
+    expect(p.destino).toBe('SERVICIO');
   });
 });

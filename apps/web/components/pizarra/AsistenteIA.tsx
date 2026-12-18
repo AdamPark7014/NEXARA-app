@@ -85,7 +85,10 @@ import {
   type PropuestaActividad,
   type Referencia,
   type RespuestaAsistente,
+  dudaPendiente,
+  textoAclarado,
 } from "@/lib/asistente-ia-api";
+import { ligarActividad } from "@/lib/ligar-actividad-api";
 import { expandirPropuestasMultiDia } from "@/lib/asistente-desglose-dias";
 
 import { forcesDespachoOnly } from "@/lib/activity-kinds";
@@ -337,6 +340,9 @@ function Contenido({
   const revisados = useRef(new Set<string>());
   /** Lo que se está escribiendo en «+ Escribir otro cliente…», por tarjeta. */
   const [escribiendo, setEscribiendo] = useState<Record<number, string | undefined>>({});
+  /** Respuesta a la pregunta de la IA por tarjeta («curso» → «de Hik-Connect para los técnicos»). */
+  const [aclaraciones, setAclaraciones] = useState<Record<number, string>>({});
+  const [aclarando, setAclarando] = useState<number | null>(null);
   /** Índices de evidencia que «Separar» dejó como renglones sueltos (por tarjeta). */
   const [evidenciaSueltos, setEvidenciaSueltos] = useState<Record<number, number[]>>({});
   const personas = useMemo(() => (paraMi && respuesta?.yo ? [respuesta.yo] : personasDadas), [paraMi, respuesta, personasDadas]);
@@ -515,6 +521,9 @@ function Contenido({
     const pendiente = clientePendiente(p, aj);
     const proyectoNuevo = proyectoNuevoEfectivo(p, aj);
     const motivos = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo });
+    // Una actividad ambigua no se crea (Adam, 18-12-2026): primero se responde la pregunta o se reescribe el título.
+    const duda = dudaPendiente(p, aj);
+    if (duda) motivos.unshift("Responde la pregunta de arriba o escribe un título que diga de qué es.");
     if (proyectoNuevo && !payload.projectId) {
       const clienteNombre = (opciones?.clientes || []).find((x) => x.id === Number(payload.clientId))?.nombre || p.cliente?.nombre || pendiente || "";
       if (!nombreProyectoValido(proyectoNuevo, clienteNombre)) motivos.push("El nombre del proyecto debe describir qué se hace y dónde.");
@@ -527,6 +536,7 @@ function Contenido({
     if (parecidosCliente.length) motivos.push(`«${pendiente}» se parece a un cliente que ya existe: elige si es el mismo.`);
     return {
       aj,
+      duda,
       payload,
       agenda,
       destinoEmail,
@@ -599,6 +609,37 @@ function Contenido({
         .catch(() => undefined);
     }
   }, [proyectosPorTarjeta, token]);
+
+  /**
+   * «¿Curso de qué?» → la persona responde en la tarjeta y se vuelve a interpretar solo esa actividad: la nueva
+   * propuesta ocupa su lugar (si salen varias, las demás van al final). Las otras tarjetas no se tocan.
+   */
+  const aclarar = async (i: number, p: PropuestaActividad) => {
+    const respuestaDuda = (aclaraciones[i] ?? "").trim();
+    if (respuestaDuda.length < 3 || aclarando !== null || !respuesta) return;
+    setAclarando(i);
+    try {
+      const r = await interpretar(token, textoAclarado(p, respuestaDuda, paraMi));
+      const nuevas = expandirPropuestasMultiDia(r.propuestas ?? []);
+      if (!nuevas.length) {
+        setEstados((prev) => ({ ...prev, [i]: { error: r.aclaracion ?? "Sigo sin entender la actividad: escribe qué hay que hacer, dónde o para quién." } }));
+        return;
+      }
+      setRespuesta((prev) => {
+        if (!prev) return prev;
+        const lista = [...prev.propuestas];
+        lista[i] = nuevas[0];
+        return { ...prev, propuestas: [...lista, ...nuevas.slice(1)] };
+      });
+      setAjustes((prev) => ({ ...prev, [i]: {} }));
+      setEstados((prev) => ({ ...prev, [i]: {} }));
+      setAclaraciones((prev) => ({ ...prev, [i]: "" }));
+    } catch (e) {
+      setEstados((prev) => ({ ...prev, [i]: { error: formatApiError(e, "La IA no respondió. Vuelve a intentar.") } }));
+    } finally {
+      setAclarando(null);
+    }
+  };
 
   /** La autoasignación entra por el alta propia: ahí la API pone responsable y creador, y fija tiempo y entrega. */
   const crearUna = (payload: Record<string, unknown>) => (paraMi ? crearMiActividad(token, payload) : crearActividad(token, payload));
@@ -678,6 +719,15 @@ function Contenido({
       setEstados((prev) => ({ ...prev, [i]: { error: formatApiError(e, "No se pudo crear.") } }));
       return false;
     }
+    // Cliente comercial (Operativo › Clientes): el alta no lo recibe, se liga enseguida con «Ligar».
+    let avisoComercial: string | undefined;
+    if (p.clienteComercial && !payload.clientId && !payload.projectId) {
+      try {
+        await ligarActividad(token, creada.id, { destino: "COMERCIAL", clienteFinalId: p.clienteComercial.id });
+      } catch (e) {
+        avisoComercial = `La actividad se creó, pero no quedó a nombre de ${p.clienteComercial.nombre}: ${formatApiError(e, "error de conexión")}. Lígala desde la actividad.`;
+      }
+    }
     // Lo que hay que fotografiar por elemento (Cámara 1… antes, en progreso, después).
     let avisoCampos: string | undefined;
     if (campos.length && !multiCreada && !paraMi) {
@@ -727,7 +777,7 @@ function Contenido({
       ...prev,
       [i]: {
         creada: { id: creada.id, folio: creada.anNumber },
-        avisoEquipo: [avisoEquipo, avisoCampos, avisoHerramientas].filter(Boolean).join(" ") || undefined,
+        avisoEquipo: [avisoEquipo, avisoComercial, avisoCampos, avisoHerramientas].filter(Boolean).join(" ") || undefined,
       },
     }));
     cronometro.terminar(creada.id, tipoEfectivo(p, aj));
@@ -890,7 +940,7 @@ function Contenido({
         {propuestas.map((p, i) => {
           const est = estados[i] || {};
           if (est.descartada) return null;
-          const { aj, payload, agenda, destinoEmail, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
+          const { aj, duda, payload, agenda, destinoEmail, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
           const tipo = tipoEfectivo(p, aj);
           const subtipo = subtipoEfectivo(p, aj);
           const regla = reglaEncargo(tipo, destinoEmail, encargoElegido(p, aj));
@@ -934,8 +984,18 @@ function Contenido({
           const nombrePersona = personas.find((x) => x.id === responsableId)?.nombre ?? (responsableId === p.responsable?.id ? p.responsable?.nombre : undefined);
           const nombreCliente = pendiente ?? (clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.nombre ?? p.cliente?.nombre : undefined);
           const nombreProyecto = proyectosLista.find((x) => x.id === proyectoId)?.nombre;
+          // Dónde vive al crearla, con lo que hay elegido ahora en la tarjeta (no lo que propuso la IA).
+          const quedaEn = nombreProyecto
+            ? `proyecto «${nombreProyecto}»`
+            : proyectoNuevo
+              ? `proyecto nuevo «${proyectoNuevo}»`
+              : nombreCliente
+                ? `cliente de servicio «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
+                : p.clienteComercial
+                  ? `cliente comercial «${p.clienteComercial.nombre}»`
+                  : "interna, sin proyecto ni cliente";
           // Lo que ya se dice en su renglón no se repite abajo.
-          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente);
+          const notasPie = p.avisos.filter((a) => a !== p.notaResponsable && a !== p.notaCliente && !a.startsWith("Falta claridad:"));
 
           if (est.creada) {
             return (
@@ -993,6 +1053,33 @@ function Contenido({
                   Descartar
                 </Button>
               </div>
+
+              {duda ? (
+                <Alert tone="warning" role="status">
+                  <strong>Antes de crearla: {duda}</strong>
+                  <div className={c.fila}>
+                    <Input
+                      aria-label="Tu respuesta"
+                      value={aclaraciones[i] ?? ""}
+                      maxLength={400}
+                      placeholder="Escribe aquí lo que falta"
+                      disabled={aclarando === i}
+                      onChange={(e) => setAclaraciones((prev) => ({ ...prev, [i]: e.target.value }))}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void aclarar(i, p);
+                        }
+                      }}
+                    />
+                    <Button size="sm" disabled={(aclaraciones[i] ?? "").trim().length < 3 || aclarando !== null} onClick={() => void aclarar(i, p)}>
+                      {aclarando === i ? "Entendiendo…" : "Responder"}
+                    </Button>
+                  </div>
+                </Alert>
+              ) : (
+                <p className={c.pista}>Queda en: {quedaEn}</p>
+              )}
 
               <div className={s.renglones}>
                 <Renglon etiqueta="Tipo" valor={textoTipo(tipo, subtipo)} abierto={abierto("tipo")} onAlternar={() => alternar("tipo")}>

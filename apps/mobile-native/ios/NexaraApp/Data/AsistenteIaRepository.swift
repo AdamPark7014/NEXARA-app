@@ -186,6 +186,8 @@ struct AsistentePropuestaDto: Decodable, Equatable {
     var notaCliente: String?
     var faltantes: [String]?
     var avisos: [String]?
+    /// Pregunta cuando la actividad es ambigua (API del 18-12-2026); nil en una API anterior.
+    var duda: String?
     /// Cuerpo listo para `POST activities`; se reenvía con lo que la persona corrigió.
     var payload: [String: AsistenteJson]?
 }

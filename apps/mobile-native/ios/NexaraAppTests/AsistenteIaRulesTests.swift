@@ -861,4 +861,24 @@ final class AsistenteIaRulesTests: XCTestCase {
         p.creacion = .fallo("Sin permisos para esta acción.")
         XCTAssertFalse(p.yaCreada)
     }
+
+    // MARK: Actividades ambiguas (Adam, 18-12-2026)
+
+    func testUnaActividadAmbiguaNoSeCreaHastaAclararla() {
+        var dto = AsistentePropuestaDto()
+        dto.tipo = "tarea"
+        dto.titulo = "Tomar curso"
+        dto.duda = "¿De qué es el curso y para qué?"
+        let p = AsistenteIaRules.aPropuesta(dto, indice: 0)
+        XCTAssertEqual(AsistenteIaRules.dudaPendiente(p), "¿De qué es el curso y para qué?")
+        XCTAssertTrue(AsistenteIaRules.bloqueos(p, paraMi: true).first?.hasPrefix("Antes de crearla") == true)
+        var corto = p
+        corto.titulo = "Curso"
+        XCTAssertNotNil(AsistenteIaRules.dudaPendiente(corto))
+        var claro = p
+        claro.titulo = "Tomar curso de Hik-Connect para soporte"
+        XCTAssertNil(AsistenteIaRules.dudaPendiente(claro))
+        // Sin duda (API anterior o actividad clara) no cambia nada.
+        XCTAssertNil(AsistenteIaRules.dudaPendiente(AsistenteIaRules.aPropuesta(AsistentePropuestaDto(), indice: 1)))
+    }
 }

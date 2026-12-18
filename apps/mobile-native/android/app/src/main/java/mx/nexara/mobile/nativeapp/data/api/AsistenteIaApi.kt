@@ -94,6 +94,8 @@ data class PropuestaActividadDto(
     val notaCliente: String? = null,
     val faltantes: List<String>? = null,
     val avisos: List<String>? = null,
+    /** Pregunta cuando la actividad es ambigua (API del 18-12-2026); null en una API anterior. */
+    val duda: String? = null,
     /** Cuerpo listo para `POST activities`; se reenvía con lo que la persona corrigió. */
     val payload: Map<String, Any?>? = null,
 )

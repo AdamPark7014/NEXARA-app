@@ -234,7 +234,7 @@ export class AsistenteActividadesService {
 
   private async catalogos(user: any, companyId: number, soloParaMi = false): Promise<CatalogosNexara> {
     const conRol = await this.users.findOne(user.id, companyId);
-    const [personas, clientes, sucursales, proyectos, recientes] = await Promise.all([
+    const [personas, clientes, sucursales, proyectos, recientes, comerciales] = await Promise.all([
       soloParaMi ? this.yoComoPersona(user, conRol).then((yo) => [yo]) : this.users.findAssignableUsers({ ...user, role: conRol?.role }, companyId),
       this.prisma.serviceClient.findMany({
         where: { companyId, isActive: true },
@@ -263,6 +263,10 @@ export class AsistenteActividadesService {
         take: ACTIVIDADES_PARA_NOMBRES,
         select: { titulo: true, branchName: true, responsableId: true, coreKind: true, ticketType: true, ticketTypeCustom: true, clientId: true, projectId: true },
       }),
+      // Clientes comerciales (Operativo › Clientes): si falla, el asistente sigue con los de servicio.
+      Promise.resolve()
+        .then(() => this.prisma.clienteFinal.findMany({ where: { companyId, archivadoAt: null }, select: { id: true, nombre: true }, take: 2000 }))
+        .catch(() => [] as Array<{ id: number; nombre: string }>),
     ]);
     return {
       personas: (personas as any[]).map((p) => ({
@@ -276,6 +280,7 @@ export class AsistenteActividadesService {
       })),
       ...(await this.disponibilidad(companyId, (personas as any[]).map((p) => Number(p.id)))),
       clientes,
+      clientesComerciales: comerciales.map((c) => ({ id: c.id, name: c.nombre })),
       sucursales: sucursales.map(({ client, ...s }) => ({ ...s, clientName: client?.name ?? '' })),
       proyectos: proyectos.map(({ client, ...p }) => ({ ...p, clientName: client?.name ?? '' })),
       nombresUsados: nombresPropiosDe(recientes.map((a) => ({ titulo: a.titulo, lugar: a.branchName }))),
@@ -285,6 +290,8 @@ export class AsistenteActividadesService {
         ticketType: a.ticketType,
         ticketTypeCustom: a.ticketTypeCustom,
         clientId: a.clientId,
+        // Sin esto «el último proyecto en que se trabajó con el cliente» nunca se encontraba en producción.
+        projectId: a.projectId,
         titulo: a.titulo,
       })),
     };

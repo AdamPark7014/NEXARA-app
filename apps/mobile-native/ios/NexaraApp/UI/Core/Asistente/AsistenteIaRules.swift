@@ -115,6 +115,11 @@ struct AsistentePropuesta: Identifiable, Equatable {
     var creacion: AsistenteCreacion = .pendiente
     /// Lo que pasó DESPUÉS de crear (el equipo no se pudo guardar).
     var avisoPosterior: String?
+    /// Pregunta de la API cuando la actividad es ambigua («curso» → «¿De qué es el curso…?», Adam 18-12-2026).
+    /// Mientras siga abierta no se crea: se vuelve a dictar con lo que falta o se reescribe el título.
+    var duda: String?
+    /// Título con que llegó: si la persona lo reescribe con lo que falta, la duda queda respondida.
+    var tituloOriginal = ""
 
     var id: Int { indice }
 
@@ -180,6 +185,15 @@ enum AsistenteIaRules {
 
     // MARK: Utilidades de texto
 
+    /// La pregunta que sigue abierta (espejo de `dudaPendiente` de la web): se cierra con un título nuevo de 3+ palabras.
+    static func dudaPendiente(_ propuesta: AsistentePropuesta) -> String? {
+        guard let duda = propuesta.duda else { return nil }
+        let nuevo = limpio(propuesta.titulo)
+        let palabras = nuevo.split(whereSeparator: { $0.isWhitespace }).filter { $0.count > 2 }.count
+        if !nuevo.isEmpty && nuevo != limpio(propuesta.tituloOriginal) && palabras >= 3 { return nil }
+        return duda
+    }
+
     static func limpio(_ texto: String?) -> String {
         (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -226,6 +240,8 @@ enum AsistenteIaRules {
         propuesta.tipoOriginal = tipo
         propuesta.razon = limpio(dto.razonTipo)
         propuesta.titulo = limpio(dto.titulo ?? payload["titulo"]?.stringValue)
+        propuesta.tituloOriginal = propuesta.titulo
+        propuesta.duda = limpio(dto.duda).isEmpty ? nil : limpio(dto.duda)
         propuesta.responsableId = payload["responsableId"]?.intValue ?? positivo(dto.responsable?.id)
         propuesta.responsableNombre = nombreDe(dto.responsable)
         propuesta.textoResponsable = limpio(dto.textoResponsable).isEmpty ? nil : limpio(dto.textoResponsable)
@@ -517,6 +533,9 @@ enum AsistenteIaRules {
     ) -> [String] {
         var motivos: [String] = []
         let tipo = propuesta.tipo
+        if let duda = dudaPendiente(propuesta) {
+            motivos.append("Antes de crearla: \(duda) Vuelve a dictarla con lo que falta o escribe un título que diga de qué es.")
+        }
         if propuesta.responsableId == nil { motivos.append("Elige a quién se le asigna.") }
         if tipo == .servicio && propuesta.clienteId == nil {
             if let nuevo = propuesta.clienteNuevo {

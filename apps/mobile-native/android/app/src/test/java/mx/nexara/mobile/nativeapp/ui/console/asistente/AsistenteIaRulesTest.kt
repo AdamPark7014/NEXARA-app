@@ -215,4 +215,18 @@ class AsistenteIaRulesTest {
         assertFalse(propuesta().copy(creacion = Creacion.Fallo("x")).yaCreada)
         assertNotNull(AsistenteIaRules.EJEMPLOS.firstOrNull())
     }
+
+    @Test
+    fun unaActividadAmbiguaNoSeCreaHastaAclararla() {
+        val dto = moshi.adapter(PropuestaActividadDto::class.java)
+            .fromJson("""{"tipo":"tarea","titulo":"Tomar curso","duda":"¿De qué es el curso y para qué?","payload":{"responsableId":7,"tiempoEstimadoMin":60,"ticketTypeCustom":"Capacitación"}}""")!!
+        val p = AsistenteIaRules.aPropuesta(dto, 0)
+        assertEquals("¿De qué es el curso y para qué?", AsistenteIaRules.dudaPendiente(p))
+        assertTrue(AsistenteIaRules.bloqueos(p, paraMi = true).first().startsWith("Antes de crearla"))
+        // Reescribir el título con lo que falta cierra la pregunta; un título igual de corto no.
+        assertNotNull(AsistenteIaRules.dudaPendiente(p.copy(titulo = "Curso")))
+        assertNull(AsistenteIaRules.dudaPendiente(p.copy(titulo = "Tomar curso de Hik-Connect para soporte")))
+        // Sin duda (API anterior o actividad clara) no cambia nada.
+        assertNull(AsistenteIaRules.dudaPendiente(propuesta()))
+    }
 }
