@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { lastValueFrom, of } from 'rxjs';
 import { ACCESOS, fijarCompartimentada, type Actor } from './visibilidad';
 import { esClaveDeDinero, limpiarEntradaSinPrecios, ocultarContratos, ocultarMontos } from './montos';
-import { MONTOS_PARA_CONTADORA, OcultarMontosInterceptor } from './ocultar-montos.interceptor';
+import { MONTOS_PARA_CONTADORA, MONTOS_POR_PROYECTO, OcultarMontosInterceptor } from './ocultar-montos.interceptor';
 import { SoloConPreciosGuard } from './solo-con-precios.guard';
 import { VisibilidadService } from './visibilidad.service';
 import { veTodoCostos } from '../../costos/costos-acceso';
@@ -237,5 +237,75 @@ describe('quién ve qué · archivos de /uploads', () => {
     } finally {
       fijarCompartimentada(true);
     }
+  });
+});
+
+describe('quién ve qué · interruptor apagado: dinero de Proyectos por papel (Adam, 18-12-2026)', () => {
+  const reflector = new Reflector();
+  const prisma: any = { user: { findUnique: jest.fn() }, operationalProject: { findMany: jest.fn() } };
+
+  function ctx(user: Actor, opts: { method?: string; id?: number; contadora?: boolean } = {}) {
+    class Ruta {}
+    const handler = () => undefined;
+    Reflect.defineMetadata(MONTOS_POR_PROYECTO, 'venta', Ruta);
+    return {
+      switchToHttp: () => ({
+        getRequest: () => ({ user, method: opts.method ?? 'GET', params: opts.id ? { id: String(opts.id) } : {} }),
+      }),
+      getHandler: () => handler,
+      getClass: () => Ruta,
+    } as any;
+  }
+  const correr = (c: any, respuesta: unknown = PROYECTO) =>
+    lastValueFrom(new OcultarMontosInterceptor(reflector, prisma).intercept(c, { handle: () => of(respuesta) }));
+
+  beforeAll(() => fijarCompartimentada(false));
+  afterAll(() => fijarCompartimentada(true));
+  beforeEach(() => {
+    prisma.user.findUnique.mockReset().mockResolvedValue({ puesto: 'Supervisor general' });
+    prisma.operationalProject.findMany.mockReset().mockResolvedValue([]);
+  });
+
+  it('Luis abre la ficha de un proyecto que no lleva: la ve, pero sin dinero', async () => {
+    const r: any = await correr(ctx(LUIS, { id: 5 }));
+    expect(r.title).toBe('CCTV bodega');
+    expect(r.budgetAmount).toBeNull();
+    expect(r.cotizacion?.total ?? null).toBeNull();
+  });
+
+  it('Luis ve el dinero de los proyectos que sí lleva', async () => {
+    prisma.operationalProject.findMany.mockResolvedValue([{ id: 5, responsableId: 7, vendorId: null, cotizacion: null, cotizacionesLigadas: [] }]);
+    const r: any = await correr(ctx(LUIS, { id: 5 }));
+    expect(r.budgetAmount).toBe(120000);
+  });
+
+  it('en la lista, cada proyecto por separado', async () => {
+    prisma.operationalProject.findMany.mockResolvedValue([{ id: 5, responsableId: 7, vendorId: null, cotizacion: null, cotizacionesLigadas: [] }]);
+    const otro = { ...PROYECTO, id: 6 };
+    const r: any = await correr(ctx(LUIS), [PROYECTO, otro]);
+    expect(r[0].budgetAmount).toBe(120000);
+    expect(r[1].budgetAmount).toBeNull();
+  });
+
+  it('dirección y la contadora ven todo', async () => {
+    expect(((await correr(ctx({ id: 2, roleKey: 'ceo' }, { id: 5 }))) as any).budgetAmount).toBe(120000);
+    prisma.user.findUnique.mockResolvedValue({ puesto: 'Contadora' });
+    expect(((await correr(ctx(PAULINA, { id: 5 }))) as any).budgetAmount).toBe(120000);
+  });
+
+  it('lo que se escribe no se toca', async () => {
+    const r: any = await correr(ctx(LUIS, { method: 'PATCH', id: 5 }));
+    expect(r).toBe(PROYECTO);
+  });
+
+  it('una ruta que no es de Proyectos no cambia', async () => {
+    class Otra {}
+    const c = {
+      switchToHttp: () => ({ getRequest: () => ({ user: TECNICO, method: 'GET', params: {} }) }),
+      getHandler: () => () => undefined,
+      getClass: () => Otra,
+    } as any;
+    const r = await lastValueFrom(new OcultarMontosInterceptor(reflector, prisma).intercept(c, { handle: () => of(PROYECTO) }));
+    expect(r).toBe(PROYECTO);
   });
 });

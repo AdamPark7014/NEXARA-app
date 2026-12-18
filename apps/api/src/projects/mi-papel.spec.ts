@@ -17,10 +17,14 @@ describe('papelEnProyecto', () => {
     expect(papelEnProyecto({ id: 2, roleKey: 'ceo' }, p)).toEqual({ gestiona: true, veDinero: true });
   });
 
-  it('Liz, Luis y el equipo lo ven sin gestionarlo ni ver su dinero', () => {
+  it('Liz y el equipo lo ven sin gestionarlo ni ver su dinero', () => {
     expect(papelEnProyecto({ id: 30, roleKey: 'coord_admin', email: 'lizeth.antonio@nexara.com.mx' }, p)).toEqual({ gestiona: false, veDinero: false });
-    expect(papelEnProyecto({ id: 31, roleKey: 'dir_operaciones' }, p)).toEqual({ gestiona: false, veDinero: false });
     expect(papelEnProyecto({ id: 32, roleKey: 'ing_campo' }, p)).toEqual({ gestiona: false, veDinero: false });
+  });
+
+  it('Luis gestiona todos los proyectos y ve el dinero solo de los que lleva (18-12)', () => {
+    expect(papelEnProyecto({ id: 31, roleKey: 'dir_operaciones' }, p)).toEqual({ gestiona: true, veDinero: false });
+    expect(papelEnProyecto({ id: 5, roleKey: 'dir_operaciones' }, p)).toEqual({ gestiona: true, veDinero: true });
   });
 
   it('la contadora ve el dinero sin gestionarlo', () => {

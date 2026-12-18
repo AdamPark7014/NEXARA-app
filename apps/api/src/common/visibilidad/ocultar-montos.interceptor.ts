@@ -36,7 +36,7 @@ export class OcultarMontosInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    if (!reglasActivas()) return next.handle();
+    if (!reglasActivas()) return this.porPapel(context, next);
     const req = context.switchToHttp().getRequest();
     const actor: Actor | undefined = req?.user;
     if (puedeVerPrecios(actor)) return next.handle();
@@ -78,6 +78,48 @@ export class OcultarMontosInterceptor implements NestInterceptor {
         if (!esLectura) limpiarEntradaSinPrecios(req?.body);
         const respuesta = next.handle();
         return respuesta.pipe(map((v) => esconder(v)));
+      }),
+    );
+  }
+
+  /**
+   * Con el interruptor general apagado, las rutas de Proyectos (`venta`) igual dejan de mandar el dinero a quien no
+   * le toca (Adam, 18-12-2026: «que la API no le muestre el dinero que no le toca»). Es la misma regla que la ficha
+   * (`projects/mi-papel.ts`): ven el dinero de un proyecto la dirección, quien lo lleva (responsable, quien lo cotizó
+   * o lo vendió) y la contadora. Los demás lo reciben en `null` con `montosOcultos`. Lo que no es Proyectos no cambia.
+   */
+  private porPapel(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const destinos = [context.getHandler(), context.getClass()];
+    const modo = this.reflector.getAllAndOverride<ModoMontosPorProyecto | undefined>(MONTOS_POR_PROYECTO, destinos);
+    if (modo !== 'venta') return next.handle();
+    const req = context.switchToHttp().getRequest();
+    const actor: Actor | undefined = req?.user;
+    if (!actor?.id || esSuperAdmin(actor) || String(actor.roleKey ?? '').toLowerCase() === 'ceo') return next.handle();
+    // Solo lo que se lee: lo que alguien da de alta o edita no se toca (no se le borra un precio que sí capturó).
+    if (!['GET', 'HEAD'].includes(String(req?.method ?? 'GET').toUpperCase())) return next.handle();
+    return from(this.esContadora(actor, req?.user?.roleKey)).pipe(
+      switchMap((contadora) => {
+        if (contadora) return next.handle();
+        return from(this.proyectosQueLleva(actor)).pipe(
+          switchMap((mios) => {
+            const id = Number(req?.params?.id);
+            const enUnProyecto = Number.isInteger(id) && id > 0;
+            if (enUnProyecto && mios.has(id)) return next.handle();
+            const deUno = (proyectoId: number, v: unknown) => (mios.has(proyectoId) ? v : ocultarMontos(v));
+            const porRenglon = (filas: unknown[]) => filas.map((fila) => deUno(Number((fila as { id?: unknown } | null)?.id), fila));
+            return next.handle().pipe(
+              map((v) => {
+                if (enUnProyecto) return deUno(id, v);
+                if (Array.isArray(v)) return porRenglon(v);
+                const filas = (v as { proyectos?: unknown } | null)?.proyectos;
+                if (Array.isArray(filas)) return { ...(ocultarMontos({ ...(v as object), proyectos: [] }) as object), proyectos: porRenglon(filas) };
+                const items = (v as { items?: unknown } | null)?.items;
+                if (Array.isArray(items)) return { ...(ocultarMontos({ ...(v as object), items: [] }) as object), items: porRenglon(items) };
+                return ocultarMontos(v);
+              }),
+            );
+          }),
+        );
       }),
     );
   }
