@@ -16,6 +16,7 @@ struct HojaComprobarTicketsView: View {
     @State private var error: String?
     @State private var aviso: String?
     @State private var camara = false
+    @State private var escaner = false
     @State private var galeria: PhotosPickerItem?
     /// Foto cuyo total no leyó la IA: se pide escribirlo.
     @State private var pendiente: CapturedGeoPhoto?
@@ -66,6 +67,25 @@ struct HojaComprobarTicketsView: View {
             guard let item else { return }
             Task { await cargarDeGaleria(item) }
         }
+        .fullScreenCover(isPresented: $escaner) {
+            EscanerDocumentoView(
+                onEscaneado: { imagen in
+                    escaner = false
+                    guard let jpeg = CorePhotoProcessing.jpeg(from: imagen) else {
+                        error = "No se pudo leer el escaneo, intenta otra vez."
+                        return
+                    }
+                    subir(CapturedGeoPhoto(image: imagen, jpeg: jpeg, coords: nil, capturedAt: Date()), centavos: nil)
+                },
+                onCancelar: { escaner = false },
+                onError: { _ in
+                    // Si el escáner falla, la cámara de siempre.
+                    escaner = false
+                    camara = true
+                }
+            )
+            .ignoresSafeArea()
+        }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Foto del ticket",
@@ -107,8 +127,14 @@ struct HojaComprobarTicketsView: View {
 
     private var botones: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
-            NxPrimaryButton("Tomar foto del ticket", systemImage: "camera", loading: subiendo, enabled: !subiendo) {
-                camara = true
+            // Escáner como CamScanner: detecta los bordes del ticket y lo endereza (Adam, 18-12-2026).
+            NxPrimaryButton(
+                (datos?.tickets.isEmpty ?? true) ? "Escanear ticket" : "Escanear otro ticket",
+                systemImage: "doc.viewfinder",
+                loading: subiendo,
+                enabled: !subiendo
+            ) {
+                if EscanerDocumentoView.disponible { escaner = true } else { camara = true }
             }
             PhotosPicker(selection: $galeria, matching: .images) {
                 Label("Elegir de la galería", systemImage: "photo.on.rectangle")

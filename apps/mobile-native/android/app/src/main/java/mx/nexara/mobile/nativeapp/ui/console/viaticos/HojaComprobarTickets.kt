@@ -1,6 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -157,6 +163,32 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
         }
     }
 
+    // Escáner de documentos de Google (como CamScanner, Adam 18-12-2026): detecta los bordes del ticket, lo endereza
+    // y lo limpia. Sin servicios de Google (o si falla al abrir), cae a la cámara de siempre.
+    val escaner = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
+    ) { r ->
+        val uri = GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pages?.firstOrNull()?.imageUri
+        if (r.resultCode == android.app.Activity.RESULT_OK && uri != null) {
+            alcance.launch {
+                errorGaleria = null
+                runCatching { withContext(Dispatchers.IO) { comprobanteDeGaleria(context, uri) } }
+                    .onSuccess { vm.subir(it, null, onCambio) }
+                    .onFailure { errorGaleria = it.message ?: "No se pudo leer el escaneo" }
+            }
+        }
+    }
+    val escanear: () -> Unit = {
+        val actividad = context.actividad()
+        if (actividad == null) {
+            camara = true
+        } else {
+            GmsDocumentScanning.getClient(OPCIONES_ESCANER).getStartScanIntent(actividad)
+                .addOnSuccessListener { escaner.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) }
+                .addOnFailureListener { camara = true }
+        }
+    }
+
     LaunchedEffect(viaticoId) { vm.cargar(viaticoId) }
 
     NxModalSheet(onDismissRequest = { if (!st.subiendo) onCerrar() }) {
@@ -218,7 +250,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                 }
             } else if (d.puedeSubir == true) {
                 MoreBoton(
-                    onClick = { camara = true },
+                    onClick = escanear,
                     enabled = !st.subiendo,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
@@ -227,9 +259,9 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                         Spacer(Modifier.size(8.dp))
                         Text("Leyendo el ticket…")
                     } else {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text(if ((a?.tickets ?: 0) > 0) "Tomar foto de otro ticket" else "Tomar foto del ticket", fontWeight = FontWeight.SemiBold)
+                        Text(if ((a?.tickets ?: 0) > 0) "Escanear otro ticket" else "Escanear ticket", fontWeight = FontWeight.SemiBold)
                     }
                 }
                 MoreBotonContorno(
@@ -296,4 +328,18 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
             onDismiss = { camara = false },
         )
     }
+}
+
+/** Una página, JPEG, con recorte automático de bordes y limpieza; deja elegir de la galería dentro del escáner. */
+private val OPCIONES_ESCANER: GmsDocumentScannerOptions = GmsDocumentScannerOptions.Builder()
+    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+    .setGalleryImportAllowed(true)
+    .setPageLimit(1)
+    .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+    .build()
+
+private tailrec fun Context.actividad(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.actividad()
+    else -> null
 }

@@ -222,6 +222,8 @@ dependencies {
     // Captura guiada de vehículo (vuelta en video de 10 a 20 s, sin audio).
     implementation("androidx.camera:camera-video:$cameraX")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // Escáner de documentos (tickets de viáticos): bordes, enderezado y limpieza; lo baja Play services.
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
 
     // Image picker (Android Photo Picker - Android 13+, fallback a selector del sistema).
     // activity-compose ya está declarado arriba; el picker no necesita otra dep.
