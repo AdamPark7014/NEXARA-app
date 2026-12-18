@@ -875,4 +875,13 @@ class CoreActivityRulesTest {
         // «ACS» es una sigla interna: se dice «Control de acceso».
         assertEquals("Control de acceso", CoreActivityRules.timelineKindLabel("acs"))
     }
+
+    @Test
+    fun comoDireccionTereSinMiasLizSinEquipoTampocoTecnicoSi() {
+        assertTrue(CoreActivityRules.comoDireccion(esDireccion = true, sinActividades = false, tieneEquipo = false, cargandoPizarra = false))
+        assertTrue(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = true, tieneEquipo = true, cargandoPizarra = false))
+        assertTrue(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = true, tieneEquipo = false, cargandoPizarra = true))
+        assertFalse(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = true, tieneEquipo = false, cargandoPizarra = false))
+        assertFalse(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = false, tieneEquipo = true, cargandoPizarra = false))
+    }
 }

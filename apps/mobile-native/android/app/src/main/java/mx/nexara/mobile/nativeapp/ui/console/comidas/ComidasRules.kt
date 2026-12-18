@@ -24,6 +24,10 @@ object ComidasRules {
     const val VENTANAS_DEL_EQUIPO =
         "Oficina de 15:00 a 16:00; cuadrilla, una hora libre entre 13:00 y 17:00. Lo que sea fuera de su ventana trae justificación y lo apruebas o rechazas."
 
+    /** Igual, para quien solo mira (Tere, `decide = false`): lo de destiempo lo revisa el jefe de cada quien. */
+    fun ventanasDelEquipo(decide: Boolean?): String =
+        if (decide == false) VENTANAS_DEL_EQUIPO.replace(" y lo apruebas o rechazas.", " y la revisa su jefe.") else VENTANAS_DEL_EQUIPO
+
     /** La ventana de oficina cuando el API no manda la suya. */
     const val VENTANA_OFICINA = "15:00 a 16:00"
 

@@ -219,13 +219,20 @@ fun ActividadesScreen(
     }
     val otros = users.count { it.id != user?.id }
     val tieneEquipo = otros > 0
-    val cargandoEquipo = !isCeo && board == null && boardError == null
-    val conPestanas = !isCeo && tieneEquipo
+    // Tere (externa, sin actividades propias) supervisa como dirección: sin «Mías» (web `pestanasDePizarra`).
+    val comoDireccion = CoreActivityRules.comoDireccion(
+        esDireccion = isCeo,
+        sinActividades = PlatformAccounts.sinActividades(user?.email, user?.roleKey),
+        tieneEquipo = tieneEquipo,
+        cargandoPizarra = board == null && boardError == null,
+    )
+    val cargandoEquipo = !comoDireccion && board == null && boardError == null
+    val conPestanas = !comoDireccion && tieneEquipo
     // Operativo › Traslados (10.8): solo quien ve la pizarra de su equipo (o el CEO).
-    val viendoTraslados = vista == VISTA_TRASLADOS && (isCeo || conPestanas)
-    val viendoEquipo = (isCeo && !viendoTraslados) || (conPestanas && vista == VISTA_EQUIPO)
+    val viendoTraslados = vista == VISTA_TRASLADOS && (comoDireccion || conPestanas)
+    val viendoEquipo = (comoDireccion && !viendoTraslados) || (conPestanas && vista == VISTA_EQUIPO)
     // Quien no tiene equipo (o mientras se sabe) ve directo lo suyo: no espera a la pizarra.
-    val verMias = !isCeo && (!conPestanas || vista == VISTA_MIAS)
+    val verMias = !comoDireccion && (!conPestanas || vista == VISTA_MIAS)
 
     // La pizarra se actualiza sola cada 30 s mientras se está viendo, en el rango elegido.
     LaunchedEffect(viendoEquipo, rango) {
@@ -253,8 +260,8 @@ fun ActividadesScreen(
                 repo = repo,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
             )
-            if (conPestanas || isCeo) {
-                VistaTabs(vista = vista, conMias = !isCeo, onChange = ::cambiarVista)
+            if (conPestanas || comoDireccion) {
+                VistaTabs(vista = vista, conMias = !comoDireccion, onChange = ::cambiarVista)
             }
             when {
                 // Solo quien volvió a la pestaña «Mi equipo» espera a la pizarra.

@@ -84,6 +84,8 @@ data class ComidaEquipoDto(
     val alcance: String? = null,
     val filas: List<ComidaFilaDto>? = null,
     val resumen: ComidaResumenDto? = null,
+    /** Si aprueba o rechaza lo de destiempo (Tere solo mira, 18-12-2026); falta en API viejas: se toma como sí. */
+    val decide: Boolean? = null,
 )
 
 data class ComidaSalidaRequest(

@@ -53,6 +53,14 @@ class AttendanceViewModeTest {
     }
 
     @Test
+    fun `liz es externa y administra sin checador`() {
+        val m = mode(email = "lizeth.antonio@nexara.com.mx", roleKey = "coord_admin")
+        assertEquals(AttendanceViewMode.MANAGE, m)
+        assertFalse(m.canRegisterSelf)
+        assertTrue(m.canManageTeam)
+    }
+
+    @Test
     fun `coordinadores administran y checan`() {
         listOf("dir_admin", "coord_admin", "coord_operaciones", "arquitecto", "ing_soporte")
             .forEach { key ->

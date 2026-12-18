@@ -166,6 +166,9 @@ class ComidasRulesTest {
         assertTrue(ComidasRules.VENTANAS_DEL_EQUIPO.contains("15:00 a 16:00"))
         assertTrue(ComidasRules.VENTANAS_DEL_EQUIPO.contains("13:00 y 17:00"))
         assertFalse(ComidasRules.VENTANAS_DEL_EQUIPO.contains("p.m."))
+        assertTrue(ComidasRules.ventanasDelEquipo(null).endsWith("lo apruebas o rechazas."))
+        assertTrue(ComidasRules.ventanasDelEquipo(true).endsWith("lo apruebas o rechazas."))
+        assertTrue(ComidasRules.ventanasDelEquipo(false).endsWith("justificación y la revisa su jefe."))
         // De las horas reales de la ventana.
         assertEquals("15:00 a 16:00", ComidasRules.ventanaTexto(mi.ventana))
         // Sin horas, del texto del API pasado a 24 h; y sin nada, la de oficina.

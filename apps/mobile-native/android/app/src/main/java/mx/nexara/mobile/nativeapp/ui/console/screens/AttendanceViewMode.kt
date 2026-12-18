@@ -72,11 +72,11 @@ fun attendanceViewMode(
 ): AttendanceViewMode {
     val v2 = resolveAttendanceRoleKey(email, roleKey, orgRoleKey, isSuperAdmin)
         ?: return AttendanceViewMode.REGISTER
-    if (v2 in AttendanceRoles.EXECUTIVE || v2 == AttendanceRoles.RH) {
+    // Externas (Tere por rol rh, Liz por correo; Adam 17-12-2026): ven a su gente, sin checador propio.
+    if (v2 in AttendanceRoles.EXECUTIVE || PlatformAccounts.esExterna(email, v2)) {
         return AttendanceViewMode.MANAGE
     }
-    // Supervisor general (Luis) ve a su equipo y también checa su jornada.
-    // Liz (coord_admin) sí checa; Tere (rh) ya salió arriba sin checador.
+    // Supervisor general (Luis) ve a su equipo y también checa su jornada; otro coord_admin también checa.
     if (v2 in AttendanceRoles.HR_MANAGERS ||
         v2 == AttendanceRoles.DIR_OPERACIONES ||
         v2 == AttendanceRoles.COORD_OPERACIONES ||

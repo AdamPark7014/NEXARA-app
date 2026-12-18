@@ -47,12 +47,20 @@ object PlatformAccounts {
 
     fun isNonEmployeeEmail(email: String?): Boolean = norm(email) in NON_EMPLOYEE_EMAILS
 
+    /** Liz (Lizeth Antonio, coord_admin): externa por correo; otro coord_admin sí checa. */
+    const val LIZ_EMAIL = "lizeth.antonio@nexara.com.mx"
+
     /**
-     * Supervisa sin actividades propias: dirección/plataforma o rol RH (Tere).
-     * Sigue en asistencia/nómina; no ve «Mis actividades» ni sale como asignable.
+     * Externas (Adam, 17-12-2026): Tere (rol rh) y Liz (por correo). No checan, no registran comida ni llevan
+     * actividades o salidas propias. Espejo de `esExterna` en `apps/api/src/common/platform-accounts.ts`.
      */
-    fun sinActividades(email: String?, roleKey: String?): Boolean {
-        if (isNonEmployeeEmail(email)) return true
-        return roleKey?.trim()?.lowercase() == "rh"
-    }
+    fun esExterna(email: String?, roleKey: String?): Boolean =
+        roleKey?.trim()?.lowercase() == "rh" || norm(email) == LIZ_EMAIL
+
+    /**
+     * Supervisa sin actividades propias: dirección/plataforma o las externas (Tere y Liz).
+     * Siguen en nómina; no ven «Mis actividades» ni salen como asignables.
+     */
+    fun sinActividades(email: String?, roleKey: String?): Boolean =
+        isNonEmployeeEmail(email) || esExterna(email, roleKey)
 }

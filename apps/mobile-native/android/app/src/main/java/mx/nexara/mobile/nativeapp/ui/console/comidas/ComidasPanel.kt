@@ -301,7 +301,7 @@ fun ComidasPanel(
                     NxSectionTitle(
                         title = "Comidas de tu equipo",
                         subtitle = (if (eq.alcance == "todo") "Toda la empresa." else "Personas a tu cargo.") +
-                            " " + ComidasRules.VENTANAS_DEL_EQUIPO,
+                            " " + ComidasRules.ventanasDelEquipo(eq.decide),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }

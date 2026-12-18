@@ -40,7 +40,10 @@ class PlatformAccountsTest {
         assertTrue(PlatformAccounts.sinActividades("getzemani.delvalle@nexara.com.mx", "ceo"))
         assertTrue(PlatformAccounts.sinActividades("tere.garcia@nexara.com.mx", "rh"))
         assertFalse(PlatformAccounts.sinActividades("direccion.operaciones@nexara.com.mx", "dir_operaciones"))
-        assertFalse(PlatformAccounts.sinActividades("lizeth.antonio@nexara.com.mx", "coord_admin"))
+        // Liz es externa (Adam, 17-12-2026); otro coord_admin sí lleva actividades.
+        assertTrue(PlatformAccounts.sinActividades("lizeth.antonio@nexara.com.mx", "coord_admin"))
+        assertTrue(PlatformAccounts.sinActividades(" Lizeth.Antonio@nexara.com.mx ", "coord_admin"))
+        assertFalse(PlatformAccounts.sinActividades("otra.coordinadora@nexara.com.mx", "coord_admin"))
     }
 
     @Test

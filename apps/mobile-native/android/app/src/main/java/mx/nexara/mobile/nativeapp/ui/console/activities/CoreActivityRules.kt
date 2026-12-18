@@ -799,6 +799,13 @@ object CoreActivityRules {
         else -> value.toString().trim().toDoubleOrNull()
     }
 
+    /**
+     * Sin pestaña «Mías» (como `pestanasDePizarra` de la web, 18-12-2026): dirección, o una externa sin actividades
+     * propias (Tere) que tiene equipo. Mientras la pizarra carga, la externa espera al tablero en vez de ver «Mías».
+     */
+    fun comoDireccion(esDireccion: Boolean, sinActividades: Boolean, tieneEquipo: Boolean, cargandoPizarra: Boolean): Boolean =
+        esDireccion || (sinActividades && (tieneEquipo || cargandoPizarra))
+
     fun normalizeVista(raw: String?): String? = when (raw?.trim()?.lowercase()) {
         "mias", "mías" -> "mias"
         "equipo" -> "equipo"
