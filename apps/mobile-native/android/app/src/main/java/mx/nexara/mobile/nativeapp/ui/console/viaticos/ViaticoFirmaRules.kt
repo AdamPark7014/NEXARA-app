@@ -13,8 +13,9 @@ object ViaticoFirmaRules {
     private val DESPUES_DE_LA_REVISION = setOf("ceo", "coord_operaciones")
 
     /**
-     * Lo que alguien asignó (origen `ASIGNACION`) no lo aprueba quien lo asignó, salvo dirección, y dirección lo puede
-     * cerrar desde el paso 0 (Adam, 18-12-2026; API `asignoYQuiereAprobar` y `direccionCierra`).
+     * Lo que alguien asignó (origen `ASIGNACION`) no lo aprueba quien lo asignó, salvo dirección. Lo que asigna Liz va
+     * David (paso 0, sin tope) → dirección (paso 1) (Adam, 18-12-2026; API `CADENA_ASIGNADO_POR_ADMIN`). La app no sabe
+     * el rol de quien asignó: con un asignado deja a David en el paso 0, y el 403 de la API corrige el caso raro.
      */
     fun lePuedeTocar(
         rol: String?,
@@ -27,8 +28,8 @@ object ViaticoFirmaRules {
         val r = rol?.trim()?.lowercase() ?: return true
         if (loAsigneYo(r, origen, asignadoPorId, miId)) return false
         val asignado = origen.equals("ASIGNACION", ignoreCase = true) && asignadoPorId != null
-        if (r == "ceo" && asignado) return true
         if (r !in DESPUES_DE_LA_REVISION) return true
+        if (asignado && r == "coord_operaciones" && (paso ?: 0) == 0) return true
         if ((paso ?: 0) < 1) return false
         return r == "ceo" || (monto ?: 0.0) <= TOPE_PROJECT_MANAGER
     }
@@ -40,5 +41,6 @@ object ViaticoFirmaRules {
         return origen.equals("ASIGNACION", ignoreCase = true) && asignadoPorId == miId
     }
 
-    const val LO_AUTORIZA_DIRECCION = "Lo autoriza dirección"
+    /** Las mismas palabras que la web (`gestion-viaticos`, 18-12-2026). */
+    const val LO_AUTORIZA_DIRECCION = "Lo autorizan David y dirección"
 }

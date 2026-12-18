@@ -10,10 +10,12 @@ enum ViaticoFirmaRules {
     /// Roles que firman después de la revisión de Liz, no antes.
     private static let despuesDeLaRevision: Set<String> = ["ceo", "coord_operaciones"]
 
-    static let loAutorizaDireccion = "Lo autoriza dirección"
+    /// Las mismas palabras que la web (`gestion-viaticos`, 18-12-2026).
+    static let loAutorizaDireccion = "Lo autorizan David y dirección"
 
     /// `rol` nil = super admin, que firma cualquier paso. Lo asignado (origen `ASIGNACION`) no lo aprueba quien lo
-    /// asignó, salvo dirección, y dirección lo puede cerrar desde el paso 0 (Adam, 18-12-2026).
+    /// asignó, salvo dirección. Lo que asigna Liz va David (paso 0, sin tope) → dirección (paso 1) (Adam, 18-12-2026).
+    /// La app no sabe el rol de quien asignó: con un asignado deja a David en el paso 0; el 403 corrige el caso raro.
     static func lePuedeTocar(
         rol: String?, paso: Int?, monto: Double,
         origen: String? = nil, asignadoPorId: Int? = nil, miId: Int? = nil
@@ -21,8 +23,8 @@ enum ViaticoFirmaRules {
         guard let r = rol?.trimmingCharacters(in: .whitespaces).lowercased() else { return true }
         if loAsigneYo(rol: r, origen: origen, asignadoPorId: asignadoPorId, miId: miId) { return false }
         let asignado = origen?.uppercased() == "ASIGNACION" && asignadoPorId != nil
-        if r == "ceo" && asignado { return true }
         guard despuesDeLaRevision.contains(r) else { return true }
+        if asignado && r == "coord_operaciones" && (paso ?? 0) == 0 { return true }
         guard (paso ?? 0) >= 1 else { return false }
         return r == "ceo" || monto <= topeProjectManager
     }

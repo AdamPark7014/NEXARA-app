@@ -20,16 +20,17 @@ class ViaticoFirmaRulesTest {
     }
 
     @Test
-    fun quienAsignoNoApruebaYDireccionCierraDesdeElPrimerPaso() {
-        // Liz asignó (id 7): no lo aprueba; ve «Lo autoriza dirección».
+    fun quienAsignoNoApruebaYLoFirmanDavidYDireccion() {
+        // Liz asignó (id 7): no lo aprueba; ve «Lo autorizan David y dirección».
         assertFalse(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "ASIGNACION", 7L, 7L))
         assertTrue(ViaticoFirmaRules.loAsigneYo("coord_admin", "ASIGNACION", 7L, 7L))
         // Otro de administración sí lo revisa; lo pedido por la persona, como siempre.
         assertTrue(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "ASIGNACION", 7L, 8L))
         assertTrue(ViaticoFirmaRules.lePuedeTocar("coord_admin", 0, 900.0, "SOLICITUD", null, 7L))
-        // Dirección cierra lo asignado desde el paso 0, aunque lo haya asignado ella.
-        assertTrue(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 20_000.0, "ASIGNACION", 7L, 3L))
-        assertTrue(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 900.0, "ASIGNACION", 3L, 3L))
+        // Lo asignado: David firma el paso 0 sin tope; dirección el paso 1, ya no el 0.
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("coord_operaciones", 0, 20_000.0, "ASIGNACION", 7L, 4L))
+        assertFalse(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 20_000.0, "ASIGNACION", 7L, 3L))
+        assertTrue(ViaticoFirmaRules.lePuedeTocar("ceo", 1, 20_000.0, "ASIGNACION", 7L, 3L))
         assertFalse(ViaticoFirmaRules.loAsigneYo("ceo", "ASIGNACION", 3L, 3L))
         assertFalse(ViaticoFirmaRules.lePuedeTocar("ceo", 0, 900.0, "SOLICITUD", null, 3L))
     }
