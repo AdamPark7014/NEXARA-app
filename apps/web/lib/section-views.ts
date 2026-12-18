@@ -1397,6 +1397,8 @@ const ERP_VIATICS_APPROVERS = new Set<RoleKey>([
   ROLES.CONTABILIDAD,
   ROLES.RH,
   ROLES.DIR_OPERACIONES,
+  // David autoriza viáticos hasta $5,000 tras la revisión de Liz (Adam, 18-12-2026).
+  ROLES.COORD_OPERACIONES,
   ROLES.ADMINISTRATIVO,
 ]);
 

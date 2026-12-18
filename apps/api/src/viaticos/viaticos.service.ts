@@ -1,5 +1,6 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
+import { direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -1048,7 +1049,8 @@ export class ViaticosService implements OnModuleInit {
       : buildApprovalChain('viaticos', amount);
     const step = viatico.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
-    const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain);
+    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step);
+    const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step);
 
     if (!canAct) {
       throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');
@@ -1059,7 +1061,7 @@ export class ViaticosService implements OnModuleInit {
         ? `Autoriza ${(aprobadoCent / 100).toFixed(2)} de ${amount.toFixed(2)} solicitados`
         : null;
     const trailEntry: TrailEntry = {
-      role: stepRoleAt(chain, step) ?? actorRole ?? 'unknown',
+      role: (cierraDireccion ? actorRole : stepRoleAt(chain, step)) ?? actorRole ?? 'unknown',
       userId: actor.id,
       userName: actor.nombre,
       action,
@@ -1094,7 +1096,7 @@ export class ViaticosService implements OnModuleInit {
       return updated;
     }
 
-    const nextStep = step + 1;
+    const nextStep = cierraDireccion ? Math.max(step + 1, chain.length) : step + 1;
     if (isTerminalApproved(nextStep, chain)) {
       const contabilidadRef = `VIAT-${id}-${workDateKey(new Date())}`;
       const claim = await this.prisma['viatico'].updateMany({
@@ -1145,13 +1147,15 @@ export class ViaticosService implements OnModuleInit {
     this.anotarCambio(id, viatico, avanzado, actor?.id, companyId);
     // Avisa a quien le toca ahora (p. ej. el CEO, paso final): sin esto no se enteraba de que ya le tocaba.
     const siguiente = stepRoleAt(chain, nextStep);
-    if (siguiente) {
+    // Tras la revisión de Liz se entera también dirección, project manager y gerente operativo (18-12-2026).
+    const roles = [...(siguiente ? [siguiente] : []), ...(step === 0 ? rolesParaAvisar(siguiente) : [])];
+    for (const role of roles) {
       void this.notificationHierarchy
         .notifyViaticNextApprover({
           viaticId: id,
           requesterName: avanzado?.User?.nombre ?? 'Un compañero',
           amount,
-          role: siguiente,
+          role,
           companyId: viatico.companyId ?? companyId ?? null,
         })
         .catch(() => undefined);
