@@ -984,10 +984,15 @@ export default function WorkspaceChat({
       setPresence((prev) => ({ ...prev, [payload.userId]: payload.status }));
     });
 
-    socket.on("chat:channel-updated", (payload: { id: number; topic: string | null }) => {
-      setDetail((prev) => (prev && prev.id === payload.id ? { ...prev, topic: payload.topic } : prev));
-      setChannels((prev) => prev.map((c) => (c.id === payload.id ? { ...c, topic: payload.topic } : c)));
-    });
+    // Trae solo lo que cambió (tema, foto o ícono): se mezcla sin borrar lo demás.
+    socket.on(
+      "chat:channel-updated",
+      (payload: { id: number } & Partial<Pick<Channel, "topic" | "fotoUrl" | "icono" | "iconoColor">>) => {
+        const { id, ...cambios } = payload;
+        setDetail((prev) => (prev && prev.id === id ? { ...prev, ...cambios } : prev));
+        setChannels((prev) => prev.map((c) => (c.id === id ? { ...c, ...cambios } : c)));
+      },
+    );
 
     socket.on(
       "chat:receipt",
@@ -1172,6 +1177,27 @@ export default function WorkspaceChat({
       return null;
     } finally {
       setUploading(false);
+    }
+  };
+
+  /** Foto del canal (Adam, 18-12-2026): se sube como adjunto y se fija; `null` la quita. */
+  const cambiarFotoCanal = async (file: File | null) => {
+    if (!activeId || !token) return;
+    try {
+      let url: string | null = null;
+      if (file) {
+        const subida = await uploadFile(file);
+        if (!subida) return;
+        url = subida.url;
+      }
+      const ch = await apiFetch(`chat/channels/${activeId}/foto`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ url }),
+      });
+      setDetail(ch);
+      setChannels((prev) => prev.map((c) => (c.id === activeId ? { ...c, fotoUrl: ch.fotoUrl } : c)));
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo cambiar la foto del canal"));
     }
   };
 
@@ -2317,6 +2343,7 @@ export default function WorkspaceChat({
                     starred={activeId != null && starredIds.includes(activeId)}
                     onToggleStar={() => activeId != null && toggleStar(activeId)}
                     onToggleMute={() => void toggleChannelMute()}
+                    onCambiarFoto={(file) => void cambiarFotoCanal(file)}
                     onClose={closeSidePanel}
                     onInvite={() => {
                       setShowInvite(true);

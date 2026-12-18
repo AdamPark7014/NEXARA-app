@@ -123,6 +123,7 @@ export function ChannelPanel({
   starred,
   onToggleStar,
   onToggleMute,
+  onCambiarFoto,
   onClose,
   onInvite,
   onOpenDm,
@@ -138,6 +139,8 @@ export function ChannelPanel({
   starred: boolean;
   onToggleStar: () => void;
   onToggleMute: () => void;
+  /** Poner (archivo) o quitar (`null`) la foto del canal. */
+  onCambiarFoto?: (file: File | null) => void;
   onClose: () => void;
   onInvite: () => void;
   onOpenDm: (userId: number) => void;
@@ -182,7 +185,32 @@ export function ChannelPanel({
                 estado={detail.peer ? estadoDe(detail.peer.id) : null}
               />
             ) : (
-              <MonoCanal canal={detail} grande />
+              <>
+                <MonoCanal canal={detail} grande />
+                {onCambiarFoto && !detail.readOnly ? (
+                  <span className={styles.panelFoto}>
+                    <label className={`${styles.btn} ${styles.btnOut}`}>
+                      <ChatIcon name="image" size={14} />
+                      {detail.fotoUrl ? "Cambiar foto" : "Poner foto"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="ui-sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (f) onCambiarFoto(f);
+                        }}
+                      />
+                    </label>
+                    {detail.fotoUrl ? (
+                      <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={() => onCambiarFoto(null)}>
+                        Quitar foto
+                      </button>
+                    ) : null}
+                  </span>
+                ) : null}
+              </>
             )
           ) : null}
           <h3 className={styles.panelNombre}>{detail?.name ?? "…"}</h3>

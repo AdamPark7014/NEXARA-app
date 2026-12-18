@@ -15,6 +15,10 @@ export type Channel = {
   name: string;
   topic?: string | null;
   description?: string | null;
+  /** Foto del canal (gana sobre el ícono) y emoji que eligió la IA por el nombre (18-12-2026). */
+  fotoUrl?: string | null;
+  icono?: string | null;
+  iconoColor?: string | null;
   peer?: ChatUser | null;
   members?: ChannelMember[];
   memberCount: number;

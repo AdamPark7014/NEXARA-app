@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Delete,
@@ -93,6 +94,39 @@ export class ChatController {
     @Body() body: { topic: string },
   ) {
     return this.chat.updateTopic(id, user.id, body.topic ?? '', companyId);
+  }
+
+  /** Foto del canal: `url` de una imagen ya subida con `chat/upload`; `null` la quita (Adam, 18-12-2026). */
+  @Patch('channels/:id/foto')
+  ponerFoto(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body: { url?: string | null },
+  ) {
+    return this.chat.ponerFoto(id, user.id, body?.url ?? null, companyId);
+  }
+
+  /** Que la IA vuelva a elegir el ícono del canal por su nombre. */
+  @Post('channels/:id/icono')
+  async rehacerIcono(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: { id: number },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    await this.chat.getChannel(id, user.id, companyId);
+    await this.chat.ponerIcono(id);
+    return this.chat.getChannel(id, user.id, companyId);
+  }
+
+  /** Dirección: íconos para todos los canales que no tienen (los de antes del 18-12-2026). */
+  @Post('channels/iconos-faltantes')
+  iconosFaltantes(
+    @CurrentUser() user: { id: number; roleKey?: string | null; isSuperAdmin?: boolean },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    if (!user?.isSuperAdmin && user?.roleKey !== 'ceo') throw new ForbiddenException('Solo dirección');
+    return this.chat.ponerIconosFaltantes(companyId);
   }
 
   @Post('channels/:id/members')

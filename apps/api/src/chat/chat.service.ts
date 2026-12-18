@@ -14,6 +14,9 @@ import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ModuleRef } from '@nestjs/core';
+import { ClaudeService } from '../ai/claude/claude.service.js';
+import { ESQUEMA_ICONO, SISTEMA_ICONO, iconoPorPalabras, iconoValido, type IconoCanal } from './icono-canal.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { nombreCorto } from '../notifications/notification-push-meta.js';
@@ -92,6 +95,8 @@ export class ChatService {
     private readonly realtime: RealtimeGateway,
     private readonly notifications: NotificationsService,
     @Optional() private readonly visibilidad?: VisibilidadService,
+    // Perezoso: UsersModule importa ChatModule y AiModule importa UsersModule (ciclo si se importa directo).
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   /**
@@ -622,6 +627,9 @@ export class ChatService {
           name: displayName,
           topic: ch.topic,
           description: ch.description,
+          fotoUrl: ch.fotoUrl ?? null,
+          icono: ch.icono ?? null,
+          iconoColor: ch.iconoColor ?? null,
           peer,
           memberCount: ch._count.members,
           lastMessageAt: ch.lastMessageAt,
@@ -682,6 +690,9 @@ export class ChatService {
       name: displayName,
       topic: channel.topic,
       description: channel.description,
+      fotoUrl: channel.fotoUrl ?? null,
+      icono: channel.icono ?? null,
+      iconoColor: channel.iconoColor ?? null,
       peer,
       lastMessageAt: channel.lastMessageAt,
       memberCount: members.length,
@@ -746,8 +757,86 @@ export class ChatService {
         },
       },
     });
+    // El ícono no detiene la creación: llega por tiempo real en cuanto la IA contesta.
+    void this.ponerIcono(channel.id).catch(() => undefined);
 
     return this.getChannel(channel.id, userId, cid);
+  }
+
+  /** Ícono del canal por su nombre: la IA (Haiku, barato) o, si no está, por palabras. */
+  async iconoParaNombre(nombre: string, descripcion: string | null, companyId: number): Promise<IconoCanal> {
+    let claude: ClaudeService | null = null;
+    try {
+      claude = this.moduleRef?.get(ClaudeService, { strict: false }) ?? null;
+    } catch {
+      claude = null;
+    }
+    if (claude) {
+      try {
+        const { datos } = await claude.json<unknown>({
+          proceso: 'icono-canal-chat',
+          companyId,
+          sistema: SISTEMA_ICONO,
+          usuario: `Nombre: ${nombre}\nDescripción: ${descripcion ?? '—'}`,
+          esquema: ESQUEMA_ICONO,
+          maxTokens: 60,
+          esfuerzo: 'low',
+          pensar: false,
+          timeoutMs: 15_000,
+        });
+        const v = iconoValido(datos);
+        if (v) return v;
+      } catch {
+        // Sin IA el canal igual queda con ícono.
+      }
+    }
+    return iconoPorPalabras(nombre);
+  }
+
+  async ponerIcono(channelId: number) {
+    const ch = await this.prisma.chatChannel.findUnique({
+      where: { id: channelId },
+      select: { id: true, name: true, description: true, companyId: true, kind: true },
+    });
+    if (!ch || ch.kind === ChatChannelKind.DIRECT || ch.kind === ChatChannelKind.DOCUMENT) return null;
+    const { icono, color } = await this.iconoParaNombre(ch.name, ch.description, ch.companyId);
+    await this.prisma.chatChannel.update({ where: { id: ch.id }, data: { icono, iconoColor: color } });
+    this.realtime.emitToRoom(this.room(ch.id), 'chat:channel-updated', { id: ch.id, icono, iconoColor: color });
+    return { icono, iconoColor: color };
+  }
+
+  /** Canales y grupos sin ícono de la empresa (los que ya existían): uno por uno, sin tumbar si uno falla. */
+  async ponerIconosFaltantes(companyId: number | null) {
+    const canales = await this.prisma.chatChannel.findMany({
+      where: {
+        ...(companyId ? { companyId } : {}),
+        icono: null,
+        isArchived: false,
+        kind: { in: [ChatChannelKind.PUBLIC, ChatChannelKind.PRIVATE] },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    let hechos = 0;
+    for (const c of canales) {
+      if (await this.ponerIcono(c.id).catch(() => null)) hechos++;
+    }
+    return { revisados: canales.length, conIcono: hechos };
+  }
+
+  /** Foto del canal: la pone o la quita quien puede escribir en él. Solo una imagen subida al chat. */
+  async ponerFoto(channelId: number, userId: number, url: string | null, companyId?: number | null) {
+    const access = await this.assertChannelAccess(channelId, userId, { write: true }, companyId);
+    if (access.channel.kind === ChatChannelKind.DIRECT || access.channel.kind === ChatChannelKind.DOCUMENT) {
+      throw new BadRequestException('Esta conversación no lleva foto');
+    }
+    const limpia = (url ?? '').trim();
+    if (limpia && !/^\/uploads\/chat\/[\w.-]+\.(jpe?g|png|webp|heic)$/i.test(limpia)) {
+      throw new BadRequestException('Sube la foto primero con chat/upload (JPG, PNG o WEBP).');
+    }
+    await this.prisma.chatChannel.update({ where: { id: channelId }, data: { fotoUrl: limpia || null } });
+    this.realtime.emitToRoom(this.room(channelId), 'chat:channel-updated', { id: channelId, fotoUrl: limpia || null });
+    return this.getChannel(channelId, userId, companyId);
   }
 
   private dmKey(a: number, b: number) {

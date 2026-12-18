@@ -60,17 +60,23 @@ export function MonoCanal({
   grande = false,
   className,
 }: {
-  canal: Pick<Channel, "id" | "slug" | "name">;
+  canal: Pick<Channel, "id" | "slug" | "name"> & Partial<Pick<Channel, "fotoUrl" | "icono">>;
   grande?: boolean;
   className?: string;
 }) {
+  const [fotoRota, setFotoRota] = useState(false);
+  const clase = [grande ? styles.panelMono : styles.mono, className].filter(Boolean).join(" ");
+  // Foto del canal primero; luego el ícono de la IA; si no, las iniciales de siempre (Adam, 18-12-2026).
+  if (canal.fotoUrl && !fotoRota) {
+    return (
+      <span className={`${clase} ${styles.monoFoto}`} data-m={tintaDeCanal(canal)} aria-hidden="true">
+        <img src={attachmentHref(canal.fotoUrl)} alt="" onError={() => setFotoRota(true)} />
+      </span>
+    );
+  }
   return (
-    <span
-      className={[grande ? styles.panelMono : styles.mono, className].filter(Boolean).join(" ")}
-      data-m={tintaDeCanal(canal)}
-      aria-hidden="true"
-    >
-      {inicialesDeCanal(canal.name)}
+    <span className={clase} data-m={tintaDeCanal(canal)} aria-hidden="true">
+      {canal.icono ? <span className={styles.monoIcono}>{canal.icono}</span> : inicialesDeCanal(canal.name)}
     </span>
   );
 }

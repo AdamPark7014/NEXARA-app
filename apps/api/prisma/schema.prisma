@@ -7199,6 +7199,11 @@ model ChatChannel {
   createdById        Int?
   lastMessageAt      DateTime?
   lastMessagePreview String?             @db.VarChar(280)
+  /// Foto del canal (Adam, 18-12-2026). Gana sobre el ícono.
+  fotoUrl            String?             @db.VarChar(500)
+  /// Emoji que eligió la IA por el nombre del canal, y su color de fondo (clave de paleta).
+  icono              String?             @db.VarChar(16)
+  iconoColor         String?             @db.VarChar(16)
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   document           ManagedDocument?    @relation(fields: [documentId], references: [id], onDelete: Cascade)

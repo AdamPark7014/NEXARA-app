@@ -3239,3 +3239,33 @@ button.cvTema:hover {
     padding-top: 12px;
   }
 }
+
+/* Foto e ícono del canal (Adam, 18-12-2026): la foto llena el cuadro; el emoji de la IA va un poco más grande. */
+.monoFoto {
+  overflow: hidden;
+  padding: 0;
+}
+.monoFoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.monoIcono {
+  font-size: 1.35em;
+  line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.panelMono .monoIcono {
+  font-size: 28px;
+}
+.panelFoto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.panelFoto label {
+  cursor: pointer;
+}
