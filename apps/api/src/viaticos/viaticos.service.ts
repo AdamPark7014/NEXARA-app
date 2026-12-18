@@ -1,6 +1,6 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
-import { direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
+import { asignoYQuiereAprobar, direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -562,12 +562,15 @@ export class ViaticosService implements OnModuleInit {
           amount,
           motivo,
         );
+        // Lo que alguien asigna lo autoriza dirección, no quien lo asignó (Adam, 18-12-2026).
+        const primerPaso = await this.rolPrimerPaso(viatico, amount);
+        const avisar = primerPaso === this.resolveActorRole(actor) ? 'ceo' : primerPaso;
         await this.notificationHierarchy.notifyViaticRequested(
           usuarioId,
           viatico.id,
           `${beneficiary.nombre} (asignado por ${assignerName})`,
           amount,
-          await this.rolPrimerPaso(viatico, amount),
+          avisar,
         );
         this.domainEvents.requestAutoApproval({
           entityType: 'VIATIC',
@@ -1049,8 +1052,15 @@ export class ViaticosService implements OnModuleInit {
       : buildApprovalChain('viaticos', amount);
     const step = viatico.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
-    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step);
-    const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step);
+    if (action === 'approve' && asignoYQuiereAprobar(viatico as any, actor, actorRole)) {
+      throw new ForbiddenException('Este viático lo asignaste tú: lo autoriza dirección (Christian, Adam o Getzemaní).');
+    }
+    // Lo que asignó quien firma el primer paso (Liz) no espera su propia revisión: lo cierra dirección.
+    const asignadoPorPrimerPaso =
+      (viatico as any).origen === 'ASIGNACION' && (viatico as any).asignadoPorId != null && step === 0;
+    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step, asignadoPorPrimerPaso);
+    const canAct =
+      actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step, asignadoPorPrimerPaso);
 
     if (!canAct) {
       throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');

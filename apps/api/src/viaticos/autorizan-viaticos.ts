@@ -10,9 +10,26 @@
  */
 export const ROLES_AVISO_VIATICOS: readonly string[] = ['ceo', 'coord_operaciones', 'gerente_operativo'];
 
-/** Dirección autoriza de una vez cualquier viático que ya pasó la revisión de Liz (paso 0). */
-export function direccionCierra(actorRole: string | null | undefined, paso: number): boolean {
-  return actorRole === 'ceo' && paso >= 1;
+/**
+ * Dirección autoriza de una vez cualquier viático que ya pasó la revisión de Liz (paso 0), y desde el principio el
+ * que asignó alguien de la administración: ese no lo revisa quien lo asignó.
+ */
+export function direccionCierra(actorRole: string | null | undefined, paso: number, asignadoPorOtro = false): boolean {
+  return actorRole === 'ceo' && (paso >= 1 || asignadoPorOtro);
+}
+
+/**
+ * Quien asigna un viático no lo aprueba (Adam, 18-12-2026: «¿por qué le aparecen a Liz que los apruebe los mismos
+ * que ella les asignó si los tiene que aprobar Christian o cualquiera que tenga el nivel de Christian?»). Dirección
+ * (rol `ceo`: Christian, Adam, Getzemaní) sí puede, aunque lo haya asignado.
+ */
+export function asignoYQuiereAprobar(
+  v: { origen?: string | null; asignadoPorId?: number | null },
+  actor: { id?: number | null; isSuperAdmin?: boolean } | null | undefined,
+  actorRole: string | null | undefined,
+): boolean {
+  if (!actor?.id || actor.isSuperAdmin || actorRole === 'ceo') return false;
+  return v.origen === 'ASIGNACION' && v.asignadoPorId != null && Number(v.asignadoPorId) === Number(actor.id);
 }
 
 /** A quién avisar, sin repetir al que ya se le avisa por ser el siguiente paso. */

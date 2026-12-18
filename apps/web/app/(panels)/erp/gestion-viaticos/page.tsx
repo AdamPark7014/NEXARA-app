@@ -54,6 +54,9 @@ function archivo(url: string | null) {
 }
 
 export default function ViaticosGastosPage() {
+  const { user } = useUser();
+  const yoId = user?.id ?? null;
+  const soyDireccion = user?.roleKey === "ceo" || Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin);
   const [datos, setDatos] = useState<PanelGastos | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +197,7 @@ export default function ViaticosGastosPage() {
                 key={f.id}
                 f={f}
                 ocupado={ocupado === f.id}
+                loAsigneYo={!soyDireccion && f.origen === "ASIGNACION" && yoId != null && f.asignadoPorId === yoId}
                 onAprobar={() => actuar(f.id, () => decidirViatico(f.id, "approve"), `Aprobado el viático de ${f.persona.nombre}`)}
                 onRechazar={() => actuar(f.id, () => decidirViatico(f.id, "reject"), `Rechazado el viático de ${f.persona.nombre}`)}
                 onPagar={(file) => actuar(f.id, () => pagarViatico(f.id, file), `Pagado: ${dinero(f.monto)} a ${f.persona.nombre}`)}
@@ -231,6 +235,8 @@ function BotonEtapa(p: { activo: boolean; onClick: () => void; titulo: string; v
 function Renglon(p: {
   f: FilaPanel;
   ocupado: boolean;
+  /** Lo asignó quien mira: no lo aprueba, lo autoriza dirección (Adam, 18-12-2026). */
+  loAsigneYo?: boolean;
   onAprobar: () => void;
   onRechazar: () => void;
   onPagar: (file: File) => void;
@@ -260,7 +266,9 @@ function Renglon(p: {
         <span className={styles.fecha}>{fechaCorta(f.fecha)}</span>
       </div>
       <div className={styles.acciones}>
-        {f.etapa === "POR_APROBAR" ? (
+        {f.etapa === "POR_APROBAR" && p.loAsigneYo ? (
+          <span className={styles.fecha}>Lo autoriza dirección</span>
+        ) : f.etapa === "POR_APROBAR" ? (
           <>
             <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>
               Rechazar

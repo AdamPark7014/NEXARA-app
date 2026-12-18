@@ -32,6 +32,8 @@ export type FilaPanel = {
   comprobado: number | null;
   etapa: EtapaViatico;
   origen: "SOLICITUD" | "ASIGNACION";
+  /** Quién lo asignó: esa persona no lo aprueba, lo autoriza dirección (18-12-2026). API vieja: no viene. */
+  asignadoPorId?: number | null;
   foraneo: boolean;
   fecha: string;
   ticketUrl: string | null;

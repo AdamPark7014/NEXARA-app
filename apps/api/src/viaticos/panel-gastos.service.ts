@@ -27,6 +27,8 @@ export type FilaPanel = {
   comprobado: number | null;
   etapa: EtapaViatico;
   origen: 'SOLICITUD' | 'ASIGNACION';
+  /** Quién lo asignó: esa persona no lo aprueba, lo autoriza dirección (Adam, 18-12-2026). */
+  asignadoPorId: number | null;
   foraneo: boolean;
   fecha: string;
   ticketUrl: string | null;
@@ -75,6 +77,7 @@ export class PanelGastosService {
       categoria: true,
       motivo: true,
       origen: true,
+      asignadoPorId: true,
       foraneo: true,
       montoSolicitado: true,
       montoAprobado: true,
@@ -102,6 +105,7 @@ export class PanelGastosService {
       comprobado: v.montoComprobado == null ? null : num(v.montoComprobado),
       etapa: etapaDe(v),
       origen: v.origen === 'ASIGNACION' ? 'ASIGNACION' : 'SOLICITUD',
+      asignadoPorId: v.asignadoPorId ?? null,
       foraneo: Boolean(v.foraneo),
       fecha: new Date(v.fechaSolicitud).toISOString(),
       ticketUrl: v.ticketEvidenciaUrl ?? null,

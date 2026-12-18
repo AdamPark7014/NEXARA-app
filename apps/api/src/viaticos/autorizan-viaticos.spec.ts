@@ -1,4 +1,4 @@
-import { direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
+import { asignoYQuiereAprobar, direccionCierra, rolesParaAvisar } from './autorizan-viaticos.js';
 
 describe('quién se entera y quién autoriza viáticos (18-12-2026)', () => {
   it('avisa a dirección, project manager y gerente operativo, sin repetir al siguiente paso', () => {
@@ -10,5 +10,17 @@ describe('quién se entera y quién autoriza viáticos (18-12-2026)', () => {
     expect(direccionCierra('ceo', 0)).toBe(false);
     expect(direccionCierra('ceo', 1)).toBe(true);
     expect(direccionCierra('coord_operaciones', 1)).toBe(false);
+  });
+
+  it('lo que asignó la administración lo cierra dirección desde el principio', () => {
+    expect(direccionCierra('ceo', 0, true)).toBe(true);
+  });
+
+  it('quien asignó el viático no lo aprueba; dirección sí', () => {
+    const asignado = { origen: 'ASIGNACION', asignadoPorId: 68 };
+    expect(asignoYQuiereAprobar(asignado, { id: 68 }, 'coord_admin')).toBe(true);
+    expect(asignoYQuiereAprobar(asignado, { id: 2 }, 'coord_admin')).toBe(false);
+    expect(asignoYQuiereAprobar(asignado, { id: 68 }, 'ceo')).toBe(false);
+    expect(asignoYQuiereAprobar({ origen: 'SOLICITUD', asignadoPorId: null }, { id: 68 }, 'coord_admin')).toBe(false);
   });
 });
