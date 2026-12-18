@@ -101,6 +101,7 @@ struct FormatosView: View {
     @State private var fallo: String?
     @State private var personas: [PersonaAsignable] = []
     @State private var clientes: [CoreSalesClient] = []
+    @State private var clientesCargados = false
 
     @State private var elegido: FormatoActividad?
     @State private var cantidad = 1
@@ -233,21 +234,31 @@ struct FormatosView: View {
             }
         } else {
             NxSearchField(text: $buscaCliente, placeholder: "Buscar cliente")
-            let texto = buscaCliente.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if texto.count >= 2 {
-                ForEach(Array(clientes.filter { $0.name.lowercased().contains(texto) }.prefix(5))) { opcion in
-                    Button {
-                        elegirCliente(opcion)
-                    } label: {
+            // Sin escribir ya salen los recientes de las tres listas, con su etiqueta (Adam, 18-12-2026).
+            if clientesCargados, let vacio = BuscadorClientesRules.vacio(clientes, texto: buscaCliente) {
+                Text(vacio)
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.vertical, 6)
+            }
+            ForEach(BuscadorClientesRules.opciones(clientes, texto: buscaCliente)) { opcion in
+                Button {
+                    elegirCliente(opcion)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(opcion.name)
                             .font(.system(size: 15))
                             .foregroundStyle(NxColors.fg)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
+                        if let etiqueta = BuscadorClientesRules.etiqueta(opcion) {
+                            Text(etiqueta)
+                                .font(.system(size: 12))
+                                .foregroundStyle(NxColors.muted)
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -450,6 +461,7 @@ struct FormatosView: View {
             if let primero = lista.first { elegir(primero) }
             personas = await CoreRepository.shared.personasAsignables()
             clientes = (try? await ClientesRepository.shared.listAll()) ?? []
+            clientesCargados = true
         } catch {
             fallo = error.toUserMessage(fallback: "No se pudieron cargar los formatos")
         }

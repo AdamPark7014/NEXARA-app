@@ -166,6 +166,7 @@ fun FormatosScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
     var clientes by remember { mutableStateOf<List<SalesClientDto>>(emptyList()) }
+    var clientesCargados by remember { mutableStateOf(false) }
 
     var elegido by remember { mutableStateOf<FormatoActividadDto?>(null) }
     var cantidad by remember { mutableIntStateOf(1) }
@@ -201,6 +202,7 @@ fun FormatosScreen(
             if (formatosDePrueba != null) return@LaunchedEffect
             personas = withContext(Dispatchers.IO) { runCatching { consola.usersFetch() }.getOrDefault(emptyList()) }
             clientes = withContext(Dispatchers.IO) { runCatching { repo.salesClientsTodos() }.getOrDefault(emptyList()) }
+            clientesCargados = true
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudieron cargar los formatos")
         }
@@ -334,13 +336,13 @@ fun FormatosScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    val texto = buscaCliente.trim().lowercase()
-                    if (texto.length >= 2) {
-                        clientes.filter { it.name.orEmpty().lowercase().contains(texto) }.take(5).forEach { op ->
-                            Text(
-                                op.name.orEmpty(),
-                                fontSize = 15.sp,
-                                color = c.fg,
+                    // Sin escribir ya salen los recientes de las tres listas, con su etiqueta (Adam, 18-12-2026).
+                    BuscadorClientesRules.vacio(clientes, buscaCliente)?.takeIf { clientesCargados }?.let {
+                        Text(it, fontSize = 13.sp, color = c.muted, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    run {
+                        BuscadorClientesRules.opciones(clientes, buscaCliente).forEach { op ->
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = NxMedidas.Tactil)
@@ -356,8 +358,11 @@ fun FormatosScreen(
                                             }
                                         }
                                     }
-                                    .padding(vertical = 14.dp),
-                            )
+                                    .padding(vertical = 10.dp),
+                            ) {
+                                Text(op.name.orEmpty(), fontSize = 15.sp, color = c.fg)
+                                BuscadorClientesRules.etiqueta(op)?.let { Text(it, fontSize = 12.sp, color = c.muted) }
+                            }
                         }
                     }
                 }
