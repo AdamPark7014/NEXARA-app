@@ -22,4 +22,16 @@ final class EquiposRulesTests: XCTestCase {
         XCTAssertEqual(EquiposRules.momentos("servicios.preventivo"), ["ANTES", "DESPUES"])
         XCTAssertEqual(EquiposRules.puntos([EquipoElegido(clave: "x", familia: "c", nombre: "Cámara", cantidad: 90)], tipoClave: nil).count, 40)
     }
+
+    func testFilasPorUnidadYSoloLoLlenadoSeManda() throws {
+        let e = try XCTUnwrap(EquipoDeActividad([
+            "id": 3, "familia": "computo", "nombre": "Impresora", "cantidad": 2,
+            "campos": [["clave": "serie", "etiqueta": "Número de serie", "tipo": "texto"], ["clave": "contador", "etiqueta": "Contador", "tipo": "numero"]],
+            "valores": [["serie": "AB1", "contador": 1520]],
+        ]))
+        let f = DatosEquiposRules.filas(e)
+        XCTAssertEqual(f[0], ["serie": "AB1", "contador": "1520"])
+        XCTAssertEqual(f[1], ["serie": "", "contador": ""])
+        XCTAssertEqual(DatosEquiposRules.valores(f), [["serie": "AB1", "contador": "1520"], [:]])
+    }
 }

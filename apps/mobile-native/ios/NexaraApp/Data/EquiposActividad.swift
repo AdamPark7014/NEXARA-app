@@ -120,3 +120,69 @@ enum EquiposRepository {
         }
     }
 }
+
+/// `GET activities/:id/equipos` (f228482a4): cada equipo con los campos de su familia y lo llenado por unidad.
+struct EquipoDeActividad: Identifiable {
+    let id: Int
+    let familia: String
+    let nombre: String
+    let cantidad: Int
+    let campos: [CampoEquipo]
+    let valores: [[String: Any]]
+
+    init?(_ m: [String: Any]) {
+        guard let id = ActivityParse.int(m["id"]) else { return nil }
+        self.id = id
+        familia = ActivityParse.str(m["familia"])
+        nombre = ActivityParse.str(m["nombre"])
+        cantidad = max(1, ActivityParse.int(m["cantidad"]) ?? 1)
+        campos = (m["campos"] as? [[String: Any]] ?? []).map {
+            CampoEquipo(clave: ActivityParse.str($0["clave"]), etiqueta: ActivityParse.str($0["etiqueta"]), tipo: ActivityParse.str($0["tipo"]))
+        }
+        valores = (m["valores"] as? [Any] ?? []).map { $0 as? [String: Any] ?? [:] }
+    }
+}
+
+enum DatosEquiposRules {
+    /// Una fila por unidad con cada campo de la familia ("" si no se ha llenado).
+    static func filas(_ e: EquipoDeActividad) -> [[String: String]] {
+        (0..<e.cantidad).map { i in
+            var fila: [String: String] = [:]
+            for c in e.campos {
+                let v = i < e.valores.count ? e.valores[i][c.clave] : nil
+                switch v {
+                case nil, is NSNull: fila[c.clave] = ""
+                case let n as NSNumber:
+                    let d = n.doubleValue
+                    fila[c.clave] = d == d.rounded() && abs(d) < 1e15 ? String(Int64(d)) : n.stringValue
+                default: fila[c.clave] = "\(v!)"
+                }
+            }
+            return fila
+        }
+    }
+
+    /// Lo que se manda: por unidad, solo lo que trae texto.
+    static func valores(_ filas: [[String: String]]) -> [[String: String]] {
+        filas.map { f in
+            f.compactMapValues { v in
+                let t = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                return t.isEmpty ? nil : t
+            }
+        }
+    }
+}
+
+extension EquiposRepository {
+    private struct Valores: Encodable { let valores: [[String: String]] }
+
+    static func deActividad(_ activityId: Int) async throws -> [EquipoDeActividad] {
+        let data = try await ApiClient.shared.get("activities/\(activityId)/equipos")
+        let arr = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+        return arr.compactMap(EquipoDeActividad.init)
+    }
+
+    static func guardarDatos(activityId: Int, filaId: Int, valores: [[String: String]]) async throws {
+        _ = try await ApiClient.shared.patchJSON("activities/\(activityId)/equipos/\(filaId)", body: Valores(valores: valores))
+    }
+}

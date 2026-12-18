@@ -547,6 +547,8 @@ fun ActivityDetailScreen(
                                         activityId = detail.id,
                                         refreshKey = recarga,
                                     )
+                                    // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
+                                    DatosDeEquiposSection(activityId = detail.id, puedeLlenar = captura, refreshKey = recarga)
                                     if (captura) {
                                         ActivityStepsCard(
                                             pasos = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired),

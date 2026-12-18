@@ -173,6 +173,13 @@ class CoreActivitiesRepository(context: Context) {
         }
     }
 
+    suspend fun equiposDeActividad(activityId: Long) = api.equiposDeActividad(activityId)
+
+    suspend fun guardarDatosDeEquipo(activityId: Long, filaId: Long, valores: List<Map<String, String>>) {
+        val r = api.guardarDatosDeEquipo(activityId, filaId, mx.nexara.mobile.nativeapp.ui.console.activities.ValoresEquipoBody(valores))
+        if (!r.isSuccessful) throw retrofit2.HttpException(r)
+    }
+
     suspend fun tiposActividad(): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto = api.tiposActividad()
 
     suspend fun tiemposTipicos(coreKind: String, tipo: String?): TiemposTipicosDto =

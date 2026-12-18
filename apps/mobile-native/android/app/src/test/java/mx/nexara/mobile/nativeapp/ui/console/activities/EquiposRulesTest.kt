@@ -23,4 +23,17 @@ class EquiposRulesTest {
         assertEquals(listOf("ANTES", "DESPUES"), EquiposRules.momentosDeEquipo("servicios.preventivo"))
         assertEquals(40, EquiposRules.puntos(listOf(EquipoElegido("x", "c", "Cámara", 90)), null).size)
     }
+
+    @Test
+    fun filasPorUnidadYSoloLoLlenadoSeManda() {
+        val e = EquipoDeActividadDto(
+            id = 3, familia = "computo", nombre = "Impresora", cantidad = 2,
+            campos = listOf(CampoEquipoDto("serie", "Número de serie"), CampoEquipoDto("contador", "Contador", "numero")),
+            valores = listOf(mapOf("serie" to "AB1", "contador" to 1520.0)),
+        )
+        val f = DatosEquiposRules.filas(e)
+        assertEquals(mapOf("serie" to "AB1", "contador" to "1520"), f[0])
+        assertEquals(mapOf("serie" to "", "contador" to ""), f[1])
+        assertEquals(listOf(mapOf("serie" to "AB1", "contador" to "1520"), emptyMap<String, String>()), DatosEquiposRules.valores(f))
+    }
 }

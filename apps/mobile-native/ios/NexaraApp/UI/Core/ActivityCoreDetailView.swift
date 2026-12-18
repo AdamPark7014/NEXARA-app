@@ -588,6 +588,8 @@ struct ActivityCoreDetailView: View {
                     // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
                     // administrativa. Solo sale a quien la API deja ligar.
                     LigarActividadCard(actividadId: activityId) { texto in afterSuperiorAction(texto) }
+                    // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
+                    DatosDeEquiposView(activityId: activityId, puedeLlenar: captura, recarga: recarga)
                     if !lugarTitulo.isEmpty {
                         NxAgrupada { ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa) }
                     }

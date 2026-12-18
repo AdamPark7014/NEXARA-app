@@ -1285,6 +1285,16 @@ interface CoreActivitiesApi {
     @PUT("activities/{id}/equipos")
     suspend fun ponerEquipos(@Path("id") id: Long, @Body body: mx.nexara.mobile.nativeapp.ui.console.activities.EquiposActividadBody): retrofit2.Response<Unit>
 
+    @GET("activities/{id}/equipos")
+    suspend fun equiposDeActividad(@Path("id") id: Long): List<mx.nexara.mobile.nativeapp.ui.console.activities.EquipoDeActividadDto>
+
+    @PATCH("activities/{id}/equipos/{filaId}")
+    suspend fun guardarDatosDeEquipo(
+        @Path("id") id: Long,
+        @Path("filaId") filaId: Long,
+        @Body body: mx.nexara.mobile.nativeapp.ui.console.activities.ValoresEquipoBody,
+    ): retrofit2.Response<Unit>
+
     @PUT("activities/{id}/evidencia-campos")
     suspend fun definirCamposEvidencia(@Path("id") id: Long, @Body body: mx.nexara.mobile.nativeapp.ui.console.activities.CamposEvidenciaBody): retrofit2.Response<Unit>
 

@@ -253,3 +253,116 @@ internal fun SeccionEquipos(
         }
     }
 }
+
+/** `GET activities/:id/equipos` (f228482a4): cada equipo con los campos de su familia y lo llenado por unidad. */
+data class EquipoDeActividadDto(
+    val id: Long = 0,
+    val clave: String? = null,
+    val familia: String = "",
+    val nombre: String = "",
+    val cantidad: Int = 1,
+    val campos: List<CampoEquipoDto> = emptyList(),
+    val valores: List<Map<String, Any?>?> = emptyList(),
+)
+data class ValoresEquipoBody(val valores: List<Map<String, String>>)
+
+object DatosEquiposRules {
+    /** Una fila por unidad con cada campo de la familia ("" si no se ha llenado). */
+    fun filas(e: EquipoDeActividadDto): List<Map<String, String>> = (0 until e.cantidad.coerceAtLeast(1)).map { i ->
+        e.campos.associate { c ->
+            val v = e.valores.getOrNull(i)?.get(c.clave)
+            c.clave to when (v) {
+                null -> ""
+                is Double -> if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+                else -> v.toString()
+            }
+        }
+    }
+
+    /** Lo que se manda: por unidad, solo lo que trae texto. */
+    fun valores(filas: List<Map<String, String>>): List<Map<String, String>> =
+        filas.map { f -> f.filterValues { it.isNotBlank() }.mapValues { it.value.trim() } }
+}
+
+/** «Equipos»: quien la hace llena serie, IP, ubicación… de cada unidad en sitio; los demás lo leen. Sin equipos no se pinta. */
+@Composable
+internal fun DatosDeEquiposSection(activityId: Long, puedeLlenar: Boolean, refreshKey: Any?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val repo = remember(context) { CoreActivitiesRepository(context) }
+    val scope = rememberCoroutineScope()
+    var equipos by remember(activityId) { mutableStateOf<List<EquipoDeActividadDto>>(emptyList()) }
+    var borrador by remember(activityId) { mutableStateOf<Map<Long, List<Map<String, String>>>>(emptyMap()) }
+    var guardando by remember(activityId) { mutableStateOf<Long?>(null) }
+    var aviso by remember(activityId) { mutableStateOf<Map<Long, String>>(emptyMap()) }
+
+    LaunchedEffect(activityId, refreshKey) {
+        val r = runCatching { repo.equiposDeActividad(activityId) }.getOrNull() ?: return@LaunchedEffect
+        equipos = r
+        borrador = r.associate { it.id to DatosEquiposRules.filas(it) }
+    }
+    if (equipos.isEmpty()) return
+
+    NxPanelShell {
+        Text("Equipos", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = NxColors.Slate)
+        Text(
+            if (puedeLlenar) "Llena los datos de cada equipo en sitio." else "Lo que se registró de cada equipo.",
+            fontSize = 12.sp,
+            color = NxColors.Muted,
+        )
+        equipos.forEach { e ->
+            val nombres = EquiposRules.puntosDeEquipo(e.nombre, e.cantidad)
+            val filas = borrador[e.id] ?: DatosEquiposRules.filas(e)
+            Spacer(Modifier.height(12.dp))
+            Text("${e.nombre} × ${e.cantidad}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = NxColors.Slate)
+            filas.forEachIndexed { i, f ->
+                Spacer(Modifier.height(6.dp))
+                Text(nombres.getOrElse(i) { e.nombre }, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = NxColors.Fg2)
+                e.campos.forEach { c ->
+                    if (puedeLlenar) {
+                        OutlinedTextField(
+                            value = f[c.clave].orEmpty(),
+                            onValueChange = { v ->
+                                borrador = borrador + (e.id to filas.mapIndexed { j, x -> if (j == i) x + (c.clave to v.take(200)) else x })
+                            },
+                            label = { Text(c.etiqueta) },
+                            singleLine = true,
+                            keyboardOptions = if (c.tipo == "numero") {
+                                androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                            } else {
+                                androidx.compose.foundation.text.KeyboardOptions.Default
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        Text("${c.etiqueta}: ${f[c.clave].orEmpty().ifBlank { "—" }}", fontSize = 13.sp, color = NxColors.Slate)
+                    }
+                }
+            }
+            if (puedeLlenar) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    aviso[e.id]?.takeIf { it.isNotEmpty() }?.let {
+                        Text(it, Modifier.weight(1f), fontSize = 12.sp, color = NxColors.Muted)
+                    } ?: Spacer(Modifier.weight(1f))
+                    NxSecondaryButton(
+                        text = "Guardar datos",
+                        loading = guardando == e.id,
+                        onClick = {
+                            scope.launch {
+                                guardando = e.id
+                                aviso = aviso + (e.id to "")
+                                aviso = try {
+                                    repo.guardarDatosDeEquipo(activityId, e.id, DatosEquiposRules.valores(filas))
+                                    aviso + (e.id to "Guardado.")
+                                } catch (ex: Exception) {
+                                    aviso + (e.id to ex.toUserMessage("No se pudo guardar."))
+                                }
+                                guardando = null
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
