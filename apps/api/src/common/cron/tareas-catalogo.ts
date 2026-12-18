@@ -148,6 +148,14 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '0 6 * * *', zona: 'MX', grupo: 'cotizaciones',
     que: 'Marca como vencidas las cotizaciones enviadas cuya vigencia ya pasó.',
   },
+  'cotizaciones-al-archivo': {
+    cron: '15 6 * * *', zona: 'MX', grupo: 'cotizaciones',
+    que: 'Pasa al archivo las cotizaciones vencidas; se ven y se reactivan desde «Archivo».',
+  },
+  'proyectos-al-archivo': {
+    cron: '20 6 * * *', zona: 'MX', grupo: 'proyectos',
+    que: 'Pasa al archivo los proyectos planeados o en pausa cuya fecha de fin ya pasó.',
+  },
   'cotizaciones-por-vencer': {
     cron: '5 10 * * 1-6', zona: 'MX', grupo: 'cotizaciones',
     que: 'Avisa de las cotizaciones que vencen en los próximos 3 días.',
