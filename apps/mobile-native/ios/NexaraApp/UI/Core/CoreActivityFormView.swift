@@ -74,6 +74,8 @@ struct CoreActivityFormView: View {
     var textoInicial: String = ""
     /// Alta desde la ficha de un proyecto: el proyecto ya va elegido. `nil` = el formulario de siempre.
     var proyectoInicial: Int? = nil
+    /// Tipo del modelo único elegido antes (18-12-2026): fija ticketType, pide proyecto u horario y propone el título.
+    var tipoModelo: TipoActividad? = nil
     /// Desde cuándo está abierto el formulario: el cronómetro de asignar.
     @State private var inicioFormulario = Date()
     @State private var textoInicialAplicado = false
@@ -154,7 +156,12 @@ struct CoreActivityFormView: View {
 
     private var needsClientPicker: Bool { kind == .servicio || kind == .comercial }
     private var filtersProjectsBySector: Bool { kind == .proyecto || kind == .obra }
-    private var scheduled: Bool { kind.requiresSchedule || withSchedule }
+    private var tipoTicketType: String? { tipoModelo?.ticketType ?? kind.ticketType }
+    private var tipoTicketCustom: String? { tipoModelo != nil ? tipoModelo?.ticketTypeCustom : kind.ticketTypeCustom }
+    private var conProyecto: Bool { kind.withProject || tipoModelo?.pideProyecto == true }
+    private var pideHorario: Bool { kind.requiresSchedule || tipoModelo?.pideHorario == true }
+    private var esTareaSinTipo: Bool { kind == .tarea && tipoModelo == nil }
+    private var scheduled: Bool { pideHorario || withSchedule }
 
     private var activeProjects: [CoreProjectOption] {
         let active = projects.filter { !["COMPLETED", "CANCELLED"].contains($0.status.uppercased()) }
@@ -224,9 +231,9 @@ struct CoreActivityFormView: View {
         guard autoasignacion else { return nil }
         let title = coreClean(titulo)
         guard title.count >= 6 else { return nil }
-        var type = kind.ticketType ?? ticketType
-        var custom = kind.ticketTypeCustom
-        if kind == .tarea {
+        var type = tipoTicketType ?? ticketType
+        var custom = tipoTicketCustom
+        if esTareaSinTipo {
             if esTareaOtro {
                 let nombre = coreClean(tareaOtroNombre)
                 guard nombre.count >= 3 else { return nil }
@@ -237,7 +244,7 @@ struct CoreActivityFormView: View {
                 custom = tipo.label
                 type = "OTRO"
             }
-        } else if kind.ticketType == nil && ticketType == "OTRO" {
+        } else if tipoTicketType == nil && ticketType == "OTRO" {
             let text = coreClean(ticketTypeCustom)
             custom = text.isEmpty ? nil : text
         }
@@ -263,7 +270,7 @@ struct CoreActivityFormView: View {
         guard complejidadVisible else { return nil }
         let clave = CoreTiempoEstandar.clave(
             coreKind: kind.rawValue,
-            ticketType: kind.ticketType ?? ticketType,
+            ticketType: tipoTicketType ?? ticketType,
             tipoTarea: tareaTipo?.label
         )
         return CoreTiempoEstandar.reglaPara(tablaEstandar, clave: clave)
@@ -329,7 +336,7 @@ struct CoreActivityFormView: View {
             } header: {
                 Text("Datos de la actividad")
             } footer: {
-                Text(kind.withProject
+                Text(conProyecto
                      ? "Elige proyecto, prioridad y agenda. El cliente sale del proyecto."
                      : (needsClientPicker ? "Elige el cliente de este padrón." : "Trabajo del día sin proyecto."))
             }
@@ -354,7 +361,7 @@ struct CoreActivityFormView: View {
                 .onChange(of: clientId) { _, _ in sinProyectoExplicito = false; projectId = proyectosCliente.count == 1 ? proyectosCliente.first?.id : nil }
                 .onAppear { if !sinProyectoExplicito && projectId == nil && proyectosCliente.count == 1 { projectId = proyectosCliente.first?.id } }
             }
-            if kind.withProject {
+            if conProyecto {
                 Section("¿De qué proyecto es?") {
                     Picker("Proyecto", selection: $projectId) {
                         Text("Seleccionar proyecto…").tag(Int?.none)
@@ -371,7 +378,7 @@ struct CoreActivityFormView: View {
                 }
             }
 
-            if kind == .tarea {
+            if esTareaSinTipo {
                 // Catálogo por familia + «Otro…» con nombre libre (18-11).
                 Section {
                     ForEach(CoreFamiliaTarea.allCases) { familia in
@@ -449,7 +456,7 @@ struct CoreActivityFormView: View {
 
             // El tipo de trabajo y la complejidad (que pregunta por ese tipo) van juntos.
             Group {
-                if kind.ticketType == nil {
+                if tipoTicketType == nil {
                     Section("Tipo de trabajo") {
                         Picker("Tipo", selection: $ticketType) {
                             ForEach(coreTicketTypes, id: \.value) { option in
@@ -493,7 +500,7 @@ struct CoreActivityFormView: View {
             // bloque de arriba ya junta diez piezas, el tope de `ViewBuilder` antes de iOS 17).
             Group {
                 Section {
-                    if !kind.requiresSchedule {
+                    if !pideHorario {
                         Toggle("Poner día y hora", isOn: $withSchedule)
                     }
                     if scheduled {
@@ -589,7 +596,7 @@ struct CoreActivityFormView: View {
                         }
                     }
                 } header: {
-                    Text(kind.requiresSchedule ? "Agenda * (hora de México)" : "Agenda (hora de México)")
+                    Text(pideHorario ? "Agenda * (hora de México)" : "Agenda (hora de México)")
                 }
                 .environment(\.timeZone, CoreSchedule.mexico)
 
@@ -629,7 +636,10 @@ struct CoreActivityFormView: View {
         }
         .task(id: kind) { await loadMeta() }
         .task(id: responsableId) { await aplicarHoraEntrada() }
-        .onAppear { if let proyectoInicial, projectId == nil { projectId = proyectoInicial } }
+        .onAppear {
+            if let proyectoInicial, projectId == nil { projectId = proyectoInicial }
+            if let arranque = tipoModelo?.titulo, titulo.isEmpty { titulo = arranque }
+        }
     }
 
     /// La hora de inicio por omisión es la entrada de quien ejecuta (oficina 10:00, cuadrilla
@@ -1032,7 +1042,7 @@ struct CoreActivityFormView: View {
 
     /// Como la web: solo en el alta sin proyecto en el formulario, y si el título dice «traslado».
     private var muestraTraslado: Bool {
-        !kind.withProject && TrasladoDestinoRules.pareceTraslado(titulo) && trasladoRespuesta?.esTraslado == true
+        !conProyecto && TrasladoDestinoRules.pareceTraslado(titulo) && trasladoRespuesta?.esTraslado == true
     }
 
     private var trasladoElegido: CoreProjectOption? {
@@ -1095,7 +1105,7 @@ struct CoreActivityFormView: View {
     private func refrescarTraslado() {
         trasladoTarea?.cancel()
         let texto = coreClean(titulo)
-        guard !kind.withProject, TrasladoDestinoRules.pareceTraslado(texto) else {
+        guard !conProyecto, TrasladoDestinoRules.pareceTraslado(texto) else {
             trasladoRespuesta = nil
             return
         }
@@ -1152,9 +1162,9 @@ struct CoreActivityFormView: View {
             return
         }
 
-        var type = kind.ticketType ?? ticketType
-        var custom = kind.ticketTypeCustom
-        if kind == .tarea {
+        var type = tipoTicketType ?? ticketType
+        var custom = tipoTicketCustom
+        if esTareaSinTipo {
             if esTareaOtro {
                 let nombre = coreClean(tareaOtroNombre)
                 if nombre.count < 3 {
@@ -1179,7 +1189,7 @@ struct CoreActivityFormView: View {
                 custom = tipo.label
                 type = "OTRO"
             }
-        } else if kind.ticketType == nil && ticketType == "OTRO" {
+        } else if tipoTicketType == nil && ticketType == "OTRO" {
             let text = coreClean(ticketTypeCustom)
             guard !text.isEmpty else {
                 error = "Especifica el tipo de trabajo"
@@ -1199,10 +1209,10 @@ struct CoreActivityFormView: View {
         }
         let project = selectedProject
         // Traslado sin proyecto en el formulario: va el que propuso el título o el que la persona eligió (web igual).
-        let trasladoProyecto = !kind.withProject && TrasladoDestinoRules.pareceTraslado(title) ? trasladoElegido : nil
+        let trasladoProyecto = !conProyecto && TrasladoDestinoRules.pareceTraslado(title) ? trasladoElegido : nil
         let trasladoDeOficina = muestraTraslado && trasladoProyectoId == TrasladoDestinoRules.oficina
         let trasladoServicio = muestraTraslado ? trasladoServicioElegido : nil
-        if kind.withProject && project == nil {
+        if conProyecto && project == nil {
             error = "Selecciona un proyecto"
             return
         }
@@ -1232,12 +1242,12 @@ struct CoreActivityFormView: View {
             titulo: title,
             indicaciones: notes.isEmpty ? nil : notes,
             prioridad: prioridad,
-            activityType: kind.withProject ? "CLIENT" : "INTERNAL",
+            activityType: conProyecto ? "CLIENT" : "INTERNAL",
             ticketType: type == "INVENTARIO" ? "PREVENTIVO" : type,
             ticketTypeCustom: type == "OTRO" ? custom : nil,
             workType: type == "INVENTARIO" ? "PREVENTIVE_INVENTORY" : "ISSUE",
             projectId: project?.id ?? trasladoProyecto?.id,
-            clientId: kind.withProject ? (project?.clientId ?? clientId) : (project == nil ? trasladoProyecto?.clientId : nil) ?? clientId,
+            clientId: conProyecto ? (project?.clientId ?? clientId) : (project == nil ? trasladoProyecto?.clientId : nil) ?? clientId,
             responsableId: responsableId,
             tiempoEstimadoMin: {
                 let total = estimadoHoras * 60 + estimadoMinutos
@@ -1265,14 +1275,15 @@ struct CoreActivityFormView: View {
             estandarDesglose: estandar?.desglose,
             estandarCambiadoMotivo: estandar?.motivo
         )
+        body.tipoClave = tipoModelo?.clave
         // Traslado de oficina: sin proyecto ni cliente (la API rechaza si vienen juntos).
-        if trasladoDeOficina, !kind.withProject {
+        if trasladoDeOficina, !conProyecto {
             body.projectId = nil
             body.clientId = nil
             body.trasladoDe = "INTERNO"
         }
         // Traslado de un cliente de servicio: su cliente de operación, sin proyecto.
-        if let trasladoServicio, !kind.withProject {
+        if let trasladoServicio, !conProyecto {
             body.projectId = nil
             body.clientId = trasladoServicio.serviceClientId
         }

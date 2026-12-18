@@ -1273,6 +1273,10 @@ data class OrigenEstandarDto(
 )
 
 interface CoreActivitiesApi {
+    /** Modelo único Área → Tipo (18-12-2026). */
+    @GET("activities/tipos")
+    suspend fun tiposActividad(): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto
+
     @GET("me/activities")
     suspend fun myActivities(): MyActivitiesResponseDto
 

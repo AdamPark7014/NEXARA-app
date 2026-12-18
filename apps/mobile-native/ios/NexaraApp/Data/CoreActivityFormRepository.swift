@@ -56,6 +56,8 @@ struct CoreActivityCreateBody: Encodable {
     var estandarCambiadoMotivo: String? = nil
     /// «INTERNO»: traslado de oficina, sin proyecto ni cliente (API 4207f56). nil en todo lo demás.
     var trasladoDe: String? = nil
+    /// Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora.
+    var tipoClave: String? = nil
 }
 
 /// La tabla del tiempo estándar ya leída (una vez por arranque de la app).

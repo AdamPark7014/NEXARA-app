@@ -158,6 +158,8 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun aprobarRevisionesLote(cuerpo: AprobarLoteRequest): ResultadoLoteDto =
         api.aprobarRevisionesLote(cuerpo)
 
+    suspend fun tiposActividad(): mx.nexara.mobile.nativeapp.ui.console.activities.CatalogoTiposDto = api.tiposActividad()
+
     suspend fun tiemposTipicos(coreKind: String, tipo: String?): TiemposTipicosDto =
         api.tiemposTipicos(coreKind, tipo?.takeIf { it.isNotBlank() })
 

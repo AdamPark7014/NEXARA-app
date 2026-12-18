@@ -226,13 +226,34 @@ private fun AssignFlow(
         extraIds = emptyList()
     }
 
-    LaunchedEffect(allowedKinds) {
+    // Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la rejilla de tipos de antes.
+    var catalogo by remember { mutableStateOf<CatalogoTiposDto?>(null) }
+    LaunchedEffect(Unit) { catalogo = runCatching { repo.tiposActividad() }.getOrNull() }
+    var area by remember(targetUserId) { mutableStateOf<String?>(null) }
+    var tipo by remember(targetUserId) { mutableStateOf<TipoActividadDto?>(null) }
+    val permitidos = remember(catalogo, allowedKinds) { TiposActividadRules.permitidos(catalogo, allowedKinds) }
+    val conTipos = permitidos.tipos.isNotEmpty()
+
+    LaunchedEffect(allowedKinds, conTipos) {
+        if (conTipos) return@LaunchedEffect
         if (allowedKinds.size == 1) {
             changeKind(allowedKinds[0])
         } else if (kind != null && kind !in allowedKinds) {
             changeKind(null)
         }
     }
+    LaunchedEffect(permitidos) {
+        if (!conTipos) return@LaunchedEffect
+        // Una sola área o un solo tipo se eligen solos; un tipo que ya no se puede asignar se quita.
+        if (tipo != null && permitidos.tipos.none { it.clave == tipo?.clave }) tipo = null
+        if (area == null && permitidos.areas.size == 1) area = permitidos.areas[0].clave
+        if (tipo == null && permitidos.tipos.size == 1) {
+            area = permitidos.tipos[0].area
+            tipo = permitidos.tipos[0]
+        }
+    }
+    // Con el modelo único el tipo manda: el tipo Core sale de él.
+    LaunchedEffect(conTipos, tipo) { if (conTipos) changeKind(tipo?.coreKind) }
 
     // Luis o Antonio + servicio: despacho, sin elegir al ingeniero.
     val despachoOnly = !selfAssign && k.forcesDespachoOnly(targetEmail, kind)
@@ -329,8 +350,22 @@ private fun AssignFlow(
     }
 
     // ── 1 · Tipo ────────────────────────────────────────────────────────────
-    StepLabel(if (selfAssign) "1 · ¿Qué tipo de actividad es?" else "1 · Tipo de actividad")
-    KindGrid(kinds = allowedKinds, selected = kind, onPick = { changeKind(it) })
+    if (conTipos) {
+        StepLabel(if (selfAssign) "1 · ¿De qué área es?" else "1 · Área")
+        AreaTipoGrid(
+            permitidos = permitidos,
+            area = area,
+            tipo = tipo,
+            onArea = { a ->
+                area = a
+                if (tipo?.area != a) tipo = null
+            },
+            onTipo = { tipo = it },
+        )
+    } else {
+        StepLabel(if (selfAssign) "1 · ¿Qué tipo de actividad es?" else "1 · Tipo de actividad")
+        KindGrid(kinds = allowedKinds, selected = kind, onPick = { changeKind(it) })
+    }
     if (!selfAssign) {
         Text(
             "Solo se muestran los tipos de actividad que puede recibir $displayName.",
@@ -418,7 +453,7 @@ private fun AssignFlow(
         }
     }
 
-    val meta = k.meta(kind)
+    val meta = k.meta(kind)?.let { TiposActividadRules.metaDelTipo(it, tipo) }
     if (meta != null && !bridgeNeeded && chargeReady) {
         // ── 3 · Equipo extra ────────────────────────────────────────────────
         val despachoAMando = effectiveCharge == k.DESPACHO && k.canOfferAssignmentCharge(targetEmail)
@@ -577,12 +612,15 @@ private fun AssignFlow(
                 }
             }
         }
-        key(kind, effectiveCharge) {
+        key(tipo?.clave ?: kind, effectiveCharge) {
             ActivityFormPanel(
                 stepTitle = title,
                 stepIcon = meta.glyph.icon,
                 meta = meta,
-                initial = k.initialForm(meta.id, targetUserId, effectiveCharge).let { f -> if (proyectoId != null) f.copy(projectId = proyectoId) else f },
+                initial = TiposActividadRules.formInicial(
+                    k.initialForm(meta.id, targetUserId, effectiveCharge).let { f -> if (proyectoId != null) f.copy(projectId = proyectoId) else f },
+                    tipo,
+                ).let { f -> if (tipo != null) f.copy(projectMode = meta.projectMode, ticketType = meta.ticketType ?: f.ticketType, ticketTypeCustom = meta.ticketTypeCustom.orEmpty()) else f },
                 creatorEmail = user.email,
                 creadoPorId = user.id,
                 repo = repo,
@@ -904,7 +942,7 @@ internal fun ActivityFormPanel(
                 fontSize = 12.sp,
                 color = NxColors.Muted,
             )
-            if (isTarea) {
+            if (isTarea && form.tipoClave.isEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("Tipo de tarea *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                 // Catálogo por familia + «Otro…» con nombre libre (18-11).
@@ -1229,6 +1267,60 @@ private fun KindGrid(kinds: List<String>, selected: String?, onPick: (String) ->
             }
         }
     }
+}
+
+/** Área y luego su tipo, con la ayuda y con qué se da por terminada (igual que la web). */
+@Composable
+private fun AreaTipoGrid(
+    permitidos: TiposActividadRules.Permitidos,
+    area: String?,
+    tipo: TipoActividadDto?,
+    onArea: (String) -> Unit,
+    onTipo: (TipoActividadDto) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        permitidos.areas.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { a ->
+                    ChoiceCard(
+                        icon = CoreActivityKinds.meta(iconoDeArea(a.clave))?.glyph?.icon,
+                        title = a.nombre,
+                        help = a.ayuda,
+                        selected = area == a.clave,
+                        onClick = { onArea(a.clave) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (area != null) {
+            Text("¿Qué tipo?", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            permitidos.tipos.filter { it.area == area }.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { t ->
+                        ChoiceCard(
+                            icon = CoreActivityKinds.meta(t.coreKind)?.glyph?.icon,
+                            title = t.nombre,
+                            help = t.ayuda,
+                            selected = tipo?.clave == t.clave,
+                            onClick = { onTipo(t) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            tipo?.let { Text(TiposActividadRules.cierreTexto(it), fontSize = 13.sp, color = NxColors.Fg2) }
+        }
+    }
+}
+
+private fun iconoDeArea(area: String): String = when (area) {
+    "proyectos" -> CoreActivityKinds.PROYECTO
+    "servicios" -> CoreActivityKinds.SERVICIO
+    "comercial" -> CoreActivityKinds.COMERCIAL
+    else -> CoreActivityKinds.TAREA
 }
 
 @Composable

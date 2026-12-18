@@ -26,6 +26,10 @@ struct CoreAssignActivityView: View {
     @State private var leadNotes = ""
     @State private var headcount = 1
     @State private var loadError: String?
+    /// Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la lista de tipos de antes.
+    @State private var catalogo: CatalogoTipos?
+    @State private var area: String?
+    @State private var tipo: TipoActividad?
 
     init(userId: Int, textoInicial: String = "", onDone: @escaping (String) -> Void = { _ in }) {
         self.onDone = onDone
@@ -44,6 +48,11 @@ struct CoreAssignActivityView: View {
     private var allowedKinds: [CoreActivityKind] {
         CoreActivityRules.kindsForAssignment(creator: me, targetEmail: personEmail)
     }
+
+    private var permitidos: (areas: [AreaActividad], tipos: [TipoActividad]) {
+        TiposActividadRules.permitidos(catalogo, kinds: allowedKinds)
+    }
+    private var conTipos: Bool { !permitidos.tipos.isEmpty }
 
     private var despachoOnly: Bool { CoreActivityRules.forcesDespachoOnly(personEmail, kind: kind) }
     private var ejecucionOnly: Bool { CoreActivityRules.forcesEjecucionOnly(personEmail, kind: kind) }
@@ -114,7 +123,7 @@ struct CoreAssignActivityView: View {
     }
 
     private var formKey: String {
-        "\(targetId)-\(kind?.rawValue ?? "")-\(effectiveCharge?.rawValue ?? "none")-\(despachoOnly ? String(headcount) : "x")"
+        "\(targetId)-\(tipo?.clave ?? kind?.rawValue ?? "")-\(effectiveCharge?.rawValue ?? "none")-\(despachoOnly ? String(headcount) : "x")"
     }
 
     // MARK: Vista
@@ -147,14 +156,42 @@ struct CoreAssignActivityView: View {
                 }
             }
 
-            Section {
-                ForEach(allowedKinds) { option in
-                    CoreKindRow(kind: option, selected: kind == option) { select(option) }
+            if conTipos {
+                Section {
+                    ForEach(permitidos.areas) { a in
+                        CoreOpcionRow(symbol: simboloDeArea(a.clave), title: a.nombre, help: a.ayuda, selected: area == a.clave) {
+                            area = a.clave
+                            if tipo?.area != a.clave { elegirTipo(nil) }
+                        }
+                    }
+                } header: {
+                    Text("1 · Área")
+                } footer: {
+                    Text("Solo se muestran los tipos de actividad que puedes asignar a \(displayName).")
                 }
-            } header: {
-                Text("1 · Tipo de actividad")
-            } footer: {
-                Text("Solo se muestran los tipos de actividad que puedes asignar a \(displayName).")
+                if let area {
+                    Section {
+                        ForEach(permitidos.tipos.filter { $0.area == area }) { t in
+                            CoreOpcionRow(symbol: t.kind?.symbol ?? "square.grid.2x2", title: t.nombre, help: t.ayuda, selected: tipo?.clave == t.clave) {
+                                elegirTipo(t)
+                            }
+                        }
+                    } header: {
+                        Text("¿Qué tipo?")
+                    } footer: {
+                        if let tipo { Text(tipo.cierreTexto) }
+                    }
+                }
+            } else {
+                Section {
+                    ForEach(allowedKinds) { option in
+                        CoreKindRow(kind: option, selected: kind == option) { select(option) }
+                    }
+                } header: {
+                    Text("1 · Tipo de actividad")
+                } footer: {
+                    Text("Solo se muestran los tipos de actividad que puedes asignar a \(displayName).")
+                }
             }
 
             if kind != nil && despachoOnly && !bridgeNeeded {
@@ -233,7 +270,8 @@ struct CoreAssignActivityView: View {
                     selfAssign: false,
                     submitLabel: "Asignar actividad",
                     onCreated: { id in await afterCreate(id) },
-                    textoInicial: textoInicial
+                    textoInicial: textoInicial,
+                    tipoModelo: tipo
                 )
                 .id(formKey)
             } else if kind != nil && !bridgeNeeded && offerCharge && charge == nil {
@@ -243,7 +281,7 @@ struct CoreAssignActivityView: View {
                 }
             } else if kind == nil {
                 Section {
-                    Text("Elige un tipo para continuar.").foregroundStyle(NxColors.muted)
+                    Text(conTipos ? "Elige el área y el tipo para continuar." : "Elige un tipo para continuar.").foregroundStyle(NxColors.muted)
                 }
             }
         }
@@ -253,6 +291,7 @@ struct CoreAssignActivityView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: targetId) { await load() }
         .onChange(of: allowedKinds) { _, kinds in syncKind(kinds) }
+        .task { if catalogo == nil { catalogo = await TiposActividadRules.cargar(); syncTipos() } }
         .onChange(of: teamForExtras.map(\.id)) { _, ids in
             let allowed = Set(ids)
             let kept = extraIds.filter { allowed.contains($0) }
@@ -323,7 +362,35 @@ struct CoreAssignActivityView: View {
         extraIds = []
     }
 
+    /// Con el modelo único el tipo manda: el tipo Core sale de él.
+    private func elegirTipo(_ nuevo: TipoActividad?) {
+        tipo = nuevo
+        if let k = nuevo?.kind { select(k) } else { kind = nil }
+    }
+
+    /// Una sola área o un solo tipo se eligen solos; un tipo que ya no se puede asignar se quita.
+    private func syncTipos() {
+        guard conTipos else { return }
+        let p = permitidos
+        if let t = tipo, !p.tipos.contains(where: { $0.clave == t.clave }) { elegirTipo(nil) }
+        if area == nil && p.areas.count == 1 { area = p.areas[0].clave }
+        if tipo == nil && p.tipos.count == 1 {
+            area = p.tipos[0].area
+            elegirTipo(p.tipos[0])
+        }
+    }
+
+    private func simboloDeArea(_ clave: String) -> String {
+        switch clave {
+        case "proyectos": return CoreActivityKind.proyecto.symbol
+        case "servicios": return CoreActivityKind.servicio.symbol
+        case "comercial": return CoreActivityKind.comercial.symbol
+        default: return CoreActivityKind.tarea.symbol
+        }
+    }
+
     private func syncKind(_ kinds: [CoreActivityKind]) {
+        if conTipos { syncTipos(); return }
         if kinds.count == 1 {
             if kind != kinds[0] { select(kinds[0]) }
         } else if let current = kind, !kinds.contains(current) {
@@ -343,6 +410,8 @@ struct CoreAssignActivityView: View {
     private func retarget(_ id: Int) {
         person = nil
         kind = nil
+        area = nil
+        tipo = nil
         charge = nil
         headcount = 1
         leadNotes = ""
@@ -421,5 +490,32 @@ struct CoreAssignActivityView: View {
             onDone("Actividad creada, pero falló al sumar el equipo: \(error.toUserMessage())")
         }
         dismiss()
+    }
+}
+
+/// Fila de opción (área o tipo del modelo único), con el mismo dibujo que `CoreKindRow`.
+private struct CoreOpcionRow: View {
+    let symbol: String
+    let title: String
+    let help: String
+    let selected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(alignment: .top, spacing: 12) {
+                NxIconBadge(systemName: symbol, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                    Text(help)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
+            }
+        }
     }
 }

@@ -299,6 +299,8 @@ data class CreateActivityRequest(
     val complejidadSugerida: String? = null,
     /** «INTERNO» = traslado de oficina, sin proyecto ni cliente (Adam, 17-12-2026). No se guarda en la base. */
     val trasladoDe: String? = null,
+    /** Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora. */
+    val tipoClave: String? = null,
 )
 
 data class ExecuteActivityRequest(

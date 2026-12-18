@@ -423,6 +423,8 @@ object CoreActivityKinds {
         val evidencePhotoRequired: Int = DEFAULT_EVIDENCE_PHOTOS,
         val coreKind: String = "",
         val assignmentCharge: String = "",
+        /** Tipo del modelo único elegido antes del formulario; vacío = flujo de antes. */
+        val tipoClave: String = "",
     )
 
     /** Formulario recién montado para un tipo (forcedProjectMode + forcedTicketType de la web). */
@@ -695,6 +697,7 @@ object CoreActivityKinds {
             assignmentCharge = form.assignmentCharge.ifEmpty { null },
             complejidad = if (propia) null else form.complejidad.ifEmpty { null },
             complejidadSugerida = if (propia) null else form.complejidadSugerida.ifEmpty { null },
+            tipoClave = form.tipoClave.ifEmpty { null },
         )
     }
 
