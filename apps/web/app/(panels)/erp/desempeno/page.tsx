@@ -26,6 +26,7 @@ import {
   type Periodo,
   type Ranking,
 } from "@/lib/desempeno-ranking";
+import AtencionSolicitudes from "@/components/desempeno/AtencionSolicitudes";
 import s from "./desempeno.module.css";
 
 const PERIODOS = [
@@ -216,6 +217,8 @@ export default function DesempenoPage() {
           </ul>
         </section>
       ) : null}
+
+      <AtencionSolicitudes token={token} />
     </div>
   );
 }

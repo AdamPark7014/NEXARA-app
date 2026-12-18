@@ -1,0 +1,127 @@
+/* Desempeño › Atención a solicitudes (Liz). */
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s3, 12px);
+  margin-top: var(--ui-s4, 16px);
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-s4, 16px);
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.marco {
+  --aro: var(--ui-border-strong, #9aa3af);
+  --halo: transparent;
+  display: inline-grid;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--aro),
+    0 0 0 7px var(--halo);
+}
+
+.marco[data-tono="success"] {
+  --aro: #2fa37a;
+  --halo: rgba(47, 163, 122, 0.2);
+}
+
+.marco[data-tono="warning"] {
+  --aro: #d99a1e;
+  --halo: rgba(217, 154, 30, 0.2);
+}
+
+.marco[data-tono="danger"] {
+  --aro: #e0533d;
+  --halo: rgba(224, 83, 61, 0.2);
+}
+
+.marco .foto {
+  border-radius: 0;
+  background: #fff;
+  color: #4b5563;
+}
+
+.quien {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quien strong {
+  font-size: var(--ui-text-md, 15px);
+  color: var(--ui-fg-1);
+}
+
+.quien span {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--ui-s3, 12px);
+  margin: 0;
+}
+
+.cifras > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 12px;
+  background: var(--ui-bg-2, transparent);
+}
+
+.cifras dt {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+.cifras dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ui-fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras dd small {
+  font-size: var(--ui-text-xs);
+  font-weight: 500;
+  color: var(--ui-fg-3);
+}
+
+.cifras dd[data-tono="success"] {
+  color: #1f8a63;
+}
+
+.cifras dd[data-tono="warning"] {
+  color: #b7791f;
+}
+
+.cifras dd[data-tono="danger"] {
+  color: #d23f2a;
+}

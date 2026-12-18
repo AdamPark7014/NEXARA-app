@@ -3,12 +3,16 @@ import { AuthGuard } from '@nestjs/passport';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { DesempenoService } from './desempeno.service.js';
+import { AtencionService } from './atencion.service.js';
 
 /** Desempeño: todos lo ven; cada quien el ranking de su rango y dirección los dos. */
 @Controller('desempeno')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class DesempenoController {
-  constructor(private readonly service: DesempenoService) {}
+  constructor(
+    private readonly service: DesempenoService,
+    private readonly atencionService: AtencionService,
+  ) {}
 
   private viewer(req: any) {
     const u = req?.user ?? {};
@@ -25,6 +29,13 @@ export class DesempenoController {
     @Query('grupo') grupo?: string,
   ) {
     return this.service.ranking(this.viewer(req), companyId, { desde, hasta, grupo });
+  }
+
+  /** Atención a solicitudes de viáticos y vehículos (Liz). La ven ella, dirección y RH; el resto, lista vacía. */
+  @RBAC({})
+  @Get('atencion')
+  atencion(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query('dias') dias?: string) {
+    return this.atencionService.atencion(this.viewer(req), companyId, { dias });
   }
 
   @RBAC({})
