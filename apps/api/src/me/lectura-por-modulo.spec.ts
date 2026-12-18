@@ -120,6 +120,15 @@ describe('lectura por módulo: el menú solo enseña lo que se puede leer', () =
     expect(puedeLeer(nomina, { roleKey: ROLES.CEO, permisos: permisosDe(ROLES.CEO), isSuperAdmin: false })).toBe(true);
   });
 
+  // Barrido por perfil del 18-12-2026: Liz tenía «Usuarios» y al entrar leía «No se pudieron cargar los roles ni los
+  // departamentos». Quien da de alta y edita cuentas es Tere (RH) y la dirección.
+  it('Usuarios: Coordinación administrativa no lo ve; RH y Dirección sí', () => {
+    expect(menuDe(ROLES.COORD_ADMIN).web).not.toContain('users');
+    expect(menuDe(ROLES.RH).web).toContain('users');
+    expect(menuDe(ROLES.CEO).web).toContain('users');
+    expect(menuDe(ROLES.RH).web).toContain('hr');
+  });
+
   it('Mesa de viáticos: la página lee el panel nuevo, y la contadora lo abre (antes caía en «No tienes permisos»)', () => {
     const l = LECTURA_POR_MODULO.find((x) => x.pagina === '/erp/gestion-viaticos')!;
     expect(l.url).toBe('/api/viatics/panel');

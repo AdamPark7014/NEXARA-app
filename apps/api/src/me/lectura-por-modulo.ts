@@ -73,6 +73,16 @@ export const LECTURA_POR_MODULO: LecturaDeModulo[] = [
     fuente: 'UsersController.findHrStaff',
   },
   {
+    // Barrido por perfil (18-12-2026): Liz veía «Usuarios» y al entrar no cargaban roles ni departamentos (403).
+    // Solo la clave `users`: `hr` (Plantilla) sale de la misma ruta y tiene su propia lectura.
+    pagina: '/erp/users',
+    web: ['users'],
+    app: ['users'],
+    url: '/api/users/roles',
+    algunPermiso: [PERMISSIONS.USERS_MANAGE, PERMISSIONS.ROLES_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_VIEW, PERMISSIONS.HR_MANAGE],
+    fuente: 'UsersController.listRoles',
+  },
+  {
     pagina: '/erp/hr/fines',
     web: ['fines'],
     app: ['fines'],
