@@ -36,6 +36,17 @@ describe("DetalleViatico", () => {
     expect(onRechazar).toHaveBeenCalledWith(v);
   });
 
+  it("enseña el tope de la política para recortar sin hacer cuentas (18-12-2026)", () => {
+    render(<DetalleViatico viatico={{ ...v, topePorUnidad: 600 }} puedeAutorizar onAutorizar={vi.fn()} onRechazar={vi.fn()} />);
+    expect(screen.getByText("Tope")).toBeTruthy();
+    expect(screen.getByText("$600 por noche")).toBeTruthy();
+  });
+
+  it("sin tope (otra categoría o API vieja) no enseña el renglón", () => {
+    render(<DetalleViatico viatico={{ ...v, categoria: "COMBUSTIBLE", topePorUnidad: null }} puedeAutorizar onAutorizar={vi.fn()} onRechazar={vi.fn()} />);
+    expect(screen.queryByText("Tope")).toBeNull();
+  });
+
   it("si no le toca a quien mira, dice con quién está y no ofrece botones", () => {
     render(<DetalleViatico viatico={{ ...v, estatus: "Aprobado_Coordinador" }} puedeAutorizar onAutorizar={vi.fn()} onRechazar={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /Autorizar/ })).toBeNull();

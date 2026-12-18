@@ -1,5 +1,5 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import { fueraDePolitica } from './tope-viatico.js';
+import { fueraDePolitica, topeDeViatico } from './tope-viatico.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -903,6 +903,8 @@ export class ViaticosService implements OnModuleInit {
       actividad: row.Activity,
       usuario: row.User,
       liquidacion: resumenLiquidacion(row),
+      /** Tope por día (comida) o por noche (hotel), para que quien autoriza recorte sin hacer cuentas. */
+      topePorUnidad: topeDeViatico(row.categoria),
     });
 
     if (query?.limit) {

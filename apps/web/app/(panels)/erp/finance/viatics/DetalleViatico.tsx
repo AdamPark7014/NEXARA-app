@@ -17,6 +17,8 @@ export type ViaticoDetalle = ViaticoCadena & {
   montoAprobado?: number | string | null;
   montoComprobado?: number | string | null;
   categoria?: string;
+  /** Tope de la política por día (comida) o por noche (hotel); null si la categoría no tiene. API vieja: no viene. */
+  topePorUnidad?: number | null;
   fechaSolicitud?: string;
   usuario?: { id: number; nombre: string; avatarUrl?: string | null };
   project?: { id: number; name?: string } | null;
@@ -102,6 +104,14 @@ export default function DetalleViatico({
             <dd>{pesos(v.montoSolicitado)}</dd>
           </div>
         )}
+        {v.topePorUnidad != null && v.categoria ? (
+          <div>
+            <dt>Tope</dt>
+            <dd>
+              {pesos(v.topePorUnidad)} {v.categoria === "HOSPEDAJE" ? "por noche" : "por día"}
+            </dd>
+          </div>
+        ) : null}
         {v.montoAprobado != null && v.montoAprobado !== "" ? (
           <div>
             <dt>Autorizado</dt>
