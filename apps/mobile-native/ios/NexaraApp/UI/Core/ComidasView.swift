@@ -45,7 +45,7 @@ enum LunchUI {
 }
 
 /// Textos de las comidas que no dependen de la API.
-private enum ComidasTextos {
+enum ComidasTextos {
     /// Las ventanas que ve un jefe en su equipo (oficina y campo), en 24 h y sin jerga de cuadrilla.
     static let ventanasDelEquipo = "Oficina de 15:00 a 16:00; en campo, una hora libre entre 13:00 y 17:00."
 }
