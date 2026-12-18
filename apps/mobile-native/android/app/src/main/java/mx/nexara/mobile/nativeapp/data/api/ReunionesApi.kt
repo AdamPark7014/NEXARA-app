@@ -38,6 +38,9 @@ interface ReunionesApi {
     suspend fun cambiarMiAcuerdo(@Path("id") id: Long, @Body cuerpo: EstadoAcuerdoRequest): AcuerdoDto
 }
 
+/** De qué es la reunión (10.2, 18-12-2026): PROYECTO · SERVICIO · COMERCIAL · INTERNA, con su etiqueta lista. */
+data class DeQueEsDto(val destino: String? = null, val id: Long? = null, val nombre: String? = null, val etiqueta: String? = null)
+
 data class PersonaBreveDto(val id: Long? = null, val nombre: String? = null)
 
 data class ReunionDto(
@@ -51,6 +54,7 @@ data class ReunionDto(
     val facilitador: PersonaBreveDto? = null,
     val asistentes: Int? = null,
     val acuerdos: Int? = null,
+    val deQueEs: DeQueEsDto? = null,
 )
 
 data class AsistenteDto(val id: Long? = null, val userId: Long? = null, val asistio: Boolean? = null, val user: PersonaBreveDto? = null)
@@ -87,6 +91,7 @@ data class ReunionDetalleDto(
     val acuerdos: List<AcuerdoDto>? = null,
     /** Reunión con videollamada (llamadas, 16-12-2026): se entra desde aquí. */
     val videollamada: Boolean? = null,
+    val deQueEs: DeQueEsDto? = null,
 )
 
 data class MisAcuerdosDto(val total: Int? = null, val vencidos: Int? = null, val acuerdos: List<AcuerdoDto>? = null)

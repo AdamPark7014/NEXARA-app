@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.AcuerdoDto
+import mx.nexara.mobile.nativeapp.data.api.DeQueEsDto
 import mx.nexara.mobile.nativeapp.data.api.ReunionDto
 
 /**
@@ -61,8 +62,19 @@ object ReunionesRules {
 
     fun titulo(r: ReunionDto): String = r.titulo?.trim()?.ifEmpty { null } ?: TIPO[r.tipo] ?: "Reunión"
 
-    /** «Planeación semanal · 6 personas · 3 acuerdos». */
+    /**
+     * De qué es (la etiqueta que arma la API: «Proyecto · IPADE Santa Fe», «Cliente de servicio · TASK US»).
+     * Una interna o una de un API anterior no dice nada en la lista: así se leen todas las viejas.
+     */
+    fun deQueEs(d: DeQueEsDto?): String? =
+        d?.takeIf { it.destino != null && it.destino != "INTERNA" }?.etiqueta?.trim()?.ifEmpty { null }
+
+    /** En el detalle sí se dice siempre, también «Interna». */
+    fun deQueEsDetalle(d: DeQueEsDto?): String = deQueEs(d) ?: "Interna"
+
+    /** «Proyecto · IPADE · Planeación semanal · 6 personas · 3 acuerdos». */
     fun resumen(r: ReunionDto): String = buildList {
+        deQueEs(r.deQueEs)?.let(::add)
         TIPO[r.tipo]?.takeIf { it != r.titulo?.trim() }?.let(::add)
         r.asistentes?.takeIf { it > 0 }?.let { add(if (it == 1) "1 persona" else "$it personas") }
         r.acuerdos?.takeIf { it > 0 }?.let { add(if (it == 1) "1 acuerdo" else "$it acuerdos") }

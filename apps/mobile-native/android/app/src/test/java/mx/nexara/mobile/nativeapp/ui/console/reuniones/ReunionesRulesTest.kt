@@ -52,4 +52,16 @@ class ReunionesRulesTest {
         )
         assertEquals(listOf(3L, 2L, 1L), ReunionesRules.ordenarAcuerdos(l).map { it.id })
     }
+
+    @Test
+    fun deQueEsSoloCuandoNoEsInterna() {
+        val proyecto = mx.nexara.mobile.nativeapp.data.api.DeQueEsDto("PROYECTO", 3, "IPADE Santa Fe", "Proyecto · IPADE Santa Fe")
+        val interna = mx.nexara.mobile.nativeapp.data.api.DeQueEsDto("INTERNA", null, null, "Interna")
+        org.junit.Assert.assertEquals("Proyecto · IPADE Santa Fe", ReunionesRules.deQueEs(proyecto))
+        org.junit.Assert.assertNull(ReunionesRules.deQueEs(interna))
+        org.junit.Assert.assertNull(ReunionesRules.deQueEs(null))
+        org.junit.Assert.assertEquals("Interna", ReunionesRules.deQueEsDetalle(null))
+        val r = ReunionDto(tipo = "PLANEACION_SEMANAL", titulo = "Arranque", asistentes = 6, deQueEs = proyecto)
+        org.junit.Assert.assertEquals("Proyecto · IPADE Santa Fe · Planeación semanal · 6 personas", ReunionesRules.resumen(r))
+    }
 }

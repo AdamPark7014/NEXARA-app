@@ -53,4 +53,15 @@ final class ReunionesRulesTests: XCTestCase {
         XCTAssertEqual(ReunionesRules.plazo(lista[3]), "Venció hace 5 días")
         XCTAssertFalse(ReunionesRules.vencido(AcuerdoReunion(id: 9, estado: "CUMPLIDO", vencido: true)))
     }
+
+    func testDeQueEsSoloCuandoNoEsInterna() {
+        let proyecto = DeQueEsReunion(destino: "PROYECTO", id: 3, nombre: "IPADE Santa Fe", etiqueta: "Proyecto · IPADE Santa Fe")
+        XCTAssertEqual(ReunionesRules.deQueEs(proyecto), "Proyecto · IPADE Santa Fe")
+        XCTAssertNil(ReunionesRules.deQueEs(DeQueEsReunion(destino: "INTERNA", id: nil, nombre: nil, etiqueta: "Interna")))
+        XCTAssertNil(ReunionesRules.deQueEs(nil))
+        XCTAssertEqual(ReunionesRules.deQueEsDetalle(nil), "Interna")
+        let fila = ReunionFila(id: 1, tipo: "PLANEACION_SEMANAL", titulo: "Arranque", fecha: nil, horaInicio: nil, estado: "PROGRAMADA",
+                               agenda: nil, facilitador: nil, asistentes: 6, acuerdos: nil, deQueEs: proyecto)
+        XCTAssertEqual(ReunionesRules.resumen(fila), "Proyecto · IPADE Santa Fe · Planeación semanal · 6 personas")
+    }
 }

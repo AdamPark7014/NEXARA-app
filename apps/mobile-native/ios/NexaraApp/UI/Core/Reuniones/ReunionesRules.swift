@@ -76,9 +76,20 @@ enum ReunionesRules {
         return limpio.isEmpty ? (tipo[t ?? ""] ?? "Reunión") : limpio
     }
 
-    /// «Junta de cierre · 6 personas · 1 acuerdo».
+    /// De qué es («Proyecto · IPADE Santa Fe»). Una interna o una de un API anterior no dice nada en la lista.
+    static func deQueEs(_ d: DeQueEsReunion?) -> String? {
+        guard let d, let destino = d.destino, destino != "INTERNA" else { return nil }
+        let t = (d.etiqueta ?? "").trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? nil : t
+    }
+
+    /// En el detalle sí se dice siempre, también «Interna».
+    static func deQueEsDetalle(_ d: DeQueEsReunion?) -> String { deQueEs(d) ?? "Interna" }
+
+    /// «Proyecto · IPADE · Junta de cierre · 6 personas · 1 acuerdo».
     static func resumen(_ r: ReunionFila) -> String {
         var partes: [String] = []
+        if let d = deQueEs(r.deQueEs) { partes.append(d) }
         if let t = tipo[r.tipo ?? ""], t != r.titulo?.trimmingCharacters(in: .whitespaces) { partes.append(t) }
         if let n = r.asistentes, n > 0 { partes.append(n == 1 ? "1 persona" : "\(n) personas") }
         if let n = r.acuerdos, n > 0 { partes.append(n == 1 ? "1 acuerdo" : "\(n) acuerdos") }

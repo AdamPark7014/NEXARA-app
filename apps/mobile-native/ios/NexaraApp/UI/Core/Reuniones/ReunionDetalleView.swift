@@ -46,6 +46,7 @@ struct ReunionDetalleView: View {
                 text: ReunionesRules.estado[r.estado ?? ""] ?? "—",
                 tone: r.estado == "REALIZADA" ? .success : (r.estado == "PROGRAMADA" ? .info : .neutral)
             )
+            Text("De qué es: \(ReunionesRules.deQueEsDetalle(r.deQueEs))").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             if let quien = r.facilitador?.nombre {
                 Text("Conduce: \(quien)").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }

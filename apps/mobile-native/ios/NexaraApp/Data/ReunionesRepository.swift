@@ -11,6 +11,14 @@ import Foundation
 ///
 /// Todo opcional: un campo que el API deje de mandar no tumba la pantalla.
 
+/// De qué es la reunión (10.2, 18-12-2026): PROYECTO · SERVICIO · COMERCIAL · INTERNA, con la etiqueta de la API.
+struct DeQueEsReunion: Decodable, Hashable {
+    var destino: String?
+    var id: Int?
+    var nombre: String?
+    var etiqueta: String?
+}
+
 struct PersonaBreve: Decodable, Hashable {
     var id: Int?
     var nombre: String?
@@ -27,6 +35,7 @@ struct ReunionFila: Decodable, Hashable, Identifiable {
     var facilitador: PersonaBreve?
     var asistentes: Int?
     var acuerdos: Int?
+    var deQueEs: DeQueEsReunion? = nil
 }
 
 struct ReunionBreve: Decodable, Hashable {
@@ -76,6 +85,7 @@ struct ReunionDetalle: Decodable, Hashable {
     var acuerdos: [AcuerdoReunion]?
     /// Reunión con videollamada (llamadas, 16-12-2026): se entra desde aquí.
     var videollamada: Bool?
+    var deQueEs: DeQueEsReunion? = nil
 }
 
 struct MisAcuerdos: Decodable, Hashable {

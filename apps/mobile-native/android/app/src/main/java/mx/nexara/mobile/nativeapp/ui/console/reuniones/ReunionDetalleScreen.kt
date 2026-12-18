@@ -69,6 +69,7 @@ fun ReunionDetalleScreen(reunionId: Long, vm: ReunionDetalleViewModel = viewMode
                         ReunionesRules.ESTADO[r.estado] ?: "—",
                         when (r.estado) { "REALIZADA" -> NxTone.Success; "PROGRAMADA" -> NxTone.Info; else -> NxTone.Neutral },
                     )
+                    Text("De qué es: ${ReunionesRules.deQueEsDetalle(r.deQueEs)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     r.facilitador?.nombre?.let { Text("Conduce: $it", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
                 }
             }
