@@ -19,6 +19,7 @@ import {
 import { listarProyectos } from "@/lib/proyectos-api";
 import { serviciosApi } from "@/lib/servicios-api";
 import { fetchTeamBoard } from "@/lib/team-board-api";
+import { asistenciaDeHoy, veAsistenciaDelEquipo } from "@/lib/inicio-asistencia";
 import { listMyPendingApprovals } from "@/lib/workflow-api";
 import styles from "./inicio.module.css";
 
@@ -42,11 +43,17 @@ type Cifras = {
 
 const callado = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
-function useCifras(token: string | null | undefined, vertientes: readonly CuadroDeVertiente[]): Cifras {
+function useCifras(
+  token: string | null | undefined,
+  vertientes: readonly CuadroDeVertiente[],
+  user: Parameters<typeof asistenciaDeHoy>[1] | null | undefined,
+): Cifras {
   const [cifras, setCifras] = useState<Cifras>({});
   const claves = vertientes.map((v) => v.clave).join(",");
+  const conAsistencia = veAsistenciaDelEquipo(user);
   useEffect(() => {
-    if (!token || !claves) return;
+    // Tere no tiene cuadros grandes pero sí supervisa la asistencia de todos: su cifra también sale.
+    if (!token || (!claves && !conAsistencia)) return;
     let vivo = true;
     const poner = (parte: Cifras) => vivo && setCifras((c) => ({ ...c, ...parte }));
     if (claves.includes("proyectos")) {
@@ -56,19 +63,16 @@ function useCifras(token: string | null | undefined, vertientes: readonly Cuadro
       void callado(serviciosApi.panel(token)).then((p) => poner({ servicios: cifrasDeServicios(p), servicioGestiona: p?.nivel === "gestion" }));
     }
     if (claves.includes("operativo")) {
-      void callado(fetchTeamBoard(token)).then((b) => {
-        const usuarios = b?.users ?? [];
-        poner({
-          operativo: cifrasDeOperativo(b),
-          asistencia: b && usuarios.length ? { presentes: usuarios.filter((u) => u.entradaHoyAt).length, total: usuarios.length } : null,
-        });
-      });
+      void callado(fetchTeamBoard(token)).then((b) => poner({ operativo: cifrasDeOperativo(b) }));
     }
+    // La misma gente que Asistencias, sin contarse a sí mismo; solo para quien ve a su equipo ahí.
+    if (conAsistencia && user) void callado(asistenciaDeHoy(token, user)).then((a) => poner({ asistencia: a }));
     void callado(listMyPendingApprovals(token)).then((r) => poner({ decidir: Array.isArray(r) ? r.length : null }));
     return () => {
       vivo = false;
     };
-  }, [token, claves]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `user` cambia de identidad en cada render; basta el id.
+  }, [token, claves, conAsistencia, user?.id]);
   return cifras;
 }
 
@@ -120,11 +124,11 @@ const LO_NUEVO = [
 ] as const;
 
 export default function InicioDeCuadros() {
-  const { token } = useUser();
+  const { token, user } = useUser();
   const { modulos, nombre, listo } = useMenuDeCuadros();
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
-  const cifras = useCifras(token, vertientes);
+  const cifras = useCifras(token, vertientes, user);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
   const [ahora, setAhora] = useState<Date | null>(null);
   useEffect(() => setAhora(new Date()), []);

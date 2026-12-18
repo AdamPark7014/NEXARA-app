@@ -7,8 +7,14 @@ const listarProyectos = vi.fn();
 const panel = vi.fn();
 const fetchTeamBoard = vi.fn();
 const listMyPendingApprovals = vi.fn();
+const asistenciaDeHoy = vi.fn();
+let veAsistencia = true;
 
-vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "t" }) }));
+vi.mock("@/components/UserContext", () => ({ useUser: () => ({ token: "t", user: { id: 1, email: "gerencia@nexara.com.mx", roleKey: "ceo" } }) }));
+vi.mock("@/lib/inicio-asistencia", () => ({
+  asistenciaDeHoy: (...a: unknown[]) => asistenciaDeHoy(...a),
+  veAsistenciaDelEquipo: () => veAsistencia,
+}));
 vi.mock("@/lib/proyectos-api", () => ({ listarProyectos: (...a: unknown[]) => listarProyectos(...a) }));
 vi.mock("@/lib/servicios-api", () => ({ serviciosApi: { panel: (...a: unknown[]) => panel(...a) } }));
 vi.mock("@/lib/team-board-api", () => ({ fetchTeamBoard: (...a: unknown[]) => fetchTeamBoard(...a) }));
@@ -37,6 +43,8 @@ function montar(menu: MenuDeCuadros = MENU) {
 }
 
 beforeEach(() => {
+  veAsistencia = true;
+  asistenciaDeHoy.mockReset().mockResolvedValue({ presentes: 1, total: 2 });
   listarProyectos.mockResolvedValue([
     { status: "ACTIVE", resumen: { enRiesgo: true, avance: { porcentaje: 20 } } },
     { status: "ACTIVE", resumen: { enRiesgo: false, avance: { porcentaje: 95 } } },
@@ -81,6 +89,14 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
     await waitFor(() => expect(screen.getByText("3 decisiones te esperan. Lo demás va en orden.")).toBeTruthy());
     expect(screen.getByText("te toca decidir").previousSibling?.textContent).toBe("3");
     expect(screen.getByText("asistencia").previousSibling?.textContent).toBe("1 / 2");
+  });
+
+  it("a quien no ve la asistencia de su gente (un técnico) no le sale la cifra ni se pide", async () => {
+    veAsistencia = false;
+    montar();
+    await waitFor(() => expect(screen.getByText("te toca decidir")).toBeTruthy());
+    expect(screen.queryByText("asistencia")).toBeNull();
+    expect(asistenciaDeHoy).not.toHaveBeenCalled();
   });
 
   it("si una cifra no llega, su cuadro se queda sin números y los demás siguen", async () => {
