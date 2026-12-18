@@ -1,0 +1,24 @@
+import { esExterna } from '../common/platform-accounts.js';
+
+type Nav = { webModuleIds: string[]; moduleKeys: string[]; hiddenModuleIds: string[] };
+
+/** Registrar su propia comida: ninguna externa lo hace. */
+const COMIDA_PROPIA = ['my-lunch-breaks'];
+/** Asistencia y comidas como módulo: Liz no checa ni supervisa asistencia; Tere (RH) sí la supervisa. */
+const ASISTENCIA = ['asistencias', 'attendance', 'lunch-breaks', ...COMIDA_PROPIA];
+
+/**
+ * Tere y Liz son externas (Adam, 17-12-2026): no checan, no registran comida ni llevan actividades
+ * propias. Tere supervisa la asistencia de todos; Liz atiende viáticos, vehículos y caja chica.
+ */
+export function recortarExternas<T extends Nav>(nav: T, quien: { email?: string | null; roleKey?: string | null }): T {
+  if (!esExterna(quien)) return nav;
+  const esRh = String(quien.roleKey ?? '').trim().toLowerCase() === 'rh';
+  const quitar = new Set(esRh ? COMIDA_PROPIA : ASISTENCIA);
+  return {
+    ...nav,
+    webModuleIds: nav.webModuleIds.filter((m) => !quitar.has(m)),
+    moduleKeys: nav.moduleKeys.filter((m) => !quitar.has(m)),
+    hiddenModuleIds: [...new Set([...nav.hiddenModuleIds, ...quitar])].sort(),
+  };
+}

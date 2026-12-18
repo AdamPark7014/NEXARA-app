@@ -12,6 +12,7 @@ import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
 import { ALL_ROLES, ROLES_ENCARGADOS_DE_AREA, type RoleKey } from '../common/rbac/roles.v2.js';
 import { sinActividades } from '../common/platform-accounts.js';
+import { recortarExternas } from './navegacion-externas.js';
 import { deriveModuleKeysFromPaths } from './navigation-module-map.js';
 import { applyModuleAccessOverrides, parseModuleAccess } from './module-access-merge.js';
 import { ModulePolicyService } from '../common/tenant/module-policy.service.js';
@@ -121,6 +122,8 @@ export class MeService {
       recortada.moduleKeys = recortada.moduleKeys.filter((m) => !quitar.has(m));
       recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...quitar])].sort();
     }
+    // Externas (Tere, Liz): sin comida propia; Liz tampoco ve Asistencias (17-12-2026).
+    Object.assign(recortada, recortarExternas(recortada, { email: profile?.email, roleKey: roleKeyRaw }));
     // Solo lo que puede leer: un módulo cuya lista respondería 403 no sale en el menú (07-12, Luis y Gastos).
     {
       const puesto = await this.prisma.user
