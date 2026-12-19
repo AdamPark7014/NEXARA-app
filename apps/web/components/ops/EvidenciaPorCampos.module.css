@@ -265,3 +265,15 @@
     min-height: 200px;
   }
 }
+
+/* Teléfono: los botones de la cabecera bajan a su renglón y caben enteros (capataz 19-12). */
+@media (max-width: 767px) {
+  .cabezaAcciones {
+    width: 100%;
+  }
+  .cabezaAcciones > * {
+    flex: 1 1 auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

@@ -104,6 +104,8 @@ export type RecordPageProps = {
   asideTop?: ReactNode;
   /** Nombre del panel derecho para el lector de pantalla. */
   asideLabel?: string;
+  /** En tableta y teléfono la columna lateral va arriba (p. ej. la tarjeta de Tiempo de una actividad). */
+  asideFirst?: boolean;
   className?: string;
   style?: CSSProperties;
 };
@@ -155,6 +157,7 @@ export function RecordPage({
   aside,
   asideTop,
   asideLabel = "Datos clave",
+  asideFirst = false,
   className,
   style,
 }: RecordPageProps) {
@@ -233,7 +236,7 @@ export function RecordPage({
     <div className={[s.page, className].filter(Boolean).join(" ")} style={style}>
       {breadcrumbs ? <Crumbs breadcrumbs={breadcrumbs} /> : null}
       {cabecera}
-      <div className={s.layout} data-aside={hayAside ? undefined : "false"}>
+      <div className={s.layout} data-aside={hayAside ? undefined : "false"} data-aside-first={asideFirst || undefined}>
         <section className={s.main}>
           {tabs ? <div className={s.mainTabs}>{tabs}</div> : null}
           <div className={s.mainBody}>{children}</div>

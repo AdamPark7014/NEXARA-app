@@ -68,6 +68,26 @@ type Ctx = {
 
 const ActivityDetailContext = createContext<Ctx | null>(null);
 
+/** «INSTALACION» → «Instalación»: el tipo viejo llega en mayúsculas y sin acentos. */
+const TIPOS_LEGIBLES: Record<string, string> = {
+  INSTALACION: "Instalación",
+  MANTENIMIENTO: "Mantenimiento",
+  PREVENTIVO: "Preventivo",
+  CORRECTIVO: "Correctivo",
+  LEVANTAMIENTO: "Levantamiento",
+  SOPORTE: "Soporte",
+  GARANTIA: "Garantía",
+  REVISION: "Revisión",
+  CONFIGURACION: "Configuración",
+  CAPACITACION: "Capacitación",
+};
+function tipoLegible(valor: string | null | undefined): string | null {
+  const v = String(valor ?? "").trim();
+  if (!v) return null;
+  const clave = v.toUpperCase();
+  if (TIPOS_LEGIBLES[clave]) return TIPOS_LEGIBLES[clave];
+  return v === clave ? v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ") : v;
+}
 export function useActivityDetail() {
   const ctx = useContext(ActivityDetailContext);
   if (!ctx) throw new Error("useActivityDetail debe usarse dentro de ActivityDetailShell");
@@ -460,9 +480,11 @@ export default function ActivityDetailShell({
     if (value == null || value === "" || value === "—") return;
     facts.push({ label, value, hint });
   };
-  push(
+  // Datos clave sin repetir (capataz 19-12): en Core el cliente, el responsable, las fechas de cada paso y el tiempo
+  // ya están en la cabecera, en los pasos, en el resumen y en la tarjeta de Tiempo.
+  if (!core) push(
     "Cliente",
-    activity.client?.id && !core ? (
+    activity.client?.id ? (
       <CrossPanelLink
         className={s.factLink}
         href={
@@ -482,7 +504,7 @@ export default function ActivityDetailShell({
     push("La reparte", coordinan.join(" → ") || activity.responsable?.nombre);
     push("La hace", ejecutores.length ? ejecutores.join(", ") : "Por asignar");
   } else {
-    push("Responsable", activity.responsable?.nombre);
+    if (!core) push("Responsable", activity.responsable?.nombre);
     if (ejecutores.length > 1) push("Equipo", ejecutores.join(", "));
   }
   push("Encargo", chargeLabel(activity.assignmentCharge));
@@ -494,7 +516,7 @@ export default function ActivityDetailShell({
       : undefined,
   );
   const estandar = resumenEstandar(estandarDeRegistro(activity as unknown as Record<string, unknown>), (m) => formatoMinutos(m) ?? `${m} min`);
-  push("Tiempo estándar", estandar?.valor, estandar?.detalle ?? undefined);
+  if (!core) push("Tiempo estándar", estandar?.valor, estandar?.detalle ?? undefined);
   push(
     "Proyecto",
     activity.project?.id && core ? (
@@ -505,15 +527,16 @@ export default function ActivityDetailShell({
       <Link href={`/ops/projects/${activity.project.id}`} className={s.factLink}>
         {activity.project.title} →
       </Link>
-    ) : (
+    ) : core ? null : (
       "Sin proyecto operativo"
     ),
   );
-  push("Tipo", activity.ticketTypeCustom || activity.ticketType);
-  push("Tipo de trabajo", workTypeLabel(activity.workType));
+  push("Tipo", activity.ticketTypeCustom || tipoLegible(activity.ticketType));
+  // Con tipo por área («Instalación») el tipo de trabajo viejo («Incidencia / servicio») contradice: se omite.
+  if (!core || !activity.ticketType) push("Tipo de trabajo", workTypeLabel(activity.workType));
   push("Creador", activity.creador?.nombre);
-  push("Asignación", activity.fechaAsignacion ? formatDateTime(activity.fechaAsignacion) : null);
-  push("Inicio", activity.fechaInicio ? formatDateTime(activity.fechaInicio) : null);
+  if (!core) push("Asignación", activity.fechaAsignacion ? formatDateTime(activity.fechaAsignacion) : null);
+  if (!core) push("Inicio", activity.fechaInicio ? formatDateTime(activity.fechaInicio) : null);
   if (activity.periodo) {
     push(
       activity.projectMilestone ? `Periodo · ${activity.projectMilestone.name}` : "Periodo",
@@ -529,7 +552,7 @@ export default function ActivityDetailShell({
   push("Llegada al sitio", llegada ? <span className={s.factOk}>{llegada}</span> : null);
   // Con hora: desde el 29-10 la entrega puede ser a una hora («a más tardar»), no solo el día.
   push("Entrega esperada", activity.fechaEntregaEsperada ? formatDateTime(activity.fechaEntregaEsperada) : null);
-  push("Finalización", activity.fechaFinalizacion ? formatDateTime(activity.fechaFinalizacion) : null);
+  if (!core) push("Finalización", activity.fechaFinalizacion ? formatDateTime(activity.fechaFinalizacion) : null);
   // El tiempo (plan contra real y el tope) vive en su tarjeta, arriba de estos datos.
 
   const kind = String(activity.coreKind ?? "").toLowerCase() === "obra" ? "obra" : undefined;
@@ -574,6 +597,7 @@ export default function ActivityDetailShell({
           primaryAction={primario}
           steps={pasosDeActividad(activity)}
           tabs={<RouteTabs items={tabs} ariaLabel="Secciones de la actividad" />}
+          asideFirst
           facts={facts}
           factsTitle="Datos clave"
           asideTop={

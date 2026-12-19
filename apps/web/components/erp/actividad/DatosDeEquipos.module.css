@@ -58,3 +58,46 @@
   color: var(--ui-text-muted, inherit);
   font-size: var(--ui-text-sm, 0.875rem);
 }
+
+/* Solo lectura: tabla compacta, una fila por unidad. */
+.tablaWrap {
+  overflow-x: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla th,
+.tabla td {
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ui-border-subtle);
+}
+
+.tabla thead th {
+  font-size: 12px;
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg-3);
+  background: var(--ui-surface-2);
+}
+
+.tabla tbody th {
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+}
+
+.tabla tbody tr:last-child th,
+.tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vacia {
+  color: var(--ui-fg-3);
+}

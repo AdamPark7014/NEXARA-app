@@ -70,6 +70,35 @@ export default function DatosDeEquipos({ activityId, puedeLlenar }: { activityId
               <h3 className={s.titulo}>
                 {e.nombre} <span>× {e.cantidad}</span>
               </h3>
+              {!puedeLlenar ? (
+                // Solo lectura: una tabla (una fila por unidad) se lee de un vistazo y no repite etiquetas (capataz 19-12).
+                <div className={s.tablaWrap}>
+                  <table className={s.tabla}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Unidad</th>
+                        {e.campos.map((c) => (
+                          <th key={c.clave} scope="col">
+                            {c.etiqueta}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filas.map((f, i) => (
+                        <tr key={i}>
+                          <th scope="row">{nombres[i]}</th>
+                          {e.campos.map((c) => (
+                            <td key={c.clave} className={f[c.clave] ? undefined : s.vacia}>
+                              {f[c.clave] || "—"}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
               <div className={s.unidades}>
                 {filas.map((f, i) => (
                   <fieldset key={i} className={s.unidad}>
@@ -100,6 +129,7 @@ export default function DatosDeEquipos({ activityId, puedeLlenar }: { activityId
                   </fieldset>
                 ))}
               </div>
+              )}
               {puedeLlenar ? (
                 <div className={s.acciones}>
                   {aviso[e.id] ? <span role="status">{aviso[e.id]}</span> : null}

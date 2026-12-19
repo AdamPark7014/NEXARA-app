@@ -616,27 +616,29 @@ export default function ActivityDetailPage() {
 
       {token ? <CotizacionAbiertaTarjeta activityId={activity.id} token={token} /> : null}
 
-      <details className={s.masDetalle}>
-        <summary>Más detalle</summary>
-        <div className={s.masDetalleCuerpo}>
-          {!editing && (activity.descripcion || activity.indicaciones) ? (
-            <RecordSection title="Qué hay que hacer">
-              <div className={s.textos}>
-                {activity.descripcion ? (
-                  <div>
-                    <h3 className={s.textoT}>Descripción</h3>
-                    <p className={s.texto}>{activity.descripcion}</p>
-                  </div>
-                ) : null}
-                {activity.indicaciones ? (
-                  <div>
-                    <h3 className={s.textoT}>Indicaciones</h3>
-                    <p className={s.texto}>{activity.indicaciones}</p>
-                  </div>
-                ) : null}
+      {/* Qué hay que hacer va a la vista: es lo primero que busca quien abre la ficha (capataz 19-12). */}
+      {!editing && (activity.descripcion || activity.indicaciones) ? (
+        <RecordSection title="Qué hay que hacer">
+          <div className={s.textos}>
+            {activity.descripcion ? (
+              <div>
+                <h3 className={s.textoT}>Descripción</h3>
+                <p className={s.texto}>{activity.descripcion}</p>
               </div>
-            </RecordSection>
-          ) : null}
+            ) : null}
+            {activity.indicaciones ? (
+              <div>
+                <h3 className={s.textoT}>Indicaciones</h3>
+                <p className={s.texto}>{activity.indicaciones}</p>
+              </div>
+            ) : null}
+          </div>
+        </RecordSection>
+      ) : null}
+
+      <details className={s.masDetalle}>
+        <summary>Documentos y cotización</summary>
+        <div className={s.masDetalleCuerpo}>
 
           {/* Cotización ligada en cualquier tipo; el componente se oculta solo si no hay nada que ver ni hacer. */}
           <CotizacionDeActividad

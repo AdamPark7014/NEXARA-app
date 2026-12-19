@@ -661,6 +661,10 @@ button.slot:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-s4);
   }
+  /* Lo que se viene a ver (el tiempo de una actividad) no queda al fondo de la página en el teléfono. */
+  .layout[data-aside-first] .aside {
+    order: -1;
+  }
 }
 
 @media (max-width: 767px) {
@@ -711,8 +715,12 @@ button.slot:hover:not(:disabled) {
   .mainBody {
     padding: 16px 12px;
   }
+  /* Dos por renglón y cuadradas: una por renglón en 4:3 llenaba la pantalla de cuadros vacíos (capataz 19-12). */
   .gallery {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .slot {
+    aspect-ratio: 1;
   }
   .facts {
     grid-template-columns: minmax(84px, 100px) minmax(0, 1fr);

@@ -209,11 +209,10 @@ export default function ActivityIssuesPanel({
           )}
         </div>
 
-        <p className={s.ayuda}>
-          Lo que impidió o retrasó el trabajo. Tipificarlo permite contar: si
-          &ldquo;faltó material&rdquo; encabeza la lista del mes, el problema está en almacén,
-          no en campo.
-        </p>
+        {/* La ayuda solo al registrar: leída siempre es relleno (capataz 19-12). */}
+        {abriendoIncidencia ? (
+          <p className={s.ayuda}>Lo que impidió o retrasó el trabajo. Elige el tipo: así se cuenta qué falla más cada mes.</p>
+        ) : null}
 
         {abriendoIncidencia && (
           <div className={s.alta}>
@@ -344,10 +343,9 @@ export default function ActivityIssuesPanel({
           )}
         </div>
 
-        <p className={s.ayuda}>
-          Lo que hay que cambiar y el técnico ve en sitio. Al enlazarse con una
-          cotización, llega a Ventas en vez de quedarse en el reporte.
-        </p>
+        {abriendoRec ? (
+          <p className={s.ayuda}>Lo que conviene cambiar en el sitio. Ligada a una cotización, llega a Ventas.</p>
+        ) : null}
 
         {abriendoRec && (
           <div className={s.alta}>
