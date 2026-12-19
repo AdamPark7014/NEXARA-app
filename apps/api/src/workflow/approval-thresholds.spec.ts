@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import {
+  MARGEN_MINIMO_POR_OMISION,
   margenBajo,
   margenDeCotizacion,
   mensajeDeAutorizacion,
@@ -10,19 +11,21 @@ import {
 import { ApprovalThresholdService } from './approval-thresholds.service.js';
 
 describe('parsearUmbrales', () => {
-  it('sin valor, JSON roto o forma equivocada = sin topes', () => {
-    expect(parsearUmbrales(null)).toEqual({});
-    expect(parsearUmbrales('')).toEqual({});
-    expect(parsearUmbrales('{no')).toEqual({});
-    expect(parsearUmbrales('[1]')).toEqual({});
+  it('sin valor, JSON roto o forma equivocada = sin topes, solo el margen mínimo de omisión', () => {
+    const soloMargen = { margenMinimoCotizacion: MARGEN_MINIMO_POR_OMISION };
+    expect(MARGEN_MINIMO_POR_OMISION).toBe(10);
+    expect(parsearUmbrales(null)).toEqual(soloMargen);
+    expect(parsearUmbrales('')).toEqual(soloMargen);
+    expect(parsearUmbrales('{no')).toEqual(soloMargen);
+    expect(parsearUmbrales('[1]')).toEqual(soloMargen);
   });
 
   it('lee `desde` y también el número suelto; ignora tipos desconocidos, ceros, negativos y textos', () => {
     expect(
       parsearUmbrales('{"COTIZACION":{"desde":250000},"PURCHASE_ORDER":25000,"EXPENSE":10,"X":{"desde":1}}'),
-    ).toEqual({ COTIZACION: { desde: 250000 }, PURCHASE_ORDER: { desde: 25000 } });
-    expect(parsearUmbrales('{"COTIZACION":{"desde":0},"PURCHASE_ORDER":{"desde":"mucho"}}')).toEqual({});
-    expect(parsearUmbrales('{"COTIZACION":{"desde":-5}}')).toEqual({});
+    ).toEqual({ COTIZACION: { desde: 250000 }, PURCHASE_ORDER: { desde: 25000 }, margenMinimoCotizacion: 10 });
+    expect(parsearUmbrales('{"COTIZACION":{"desde":0},"PURCHASE_ORDER":{"desde":"mucho"}}')).toEqual({ margenMinimoCotizacion: 10 });
+    expect(parsearUmbrales('{"COTIZACION":{"desde":-5}}')).toEqual({ margenMinimoCotizacion: 10 });
   });
 });
 
@@ -175,7 +178,23 @@ describe('margen mínimo de cotizaciones (decisión 2, 18-12-2026)', () => {
       margenMinimoCotizacion: 20,
     });
     expect(parsearUmbrales('{"COTIZACION":{"margenMinimo":20}}')).toEqual({ margenMinimoCotizacion: 20 });
-    expect(parsearUmbrales('{"COTIZACION":{"margenMinimo":"x"}}')).toEqual({});
+    expect(parsearUmbrales('{"COTIZACION":{"margenMinimo":"x"}}')).toEqual({ margenMinimoCotizacion: 10 });
+  });
+
+  it('sin margenMinimo rige el 10 % de Adam; con 0 se apaga a propósito', () => {
+    expect(parsearUmbrales('{"COTIZACION":{"desde":232000}}')).toEqual({ COTIZACION: { desde: 232000 }, margenMinimoCotizacion: 10 });
+    expect(parsearUmbrales('{"COTIZACION":{"desde":232000,"margenMinimo":0}}')).toEqual({ COTIZACION: { desde: 232000 } });
+  });
+
+  it('el margen puede ir por partida o general (Adam, 18-12-2026)', () => {
+    // Solo margen general del 10 %, sin costos: 10 %.
+    expect(margenDeCotizacion([{ unitPrice: 100 }, { unitPrice: 50, qty: 2 }], 10)).toEqual({ capturado: true, porcentaje: 10 });
+    // Margen propio por partida sin costo: 25 % y 5 % sobre ventas iguales → costo 80 + 95.24 → 14.13 %.
+    expect(margenDeCotizacion([{ unitPrice: 100, marginPercent: 25 }, { unitPrice: 100, marginPercent: 5 }], null).porcentaje).toBe(14.13);
+    // Una partida al 5 % con costo y margen general del 10 % encima: 15.5 %.
+    expect(margenDeCotizacion([{ unitPrice: 105, unitCost: 100 }], 10).porcentaje).toBe(15.5);
+    // Partida sin costo ni margen propio y sin margen general: no se puede medir.
+    expect(margenDeCotizacion([{ unitPrice: 100, unitCost: 80 }, { unitPrice: 50 }], null).porcentaje).toBeNull();
   });
 
   it('mide el margen sobre el costo, con descuento y margen general, sin IVA', () => {

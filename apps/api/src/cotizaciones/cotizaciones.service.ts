@@ -1604,7 +1604,7 @@ export class CotizacionesService {
       throw new BadRequestException('Elige o crea el cliente antes de enviar la cotización.');
     }
     await this.exigirDestinoParaSalir({ id, destino: quote.destino, companyId: quote.companyId });
-    // Margen (decisión 2, 18-12-2026): con mínimo fijado por la empresa, sin margen capturado no sale y debajo del
+    // Margen (decisión 2, 18-12-2026; Adam fijó 10 % por partida o general): sin margen capturado no sale y debajo del
     // mínimo pide la firma de dirección, igual que el tope por monto.
     const margen = margenDeCotizacion(quote.items ?? [], quote.marginPercent);
     const umbrales = await this.aprobacionPorMonto?.umbrales(quote.companyId);

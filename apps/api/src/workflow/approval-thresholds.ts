@@ -5,7 +5,7 @@
  * Para que el CEO solo revise lo que de verdad le toca, cada empresa puede fijar desde qué monto se
  * necesita la autorización de dirección. Se guarda como `SystemSetting` con `companyId`
  * (`approvals.thresholds`, JSON `{"COTIZACION":{"desde":250000},"PURCHASE_ORDER":{"desde":25000}}`).
- * **Sin configurar no cambia nada.**
+ * **Sin configurar no hay tope por monto**; el margen mínimo de cotizaciones (10 %) sí rige siempre.
  *
  * Módulo puro (sin Nest ni Prisma): interpreta la política y decide si un monto necesita firma.
  */
@@ -20,7 +20,8 @@ export type UmbralesAprobacion = Partial<Record<TipoConTope, { desde: number }>>
   /**
    * Margen mínimo de una cotización, en % sobre el costo (20 = vender a costo × 1.20). Debajo de él sale solo con
    * la autorización de dirección, y sin margen capturado no sale (decisión 2 de «Cómo opera Nexara hoy»,
-   * 18-12-2026). Se guarda como `{"COTIZACION":{"margenMinimo":20}}`. Sin configurar no se exige.
+   * 18-12-2026). Adam lo fijó en 10 % (18-12-2026): rige aunque la empresa no lo configure. Se cambia con
+   * `{"COTIZACION":{"margenMinimo":15}}` y se apaga con `margenMinimo: 0`.
    */
   margenMinimoCotizacion?: number;
 };
@@ -37,16 +38,20 @@ export const ETIQUETA_TOPE: Record<TipoConTope, string> = {
   PURCHASE_ORDER: 'La orden de compra',
 };
 
+/** Margen mínimo de una cotización si la empresa no fijó otro (Adam, 18-12-2026: «10 por ciento por partida o general»). */
+export const MARGEN_MINIMO_POR_OMISION = 10;
+
 /** Valor guardado → umbrales sanos. Tolera JSON roto, tipos desconocidos, negativos y textos. */
 export function parsearUmbrales(raw: string | null | undefined): UmbralesAprobacion {
-  if (raw == null || String(raw).trim() === '') return {};
+  const porOmision: UmbralesAprobacion = { margenMinimoCotizacion: MARGEN_MINIMO_POR_OMISION };
+  if (raw == null || String(raw).trim() === '') return porOmision;
   let data: unknown;
   try {
     data = JSON.parse(String(raw));
   } catch {
-    return {};
+    return porOmision;
   }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return porOmision;
   const out: UmbralesAprobacion = {};
   for (const tipo of TIPOS_CON_TOPE) {
     const entrada = (data as Record<string, unknown>)[tipo];
@@ -54,9 +59,15 @@ export function parsearUmbrales(raw: string | null | undefined): UmbralesAprobac
     const desde = Number(crudo);
     if (Number.isFinite(desde) && desde > 0) out[tipo] = { desde };
   }
+  // Sin `margenMinimo` (o ilegible) rige el de omisión; `0` lo apaga a propósito.
   const cot = (data as Record<string, unknown>)['COTIZACION'];
-  const minimo = cot && typeof cot === 'object' ? Number((cot as Record<string, unknown>)['margenMinimo']) : NaN;
-  if (Number.isFinite(minimo) && minimo > 0 && minimo < 1000) out.margenMinimoCotizacion = minimo;
+  const crudoMin = cot && typeof cot === 'object' ? (cot as Record<string, unknown>)['margenMinimo'] : undefined;
+  const minimo = Number(crudoMin);
+  if (crudoMin != null && crudoMin !== '' && Number.isFinite(minimo) && minimo >= 0 && minimo < 1000) {
+    if (minimo > 0) out.margenMinimoCotizacion = minimo;
+  } else {
+    out.margenMinimoCotizacion = MARGEN_MINIMO_POR_OMISION;
+  }
   return out;
 }
 
@@ -98,11 +109,15 @@ const num = (v: unknown): number | null => {
 /**
  * Margen de la cotización sobre el costo, en % (venta sin IVA − costo) / costo.
  *
- *  · `capturado`: hay con qué saber el margen (margen general, margen de alguna partida o costo en todas).
- *  · `porcentaje`: solo si todas las partidas traen costo y el costo es mayor que cero; si no, `null` (no se
- *    juzga lo que no se puede medir).
- *
+ * Adam (18-12-2026): el margen puede ir «por partida o general», cualquiera de los dos. Cada partida se mide así:
+ *  · con costo, contra su costo (precio con descuento − costo);
+ *  · sin costo pero con margen propio, su costo se deduce del precio: precio / (1 + margen/100);
+ *  · sin costo ni margen propio, la cubre solo el margen general (si lo hay).
  * El margen general multiplica lo que pagan las partidas; el IVA no cuenta como ganancia.
+ *
+ *  · `capturado`: hay con qué saber el margen (margen general, margen de alguna partida o costo en todas).
+ *  · `porcentaje`: `null` si alguna partida no se puede medir (sin costo, sin margen propio y sin margen general)
+ *    o el costo total es cero: no se juzga lo que no se puede medir.
  */
 export function margenDeCotizacion(
   partidas: readonly PartidaParaMargen[],
@@ -112,14 +127,20 @@ export function margenDeCotizacion(
   const todasConCosto = partidas.length > 0 && partidas.every((p) => num(p.unitCost) != null);
   const algunaConMargen = partidas.some((p) => num(p.marginPercent) != null);
   const capturado = general != null || algunaConMargen || todasConCosto;
-  if (!todasConCosto) return { capturado, porcentaje: null };
+  if (!partidas.length) return { capturado, porcentaje: null };
   let venta = 0;
   let costo = 0;
   for (const p of partidas) {
     const qty = num(p.qty) ?? 1;
     const desc = Math.min(Math.max(num(p.discount) ?? 0, 0), 100);
-    venta += (num(p.unitPrice) ?? 0) * qty * (1 - desc / 100);
-    costo += (num(p.unitCost) ?? 0) * qty;
+    const ventaPartida = (num(p.unitPrice) ?? 0) * qty * (1 - desc / 100);
+    const costoUnitario = num(p.unitCost);
+    const margenPropio = num(p.marginPercent);
+    venta += ventaPartida;
+    if (costoUnitario != null) costo += costoUnitario * qty;
+    else if (margenPropio != null && margenPropio > -100) costo += ventaPartida / (1 + margenPropio / 100);
+    else if (general != null) costo += ventaPartida;
+    else return { capturado, porcentaje: null };
   }
   venta *= 1 + (general ?? 0) / 100;
   if (costo <= 0) return { capturado, porcentaje: null };
