@@ -290,6 +290,13 @@
   text-align: left;
 }
 
+/* `.table th` pone nowrap con más peso que `.nameCell`: los nombres largos se salían de la columna fija y
+   quedaban encima de los días (capataz 19-12). Aquí se parten en renglones. */
+.table .nameCell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .name {
   display: block;
   font-size: var(--ui-text-sm);

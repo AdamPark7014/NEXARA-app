@@ -113,7 +113,7 @@ export default function AnalisisNomina({ token, onIrControl }: { token: string; 
   }, [w]);
 
   if (error) return <div className={s.cargando}>{error}</div>;
-  if (!semanas || !w) return <div className={s.cargando}>Leyendo las últimas semanas…</div>;
+  if (!semanas || !w) return <div className={s.cargando}>Leyendo las últimas semanas</div>;
 
   const maximo = Math.max(...semanas.map((x) => x.total), 1);
   const cambio = previa && previa.total ? ((w.total - previa.total) / previa.total) * 100 : null;

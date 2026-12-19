@@ -1014,7 +1014,7 @@ function EmployeePaymentsContent() {
                   size="compact"
                   tone="neutral"
                   icon={<InsightsOutlinedIcon />}
-                  title="Calculando el resumen del periodo…"
+                  title="Calculando el resumen del periodo"
                 />
               </Card>
             )}

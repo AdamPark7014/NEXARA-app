@@ -797,6 +797,7 @@ function TablaEntradas({ dias, filas }: { dias: DiaSemanaControl[]; filas: FilaC
       className={s.scroller}
       role="region"
       tabIndex={0}
+      data-scroll-x
       aria-label="Entradas y salidas: tabla con desplazamiento horizontal"
     >
       <table className={s.table}>
@@ -922,7 +923,7 @@ function TablaNomina({ dias, filas, inicio, fin, verMontos, editable, ocupado, o
   const tot = totalesPorDia(filas, dias);
   const oculto = <span className={s.muted}>—</span>;
   return (
-    <div className={s.scroller} role="region" tabIndex={0} aria-label="Nómina de la semana: tabla con desplazamiento horizontal">
+    <div className={s.scroller} role="region" tabIndex={0} data-scroll-x aria-label="Nómina de la semana: tabla con desplazamiento horizontal">
       <table className={s.table}>
         <caption className="ui-sr-only">
           Nómina de la semana por persona: lugar de cada día, horas, sueldo, pago por hora, viáticos, extras, subtotal,
