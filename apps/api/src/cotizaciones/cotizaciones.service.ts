@@ -26,7 +26,7 @@ import {
   type ContextoChoque,
 } from '../common/edicion-simultanea/edicion-simultanea.js';
 import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
-import { margenDeCotizacion } from '../workflow/approval-thresholds.js';
+import { ENTITY_TYPE_DE_TOPE, margenDeCotizacion } from '../workflow/approval-thresholds.js';
 type PartidaMargen = Parameters<typeof margenDeCotizacion>[0][number];
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CotizacionStatus, Prisma } from '@prisma/client';
@@ -1161,6 +1161,27 @@ export class CotizacionesService {
       // de descuentos: así detectamos si el descuento previo (1%) ya rebasaba
       // los umbrales aunque el PATCH actual sólo cambió status/cliente/etc.
       finalItems = existing.items.map((it) => ({ discount: Number(it.discount) }));
+    }
+
+    // La firma de dirección por monto o margen vale para lo que se firmó (auditoría 19-12): si cambian las partidas,
+    // el total o el margen, se anula y al enviar se vuelve a pedir. Antes se firmaba chica y se mandaba grande.
+    const cambioDinero =
+      Boolean(dto.items) ||
+      Number(result.total) !== Number(existing.total) ||
+      String((result as { marginPercent?: unknown }).marginPercent ?? '') !== String(existing.marginPercent ?? '');
+    if (cambioDinero) {
+      await (this.db as { workflowInstance?: { updateMany: (a: unknown) => Promise<unknown> } }).workflowInstance
+        ?.updateMany({
+          where: {
+            companyId: result.companyId ?? existing.companyId ?? undefined,
+            entityType: ENTITY_TYPE_DE_TOPE.COTIZACION,
+            entityId: id,
+            isComplete: true,
+            isCancelled: false,
+          },
+          data: { isCancelled: true },
+        })
+        .catch(() => undefined);
     }
 
     const requesterId = updatedById ?? existing.createdById ?? undefined;
