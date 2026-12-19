@@ -70,9 +70,17 @@ describe('PanelGastosService.mio', () => {
 
     const r = await servicio.mio(7, 9);
 
-    expect(r.saldo).toEqual({ paraGastar: 500, porComprobar: 1, porRecibir: 300, porRecibirCuantos: 1, porAprobar: 120, porAprobarCuantos: 1 });
-    expect(r.porComprobar).toBe(500);
+    expect(r.saldo).toEqual({ paraGastar: 520, porComprobar: 2, porRecibir: 300, porRecibirCuantos: 1, porAprobar: 120, porAprobarCuantos: 1 });
+    expect(r.porComprobar).toBe(520); // el 4 entregó 400 y comprobó 380: le faltan 20
     expect(r.filas).toHaveLength(4);
     expect(r.vehiculo).toBeNull();
+  });
+  it('para gastar descuenta lo que ya comprobó con tickets', () => {
+    const s = saldoDelPersonal([
+      { etapa: 'POR_COMPROBAR', monto: 1000, comprobado: 500 },
+      { etapa: 'POR_COMPROBAR', monto: 470, comprobado: 180 },
+    ]);
+    expect(s.paraGastar).toBe(790);
+    expect(s.porComprobar).toBe(2);
   });
 });

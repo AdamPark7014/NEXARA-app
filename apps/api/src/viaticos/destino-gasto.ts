@@ -84,15 +84,29 @@ export function limpiarDestino(e: DestinoEntrada): DestinoLimpio | null {
 /** Etapa del viático para el panel de Liz, en el orden en que ella lo trabaja. */
 export type EtapaViatico = 'POR_APROBAR' | 'POR_PAGAR' | 'POR_COMPROBAR' | 'CERRADO' | 'RECHAZADO';
 
+/**
+ * Un viático pagado sigue «por comprobar» hasta que los tickets cubren lo entregado. Adam, 18-12-2026: a Antonio le
+ * dieron 1,000 y subió 500 de gasolina; el primer ticket lo cerraba y Liz veía «Por comprobar 0».
+ */
 export function etapaDe(v: {
   estatus: string;
   montoComprobado?: unknown;
+  montoAprobado?: unknown;
+  montoSolicitado?: unknown;
 }): EtapaViatico {
   if (v.estatus === 'Rechazado') return 'RECHAZADO';
   if (v.estatus === 'Pendiente') return 'POR_APROBAR';
   if (v.estatus === 'Aprobado') return 'POR_PAGAR';
-  if (v.estatus === 'Pagado') return v.montoComprobado == null ? 'POR_COMPROBAR' : 'CERRADO';
+  if (v.estatus === 'Pagado') return faltaPorComprobar(v) > 0 ? 'POR_COMPROBAR' : 'CERRADO';
   return 'CERRADO';
+}
+
+/** Lo entregado que aún no se comprueba, en pesos (nunca negativo). Sin monto conocido, lo comprobado lo cierra. */
+export function faltaPorComprobar(v: { montoComprobado?: unknown; montoAprobado?: unknown; montoSolicitado?: unknown }): number {
+  const cent = (x: unknown) => Math.round((Number(x) || 0) * 100);
+  const entregado = cent(v.montoAprobado ?? v.montoSolicitado);
+  if (v.montoComprobado == null) return entregado > 0 ? entregado / 100 : 0.01;
+  return Math.max(0, entregado - cent(v.montoComprobado)) / 100;
 }
 
 /** Lo que el personal ve de sus viáticos: cuánto trae para gastar y qué sigue en trámite. */
@@ -113,9 +127,14 @@ export type SaldoViaticos = {
  * Adam, 13-12-2026: «ahí les aparece cuánto tienen para gastar. Si no tienen para gastar, pues van y lo ponen y se les
  * aprueba». Se suma en centavos enteros para que el total cuadre con lo que ve Liz.
  */
-export function saldoDelPersonal(filas: Array<{ etapa: EtapaViatico; monto: number }>): SaldoViaticos {
+export function saldoDelPersonal(
+  filas: Array<{ etapa: EtapaViatico; monto: number; comprobado?: number | null }>,
+): SaldoViaticos {
+  // Para gastar: lo entregado menos lo que ya comprobó con tickets.
+  const resto = (f: { etapa: EtapaViatico; monto: number; comprobado?: number | null }) =>
+    f.etapa === 'POR_COMPROBAR' ? Math.max(0, Number(f.monto) || 0) - (Number(f.comprobado) || 0) : Number(f.monto) || 0;
   const centavos = (etapa: EtapaViatico) =>
-    filas.filter((f) => f.etapa === etapa).reduce((s, f) => s + Math.round((Number(f.monto) || 0) * 100), 0);
+    filas.filter((f) => f.etapa === etapa).reduce((s, f) => s + Math.max(0, Math.round(resto(f) * 100)), 0);
   const cuantos = (etapa: EtapaViatico) => filas.filter((f) => f.etapa === etapa).length;
   return {
     paraGastar: centavos('POR_COMPROBAR') / 100,

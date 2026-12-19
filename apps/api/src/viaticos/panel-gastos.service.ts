@@ -185,7 +185,7 @@ export class PanelGastosService {
     const filas = rows.map((r) => this.fila(r));
     const porComprobar = filas
       .filter((f) => f.etapa === 'POR_COMPROBAR')
-      .reduce((s, f) => num(s + f.monto), 0);
+      .reduce((s, f) => num(s + Math.max(0, f.monto - (f.comprobado ?? 0))), 0);
     return { porComprobar, saldo: saldoDelPersonal(filas), filas, vehiculo: prestamo ?? null };
   }
 

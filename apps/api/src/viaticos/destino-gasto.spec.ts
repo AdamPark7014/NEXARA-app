@@ -35,6 +35,11 @@ describe('destino de viáticos y vehículos (paquete G)', () => {
     expect(etapaDe({ estatus: 'Aprobado' })).toBe('POR_PAGAR');
     expect(etapaDe({ estatus: 'Pagado', montoComprobado: null })).toBe('POR_COMPROBAR');
     expect(etapaDe({ estatus: 'Pagado', montoComprobado: '900' })).toBe('CERRADO');
+    // Comprobó una parte de lo entregado: sigue por comprobar; al cubrirlo todo se cierra.
+    expect(etapaDe({ estatus: 'Pagado', montoAprobado: '1000', montoComprobado: '500' })).toBe('POR_COMPROBAR');
+    expect(etapaDe({ estatus: 'Pagado', montoAprobado: '470', montoSolicitado: '470', montoComprobado: '180' })).toBe('POR_COMPROBAR');
+    expect(etapaDe({ estatus: 'Pagado', montoAprobado: '1000', montoComprobado: '1000' })).toBe('CERRADO');
+    expect(etapaDe({ estatus: 'Pagado', montoSolicitado: '300', montoComprobado: '320' })).toBe('CERRADO');
     expect(etapaDe({ estatus: 'Rechazado' })).toBe('RECHAZADO');
   });
 
