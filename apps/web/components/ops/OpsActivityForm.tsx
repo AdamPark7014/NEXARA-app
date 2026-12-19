@@ -165,6 +165,8 @@ type Props = {
   tituloInicial?: string;
   /** El tipo lleva equipos (instalación, preventivo, levantamiento…): sale el buscador del catálogo. */
   pideEquipos?: boolean;
+  /** Dónde se hace el tipo: de escritorio no se piden 2–8 fotos (basta un archivo o una foto). */
+  lugarTipo?: "escritorio" | "campo";
   /**
    * La página que lo contiene ya tiene su lista de pendientes (Asignar): el formulario le pasa los suyos
    * y no pinta una segunda lista al lado.
@@ -214,6 +216,7 @@ export default function OpsActivityForm({
   tipoClave,
   tituloInicial,
   pideEquipos = false,
+  lugarTipo,
   onPendientes,
   assignmentCharge,
   evidencePhotoRequired = 4,
@@ -2128,7 +2131,13 @@ export default function OpsActivityForm({
             }
           >
             <div className={s.cuerpo}>
-              {isCore ? (
+              {isCore && (lugarTipo === "escritorio" || tipoClave?.endsWith(".traslado")) ? (
+                <p className={s.etiqueta}>
+                  {lugarTipo === "escritorio"
+                    ? "Evidencia: basta el archivo de lo que hizo (PDF, Excel, Word) o una foto."
+                    : "Evidencia: foto de salida y de llegada."}
+                </p>
+              ) : isCore ? (
                 <div role="group" aria-label="Fotos de evidencia por persona" className={s.fotos}>
                   <span className={s.etiqueta}>Fotos de evidencia por persona</span>
                   <span className={s.contador}>

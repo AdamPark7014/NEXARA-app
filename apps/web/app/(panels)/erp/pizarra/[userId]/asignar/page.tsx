@@ -977,6 +977,7 @@ export default function AsignarActividadPage() {
                     tipoClave={tipo?.clave}
                     tituloInicial={tipo?.titulo ?? undefined}
                     pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
+                    lugarTipo={tipo?.lugar}
                     onPendientes={setPendientesForm}
                     assignmentCharge={effectiveCharge ?? undefined}
                     initialResponsableId={userId}

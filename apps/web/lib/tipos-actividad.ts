@@ -20,6 +20,8 @@ export type TipoActividad = {
   titulo: string | null;
   pide: PideTipo[];
   cierre: string;
+  /** De escritorio la evidencia es un archivo o una foto; de campo, fotos con ubicación. */
+  lugar?: "escritorio" | "campo";
 };
 
 export type AreaActividad = { clave: AreaClave; nombre: string; ayuda: string };

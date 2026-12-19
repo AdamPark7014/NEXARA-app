@@ -206,6 +206,7 @@ export default function AutoAsignarmePage() {
               tipoClave={tipo?.clave}
               tituloInicial={tipo?.titulo ?? undefined}
               pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
+              lugarTipo={tipo?.lugar}
               onCancel={back}
               onSuccess={(id) => router.push(`/erp/pizarra?vista=mias&nueva=${id}`)}
               onDeshecho={() => router.push("/erp/pizarra?vista=mias")}
