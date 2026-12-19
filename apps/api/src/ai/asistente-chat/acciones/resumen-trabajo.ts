@@ -203,10 +203,24 @@ export function fraseDeTipos(filas: ActividadResumen[]): string {
   return listaHumana(dichos);
 }
 
+const PALABRAS_COMUNES = new Set(['DE', 'DEL', 'LA', 'LAS', 'EL', 'LOS', 'EN', 'Y', 'O', 'A', 'AL', 'PARA', 'CON', 'POR', 'UN', 'UNA', 'SU', 'SUS', 'QUE', 'SIN', 'SOLO', 'HOY', 'MAS', 'ENTRE']);
+
+/** Un título escrito todo en mayúsculas se pasa a oración; las siglas cortas (CCTV, IPADE) se quedan. */
+export function sinGritos(t: string): string {
+  const letras = t.replace(/[^\p{L}]/gu, '');
+  const mayus = t.replace(/[^\p{Lu}]/gu, '');
+  if (letras.length < 12 || mayus.length / letras.length < 0.8) return t;
+  const bajo = t
+    .split(' ')
+    .map((w) => (w.length > 1 && w.length <= 5 && /^\p{Lu}+$/u.test(w) && !PALABRAS_COMUNES.has(w) ? w : w.toLowerCase()))
+    .join(' ');
+  return bajo.charAt(0).toUpperCase() + bajo.slice(1);
+}
+
 /** Títulos en prosa, entre comillas: «Instalación caseta norte», «Cableado piso 3» y… */
 function titulosEnProsa(filas: ActividadResumen[], tope: number): string {
   const limpios = filas.slice(0, tope).map((a) => {
-    const t = a.titulo.replace(/\s+/g, ' ').trim();
+    const t = sinGritos(a.titulo.replace(/\s+/g, ' ').trim());
     return `«${t.length > 70 ? `${t.slice(0, 67).trimEnd()}…` : t}»`;
   });
   return listaHumana(limpios);
@@ -231,7 +245,11 @@ export function parrafoPorReglas(tema: string, periodo: string, c: Cifras, logro
     frases.push(`${arranque} todavía no hay trabajos cerrados.`);
   }
   if (c.curso) {
-    const tarde = c.vencidas ? `, ${c.vencidas === 1 ? 'uno ya pasó' : `${c.vencidas} ya pasaron`} su fecha límite` : '';
+    const tarde = !c.vencidas
+      ? ''
+      : c.vencidas === c.curso && c.curso > 1
+        ? ' y todos ya pasaron su fecha límite'
+        : `, ${c.vencidas === 1 ? 'uno ya pasó' : `${c.vencidas} ya pasaron`} su fecha límite`;
     frases.push(`${c.curso === 1 ? 'Queda 1 en marcha' : `Quedan ${c.curso} en marcha`}${tarde}.`);
   }
   return frases.join(' ');

@@ -12,6 +12,7 @@ import {
   nombreArchivo,
   parrafoPorReglas,
   plural,
+  sinGritos,
   type ActividadResumen,
   type Logros,
 } from './resumen-trabajo.js';
@@ -79,6 +80,8 @@ describe('Nexi: cuerpo del informe', () => {
     expect(arranqueDe('todo el historial')).toBe('Desde que hay registro');
     expect(metrosDe([{ metros: 120 }, { metros: '80' }, { ruta: 'x' }])).toBe(200);
     expect(metrosDe(null)).toBe(0);
+    expect(sinGritos('ELABORACION DE PLANEACION PARA CCTV DE IPADE')).toBe('Elaboracion de planeacion para CCTV de IPADE');
+    expect(sinGritos('Junta IPADE')).toBe('Junta IPADE');
   });
 
   it('el párrafo por reglas se lee como relato y no inventa nada', () => {
