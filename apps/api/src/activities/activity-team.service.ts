@@ -1,3 +1,5 @@
+import { tipoTrasMover } from './tipos-actividad.js';
+import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -474,7 +476,10 @@ export class ActivityTeamService {
     const enCadena = puedeLigar(actor, chain);
     const antes = await this.prisma.activity.findFirst({
       where: { id: activityId, deletedAt: null, ...companyWhere(tenantId) },
-      select: { coreKind: true, cotizacionId: true, cctvDisenoId: true, projectId: true },
+      select: {
+        coreKind: true, cotizacionId: true, cctvDisenoId: true, projectId: true,
+        clientId: true, clienteFinalId: true, tipoClave: true, titulo: true, ticketType: true, ticketTypeCustom: true,
+      },
     });
     if (!antes) throw new NotFoundException('Actividad no encontrada');
     const projectId = Number(pedido?.projectId) || 0;
@@ -505,9 +510,14 @@ export class ActivityTeamService {
       comercial = await this.clienteFinalDelPadron(salesClientId, actor, tenantId);
     }
     const cambio = planDondeVive(pedido, antes, { proyecto, cliente, comercial });
+    // El mismo trabajo en su área nueva: una compra que pasa a un proyecto ya no se rige como interna.
+    const tipo = tipoTrasMover(
+      { ...antes, clienteDeServicio: antes.clientId && !antes.projectId ? await clienteEsDeServicio(this.prisma, antes.clientId, tenantId) : null },
+      { ...antes, ...cambio, tipoClave: null, clienteDeServicio: pedido?.destino === 'SERVICIO' ? true : cambio.clientId ? false : null },
+    );
     return this.prisma.activity.update({
       where: { id: activityId },
-      data: cambio,
+      data: { ...cambio, tipoClave: tipo.clave },
       select: { id: true, projectId: true, clientId: true, clienteFinalId: true, coreKind: true },
     });
   }

@@ -298,7 +298,7 @@ describe('ligar la actividad a un proyecto, servicio o ninguno (Adam, 17-12-2026
     expect(buscado.where).toMatchObject({ id: 50, companyId: 7, deletedAt: null });
     const { data, where } = (prisma.activity.update as jest.Mock).mock.calls[0][0];
     expect(where).toEqual({ id: 10 });
-    expect(data).toEqual({ projectId: 50, clientId: 40, clienteFinalId: null, coreKind: 'proyecto' });
+    expect(data).toEqual({ projectId: 50, clientId: 40, clienteFinalId: null, coreKind: 'proyecto', tipoClave: expect.stringMatching(/^proyectos\./) });
   });
 
   it('un proyecto de otra empresa se contesta como si no existiera', async () => {

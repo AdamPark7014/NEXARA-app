@@ -33,7 +33,7 @@ describe('modelo único de actividades (Adam, 18-12-2026)', () => {
     expect(tipoDeActividad({ clienteFinalId: 2, coreKind: 'comercial', titulo: 'Cotización de tóner' })?.clave).toBe('comercial.cotizacion');
     expect(tipoDeActividad({ coreKind: 'tarea', titulo: 'Traslado a Bodega' })?.clave).toBe('operativo.traslado');
     expect(tipoDeActividad({ coreKind: 'administrativa', titulo: 'Facturas' })?.clave).toBe('operativo.oficina');
-    expect(tipoDeActividad({ coreKind: 'tarea', titulo: 'Algo raro' })).toBeNull();
+    expect(tipoDeActividad({ coreKind: 'tarea', titulo: 'Algo raro' }).clave).toBe('operativo.oficina');
   });
 });
 

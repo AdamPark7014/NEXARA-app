@@ -53,10 +53,15 @@ export const AYUDA_AREA: Record<AreaClave, string> = {
   operativo: 'Interno, sin cliente: oficina, compras, trámites y traslados.',
 };
 
-/** Lo que se hace en la computadora: cotizar, planos, oficina, compras, trámites y juntas. */
+/**
+ * Lo que se hace en la computadora: cotizar, planos, reportes, oficina, compras, trámites, juntas y soporte remoto.
+ * Medido con las 1,129 actividades reales de producción (19-12-2026): todo lo demás se hace en sitio y pide fotos.
+ */
 const DE_ESCRITORIO = new Set([
-  'proyectos.cotizacion', 'proyectos.planos', 'servicios.cotizacion', 'comercial.cotizacion',
-  'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion',
+  'proyectos.cotizacion', 'proyectos.planos', 'proyectos.documentacion',
+  'servicios.cotizacion', 'servicios.documentacion',
+  'comercial.cotizacion', 'comercial.seguimiento',
+  'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion', 'operativo.soporte',
 ]);
 const t = (x: Omit<TipoActividad, 'lugar'>): TipoActividad => ({ ...x, lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo' });
 
@@ -65,24 +70,31 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'proyectos.levantamiento', area: 'proyectos', nombre: 'Levantamiento', ayuda: 'Ir al sitio a medir y documentar lo que se va a cotizar.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Levantamiento', titulo: 'Levantamiento: ', pide: ['proyecto', 'equipos'], cierre: 'Fotos y medidas de cada punto' }),
   t({ clave: 'proyectos.cotizacion', area: 'proyectos', nombre: 'Cotización', ayuda: 'Armar y enviar la cotización del proyecto.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['proyecto'], cierre: 'La cotización enviada' }),
   t({ clave: 'proyectos.planos', area: 'proyectos', nombre: 'Planos', ayuda: 'Plano, rutas de cableado y memoria técnica.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Diseño, CAD y memoria técnica', titulo: 'Planos: ', pide: ['proyecto'], cierre: 'El plano o la memoria en archivo' }),
-  t({ clave: 'proyectos.instalacion', area: 'proyectos', nombre: 'Instalación', ayuda: 'Instalar en sitio los equipos del proyecto.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: null, pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo' }),
+  t({ clave: 'proyectos.preparacion', area: 'proyectos', nombre: 'Preparación y material', ayuda: 'Preparar equipo, recoger o llevar material del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Preparación de equipo', titulo: null, pide: ['proyecto'], cierre: 'Fotos del equipo o material listo' }),
+  t({ clave: 'proyectos.instalacion', area: 'proyectos', nombre: 'Instalación', ayuda: 'Instalar, cablear o canalizar en sitio lo del proyecto.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: null, pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo' }),
   t({ clave: 'proyectos.pruebas', area: 'proyectos', nombre: 'Pruebas y puesta en marcha', ayuda: 'Probar y configurar lo instalado.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: 'Pruebas y puesta en marcha: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Prueba de cada equipo funcionando' }),
   t({ clave: 'proyectos.cierre', area: 'proyectos', nombre: 'Cierre y entrega', ayuda: 'Entregar al cliente, capacitar y firmar el acta.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Cierre y entrega', titulo: 'Cierre y entrega: ', pide: ['proyecto'], cierre: 'Acta de entrega firmada' }),
-  t({ clave: 'proyectos.traslado', area: 'proyectos', nombre: 'Traslado', ayuda: 'Llevar gente, equipo o material al proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: [], cierre: 'Salida y llegada registradas' }),
+  t({ clave: 'proyectos.documentacion', area: 'proyectos', nombre: 'Reporte o presupuesto', ayuda: 'Reporte, presupuesto o catálogo de conceptos del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['proyecto'], cierre: 'El archivo del reporte o presupuesto' }),
+  t({ clave: 'proyectos.traslado', area: 'proyectos', nombre: 'Traslado', ayuda: 'Llevar gente, equipo o material al proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['proyecto'], cierre: 'Salida y llegada registradas' }),
   // Servicios
   t({ clave: 'servicios.preventivo', area: 'servicios', nombre: 'Preventivo', ayuda: 'Mantenimiento programado de la póliza.', coreKind: 'servicio', ticketType: 'PREVENTIVO', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
   t({ clave: 'servicios.correctivo', area: 'servicios', nombre: 'Correctivo', ayuda: 'Algo falla y hay que repararlo.', coreKind: 'servicio', ticketType: 'CORRECTIVO', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
   t({ clave: 'servicios.emergencia', area: 'servicios', nombre: 'Emergencia', ayuda: 'Atención urgente, el mismo día.', coreKind: 'servicio', ticketType: 'EMERGENCIA', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
   t({ clave: 'servicios.cotizacion', area: 'servicios', nombre: 'Cotización', ayuda: 'Cotizar a un cliente de servicio.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteServicio'], cierre: 'La cotización enviada' }),
-  t({ clave: 'servicios.traslado', area: 'servicios', nombre: 'Traslado', ayuda: 'Ir con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: [], cierre: 'Salida y llegada registradas' }),
+  t({ clave: 'servicios.documentacion', area: 'servicios', nombre: 'Reporte del servicio', ayuda: 'Reporte, inventario o archivos del cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['clienteServicio'], cierre: 'El archivo del reporte' }),
+  t({ clave: 'servicios.traslado', area: 'servicios', nombre: 'Traslado', ayuda: 'Ir con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['clienteServicio'], cierre: 'Salida y llegada registradas' }),
   // Comercial
   t({ clave: 'comercial.cotizacion', area: 'comercial', nombre: 'Cotización de suministro', ayuda: 'Equipo, consumibles o licencias para un cliente final.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteFinal'], cierre: 'La cotización enviada' }),
+  t({ clave: 'comercial.seguimiento', area: 'comercial', nombre: 'Llamada o correo', ayuda: 'Llamar, escribir o dar seguimiento a un cliente desde la oficina.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Seguimiento: ', pide: ['clienteFinal'], cierre: 'Nota de lo que se acordó' }),
   t({ clave: 'comercial.entrega', area: 'comercial', nombre: 'Entrega de suministro', ayuda: 'Entregar lo que el cliente compró.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Entrega de suministro: ', pide: ['clienteFinal', 'equipos'], cierre: 'Acuse de recibido del cliente' }),
-  t({ clave: 'comercial.visita', area: 'comercial', nombre: 'Visita o seguimiento', ayuda: 'Visitar o dar seguimiento a un cliente.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Seguimiento: ', pide: ['clienteFinal'], cierre: 'Nota de lo que se acordó' }),
-  t({ clave: 'comercial.traslado', area: 'comercial', nombre: 'Traslado', ayuda: 'Ir con un cliente final.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: [], cierre: 'Salida y llegada registradas' }),
+  t({ clave: 'comercial.visita', area: 'comercial', nombre: 'Visita al cliente', ayuda: 'Ir con el cliente a presentar, revisar o dar seguimiento.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Visita: ', pide: ['clienteFinal'], cierre: 'Foto de la visita y nota de lo acordado' }),
+  t({ clave: 'comercial.traslado', area: 'comercial', nombre: 'Traslado', ayuda: 'Ir con un cliente final.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['clienteFinal'], cierre: 'Salida y llegada registradas' }),
   // Operativo
   t({ clave: 'operativo.oficina', area: 'operativo', nombre: 'Oficina o administrativa', ayuda: 'Facturas, reportes, captura y pendientes de oficina.', coreKind: 'administrativa', ticketType: 'OTRO', ticketTypeCustom: 'ADMINISTRATIVA', titulo: null, pide: [], cierre: 'Captura o archivo de lo hecho' }),
-  t({ clave: 'operativo.compra', area: 'operativo', nombre: 'Compra o almacén', ayuda: 'Comprar, recoger o acomodar material.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Compra de material', titulo: 'Compra: ', pide: [], cierre: 'Factura o foto del material' }),
+  t({ clave: 'operativo.compra', area: 'operativo', nombre: 'Compra de material', ayuda: 'Comprar o pedir material al proveedor.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Compra de material', titulo: 'Compra: ', pide: [], cierre: 'Factura u orden de compra' }),
+  t({ clave: 'operativo.almacen', area: 'operativo', nombre: 'Recolección o almacén', ayuda: 'Recoger con el proveedor, acomodar bodega o preparar equipo.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Recolección', titulo: null, pide: [], cierre: 'Fotos del material recogido o acomodado' }),
+  t({ clave: 'operativo.sitio', area: 'operativo', nombre: 'Trabajo en oficina o bodega', ayuda: 'Instalar, cablear, reparar o dar mantenimiento en nuestras instalaciones.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Instalación', titulo: null, pide: [], cierre: 'Fotos antes y después' }),
+  t({ clave: 'operativo.soporte', area: 'operativo', nombre: 'Soporte o configuración', ayuda: 'Equipos, redes y sistemas internos, en la computadora o a distancia.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Configuración y soporte remoto', titulo: null, pide: [], cierre: 'Captura de lo configurado' }),
   t({ clave: 'operativo.tramite', area: 'operativo', nombre: 'Trámite', ayuda: 'Gestión con gobierno, banco o proveedor.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Trámite', titulo: 'Trámite: ', pide: [], cierre: 'Comprobante del trámite' }),
   t({ clave: 'operativo.capacitacion', area: 'operativo', nombre: 'Capacitación o junta', ayuda: 'Curso, capacitación o junta interna.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Capacitación', titulo: null, pide: [], cierre: 'Lista de asistentes o minuta' }),
   t({ clave: 'operativo.traslado', area: 'operativo', nombre: 'Traslado interno', ayuda: 'Mover gente, vehículo o material entre oficinas.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: [], cierre: 'Salida y llegada registradas' }),
@@ -105,11 +117,8 @@ function sinAcentos(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-/**
- * El tipo de una actividad que no lo trae guardado (las de antes del 18-12-2026), con lo que sí trae.
- * Solo lectura: no se escribe en la base sin el OK de Adam.
- */
-export function tipoDeActividad(a: {
+/** Lo que la actividad trae para deducir su tipo. */
+export type DatosParaTipo = {
   tipoClave?: string | null;
   coreKind?: string | null;
   ticketType?: string | null;
@@ -117,55 +126,197 @@ export function tipoDeActividad(a: {
   titulo?: string | null;
   /** Proyecto operativo. */
   projectId?: number | null;
-  /** Cliente de servicio. */
+  /** Cliente de operación (`service_clients`): puede ser de servicio o el de un proyecto. */
   clientId?: number | null;
+  /**
+   * ¿El cliente de operación es de Servicios (corporativo)? Si no se sabe, lo dicen `coreKind` o `ticketType`. Un
+   * cliente de proyecto sin proyecto ligado (IPADE, Ánfora…) cuenta como Proyectos, no como servicio correctivo.
+   */
+  clienteDeServicio?: boolean | null;
   clienteFinalId?: number | null;
-}): TipoActividad | null {
-  const guardado = tipoPorClave(a.tipoClave);
-  if (guardado) return guardado;
+};
+
+const SERVICIO_TICKET = new Set(['PREVENTIVO', 'CORRECTIVO', 'EMERGENCIA']);
+
+/** El área por dónde vive la actividad: proyecto, cliente de servicio, cliente final o nada. */
+export function areaDeActividad(a: DatosParaTipo): AreaClave {
+  if (a.projectId) return 'proyectos';
+  if (a.clienteFinalId) return 'comercial';
+  if (a.clientId) {
+    if (a.clienteDeServicio === true || a.coreKind === 'servicio' || SERVICIO_TICKET.has(a.ticketType ?? '')) return 'servicios';
+    // Cliente de un proyecto (o sin saber): el trabajo es del proyecto aunque aún no esté ligado.
+    return 'proyectos';
+  }
+  if (a.coreKind === 'servicio') return 'servicios';
+  if (a.coreKind === 'proyecto' || a.coreKind === 'obra') return 'proyectos';
+  // Una cotización o venta sin cliente todavía vive en Comercial (Operativo › Comercial), no en lo interno.
+  if (a.coreKind === 'comercial') return 'comercial';
+  return 'operativo';
+}
+
+/** Qué se hizo, por el subtipo de tarea guardado o por las palabras del título. */
+type Trabajo =
+  | 'traslado' | 'cotizacion' | 'levantamiento' | 'planos' | 'cierre' | 'pruebas' | 'instalacion' | 'preparacion'
+  | 'almacen' | 'preventivo' | 'correctivo' | 'documentacion' | 'oficina' | 'compra' | 'tramite' | 'capacitacion'
+  | 'soporte' | 'seguimiento' | 'entrega' | 'visita';
+
+const POR_SUBTIPO: Array<[RegExp, Trabajo]> = [
+  [/traslad/, 'traslado'],
+  [/^comercial|^cotiza|^presupuesto/, 'cotizacion'],
+  [/^levant/, 'levantamiento'],
+  [/^diseno|^dibujo|^plano|cad\b/, 'planos'],
+  [/^cierre/, 'cierre'],
+  [/^instala|^cablead|canaliz|tuberia|^migraci|^adecuaci|^montaj|^trabajo en (obra|campo|sitio)|^colocaci/, 'instalacion'],
+  [/^preparaci/, 'preparacion'],
+  [/^recolec|^bodega|almacen|^acomodo/, 'almacen'],
+  [/^entrega/, 'entrega'],
+  [/^mantenimiento/, 'preventivo'],
+  [/^correctivo|^diagnost|^revision de equipo|^revision/, 'correctivo'],
+  [/^configuraci|soporte remoto/, 'soporte'],
+  [/^reporte|documentaci/, 'documentacion'],
+  [/^facturaci|^administrativa|^tarea en oficina|^pago/, 'oficina'],
+  [/^compra/, 'compra'],
+  [/^tramite/, 'tramite'],
+  [/^capacitaci|^junta|^curso|^continuacion/, 'capacitacion'],
+  [/^evento|^apoyo/, 'instalacion'],
+];
+
+const POR_TITULO: Array<[RegExp, Trabajo]> = [
+  [/^traslad|\btraslado\b|^llevar\b|^transporte\b/, 'traslado'],
+  [/^cotiza|\bcotizaci/, 'cotizacion'],
+  [/^llamar\b|^escribir|^escribirle|\bseguimiento\b|\bcorreo a\b/, 'seguimiento'],
+  [/levantamiento/, 'levantamiento'],
+  [/^planos?\b|\bplanos?\b|\bdwg\b|autocad|memoria tecnica/, 'planos'],
+  [/acta de entrega|^cierre\b/, 'cierre'],
+  [/prueba|puesta en marcha/, 'pruebas'],
+  [/instala|cablead|canaliz|tuberi|charola|\bnodos?\b|ponch|rematad|faceplate|montaj|\bpintad|\bpintura|\bpintar|migracion de site|adecuaci/, 'instalacion'],
+  [/recolec|acomodo|\bbodega\b|almacen|insumos|recoger/, 'almacen'],
+  [/mantenimiento|sensores de humo/, 'preventivo'],
+  [/limpieza|reparaci|excavaci|descarga de/, 'instalacion'],
+  [/\bfalla\b|correcci|diagnost|revisar|revision de/, 'correctivo'],
+  [/^entregar?\b|\bentrega de\b/, 'entrega'],
+  [/configur|drivers|soporte/, 'soporte'],
+  [/factura|declaraci|nomina|captura|\breporte|\barchivo|excel|inventario de|actualiza|mapeo|buscar|busqueda|catalogo/, 'oficina'],
+  [/^compras?\b|orden de compra/, 'compra'],
+  [/tramite|\bsat\b|\bimss\b/, 'tramite'],
+  [/curso|capacita|junta\b|reunion/, 'capacitacion'],
+];
+
+function trabajoDe(a: DatosParaTipo): Trabajo | null {
+  const custom = sinAcentos(a.ticketTypeCustom ?? '').replace(/^otro:\s*/, '').trim();
   const titulo = sinAcentos(a.titulo ?? '');
-  const custom = sinAcentos(a.ticketTypeCustom ?? '');
-  const area: AreaClave = a.projectId
-    ? 'proyectos'
-    : a.clienteFinalId
-      ? 'comercial'
-      : a.clientId || a.coreKind === 'servicio'
-        ? 'servicios'
-        : a.coreKind === 'proyecto' || a.coreKind === 'obra'
-          ? 'proyectos'
-          : 'operativo';
-  const de = (sufijo: string) => tipoPorClave(`${area}.${sufijo}`);
-  if (/^traslado|\btraslado\b/.test(titulo) || custom.endsWith('traslado')) return de('traslado');
-  if (a.coreKind === 'comercial' || /^cotiza/.test(titulo)) {
-    if (area === 'comercial') return /entrega/.test(titulo) ? de('entrega') : /seguimiento|visita/.test(titulo) ? de('visita') : de('cotizacion');
-    return de('cotizacion') ?? tipoPorClave('comercial.cotizacion');
+  if (a.coreKind === 'comercial') {
+    if (/factur|ingresos|egresos|impuestos|papel de trabajo|declaraci|registro de/.test(titulo)) return 'oficina';
+    if (/^entrega/.test(titulo)) return 'entrega';
+    if (/^visita/.test(titulo)) return 'visita';
+    if (/^llamar\b|^escribir|seguimiento/.test(titulo)) return 'seguimiento';
+    return 'cotizacion';
   }
-  if (area === 'servicios') {
-    if (a.ticketType === 'PREVENTIVO') return de('preventivo');
-    if (a.ticketType === 'EMERGENCIA') return de('emergencia');
-    return de('correctivo');
-  }
-  if (area === 'proyectos') {
-    if (custom.startsWith('levant') || /levantamiento/.test(titulo)) return de('levantamiento');
-    if (custom.startsWith('diseno') || /^planos?\b/.test(titulo)) return de('planos');
-    if (custom.startsWith('cierre') || /entrega|acta/.test(titulo)) return de('cierre');
-    if (/prueba|puesta en marcha/.test(titulo)) return de('pruebas');
-    if (a.coreKind === 'obra' || a.ticketType === 'INSTALACION') return de('instalacion');
-    return null;
-  }
-  if (a.coreKind === 'administrativa') return de('oficina');
-  if (custom.startsWith('compra')) return de('compra');
-  if (custom.startsWith('tramite')) return de('tramite');
-  if (custom.startsWith('capacitacion') || custom.startsWith('junta')) return de('capacitacion');
+  if (a.coreKind === 'administrativa') return /traslad/.test(titulo) ? 'traslado' : 'oficina';
+  // El título manda en traslado y cotización (los formularios proponen ese arranque); luego el subtipo guardado.
+  if (/^traslad|\btraslado\b/.test(titulo) || custom.endsWith('traslado')) return 'traslado';
+  if (/^cotiza/.test(titulo)) return 'cotizacion';
+  // Subtipos que la gente usa para todo («Reporte / documentación», «Otra tarea», «Apoyo»): primero el título.
+  const debil = !custom || /^reporte|documentaci|^otra tarea|^apoyo|^continuaci|^trabajo en/.test(custom);
+  if (debil) for (const [re, tr] of POR_TITULO) if (re.test(titulo)) return tr;
+  for (const [re, tr] of POR_SUBTIPO) if (custom && re.test(custom)) return tr;
+  if (!debil) for (const [re, tr] of POR_TITULO) if (re.test(titulo)) return tr;
+  if (a.ticketType === 'INSTALACION' || a.coreKind === 'obra') return 'instalacion';
+  if (a.ticketType === 'PREVENTIVO') return 'preventivo';
+  if (a.ticketType === 'CORRECTIVO' || a.ticketType === 'EMERGENCIA') return 'correctivo';
   return null;
 }
 
+/** El tipo que le toca a cada trabajo dentro de cada área. */
+const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
+  proyectos: {
+    traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'levantamiento', planos: 'planos', cierre: 'cierre',
+    pruebas: 'pruebas', instalacion: 'instalacion', preparacion: 'preparacion', almacen: 'preparacion',
+    entrega: 'preparacion', preventivo: 'instalacion', correctivo: 'instalacion', soporte: 'pruebas',
+    documentacion: 'documentacion', oficina: 'documentacion', compra: 'preparacion', tramite: 'documentacion',
+    capacitacion: 'documentacion', seguimiento: 'documentacion', visita: 'levantamiento',
+  },
+  servicios: {
+    traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'correctivo', planos: 'documentacion',
+    cierre: 'documentacion', pruebas: 'correctivo', instalacion: 'correctivo', preparacion: 'correctivo',
+    almacen: 'correctivo', entrega: 'correctivo', preventivo: 'preventivo', correctivo: 'correctivo',
+    soporte: 'correctivo', documentacion: 'documentacion', oficina: 'documentacion', compra: 'documentacion',
+    tramite: 'documentacion', capacitacion: 'documentacion', seguimiento: 'documentacion', visita: 'correctivo',
+  },
+  comercial: {
+    traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'visita', planos: 'cotizacion', cierre: 'entrega',
+    pruebas: 'entrega', instalacion: 'entrega', preparacion: 'entrega', almacen: 'entrega', entrega: 'entrega',
+    preventivo: 'visita', correctivo: 'visita', soporte: 'seguimiento', documentacion: 'seguimiento',
+    oficina: 'seguimiento', compra: 'cotizacion', tramite: 'seguimiento', capacitacion: 'seguimiento',
+    seguimiento: 'seguimiento', visita: 'visita',
+  },
+  operativo: {
+    traslado: 'traslado', cotizacion: 'oficina', levantamiento: 'sitio', planos: 'oficina', cierre: 'oficina',
+    pruebas: 'sitio', instalacion: 'sitio', preparacion: 'almacen', almacen: 'almacen', entrega: 'almacen',
+    preventivo: 'sitio', correctivo: 'sitio', soporte: 'soporte', documentacion: 'oficina', oficina: 'oficina',
+    compra: 'compra', tramite: 'tramite', capacitacion: 'capacitacion', seguimiento: 'oficina', visita: 'traslado',
+  },
+};
+
+/** Respaldo de cada área cuando no se reconoce qué se hizo. */
+const RESPALDO: Record<AreaClave, string> = {
+  proyectos: 'instalacion',
+  servicios: 'correctivo',
+  comercial: 'cotizacion',
+  operativo: 'oficina',
+};
+
 /**
- * ¿La evidencia de esta actividad puede ser un archivo? Con tipo, lo dice su `lugar`. Sin tipo reconocible (las de
- * antes del catálogo): administrativa, comercial y tarea son de escritorio; lo demás (obra, servicio, proyecto) es campo.
+ * El tipo de una actividad: el guardado si es del catálogo; si no, se deduce de dónde vive y de qué se hizo. Siempre
+ * regresa un tipo (antes quedaban sin tipo 6 de cada 10 actividades reales y se trataban como de escritorio).
  */
-export function esDeEscritorio(a: Parameters<typeof tipoDeActividad>[0]): boolean {
-  const tipo = tipoDeActividad(a);
-  if (tipo) return tipo.lugar === 'escritorio';
-  return a.coreKind === 'administrativa' || a.coreKind === 'comercial' || a.coreKind === 'tarea';
+export function tipoDeActividad(a: DatosParaTipo): TipoActividad {
+  const guardado = tipoPorClave(a.tipoClave);
+  if (guardado) return guardado;
+  const area = areaDeActividad(a);
+  const trabajo = trabajoDe(a);
+  const sufijo = trabajo ? TIPO_POR_AREA[area][trabajo] : RESPALDO[area];
+  return tipoPorClave(`${area}.${sufijo}`) ?? (tipoPorClave(`${area}.${RESPALDO[area]}`) as TipoActividad);
+}
+
+/**
+ * El tipo tras moverla a otro lugar (Ligar): el mismo trabajo dentro del área nueva. Si el área no cambia, se queda.
+ */
+export function tipoTrasMover(antes: DatosParaTipo, despues: DatosParaTipo): TipoActividad {
+  const previo = tipoDeActividad(antes);
+  const area = areaDeActividad(despues);
+  if (previo.area === area) return previo;
+  const sufijo = previo.clave.slice(previo.area.length + 1);
+  const mismo = tipoPorClave(`${area}.${sufijo}`);
+  if (mismo) return mismo;
+  return tipoDeActividad({ ...despues, tipoClave: null });
+}
+
+/** ¿El tipo pedido cabe donde vive la actividad? Lo de un proyecto necesita proyecto (o su cliente), etc. */
+export function tipoEncaja(tipo: TipoActividad, a: DatosParaTipo): boolean {
+  switch (tipo.area) {
+    case 'proyectos':
+      return Boolean(a.projectId || (a.clientId && a.clienteDeServicio !== true));
+    case 'servicios':
+      return Boolean((a.clientId && a.clienteDeServicio !== false && !a.projectId) || (!a.projectId && !a.clientId && !a.clienteFinalId && a.coreKind === 'servicio'));
+    case 'comercial':
+      return !a.projectId && !a.clientId;
+    case 'operativo':
+      return !a.projectId && !a.clientId && !a.clienteFinalId;
+  }
+}
+
+/**
+ * Lo que se guarda en `tipoClave`: la clave pedida si es del catálogo y cabe donde vive la actividad; si no, se
+ * deduce (un «proyectos.instalacion» sin proyecto no queda como de un proyecto; una clave inventada no se guarda).
+ */
+export function tipoParaGuardar(a: DatosParaTipo): TipoActividad {
+  const pedido = tipoPorClave(a.tipoClave);
+  if (pedido && tipoEncaja(pedido, a)) return pedido;
+  return tipoDeActividad({ ...a, tipoClave: null });
+}
+
+/** ¿La evidencia de esta actividad puede ser un archivo? Lo dice el `lugar` de su tipo. */
+export function esDeEscritorio(a: DatosParaTipo): boolean {
+  return tipoDeActividad(a).lugar === 'escritorio';
 }

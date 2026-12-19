@@ -110,7 +110,8 @@ describe('actividades · edición simultánea con la tabla de hoy (sin updatedAt
     expect(reglas!.decidir).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledTimes(1);
     expect(update.mock.calls[0][0].where).toEqual({ id: 5 });
-    expect(update.mock.calls[0][0].data).toEqual({ titulo: 'Nuevo' });
+    // Sin tipo guardado, al editar se le pone el suyo (modelo único, 19-12-2026); lo demás, igual que siempre.
+    expect(update.mock.calls[0][0].data).toEqual({ titulo: 'Nuevo', tipoClave: expect.any(String) });
   });
 
   it('el select de lo que se lee antes de editar sigue siendo el de siempre', async () => {

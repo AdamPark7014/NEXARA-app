@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
-import { tipoDeActividad, tipoPorClave } from './tipos-actividad.js';
+import { tipoParaGuardar, tipoTrasMover } from './tipos-actividad.js';
+import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -383,6 +384,11 @@ export class ActivitiesService {
     }
     const conPeriodo = leido.periodo ? camposDePeriodo(leido.periodo, rest.fechaInicio ?? null) : {};
 
+    // ¿El cliente de operación es de Servicios? Decide el área (Servicios o Proyectos) del tipo que se guarda.
+    const clienteDeServicio =
+      createActivityDto.clientId && !createActivityDto.projectId
+        ? await clienteEsDeServicio(db, createActivityDto.clientId, resolvedCompanyId)
+        : null;
     const crearActividad = (anNumber: string) =>
       db.activity.create({
         data: {
@@ -399,18 +405,17 @@ export class ActivitiesService {
           coreKind: createActivityDto.coreKind?.trim() || null,
           // Solo claves del catálogo; una desconocida (app más nueva o vieja) no rompe el alta.
           // Sin tipo (Asignar con IA, apps viejas, otros altas) se deduce del resto: toda actividad nueva queda en su área.
-          tipoClave:
-            tipoPorClave(createActivityDto.tipoClave)?.clave ??
-            tipoDeActividad({
-              coreKind: createActivityDto.coreKind,
-              ticketType: createActivityDto.ticketType ?? null,
-              ticketTypeCustom: createActivityDto.ticketTypeCustom ?? null,
-              titulo: createActivityDto.titulo,
-              projectId: createActivityDto.projectId ?? null,
-              clientId: createActivityDto.clientId ?? null,
-              clienteFinalId: (createActivityDto as { clienteFinalId?: number | null }).clienteFinalId ?? null,
-            })?.clave ??
-            null,
+          tipoClave: tipoParaGuardar({
+            tipoClave: createActivityDto.tipoClave,
+            coreKind: createActivityDto.coreKind,
+            ticketType: createActivityDto.ticketType ?? null,
+            ticketTypeCustom: createActivityDto.ticketTypeCustom ?? null,
+            titulo: createActivityDto.titulo,
+            projectId: createActivityDto.projectId ?? null,
+            clientId: createActivityDto.clientId ?? null,
+            clienteDeServicio,
+            clienteFinalId: (createActivityDto as { clienteFinalId?: number | null }).clienteFinalId ?? null,
+          }).clave,
           assignmentCharge: (() => {
             const c = createActivityDto.assignmentCharge?.trim().toLowerCase();
             return c === 'ejecucion' || c === 'despacho' ? c : null;
@@ -1671,6 +1676,28 @@ export class ActivitiesService {
             ? null
             : normalizarPrioridad(updateActivityDto.prioridad),
       } as UpdateActivityDto;
+    }
+
+    // Tipo del modelo único: solo claves del catálogo que quepan donde vive; si cambia dónde vive o qué es, el mismo
+    // trabajo en su área nueva (antes quedaba la clave vieja y la evidencia seguía la regla de otro lugar).
+    const camposDelTipo = ['tipoClave', 'projectId', 'clientId', 'clienteFinalId', 'coreKind', 'titulo', 'ticketType', 'ticketTypeCustom'];
+    if (camposDelTipo.some((k) => (updateActivityDto as Record<string, unknown>)[k] !== undefined)) {
+      const actual = await this.prisma.activity.findFirst({
+        where: { id, ...companyWhere(companyId ?? null) },
+        select: { tipoClave: true, coreKind: true, ticketType: true, ticketTypeCustom: true, titulo: true, projectId: true, clientId: true, clienteFinalId: true, companyId: true },
+      });
+      if (actual) {
+        const dto = updateActivityDto as Record<string, unknown>;
+        const despues = { ...actual } as Record<string, unknown>;
+        for (const k of camposDelTipo) if (dto[k] !== undefined) despues[k] = dto[k];
+        const clientId = Number(despues.clientId) || null;
+        const clienteDeServicio = clientId && !despues.projectId ? await clienteEsDeServicio(this.prisma, clientId, actual.companyId) : null;
+        const datos = { ...(despues as object), clienteDeServicio } as Parameters<typeof tipoParaGuardar>[0];
+        const tipo = dto.tipoClave !== undefined ? tipoParaGuardar(datos) : tipoTrasMover({ ...actual, clienteDeServicio }, { ...datos, tipoClave: null });
+        if (tipo.clave !== actual.tipoClave || dto.tipoClave !== undefined) {
+          updateActivityDto = { ...updateActivityDto, tipoClave: tipo.clave } as UpdateActivityDto;
+        }
+      }
     }
 
     const updatedActivity = await escribirConGuardia(
