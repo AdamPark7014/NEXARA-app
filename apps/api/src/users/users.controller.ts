@@ -64,6 +64,13 @@ const buildAvatarUploadOptions = (dirname: string) => {
   };
 };
 
+/** Dirección: súper admin o CEO. Lo que cambia quién aprueba qué solo lo decide ella. */
+function esDireccionActor(
+  actor: { isSuperAdmin?: boolean; roleKey?: string | null; email?: string | null } | undefined | null,
+): boolean {
+  return Boolean(actor?.isSuperAdmin) || String(actor?.roleKey ?? '') === 'ceo' || isCeoEquivalentEmail(actor?.email);
+}
+
 @Controller('users')
 export class UsersController {
   private readonly usersUploadDir = getUsersUploadDir(__dirname);
@@ -86,9 +93,17 @@ export class UsersController {
     actor: { id?: number | string; isSuperAdmin?: boolean } | undefined,
     userId: number,
     dto: UpdateUserDto,
-    existente: { email?: string | null; roleId?: number | null; moduleAccess?: unknown } | null | undefined,
+    existente: { email?: string | null; roleId?: number | null; moduleAccess?: unknown; managerId?: number | null } | null | undefined,
   ) {
     if (actor?.isSuperAdmin) return;
+    // El jefe decide quién aprueba evidencias, vacaciones, horas extra y cancelaciones: lo cambia dirección o la
+    // solicitud CAMBIO_JEFE del expediente, no quien administra usuarios (auditoría 19-12).
+    const cambiaJefe =
+      (dto as { managerId?: unknown }).managerId !== undefined &&
+      Number((dto as { managerId?: unknown }).managerId || 0) !== Number(existente?.managerId || 0);
+    if (cambiaJefe && !esDireccionActor(actor)) {
+      throw new ForbiddenException('El cambio de jefe lo aprueba dirección: pídelo desde el expediente de la persona.');
+    }
     const propia = Number(actor?.id) === userId;
     const protegida = (email?: string | null) => isSuperAdminEmail(email) || isCeoEquivalentEmail(email);
     const correo = (email?: string | null) => String(email ?? '').trim().toLowerCase();
@@ -476,7 +491,13 @@ export class UsersController {
     @Param('id', ParseIntPipe) id: number,
     @Body('managerId') managerId: number | null,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() actor: any,
   ) {
+    // Mover a alguien de jefe en el organigrama es decisión de dirección (auditoría 19-12): de ese campo cuelga
+    // quién aprueba todo lo de esa persona.
+    if (!esDireccionActor(actor)) {
+      throw new ForbiddenException('El cambio de jefe lo aprueba dirección: pídelo desde el expediente de la persona.');
+    }
     return this.usersService.setManager(id, managerId, companyId);
   }
 

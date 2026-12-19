@@ -1565,6 +1565,10 @@ export class AttendanceService {
       include: { correcciones: true },
     });
     if (!checada || checada.type !== 'salida') throw new NotFoundException('Salida no encontrada');
+    // La propia salida solo se deshace en los 10 minutos (`deshacerMiSalida`); pasado eso, la deshace otro (19-12).
+    if (Number(checada.userId) === Number(actor.id) && !actor.isSuperAdmin && !isCeoEquivalentEmail(actor.email)) {
+      throw new ForbiddenException('Tu propia salida solo la deshaces en los primeros 10 minutos; después, pídeselo a tu jefe.');
+    }
     if (!(await this.alcanzaAPersona(actor, checada.userId, tenantId))) {
       throw new ForbiddenException('Solo su jefe, dirección o Recursos Humanos pueden deshacerla');
     }
@@ -1917,6 +1921,10 @@ export class AttendanceService {
       where: { id: attendanceId, ...companyWhere(tenantId) },
     });
     if (!checada) throw new NotFoundException('Checada no encontrada');
+    // RH no corrige su propia checada, como ya no se registra ni marca la suya (auditoría 19-12).
+    if (Number(checada.userId) === Number(actor.id) && !actor.isSuperAdmin && !isCeoEquivalentEmail(actor.email)) {
+      throw new ForbiddenException('No puedes corregir tu propia checada: pídeselo a dirección.');
+    }
 
     const antes = checada.timestamp;
     const motivo = String(body.motivo).trim();

@@ -11,7 +11,8 @@ export function esAprobadorDeRespaldo(
 ): boolean {
   return (
     actor?.roleKey === 'super_admin' ||
-    Boolean(actor?.role?.accesoConsoleAdmin) ||
-    (actor?.role?.nombre || '').toLowerCase().includes('super')
+    // Antes también bastaba un rol cuyo NOMBRE dijera «super» («Supervisor general» incluido): eso dejaba decidir
+    // cualquier paso y saltarse tope y margen. Respaldo = súper admin o acceso de consola, nada por el nombre (19-12).
+    Boolean(actor?.role?.accesoConsoleAdmin)
   );
 }

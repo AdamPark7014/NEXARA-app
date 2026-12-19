@@ -243,6 +243,10 @@ export class SolicitudAprobacionService {
     const direccion = actor.roleKey === ROLES.CEO || actor.roleKey === ROLES.SUPER_ADMIN;
     const permiso = actual.tipo === 'VACACIONES' || actual.tipo === 'PERMISO';
     if (!direccion && (!permiso || actual.aprobadorActualId !== actorId)) throw new ForbiddenException('No te corresponde decidir esta solicitud.');
+    // Nadie decide lo suyo (auditoría 19-12): ni quien la pidió ni la persona a la que se refiere, salvo dirección.
+    if (!direccion && (actual.userId === actorId || actual.solicitadoPorId === actorId)) {
+      throw new ForbiddenException('No puedes decidir tu propia solicitud: la decide tu jefe o dirección.');
+    }
     if (actual.estado !== 'PENDIENTE') {
       throw new BadRequestException('La solicitud ya cambió de estado. Actualiza la lista.');
     }
@@ -401,9 +405,13 @@ export class SolicitudAprobacionService {
       let nuevoAprobador: number | null = null;
       if (siguiente === 1) {
         const luis = await this.supervisorGeneral(s.companyId);
-        nuevoAprobador = luis?.id ?? null;
-      } else if (siguiente >= 2) {
-        const dirs = await this.idsDireccion(s.companyId, s.aprobadorActualId ?? undefined);
+        // Si la solicitud es del propio supervisor general, no se le escala a él: sube a dirección (19-12).
+        nuevoAprobador = luis && luis.id !== s.userId && luis.id !== s.solicitadoPorId ? luis.id : null;
+      }
+      if (siguiente >= 2 || nuevoAprobador == null) {
+        const dirs = (await this.idsDireccion(s.companyId, s.aprobadorActualId ?? undefined)).filter(
+          (id) => id !== s.userId && id !== s.solicitadoPorId,
+        );
         nuevoAprobador = dirs[0] ?? null;
       }
       const cambio = await this.prisma.solicitudAprobacionRh.updateMany({

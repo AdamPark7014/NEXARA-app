@@ -421,7 +421,14 @@ export class VehiclesService {
 
   async update(id: number, updateVehicleDto: any, companyId?: number | null) {
     const currentVehicle = await this.findOne(id, companyId);
-    const { companyId: _ignored, ...rest } = updateVehicleDto ?? {};
+    // La aprobación y el avance de la cadena solo se mueven con `approveOrReject` (auditoría 19-12): editar no aprueba.
+    const {
+      companyId: _ignored,
+      estatusAprobacion: _sinAprobar,
+      approvalStep: _sinPaso,
+      approvalTrail: _sinRastro,
+      ...rest
+    } = updateVehicleDto ?? {};
 
     const updated = await this.prisma['vehicleControl'].update({
       where: { id },
@@ -466,7 +473,12 @@ export class VehiclesService {
       : buildApprovalChain('vehicles', 0);
     const step = record.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
-    if (!actor?.isSuperAdmin && !canActOnStep(actorRole, step, chain)) {
+    // Nadie autoriza su propia salida de vehículo; la de quien firma el paso la decide dirección (auditoría 19-12).
+    const direccion = Boolean(actor?.isSuperAdmin) || actorRole === 'ceo';
+    if (action === 'approve' && !direccion && Number(record.solicitanteId) === Number(actor?.id)) {
+      throw new ForbiddenException('No puedes autorizar tu propia solicitud de vehículo: la autoriza dirección.');
+    }
+    if (!actor?.isSuperAdmin && !canActOnStep(actorRole, step, chain) && !(actorRole === 'ceo' && step < chain.length)) {
       throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');
     }
 

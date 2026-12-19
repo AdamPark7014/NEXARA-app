@@ -122,6 +122,10 @@ export class AttendanceJustificationsService {
 
     const userId = Number(body?.userId);
     if (!Number.isInteger(userId) || userId <= 0) throw new BadRequestException('Indica a la persona');
+    // RH no justifica su propia falta: la decide dirección (auditoría 19-12).
+    if (!isCeoEquivalentEmail(actor?.email) && Number((actor as { id?: unknown })?.id) === userId) {
+      throw new ForbiddenException('No puedes justificar tu propia falta: la decide dirección.');
+    }
     const fecha = parseJustificationDate(body?.fecha);
     if (!fecha) throw new BadRequestException('Indica un día válido (AAAA-MM-DD) que no sea futuro');
     const motivo = typeof body?.motivo === 'string' ? body.motivo.trim().replace(/\s+/g, ' ') : '';
@@ -179,9 +183,12 @@ export class AttendanceJustificationsService {
     const tenantId = requireCompanyId(companyId);
     const row = await this.prisma.attendanceJustification.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      select: { id: true },
+      select: { id: true, userId: true },
     });
     if (!row) throw new NotFoundException('Falta justificada no encontrada');
+    if (!isCeoEquivalentEmail(actor?.email) && Number((actor as { id?: unknown })?.id) === Number(row.userId)) {
+      throw new ForbiddenException('No puedes quitar la justificación de tu propia falta: la decide dirección.');
+    }
     await this.prisma.attendanceJustification.delete({ where: { id } });
     return { removed: true, id };
   }

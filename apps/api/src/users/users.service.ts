@@ -1185,6 +1185,21 @@ export class UsersService {
     await this.assertUserInCompany(userId, companyId);
     if (managerId != null) {
       await this.assertUserInCompany(managerId, companyId);
+      if (Number(managerId) === Number(userId)) throw new BadRequestException('Nadie puede ser su propio jefe.');
+      // Sin ciclos: el nuevo jefe no puede reportar (directo o más arriba) a esta persona.
+      const visto = new Set<number>();
+      let actual: number | null = Number(managerId);
+      while (actual != null && !visto.has(actual)) {
+        if (actual === Number(userId)) {
+          throw new BadRequestException('Ese jefe le reporta a esta persona: el organigrama quedaría en círculo.');
+        }
+        visto.add(actual);
+        const fila: { managerId: number | null } | null = await this.prisma['user'].findUnique({
+          where: { id: actual },
+          select: { managerId: true },
+        });
+        actual = fila?.managerId ?? null;
+      }
     }
     return this.prisma['user'].update({
       where: { id: userId },

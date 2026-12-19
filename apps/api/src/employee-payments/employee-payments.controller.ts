@@ -5,6 +5,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -16,6 +17,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { FilesInterceptor } from '../common/files/interceptores-subida.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
@@ -47,6 +49,17 @@ export class EmployeePaymentsController {
    */
   private gate(user: any, companyId: number | null) {
     return this.policy.exigir('employee-payments', user, companyId);
+  }
+
+  /**
+   * Registrar, marcar pagado, editar o anular un pago a personal es de dirección, como «registrar pago» de nómina
+   * (auditoría 19-12): con solo CONTABILIDAD_MANAGE se podía crear un pago «Pagado» con póliza a cualquiera, incluso
+   * a uno mismo.
+   */
+  private async gateEscritura(user: any, companyId: number | null) {
+    await this.gate(user, companyId);
+    const direccion = Boolean(user?.isSuperAdmin) || user?.roleKey === 'ceo' || isCeoEquivalentEmail(user?.email);
+    if (!direccion) throw new ForbiddenException('Los pagos a personal los registra y corrige dirección.');
   }
 
   private validateFiles(files?: any[]) {
@@ -299,7 +312,7 @@ export class EmployeePaymentsController {
     @Body() body: CreateEmployeePaymentDto & { concepto?: string; status?: string },
     @UploadedFiles() files: any[],
   ) {
-    await this.gate(user, companyId);
+    await this.gateEscritura(user, companyId);
     this.validateFiles(files);
     const evidenceUrls = (files || []).map((file) => `/uploads/employee-payments/${file.filename}`);
     return this.service.create(user, body, evidenceUrls, companyId);
@@ -313,7 +326,7 @@ export class EmployeePaymentsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    await this.gate(user, companyId);
+    await this.gateEscritura(user, companyId);
     return this.service.markPagado(+id, user?.id, companyId);
   }
 
@@ -328,7 +341,7 @@ export class EmployeePaymentsController {
     @Body() body: UpdateEmployeePaymentDto,
     @UploadedFiles() files: any[],
   ) {
-    await this.gate(user, companyId);
+    await this.gateEscritura(user, companyId);
     this.validateFiles(files);
     const evidenceUrls = (files || []).map((file) => `/uploads/employee-payments/${file.filename}`);
     return this.service.update(+id, body, evidenceUrls.length ? evidenceUrls : undefined, user?.id, companyId);
@@ -342,7 +355,7 @@ export class EmployeePaymentsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    await this.gate(user, companyId);
+    await this.gateEscritura(user, companyId);
     return this.service.remove(+id, user?.id, companyId);
   }
 }

@@ -40,6 +40,7 @@ import { generateActivitiesReportPdf } from './activities-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, isClosedStatus, isFinishedStatus, normalizeActivityStatus } from './activity-status.js';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { esNoCumplida } from './incumplimiento.js';
 import { leerIncumplimientos } from './incumplimiento-lectura.js';
 import { esCerrada, normalizarPrioridad, tiemposDto } from './actividad-tiempos.js';
@@ -1663,6 +1664,11 @@ export class ActivitiesService {
               error: `Faltan: ${missing.join(', ')}`,
             });
           }
+        }
+        // «Finalizada solo al aprobar» (Adam): quien la ejecuta la entrega y queda Por Validar hasta que un superior
+        // revise la evidencia. Antes «Finalizar» desde la app o la edición la cerraba sin revisión (auditoría 19-12).
+        if (actor?.id != null && Number(prev?.responsableId) === Number(actor.id) && !isCeoEquivalentEmail(actor.email)) {
+          updateActivityDto = { ...updateActivityDto, estatus: ACTIVITY_STATUS.POR_VALIDAR } as UpdateActivityDto;
         }
       }
     }
