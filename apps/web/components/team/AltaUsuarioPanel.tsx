@@ -362,7 +362,7 @@ export default function AltaUsuarioPanel() {
             </label>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 13 }}>
               <input type="checkbox" checked={yaAutorizado} onChange={(e) => setYaAutorizado(e.target.checked)} />
-              <span>Christian ya la autorizó (se aplica de inmediato y él recibe aviso para revisarla)</span>
+              <span>Christian ya la autorizó (se aplica de inmediato y queda pendiente de que él la confirme o la revierta)</span>
             </label>
             {yaAutorizado ? (
               <label style={campo}>

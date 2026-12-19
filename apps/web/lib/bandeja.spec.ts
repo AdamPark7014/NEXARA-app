@@ -30,7 +30,7 @@ describe("bandeja única de Aprobaciones (15-11)", () => {
     });
     expect(g.map((x) => x.clave)).toEqual(["bajas", "bajasRevisar"]);
     expect(g[0].titulo).toBe("Bajas por aprobar");
-    expect(g[1].titulo).toBe("Bajas para revisar");
+    expect(g[1].titulo).toBe("Bajas por confirmar");
   });
 });
 

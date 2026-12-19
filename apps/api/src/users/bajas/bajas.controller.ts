@@ -39,6 +39,11 @@ export class BajasController {
     return this.bajas.rechazar(user, id, String(body?.motivo ?? ''), Number(companyId));
   }
 
+  @Post(':id/confirmar')
+  confirmar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.bajas.confirmar(user, id, Number(companyId));
+  }
+
   @Post(':id/revertir')
   revertir(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
     return this.bajas.revertir(user, id, Number(companyId));

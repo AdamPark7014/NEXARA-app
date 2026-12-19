@@ -46,7 +46,7 @@ export default function BandejaUnica({
       setGrupos(sinFirmas);
       onGrupos?.(sinFirmas);
       setPendientes(pend);
-      setVobo(apr.filter((x) => x.modo === "APLICADA_CON_VOBO"));
+      setVobo(apr.filter((x) => x.modo === "APLICADA_CON_VOBO" && (x as { decididoPorId?: number | null }).decididoPorId == null));
     }).catch((err) => {
       if (!vivo) return;
       setFalloCarga(true);
@@ -57,7 +57,7 @@ export default function BandejaUnica({
     };
   }, [token, recarga, tick, puedeDecidirBajas]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const actuar = async (id: number, accion: "aprobar" | "rechazar" | "revertir") => {
+  const actuar = async (id: number, accion: "aprobar" | "rechazar" | "revertir" | "confirmar") => {
     if (busy !== null) return;
     if (accion === "rechazar") {
       // El motivo se pide en un diálogo de Core; si el servidor lo rechaza, lo escrito no se pierde.
@@ -150,9 +150,15 @@ export default function BandejaUnica({
               {vobo.map((b) => (
                 <li key={b.id} style={{ display: "grid", gap: 6 }}>
                   <span>{b.user?.nombre || "Persona"}</span>
-                  <button type="button" className={s.boton} disabled={busy === b.id} onClick={() => actuar(b.id, "revertir")}>
-                    Revertir
-                  </button>
+                  {b.justificacion ? <small>{b.justificacion}</small> : null}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button type="button" className={s.boton} disabled={busy === b.id} onClick={() => actuar(b.id, "confirmar")}>
+                      Sí la autoricé
+                    </button>
+                    <button type="button" className={s.boton} disabled={busy === b.id} onClick={() => actuar(b.id, "revertir")}>
+                      Revertir
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

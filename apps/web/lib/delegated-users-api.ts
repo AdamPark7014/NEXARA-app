@@ -309,7 +309,7 @@ export async function listarBajas(token: string, estado?: string): Promise<BajaR
 export async function decidirBaja(
   token: string,
   id: number,
-  accion: 'aprobar' | 'rechazar' | 'revertir',
+  accion: 'aprobar' | 'rechazar' | 'revertir' | 'confirmar',
   motivo?: string,
 ): Promise<BajaRequest> {
   const res = await fetch(buildApiUrl(`users/bajas/${id}/${accion}`), {

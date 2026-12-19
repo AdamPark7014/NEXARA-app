@@ -139,9 +139,9 @@ export function armarBandeja(d: {
   if (bajasVoBo.length) {
     grupos.push({
       clave: "bajasRevisar",
-      titulo: "Bajas para revisar",
+      titulo: "Bajas por confirmar",
       cantidad: bajasVoBo.length,
-      resumen: "Aplicadas con tu visto bueno: puedes revertirlas si hace falta.",
+      resumen: "RH las aplicó diciendo que tú las autorizaste: confírmalas o reviértelas.",
       accion: "Revisar",
       href: "/erp/approvals",
       ejemplos: bajasVoBo.slice(0, 3).map((x) => ({
@@ -247,7 +247,10 @@ export async function cargarBandeja(
     callado(erpFetch<unknown[]>("hr/solicitudes-aprobacion/mis-pendientes", token)),
   ]);
   const vobo = Array.isArray(bajasAprobadas)
-    ? (bajasAprobadas as Array<{ modo?: string }>).filter((x) => x.modo === "APLICADA_CON_VOBO")
+    ? (bajasAprobadas as Array<{ modo?: string; decididoPorId?: number | null }>).filter(
+        // Solo las que esperan que dirección confirme que sí las autorizó (19-12); confirmadas salen de la bandeja.
+        (x) => x.modo === "APLICADA_CON_VOBO" && x.decididoPorId == null,
+      )
     : null;
   return armarBandeja({
     revisiones,

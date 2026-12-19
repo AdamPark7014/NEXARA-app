@@ -244,8 +244,10 @@ export class BajasService {
           modo: aplicarYa && yaAutorizado && rh ? 'APLICADA_CON_VOBO' : modo,
           justificacion: yaAutorizado ? justificacion || null : null,
           estado,
-          decididoPorId: aplicarYa ? actor.id : null,
-          decididoAt: aplicarYa ? new Date() : null,
+          // Con «Christian ya autorizó», RH la aplica pero queda sin decidir hasta que dirección la confirme en el
+          // sistema: esa confirmación es la prueba (auditoría 19-12). Dirección la confirma o la revierte.
+          decididoPorId: aplicarYa && !(rh && yaAutorizado && !direccion) ? actor.id : null,
+          decididoAt: aplicarYa && !(rh && yaAutorizado && !direccion) ? new Date() : null,
         },
         include: {
           user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
@@ -268,8 +270,8 @@ export class BajasService {
       if (rh && yaAutorizado) {
         await this.avisar(await this.idsDireccion(companyId, actor.id), {
           type: 'BAJA_APLICADA_VOBO',
-          title: `Baja aplicada con tu visto bueno: ${destino.nombre}`,
-          message: `${actor.nombre} la aplicó. Puedes revisarla y revertirla si hace falta.`,
+          title: `Confirma la baja de ${destino.nombre}`,
+          message: `${actor.nombre} la aplicó diciendo que tú la autorizaste. Confírmala o reviértela en Aprobaciones.`,
           triggerUserId: actor.id,
           relatedEntityId: created.id,
           companyId,
@@ -359,6 +361,23 @@ export class BajasService {
       companyId,
     });
     return updated;
+  }
+
+  /** Dirección confirma que sí autorizó una baja que RH aplicó con su visto bueno. */
+  async confirmar(sesion: Sesion, id: number, companyId: number) {
+    const actor = await this.actor(sesion, companyId);
+    if (!esDireccion(actor, PLATFORM_OWNER_EMAIL)) throw new ForbiddenException('Solo dirección confirma bajas.');
+    const cambio = await this.prisma.userDeactivationRequest.updateMany({
+      where: { id, companyId, estado: 'APROBADA', modo: 'APLICADA_CON_VOBO', decididoPorId: null },
+      data: { decididoPorId: actor.id, decididoAt: new Date() },
+    });
+    if (cambio.count !== 1) throw new BadRequestException('Esa baja ya no espera tu confirmación. Actualiza la lista.');
+    await this.prisma.auditLog.create({ data: { companyId, userId: actor.id, entityType: 'UserDeactivationRequest',
+      entityId: id, action: 'BAJA_CONFIRMADA', changes: { modo: 'APLICADA_CON_VOBO' } } });
+    return this.prisma.userDeactivationRequest.findFirst({
+      where: { id, companyId },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
+    });
   }
 
   async revertir(sesion: Sesion, id: number, companyId: number) {
