@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { DESTINOS_GASTO, ETIQUETA_DESTINO, limpiarDestino, type DestinoGasto } from '../viaticos/destino-gasto.js';
@@ -681,6 +682,10 @@ export class ToolRequestsService {
     assertCanManageTools(managerEmail);
     const toolRequest = await this.findById(id, companyId);
     if (!toolRequest) throw new Error('Solicitud no encontrada');
+    // Nadie aprueba su propia herramienta (auditoría 19-12): la de Iván la aprueba Christian.
+    if (Number((toolRequest as any).usuarioId) === Number(approvedBy) && !isCeoEquivalentEmail(managerEmail)) {
+      throw new ForbiddenException('No puedes aprobar tu propia solicitud: la aprueba dirección.');
+    }
 
     const ahora = new Date();
     const pickupCode = generarPickupCode();
@@ -2280,6 +2285,9 @@ export class ToolRequestsService {
       },
     });
     assertCompanyAccess(renewal, tenantId, 'Renovación');
+    if (Number((renewal as any).toolRequest?.usuarioId ?? (renewal as any).toolRequest?.usuario?.id) === Number(approver.id) && !isCeoEquivalentEmail(approver.email)) {
+      throw new ForbiddenException('No puedes aprobar la renovación de tu propia herramienta: la aprueba dirección.');
+    }
 
     // Actualizar la solicitud de herramienta con la nueva fecha de devolución
     await this.prisma.toolRequest.update({
