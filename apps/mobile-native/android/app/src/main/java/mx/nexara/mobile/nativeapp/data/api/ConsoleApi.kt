@@ -885,9 +885,10 @@ data class ActivityEvidenceDetailDto(
 )
 
 data class ActivityEvidencePhotoStepRequest(
+    /** Vacío en trabajo de escritorio: se empieza y se termina con un botón, sin foto ni GPS. */
     val photoUrl: String,
-    val latitude: Double,
-    val longitude: Double,
+    val latitude: Double?,
+    val longitude: Double?,
     /**
      * El teléfono marcó como simulada la ubicación de esta foto. De las fotos de entrada y
      * salida sale el tiempo productivo, así que el servidor lo guarda; no bloquea la foto.

@@ -391,8 +391,8 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun entryPhoto(
         activityId: Long,
         photoUrl: String,
-        lat: Double,
-        lng: Double,
+        lat: Double?,
+        lng: Double?,
         justificacionOrden: String? = null,
         mockLocation: Boolean? = null,
     ): EvidenceFlowDto = api.entryPhoto(
@@ -492,8 +492,8 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun exitPhoto(
         activityId: Long,
         photoUrl: String,
-        lat: Double,
-        lng: Double,
+        lat: Double?,
+        lng: Double?,
         mockLocation: Boolean? = null,
     ): EvidenceFlowDto =
         api.exitPhoto(

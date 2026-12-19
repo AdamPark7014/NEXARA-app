@@ -648,6 +648,7 @@ private fun AssignFlow(
                 // A sí mismo (desde «Auto-asignarme» o desde su propia ficha): lo fija el sistema.
                 autoasignacion = selfAssign || targetUserId == user.id,
                 horaEntrada = horaEntrada,
+                lugarTipo = tipo?.lugar,
             )
         }
     } else if (meta != null && !bridgeNeeded && offerCharge && charge == null) {
@@ -683,6 +684,8 @@ internal fun ActivityFormPanel(
     autoasignacion: Boolean = false,
     /** Entrada de quien ejecuta: la hora de inicio por omisión mientras nadie la mueva a mano. */
     horaEntrada: String? = null,
+    /** Dónde se hace el tipo: de escritorio no se piden 2–8 fotos (basta un archivo o una foto), igual que la web. */
+    lugarTipo: String? = null,
 ) {
     val k = CoreActivityKinds
     val scope = rememberCoroutineScope()
@@ -1189,7 +1192,14 @@ internal fun ActivityFormPanel(
             modifier = Modifier.fillMaxWidth(),
         )
         Gap()
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        val evidenciaFija = when {
+            lugarTipo == "escritorio" -> "Evidencia: basta el archivo de lo que hizo (PDF, Excel, Word) o una foto."
+            form.tipoClave.endsWith(".traslado") -> "Evidencia: foto de salida y de llegada."
+            else -> null
+        }
+        if (evidenciaFija != null) {
+            Text(evidenciaFija, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Muted)
+        } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 if (autoasignacion) "Fotos de evidencia (2–8)" else "Fotos de evidencia por persona (2–8)",
                 fontSize = 13.sp,

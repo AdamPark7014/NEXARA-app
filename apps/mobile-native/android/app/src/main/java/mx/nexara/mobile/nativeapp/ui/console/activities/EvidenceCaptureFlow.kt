@@ -219,6 +219,8 @@ fun EvidenceCaptureFlow(
     var archivos by remember(activity.id) { mutableStateOf(0) }
     LaunchedEffect(flow?.archivos) { flow?.archivos?.let { archivos = it } }
     val photoRequired = if (deEscritorio) 1 else fotosDeCampo
+    /** De escritorio se empieza y se termina con un botón, sin foto ni GPS (auditoría 19-12, igual que la web). */
+    val sinFotoDeEscritorio = deEscritorio && !isCorrection
     val hechas = drafts.size + if (deEscritorio) archivos else 0
     LaunchedEffect(flow?.id, flow?.status, flow?.evidencePhotos) {
         if (step != STEP_PHOTOS) return@LaunchedEffect
@@ -331,11 +333,12 @@ fun EvidenceCaptureFlow(
     suspend fun sendEntryOrExit(kind: String, photo: GeoPhoto, justificacionOrden: String? = null): Boolean {
         val lat = photo.latitude
         val lng = photo.longitude
-        if (lat == null || lng == null) {
+        val sinFotoAqui = sinFotoDeEscritorio && photo.dataUrl.isEmpty()
+        if ((lat == null || lng == null) && !sinFotoAqui) {
             pendingError = GPS_REQUIRED_MESSAGE
             return false
         }
-        if (kind == KIND_EXIT) {
+        if (kind == KIND_EXIT && lat != null && lng != null) {
             val cerca = geocerca ?: runCatching { withContext(Dispatchers.IO) { repo.geocerca(activity.id) } }
                 .getOrNull()
                 ?.also { geocerca = it }
@@ -358,8 +361,8 @@ fun EvidenceCaptureFlow(
                         stepKey,
                         ActivityEvidencePhotoStepRequest(
                             photoUrl = photo.dataUrl,
-                            latitude = lat,
-                            longitude = lng,
+                            latitude = lat!!,
+                            longitude = lng!!,
                             mockLocation = photo.mock,
                         ),
                     )
@@ -382,6 +385,9 @@ fun EvidenceCaptureFlow(
             }
             val message = when {
                 isCorrection -> correctionMessage(saved)
+                sinFotoAqui && kind == KIND_ENTRY -> "Actividad empezada. Siguiente: adjunta el archivo de lo que hiciste o una foto."
+                sinFotoAqui && saved.status == STEP_COMPLETED -> "¡Listo! Tu actividad quedó enviada a revisión."
+                sinFotoAqui -> "Actividad terminada."
                 kind == KIND_ENTRY ->
                     (if (comercial) "Inicio de actividad guardado." else "Foto de entrada guardada.") +
                         if (deEscritorio) " Siguiente: adjunta el archivo de lo que hiciste o una foto." else " Siguiente: toma $photoRequired fotos de evidencia."
@@ -392,7 +398,7 @@ fun EvidenceCaptureFlow(
             if (saved.status != null) {
                 // Seguimiento de ubicación mientras dura la actividad (se ve en la notificación permanente).
                 if (kind == KIND_ENTRY) {
-                    JornadaGps.iniciarActividad(context, activity.id)
+                    if (!sinFotoAqui) JornadaGps.iniciarActividad(context, activity.id)
                 } else {
                     JornadaGps.terminarActividad(context)
                 }
@@ -403,6 +409,33 @@ fun EvidenceCaptureFlow(
             false
         } finally {
             busy = false
+        }
+    }
+
+    /** Escritorio: «Empezar» o «Terminar» sin foto ni GPS; la API acepta photoUrl vacío solo en estos tipos. */
+    fun sinFotoDeEscritorioFoto(): GeoPhoto = GeoPhoto(
+        dataUrl = "",
+        preview = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888),
+        latitude = null,
+        longitude = null,
+        capturedAt = java.time.Instant.now().toString(),
+    )
+    var escritorioPorOrden by remember(activity.id) { mutableStateOf(false) }
+    fun empezarOTerminarSinFoto(kind: String) {
+        if (busy) return
+        success = null
+        error = null
+        if (kind == KIND_ENTRY && avisoOrden != null && !ordenResuelto) {
+            // Hay otra de más prioridad sin empezar: se pregunta igual que con foto.
+            escritorioPorOrden = true
+            preguntaOrden = true
+            return
+        }
+        scope.launch {
+            if (!sendEntryOrExit(kind, sinFotoDeEscritorioFoto())) {
+                error = pendingError
+                pendingError = null
+            }
         }
     }
 
@@ -728,6 +761,7 @@ fun EvidenceCaptureFlow(
     LaunchedEffect(flow?.status, loading) {
         if (flow == null || loading || !EvidenciaApertura.tomar(activity.id) || locked) return@LaunchedEffect
         when {
+            sinFotoDeEscritorio && (step == STEP_ENTRY || step == STEP_EXIT) -> Unit
             step == STEP_ENTRY -> cameraKind = KIND_ENTRY
             step == STEP_PHOTOS && !porCampos && !deEscritorio && flow?.evidencePhotos.orEmpty().size < photoRequired ->
                 cameraKind = KIND_EVIDENCE
@@ -741,6 +775,22 @@ fun EvidenceCaptureFlow(
             loading && flow == null -> null
             loadError != null && flow == null -> null
             step == STEP_COMPLETED || locked -> null
+            sinFotoDeEscritorio && step == STEP_ENTRY -> EvidenceDockAction(
+                label = if (busy) "Empezando…" else "Empezar",
+                enabled = !busy,
+                icon = null,
+                hint = "Es trabajo de escritorio: no hace falta foto ni ubicación.",
+                onPrimary = { empezarOTerminarSinFoto(KIND_ENTRY) },
+            )
+            sinFotoDeEscritorio && step == STEP_EXIT -> EvidenceDockAction(
+                label = if (busy) "Terminando…" else "Terminar",
+                enabled = !busy && bloqueoSalida == null,
+                icon = null,
+                hint = bloqueoSalida ?: "Con esto mandas la actividad a revisión. No hace falta foto.",
+                onPrimary = { empezarOTerminarSinFoto(KIND_EXIT) },
+                secondaryLabel = "Regresar a evidencia",
+                onSecondary = { regresarAFotos() },
+            )
             step == STEP_ENTRY -> EvidenceDockAction(
                 label = if (comercial) "Tomar foto de inicio" else "Tomar foto de entrada",
                 enabled = !busy,
@@ -959,6 +1009,34 @@ fun EvidenceCaptureFlow(
 
             when {
                 step == STEP_COMPLETED || locked -> CompletedCard(locked = locked, reviewStatus = reviewStatus)
+
+                sinFotoDeEscritorio && step == STEP_ENTRY -> StepCard(
+                    title = "$stepPrefix: Empezar",
+                    description = "Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto.",
+                    icon = NxGlyph.ENTRY.icon,
+                ) {
+                    if (dockHost == null) {
+                        PrimaryAction(if (busy) "Empezando…" else "Empezar", enabled = !busy) {
+                            empezarOTerminarSinFoto(KIND_ENTRY)
+                        }
+                    }
+                }
+
+                sinFotoDeEscritorio && step == STEP_EXIT -> StepCard(
+                    title = "$stepPrefix: Terminar",
+                    description = "Toca «Terminar» cuando acabes. No hace falta foto.",
+                    icon = NxGlyph.EXIT.icon,
+                ) {
+                    val bloqueoCampos = CoreActivityRules.camposBloqueoSalida(campos)
+                    if (dockHost == null) {
+                        PrimaryAction(if (busy) "Terminando…" else "Terminar", enabled = !busy && bloqueoCampos == null) {
+                            empezarOTerminarSinFoto(KIND_EXIT)
+                        }
+                    }
+                    bloqueoCampos?.let {
+                        SoftNote(text = it, color = CoreActivityRules.NARANJA, icon = Icons.Outlined.WarningAmber)
+                    }
+                }
 
                 step == STEP_ENTRY -> StepCard(
                     title = "$stepPrefix: ${CoreActivityRules.stepLabel(STEP_ENTRY, coreKind)}",
@@ -1254,10 +1332,23 @@ fun EvidenceCaptureFlow(
         JustificarOrdenDialog(
             aviso = avisoOrden.orEmpty(),
             // «Mejor no»: se queda en la foto, por si prefiere ir a la otra actividad.
-            onDismiss = { preguntaOrden = false },
+            onDismiss = {
+                preguntaOrden = false
+                escritorioPorOrden = false
+            },
             onContinuar = { justificacion ->
                 preguntaOrden = false
                 ordenResuelto = true
+                if (escritorioPorOrden) {
+                    escritorioPorOrden = false
+                    scope.launch {
+                        if (!sendEntryOrExit(KIND_ENTRY, sinFotoDeEscritorioFoto(), justificacion)) {
+                            error = pendingError
+                            pendingError = null
+                        }
+                    }
+                    return@JustificarOrdenDialog
+                }
                 val foto = pending
                 val tipo = pendingKind
                 if (foto != null && tipo != null) {

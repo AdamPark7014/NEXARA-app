@@ -160,6 +160,12 @@ struct CoreActivityFormView: View {
     }
     private var filtersProjectsBySector: Bool { kind == .proyecto || kind == .obra }
     private var tipoTicketType: String? { tipoModelo?.ticketType ?? kind.ticketType }
+    /// De escritorio o traslado no se piden 2–8 fotos (auditoría 19-12, igual que la web): se dice qué basta.
+    private var evidenciaFija: String? {
+        if tipoModelo?.lugar == "escritorio" { return "Evidencia: basta el archivo de lo que hizo (PDF, Excel, Word) o una foto." }
+        if tipoModelo?.clave.hasSuffix(".traslado") == true { return "Evidencia: foto de salida y de llegada." }
+        return nil
+    }
     private var tipoTicketCustom: String? { tipoModelo != nil ? tipoModelo?.ticketTypeCustom : kind.ticketTypeCustom }
     private var conProyecto: Bool { kind.withProject || tipoModelo?.pideProyecto == true }
     private var pideHorario: Bool { kind.requiresSchedule || tipoModelo?.pideHorario == true }
@@ -623,9 +629,11 @@ struct CoreActivityFormView: View {
                 )
                     .lineLimit(2...6)
                     .onChange(of: indicaciones) { _, _ in refrescarComplejidad() }
-                Stepper(autoasignacion ? "Fotos de evidencia: \(fotos)" : "Fotos de evidencia por persona: \(fotos)", value: $fotos, in: 2...8)
+                if evidenciaFija == nil {
+                    Stepper(autoasignacion ? "Fotos de evidencia: \(fotos)" : "Fotos de evidencia por persona: \(fotos)", value: $fotos, in: 2...8)
+                }
             } footer: {
-                Text(autoasignacion ? "Subes entre 2 y 8 fotos al terminar." : "Cada persona que la ejecute sube entre 2 y 8 fotos.")
+                Text(evidenciaFija ?? (autoasignacion ? "Subes entre 2 y 8 fotos al terminar." : "Cada persona que la ejecute sube entre 2 y 8 fotos."))
             }
 
             if let error {

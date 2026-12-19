@@ -28,7 +28,8 @@ private struct CameraRequest: Identifiable {
 private struct JustificacionOrdenPendiente: Identifiable {
     let id = UUID()
     let aviso: String
-    let photo: CapturedGeoPhoto
+    /// `nil`: trabajo de escritorio, que empieza sin foto.
+    let photo: CapturedGeoPhoto?
 }
 
 /// Captura de evidencias del ejecutor, paridad con `ActivityEvidenceFlow` web:
@@ -128,6 +129,8 @@ struct EvidenceCaptureFlowView: View {
     /// De escritorio (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos… y en campo
     /// solo fotos»): basta un archivo (PDF, Excel, Word) o una foto de lo hecho.
     private var deEscritorio: Bool { flow?.deEscritorio == true && !porCampos }
+    /// De escritorio se empieza y se termina con un botón, sin foto ni GPS (auditoría 19-12, igual que la web).
+    private var sinFotoDeEscritorio: Bool { deEscritorio && !isCorrection }
     /// Fotos más archivos: lo que cuenta como evidencia hecha.
     private var hechas: Int { confirmedPhotoURLs.count + (deEscritorio ? (archivosVistos ?? flow?.archivos ?? 0) : 0) }
 
@@ -191,6 +194,25 @@ struct EvidenceCaptureFlowView: View {
         guard dockHost != nil, let step = dockStep else { return nil }
         let comercial = CoreEvidence.isComercial(coreKind)
         switch step {
+        case CoreEvidence.entryPhoto where sinFotoDeEscritorio:
+            return EvidenceDockAction(
+                label: busy ? "Empezando…" : "Empezar",
+                enabled: !busy,
+                systemImage: nil,
+                hint: "Es trabajo de escritorio: no hace falta foto ni ubicación.",
+                onPrimary: { empezarOTerminarSinFoto(CoreEvidence.entryPhoto) }
+            )
+        case CoreEvidence.exitPhoto where sinFotoDeEscritorio:
+            let bloqueo = camposBlockingExit
+            return EvidenceDockAction(
+                label: busy ? "Terminando…" : "Terminar",
+                enabled: !busy && bloqueo == nil,
+                systemImage: nil,
+                hint: bloqueo ?? "Con esto mandas la actividad a revisión. No hace falta foto.",
+                onPrimary: { empezarOTerminarSinFoto(CoreEvidence.exitPhoto) },
+                secondaryLabel: regresarAFotosEtiqueta,
+                onSecondary: regresarAFotosAccion
+            )
         case CoreEvidence.entryPhoto:
             return EvidenceDockAction(
                 label: comercial ? "Tomar foto de inicio" : "Tomar foto de entrada",
@@ -340,13 +362,17 @@ struct EvidenceCaptureFlowView: View {
                     // Contestada una vez, no se vuelve a preguntar por esta actividad.
                     ordenResuelto = true
                     Task { @MainActor in
-                        if let fallo = await sendGeoPhoto(
-                            step: CoreEvidence.entryPhoto,
-                            photo: pendiente.photo,
-                            justificacionOrden: justificacion
-                        ) {
-                            errorText = fallo
+                        let fallo: String?
+                        if let photo = pendiente.photo {
+                            fallo = await sendGeoPhoto(
+                                step: CoreEvidence.entryPhoto,
+                                photo: photo,
+                                justificacionOrden: justificacion
+                            )
+                        } else {
+                            fallo = await sendSinFoto(step: CoreEvidence.entryPhoto, justificacionOrden: justificacion)
                         }
+                        if let fallo { errorText = fallo }
                     }
                 }
             )
@@ -651,6 +677,28 @@ struct EvidenceCaptureFlowView: View {
             // Comercial no es trabajo «en sitio»: se inicia y se concluye la actividad,
             // y su conclusión no tiene que registrarse donde inició.
             let comercial = CoreEvidence.isComercial(coreKind)
+            if sinFotoDeEscritorio {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(isEntry
+                         ? "Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto."
+                         : "Toca «Terminar» cuando acabes. No hace falta foto.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                    if dockHost == nil {
+                        Button {
+                            empezarOTerminarSinFoto(step)
+                        } label: {
+                            Text(isEntry ? (busy ? "Empezando…" : "Empezar") : (busy ? "Terminando…" : "Terminar"))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(NxPrimaryButtonStyle())
+                        .disabled(busy || (!isEntry && camposBlockingExit != nil))
+                    }
+                    if !isEntry, let bloqueo = camposBlockingExit {
+                        ActivitySoftNote(text: bloqueo, color: NxColors.warningText)
+                    }
+                }
+            } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text(comercial
                      ? (isEntry
@@ -692,6 +740,7 @@ struct EvidenceCaptureFlowView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 }
+            }
             }
         case CoreEvidence.evidencePhotos:
             if porCampos {
@@ -1085,6 +1134,8 @@ struct EvidenceCaptureFlowView: View {
         // respiro que `CoreShellView.present`).
         try? await Task.sleep(nanoseconds: 450_000_000)
         let paso = currentStep
+        // De escritorio no hay cámara de entrada ni de salida: se toca «Empezar» o «Terminar».
+        if sinFotoDeEscritorio && (paso == CoreEvidence.entryPhoto || paso == CoreEvidence.exitPhoto) { return }
         if paso == CoreEvidence.entryPhoto {
             camera = CameraRequest(step: paso)
         } else if paso == CoreEvidence.evidencePhotos {
@@ -1214,6 +1265,46 @@ struct EvidenceCaptureFlowView: View {
             }
         }
         camera = CameraRequest(step: CoreEvidence.exitPhoto)
+    }
+
+    /// Escritorio: «Empezar» o «Terminar» sin foto ni GPS; la API acepta `photoUrl` vacío solo en estos tipos.
+    @MainActor
+    private func empezarOTerminarSinFoto(_ step: String) {
+        guard !busy else { return }
+        message = nil
+        errorText = nil
+        if step == CoreEvidence.entryPhoto, let aviso = avisoOrden, !ordenResuelto {
+            // Hay otra de más prioridad sin empezar: se pregunta igual que con foto.
+            preguntaOrden = JustificacionOrdenPendiente(aviso: aviso, photo: nil)
+            return
+        }
+        Task { @MainActor in
+            if let fallo = await sendSinFoto(step: step) { errorText = fallo }
+        }
+    }
+
+    @MainActor
+    private func sendSinFoto(step: String, justificacionOrden: String? = nil) async -> String? {
+        busy = true
+        defer { busy = false }
+        let payload = GeoPhotoPayload(photoUrl: "", latitude: nil, longitude: nil)
+        do {
+            let saved: EvidenceFlowState?
+            if step == CoreEvidence.entryPhoto {
+                saved = try await CoreRepository.shared.submitEntryPhoto(
+                    activityId: activityId,
+                    photo: payload,
+                    correction: false,
+                    justificacionOrden: justificacionOrden
+                )
+            } else {
+                saved = try await CoreRepository.shared.submitExitPhoto(activityId: activityId, photo: payload, correction: false)
+            }
+            await afterSave(saved, step: step, correction: false)
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: step == CoreEvidence.entryPhoto ? "No se pudo empezar" : "No se pudo terminar")
+        }
     }
 
     /// - Parameter justificacionOrden: solo la foto de entrada, y solo cuando hubo

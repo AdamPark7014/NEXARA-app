@@ -21,6 +21,8 @@ data class TipoActividadDto(
     val titulo: String? = null,
     val pide: List<String> = emptyList(),
     val cierre: String = "",
+    /** Dónde se hace (auditoría 19-12): `escritorio` (sin foto de entrada ni salida) o `campo`. */
+    val lugar: String = "campo",
 )
 
 data class CatalogoTiposDto(

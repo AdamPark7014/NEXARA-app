@@ -24,12 +24,13 @@ enum CoreError: LocalizedError {
 /// ubicación la produjo software hay que poder saberlo después. No bloquea la foto —eso
 /// dejaría a alguien sin poder entregar su trabajo— pero el servidor la guarda marcada.
 struct GeoPhotoPayload: Encodable {
+    /// Vacío en trabajo de escritorio: se empieza y se termina con un botón, sin foto ni GPS.
     let photoUrl: String
-    let latitude: Double
-    let longitude: Double
+    let latitude: Double?
+    let longitude: Double?
     let mockLocation: Bool?
 
-    init(photoUrl: String, latitude: Double, longitude: Double, mockLocation: Bool? = nil) {
+    init(photoUrl: String, latitude: Double?, longitude: Double?, mockLocation: Bool? = nil) {
         self.photoUrl = photoUrl
         self.latitude = latitude
         self.longitude = longitude
@@ -44,8 +45,8 @@ struct GeoPhotoPayload: Encodable {
 /// salida y la corrección no leen.
 struct EntryPhotoPayload: Encodable {
     let photoUrl: String
-    let latitude: Double
-    let longitude: Double
+    let latitude: Double?
+    let longitude: Double?
     let mockLocation: Bool?
     /// Por qué empieza ésta teniendo otra de más prioridad sin terminar. Opcional:
     /// el API no bloquea, solo marca `saltoPrioridad` y avisa a los jefes.

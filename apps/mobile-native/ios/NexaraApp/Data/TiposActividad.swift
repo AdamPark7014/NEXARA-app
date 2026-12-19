@@ -20,6 +20,8 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
     let titulo: String?
     let pide: [String]
     let cierre: String
+    /// Dónde se hace (auditoría 19-12): `escritorio` (sin foto de entrada ni salida) o `campo`. API vieja: no viene.
+    var lugar: String? = nil
     var id: String { clave }
 
     var kind: CoreActivityKind? { CoreActivityKind(rawValue: coreKind) }
