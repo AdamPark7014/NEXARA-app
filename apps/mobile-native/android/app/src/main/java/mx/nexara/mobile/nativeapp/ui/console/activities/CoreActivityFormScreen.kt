@@ -233,7 +233,8 @@ private fun AssignFlow(
     var tipo by remember(targetUserId) { mutableStateOf<TipoActividadDto?>(null) }
     // Equipos del tipo (b0a9aa3a7): cada unidad suma un punto con fotos.
     var equipos by remember(targetUserId) { mutableStateOf<List<EquipoElegido>>(emptyList()) }
-    val pideEquipos = !selfAssign && tipo?.pide?.contains("equipos") == true
+    // Al autoasignarse también elige sus equipos (6d3c11ee0, igual que la web); los puntos con fotos solo quien asigna.
+    val pideEquipos = tipo?.pide?.contains("equipos") == true
     val permitidos = remember(catalogo, allowedKinds) { TiposActividadRules.permitidos(catalogo, allowedKinds) }
     val conTipos = permitidos.tipos.isNotEmpty()
 
@@ -552,7 +553,7 @@ private fun AssignFlow(
             var equiposError: String? = null
             if (id != null && pideEquipos && equipos.isNotEmpty()) {
                 equiposError = try {
-                    withContext(Dispatchers.IO) { repo.ponerEquiposYPuntos(id, equipos, tipo?.clave) }
+                    withContext(Dispatchers.IO) { repo.ponerEquiposYPuntos(id, equipos, tipo?.clave, conPuntos = !selfAssign) }
                     null
                 } catch (e: Exception) {
                     e.toUserMessage("Actividad creada, pero no se guardaron los equipos")

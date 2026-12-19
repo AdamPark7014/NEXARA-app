@@ -163,9 +163,11 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun agregarEquipo(body: mx.nexara.mobile.nativeapp.ui.console.activities.AgregarEquipoBody) = api.agregarEquipo(body)
 
     /** Equipos primero (para que la ficha los tenga) y luego un punto con fotos por unidad. */
-    suspend fun ponerEquiposYPuntos(activityId: Long, equipos: List<mx.nexara.mobile.nativeapp.ui.console.activities.EquipoElegido>, tipoClave: String?) {
+    /** `conPuntos = false` al autoasignarse (6d3c11ee0): elige sus equipos; los puntos con fotos los define quien asigna. */
+    suspend fun ponerEquiposYPuntos(activityId: Long, equipos: List<mx.nexara.mobile.nativeapp.ui.console.activities.EquipoElegido>, tipoClave: String?, conPuntos: Boolean = true) {
         val r = api.ponerEquipos(activityId, mx.nexara.mobile.nativeapp.ui.console.activities.EquiposActividadBody(equipos))
         if (!r.isSuccessful) throw retrofit2.HttpException(r)
+        if (!conPuntos) return
         val puntos = mx.nexara.mobile.nativeapp.ui.console.activities.EquiposRules.puntos(equipos, tipoClave)
         if (puntos.isNotEmpty()) {
             val c = api.definirCamposEvidencia(activityId, mx.nexara.mobile.nativeapp.ui.console.activities.CamposEvidenciaBody(puntos))

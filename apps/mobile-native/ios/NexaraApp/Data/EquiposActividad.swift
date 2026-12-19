@@ -112,8 +112,10 @@ enum EquiposRepository {
     }
 
     /// Equipos primero (para que la ficha los tenga) y luego un punto con fotos por unidad.
-    static func ponerEquiposYPuntos(activityId: Int, equipos: [EquipoElegido], tipoClave: String?) async throws {
+    /// `conPuntos: false` al autoasignarse (6d3c11ee0): elige sus equipos, los puntos con fotos los define quien asigna.
+    static func ponerEquiposYPuntos(activityId: Int, equipos: [EquipoElegido], tipoClave: String?, conPuntos: Bool = true) async throws {
         _ = try await ApiClient.shared.putJSON("activities/\(activityId)/equipos", body: Equipos(equipos: equipos))
+        guard conPuntos else { return }
         let puntos = EquiposRules.puntos(equipos, tipoClave: tipoClave)
         if !puntos.isEmpty {
             _ = try await ApiClient.shared.putJSON("activities/\(activityId)/evidencia-campos", body: Campos(campos: puntos))

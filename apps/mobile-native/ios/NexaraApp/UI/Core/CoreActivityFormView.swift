@@ -1460,6 +1460,9 @@ struct CoreSelfAssignSheet: View {
     @State private var catalogo: CatalogoTipos?
     @State private var area: String?
     @State private var tipo: TipoActividad?
+    /// Instalación, levantamiento o entrega: quien se autoasigna elige sus equipos (6d3c11ee0, igual que la web).
+    @State private var equipos: [EquipoElegido] = []
+    private var pideEquipos: Bool { tipo?.pide.contains("equipos") == true }
 
     private var me: SessionUser? { session.currentUser }
     private var allowedKinds: [CoreActivityKind] {
@@ -1529,6 +1532,9 @@ struct CoreSelfAssignSheet: View {
                             }
                         }
                     }
+                    if kind != nil, pideEquipos {
+                        SeccionEquipos(equipos: $equipos)
+                    }
                     if let kind, let myId = me.flatMap({ Int($0.id) }) {
                         CoreActivityFormView(
                             kind: kind,
@@ -1537,6 +1543,12 @@ struct CoreSelfAssignSheet: View {
                             selfAssign: true,
                             submitLabel: "Crear mi actividad",
                             onCreated: { id in
+                                if pideEquipos && !equipos.isEmpty {
+                                    // Solo sus equipos: los puntos con fotos los define quien asigna.
+                                    try? await EquiposRepository.ponerEquiposYPuntos(
+                                        activityId: id, equipos: equipos, tipoClave: tipo?.clave, conPuntos: false
+                                    )
+                                }
                                 onCreated(id)
                                 dismiss()
                             },

@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-19 · apps (claude-code):** A la par de 6d3c11ee0: al autoasignarse una instalación, levantamiento o entrega, Android e iOS («Tomar actividad») muestran Equipos y guardan solo los equipos (`PUT activities/:id/equipos`, sin puntos; `conPuntos=false`). Día y hora en traslados, levantamiento, visita y entrega: llega por `pide: horario` del catálogo (las apps ya lo exigían por tipo); datos de prueba iOS regenerados con los 28 tipos (con `formulario`). iOS: título de Asignar en varias líneas (75ff001af). Sin desplegar ni publicar.
 - **19-12 12:20 México / 18:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Pulido: botones de 44 px y portal con una sola tipografía. DESPLEGADA la web ec0a76f12 (respaldo nexara-20261219-1204-antes-ec0a76f12.dump; incluye ee139edb9).**
   - `base.module.css`: `.btn` con el dedo a `min-height: 44px` (antes 40) en todo el sistema.
   - Portal `/servicio`: `font-family: var(--ui-font)` en `.app` y `.entrada` y herencia en h1–h4, p, botones y campos (mezclaba Manrope y Space Grotesk); pestañas a 8 px entre sí con el dedo. El portal vive en `nexara.com.mx/servicio` (en `app.nexara.com.mx` el middleware lo reescribe a /erp y da 404: es a propósito, el dominio base lo sirve).
