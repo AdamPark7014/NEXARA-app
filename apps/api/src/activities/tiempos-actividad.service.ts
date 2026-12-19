@@ -171,7 +171,7 @@ export class TiemposActividadService {
       });
       if (r?.motivo === 'ia_no_disponible' || r?.motivo === 'sin_respuesta') guardar = false;
       const s = r?.sugerencia;
-      if (s) lectura = { complejidad: s.complejidad, cantidad: s.cantidad ?? lectura.cantidad, destino: s.destino };
+      if (s) lectura = { complejidad: s.complejidad, cantidad: s.cantidad ?? lectura.cantidad, destino: s.destino, ...(s.partidas?.length ? { partidas: s.partidas } : {}) };
     } catch (error) {
       guardar = false;
       this.logger.warn(`sin lectura del título: ${(error as Error).message}`);

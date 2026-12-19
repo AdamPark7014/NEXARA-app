@@ -7,7 +7,7 @@
  * asigna los confirma, y el tiempo lo da la tabla.
  */
 import { erpFetch } from "@/lib/erp-api";
-import type { Complejidad } from "@/lib/complejidad";
+import type { Complejidad, PorTrabajos } from "@/lib/complejidad";
 
 export type UnidadEstandar = {
   clave: string;
@@ -222,4 +222,25 @@ export function estandarDeRegistro(r: Record<string, unknown> | null | undefined
     estandarDesglose: Array.isArray(r.estandarDesglose) ? (r.estandarDesglose as Desglose) : null,
     estandarCambiadoMotivo: typeof r.estandarCambiadoMotivo === "string" ? r.estandarCambiadoMotivo : null,
   };
+}
+
+/**
+ * Varios trabajos en un texto («pintar un muro de 7 × 2.5 m y rematar 2 nodos»), ya sumados por la API con su
+ * tabla (`sugerencia.porTrabajos`). Aquí solo se agrega el traslado si el tipo va a otro lugar.
+ */
+export function conTrabajos(
+  p: PorTrabajos,
+  regla: ReglaEstandar,
+  traslado: { idaMin: number; vueltaMin: number } | null,
+  topeMin = TOPE_ESTANDAR_MIN,
+): ResultadoEstandar {
+  const desglose: Desglose = [...p.desglose];
+  if (regla.destino) {
+    if (!traslado) return { totalMin: null, desglose, faltan: ["destino"], topado: false };
+    desglose.push({ concepto: "Ida", minutos: Math.round(traslado.idaMin) }, { concepto: "Vuelta", minutos: Math.round(traslado.vueltaMin) });
+    if (regla.enLugarMin) desglose.push({ concepto: "En el lugar", minutos: regla.enLugarMin });
+  }
+  const suma = desglose.reduce((s, d) => s + d.minutos, 0);
+  const redondeado = Math.max(5, Math.round(suma / 5) * 5);
+  return { totalMin: Math.min(topeMin, redondeado), desglose, faltan: [], topado: redondeado > topeMin };
 }

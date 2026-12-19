@@ -23,6 +23,7 @@
  */
 import { calcularEstandar, reglaDe, TOPE_ESTANDAR_MIN, type Desglose, type ReglaEstandar, type Traslado } from '../ai/estandar/tabla-estandar.js';
 import { esComplejidad, normalizar, type Complejidad } from '../ai/complejidad/tiempos-tipicos.js';
+import { estandarPorPartidas, usarPartidas, type PartidaTrabajo } from '../ai/estandar/partidas-trabajo.js';
 import { workDayAtClock } from '../common/time/workday.js';
 import { aHoraMinuto, aMinutos, MINUTOS_DE_COMIDA, ventanaDeComida } from '../attendance/lunch/ventana-comida.js';
 
@@ -102,7 +103,13 @@ export function tipoDelTitulo(a: TipoActividad & { titulo?: string | null; indic
 }
 
 /** Lo que se leyó del título (la IA o, sin ella, el número que trae el texto). */
-export type LecturaTitulo = { complejidad?: Complejidad | null; cantidad?: number | null; destino?: string | null };
+export type LecturaTitulo = {
+  complejidad?: Complejidad | null;
+  cantidad?: number | null;
+  destino?: string | null;
+  /** Cada trabajo del texto con su cantidad (`partidas-trabajo.ts`); con varios, el tiempo es la suma. */
+  partidas?: PartidaTrabajo[] | null;
+};
 
 export type EstandarCalculado = {
   totalMin: number;
@@ -111,6 +118,8 @@ export type EstandarCalculado = {
   unidades: { clave: string; cantidad: number } | null;
   /** Lo que el título no decía y se supuso («1 dispositivo», «traslado aproximado»). */
   supuestos: string[];
+  /** Se sumó trabajo por trabajo (`partidas-trabajo.ts`). */
+  porPartidas?: boolean;
 };
 
 /** El número de un lugar no es una cantidad: «nave 2», «piso 3», «sucursal #12», «etapa 1». */
@@ -174,6 +183,8 @@ export function estandarDeLectura(
 ): EstandarCalculado {
   const lectura = { ...lecturaCruda, cantidad: cantidadCreible(lecturaCruda.cantidad, `${tipoGuardado.titulo ?? ''} ${tipoGuardado.indicaciones ?? ''}`) };
   const base = estandarSinTope(tipoGuardado, lectura, opciones);
+  // Lo que se sumó trabajo por trabajo es trabajo contado: no se recorta a lo que queda del día.
+  if (base.porPartidas) return base;
   const queda = opciones.quedaDeJornadaMin;
   // Lo que el título cuenta sigue la tarifa, y una junta dura lo que diga su agenda.
   const porAgenda = Boolean(reglaDe(tipoGuardado)?.agenda && opciones.duracionAgendaMin && opciones.duracionAgendaMin > 0);
@@ -221,6 +232,20 @@ function estandarSinTope(
   if (regla && agenda) {
     const minutos = redondeo5(Math.min(TOPE_ESTANDAR_MIN, agenda));
     return { totalMin: minutos, desglose: [{ concepto: `${regla.nombre}: lo que dura en la agenda`, minutos }], complejidad: null, unidades: null, supuestos: [] };
+  }
+  // Varios trabajos en un texto («pintar un muro de 7 × 2.5 m y rematar 2 nodos»): se suman uno por uno
+  // (Adam, 18-12-2026). Va antes del historial: un título parecido no dice cuántos metros ni cuántos nodos.
+  const partidas = lectura.partidas ?? [];
+  if (!regla?.agenda && usarPartidas(partidas, regla?.unidades.map((x) => x.clave) ?? [])) {
+    const p = estandarPorPartidas(partidas);
+    return {
+      totalMin: p.totalMin,
+      desglose: p.desglose,
+      complejidad: esComplejidad(lectura.complejidad) ? lectura.complejidad : null,
+      unidades: null,
+      supuestos: p.supuestos,
+      porPartidas: true,
+    };
   }
   // Lo que ya ha tomado este mismo título es lo que mejor predice (el «Apoyo Biblioteca» de cada día).
   const h = opciones.historial;

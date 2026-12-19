@@ -6,6 +6,7 @@ import { ClaudeService } from '../claude/claude.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { limpiarComplejidad, peticionComplejidad, type SugerenciaComplejidad } from './complejidad-ia.js';
 import { reglaDe } from '../estandar/tabla-estandar.js';
+import { estandarPorPartidas, usarPartidas } from '../estandar/partidas-trabajo.js';
 import { complejidadPorRegla } from './regla-complejidad.js';
 import {
   SIN_TIEMPOS,
@@ -126,6 +127,10 @@ export class ComplejidadService {
       });
       this.avisarVuelta();
       const sugerencia = limpiarComplejidad(datos);
+      // Varios trabajos en el texto: la suma con la tabla va lista para el formulario (Adam, 18-12-2026).
+      if (sugerencia?.partidas && usarPartidas(sugerencia.partidas, regla?.unidades.map((x) => x.clave) ?? []) && !regla?.agenda) {
+        sugerencia.porTrabajos = estandarPorPartidas(sugerencia.partidas);
+      }
       if (sugerencia) this.recordar(clave, sugerencia);
       // La IA respondió pero sin un nivel válido: tampoco es un hueco, se dice.
       return sugerencia

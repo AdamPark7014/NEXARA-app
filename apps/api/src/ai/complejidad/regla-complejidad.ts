@@ -29,7 +29,7 @@ const VERBO_RUTINA = /\b(entreg|recolec|traslad|tramit|curso)/;
 
 /** Cualquier trabajo técnico en el texto: lo decide la IA aunque empiece con «traslado». */
 const TRABAJO_TECNICO =
-  /\b(instal|tuber|rack|excav|peinad|cablead|cablear|armad|compact|charola|nodo|montaje|soldad|registro|configur|diagnost|revis|repar|falla)/;
+  /\b(instal|tuber|rack|excav|peinad|cablead|cablear|armad|compact|charola|nodo|montaje|soldad|registro|configur|diagnost|revis|repar|falla|pint|ponch|remat|faceplate|jack)/;
 
 /** Señales de riesgo o cliente detenido: CRITICA solo la decide la IA. */
 const RIESGO = /\b(caid[oa]s?|sin grabar|no graba|sin acceso|robo|detenid[oa]|emergencia|sin sistema|no abre|sin internet|urgent)/;

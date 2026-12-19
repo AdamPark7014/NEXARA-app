@@ -28,7 +28,11 @@ export type SugerenciaComplejidad = {
   cantidad?: number | null;
   /** El lugar al que hay que ir, si el texto lo nombra. */
   destino?: string | null;
+  /** Varios trabajos en el texto, sumados uno por uno con la tabla de la API (pintar 17.5 m², rematar 4 nodos…). */
+  porTrabajos?: PorTrabajos | null;
 };
+
+export type PorTrabajos = { totalMin: number; desglose: Array<{ concepto: string; minutos: number }>; supuestos: string[] };
 
 /**
  * Lo que contesta `ai/complejidad/sugerir`. `sugerencia` es lo de siempre; `disponible`, `motivo` y `mensaje` los

@@ -5,11 +5,12 @@ import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import ClientLocationPicker, { type ClientLocationValue } from "@/components/ClientLocationPicker";
 import { Textarea } from "@/components/base";
 import { formatoMinutos } from "@/lib/actividad-tiempos";
-import { COMPLEJIDADES, COMPLEJIDAD_UI, esComplejidad } from "@/lib/complejidad";
+import { COMPLEJIDADES, COMPLEJIDAD_UI, esComplejidad, type PorTrabajos } from "@/lib/complejidad";
 import { formatApiError } from "@/lib/erp-api";
 import {
   MOTIVO_MINIMO,
   calcularEstandar,
+  conTrabajos,
   claveEstandar,
   fetchRutaEstandar,
   fetchTablaEstandar,
@@ -52,7 +53,7 @@ export default function TiempoEstandarCampo({
   tipoTarea: string | null;
   complejidad: string;
   /** Lo que la IA leyó del título (viene con la sugerencia de complejidad). */
-  sugerencia: { cantidad?: number | null; destino?: string | null } | null;
+  sugerencia: { cantidad?: number | null; destino?: string | null; porTrabajos?: PorTrabajos | null } | null;
   /** Inicio previsto (ISO): con Google, la ruta toma el tráfico de esa hora. */
   salida: string | null;
   value: EstandarGuardado | null;
@@ -65,6 +66,8 @@ export default function TiempoEstandarCampo({
   const [cantidad, setCantidad] = useState<string>(value?.unidades?.cantidad ? String(value.unidades.cantidad) : "");
   /** La cantidad la puso la IA (se dice) hasta que alguien la toca. */
   const [cantidadDeIA, setCantidadDeIA] = useState(false);
+  /** Alguien escribió la cantidad: manda sobre la suma por trabajos que leyó la IA. */
+  const [cantidadEscrita, setCantidadEscrita] = useState(Boolean(value?.unidades?.cantidad));
   const [lugar, setLugar] = useState<ClientLocationValue>(() =>
     value?.destino ? { address: value.destino.direccion, latitud: value.destino.lat, longitud: value.destino.lng } : {},
   );
@@ -103,12 +106,15 @@ export default function TiempoEstandarCampo({
   const cantidadAMano = useRef(Boolean(value?.unidades?.cantidad));
   useEffect(() => {
     const n = Number(sugerencia?.cantidad);
+    // Con varios trabajos leídos, la cantidad sola no dice nada («2» eran nodos, no metros): manda la suma.
+    if (sugerencia?.porTrabajos) return;
     if (!regla?.unidades.length || !Number.isInteger(n) || n <= 0 || cantidadAMano.current) return;
     setCantidad(String(n));
     setCantidadDeIA(true);
   }, [sugerencia?.cantidad, regla?.unidades.length]);
   const escribirCantidad = (texto: string) => {
     cantidadAMano.current = true;
+    setCantidadEscrita(true);
     setCantidadDeIA(false);
     setCantidad(texto);
   };
@@ -147,9 +153,14 @@ export default function TiempoEstandarCampo({
     };
   }, [regla?.destino, lat, lng, modo, salida, token]);
 
+  // Varios trabajos en el texto (Adam, 18-12-2026: «que no les dé 10 minutos para pintar paredes y ponchar
+  // nodos»): la API ya los sumó con su tabla; aquí solo se agrega el traslado si el tipo lo lleva.
+  const porTrabajos = !cantidadEscrita && regla && !regla.agenda ? (sugerencia?.porTrabajos ?? null) : null;
   const resultado = useMemo(
     () =>
-      regla
+      regla && porTrabajos
+        ? conTrabajos(porTrabajos, regla, ruta, tabla?.topeMin)
+        : regla
         ? calcularEstandar(
             regla,
             {
@@ -161,7 +172,7 @@ export default function TiempoEstandarCampo({
             tabla?.topeMin,
           )
         : null,
-    [regla, cantidad, unidadActual?.clave, complejidad, ruta, tabla?.topeMin],
+    [regla, porTrabajos, cantidad, unidadActual?.clave, complejidad, ruta, tabla?.topeMin],
   );
   const cambiado = cambiando && motivoValido(motivo);
 
@@ -172,7 +183,7 @@ export default function TiempoEstandarCampo({
     if (regla && !regla.agenda && resultado) {
       const n = Math.round(Number(cantidad) || 0);
       estandar = {
-        unidades: regla.unidades.length && n > 0 && unidadActual ? { clave: unidadActual.clave, cantidad: n } : null,
+        unidades: !porTrabajos && regla.unidades.length && n > 0 && unidadActual ? { clave: unidadActual.clave, cantidad: n } : null,
         destino:
           regla.destino && lat != null && lng != null
             ? { direccion: String(lugar.address ?? "").trim(), lat, lng }
@@ -189,7 +200,7 @@ export default function TiempoEstandarCampo({
     if (firma === ultimoEnviado.current) return;
     ultimoEnviado.current = firma;
     onChangeRef.current(estandar, minutos);
-  }, [regla, resultado, cantidad, unidadActual, lugar.address, lat, lng, ruta, modo, cambiado, motivo]);
+  }, [regla, resultado, porTrabajos, cantidad, unidadActual, lugar.address, lat, lng, ruta, modo, cambiado, motivo]);
 
   if (errorTabla || !regla) return null;
 
@@ -210,7 +221,19 @@ export default function TiempoEstandarCampo({
       <div className={s.entradas}>
         <span className={s.etiqueta}>Tiempo estándar · {regla.nombre}</span>
 
-        {cantidadDeIA && nCantidad > 0 && unidadActual ? (
+        {porTrabajos ? (
+          <div className={s.ia} role="status">
+            <AutoAwesomeOutlinedIcon className={s.iaI} aria-hidden="true" />
+            <span>
+              <strong>La IA leyó {porTrabajos.desglose.filter((d) => !d.concepto.startsWith("Preparar")).length} trabajos</strong> y el tiempo
+              suma cada uno con la tabla.
+              {porTrabajos.supuestos.length ? ` Supuso: ${porTrabajos.supuestos.join("; ")}.` : ""} Si prefieres contar una sola cosa,
+              escribe la cantidad abajo.
+            </span>
+          </div>
+        ) : null}
+
+        {!porTrabajos && cantidadDeIA && nCantidad > 0 && unidadActual ? (
           <div className={s.ia} role="status">
             <AutoAwesomeOutlinedIcon className={s.iaI} aria-hidden="true" />
             <span>

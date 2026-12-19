@@ -70,6 +70,29 @@ describe("Tiempo estándar al asignar", () => {
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tiempoEstandarMin: null }), null));
   });
 
+  // Adam, 18-12-2026: «que no les dé 10 minutos para pintar paredes y ponchar nodos de red».
+  it("con varios trabajos leídos, el tiempo es la suma de cada uno y no la cantidad sola", async () => {
+    const porTrabajos = {
+      totalMin: 235,
+      desglose: [
+        { concepto: "Preparar y recoger: pintura", minutos: 30 },
+        { concepto: "Pintar muro 7 × 2.5 m (17.5 m² × 6 min)", minutos: 105 },
+        { concepto: "Rematar 2 nodos y 2 jacks (4 puntas × 20 min)", minutos: 80 },
+        { concepto: "Colocar faceplates (2 faceplates × 10 min)", minutos: 20 },
+      ],
+      supuestos: [],
+    };
+    const { onChange } = pintar({ sugerencia: { cantidad: 2, porTrabajos } });
+    expect(await screen.findByText(/La IA leyó 3 trabajos/)).toBeTruthy();
+    expect(screen.queryByText(/La IA leyó el título:/)).toBeNull();
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ unidades: null, tiempoEstandarMin: 235 }), 235),
+    );
+    // Si alguien escribe una cantidad, manda la suya.
+    fireEvent.change(screen.getByLabelText("¿Cuántas partidas?"), { target: { value: "5" } });
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tiempoEstandarMin: 60 }), 60));
+  });
+
   it("toma la cantidad que leyó la IA y lo dice; si alguien la cambia, manda la suya", async () => {
     const { rerender, onChange } = pintar({ sugerencia: { cantidad: 5 } });
     expect(await screen.findByText(/La IA leyó el título:/)).toBeTruthy();
