@@ -1,5 +1,14 @@
 import { ACTIVITY_STATUS, statusVariants } from '../activities/activity-status.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ClaudeService } from '../ai/claude/claude.service.js';
+import { ROLES } from '../common/rbac/roles.v2.js';
+import {
+  avisoADireccion,
+  limpiarJustificacion,
+  peticionJustificacion,
+  respuestaExcusa,
+  type LecturaJustificacion,
+} from './justificacion-ia.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -92,7 +101,37 @@ export class MotivosAvisoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly claude?: ClaudeService,
   ) {}
+
+  /** La IA lee el motivo libre. Cualquier falla devuelve `null` y el motivo sigue el camino de siempre. */
+  private async leerJustificacion(
+    aviso: 'sin_entrada' | 'sin_actividad',
+    detalle: string,
+    companyId: number,
+  ): Promise<LecturaJustificacion | null> {
+    if (!this.claude?.disponible()) return null;
+    try {
+      const { datos } = await this.claude.json<Partial<LecturaJustificacion>>({
+        ...peticionJustificacion({ aviso, detalle }),
+        proceso: 'justificacion-aviso',
+        companyId,
+      });
+      return limpiarJustificacion(datos);
+    } catch (e) {
+      this.logger.warn(`Justificación con IA: ${String(e)}`);
+      return null;
+    }
+  }
+
+  private async pendientesDe(userId: number, companyId: number) {
+    return this.prisma.activity.findMany({
+      where: { companyId, responsableId: userId, deletedAt: null, estatus: { in: PENDIENTES } },
+      select: { anNumber: true, titulo: true },
+      orderBy: [{ fechaEntregaEsperada: 'asc' }, { id: 'asc' }],
+      take: 3,
+    });
+  }
 
   /** La lista cerrada, para que web y apps no la escriban a mano. */
   catalogo() {
@@ -120,13 +159,7 @@ export class MotivosAvisoService {
     }
     // «No me asignan nada» no calla los avisos: que sea proactivo, con sus pendientes a la vista (Adam, 16-12-2026).
     if (aviso === 'sin_actividad' && esperaAsignacion(String(body?.detalle ?? ''))) {
-      const pendientes = await this.prisma.activity.findMany({
-        where: { companyId: tenantId, responsableId: actor.id, deletedAt: null, estatus: { in: PENDIENTES } },
-        select: { anNumber: true, titulo: true },
-        orderBy: [{ fechaEntregaEsperada: 'asc' }, { id: 'asc' }],
-        take: 3,
-      });
-      throw new BadRequestException({ code: 'SIN_ASIGNAR', message: respuestaSinAsignar(pendientes) });
+      throw new BadRequestException({ code: 'SIN_ASIGNAR', message: respuestaSinAsignar(await this.pendientesDe(actor.id, tenantId)) });
     }
     const r = validarMotivo(
       {
@@ -139,6 +172,15 @@ export class MotivosAvisoService {
     );
     if (!r.ok) throw new BadRequestException(r.error);
     const m = r.motivo;
+
+    // Texto libre: la IA decide si es real (pasa también a dirección) o excusa (los avisos siguen).
+    const lectura = m.categoria === 'otro' ? await this.leerJustificacion(m.aviso, m.detalle, tenantId) : null;
+    if (lectura?.veredicto === 'sin_asignar' && m.aviso === 'sin_actividad') {
+      throw new BadRequestException({ code: 'SIN_ASIGNAR', message: respuestaSinAsignar(await this.pendientesDe(actor.id, tenantId)) });
+    }
+    if (lectura && lectura.veredicto !== 'real') {
+      throw new BadRequestException({ code: 'EXCUSA', message: respuestaExcusa(lectura, m.aviso) });
+    }
 
     if (m.autorizoId != null) {
       const autorizo = await this.prisma.user.findFirst({
@@ -186,6 +228,34 @@ export class MotivosAvisoService {
           companyId: tenantId,
         })
         .catch((e: unknown) => this.logger.warn(`Aviso de motivo ${fila.id} a u${userId}: ${String(e)}`));
+    }
+    // Motivo libre que la IA leyó como real: dirección también lo ve, con una frase de qué pasó.
+    if (lectura?.veredicto === 'real') {
+      const direccion = await this.prisma.user.findMany({
+        where: { isActive: true, roleKey: ROLES.CEO, companyMemberships: { some: { companyId: tenantId } } },
+        select: { id: true },
+      });
+      const aviso = avisoADireccion({ nombre: yo?.nombre || nombre, aviso: m.aviso, resumen: lectura.resumen, detalle: m.detalle });
+      for (const d of direccion) {
+        if (d.id === actor.id || destinos.has(d.id)) continue;
+        await this.notifications
+          .createNotification({
+            userId: d.id,
+            type: 'ATTENDANCE_ABSENCE',
+            category: 'attendance',
+            title: aviso.title,
+            message: aviso.message,
+            icon: 'entrada_tarde',
+            relatedEntityId: fila.id,
+            triggerUserId: fila.userId,
+            entityType: 'MotivoAviso',
+            relatedUrl: URL_MOTIVOS_EQUIPO,
+            priority: 'normal',
+            channel: 'attendance',
+            companyId: tenantId,
+          })
+          .catch((e: unknown) => this.logger.warn(`Motivo ${fila.id} a dirección u${d.id}: ${String(e)}`));
+      }
     }
     return aDto(fila, yo?.nombre ?? null);
   }

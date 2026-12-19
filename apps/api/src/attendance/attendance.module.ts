@@ -15,9 +15,10 @@ import { DevicesModule } from '../devices/devices.module.js';
 import { IntegraModule } from '../integra/integra.module';
 import { ExcelModule } from '../common/excel.module.js';
 import { HorarioModule } from './horario/horario.module.js';
+import { AiModule } from '../ai/ai.module.js';
 
 @Module({
-  imports: [PrismaModule, RealtimeModule, NotificationsModule, DevicesModule, IntegraModule, ExcelModule, HorarioModule],
+  imports: [PrismaModule, RealtimeModule, NotificationsModule, DevicesModule, IntegraModule, ExcelModule, HorarioModule, AiModule],
   // Antes que AttendanceController: su ruta fija no debe caer en una con parámetro.
   controllers: [EstadoUbicacionController, MotivosAvisoController, AttendanceController],
   providers: [
