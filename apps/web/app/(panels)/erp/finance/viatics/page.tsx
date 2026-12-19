@@ -1209,7 +1209,7 @@ export default function ViaticosPage() {
           <Button
             size="sm"
             variant="secondary"
-            aria-label={`Marcar como pagado ${nombre}`}
+            aria-label={`Marcar pagado ${nombre}`}
             disabled={busy}
             onClick={(e) => { e.stopPropagation(); markPagadoRow(v); }}
           >

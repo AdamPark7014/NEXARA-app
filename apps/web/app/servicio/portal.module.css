@@ -1,6 +1,7 @@
 /* Portal de servicio para clientes y sucursales. Solo tokens --ui-*. */
 
 .entrada {
+  font-family: var(--ui-font);
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -74,6 +75,7 @@
 /* ─── Dentro ─── */
 
 .app {
+  font-family: var(--ui-font);
   min-height: 100dvh;
   background: var(--ui-bg);
   color: var(--ui-fg-1);
@@ -317,7 +319,10 @@
   border-radius: 999px;
   background: transparent;
   color: var(--ui-fg-muted, #5b6475);
-  font: 600 13px/1 var(--font-sans, inherit);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  font-family: inherit;
   letter-spacing: -0.01em;
   cursor: pointer;
   transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
@@ -334,7 +339,9 @@
 }
 /* Con el dedo: 44 px de alto (medían 34; capataz del portal, 19-12). */
 @media (pointer: coarse) {
+  .pestanas { gap: 8px; }
   .pestana { min-height: 44px; }
+  .barraAcciones > button { height: 44px; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pestana { transition: none; }
@@ -346,4 +353,10 @@
   .barraAcciones { order: 3; flex: 1 1 100%; justify-content: space-between; }
   .pestanas { flex: 1; }
   .pestana { flex: 1; white-space: nowrap; }
+}
+
+/* Una sola familia, la del sistema (Inter): el portal mezclaba Manrope y Space Grotesk del sitio público (capataz, 19-12). */
+.entrada :where(h1, h2, h3, h4, p, button, input, textarea, select, label),
+.app :where(h1, h2, h3, h4, p, button, input, textarea, select, label) {
+  font-family: inherit;
 }

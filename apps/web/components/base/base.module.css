@@ -597,8 +597,9 @@
 
 /* Pantalla táctil: objetivo mínimo de 40 px aunque el botón se dibuje más bajo. */
 @media (pointer: coarse) {
+  /* 44 px con el dedo en todo el sistema (Apple HIG; antes 40). Capataz 19-12. */
   .btn:not(.btnLink) {
-    min-height: 40px;
+    min-height: 44px;
   }
 
   /* «‹ Asistencias» medía 18 px de alto: difícil de atinar con el dedo. */

@@ -106,7 +106,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--ui-s1);
+  gap: var(--ui-s2);
 }
 
 /* En móvil las acciones bajan bajo el concepto y se alinean con él. */
