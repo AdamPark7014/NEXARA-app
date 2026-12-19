@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 09:45 México / 15:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Segunda pasada por rol. DESPLEGADO API aa54ad969 (respaldo nexara-20261219-0928-antes-aa54ad969.dump) y API 6c2381cc5 (respaldo …-antes-6c2381cc5.dump).**
+  - aa54ad969 herramientas: `approve` y `approveRenewal` rechazan a quien pidió la herramienta, salvo dirección (`isCeoEquivalentEmail`).
+  - 6c2381cc5: `update` de actividades normaliza `estatus` con `normalizeActivityStatus` (antes «Finalizado»/«Completado» brincaban la revisión de evidencias y el «Por validar»); `getOrCreateActivityEvidence` solo crea registro a responsable o asignado vivo; `gestion-viaticos.revisarTicket`: coord_admin no aprueba comprobantes de su propio viático; `GET hr/leaves/:id` solo para quien lo pidió, su jefe (`managerId`), RH o `HR_APPROVE_LEAVE` (si no, 404); `GET expenses/:id` sin CONTABILIDAD_MANAGE solo lo propio o de su área, como la lista.
+  - Revisado sin huecos: portal del cliente (`servicios-portal`), bajas (nadie se da de baja a sí mismo), viáticos, gastos (aprobación), permisos (aprobación), incidencias, expediente, vehículos, detalle de actividad.
+  - Web: no aplica (mensajes de la API). Android/iOS: no aplica (mismos endpoints; un «Finalizado» desde una app vieja queda en Por validar).
 - **19-12 09:20 México / 15:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Tiempos y KPIs por tipo. DESPLEGADO API+web 0c432c352 (respaldo nexara-20261219-0913-antes-0c432c352.dump; incluye 5cf7da9e8 y e8ea183d5 de la web).**
   - `agruparTiempos` cuenta cada fila en su clave vieja y en `tipo:<tipoClave>` (`claveDeTipoNuevo`); `ComplejidadService.tiempos` usa la del tipo si ya tiene mediana (≥3), si no la vieja. `GET ai/complejidad/tiempos?tipoClave=`; `TiemposActividadService.tipicoMin` y `ComplejidadCampo` (web) la mandan.
   - KPIs (`kpis-equipo` `leerEntregas`): el estándar de respaldo de lo que no tenía tiempo estándar agrupa por tipo de los 28.
