@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 09:40 México / 15:40 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Resumen, Facturar, Multas y Nómina: 847a6f39e y 535693253 en main SIN desplegar (con 40c26b977).**
+  - Resumen: `lineaDelEquipo` ya no dice «Lo demás va en orden: 0 de 12 van a tiempo»; `GrupoBandeja.importe` lleva el total de viáticos a `esperaDeGrupo` (antes «Sin importe» junto a «$950 pedidos»); «Ver todo» `nowrap`.
+  - Facturar: «Timbrado de prueba: las facturas no son fiscales» en vez de «PAC MOCK». Multas: etiquetas `htmlFor`. `Field` ya no pone aria-required/invalid a un div.
+  - Nómina: `.table .nameCell` con `white-space: normal` (el `nowrap` de `.table th` encimaba nombres largos sobre los días); tablas con `data-scroll-x`.
+  - Capataz r33 → r35: sin BLOQUEO en Resumen, Nómina, Facturar y Herramientas. Queda: la tabla semanal de 21 columnas en el teléfono (pide vista por persona; cierre de nómina es de escritorio) y escala de letra.
+  - Web hecho (sin desplegar); API no aplica; Android/iOS: no aplica.
 - **19-12 08:50 México / 14:50 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Organigrama y Desempeño: 40c26b977 en main SIN desplegar. 8ef8a2ecf (Inicio, Proyectos, Vehículos) y dcd71abcf (Operativo, botón principal) ya están en producción con el despliegue 34b0342c7 del hilo de auditoría.**
   - `OrgChartView`: vacío con `ButtonLink` «Ir a la plantilla» (canEditOrg) o «Volver al inicio». `desempeno.module.css`: `.flecha` 44×44 en `pointer: coarse`.
   - Capataz r31/r32 (Desempeño, Usuarios, Organigrama, RH): sin bloqueos reales; /erp/analytics no existe (Resumen es /erp/executive). RH y Usuarios vacíos por datos locales; el acento de 3 px de las tarjetas de cifra es a propósito.
