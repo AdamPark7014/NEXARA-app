@@ -586,7 +586,7 @@ private fun HojaComprobar(
                 ayuda = when {
                     diferencia == null -> "Si no gastaste nada, captura 0."
                     diferencia == 0L -> "Cuadra exacto con lo entregado."
-                    diferencia > 0L -> "Sobran ${Dinero.pesos(diferencia)}: hay que devolverlos."
+                    diferencia > 0L -> "Quedan ${Dinero.pesos(diferencia)} sin comprobar: si ya no vas a gastar, devuélvelos."
                     else -> "Gastaste ${Dinero.pesos(-diferencia)} de más: la empresa te los debe."
                 },
             )

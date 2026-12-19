@@ -1401,7 +1401,21 @@ private fun PersonPill(person: TeamBoardUserDto, selected: Boolean, onClick: () 
         selected = selected,
         onClick = onClick,
         leadingIcon = { PersonAvatar(person.nombre, person.avatarUrl, 24.dp) },
-        label = { Text(CoreActivityKinds.firstTwoWords(person.nombre), maxLines = 1) },
+        label = {
+            // Su carga de hoy (web `cargaDelDia`): elegir a quien está libre sin abrir su perfil.
+            val carga = remember(person) { CargaDelDiaRules.carga(person, System.currentTimeMillis()) }
+            Column {
+                Text(CoreActivityKinds.firstTwoWords(person.nombre), maxLines = 1)
+                if (carga != null) {
+                    Text(
+                        carga.texto,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        color = if (carga.tono == CargaDelDiaRules.Tono.LIBRE) NxColors.Success else NxColors.Muted,
+                    )
+                }
+            }
+        },
     )
 }
 

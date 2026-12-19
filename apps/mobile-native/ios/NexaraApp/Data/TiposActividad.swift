@@ -43,6 +43,15 @@ enum TiposActividadRules {
         return (areas, tipos)
     }
 
+    static func simboloDeArea(_ clave: String) -> String {
+        switch clave {
+        case "proyectos": return CoreActivityKind.proyecto.symbol
+        case "servicios": return CoreActivityKind.servicio.symbol
+        case "comercial": return CoreActivityKind.comercial.symbol
+        default: return CoreActivityKind.tarea.symbol
+        }
+    }
+
     static func cargar() async -> CatalogoTipos? {
         guard let data = try? await ApiClient.shared.get("activities/tipos") else { return nil }
         return try? JSONDecoder().decode(CatalogoTipos.self, from: data)

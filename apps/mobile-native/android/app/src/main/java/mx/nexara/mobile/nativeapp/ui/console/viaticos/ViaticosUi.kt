@@ -193,7 +193,7 @@ fun resumenLiquidacion(liquidacion: ViaticoLiquidacionDto?): Pair<String, NxTone
     return when (estado) {
         "SIN_COMPROBAR" -> "Falta comprobar" to NxTone.Warning
         "CUADRADO" -> "Cuadrado" to NxTone.Success
-        "POR_DEVOLVER" -> "Por devolver ${Dinero.pesos(abs(saldo))}" to NxTone.Info
+        "POR_DEVOLVER" -> "Falta comprobar ${Dinero.pesos(abs(saldo))}" to NxTone.Warning
         "POR_REEMBOLSAR" -> "Te deben ${Dinero.pesos(abs(saldo))}" to NxTone.Brand
         else -> null
     }
@@ -206,7 +206,7 @@ fun explicacionLiquidacion(liquidacion: ViaticoLiquidacionDto?): String? {
     return when (estado) {
         "SIN_COMPROBAR" -> "Todavía no subes tickets contra este anticipo."
         "CUADRADO" -> "Los tickets cuadran con lo entregado y no hay nada pendiente."
-        "POR_DEVOLVER" -> "Sobraron ${Dinero.pesos(saldo)}: hay que devolverlos a la empresa."
+        "POR_DEVOLVER" -> "Quedan ${Dinero.pesos(saldo)} sin comprobar: sube más tickets con «Comprobar con tickets» o, si ya no vas a gastar, devuélvelos."
         "POR_REEMBOLSAR" -> "Gastaste ${Dinero.pesos(saldo)} de más: la empresa te los debe."
         else -> null
     }

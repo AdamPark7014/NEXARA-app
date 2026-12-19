@@ -101,7 +101,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         switch estado {
         case .sinComprobar: return "Falta comprobar"
         case .cuadrado: return "Cuadrado"
-        case .porDevolver: return "Por devolver \(Dinero.pesos(saldo))"
+        case .porDevolver: return "Falta comprobar \(Dinero.pesos(saldo))"
         case .porReembolsar: return "Te deben \(Dinero.pesos(saldo))"
         }
     }
@@ -113,7 +113,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         switch estado {
         case .sinComprobar: return "Todavía no subes tickets contra este anticipo."
         case .cuadrado: return "Los tickets cuadran con lo entregado y no hay nada pendiente."
-        case .porDevolver: return "Sobraron \(Dinero.pesos(saldo)): hay que devolverlos a la empresa."
+        case .porDevolver: return "Quedan \(Dinero.pesos(saldo)) sin comprobar: sube más tickets con «Comprobar con tickets» o, si ya no vas a gastar, devuélvelos."
         case .porReembolsar: return "Gastaste \(Dinero.pesos(saldo)) de más: la empresa te los debe."
         }
     }

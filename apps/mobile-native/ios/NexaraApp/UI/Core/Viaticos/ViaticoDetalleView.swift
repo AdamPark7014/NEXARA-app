@@ -491,7 +491,7 @@ struct HojaComprobarViatico: View {
         guard let centavos else { return "Si no gastaste nada, captura 0." }
         let diferencia = entregado - centavos
         if diferencia == 0 { return "Cuadra exacto con lo entregado." }
-        if diferencia > 0 { return "Sobran \(Dinero.pesos(diferencia)): hay que devolverlos." }
+        if diferencia > 0 { return "Quedan \(Dinero.pesos(diferencia)) sin comprobar: si ya no vas a gastar, devuélvelos." }
         return "Gastaste \(Dinero.pesos(-diferencia)) de más: la empresa te los debe."
     }
 

@@ -730,6 +730,8 @@ struct TeamBoardOpenActivity: Decodable, Identifiable, Hashable {
     var cliente: String? = nil
     /// Ya pasó su hora de entrega (cuenta «van tarde» del cuadro Operativo, 1.3). nil con una API vieja.
     var atrasada: Bool? = nil
+    /// Minutos planeados (para la carga del día al sumar equipo). nil con una API vieja.
+    var minutosPlan: FlexDouble? = nil
 
     var sesion: SesionActividad {
         SesionActividad(

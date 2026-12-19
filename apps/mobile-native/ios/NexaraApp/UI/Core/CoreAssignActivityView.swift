@@ -329,7 +329,15 @@ struct CoreAssignActivityView: View {
                 } label: {
                     HStack(spacing: 10) {
                         CoreAvatar(name: member.nombre, url: member.avatarUrl, size: 32)
-                        Text(CoreFormat.shortName(member.nombre)).foregroundStyle(NxColors.fg)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(CoreFormat.shortName(member.nombre)).foregroundStyle(NxColors.fg)
+                            // Su carga de hoy (web `cargaDelDia`): elegir a quien está libre sin abrir su perfil.
+                            if let carga = CargaDelDiaRules.carga(member) {
+                                Text(carga.texto)
+                                    .font(NxType.bodySmall)
+                                    .foregroundStyle(carga.libre ? NxColors.successText : NxColors.muted)
+                            }
+                        }
                         Spacer()
                         Image(systemName: extraIds.contains(member.id) ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(extraIds.contains(member.id) ? NxColors.brand : NxColors.muted)
@@ -386,14 +394,7 @@ struct CoreAssignActivityView: View {
         }
     }
 
-    private func simboloDeArea(_ clave: String) -> String {
-        switch clave {
-        case "proyectos": return CoreActivityKind.proyecto.symbol
-        case "servicios": return CoreActivityKind.servicio.symbol
-        case "comercial": return CoreActivityKind.comercial.symbol
-        default: return CoreActivityKind.tarea.symbol
-        }
-    }
+    private func simboloDeArea(_ clave: String) -> String { TiposActividadRules.simboloDeArea(clave) }
 
     private func syncKind(_ kinds: [CoreActivityKind]) {
         if conTipos { syncTipos(); return }
@@ -508,7 +509,7 @@ struct CoreAssignActivityView: View {
 }
 
 /// Fila de opción (área o tipo del modelo único), con el mismo dibujo que `CoreKindRow`.
-private struct CoreOpcionRow: View {
+struct CoreOpcionRow: View {
     let symbol: String
     let title: String
     let help: String

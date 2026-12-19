@@ -173,7 +173,7 @@ enum ViaticoTextos {
         switch estado {
         case .sinComprobar: return ("\(base) · falta comprobar", .warning)
         case .cuadrado: return ("Comprobado", .success)
-        case .porDevolver: return ("Por devolver \(saldo)", .info)
+        case .porDevolver: return ("Falta comprobar \(saldo)", .warning)
         case .porReembolsar: return ("Por reembolsar \(saldo)", .brand)
         }
     }

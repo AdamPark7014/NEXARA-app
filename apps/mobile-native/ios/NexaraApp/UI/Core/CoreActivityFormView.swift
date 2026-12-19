@@ -1418,10 +1418,33 @@ struct CoreSelfAssignSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var session = SessionStore.shared
     @State private var kind: CoreActivityKind?
+    /// Modelo único (18-12-2026): Área → Tipo, igual que Asignar. Sin catálogo queda la lista de antes.
+    @State private var catalogo: CatalogoTipos?
+    @State private var area: String?
+    @State private var tipo: TipoActividad?
 
     private var me: SessionUser? { session.currentUser }
     private var allowedKinds: [CoreActivityKind] {
         CoreActivityRules.kindsForAssignment(creator: me, targetEmail: me?.email)
+    }
+    private var permitidos: (areas: [AreaActividad], tipos: [TipoActividad]) {
+        TiposActividadRules.permitidos(catalogo, kinds: allowedKinds)
+    }
+    private var conTipos: Bool { !permitidos.tipos.isEmpty }
+
+    private func elegirTipo(_ nuevo: TipoActividad?) {
+        tipo = nuevo
+        kind = nuevo?.kind
+    }
+
+    private func syncTipos() {
+        guard conTipos else { return }
+        let p = permitidos
+        if area == nil && p.areas.count == 1 { area = p.areas[0].clave }
+        if tipo == nil && p.tipos.count == 1 {
+            area = p.tipos[0].area
+            elegirTipo(p.tipos[0])
+        }
     }
 
     var body: some View {
@@ -1435,9 +1458,37 @@ struct CoreSelfAssignSheet: View {
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                     }
-                    Section("1 · ¿Qué tipo de actividad es?") {
-                        ForEach(allowedKinds) { option in
-                            CoreKindRow(kind: option, selected: kind == option) { kind = option }
+                    if conTipos {
+                        Section("1 · ¿De qué área es?") {
+                            ForEach(permitidos.areas) { a in
+                                CoreOpcionRow(
+                                    symbol: TiposActividadRules.simboloDeArea(a.clave), title: a.nombre, help: a.ayuda,
+                                    selected: area == a.clave
+                                ) {
+                                    area = a.clave
+                                    if tipo?.area != a.clave { elegirTipo(nil) }
+                                }
+                            }
+                        }
+                        if let area {
+                            Section {
+                                ForEach(permitidos.tipos.filter { $0.area == area }) { t in
+                                    CoreOpcionRow(
+                                        symbol: t.kind?.symbol ?? "square.grid.2x2", title: t.nombre, help: t.ayuda,
+                                        selected: tipo?.clave == t.clave
+                                    ) { elegirTipo(t) }
+                                }
+                            } header: {
+                                Text("¿Qué tipo?")
+                            } footer: {
+                                if let tipo { Text(tipo.cierreTexto) }
+                            }
+                        }
+                    } else {
+                        Section("1 · ¿Qué tipo de actividad es?") {
+                            ForEach(allowedKinds) { option in
+                                CoreKindRow(kind: option, selected: kind == option) { kind = option }
+                            }
                         }
                     }
                     if let kind, let myId = me.flatMap({ Int($0.id) }) {
@@ -1452,12 +1503,14 @@ struct CoreSelfAssignSheet: View {
                                 dismiss()
                             },
                             textoInicial: textoInicial,
-                            proyectoInicial: proyectoInicial
+                            proyectoInicial: proyectoInicial,
+                            tipoModelo: tipo
                         )
-                        .id(kind)
+                        .id(tipo?.clave ?? kind.rawValue)
                     } else {
                         Section {
-                            Text("Elige un tipo para continuar.").foregroundStyle(NxColors.muted)
+                            Text(conTipos ? "Elige el área y el tipo para continuar." : "Elige un tipo para continuar.")
+                                .foregroundStyle(NxColors.muted)
                         }
                     }
                 }
@@ -1465,7 +1518,16 @@ struct CoreSelfAssignSheet: View {
                 .background(NxColors.surface)
                 .toolbar(.hidden, for: .navigationBar)
                 .onAppear {
-                    if allowedKinds.count == 1 { kind = allowedKinds[0] }
+                    if allowedKinds.count == 1 && !conTipos { kind = allowedKinds[0] }
+                }
+                .task {
+                    if catalogo == nil {
+                        catalogo = await TiposActividadRules.cargar()
+                        if conTipos {
+                            if tipo == nil { kind = nil }
+                            syncTipos()
+                        }
+                    }
                 }
             }
         }
