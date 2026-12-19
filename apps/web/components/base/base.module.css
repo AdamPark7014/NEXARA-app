@@ -689,8 +689,9 @@
     0 8px 18px -8px rgba(19, 122, 101, 0.65);
 }
 
+/* Más oscuro al pasar el puntero, nunca más claro: con #1fa88d el texto blanco quedaba en 2.98:1 (capataz 19-12). */
 .btnPrimary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #1fa88d, #148069);
+  background: linear-gradient(180deg, var(--ui-brand-press), var(--ui-brand-press));
 }
 
 /* Capataz 02-12-2026: en pantallas táctiles cada pestaña mide al menos 44 px de ancho y no se encoge en la fila. */

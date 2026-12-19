@@ -79,18 +79,19 @@ export default function ActividadesHoy() {
   return (
     <div className={s.vista}>
       <div className={s.cifras} role="group" aria-label="Actividades de hoy en cifras">
-        <div className={s.cifra}>
+        {/* Cada cifra abre su lista ya filtrada en la pizarra del equipo (capataz 19-12). */}
+        <Link className={s.cifra} href="/erp/pizarra?vista=equipo">
           <span className={s.valor}>{cifras.actividades}</span>
           <span className={s.texto}>actividades abiertas</span>
-        </div>
+        </Link>
         <Link className={s.cifra} href="/erp/pizarra?vista=revision" data-tono={cifras.porRevisar > 0 ? "aviso" : undefined}>
           <span className={s.valor}>{cifras.porRevisar}</span>
           <span className={s.texto}>por revisar</span>
         </Link>
-        <div className={s.cifra} data-tono={cifras.vanTarde > 0 ? "peligro" : undefined}>
+        <Link className={s.cifra} href="/erp/pizarra?vista=equipo&ver=tarde" data-tono={cifras.vanTarde > 0 ? "peligro" : undefined}>
           <span className={s.valor}>{cifras.vanTarde}</span>
           <span className={s.texto}>van tarde</span>
-        </div>
+        </Link>
       </div>
 
       <section className={s.seccion} aria-labelledby="op-de-que">

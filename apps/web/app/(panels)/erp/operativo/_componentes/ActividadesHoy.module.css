@@ -25,6 +25,12 @@
   text-decoration: none;
 }
 
+a.cifra,
+.tipo,
+.persona {
+  transition: background-color var(--ui-duration-fast, 120ms) ease;
+}
+
 a.cifra:hover,
 .tipo:hover,
 .persona:hover {
@@ -91,8 +97,9 @@ a.cifra:focus-visible,
   list-style: none;
 }
 
+/* Cinco tipos en un renglón: con cuatro columnas «Interna» quedaba sola abajo (capataz 19-12). */
 .tipos {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .tipo {
@@ -160,10 +167,9 @@ a.cifra:focus-visible,
 .personaNombre {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-weight: var(--ui-fw-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* «Fernanda» completo; si no cabe, baja de renglón en vez de «…». */
+  overflow-wrap: anywhere;
 }
 
 .personaCifra {
@@ -182,11 +188,23 @@ a.cifra:focus-visible,
 .pie a {
   color: var(--ui-brand-text);
   font-weight: var(--ui-fw-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1279px) {
+  .tipos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1100px) {
   .tipos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* El quinto ocupa el renglón completo en vez de quedar huérfano. */
+  .tipos > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
