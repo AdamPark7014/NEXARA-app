@@ -92,7 +92,30 @@ struct CampoPhotoPayload: Encodable {
 }
 
 struct ServiceSheetFormPayload: Encodable {
-    let formData: [String: String]
+    let formData: FormularioPayload
+}
+
+/// El formulario plano. Con el del tipo van `_formulario: "tipo"` (la API exige sus obligatorios) y
+/// `_etiquetas` (quien revisa lee «Puntos y medidas», no la llave).
+struct FormularioPayload: Encodable {
+    let valores: [String: String]
+    var etiquetas: [String: String]? = nil
+
+    private struct Llave: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Llave.self)
+        for (k, v) in valores { try c.encode(v, forKey: Llave(stringValue: k)) }
+        if let etiquetas {
+            try c.encode("tipo", forKey: Llave(stringValue: "_formulario"))
+            try c.encode(etiquetas, forKey: Llave(stringValue: "_etiquetas"))
+        }
+    }
 }
 
 /// Corrección de un paso devuelto: `POST activity-evidence/:id/resubmit`.
@@ -528,7 +551,7 @@ final class CoreRepository {
     }
 
     /// El formulario viaja plano en el paso normal y como `{formData}` en la corrección.
-    func submitServiceSheetData(activityId: Int, fields: [String: String], correction: Bool) async throws -> EvidenceFlowState? {
+    func submitServiceSheetData(activityId: Int, fields: FormularioPayload, correction: Bool) async throws -> EvidenceFlowState? {
         if correction {
             return try await postEvidence(
                 "activity-evidence/\(activityId)/resubmit",

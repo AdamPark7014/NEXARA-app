@@ -637,6 +637,9 @@ data class EvidenceFlowDto(
     val deEscritorio: Boolean? = null,
     /** Archivos ya adjuntos a la actividad. */
     val archivos: Int? = null,
+    /** Campos del paso «Formulario» de su tipo; sin ellos, el formulario de antes por clase. */
+    val formulario: List<CampoFormularioDto>? = null,
+    val tipoClave: String? = null,
 )
 
 /**
@@ -763,7 +766,16 @@ data class EvidenceResubmitRequest(
 
 /** `SERVICE_SHEET_DATA` en corrección va envuelto: `{ formData }`. */
 data class EvidenceFormDataWrapper(
-    val formData: Map<String, String>,
+    val formData: Map<String, Any>,
+)
+
+/** Un campo del paso «Formulario» según el tipo de actividad (API `formulario-por-tipo.ts`, 19-12-2026). */
+data class CampoFormularioDto(
+    val clave: String = "",
+    val etiqueta: String = "",
+    val obligatorio: Boolean = false,
+    val ejemplo: String? = null,
+    val largo: Boolean? = null,
 )
 
 // ── Alta de actividad (Core) ────────────────────────────────────────────────

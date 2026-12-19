@@ -222,8 +222,9 @@ enum ActividadesTexto {
     /// tipo, luego cualquier clave vieja que traiga; una firma se nombra, no se pinta.
     static func formEntries(_ data: JSONValue?, coreKind: String?) -> [(label: String, value: String)] {
         guard let map = data?.objectValue else { return [] }
-        let campos = CoreEvidence.formFields(for: coreKind)
-        let conocidas = Set(campos.map(\.key))
+        // Formulario del tipo (19-12): trae sus etiquetas en `_etiquetas`; las llaves con «_» no se enseñan.
+        let campos = CoreEvidence.camposGuardados(map) ?? CoreEvidence.formFields(for: coreKind)
+        let conocidas = Set(campos.map(\.key)).union(map.keys.filter { $0.hasPrefix("_") })
         var out: [(label: String, value: String)] = campos.compactMap { campo in
             guard let valor = map[campo.key]?.displayText else { return nil }
             return (label: campo.label, value: valor)

@@ -94,7 +94,21 @@ private func coreHasText(_ value: String?) -> Bool {
 struct CoreFormField: Hashable, Identifiable {
     let key: String
     let label: String
+    /// Del formulario del tipo: si es obligatorio (el de antes por clase: todos).
+    var required: Bool = true
+    var ejemplo: String? = nil
+    /// Del formulario del tipo: `true` va en varias líneas; `nil` = formulario viejo.
+    var largo: Bool? = nil
     var id: String { key }
+}
+
+/// Un campo del paso «Formulario» según el tipo de actividad (API `formulario-por-tipo.ts`, 19-12-2026).
+struct CampoFormularioTipo: Decodable, Hashable {
+    let clave: String
+    let etiqueta: String
+    var obligatorio: Bool? = nil
+    var ejemplo: String? = nil
+    var largo: Bool? = nil
 }
 
 enum CoreEvidence {
@@ -154,6 +168,31 @@ enum CoreEvidence {
         case entryPhoto: return "Inicio de actividad"
         case exitPhoto: return "Conclusión de actividad"
         default: return label(step)
+        }
+    }
+
+    /// Campos del paso «Formulario»: los del tipo de actividad si la API los manda (19-12-2026, web
+    /// `DigitalEvidenceForm`); si no, los de antes por clase.
+    static func formFields(for coreKind: String?, formulario: [CampoFormularioTipo]?) -> [CoreFormField] {
+        let porTipo = (formulario ?? []).filter { !$0.clave.isEmpty }
+        guard !porTipo.isEmpty else { return formFields(for: coreKind) }
+        return porTipo.map {
+            CoreFormField(
+                key: $0.clave,
+                label: $0.etiqueta.isEmpty ? $0.clave : $0.etiqueta,
+                required: $0.obligatorio == true,
+                ejemplo: $0.ejemplo,
+                largo: $0.largo == true
+            )
+        }
+    }
+
+    /// Etiquetas que guardó el formulario del tipo (`_etiquetas`); nil si es uno viejo.
+    static func camposGuardados(_ map: [String: JSONValue]) -> [CoreFormField]? {
+        guard case .object(let etiquetas)? = map["_etiquetas"], !etiquetas.isEmpty else { return nil }
+        return etiquetas.keys.sorted().compactMap { k in
+            guard let label = etiquetas[k]?.displayText else { return nil }
+            return CoreFormField(key: k, label: label)
         }
     }
 
@@ -1194,6 +1233,9 @@ struct EvidenceFlowState: Decodable, Hashable {
     let deEscritorio: Bool?
     /// Archivos ya adjuntos a la actividad.
     let archivos: Int?
+    /// Campos del paso «Formulario» de su tipo; sin ellos, el formulario de antes por clase.
+    let formulario: [CampoFormularioTipo]?
+    let tipoClave: String?
 
     var previousProgress: [ActivityPreviousProgress] { avancesAnteriores?.items ?? [] }
     var isCorrection: Bool { reviewStatus == "REJECTED" }

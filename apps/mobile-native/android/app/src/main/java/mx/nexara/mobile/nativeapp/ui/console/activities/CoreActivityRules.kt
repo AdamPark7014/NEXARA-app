@@ -110,10 +110,17 @@ object CoreActivityRules {
         else -> stepLabel(step)
     }
 
-    data class FormField(val key: String, val label: String) {
+    data class FormField(
+        val key: String,
+        val label: String,
+        val required: Boolean = true,
+        val ejemplo: String? = null,
+        /** Del formulario del tipo: `true` va en varias líneas. `null` = formulario viejo, se deduce. */
+        val largo: Boolean? = null,
+    ) {
         /** Igual que DigitalEvidenceForm: los campos narrativos van en varias líneas. */
         val multiline: Boolean
-            get() = MULTILINE_KEY.containsMatchIn(key) || label.contains("observ", ignoreCase = true)
+            get() = largo ?: (MULTILINE_KEY.containsMatchIn(key) || label.contains("observ", ignoreCase = true))
     }
 
     private val MULTILINE_KEY = Regex("que|observ|hiciste|hizo", RegexOption.IGNORE_CASE)
@@ -139,10 +146,30 @@ object CoreActivityRules {
         else -> listOf(FormField("queHiciste", "Qué hiciste"))
     }
 
+    /**
+     * Campos del paso «Formulario»: los del tipo de actividad si la API los manda (19-12-2026, web
+     * `DigitalEvidenceForm`); si no, los de antes por clase.
+     */
+    fun camposFormulario(coreKind: String?, formulario: List<mx.nexara.mobile.nativeapp.data.api.CampoFormularioDto>?): List<FormField> {
+        val porTipo = formulario.orEmpty().filter { it.clave.isNotBlank() }
+        if (porTipo.isEmpty()) return digitalFormLabels(coreKind)
+        return porTipo.map { FormField(it.clave, it.etiqueta.ifBlank { humanizeKey(it.clave) }, it.obligatorio, it.ejemplo, it.largo == true) }
+    }
+
+    /**
+     * Cuerpo del formulario. Con el del tipo van `_formulario: "tipo"` (la API exige sus obligatorios) y
+     * `_etiquetas` (quien revisa lee «Puntos y medidas», no la llave).
+     */
+    fun cuerpoFormulario(fields: List<FormField>, values: Map<String, String>, porTipo: Boolean): Map<String, Any> {
+        val datos: Map<String, Any> = fields.associate { it.key to values[it.key].orEmpty().trim() }
+        if (!porTipo) return datos
+        return datos + mapOf("_formulario" to "tipo", "_etiquetas" to fields.associate { it.key to it.label })
+    }
+
     /** Formulario vacío mezclado con lo que ya se había guardado. */
-    fun initialFormValues(coreKind: String?, saved: Any?): Map<String, String> {
+    fun initialFormValues(coreKind: String?, saved: Any?, fields: List<FormField> = digitalFormLabels(coreKind)): Map<String, String> {
         val map = saved as? Map<*, *>
-        return digitalFormLabels(coreKind).associate { field ->
+        return fields.associate { field ->
             val value = map?.get(field.key)
             field.key to when (value) {
                 null -> ""
@@ -155,8 +182,12 @@ object CoreActivityRules {
     /** Campos capturados con su etiqueta; los viejos (otras claves) también se muestran. */
     fun formEntries(data: Any?, coreKind: String?): List<Pair<String, String>> {
         val map = data as? Map<*, *> ?: return emptyList()
-        val labels = digitalFormLabels(coreKind)
-        val known = labels.map { it.key }.toSet()
+        // Formulario del tipo (19-12): trae sus etiquetas en `_etiquetas`; las llaves con «_» no se enseñan.
+        val propias = (map["_etiquetas"] as? Map<*, *>)
+            ?.mapNotNull { (k, v) -> k?.toString()?.let { FormField(it, v?.toString().orEmpty().ifBlank { humanizeKey(it) }) } }
+            ?.takeIf { it.isNotEmpty() }
+        val labels = propias ?: digitalFormLabels(coreKind)
+        val known = labels.map { it.key }.toSet() + map.keys.mapNotNull { it?.toString() }.filter { it.startsWith("_") }
         val main = labels.mapNotNull { f ->
             val v = map[f.key]?.toString()?.trim().orEmpty()
             if (v.isEmpty()) null else f.label to v

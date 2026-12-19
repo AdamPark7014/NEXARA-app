@@ -486,7 +486,7 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun volverPaso(activityId: Long, paso: String) = api.volverPaso(activityId, mapOf("paso" to paso))
 
-    suspend fun serviceSheetData(activityId: Long, form: Map<String, String>): EvidenceFlowDto =
+    suspend fun serviceSheetData(activityId: Long, form: Map<String, Any>): EvidenceFlowDto =
         api.serviceSheetData(activityId, form)
 
     suspend fun exitPhoto(

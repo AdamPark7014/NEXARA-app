@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **2026-12-19 · apps (claude-code):** Paso «Formulario» por tipo en Android e iOS, igual que la web 34b0342c7: si `GET activity-evidence/:id` trae `formulario`, un campo por elemento (`largo` en varias líneas, `ejemplo` como texto de ejemplo, obligatorio con * y «Falta llenar: …»); se envía con `_formulario: "tipo"` y `_etiquetas`. Sin `formulario`, el de antes por clase. Al ver la evidencia se usan `_etiquetas` y se ocultan las llaves con «_» (Android `formEntries`; iOS `ActividadesTexto.formEntries` y `ActivityPreviousForm`). Pruebas: Android `FormularioPorTipoTest` (4, en verde); iOS `FormularioPorTipoTests` (corre en CI). Sin desplegar ni publicar.
 - **19-12 08:25 México / 14:25 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Operativo y botón principal: dcd71abcf en main SIN desplegar (junto con 8ef8a2ecf; producción está en 598f7359e).**
   - Operativo › Actividades (`ActividadesHoy`): cifras «actividades abiertas» y «van tarde» enlazadas (`/erp/pizarra?vista=equipo` y `&ver=tarde`); `.tipos` 5 columnas (3 bajo 1279, 2 bajo 1100 con el quinto a lo ancho); nombres con `overflow-wrap`; enlace del pie subrayado; transición al tocar.
   - `base.module.css` `.btnPrimary:hover` usa `--ui-brand-press` (con #1fa88d el blanco quedaba 2.98:1).

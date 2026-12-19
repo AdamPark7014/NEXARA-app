@@ -737,8 +737,8 @@ enum ActivityPreviousForm {
 
     static func entries(_ data: JSONValue?, coreKind: String?) -> [Entry] {
         guard let map = data?.objectValue else { return [] }
-        let fields = CoreEvidence.formFields(for: coreKind)
-        let known = Set(fields.map(\.key))
+        let fields = CoreEvidence.camposGuardados(map) ?? CoreEvidence.formFields(for: coreKind)
+        let known = Set(fields.map(\.key)).union(map.keys.filter { $0.hasPrefix("_") })
         let main: [Entry] = fields.compactMap { field in
             guard let value = map[field.key]?.displayText else { return nil }
             return Entry(label: field.label, value: value)

@@ -159,8 +159,15 @@ struct EvidenceCaptureFlowView: View {
         "\(campoId ?? 0):\(momento)"
     }
 
+    /// Campos del paso «Formulario»: los de su tipo si la API los manda; si no, los de antes por clase.
+    private var camposDelFormulario: [CoreFormField] { CoreEvidence.formFields(for: coreKind, formulario: flow?.formulario) }
+    private var formularioPorTipo: Bool { !(flow?.formulario ?? []).isEmpty }
+
     private var formComplete: Bool {
-        let fields = CoreEvidence.formFields(for: coreKind)
+        let fields = camposDelFormulario
+        if formularioPorTipo {
+            return fields.filter(\.required).allSatisfy { !(form[$0.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        }
         let required = fields.filter { questionKeys.contains($0.key) }
         let keys = required.isEmpty ? fields.map(\.key) : required.map(\.key)
         return keys.allSatisfy { !(form[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -911,11 +918,12 @@ struct EvidenceCaptureFlowView: View {
 
     private var formAction: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(CoreEvidence.formFields(for: coreKind)) { field in
+            ForEach(camposDelFormulario) { field in
                 ActivityOutlinedField(
-                    label: field.label,
+                    label: formularioPorTipo && field.required ? "\(field.label) *" : field.label,
                     text: binding(for: field.key),
-                    minLines: questionKeys.contains(field.key) || field.key == "observaciones" ? 2 : 1,
+                    placeholder: field.ejemplo ?? "",
+                    minLines: (field.largo ?? (questionKeys.contains(field.key) || field.key == "observaciones")) ? 2 : 1,
                     enabled: !busy
                 )
             }
@@ -930,7 +938,7 @@ struct EvidenceCaptureFlowView: View {
                 .disabled(busy || !formComplete)
             }
             if !formComplete {
-                Text("Cuenta qué se hizo para continuar.")
+                Text(formularioPorTipo ? "Llena los campos con * para continuar." : "Cuenta qué se hizo para continuar.")
                     .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
@@ -979,7 +987,7 @@ struct EvidenceCaptureFlowView: View {
         case CoreEvidence.serviceSheetData:
             let values = flow?.serviceSheetData?.objectValue ?? [:]
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(CoreEvidence.formFields(for: coreKind)) { field in
+                ForEach(camposDelFormulario) { field in
                     if let value = values[field.key]?.displayText {
                         (Text("\(field.label): ").bold() + Text(value))
                             .font(.system(size: 12))
@@ -1196,7 +1204,7 @@ struct EvidenceCaptureFlowView: View {
         formPrefilled = true
         let saved = flow?.serviceSheetData?.objectValue ?? [:]
         var initial: [String: String] = [:]
-        for field in CoreEvidence.formFields(for: coreKind) {
+        for field in camposDelFormulario {
             initial[field.key] = saved[field.key]?.displayText ?? ""
         }
         form = initial
@@ -1633,20 +1641,26 @@ struct EvidenceCaptureFlowView: View {
     @MainActor
     private func sendForm() async {
         guard formComplete else {
-            errorText = "Cuenta qué se hizo para continuar."
+            let faltan = camposDelFormulario.filter { $0.required && (form[$0.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            errorText = formularioPorTipo
+                ? "Falta llenar: " + faltan.map(\.label).joined(separator: ", ")
+                : "Cuenta qué se hizo para continuar."
             return
         }
         busy = true
         defer { busy = false }
         var fields: [String: String] = [:]
-        for field in CoreEvidence.formFields(for: coreKind) {
+        for field in camposDelFormulario {
             fields[field.key] = (form[field.key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let correction = isCorrection
         do {
+            let etiquetas = formularioPorTipo
+                ? Dictionary(uniqueKeysWithValues: camposDelFormulario.map { ($0.key, $0.label) })
+                : nil
             let saved = try await CoreRepository.shared.submitServiceSheetData(
                 activityId: activityId,
-                fields: fields,
+                fields: FormularioPayload(valores: fields, etiquetas: etiquetas),
                 correction: correction
             )
             await afterSave(saved, step: CoreEvidence.serviceSheetData, correction: correction)

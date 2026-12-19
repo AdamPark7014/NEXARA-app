@@ -242,7 +242,11 @@ fun EvidenceCaptureFlow(
     var formValues by remember(activity.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(flow?.id, step, coreKind) {
         if (step == STEP_DATA) {
-            formValues = CoreActivityRules.initialFormValues(coreKind, flow?.serviceSheetData)
+            formValues = CoreActivityRules.initialFormValues(
+                coreKind,
+                flow?.serviceSheetData,
+                CoreActivityRules.camposFormulario(coreKind, flow?.formulario),
+            )
         }
     }
 
@@ -647,13 +651,14 @@ fun EvidenceCaptureFlow(
     }
 
     fun saveForm() {
-        val fields = CoreActivityRules.digitalFormLabels(coreKind)
-        val missing = fields.filter { formValues[it.key].isNullOrBlank() }
+        val fields = CoreActivityRules.camposFormulario(coreKind, flow?.formulario)
+        val porTipo = !flow?.formulario.isNullOrEmpty()
+        val missing = fields.filter { it.required && formValues[it.key].isNullOrBlank() }
         if (missing.isNotEmpty()) {
-            error = "Completa: ${missing.joinToString(", ") { it.label }}"
+            error = "Falta llenar: ${missing.joinToString(", ") { it.label }}"
             return
         }
-        val payload = fields.associate { it.key to formValues[it.key].orEmpty().trim() }
+        val payload = CoreActivityRules.cuerpoFormulario(fields, formValues, porTipo)
         scope.launch {
             busy = true
             error = null
@@ -1155,11 +1160,13 @@ fun EvidenceCaptureFlow(
                     description = "Completa los datos de esta actividad.",
                     icon = NxGlyph.DOCUMENTATION.icon,
                 ) {
-                    CoreActivityRules.digitalFormLabels(coreKind).forEach { field ->
+                    val porTipo = !flow?.formulario.isNullOrEmpty()
+                    CoreActivityRules.camposFormulario(coreKind, flow?.formulario).forEach { field ->
                         OutlinedTextField(
                             value = formValues[field.key].orEmpty(),
                             onValueChange = { value -> formValues = formValues + (field.key to value) },
-                            label = { Text(field.label) },
+                            label = { Text(if (porTipo && field.required) "${field.label} *" else field.label) },
+                            placeholder = field.ejemplo?.let { e -> { Text(e) } },
                             singleLine = !field.multiline,
                             minLines = if (field.multiline) 3 else 1,
                             enabled = !busy,
