@@ -43,6 +43,7 @@ import {
   Badge,
   Button,
   ButtonLink,
+  EmptyState,
   Field,
   FormSection,
   Input,
@@ -559,6 +560,36 @@ export default function AsignarActividadPage() {
       : []),
   ];
 
+  // Sin la persona no hay nada que asignar: un estado claro en vez de «Cargando…» con el formulario abierto (capataz 19-12).
+  if (loadError && !person) {
+    const fueraDeAlcance = /alcance|permiso|403|no puedes/i.test(loadError);
+    return (
+      <div className={a.pagina}>
+        <PageHead
+          breadcrumbs={[{ label: "Actividades", href: "/erp/pizarra" }, { label: "Asignar" }]}
+          back={{ href: "/erp/pizarra", label: "Volver a Actividades" }}
+          title="Asignar actividad"
+        />
+        <EmptyState
+          tone={fueraDeAlcance ? "neutral" : "danger"}
+          title={fueraDeAlcance ? "Esta persona no está en tu equipo" : "No se pudo abrir a la persona"}
+          description={
+            fueraDeAlcance
+              ? "Solo puedes asignar a quien depende de ti. Elige a alguien de tu equipo en Actividades."
+              : loadError
+          }
+          action={
+            fueraDeAlcance ? (
+              <ButtonLink href="/erp/pizarra">Ir a Actividades</ButtonLink>
+            ) : (
+              <Button onClick={() => void load()}>Reintentar</Button>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={a.pagina}>
       <PageHead
@@ -956,6 +987,7 @@ export default function AsignarActividadPage() {
                     forcedTicketType={tipo?.ticketType ?? kindMeta.ticketType}
                     forcedTicketTypeCustom={tipo ? tipo.ticketTypeCustom ?? undefined : kindMeta.ticketTypeCustom}
                     requireSchedule={Boolean(kindMeta.requiresSchedule) || Boolean(tipo?.pide.includes("horario"))}
+                    tiempoPlanMin={planValido ? Math.round(horasPlan * 60) : undefined}
                     onTiempoTipico={(min) => {
                       const tope = Math.min(720, min);
                       setPlanHoras(Math.floor(tope / 60));

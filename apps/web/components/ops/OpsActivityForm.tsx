@@ -178,6 +178,11 @@ type Props = {
   /** «Usar como tiempo estimado» desde la complejidad: la página de asignar ajusta también su rueda. */
   onTiempoTipico?: (minutos: number) => void;
   /**
+   * La página ya preguntó «¿Cuánto tiempo toma?» (Asignar): el formulario usa ese tiempo y no lo vuelve a pedir
+   * (capataz 19-12: la misma pregunta salía dos veces).
+   */
+  tiempoPlanMin?: number;
+  /**
    * El tiempo estándar manda (minutos) o ya no (null: el tipo no tiene, falta un dato o se cambió
    * con motivo). La página de asignar deja su rueda en solo lectura mientras mande.
    */
@@ -213,6 +218,7 @@ export default function OpsActivityForm({
   evidencePhotoRequired = 4,
   selfAssign = false,
   onTiempoTipico,
+  tiempoPlanMin,
   onEstandar,
   onSuccess,
   onDeshecho,
@@ -245,6 +251,10 @@ export default function OpsActivityForm({
       Math.min(8, Math.max(2, Math.round(Number(evidencePhotoRequired)) || 4)),
     ),
   });
+  useEffect(() => {
+    if (tiempoPlanMin == null || tiempoPlanMin <= 0) return;
+    setForm((f) => (Number(f.tiempoEstimadoMin) === tiempoPlanMin ? f : { ...f, tiempoEstimadoMin: String(tiempoPlanMin) }));
+  }, [tiempoPlanMin]);
   const [projects, setProjects] = useState<OperationalProjectRow[]>([]);
   const [users, setUsers] = useState<Awaited<ReturnType<typeof listAssignableUsers>>>([]);
   const [ticketRequests, setTicketRequests] = useState<ClientTicketRequestRow[]>([]);
@@ -2054,6 +2064,7 @@ export default function OpsActivityForm({
               />
             ) : null}
             <div className={s.duraciones}>
+              {tiempoPlanMin != null ? null : (
               <div className={s.grupo}>
                 <span className={s.etiqueta}>{isCore ? "¿Cuánto tiempo toma?" : "Tiempo esperado"}</span>
                 {tiempoFijo ? (
@@ -2078,6 +2089,7 @@ export default function OpsActivityForm({
                   />
                 )}
               </div>
+              )}
               {tiempoFijo ? null : (
                 <div className={s.grupo}>
                   <span className={s.etiqueta}>{isCore ? "Máximo permitido" : "Tiempo máximo"}</span>
