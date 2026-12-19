@@ -730,6 +730,15 @@ export class ActivityEvidenceService {
   /**
    * Guardar foto de entrada
    */
+  /** ¿La actividad es de escritorio? (su tipo; ver `tipos-actividad.ts`). */
+  private async esDeEscritorioPorId(activityId: number): Promise<boolean> {
+    const act = await this.prisma.activity.findFirst({
+      where: { id: activityId },
+      select: { tipoClave: true, coreKind: true, ticketType: true, ticketTypeCustom: true, titulo: true, projectId: true, clientId: true, clienteFinalId: true },
+    });
+    return Boolean(act && esDeEscritorio(act));
+  }
+
   async saveEntryPhoto(
     activityId: number,
     userId: number,
@@ -746,22 +755,29 @@ export class ActivityEvidenceService {
      */
     mockLocation?: boolean | null,
   ) {
+    // Auditoría 19-12: el trabajo de escritorio empieza con un botón, sin foto ni GPS. En campo la foto sigue.
+    const sinFoto = !String(photoUrl ?? '').trim();
+    if (sinFoto && !(await this.esDeEscritorioPorId(activityId))) {
+      throw new BadRequestException('No llegó la foto de entrada: vuelve a tomarla.');
+    }
     // El segundo envío idéntico de lo ya guardado responde con la fila (regla activa): antes de tocar nada.
-    const previa = await this.respuestaSiYaGuardada('entrada', { activityId, userId, companyId, nuevo: { photoUrl } });
+    const previa = sinFoto ? null : await this.respuestaSiYaGuardada('entrada', { activityId, userId, companyId, nuevo: { photoUrl } });
     if (previa) return previa;
 
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
 
     if (evidence.status !== 'ENTRY_PHOTO') {
+      // Doble toque en «Empezar»: ya empezó, se responde lo guardado.
+      if (sinFoto) return evidence;
       throw new BadRequestException(rechazoFotoEntradaYaGuardada(evidence.status));
     }
 
     const updated = await this.prisma.activityEvidence.update({
       where: { id: evidence.id },
       data: {
-        entryPhotoUrl: photoUrl,
-        entryLatitude: latitude,
-        entryLongitude: longitude,
+        entryPhotoUrl: sinFoto ? null : photoUrl,
+        entryLatitude: Number.isFinite(Number(latitude)) && latitude != null ? latitude : null,
+        entryLongitude: Number.isFinite(Number(longitude)) && longitude != null ? longitude : null,
         entryPhotoUploadedAt: new Date(),
         entryMockLocation: typeof mockLocation === 'boolean' ? mockLocation : null,
         status: 'EVIDENCE_PHOTOS',
@@ -1194,11 +1210,17 @@ export class ActivityEvidenceService {
     /** Igual que en la foto de entrada: se guarda marcada, no se bloquea. */
     mockLocation?: boolean | null,
   ) {
-    const previa = await this.respuestaSiYaGuardada('salida', { activityId, userId, companyId, nuevo: { photoUrl } });
+    const sinFoto = !String(photoUrl ?? '').trim();
+    const deEscritorio = sinFoto || !coordenadasDeFoto(latitude, longitude) ? await this.esDeEscritorioPorId(activityId) : false;
+    if (sinFoto && !deEscritorio) {
+      throw new BadRequestException('No llegó la foto de salida: vuelve a tomarla.');
+    }
+    const previa = sinFoto ? null : await this.respuestaSiYaGuardada('salida', { activityId, userId, companyId, nuevo: { photoUrl } });
     if (previa) return previa;
 
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
 
+    if (sinFoto && evidence.status === 'COMPLETED') return evidence;
     if (evidence.status !== 'EXIT_PHOTO') {
       throw new BadRequestException(rechazoPasoIncorrecto('EXIT_PHOTO', evidence.status));
     }
@@ -1207,15 +1229,11 @@ export class ActivityEvidenceService {
     if (!punto) {
       // Auditoría 19-12: el trabajo de escritorio (cotizar, documentar, dar seguimiento por teléfono) cierra sin GPS;
       // en campo la ubicación sigue siendo obligatoria.
-      const act = await this.prisma.activity.findFirst({
-        where: { id: activityId },
-        select: { tipoClave: true, coreKind: true, ticketType: true, ticketTypeCustom: true, titulo: true, projectId: true, clientId: true, clienteFinalId: true },
-      });
-      if (!act || !esDeEscritorio(act)) {
+      if (!deEscritorio) {
         throw new BadRequestException('La ubicación GPS es obligatoria para la foto de salida');
       }
     }
-    const urlFoto = urlDeFotoGuardable(photoUrl, 'salida');
+    const urlFoto = sinFoto ? null : urlDeFotoGuardable(photoUrl, 'salida');
     // Geocerca: según el tipo de actividad, la salida solo se registra dentro del radio de donde inició.
     if (punto) await this.geofence?.validarSalida(activityId, userId, punto.latitude, punto.longitude);
 

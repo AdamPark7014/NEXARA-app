@@ -924,8 +924,22 @@ const ActivityEvidenceFlow = () => {
     err instanceof Error ? err.message : typeof err === 'string' ? err : 'Error al capturar foto';
 
   // Paso 1: Foto de entrada — abre la cámara en vivo; se envía al confirmar la vista previa.
+  /** De escritorio se empieza y se termina con un botón, sin foto ni GPS (auditoría 19-12). */
+  const sinFotoDeEscritorio = deEscritorio && !isCorrection;
+  const sinFoto = (kind: 'entry' | 'exit'): PendingPhoto => ({
+    kind,
+    dataUrl: '',
+    latitude: null,
+    longitude: null,
+    capturedAt: new Date().toISOString(),
+  });
+
   const handleEntryPhoto = async () => {
     if (!flowData) return;
+    if (sinFotoDeEscritorio) {
+      await sendEntryPhoto(sinFoto('entry'));
+      return;
+    }
     openCamera('entry');
   };
 
@@ -938,12 +952,13 @@ const ActivityEvidenceFlow = () => {
       // Misma ubicación que se mostró en la vista previa. La entrada sigue exigiendo GPS.
       const { dataUrl: photoUrl } = photo;
       const punto = puntoDeFoto(photo.latitude, photo.longitude);
-      if (!punto) {
+      if (!punto && !(sinFotoDeEscritorio && !photoUrl)) {
         setError(textos.inicio.sinGps);
         setLoading(false);
         return false;
       }
-      const { latitude, longitude } = punto;
+      const latitude = punto?.latitude ?? null;
+      const longitude = punto?.longitude ?? null;
 
       const endpoint = isCorrection
         ? `activity-evidence/${flowData.activityId}/resubmit`
@@ -965,9 +980,9 @@ const ActivityEvidenceFlow = () => {
       if (res.ok) {
         const updated = await res.json();
         syncFlowFromSaved(updated, {
-          entryPhotoUrl: photoUrl,
-          entryLatitude: latitude,
-          entryLongitude: longitude,
+          entryPhotoUrl: photoUrl || undefined,
+          entryLatitude: latitude ?? undefined,
+          entryLongitude: longitude ?? undefined,
         });
         setSuccessMsg(
           isCorrection
@@ -1576,6 +1591,10 @@ const ActivityEvidenceFlow = () => {
         }
       }
 
+      if (sinFotoDeEscritorio) {
+        await sendExitPhoto(sinFoto('exit'));
+        return;
+      }
       // Abre la cámara en vivo; se envía cuando el usuario confirma la vista previa.
       openCamera('exit');
     } catch (err) {
@@ -2061,7 +2080,9 @@ const ActivityEvidenceFlow = () => {
             </span>
             {textos.inicio.paso}
           </h3>
-          <p className={styles.stepDescription}>{textos.inicio.descripcion}</p>
+          <p className={styles.stepDescription}>
+            {sinFotoDeEscritorio ? 'Es trabajo de escritorio: toca «Empezar» cuando comiences. No hace falta foto.' : textos.inicio.descripcion}
+          </p>
           <div className={styles.actionGrid}>
             <Button
               variant="primary"
@@ -2070,9 +2091,9 @@ const ActivityEvidenceFlow = () => {
               onClick={handleEntryPhoto}
               disabled={loading || cameraActive}
               loading={loading}
-              iconStart={<IcoCamara />}
+              iconStart={sinFotoDeEscritorio ? undefined : <IcoCamara />}
             >
-              {loading ? 'Capturando...' : textos.inicio.boton}
+              {sinFotoDeEscritorio ? (loading ? 'Empezando...' : 'Empezar') : loading ? 'Capturando...' : textos.inicio.boton}
             </Button>
             <Button
               variant="secondary"
@@ -2832,7 +2853,9 @@ const ActivityEvidenceFlow = () => {
             </span>
             {textos.cierre.paso}
           </h3>
-          <p className={styles.stepDescription}>{textos.cierre.descripcion}</p>
+          <p className={styles.stepDescription}>
+            {sinFotoDeEscritorio ? 'Toca «Terminar» cuando acabes. No hace falta foto.' : textos.cierre.descripcion}
+          </p>
           {geocerca.estado?.exigeMismaUbicacion === true ? (
             <p className={styles.stepDescription}>
               Debe tomarse a no más de {geocerca.estado?.radioM ?? RADIO_ACTIVIDAD_M} m del punto donde
@@ -2856,9 +2879,9 @@ const ActivityEvidenceFlow = () => {
               onClick={() => void handleExitPhoto()}
               disabled={loading}
               loading={loading}
-              iconStart={<IcoCamara />}
+              iconStart={sinFotoDeEscritorio ? undefined : <IcoCamara />}
             >
-              {loading ? 'Capturando...' : textos.cierre.boton}
+              {sinFotoDeEscritorio ? (loading ? 'Terminando...' : 'Terminar') : loading ? 'Capturando...' : textos.cierre.boton}
             </Button>
             <Button
               variant="secondary"

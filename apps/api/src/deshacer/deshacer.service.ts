@@ -101,7 +101,7 @@ export class DeshacerService {
         _count: {
           select: {
             workSessions: true,
-            activityEvidences: { where: { entryPhotoUrl: { not: null } } },
+            activityEvidences: { where: { entryPhotoUploadedAt: { not: null } } },
           },
         },
       },
