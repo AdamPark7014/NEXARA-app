@@ -74,6 +74,9 @@ type ExpenseEstado = "Pendiente" | "Aprobado" | "Pagado" | "Rechazado";
 
 interface Expense {
   id: number;
+  /** De la API (19-12): si quien mira lo puede autorizar y, si no, por qué. */
+  puedeAutorizar?: boolean;
+  motivoNoAutorizar?: string | null;
   concepto?: string;
   monto?: number;
   categoria?: string;
@@ -691,9 +694,14 @@ export default function ExpensesPage() {
         )}
         {cfg.canApprove && e.estado === "Pendiente" && (
           <>
-            <Button size="sm" variant="secondary" aria-label={`Autorizar ${nombre}`} onClick={() => runApprove(e)}>
-              Autorizar
-            </Button>
+            {/* La API dice por gasto si lo puedes autorizar (lo tuyo o más de $5,000 sin ser dirección, no). */}
+            {e.puedeAutorizar !== false ? (
+              <Button size="sm" variant="secondary" aria-label={`Autorizar ${nombre}`} onClick={() => runApprove(e)}>
+                Autorizar
+              </Button>
+            ) : (
+              <small style={{ color: "var(--ui-fg-2)", maxWidth: 220 }}>{e.motivoNoAutorizar}</small>
+            )}
             <Button
               size="sm"
               variant="ghost"

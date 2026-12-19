@@ -18,6 +18,33 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { ExpensesService } from './expenses.service.js';
+import { motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+
+/** Dirección para el tope de $5,000: el CEO (por rol o correo) y super admin. Antes solo contaba super admin. */
+function quienAutorizaDe(user: any): QuienAutoriza {
+  return {
+    id: user?.id,
+    esDireccion: Boolean(user?.isSuperAdmin || user?.roleKey === 'ceo' || isCeoEquivalentEmail(user?.email)),
+  };
+}
+
+/**
+ * Cada gasto pendiente dice si quien mira lo puede autorizar (auditoría 19-12), con las mismas reglas que al
+ * autorizar: así la pantalla no enseña «Autorizar» a quien el servidor se lo va a negar.
+ */
+function conDecision(resultado: any, user: any) {
+  const gestor = Boolean(user?.isSuperAdmin || user?.permissions?.includes(PERMISSIONS.CONTABILIDAD_MANAGE));
+  const quien = quienAutorizaDe(user);
+  const marcar = (g: any) => {
+    if (!g || g.estado !== 'Pendiente') return g;
+    const motivo = gestor ? motivoParaNoAutorizar(g, quien) : 'Necesitas permiso de contabilidad.';
+    return { ...g, puedeAutorizar: !motivo, motivoNoAutorizar: motivo };
+  };
+  if (Array.isArray(resultado)) return resultado.map(marcar);
+  if (resultado && Array.isArray(resultado.data)) return { ...resultado, data: resultado.data.map(marcar) };
+  return resultado;
+}
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { CreateExpenseDto } from './dto/create-expense.dto.js';
 import { UpdateExpenseDto } from './dto/update-expense.dto.js';
@@ -131,14 +158,15 @@ export class ExpensesController {
     @Query() query: PaginationQueryDto,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    const anotar = (r: any) => conDecision(r, user);
     if (
       user.isSuperAdmin ||
       user.permissions?.includes(PERMISSIONS.CONTABILIDAD_MANAGE) ||
       user.permissions?.includes(PERMISSIONS.CONSOLE_ADMIN)
     ) {
-      return this.expensesService.findAll(query, companyId);
+      return this.expensesService.findAll(query, companyId).then(anotar);
     }
-    return this.expensesService.findByDepartment(user.departmentId, query, companyId);
+    return this.expensesService.findByDepartment(user.departmentId, query, companyId).then(anotar);
   }
 
   @Get(':id')
@@ -172,7 +200,7 @@ export class ExpensesController {
   ) {
     const action = body.action === 'reject' ? 'reject' : 'approve';
     return this.expensesService.approveOrReject(+id, action, body.note, user?.id, companyId, {
-      quienAutoriza: { id: user?.id, esDireccion: Boolean(user?.isSuperAdmin) },
+      quienAutoriza: quienAutorizaDe(user),
     });
   }
 
