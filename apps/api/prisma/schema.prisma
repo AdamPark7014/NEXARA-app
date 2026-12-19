@@ -3877,6 +3877,8 @@ enum NotificationType {
   VEHICLE_REQUEST_NEXT_STEP
   /// Falla real o probable que el Asistente NEXARA comprobó contra los registros (para quien administra la plataforma).
   SOPORTE_CASO
+  /// Un ticket de servicio pasó su tiempo límite sin resolverse (aviso único, 19-12).
+  SERVICIO_TIEMPO_VENCIDO
 }
 
 model Notification {
