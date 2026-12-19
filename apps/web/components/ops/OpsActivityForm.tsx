@@ -811,7 +811,12 @@ export default function OpsActivityForm({
 
     const project = activeProjects.find((p) => String(p.id) === form.projectId);
     if (form.clientId && proyectosDelCliente.length && !form.projectId && (!sinProyectoExplicito || form.ticketType === "INSTALACION")) {
-      setError("Elige de qué proyecto es. Una instalación no puede quedar sin proyecto."); return;
+      setError(
+        form.ticketType === "INSTALACION"
+          ? "Elige de qué proyecto es. Una instalación no puede quedar sin proyecto."
+          : "Elige de qué proyecto es, o «No es de un proyecto».",
+      );
+      return;
     }
     const payload = buildActivityPayload(form, project, {
       userId: user.id,
@@ -1660,7 +1665,7 @@ export default function OpsActivityForm({
                 <Select aria-label="¿De qué proyecto es?" value={form.projectId || (sinProyectoExplicito ? "ninguno" : "")} onChange={(e) => { const ninguno = e.target.value === "ninguno"; setSinProyectoExplicito(ninguno); setForm((prev) => ({ ...prev, projectId: ninguno ? "" : e.target.value, projectMode: ninguno ? "without_project" : "with_project", projectMilestoneId: "" })); }}>
                   <option value="">Elige el proyecto</option>
                   {proyectosDelCliente.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                  {["CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO"].includes(form.ticketType) ? <option value="ninguno">No es de un proyecto</option> : null}
+                  {tipoClave?.startsWith("servicios.") || ["CORRECTIVO", "PREVENTIVO", "EMERGENCIA"].includes(form.ticketType) ? <option value="ninguno">No es de un proyecto</option> : null}
                 </Select>
               </Field> : null}
               {ventanaProyecto && ((form.fecha && ventanaProyecto.inicio && form.fecha < ventanaProyecto.inicio) || ((form.periodoFin || form.fecha) && ventanaProyecto.fin && (form.periodoFin || form.fecha) > ventanaProyecto.fin)) ? <Alert tone="warning">La actividad queda fuera de las fechas planeadas del proyecto. Puedes continuar.</Alert> : null}
