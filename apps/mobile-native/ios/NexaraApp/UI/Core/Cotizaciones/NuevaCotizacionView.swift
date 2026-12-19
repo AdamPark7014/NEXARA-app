@@ -261,6 +261,22 @@ final class NuevaCotizacionModelo: ObservableObject {
         return true
     }
 
+    /// «Editar partida»: nombre, cantidad y precio a la vez (también lo que armó la IA). False si algo no se entiende; nada cambia.
+    func editarPartida(_ clave: Int, nombre: String, cantidad: String, precio: String) -> Bool {
+        let limpio = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let precioLimpio = precio.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "").trimmingCharacters(in: .whitespaces)
+        guard !limpio.isEmpty,
+              let cant = Int(cantidad.trimmingCharacters(in: .whitespaces)), (1...R.maxCantidad).contains(cant),
+              let centavos = R.centavosDe(precioLimpio), centavos >= 0,
+              let i = borrador.partidas.firstIndex(where: { $0.clave == clave }) else { return false }
+        borrador.partidas[i].nombre = String(limpio.prefix(200))
+        borrador.partidas[i].cantidad = cant
+        borrador.partidas[i].precioCentavos = centavos
+        borrador.partidas[i].revisar = false
+        recalcular()
+        return true
+    }
+
     /// «Sí es esto»: la partida que propuso la IA sí es lo que se pidió.
     func marcarRevisada(_ clave: Int) {
         guard let i = borrador.partidas.firstIndex(where: { $0.clave == clave }) else { return }
@@ -397,6 +413,8 @@ struct NuevaCotizacionView: View {
     @State private var confirmaSalir = false
     @State private var precioDe: NuevaCotizacionRules.Partida?
     @State private var textoPrecio = ""
+    @State private var textoNombre = ""
+    @State private var textoCantidad = ""
     @State private var precioMalo = false
 
     private enum Hoja: String, Identifiable {
@@ -443,22 +461,25 @@ struct NuevaCotizacionView: View {
                     .disabled(m.guardando)
                 }
             }
-            .alert("Precio unitario", isPresented: Binding(get: { precioDe != nil }, set: { if !$0 { precioDe = nil } })) {
-                TextField("Precio sin IVA", text: $textoPrecio).keyboardType(.decimalPad)
-                Button("Usar este precio") {
+            // «Editar partida»: todo lo de la partida se cambia aquí, también lo que armó la IA (Adam, 19-12-2026).
+            .alert("Editar partida", isPresented: Binding(get: { precioDe != nil }, set: { if !$0 { precioDe = nil } })) {
+                TextField("Partida", text: $textoNombre)
+                TextField("Cantidad", text: $textoCantidad).keyboardType(.numberPad)
+                TextField("Precio unitario sin IVA", text: $textoPrecio).keyboardType(.decimalPad)
+                Button("Guardar cambios") {
                     if let p = precioDe {
-                        if m.cambiarPrecio(p.clave, textoPrecio) { NxHaptics.tick() } else { precioMalo = true }
+                        if m.editarPartida(p.clave, nombre: textoNombre, cantidad: textoCantidad, precio: textoPrecio) { NxHaptics.tick() } else { precioMalo = true }
                     }
                     precioDe = nil
                 }
                 Button("Cancelar", role: .cancel) { precioDe = nil }
             } message: {
-                Text(precioDe?.nombre ?? "")
+                Text("Cambia el nombre, la cantidad o el precio.")
             }
-            .alert("Ese precio no se entiende", isPresented: $precioMalo) {
+            .alert("No se guardó el cambio", isPresented: $precioMalo) {
                 Button("Entendido", role: .cancel) {}
             } message: {
-                Text("Escribe un número, por ejemplo 1250.50.")
+                Text("Revisa que tenga nombre, una cantidad de 1 en adelante y un precio como 1250.50.")
             }
             .confirmationDialog("¿Descartar la cotización?", isPresented: $confirmaSalir, titleVisibility: .visible) {
                 Button("Descartar", role: .destructive) { onSalir() }
@@ -567,6 +588,8 @@ struct NuevaCotizacionView: View {
                         onQuitar: { NxHaptics.tick(); m.quitar(p.clave) },
                         onPrecio: {
                             textoPrecio = p.precioCentavos > 0 ? String(format: "%.2f", Double(p.precioCentavos) / 100) : ""
+                            textoNombre = p.nombre
+                            textoCantidad = String(p.cantidad)
                             precioDe = p
                         },
                         onRevisada: { NxHaptics.tick(); m.marcarRevisada(p.clave) }
@@ -738,7 +761,13 @@ private struct NuevaCotizacionFilaPartida: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(p.nombre).font(NxType.titleSmall).foregroundStyle(NxColors.fg).lineLimit(2)
+                    // Tocar el nombre abre «Editar partida» (nombre, cantidad y precio).
+                    Button(action: onPrecio) {
+                        Text(p.nombre).font(NxType.titleSmall).foregroundStyle(NxColors.fg).lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Editar la partida")
                     if !marca.isEmpty {
                         Text(marca).font(NxType.bodySmall).foregroundStyle(NxColors.muted).lineLimit(1)
                     }

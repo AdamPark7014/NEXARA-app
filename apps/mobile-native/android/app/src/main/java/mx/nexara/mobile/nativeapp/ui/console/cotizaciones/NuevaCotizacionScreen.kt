@@ -138,26 +138,41 @@ fun NuevaCotizacionScreen(
     )
 
     precioDe?.let { p ->
+        // «Editar partida»: todo lo de la partida se cambia aquí, también lo que armó la IA (Adam, 19-12-2026).
+        var nombre by remember(p.clave) { mutableStateOf(p.nombre) }
+        var cantidad by remember(p.clave) { mutableStateOf(p.cantidad.toString()) }
         var texto by remember(p.clave) { mutableStateOf(if (p.precioCentavos > 0) java.math.BigDecimal(p.precioCentavos).movePointLeft(2).toPlainString() else "") }
         var malo by remember(p.clave) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { precioDe = null },
-            title = { Text("Precio unitario") },
+            title = { Text("Editar partida") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(p.nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    NxFormTextField(
+                        value = nombre,
+                        onValueChange = { nombre = it; malo = false },
+                        label = "Partida",
+                        singleLine = false,
+                        error = if (malo && nombre.isBlank()) "Escribe qué es" else null,
+                    )
+                    NxFormTextField(
+                        value = cantidad,
+                        onValueChange = { cantidad = it.filter(Char::isDigit).take(5); malo = false },
+                        label = "Cantidad",
+                        keyboardType = KeyboardType.Number,
+                    )
                     NxFormTextField(
                         value = texto,
                         onValueChange = { texto = it; malo = false },
-                        label = "Precio sin IVA",
+                        label = "Precio unitario sin IVA",
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Done,
-                        error = if (malo) "Escribe un número, por ejemplo 1250.50" else null,
+                        error = if (malo && nombre.isNotBlank()) "Revisa la cantidad y el precio (por ejemplo 1250.50)" else null,
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { if (vm.cambiarPrecio(p.clave, texto)) { haptics.tick(); precioDe = null } else malo = true }) { Text("Usar este precio") }
+                TextButton(onClick = { if (vm.editarPartida(p.clave, nombre, cantidad, texto)) { haptics.tick(); precioDe = null } else malo = true }) { Text("Guardar cambios") }
             },
             dismissButton = { TextButton(onClick = { precioDe = null }) { Text("Cancelar") } },
         )
@@ -474,7 +489,15 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(p.nombre, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                // Tocar el nombre abre «Editar partida» (nombre, cantidad y precio).
+                Text(
+                    p.nombre,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.fg,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable(onClickLabel = "Editar ${p.nombre}", onClick = onPrecio),
+                )
                 listOfNotNull(p.marca, p.modelo).joinToString(" · ").ifBlank { null }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

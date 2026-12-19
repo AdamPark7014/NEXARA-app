@@ -383,7 +383,21 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    /** «Está bien»: la partida que propuso la IA sí es lo que se pidió. */
+    /** «Editar partida»: nombre, cantidad y precio a la vez (también lo que armó la IA). False si algo no se entiende; nada cambia. */
+    fun editarPartida(clave: Long, nombre: String, cantidad: String, precio: String): Boolean {
+        val limpio = nombre.trim().takeIf { it.isNotEmpty() } ?: return false
+        val cant = cantidad.trim().toIntOrNull()?.takeIf { it in 1..NuevaCotizacionRules.MAX_CANTIDAD } ?: return false
+        val centavos = NuevaCotizacionRules.centavosDe(precio.replace(",", "").replace("$", "").trim())?.takeIf { it >= 0 } ?: return false
+        _state.update {
+            it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas.map { p ->
+                if (p.clave == clave) p.copy(nombre = limpio.take(200), cantidad = cant, precioCentavos = centavos, revisar = false) else p
+            }))
+        }
+        recalcular()
+        return true
+    }
+
+    /** «Sí es esto»: la partida que propuso la IA sí es lo que se pidió. */
     fun marcarRevisada(clave: Long) = _state.update {
         it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas.map { p -> if (p.clave == clave) p.copy(revisar = false) else p }))
     }
