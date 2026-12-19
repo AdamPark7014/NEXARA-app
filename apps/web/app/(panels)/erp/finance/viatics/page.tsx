@@ -79,7 +79,7 @@ import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { useHistorialPermitido } from "@/lib/historial-permitido";
 import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
 import { cifrasDeViaticos, filtroRapido, type FiltroRapido } from "@/lib/viaticos-bandeja";
-import DetalleViatico, { ListaBandeja } from "./DetalleViatico";
+import DetalleViatico, { ListaBandeja, leTocaAutorizar, type DecisionViatico } from "./DetalleViatico";
 import {
   centavosViatico as centavos,
   pesosViatico as dinero,
@@ -92,6 +92,7 @@ import s from "./viatics.module.css";
 
 interface Viatico {
   id: number;
+  puedeDecidir?: DecisionViatico | null;
   concepto?: string;
   motivo?: string;
   montoSolicitado?: number;
@@ -1171,16 +1172,18 @@ export default function ViaticosPage() {
             Editar
           </Button>
         )}
-        {cfg.canApprove && v.estatus === "Pendiente" && (
+        {(leTocaAutorizar(v, cfg.canApprove) || (v.puedeDecidir?.rechazar && v.estatus === "Pendiente")) && (
           <>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label={`Autorizar ${nombre}`}
-              onClick={(e) => { e.stopPropagation(); openApprove(v); }}
-            >
-              Autorizar
-            </Button>
+            {leTocaAutorizar(v, cfg.canApprove) ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-label={`Autorizar ${nombre}`}
+                onClick={(e) => { e.stopPropagation(); openApprove(v); }}
+              >
+                Autorizar
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="ghost"

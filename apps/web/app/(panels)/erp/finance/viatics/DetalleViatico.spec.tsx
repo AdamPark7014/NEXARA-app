@@ -53,3 +53,12 @@ describe("DetalleViatico", () => {
     expect(screen.getByText("Está con Dirección.")).toBeTruthy();
   });
 });
+
+describe("el botón Autorizar sigue lo que dice la API (19-12)", () => {
+  it("la API manda sobre el permiso general", async () => {
+    const { leTocaAutorizar } = await import("./DetalleViatico");
+    expect(leTocaAutorizar({ estatus: "Pendiente", puedeDecidir: { aprobar: false, rechazar: true } }, true)).toBe(false);
+    expect(leTocaAutorizar({ estatus: "Aprobado_Coordinador", puedeDecidir: { aprobar: true, rechazar: true } }, false)).toBe(true);
+    expect(leTocaAutorizar({ estatus: "Pendiente" }, true)).toBe(true);
+  });
+});

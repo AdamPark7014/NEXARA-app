@@ -919,6 +919,15 @@ export class ViaticosService implements OnModuleInit {
       topePorUnidad: topeDeViatico(row.categoria),
     });
 
+    // Solo los abiertos llevan la cuenta de si quien mira puede decidir; los cerrados van en falso sin consultar.
+    const conDecision = async (rows: any[]) =>
+      Promise.all(
+        rows.map(async (row) => ({
+          ...mapRow(row),
+          puedeDecidir: currentUser ? await this.puedeDecidir(row, currentUser, companyId) : { aprobar: false, rechazar: false },
+        })),
+      );
+
     if (query?.limit) {
       const [data, total] = await Promise.all([
         this.prisma['viatico'].findMany({
@@ -930,7 +939,7 @@ export class ViaticosService implements OnModuleInit {
         }),
         this.prisma['viatico'].count({ where }),
       ]);
-      return buildPaginatedResponse(data.map(mapRow), total, query);
+      return buildPaginatedResponse(await conDecision(data), total, query);
     }
 
     const data = await this.prisma['viatico'].findMany({
@@ -939,7 +948,7 @@ export class ViaticosService implements OnModuleInit {
       orderBy: { fechaSolicitud: 'desc' },
       take: DEFAULT_LIST_TAKE,
     });
-    return data.map(mapRow);
+    return conDecision(data);
   }
 
   /**
@@ -1022,6 +1031,40 @@ export class ViaticosService implements OnModuleInit {
     return row ? { ...montosEnNumero(row), liquidacion: resumenLiquidacion(row) } : row;
   }
 
+  /** La cadena de firmas que aplica a este viático (la misma para decidir y para enseñar el botón). */
+  private async cadenaDe(viatico: any, amount: number, companyId?: number | null) {
+    const deQuienAsigno = viatico.asignadoPorId
+      ? await this.prisma.user.findUnique({ where: { id: Number(viatico.asignadoPorId) }, select: { roleKey: true } })
+      : null;
+    return esAsignadoPorAdministracion(viatico, deQuienAsigno?.roleKey)
+      ? (CADENA_ASIGNADO_POR_ADMIN.map((p) => ({ ...p })) as unknown as ReturnType<typeof buildApprovalChain>)
+      : this.reglasAprobacion
+        ? (await this.reglasAprobacion.cadena('viaticos', amount, viatico.companyId ?? companyId, viatico.fechaSolicitud ?? null)).chain
+        : buildApprovalChain('viaticos', amount);
+  }
+
+  /**
+   * Si quien mira puede autorizar o rechazar este viático ahora, con las mismas reglas que `approveOrReject`
+   * (auditoría 19-12): así la pantalla no enseña «Autorizar» a quien el servidor se lo va a negar.
+   */
+  async puedeDecidir(viatico: any, actor: any, companyId?: number | null): Promise<{ aprobar: boolean; rechazar: boolean; motivo?: string }> {
+    if (!actor?.id || ['Rechazado', 'Aprobado', 'Pagado'].includes(viatico?.estatus)) return { aprobar: false, rechazar: false };
+    try {
+      const chain = await this.cadenaDe(viatico, this.amountOf(viatico), companyId);
+      const step = viatico.approvalStep ?? 0;
+      const actorRole = this.resolveActorRole(actor);
+      const canAct = Boolean(actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step));
+      if (!canAct) return { aprobar: false, rechazar: false, motivo: 'Le toca a otra persona de la cadena.' };
+      if (asignoYQuiereAprobar(viatico, actor, actorRole)) return { aprobar: false, rechazar: true, motivo: 'Lo asignaste tú: lo autoriza quien sigue.' };
+      if (!actor?.isSuperAdmin && actorRole !== 'ceo' && Number(viatico.usuarioId) === Number(actor.id)) {
+        return { aprobar: false, rechazar: true, motivo: 'Es tu propio viático: lo autoriza quien sigue.' };
+      }
+      return { aprobar: true, rechazar: true };
+    } catch {
+      return { aprobar: false, rechazar: false };
+    }
+  }
+
   async approveOrReject(
     id: number,
     actor: any,
@@ -1055,14 +1098,7 @@ export class ViaticosService implements OnModuleInit {
         );
       }
     }
-    const deQuienAsigno = (viatico as any).asignadoPorId
-      ? await this.prisma.user.findUnique({ where: { id: Number((viatico as any).asignadoPorId) }, select: { roleKey: true } })
-      : null;
-    const chain = esAsignadoPorAdministracion(viatico as any, deQuienAsigno?.roleKey)
-      ? (CADENA_ASIGNADO_POR_ADMIN.map((p) => ({ ...p })) as unknown as ReturnType<typeof buildApprovalChain>)
-      : this.reglasAprobacion
-        ? (await this.reglasAprobacion.cadena('viaticos', amount, (viatico as any).companyId ?? companyId, (viatico as any).fechaSolicitud ?? null)).chain
-        : buildApprovalChain('viaticos', amount);
+    const chain = await this.cadenaDe(viatico, amount, companyId);
     const step = viatico.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
     if (action === 'approve' && asignoYQuiereAprobar(viatico as any, actor, actorRole)) {
