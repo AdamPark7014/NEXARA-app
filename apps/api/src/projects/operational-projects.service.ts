@@ -595,6 +595,23 @@ export class OperationalProjectsService {
       throw new BadRequestException('Para cancelar un proyecto hay que decir por qué');
     }
 
+    // Proyecto de más de $500 mil con su autorización abierta (Dir. Comercial + Ops + CEO): no arranca ni se cierra
+    // hasta que se resuelva (auditoría 19-12). Dirección sí, porque es la última firma.
+    if ((statusDto.status === 'ACTIVE' || statusDto.status === 'COMPLETED') && (actual as any)?.salesProjectId) {
+      const esDireccion = actor?.roleKey === 'ceo' || actor?.roleKey === 'super_admin';
+      const pendiente = esDireccion
+        ? null
+        : await this.prisma.workflowInstance.findFirst({
+            where: { entityType: 'SALES_PROJECT', entityId: (actual as any).salesProjectId, isComplete: false, isCancelled: false },
+            select: { id: true },
+          });
+      if (pendiente) {
+        throw new BadRequestException(
+          'Este proyecto espera la autorización de dirección por su monto (más de $500 mil): se puede arrancar o cerrar cuando la den.',
+        );
+      }
+    }
+
     if (statusDto.status === 'ACTIVE' || statusDto.status === 'COMPLETED') {
       const full = await this.prisma.operationalProject.findFirst({
         where: { id },
