@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 12:20 México / 18:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Pulido: botones de 44 px y portal con una sola tipografía. DESPLEGADA la web ec0a76f12 (respaldo nexara-20261219-1204-antes-ec0a76f12.dump; incluye ee139edb9).**
+  - `base.module.css`: `.btn` con el dedo a `min-height: 44px` (antes 40) en todo el sistema.
+  - Portal `/servicio`: `font-family: var(--ui-font)` en `.app` y `.entrada` y herencia en h1–h4, p, botones y campos (mezclaba Manrope y Space Grotesk); pestañas a 8 px entre sí con el dedo. El portal vive en `nexara.com.mx/servicio` (en `app.nexara.com.mx` el middleware lo reescribe a /erp y da 404: es a propósito, el dominio base lo sirve).
+  - Viáticos: `.acciones` con `--ui-s2`; aria «Marcar pagado …» igual al texto.
+  - Disco del Hetzner llegó a 100 % tras el build: `docker builder prune` y 12 respaldos predeploy de hoy pasados a `C:\dev\datos\respaldos-nexara-predeploy` (tamaño comprobado antes de borrar en el servidor); quedan los 3 más nuevos. Queda en 95 %. Lo grande son ~8 GB de imágenes `experiencebt-*:rollback-*` de otro hilo: no las toqué.
+  - Capataz rp6 (portal 390/1366) y rr5 (dirección): sin BLOQUEO reales; queda la escala de letra (cuerpo 13 px en el token `--ui-text-sm`) y «fuente-generica» (Inter es la del sistema).
+  - Web hecho; API no aplica; Android/iOS: no aplica.
 - **19-12 11:20 México / 17:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — La web en el teléfono por rol (técnico, jefe, dirección, cliente) y Documentos. f841681af, b63685553 y 56fbf7f6b. DESPLEGADA la web 56fbf7f6b (respaldo nexara-20261219-1040-antes-56fbf7f6b.dump; /erp/documentos responde 200). ee139edb9 (exportar a 8 px) en main sin desplegar.**
   - Documentos estaba roto en producción para todos: el alias `documentos`→`documents` de `legacy-path-remap.ts` lo mandaba (308) a /erp/pizarra. f841681af lo deja pasar; 56fbf7f6b pone `/erp/documentos` en `page-matrix.ts` junto a Cotizaciones/Operativo (espejo de `COTIZACIONES_CORE_URL_RULES` de la API): lo gana vendedor; técnicos, soporte, RH y contabilidad dejan de verlo. Pruebas `role-modules.spec.ts` y `sidebar-presentation.spec.ts` actualizadas (la CI de b63685553 falló por eso).
   - Técnico: los cuadros del menú se filtran con `canUserAccessPath`; Inicio no pide `resumenOperativo` sin acceso (antes 403); Mi perfil reserva sus cifras al cargar (CLS 0.417 → 0).
