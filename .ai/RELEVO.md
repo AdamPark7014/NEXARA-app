@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 · 01:35 México · Apps: catálogo de equipos sin saturar (capataz ronda 1 de Asignar).** Al asignar, la sección Equipos enseñaba 12 renglones del catálogo antes de buscar (en iPhone y Android); ahora muestra 4 sugerencias y «Escribe para buscar entre todo el catálogo.». Revisado a ojo en el emulador con la API local: área → tipo → recuadro verde → equipo extra con carga del día («1 abierta · 2 h 30 planeadas», «Libre desde 13:10») → equipos. Capturas iPhone 160–166 de GitHub revisadas. Sin desplegar ni publicar. Agente: claude-code.
 - **19-12 01:25 México / 07:25 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Últimos 3 de los 87. DESPLEGADOS d4a3a0e73 y 462c74cbb (respaldo nexara-20261219-0034-antes-462c74cbb.dump; api y web 0 reinicios; /erp 200). Ficha de actividad d52619316, 72d7c0f61 y e660a6738 en main SIN desplegar (capataz).**
   - Adam: «Y los módulos en cual vas», «continua ya se reconecto mi lap».
   - Justificaciones con IA (`attendance/justificacion-ia.ts`, `motivos-aviso.service.ts`): solo «Otro motivo» libre; Haiku 8 s sin reintentos; real → jefe + dirección (ROLES.CEO) con frase; excusa → 400 EXCUSA; «sin asignar» → SIN_ASIGNAR. Falla de IA = flujo de antes. Eval 8/8 por la puerta. AttendanceModule importa AiModule.

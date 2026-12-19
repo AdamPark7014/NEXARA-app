@@ -37,7 +37,8 @@ struct SeccionEquipos: View {
             TextField("Cámara, impresora, switch, UPS, marca o modelo…", text: $q)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            ForEach(resultados.prefix(12)) { e in
+            // Sin búsqueda, solo unas sugerencias: la lista completa saturaba la hoja (capataz 19-12).
+            ForEach(resultados.prefix(q.trimmingCharacters(in: .whitespaces).isEmpty ? 4 : 12)) { e in
                 Button {
                     equipos = EquiposRules.poner(equipos, e)
                 } label: {
@@ -47,6 +48,9 @@ struct SeccionEquipos: View {
                         Text(nombreFamilia(e.familia)).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                     }
                 }
+            }
+            if q.trimmingCharacters(in: .whitespaces).isEmpty && resultados.count > 4 {
+                Text("Escribe para buscar entre todo el catálogo.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }
             if !buscando && resultados.isEmpty && error == nil {
                 Text("No está en el catálogo. Agrégalo abajo.").font(NxType.bodySmall).foregroundStyle(NxColors.muted)

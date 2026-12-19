@@ -174,7 +174,9 @@ internal fun SeccionEquipos(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
-        catalogo.equipos.take(12).forEach { e ->
+        // Sin búsqueda, solo unas sugerencias: la lista completa saturaba el formulario (capataz 19-12).
+        val sinBusqueda = q.isBlank()
+        catalogo.equipos.take(if (sinBusqueda) 4 else 12).forEach { e ->
             Row(
                 Modifier.fillMaxWidth().clickable { onChange(EquiposRules.poner(value, e)) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -183,6 +185,9 @@ internal fun SeccionEquipos(
                 Spacer(Modifier.width(8.dp))
                 Text(nombreFamilia(e.familia), fontSize = 12.sp, color = NxColors.Muted)
             }
+        }
+        if (sinBusqueda && catalogo.equipos.size > 4) {
+            Text("Escribe para buscar entre todo el catálogo.", fontSize = 12.sp, color = NxColors.Muted)
         }
         if (!buscando && catalogo.equipos.isEmpty() && error == null) {
             Text("No está en el catálogo. Agrégalo abajo.", fontSize = 12.sp, color = NxColors.Muted)
