@@ -28,6 +28,14 @@
   cursor: pointer;
 }
 
+/* Táctil: 44×44, no 36 de ancho (capataz 19-12). */
+@media (pointer: coarse) {
+  .flecha {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
 .flecha:disabled {
   opacity: 0.4;
   cursor: default;

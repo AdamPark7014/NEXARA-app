@@ -27,7 +27,7 @@ import {
 import Button from "@/components/ui/Button";
 import InlineAlert from "@/components/ui/InlineAlert";
 import EmptyState from "@/components/ui/EmptyState";
-import { SkeletonRows } from "@/components/base";
+import { ButtonLink, SkeletonRows } from "@/components/base";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
@@ -759,6 +759,12 @@ export default function OrgChartView({ canEditOrg, showHrRail = false }: OrgChar
               <EmptyState
                 title="Aún no hay nadie en el organigrama"
                 description="Cuando RH dé de alta al personal y le asigne jefe, aparece aquí."
+                // Una salida, no una pantalla muerta (capataz 19-12): RH va a la plantilla; los demás, al inicio.
+                action={
+                  <ButtonLink variant="secondary" href={canEditOrg ? "/erp/hr" : "/erp/inicio"}>
+                    {canEditOrg ? "Ir a la plantilla" : "Volver al inicio"}
+                  </ButtonLink>
+                }
               />
             </div>
           )
