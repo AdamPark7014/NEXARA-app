@@ -1,4 +1,5 @@
-import { Injectable, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '@prisma/client';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
@@ -169,8 +170,18 @@ export class ProcurementService {
     return req;
   }
 
+  /** Dirección (CEO o súper admin): la única que puede aprobar lo que ella misma pidió o creó. */
+  private async esDireccionCompras(userId: number): Promise<boolean> {
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { roleKey: true, email: true } });
+    return u?.roleKey === 'ceo' || u?.roleKey === 'super_admin' || isCeoEquivalentEmail(u?.email);
+  }
+
   async approveRequisition(id: number, userId: number, companyId?: number | null) {
     const before = await this.getRequisition(id, companyId);
+    // Quien pide la requisición no la aprueba (auditoría 19-12).
+    if (Number(before.requestedById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
+      throw new ForbiddenException('No puedes aprobar tu propia requisición: la aprueba alguien de más rango.');
+    }
     const updated = await this.prisma.purchaseRequisition.update({
       where: { id },
       data: { status: 'APPROVED', approvedById: userId, approvedAt: new Date() },
@@ -482,6 +493,10 @@ export class ProcurementService {
 
   async approvePurchaseOrder(id: number, userId: number, companyId?: number | null) {
     const po = await this.getPurchaseOrder(id, companyId);
+    // Quien arma la orden de compra no la confirma (auditoría 19-12).
+    if (po.createdById != null && Number(po.createdById) === Number(userId) && !(await this.esDireccionCompras(userId))) {
+      throw new ForbiddenException('No puedes aprobar una orden de compra que tú creaste: la aprueba alguien de más rango.');
+    }
     await this.aprobacionPorMonto?.exigir({
       tipo: 'PURCHASE_ORDER',
       entityId: id,

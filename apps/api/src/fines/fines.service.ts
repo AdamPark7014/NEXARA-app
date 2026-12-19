@@ -210,7 +210,16 @@ export class FinesService {
   }
 
   async update(id: number, data: UpdateFineDto, companyId?: number | null) {
-    await this.findScopedFine(id, companyId);
+    const actual = await this.findScopedFine(id, companyId);
+    // Una multa ya decidida no cambia de monto, motivo ni persona por la edición: solo su estatus de pago (19-12).
+    if (['Aprobado', 'Rechazado'].includes(String(actual.estatusAprobacion))) {
+      const cambiosDeFondo = Object.keys(data ?? {}).filter(
+        (k) => k !== 'estatusPago' && (data as Record<string, unknown>)[k] !== undefined,
+      );
+      if (cambiosDeFondo.length) {
+        throw new BadRequestException('La multa ya fue decidida: solo se puede registrar su pago.');
+      }
+    }
 
     // El panel de RRHH enviaba 'Pagado' y la tabla de multas 'Pagada' para el
     // mismo estado, así que una multa pagada desde un sitio seguía apareciendo
@@ -255,6 +264,10 @@ export class FinesService {
     const actorRole = this.resolveActorRole(actor);
     if (!actor?.isSuperAdmin && !canActOnStep(actorRole, step, chain)) {
       throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');
+    }
+    // Nadie decide su propia multa (auditoría 19-12).
+    if (!actor?.isSuperAdmin && actorRole !== 'ceo' && Number(fine.usuarioId) === Number(actor?.id)) {
+      throw new ForbiddenException('No puedes decidir una multa tuya: la decide quien sigue en la cadena.');
     }
 
     const trailEntry: TrailEntry = {

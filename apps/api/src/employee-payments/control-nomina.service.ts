@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -61,6 +63,18 @@ import { excelControlNomina } from './control-nomina-excel.js';
 
 type Viewer = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
 type Actor = { id: number; nombre?: string | null };
+
+/** Dirección: súper admin, CEO o la cuenta equivalente. */
+function esDireccionNomina(viewer: Viewer): boolean {
+  return Boolean(viewer?.isSuperAdmin) || viewer?.roleKey === 'ceo' || isCeoEquivalentEmail(viewer?.email);
+}
+
+/** Nadie toca su propia fila de nómina, salvo dirección (auditoría 19-12). */
+function exigirAjena(viewer: Viewer, userId: unknown): void {
+  if (!esDireccionNomina(viewer) && Number(userId) === Number(viewer?.id)) {
+    throw new ForbiddenException('Tu propia nómina la revisa dirección: no puedes ajustarla tú.');
+  }
+}
 
 export const ESTADO_SEMANA = { BORRADOR: 'BORRADOR', REVISADO: 'REVISADO', CERRADA: 'CERRADA' } as const;
 
@@ -231,6 +245,7 @@ export class ControlNominaService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const lunes = this.resolverSemana(dto.semana);
+    exigirAjena(viewer, dto.userId);
     const fecha = String(dto.fecha ?? '').trim();
     if (!fechaValida(fecha) || fecha < lunes || fecha > domingoDe(lunes)) {
       throw new BadRequestException('fecha debe ser un día de esa semana (AAAA-MM-DD)');
@@ -298,6 +313,11 @@ export class ControlNominaService {
     const tocaNota = dto.notaFila !== undefined;
     const tocaSueldo = dto.sueldoSemanal !== undefined && dto.sueldoSemanal !== null;
     if (!tocaNota && !tocaSueldo) throw new BadRequestException('Manda notaFila y/o sueldoSemanal');
+    exigirAjena(viewer, dto.userId);
+    // El sueldo base cambia por la solicitud AJUSTE_SUELDO que aprueba dirección, no desde el control semanal.
+    if (tocaSueldo && !esDireccionNomina(viewer)) {
+      throw new ForbiddenException('El sueldo base lo cambia dirección: pídelo desde el expediente (ajuste de sueldo).');
+    }
     await this.asegurarPersona(dto.userId, tenantId);
     const semana = await this.asegurarSemana(tenantId, lunes);
     this.exigirEditable(semana.estado);
@@ -368,6 +388,7 @@ export class ControlNominaService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const lunes = this.resolverSemana(dto.semana);
+    exigirAjena(viewer, dto.userId);
     const concepto = String(dto.concepto ?? '').trim();
     if (concepto.length < 2) throw new BadRequestException('concepto es obligatorio');
     const monto = roundMoney(Number(dto.monto));
@@ -421,6 +442,7 @@ export class ControlNominaService {
       },
     });
     if (!descuento) throw new NotFoundException('Descuento no encontrado');
+    exigirAjena(viewer, descuento.userId);
     this.exigirEditable(descuento.semana.estado);
     await this.prisma.nominaDescuento.deleteMany({ where: { id, companyId: tenantId } });
     const lunes = fechaClave(descuento.semana.inicio);
@@ -453,6 +475,7 @@ export class ControlNominaService {
   ) {
     const tenantId = requireCompanyId(companyId);
     const lunes = this.resolverSemana(dto.semana);
+    exigirAjena(viewer, dto.userId);
     await this.asegurarPersona(dto.userId, tenantId);
     const semana = await this.asegurarSemana(tenantId, lunes);
     this.exigirEditable(semana.estado);
