@@ -86,6 +86,8 @@ fun ActividadAdjuntosSection(
     refreshKey: Int = 0,
     /** Avisos breves (snackbar de la pantalla): «Archivo adjuntado», «Archivo quitado»… */
     onAviso: (String) -> Unit = {},
+    /** Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta). */
+    onCuantos: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = remember(context) { ActividadAdjuntosRepository(context) }
@@ -95,6 +97,8 @@ fun ActividadAdjuntosSection(
     var cargando by remember(activityId) { mutableStateOf(true) }
     var error by remember(activityId) { mutableStateOf<String?>(null) }
     var recarga by remember(activityId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(lista) { lista?.let { onCuantos(it.size) } }
 
     /** Cuántos archivos van subiendo (0 = ninguno). */
     var subiendo by remember(activityId) { mutableIntStateOf(0) }

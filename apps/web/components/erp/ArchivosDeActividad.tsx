@@ -98,7 +98,14 @@ async function descargar(blob: Blob, a: AdjuntoActividad) {
   await triggerBlobDownload(blob, a.nombre, { mimeType: a.mimeType ?? undefined });
 }
 
-export default function ArchivosDeActividad({ activityId }: { activityId: number }) {
+export default function ArchivosDeActividad({
+  activityId,
+  onCambio,
+}: {
+  activityId: number;
+  /** Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta). */
+  onCambio?: (cuantos: number) => void;
+}) {
   const { token } = useUser();
   const [lista, setLista] = useState<AdjuntoActividad[] | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -126,6 +133,10 @@ export default function ArchivosDeActividad({ activityId }: { activityId: number
       });
     return () => control.abort();
   }, [token, activityId, recarga]);
+
+  useEffect(() => {
+    if (lista) onCambio?.(lista.length);
+  }, [lista, onCambio]);
 
   const subir = useCallback(
     async (archivos: File[]) => {

@@ -1,4 +1,4 @@
-import { AREAS, TIPOS_ACTIVIDAD, catalogoDeTipos, tipoDeActividad, tipoPorClave } from './tipos-actividad.js';
+import { AREAS, TIPOS_ACTIVIDAD, catalogoDeTipos, esDeEscritorio, tipoDeActividad, tipoPorClave } from './tipos-actividad.js';
 
 describe('modelo único de actividades (Adam, 18-12-2026)', () => {
   it('cada área tiene sus tipos y la clave empieza por el área', () => {
@@ -34,5 +34,24 @@ describe('modelo único de actividades (Adam, 18-12-2026)', () => {
     expect(tipoDeActividad({ coreKind: 'tarea', titulo: 'Traslado a Bodega' })?.clave).toBe('operativo.traslado');
     expect(tipoDeActividad({ coreKind: 'administrativa', titulo: 'Facturas' })?.clave).toBe('operativo.oficina');
     expect(tipoDeActividad({ coreKind: 'tarea', titulo: 'Algo raro' })).toBeNull();
+  });
+});
+
+describe('esDeEscritorio (Adam, 18-12-2026: escritorio adjunta archivos, campo solo fotos)', () => {
+  it('por el tipo del catálogo', () => {
+    expect(esDeEscritorio({ tipoClave: 'operativo.compra' })).toBe(true);
+    expect(esDeEscritorio({ tipoClave: 'operativo.oficina' })).toBe(true);
+    expect(esDeEscritorio({ tipoClave: 'comercial.cotizacion' })).toBe(true);
+    expect(esDeEscritorio({ tipoClave: 'proyectos.instalacion' })).toBe(false);
+    expect(esDeEscritorio({ tipoClave: 'servicios.correctivo' })).toBe(false);
+    expect(esDeEscritorio({ tipoClave: 'operativo.traslado' })).toBe(false);
+  });
+
+  it('sin tipo: tarea, comercial y administrativa son de escritorio; obra y servicio, de campo', () => {
+    expect(esDeEscritorio({ coreKind: 'tarea', titulo: 'Compras mx', clienteFinalId: 3 })).toBe(true);
+    expect(esDeEscritorio({ coreKind: 'administrativa', titulo: 'Facturas' })).toBe(true);
+    expect(esDeEscritorio({ coreKind: 'obra', ticketType: 'INSTALACION', titulo: 'CCTV' })).toBe(false);
+    expect(esDeEscritorio({ coreKind: 'servicio', clientId: 2, titulo: 'Falla' })).toBe(false);
+    expect(esDeEscritorio({ coreKind: 'tarea', titulo: 'Traslado a Tlaxcala' })).toBe(false);
   });
 });

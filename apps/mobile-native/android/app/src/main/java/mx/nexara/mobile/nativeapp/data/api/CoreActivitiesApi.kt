@@ -633,6 +633,10 @@ data class EvidenceFlowDto(
      * recalcula de `campos` (CoreActivityRules), que se actualiza tras cada foto.
      */
     val campos: List<EvidenceCampoDto>? = null,
+    /** De escritorio (Adam, 18-12-2026): la evidencia puede ser un archivo (PDF, Excel, Word) o una foto. */
+    val deEscritorio: Boolean? = null,
+    /** Archivos ya adjuntos a la actividad. */
+    val archivos: Int? = null,
 )
 
 /**

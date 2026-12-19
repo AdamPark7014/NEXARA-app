@@ -194,7 +194,7 @@ fun EvidenceCaptureFlow(
     val coreKind = flow?.activity?.coreKind ?: activity.coreKind
     // Comercial no es trabajo «en sitio»: su entrada y su salida se llaman inicio y conclusión.
     val comercial = CoreActivityRules.esComercial(coreKind)
-    val photoRequired = (flow?.activity?.evidencePhotoRequired ?: activity.evidencePhotoRequired ?: 4)
+    val fotosDeCampo = (flow?.activity?.evidencePhotoRequired ?: activity.evidencePhotoRequired ?: 4)
         .coerceAtLeast(1)
     val step = flow?.status ?: STEP_ENTRY
     val reviewStatus = flow?.reviewStatus
@@ -213,6 +213,13 @@ fun EvidenceCaptureFlow(
     var campoPendiente by remember(activity.id) { mutableStateOf<Pair<Long, String>?>(null) }
 
     var drafts by remember(activity.id) { mutableStateOf<List<DraftPhoto>>(emptyList()) }
+    // De escritorio (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos… y en campo solo
+    // fotos»): basta un archivo (PDF, Excel, Word) o una foto de lo hecho. En campo, las N fotos de siempre.
+    val deEscritorio = flow?.deEscritorio == true && !porCampos
+    var archivos by remember(activity.id) { mutableStateOf(0) }
+    LaunchedEffect(flow?.archivos) { flow?.archivos?.let { archivos = it } }
+    val photoRequired = if (deEscritorio) 1 else fotosDeCampo
+    val hechas = drafts.size + if (deEscritorio) archivos else 0
     LaunchedEffect(flow?.id, flow?.status, flow?.evidencePhotos) {
         if (step != STEP_PHOTOS) return@LaunchedEffect
         val servidor = flow?.evidencePhotos.orEmpty()
@@ -377,7 +384,7 @@ fun EvidenceCaptureFlow(
                 isCorrection -> correctionMessage(saved)
                 kind == KIND_ENTRY ->
                     (if (comercial) "Inicio de actividad guardado." else "Foto de entrada guardada.") +
-                        " Siguiente: toma $photoRequired fotos de evidencia."
+                        if (deEscritorio) " Siguiente: adjunta el archivo de lo que hiciste o una foto." else " Siguiente: toma $photoRequired fotos de evidencia."
                 saved.status == STEP_COMPLETED -> "¡Listo! Tus evidencias quedaron enviadas a revisión."
                 else -> if (comercial) "Conclusión de actividad guardada." else "Foto de salida guardada."
             }
@@ -530,8 +537,12 @@ fun EvidenceCaptureFlow(
 
     fun savePhotos() {
         // Con campos las fotos ya viajaron una por una: aquí solo se avanza el paso.
-        if (!porCampos && drafts.size < photoRequired) {
-            error = "Se requieren al menos $photoRequired fotos (tienes ${drafts.size})"
+        if (!porCampos && hechas < photoRequired) {
+            error = if (deEscritorio) {
+                "Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto."
+            } else {
+                "Se requieren al menos $photoRequired fotos (tienes ${drafts.size})"
+            }
             return
         }
         scope.launch {
@@ -718,7 +729,7 @@ fun EvidenceCaptureFlow(
         if (flow == null || loading || !EvidenciaApertura.tomar(activity.id) || locked) return@LaunchedEffect
         when {
             step == STEP_ENTRY -> cameraKind = KIND_ENTRY
-            step == STEP_PHOTOS && !porCampos && flow?.evidencePhotos.orEmpty().size < photoRequired ->
+            step == STEP_PHOTOS && !porCampos && !deEscritorio && flow?.evidencePhotos.orEmpty().size < photoRequired ->
                 cameraKind = KIND_EVIDENCE
             step == STEP_EXIT && CoreActivityRules.camposBloqueoSalida(campos) == null -> cameraKind = KIND_EXIT
         }
@@ -748,11 +759,15 @@ fun EvidenceCaptureFlow(
                 hint = bloqueoSalida ?: "Ya documentaste todos los campos.",
                 onPrimary = { savePhotos() },
             )
-            step == STEP_PHOTOS && drafts.size < photoRequired -> EvidenceDockAction(
-                label = "Tomar foto · ${drafts.size} de $photoRequired",
+            step == STEP_PHOTOS && hechas < photoRequired -> EvidenceDockAction(
+                label = if (deEscritorio) "Tomar foto" else "Tomar foto · ${drafts.size} de $photoRequired",
                 enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
                 icon = NxGlyph.PHOTO.icon,
-                hint = "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir.",
+                hint = if (deEscritorio) {
+                    "Adjunta abajo el archivo de lo que hiciste o toma una foto."
+                } else {
+                    "Faltan ${photoRequired - drafts.size} foto${if (photoRequired - drafts.size == 1) "" else "s"} para seguir."
+                },
                 onPrimary = {
                     success = null
                     error = null
@@ -762,10 +777,10 @@ fun EvidenceCaptureFlow(
                 onSecondary = { abrirAdjunto(KIND_EVIDENCE) },
             )
             step == STEP_PHOTOS -> EvidenceDockAction(
-                label = if (busy) "Guardando…" else "Siguiente paso · ${drafts.size} de $photoRequired",
+                label = if (busy) "Guardando…" else if (deEscritorio) "Siguiente paso" else "Siguiente paso · ${drafts.size} de $photoRequired",
                 enabled = !busy,
                 icon = null,
-                hint = "Ya tienes las fotos y puedes tomar más antes de seguir.",
+                hint = if (deEscritorio) "Ya está tu evidencia; puedes agregar más antes de seguir." else "Ya tienes las fotos y puedes tomar más antes de seguir.",
                 onPrimary = { savePhotos() },
                 secondaryLabel = "Tomar otra",
                 secondaryIcon = NxGlyph.PHOTO.icon,
@@ -982,10 +997,17 @@ fun EvidenceCaptureFlow(
                 }
 
                 step == STEP_PHOTOS -> StepCard(
-                    title = "$stepPrefix: Fotos en sitio (${drafts.size}/$photoRequired)",
-                    description = "Toma o adjunta al menos $photoRequired fotos del trabajo, con o sin GPS.",
+                    title = if (deEscritorio) "$stepPrefix: Evidencia de lo que hiciste" else "$stepPrefix: Fotos en sitio (${drafts.size}/$photoRequired)",
+                    description = if (deEscritorio) {
+                        "Adjunta el archivo (PDF, Excel, Word, PowerPoint) o toma una foto."
+                    } else {
+                        "Toma o adjunta al menos $photoRequired fotos del trabajo, con o sin GPS."
+                    },
                     icon = NxGlyph.PHOTO.icon,
                 ) {
+                    if (deEscritorio) {
+                        ActividadAdjuntosSection(activityId = activity.id, onCuantos = { archivos = it })
+                    }
                     DraftGrid(
                         drafts = drafts,
                         enabled = !busy,
@@ -1015,12 +1037,12 @@ fun EvidenceCaptureFlow(
                             NxPrimaryButton(
                                 text = if (busy) "Guardando…" else "Siguiente paso",
                                 onClick = { savePhotos() },
-                                enabled = !busy && drafts.size >= photoRequired,
+                                enabled = !busy && hechas >= photoRequired,
                                 modifier = Modifier.weight(1f),
                             )
                         }
                     }
-                    if (drafts.size < photoRequired) {
+                    if (!deEscritorio && drafts.size < photoRequired) {
                         Text(
                             if (photoRequired - drafts.size == 1) "Falta 1 foto." else "Faltan ${photoRequired - drafts.size} fotos.",
                             fontSize = 13.sp,

@@ -16,6 +16,8 @@ struct ActivityAdjuntosSection: View {
     var refreshToken: Int = 0
     /// Aviso corto abajo (el snackbar del detalle).
     var onAviso: ((String) -> Void)? = nil
+    /// Cuántos archivos quedan, cada vez que cambia la lista (la evidencia de escritorio los cuenta).
+    var onCuantos: ((Int) -> Void)? = nil
 
     @State private var adjuntos: [ActivityAdjunto] = []
     @State private var cargando = true
@@ -38,6 +40,10 @@ struct ActivityAdjuntosSection: View {
     private let repo = ActivityAdjuntosRepository.shared
 
     var body: some View {
+        cuerpo.onChange(of: adjuntos.count) { _, n in if cargado { onCuantos?(n) } }
+    }
+
+    private var cuerpo: some View {
         NxPanelShell(spacing: 10) {
             encabezado
             contenido

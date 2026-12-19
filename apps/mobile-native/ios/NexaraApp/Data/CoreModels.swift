@@ -1188,6 +1188,10 @@ struct EvidenceFlowState: Decodable, Hashable {
     /// la captura sigue siendo la de siempre (fotos libres). Solo en el GET; el
     /// `camposProgreso` que lo acompaña no se lee: se recalcula de `campos`.
     let campos: [EvidenceCampo]?
+    /// De escritorio (Adam, 18-12-2026): la evidencia puede ser un archivo (PDF, Excel, Word) o una foto.
+    let deEscritorio: Bool?
+    /// Archivos ya adjuntos a la actividad.
+    let archivos: Int?
 
     var previousProgress: [ActivityPreviousProgress] { avancesAnteriores?.items ?? [] }
     var isCorrection: Bool { reviewStatus == "REJECTED" }

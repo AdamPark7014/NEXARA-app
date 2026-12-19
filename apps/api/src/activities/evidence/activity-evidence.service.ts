@@ -62,6 +62,14 @@ import fs from 'fs';
 import path from 'path';
 import { parseWorkDate, parseWorkDateEnd, workDayStart } from '../../common/time/workday.js';
 
+import { esDeEscritorio } from '../tipos-actividad.js';
+
+/** Lo que hace falta para saber si una actividad es de escritorio o de campo. */
+const CAMPOS_LUGAR = {
+  tipoClave: true, titulo: true, ticketType: true, ticketTypeCustom: true, projectId: true, clientId: true, clienteFinalId: true,
+} as const;
+
+
 type ActivityEvidenceStatus = EvidenceStep;
 
 /** Largo de `entryPhotoUrl` / `exitPhotoUrl` en la base (VARCHAR(500)). */
@@ -542,6 +550,7 @@ export class ActivityEvidenceService {
         responsableId: true,
         indicaciones: true,
         cotizacionId: true,
+        ...CAMPOS_LUGAR,
       },
     });
     assertCompanyAccess(activity, tenantId, 'Actividad');
@@ -991,6 +1000,11 @@ export class ActivityEvidenceService {
       if (fotos.length < 1) {
         throw new BadRequestException('Para mantenimiento e inventario se requiere al menos 1 evidencia visual');
       }
+    } else if (esDeEscritorio(activity)) {
+      // De escritorio (Adam, 18-12-2026): basta un archivo o una foto de lo hecho.
+      if (fotos.length + (await this.archivosDeActividad(activityId, activity.companyId)) < 1) {
+        throw new BadRequestException('Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto.');
+      }
     } else if (fotos.length < required) {
       // Al menos las requeridas: mandar de más no debe bloquear el paso.
       throw new BadRequestException(`Se requieren al menos ${required} fotos de evidencia`);
@@ -1274,6 +1288,7 @@ export class ActivityEvidenceService {
             responsableId: true,
             companyId: true,
             estatus: true,
+            ...CAMPOS_LUGAR,
             assignees: {
               where: { userId, retiradoAt: null },
               select: { userId: true, indicaciones: true, rol: true },
@@ -1314,7 +1329,19 @@ export class ActivityEvidenceService {
       avancesAnteriores: await this.previousProgress(activityId, evidence.userId),
       allowAttach: ventanaAdjuntar.abierta,
       allowAttachUntil: ventanaAdjuntar.hasta ? ventanaAdjuntar.hasta.toISOString() : null,
+      // De escritorio: la evidencia puede ser un archivo; en campo, solo fotos (Adam, 18-12-2026).
+      deEscritorio: esDeEscritorio(evidence.activity),
+      archivos: await this.archivosDeActividad(activityId, evidence.activity.companyId),
     };
+  }
+
+  /** Archivos (PDF, Excel, Word…) adjuntos a la actividad. Nunca tumba el flujo. */
+  private async archivosDeActividad(activityId: number, companyId: number): Promise<number> {
+    try {
+      return await this.prisma.activityAttachment.count({ where: { activityId, deletedAt: null, ...companyWhere(companyId) } });
+    } catch {
+      return 0;
+    }
   }
 
   /**

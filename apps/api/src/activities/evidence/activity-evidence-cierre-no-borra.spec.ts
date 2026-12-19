@@ -14,6 +14,7 @@ function armar(opts: {
   evidence?: Record<string, unknown>;
   activity?: Record<string, unknown>;
   campos?: unknown[];
+  archivos?: number;
 } = {}) {
   const evidence: any = {
     id: 55,
@@ -31,7 +32,7 @@ function armar(opts: {
     estatus: 'En Proceso',
     companyId: 1,
     workType: null,
-    coreKind: 'tarea',
+    coreKind: 'obra', // de campo: exige el mínimo de fotos (las de escritorio aceptan un archivo)
     evidencePhotoRequired: 2,
     responsableId: 7,
     indicaciones: null,
@@ -47,6 +48,7 @@ function armar(opts: {
       update: jest.fn(async ({ data }: any) => Object.assign(evidence, data)),
     },
     activityAssignee: { findFirst: jest.fn(async () => null) },
+    activityAttachment: { count: jest.fn(async () => opts.archivos ?? 0) },
   };
   const avisos: any = { notifyActivityProgress: jest.fn() };
   const campos: any = { listarCamposDeActividad: jest.fn(async () => opts.campos ?? []) };
@@ -152,5 +154,24 @@ describe('corregir el paso de evidencias tampoco las borra', () => {
     const { service } = armar({ evidence: DEVUELTA });
     const out = await service.resubmitStep(2, 7, 'EVIDENCE_PHOTOS', { photoUrls: ['/a.jpg', '/nueva.jpg'] }, 1);
     expect(out.evidencePhotos).toEqual(['/a.jpg', '/nueva.jpg']);
+  });
+});
+
+describe('actividad de escritorio (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos»)', () => {
+  const compras = { coreKind: 'tarea', titulo: 'Compras mx', tipoClave: null };
+
+  it('con un archivo adjunto y sin fotos, avanza', async () => {
+    const { service } = armar({ evidence: { evidencePhotos: [], evidencePhotosGeo: null }, activity: compras, archivos: 1 });
+    await expect(service.saveEvidencePhotos(2, 7, [], 1)).resolves.toMatchObject({ evidencePhotos: [] });
+  });
+
+  it('sin archivo ni foto pide uno de los dos', async () => {
+    const { service } = armar({ evidence: { evidencePhotos: [], evidencePhotosGeo: null }, activity: compras });
+    await expect(service.saveEvidencePhotos(2, 7, [], 1)).rejects.toThrow(/archivo de lo que hiciste/);
+  });
+
+  it('una instalación (campo) sigue pidiendo sus fotos aunque haya archivos', async () => {
+    const { service } = armar({ evidence: { evidencePhotos: [], evidencePhotosGeo: null }, activity: { tipoClave: 'proyectos.instalacion' }, archivos: 3 });
+    await expect(service.saveEvidencePhotos(2, 7, [], 1)).rejects.toThrow(/al menos 2 fotos/);
   });
 });

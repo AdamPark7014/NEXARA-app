@@ -105,6 +105,8 @@ struct EvidenceCaptureFlowView: View {
     @State private var pasoLocal: String?
     /// Fotos de la ráfaga que van en camino: la cámara sigue abierta y cuenta con ellas.
     @State private var fotosEnviando = 0
+    /// Archivos adjuntos que reporta la sección de documentos (de escritorio); nil = el número que trajo el flujo.
+    @State private var archivosVistos: Int?
     /// La última foto de la ráfaga en camino: cada una espera a la anterior, para guardarse en orden.
     @State private var envioDeFotos: Task<Void, Never>?
 
@@ -116,11 +118,18 @@ struct EvidenceCaptureFlowView: View {
 
     private var steps: [String] { CoreEvidence.steps(for: coreKind) }
 
-    /// Mismo rango que el API (`clampEvidencePhotoRequired`): 2 a 8, 4 por omisión.
+    /// Mismo rango que el API (`clampEvidencePhotoRequired`): 2 a 8, 4 por omisión. De escritorio, 1 (foto o archivo).
     private var photoRequired: Int {
+        if deEscritorio { return 1 }
         let value = flow?.activity?.evidencePhotoRequired ?? fallbackPhotoRequired ?? detailPhotoRequired ?? 4
         return min(8, max(2, value))
     }
+
+    /// De escritorio (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos… y en campo
+    /// solo fotos»): basta un archivo (PDF, Excel, Word) o una foto de lo hecho.
+    private var deEscritorio: Bool { flow?.deEscritorio == true && !porCampos }
+    /// Fotos más archivos: lo que cuenta como evidencia hecha.
+    private var hechas: Int { confirmedPhotoURLs.count + (deEscritorio ? (archivosVistos ?? flow?.archivos ?? 0) : 0) }
 
     private var currentStep: String { pasoLocal ?? flow?.status ?? CoreEvidence.entryPhoto }
     private var isCorrection: Bool { flow?.isCorrection ?? false }
@@ -204,18 +213,21 @@ struct EvidenceCaptureFlowView: View {
             )
         case CoreEvidence.evidencePhotos:
             let tomadas = confirmedPhotoURLs.count
+            let listas = hechas
             let tomarFoto: () -> Void = {
                 message = nil
                 errorText = nil
                 camera = CameraRequest(step: CoreEvidence.evidencePhotos)
             }
-            if tomadas < photoRequired {
+            if listas < photoRequired {
                 let faltan = photoRequired - tomadas
                 return EvidenceDockAction(
-                    label: "Tomar foto · \(tomadas) de \(photoRequired)",
+                    label: deEscritorio ? "Tomar foto" : "Tomar foto · \(tomadas) de \(photoRequired)",
                     enabled: !busy && fotosEnviando == 0 && tomadas < Self.maxEvidencePhotos,
                     systemImage: "camera.fill",
-                    hint: "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
+                    hint: deEscritorio
+                        ? "Adjunta abajo el archivo de lo que hiciste o toma una foto."
+                        : "Faltan \(faltan) foto\(faltan == 1 ? "" : "s") para seguir.",
                     onPrimary: tomarFoto,
                     secondaryLabel: "Adjuntar",
                     onSecondary: {
@@ -226,10 +238,12 @@ struct EvidenceCaptureFlowView: View {
                 )
             }
             return EvidenceDockAction(
-                label: busy ? "Guardando…" : "Siguiente paso · \(tomadas) de \(photoRequired)",
+                label: busy ? "Guardando…" : deEscritorio ? "Siguiente paso" : "Siguiente paso · \(tomadas) de \(photoRequired)",
                 enabled: !busy && fotosEnviando == 0,
                 systemImage: nil,
-                hint: "Ya tienes las fotos y puedes tomar más antes de seguir.",
+                hint: deEscritorio
+                    ? "Ya está tu evidencia; puedes agregar más antes de seguir."
+                    : "Ya tienes las fotos y puedes tomar más antes de seguir.",
                 onPrimary: { Task { await sendEvidencePhotos() } },
                 secondaryLabel: "Tomar otra",
                 secondarySystemImage: "camera.fill",
@@ -734,9 +748,14 @@ struct EvidenceCaptureFlowView: View {
 
     private var evidencePhotosAction: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Toma o adjunta al menos \(photoRequired) fotos del trabajo, con o sin GPS.")
+            Text(deEscritorio
+                 ? "Adjunta el archivo de lo que hiciste (PDF, Excel, Word, PowerPoint) o toma una foto."
+                 : "Toma o adjunta al menos \(photoRequired) fotos del trabajo, con o sin GPS.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
+            if deEscritorio {
+                ActivityAdjuntosSection(activityId: activityId, puedeAdjuntar: true, onCuantos: { archivosVistos = $0 })
+            }
             if isCorrection && !(flow?.photoList.isEmpty ?? true) {
                 Text("Las fotos que envíes reemplazan a las anteriores.")
                     .font(.system(size: 12))
@@ -788,9 +807,11 @@ struct EvidenceCaptureFlowView: View {
                     }
                 }
             }
-            Text("\(confirmedPhotoURLs.count) de \(photoRequired) fotos")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? NxColors.successText : NxColors.muted)
+            if !deEscritorio {
+                Text("\(confirmedPhotoURLs.count) de \(photoRequired) fotos")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? NxColors.successText : NxColors.muted)
+            }
             if confirmedPhotoURLs.count > pendingPhotos.count {
                 Text("Ya tienes \(confirmedPhotoURLs.count - pendingPhotos.count) \(confirmedPhotoURLs.count - pendingPhotos.count == 1 ? "guardada" : "guardadas") de antes: puedes seguir agregando o quitarlas.")
                     .font(.system(size: 12))
@@ -823,11 +844,11 @@ struct EvidenceCaptureFlowView: View {
                 Button {
                     Task { await sendEvidencePhotos() }
                 } label: {
-                    Label(busy ? "Enviando…" : "Enviar \(confirmedPhotoURLs.count) fotos", systemImage: "paperplane.fill")
+                    Label(busy ? "Enviando…" : deEscritorio ? "Continuar" : "Enviar \(confirmedPhotoURLs.count) fotos", systemImage: "paperplane.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(NxPrimaryButtonStyle())
-                .disabled(busy || confirmedPhotoURLs.count < photoRequired)
+                .disabled(busy || hechas < photoRequired)
             }
         }
     }
@@ -1067,7 +1088,7 @@ struct EvidenceCaptureFlowView: View {
         if paso == CoreEvidence.entryPhoto {
             camera = CameraRequest(step: paso)
         } else if paso == CoreEvidence.evidencePhotos {
-            if !porCampos && confirmedPhotoURLs.count < photoRequired {
+            if !porCampos && !deEscritorio && confirmedPhotoURLs.count < photoRequired {
                 camera = CameraRequest(step: paso)
             }
         } else if paso == CoreEvidence.exitPhoto {
@@ -1433,8 +1454,10 @@ struct EvidenceCaptureFlowView: View {
                 return
             }
         } else {
-            guard confirmedPhotoURLs.count >= photoRequired else {
-                errorText = "Se requieren al menos \(photoRequired) fotos de evidencia."
+            guard hechas >= photoRequired else {
+                errorText = deEscritorio
+                    ? "Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto."
+                    : "Se requieren al menos \(photoRequired) fotos de evidencia."
                 return
             }
         }

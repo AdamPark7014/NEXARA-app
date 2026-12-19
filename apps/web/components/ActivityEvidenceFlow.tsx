@@ -51,6 +51,7 @@ import {
 import dynamic from 'next/dynamic';
 import { Alert, Badge, Button, DateInput, Field, Input, Select, Textarea } from '@/components/base';
 import { diaEnMexico } from '@/lib/dia-pactado';
+import ArchivosDeActividad from '@/components/erp/ArchivosDeActividad';
 
 const VisorPdf = dynamic(
   () => import('@/components/ops/EquipoEvidencias').then((m) => m.VisorPdf),
@@ -202,6 +203,10 @@ interface EvidenceFlowData {
   avancesAnteriores?: AvanceAnterior[];
   /** Excepción puntual y con vencimiento: entrada/salida se pueden adjuntar, no solo cámara. */
   allowAttach?: boolean;
+  /** De escritorio (Adam, 18-12-2026): la evidencia puede ser un archivo (PDF, Excel, Word) o una foto. */
+  deEscritorio?: boolean;
+  /** Archivos ya adjuntos a la actividad. */
+  archivos?: number;
 }
 
 type AvanceAnterior = {
@@ -390,7 +395,15 @@ const ActivityEvidenceFlow = () => {
     (activity) => activity.id === Number(selectedActivityId || flowData?.activityId),
   );
   const isInventoryFlow = selectedActivity?.workType === 'PREVENTIVE_INVENTORY';
-  const photoRequired = Math.max(1, Number(flowData?.evidencePhotoRequired) || 4);
+  // De escritorio (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos… y en campo solo
+  // fotos»): basta un archivo o una foto de lo hecho. En campo, las N fotos de siempre.
+  const deEscritorio = flowData?.deEscritorio === true && !porCampos && !isInventoryFlow;
+  const [archivos, setArchivos] = useState(0);
+  useEffect(() => setArchivos(flowData?.archivos ?? 0), [flowData?.archivos]);
+  const photoRequired = deEscritorio ? 1 : Math.max(1, Number(flowData?.evidencePhotoRequired) || 4);
+  const evidenciaHecha = (flowData?.evidencePhotos.length ?? 0) + (deEscritorio ? archivos : 0);
+  /** Ya no caben más fotos libres (en escritorio no hay tope). */
+  const fotosCompletas = !deEscritorio && (flowData?.evidencePhotos.length ?? 0) >= photoRequired;
   const needsServiceSheetPdf = requiresServiceSheetPdf(flowData?.coreKind);
   // En comercial no hay «entrada» ni «salida»: inicio y conclusión de actividad.
   const textos = textosDeInicioYCierre(flowData?.coreKind);
@@ -542,6 +555,8 @@ const ActivityEvidenceFlow = () => {
           stepsForKind: Array.isArray(data.stepsForKind) ? data.stepsForKind : undefined,
           avancesAnteriores: Array.isArray(data.avancesAnteriores) ? data.avancesAnteriores : [],
           allowAttach: data.allowAttach === true,
+          deEscritorio: data.deEscritorio === true,
+          archivos: Number(data.archivos) || 0,
         });
         // Sin la ubicación de las fotos ya guardadas, el envío final mandaría `null` por cada foto
         // de un intento anterior y el servidor sobrescribiría su ubicación.
@@ -1041,7 +1056,7 @@ const ActivityEvidenceFlow = () => {
       setError(aviso);
       return;
     }
-    if (!porCampos && !isInventoryFlow && flowData.evidencePhotos.length >= photoRequired) {
+    if (!porCampos && !isInventoryFlow && fotosCompletas) {
       setError(`Ya tienes las ${photoRequired} fotos de evidencia.`);
       return;
     }
@@ -1285,9 +1300,11 @@ const ActivityEvidenceFlow = () => {
         );
         return;
       }
-    } else if (!isInventoryFlow && flowData.evidencePhotos.length < photoRequired) {
+    } else if (!isInventoryFlow && evidenciaHecha < photoRequired) {
       setError(
-        `Se requieren ${photoRequired} fotos (tienes ${flowData?.evidencePhotos.length || 0})`,
+        deEscritorio
+          ? 'Adjunta el archivo de lo que hiciste (PDF, Excel, Word) o una foto.'
+          : `Se requieren ${photoRequired} fotos (tienes ${flowData?.evidencePhotos.length || 0})`,
       );
       return;
     }
@@ -2129,7 +2146,9 @@ const ActivityEvidenceFlow = () => {
               ? `Paso 2: Inventario comparativo + evidencias (${flowData.evidencePhotos.length} foto${flowData.evidencePhotos.length === 1 ? '' : 's'})`
               : porCampos
                 ? `Paso 2: Fotos por campo (${camposProgreso.cumplidas}/${camposProgreso.requeridas})`
-                : `Paso 2: Evidencias (${flowData.evidencePhotos.length}/${photoRequired})`}
+                : deEscritorio
+                  ? 'Paso 2: Evidencia de lo que hiciste'
+                  : `Paso 2: Evidencias (${flowData.evidencePhotos.length}/${photoRequired})`}
           </h3>
           <p className={styles.stepDescription}>
             {isInventoryFlow
@@ -2138,8 +2157,11 @@ const ActivityEvidenceFlow = () => {
                 ? camposFaltan === 0
                   ? 'Ya documentaste todos los campos: continúa al siguiente paso.'
                   : 'Toma o adjunta la foto de cada campo que falta, y en el escritorio también puedes arrastrarla o pegarla con Ctrl+V.'
-                : `Toma o adjunta ${photoRequired} fotos de evidencia, y en el escritorio también puedes arrastrarlas o pegarlas con Ctrl+V.`}
+                : deEscritorio
+                  ? 'Adjunta el archivo de lo que hiciste (PDF, Excel, Word, PowerPoint) o una foto. Puedes arrastrarlo aquí.'
+                  : `Toma o adjunta ${photoRequired} fotos de evidencia, y en el escritorio también puedes arrastrarlas o pegarlas con Ctrl+V.`}
           </p>
+          {deEscritorio ? <ArchivosDeActividad activityId={flowData.activityId} onCambio={setArchivos} /> : null}
 
           {porCampos ? (
             <div className={styles.campoList}>
@@ -2572,14 +2594,14 @@ const ActivityEvidenceFlow = () => {
             <div className={`${styles.actionGrid} ${styles.actionGridBottom}`}>
               <Button
                 variant={
-                  (isInventoryFlow ? flowData.evidencePhotos.length >= 1 : flowData.evidencePhotos.length >= photoRequired)
+                  (isInventoryFlow ? flowData.evidencePhotos.length >= 1 : evidenciaHecha >= photoRequired)
                     ? 'secondary'
                     : 'primary'
                 }
                 size="lg"
                 className={styles.tap}
                 onClick={handleAddEvidencePhoto}
-                disabled={loading || (!isInventoryFlow && flowData.evidencePhotos.length >= photoRequired)}
+                disabled={loading || (!isInventoryFlow && fotosCompletas)}
                 iconStart={<IcoCamara />}
               >
                 {loading ? 'Capturando...' : 'Tomar foto'}
@@ -2589,7 +2611,7 @@ const ActivityEvidenceFlow = () => {
                 size="lg"
                 className={styles.tap}
                 onClick={abrirAdjuntoLibre}
-                disabled={loading || (!isInventoryFlow && flowData.evidencePhotos.length >= photoRequired)}
+                disabled={loading || (!isInventoryFlow && fotosCompletas)}
                 iconStart={<IcoClip />}
               >
                 Adjuntar
@@ -2608,7 +2630,7 @@ const ActivityEvidenceFlow = () => {
               </Button>
               {(isInventoryFlow
                 ? flowData.evidencePhotos.length >= 1
-                : flowData.evidencePhotos.length >= photoRequired) && (
+                : evidenciaHecha >= photoRequired) && (
                 <Button
                   variant="primary"
                   size="lg"

@@ -30,7 +30,14 @@ export type TipoActividad = {
   pide: PideTipo[];
   /** Con qué se da por terminada. */
   cierre: string;
+  /**
+   * Dónde se hace (Adam, 18-12-2026: «todo lo que sea en un escritorio debe poder adjuntar archivos… y en campo
+   * solo fotos»). En escritorio la evidencia puede ser un archivo (PDF, Excel, Word) o una foto.
+   */
+  lugar: LugarTipo;
 };
+
+export type LugarTipo = 'escritorio' | 'campo';
 
 export const NOMBRE_AREA: Record<AreaClave, string> = {
   proyectos: 'Proyectos',
@@ -46,7 +53,12 @@ export const AYUDA_AREA: Record<AreaClave, string> = {
   operativo: 'Interno, sin cliente: oficina, compras, trámites y traslados.',
 };
 
-const t = (x: TipoActividad) => x;
+/** Lo que se hace en la computadora: cotizar, planos, oficina, compras, trámites y juntas. */
+const DE_ESCRITORIO = new Set([
+  'proyectos.cotizacion', 'proyectos.planos', 'servicios.cotizacion', 'comercial.cotizacion',
+  'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion',
+]);
+const t = (x: Omit<TipoActividad, 'lugar'>): TipoActividad => ({ ...x, lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo' });
 
 export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   // Proyectos
@@ -146,4 +158,14 @@ export function tipoDeActividad(a: {
   if (custom.startsWith('tramite')) return de('tramite');
   if (custom.startsWith('capacitacion') || custom.startsWith('junta')) return de('capacitacion');
   return null;
+}
+
+/**
+ * ¿La evidencia de esta actividad puede ser un archivo? Con tipo, lo dice su `lugar`. Sin tipo reconocible (las de
+ * antes del catálogo): administrativa, comercial y tarea son de escritorio; lo demás (obra, servicio, proyecto) es campo.
+ */
+export function esDeEscritorio(a: Parameters<typeof tipoDeActividad>[0]): boolean {
+  const tipo = tipoDeActividad(a);
+  if (tipo) return tipo.lugar === 'escritorio';
+  return a.coreKind === 'administrativa' || a.coreKind === 'comercial' || a.coreKind === 'tarea';
 }
