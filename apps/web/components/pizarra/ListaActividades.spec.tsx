@@ -47,8 +47,9 @@ describe("lista de actividades: campo, administrativas y vertiente", () => {
       "Cliente comercial (0)",
       "Traslado (1)",
       "Interna (1)",
+      "Van tarde (0)",
     ]);
-    expect([...queVer().querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Tipo de trabajo", "De qué es"]);
+    expect([...queVer().querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Tipo de trabajo", "De qué es", "Cómo van"]);
   });
 
   // Adam (16-12-2026): «que si se desglosen por proyecto o servicio o traslados o tareas».
@@ -134,7 +135,7 @@ describe("lista de actividades: de qué cliente o proyecto es, y ligarla", () =>
     render(<ListaActividades renglones={CON_CLIENTE} cargando={false} error={null} onReintentar={vi.fn()} vacio="Nada" etiqueta="Actividades de hoy" onLigado={recargar} />);
     const filas = within(screen.getByRole("list", { name: "Actividades de hoy" })).getAllByRole("listitem");
     expect(within(filas[0]!).getByRole("button", { name: "Cambiar de qué es Instalar cámaras: ANFORA · Planta" })).toBeInTheDocument();
-    fireEvent.click(within(filas[2]!).getByRole("button", { name: "Ligar Acomodar almacén a un cliente o proyecto" }));
+    fireEvent.click(within(filas[2]!).getByRole("button", { name: "Ligar a cliente o proyecto: Acomodar almacén" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Ligar Acomodar almacén" })).getByRole("button", { name: "Guardar ligado" }));
     expect(recargar).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();

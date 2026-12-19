@@ -102,7 +102,7 @@ describe("campo y administrativas separadas, cada una en su vertiente (6.2, 6.3)
   });
 
   it("cuenta cuántas hay de cada tipo y en cada vertiente", () => {
-    expect(contarPorVer(equipo())).toEqual({ todas: 4, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, COMERCIAL: 0, TRASLADO: 0, TAREA: 1 });
+    expect(contarPorVer(equipo())).toEqual({ todas: 4, tarde: 0, campo: 2, administrativa: 2, PROYECTO: 2, SERVICIO: 1, COMERCIAL: 0, TRASLADO: 0, TAREA: 1 });
   });
 
   it("las terminadas también llevan su clase, vertiente y lugar", () => {
@@ -154,5 +154,18 @@ describe("filtrar por cliente o proyecto", () => {
 
   it("el renglón guarda de quién es para enseñarlo y para ligarlo", () => {
     expect(equipo().find((f) => f.id === 4)).toMatchObject({ clienteClave: "cf:8", cliente: "Hotel Centro", deQueEs: "COMERCIAL" });
+  });
+});
+
+// Capataz 19-12-2026: la cifra «van tarde» de la pizarra abre la lista ya filtrada.
+describe("ver las que van tarde", () => {
+  it("cuenta y filtra solo las vencidas", () => {
+    const base = { linea: "", estado: "Pendiente", personas: [], href: "/", peso: 1 };
+    const filas = [
+      { ...base, id: 1, titulo: "Vencida", tono: "bad" },
+      { ...base, id: 2, titulo: "A tiempo", tono: "neutral" },
+    ] as unknown as Parameters<typeof contarPorVer>[0];
+    expect(contarPorVer(filas).tarde).toBe(1);
+    expect(filtrarRenglones(filas, "", null, "tarde", "").map((r) => r.id)).toEqual([1]);
   });
 });

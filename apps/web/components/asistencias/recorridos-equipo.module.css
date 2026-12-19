@@ -202,11 +202,10 @@
   min-width: 0;
 }
 
+/* Nombre y puesto completos: bajan a otro renglón en vez de cortarse con «…» (capataz 19-12). */
 .personaTexto strong,
 .personaTexto span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .personaTexto strong {

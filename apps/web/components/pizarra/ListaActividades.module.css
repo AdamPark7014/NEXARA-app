@@ -21,7 +21,7 @@
   align-items: center;
   column-gap: 12px;
   min-height: 60px;
-  padding: 10px 16px 10px 20px;
+  padding: 12px 16px 12px 20px;
 }
 
 .renglon + .renglon {
@@ -31,7 +31,7 @@
 .texto {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -69,8 +69,8 @@
 .etiquetas {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 /* La foto de quien la lleva, en su marco claro (Adam: «foto real en un fondito»). */
@@ -111,14 +111,14 @@
   align-items: center;
   max-width: 100%;
   min-height: 24px;
-  padding: 2px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Completo en dos renglones si no cabe, nunca con «…» (capataz 19-12). */
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 

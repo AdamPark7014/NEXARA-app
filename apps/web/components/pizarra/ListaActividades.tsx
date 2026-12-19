@@ -90,7 +90,7 @@ export default function ListaActividades({
   };
 
   return (
-    <div className={s.lista}>
+    <div className={s.lista} data-lista-actividades>
       <Toolbar
         end={
           <>
@@ -220,7 +220,7 @@ export default function ListaActividades({
                       <button
                         type="button"
                         className={s.ligar}
-                        aria-label={`Ligar ${r.titulo} a un cliente o proyecto`}
+                        aria-label={`Ligar a cliente o proyecto: ${r.titulo}`}
                         onClick={() => setLigando(r)}
                       >
                         + Ligar a cliente o proyecto

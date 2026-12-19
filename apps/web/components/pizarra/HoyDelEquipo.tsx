@@ -71,13 +71,22 @@ export default function HoyDelEquipo({
   return (
     <div className={s.hoy}>
       <div className={s.cifras} role="group" aria-label="Actividades de hoy en cifras">
-        <div className={s.cifra}>
+        {/* Cada cifra abre su lista ya filtrada (capataz 19-12). */}
+        <button
+          type="button"
+          className={s.cifra}
+          onClick={() => {
+            onVer("todas");
+            onPersona(null);
+            irALista();
+          }}
+        >
           <span className={s.icono} data-tinta="naranja" aria-hidden="true">
             <TaskAltOutlinedIcon fontSize="inherit" />
           </span>
           <span className={s.valor}>{renglones.length}</span>
           <span className={s.texto}>actividades hoy</span>
-        </div>
+        </button>
         <Link className={s.cifra} href="/erp/pizarra?vista=revision">
           <span className={s.icono} data-tinta="ambar" aria-hidden="true">
             <VisibilityOutlinedIcon fontSize="inherit" />
@@ -94,13 +103,22 @@ export default function HoyDelEquipo({
             <CifraEnCurso valor={enCurso} />
           </div>
         )}
-        <div className={s.cifra} data-tono={tarde ? "peligro" : undefined}>
+        <button
+          type="button"
+          className={s.cifra}
+          data-tono={tarde ? "peligro" : undefined}
+          aria-pressed={ver === "tarde"}
+          onClick={() => {
+            onVer(ver === "tarde" ? "todas" : "tarde");
+            irALista();
+          }}
+        >
           <span className={s.icono} data-tinta="rojo" aria-hidden="true">
             <WarningAmberOutlinedIcon fontSize="inherit" />
           </span>
           <span className={s.valor}>{tarde}</span>
           <span className={s.texto}>van tarde</span>
-        </div>
+        </button>
       </div>
 
       {sabeDeQue ? (
@@ -168,6 +186,11 @@ export default function HoyDelEquipo({
       ) : null}
     </div>
   );
+}
+
+/** Baja a la lista de actividades (la cifra ya dejó puesto su filtro). */
+function irALista() {
+  document.querySelector("[data-lista-actividades]")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function CifraEnCurso({ valor }: { valor: number }) {

@@ -164,9 +164,7 @@
   font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .personaNota {

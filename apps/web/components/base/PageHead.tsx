@@ -228,6 +228,8 @@ export function Tabs<T extends string>({
           ref={masBoton}
           type="button"
           className={s.tab}
+          // Dentro de un tablist todo hijo es pestaña (axe aria-required-children, capataz 19-12).
+          {...(esTab ? { role: "tab", "aria-selected": false } : {})}
           aria-haspopup="menu"
           aria-expanded={masAbierto}
           onClick={() => setMasAbierto((v) => !v)}

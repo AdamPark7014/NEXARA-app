@@ -178,17 +178,13 @@
   font-size: var(--ui-text-base);
   font-weight: 650;
   color: var(--ui-fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .filaPuesto {
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .insignias {

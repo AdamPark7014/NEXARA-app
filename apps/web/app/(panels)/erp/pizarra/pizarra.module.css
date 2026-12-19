@@ -59,7 +59,7 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 6px;
+  gap: 8px;
   padding: var(--ui-s3) var(--ui-s2);
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
@@ -80,7 +80,7 @@
 }
 .otraVista {
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -119,7 +119,7 @@
     display: grid;
     /* Una sola columna a todo lo ancho: el space-between de arriba no deja que la pista crezca sola. */
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
     padding-bottom: 4px;
   }
   .pestanasSimples.pestanasSimples [role="tablist"] {
@@ -128,7 +128,7 @@
     gap: 0;
     width: 100%;
     margin-bottom: 0;
-    padding: 3px;
+    padding: 4px;
     border-radius: 14px;
     background: var(--ui-bg-2);
     border: 1px solid var(--ui-border-subtle);
@@ -137,7 +137,7 @@
     flex: 1 0 auto;
     justify-content: center;
     height: 40px;
-    padding: 0 10px;
+    padding: 0 12px;
     border-bottom: 0;
     border-radius: 11px;
     font-size: 14px;
@@ -157,7 +157,7 @@
   }
   .otraVista.otraVista {
     min-height: 36px;
-    padding: 0 14px;
+    padding: 0 16px;
     border: 1px solid var(--ui-border-subtle);
     border-radius: 999px;
     background: var(--ui-surface, var(--ui-bg));

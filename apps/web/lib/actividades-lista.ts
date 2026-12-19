@@ -27,7 +27,8 @@ export type RenglonActividad = DeQuienEsActividad & {
 };
 
 /** Qué parte de la lista se quiere ver: todo, un tipo de trabajo o de qué es. */
-export type VerActividades = "todas" | ClaseActividad | DeQueEsActividad;
+/** «tarde»: las que ya vencieron (la cifra «van tarde» abre esta lista, capataz 19-12). */
+export type VerActividades = "todas" | "tarde" | ClaseActividad | DeQueEsActividad;
 
 /** TAREA se lee «Interna» (Adam, 17-12-2026: «los temas administrativos y operativos ahora sí internos»). */
 export const NOMBRE_DE_QUE_ES: Record<DeQueEsActividad, string> = {
@@ -51,15 +52,17 @@ export const VER_ACTIVIDADES: ReadonlyArray<{ grupo: string; opciones: ReadonlyA
     grupo: "De qué es",
     opciones: (["PROYECTO", "SERVICIO", "COMERCIAL", "TRASLADO", "TAREA"] as const).map((valor) => ({ valor, nombre: NOMBRE_DE_QUE_ES[valor] })),
   },
+  { grupo: "Cómo van", opciones: [{ valor: "tarde", nombre: "Van tarde" }] },
 ];
 
-const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente" | "deQueEs">, ver: VerActividades): boolean =>
-  ver === "todas" || r.clase === ver || deQueEsDe(r) === ver;
+const cumpleVer = (r: Pick<RenglonActividad, "clase" | "vertiente" | "deQueEs" | "tono">, ver: VerActividades): boolean =>
+  ver === "todas" || (ver === "tarde" ? r.tono === "bad" : r.clase === ver || deQueEsDe(r) === ver);
 
 /** Cuántas actividades hay de cada tipo y en cada vertiente, para decirlo junto a cada opción. */
 export function contarPorVer(lista: readonly RenglonActividad[]): Record<VerActividades, number> {
-  const n: Record<VerActividades, number> = { todas: lista.length, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
+  const n: Record<VerActividades, number> = { todas: lista.length, tarde: 0, campo: 0, administrativa: 0, PROYECTO: 0, SERVICIO: 0, COMERCIAL: 0, TRASLADO: 0, TAREA: 0 };
   for (const r of lista) {
+    if (r.tono === "bad") n.tarde += 1;
     if (r.clase) n[r.clase] += 1;
     const de = deQueEsDe(r);
     if (de) n[de] += 1;
