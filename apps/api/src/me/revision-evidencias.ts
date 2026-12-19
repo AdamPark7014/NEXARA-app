@@ -1,4 +1,5 @@
 import { workClock, workDayEnd } from '../common/time/workday.js';
+import { ROLE_TIER, type RoleKey } from '../common/rbac/roles.v2.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { ROLES, ROLES_ENCARGADOS_DE_AREA } from '../common/rbac/roles.v2.js';
 
@@ -65,8 +66,17 @@ export function reglaDeRevision<T extends EslabonRevision>(opts: {
   cadena: T[];
   /** Jefes por organigrama (managerId hacia arriba) de cada persona de la cadena. */
   jefesDe: Map<number, Set<number>>;
+  /** Rango (`ROLE_TIER`) por persona. Con él, el responsable solo revisa a quien es de su rango o menor. */
+  rangos?: Map<number, number>;
 }) {
-  const { viewerId, todo, esResponsable, despacho, cadena, jefesDe } = opts;
+  const { viewerId, todo, esResponsable, despacho, cadena, jefesDe, rangos } = opts;
+  // Auditoría 19-12: un técnico responsable no aprueba la evidencia de su jefe o de alguien de más rango.
+  const responsableSobre = (m: T) => {
+    if (!esResponsable) return false;
+    const mio = rangos?.get(viewerId);
+    const suyo = rangos?.get(m.userId);
+    return mio == null || suyo == null || mio >= suyo;
+  };
   const mine =
     cadena.find((m) => m.userId === viewerId && !m.retiradoAt) ?? cadena.find((m) => m.userId === viewerId);
   const soyEncargado = Boolean(mine && !mine.retiradoAt && String(mine.rol) === 'LEAD');
@@ -79,7 +89,7 @@ export function reglaDeRevision<T extends EslabonRevision>(opts: {
   const puedeRevisar = (m: T) =>
     m.userId !== viewerId &&
     !reparte(m) &&
-    (todo || esResponsable || Boolean(jefesDe.get(m.userId)?.has(viewerId)) || encimaDe(m));
+    (todo || responsableSobre(m) || Boolean(jefesDe.get(m.userId)?.has(viewerId)) || encimaDe(m));
   return { mine, soyEncargado, encimaDe, reparte, puedeRevisar };
 }
 
@@ -149,6 +159,11 @@ const ENCARGADOS_DE_AREA = new Set<string>(ROLES_ENCARGADOS_DE_AREA);
  */
 export function revisoresVigentes(revisores: RevisorDeEvidencia[], rolDe: Map<number, string | null | undefined>): RevisorDeEvidencia[] {
   return revisores.filter((r) => !ENCARGADOS_DE_AREA.has(String(rolDe.get(r.userId) ?? '')) || DIRECCION.has(String(rolDe.get(r.revisorId) ?? '')));
+}
+
+/** Rango por persona según su rol (`ROLE_TIER`); sin rol conocido, 0. */
+export function rangosDe(usuarios: Array<{ id: number; roleKey?: string | null }>): Map<number, number> {
+  return new Map(usuarios.map((u) => [u.id, ROLE_TIER[u.roleKey as RoleKey] ?? 0]));
 }
 
 export function conRevisores<T extends { id: number; managerId: number | null }>(usuarios: T[], revisores: RevisorDeEvidencia[]): T[] {

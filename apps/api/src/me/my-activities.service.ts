@@ -48,6 +48,7 @@ import {
   ordenarPorEspera,
   reglaDeRevision,
   revisaTodo,
+  rangosDe,
 } from './revision-evidencias.js';
 import {
   ActivitySessionsService,
@@ -709,6 +710,14 @@ export class MyActivitiesService {
     const esCreador = activity.creadoPorId === viewer.id;
     // Jefes por organigrama (managerId hacia arriba): el jefe de alguien también lo revisa.
     const jefesDe = await this.managerChains(cadena.map((m) => m.userId), companyId);
+    const rangos = esResponsable
+      ? rangosDe(
+          await this.prisma.user.findMany({
+            where: { id: { in: [viewer.id, ...cadena.map((m) => m.userId)] } },
+            select: { id: true, roleKey: true },
+          }),
+        )
+      : undefined;
     const { mine, soyEncargado, puedeRevisar } = reglaDeRevision({
       viewerId: viewer.id,
       todo,
@@ -716,6 +725,7 @@ export class MyActivitiesService {
       despacho,
       cadena,
       jefesDe,
+      rangos,
     });
     // A quién reemplazó quien consulta (y a quién reemplazaron esos): ve su avance para continuarlo.
     const reemplazados = new Set<number>();
@@ -1025,7 +1035,7 @@ export class MyActivitiesService {
     const todo = revisaTodo(viewer);
     const usuarios = conRevisores(
       // Solo la gente de esta empresa (antes leía todos los usuarios de todas las empresas en cada consulta).
-      await this.prisma.user.findMany({ where: deLaEmpresa(companyId), select: { id: true, managerId: true, nombre: true } }),
+      await this.prisma.user.findMany({ where: deLaEmpresa(companyId), select: { id: true, managerId: true, nombre: true, roleKey: true } }),
       await leerRevisores(this.prisma as never, companyId),
     );
     const jefesDe = cadenasDeMando(
@@ -1033,6 +1043,7 @@ export class MyActivitiesService {
       usuarios.map((u) => u.id),
     );
     const usuarioPorId = new Map(usuarios.map((u) => [u.id, u]));
+    const rangos = rangosDe(usuarios);
     const ahora = new Date();
     // Recorte barato antes de la regla fina: su gente por organigrama, lo que tiene como
     // responsable y donde es encargado. Quien revisa todo no se recorta.
@@ -1103,6 +1114,7 @@ export class MyActivitiesService {
         despacho: a.assignmentCharge === 'despacho',
         cadena,
         jefesDe,
+        rangos,
       });
       if (!puedeRevisar(m)) continue;
       const enviadaAt = ev.correctionSubmittedAt ?? ev.completedAt;
