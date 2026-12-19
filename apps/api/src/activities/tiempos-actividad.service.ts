@@ -185,7 +185,7 @@ export class TiemposActividadService {
   /** Mediana real del tipo (para juntas, guardias y lo que la tabla no mide). */
   private async tipicoMin(companyId: number, a: DatosTiempo): Promise<number | null> {
     try {
-      const t = await this.complejidad?.tiempos(companyId, { coreKind: a.coreKind, tipo: this.tipoDe(a) });
+      const t = await this.complejidad?.tiempos(companyId, { coreKind: a.coreKind, tipo: this.tipoDe(a), tipoClave: (a as { tipoClave?: string | null }).tipoClave ?? null });
       return t?.total.medianaMin ?? null;
     } catch {
       return null;

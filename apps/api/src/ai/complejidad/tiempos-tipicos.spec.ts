@@ -89,3 +89,12 @@ describe('sugerencia de complejidad', () => {
     expect(tipoLegible(null, null)).toBe('Actividad');
   });
 });
+describe('lo típico por tipo de los 28 (auditoría 19-12)', () => {
+  it('cada fila cuenta en su clase y en su tipo nuevo, sin mezclar cotización con visita', () => {
+    const fila = (tipoClave: string, minutos: number) => ({ coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', complejidad: null, minutos, tipoClave });
+    const m = agruparTiempos([fila('comercial.cotizacion', 60), fila('comercial.cotizacion', 60), fila('comercial.cotizacion', 60), fila('comercial.visita', 180), fila('comercial.visita', 180), fila('comercial.visita', 180)]);
+    expect(m.get('tipo:comercial.cotizacion')?.total.medianaMin).toBe(60);
+    expect(m.get('tipo:comercial.visita')?.total.medianaMin).toBe(180);
+    expect(m.get('comercial')?.total.muestras).toBe(6);
+  });
+});

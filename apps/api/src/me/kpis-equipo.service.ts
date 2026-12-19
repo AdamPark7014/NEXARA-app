@@ -12,7 +12,7 @@ import { TeamBoardService } from './team-board.service.js';
 import { noSeMide } from '../common/platform-accounts.js';
 import { cerrarSesionesVencidas, leerSesiones } from '../activities/sessions/activity-sessions.service.js';
 import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
-import { claveDeTipo, mediana, MUESTRAS_MINIMAS } from '../ai/complejidad/tiempos-tipicos.js';
+import { claveDeTipo, claveDeTipoNuevo, mediana, MUESTRAS_MINIMAS } from '../ai/complejidad/tiempos-tipicos.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
 import { comoLeToca } from '../festivos/festivos-reglas.js';
 import {
@@ -847,6 +847,7 @@ export class KpisEquipoService {
             titulo: true,
             estatus: true,
             coreKind: true,
+            tipoClave: true,
             ticketType: true,
             ticketTypeCustom: true,
             creadoPorId: true,
@@ -1011,7 +1012,8 @@ export class KpisEquipoService {
       };
       lista.push(entrega);
       out.set(f.userId, lista);
-      const tipo = claveDeTipo(a) ?? 'otro';
+      // El tipo de los 28 cuando lo tiene (auditoría 19-12): el respaldo de una visita no sale de las cotizaciones.
+      const tipo = claveDeTipoNuevo((a as { tipoClave?: string | null }).tipoClave) ?? claveDeTipo(a) ?? 'otro';
       if (a.tiempoEstandarMin == null) sinEstandar.push({ entrega, tipo });
       if (entregadaAt && (entrega.minutosReales ?? 0) > 0) {
         realesPorTipo.set(tipo, [...(realesPorTipo.get(tipo) ?? []), entrega.minutosReales!]);

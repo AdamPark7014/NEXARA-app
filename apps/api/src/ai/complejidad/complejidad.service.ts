@@ -12,6 +12,7 @@ import {
   SIN_TIEMPOS,
   agruparTiempos,
   claveDeTipo,
+  claveDeTipoNuevo,
   subtipoDeTarea,
   type FilaTiempo,
   type TiemposTipicos,
@@ -27,7 +28,7 @@ const VENTANA_DIAS = 120;
 /** Las medianas cambian despacio: una consulta por empresa cada 10 minutos basta. */
 const CACHE_MS = 10 * 60_000;
 
-export type ConsultaTipo = { coreKind?: string | null; tipo?: string | null };
+export type ConsultaTipo = { coreKind?: string | null; tipo?: string | null; tipoClave?: string | null };
 export type RespuestaTiempos = TiemposTipicos & { clave: string | null };
 
 /** Por qué no hay sugerencia: título corto (no es fallo), la IA no está o no dio un nivel válido. */
@@ -79,9 +80,14 @@ export class ComplejidadService {
   /** Tiempo típico del tipo de trabajo: en total y por complejidad. */
   async tiempos(companyId: number | null, consulta: ConsultaTipo): Promise<RespuestaTiempos> {
     const tenantId = requireCompanyId(companyId);
+    const porTipo = await this.porTipo(tenantId);
+    // El tipo de los 28 manda si ya tiene suficientes anteriores (una cotización no tarda lo que una visita, aunque
+    // las dos sean «comercial»); si no, la clase de antes.
+    const nueva = claveDeTipoNuevo(consulta.tipoClave);
+    const delTipo = nueva ? porTipo.get(nueva) : undefined;
+    if (nueva && delTipo?.total.medianaMin != null) return { clave: nueva, ...delTipo };
     const clave = claveDeTipo({ coreKind: consulta.coreKind, ticketType: consulta.tipo, ticketTypeCustom: consulta.tipo });
     if (!clave) return { clave: null, ...SIN_TIEMPOS };
-    const porTipo = await this.porTipo(tenantId);
     return { clave, ...(porTipo.get(clave) ?? SIN_TIEMPOS) };
   }
 
@@ -186,7 +192,7 @@ export class ComplejidadService {
         WHERE s."companyId" = ${companyId} AND s."endedAt" IS NOT NULL AND s."startedAt" >= ${desde}
         GROUP BY 1, 2
       )
-      SELECT a."coreKind", a."ticketType"::text AS "ticketType", a."ticketTypeCustom", a."complejidad",
+      SELECT a."coreKind", a."ticketType"::text AS "ticketType", a."ticketTypeCustom", a."complejidad", a."tipoClave",
              COALESCE(CASE WHEN ses."userId" = a."responsableId" THEN d.minutos::float8 END, ses.minutos) AS minutos
       FROM ses
       JOIN "Activity" a ON a.id = ses."activityId"

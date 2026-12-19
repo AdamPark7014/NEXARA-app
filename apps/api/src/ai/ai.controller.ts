@@ -152,8 +152,9 @@ export class AiController {
     @Query('coreKind') coreKind: string | undefined,
     @Query('tipo') tipo: string | undefined,
     @CurrentCompanyId() companyId: number | null,
+    @Query('tipoClave') tipoClave?: string,
   ) {
-    return this.complejidad.tiempos(companyId, { coreKind, tipo });
+    return this.complejidad.tiempos(companyId, { coreKind, tipo, tipoClave });
   }
 
   /** Sugerencia de complejidad al asignar. No guarda nada: la web la manda con la actividad. */

@@ -42,6 +42,7 @@ export default function ComplejidadCampo({
   coreKind,
   tipo,
   tipoLabel,
+  tipoClave,
   titulo,
   indicaciones,
   value,
@@ -58,6 +59,8 @@ export default function ComplejidadCampo({
   tipo: string | null;
   /** «Instalación», «Servicio correctivo», «Obra»… */
   tipoLabel: string;
+  /** Tipo de los 28 (`comercial.visita`): lo típico sale de ese tipo si ya hay suficientes anteriores. */
+  tipoClave?: string | null;
   titulo: string;
   indicaciones: string;
   value: string;
@@ -88,13 +91,13 @@ export default function ComplejidadCampo({
     let vivo = true;
     setTiempos(null);
     if (!token || !coreKind) return;
-    fetchTiemposTipicos(token, { coreKind, tipo })
+    fetchTiemposTipicos(token, { coreKind, tipo, tipoClave })
       .then((t) => vivo && setTiempos(t))
       .catch(() => vivo && setTiempos(null));
     return () => {
       vivo = false;
     };
-  }, [token, coreKind, tipo]);
+  }, [token, coreKind, tipo, tipoClave]);
 
   useEffect(() => {
     const t = titulo.trim();

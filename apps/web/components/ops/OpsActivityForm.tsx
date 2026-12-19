@@ -1592,6 +1592,7 @@ export default function OpsActivityForm({
                 token={token}
                 coreKind={kindActual}
                 tipo={tipoParaComplejidad}
+                tipoClave={tipoClave ?? null}
                 tipoLabel={etiquetaTipoTrabajo(kindActual, tipoParaComplejidad)}
                 titulo={form.titulo}
                 indicaciones={form.indicaciones}

@@ -124,7 +124,13 @@ export type FilaTiempo = {
   ticketTypeCustom: string | null;
   complejidad: string | null;
   minutos: number;
+  /** Tipo de los 28 (`proyectos.levantamiento`): se agrupa también por él (auditoría 19-12). */
+  tipoClave?: string | null;
 };
+
+/** Clave del grupo por tipo de los 28: `tipo:proyectos.levantamiento`. */
+export const claveDeTipoNuevo = (tipoClave: string | null | undefined): string | null =>
+  tipoClave && tipoClave.includes('.') ? `tipo:${tipoClave}` : null;
 
 function tipico(minutos: number[]): Tipico {
   // Redondeado a 5 min: es lo que mueve la rueda del formulario.
@@ -136,15 +142,18 @@ function tipico(minutos: number[]): Tipico {
 export function agruparTiempos(filas: FilaTiempo[]): Map<string, TiemposTipicos> {
   const crudo = new Map<string, { total: number[]; por: Record<Complejidad, number[]> }>();
   for (const f of filas) {
-    const clave = claveDeTipo(f);
-    if (!clave || !(f.minutos > 0)) continue;
-    let g = crudo.get(clave);
-    if (!g) {
-      g = { total: [], por: { BASICA: [], ESTANDAR: [], COMPLEJA: [], CRITICA: [] } };
-      crudo.set(clave, g);
+    if (!(f.minutos > 0)) continue;
+    // Cada fila cuenta en su clave vieja (clase y subtipo) y, si tiene, en la de su tipo de los 28.
+    for (const clave of [claveDeTipo(f), claveDeTipoNuevo(f.tipoClave)]) {
+      if (!clave) continue;
+      let g = crudo.get(clave);
+      if (!g) {
+        g = { total: [], por: { BASICA: [], ESTANDAR: [], COMPLEJA: [], CRITICA: [] } };
+        crudo.set(clave, g);
+      }
+      g.total.push(f.minutos);
+      if (esComplejidad(f.complejidad)) g.por[f.complejidad].push(f.minutos);
     }
-    g.total.push(f.minutos);
-    if (esComplejidad(f.complejidad)) g.por[f.complejidad].push(f.minutos);
   }
   const salida = new Map<string, TiemposTipicos>();
   for (const [clave, g] of crudo) {

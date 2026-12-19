@@ -46,9 +46,14 @@ export type RespuestaSugerenciaComplejidad = {
   mensaje?: string;
 };
 
-export function fetchTiemposTipicos(token: string, q: { coreKind: string; tipo?: string | null }): Promise<TiemposTipicos> {
+export function fetchTiemposTipicos(
+  token: string,
+  q: { coreKind: string; tipo?: string | null; tipoClave?: string | null },
+): Promise<TiemposTipicos> {
   const p = new URLSearchParams({ coreKind: q.coreKind });
   if (q.tipo) p.set("tipo", q.tipo);
+  // El tipo de los 28 (19-12): lo típico de «Cotización» ya no se mezcla con «Visita al cliente».
+  if (q.tipoClave) p.set("tipoClave", q.tipoClave);
   return erpFetch<TiemposTipicos>(`ai/complejidad/tiempos?${p.toString()}`, token);
 }
 
