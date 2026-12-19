@@ -12,6 +12,7 @@ import { appUrls } from '../common/app-urls.js';
 import { resumenDe, resumirEntidades } from './entity-summary.js';
 import { tipoBase } from './approval-thresholds.js';
 import { esAprobadorDeRespaldo } from './aprobador-respaldo.js';
+import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { solicitantesDe, solicitantesDeEntidad } from './solicitantes-entidad.js';
 import { DelegacionAprobacionesService, type Delegante } from './delegacion-aprobaciones.service.js';
 import {
@@ -384,7 +385,7 @@ export class WorkflowService {
 
     const actor = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, roleId: true, roleKey: true, role: { select: { nombre: true, accesoConsoleAdmin: true } } },
+      select: { id: true, email: true, roleId: true, roleKey: true, role: { select: { nombre: true, accesoConsoleAdmin: true } } },
     });
     const isElevated = esAprobadorDeRespaldo(actor);
     const isApprover =
@@ -394,6 +395,14 @@ export class WorkflowService {
     // «Cuando no esté»: quien no es el aprobador puede decidir si cubre hoy a quien sí lo es. Decide él (queda como
     // `decidedById`) y queda anotado en nombre de quién. Lo propio o lo del delegador nunca se aprueba así.
     const enNombreDe = isApprover ? null : await this.delegadoPara(userId, approval, tenantId);
+    // Nadie aprueba lo suyo (auditoría 19-12): el aprobador del paso o el respaldo que pidió o es dueño de la solicitud
+    // no la aprueba; solo dirección, que no tiene a quién pasarla. Rechazar lo propio (retirarlo) sí se puede.
+    if (isApprover && decision === 'APPROVED' && !esDireccionDelFlujo(actor)) {
+      const involucrados = await this.involucradosEn(approval.instance, tenantId);
+      if (involucrados.includes(userId)) {
+        throw new ForbiddenException('No puedes aprobar lo que tú mismo solicitaste: lo aprueba alguien de más arriba.');
+      }
+    }
 
     // Solo se decide una vez: si otra persona (el delegador o su delegado) se adelantó, esta ya no aplica.
     const decidir = (db: { workflowApproval: { updateMany: (args: any) => Promise<{ count: number }> } }) =>
@@ -539,6 +548,19 @@ export class WorkflowService {
       primerMotivo ??= motivo;
     }
     throw new ForbiddenException(primerMotivo ?? 'No eres el aprobador de este paso');
+  }
+
+  /** Quien pidió la solicitud y los dueños de lo que se aprueba (gasto, viático…). Si no se pueden leer, al menos quien la inició. */
+  private async involucradosEn(
+    instance: { entityType: string; entityId: number; startedById: number },
+    companyId: number,
+  ): Promise<number[]> {
+    try {
+      const mapa = await solicitantesDe(this.prisma, [{ entityType: instance.entityType, entityId: instance.entityId }], companyId);
+      return [instance.startedById, ...(solicitantesDeEntidad(mapa, instance.entityType, instance.entityId) ?? [])];
+    } catch {
+      return [instance.startedById];
+    }
   }
 
   /** «X aprobó en tu nombre»: el delegador se entera de lo que se decidió por él. Un aviso caído no tumba la decisión. */
@@ -859,4 +881,9 @@ export class WorkflowService {
       this.logger.warn(`No se pudo avisar a los delegados de ${aprobadorId}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+}
+
+/** Dirección (CEO, súper admin o la cuenta equivalente): la única que puede aprobar lo suyo, porque no hay nadie arriba. */
+function esDireccionDelFlujo(actor: { roleKey?: string | null; email?: string | null } | null | undefined): boolean {
+  return actor?.roleKey === 'ceo' || actor?.roleKey === 'super_admin' || isCeoEquivalentEmail(actor?.email);
 }

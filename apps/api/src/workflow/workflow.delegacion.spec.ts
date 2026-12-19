@@ -120,6 +120,32 @@ describe('WorkflowService.decide · sin delegación (todo como antes)', () => {
   });
 });
 
+describe('WorkflowService.decide · nadie aprueba lo suyo (auditoría 19-12)', () => {
+  it('el aprobador del paso que pidió el gasto no lo aprueba, y no se guarda nada', async () => {
+    const { servicio, prisma } = crear({ actor: COORD, paso: { approverUserId: 3, approverRoleId: null }, startedById: 3 });
+    await expect(servicio.decide(500, 3, 'APPROVED', undefined, EMPRESA)).rejects.toThrow('No puedes aprobar lo que tú mismo solicitaste');
+    expect(prisma.workflowApproval.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('tampoco si el gasto es suyo aunque lo haya iniciado otra persona', async () => {
+    const { servicio } = crear({ actor: COORD, paso: { approverUserId: 3, approverRoleId: null }, duenosDelGasto: { usuarioId: 3, createdById: 20 } });
+    await expect(servicio.decide(500, 3, 'APPROVED', undefined, EMPRESA)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('el respaldo con acceso de consola que no es dirección tampoco aprueba lo suyo', async () => {
+    const admin = { roleId: 5, roleKey: 'admin', role: { nombre: 'Admin', accesoConsoleAdmin: true } };
+    const { servicio } = crear({ actor: admin, paso: PASO_DE_OTRA, startedById: 3 });
+    await expect(servicio.decide(500, 3, 'APPROVED', undefined, EMPRESA)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('sí puede rechazar (retirar) lo suyo, y dirección sí aprueba lo suyo', async () => {
+    const a = crear({ actor: COORD, paso: { approverUserId: 3, approverRoleId: null }, startedById: 3 });
+    await expect(a.servicio.decide(500, 3, 'REJECTED', undefined, EMPRESA)).resolves.toMatchObject({ decided: true });
+    const b = crear({ actor: DIRECCION, paso: PASO_DE_OTRA, startedById: 3 });
+    await expect(b.servicio.decide(500, 3, 'APPROVED', undefined, EMPRESA)).resolves.toMatchObject({ decided: true });
+  });
+});
+
 describe('WorkflowService.decide · «cuando no esté»', () => {
   it('Tere aprueba el paso de Luis: decide ella, queda «en nombre de Luis» y Luis se entera', async () => {
     const { servicio, prisma, createNotification } = crear({ delegantes: [LUIS] });
