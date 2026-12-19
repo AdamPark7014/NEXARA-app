@@ -10,7 +10,7 @@
   - API: toda actividad nueva sin `tipoClave` (Asignar con IA, apps viejas) lo deduce con `tipoDeActividad` (7c9011319). Ticket contra rubro según la IA (1b1abd9a6). Viático pagado sigue «por comprobar» hasta cubrir lo entregado (8911211ed).
   - Producción (dato, no código): `UserProfile.fechaNacimiento` de Oscar Muñoz Olvera (userId 67) de 2026-12-16 a 2026-03-30.
   - Capturas de la maqueta web: `C:\dev\datos\proyectos-claude\nexara\maqueta-asignar-2026-12-18\` (scripts `C:\dev\temporal\nx-1218\maqueta2.cjs` y `maqueta3.cjs`; en la base local se sumaron Josué y Carolina a la empresa 3).
-  - Pendiente: en Asignar hay dos listas de pendientes a la vez («Para asignar» y «Antes de crear»); ronda de capataz del detalle de actividad.
+  - Una sola lista de pendientes en Asignar (8356bd27b, desplegado). Pendiente: ronda de capataz del detalle de actividad.
   - Web hecho; API hecho; Android e iOS: hilo de paridad (48ff3017d).
 
 - **18-12 18:55 México / 19-12 00:55 UTC (claude-code, hilo «Operativo y Documentos») — Margen mínimo de cotizaciones: 10 %, por partida o general. En main, SIN desplegar.**
