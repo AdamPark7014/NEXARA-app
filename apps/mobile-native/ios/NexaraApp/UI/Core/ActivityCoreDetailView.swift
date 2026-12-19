@@ -676,13 +676,12 @@ struct ActivityCoreDetailView: View {
                         onSave: { Task { await guardarEdicion() } }
                     )
                 } else {
+                    // Ficha v3 como la web (2cd930c47): «Qué hay que hacer» primero, luego los datos sin repetir.
+                    if !text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || !text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        NxAgrupada { queHayQueHacerCard }
+                    }
                     NxAgrupada { datosCard }
-                    if !text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        NxAgrupada { textoCard("Descripción", text("descripcion")) }
-                    }
-                    if !text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        NxAgrupada { textoCard("Indicaciones", text("indicaciones")) }
-                    }
                     // Costo directo (28-10): solo dirección y coordinación de Admin y Operaciones.
                     if puedeVerCosto, let costo, ActividadCostoRules.visible(costo) {
                         NxAgrupada { ActivityCostoCard(costo: costo) }
@@ -736,11 +735,16 @@ struct ActivityCoreDetailView: View {
             .filter { isActive($0) }
             .map { ActivityParse.nestedName($0["user"]) }
             .filter { !$0.isEmpty }
+        // En Core no se repite lo que ya enseñan la cabecera (folio), el lugar (cliente y sucursal), la tira
+        // (plan, real, entrega) y la tarjeta de Tiempo (como la web, 2cd930c47).
+        let core = coreKind != nil
         return VStack(alignment: .leading, spacing: 8) {
-            ActivityDetailRow(label: "Folio", value: folio)
-            ActivityDetailRow(label: "Responsable", value: nested("responsable", "nombre"))
+            if !core {
+                ActivityDetailRow(label: "Folio", value: folio)
+                ActivityDetailRow(label: "Responsable", value: nested("responsable", "nombre"))
+            }
             ActivityDetailRow(label: "Creador", value: nested("creador", "nombre"))
-            ActivityDetailRow(label: "Cliente", value: nested("client", "name"))
+            if !core { ActivityDetailRow(label: "Cliente", value: nested("client", "name")) }
             // La web también enseña el proyecto y, con varias personas, el equipo.
             ActivityDetailRow(label: "Proyecto", value: nested("project", "title"))
             if let plano = ActivityDetailRules.planoLigado(raw) {
@@ -749,41 +753,57 @@ struct ActivityCoreDetailView: View {
             if equipo.count > 1 {
                 ActivityDetailRow(label: "Equipo", value: equipo.joined(separator: ", "))
             }
-            ActivityDetailRow(label: "Sucursal", value: sucursal)
+            if !core { ActivityDetailRow(label: "Sucursal", value: sucursal) }
             ActivityDetailRow(label: "Dirección", value: text("branchAddress"))
             ActivityDetailRow(label: "Prioridad", value: ActivityDetailRules.priorityLabel(text("prioridad")) ?? "")
             // La que se eligió al asignar y, si la IA sugirió otra, cuál (como la web).
             if let comp = CoreComplejidad.detalle(complejidad: text("complejidad"), sugerida: text("complejidadSugerida")) {
                 ActivityDetailRow(label: "Complejidad", value: comp.valor, nota: comp.nota)
             }
-            // Tiempo estándar (29-10): el total y, abajo, su desglose, el destino y si se cambió.
-            if let estandar = ActividadTiempoRules.resumenEstandar(raw) {
+            if !core, let estandar = ActividadTiempoRules.resumenEstandar(raw) {
+                // Tiempo estándar (29-10): el total y, abajo, su desglose, el destino y si se cambió.
                 ActivityDetailRow(label: "Tiempo estándar", value: estandar.valor, nota: estandar.detalle)
             }
-            if !ticketType.isEmpty {
-                ActivityDetailRow(label: "Tipo de servicio", value: ActivityDetailRules.humanize(ticketType))
+            if let tipo = ActivityDetailRules.tipoLegible(custom: text("ticketTypeCustom"), ticketType: ticketType) {
+                ActivityDetailRow(label: "Tipo", value: tipo)
             }
-            ActivityDetailRow(label: "Asignación", value: ActivityDetailFormat.dateTime(text("fechaAsignacion")))
-            ActivityDetailRow(label: "Inicio", value: ActivityDetailFormat.dateTime(text("fechaInicio")))
+            if !core {
+                ActivityDetailRow(label: "Asignación", value: ActivityDetailFormat.dateTime(text("fechaAsignacion")))
+                ActivityDetailRow(label: "Inicio", value: ActivityDetailFormat.dateTime(text("fechaInicio")))
+            }
             // Varios días: la frase la manda la API («Día 3 de 10 · termina vie 25 sep»).
             ActivityDetailRow(label: "Periodo", value: nested("periodo", "etiqueta"))
-            ActivityDetailRow(label: "Entrega esperada", value: entregaEsperadaTexto)
-            ActivityDetailRow(label: "Finalización", value: ActivityDetailFormat.dateTime(text("fechaFinalizacion")))
+            if !core {
+                ActivityDetailRow(label: "Entrega esperada", value: entregaEsperadaTexto)
+                ActivityDetailRow(label: "Finalización", value: ActivityDetailFormat.dateTime(text("fechaFinalizacion")))
+            }
         }
         .nxCard(padding: NxSpacing.screenH)
     }
 
-    private func textoCard(_ titulo: String, _ cuerpo: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(titulo)
+    /// «Qué hay que hacer»: descripción e indicaciones juntas, a la vista (web 2cd930c47).
+    private var queHayQueHacerCard: some View {
+        let descripcion = text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines)
+        let indicaciones = text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Qué hay que hacer")
                 .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
-            Text(cuerpo)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
+            if !descripcion.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Descripción").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                    Text(descripcion).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !indicaciones.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Indicaciones").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
+                    Text(indicaciones).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(padding: NxSpacing.screenH)
     }
 

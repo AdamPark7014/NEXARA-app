@@ -309,6 +309,22 @@ enum ActivityDetailRules {
         }
     }
 
+    /// «INSTALACION» → «Instalación» (como la web, 2cd930c47); el tipo propio manda si lo hay.
+    static func tipoLegible(custom: String, ticketType: String) -> String? {
+        let c = custom.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !c.isEmpty, c != "null" { return c }
+        let v = ticketType.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.isEmpty || v == "null" { return nil }
+        let legibles: [String: String] = [
+            "INSTALACION": "Instalación", "MANTENIMIENTO": "Mantenimiento", "PREVENTIVO": "Preventivo",
+            "CORRECTIVO": "Correctivo", "LEVANTAMIENTO": "Levantamiento", "SOPORTE": "Soporte",
+            "GARANTIA": "Garantía", "REVISION": "Revisión", "CONFIGURACION": "Configuración",
+            "CAPACITACION": "Capacitación", "EMERGENCIA": "Emergencia",
+        ]
+        if let l = legibles[v.uppercased()] { return l }
+        return v == v.uppercased() ? humanize(v) : v
+    }
+
     /// Enum crudo → «Preventivo» (`NxStatusLabels.label`, sin la tabla de estatus de pago).
     static func humanize(_ raw: String) -> String {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)

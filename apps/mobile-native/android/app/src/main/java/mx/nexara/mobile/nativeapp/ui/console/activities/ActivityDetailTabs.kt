@@ -182,54 +182,62 @@ fun ActivityInfoTab(
                 }
             }
         } else {
+            // Ficha v3 como la web (2cd930c47): «Qué hay que hacer» primero y, en Core, Datos clave sin repetir lo que
+            // ya enseñan la cabecera (folio), el lugar (cliente y sucursal), la tira (plan, real, entrega) y la tarjeta de Tiempo.
+            val core = !a.coreKind.isNullOrBlank()
+            if (!a.descripcion.isNullOrBlank() || !a.indicaciones.isNullOrBlank()) {
+                item {
+                    NxCard {
+                        Text("Qué hay que hacer", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                        if (!a.descripcion.isNullOrBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("Descripción", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                            Text(a.descripcion!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                        }
+                        if (!a.indicaciones.isNullOrBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("Indicaciones", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                            Text(a.indicaciones!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                        }
+                    }
+                }
+            }
             item {
                 NxCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!a.anNumber.isNullOrBlank()) ADetailRow("Folio", a.anNumber!!)
-                        ADetailRow("Responsable", a.responsable?.nombre ?: "—")
+                        if (!core && !a.anNumber.isNullOrBlank()) ADetailRow("Folio", a.anNumber!!)
+                        if (!core) ADetailRow("Responsable", a.responsable?.nombre ?: "—")
                         ADetailRow("Creador", a.creador?.nombre ?: "—")
-                        if (!a.client?.name.isNullOrBlank()) ADetailRow("Cliente", a.client!!.name!!)
-                        if (!a.branchName.isNullOrBlank()) ADetailRow("Sucursal", a.branchName!!)
-                        if (!a.branchCity.isNullOrBlank()) ADetailRow("Ciudad", a.branchCity!!)
-                        if (!a.branchState.isNullOrBlank()) ADetailRow("Estado", a.branchState!!)
+                        if (!core) {
+                            if (!a.client?.name.isNullOrBlank()) ADetailRow("Cliente", a.client!!.name!!)
+                            if (!a.branchName.isNullOrBlank()) ADetailRow("Sucursal", a.branchName!!)
+                            if (!a.branchCity.isNullOrBlank()) ADetailRow("Ciudad", a.branchCity!!)
+                            if (!a.branchState.isNullOrBlank()) ADetailRow("Estado", a.branchState!!)
+                        }
                         if (!a.branchAddress.isNullOrBlank()) ADetailRow("Dirección", a.branchAddress!!)
                         NxStatusLabels.priority(a.prioridad)?.let { ADetailRow("Prioridad", it) }
-                        if (!a.ticketType.isNullOrBlank()) ADetailRow("Tipo de servicio", NxStatusLabels.label(a.ticketType))
+                        TipoLegible.de(a.ticketTypeCustom, a.ticketType)?.let { ADetailRow("Tipo", it) }
                         Complejidad.detalle(a.complejidad, a.complejidadSugerida)?.let { (nivel, ia) ->
                             ADetailRow("Complejidad", if (ia != null) "$nivel · $ia" else nivel)
                         }
-                        // Tiempo estándar (29-10): el total y, abajo, su desglose, el destino y si se cambió.
-                        ActividadTiempoRules.resumenEstandar(a)?.let { estandar ->
-                            ADetailRow("Tiempo estándar", estandar.valor, nota = estandar.detalle)
+                        if (!core) {
+                            // Tiempo estándar (29-10): el total y, abajo, su desglose, el destino y si se cambió.
+                            ActividadTiempoRules.resumenEstandar(a)?.let { estandar ->
+                                ADetailRow("Tiempo estándar", estandar.valor, nota = estandar.detalle)
+                            }
+                            ADetailRow("Asignación", NxFormat.dateTime(a.fechaAsignacion))
+                            ADetailRow("Inicio", NxFormat.dateTime(a.fechaInicio))
                         }
-                        ADetailRow("Asignación", NxFormat.dateTime(a.fechaAsignacion))
-                        ADetailRow("Inicio", NxFormat.dateTime(a.fechaInicio))
                         ActivityPeriodo.cuandoTexto(a.periodo, null)?.let { ADetailRow("Periodo", it) }
-                        ADetailRow(
-                            "Entrega esperada",
-                            CoreActivityKinds.horaCompromisoDe(a.fechaInicio, a.fechaMaxima, a.periodo != null)
-                                ?.let { "${NxFormat.date(a.fechaEntregaEsperada)} · a más tardar $it" }
-                                ?: NxFormat.date(a.fechaEntregaEsperada),
-                        )
-                        ADetailRow("Finalización", NxFormat.dateTime(a.fechaFinalizacion))
-                    }
-                }
-            }
-            if (!a.descripcion.isNullOrBlank()) {
-                item {
-                    NxCard {
-                        Text("Descripción", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        Spacer(Modifier.height(4.dp))
-                        Text(a.descripcion!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
-                    }
-                }
-            }
-            if (!a.indicaciones.isNullOrBlank()) {
-                item {
-                    NxCard {
-                        Text("Indicaciones", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                        Spacer(Modifier.height(4.dp))
-                        Text(a.indicaciones!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                        if (!core) {
+                            ADetailRow(
+                                "Entrega esperada",
+                                CoreActivityKinds.horaCompromisoDe(a.fechaInicio, a.fechaMaxima, a.periodo != null)
+                                    ?.let { "${NxFormat.date(a.fechaEntregaEsperada)} · a más tardar $it" }
+                                    ?: NxFormat.date(a.fechaEntregaEsperada),
+                            )
+                            ADetailRow("Finalización", NxFormat.dateTime(a.fechaFinalizacion))
+                        }
                     }
                 }
             }
@@ -237,5 +245,24 @@ fun ActivityInfoTab(
                 item { extraContent() }
             }
         }
+    }
+}
+
+/** «INSTALACION» → «Instalación»: el tipo viejo llega en mayúsculas y sin acentos (como la web, 2cd930c47). */
+object TipoLegible {
+    private val LEGIBLES = mapOf(
+        "INSTALACION" to "Instalación", "MANTENIMIENTO" to "Mantenimiento", "PREVENTIVO" to "Preventivo",
+        "CORRECTIVO" to "Correctivo", "LEVANTAMIENTO" to "Levantamiento", "SOPORTE" to "Soporte",
+        "GARANTIA" to "Garantía", "REVISION" to "Revisión", "CONFIGURACION" to "Configuración",
+        "CAPACITACION" to "Capacitación", "EMERGENCIA" to "Emergencia",
+    )
+
+    fun de(custom: String?, ticketType: String?): String? {
+        custom?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val v = ticketType?.trim().orEmpty()
+        if (v.isEmpty()) return null
+        val clave = v.uppercase()
+        LEGIBLES[clave]?.let { return it }
+        return if (v == clave) v.first() + v.drop(1).lowercase().replace('_', ' ') else v
     }
 }

@@ -202,4 +202,12 @@ final class ActivityDetailRulesTests: XCTestCase {
         XCTAssertEqual(paso(.actual, corregir: true).indicador, .corregir)
         XCTAssertEqual(paso(.pendiente, corregir: true).indicador, .corregir)
     }
+
+    func testElTipoViejoSeLeeComoPalabra() {
+        XCTAssertEqual(ActivityDetailRules.tipoLegible(custom: "", ticketType: "INSTALACION"), "Instalación")
+        XCTAssertEqual(ActivityDetailRules.tipoLegible(custom: "", ticketType: "garantia"), "Garantía")
+        XCTAssertEqual(ActivityDetailRules.tipoLegible(custom: "", ticketType: "OTRO_TIPO"), "Otro tipo")
+        XCTAssertEqual(ActivityDetailRules.tipoLegible(custom: "Diseño, CAD y memoria técnica", ticketType: "OTRO"), "Diseño, CAD y memoria técnica")
+        XCTAssertNil(ActivityDetailRules.tipoLegible(custom: "", ticketType: " "))
+    }
 }
