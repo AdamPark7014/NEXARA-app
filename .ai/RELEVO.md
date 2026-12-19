@@ -3822,3 +3822,22 @@ que puedas tokens».
 - Sin migraciones. **Sin desplegar**: espera OK de Adam (respaldo antes). PDF de muestra con datos inventados:
   `C:\dev\datos\proyectos-claude\nexara\nexi\muestra-informe-ipade.pdf`.
 - Paridad: API hecho · Web hecho · Android hecho · iOS hecho (sin compilar localmente).
+
+## 19-12-2026 16:10 México — claude-code — Nexi en producción, informe contado como relato
+
+Adam: «hazlo más amigable más humanizado menos como listado de AN más como hicimos instalación de 17 cámaras y 300 metros
+de tubería en los últimos 30 días» y «perfecciónalo aún más y súbelo a producción».
+
+- c9436750c: el informe se lee como relato («En los últimos 30 días en IPADE instalamos 17 cámaras… y tendimos 300 metros de
+  tubería»): apartados En pocas palabras / Lo que hicimos / Lo que sigue / Quién lo hizo; folios solo al final. Suma
+  `actividad_equipos` (metros de `valores[].metros` en cableado), salidas de almacén (`StockMovement` DISPATCH con
+  `activityId`) y fotos de evidencia de las actividades hechas (terminadas + en revisión). Tipos con `tipoPorClave`.
+- a037d29a6: probado contra producción (solo lectura, script en el contenedor y borrado): el tema salía «ipade en los» por
+  «en los últimos 90 días» → corregido `limpiarTema`; «días» con acento; fotos de evidencia en el relato.
+- 9e1779fe0: títulos en MAYÚSCULAS a oración (`sinGritos`), «y todos ya pasaron su fecha límite».
+- Dato real 19-12: en producción `actividad_equipos` y salidas con actividad están en 0 (nadie captura aún), así que hoy el
+  relato de IPADE habla de 57 trabajos y 208 fotos; los equipos y metros aparecerán solos en cuanto se capturen.
+- DESPLEGADO con respaldo: web+API c9436750c (`nexara-20261219-1525-antes-c9436750c.dump`), API a037d29a6 (`…-1548-antes-a037d29a6.dump`),
+  API 9e1779fe0 (`…-1559-antes-9e1779fe0.dump`); `/api/health/live` → 9e1779fe. Ojo: un despliegue mío chocó con `esperar-db1a.sh` de otro hilo; lo paré a tiempo
+  (estaba en pg_dump) y lo puse en cola con el patrón `ocupado` (los guiones en cola se llaman `cola-*.sh` para no esperarse a sí mismos).
+- Paridad: API hecho · Web hecho · Android e iOS hecho (la tarjeta del PDF ya estaba; el texto viene de la API).
