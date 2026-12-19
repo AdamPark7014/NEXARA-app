@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 08:00 México / 14:00 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Inicio, Proyectos y Vehículos: 8ef8a2ecf en main SIN desplegar (sube con el siguiente despliegue con respaldo).**
+  - Inicio: `fraseDelDia` ya no dice «Todo va en orden» con vanTarde/enRiesgo; cada cifra es enlace (operativo a `/erp/pizarra?vista=equipo&de=TAREA|TRASLADO` y `&ver=tarde`, el resto a su cuadro; pizarra lee `?ver=tarde`); h1 a `--ui-text-title`; sin mayúsculas sostenidas; esqueleto de cifras (CLS); atajos con `overflow-wrap`; cifra táctil de 44 px.
+  - Proyectos teléfono: la tarjeta ocultaba celdas por `nth-child` y, sin la columna Cliente, salía Margen y se ocultaba Avance; ahora por `data-label`. Selects uno por renglón; sin «+ Proyecto» por cliente en teléfono; `.sigue` 17rem.
+  - Vehículos: prestado/atrasado con «Ver préstamo» (la devolución con fotos es de la app). Clientes: quitar buscador vacío daba CLS 0.12, se dejó igual.
+  - Capataz r26 18 → r28 15 (quedan: ERR_SSL a https://localhost solo local, escala de letra del Inicio, 4 ceros del padrón vacío de Clientes, 14 controles en Proyectos teléfono).
+  - Web hecho (sin desplegar); API no aplica; Android/iOS: no aplica (pantallas propias de la web).
 - **19-12 07:45 México / 13:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…», auditoría ronda 2) — Rango en evidencias, incidencias de RH, geocerca, cliente por tipo y escritorio sin GPS. DESPLEGADO API+web 5922ab0ae (respaldo nexara-20261219-0725-antes-5922ab0ae.dump; incluye 496bd02cb del capataz); web fd60fed65 en cola con respaldo.**
   - Adam (reenviado): «hazle un deep research… revisa huecos… pon mucha atención al tema de actividades… el formulario no está nada bien hecho».
   - aea4f6868: `reglaDeRevision` recibe `rangos`; el responsable solo revisa evidencia de alguien de su `ROLE_TIER` o menor (`rangosDe`).
