@@ -54,14 +54,17 @@ export function RejillaOpciones({
   children,
   min = 150,
   ariaLabel,
+  ayudaLegible = false,
 }: {
   children: ReactNode;
   /** Ancho mínimo de cada tarjeta, en px (150 tipos · 220 encargos). */
   min?: 150 | 220;
   ariaLabel?: string;
+  /** La ayuda de cada tarjeta en letra de cuerpo (cuando explica qué incluye, como en Área y Tipo). */
+  ayudaLegible?: boolean;
 }) {
   return (
-    <div className={o.rejilla} data-min={min} role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
+    <div className={o.rejilla} data-min={min} data-ayuda={ayudaLegible ? "cuerpo" : undefined} role={ariaLabel ? "group" : undefined} aria-label={ariaLabel}>
       {children}
     </div>
   );

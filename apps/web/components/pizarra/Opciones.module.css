@@ -69,6 +69,11 @@
   color: var(--ui-fg-2);
 }
 
+.rejilla[data-ayuda="cuerpo"] .ayuda {
+  font-size: var(--ui-fs-body);
+  line-height: 1.45;
+}
+
 .marca {
   position: absolute;
   top: var(--ui-s2);

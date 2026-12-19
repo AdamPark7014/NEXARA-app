@@ -183,6 +183,8 @@ export default function AsignarActividadPage() {
   const [kind, setKind] = useState<ActivityKind | null>(null);
   /** Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la rejilla de tipos de antes. */
   const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  // Hasta que el catálogo conteste no se pinta ninguna rejilla: así la vieja no aparece y luego brinca a Área → Tipo.
+  const [catalogoListo, setCatalogoListo] = useState(false);
   const [area, setArea] = useState<AreaClave | null>(null);
   const [tipo, setTipo] = useState<TipoActividad | null>(null);
   const [charge, setCharge] = useState<AssignmentCharge | null>(null);
@@ -601,7 +603,8 @@ export default function AsignarActividadPage() {
             ) : null}
             {conTipos ? (
               <div className={a.areaTipo}>
-                <RejillaOpciones ariaLabel="Área">
+                <div className={a.areas}>
+                <RejillaOpciones ariaLabel="Área" min={220} ayudaLegible>
                   {permitidos.areas.map((x) => (
                     <OpcionTarjeta
                       key={x.clave}
@@ -616,10 +619,11 @@ export default function AsignarActividadPage() {
                     />
                   ))}
                 </RejillaOpciones>
+                </div>
                 {area ? (
                   <div role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
                     <p className={a.areaTipoTitulo}>¿Qué tipo?</p>
-                    <RejillaOpciones ariaLabel="Tipo">
+                    <RejillaOpciones ariaLabel="Tipo" min={220} ayudaLegible>
                       {tiposDelArea.map((t) => (
                         <OpcionTarjeta
                           key={t.clave}

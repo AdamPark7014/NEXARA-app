@@ -16,32 +16,39 @@
   color: var(--ui-text-muted, inherit);
   font-weight: 400;
 }
-.tablaWrap {
-  overflow-x: auto;
+.unidades {
+  display: grid;
+  gap: 12px;
 }
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--ui-text-sm, 0.875rem);
+.unidad {
+  margin: 0;
+  min-width: 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--ui-border, rgba(0, 0, 0, 0.1));
+  border-radius: 12px;
 }
-.tabla th,
-.tabla td {
-  text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--ui-border, rgba(0, 0, 0, 0.1));
-  vertical-align: middle;
-}
-.tabla thead th {
+.unidadNombre {
+  padding: 0 4px;
+  font-size: var(--ui-fs-body, 0.875rem);
   font-weight: 600;
-  color: var(--ui-text-muted, inherit);
-  white-space: nowrap;
 }
-.tabla tbody th {
-  font-weight: 500;
-  white-space: nowrap;
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
 }
-.tabla td {
-  min-width: 120px;
+.campo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.etiqueta {
+  font-size: var(--ui-fs-body, 0.875rem);
+  color: var(--ui-fg-2, inherit);
+}
+.valor {
+  font-size: var(--ui-fs-body, 0.875rem);
+  overflow-wrap: anywhere;
 }
 .acciones {
   display: flex;

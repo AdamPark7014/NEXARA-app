@@ -70,46 +70,35 @@ export default function DatosDeEquipos({ activityId, puedeLlenar }: { activityId
               <h3 className={s.titulo}>
                 {e.nombre} <span>× {e.cantidad}</span>
               </h3>
-              <div className={s.tablaWrap}>
-                <table className={s.tabla}>
-                  <thead>
-                    <tr>
-                      <th scope="col">Unidad</th>
+              <div className={s.unidades}>
+                {filas.map((f, i) => (
+                  <fieldset key={i} className={s.unidad}>
+                    <legend className={s.unidadNombre}>{nombres[i]}</legend>
+                    <div className={s.campos}>
                       {e.campos.map((c) => (
-                        <th key={c.clave} scope="col">
-                          {c.etiqueta}
-                        </th>
+                        <label key={c.clave} className={s.campo}>
+                          <span className={s.etiqueta}>{c.etiqueta}</span>
+                          {puedeLlenar ? (
+                            <Input
+                              aria-label={`${c.etiqueta} de ${nombres[i]}`}
+                              inputMode={c.tipo === "numero" ? "decimal" : undefined}
+                              value={f[c.clave] ?? ""}
+                              maxLength={200}
+                              onChange={(ev) =>
+                                setBorrador((b) => ({
+                                  ...b,
+                                  [e.id]: filas.map((x, j) => (j === i ? { ...x, [c.clave]: ev.target.value } : x)),
+                                }))
+                              }
+                            />
+                          ) : (
+                            <span className={s.valor}>{f[c.clave] || "Sin dato"}</span>
+                          )}
+                        </label>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filas.map((f, i) => (
-                      <tr key={i}>
-                        <th scope="row">{nombres[i]}</th>
-                        {e.campos.map((c) => (
-                          <td key={c.clave}>
-                            {puedeLlenar ? (
-                              <Input
-                                aria-label={`${c.etiqueta} de ${nombres[i]}`}
-                                inputMode={c.tipo === "numero" ? "decimal" : undefined}
-                                value={f[c.clave] ?? ""}
-                                maxLength={200}
-                                onChange={(ev) =>
-                                  setBorrador((b) => ({
-                                    ...b,
-                                    [e.id]: filas.map((x, j) => (j === i ? { ...x, [c.clave]: ev.target.value } : x)),
-                                  }))
-                                }
-                              />
-                            ) : (
-                              <span>{f[c.clave] || "—"}</span>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </div>
+                  </fieldset>
+                ))}
               </div>
               {puedeLlenar ? (
                 <div className={s.acciones}>
