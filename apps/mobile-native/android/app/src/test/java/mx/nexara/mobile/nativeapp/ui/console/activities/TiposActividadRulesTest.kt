@@ -34,4 +34,10 @@ class TiposActividadRulesTest {
         assertEquals("Compra: ", f.titulo)
         assertEquals("operativo.compra", f.tipoClave)
     }
+
+    @Test
+    fun dicenQueVaAPedir() {
+        assertEquals("Te va a pedir: proyecto · día y hora", TiposActividadRules.pideTexto(catalogo.tipos[0]))
+        assertEquals(null, TiposActividadRules.pideTexto(catalogo.tipos[1]))
+    }
 }

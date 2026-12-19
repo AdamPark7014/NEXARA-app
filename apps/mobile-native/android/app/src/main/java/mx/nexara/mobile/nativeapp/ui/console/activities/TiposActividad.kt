@@ -57,4 +57,16 @@ object TiposActividadRules {
         if (tipo == null) base else base.copy(titulo = tipo.titulo ?: base.titulo, tipoClave = tipo.clave)
 
     fun cierreTexto(tipo: TipoActividadDto): String = "Se da por terminada con: ${tipo.cierre.lowercase()}."
+
+    /** Lo que el formulario va a pedir después, para que quien asigna sepa qué sigue. null = nada especial. */
+    fun pideTexto(tipo: TipoActividadDto): String? = tipo.pide.mapNotNull { PIDE[it] }.distinct()
+        .takeIf { it.isNotEmpty() }?.joinToString(" · ", prefix = "Te va a pedir: ")
+
+    private val PIDE = mapOf(
+        "proyecto" to "proyecto",
+        "clienteServicio" to "cliente de servicio",
+        "clienteFinal" to "cliente final",
+        "horario" to "día y hora",
+        "equipos" to "equipos",
+    )
 }

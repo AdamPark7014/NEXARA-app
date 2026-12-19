@@ -154,7 +154,10 @@ struct CoreActivityFormView: View {
         selfAssign || (responsableId > 0 && responsableId == session.currentUser.flatMap { Int($0.id) })
     }
 
-    private var needsClientPicker: Bool { kind == .servicio || kind == .comercial }
+    /// Área Operativo = interno, sin cliente (Adam, 18-12-2026), igual que la web.
+    private var needsClientPicker: Bool {
+        !(tipoModelo?.clave.hasPrefix("operativo.") ?? false) && (kind == .servicio || kind == .comercial)
+    }
     private var filtersProjectsBySector: Bool { kind == .proyecto || kind == .obra }
     private var tipoTicketType: String? { tipoModelo?.ticketType ?? kind.ticketType }
     private var tipoTicketCustom: String? { tipoModelo != nil ? tipoModelo?.ticketTypeCustom : kind.ticketTypeCustom }
@@ -606,12 +609,15 @@ struct CoreActivityFormView: View {
             }
 
             Section {
-                TextField("Indicaciones generales (para todo el equipo)", text: $indicaciones, axis: .vertical)
+                TextField(
+                    autoasignacion ? "Notas: lo que no quieres olvidar (acceso, material, contacto…)" : "Indicaciones generales (para todo el equipo)",
+                    text: $indicaciones, axis: .vertical
+                )
                     .lineLimit(2...6)
                     .onChange(of: indicaciones) { _, _ in refrescarComplejidad() }
-                Stepper("Fotos de evidencia por persona: \(fotos)", value: $fotos, in: 2...8)
+                Stepper(autoasignacion ? "Fotos de evidencia: \(fotos)" : "Fotos de evidencia por persona: \(fotos)", value: $fotos, in: 2...8)
             } footer: {
-                Text("Cada persona que la ejecute sube entre 2 y 8 fotos.")
+                Text(autoasignacion ? "Subes entre 2 y 8 fotos al terminar." : "Cada persona que la ejecute sube entre 2 y 8 fotos.")
             }
 
             if let error {
@@ -1481,7 +1487,7 @@ struct CoreSelfAssignSheet: View {
                             } header: {
                                 Text("¿Qué tipo?")
                             } footer: {
-                                if let tipo { Text(tipo.cierreTexto) }
+                                if let tipo { Text(tipo.resumenTexto).foregroundStyle(NxColors.successText) }
                             }
                         }
                     } else {
@@ -1497,7 +1503,7 @@ struct CoreSelfAssignSheet: View {
                             charge: .ejecucion,
                             responsableId: myId,
                             selfAssign: true,
-                            submitLabel: "Crear actividad",
+                            submitLabel: "Crear mi actividad",
                             onCreated: { id in
                                 onCreated(id)
                                 dismiss()

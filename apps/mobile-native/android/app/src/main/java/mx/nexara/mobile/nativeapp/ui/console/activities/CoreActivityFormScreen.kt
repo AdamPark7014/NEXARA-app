@@ -743,7 +743,8 @@ internal fun ActivityFormPanel(
     }
 
     val isTarea = meta.id == k.TAREA
-    val needsClientPicker = meta.id == k.SERVICIO || meta.id == k.COMERCIAL
+    // Área Operativo = interno, sin cliente (Adam, 18-12-2026), igual que la web.
+    val needsClientPicker = !form.tipoClave.startsWith("operativo.") && (meta.id == k.SERVICIO || meta.id == k.COMERCIAL)
     val filtersProjectsBySector = meta.id == k.PROYECTO || meta.id == k.OBRA
     val tareaTipo = k.tareaTipo(form)
     val activeProjects = projects.filter { it.status != "COMPLETED" && it.status != "CANCELLED" }.let { active ->
@@ -1182,14 +1183,15 @@ internal fun ActivityFormPanel(
         OutlinedTextField(
             value = form.indicaciones,
             onValueChange = { form = form.copy(indicaciones = it) },
-            label = { Text("Indicaciones generales (para todo el equipo)") },
+            label = { Text(if (autoasignacion) "Notas (opcional)" else "Indicaciones generales (para todo el equipo)") },
+            placeholder = { Text(if (autoasignacion) "Lo que no quieres olvidar: acceso, material, contacto…" else "Qué deben saber todos los que la hagan: acceso, material, contacto…") },
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
         Gap()
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                "Fotos de evidencia por persona (2–8)",
+                if (autoasignacion) "Fotos de evidencia (2–8)" else "Fotos de evidencia por persona (2–8)",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Muted,
@@ -1209,7 +1211,7 @@ internal fun ActivityFormPanel(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             NxSecondaryButton(text = "Cancelar", onClick = onCancel, modifier = Modifier.weight(1f))
             NxPrimaryButton(
-                text = if (saving) "Guardando…" else "Asignar actividad",
+                text = if (saving) "Guardando…" else if (autoasignacion) "Crear mi actividad" else "Asignar actividad",
                 onClick = { submit() },
                 enabled = !saving && !done,
                 modifier = Modifier.weight(1f),
@@ -1330,7 +1332,21 @@ private fun AreaTipoGrid(
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            tipo?.let { Text(TiposActividadRules.cierreTexto(it), fontSize = 13.sp, color = NxColors.Fg2) }
+            tipo?.let { t ->
+                // Con qué se cierra y qué va a pedir el formulario: el siguiente paso claro (maqueta 18-12-2026).
+                NxCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = NxColors.SuccessSoft,
+                    borderColor = NxColors.SuccessSoft,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                ) {
+                    Text(TiposActividadRules.cierreTexto(t), fontSize = 13.sp, color = NxColors.SuccessText, lineHeight = 18.sp)
+                    TiposActividadRules.pideTexto(t)?.let {
+                        Spacer(Modifier.height(4.dp))
+                        Text(it, fontSize = 13.sp, color = NxColors.Fg2, lineHeight = 18.sp)
+                    }
+                }
+            }
         }
     }
 }

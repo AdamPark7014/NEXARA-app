@@ -110,6 +110,8 @@ extension DemoStore {
     ) -> DemoReply {
         let head = parts.first ?? ""
         let isGet = method == "GET"
+        // Catálogos de «Asignar actividad» (`DemoFixtures+TiposActividad`): Área → Tipo y equipos.
+        if let data = routeTiposYEquipos(method: method, parts: parts, query: query) { return DemoReply(status: 200, data: data) }
         // Inicio de dirección v2 (`DemoFixtures+InicioDirector`): dinero, y con `NEXARA_DEMO_CEO=1` las firmas y el tablero.
         if let director = routeInicioDirector(method: method, parts: parts, json: json) { return reply(director.payload, status: director.status) }
         // «Cuando no esté» y «Tus aprobaciones» del Perfil (`DemoFixtures+Delegaciones`): delegar y lo decidido por semana.

@@ -182,7 +182,7 @@ struct CoreAssignActivityView: View {
                     } header: {
                         Text("¿Qué tipo?")
                     } footer: {
-                        if let tipo { Text(tipo.cierreTexto) }
+                        if let tipo { Text(tipo.resumenTexto).foregroundStyle(NxColors.successText) }
                     }
                 }
             } else {

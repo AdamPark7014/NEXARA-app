@@ -1040,6 +1040,67 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar(nombre)
     }
 
+    /// «Asignar actividad» con el formulario normal (18-12-2026): persona → Área → Tipo → equipos → equipo extra
+    /// con la carga de hoy. 160-166. Se llega por «Asignar con el formulario normal» de la hoja sin IA.
+    func testAsignarActividadPorAreaYTipo() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
+        app.launchEnvironment["NEXARA_DEMO_ASISTENTE"] = "sinia"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-asignar-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2)
+        guard tocarSiExiste([
+            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
+        ], timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-sin-boton")
+            XCTFail("No está el botón «Asignar» en el Inicio de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2.5)
+        guard tocarSiExiste([
+            app.descendants(matching: .any).matching(identifier: "asistente-formulario-normal").firstMatch,
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "formulario normal")).firstMatch
+        ], timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-sin-formulario-normal")
+            XCTFail("No está «Asignar con el formulario normal»")
+            return
+        }
+        numero = 159
+        capturar("asignar-persona")
+        guard tocarSiExiste([app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Diego")).firstMatch], timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-sin-persona")
+            XCTFail("No sale Diego en «¿A quién se la asignas?»")
+            return
+        }
+        Thread.sleep(forTimeInterval: 3)
+        capturar("asignar-area")
+        guard tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Proyectos")).firstMatch], timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-sin-area")
+            XCTFail("No sale el área Proyectos")
+            return
+        }
+        capturar("asignar-tipo")
+        guard tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Instalación")).firstMatch], timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-sin-tipo")
+            XCTFail("No sale el tipo Instalación")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        capturar("asignar-tipo-elegido")
+        for nombre in ["asignar-equipo-extra", "asignar-equipos", "asignar-datos"] {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            capturar(nombre)
+        }
+    }
+
     /// Inicio de dirección: toca la primera aprobación y captura su hoja (monto, quién lo pide, Aprobar y Rechazar).
     func testAprobacionDeDireccion() throws {
         app.terminate()

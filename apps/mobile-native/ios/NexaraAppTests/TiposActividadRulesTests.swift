@@ -26,5 +26,6 @@ final class TiposActividadRulesTests: XCTestCase {
         XCTAssertTrue(t.pideHorario)
         XCTAssertEqual(t.kind, .obra)
         XCTAssertEqual(t.cierreTexto, "Se da por terminada con: fotos antes y después.")
+        XCTAssertEqual(t.pideTexto, "Te va a pedir: proyecto · día y hora")
     }
 }

@@ -26,6 +26,18 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
     var pideProyecto: Bool { pide.contains("proyecto") }
     var pideHorario: Bool { pide.contains("horario") }
     var cierreTexto: String { "Se da por terminada con: \(cierre.lowercased())." }
+    /// Lo que el formulario va a pedir después (Android `pideTexto`); nil = nada especial.
+    var pideTexto: String? {
+        let nombres: [String: String] = [
+            "proyecto": "proyecto", "clienteServicio": "cliente de servicio", "clienteFinal": "cliente final",
+            "horario": "día y hora", "equipos": "equipos",
+        ]
+        var vistos: [String] = []
+        for p in pide { if let n = nombres[p], !vistos.contains(n) { vistos.append(n) } }
+        return vistos.isEmpty ? nil : "Te va a pedir: " + vistos.joined(separator: " · ")
+    }
+    /// Con qué se cierra y qué pide, en un solo pie.
+    var resumenTexto: String { [cierreTexto, pideTexto].compactMap { $0 }.joined(separator: "\n") }
 }
 
 struct CatalogoTipos: Decodable {
