@@ -207,7 +207,12 @@ interface EvidenceFlowData {
   deEscritorio?: boolean;
   /** Archivos ya adjuntos a la actividad. */
   archivos?: number;
+  /** Campos del paso «Formulario» según el tipo de actividad (los manda la API). */
+  formulario?: CampoFormularioTipo[];
 }
+
+/** Un campo del formulario del tipo (`apps/api/src/activities/formulario-por-tipo.ts`). */
+export type CampoFormularioTipo = { clave: string; etiqueta: string; obligatorio: boolean; ejemplo?: string; largo?: boolean };
 
 type AvanceAnterior = {
   userId: number;
@@ -556,6 +561,7 @@ const ActivityEvidenceFlow = () => {
           avancesAnteriores: Array.isArray(data.avancesAnteriores) ? data.avancesAnteriores : [],
           allowAttach: data.allowAttach === true,
           deEscritorio: data.deEscritorio === true,
+          formulario: Array.isArray(data.formulario) ? data.formulario : undefined,
           archivos: Number(data.archivos) || 0,
         });
         // Sin la ubicación de las fotos ya guardadas, el envío final mandaría `null` por cada foto
@@ -1946,7 +1952,7 @@ const ActivityEvidenceFlow = () => {
         const campos =
           ev?.serviceSheetData && typeof ev.serviceSheetData === 'object'
             ? Object.entries(ev.serviceSheetData as Record<string, unknown>).filter(
-                ([, v]) => typeof v === 'string' && v.trim() && !String(v).startsWith('data:'),
+                ([k, v]) => !k.startsWith('_') && typeof v === 'string' && v.trim() && !String(v).startsWith('data:'),
               )
             : [];
         return (
@@ -1981,7 +1987,9 @@ const ActivityEvidenceFlow = () => {
                 {campos.slice(0, 12).map(([k, v]) => (
                   <React.Fragment key={k}>
                     <dt>
-                      {digitalFormLabels(flowData.coreKind).find((f) => f.key === k)?.label ?? k}
+                      {flowData.formulario?.find((f) => f.clave === k)?.etiqueta ??
+                        digitalFormLabels(flowData.coreKind).find((f) => f.key === k)?.label ??
+                        k}
                     </dt>
                     <dd>{String(v)}</dd>
                   </React.Fragment>
@@ -2837,6 +2845,7 @@ const ActivityEvidenceFlow = () => {
           </p>
           <DigitalEvidenceForm
             coreKind={flowData.coreKind}
+            campos={flowData.formulario}
             onSubmit={handleServiceSheetFormSubmit}
             loading={loading}
             initialData={flowData.serviceSheetData}
@@ -2995,8 +3004,9 @@ const ProgressStep = ({
 const buildInitialDigitalForm = (
   coreKind?: string | null,
   initialData?: Record<string, unknown> | null,
+  campos?: CampoFormularioTipo[],
 ): DigitalFormFields => {
-  const base = emptyDigitalForm(coreKind);
+  const base = campos?.length ? Object.fromEntries(campos.map((c) => [c.clave, ''])) : emptyDigitalForm(coreKind);
   if (!initialData || typeof initialData !== 'object' || Array.isArray(initialData)) {
     return base;
   }
@@ -3011,18 +3021,24 @@ const buildInitialDigitalForm = (
 
 export const DigitalEvidenceForm = ({
   coreKind,
+  campos,
   onSubmit,
   loading,
   initialData,
 }: {
   coreKind?: string | null;
+  /** Formulario del tipo de actividad; sin él, el de antes por clase. */
+  campos?: CampoFormularioTipo[];
   onSubmit: (data: DigitalFormFields) => void;
   loading: boolean;
   initialData?: Record<string, unknown> | null;
 }) => {
-  const fields = digitalFormLabels(coreKind);
+  const porTipo = Boolean(campos?.length);
+  const fields: { key: string; label: string; required: boolean; ejemplo?: string; largo?: boolean }[] = porTipo
+    ? campos!.map((c) => ({ key: c.clave, label: c.etiqueta, required: c.obligatorio, ejemplo: c.ejemplo, largo: c.largo }))
+    : digitalFormLabels(coreKind).map((f) => ({ ...f, required: true }));
   const [data, setData] = useState<DigitalFormFields>(() =>
-    buildInitialDigitalForm(coreKind, initialData),
+    buildInitialDigitalForm(coreKind, initialData, campos),
   );
 
   // Se compara por contenido, no por identidad: cada relectura (volver a la pestaña, aviso en
@@ -3030,35 +3046,43 @@ export const DigitalEvidenceForm = ({
   // borraba lo que la persona llevaba escrito.
   const guardado = claveDeFormulario(initialData);
   useEffect(() => {
-    setData(buildInitialDigitalForm(coreKind, initialData));
+    setData(buildInitialDigitalForm(coreKind, initialData, campos));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coreKind, guardado]);
+  }, [coreKind, guardado, porTipo]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(data);
+    // `_formulario: 'tipo'`: la API exige los obligatorios del tipo solo a quien pinta este formulario.
+    // `_etiquetas`: quien revisa ve «Puntos y medidas», no la llave.
+    onSubmit(
+      porTipo
+        ? ({ ...data, _formulario: 'tipo', _etiquetas: Object.fromEntries(fields.map((f) => [f.key, f.label])) } as unknown as DigitalFormFields)
+        : data,
+    );
   };
 
   return (
     <form onSubmit={handleSubmit} className={styles.serviceForm}>
-      {fields.map(({ key, label }) => {
-        const multiline = /que|observ|hiciste|hizo/i.test(key) || /observ/i.test(label);
+      {fields.map(({ key, label, required, ejemplo, largo }) => {
+        const multiline = porTipo ? Boolean(largo) : /que|observ|hiciste|hizo/i.test(key) || /observ/i.test(label);
         return (
-          <Field key={key} label={label} required>
+          <Field key={key} label={label} required={required}>
             {multiline ? (
               <Textarea
                 rows={4}
                 value={data[key] || ''}
+                placeholder={ejemplo}
                 onChange={(e) => setData((prev) => ({ ...prev, [key]: e.target.value }))}
-                required
+                required={required}
                 disabled={loading}
               />
             ) : (
               <Input
                 type="text"
                 value={data[key] || ''}
+                placeholder={ejemplo}
                 onChange={(e) => setData((prev) => ({ ...prev, [key]: e.target.value }))}
-                required
+                required={required}
                 disabled={loading}
               />
             )}

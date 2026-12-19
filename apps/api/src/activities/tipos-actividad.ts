@@ -1,3 +1,4 @@
+import { formularioDeTipo, type CampoFormulario } from './formulario-por-tipo.js';
 /**
  * Modelo único de actividades (Adam, 18-12-2026): toda actividad es Área → Tipo → Equipos.
  * «Estandarizar un modelo de actividades… contemplando los 4 parámetros que tenemos y sus subdivisiones como
@@ -35,6 +36,8 @@ export type TipoActividad = {
    * solo fotos»). En escritorio la evidencia puede ser un archivo (PDF, Excel, Word) o una foto.
    */
   lugar: LugarTipo;
+  /** Campos del paso «Formulario» de la evidencia (`formulario-por-tipo.ts`). */
+  formulario: CampoFormulario[];
 };
 
 export type LugarTipo = 'escritorio' | 'campo';
@@ -63,7 +66,11 @@ const DE_ESCRITORIO = new Set([
   'comercial.cotizacion', 'comercial.seguimiento',
   'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion', 'operativo.soporte',
 ]);
-const t = (x: Omit<TipoActividad, 'lugar'>): TipoActividad => ({ ...x, lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo' });
+const t = (x: Omit<TipoActividad, 'lugar' | 'formulario'>): TipoActividad => ({
+  ...x,
+  lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo',
+  formulario: formularioDeTipo(x.clave),
+});
 
 export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   // Proyectos

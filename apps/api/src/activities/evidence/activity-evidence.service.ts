@@ -62,7 +62,8 @@ import fs from 'fs';
 import path from 'path';
 import { parseWorkDate, parseWorkDateEnd, workDayStart } from '../../common/time/workday.js';
 
-import { esDeEscritorio } from '../tipos-actividad.js';
+import { esDeEscritorio, tipoDeActividad } from '../tipos-actividad.js';
+import { faltantesDelFormulario } from '../formulario-por-tipo.js';
 
 /** Lo que hace falta para saber si una actividad es de escritorio o de campo. */
 const CAMPOS_LUGAR = {
@@ -1172,6 +1173,11 @@ export class ActivityEvidenceService {
       return hecha;
     }
 
+    const faltan = faltantesDelFormulario(tipoDeActividad(activity).clave, data);
+    if (faltan.length) {
+      throw new BadRequestException(`Falta llenar: ${faltan.join(', ')}.`);
+    }
+
     const updated = await this.prisma.activityEvidence.update({
       where: { id: evidence.id },
       data: {
@@ -1357,6 +1363,9 @@ export class ActivityEvidenceService {
       allowAttachUntil: ventanaAdjuntar.hasta ? ventanaAdjuntar.hasta.toISOString() : null,
       // De escritorio: la evidencia puede ser un archivo; en campo, solo fotos (Adam, 18-12-2026).
       deEscritorio: esDeEscritorio(evidence.activity),
+      // Campos del paso «Formulario» según el tipo (auditoría 19-12); web y apps los pintan tal cual.
+      formulario: tipoDeActividad(evidence.activity).formulario,
+      tipoClave: tipoDeActividad(evidence.activity).clave,
       archivos: await this.archivosDeActividad(activityId, evidence.activity.companyId),
     };
   }

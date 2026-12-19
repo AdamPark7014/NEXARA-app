@@ -458,8 +458,13 @@ export function Visor({
 function Formulario({ data, coreKind }: { data: unknown; coreKind: string | null }) {
   const obj = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
   if (!obj) return null;
-  const etiquetas = digitalFormLabels(coreKind);
-  const conocidas = new Set(etiquetas.map((l) => l.key));
+  // Formulario del tipo (19-12): trae sus etiquetas en `_etiquetas`; las llaves con «_» no se enseñan.
+  const propias =
+    obj._etiquetas && typeof obj._etiquetas === "object" && !Array.isArray(obj._etiquetas)
+      ? Object.entries(obj._etiquetas as Record<string, unknown>).map(([key, label]) => ({ key, label: String(label) }))
+      : null;
+  const etiquetas = propias ?? digitalFormLabels(coreKind);
+  const conocidas = new Set([...etiquetas.map((l) => l.key), ...Object.keys(obj).filter((k) => k.startsWith("_"))]);
   const campos = etiquetas
     .map((l) => ({ label: l.label, value: String(obj[l.key] ?? "").trim(), imageUrl: undefined as string | undefined }))
     .filter((c) => c.value);

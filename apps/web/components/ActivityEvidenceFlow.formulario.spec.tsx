@@ -61,3 +61,24 @@ describe("formulario de evidencia: una relectura no borra lo que se está escrib
     expect(claveDeFormulario(undefined)).toBe("");
   });
 });
+
+describe("formulario de evidencia según el tipo de actividad (19-12)", () => {
+  const campos = [
+    { clave: "proveedor", etiqueta: "Proveedor", obligatorio: true },
+    { clave: "monto", etiqueta: "Monto", obligatorio: false, ejemplo: "$0.00" },
+  ];
+
+  it("pinta los campos del tipo y manda la marca y las etiquetas", async () => {
+    const onSubmit = vi.fn();
+    render(<DigitalEvidenceForm coreKind="tarea" campos={campos} onSubmit={onSubmit} loading={false} />);
+    expect(screen.getByText("Proveedor")).toBeTruthy();
+    expect(screen.getByPlaceholderText("$0.00")).toBeTruthy();
+    expect(screen.queryByText("Qué hiciste")).toBeNull();
+    const [proveedor] = screen.getAllByRole("textbox");
+    await userEvent.type(proveedor, "CT");
+    await userEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ proveedor: "CT", _formulario: "tipo", _etiquetas: { proveedor: "Proveedor", monto: "Monto" } }),
+    );
+  });
+});

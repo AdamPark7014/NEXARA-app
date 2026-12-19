@@ -444,11 +444,16 @@ export default function PizarraPersonaPage() {
             const open = Boolean(ev) && expandedId === h.id;
             const est = estatusUi(h.estatus);
             const encargo = chargeLabel(h.assignmentCharge);
-            const labels = digitalFormLabels(h.coreKind);
             const formData =
               ev?.serviceSheetData && typeof ev.serviceSheetData === "object"
                 ? (ev.serviceSheetData as Record<string, string>)
                 : {};
+            // Formulario del tipo (19-12): sus etiquetas viajan en `_etiquetas`.
+            const propias = (formData as Record<string, unknown>)._etiquetas;
+            const labels =
+              propias && typeof propias === "object" && !Array.isArray(propias)
+                ? Object.entries(propias as Record<string, unknown>).map(([key, label]) => ({ key, label: String(label) }))
+                : digitalFormLabels(h.coreKind);
             const meta = [
               ev ? `Avance ${ev.progressPct}%` : null,
               h.minutosPlan != null ? `Plan ${formatMinutes(h.minutosPlan)}` : null,
