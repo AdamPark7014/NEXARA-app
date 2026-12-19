@@ -629,6 +629,7 @@ export class GestionViaticosService {
       monto,
       montoCapturado,
       tipo,
+      tipoLeido: leido?.tipo ? normalizarTipo(leido.tipo) : null,
       fechaTicket,
       viatico: { categoria: viatico.categoria, foraneo: viatico.foraneo, fechaSolicitud: viatico.fechaSolicitud ?? new Date() },
       otros,

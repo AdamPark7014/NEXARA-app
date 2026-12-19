@@ -79,6 +79,17 @@ describe('dudas del ticket contra el viático', () => {
     expect(dudasDelTicket({ ...base, tipo: 'GASOLINA' })).toEqual(['Es un ticket de gasolina y el viático es de comida.']);
     expect(dudasDelTicket({ ...base, viatico: { ...viatico, categoria: 'HOSPEDAJE' }, tipo: 'HOSPEDAJE' })).toEqual(['Hotel en un viático que no es foráneo.']);
   });
+  it('lo que la IA leyó manda sobre lo que se eligió al subirlo', () => {
+    const gas = { ...base, viatico: { ...viatico, categoria: 'COMBUSTIBLE' } };
+    // Eligió «gasolina» pero el ticket es de un restaurante.
+    expect(dudasDelTicket({ ...gas, tipo: 'GASOLINA', tipoLeido: 'COMIDA' })).toEqual([
+      'Es un ticket de comida y el viático es de gasolina.',
+      'Se marcó como gasolina y el ticket parece de comida.',
+    ]);
+    // La IA no reconoce el ticket como de ningún rubro: se avisa en un viático de gasolina.
+    expect(dudasDelTicket({ ...gas, tipo: 'GASOLINA', tipoLeido: 'OTRO' })).toEqual(['El ticket no parece de gasolina.']);
+    expect(dudasDelTicket({ ...gas, tipo: 'GASOLINA', tipoLeido: 'GASOLINA' })).toEqual([]);
+  });
   it('ticket repetido', () => {
     const otros = [{ monto: 589, fechaHora: new Date('2026-12-11T20:00:00Z'), estacionComercio: 'La Casa de Toño', folioTicket: 'A1', estado: 'PENDIENTE' }];
     expect(dudasDelTicket({ ...base, otros })).toEqual(['Parece repetido: ya hay un ticket igual en este viático.']);

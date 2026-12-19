@@ -144,6 +144,8 @@ export function dudasDelTicket(args: {
   /** El monto lo escribió la persona (no salió de la lectura). */
   montoCapturado: boolean;
   tipo: string;
+  /** El tipo que la IA leyó en el ticket (GASOLINA, CASETA, COMIDA…), normalizado; null si no hubo lectura. */
+  tipoLeido?: string | null;
   fechaTicket: string | null;
   viatico: { categoria?: string | null; foraneo?: boolean | null; fechaSolicitud: Date | string };
   otros: ReadonlyArray<{ monto: unknown; fechaHora: Date | string; estacionComercio?: string | null; folioTicket?: string | null; estado: string }>;
@@ -168,10 +170,19 @@ export function dudasDelTicket(args: {
   } else if (leido?.esTicket) {
     dudas.push('No se leyó la fecha del ticket.');
   }
+  // Adam, 18-12-2026: «si el viático dice gasolina, que el ticket tenga que ver con gasolina». Manda lo que la IA leyó
+  // en el ticket; lo que la persona eligió solo cuenta si la lectura no dijo nada.
   const categoria = String(viatico.categoria ?? '').toUpperCase();
   const admitidos = TIPOS_POR_CATEGORIA[categoria];
-  if (admitidos && args.tipo !== 'OTRO' && !admitidos.includes(args.tipo)) {
-    dudas.push(`Es un ticket de ${NOMBRE_TIPO[args.tipo] ?? args.tipo.toLowerCase()} y el viático es de ${NOMBRE_CATEGORIA[categoria] ?? categoria.toLowerCase()}.`);
+  const leidoTipo = args.tipoLeido && args.tipoLeido !== 'OTRO' ? args.tipoLeido : null;
+  const real = leidoTipo ?? args.tipo;
+  if (admitidos && real !== 'OTRO' && !admitidos.includes(real)) {
+    dudas.push(`Es un ticket de ${NOMBRE_TIPO[real] ?? real.toLowerCase()} y el viático es de ${NOMBRE_CATEGORIA[categoria] ?? categoria.toLowerCase()}.`);
+  } else if (admitidos && leido?.esTicket && !leidoTipo && args.tipoLeido === 'OTRO') {
+    dudas.push(`El ticket no parece de ${NOMBRE_CATEGORIA[categoria] ?? categoria.toLowerCase()}.`);
+  }
+  if (leidoTipo && args.tipo !== 'OTRO' && args.tipo !== leidoTipo) {
+    dudas.push(`Se marcó como ${NOMBRE_TIPO[args.tipo] ?? args.tipo.toLowerCase()} y el ticket parece de ${NOMBRE_TIPO[leidoTipo] ?? leidoTipo.toLowerCase()}.`);
   }
   if ((args.tipo === 'HOSPEDAJE' || args.tipo === 'CASETA') && viatico.foraneo === false) {
     dudas.push(`${args.tipo === 'HOSPEDAJE' ? 'Hotel' : 'Caseta'} en un viático que no es foráneo.`);
