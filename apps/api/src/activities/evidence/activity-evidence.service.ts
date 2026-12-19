@@ -1205,18 +1205,26 @@ export class ActivityEvidenceService {
 
     const punto = coordenadasDeFoto(latitude, longitude);
     if (!punto) {
-      throw new BadRequestException('La ubicación GPS es obligatoria para la foto de salida');
+      // Auditoría 19-12: el trabajo de escritorio (cotizar, documentar, dar seguimiento por teléfono) cierra sin GPS;
+      // en campo la ubicación sigue siendo obligatoria.
+      const act = await this.prisma.activity.findFirst({
+        where: { id: activityId },
+        select: { tipoClave: true, coreKind: true, ticketType: true, ticketTypeCustom: true, titulo: true, projectId: true, clientId: true, clienteFinalId: true },
+      });
+      if (!act || !esDeEscritorio(act)) {
+        throw new BadRequestException('La ubicación GPS es obligatoria para la foto de salida');
+      }
     }
     const urlFoto = urlDeFotoGuardable(photoUrl, 'salida');
     // Geocerca: según el tipo de actividad, la salida solo se registra dentro del radio de donde inició.
-    await this.geofence?.validarSalida(activityId, userId, punto.latitude, punto.longitude);
+    if (punto) await this.geofence?.validarSalida(activityId, userId, punto.latitude, punto.longitude);
 
     const updated = await this.prisma.activityEvidence.update({
       where: { id: evidence.id },
       data: {
         exitPhotoUrl: urlFoto,
-        exitLatitude: punto.latitude,
-        exitLongitude: punto.longitude,
+        exitLatitude: punto?.latitude ?? null,
+        exitLongitude: punto?.longitude ?? null,
         exitPhotoUploadedAt: new Date(),
         exitMockLocation: typeof mockLocation === 'boolean' ? mockLocation : null,
         status: 'COMPLETED',

@@ -899,7 +899,12 @@ const ActivityEvidenceFlow = () => {
     setLoading(true);
     setLiveError(null);
     try {
-      const geo = liveGeoRef.current ?? (await getGeolocation());
+      // De escritorio la salida no exige GPS (auditoría 19-12): si no hay ubicación, la foto sigue.
+      const geo =
+        liveGeoRef.current ??
+        (kind === 'exit' && deEscritorio
+          ? await getGeolocation().catch(() => ({ latitude: null as number | null, longitude: null as number | null }))
+          : await getGeolocation());
       setPendingPhoto({
         kind,
         dataUrl,
@@ -1590,15 +1595,16 @@ const ActivityEvidenceFlow = () => {
       // Misma ubicación que se mostró en la vista previa. La salida sigue exigiendo GPS.
       const { dataUrl: photoUrl } = photo;
       const punto = puntoDeFoto(photo.latitude, photo.longitude);
-      if (!punto) {
+      if (!punto && !deEscritorio) {
         setError(textos.cierre.sinGps);
         setLoading(false);
         return false;
       }
-      const { latitude, longitude } = punto;
+      const latitude = punto?.latitude ?? null;
+      const longitude = punto?.longitude ?? null;
 
       // Misma regla que la API: fuera del radio del punto de inicio no se envía.
-      const bloqueo = bloqueoPorZona(punto);
+      const bloqueo = punto ? bloqueoPorZona(punto) : null;
       if (bloqueo) {
         setZonaSalidaError(bloqueo);
         void geocerca.recargar();
