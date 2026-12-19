@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 08:45 México / 14:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Nadie aprueba lo suyo, tanda 4. DESPLEGADO API+web 183499254 (respaldo nexara-20261219-0826-antes-183499254.dump; incluye 40c26b977 Organigrama) y API 6d697884b (respaldo …0837-antes-6d697884b.dump).**
+  - e2cbf9df0 motor de aprobaciones: en `decide`, el aprobador directo o el respaldo de consola no aprueba lo que inició o de lo que es dueño (`involucradosEn` = startedById + `solicitantesDe`); solo dirección (`esDireccionDelFlujo`). Rechazar sí. 4 pruebas en `workflow.delegacion.spec.ts`.
+  - 76a757aed proyectos: `changeStatus` a ACTIVE/COMPLETED con `workflowInstance` SALES_PROJECT abierta (> $500 mil) → 400, salvo dirección.
+  - 183499254 servicios: `cambiarEstado('cerrar')` lo rechaza a quien atendió el ticket (`atiendeId`), salvo dirección.
+  - 6d697884b RH: medidas disciplinarias y cargos por pérdida: nadie las registra, mueve ni decide sobre sí mismo.
+  - Pendiente del informe: multas con `creadoPorId` (migración), estancias de Servicios por la puerta de viáticos, `puedeDecidir` por registro en web/apps, reportes por tipo, clientes y portal, SLA, permisos por correo fijos.
+  - Web no aplica (mensajes de la API); Android/iOS: no aplica (llegan los mismos mensajes).
 - **19-12 09:40 México / 15:40 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Resumen, Facturar, Multas y Nómina: 847a6f39e y 535693253 en main SIN desplegar (con 40c26b977).**
   - Resumen: `lineaDelEquipo` ya no dice «Lo demás va en orden: 0 de 12 van a tiempo»; `GrupoBandeja.importe` lleva el total de viáticos a `esperaDeGrupo` (antes «Sin importe» junto a «$950 pedidos»); «Ver todo» `nowrap`.
   - Facturar: «Timbrado de prueba: las facturas no son fiscales» en vez de «PAC MOCK». Multas: etiquetas `htmlFor`. `Field` ya no pone aria-required/invalid a un div.
