@@ -908,6 +908,10 @@ export class ServiciosService implements OnModuleInit {
     const t = await this.prisma.servicioTicket.findFirst({ where: { id, companyId: empresa } });
     if (!t) throw new NotFoundException('Ticket no encontrado');
     this.exigirAccion(t.estado as EstadoTicket, accion);
+    // Quien atendió el ticket lo deja «Resuelto»; cerrarlo es el visto bueno de otra persona (auditoría 19-12).
+    if (accion === 'cerrar' && t.atiendeId === user.id && !['ceo', 'super_admin'].includes(String((user as any).roleKey ?? ''))) {
+      throw new ForbiddenException('Tú atendiste este ticket: lo cierra otra persona de gestión.');
+    }
     const motivo = texto(body?.motivo, 400);
     if ((accion === 'cancelar' || accion === 'reabrir') && !motivo) throw new BadRequestException('Escribe el motivo.');
     const data: Prisma.ServicioTicketUpdateInput =
