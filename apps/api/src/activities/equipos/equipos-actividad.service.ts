@@ -114,8 +114,21 @@ export class EquiposActividadService {
   }
 
   /** Reemplaza la lista. Lo que ya se llenó en sitio se conserva si el equipo sigue (mismo nombre). */
-  async reemplazar(activityId: number, companyId: number | null | undefined, entrada: unknown) {
+  async reemplazar(activityId: number, companyId: number | null | undefined, entrada: unknown, soloPropiaDe: number | null = null) {
     const a = await this.actividad(activityId, companyId);
+    if (soloPropiaDe != null) {
+      const propia = await this.prisma.activity.findFirst({
+        where: { id: a.id, creadoPorId: soloPropiaDe, responsableId: soloPropiaDe },
+        select: { id: true },
+      });
+      const empezada = await this.prisma.activityEvidence.findFirst({
+        where: { activityId: a.id, entryPhotoUploadedAt: { not: null } },
+        select: { id: true },
+      });
+      if (!propia || empezada) {
+        throw new ForbiddenException('Los equipos los define quien asigna; tú solo en tu propia actividad antes de empezarla.');
+      }
+    }
     if (!Array.isArray(entrada)) throw new BadRequestException('Manda la lista de equipos.');
     if (entrada.length > MAX_EQUIPOS) throw new BadRequestException(`Máximo ${MAX_EQUIPOS} equipos por actividad.`);
     const items = (entrada as EquipoEntrada[])

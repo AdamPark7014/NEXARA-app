@@ -42,9 +42,17 @@ export class EquiposActividadController {
   }
 
   @Put()
-  @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
-  reemplazar(@Param('id', ParseIntPipe) id: number, @Body() body: { equipos?: unknown }, @CurrentCompanyId() companyId: number | null) {
-    return this.service.reemplazar(id, companyId, body?.equipos);
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW] })
+  reemplazar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { equipos?: unknown },
+    @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user?: { id?: number; permissions?: string[]; isSuperAdmin?: boolean },
+  ) {
+    // Quien asigna los define; quien se autoasigna una instalación, los de su propia actividad antes de empezarla
+    // (auditoría 19-12, F4).
+    const gestor = !user || user.isSuperAdmin || (user.permissions ?? []).includes(PERMISSIONS.ACTIVITIES_MANAGE);
+    return this.service.reemplazar(id, companyId, body?.equipos, gestor ? null : Number(user!.id));
   }
 
   @Patch(':filaId')

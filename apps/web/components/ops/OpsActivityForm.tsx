@@ -317,10 +317,12 @@ export default function OpsActivityForm({
   const [campos, setCampos] = useState<CampoBorrador[]>([]);
   /** Equipos de la actividad (modelo único, 18-12-2026): cada unidad suma un punto a documentar. */
   const [equipos, setEquipos] = useState<EquipoElegido[]>([]);
-  const conEquipos = pideEquipos && puedeDefinirCampos && equipos.length > 0;
+  // Equipos también al autoasignarse una instalación (auditoría 19-12, F4); los puntos de foto por equipo solo los
+  // arma quien define campos.
+  const conEquipos = pideEquipos && !isEdit && equipos.length > 0;
   const camposFinales = useMemo(
-    () => (conEquipos ? camposConEquipos(campos, equipos, tipoClave) : campos),
-    [conEquipos, campos, equipos, tipoClave],
+    () => (conEquipos && puedeDefinirCampos ? camposConEquipos(campos, equipos, tipoClave) : campos),
+    [conEquipos, puedeDefinirCampos, campos, equipos, tipoClave],
   );
   /** Equipos primero (para que la ficha los tenga) y luego los puntos con fotos. */
   const guardarEquiposYCampos = async (id: number) => {
@@ -881,6 +883,14 @@ export default function OpsActivityForm({
             (selfAssign ? await createMyActivity(token, payload) : await createActivity(token, payload))?.id,
           );
         if (!yaCreada && newId > 0) creadaRef.current = newId;
+        // Al autoasignarse solo van los equipos; los puntos con fotos los define quien asigna.
+        if (!puedeDefinirCampos && conEquipos && newId > 0) {
+          try {
+            await guardarEquiposDeActividad(token, newId, equipos);
+          } catch (e) {
+            setError(apiErrorMessage(e, "La actividad quedó creada, pero no se guardaron los equipos."));
+          }
+        }
         if (puedeDefinirCampos && camposFinales.length > 0 && newId > 0) {
           try {
             await guardarEquiposYCampos(newId);
@@ -2186,7 +2196,7 @@ export default function OpsActivityForm({
                   <span className={s.nota}>(de 2 a 8)</span>
                 </div>
               ) : null}
-              {pideEquipos && puedeDefinirCampos ? (
+              {pideEquipos && !isEdit ? (
                 <section aria-label="Equipos" className={s.subseccion}>
                   <h3 className={s.subseccionT}>
                     Equipos{" "}
