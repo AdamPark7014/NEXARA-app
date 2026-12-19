@@ -4,7 +4,7 @@ describe('IncidenciasPersonalService', () => {
   function crear() {
     const prisma: any = {
       user: {
-        findUnique: jest.fn().mockResolvedValue({ id: 10, email: 'tere@nexara.com.mx', roleKey: 'rh', isActive: true }),
+        findUnique: jest.fn((args: any) => Promise.resolve(args?.where?.id === 1 ? { id: 1, email: 'ceo@nexara.com.mx', roleKey: 'ceo', isActive: true } : { id: 10, email: 'tere@nexara.com.mx', roleKey: 'rh', isActive: true })),
         findFirst: jest.fn().mockResolvedValue({ id: 50 }),
         findMany: jest.fn().mockResolvedValue([{ id: 50, nombre: 'Ana Lopez', employeeNumber: 'NEX-001' }]),
       },
@@ -35,7 +35,8 @@ describe('IncidenciasPersonalService', () => {
     ]);
     prisma.nominaDescuento.create.mockResolvedValue({ id: 100 });
     prisma.incidenciaPersonal.update.mockResolvedValue({});
-    const out = await servicio.aplicarSemana({ id: 10 }, 7, '2026-11-10');
+    prisma.user.findUnique.mockResolvedValue({ id: 1, email: 'ceo@nexara.com.mx', roleKey: 'ceo', isActive: true });
+    const out = await servicio.aplicarSemana({ id: 1 }, 7, '2026-11-10');
     expect(out.aplicadas).toBe(1);
     expect(prisma.nominaDescuento.create).toHaveBeenCalledTimes(1);
   });
@@ -59,14 +60,14 @@ describe('IncidenciasPersonalService', () => {
   it('no aplica una semana cerrada', async () => {
     const { servicio, prisma } = crear();
     prisma.nominaSemana.updateMany.mockResolvedValue({ count: 0 });
-    await expect(servicio.aplicarSemana({ id: 10 }, 7, '2026-11-10')).rejects.toThrow(/cerrada/);
+    await expect(servicio.aplicarSemana({ id: 1 }, 7, '2026-11-10')).rejects.toThrow(/cerrada/);
     expect(prisma.nominaDescuento.create).not.toHaveBeenCalled();
   });
   it('una incidencia reclamada por otra petición no produce otro descuento', async () => {
     const { servicio, prisma } = crear();
     prisma.incidenciaPersonal.findMany.mockResolvedValue([{ id: 2, userId: 50, monto: 200 }]);
     prisma.incidenciaPersonal.updateMany.mockResolvedValue({ count: 0 });
-    expect((await servicio.aplicarSemana({ id: 10 }, 7, '2026-11-10')).aplicadas).toBe(0);
+    expect((await servicio.aplicarSemana({ id: 1 }, 7, '2026-11-10')).aplicadas).toBe(0);
     expect(prisma.nominaDescuento.create).not.toHaveBeenCalled();
   });
   it('respeta el filtro de persona dentro del equipo del jefe', async () => {
@@ -84,5 +85,18 @@ describe('IncidenciasPersonalService', () => {
     const { servicio, prisma } = crear();
     expect((await servicio.importar({ id: 10 }, 7, Buffer.from(await wb.xlsx.writeBuffer()))).creadas).toBe(1);
     expect(prisma.incidenciaPersonal.create.mock.calls[0][0].data).toMatchObject({ companyId: 7, userId: 50, tipo: 'PRESTAMO', monto: 100 });
+  });
+
+  it('RH no pasa descuentos a la nómina: lo autoriza dirección', async () => {
+    const { servicio } = crear();
+    await expect(servicio.aplicarSemana({ id: 10 }, 7, '2026-11-10')).rejects.toThrow('dirección');
+  });
+
+  it('RH no registra una incidencia propia', async () => {
+    const { servicio, prisma } = crear();
+    prisma.user.findFirst.mockResolvedValue({ id: 10 });
+    await expect(
+      servicio.crear({ id: 10 }, 7, { userId: 10, tipo: 'BONO', fecha: '2026-11-10', concepto: 'Bono' }),
+    ).rejects.toThrow('otra persona');
   });
 });

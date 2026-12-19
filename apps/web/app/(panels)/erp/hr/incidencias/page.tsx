@@ -84,6 +84,8 @@ function isoLocal(d = new Date()) {
 export default function HrIncidenciasPage() {
   const { token, user } = useUser();
   const puedeEscribir = ["rh", "ceo", "super_admin"].includes(user?.roleKey || "");
+  // Pasar descuentos a la nómina mueve dinero: solo dirección (la API lo exige igual).
+  const puedeAplicar = ["ceo", "super_admin"].includes(user?.roleKey || "") || Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin);
   const [semana, setSemana] = useState(() => lunesDe(isoLocal()));
   const [rows, setRows] = useState<Incidencia[]>([]);
   const [personas, setPersonas] = useState<Array<{ id: number; nombre: string }>>([]);
@@ -265,9 +267,11 @@ export default function HrIncidenciasPage() {
             <Button variant="secondary" disabled={!puedeEscribir || ocupado} onClick={() => archivo.current?.click()}>
               Importar Excel
             </Button>
-            <Button variant="primary" disabled={!puedeEscribir || ocupado || loading} onClick={() => void ejecutar(aplicar)}>
-              Aplicar a prenómina
-            </Button>
+            {puedeAplicar ? (
+              <Button variant="primary" disabled={ocupado || loading} onClick={() => void ejecutar(aplicar)}>
+                Aplicar a prenómina
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -302,7 +306,7 @@ export default function HrIncidenciasPage() {
           {ok}
         </Alert>
       ) : null}
-      {!puedeEscribir ? <Alert tone="info">Solo RH o dirección pueden registrar y aplicar incidencias.</Alert> : null}
+      {!puedeEscribir ? <Alert tone="info">Solo RH o dirección registran incidencias; dirección las aplica a prenómina.</Alert> : null}
 
       <Card>
         <CardHead title="Alta rápida" subtitle="Queda en la semana elegida arriba." />

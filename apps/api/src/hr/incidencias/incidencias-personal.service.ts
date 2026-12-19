@@ -45,6 +45,13 @@ export class IncidenciasPersonalService {
     throw new ForbiddenException('Solo RH o dirección registran incidencias.');
   }
 
+  /** Auditoría 19-12: nadie registra ni edita incidencias propias, salvo dirección. */
+  private ajena(actor: { id: number; email: string | null; roleKey: string | null }, userId: number) {
+    if (userId === actor.id && !esDireccion(actor, PLATFORM_OWNER_EMAIL)) {
+      throw new ForbiddenException('Tus propias incidencias las registra otra persona de RH o dirección.');
+    }
+  }
+
   async listar(
     sesion: Sesion,
     companyId: number,
@@ -122,6 +129,7 @@ export class IncidenciasPersonalService {
       select: { id: true },
     });
     if (!ok) throw new BadRequestException('No encontramos a esa persona.');
+    this.ajena(actor, userId);
 
     const semanaNomina = String(body.semanaNomina ?? '').trim() || lunesDe(fecha);
     this.fechaValida(semanaNomina);
@@ -149,6 +157,7 @@ export class IncidenciasPersonalService {
     this.puedeEscribir(actor);
     const row = await this.prisma.incidenciaPersonal.findFirst({ where: { id, companyId } });
     if (!row) throw new NotFoundException('Incidencia no encontrada.');
+    this.ajena(actor, row.userId);
     if (row.estado === 'APLICADA') throw new BadRequestException('Ya está aplicada a prenómina; no se edita.');
     if (row.estado === 'CANCELADA') throw new BadRequestException('Está cancelada.');
 
@@ -168,6 +177,10 @@ export class IncidenciasPersonalService {
   async aplicarSemana(sesion: Sesion, companyId: number, semana: string) {
     const actor = await this.actor(sesion, companyId);
     this.puedeEscribir(actor);
+    // Auditoría 19-12: pasar descuentos, faltas y préstamos a la nómina mueve dinero; lo autoriza dirección.
+    if (!esDireccion(actor, PLATFORM_OWNER_EMAIL)) {
+      throw new ForbiddenException('Pasar descuentos a la nómina lo autoriza dirección.');
+    }
     const lunes = lunesDe(this.fechaValida(String(semana ?? '').trim()));
     return this.prisma.$transaction(async (tx) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(lunes)) throw new BadRequestException('Semana inválida.');
@@ -279,6 +292,10 @@ export class IncidenciasPersonalService {
       const row = sheet.getRow(rowNumber);
       const persona = (row as any).__persona;
       if (!persona) continue;
+      if (persona.id === actor.id && !esDireccion(actor, PLATFORM_OWNER_EMAIL)) {
+        noReconocidas.push({ fila: rowNumber, nombre: persona.nombre, motivo: 'Tus propias incidencias las registra otra persona' });
+        continue;
+      }
       const fechaCell = iFecha > 0 ? row.getCell(iFecha).value : null;
       let fecha = '';
       if (fechaCell instanceof Date) fecha = fechaCell.toISOString().slice(0, 10);
