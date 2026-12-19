@@ -324,7 +324,10 @@ export default function OpsActivityForm({
 
   const periodoId = useId();
 
-  const needsClientPicker = coreKind === "servicio" || coreKind === "comercial" || coreKind === "administrativa";
+  // Área Operativo = interno, sin cliente (Adam, 18-12-2026): no se pregunta cliente aunque el tipo sea administrativo.
+  const areaOperativa = Boolean(tipoClave?.startsWith("operativo."));
+  const needsClientPicker =
+    !areaOperativa && (coreKind === "servicio" || coreKind === "comercial" || coreKind === "administrativa");
   const filtersProjectsBySector = coreKind === "proyecto" || coreKind === "obra";
 
   // Tarea Core: subtipo obligatorio (catálogo o «Otro…» con nombre libre «Otro: …»).
@@ -1263,7 +1266,7 @@ export default function OpsActivityForm({
             ) : null}
             {!reintentoPendiente ? (
               <Button variant="primary" size={isCore ? "lg" : "md"} onClick={guardar} loading={saving}>
-                {saving ? "Guardando…" : activitySubmitLabel(form, isEdit, tone)}
+                {saving ? "Guardando…" : selfAssign && !isEdit ? "Crear mi actividad" : activitySubmitLabel(form, isEdit, tone)}
               </Button>
             ) : null}
           </FormFooter>
@@ -1521,11 +1524,11 @@ export default function OpsActivityForm({
                   </Select>
                 </Field>
               )}
-              <Field label={isCore ? "Indicaciones para todos" : "Indicaciones"} optional fullWidth>
+              <Field label={isCore && !selfAssign ? "Indicaciones para todos" : selfAssign ? "Notas" : "Indicaciones"} optional fullWidth>
                 {isCore ? (
                   <Textarea
                     rows={3}
-                    placeholder="Qué deben saber todos los que la hagan: acceso, material, contacto…"
+                    placeholder={selfAssign ? "Lo que no quieres olvidar: acceso, material, contacto…" : "Qué deben saber todos los que la hagan: acceso, material, contacto…"}
                     value={form.indicaciones}
                     onChange={(e) => setForm({ ...form, indicaciones: e.target.value })}
                   />
@@ -2142,7 +2145,7 @@ export default function OpsActivityForm({
               {puedeDefinirCampos ? (
                 <section aria-labelledby={camposTituloId} className={s.subseccion}>
                   <h3 id={camposTituloId} className={s.subseccionT}>
-                    Qué hay que fotografiar{" "}
+                    {pideEquipos ? "Otros puntos a fotografiar" : "Qué hay que fotografiar"}{" "}
                     <Badge tone="outline" size="sm">
                       Opcional
                     </Badge>
@@ -2154,6 +2157,7 @@ export default function OpsActivityForm({
                     disabled={saving}
                     tipo={coreKind || null}
                     subtipo={coreKind === "tarea" ? form.ticketTypeCustom || null : coreKind === "servicio" ? form.ticketType || null : null}
+                    conCatalogo={pideEquipos}
                   />
                 </section>
               ) : null}
