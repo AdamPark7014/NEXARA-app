@@ -50,4 +50,10 @@ describe('¿la salida tiene que ser donde se inició?', () => {
     expect(exigeMismaUbicacionPorTipo('')).toBe(false);
     expect(exigeMismaUbicacionPorTipo('inventario')).toBe(false);
   });
+
+  it('los traslados del catálogo no exigen terminar donde iniciaron aunque sean tarea', () => {
+    expect(exigeMismaUbicacionPorTipo('tarea', 'Otro: Traslado', 'operativo.traslado')).toBe(false);
+    expect(exigeMismaUbicacionPorTipo('proyecto', null, 'proyectos.preparacion')).toBe(false);
+    expect(exigeMismaUbicacionPorTipo('servicio', null, 'servicios.preventivo')).toBe(true);
+  });
 });

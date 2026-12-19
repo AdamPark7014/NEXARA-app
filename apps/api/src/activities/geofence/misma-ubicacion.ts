@@ -40,10 +40,28 @@ export function tareaTerminaEnOtroLado(ticketTypeCustom: string | null | undefin
   return TAREAS_QUE_TERMINAN_EN_OTRO_LADO.has(normalizar(ticketTypeCustom));
 }
 
+/**
+ * Tipos del catálogo (`tipos-actividad.ts`) cuyo trabajo es moverse: la salida se toma en otro lado. Manda sobre la
+ * etiqueta del subtipo (auditoría 19-12: los traslados guardados como «Otro: Traslado» exigían terminar donde iniciaron).
+ */
+export const TIPOS_QUE_TERMINAN_EN_OTRO_LADO: ReadonlySet<string> = new Set([
+  'proyectos.traslado',
+  'servicios.traslado',
+  'comercial.traslado',
+  'operativo.traslado',
+  'proyectos.preparacion',
+  'comercial.entrega',
+  'comercial.visita',
+  'operativo.compra',
+  'operativo.almacen',
+]);
+
 export function exigeMismaUbicacionPorTipo(
   coreKind: string | null | undefined,
   ticketTypeCustom?: string | null,
+  tipoClave?: string | null,
 ): boolean {
+  if (tipoClave && TIPOS_QUE_TERMINAN_EN_OTRO_LADO.has(tipoClave)) return false;
   const tipo = normalizar(coreKind);
   if (!TIPOS_QUE_TERMINAN_DONDE_INICIAN.has(tipo)) return false;
   if (tipo === 'tarea' && tareaTerminaEnOtroLado(ticketTypeCustom)) return false;

@@ -125,7 +125,7 @@ describe('ActivityGeofenceService', () => {
     await expect(service.exigeMismaUbicacion(7)).resolves.toBe(true);
     expect(prisma.activity.findFirst).toHaveBeenCalledWith({
       where: { id: 7 },
-      select: { coreKind: true, ticketTypeCustom: true },
+      select: { coreKind: true, ticketTypeCustom: true, tipoClave: true },
     });
   });
 

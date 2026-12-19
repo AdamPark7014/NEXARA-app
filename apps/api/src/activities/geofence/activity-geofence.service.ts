@@ -114,9 +114,9 @@ export class ActivityGeofenceService {
   async exigeMismaUbicacion(activityId: number): Promise<boolean> {
     const act = await this.prisma.activity.findFirst({
       where: { id: activityId },
-      select: { coreKind: true, ticketTypeCustom: true },
+      select: { coreKind: true, ticketTypeCustom: true, tipoClave: true },
     });
-    return exigeMismaUbicacionPorTipo(act?.coreKind, act?.ticketTypeCustom);
+    return exigeMismaUbicacionPorTipo(act?.coreKind, act?.ticketTypeCustom, act?.tipoClave);
   }
 
   /** Si justificó su salida de zona, la foto de salida ya no se exige en el punto de inicio. */
@@ -169,13 +169,13 @@ export class ActivityGeofenceService {
           entryLatitude: true,
           entryLongitude: true,
           companyId: true,
-          activity: { select: { coreKind: true, ticketTypeCustom: true } },
+          activity: { select: { coreKind: true, ticketTypeCustom: true, tipoClave: true } },
         },
       });
       for (const e of abiertas) {
         // Comercial, Entrega, Recolección y Compra: moverse es el trabajo. Ya no exigen la foto de salida en el mismo
         // lugar y tampoco levantan alerta de zona (Adam, 30-11-2026; auditoría de módulos, actividades fila 7).
-        if (!exigeMismaUbicacionPorTipo(e.activity?.coreKind, e.activity?.ticketTypeCustom)) continue;
+        if (!exigeMismaUbicacionPorTipo(e.activity?.coreKind, e.activity?.ticketTypeCustom, e.activity?.tipoClave)) continue;
         const origen = puntoReal(e.entryLatitude, e.entryLongitude);
         if (!origen) continue;
         await this.evaluarActividad(e.activityId, params.userId, e.companyId, origen, punto);
