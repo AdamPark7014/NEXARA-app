@@ -341,7 +341,9 @@ struct CoreActivityFormView: View {
                 LabeledContent("Folio sugerido", value: nextAn.isEmpty ? (loaded ? "Se asigna al guardar" : "Calculando…") : nextAn)
                 // La complejidad se dispara desde vistas sueltas, no desde el `Group`: un
                 // modificador en el `Group` se repite en cada sección.
-                TextField("Título de la actividad", text: $titulo)
+                // Varias líneas: un título dictado largo no se corta con «…» (capataz, 19-12).
+                TextField("Título de la actividad", text: $titulo, axis: .vertical)
+                    .lineLimit(1...4)
                     .onAppear {
                         aplicarTextoInicial()
                         refrescarComplejidad()
