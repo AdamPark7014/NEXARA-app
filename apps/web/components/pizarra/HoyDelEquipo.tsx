@@ -138,7 +138,7 @@ export default function HoyDelEquipo({
             </h2>
             <p className={s.pista}>Toca a una persona para ver solo lo suyo</p>
           </header>
-          <ul className={s.equipo} aria-label="Equipo hoy">
+          <ul className={s.equipo} aria-label="Equipo hoy" data-scroll-x>
             {users.map((u) => {
               const total = u.kpis?.asignadas ?? u.openActivities?.length ?? 0;
               const hechas = u.kpis?.cerradas ?? 0;

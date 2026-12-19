@@ -311,9 +311,12 @@ a.cifra:focus-visible,
 }
 
 @media (max-width: 640px) {
+  /* Carrusel a propósito (data-scroll-x), con 8 px entre personas para no tocar a la de al lado. */
   .equipo {
     display: flex;
+    gap: 8px;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
     scrollbar-width: none;
   }
   .equipo > li {

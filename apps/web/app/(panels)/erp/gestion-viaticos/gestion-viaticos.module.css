@@ -100,13 +100,14 @@
 
 .etapa,
 .etapaActiva {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  column-gap: var(--ui-s2);
+  /* Una sola línea y la misma altura en toda la fila (capataz 19-12: el monto en un segundo renglón la desparejaba). */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
-  min-height: 32px;
-  padding: 4px 12px;
+  height: 34px;
+  padding: 0 12px;
+  white-space: nowrap;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
@@ -128,14 +129,17 @@
 }
 
 .etapaValor {
-  font-size: var(--ui-fs-section);
+  font-size: var(--ui-fs-label);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ui-fg);
 }
 
+.etapaDetalle::before {
+  content: "· ";
+}
+
 .etapaDetalle {
-  grid-column: 1 / -1;
   font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   font-variant-numeric: tabular-nums;
@@ -520,5 +524,12 @@
   .etapas {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .etapa,
+  .etapaActiva {
+    height: 44px;
   }
 }

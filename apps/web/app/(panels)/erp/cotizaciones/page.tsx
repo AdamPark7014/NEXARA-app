@@ -343,7 +343,7 @@ export default function CotizacionesPage() {
           <div className={s.fichasFila}>
             <FichasDeEstado conteo={conteo} total={delasFacetas.length} activo={estado} onElegir={elegirEstado} />
             <span className={s.espacio} />
-            {!primeraCarga && visibles.length ? (
+            {!primeraCarga && visibles.length && paginas > 1 ? (
               <Paginador
                 desde={paginaActual * POR_PAGINA + 1}
                 hasta={paginaActual * POR_PAGINA + filasDePagina.length}

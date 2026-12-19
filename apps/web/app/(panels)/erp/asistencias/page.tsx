@@ -870,6 +870,8 @@ export default function ErpAsistenciasPage() {
               </div>
               <StatusBadge label={ESTADO_META[m.estado].label} tone={ESTADO_META[m.estado].tone} size="sm" />
             </div>
+            {/* Sin entrada ni salida, la fila de tres guiones solo alargaba la tarjeta (capataz 19-12). */}
+            {!m.checkIn && !m.checkOut ? null : (
             <dl className={styles.horas}>
               <div>
                 <dt>Entrada</dt>
@@ -892,6 +894,7 @@ export default function ErpAsistenciasPage() {
                 </dd>
               </div>
             </dl>
+            )}
             {m.falta ? <p className={styles.faltaLinea}>Falta justificada · {m.falta.motivo}</p> : null}
             <div className={styles.tarjetaAcciones}>
               {accionesDePersona(m)}
@@ -909,7 +912,6 @@ export default function ErpAsistenciasPage() {
     <Card aria-label="Mi jornada">
       <CardHead
         title="Mi jornada"
-        subtitle="Se checa desde la app NEXARA"
         actions={
           <InfoPopover label="¿Por qué ya no puedo checar aquí?" title="Se checa desde la app">
             <p className={styles.popParrafo}>
@@ -1215,7 +1217,7 @@ export default function ErpAsistenciasPage() {
     tab === "equipo"
       ? isManager
         ? "Quién llegó, a qué hora y cuánto lleva trabajando tu equipo."
-        : "Tu jornada del día. La entrada y la salida se registran desde la app NEXARA."
+        : "Tu entrada, tu salida y tus horas de hoy."
       : tab === "comidas"
         ? isManager
           ? canRegister

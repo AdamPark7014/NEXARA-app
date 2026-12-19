@@ -328,11 +328,7 @@ export default function TablaCotizaciones({
                         className={[s.movilFila, marcada ? s.marcada : "", pideAtencion(row, ahora) ? s.atencion : ""].filter(Boolean).join(" ")}
                         onClick={() => router.push(`/erp/cotizaciones/${row.id}`)}
                       >
-                        {conCasillas ? (
-                          <span className={s.movilSel} onClick={detener}>
-                            <Checkbox checked={marcada} onChange={() => onAlternar?.(row.id)} aria-label={`Seleccionar ${row.folio}`} />
-                          </span>
-                        ) : null}
+                        {/* En el teléfono no hay acciones en lote: la casilla solo sumaba un control por renglón (capataz 19-12). */}
                         <Link href={`/erp/cotizaciones/${row.id}`} className={s.movilCliente} onClick={detener}>
                           {cliente}
                         </Link>

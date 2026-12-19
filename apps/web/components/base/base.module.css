@@ -695,3 +695,10 @@
 
 /* Capataz 02-12-2026: en pantallas táctiles cada pestaña mide al menos 44 px de ancho y no se encoge en la fila. */
 @media (pointer: coarse) { .tab { flex-shrink: 0; min-width: 44px; justify-content: center; } }
+
+/* Los atajos de teclado no dicen nada en una pantalla táctil (capataz 19-12). */
+@media (pointer: coarse) {
+  .kbd {
+    display: none;
+  }
+}

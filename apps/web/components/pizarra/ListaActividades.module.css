@@ -182,3 +182,16 @@
     min-height: 44px;
   }
 }
+
+/* Teléfono: el título y la segunda línea bajan completos; en una columna de 260 px los «…» se comían el venció (capataz 19-12). */
+@media (max-width: 767px) {
+  .titulo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .linea {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+  }
+}

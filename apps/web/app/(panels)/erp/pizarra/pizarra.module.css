@@ -124,7 +124,8 @@
   }
   .pestanasSimples.pestanasSimples [role="tablist"] {
     display: flex;
-    gap: 2px;
+    /* Control segmentado sin hueco: con 2 px se tocaba la pestaña de al lado (capataz 19-12). */
+    gap: 0;
     width: 100%;
     margin-bottom: 0;
     padding: 3px;
