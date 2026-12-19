@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 08:50 México / 14:50 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Organigrama y Desempeño: 40c26b977 en main SIN desplegar. 8ef8a2ecf (Inicio, Proyectos, Vehículos) y dcd71abcf (Operativo, botón principal) ya están en producción con el despliegue 34b0342c7 del hilo de auditoría.**
+  - `OrgChartView`: vacío con `ButtonLink` «Ir a la plantilla» (canEditOrg) o «Volver al inicio». `desempeno.module.css`: `.flecha` 44×44 en `pointer: coarse`.
+  - Capataz r31/r32 (Desempeño, Usuarios, Organigrama, RH): sin bloqueos reales; /erp/analytics no existe (Resumen es /erp/executive). RH y Usuarios vacíos por datos locales; el acento de 3 px de las tarjetas de cifra es a propósito.
+  - Web hecho (sin desplegar); API no aplica; Android/iOS: no aplica.
 - **19-12 08:20 México / 14:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Formulario de evidencia por tipo. DESPLEGADO API+web 34b0342c7 (respaldo nexara-20261219-0808-antes-34b0342c7.dump; incluye 8ef8a2ecf y dcd71abcf, que ya quedan en producción).**
   - `activities/formulario-por-tipo.ts`: campos por cada uno de los 28 tipos (`formularioDeTipo`), en `TipoActividad.formulario` y en el flujo (`formulario`, `tipoClave`). `completeServiceSheetForm` exige obligatorios (`faltantesDelFormulario`) solo con `_formulario: 'tipo'` o llaves nuevas: apps viejas no se bloquean.
   - Web: `DigitalEvidenceForm` prop `campos`; manda `_formulario` y `_etiquetas`; revisión (`EquipoEvidencias`, pizarra por persona, avance anterior) usa `_etiquetas` y oculta llaves con «_».
