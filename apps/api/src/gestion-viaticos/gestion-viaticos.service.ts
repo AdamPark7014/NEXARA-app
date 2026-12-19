@@ -830,6 +830,10 @@ export class GestionViaticosService {
       include: { viatico: { select: { id: true, usuarioId: true, motivo: true } } },
     });
     if (!ticket) throw new NotFoundException('No encontramos ese ticket.');
+    // Nadie aprueba los comprobantes de su propio viático (auditoría 19-12); los de la gestora los revisa dirección.
+    if (body.accion === 'aprobar' && Number(ticket.viatico?.usuarioId) === Number(actor.id) && actor.roleKey === 'coord_admin') {
+      throw new ForbiddenException('No puedes aprobar los comprobantes de tu propio viático: los revisa dirección.');
+    }
     const destino = body.accion === 'aprobar' ? 'APROBADO' : 'RECHAZADO';
     if (ticket.estado === destino) return ticket;
     if (ticket.estado !== 'PENDIENTE') {

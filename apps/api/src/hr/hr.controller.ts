@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Query, Body, UseGuards, ParseIntPipe, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Query, Body, UseGuards, ParseIntPipe, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { HrService } from './hr.service.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
@@ -63,8 +63,19 @@ export class HrController {
 
   @Get('leaves/:id')
   @RBAC({ anyPermissions: [PERMISSIONS.HR_VIEW, PERMISSIONS.PEOPLE_VIEW] })
-  getLeave(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
-    return this.svc.getLeave(id, companyId);
+  async getLeave(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    const leave = await this.svc.getLeave(id, companyId);
+    // Un permiso lo ven quien lo pidió, su jefe directo, RH y quien aprueba permisos (auditoría 19-12).
+    const permisos: string[] = user?.permissions || [];
+    const puede =
+      user?.isSuperAdmin ||
+      permisos.includes(PERMISSIONS.HR_VIEW) ||
+      permisos.includes(PERMISSIONS.HR_MANAGE) ||
+      permisos.includes(PERMISSIONS.HR_APPROVE_LEAVE) ||
+      Number((leave as any)?.userId) === Number(user?.id) ||
+      Number((leave as any)?.user?.managerId) === Number(user?.id);
+    if (!puede) throw new NotFoundException('Solicitud de permiso no encontrada');
+    return leave;
   }
 
   @Patch('leaves/:id/approve')

@@ -432,10 +432,11 @@ describe('nunca para otra persona ni otra empresa', () => {
 
   it('otra persona con la misma foto no recibe la fila de quien la guardó', async () => {
     const c = armar({ asignacion: null, evidence: fila() });
-    // El compañero 4 manda los bytes de la foto de la persona 3: no hay fila suya, se crea la suya y rige su paso.
+    // El compañero 4 manda los bytes de la foto de la persona 3: no hay fila suya y no está en la actividad, así que
+    // ni siquiera se le crea una (auditoría 19-12: antes se creaba y regía su paso).
     await expect(
       c.service.saveExitPhoto(7, 4, foto('ajena-n-1.jpg', 'FOTO DE SALIDA'), INICIO.lat, INICIO.lng, 1),
-    ).rejects.toMatchObject(rechazo(400, 'PASO_INCORRECTO'));
+    ).rejects.toMatchObject({ status: 403 });
     expect(c.prisma.activityEvidence.findFirst).toHaveBeenCalledWith({ where: { activityId: 7, userId: 4, companyId: 1 } });
     expect(c.reglas.decidir).not.toHaveBeenCalled();
   });

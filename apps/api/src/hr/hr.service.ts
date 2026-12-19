@@ -118,7 +118,7 @@ export class HrService {
     const leave = await this.prisma.leaveRequest.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true, managerId: true } },
         approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });

@@ -1665,6 +1665,10 @@ export class ActivitiesService {
 
     // Armor: gate de evidencias mínimas antes de Finalizada
     if (updateActivityDto.estatus !== undefined) {
+      // «Finalizado», «completado» o «COMPLETADA» son Finalizada: se guardan con su nombre de siempre para que la
+      // revisión de evidencias y el «Por validar» no se brinquen con otra grafía (auditoría 19-12).
+      const canonico = normalizeActivityStatus(updateActivityDto.estatus);
+      if (canonico) updateActivityDto = { ...updateActivityDto, estatus: canonico } as UpdateActivityDto;
       const next = String(updateActivityDto.estatus);
       const prevStatus = String(prev?.estatus || '');
       if (/finalizada|completada/i.test(next) && !/finalizada|completada/i.test(prevStatus)) {

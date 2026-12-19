@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import {
   Controller,
+  NotFoundException,
   Get,
   Post,
   Body,
@@ -143,12 +144,21 @@ export class ExpensesController {
   @Get(':id')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_VIEW] })
-  findOne(
-    @CurrentUser() _user: any,
+  async findOne(
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.expensesService.findOne(+id, companyId);
+    const gasto: any = await this.expensesService.findOne(+id, companyId);
+    // Igual que la lista (auditoría 19-12): sin permiso de contabilidad, solo lo de tu área o lo tuyo.
+    const gestor =
+      user?.isSuperAdmin ||
+      user?.permissions?.includes(PERMISSIONS.CONTABILIDAD_MANAGE) ||
+      user?.permissions?.includes(PERMISSIONS.CONSOLE_ADMIN);
+    const propio = [gasto?.usuarioId, gasto?.createdById].some((v) => v != null && Number(v) === Number(user?.id));
+    const deSuArea = user?.departmentId != null && Number(gasto?.usuario?.departmentId) === Number(user.departmentId);
+    if (!gestor && !propio && !deSuArea) throw new NotFoundException('Gasto no encontrado');
+    return gasto;
   }
 
   @Patch(':id/approve')

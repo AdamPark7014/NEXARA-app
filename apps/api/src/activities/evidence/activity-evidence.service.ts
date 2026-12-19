@@ -618,6 +618,12 @@ export class ActivityEvidenceService {
     }
 
     if (!evidence) {
+      // Solo sube evidencia quien está en la actividad (auditoría 19-12): antes cualquiera de la empresa podía
+      // empezar la actividad de otro con su foto.
+      if (Number(activity.responsableId) !== Number(userId)) {
+        const esta = await this.prisma.activityAssignee.findFirst({ where: { activityId, userId, retiradoAt: null }, select: { id: true } });
+        if (!esta) throw new ForbiddenException('No estás asignado a esta actividad.');
+      }
       // En despacho, el LEAD solo reparte: la evidencia la sube quien la ejecuta.
       const reparte = await this.prisma.activityAssignee.findFirst({
         where: {
