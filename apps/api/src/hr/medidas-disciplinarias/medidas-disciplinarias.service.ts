@@ -58,6 +58,8 @@ export class MedidasDisciplinariasService {
     await assertRhActor(this.prisma, actor, tenantId);
     const userId = Number(body?.userId);
     if (!Number.isSafeInteger(userId) || userId <= 0) throw new BadRequestException('Elige a la persona.');
+    // Nadie registra una medida sobre sí mismo (auditoría 19-12): la levanta otra persona de RH o dirección.
+    if (userId === actor.id) throw new ForbiddenException('No puedes registrar una medida sobre ti: la registra otra persona.');
     const sujeto = await this.prisma.user.findFirst({
       where: { id: userId, companyMemberships: { some: { companyId: tenantId } } },
       select: { id: true },
@@ -103,6 +105,7 @@ export class MedidasDisciplinariasService {
     await assertRhActor(this.prisma, actor, tenantId);
     const row = await this.prisma.medidaDisciplinaria.findFirst({ where: { id, companyId: tenantId } });
     if (!row) throw new NotFoundException('No encontré esa medida.');
+    if (row.userId === actor.id) throw new ForbiddenException('Una medida sobre ti la mueve otra persona.');
     const siguientes: Record<string, string[]> = {
       BORRADOR: ['NOTIFICADA', 'ANULADA'], NOTIFICADA: ['FIRMADA', 'ANULADA'],
       FIRMADA: ['CERRADA', 'ANULADA'], CERRADA: [], ANULADA: [],

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { domingoDe, lunesDe } from '../../employee-payments/control-nomina.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -48,6 +48,8 @@ export class CargosPerdidaService {
     await assertRhActor(this.prisma, actor, tenantId);
     const userId = Number(body?.userId);
     if (!Number.isSafeInteger(userId) || userId <= 0) throw new BadRequestException('Elige a la persona.');
+    // Nadie se registra un cargo a sí mismo (auditoría 19-12).
+    if (userId === actor.id) throw new ForbiddenException('No puedes registrar un cargo a tu nombre: lo registra otra persona.');
     const hechos = String(body?.hechos ?? '').trim();
     if (hechos.length < 10) throw new BadRequestException('Describe los hechos de la pérdida (mín. 10).');
     const sujeto = await this.prisma.user.findFirst({
@@ -116,6 +118,7 @@ export class CargosPerdidaService {
     const row = await this.prisma.cargoPorPerdida.findFirst({ where: { id, companyId: tenantId } });
     if (!row) throw new NotFoundException('No encontré ese cargo.');
     if (row.estado !== 'PENDIENTE_DIRECCION') throw new BadRequestException('Este cargo no está pendiente de dirección.');
+    if (row.userId === actor.id) throw new ForbiddenException('Un cargo a tu nombre lo decide otra persona de dirección.');
     if (body?.accion === 'aprobar' && !row.conformidadPdfUrl) throw new BadRequestException('Falta la conformidad firmada.');
     if (body?.accion === 'rechazar' && !String(body.motivo ?? '').trim()) throw new BadRequestException('Escribe el motivo del rechazo.');
     if (body?.accion === 'rechazar') {
