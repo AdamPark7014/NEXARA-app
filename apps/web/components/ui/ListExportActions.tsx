@@ -34,7 +34,7 @@ export default function ListExportActions({
   if (!showExcel && !showPdf) return null;
 
   return (
-    <div style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+    <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       {showExcel ? (
         <Button
           variant="ghost"
