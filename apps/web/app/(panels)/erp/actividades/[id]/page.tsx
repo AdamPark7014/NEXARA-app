@@ -33,6 +33,7 @@ import { getMissingEvidence, parseApiErrorWithEvidence } from "@/lib/parse-missi
 import { formatApiError } from "@/lib/erp-api";
 import { esCeoChristian } from "@/lib/ceo-user";
 import { puedeEditarActividad } from "@/lib/actividad-edicion";
+import { obtenerTiposActividad, type CatalogoTipos } from "@/lib/tipos-actividad";
 import { deleteActivity } from "@/lib/ops-activities-api";
 import { evidenceStepsForKind, textosDeInicioYCierre } from "@/lib/evidence-flow-helpers";
 import { resolveAssetUrl } from "@/lib/evidence-display";
@@ -107,6 +108,8 @@ type EditForm = {
   fechaInicio: string;
   fechaEntregaEsperada: string;
   fechaFinalizacion: string;
+  /** Tipo de los 28 (19-12, F6): se puede corregir al editar; vacío = el que tiene. */
+  tipoClave: string;
 };
 
 function hora(iso?: string | null): string | null {
@@ -140,7 +143,9 @@ export default function ActivityDetailPage() {
     fechaInicio: "",
     fechaEntregaEsperada: "",
     fechaFinalizacion: "",
+    tipoClave: "",
   });
+  const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   // Otra persona guardó la actividad mientras se editaba: lo escrito se queda y se avisa (edición simultánea).
@@ -174,12 +179,14 @@ export default function ActivityDetailPage() {
       indicaciones: activity.indicaciones ?? "",
       // En la hora de quien edita: recortar el instante del API metía la hora universal.
       ...fechasParaEditar(activity),
+      tipoClave: (activity as { tipoClave?: string | null }).tipoClave ?? "",
     });
+    if (!catalogo && token) obtenerTiposActividad(token).then(setCatalogo).catch(() => setCatalogo(null));
     setSaveErr(null);
     setMissingEvidence(null);
     setConflicto(null);
     setEditing(true);
-  }, [activity]);
+  }, [activity, catalogo, token]);
 
   const pedirEliminar = useCallback(() => {
     if (!activity || !puedeEliminar) return;
@@ -218,6 +225,9 @@ export default function ActivityDetailPage() {
       // superior (y en la autoasignación la fija el sistema): reenviarla igual la daría por
       // cambiada; y un inicio reenviado se volvía a validar contra la ventana de «desde ayer».
       Object.assign(payload, fechasCambiadas(form, activity ?? {}));
+      // El tipo solo va si se cambió: la API recalcula clase, subtipo y lo que pide la evidencia.
+      const tipoAntes = (activity as { tipoClave?: string | null } | null)?.tipoClave ?? "";
+      if (form.tipoClave && form.tipoClave !== tipoAntes) payload.tipoClave = form.tipoClave;
       // Con la versión que se cargó, la API avisa si alguien más cambió la actividad mientras se editaba.
       const cuerpo = conVersion(payload, elegirVersion(versionDe(activity), versionForzada));
       await apiFetch(`activities/${id}`, token, { method: "PATCH", body: JSON.stringify(cuerpo) });
@@ -539,6 +549,24 @@ export default function ActivityDetailPage() {
         <RecordSection title="Editar actividad" subtitle={`${activity.client?.name ?? "Sin cliente"} · ${branch || activity.branchAddress || "Sin sucursal"}`}>
           <div className={s.edicion}>
             <FieldGrid>
+              {catalogo?.tipos.length ? (
+                <Field label="Tipo de actividad" hint="Cambiarlo cambia la evidencia y el formulario que se piden.">
+                  <Select value={form.tipoClave} onChange={(e) => setForm((f) => ({ ...f, tipoClave: e.target.value }))}>
+                    {!form.tipoClave ? <option value="">Sin tipo</option> : null}
+                    {catalogo.areas.map((ar) => (
+                      <optgroup key={ar.clave} label={ar.nombre}>
+                        {catalogo.tipos
+                          .filter((t) => t.area === ar.clave)
+                          .map((t) => (
+                            <option key={t.clave} value={t.clave}>
+                              {t.nombre}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </Select>
+                </Field>
+              ) : null}
               <Field label="Estado" required>
                 <Select value={form.estatus} onChange={(e) => setForm((f) => ({ ...f, estatus: e.target.value }))}>
                   {/* Cancelar tiene su propio botón con motivo obligatorio (solo superiores). */}
