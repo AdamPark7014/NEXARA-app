@@ -1398,7 +1398,7 @@ export default function ProcurementPage() {
               )}
               {tab === "receipts" && (
                 <>
-                  <KpiCard label="Recepciones" value={receipts.length} onClick={() => setVistaKpi(null)} selected={kpiActivo === null} ariaLabel="Todas las recepciones" />
+                  <KpiCard label="Recepciones" value={receipts.length} onClick={() => setVistaKpi(null)} selected={kpiActivo === null} />
                   <KpiCard label="Este mes" value={cifrasRecepciones.esteMes} variant="accent" onClick={() => alternarKpi("esteMes")} selected={kpiActivo === "esteMes"} />
                   <KpiCard
                     label="Costos de importación"
