@@ -119,6 +119,56 @@ struct CotizacionClienteDto: Decodable, Identifiable, Hashable {
 
 /// Una partida que la empresa ya cotizó (`GET cotizaciones/partidas-frecuentes`): nombre, marca, modelo, unidad y el
 /// precio de la última vez.
+/// «Cotizar con IA» (`POST cotizaciones/interpretar`, la misma de la web): lo que entendió de la frase. No guarda nada.
+struct PropuestaCotizarDto: Decodable {
+    var via: String?
+    var cliente: ClientePropuestoDto?
+    var proyecto: String?
+    var partidas: [PartidaPropuestaDto] = []
+    var avisos: [String] = []
+
+    private enum CodingKeys: String, CodingKey { case via, cliente, proyecto, partidas, avisos }
+    init(via: String? = nil, cliente: ClientePropuestoDto? = nil, proyecto: String? = nil, partidas: [PartidaPropuestaDto] = [], avisos: [String] = []) {
+        self.via = via; self.cliente = cliente; self.proyecto = proyecto; self.partidas = partidas; self.avisos = avisos
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        via = try? c.decode(String.self, forKey: .via)
+        cliente = try? c.decode(ClientePropuestoDto.self, forKey: .cliente)
+        proyecto = try? c.decode(String.self, forKey: .proyecto)
+        partidas = (try? c.decode([PartidaPropuestaDto].self, forKey: .partidas)) ?? []
+        avisos = (try? c.decode([String].self, forKey: .avisos)) ?? []
+    }
+}
+
+struct ClientePropuestoDto: Decodable {
+    var salesClientId: Int?
+    var nombre: String?
+    /// alta = es este · media = parece (se pregunta) · nuevo = no está · falta = no lo dijeron.
+    var seguridad: String?
+    var parecidos: [ClienteParecidoDto]?
+}
+
+struct ClienteParecidoDto: Decodable {
+    var id: Int
+    var nombre: String?
+}
+
+struct PartidaPropuestaDto: Decodable {
+    /// Lo que se pidió, para compararlo con lo que se eligió.
+    var pedido: String?
+    var cantidad: Double?
+    var unidad: String?
+    /// alta · media · ninguna: con menos de alta, quien cotiza la revisa.
+    var seguridad: String?
+    var name: String?
+    var description: String?
+    var brand: String?
+    var model: String?
+    var unitCost: Double?
+    var unitPrice: Double?
+}
+
 struct PartidaFrecuenteDto: Decodable, Hashable {
     var name: String?
     var description: String?
@@ -375,6 +425,15 @@ extension CotizacionesRepository {
         let data = try await ApiClient.shared.get("cotizaciones/revisores")
         if let filas = try? JSONDecoder().decode([RevisorDto].self, from: data) { return filas }
         throw NuevaErrorLegible(mensaje: "No se pudo leer a quién pedir revisión.")
+    }
+
+    /// «Cotizar con IA»: de la frase a una propuesta (primero el código; a Claude solo si hace falta, menos de un centavo).
+    func interpretar(_ texto: String) async throws -> PropuestaCotizarDto {
+        struct Cuerpo: Encodable { let texto: String; let moneda: String }
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/interpretar", body: Cuerpo(texto: texto, moneda: NuevaCotizacionRules.moneda))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        return try JSONDecoder().decode(PropuestaCotizarDto.self, from: data)
     }
 
     func vistaPrevia(_ cuerpo: VistaPreviaCuerpo) async throws -> VistaPreviaDto {

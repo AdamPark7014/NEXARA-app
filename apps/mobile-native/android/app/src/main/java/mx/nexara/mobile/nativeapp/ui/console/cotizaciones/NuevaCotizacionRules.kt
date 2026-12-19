@@ -114,6 +114,9 @@ object NuevaCotizacionRules {
         val costoCentavos: Long? = null,
         /** En cuántas cotizaciones salió (de las frecuentes); solo para ordenar y rotular. */
         val veces: Int? = null,
+        /** «Cotizar con IA»: lo que se pidió con palabras, y si la partida elegida hay que revisarla (no es seguro que sea eso o no trae precio). */
+        val pedido: String? = null,
+        val revisar: Boolean = false,
     ) {
         val importeCentavos: Long get() = precioCentavos * cantidad
     }
@@ -223,6 +226,33 @@ object NuevaCotizacionRules {
         veces = f.veces,
     )
 
+    /** Una partida que propuso «Cotizar con IA». Null si no trae nombre ni lo pedido. Cantidad entera hacia arriba (mínimo 1). */
+    fun partidaDePropuesta(p: mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto, clave: Long): Partida? {
+        val pedido = p.pedido?.trim()?.takeIf { it.isNotEmpty() }
+        val nombre = p.name?.trim()?.takeIf { it.isNotEmpty() } ?: pedido ?: return null
+        val precio = p.unitPrice?.let { centavosDe(it.toBigDecimal().toPlainString()) } ?: 0L
+        return Partida(
+            clave = clave,
+            nombre = nombre.take(200),
+            descripcion = p.description?.trim()?.takeIf { it.isNotEmpty() },
+            marca = p.brand?.trim()?.takeIf { it.isNotEmpty() },
+            modelo = p.model?.trim()?.takeIf { it.isNotEmpty() },
+            unidad = p.unidad?.trim()?.takeIf { it.isNotEmpty() } ?: UNIDAD,
+            cantidad = kotlin.math.ceil(p.cantidad ?: 1.0).toInt().coerceAtLeast(1),
+            precioCentavos = precio,
+            costoCentavos = p.unitCost?.let { centavosDe(it.toBigDecimal().toPlainString()) },
+            pedido = pedido,
+            revisar = p.seguridad != "alta" || precio == 0L,
+        )
+    }
+
+    /** «Agregué 5 partidas; revisa 2.» */
+    fun resumenDeIa(agregadas: Int, porRevisar: Int): String = when {
+        agregadas == 0 -> "No encontré partidas en lo que escribiste. Prueba con cantidades y productos, por ejemplo «8 cámaras domo y un NVR de 16»."
+        porRevisar == 0 -> "Agregué ${textoPartidas(agregadas)}. Revisa precios y cantidades antes de guardar."
+        else -> "Agregué ${textoPartidas(agregadas)}; ${if (porRevisar == 1) "1 está marcada" else "$porRevisar están marcadas"} para revisar."
+    }
+
     /** Una partida escrita a mano. Null si falta el nombre, la cantidad no es entera positiva o el precio no se entiende. */
     fun partidaManual(clave: Long, nombre: String, cantidad: String, precio: String): Partida? {
         val n = nombre.trim().replace(Regex("\\s+"), " ")
@@ -250,6 +280,9 @@ object NuevaCotizacionRules {
     }
 
     /** «1 partida» · «3 partidas». */
+    /** Lo mismo que acepta la API (`InterpretarCotizacionDto`). */
+    const val MAX_TEXTO_IA = 6000
+
     fun textoPartidas(n: Int): String = if (n == 1) "1 partida" else "$n partidas"
 
     // ── Guardar ─────────────────────────────────────────────────────────────

@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -98,6 +101,7 @@ fun NuevaCotizacionScreen(
     val haptics = rememberNxHaptics()
     var hoja by remember { mutableStateOf(Hoja.NINGUNA) }
     var confirmaSalir by remember { mutableStateOf(false) }
+    var precioDe by remember { mutableStateOf<Partida?>(null) }
     val hayCambios = b.cliente != null || b.partidas.isNotEmpty()
 
     // Con algo capturado, salir pide confirmar (el gesto de atrás); la cotización ya guardada no se descarta.
@@ -126,7 +130,38 @@ fun NuevaCotizacionScreen(
         onElegirRevisor = { hoja = Hoja.REVISOR; vm.cargarRevisores() },
         onAbrirSinRevision = { vm.abrirSinRevision(onCreada) },
         onGuardar = { haptics.exito(); vm.guardar(onCreada) },
+        onTextoIa = vm::cambiarTextoIa,
+        onCotizarIa = { haptics.tick(); vm.cotizarConIa() },
+        onClienteIa = { haptics.tick(); vm.elegirClienteDeIa(it) },
+        onPrecio = { precioDe = it },
+        onRevisada = { haptics.tick(); vm.marcarRevisada(it) },
     )
+
+    precioDe?.let { p ->
+        var texto by remember(p.clave) { mutableStateOf(if (p.precioCentavos > 0) java.math.BigDecimal(p.precioCentavos).movePointLeft(2).toPlainString() else "") }
+        var malo by remember(p.clave) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { precioDe = null },
+            title = { Text("Precio unitario") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(p.nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    NxFormTextField(
+                        value = texto,
+                        onValueChange = { texto = it; malo = false },
+                        label = "Precio sin IVA",
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                        error = if (malo) "Escribe un número, por ejemplo 1250.50" else null,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { if (vm.cambiarPrecio(p.clave, texto)) { haptics.tick(); precioDe = null } else malo = true }) { Text("Usar este precio") }
+            },
+            dismissButton = { TextButton(onClick = { precioDe = null }) { Text("Cancelar") } },
+        )
+    }
 
     when (hoja) {
         Hoja.CLIENTE -> {
@@ -215,6 +250,12 @@ internal fun NuevaCotizacionContenido(
     modifier: Modifier = Modifier,
     /** «Margen antes / después del IVA». */
     onModoMargen: (MargenModo) -> Unit = {},
+    /** «Cotizar con IA»: escribir o dictar lo que pide el cliente y armar las partidas. */
+    onTextoIa: (String) -> Unit = {},
+    onCotizarIa: () -> Unit = {},
+    onClienteIa: (NuevaCotizacionRules.Cliente) -> Unit = {},
+    onPrecio: (Partida) -> Unit = {},
+    onRevisada: (Long) -> Unit = {},
 ) {
     val b = s.borrador
     NxScreenScaffold(modifier = modifier) {
@@ -224,11 +265,12 @@ internal fun NuevaCotizacionContenido(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
             ) {
+                item(key = "ia") { SeccionCotizarConIa(s, onTexto = onTextoIa, onCotizar = onCotizarIa, onCliente = onClienteIa) }
                 item(key = "cliente") { SeccionCliente(b, onElegir = onElegirCliente) }
                 item(key = "proyecto") {
                     NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", singleLine = false, minLines = 1, imeAction = ImeAction.Done)
                 }
-                item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar) }
+                item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar, onPrecio = onPrecio, onRevisada = onRevisada) }
                 item(key = "margen") { SeccionMargen(s = s, onElegir = onModoMargen) }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
                 s.error?.let { item(key = "error") { NxErrorBlock(it) } }
@@ -304,14 +346,21 @@ private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
 }
 
 @Composable
-private fun SeccionPartidas(s: NuevaCotizacionUiState, onAgregar: () -> Unit, onCantidad: (Long, Int) -> Unit, onQuitar: (Long) -> Unit) {
+private fun SeccionPartidas(
+    s: NuevaCotizacionUiState,
+    onAgregar: () -> Unit,
+    onCantidad: (Long, Int) -> Unit,
+    onQuitar: (Long) -> Unit,
+    onPrecio: (Partida) -> Unit = {},
+    onRevisada: (Long) -> Unit = {},
+) {
     val b = s.borrador
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(title = "Partidas", subtitle = if (b.partidas.isEmpty()) null else NuevaCotizacionRules.textoPartidas(b.partidas.size))
         NxGrupo {
             b.partidas.forEach { p ->
-                FilaPartida(p, onCantidad = { onCantidad(p.clave, it) }, onQuitar = { onQuitar(p.clave) })
+                FilaPartida(p, onCantidad = { onCantidad(p.clave, it) }, onQuitar = { onQuitar(p.clave) }, onPrecio = { onPrecio(p) }, onRevisada = { onRevisada(p.clave) })
                 HorizontalDivider(color = c.borderSubtle, thickness = 0.5.dp, modifier = Modifier.padding(start = 16.dp))
             }
             NxFila(
@@ -417,7 +466,7 @@ private fun SeccionMargen(s: NuevaCotizacionUiState, onElegir: (MargenModo) -> U
 }
 
 @Composable
-private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> Unit) {
+private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> Unit, onPrecio: () -> Unit = {}, onRevisada: () -> Unit = {}) {
     val c = NxTheme.colors
     Column(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 4.dp),
@@ -428,6 +477,18 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
                 Text(p.nombre, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 listOfNotNull(p.marca, p.modelo).joinToString(" · ").ifBlank { null }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (p.revisar) {
+                    Text(
+                        (p.pedido?.let { "Pediste: «$it». " } ?: "") + if (p.precioCentavos == 0L) "Ponle precio." else "Revisa que sea eso.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.warningText,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (p.precioCentavos > 0L) {
+                        TextButton(onClick = onRevisada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Sí es esto") }
+                    }
                 }
             }
             Text(
@@ -440,11 +501,17 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pasos(cantidad = p.cantidad, nombre = p.nombre, onCantidad = onCantidad)
+            // Tocar el precio lo cambia (lo que la IA dejó sin precio se llena aquí).
             Text(
-                "× ${Dinero.pesos(p.precioCentavos)}" + (if (p.unidad.isNotBlank()) " / ${p.unidad.lowercase()}" else ""),
+                (if (p.precioCentavos == 0L) "Poner precio" else "× ${Dinero.pesos(p.precioCentavos)}") + (if (p.unidad.isNotBlank()) " / ${p.unidad.lowercase()}" else ""),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = c.muted,
-                modifier = Modifier.padding(start = 8.dp).weight(1f),
+                color = if (p.precioCentavos == 0L) c.brandText else c.muted,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .weight(1f)
+                    .heightIn(min = NxMedidas.Tactil)
+                    .clickable(onClickLabel = "Cambiar el precio de ${p.nombre}", onClick = onPrecio)
+                    .wrapContentHeight(Alignment.CenterVertically),
                 // Dos renglones: con letra grande la unidad no se corta («/ pie…»).
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -854,5 +921,52 @@ private fun HojaPartida(
                 manual = true
             },
         )
+    }
+}
+
+/**
+ * «Cotizar con IA» en el teléfono: se escribe o se dicta (micrófono del teclado) lo que pide el cliente y salen las partidas, el cliente y el proyecto.
+ * Es la misma lectura que la web (`POST cotizaciones/interpretar`): no guarda nada; lo dudoso queda marcado para revisar en la lista de partidas.
+ */
+@Composable
+private fun SeccionCotizarConIa(
+    s: NuevaCotizacionUiState,
+    onTexto: (String) -> Unit,
+    onCotizar: () -> Unit,
+    onCliente: (NuevaCotizacionRules.Cliente) -> Unit,
+) {
+    val c = NxTheme.colors
+    NxGrupo(
+        titulo = "Dime qué cotizar",
+        pie = if (s.borrador.partidas.isEmpty()) "Escríbelo o díctalo con el micrófono del teclado. Revisas todo antes de guardar." else null,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            NxFormTextField(
+                value = s.textoIa,
+                onValueChange = onTexto,
+                label = "Ej.: 8 cámaras domo y un NVR de 16 para Bodega Norte",
+                singleLine = false,
+                minLines = 2,
+                imeAction = ImeAction.Default,
+                error = s.errorIa,
+            )
+            NxPrimaryButton(
+                text = if (s.pensandoIa) "Armando…" else "Armar la cotización",
+                onClick = onCotizar,
+                enabled = s.textoIa.trim().length >= 2 && !s.pensandoIa,
+                loading = s.pensandoIa,
+                icon = Icons.Outlined.AutoAwesome,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            )
+            s.resumenIa?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (s.clientesParecidosIa.isNotEmpty()) {
+                Text("¿El cliente es alguno de estos?", style = MaterialTheme.typography.titleSmall, color = c.fg)
+                s.clientesParecidosIa.forEach { cl ->
+                    NxSecondaryButton(text = cl.nombre, onClick = { onCliente(cl) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
+                }
+            }
+        }
     }
 }

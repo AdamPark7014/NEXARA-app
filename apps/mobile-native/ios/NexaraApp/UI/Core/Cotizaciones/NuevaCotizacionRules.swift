@@ -97,6 +97,9 @@ enum NuevaCotizacionRules {
         var precioCentavos: Int = 0
         var costoCentavos: Int? = nil
         var veces: Int? = nil
+        /// «Cotizar con IA»: lo que se pidió con palabras, y si hay que revisarla (no es seguro que sea eso o no trae precio).
+        var pedido: String? = nil
+        var revisar: Bool = false
 
         var id: Int { clave }
         var importeCentavos: Int { precioCentavos * cantidad }
@@ -273,6 +276,42 @@ enum NuevaCotizacionRules {
     static func centavosDe(_ valor: String?) -> Int? { CotizacionesRules.centavos(valor) }
 
     static func textoPartidas(_ n: Int) -> String { n == 1 ? "1 partida" : "\(n) partidas" }
+
+    // MARK: Cotizar con IA
+
+    /// Lo mismo que acepta la API (`InterpretarCotizacionDto`).
+    static let maxTextoIa = 6000
+
+    /// Una partida que propuso «Cotizar con IA»; nil sin nombre ni lo pedido. Cantidad entera hacia arriba (mínimo 1).
+    static func partidaDePropuesta(_ p: PartidaPropuestaDto, clave: Int) -> Partida? {
+        func limpio(_ s: String?) -> String? {
+            let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
+        let pedido = limpio(p.pedido)
+        guard let nombre = limpio(p.name) ?? pedido else { return nil }
+        let precio = p.unitPrice.map { Int(($0 * 100).rounded()) } ?? 0
+        return Partida(
+            clave: clave,
+            nombre: String(nombre.prefix(200)),
+            descripcion: limpio(p.description),
+            marca: limpio(p.brand),
+            modelo: limpio(p.model),
+            unidad: limpio(p.unidad) ?? unidad,
+            cantidad: max(1, Int((p.cantidad ?? 1).rounded(.up))),
+            precioCentavos: precio,
+            costoCentavos: p.unitCost.map { Int(($0 * 100).rounded()) },
+            pedido: pedido,
+            revisar: p.seguridad != "alta" || precio == 0
+        )
+    }
+
+    /// «Agregué 5 partidas; revisa 2.» (igual que Android).
+    static func resumenDeIa(agregadas: Int, porRevisar: Int) -> String {
+        if agregadas == 0 { return "No encontré partidas en lo que escribiste. Prueba con cantidades y productos, por ejemplo «8 cámaras domo y un NVR de 16»." }
+        if porRevisar == 0 { return "Agregué \(textoPartidas(agregadas)). Revisa precios y cantidades antes de guardar." }
+        return "Agregué \(textoPartidas(agregadas)); \(porRevisar == 1 ? "1 está marcada" : "\(porRevisar) están marcadas") para revisar."
+    }
 
     // MARK: Guardar
 

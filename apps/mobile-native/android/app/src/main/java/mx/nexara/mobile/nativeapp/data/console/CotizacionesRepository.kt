@@ -126,6 +126,10 @@ class CotizacionesRepository internal constructor(
     suspend fun partidasFrecuentes(q: String): List<PartidaFrecuenteDto> =
         withContext(Dispatchers.IO) { apiSinCola.partidasFrecuentes(q, "MXN") }
 
+    /** «Cotizar con IA»: lo que entendió de la frase, sin guardar nada. */
+    suspend fun interpretar(texto: String): mx.nexara.mobile.nativeapp.data.api.PropuestaCotizarDto =
+        withContext(Dispatchers.IO) { apiSinCola.interpretar(mx.nexara.mobile.nativeapp.data.api.InterpretarCotizacionBody(texto.trim())) }
+
     suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
 
     suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
