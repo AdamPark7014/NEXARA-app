@@ -330,7 +330,11 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 0 0 1px rgb(15 23 42 / 0.06);
 }
 @media (max-width: 560px) {
-  .pestana { padding: 0 10px; font-size: 12.5px; }
+  .pestana { padding: 0 10px; font-size: 14px; }
+}
+/* Con el dedo: 44 px de alto (medían 34; capataz del portal, 19-12). */
+@media (pointer: coarse) {
+  .pestana { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pestana { transition: none; }

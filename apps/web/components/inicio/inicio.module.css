@@ -332,6 +332,13 @@ a.celda:focus-visible {
   white-space: nowrap;
 }
 
+/* En lo que espera tu firma se lee completo: «Una actividad espera tu visto bueno par…» no decía qué (capataz 19-12). */
+.fila .titulo,
+.fila .meta {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .ambar {
   color: var(--ui-warning-text);
   font-weight: 600;

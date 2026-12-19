@@ -191,7 +191,7 @@ export default function PortalServicio() {
               );
             })}
           </nav>
-          <Button variant="ghost" size="sm" onClick={() => salir()}>
+          <Button variant="ghost" onClick={() => salir()}>
             Salir
           </Button>
         </div>

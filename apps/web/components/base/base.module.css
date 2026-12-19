@@ -308,6 +308,14 @@
   cursor: pointer;
 }
 
+/* Con el dedo, 44 px por opción (medían 37; capataz por rol 19-12). */
+@media (pointer: coarse) {
+  .tabsMenuItem {
+    min-height: 44px;
+    font-size: var(--ui-text-base, 15px);
+  }
+}
+
 .tabsMenuItem:hover,
 .tabsMenuItem:focus-visible {
   background: var(--ui-surface-2, #f1f5f3);
