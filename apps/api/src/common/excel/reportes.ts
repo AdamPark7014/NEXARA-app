@@ -29,6 +29,7 @@ import {
   ETIQUETA_VISIBILIDAD_KB,
   listaEtiquetada,
 } from './etiquetas.js';
+import { NOMBRE_AREA, tipoPorClave } from '../../activities/tipos-actividad.js';
 
 /**
  * Qué columnas lleva cada reporte del sistema, en español y en el orden en que se leen.
@@ -60,15 +61,27 @@ const coordenadas = (lat: unknown, lon: unknown): string => {
 export const COLUMNAS_ACTIVIDADES: ColumnaReporte<any>[] = [
   { clave: 'anNumber', titulo: 'Folio', ancho: 16 },
   { clave: 'titulo', titulo: 'Actividad', ancho: 42 },
-  { clave: 'coreKind', titulo: 'Clase', etiquetas: ETIQUETA_CLASE_ACTIVIDAD, ancho: 12 },
+  // Área y tipo de los 28 tipos (auditoría 19-12); lo de antes sin tipo sale con su clase y su tipo viejo.
+  {
+    clave: 'area',
+    titulo: 'Área',
+    ancho: 12,
+    valor: (a) => {
+      const t = tipoPorClave(a?.tipoClave);
+      return t ? NOMBRE_AREA[t.area] : (ETIQUETA_CLASE_ACTIVIDAD[texto(a?.coreKind)] ?? texto(a?.coreKind));
+    },
+  },
   {
     clave: 'ticketType',
     titulo: 'Tipo',
-    ancho: 16,
-    valor: (a) =>
-      a?.ticketType === 'OTRO' && a?.ticketTypeCustom
+    ancho: 22,
+    valor: (a) => {
+      const t = tipoPorClave(a?.tipoClave);
+      if (t) return t.nombre;
+      return a?.ticketType === 'OTRO' && a?.ticketTypeCustom
         ? texto(a.ticketTypeCustom)
-        : (ETIQUETA_TIPO_TICKET[texto(a?.ticketType)] ?? texto(a?.ticketType)),
+        : (ETIQUETA_TIPO_TICKET[texto(a?.ticketType)] ?? texto(a?.ticketType));
+    },
   },
   { clave: 'estatus', titulo: 'Estatus', etiquetas: ETIQUETA_ESTATUS_ACTIVIDAD, ancho: 14 },
   { clave: 'prioridad', titulo: 'Prioridad', etiquetas: ETIQUETA_PRIORIDAD, ancho: 11 },
