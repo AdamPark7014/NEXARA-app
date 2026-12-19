@@ -22,7 +22,7 @@ type Props = {
 const CHAT = "/erp/chat?asistente=1";
 
 /**
- * Lo que dirección y Recursos Humanos administran del Asistente NEXARA, en una sola pantalla (Adam, 16-12-2026:
+ * Lo que dirección y Recursos Humanos administran de Nexi, en una sola pantalla (Adam, 16-12-2026:
  * «que no se abran muchos módulos distintos»): la bandeja de soporte, lo que el asistente sabe de la empresa y lo
  * que preguntan en el sitio. Cada quien ve solo las secciones que le tocan; lo decide el servidor.
  */
@@ -86,7 +86,7 @@ export default function PantallaAsistente({ token, casoInicial = null, tabInicia
     <div className={s.pagina}>
       <div className={s.dentro}>
         <ModulePage
-          title="Asistente NEXARA"
+          title="Nexi"
           description={descripcion}
           back={{ href: CHAT, label: "Chat" }}
           tabs={pestanas.length > 1 ? <Tabs<Seccion> ariaLabel="Secciones del asistente" items={pestanas} value={actual} onChange={setElegida} todasVisibles /> : undefined}

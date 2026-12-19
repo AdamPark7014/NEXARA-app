@@ -9,12 +9,14 @@ import AsistentePropuestas from "./AsistentePropuestas";
 import { fuenteEnPalabras } from "./AsistentePanel";
 import { renderMessageBody } from "./rich-text";
 import { claveDia, etiquetaDia, horaMensaje } from "./chat-visual";
+import { attachmentHref } from "./chat-utils";
 import Presencia, { type EstadoPresencia } from "@/components/asistente/Presencia";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import {
   borrarConversacionAsistente,
   conversacionAsistente,
   preguntarAsistente,
+  separarArchivo,
   type EstadoAsistenteChat,
   type RespuestaAsistenteChat,
 } from "@/lib/asistente-chat-api";
@@ -75,7 +77,7 @@ let serie = 0;
 const claveLocal = () => `l-${Date.now()}-${++serie}`;
 
 /**
- * La conversación privada con el Asistente NEXARA, en el lugar de un canal. No es un canal: nadie más la ve, ni un
+ * La conversación privada con Nexi, en el lugar de un canal. No es un canal: nadie más la ve, ni un
  * jefe con supervisión, y se guarda para que la persona la retome. Casi todo lo contesta el código con la base; lo
  * demás va a la IA, con tope por día. El asistente nunca hace nada solo: una actividad propuesta espera su «Crear».
  */
@@ -300,7 +302,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
         <Presencia talla={40} estado={presencia} />
         <div className={styles.cvTitulo}>
           <h2 className={a.titulo}>
-            <span>Asistente NEXARA</span>
+            <span>Nexi</span>
             <span className={a.ia}>IA</span>
           </h2>
           <div className={styles.cvSub}>
@@ -355,7 +357,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
       </header>
 
       <div className={a.hilo} ref={hiloRef}>
-        <div className={a.hiloDentro} role="log" aria-label="Conversación con el Asistente NEXARA">
+        <div className={a.hiloDentro} role="log" aria-label="Conversación con Nexi">
           {cargando ? <div className={a.cargando}>Cargando tu conversación…</div> : null}
 
           {fallaCarga ? (
@@ -370,7 +372,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
           {vacia ? (
             <div className={a.bienvenida} data-testid="asistente-bienvenida">
               <Presencia talla={96} estado={presencia} />
-              <h3>Hola, soy el Asistente NEXARA</h3>
+              <h3>Hola, soy Nexi</h3>
               <p>{textoDeBienvenida(estado)}</p>
               <div className={a.chips}>
                 {preguntasParaEmpezar(estado).map((s) => (
@@ -394,6 +396,7 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
             diaAnterior = dia;
             const mio = t.rol === "persona";
             const canal = t.canalId != null ? (nombreDeCanal?.(t.canalId) ?? "un canal") : null;
+            const { texto: cuerpo, archivo } = mio ? { texto: t.texto, archivo: null } : separarArchivo(t.texto);
             return (
               <Fragment key={t.clave}>
                 {cambiaDia ? (
@@ -404,8 +407,15 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
                 <div className={`${a.mensaje} ${mio ? a.mio : ""}`} data-testid="asistente-mensaje">
                   {mio ? null : <span className={a.cara}>{t.clave === ultimoDelAsistente ? <Presencia talla={28} estado={hablo ? "hablando" : "reposo"} /> : null}</span>}
                   <div className={a.globo}>
-                    <div className={a.texto}>{mio ? t.texto : renderMessageBody(t.texto)}</div>
-                    {mio ? null : <EntityCards body={t.texto} token={token} />}
+                    <div className={a.texto}>{mio ? t.texto : renderMessageBody(cuerpo)}</div>
+                    {archivo ? (
+                      <a className={a.archivo} href={attachmentHref(archivo.url)} target="_blank" rel="noreferrer" download={archivo.nombre}>
+                        <ChatIcon name="file" size={20} />
+                        <span className={a.archivoNombre}>{archivo.nombre}</span>
+                        <span className={a.archivoAccion}>Abrir PDF</span>
+                      </a>
+                    ) : null}
+                    {mio ? null : <EntityCards body={cuerpo} token={token} />}
                     {t.vivo?.accion?.propuestas.length ? <AsistentePropuestas propuestas={t.vivo.accion.propuestas} token={token} /> : null}
                     {t.vivo?.contacto ? (
                       <button type="button" className={a.contacto} onClick={() => onAbrirDm(t.vivo!.contacto!.id)}>
@@ -472,8 +482,8 @@ export default function AsistenteChat({ token, estado, onVolver, onAbrirDm, onRe
           <textarea
             ref={cajaRef}
             className={styles.composerTextarea}
-            aria-label="Pregunta para el Asistente NEXARA"
-            placeholder="Pregúntale al Asistente NEXARA"
+            aria-label="Pregunta para Nexi"
+            placeholder="Pregúntale a Nexi"
             rows={2}
             maxLength={2000}
             value={texto}

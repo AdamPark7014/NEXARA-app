@@ -145,7 +145,7 @@ struct ChatMessageCard: View {
     var cita: ChatV2Rules.Cita? = nil
     let actions: ChatMessageActions
 
-    /// Una respuesta que el Asistente NEXARA publicó en el grupo no es de nadie del canal: nunca «mía».
+    /// Una respuesta que Nexi publicó en el grupo no es de nadie del canal: nunca «mía».
     private var isOwn: Bool { !msg.asistente && msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
     private var textoVisible: String {

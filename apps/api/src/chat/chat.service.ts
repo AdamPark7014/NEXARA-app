@@ -1215,6 +1215,8 @@ export class ChatService {
     companyId?: number | null,
     /** El carril del mensaje que lo arrobó: la respuesta no sale de ahí (`chat-audiencias.ts`). */
     audienciaId: number | null = null,
+    /** Un archivo que hizo Nexi (el PDF de un informe), ya guardado con `saveAttachment`. */
+    adjunto: { url: string; nombre: string } | null = null,
   ) {
     const access = await this.assertChannelAccess(channelId, pedidoPorId, { write: true }, companyId);
     const channel = access.channel;
@@ -1236,6 +1238,8 @@ export class ChatService {
         kind: ChatMessageKind.TEXT,
         body,
         asistente: true,
+        attachmentUrl: adjunto?.url ?? null,
+        attachmentName: adjunto?.nombre ?? null,
         audienciaId: audiencia?.id ?? null,
         companyId: channel.companyId,
       },

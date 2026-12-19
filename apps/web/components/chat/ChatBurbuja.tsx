@@ -45,7 +45,7 @@ function escribir(clave: string, valor: string) {
 /**
  * Una sola burbuja en la esquina (Adam, 16-12-2026: «la burbuja debe ser la única… que todo se lleve en la burbuja y a
  * primera instancia te abra el chat con la IA, pero puedas abrir tus chats con los demás como los tenemos
- * estructurados»). Con el chat privado encendido, la burbuja es el orbe del Asistente NEXARA con los no leídos del
+ * estructurados»). Con el chat privado encendido, la burbuja es el orbe de Nexi con los no leídos del
  * chat; al tocarla abre la conversación con el asistente, y la pestaña «Chats» trae la lista y las conversaciones de
  * siempre (una columna a la vez, como en el teléfono). Sin el asistente, la burbuja es el chat como antes.
  * «Abrir en grande» lleva a /erp/chat, que sigue existiendo para las ligas de los avisos.
@@ -158,7 +158,7 @@ export default function ChatBurbuja({
         <section
           className={s.ventana}
           hidden={!abierta}
-          aria-label={hayAsistente ? "Asistente NEXARA y chats" : "Chat del equipo"}
+          aria-label={hayAsistente ? "Nexi y chats" : "Chat del equipo"}
           data-chat-burbuja={visible}
         >
           <header className={s.barra}>
@@ -168,11 +168,11 @@ export default function ChatBurbuja({
                   type="button"
                   className={s.pestana}
                   aria-pressed={visible === "asistente"}
-                  aria-label="Asistente"
+                  aria-label="Nexi"
                   onClick={() => mostrar("asistente")}
                 >
                   <Presencia talla={20} quieta />
-                  <span>Asistente</span>
+                  <span>Nexi</span>
                 </button>
                 <button
                   type="button"
@@ -244,8 +244,8 @@ export default function ChatBurbuja({
             }}
             onPointerLeave={() => setSobreLaBurbuja(false)}
             onFocus={precargar}
-            aria-label={`Abrir el Asistente NEXARA y tus chats${noLeidos}`}
-            title="Asistente NEXARA y chats"
+            aria-label={`Abrir Nexi y tus chats${noLeidos}`}
+            title="Nexi y chats"
             aria-expanded={false}
           >
             <Presencia talla={56} estado={sobreLaBurbuja ? "atento" : "reposo"} />

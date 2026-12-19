@@ -1,6 +1,6 @@
 import SwiftUI
 
-// La presencia del Asistente NEXARA: una esfera oscura con el emblema, que respira. Es la misma de la web
+// La presencia de Nexi: una esfera oscura con el emblema, que respira. Es la misma de la web
 // (`apps/web/components/asistente/Presencia.tsx`) y de Android (`ui/chat/PresenciaAsistente.kt`): mismos colores del
 // logotipo, mismos tiempos (`PresenciaRitmo`) y los mismos cuatro estados. Va igual sobre tema claro y oscuro porque
 // la esfera trae su propio fondo.

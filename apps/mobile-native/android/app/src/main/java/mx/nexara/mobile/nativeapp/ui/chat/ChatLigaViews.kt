@@ -402,7 +402,7 @@ internal fun ChatAsistentePanel(
             ) {
                 // El mismo orbe que en la fila fijada y en sus mensajes, quieto para no distraer en el panel.
                 PresenciaAsistente(talla = 26.dp, quieta = true)
-                Text("Asistente NEXARA", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text("Nexi", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 Text(
                     "Solo tú lo ves",
                     style = MaterialTheme.typography.labelSmall,

@@ -1,7 +1,7 @@
 import XCTest
 @testable import NexaraApp
 
-// MARK: - La conversación privada con el Asistente NEXARA (16-12-2026)
+// MARK: - La conversación privada con Nexi (16-12-2026)
 //
 // Mismo contrato que la web (`AsistenteChat.tsx`) y Android (`AsistenteConversacionTest`).
 

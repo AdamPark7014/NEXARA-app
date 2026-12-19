@@ -86,8 +86,14 @@ const qs = (o: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : "";
 };
 
-export const listarDocumentos = (token: string, f: { destino?: DestinoDocumento | null; estado?: EstadoDocumento | null; buscar?: string } = {}) =>
-  erpFetch<DocumentoFila[]>(`documentos${qs({ destino: f.destino, estado: f.estado, buscar: f.buscar?.trim() })}`, token);
+export const listarDocumentos = (
+  token: string,
+  f: { destino?: DestinoDocumento | null; estado?: EstadoDocumento | null; buscar?: string; mios?: boolean } = {},
+) =>
+  erpFetch<DocumentoFila[]>(
+    `documentos${qs({ destino: f.destino, estado: f.estado, buscar: f.buscar?.trim(), mios: f.mios ? "1" : null })}`,
+    token,
+  );
 
 export const obtenerDocumento = (token: string, id: number) => erpFetch<DocumentoFicha>(`documentos/${id}`, token);
 

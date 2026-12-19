@@ -188,7 +188,7 @@ describe("WorkspaceChat · mesa de clientes", () => {
   });
 });
 
-describe("WorkspaceChat · Asistente NEXARA", () => {
+describe("WorkspaceChat · Nexi", () => {
   const preguntas = (llamadas: Llamada[]) => llamadas.filter((l) => l.method === "POST" && /chat\/asistente$/.test(l.url));
   const publicados = (llamadas: Llamada[]) => llamadas.filter((l) => l.method === "POST" && /chat\/channels\/\d+\/messages$/.test(l.url));
 
@@ -209,19 +209,19 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
     render(<WorkspaceChat token="tkn" currentUserId={5} currentUserName="Adam Pozos" />);
     await screen.findByRole("heading", { level: 2, name: "general" });
 
-    fireEvent.click(await screen.findByRole("button", { name: /^Asistente NEXARA/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Nexi/ }));
 
-    expect(await screen.findByRole("heading", { level: 2, name: /Asistente NEXARA/ })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Pregunta para el Asistente NEXARA" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: /Nexi/ })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Pregunta para Nexi" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Mensaje a #general" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Asistente NEXARA/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /^Nexi/ })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: /^Canal general/ })).not.toHaveAttribute("aria-current");
     await waitFor(() => expect(llamadas.some((l) => l.url.includes("chat/asistente/conversacion"))).toBe(true));
     expect(window.location.search).toContain("asistente=1");
 
     fireEvent.click(screen.getByRole("button", { name: /^Canal general/ }));
     expect(await screen.findByRole("textbox", { name: "Mensaje a #general" })).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Pregunta para el Asistente NEXARA" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Pregunta para Nexi" })).not.toBeInTheDocument();
     expect(window.location.search).not.toContain("asistente=1");
   });
 
@@ -230,7 +230,7 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
     render(<WorkspaceChat token="tkn" currentUserId={5} />);
     await screen.findByRole("heading", { level: 2, name: "general" });
     await screen.findByText("Buenos días");
-    expect(screen.queryByRole("button", { name: /^Asistente NEXARA/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Nexi/ })).not.toBeInTheDocument();
   });
 
   it("en cualquier canal, @asistente publica el mensaje, pregunta por el grupo y la respuesta pública entra a la conversación", async () => {
@@ -242,7 +242,7 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
       kind: "TEXT",
       body: "Para pedir viáticos entra a Viáticos › Nueva solicitud.",
       createdAt: new Date().toISOString(),
-      author: { id: 0, nombre: "Asistente NEXARA", email: "" },
+      author: { id: 0, nombre: "Nexi", email: "" },
       replyCount: 0,
       reactions: [],
       asistente: true,
@@ -255,7 +255,7 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
     });
     render(<WorkspaceChat token="tkn" currentUserId={5} currentUserName="Adam Pozos" />);
     const caja = await abrirOperaciones();
-    expect(caja).toHaveAttribute("placeholder", expect.stringContaining("@asistente"));
+    expect(caja).toHaveAttribute("placeholder", expect.stringContaining("@Nexi"));
 
     escribirYEnviar(caja, "@asistente ¿cómo pido viáticos?");
 
@@ -267,7 +267,7 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
     expect(preguntas(llamadas)).toHaveLength(1);
     expect(preguntas(llamadas)[0].body).toEqual({ texto: "@asistente ¿cómo pido viáticos?", channelId: 3, modo: "grupo" });
     // Lo público no se repite en el panel privado.
-    expect(screen.queryByRole("region", { name: "Asistente NEXARA" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Nexi" })).not.toBeInTheDocument();
   });
 
   it("lo personal llega en privado, encima del redactor, con el porqué", async () => {
@@ -281,7 +281,7 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
 
     escribirYEnviar(caja, "@asistente ¿qué tengo pendiente?");
 
-    const panel = await screen.findByRole("region", { name: "Asistente NEXARA" });
+    const panel = await screen.findByRole("region", { name: "Nexi" });
     expect(await within(panel).findByText("Tienes 2 actividades para hoy.")).toBeInTheDocument();
     expect(within(panel).getByText("Te lo contesto en privado: son datos tuyos.")).toBeInTheDocument();
     expect(publicados(llamadas)).toHaveLength(1);
@@ -307,10 +307,10 @@ describe("WorkspaceChat · Asistente NEXARA", () => {
 
     escribirYEnviar(caja, "@asistente ¿qué tengo pendiente?");
 
-    const panel = await screen.findByRole("region", { name: "Asistente NEXARA" });
+    const panel = await screen.findByRole("region", { name: "Nexi" });
     expect(await within(panel).findByText("Respuesta del asistente.")).toBeInTheDocument();
     expect(publicados(llamadas)).toHaveLength(0);
     expect(preguntas(llamadas)[0].body).toEqual({ texto: "@asistente ¿qué tengo pendiente?", channelId: 1 });
-    expect(screen.queryByRole("button", { name: /^Asistente NEXARA/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Nexi/ })).not.toBeInTheDocument();
   });
 });

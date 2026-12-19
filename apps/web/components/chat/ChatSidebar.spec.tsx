@@ -192,8 +192,8 @@ describe("ChatSidebar · estados", () => {
   });
 });
 
-describe("ChatSidebar · Asistente NEXARA fijado arriba", () => {
-  const filaAsistente = () => screen.queryByRole("button", { name: /^Asistente NEXARA/ });
+describe("ChatSidebar · Nexi fijado arriba", () => {
+  const filaAsistente = () => screen.queryByRole("button", { name: /^Nexi/ });
 
   it("sin su entrada no pinta la fila", () => {
     pintar();
@@ -204,7 +204,7 @@ describe("ChatSidebar · Asistente NEXARA fijado arriba", () => {
     const onAbrir = vi.fn();
     pintar({ asistente: { abierto: false, onAbrir } });
     const fila = filaAsistente() as HTMLElement;
-    expect(fila).toHaveAccessibleName("Asistente NEXARA IA Pregúntale lo que necesites · solo tú lo ves");
+    expect(fila).toHaveAccessibleName("Nexi IA Pregúntale lo que necesites · solo tú lo ves");
     expect(fila.querySelector("[data-presencia]")).not.toBeNull();
     expect(fila).not.toHaveAttribute("aria-current");
     const botones = within(screen.getByRole("navigation", { name: "Lista de conversaciones" })).getAllByRole("button");

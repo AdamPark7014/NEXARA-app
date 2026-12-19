@@ -267,7 +267,7 @@ private fun Insignia(cuenta: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * La burbuja de la esquina: el orbe del Asistente NEXARA (Adam, 16-12-2026: «que se vea la burbuja de IA en lugar del
+ * La burbuja de la esquina: el orbe de Nexi (Adam, 16-12-2026: «que se vea la burbuja de IA en lugar del
  * ícono de mensajes»), con los mensajes sin leer en la insignia. Una sola burbuja, como la web.
  */
 @Composable
@@ -305,7 +305,7 @@ internal fun NxBurbujaChat(
                 .background(c.card)
                 .border(BorderStroke(1.dp, c.border), CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = if (sinLeer > 0) "Abrir el Asistente NEXARA y tus chats, $sinLeer sin leer" else "Abrir el Asistente NEXARA y tus chats" },
+                .semantics { contentDescription = if (sinLeer > 0) "Abrir Nexi y tus chats, $sinLeer sin leer" else "Abrir Nexi y tus chats" },
             contentAlignment = Alignment.Center,
         ) { mx.nexara.mobile.nativeapp.ui.chat.PresenciaAsistente(talla = 52.dp, quieta = quieta || LocalInspectionMode.current) }
         if (sinLeer > 0) Insignia(sinLeer)

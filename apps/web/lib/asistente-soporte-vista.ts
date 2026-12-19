@@ -1,5 +1,5 @@
 /**
- * Cómo se lee la bandeja de soporte del Asistente NEXARA (pantalla `/erp/chat/asistente`): nombres y tonos de cada
+ * Cómo se lee la bandeja de soporte de Nexi (pantalla `/erp/chat/asistente`): nombres y tonos de cada
  * veredicto, filtros, cuentas y fechas. Puro, sin React: la pantalla solo pinta lo que sale de aquí.
  */
 import type { CasoSoporte, EstadoCaso, IntentoCaso } from "./asistente-chat-api";

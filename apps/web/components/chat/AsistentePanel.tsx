@@ -64,10 +64,10 @@ export default function AsistentePanel({
   const pensando = items.some((it) => it.estado === "esperando");
 
   return (
-    <section className={styles.asistPanel} aria-label="Asistente NEXARA">
+    <section className={styles.asistPanel} aria-label="Nexi">
       <header className={styles.asistHead}>
         <Presencia talla={24} estado={pensando ? "pensando" : "reposo"} />
-        <strong>Asistente NEXARA</strong>
+        <strong>Nexi</strong>
         <span className={styles.asistBadge}>Solo tú lo ves</span>
         <button type="button" className={styles.asistClose} aria-label="Cerrar el asistente" onClick={onCerrar}>
           <CloseIcon aria-hidden="true" sx={{ fontSize: 16 }} />

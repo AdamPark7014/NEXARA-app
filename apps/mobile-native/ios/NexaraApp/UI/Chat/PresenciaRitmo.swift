@@ -1,6 +1,6 @@
 import Foundation
 
-/// El ritmo de la presencia del Asistente NEXARA, sin pantalla: cuánto respira, cuánto giran sus luces y cuándo late
+/// El ritmo de la presencia de Nexi, sin pantalla: cuánto respira, cuánto giran sus luces y cuándo late
 /// el emblema, a partir del tiempo en segundos. Son los tiempos y tamaños de la web
 /// (`apps/web/components/asistente/presencia.module.css`) y de Android (`ui/chat/PresenciaRitmo.kt`), para que el
 /// orbe se mueva igual en el teléfono. Lo dibuja `PresenciaAsistente`.

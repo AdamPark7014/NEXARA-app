@@ -11,6 +11,12 @@ import { temaSeguro } from './ayuda-core.js';
 import { normalizarTexto } from './texto.js';
 import type { ControlProtegido } from './soporte/controles-protegidos.js';
 import { detectarReporte, detectarSugerencia, type ReporteDetectado } from './soporte/soporte-intencion.js';
+import {
+  detectarPedidoCompartir,
+  detectarPedidoDocumento,
+  type DestinoPdf,
+  type PedidoDocumento,
+} from './acciones/pedido-documento.js';
 
 export type CuandoPendientes = 'hoy' | 'manana' | 'vencidas' | 'todas';
 
@@ -29,6 +35,12 @@ export type Intencion =
   /** Propone algo para la plataforma; `control` si lo que pide es quitar un control. */
   | { tipo: 'sugerencia'; control: ControlProtegido['id'] | null }
   | { tipo: 'fuera-de-tema' }
+  /** «Haz un PDF de lo trabajado en IPADE y compártelo aquí» (acción de Nexi, sin IA para entender el pedido). */
+  | { tipo: 'documento'; pedido: PedidoDocumento }
+  /** «Compártelo en #obras», «guárdalo en mis documentos»: sobre el último PDF que le hizo Nexi. */
+  | { tipo: 'compartir'; destinos: DestinoPdf[] }
+  /** «Dame un ejemplo en PDF de una cotización»: la más reciente que puede abrir. */
+  | { tipo: 'ejemplo-cotizacion' }
   | { tipo: 'ia' };
 
 const FOLIO_ACTIVIDAD = /(?<![A-Za-z0-9-])AN-\d{3,}(?![\dA-Za-z])/gi;
@@ -49,6 +61,9 @@ const ASIGNAR =
 /** «¿Cómo…?», «¿dónde…?»: piden instrucciones, no datos. */
 const PREGUNTA_DE_USO =
   /^(?:y\s+)?(?:como|donde|en donde|de que forma|que pasa si|que hago (?:para|si|cuando)|para que sirve|cual es|cuales son|puedo|se puede|quien puede|quienes pueden|que significa)\b/;
+
+/** «Dame un ejemplo en PDF de una cotización», «el machote de cotización». Pide ver uno, no cómo se hace. */
+const EJEMPLO_COTIZACION = /\b(?:ejemplo|muestra|machote|plantilla)\b.*\b(?:cotizacion|pdf)\b|\b(?:cotizacion|pdf)\b.*\b(?:ejemplo|muestra|machote|plantilla)\b/;
 
 const SALUDO = /^(?:hola|buen(?:os|as)?(?: (?:dias|tardes|noches))?|que tal|hey|saludos|que onda)\b/;
 const GRACIAS = /^(?:(?:ok|va|perfecto|listo|excelente|muy bien)\s+)?(?:muchas\s+)?gracias\b/;
@@ -82,6 +97,13 @@ export function detectarIntencion(pregunta: string): Intencion {
   const n = normalizarTexto(pregunta);
   if (!n) return { tipo: 'capacidades' };
   const palabras = n.split(' ').length;
+
+  // Acciones de Nexi primero: «haz un pdf…» no es una pregunta para la guía ni para la IA.
+  const pedido = detectarPedidoDocumento(pregunta);
+  if (pedido) return { tipo: 'documento', pedido };
+  const compartir = detectarPedidoCompartir(pregunta);
+  if (compartir) return { tipo: 'compartir', destinos: compartir.destinos };
+  if (EJEMPLO_COTIZACION.test(n) && !foliosEnTexto(pregunta).length) return { tipo: 'ejemplo-cotizacion' };
 
   if (ASIGNAR.test(n)) return { tipo: 'asignar' };
 

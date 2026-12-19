@@ -6,7 +6,7 @@ package mx.nexara.mobile.nativeapp.ui.chat
  * #general, con respuesta privada y sin publicar).
  */
 data class EstadoAsistente(
-    /** El chat privado «Asistente NEXARA», fijado arriba de la lista. */
+    /** El chat privado «Nexi», fijado arriba de la lista. */
     val privado: Boolean,
     /** `@asistente` en cualquier canal, con respuesta a la vista del grupo. */
     val grupos: Boolean,
@@ -34,10 +34,10 @@ enum class DestinoMensaje {
 }
 
 /**
- * Asistente NEXARA en el chat (`POST chat/asistente`), con las mismas reglas que la web (`send` de
+ * Nexi en el chat (`POST chat/asistente`), con las mismas reglas que la web (`send` de
  * `apps/web/components/WorkspaceChat.tsx` y `lib/asistente-chat-api.ts`). Tres maneras de hablarle:
  *
- *  - Chat privado «Asistente NEXARA» (`modo: "privado"`): fijado arriba de la lista; se guarda y solo lo ve esa persona.
+ *  - Chat privado «Nexi» (`modo: "privado"`): fijado arriba de la lista; se guarda y solo lo ve esa persona.
  *  - `@asistente` en un canal (`modo: "grupo"`): el mensaje se publica como cualquiera y el asistente contesta a la
  *    vista del grupo solo lo que todos pueden ver; lo personal llega en privado, con el porqué.
  *  - API anterior (sin `modo`): `@asistente` en #general **no se publica**; va al asistente y la respuesta solo la ve
@@ -45,19 +45,31 @@ enum class DestinoMensaje {
  *
  * En los tres casos solo cuenta un mensaje del canal (no una respuesta de hilo) y sin adjunto.
  */
+/** El PDF que hizo Nexi (informe), tal como viene al final de su respuesta: `[Informe-….pdf](/uploads/chat/…)`. */
+data class ArchivoNexi(val nombre: String, val url: String)
+
 object ChatAsistente {
+    private val LIGA_ARCHIVO = Regex("""\[([^\]\n]+\.pdf)\]\((/uploads/[^)\s]+)\)""", RegexOption.IGNORE_CASE)
+
+    /** Separa el PDF del texto para pintarlo como archivo (`separarArchivo` de la web). */
+    fun separarArchivo(texto: String): Pair<String, ArchivoNexi?> {
+        val m = LIGA_ARCHIVO.find(texto) ?: return texto to null
+        val resto = texto.replace(m.value, "").replace(Regex("""\n{2,}"""), "\n").trim()
+        return resto to ArchivoNexi(nombre = m.groupValues[1], url = m.groupValues[2])
+    }
+
 
     /** `MENCION_ASISTENTE` de la web y del API (`ai/asistente-chat/texto.ts`). */
-    private val MENCION = Regex("""\[@?asistente[^\]]*\]\(user:0\)|(^|\s)@asistente\b""", RegexOption.IGNORE_CASE)
+    private val MENCION = Regex("""\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)|(^|\s)@(?:asistente|nexi)\b""", RegexOption.IGNORE_CASE)
 
-    private val PASTILLA = Regex("""\[@?asistente[^\]]*\]\(user:0\)""", RegexOption.IGNORE_CASE)
-    private val ESCRITA = Regex("""(^|\s)@asistente\b[,:]?""", RegexOption.IGNORE_CASE)
+    private val PASTILLA = Regex("""\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)""", RegexOption.IGNORE_CASE)
+    private val ESCRITA = Regex("""(^|\s)@(?:asistente|nexi)\b[,:]?""", RegexOption.IGNORE_CASE)
 
     /** Con un API anterior el asistente solo vive en este canal (ese API rechaza cualquier otro con 400). */
     const val SLUG_GENERAL = "general"
 
     /** Placeholder del redactor en #general (la web: «escribe @asistente para preguntarle a NEXARA»). */
-    const val PLACEHOLDER_GENERAL = "Escribe o pregunta a @asistente…"
+    const val PLACEHOLDER_GENERAL = "Escribe o pídele algo a @Nexi…"
 
     /** Lo que se le enseña a quien abre el panel por primera vez. */
     const val PISTA = "Pregúntale de NEXARA · solo tú ves la respuesta"
@@ -82,14 +94,14 @@ object ChatAsistente {
         .trim()
 
     /** Texto con el que se manda una sugerencia tocada (la web antepone la pastilla del asistente). */
-    fun textoDeSugerencia(sugerencia: String): String = "@asistente ${sugerencia.trim()}"
+    fun textoDeSugerencia(sugerencia: String): String = "@Nexi ${sugerencia.trim()}"
 
     /** Pie de cada respuesta: de dónde salió. */
     fun etiquetaFuente(fuente: String?): String = fuenteEnPalabras(fuente, null)
 
     // ── Chat privado y grupos (16-12-2026) ──────────────────────────────────
 
-    const val NOMBRE = "Asistente NEXARA"
+    const val NOMBRE = "Nexi"
 
     /**
      * Pie de una respuesta que el asistente publicó en un grupo (`pedidoPor` del mensaje): quién la pidió y que la ve
@@ -109,9 +121,9 @@ object ChatAsistente {
     const val MODO_GRUPO = "grupo"
 
     /** Renglón bajo el redactor del canal mientras el asistente contesta una mención. */
-    const val CONTESTANDO = "Asistente NEXARA está contestando…"
+    const val CONTESTANDO = "Nexi está contestando…"
 
-    const val BIENVENIDA_TITULO = "Hola, soy el Asistente NEXARA"
+    const val BIENVENIDA_TITULO = "Hola, soy Nexi"
     const val BIENVENIDA_TEXTO =
         "Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o pídeme que asigne una actividad. " +
             "Si algo te falló, cuéntamelo: lo reviso contra los registros."
@@ -186,13 +198,13 @@ object ChatAsistente {
         if (sePuedeArrobar(slugCanal, estado)) PLACEHOLDER_GENERAL else "Escribe un mensaje…"
 
     /**
-     * ¿Se pinta la fila «Asistente NEXARA» arriba de la lista de conversaciones? Solo con el chat privado encendido,
+     * ¿Se pinta la fila «Nexi» arriba de la lista de conversaciones? Solo con el chat privado encendido,
      * sin un filtro elegido (esos son de conversaciones con gente) y, si se está buscando, cuando la búsqueda lo nombra.
      */
     fun filaFijada(estado: EstadoAsistente?, busqueda: String, sinFiltro: Boolean): Boolean {
         if (estado?.privado != true || !sinFiltro) return false
         val q = busqueda.trim().lowercase()
-        return q.isEmpty() || NOMBRE.lowercase().contains(q)
+        return q.isEmpty() || NOMBRE.lowercase().contains(q) || "asistente ia".contains(q)
     }
 
     /** De dónde salió una respuesta (`fuenteEnPalabras` de la web). */

@@ -1,5 +1,5 @@
 /*
- * El Asistente NEXARA dentro del chat del equipo: su conversación privada (AsistenteChat.tsx), su fila fijada en la
+ * El Nexi dentro del chat del equipo: su conversación privada (AsistenteChat.tsx), su fila fijada en la
  * lista, el distintivo «IA» y lo que acompaña a sus respuestas en un canal. Va con las fichas del chat (`--ui-*`,
  * `--chat-bg`, `--bubble-in`, `--bubble-out`), así que sigue el tema claro y el oscuro sin nada propio.
  */
@@ -68,6 +68,47 @@
   font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
+}
+
+/* El PDF que hizo Nexi: una ficha de archivo, como un adjunto del chat. */
+.archivo {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.archivo:hover {
+  background: var(--ui-hover);
+}
+
+.archivo:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.archivoNombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+}
+
+.archivoAccion {
+  flex: none;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-accent, currentColor);
 }
 
 .contacto:hover {

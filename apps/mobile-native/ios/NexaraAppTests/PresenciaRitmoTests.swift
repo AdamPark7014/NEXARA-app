@@ -1,7 +1,7 @@
 import XCTest
 @testable import NexaraApp
 
-// MARK: - El ritmo del orbe del Asistente NEXARA (16-12-2026)
+// MARK: - El ritmo del orbe de Nexi (16-12-2026)
 //
 // Mismos tiempos que la web (`presencia.module.css`) y Android (`PresenciaRitmoTest`).
 

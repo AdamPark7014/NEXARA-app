@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -96,7 +97,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import java.time.Instant
 
-// Chat privado con el Asistente NEXARA (Adam, 16-12-2026): fijado arriba de la lista de conversaciones, se guarda en
+// Chat privado con Nexi (Adam, 16-12-2026): fijado arriba de la lista de conversaciones, se guarda en
 // el servidor y solo lo ve esa persona. Paridad con `apps/web/components/chat/AsistenteChat.tsx` y con iOS
 // `UI/Chat/AsistentePrivado.swift`. Las reglas de lo que se ve están en [AsistenteConversacion] y [ChatAsistente];
 // aquí va quién pide qué al servidor y la pantalla.
@@ -439,7 +440,7 @@ internal fun AsistentePrivadoScreen(
                         if (ui.aviso != null) vm.quitarAviso()
                     },
                     onEnviar = { preguntar(borrador) },
-                    placeholder = "Pregúntale al Asistente NEXARA",
+                    placeholder = "Pregúntale a Nexi",
                     etiquetaEnviar = "Preguntar",
                     ocupado = esperando,
                 )
@@ -546,7 +547,7 @@ internal fun AsistentePrivadoScreen(
 }
 
 /**
- * La fila «Asistente NEXARA» fijada arriba de la lista de conversaciones: misma altura y mismos márgenes que
+ * La fila «Nexi» fijada arriba de la lista de conversaciones: misma altura y mismos márgenes que
  * [FilaCanal], con su presencia en el lugar de la foto. No se desliza: no se silencia, no se desfija y no trae sin leer.
  */
 @Composable
@@ -708,15 +709,56 @@ private fun TurnoPrivadoView(
                     border = BorderStroke(1.dp, NxColors.Border),
                     modifier = Modifier.weight(1f, fill = false),
                 ) {
+                    val (cuerpo, archivo) = remember(turno.texto) { ChatAsistente.separarArchivo(turno.texto) }
+                    val ctx = LocalContext.current
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ChatMessageBodyText(
-                            body = turno.texto,
+                            body = cuerpo,
                             primaryColor = NxColors.Slate,
                             linkColor = NxColors.BrandDark,
                             mentionColor = NxColors.BrandDark,
                             onOpenEntityLink = onOpenLink,
                         )
-                        ChatLigaCards(body = turno.texto, tarjetas = tarjetas, onOpen = onOpenLink)
+                        archivo?.let { a ->
+                            // El PDF que hizo Nexi: se abre con el visor del teléfono, como un adjunto del chat.
+                            Surface(
+                                shape = NxShapes.Card,
+                                color = NxColors.Card,
+                                border = BorderStroke(1.dp, NxColors.Border),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = NxMedidas.Tactil)
+                                    .clickable {
+                                        runCatching {
+                                            ctx.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse(mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl(a.url)),
+                                                ),
+                                            )
+                                        }
+                                    },
+                            ) {
+                                Row(
+                                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                ) {
+                                    Icon(androidx.compose.material.icons.Icons.Outlined.Description, contentDescription = null, tint = NxColors.BrandDark)
+                                    Text(
+                                        a.nombre,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = NxColors.Slate,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text("Abrir PDF", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+                                }
+                            }
+                        }
+                        ChatLigaCards(body = cuerpo, tarjetas = tarjetas, onOpen = onOpenLink)
                         turno.vivo?.accion?.propuestas?.forEachIndexed { i, p ->
                             PropuestaView(
                                 propuesta = p,

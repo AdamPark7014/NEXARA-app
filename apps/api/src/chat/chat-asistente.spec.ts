@@ -74,7 +74,7 @@ describe('ChatService · mensajes del Asistente', () => {
     await new Promise((ok) => setImmediate(ok));
     const avisados = notifications.pushOnly.mock.calls.map((c: unknown[]) => c[0]);
     expect(avisados.sort()).toEqual([6, 7]);
-    expect(notifications.pushOnly.mock.calls[0][1]).toMatchObject({ title: 'Asistente NEXARA en #obras', senderName: 'Asistente NEXARA' });
+    expect(notifications.pushOnly.mock.calls[0][1]).toMatchObject({ title: 'Nexi en #obras', senderName: 'Nexi' });
   });
 
   it('quien no puede escribir en el canal no publica como asistente', async () => {

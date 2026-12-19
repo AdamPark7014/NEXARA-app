@@ -51,7 +51,7 @@ function pintar(over: Partial<React.ComponentProps<typeof AsistenteChat>> = {}) 
   return { props, ...render(<AsistenteChat {...props} />) };
 }
 
-const redactor = () => screen.getByRole("textbox", { name: "Pregunta para el Asistente NEXARA" });
+const redactor = () => screen.getByRole("textbox", { name: "Pregunta para Nexi" });
 const presencia = (dentro: HTMLElement) => dentro.querySelector("[data-presencia]");
 /** La cabecera de la conversación (dentro de una sección no es el `banner` de la página). */
 const cabecera = () => document.querySelector("[data-asistente-chat] header") as HTMLElement;
@@ -67,11 +67,11 @@ beforeEach(() => {
   Element.prototype.scrollTo = function scrollTo() {};
 });
 
-describe("AsistenteChat · conversación privada con el Asistente NEXARA", () => {
+describe("AsistenteChat · conversación privada con Nexi", () => {
   it("sin mensajes recibe con la presencia viva, dice que es privada y propone por dónde empezar", async () => {
     pintar();
 
-    expect(within(cabecera()).getByRole("heading", { level: 2, name: /Asistente NEXARA/ })).toBeInTheDocument();
+    expect(within(cabecera()).getByRole("heading", { level: 2, name: /Nexi/ })).toBeInTheDocument();
     expect(within(cabecera()).getByText("Solo tú ves esta conversación")).toBeInTheDocument();
     expect(presencia(cabecera())).not.toBeNull();
 

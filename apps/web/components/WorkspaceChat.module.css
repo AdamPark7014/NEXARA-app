@@ -3567,7 +3567,7 @@
   }
 }
 
-/* ── Asistente NEXARA en #general (solo lo ve quien pregunta) ── */
+/* ── Nexi en #general (solo lo ve quien pregunta) ── */
 .asistPanel {
   margin: 0 0 8px;
   border: 1px solid var(--ui-brand-border, var(--nx-line));

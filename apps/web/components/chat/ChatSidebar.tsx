@@ -38,7 +38,7 @@ type Props = {
   onToggleStar: (id: number) => void;
   onNewChannel: () => void;
   onNewDm: () => void;
-  /** El chat privado con el Asistente NEXARA, fijado arriba de todo. `null`: está apagado o aún no se sabe. */
+  /** El chat privado con Nexi, fijado arriba de todo. `null`: está apagado o aún no se sabe. */
   asistente?: { abierto: boolean; onAbrir: () => void } | null;
 };
 
@@ -394,7 +394,7 @@ export default function ChatSidebar({
               </span>
               <span className={styles.filaTxt}>
                 <span className={styles.filaNombre}>
-                  <span>Asistente NEXARA</span>
+                  <span>Nexi</span>
                   <span className={a.ia}>IA</span>
                 </span>
                 <span className={styles.filaPrev}>

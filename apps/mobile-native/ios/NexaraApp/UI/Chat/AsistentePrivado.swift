@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Chat privado con el Asistente NEXARA (Adam, 16-12-2026): fijado arriba de la lista de conversaciones, se guarda en
+// Chat privado con Nexi (Adam, 16-12-2026): fijado arriba de la lista de conversaciones, se guarda en
 // el servidor y solo lo ve esa persona. Paridad con `apps/web/components/chat/AsistenteChat.tsx` y con Android
 // `ui/chat/AsistentePrivado.kt`. Las reglas de lo que se ve están en `AsistenteConversacion` y `ChatAsistente`; aquí
 // va quién pide qué al servidor y la pantalla.
@@ -175,6 +175,8 @@ struct AsistentePrivadoView: View {
     /// El chat que la aloja: de ahí salen el cupo del día, las tarjetas de las ligas y los mensajes directos.
     @ObservedObject var chat: ChatStore
     @StateObject private var store = AsistentePrivadoStore()
+    /// El PDF que hizo Nexi se abre en el visor propio, como un adjunto del chat.
+    @StateObject private var visor = ChatAttachmentViewer()
     @State private var borrador = ""
     @State private var confirmarBorrar = false
 
@@ -212,6 +214,16 @@ struct AsistentePrivadoView: View {
             .environment(\.chatLigaTarjetas, chat.ligaTarjetas)
             .environment(\.chatRecargarLiga, { ref in await chat.recargarLiga(ref) })
             .task { await store.cargar() }
+            .sheet(item: $visor.pdf) { item in
+                NavigationStack {
+                    PDFViewerScreen(title: item.title, data: item.data)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cerrar") { visor.pdf = nil }
+                            }
+                        }
+                }
+            }
             // El asistente contestó: le queda una pregunta abierta menos.
             .onChange(of: store.respuestas) { _, cuantas in
                 if cuantas > 0 { Task { await chat.refrescarEstadoAsistente() } }
@@ -416,6 +428,7 @@ struct AsistentePrivadoView: View {
             ocupado: esperando,
             propuestas: store.propuestas,
             onAbrirDm: abrirDm,
+            onAbrirArchivo: { url, nombre in visor.open(url: url, name: nombre) },
             onReintentar: { store.reintentar(turno.clave) },
             onSugerencia: preguntar,
             onCrear: { indice, propuesta in store.crear(turno: turno.clave, indice: indice, propuesta: propuesta) },
@@ -444,7 +457,7 @@ struct AsistentePrivadoView: View {
             }
             ChatRedactorSencillo(
                 texto: $borrador,
-                placeholder: "Pregúntale al Asistente NEXARA",
+                placeholder: "Pregúntale a Nexi",
                 etiquetaEnviar: "Preguntar",
                 ocupado: esperando,
                 onEnviar: { preguntar(borrador) }
@@ -485,6 +498,7 @@ private struct AsistenteTurnoVista: View {
     let ocupado: Bool
     let propuestas: [String: ChatCreacionPropuesta]
     let onAbrirDm: (Int64) -> Void
+    let onAbrirArchivo: (String, String) -> Void
     let onReintentar: () -> Void
     let onSugerencia: (String) -> Void
     let onCrear: (Int, ChatPropuestaAsistente) -> Void
@@ -559,12 +573,37 @@ private struct AsistenteTurnoVista: View {
             }
             .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 6) {
-                Text(ChatMarkup.attributed(turno.texto, primary: NxColors.fg, mention: NxColors.brand))
+                let partes = ChatAsistente.separarArchivo(turno.texto)
+                Text(ChatMarkup.attributed(partes.texto, primary: NxColors.fg, mention: NxColors.brand))
                     .font(NxType.bodyMedium)
                     .tint(NxColors.brand)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                ChatLigaCards(body: turno.texto)
+                if let archivo = partes.archivo {
+                    Button {
+                        onAbrirArchivo(archivo.url, archivo.nombre)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "doc.richtext")
+                                .foregroundStyle(NxColors.brand)
+                            Text(archivo.nombre)
+                                .font(NxType.bodyMedium.weight(.semibold))
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("Abrir PDF")
+                                .font(NxType.bodyMedium.weight(.semibold))
+                                .foregroundStyle(NxColors.brand)
+                        }
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 48)
+                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Abrir \(archivo.nombre)")
+                }
+                ChatLigaCards(body: partes.texto)
                 if let vivo = turno.vivo {
                     ForEach(Array(vivo.propuestas.enumerated()), id: \.offset) { indice, propuesta in
                         ChatPropuestaVista(
@@ -640,7 +679,7 @@ struct ChatSugerenciaChip: View {
     }
 }
 
-/// La fila «Asistente NEXARA» fijada arriba de la lista de conversaciones: misma altura y mismos márgenes que
+/// La fila «Nexi» fijada arriba de la lista de conversaciones: misma altura y mismos márgenes que
 /// `ChatV2FilaCanal`, con su presencia en el lugar de la foto. No se desliza: no se silencia, no se desfija y no trae
 /// sin leer.
 struct ChatFilaAsistente: View {

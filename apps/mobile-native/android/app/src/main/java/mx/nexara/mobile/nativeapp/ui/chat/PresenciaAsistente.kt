@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberReducirMovimiento
 
-// La presencia del Asistente NEXARA: una esfera oscura con el emblema, que respira. Es la misma de la web
+// La presencia de Nexi: una esfera oscura con el emblema, que respira. Es la misma de la web
 // (`apps/web/components/asistente/Presencia.tsx`): mismos colores del logotipo, mismos tiempos ([PresenciaRitmo]) y
 // los mismos cuatro estados. Va igual sobre tema claro y oscuro porque la esfera trae su propio fondo.
 

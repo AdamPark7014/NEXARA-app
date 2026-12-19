@@ -42,7 +42,12 @@ async function nombreServicio(prisma: PrismaService, company: number, clienteId:
 export class DocumentosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async listar(companyId: number | null, q: { destino?: unknown; estado?: unknown; buscar?: unknown; proyectoId?: unknown; clienteFinalId?: unknown }) {
+  async listar(
+    companyId: number | null,
+    q: { destino?: unknown; estado?: unknown; buscar?: unknown; proyectoId?: unknown; clienteFinalId?: unknown; mios?: unknown },
+    /** Quien pide la lista: con `mios=1` solo salen los suyos (Documentos › Míos). */
+    actorId: number | null = null,
+  ) {
     const company = requireCompanyId(companyId);
     const destino = String(q.destino ?? '').toUpperCase() as DestinoDocumento;
     const buscar = typeof q.buscar === 'string' ? q.buscar.trim().slice(0, 80) : '';
@@ -54,6 +59,7 @@ export class DocumentosService {
         ...(q.estado === 'BORRADOR' || q.estado === 'EMITIDO' ? { estado: q.estado } : {}),
         ...(Number(q.proyectoId) ? { proyectoId: Number(q.proyectoId) } : {}),
         ...(Number(q.clienteFinalId) ? { clienteFinalId: Number(q.clienteFinalId) } : {}),
+        ...((q.mios === '1' || q.mios === 'true') && actorId ? { createdById: actorId } : {}),
         ...(buscar
           ? {
               OR: [

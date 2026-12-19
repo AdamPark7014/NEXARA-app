@@ -98,13 +98,13 @@ describe("MessageList · nota de voz", () => {
   });
 });
 
-describe("MessageList · respuesta del Asistente NEXARA publicada en un grupo", () => {
+describe("MessageList · respuesta de Nexi publicada en un grupo", () => {
   const delAsistente = (o: Partial<Message> = {}) =>
     mensaje({
       id: 400,
       replyCount: 0,
       authorId: 0,
-      author: { id: 0, nombre: "Asistente NEXARA", email: "" },
+      author: { id: 0, nombre: "Nexi", email: "" },
       body: "Para pedir viáticos entra a Viáticos › Nueva solicitud.",
       asistente: true,
       pedidoPor: { id: 6, nombre: "Laura Méndez" },
@@ -116,7 +116,7 @@ describe("MessageList · respuesta del Asistente NEXARA publicada en un grupo", 
     const fila = container.querySelector("#msg-400") as HTMLElement;
     // En la conversación va quieta: puede haber muchas respuestas suyas a la vista.
     expect(fila.querySelector("[data-presencia]")).toHaveAttribute("data-quieta");
-    expect(screen.getByText("Asistente NEXARA")).toBeInTheDocument();
+    expect(screen.getByText("Nexi")).toBeInTheDocument();
     expect(screen.getByText("IA")).toBeInTheDocument();
     expect(screen.getByText("Lo pidió Laura Méndez · lo ve todo el grupo")).toBeInTheDocument();
   });

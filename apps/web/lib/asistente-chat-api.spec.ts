@@ -30,7 +30,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("API del Asistente NEXARA del chat", () => {
+describe("API de Nexi del chat", () => {
   it("el estado dice dónde está encendido", async () => {
     respuesta = { disponible: true, ia: true, privado: true, grupos: false, tope: 20, restantes: 18, administra: false };
     await expect(estadoAsistente("tkn")).resolves.toMatchObject({ privado: true, grupos: false, restantes: 18 });
@@ -95,5 +95,17 @@ describe("API del Asistente NEXARA del chat", () => {
     await borrarTextoAsistente("tkn", 4);
     expect(llamadas[3]).toMatchObject({ metodo: "DELETE" });
     expect(llamadas[3].url).toMatch(/chat\/asistente\/conocimiento\/4$/);
+  });
+});
+
+describe("Nexi: el PDF de su respuesta", () => {
+  it("se separa del texto para pintarlo como archivo, también en la conversación guardada", async () => {
+    const { separarArchivo, MENCION_ASISTENTE } = await import("./asistente-chat-api");
+    const r = separarArchivo("Listo: preparé el informe.\n• Lo compartí en este chat.\n[Informe-IPADE-2026-12-19.pdf](/uploads/chat/1-a-Informe.pdf)");
+    expect(r.archivo).toEqual({ nombre: "Informe-IPADE-2026-12-19.pdf", url: "/uploads/chat/1-a-Informe.pdf" });
+    expect(r.texto).toBe("Listo: preparé el informe.\n• Lo compartí en este chat.");
+    expect(separarArchivo("sin archivo").archivo).toBeNull();
+    expect(MENCION_ASISTENTE.test("[@Nexi](user:0) hola")).toBe(true);
+    expect(MENCION_ASISTENTE.test("oye @nexi")).toBe(true);
   });
 });

@@ -172,7 +172,7 @@ struct ChatMessageRow: Identifiable, Equatable {
     var receipt: ChatReceiptRow? = nil
     /// Carril de la sala del cliente donde vive el mensaje (`nil` = todo el canal). Ver `ChatSala.swift`.
     var audienciaId: Int64? = nil
-    /// Respuesta del Asistente NEXARA publicada en el grupo: su autor visible es el asistente, no una persona.
+    /// Respuesta de Nexi publicada en el grupo: su autor visible es el asistente, no una persona.
     var asistente: Bool = false
     /// Quién le preguntó al asistente (solo en sus respuestas publicadas).
     var pedidoPorId: Int64? = nil

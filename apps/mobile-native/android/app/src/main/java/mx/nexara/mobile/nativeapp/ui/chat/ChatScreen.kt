@@ -495,10 +495,10 @@ data class ChatUiState(
     val carrilActivo: Long? = null,
     /** Envío detenido por el guardia, esperando «Enviar así» o «Corregir». */
     val guardiaPendiente: ChatGuardiaPendiente? = null,
-    // ── Asistente NEXARA: chat privado y grupos (16-12-2026, `ChatAsistente.kt`) ──
+    // ── Nexi: chat privado y grupos (16-12-2026, `ChatAsistente.kt`) ──
     /** Lo que el asistente tiene encendido y el cupo del día; null = aún no se sabe o el API es anterior. */
     val asistenteEstado: EstadoAsistente? = null,
-    /** El chat privado «Asistente NEXARA» está abierto (pantalla propia, `AsistentePrivado.kt`). */
+    /** El chat privado «Nexi» está abierto (pantalla propia, `AsistentePrivado.kt`). */
     val asistenteAbierto: Boolean = false,
     /** Canales donde el asistente está contestando una mención (uno por cada pregunta en el aire). */
     val asistenteContestando: List<Long> = emptyList(),
@@ -1509,7 +1509,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Abre el chat privado «Asistente NEXARA» (la fila fijada arriba de la lista). */
+    /** Abre el chat privado «Nexi» (la fila fijada arriba de la lista). */
     fun abrirAsistente() {
         if (_state.value.asistenteEstado?.privado != true) return
         if (_state.value.selectedChannel != null) clearChannel()
@@ -1969,7 +1969,7 @@ fun ChatScreen(
     /** «Crear actividad desde este mensaje»: abre «Asignar con IA» con el texto (null = la cuenta no lo tiene). */
     onCrearActividad: ((String) -> Unit)? = null,
     /**
-     * Entrar directo al chat privado del Asistente NEXARA (la burbuja de tabletas, como la burbuja única de la web:
+     * Entrar directo al chat privado de Nexi (la burbuja de tabletas, como la burbuja única de la web:
      * «a primera instancia te abra el chat con la IA», Adam 16-12-2026). Se abre en cuanto el estado dice que la
      * persona lo tiene; sin él se queda la lista. [onAsistenteAbierto] avisa para que quien aloja apague su bandera.
      */
@@ -2137,7 +2137,7 @@ fun ChatScreen(
         }
     }
 
-    // Chat privado con el Asistente NEXARA: pantalla propia, con su flecha de volver a la lista.
+    // Chat privado con Nexi: pantalla propia, con su flecha de volver a la lista.
     if (state.asistenteAbierto) {
         AsistentePrivadoScreen(
             estado = state.asistenteEstado,

@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Apertura rápida del Asistente NEXARA (Adam, 16-12-2026: «en específico el de AI debe ser la apertura rápida»).
+ * Apertura rápida de Nexi (Adam, 16-12-2026: «en específico el de AI debe ser la apertura rápida»).
  * Es la misma conversación privada del chat, sola: sin la lista de canales, sin sockets y sin bajar el chat completo,
  * para que el orbe la abra al instante desde cualquier pantalla. Usa el arreglo compacto del chat tal cual, así se ve
  * igual que al abrirla desde la lista.
@@ -47,7 +47,7 @@ export default function AsistenteRapido({ token, estadoInicial, onChat, onCerrar
 
   return (
     <div className={`${styles.shell} ${styles.compacta} ${styles.paneChat}`}>
-      <section className={styles.main} aria-label="Conversación con el Asistente NEXARA">
+      <section className={styles.main} aria-label="Conversación con Nexi">
         <AsistenteChat token={token} estado={estado} onAbrirDm={(id) => void abrirDm(id)} onRespondio={() => void refrescar()} />
       </section>
     </div>

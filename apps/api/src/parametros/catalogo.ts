@@ -112,11 +112,11 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   // enciende aquí cuando dirección ya revisó lo que el asistente dice a los clientes.
   {
     clave: 'asistente.donde', activo: true, etiqueta: 'Dónde contesta el asistente',
-    ayuda: 'El chat privado «Asistente NEXARA» de cada persona, la mención @Asistente en los grupos y el panel para clientes de la página pública. Lo que no esté marcado queda apagado.',
+    ayuda: 'El chat privado con Nexi de cada persona, la mención @Nexi en los grupos y el panel para clientes de la página pública. Lo que no esté marcado queda apagado.',
     grupo: 'Asistente', tipo: 'lista', porOmision: 'privado, grupos',
     opciones: [
       { valor: 'privado', etiqueta: 'Chat privado del personal' },
-      { valor: 'grupos', etiqueta: '@Asistente en los grupos' },
+      { valor: 'grupos', etiqueta: '@Nexi en los grupos' },
       { valor: 'publico', etiqueta: 'Página pública (clientes)' },
     ],
   },

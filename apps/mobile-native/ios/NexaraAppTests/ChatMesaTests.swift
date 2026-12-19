@@ -66,15 +66,15 @@ final class ChatMesaTests: XCTestCase {
         )
         // La ficha repite el nombre que la fila ya trae: se queda en de dónde llegó.
         XCTAssertEqual(
-            de(ChatMesaUltimo(texto: "Prospecto nuevo desde el sitio: Luis Pérez\nCorreo: luis@empresa.mx", cuando: "t", de: "Asistente NEXARA")),
+            de(ChatMesaUltimo(texto: "Prospecto nuevo desde el sitio: Luis Pérez\nCorreo: luis@empresa.mx", cuando: "t", de: "Nexi")),
             "Nuevo, llegó del sitio"
         )
         XCTAssertEqual(
-            de(ChatMesaUltimo(texto: "Luis Pérez volvió a escribir desde el sitio.\n\nLo que preguntó", cuando: "t", de: "Asistente NEXARA")),
+            de(ChatMesaUltimo(texto: "Luis Pérez volvió a escribir desde el sitio.\n\nLo que preguntó", cuando: "t", de: "Nexi")),
             "Volvió a escribir desde el sitio"
         )
         let entra = "Mariana Estrada entra a este hilo para atender a Luis Pérez. Solo lo ven quienes están en él."
-        XCTAssertEqual(de(ChatMesaUltimo(texto: entra, cuando: "t", de: "Asistente NEXARA")), entra)
+        XCTAssertEqual(de(ChatMesaUltimo(texto: entra, cuando: "t", de: "Nexi")), entra)
         XCTAssertEqual(de(nil), "Sin notas todavía")
     }
 

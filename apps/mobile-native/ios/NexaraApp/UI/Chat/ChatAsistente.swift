@@ -1,9 +1,9 @@
 import Foundation
 
-// Asistente NEXARA en el chat (`POST chat/asistente`) — paridad Android `ui/chat/ChatAsistente.kt` y la regla de la
+// Nexi en el chat (`POST chat/asistente`) — paridad Android `ui/chat/ChatAsistente.kt` y la regla de la
 // web (`send` de `apps/web/components/WorkspaceChat.tsx` y `lib/asistente-chat-api.ts`). Tres maneras de hablarle:
 //
-//  - Chat privado «Asistente NEXARA» (`modo: "privado"`): fijado arriba de la lista; se guarda y solo lo ve esa persona.
+//  - Chat privado «Nexi» (`modo: "privado"`): fijado arriba de la lista; se guarda y solo lo ve esa persona.
 //  - `@asistente` en un canal (`modo: "grupo"`): el mensaje se publica como cualquiera y el asistente contesta a la
 //    vista del grupo solo lo que todos pueden ver; lo personal llega en privado, con el porqué.
 //  - API anterior (sin `modo`): `@asistente` en #general NO se publica; va al asistente y la respuesta solo la ve
@@ -15,7 +15,7 @@ import Foundation
 /// Donde se use, `nil` significa «todavía no se sabe o el API es anterior»: queda lo de siempre (`@asistente` en
 /// #general, con respuesta privada y sin publicar).
 struct ChatEstadoAsistente: Equatable {
-    /// El chat privado «Asistente NEXARA», fijado arriba de la lista.
+    /// El chat privado «Nexi», fijado arriba de la lista.
     var privado: Bool
     /// `@asistente` en cualquier canal, con respuesta a la vista del grupo.
     var grupos: Bool
@@ -40,25 +40,49 @@ enum ChatDestinoMensaje: Equatable {
     case publicarYPreguntar
 }
 
+/// El PDF que hizo Nexi (informe), tal como viene al final de su respuesta: `[Informe-….pdf](/uploads/chat/…)`.
+struct ArchivoNexi: Equatable {
+    let nombre: String
+    let url: String
+}
+
 enum ChatAsistente {
+    private static let ligaArchivo = try? NSRegularExpression(
+        pattern: "\\[([^\\]\\n]+\\.pdf)\\]\\((/uploads/[^)\\s]+)\\)",
+        options: [.caseInsensitive]
+    )
+
+    /// Separa el PDF del texto para pintarlo como archivo (`separarArchivo` de la web y de Android).
+    static func separarArchivo(_ texto: String) -> (texto: String, archivo: ArchivoNexi?) {
+        let ns = texto as NSString
+        guard let re = ligaArchivo,
+              let m = re.firstMatch(in: texto, range: NSRange(location: 0, length: ns.length)),
+              m.numberOfRanges == 3 else { return (texto, nil) }
+        let archivo = ArchivoNexi(nombre: ns.substring(with: m.range(at: 1)), url: ns.substring(with: m.range(at: 2)))
+        let resto = ns.replacingCharacters(in: m.range, with: "")
+            .replacingOccurrences(of: "\n\n+", with: "\n", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (resto, archivo)
+    }
+
     /// `MENCION_ASISTENTE` de la web y del API (`ai/asistente-chat/texto.ts`).
     private static let mencion = try? NSRegularExpression(
-        pattern: "\\[@?asistente[^\\]]*\\]\\(user:0\\)|(^|\\s)@asistente\\b",
+        pattern: "\\[@?(?:asistente|nexi)[^\\]]*\\]\\(user:0\\)|(^|\\s)@(?:asistente|nexi)\\b",
         options: [.caseInsensitive]
     )
     private static let pastilla = try? NSRegularExpression(
-        pattern: "\\[@?asistente[^\\]]*\\]\\(user:0\\)",
+        pattern: "\\[@?(?:asistente|nexi)[^\\]]*\\]\\(user:0\\)",
         options: [.caseInsensitive]
     )
     private static let escrita = try? NSRegularExpression(
-        pattern: "(^|\\s)@asistente\\b[,:]?",
+        pattern: "(^|\\s)@(?:asistente|nexi)\\b[,:]?",
         options: [.caseInsensitive]
     )
 
     /// El asistente solo vive en este canal (el API rechaza cualquier otro con 400).
     static let slugGeneral = "general"
     /// Placeholder del redactor en #general.
-    static let placeholderGeneral = "Escribe o pregunta a @asistente…"
+    static let placeholderGeneral = "Escribe o pídele algo a @Nexi…"
     /// Cuántos turnos guarda el panel (la web guarda 20).
     static let maxTurnos = 20
 
@@ -92,7 +116,7 @@ enum ChatAsistente {
 
     /// Texto con el que se manda una sugerencia tocada.
     static func textoDeSugerencia(_ sugerencia: String) -> String {
-        "@asistente " + sugerencia.trimmingCharacters(in: .whitespacesAndNewlines)
+        "@Nexi " + sugerencia.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Pie de cada respuesta: de dónde salió.
@@ -102,13 +126,13 @@ enum ChatAsistente {
 
     // MARK: Chat privado y grupos (16-12-2026)
 
-    static let nombre = "Asistente NEXARA"
+    static let nombre = "Nexi"
     static let soloTuLaVes = "Solo tú ves esta conversación"
     static let modoPrivado = "privado"
     static let modoGrupo = "grupo"
     /// Renglón sobre el redactor del canal mientras el asistente contesta una mención.
-    static let contestando = "Asistente NEXARA está contestando…"
-    static let bienvenidaTitulo = "Hola, soy el Asistente NEXARA"
+    static let contestando = "Nexi está contestando…"
+    static let bienvenidaTitulo = "Hola, soy Nexi"
     static let bienvenidaTexto =
         "Pregúntame cómo se hace algo en la plataforma, qué tienes pendiente o pídeme que asigne una actividad. "
         + "Si algo te falló, cuéntamelo: lo reviso contra los registros."
@@ -198,12 +222,12 @@ enum ChatAsistente {
         sePuedeArrobar(slug: slug, estado: estado) ? placeholderGeneral : "Escribe un mensaje…"
     }
 
-    /// ¿Se pinta la fila «Asistente NEXARA» arriba de la lista de conversaciones? Solo con el chat privado encendido,
+    /// ¿Se pinta la fila «Nexi» arriba de la lista de conversaciones? Solo con el chat privado encendido,
     /// sin un filtro elegido (esos son de conversaciones con gente) y, si se está buscando, cuando la búsqueda lo nombra.
     static func filaFijada(estado: ChatEstadoAsistente?, busqueda: String, sinFiltro: Bool) -> Bool {
         guard estado?.privado == true, sinFiltro else { return false }
         let q = busqueda.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return q.isEmpty || nombre.lowercased().contains(q)
+        return q.isEmpty || nombre.lowercased().contains(q) || "asistente ia".contains(q)
     }
 
     /// De dónde salió una respuesta (`fuenteEnPalabras` de la web).

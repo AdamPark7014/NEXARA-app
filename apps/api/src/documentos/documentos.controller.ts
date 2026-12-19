@@ -12,8 +12,8 @@ export class DocumentosController {
   constructor(private readonly service: DocumentosService) {}
 
   @Get()
-  listar(@CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
-    return this.service.listar(companyId, q);
+  listar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query() q: Record<string, unknown>) {
+    return this.service.listar(companyId, q, Number(req?.user?.id) || null);
   }
 
   /** Antes de `:id`. */

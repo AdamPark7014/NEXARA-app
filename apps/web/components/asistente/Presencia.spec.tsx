@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Presencia from "./Presencia";
 
-describe("Presencia (el orbe vivo del Asistente NEXARA)", () => {
+describe("Presencia (el orbe vivo de Nexi)", () => {
   it("es decorativa, lleva el emblema de NEXARA y dice su estado", () => {
     const { container } = render(<Presencia talla={56} estado="pensando" />);
     const orbe = container.querySelector("[data-presencia]")!;

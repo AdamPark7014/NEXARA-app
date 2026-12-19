@@ -52,7 +52,7 @@ class ChatAsistenteModosTest {
         }
         assertEquals(
             DestinoMensaje.PUBLICAR_Y_PREGUNTAR,
-            ChatAsistente.destino("[@Asistente](user:0) ¿cómo subo evidencias?", "operaciones", null, false, todo),
+            ChatAsistente.destino("[@Nexi](user:0) ¿cómo subo evidencias?", "operaciones", null, false, todo),
         )
     }
 
@@ -115,7 +115,7 @@ class ChatAsistenteModosTest {
         assertFalse(ChatAsistente.filaFijada(soloPrivado.copy(privado = false), "", sinFiltro = true))
         assertTrue(ChatAsistente.filaFijada(soloPrivado, "", sinFiltro = true))
         assertTrue(ChatAsistente.filaFijada(todo, "  asis ", sinFiltro = true))
-        assertTrue(ChatAsistente.filaFijada(todo, "NEXARA", sinFiltro = true))
+        assertTrue(ChatAsistente.filaFijada(todo, "NEXI", sinFiltro = true))
         assertFalse(ChatAsistente.filaFijada(todo, "almacén", sinFiltro = true))
         // Con «No leídos» o «Fijados» elegido la lista es solo de conversaciones con gente.
         assertFalse(ChatAsistente.filaFijada(todo, "", sinFiltro = false))
@@ -123,9 +123,9 @@ class ChatAsistenteModosTest {
 
     @Test
     fun `el panel sale donde ya hay turnos y la pista del redactor donde se le puede arrobar`() {
-        assertEquals("Escribe o pregunta a @asistente…", ChatAsistente.placeholderDelCanal("general", null))
+        assertEquals("Escribe o pídele algo a @Nexi…", ChatAsistente.placeholderDelCanal("general", null))
         assertEquals("Escribe un mensaje…", ChatAsistente.placeholderDelCanal("ventas", null))
-        assertEquals("Escribe o pregunta a @asistente…", ChatAsistente.placeholderDelCanal("ventas", todo))
+        assertEquals("Escribe o pídele algo a @Nexi…", ChatAsistente.placeholderDelCanal("ventas", todo))
         assertEquals("Escribe un mensaje…", ChatAsistente.placeholderDelCanal("general", soloPrivado))
     }
 

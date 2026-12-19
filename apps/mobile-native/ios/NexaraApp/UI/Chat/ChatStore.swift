@@ -220,7 +220,7 @@ final class ChatStore: ObservableObject {
     /// Qué tiene encendido el asistente (`GET chat/asistente/estado`). `nil` = aún no se sabe o el API es anterior:
     /// queda lo de siempre (`@asistente` solo en #general, con respuesta privada y sin publicar).
     @Published private(set) var asistenteEstado: ChatEstadoAsistente?
-    /// El chat privado «Asistente NEXARA» está abierto: ocupa el lugar de la conversación.
+    /// El chat privado «Nexi» está abierto: ocupa el lugar de la conversación.
     @Published private(set) var asistenteAbierto = false
     /// Canales donde el asistente está contestando una mención (`modo: "grupo"`).
     @Published private(set) var asistenteContestando: Set<Int64> = []
@@ -1158,7 +1158,7 @@ final class ChatStore: ObservableObject {
         }
     }
 
-    // MARK: Chat privado «Asistente NEXARA»
+    // MARK: Chat privado «Nexi»
 
     /// Qué tiene encendido el asistente y cuántas preguntas abiertas le quedan hoy a la persona. Un API anterior no
     /// lo dice (`nil`): queda lo de siempre. Si la lectura falla se conserva lo que había: el asistente no se apaga

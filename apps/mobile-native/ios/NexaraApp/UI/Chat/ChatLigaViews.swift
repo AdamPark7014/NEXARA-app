@@ -390,7 +390,7 @@ struct ChatAsistentePanel: View {
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 4)
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Asistente NEXARA")
+            .accessibilityLabel("Nexi")
         }
     }
 

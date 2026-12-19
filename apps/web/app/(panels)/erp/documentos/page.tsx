@@ -8,7 +8,8 @@ import { formatApiError } from "@/lib/erp-api";
 import { NOMBRE_DESTINO, NOMBRE_TIPO, ligaDe, listarDocumentos, type DestinoDocumento, type DocumentoFila, type EstadoDocumento } from "@/lib/documentos-api";
 import s from "./documentos.module.css";
 
-type Filtro = "todos" | DestinoDocumento;
+/** «Míos»: lo que hizo esta persona, también lo que Nexi le dejó ahí (Adam, 19-12-2026). */
+type Filtro = "todos" | "MIOS" | DestinoDocumento;
 
 const fecha = (iso: string) =>
   new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(iso)).replace(/\./g, "");
@@ -35,7 +36,8 @@ export default function DocumentosPage() {
     try {
       setFilas(
         await listarDocumentos(token, {
-          destino: destino === "todos" ? null : destino,
+          destino: destino === "todos" || destino === "MIOS" ? null : destino,
+          mios: destino === "MIOS",
           estado: estado === "todos" ? null : estado,
           buscar: buscarYa,
         }),
@@ -71,6 +73,7 @@ export default function DocumentosPage() {
           todasVisibles
           items={[
             { id: "todos", label: "Todos" },
+            { id: "MIOS", label: "Míos" },
             { id: "PROYECTO", label: "Proyectos" },
             { id: "SERVICIO", label: "Servicios" },
             { id: "OPERATIVO", label: "Clientes finales" },

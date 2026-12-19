@@ -31,7 +31,7 @@ const VACIO: Record<EstadoCaso, { titulo: string; texto?: string }> = {
 };
 
 /**
- * Bandeja de soporte del Asistente NEXARA (Adam, tarjeta del 16-12-2026: «Avisarme y mi Claude corrige»).
+ * Bandeja de soporte de Nexi (Adam, tarjeta del 16-12-2026: «Avisarme y mi Claude corrige»).
  * Cada caso trae lo que la persona escribió y lo que el asistente encontró en los registros; «Copiar para Claude»
  * pone el caso completo en el portapapeles para pegarlo en una sesión de trabajo. Aquí no se cambia código ni datos
  * de nadie: solo se marca el caso como atendido o descartado, y eso se puede deshacer.

@@ -11,15 +11,17 @@ import { AsistenteConocimientoService } from './asistente-conocimiento.service.j
 import { ParametrosModule } from '../../parametros/parametros.module.js';
 import { NotificationsModule } from '../../notifications/notifications.module.js';
 import { SoporteService } from './soporte/soporte.service.js';
+import { DocumentosModule } from '../../documentos/documentos.module.js';
+import { NexiAccionesService } from './acciones/nexi-acciones.service.js';
 
 /**
  * Módulo propio del asistente del chat: no toca `AiModule` (su `ClaudeService` exportado se comparte,
  * con el mismo tope diario) y provee aquí el asistente de actividades que reusa para «asígnale a…».
  */
 @Module({
-  imports: [PrismaModule, UsersModule, ChatModule, AiModule, ParametrosModule, NotificationsModule],
+  imports: [PrismaModule, UsersModule, ChatModule, AiModule, ParametrosModule, NotificationsModule, DocumentosModule],
   controllers: [AsistenteChatController],
-  providers: [AsistenteChatService, AsistenteActividadesService, AsistenteMemoriaService, AsistenteConocimientoService, SoporteService],
+  providers: [AsistenteChatService, AsistenteActividadesService, AsistenteMemoriaService, AsistenteConocimientoService, SoporteService, NexiAccionesService],
   // El asistente público (página de clientes) lee de aquí lo que dirección escribió para los clientes.
   exports: [AsistenteConocimientoService],
 })

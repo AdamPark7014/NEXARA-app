@@ -3799,3 +3799,23 @@ En main, SIN publicar en tiendas ni desplegar. Solo `apps/mobile-native`.
 - Notado, no tocado (API): el middleware `/uploads` de `apps/api/src/main.ts` trata el token del portal de servicio como personal y responde 401, así que las fotos de evidencia del ticket probablemente no cargan en el portal (web y apps). Lo debe arreglar el hilo de API.
 - Plataformas: Web no aplica (ya existía) · API no aplica (sin cambios) · Android hecho · iOS hecho, falta CI verde.
 - Pendiente: CI de iOS, capataz de las pantallas nuevas y el OK de Adam para publicar.
+
+## 19-12-2026 21:00 México — claude-code — hilo «Que la plataforma…»: la IA interna se llama Nexi y hace cosas de verdad
+
+Pedido de Adam: «que en el chat grupal le puedan pedir cosas así tipo arroben a Nexi… haz un pdf de resumen de lo que se ha
+trabajado en IPADE y compártelo por este medio o en privado o en tal chat o déjamelo en el módulo de documentos… reduce lo más
+que puedas tokens».
+
+- Nombre: «Asistente NEXARA» → **Nexi** en API (`chat/asistente-autor.ts`), web, Android e iOS. La mención acepta `@Nexi` y `@asistente`.
+- Acciones nuevas (`apps/api/src/ai/asistente-chat/acciones/`): «haz un PDF/resumen/informe de lo trabajado en <tema> [periodo]»
+  y «compártelo aquí / en privado / en #canal / con <persona> / déjamelo en mis documentos». Reglas primero (sin IA para entender
+  el pedido); la IA solo escribe un párrafo de resumen con Haiku (≤260 tokens, solo cifras y títulos, memo 6 h; si falla, párrafo
+  por reglas). Permisos: solo actividades que el que pide puede ver (mismo alcance que las ligas) y solo comparte a canales donde
+  es miembro; Documentos solo si su rol tiene el módulo. «Ejemplo de cotización» devuelve la liga a una real que pueda abrir.
+- Documentos: pestaña **Míos** (`mios=1`, por `createdById`). Chat: `publicarComoAsistente` acepta adjunto; web/Android/iOS
+  muestran la tarjeta del PDF en el chat privado de Nexi.
+- Pruebas: API acciones 22 en verde + chat/documentos; tsc API y web limpios; web relacionadas al cambio; Android unitarias.
+  iOS sin compilar aquí (sin Mac): lo valida CI.
+- Sin migraciones. **Sin desplegar**: espera OK de Adam (respaldo antes). PDF de muestra con datos inventados:
+  `C:\dev\datos\proyectos-claude\nexara\nexi\muestra-informe-ipade.pdf`.
+- Paridad: API hecho · Web hecho · Android hecho · iOS hecho (sin compilar localmente).

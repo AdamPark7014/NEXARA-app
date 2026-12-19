@@ -58,11 +58,11 @@ class ChatMesaTest {
         fun de(u: MesaUltimoDto?) = ChatMesa.resumenDeUltimo(hilo(ultimo = u))
         assertEquals("Mariana: Ya le escribí.", de(MesaUltimoDto("Ya le escribí.\nMañana le marco.", "2026-12-16T15:00:00.000Z", "Mariana Estrada Robles")))
         // La ficha repite el nombre que la fila ya trae: se queda en de dónde llegó.
-        assertEquals("Nuevo, llegó del sitio", de(MesaUltimoDto("Prospecto nuevo desde el sitio: Luis Pérez\nCorreo: luis@empresa.mx", "t", "Asistente NEXARA")))
-        assertEquals("Volvió a escribir desde el sitio", de(MesaUltimoDto("Luis Pérez volvió a escribir desde el sitio.\n\nLo que preguntó", "t", "Asistente NEXARA")))
+        assertEquals("Nuevo, llegó del sitio", de(MesaUltimoDto("Prospecto nuevo desde el sitio: Luis Pérez\nCorreo: luis@empresa.mx", "t", "Nexi")))
+        assertEquals("Volvió a escribir desde el sitio", de(MesaUltimoDto("Luis Pérez volvió a escribir desde el sitio.\n\nLo que preguntó", "t", "Nexi")))
         assertEquals(
             "Mariana Estrada entra a este hilo para atender a Luis Pérez. Solo lo ven quienes están en él.",
-            de(MesaUltimoDto("Mariana Estrada entra a este hilo para atender a Luis Pérez. Solo lo ven quienes están en él.", "t", "Asistente NEXARA")),
+            de(MesaUltimoDto("Mariana Estrada entra a este hilo para atender a Luis Pérez. Solo lo ven quienes están en él.", "t", "Nexi")),
         )
         assertEquals("Sin notas todavía", de(null))
     }

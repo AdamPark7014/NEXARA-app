@@ -21,7 +21,13 @@ export const AVISO_ACCION = 'Solo tú ves esta propuesta: una asignación la con
 export const AVISO_REPORTE = 'Solo tú ves esta respuesta: revisé tus registros y eso no va en el grupo.';
 export const AVISO_SUGERENCIA = 'Solo tú ves esta respuesta: tu sugerencia va a quien administra la plataforma, no al grupo.';
 
+export const AVISO_ACCION_NEXI = 'Solo tú ves esta confirmación: el archivo va solo a donde lo pediste.';
+
 export function destinoEnGrupo(tipo: Intencion['tipo']): DestinoRespuesta {
+  // Lo que Nexi hizo (un PDF, compartirlo) ya llegó a donde se pidió; la confirmación es solo para quien lo pidió.
+  if (tipo === 'documento' || tipo === 'compartir') return { publicar: false, motivo: 'accion', aviso: AVISO_ACCION_NEXI };
+  // La cotización de ejemplo sale de lo que quien pregunta puede abrir.
+  if (tipo === 'ejemplo-cotizacion') return { publicar: false, motivo: 'personal', aviso: AVISO_PERSONAL };
   if (tipo === 'asignar') return { publicar: false, motivo: 'accion', aviso: AVISO_ACCION };
   if (tipo === 'reporte-falla') return { publicar: false, motivo: 'personal', aviso: AVISO_REPORTE };
   if (tipo === 'sugerencia') return { publicar: false, motivo: 'personal', aviso: AVISO_SUGERENCIA };

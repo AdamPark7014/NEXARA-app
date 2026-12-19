@@ -4,7 +4,7 @@ import SwiftUI
 /// Lista agrupada de conversaciones SIN bordes bajo un título grande «Chat» que se encoge al desplazar (la
 /// campana solo vive en Inicio), con la búsqueda bajo el título, filtros y deslizar para fijar / marcar leído /
 /// silenciar; al tocar una, la conversación se apila. El estado y las reglas viven en `ChatStore` y `ChatV2Rules`.
-/// Con el chat privado encendido, arriba de la lista va fijada la fila «Asistente NEXARA» (`AsistentePrivado.swift`).
+/// Con el chat privado encendido, arriba de la lista va fijada la fila «Nexi» (`AsistentePrivado.swift`).
 struct ChatView: View {
     var initialChannelId: Int64? = nil
     var initialMessageId: Int64? = nil
@@ -34,7 +34,7 @@ struct ChatView: View {
 
     private var trimmedQuery: String { listQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// La fila «Asistente NEXARA», fijada arriba: solo con el chat privado encendido y sin un filtro elegido.
+    /// La fila «Nexi», fijada arriba: solo con el chat privado encendido y sin un filtro elegido.
     private var filaAsistente: Bool {
         ChatAsistente.filaFijada(estado: store.asistenteEstado, busqueda: listQuery, sinFiltro: listFilter == .todos)
     }

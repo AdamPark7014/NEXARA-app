@@ -32,7 +32,7 @@ data class TurnoPrivado(
 )
 
 /**
- * La conversación privada con el Asistente NEXARA, sin pantalla: cómo cambia la lista de renglones con cada cosa que
+ * La conversación privada con Nexi, sin pantalla: cómo cambia la lista de renglones con cada cosa que
  * pasa. Es la misma lógica de `apps/web/components/chat/AsistenteChat.tsx`, para que el teléfono y la web cuenten lo
  * mismo. La API (`chat/asistente/conversacion`) guarda y decide; aquí solo se acomoda lo que se ve.
  */

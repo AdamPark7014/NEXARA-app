@@ -31,7 +31,7 @@ vi.mock("@/lib/asistente-chat-api", () => ({ estadoAsistente: (t: string) => est
 import ChatBurbuja from "./ChatBurbuja";
 
 const ENCENDIDO = { disponible: true, ia: true, privado: true, grupos: true, tope: 20, restantes: 20, administra: false };
-const BURBUJA = /^Abrir el Asistente NEXARA y tus chats/;
+const BURBUJA = /^Abrir Nexi y tus chats/;
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -50,7 +50,7 @@ describe("sin el asistente encendido: la burbuja es el chat de siempre", () => {
     expect(screen.getByTestId("chat").getAttribute("data-compacta")).toBe("true");
     expect(screen.getByRole("link", { name: "Abrir el chat en grande" }).getAttribute("href")).toBe("/erp/chat");
     // Sin asistente no hay pestañas ni fila que lleve a él.
-    expect(screen.queryByRole("button", { name: "Asistente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nexi" })).toBeNull();
     expect(screen.queryByRole("button", { name: "fila del asistente" })).toBeNull();
   });
 
@@ -102,7 +102,7 @@ describe("una sola burbuja: el asistente primero y tus chats dentro (Adam, 16-12
 
   it("hay una sola burbuja, con el orbe y los no leídos del chat; la del chat ya no está", async () => {
     const burbuja = await conAsistente();
-    expect(burbuja.getAttribute("aria-label")).toBe("Abrir el Asistente NEXARA y tus chats, 2 sin leer");
+    expect(burbuja.getAttribute("aria-label")).toBe("Abrir Nexi y tus chats, 2 sin leer");
     expect(screen.getByTestId("presencia")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Abrir el chat/ })).toBeNull();
     expect(screen.getAllByRole("button")).toHaveLength(1);
@@ -112,7 +112,7 @@ describe("una sola burbuja: el asistente primero y tus chats dentro (Adam, 16-12
     fireEvent.click(await conAsistente());
     expect(screen.getByTestId("asistente")).toBeTruthy();
     expect(screen.queryByTestId("chat")).toBeNull();
-    expect(screen.getByRole("button", { name: "Asistente" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Nexi" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Chats, 2 sin leer" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("link", { name: "Abrir en grande" }).getAttribute("href")).toBe("/erp/chat?asistente=1");
     // Abierta, la burbuja no estorba encima de la ventana.
@@ -128,7 +128,7 @@ describe("una sola burbuja: el asistente primero y tus chats dentro (Adam, 16-12
     expect(screen.getByRole("button", { name: "Chats, 2 sin leer" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("link", { name: "Abrir en grande" }).getAttribute("href")).toBe("/erp/chat");
     // Y se vuelve al asistente con su pestaña.
-    fireEvent.click(screen.getByRole("button", { name: "Asistente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nexi" }));
     expect(screen.getByTestId("asistente").closest("[hidden]")).toBeNull();
   });
 

@@ -13,7 +13,7 @@ function Contenido() {
   return <PantallaAsistente token={token ?? ""} casoInicial={Number.isInteger(caso) && caso > 0 ? caso : null} tabInicial={parametros.get("tab")} />;
 }
 
-/** Lo que dirección y Recursos Humanos administran del Asistente NEXARA: soporte, textos de la empresa y preguntas del sitio. */
+/** Lo que dirección y Recursos Humanos administran de Nexi: soporte, textos de la empresa y preguntas del sitio. */
 export default function AsistenteAdminPage() {
   return (
     <Suspense fallback={<SkeletonRows rows={5} label="Cargando el asistente" />}>

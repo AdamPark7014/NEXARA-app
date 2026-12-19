@@ -102,7 +102,7 @@ data class ChatMessageDto(
     val duracionMs: Long? = null,
     /** Carril de la sala del cliente donde vive el mensaje; `null` = todo el canal (ver `ui/chat/ChatSala.kt`). */
     val audienciaId: Long? = null,
-    /** Respuesta del Asistente NEXARA publicada en el grupo: su autor visible es el asistente, no una persona. */
+    /** Respuesta de Nexi publicada en el grupo: su autor visible es el asistente, no una persona. */
     val asistente: Boolean = false,
     /** Quién le preguntó al asistente (solo en sus respuestas publicadas). */
     val pedidoPor: ChatPedidoPorDto? = null,

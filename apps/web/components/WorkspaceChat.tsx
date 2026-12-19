@@ -675,7 +675,7 @@ export default function WorkspaceChat({
     syncChatUrl(id, null);
   }, [activeId, draft, persistDrafts, syncChatUrl]);
 
-  /** Abre la conversación privada con el Asistente NEXARA en el lugar del canal. */
+  /** Abre la conversación privada con Nexi en el lugar del canal. */
   const abrirAsistente = useCallback(() => {
     if (activeId != null) {
       draftsRef.current[activeId] = draft;
@@ -1733,15 +1733,15 @@ export default function WorkspaceChat({
       .filter((u) => u.id !== currentUserId)
       .filter((u) => !q || u.nombre.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
       .slice(0, 6);
-    // Donde se le puede arrobar, el asistente va primero: `@asis…` lo deja como pastilla `[@Asistente](user:0)`.
-    const asistenteCoincide = !q || "asistente".startsWith(q) || "nexara".startsWith(q);
+    // Donde se le puede arrobar, el asistente va primero: `@asis…` lo deja como pastilla `[@Nexi](user:0)`.
+    const asistenteCoincide = !q || "nexi".startsWith(q) || "asistente".startsWith(q) || "nexara".startsWith(q);
     const enGrupos = estadoAsist?.grupos === true;
     const deSiempre = estadoAsist == null && detail?.slug === "general";
     return (enGrupos || deSiempre) && asistenteCoincide
       ? [
           {
             id: ID_ASISTENTE,
-            nombre: "Asistente",
+            nombre: "Nexi",
             email: enGrupos ? "Contesta aquí lo que todos pueden ver; lo tuyo, en privado" : "Pregúntale de NEXARA · solo tú ves la respuesta",
           },
           ...personas.slice(0, 5),
@@ -1966,7 +1966,7 @@ export default function WorkspaceChat({
   const channelLabel = `Mensaje a ${channelPrefix(detail?.kind ?? "PUBLIC")}${detail?.name ?? "canal"}`;
   /** En este canal se puede arrobar al asistente: en todos con los grupos encendidos; con un API anterior, en #general. */
   const asistenteEnCanal = estadoAsist ? estadoAsist.grupos : esGeneral;
-  const channelPlaceholder = asistenteEnCanal ? `${channelLabel} · escribe @asistente para preguntarle a NEXARA` : channelLabel;
+  const channelPlaceholder = asistenteEnCanal ? `${channelLabel} · escribe @Nexi para pedirle algo` : channelLabel;
   const asistenteDelCanal = asistente.filter((it) => it.canalId === activeId);
   const asistenteContestaAqui = activeId != null && asistenteContesta.includes(activeId);
 
@@ -2214,7 +2214,7 @@ export default function WorkspaceChat({
                         {asistenteContestaAqui ? (
                           <>
                             <Presencia talla={18} estado="pensando" />
-                            Asistente NEXARA está contestando…
+                            Nexi está contestando…
                           </>
                         ) : typingLabel ? (
                           <>
@@ -2235,7 +2235,7 @@ export default function WorkspaceChat({
                       <AsistentePanel
                         items={asistenteDelCanal}
                         token={token}
-                        onSugerencia={(t) => void preguntar(estadoAsist?.privado ? t : `[@Asistente](user:${ID_ASISTENTE}) ${t}`)}
+                        onSugerencia={(t) => void preguntar(estadoAsist?.privado ? t : `[@Nexi](user:${ID_ASISTENTE}) ${t}`)}
                         onCerrar={() => setAsistente((prev) => prev.filter((it) => it.canalId !== activeId))}
                         onAbrirDm={(userId) => void openDm(userId)}
                       />

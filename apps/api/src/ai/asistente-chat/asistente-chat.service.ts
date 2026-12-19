@@ -46,6 +46,7 @@ import { TURNOS_DE_MEMORIA, transcripcion, type Turno } from './conversacion.js'
 import { destinoEnGrupo, foliosComoLigas } from './destino-respuesta.js';
 import { SoporteService } from './soporte/soporte.service.js';
 import { CONTROLES_PROTEGIDOS } from './soporte/controles-protegidos.js';
+import { NexiAccionesService } from './acciones/nexi-acciones.service.js';
 
 export type PropuestaChat = {
   resumen: string;
@@ -83,10 +84,12 @@ export type RespuestaAsistenteChat = {
   contacto?: { id: number; nombre: string; motivo: 'jefe' | 'rh' } | null;
   /** De dónde salió una respuesta de la IA: la plataforma, los textos de la empresa, el oficio o sus datos. */
   base?: BaseRespuesta | null;
+  /** Un archivo que hizo Nexi (el PDF de un informe). Desde el 19-12-2026; las apps anteriores ven la liga en `texto`. */
+  archivo?: { url: string; nombre: string } | null;
 };
 
 /** Con qué se contesta: `modo` nulo es una app anterior (respuesta privada, sin guardar, IA de la versión 1). */
-type Contexto = { modo: ModoAsistente | null; previos: Turno[] };
+type Contexto = { modo: ModoAsistente | null; previos: Turno[]; canalId?: number | null };
 const SIN_MODO: Contexto = { modo: null, previos: [] };
 
 /** Dónde puede estar encendido el asistente (Parámetros › Asistente › «Dónde contesta»). */
@@ -133,6 +136,7 @@ export class AsistenteChatService {
     private readonly conocimiento: AsistenteConocimientoService,
     private readonly parametros: ParametrosService,
     private readonly soporte: SoporteService,
+    private readonly acciones: NexiAccionesService,
   ) {}
 
   /** Cuántas respondió el código y cuántas la IA hoy (para medir que la IA sea la excepción). */
@@ -265,7 +269,7 @@ export class AsistenteChatService {
     const respuesta =
       intencion.tipo === 'folios'
         ? await this.foliosEnGrupo(user, tenantId, intencion.folios)
-        : await this.contestar(intencion, pregunta, user, tenantId, { modo: 'grupo', previos: [] });
+        : await this.contestar(intencion, pregunta, user, tenantId, { modo: 'grupo', previos: [], canalId });
     const esAviso =
       respuesta.intencion === 'fuera-de-tema' ||
       (respuesta.intencion === 'ia' && (respuesta.fuente === 'codigo' || respuesta.texto === FUERA_DE_TEMA));
@@ -348,6 +352,7 @@ export class AsistenteChatService {
             '• El estado de una actividad o cotización: escribe su folio (AN-0351, NEX-…).',
             '• Cómo hacer algo o dónde está: «¿cómo pido viáticos?», «¿dónde veo mis retardos?».',
             '• Si algo te falló («registré mi entrada y no se ve»), lo reviso contra los registros, te digo qué pasó y lo dejo anotado en soporte.',
+            '• Informes en PDF de lo trabajado en un cliente, proyecto o sitio, y los comparto donde me digas: «haz un PDF de lo trabajado en IPADE este mes y compártelo aquí» (o «en privado», «en #obras», «a Raúl», «déjalo en mis documentos»).',
             '• Sugerencias para mejorar la plataforma: las anoto para quien la administra.',
             ...(ctx.modo ? ['• Dudas del trabajo: reglas de la empresa que estén escritas aquí y dudas técnicas de CCTV, accesos y redes.'] : []),
             ...(isChainTopAuthority(user) ? ['• Asignar trabajo: «asígnale a Raúl revisar las cámaras mañana a las 10» (te pido confirmación).'] : []),
@@ -382,12 +387,61 @@ export class AsistenteChatService {
           [],
         );
       }
+      case 'documento':
+      case 'compartir':
+        return this.accionDocumento(intencion, user, tenantId, ctx);
+      case 'ejemplo-cotizacion':
+        return de(await this.ejemploCotizacion(user, tenantId), []);
       case 'ia':
       default:
         return ctx.modo
           ? this.conIAv2(pregunta, user, tenantId, ctx.modo, ctx.previos, perfil)
           : this.conIA(pregunta, user, tenantId, perfil);
     }
+  }
+
+  // ─────────────────────────── acciones de Nexi ───────────────────────────
+
+  /** «Haz un PDF de lo trabajado en IPADE y compártelo aquí» / «compártelo en #obras» (sobre el último PDF). */
+  private async accionDocumento(
+    intencion: Extract<Intencion, { tipo: 'documento' | 'compartir' }>,
+    user: Actor,
+    tenantId: number,
+    ctx: Contexto,
+  ): Promise<RespuestaAsistenteChat> {
+    const origen = { modo: ctx.modo, canalId: ctx.modo === 'grupo' ? (ctx.canalId ?? null) : null };
+    const dia = workDateKey(new Date());
+    const tope = await this.topePersona(tenantId);
+    const r =
+      intencion.tipo === 'documento'
+        ? await this.acciones.informe(user, tenantId, intencion.pedido, origen, { permitir: () => this.registrarUsoIA(user, tenantId, dia, tope) })
+        : await this.acciones.compartirUltimo(user, tenantId, intencion.destinos, origen);
+    if (!r) {
+      return {
+        intencion: intencion.tipo,
+        fuente: 'codigo',
+        texto: 'No tengo un PDF reciente tuyo que compartir. Pídemelo así: «haz un PDF de lo trabajado en IPADE y compártelo aquí».',
+        sugerencias: [],
+        accion: null,
+      };
+    }
+    return { intencion: intencion.tipo, fuente: r.conIA ? 'ia' : 'codigo', texto: r.texto, sugerencias: r.sugerencias, accion: null, archivo: r.archivo };
+  }
+
+  /** La cotización más reciente que su perfil puede abrir, como ejemplo (ahí está su PDF). */
+  private async ejemploCotizacion(user: Actor, tenantId: number): Promise<string> {
+    const ultimas = await this.prisma.cotizacion.findMany({
+      where: { companyId: tenantId, deletedAt: null },
+      orderBy: { issueDate: 'desc' },
+      select: { id: true },
+      take: 8,
+    });
+    const refs = ultimas.map((c) => rutaDeLiga.cotizacion(c.id));
+    const tarjetas = refs.length ? await this.ligas.resolver(user, tenantId, refs) : {};
+    const ref = refs.find((r) => tarjetas[r]?.acceso);
+    if (!ref) return 'No tienes cotizaciones que puedas abrir. Si tu puesto cotiza, crea una en Cotizaciones › «Nueva» y su PDF sale con «Ver PDF».';
+    const t = tarjetas[ref]!;
+    return `Esta es la más reciente que puedes abrir; su PDF está en «Ver PDF» dentro de la cotización:\n[${t.folio ?? 'Cotización'} · ${t.titulo}](${t.href ?? ref})`;
   }
 
   /** Soporte no pudo leer o guardar: queda en el log del servidor y quien llama decide qué contestar. */

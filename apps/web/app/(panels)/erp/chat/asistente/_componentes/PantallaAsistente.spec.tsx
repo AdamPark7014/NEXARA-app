@@ -30,7 +30,7 @@ beforeEach(() => {
   api.textosAsistente.mockResolvedValue(TEXTOS);
 });
 
-describe("pantalla del Asistente NEXARA para dirección y Recursos Humanos", () => {
+describe("pantalla de Nexi para dirección y Recursos Humanos", () => {
   it("dirección ve soporte primero, con cuántos casos esperan, y las otras dos secciones", async () => {
     render(<PantallaAsistente token="t" />);
     expect(await screen.findByTestId("bandeja")).toBeInTheDocument();

@@ -21,7 +21,7 @@ type Props = {
 };
 
 /**
- * La presencia del Asistente NEXARA: una esfera con el emblema de la marca en el centro y sus colores dando la
+ * La presencia de Nexi: una esfera con el emblema de la marca en el centro y sus colores dando la
  * vuelta, que respira. No es una cara ni una persona; es lo que hace que se sienta que hay alguien del otro lado,
  * como el orbe de una llamada de voz. Es decorativa: quien la usa pone el nombre accesible y el estado en texto.
  *

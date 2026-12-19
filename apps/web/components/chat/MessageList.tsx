@@ -175,7 +175,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
   const textoVisible =
     m.body && m.body !== `Archivo: ${m.attachmentName}` ? m.body : "";
   const mostrarAutor = !mine && !compact;
-  /** Respuesta del Asistente NEXARA publicada en el grupo: no es de nadie del canal, y dice quién la pidió. */
+  /** Respuesta de Nexi publicada en el grupo: no es de nadie del canal, y dice quién la pidió. */
   const delAsistente = m.asistente === true;
 
   const moreItem = (label: string, onClick: () => void, opts?: { danger?: boolean; title?: string }) => (

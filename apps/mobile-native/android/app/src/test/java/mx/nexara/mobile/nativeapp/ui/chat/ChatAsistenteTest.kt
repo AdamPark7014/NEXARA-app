@@ -12,7 +12,7 @@ class ChatAsistenteTest {
     fun `arroba asistente en general va al asistente`() {
         assertTrue(ChatAsistente.debePreguntar("@asistente ¿quién está en jornada?", "general", null, false))
         assertTrue(ChatAsistente.debePreguntar("Oye @Asistente, mis pendientes", "general", null, false))
-        assertTrue(ChatAsistente.debePreguntar("[@Asistente](user:0) hola", "general", null, false))
+        assertTrue(ChatAsistente.debePreguntar("[@Nexi](user:0) hola", "general", null, false))
     }
 
     @Test
@@ -34,7 +34,7 @@ class ChatAsistenteTest {
     @Test
     fun `la pregunta visible quita la mencion`() {
         assertEquals("¿quién está en jornada?", ChatAsistente.preguntaVisible("@asistente, ¿quién está en jornada?"))
-        assertEquals("mis pendientes", ChatAsistente.preguntaVisible("[@Asistente](user:0) mis pendientes"))
+        assertEquals("mis pendientes", ChatAsistente.preguntaVisible("[@Nexi](user:0) mis pendientes"))
         assertEquals("Oye mis pendientes", ChatAsistente.preguntaVisible("Oye @asistente: mis pendientes"))
     }
 
@@ -49,5 +49,17 @@ class ChatAsistenteTest {
     fun `pie de la respuesta`() {
         assertEquals("Respondido con IA", ChatAsistente.etiquetaFuente("ia"))
         assertEquals("Respondido con datos de NEXARA", ChatAsistente.etiquetaFuente("codigo"))
+    }
+
+    @Test
+    fun `Nexi se arroba con @Nexi y su PDF se separa del texto`() {
+        assertTrue(ChatAsistente.esMencion("[@Nexi](user:0) haz un PDF de lo trabajado en IPADE"))
+        assertTrue(ChatAsistente.esMencion("oye @nexi, mis pendientes"))
+        assertEquals("mis pendientes", ChatAsistente.preguntaVisible("@Nexi mis pendientes"))
+        val (texto, archivo) = ChatAsistente.separarArchivo("Listo.\n[Informe-IPADE-2026-12-19.pdf](/uploads/chat/1-a-Informe.pdf)")
+        assertEquals("Listo.", texto)
+        assertEquals("Informe-IPADE-2026-12-19.pdf", archivo?.nombre)
+        assertEquals("/uploads/chat/1-a-Informe.pdf", archivo?.url)
+        assertEquals(null, ChatAsistente.separarArchivo("sin archivo").second)
     }
 }

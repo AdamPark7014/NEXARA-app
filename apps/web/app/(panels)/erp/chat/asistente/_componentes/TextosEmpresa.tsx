@@ -66,7 +66,7 @@ function revisar(b: Borrador): { titulo?: string; contenido?: string } {
 }
 
 /**
- * Lo que el Asistente NEXARA sabe de la empresa: reglas y políticas que escriben dirección y Recursos Humanos.
+ * Lo que Nexi sabe de la empresa: reglas y políticas que escriben dirección y Recursos Humanos.
  * Sin un texto aquí, el asistente contesta «no tengo ese dato» en vez de inventar una política.
  */
 export default function TextosEmpresa({ token, ambitos, tope, textosIniciales }: Props) {

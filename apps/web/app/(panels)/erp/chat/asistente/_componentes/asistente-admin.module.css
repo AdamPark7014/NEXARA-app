@@ -1,4 +1,4 @@
-/* Pantalla del Asistente NEXARA para dirección y RH (/erp/chat/asistente): bandeja de soporte, textos de la
+/* Pantalla de Nexi para dirección y RH (/erp/chat/asistente): bandeja de soporte, textos de la
    empresa y preguntas del sitio. Solo tokens del sistema (`app/ui-tokens.scss`), claro y oscuro. */
 
 /* La ruta vive bajo /erp/chat, que el armazón pinta a toda la ventana y sin desplazamiento (así va el chat).

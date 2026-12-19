@@ -9,8 +9,8 @@ export function normalizarTexto(s: string | null | undefined): string {
     .trim();
 }
 
-/** Mención del asistente: la pastilla `[@Asistente](user:0)` o `@asistente` escrito a mano. */
-export const MENCION_ASISTENTE = /\[@?asistente[^\]]*\]\(user:0\)|(^|\s)@asistente\b/i;
+/** Mención de Nexi: la pastilla `[@Nexi](user:0)` (o la vieja `[@Asistente](user:0)`) o `@nexi` / `@asistente` escrito a mano. */
+export const MENCION_ASISTENTE = /\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)|(^|\s)@(?:asistente|nexi)\b/i;
 
 /**
  * La pregunta tal como la leen las reglas: sin la mención al asistente y con las pastillas de
@@ -18,8 +18,8 @@ export const MENCION_ASISTENTE = /\[@?asistente[^\]]*\]\(user:0\)|(^|\s)@asisten
  */
 export function preguntaLimpia(markup: string): string {
   return String(markup ?? '')
-    .replace(/\[@?asistente[^\]]*\]\(user:0\)/gi, ' ')
-    .replace(/(^|\s)@asistente\b[,:]?/gi, ' ')
+    .replace(/\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)/gi, ' ')
+    .replace(/(^|\s)@(?:asistente|nexi)\b[,:]?/gi, ' ')
     .replace(/\[([^\]\n]+)\]\((?:\/[^)\s]*|user:\d+)\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();

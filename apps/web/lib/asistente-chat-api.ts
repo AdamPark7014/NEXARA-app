@@ -1,7 +1,7 @@
 /**
- * Asistente NEXARA del chat interno (API `chat/asistente`). Tres maneras de hablarle:
+ * Nexi del chat interno (API `chat/asistente`). Tres maneras de hablarle:
  *
- *  - Chat privado «Asistente NEXARA» (`modo: "privado"`): fijado arriba de la lista. La conversación se guarda y
+ *  - Chat privado «Nexi» (`modo: "privado"`): fijado arriba de la lista. La conversación se guarda y
  *    solo la ve esa persona.
  *  - `@asistente` en un canal (`modo: "grupo"`): el mensaje se publica como cualquiera y el asistente contesta a la
  *    vista del grupo solo lo que todos pueden ver; lo personal llega en privado, con el porqué.
@@ -12,8 +12,8 @@
  */
 import { buildApiUrl } from "@/lib/api-base";
 
-/** Pastilla `[@Asistente](user:0)` o `@asistente` escrito a mano (mismo patrón que el API). */
-export const MENCION_ASISTENTE = /\[@?asistente[^\]]*\]\(user:0\)|(^|\s)@asistente\b/i;
+/** Pastilla `[@Nexi](user:0)` (o la vieja `[@Asistente]`) o `@nexi` / `@asistente` escrito a mano (mismo patrón que el API). */
+export const MENCION_ASISTENTE = /\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)|(^|\s)@(?:asistente|nexi)\b/i;
 
 /** Id de la «persona» Asistente en el autocompletado de `@` (no es un usuario real: el API no avisa a nadie). */
 export const ID_ASISTENTE = 0;
@@ -50,7 +50,19 @@ export type RespuestaAsistenteChat = {
   contacto?: { id: number; nombre: string; motivo: "jefe" | "rh" } | null;
   /** De dónde salió una respuesta de la IA. */
   base?: "plataforma" | "empresa" | "oficio" | "datos" | null;
+  /** Un archivo que hizo Nexi (el PDF de un informe). También viene como liga al final de `texto`. */
+  archivo?: { url: string; nombre: string } | null;
 };
+
+/** La liga del PDF que Nexi deja al final de su respuesta: `[Informe-IPADE-2026-12-19.pdf](/uploads/chat/…)`. */
+const LIGA_ARCHIVO = /\[([^\]\n]+\.pdf)\]\((\/uploads\/[^)\s]+)\)/i;
+
+/** Separa el PDF del texto para pintarlo como archivo (sirve igual para la conversación guardada). */
+export function separarArchivo(texto: string): { texto: string; archivo: { url: string; nombre: string } | null } {
+  const m = LIGA_ARCHIVO.exec(texto ?? "");
+  if (!m) return { texto, archivo: null };
+  return { texto: texto.replace(m[0], "").replace(/\n{2,}/g, "\n").trim(), archivo: { nombre: m[1]!, url: m[2]! } };
+}
 
 export type EstadoAsistenteChat = {
   disponible: boolean;
@@ -275,8 +287,8 @@ export function crearActividadPropuesta(token: string, payload: Record<string, u
 /** La pregunta como se ve en el panel: sin la mención al asistente. */
 export function preguntaVisible(markup: string): string {
   return String(markup ?? "")
-    .replace(/\[@?asistente[^\]]*\]\(user:0\)/gi, " ")
-    .replace(/(^|\s)@asistente\b[,:]?/gi, " ")
+    .replace(/\[@?(?:asistente|nexi)[^\]]*\]\(user:0\)/gi, " ")
+    .replace(/(^|\s)@(?:asistente|nexi)\b[,:]?/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

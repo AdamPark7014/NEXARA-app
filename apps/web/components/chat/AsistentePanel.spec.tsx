@@ -13,7 +13,7 @@ const respuesta = (extra: Partial<RespuestaAsistenteChat> = {}): RespuestaAsiste
   ...extra,
 });
 
-const item = (r: RespuestaAsistenteChat): ItemAsistente => ({ id: "a-1", pregunta: "[@Asistente](user:0) ¿qué tengo pendiente?", estado: "listo", respuesta: r });
+const item = (r: RespuestaAsistenteChat): ItemAsistente => ({ id: "a-1", pregunta: "[@Nexi](user:0) ¿qué tengo pendiente?", estado: "listo", respuesta: r });
 
 function pintar(items: ItemAsistente[], over: Partial<React.ComponentProps<typeof AsistentePanel>> = {}) {
   const props = { items, token: "tkn", onSugerencia: vi.fn(), onCerrar: vi.fn(), ...over };

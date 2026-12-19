@@ -88,7 +88,7 @@ final class ChatAsistenteModosTests: XCTestCase {
         }
         XCTAssertEqual(
             ChatAsistente.destino(
-                "[@Asistente](user:0) ¿cómo subo evidencias?", slug: "operaciones", parentId: nil, conAdjunto: false, estado: todo
+                "[@Nexi](user:0) ¿cómo subo evidencias?", slug: "operaciones", parentId: nil, conAdjunto: false, estado: todo
             ),
             .publicarYPreguntar
         )
@@ -163,16 +163,16 @@ final class ChatAsistenteModosTests: XCTestCase {
         XCTAssertFalse(ChatAsistente.filaFijada(estado: sinPrivado, busqueda: "", sinFiltro: true))
         XCTAssertTrue(ChatAsistente.filaFijada(estado: soloPrivado, busqueda: "", sinFiltro: true))
         XCTAssertTrue(ChatAsistente.filaFijada(estado: todo, busqueda: "  asis ", sinFiltro: true))
-        XCTAssertTrue(ChatAsistente.filaFijada(estado: todo, busqueda: "NEXARA", sinFiltro: true))
+        XCTAssertTrue(ChatAsistente.filaFijada(estado: todo, busqueda: "NEXI", sinFiltro: true))
         XCTAssertFalse(ChatAsistente.filaFijada(estado: todo, busqueda: "almacén", sinFiltro: true))
         // Con «No leídos» o «Fijados» elegido la lista es solo de conversaciones con gente.
         XCTAssertFalse(ChatAsistente.filaFijada(estado: todo, busqueda: "", sinFiltro: false))
     }
 
     func testLaPistaDelRedactorSaleDondeSeLePuedeArrobar() {
-        XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "general", estado: nil), "Escribe o pregunta a @asistente…")
+        XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "general", estado: nil), "Escribe o pídele algo a @Nexi…")
         XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "ventas", estado: nil), "Escribe un mensaje…")
-        XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "ventas", estado: todo), "Escribe o pregunta a @asistente…")
+        XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "ventas", estado: todo), "Escribe o pídele algo a @Nexi…")
         XCTAssertEqual(ChatAsistente.placeholderDelCanal(slug: "general", estado: soloPrivado), "Escribe un mensaje…")
     }
 
@@ -196,7 +196,7 @@ final class ChatAsistenteModosTests: XCTestCase {
     func testElMensajeDelAsistenteEnUnGrupoTraeSuMarcaYQuienLoPidio() {
         let fila = ChatMessageRow(raw: [
             "id": 80, "channelId": 4, "authorId": 0, "body": "Hoy están 6 en jornada.",
-            "author": ["id": 0, "nombre": "Asistente NEXARA"] as [String: Any],
+            "author": ["id": 0, "nombre": "Nexi"] as [String: Any],
             "asistente": true, "pedidoPor": ["id": 9, "nombre": "Dana Ruiz"] as [String: Any],
         ])
         XCTAssertTrue(fila.asistente)
@@ -239,5 +239,13 @@ final class ChatAsistenteModosTests: XCTestCase {
         XCTAssertTrue(ApiClient.isNeverQueued(path: "chat/mesa-clientes/6/personas/18"))
         // Un mensaje normal del chat sí se guarda para cuando vuelva la señal.
         XCTAssertFalse(ApiClient.isNeverQueued(path: "chat/channels/3/messages"))
+    }
+
+    func testNexiSeArrobaYSuPdfSeSeparaDelTexto() {
+        XCTAssertTrue(ChatAsistente.debePreguntar("@Nexi mis pendientes", slug: "general", parentId: nil, conAdjunto: false))
+        let partes = ChatAsistente.separarArchivo("Listo.\n[Informe-IPADE-2026-12-19.pdf](/uploads/chat/1-a-Informe.pdf)")
+        XCTAssertEqual(partes.texto, "Listo.")
+        XCTAssertEqual(partes.archivo, ArchivoNexi(nombre: "Informe-IPADE-2026-12-19.pdf", url: "/uploads/chat/1-a-Informe.pdf"))
+        XCTAssertNil(ChatAsistente.separarArchivo("sin archivo").archivo)
     }
 }
