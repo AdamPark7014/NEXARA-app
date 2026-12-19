@@ -2,6 +2,17 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 07:45 México / 13:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…», auditoría ronda 2) — Rango en evidencias, incidencias de RH, geocerca, cliente por tipo y escritorio sin GPS. DESPLEGADO API+web 5922ab0ae (respaldo nexara-20261219-0725-antes-5922ab0ae.dump; incluye 496bd02cb del capataz); web fd60fed65 en cola con respaldo.**
+  - Adam (reenviado): «hazle un deep research… revisa huecos… pon mucha atención al tema de actividades… el formulario no está nada bien hecho».
+  - aea4f6868: `reglaDeRevision` recibe `rangos`; el responsable solo revisa evidencia de alguien de su `ROLE_TIER` o menor (`rangosDe`).
+  - 7332be036: incidencias de RH: nadie registra/edita/importa las suyas; `aplicar-semana` solo dirección (la web oculta «Aplicar a prenómina» a RH).
+  - af527bcab: `exigeMismaUbicacionPorTipo(coreKind, custom, tipoClave)`: `TIPOS_QUE_TERMINAN_EN_OTRO_LADO` (4 traslados, preparación, entrega, visita, compra, almacén).
+  - 3e33524e6: DTO acepta `clienteFinalId`; `comercial.*` con `clientId` del padrón se guarda con su ClienteFinal (`aClienteFinal`, crea con `origenSalesClientId`); `operativo.*` sin dueño = traslado INTERNO (no `ligarTraslado`). Web: `claseCliente` por área del tipo (servicios.* pide corporativo, comercial.* comercial); `TrasladoDestino` solo sin tipo o en `proyectos.traslado`.
+  - 5922ab0ae: salida sin GPS solo en tipos de escritorio (`esDeEscritorio`), API y web (`ActivityEvidenceFlow`).
+  - 5dc8abd4e / fd60fed65 (web): sin contador 2–8 fotos en escritorio y traslados (`lugarTipo`); «No es de un proyecto» en servicios.* y EMERGENCIA; aviso de proyecto según el tipo.
+  - Falta (F1–F10 en `C:\dev\datos\proyectos-claude\nexara\auditoria-2026-12-19\INFORME.md` y `formulario-actividades.md`): pasos de evidencia por tipo y no por coreKind, campos del Formulario por tipo, equipos en autoasignación, sucursal en campo sin proyecto, cambiar tipo al editar, estándar por tipo, ligar cotización, apps por tipo.
+  - Pruebas: jest activities/me/ai 2,372, hr 89, geofence 37, evidence 207; vitest ops/pizarra/mis-actividades 67 y evidencia 3; tsc API y web limpios.
+  - Web y API hechos y desplegados; Android/iOS: la API ya corrige Comercial y traslados de Operativo para las apps; la salida sin GPS en escritorio y el formulario por tipo quedan pendientes en apps (F10).
 - **19-12 07:30 México / 13:30 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Detalles del capataz: 496bd02cb en main SIN desplegar (sube con el siguiente despliegue del hilo de auditoría, que dejó 4 commits de API después de be26e61ee).**
   - Adam: «continua». Coordinador: nombres cortados en Asistencias, cifras que abran su lista, espacios a la medida.
   - Asistencias (recorridos-equipo, comidas, guardias): nombre y puesto con `overflow-wrap` en vez de «…». Pizarra: cifras «actividades hoy» (quita filtros) y «van tarde» (nuevo `VerActividades` "tarde", grupo «Cómo van», prueba en `actividades-lista.spec.ts`) bajan a `[data-lista-actividades]`; gap/padding/margin a rejilla de 4 px en 4 hojas; `.ligar/.quien` sin elipsis y aria-label «Ligar a cliente o proyecto: …». `PageHead` tabs: «Más» con role="tab".
