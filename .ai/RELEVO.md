@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 08:05 México / 14:05 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Escritorio empieza y termina con un botón. DESPLEGADO API+web 598f7359e (respaldo nexara-20261219-0750-antes-598f7359e.dump; incluye fd60fed65).**
+  - `saveEntryPhoto`/`saveExitPhoto`: `photoUrl` vacío solo en tipos de escritorio (`esDeEscritorioPorId`); guarda URL y coordenadas nulas; doble toque responde la fila. Campo sin foto: 400. Deshacer cuenta inicios por `entryPhotoUploadedAt`. Prueba `activity-evidence.escritorio.spec.ts`.
+  - Web `ActivityEvidenceFlow`: `sinFotoDeEscritorio` (deEscritorio y no corrección) → botones «Empezar»/«Terminar» sin cámara.
+  - Android/iOS: pendiente; especificación enviada al coordinador para el hilo de apps (mismos endpoints con `photoUrl: ''`).
 - **19-12 08:00 México / 14:00 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Inicio, Proyectos y Vehículos: 8ef8a2ecf en main SIN desplegar (sube con el siguiente despliegue con respaldo).**
   - Inicio: `fraseDelDia` ya no dice «Todo va en orden» con vanTarde/enRiesgo; cada cifra es enlace (operativo a `/erp/pizarra?vista=equipo&de=TAREA|TRASLADO` y `&ver=tarde`, el resto a su cuadro; pizarra lee `?ver=tarde`); h1 a `--ui-text-title`; sin mayúsculas sostenidas; esqueleto de cifras (CLS); atajos con `overflow-wrap`; cifra táctil de 44 px.
   - Proyectos teléfono: la tarjeta ocultaba celdas por `nth-child` y, sin la columna Cliente, salía Margen y se ocultaba Avance; ahora por `data-label`. Selects uno por renglón; sin «+ Proyecto» por cliente en teléfono; `.sigue` 17rem.
