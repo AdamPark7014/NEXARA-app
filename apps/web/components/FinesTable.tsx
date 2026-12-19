@@ -226,10 +226,11 @@ const FinesTable: React.FC<FinesTableProps> = ({
           <div className={styles.filtersGrid}>
             {/* Filtro de Usuario */}
             <div className={styles.filterCol}>
-              <label className={styles.filterLabel}>
-                Filtrar por Usuario
+              <label className={styles.filterLabel} htmlFor="multas-filtro-persona">
+                Persona
               </label>
               <select
+                id="multas-filtro-persona"
                 className={`input ${styles.fullWidth}`}
                 value={usuarioFiltro}
                 onChange={(e) => setUsuarioFiltro(e.target.value)}
@@ -245,10 +246,11 @@ const FinesTable: React.FC<FinesTableProps> = ({
 
             {/* Filtro de Tipo */}
             <div className={styles.filterCol}>
-              <label className={styles.filterLabel}>
-                Filtrar por Tipo
+              <label className={styles.filterLabel} htmlFor="multas-filtro-tipo">
+                Tipo
               </label>
               <select
+                id="multas-filtro-tipo"
                 className={`input ${styles.fullWidth}`}
                 value={tipoFiltro}
                 onChange={(e) => setTipoFiltro(e.target.value)}
@@ -263,10 +265,11 @@ const FinesTable: React.FC<FinesTableProps> = ({
 
             {/* Filtro de Estatus */}
             <div className={styles.filterCol}>
-              <label className={styles.filterLabel}>
-                Filtrar por Estatus
+              <label className={styles.filterLabel} htmlFor="multas-filtro-estatus">
+                Estatus
               </label>
               <select
+                id="multas-filtro-estatus"
                 className={`input ${styles.fullWidth}`}
                 value={estatusPago}
                 onChange={(e) => setEstatusPago(e.target.value)}

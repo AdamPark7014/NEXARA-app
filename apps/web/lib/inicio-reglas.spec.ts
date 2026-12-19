@@ -325,13 +325,13 @@ describe("equipo por excepción", () => {
     expect(e.vanBien.map((u) => u.nombre)).toEqual(["Diego Ramírez", "Rodrigo Palacios"]);
     expect(e.total).toBe(4); // quien ya salió no cuenta
     expect(encabezadoEquipo(e)).toBe("2 necesitan atención");
-    expect(lineaDelEquipo(e)).toBe("2 personas del equipo necesitan atención. Lo demás va en orden: 2 de 4 van a tiempo.");
+    expect(lineaDelEquipo(e)).toBe("2 personas del equipo necesitan atención. Las otras 2 van a tiempo.");
   });
 
   it("si nadie necesita nada lo dice en positivo y sin gente no hay línea", () => {
     const e = equipoPorExcepcion([persona(3, "Diego Ramírez", { status: "activo" })], ahora);
     expect(encabezadoEquipo(e)).toBe("Todo el equipo va bien");
-    expect(lineaDelEquipo(e)).toBe("Nadie del equipo necesita atención. 1 de 1 van a tiempo.");
+    expect(lineaDelEquipo(e)).toBe("Nadie del equipo necesita atención: va a tiempo.");
     expect(lineaDelEquipo(equipoPorExcepcion([], ahora))).toBeNull();
   });
 

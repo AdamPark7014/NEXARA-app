@@ -233,10 +233,13 @@ export function Field({
     const el = only as ReactElement<ControlAria>;
     const own = el.props;
     const describedBy = [own["aria-describedby"], messageId].filter(Boolean).join(" ") || undefined;
+    // Un contenedor (div, span) no admite aria-required ni aria-invalid (axe aria-allowed-attr, capataz 19-12):
+    // a esos solo se les pasa la descripción.
+    const esContenedor = el.type === "div" || el.type === "span";
     control = cloneElement(el, {
       "aria-describedby": describedBy,
-      ...(error && own["aria-invalid"] == null ? { "aria-invalid": true } : null),
-      ...(required && own["aria-required"] == null ? { "aria-required": true } : null),
+      ...(!esContenedor && error && own["aria-invalid"] == null ? { "aria-invalid": true } : null),
+      ...(!esContenedor && required && own["aria-required"] == null ? { "aria-required": true } : null),
     });
   }
 

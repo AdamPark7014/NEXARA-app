@@ -223,7 +223,7 @@ export function esperaDeGrupo(g: GrupoBandeja): Espera | null {
     detalle: g.resumen,
     solicita: null,
     creadaAt: null,
-    importe: null,
+    importe: g.importe ?? null,
     moneda: "MXN",
     href: g.href.startsWith("/") ? g.href : "/erp/approvals",
   };
@@ -581,13 +581,18 @@ export function encabezadoEquipo(e: EquipoInicio): string {
   return n === 1 ? "1 necesita atención" : `${n} necesitan atención`;
 }
 
-/** La línea de debajo del resumen del día: «2 personas necesitan atención. Lo demás va en orden: 8 de 10 van a tiempo.» */
+/**
+ * La línea de debajo del resumen del día: «2 personas del equipo necesitan atención. Las otras 8 van a tiempo.»
+ * Capataz 19-12: decía «Lo demás va en orden: 0 de 12 van a tiempo», que se contradice.
+ */
 export function lineaDelEquipo(e: EquipoInicio): string | null {
   if (e.total === 0) return null;
   const n = e.excepciones.length;
-  const bien = `${e.vanBien.length} de ${e.total} van a tiempo`;
-  if (n === 0) return `Nadie del equipo necesita atención. ${bien[0]!.toUpperCase()}${bien.slice(1)}.`;
-  return `${n === 1 ? "1 persona del equipo necesita atención" : `${n} personas del equipo necesitan atención`}. Lo demás va en orden: ${bien}.`;
+  const bien = e.vanBien.length;
+  if (n === 0) return bien === 1 ? "Nadie del equipo necesita atención: va a tiempo." : `Nadie del equipo necesita atención: los ${bien} van a tiempo.`;
+  const quienes = n === 1 ? "1 persona del equipo necesita atención" : `${n} personas del equipo necesitan atención`;
+  if (bien === 0) return `${quienes}; nadie va a tiempo.`;
+  return `${quienes}. ${bien === 1 ? "La otra va a tiempo" : `Las otras ${bien} van a tiempo`}.`;
 }
 
 /** Iniciales para el avatar sin foto. */

@@ -949,10 +949,11 @@ export default function InvoicingPage() {
           <FootNote>
             {pacInfo && (
               <>
-                <span>PAC {pacInfo.provider?.toUpperCase() ?? "—"}</span>
+                {/* En palabras de quien factura, no «PAC MOCK» (capataz 19-12). */}
+                <span>{pacInfo.provider === "mock" ? "Timbrado de prueba: las facturas no son fiscales" : `Timbra con ${pacInfo.provider ? pacInfo.provider[0].toUpperCase() + pacInfo.provider.slice(1) : "—"}`}</span>
                 <Dot />
-                <span>{pacInfo.configured ? "credenciales OK" : "sin credenciales"}</span>
-                {pacInfo.env ? (<><Dot /><span>{pacInfo.env}</span></>) : null}
+                <span>{pacInfo.configured ? "conectado" : "sin conectar"}</span>
+                {pacInfo.env ? (<><Dot /><span>{/^prod/i.test(pacInfo.env) ? "producción" : /sandbox|test|dev/i.test(pacInfo.env) ? "pruebas" : pacInfo.env}</span></>) : null}
               </>
             )}
             {pacInfo && canceladas > 0 && <Dot />}

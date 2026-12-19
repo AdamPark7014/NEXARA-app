@@ -250,6 +250,9 @@ a.celda:focus-visible {
 
 .enlace {
   display: inline-flex;
+  flex: none;
+  /* «Ver todo» en un renglón: en el teléfono se partía en «Ver / todo» (capataz 19-12). */
+  white-space: nowrap;
   align-items: center;
   gap: 4px;
   font-size: var(--ui-text-sm);

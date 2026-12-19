@@ -23,6 +23,8 @@ export type GrupoBandeja = {
   accion: string;
   href: string;
   ejemplos: ElementoBandeja[];
+  /** Importe total en MXN cuando el grupo es de dinero (viáticos): así no sale «Sin importe» junto a «$950 pedidos». */
+  importe?: number;
 };
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -70,6 +72,7 @@ export function armarBandeja(d: {
       resumen: `${MXN.format(total)} pedidos en ${viaticos.length === 1 ? "una solicitud" : `${viaticos.length} solicitudes`}.`,
       accion: "Autorizar viáticos",
       href: "/erp/finance/viatics",
+      importe: total,
       ejemplos: viaticos.slice(0, 3).map((v) => ({ titulo: v.user?.nombre || v.destino || "Solicitud", detalle: MXN.format(n(v.montoSolicitado ?? v.monto)) })),
     });
   }
