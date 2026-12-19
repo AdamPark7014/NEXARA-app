@@ -3926,6 +3926,8 @@ model Fine {
   fechaCreacion     DateTime       @default(now())
   fechaPago         DateTime?
   notas             String?
+  /// Quién la puso (19-12-2026). Sin llave foránea; nulo en las de antes. Quien la puso no la aprueba.
+  creadoPorId       Int?
   companyId         Int
   usuario           User           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   company           CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Restrict)

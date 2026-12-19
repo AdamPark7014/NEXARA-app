@@ -2072,6 +2072,7 @@ export class ToolRequestsService {
             monto: fineAmount,
             referenciaId: event.assignmentId,
             estatusPago: 'Pendiente',
+            creadoPorId: currentUser.id,
             companyId: tenantId,
           },
         });

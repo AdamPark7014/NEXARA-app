@@ -43,7 +43,7 @@ export class FinesController {
     if (!this.isOpsManager(user)) {
       throw new ForbiddenException('No autorizado para crear multas');
     }
-    return this.finesService.create(data, companyId);
+    return this.finesService.create(data, companyId, user?.id ?? null);
   }
 
   @Get()

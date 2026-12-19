@@ -53,7 +53,7 @@ export class FinesService {
       : Number(fine.monto) || 0;
   }
 
-  async create(data: CreateFineDto, companyId?: number | null) {
+  async create(data: CreateFineDto, companyId?: number | null, creadoPorId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const fine = await this.prisma.fine.create({
       data: {
@@ -64,6 +64,7 @@ export class FinesService {
         descripcion: data.descripcion,
         monto: data.monto,
         referenciaId: data.referenciaId,
+        creadoPorId: creadoPorId ?? null,
         estatusPago: 'Pendiente',
         estatusAprobacion: 'Pendiente',
         approvalStep: 0,
@@ -268,6 +269,10 @@ export class FinesService {
     // Nadie decide su propia multa (auditoría 19-12).
     if (!actor?.isSuperAdmin && actorRole !== 'ceo' && Number(fine.usuarioId) === Number(actor?.id)) {
       throw new ForbiddenException('No puedes decidir una multa tuya: la decide quien sigue en la cadena.');
+    }
+    // Quien la puso tampoco la aprueba (sí puede retirarla rechazándola).
+    if (action === 'approve' && !actor?.isSuperAdmin && actorRole !== 'ceo' && (fine as any).creadoPorId != null && Number((fine as any).creadoPorId) === Number(actor?.id)) {
+      throw new ForbiddenException('Tú pusiste esta multa: la aprueba quien sigue en la cadena.');
     }
 
     const trailEntry: TrailEntry = {
