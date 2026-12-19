@@ -13,6 +13,7 @@ const ABIERTOS = [
 function preparar(exigir = 1) {
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue({ isActive: true }) },
+    clienteFinal: { findFirst: jest.fn().mockResolvedValue({ id: 3 }), create: jest.fn() },
     operationalProject: {
       findMany: jest.fn().mockResolvedValue(ABIERTOS),
       findFirst: jest.fn(async ({ where }: any) => ABIERTOS.find((p) => p.id === where.id) ?? null),
@@ -124,5 +125,24 @@ describe('propuesta de traslado para el formulario', () => {
     const { servicio, prisma } = preparar();
     await expect(servicio.propuestaDeTraslado('Revisar NVR', 7)).resolves.toEqual({ esTraslado: false, exigir: true, propuesta: null });
     expect(prisma.operationalProject.findMany).not.toHaveBeenCalled();
+  });
+
+  it('un traslado de Operativo no se liga solo a un proyecto (auditoría 19-12)', async () => {
+    const { servicio, prisma } = preparar(1);
+    await expect(servicio.create({ ...base, titulo: 'Traslado Tlaxcala', tipoClave: 'operativo.traslado' } as any, 7)).rejects.toThrow('alto');
+    expect(prisma.operationalProject.findMany).not.toHaveBeenCalled();
+    expect(prisma.activity.create.mock.calls[0][0].data.projectId).toBeUndefined();
+  });
+
+  it('una actividad Comercial con el cliente del padrón se guarda con su cliente final (auditoría 19-12)', async () => {
+    const { servicio, prisma } = preparar(1);
+    (prisma as any).salesClient = { findFirst: jest.fn().mockResolvedValue({ id: 40, name: 'Tienda Centro' }) };
+    await expect(
+      servicio.create({ ...base, titulo: 'Cotizar cámaras', tipoClave: 'comercial.cotizacion', clientId: 7 } as any, 7),
+    ).rejects.toThrow('alto');
+    const data = prisma.activity.create.mock.calls[0][0].data;
+    expect(data.clienteFinalId).toBe(3);
+    expect(data.clientId).toBeUndefined();
+    expect(data.tipoClave).toBe('comercial.cotizacion');
   });
 });

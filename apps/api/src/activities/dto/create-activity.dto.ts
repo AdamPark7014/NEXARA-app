@@ -71,6 +71,11 @@ export class CreateActivityDto {
   @IsInt()
   projectId?: number;
 
+  /** Cliente final (área Comercial). Con `tipoClave` comercial y un `clientId`, la API lo resuelve sola. */
+  @IsOptional()
+  @IsInt()
+  clienteFinalId?: number;
+
   /**
    * Traslado de oficina (Adam, 17-12-2026: «de qué servicio o proyecto, o si es solo de temas de oficina»): se guarda
    * sin proyecto ni cliente aunque `traslados.exigir_destino` esté en 1. No se guarda en la base.

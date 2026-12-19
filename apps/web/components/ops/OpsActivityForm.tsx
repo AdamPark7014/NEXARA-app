@@ -1,5 +1,6 @@
 "use client";
-
+
+
 import EquiposDeActividad from "./EquiposDeActividad";
 import { camposConEquipos, guardarEquiposDeActividad, type EquipoElegido } from "@/lib/equipos-api";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -342,8 +343,19 @@ export default function OpsActivityForm({
 
   // Área Operativo = interno, sin cliente (Adam, 18-12-2026): no se pregunta cliente aunque el tipo sea administrativo.
   const areaOperativa = Boolean(tipoClave?.startsWith("operativo."));
+  // Qué cliente se pide lo decide el área del tipo (auditoría 19-12): un traslado o una documentación de Servicios pide
+  // el cliente corporativo y uno de Comercial el cliente comercial, aunque su clase interna sea «tarea».
+  const claseCliente: string | null | undefined = tipoClave?.startsWith("servicios.")
+    ? "servicio"
+    : tipoClave?.startsWith("comercial.")
+      ? "comercial"
+      : tipoClave?.startsWith("proyectos.") || areaOperativa
+        ? coreKind === "comercial" || coreKind === "administrativa" || coreKind === "servicio"
+          ? null
+          : coreKind
+        : coreKind;
   const needsClientPicker =
-    !areaOperativa && (coreKind === "servicio" || coreKind === "comercial" || coreKind === "administrativa");
+    !areaOperativa && (claseCliente === "servicio" || claseCliente === "comercial" || claseCliente === "administrativa");
   const filtersProjectsBySector = coreKind === "proyecto" || coreKind === "obra";
 
   // Tarea Core: subtipo obligatorio (catálogo o «Otro…» con nombre libre «Otro: …»).
@@ -400,18 +412,19 @@ export default function OpsActivityForm({
       setPermisosCliente(permisos);
       setClientesProyecto([...proyectoRows].sort((a, b) => a.name.localeCompare(b.name, "es")));
 
-      if (coreKind === "servicio") {
+      if (claseCliente === "servicio") {
         const rows = await listSalesClients(token, { sector: "CORPORATIVO" }).catch(() => [] as SalesClient[]);
         setClientesCorporativos(rows);
       }
 
-      if (coreKind && ["proyecto", "obra", "servicio", "comercial", "administrativa"].includes(coreKind)) {
-        const sectors = clientSectorsForActivityKind(coreKind as ActivityKind, user?.email);
+      const claseDeLista = claseCliente === "servicio" || claseCliente === "comercial" ? claseCliente : coreKind;
+      if (claseDeLista && ["proyecto", "obra", "servicio", "comercial", "administrativa"].includes(claseDeLista)) {
+        const sectors = clientSectorsForActivityKind(claseDeLista as ActivityKind, user?.email);
         if (sectors.length) {
           const batches = await Promise.all(
             sectors.map((s: ClientSector) => listSalesClients(token, { sector: s })),
           );
-          if (coreKind === "comercial" || coreKind === "administrativa") {
+          if (claseDeLista === "comercial" || claseDeLista === "administrativa") {
             const unicos = new Map(batches.flat().map((c) => [c.id, c]));
             setClientesComerciales([...unicos.values()].sort((a, b) => a.name.localeCompare(b.name, "es")));
           }
@@ -432,7 +445,7 @@ export default function OpsActivityForm({
     } catch {
       setNextAnLoaded(true);
     }
-  }, [token, canAssign, isEdit, user, coreKind, selfAssign]);
+  }, [token, canAssign, isEdit, user, coreKind, claseCliente, selfAssign]);
 
   useEffect(() => {
     void loadMeta();
@@ -440,10 +453,10 @@ export default function OpsActivityForm({
 
   useEffect(() => {
     if (!form.clientId) return;
-    const lista = coreKind === "servicio" ? clientesCorporativos : coreKind === "comercial" || coreKind === "administrativa" ? clientesComerciales : [];
+    const lista = claseCliente === "servicio" ? clientesCorporativos : claseCliente === "comercial" || claseCliente === "administrativa" ? clientesComerciales : [];
     const hit = lista.find((c) => String(c.serviceClientId) === form.clientId);
     if (hit) setSalesServicioId(hit.id);
-  }, [coreKind, form.clientId, clientesCorporativos, clientesComerciales]);
+  }, [claseCliente, form.clientId, clientesCorporativos, clientesComerciales]);
 
   /** El cliente del padrón ya sirve para la actividad: se activa en operación si hacía falta. */
   const usarClienteEnActividad = async (c: SalesClient) => {
@@ -744,11 +757,11 @@ export default function OpsActivityForm({
       setError("Selecciona un proyecto");
       return;
     }
-    if (coreKind === "servicio" && form.projectMode !== "with_project" && !form.clientId) {
+    if (claseCliente === "servicio" && form.projectMode !== "with_project" && !form.clientId) {
       setError("Elige o crea el cliente corporativo");
       return;
     }
-    if (coreKind === "comercial" && form.projectMode !== "with_project" && !form.clientId) {
+    if (claseCliente === "comercial" && form.projectMode !== "with_project" && !form.clientId) {
       setError("Elige o crea el cliente");
       return;
     }
@@ -803,7 +816,7 @@ export default function OpsActivityForm({
     });
     // Traslado sin proyecto en el formulario: el proyecto que propuso el título o el que la persona eligió, un
     // cliente de servicio o «De oficina» (Adam, 17-12-2026).
-    const trasladoDestino = !isEdit && form.projectMode !== "with_project" && pareceTraslado(form.titulo)
+    const trasladoDestino = !isEdit && form.projectMode !== "with_project" && (!tipoClave || tipoClave === "proyectos.traslado") && pareceTraslado(form.titulo)
       ? destinoDeTraslado(trasladoProyectoId, activeProjects)
       : null;
     if (trasladoDestino) Object.assign(payload, trasladoDestino);
@@ -1095,7 +1108,7 @@ export default function OpsActivityForm({
     !isTareaCore ||
     (Boolean(tareaTipo) && (tareaTipo !== "otro" || (!errorNombreOtro && !coincidenciaOtro)));
   const proyectoOk = form.projectMode !== "with_project" || Boolean(form.projectId);
-  const pideClienteServicio = (coreKind === "servicio" || coreKind === "comercial") && form.projectMode !== "with_project";
+  const pideClienteServicio = (claseCliente === "servicio" || claseCliente === "comercial") && form.projectMode !== "with_project";
   // administrativa: cliente opcional (se ofrece picker pero no bloquea el alta)
   const clienteServicioOk = !pideClienteServicio || Boolean(form.clientId);
   const agendaOk = !requireSchedule || (Boolean(form.fecha) && Boolean(form.hora));
@@ -1116,7 +1129,7 @@ export default function OpsActivityForm({
     pendientes.push({ id: "proyecto", label: "Proyecto", done: proyectoOk, error: intentado && !proyectoOk, fieldId: "oaf-proyecto" });
   }
   if (pideClienteServicio) {
-    pendientes.push({ id: "cliente", label: coreKind === "comercial" ? "Cliente" : "Cliente corporativo", done: clienteServicioOk, error: intentado && !clienteServicioOk, fieldId: "oaf-donde" });
+    pendientes.push({ id: "cliente", label: claseCliente === "comercial" ? "Cliente" : "Cliente corporativo", done: clienteServicioOk, error: intentado && !clienteServicioOk, fieldId: "oaf-donde" });
   }
   if (!hideResponsableSelect || !responsableOk) {
     pendientes.push({
@@ -1510,7 +1523,7 @@ export default function OpsActivityForm({
                   valid={intentado && tituloOk}
                 />
               </Field>
-              {!isEdit && form.projectMode !== "with_project" && token ? (
+              {!isEdit && form.projectMode !== "with_project" && token && (!tipoClave || tipoClave === "proyectos.traslado") ? (
                 <TrasladoDestino
                   token={token}
                   titulo={form.titulo}
@@ -1751,7 +1764,7 @@ export default function OpsActivityForm({
                     ) : null}
                   </div>
                 </>
-              ) : needsClientPicker && coreKind === "servicio" ? (
+              ) : needsClientPicker && claseCliente === "servicio" ? (
                 <div className={s.grupo}>
                   <span className={s.etiqueta}>
                     Cliente corporativo <b className={s.req}>*</b>

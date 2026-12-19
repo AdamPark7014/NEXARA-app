@@ -300,6 +300,46 @@ export class ActivitiesService {
     return { esTraslado: true, exigir, propuesta: proponerDestinoDeTraslado(titulo, await cargarCandidatosDeTraslado(this.prisma, cid)) };
   }
 
+  /** El cliente final existe y es de la empresa. */
+  private async assertClienteFinal(clienteFinalId: number, companyId: number) {
+    const ok = await this.prisma.clienteFinal.findFirst({ where: { id: clienteFinalId, companyId, archivadoAt: null }, select: { id: true } });
+    if (!ok) throw new BadRequestException('Ese cliente no es de tu empresa.');
+  }
+
+  /**
+   * Actividad del área Comercial: va con cliente final, sin proyecto ni cliente de operación. Si llega el cliente de
+   * operación del padrón (así lo manda el selector de la web), se cambia por su cliente final, que se crea la primera vez.
+   */
+  private async aClienteFinal(
+    dto: CreateActivityDto & { clienteFinalId?: number | null },
+    companyId: number,
+    creadoPorId: number | null,
+  ): Promise<CreateActivityDto> {
+    if (dto.projectId) throw new BadRequestException('Una actividad comercial no va ligada a un proyecto.');
+    if (dto.clienteFinalId) {
+      await this.assertClienteFinal(dto.clienteFinalId, companyId);
+      return { ...dto, clientId: undefined };
+    }
+    if (!dto.clientId) return dto;
+    const ficha = await this.prisma.salesClient.findFirst({
+      where: { companyId, serviceClientId: dto.clientId },
+      select: { id: true, name: true },
+      orderBy: { id: 'asc' },
+    });
+    if (!ficha) return dto;
+    const ya = await this.prisma.clienteFinal.findFirst({
+      where: { companyId, origenSalesClientId: ficha.id, archivadoAt: null },
+      select: { id: true },
+    });
+    const final =
+      ya ??
+      (await this.prisma.clienteFinal.create({
+        data: { companyId, nombre: String(ficha.name ?? '').trim().slice(0, 200) || 'Cliente', origenSalesClientId: ficha.id, createdById: creadoPorId },
+        select: { id: true },
+      }));
+    return { ...dto, clientId: undefined, clienteFinalId: final.id } as CreateActivityDto;
+  }
+
   private async ligarTraslado(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
     const propuesta = proponerDestinoDeTraslado(dto.titulo, await cargarCandidatosDeTraslado(this.prisma, companyId));
     if (propuesta?.proyectoId) return { ...dto, projectId: propuesta.proyectoId, clientId: propuesta.clienteId };
@@ -328,14 +368,27 @@ export class ActivitiesService {
       });
       if (vigente) throw new BadRequestException('¿De qué proyecto es? Liga la instalación a un proyecto vigente del cliente.');
     }
-    const { trasladoDe, ...sinMarca } = dtoRecibido as CreateActivityDto & { clienteFinalId?: number | null };
+    const { trasladoDe: marcaTraslado, ...sinMarca } = dtoRecibido as CreateActivityDto & { clienteFinalId?: number | null };
     dtoRecibido = sinMarca;
+    // Auditoría 19-12: lo del área Operativo es interno; un traslado de Operativo no se liga solo a un proyecto o cliente.
+    const trasladoDe =
+      marcaTraslado ??
+      (sinMarca.tipoClave?.startsWith('operativo.') && !sinMarca.projectId && !sinMarca.clientId && !sinMarca.clienteFinalId
+        ? 'INTERNO'
+        : undefined);
+    // Auditoría 19-12: una actividad Comercial con el cliente del padrón (que la web manda como cliente de operación)
+    // se guarda con su cliente final; antes caía en Proyectos o Servicios y se perdía del área Comercial.
+    if (sinMarca.tipoClave?.startsWith('comercial.')) {
+      dtoRecibido = await this.aClienteFinal(sinMarca, resolvedCompanyId, sinMarca.creadoPorId ?? null);
+    } else if (sinMarca.clienteFinalId) {
+      await this.assertClienteFinal(sinMarca.clienteFinalId, resolvedCompanyId);
+    }
     if (trasladoDe === 'INTERNO') {
       if (sinMarca.projectId || sinMarca.clientId || sinMarca.clienteFinalId) {
         throw new BadRequestException('Un traslado de oficina no lleva proyecto ni cliente.');
       }
-    } else if (esTraslado(sinMarca.titulo) && !sinMarca.projectId && !sinMarca.clientId && !sinMarca.clienteFinalId) {
-      dtoRecibido = await this.ligarTraslado(sinMarca, resolvedCompanyId);
+    } else if (esTraslado(dtoRecibido.titulo) && !dtoRecibido.projectId && !dtoRecibido.clientId && !(dtoRecibido as { clienteFinalId?: number | null }).clienteFinalId) {
+      dtoRecibido = await this.ligarTraslado(dtoRecibido, resolvedCompanyId);
     }
     if (dtoRecibido.projectId) {
       const proyecto = await this.prisma.operationalProject.findFirst({
