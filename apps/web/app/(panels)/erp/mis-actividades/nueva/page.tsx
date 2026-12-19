@@ -15,7 +15,22 @@ import {
 import { resolveV2RoleKey } from "@/lib/user-access";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
 import { OpcionTarjeta, RejillaOpciones } from "@/components/pizarra/Opciones";
+import {
+  obtenerTiposActividad,
+  pideProyecto,
+  tiposPermitidos,
+  type AreaClave,
+  type CatalogoTipos,
+  type TipoActividad,
+} from "@/lib/tipos-actividad";
 import s from "./nueva.module.css";
+
+const ICONO_AREA: Record<AreaClave, "proyecto" | "servicio" | "comercial" | "tarea"> = {
+  proyectos: "proyecto",
+  servicios: "servicio",
+  comercial: "comercial",
+  operativo: "tarea",
+};
 
 const OpsActivityForm = dynamic(() => import("@/components/ops/OpsActivityForm"), {
   ssr: false,
@@ -25,8 +40,13 @@ const OpsActivityForm = dynamic(() => import("@/components/ops/OpsActivityForm")
 /** Cualquier persona del equipo: auto-asignarse una actividad (solo a sí misma, ejecución directa). */
 export default function AutoAsignarmePage() {
   const router = useRouter();
-  const { user } = useUser();
+  const { user, token } = useUser();
   const [kind, setKind] = useState<ActivityKind | null>(null);
+  // Modelo único (Adam, 18-12-2026): igual que «Asignar», primero el área y luego su tipo.
+  const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  const [catalogoListo, setCatalogoListo] = useState(false);
+  const [area, setArea] = useState<AreaClave | null>(null);
+  const [tipo, setTipo] = useState<TipoActividad | null>(null);
 
   const v2 = useMemo(() => resolveV2RoleKey(user), [user]);
   const allowedKinds = useMemo(
@@ -40,14 +60,43 @@ export default function AutoAsignarmePage() {
     [user?.email, user?.isSuperAdmin, v2],
   );
 
+  const permitidos = useMemo(() => tiposPermitidos(catalogo, allowedKinds), [catalogo, allowedKinds]);
+  const conTipos = permitidos.tipos.length > 0;
+  const tiposDelArea = permitidos.tipos.filter((t) => t.area === area);
+
   useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    obtenerTiposActividad(token)
+      .then((c) => vivo && setCatalogo(c))
+      .catch(() => vivo && setCatalogo(null))
+      .finally(() => vivo && setCatalogoListo(true));
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (conTipos) {
+      if (tipo && !permitidos.tipos.some((t) => t.clave === tipo.clave)) setTipo(null);
+      if (!area && permitidos.areas.length === 1) setArea(permitidos.areas[0].clave);
+      if (!tipo && permitidos.tipos.length === 1) {
+        setArea(permitidos.tipos[0].area);
+        setTipo(permitidos.tipos[0]);
+      }
+      return;
+    }
     if (allowedKinds.length === 1) setKind(allowedKinds[0]);
     else if (kind && !allowedKinds.includes(kind)) setKind(null);
-  }, [allowedKinds, kind]);
+  }, [allowedKinds, kind, conTipos, permitidos, tipo, area]);
+
+  useEffect(() => {
+    if (conTipos) setKind(tipo?.coreKind ?? null);
+  }, [conTipos, tipo]);
 
   const back = () => router.push("/erp/pizarra?vista=mias");
 
-  if (!user) {
+  if (!user || !catalogoListo) {
     return (
       <div className={s.pagina}>
         <SkeletonRows rows={4} label="Cargando" />
@@ -72,7 +121,46 @@ export default function AutoAsignarmePage() {
       />
 
       <div className={s.pasos}>
-        <FormSection step={1} done={Boolean(kind)} title="¿Qué tipo de actividad es?">
+        <FormSection step={1} done={Boolean(kind)} title={conTipos ? "¿De qué área y qué tipo es?" : "¿Qué tipo de actividad es?"}>
+          {conTipos ? (
+            <div className={s.areaTipo}>
+              <div className={s.areas}>
+                <RejillaOpciones ariaLabel="Área" min={220} ayudaLegible>
+                  {permitidos.areas.map((x) => (
+                    <OpcionTarjeta
+                      key={x.clave}
+                      selected={area === x.clave}
+                      onClick={() => {
+                        setArea(x.clave);
+                        if (tipo?.area !== x.clave) setTipo(null);
+                      }}
+                      icon={<ActivityKindIcon kind={ICONO_AREA[x.clave]} variant="badge" size={36} />}
+                      title={x.nombre}
+                      help={x.ayuda}
+                    />
+                  ))}
+                </RejillaOpciones>
+              </div>
+              {area ? (
+                <div role="group" aria-label={`Tipos de ${permitidos.areas.find((x) => x.clave === area)?.nombre ?? ""}`}>
+                  <p className={s.areaTipoTitulo}>¿Qué tipo?</p>
+                  <RejillaOpciones ariaLabel="Tipo" min={220} ayudaLegible>
+                    {tiposDelArea.map((x) => (
+                      <OpcionTarjeta
+                        key={x.clave}
+                        selected={tipo?.clave === x.clave}
+                        onClick={() => setTipo(x)}
+                        icon={<ActivityKindIcon kind={ACTIVITY_KINDS[x.coreKind].icon} variant="badge" size={32} />}
+                        title={x.nombre}
+                        help={x.ayuda}
+                      />
+                    ))}
+                  </RejillaOpciones>
+                  {tipo ? <p className={s.areaTipoCierre}>Se da por terminada con: {tipo.cierre.toLowerCase()}.</p> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
           <RejillaOpciones ariaLabel="Tipo de actividad">
             {allowedKinds.map((id) => {
               const opt = ACTIVITY_KINDS[id];
@@ -88,6 +176,7 @@ export default function AutoAsignarmePage() {
               );
             })}
           </RejillaOpciones>
+          )}
         </FormSection>
 
         {kindMeta && kind ? (
@@ -96,31 +185,34 @@ export default function AutoAsignarmePage() {
             title={
               <span className={s.titulo}>
                 <ActivityKindIcon kind={kindMeta.icon} size={18} />
-                <span>{kindMeta.title} · para ti</span>
+                <span>{tipo ? `${permitidos.areas.find((x) => x.clave === tipo.area)?.nombre ?? ""} · ${tipo.nombre}` : kindMeta.title} · para ti</span>
               </span>
             }
             description="Título, lugar, día y hora. Al guardar vuelves a tu cola con la actividad resaltada."
           >
             <OpsActivityForm
-              key={kind}
+              key={tipo?.clave ?? kind}
               tone="core"
               coreKind={kind}
               assignmentCharge="ejecucion"
               selfAssign
               initialResponsableId={Number(user.id)}
               hideResponsableSelect
-              forcedProjectMode={kindMeta.projectMode}
+              forcedProjectMode={pideProyecto(tipo) ? "with_project" : kindMeta.projectMode}
               hideProjectModePicker
-              forcedTicketType={kindMeta.ticketType}
-              forcedTicketTypeCustom={kindMeta.ticketTypeCustom}
-              requireSchedule={Boolean(kindMeta.requiresSchedule)}
+              forcedTicketType={tipo?.ticketType ?? kindMeta.ticketType}
+              forcedTicketTypeCustom={tipo ? tipo.ticketTypeCustom ?? undefined : kindMeta.ticketTypeCustom}
+              requireSchedule={Boolean(kindMeta.requiresSchedule) || Boolean(tipo?.pide.includes("horario"))}
+              tipoClave={tipo?.clave}
+              tituloInicial={tipo?.titulo ?? undefined}
+              pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
               onCancel={back}
               onSuccess={(id) => router.push(`/erp/pizarra?vista=mias&nueva=${id}`)}
               onDeshecho={() => router.push("/erp/pizarra?vista=mias")}
             />
           </FormSection>
         ) : (
-          <p className={s.siguiente}>Elige un tipo para continuar.</p>
+          <p className={s.siguiente}>{conTipos ? "Elige el área y el tipo para continuar." : "Elige un tipo para continuar."}</p>
         )}
       </div>
     </div>

@@ -33,3 +33,27 @@
   color: var(--ui-fg-2);
   text-align: center;
 }
+
+.areaTipo {
+  display: grid;
+  gap: 16px;
+}
+
+.areaTipoTitulo {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: var(--ui-fs-body);
+}
+
+.areaTipoCierre {
+  margin: 10px 0 0;
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-body);
+}
+
+/* Las 4 áreas: una columna en el teléfono, 2×2 en tablet y laptop chica, también en pantallas anchas (la página mide 860 px). */
+@media (min-width: 560px) {
+  .areas > [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
