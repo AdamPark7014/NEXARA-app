@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
-import { tipoPorClave } from './tipos-actividad.js';
+import { tipoDeActividad, tipoPorClave } from './tipos-actividad.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -398,7 +398,19 @@ export class ActivitiesService {
               : normalizarPrioridad(createActivityDto.prioridad),
           coreKind: createActivityDto.coreKind?.trim() || null,
           // Solo claves del catálogo; una desconocida (app más nueva o vieja) no rompe el alta.
-          tipoClave: tipoPorClave(createActivityDto.tipoClave)?.clave ?? null,
+          // Sin tipo (Asignar con IA, apps viejas, otros altas) se deduce del resto: toda actividad nueva queda en su área.
+          tipoClave:
+            tipoPorClave(createActivityDto.tipoClave)?.clave ??
+            tipoDeActividad({
+              coreKind: createActivityDto.coreKind,
+              ticketType: createActivityDto.ticketType ?? null,
+              ticketTypeCustom: createActivityDto.ticketTypeCustom ?? null,
+              titulo: createActivityDto.titulo,
+              projectId: createActivityDto.projectId ?? null,
+              clientId: createActivityDto.clientId ?? null,
+              clienteFinalId: (createActivityDto as { clienteFinalId?: number | null }).clienteFinalId ?? null,
+            })?.clave ??
+            null,
           assignmentCharge: (() => {
             const c = createActivityDto.assignmentCharge?.trim().toLowerCase();
             return c === 'ejecucion' || c === 'despacho' ? c : null;
