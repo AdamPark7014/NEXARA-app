@@ -1086,8 +1086,14 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No sale el área Proyectos")
             return
         }
+        // Los tipos salen debajo de las áreas: se baja hasta verlos (la lista solo pinta lo que está a la vista).
+        let instalacion = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Instalación")).firstMatch
+        for _ in 0..<5 where !(instalacion.exists && instalacion.isHittable) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
         capturar("asignar-tipo")
-        guard tocarSiExiste([app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Instalación")).firstMatch], timeout: 10) else {
+        guard tocarSiExiste([instalacion], timeout: 10) else {
             adjuntarJerarquia("dbg-asignar-sin-tipo")
             XCTFail("No sale el tipo Instalación")
             return
