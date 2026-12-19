@@ -92,7 +92,7 @@ export default function DatosDeEquipos({ activityId, puedeLlenar }: { activityId
                               }
                             />
                           ) : (
-                            <span className={s.valor}>{f[c.clave] || "Sin dato"}</span>
+                            <span className={s.valor}>{f[c.clave] || "—"}</span>
                           )}
                         </label>
                       ))}

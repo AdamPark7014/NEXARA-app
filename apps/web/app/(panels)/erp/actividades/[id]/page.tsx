@@ -526,7 +526,10 @@ export default function ActivityDetailPage() {
           ) : null
         }
       >
-        {pasos.length ? <EvidenceGallery>{piezasGaleria}</EvidenceGallery> : null}
+        {pasos.length ? (
+          // Sin tarjeta sola en el último renglón: 4 → 4 columnas, 2 → 2 (capataz 19-12).
+          <EvidenceGallery cols={piezasGaleria.length === 4 ? 4 : piezasGaleria.length === 2 ? 2 : 3}>{piezasGaleria}</EvidenceGallery>
+        ) : null}
       </RecordSection>
 
       {editing ? (

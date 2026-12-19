@@ -155,16 +155,19 @@ export default function ComoSeHace({
   const filas = useMemo(() => filasDesdeCampos(campos), [campos]);
   const progreso = useMemo(() => progresoDeCampos(campos), [campos]);
   const ligadosVisibles = ligados.filter((l) => l.texto.trim());
+  // Sin puntos pedidos no hay nada que enseñar aquí: la sección Evidencias ya dice qué falta (capataz 19-12).
+  const sinPuntos = !cargandoCampos && !errorCampos && filas.length === 0;
 
   return (
     <div className={s.layout}>
+      {sinPuntos ? null : (
       <RecordSection
         title="Cómo se hace"
         subtitle={
           cargandoCampos
             ? "Cargando fotos pedidas…"
             : progreso.requeridas === 0
-              ? "Sin puntos de evidencia definidos"
+              ? undefined
               : `${progreso.cumplidas} de ${progreso.requeridas} fotos`
         }
         end={
@@ -180,9 +183,6 @@ export default function ComoSeHace({
         }
       >
         {errorCampos ? <p className={s.vacioTexto}>{errorCampos}</p> : null}
-        {!cargandoCampos && !errorCampos && filas.length === 0 ? (
-          <p className={s.vacioTexto}>Aún no hay puntos de evidencia. Defínelos al asignar o en «Evidencia».</p>
-        ) : null}
         {filas.length > 0 ? (
           <div className={s.tablaWrap}>
             <table className={s.tabla}>
@@ -245,6 +245,7 @@ export default function ComoSeHace({
           </div>
         ) : null}
       </RecordSection>
+      )}
 
       <div className={s.lado}>
         {ligadosVisibles.length > 0 ? (

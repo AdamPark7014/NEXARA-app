@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, EmptyState, Field, FieldGrid, Input, Select, SkeletonRows, Textarea, type Tone } from "@/components/base";
+import { Badge, Button, Field, FieldGrid, Input, Select, SkeletonRows, Textarea, type Tone } from "@/components/base";
 import s from "./ActivityIssuesPanel.module.css";
 import { toast } from "@/components/Toast";
 import {
@@ -287,7 +287,7 @@ export default function ActivityIssuesPanel({
         )}
 
         {incidencias.length === 0 ? (
-          <EmptyState tone="success" size="compact" title="Sin incidencias registradas en este servicio." />
+          null /* el «(0)» del encabezado ya lo dice (capataz 19-12) */
         ) : (
           <ul className={s.lista}>
             {incidencias.map((i) => (
@@ -406,7 +406,7 @@ export default function ActivityIssuesPanel({
         )}
 
         {recomendaciones.length === 0 ? (
-          <EmptyState tone="neutral" size="compact" title="Sin recomendaciones registradas en este servicio." />
+          null /* el «(0)» del encabezado ya lo dice (capataz 19-12) */
         ) : (
           <ul className={s.lista}>
             {recomendaciones.map((r) => (

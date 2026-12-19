@@ -225,6 +225,8 @@ export default function HerramientasChecklist({ activityId, canManage, canCheck,
   };
 
   if (sinPermiso) return null;
+  // Quien no puede armar la lista no necesita ver «Sin checklist» (capataz 19-12: avisos vacíos apilados).
+  if (!puedeEditar && !cargando && checklist && lista.length === 0) return null;
 
   return (
     <section aria-labelledby={tituloId} className={s.caja} style={style}>
