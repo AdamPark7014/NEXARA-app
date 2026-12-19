@@ -820,8 +820,10 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const cuadros = panel === "erp";
   const enInicioDeCuadros = cuadros && esInicioDeCuadros(pathname);
   const menuDeCuadros: MenuDeCuadros = {
+    // Solo los cuadros que de verdad abren: el menú del servidor le daba «Documentos» al técnico y la página lo
+    // regresaba a Actividades (capataz por rol, 19-12).
     modulos: navGroups.flatMap((g) =>
-      g.items.map((item) => ({
+      g.items.filter((item) => canUserAccessPath(user, getModuleUrl(item.id))).map((item) => ({
         id: item.id,
         label: item.label,
         description: item.description,

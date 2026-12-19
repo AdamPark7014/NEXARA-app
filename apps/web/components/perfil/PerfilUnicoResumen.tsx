@@ -27,7 +27,14 @@ type Props = {
   usuario?: UserAccessInput | null;
   /** Para que la página le dé su separación. */
   className?: string;
+  /**
+   * Quien llama ya sabe que la persona es de campo: mientras carga se pinta la tira en espera, para que la página
+   * no brinque al llegar (CLS 0.42 en Mi perfil del técnico, capataz por rol 19-12).
+   */
+  reservar?: boolean;
 };
+
+const ESPERA = ["Actividades", "Viáticos", "Vehículo", "Herramienta", "Kit", "Rendimiento"];
 
 /** «viáticos», «viáticos y kit», «viáticos, kit y rendimiento». */
 function enLista(nombres: string[]): string {
@@ -35,7 +42,7 @@ function enLista(nombres: string[]): string {
   return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 }
 
-export default function PerfilUnicoResumen({ token, userId, soloCampo = false, usuario, className }: Props) {
+export default function PerfilUnicoResumen({ token, userId, soloCampo = false, usuario, className, reservar = false }: Props) {
   const [perfil, setPerfil] = useState<PerfilUnico | null>(null);
   const [fallo, setFallo] = useState(false);
   const [cargando, setCargando] = useState(false);
@@ -65,6 +72,21 @@ export default function PerfilUnicoResumen({ token, userId, soloCampo = false, u
   );
 
   if (!perfil) {
+    if (reservar && !fallo) {
+      return (
+        <section aria-label="Lo tuyo hoy" aria-busy="true" className={[e.perfil, className].filter(Boolean).join(" ")}>
+          <header className={e.cabeza}>
+            <h2 className={e.titulo}>Lo tuyo hoy</h2>
+            <p className={e.sub}>Tus actividades, viáticos, vehículo, herramienta, kit y rendimiento, en un solo lugar.</p>
+          </header>
+          <StatRow variant="strip" className={e.tira}>
+            {ESPERA.map((t) => (
+              <Stat key={t} label={t} value="" hint=" " loading />
+            ))}
+          </StatRow>
+        </section>
+      );
+    }
     // El de otra persona puede no ser de mi gente (la API lo niega): ahí no se estorba con un error.
     if (!fallo || deOtro) return null;
     return (

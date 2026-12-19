@@ -260,6 +260,11 @@ export function remapLegacySlugs(pathname: string): string {
   if (pathname === '/erp/cotizaciones' || pathname.startsWith('/erp/cotizaciones/')) {
     return pathname;
   }
+  // Documentos Core (cartas, oficios e informes, e7fe512ff): sin este atajo el alias `documentos`→`documents` la
+  // mandaba a `/erp/documents`, retirada, y de ahí a la pizarra: el módulo no abría para nadie (capataz por rol, 19-12).
+  if (pathname === '/erp/documentos' || pathname.startsWith('/erp/documentos/')) {
+    return pathname;
+  }
   // Proyectos Core: la página del proyecto completo. Sin este atajo el alias
   // `proyectos`→`projects` la mandaba a `/erp/projects`, que no existe.
   if (pathname === '/erp/proyectos' || pathname.startsWith('/erp/proyectos/')) {

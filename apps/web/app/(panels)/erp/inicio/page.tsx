@@ -24,6 +24,7 @@ import { fetchTeamBoard } from "@/lib/team-board-api";
 import { resumenOperativo, type ResumenOperativo } from "@/lib/operativo-api";
 import { asistenciaDeHoy, veAsistenciaDelEquipo } from "@/lib/inicio-asistencia";
 import { listMyPendingApprovals } from "@/lib/workflow-api";
+import { canUserAccessPath } from "@/lib/user-access";
 import styles from "./inicio.module.css";
 
 /**
@@ -73,7 +74,8 @@ function useCifras(
     if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) {
       void callado(fetchTeamBoard(token)).then((b) => poner({ operativo: cifrasDeOperativo(b) }));
     }
-    if (claves.includes("operativo") || claves.includes("comercial")) {
+    // El resumen de Operativo es de quien abre Operativo: al técnico la API le responde 403 (capataz por rol, 19-12).
+    if ((claves.includes("operativo") || claves.includes("comercial")) && canUserAccessPath(user as Parameters<typeof canUserAccessPath>[0], "/erp/operativo")) {
       void callado(resumenOperativo(token)).then((r) => poner({ resumen: r }));
     }
     // La misma gente que Asistencias, sin contarse a sí mismo; solo para quien ve a su equipo ahí.

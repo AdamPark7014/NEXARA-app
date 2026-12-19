@@ -221,7 +221,7 @@ export default function MyProfilePage() {
       />
 
       {/* Perfil único (6.6): a instaladores y soporte, lo suyo antes que sus datos. Quién es de campo lo dice la API. */}
-      {!cuentaDireccion && token ? <PerfilUnicoResumen token={token} soloCampo usuario={user} className={s.perfilUnico} /> : null}
+      {!cuentaDireccion && token ? <PerfilUnicoResumen token={token} soloCampo usuario={user} className={s.perfilUnico} reservar={["ing_campo", "ing_soporte"].includes(String(user?.roleKey ?? ""))} /> : null}
 
       {!profile && loading && (
         <div role="status" aria-busy="true" aria-label="Cargando tu perfil" style={{ display: "grid", gap: 16 }}>
@@ -252,7 +252,7 @@ export default function MyProfilePage() {
           {!cuentaDireccion && (
             <div className={s.progress} aria-label="Qué tan completo está tu perfil">
               <div className={s.progressHead}>
-                <span className={s.progressTitle}>Tu perfil está completo al</span>
+                <span className={s.progressTitle}>Tu perfil está completo</span>
                 <span className={s.progressPct} style={{ color: pctColor(completeness.pct) }}>{completeness.pct}%</span>
               </div>
               {completeness.sections.map((sec) => (

@@ -43,7 +43,12 @@ describe('normalizeLegacyPath · bookmarks viejos → ruta canónica', () => {
     expect(normalizeLegacyPath('/crm/cotizaciones')).toBe('/crm/quotes');
     expect(normalizeLegacyPath('/crm/clientes')).toBe('/crm/clients');
     expect(normalizeLegacyPath('/ops/herramientas')).toBe('/ops/tools');
-    expect(normalizeLegacyPath('/erp/documentos')).toBe('/erp/documents');
+  });
+
+  it('Documentos de Core se queda en /erp/documentos (no se traduce a la ruta retirada)', () => {
+    expect(normalizeLegacyPath('/erp/documentos')).toBe('/erp/documentos');
+    expect(normalizeLegacyPath('/erp/documentos/12')).toBe('/erp/documentos/12');
+    expect(normalizeLegacyPath('/erp/documentos/nuevo')).toBe('/erp/documentos/nuevo');
   });
 
   it('las cotizaciones de Core se quedan en /erp', () => {
