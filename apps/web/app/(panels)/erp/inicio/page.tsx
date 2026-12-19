@@ -33,7 +33,10 @@ import styles from "./inicio.module.css";
  * llega, su cuadro se queda sin números en vez de enseñar un cero que no es.
  */
 
-type Cifra = { valor: number | string; etiqueta: string; tono?: "alerta" | "peligro" };
+/** `href`: cada cifra abre su lista (capataz 19-12: «cada número debe abrir su lista ya filtrada»). */
+type Cifra = { valor: number | string; etiqueta: string; tono?: "alerta" | "peligro"; href?: string };
+
+const EQUIPO = "/erp/pizarra?vista=equipo";
 
 type Cifras = {
   proyectos?: CifrasProyectos | null;
@@ -101,9 +104,9 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
   }
   if (clave === "operativo" && c.operativo) {
     return [
-      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas" },
-      { valor: c.operativo.trasladosInternos, etiqueta: "traslados" },
-      { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined },
+      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", href: `${EQUIPO}&de=TAREA` },
+      { valor: c.operativo.trasladosInternos, etiqueta: "traslados", href: `${EQUIPO}&de=TRASLADO` },
+      { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined, href: `${EQUIPO}&ver=tarde` },
     ];
   }
   if (clave === "comercial" && c.resumen) {
@@ -132,13 +135,23 @@ function cifraDeAtajo(clave: CuadroDeVertiente["clave"], cifra: string | undefin
   return null;
 }
 
-function fraseDelDia(decidir: number | null | undefined): string {
+/**
+ * La frase no dice «todo va en orden» si abajo hay cifras en rojo (capataz 19-12: decía «Todo va en orden» con
+ * 3 proyectos en riesgo y 14 actividades tarde).
+ */
+function fraseDelDia(decidir: number | null | undefined, alertas: { enRiesgo?: number; vanTarde?: number } = {}): string {
   if (decidir == null) return "";
-  if (decidir === 0) return "Nada te espera por decidir. Todo va en orden.";
-  return decidir === 1 ? "Una decisión te espera. Lo demás va en orden." : `${decidir} decisiones te esperan. Lo demás va en orden.`;
+  const partes: string[] = [];
+  if (alertas.vanTarde) partes.push(alertas.vanTarde === 1 ? "1 actividad va tarde" : `${alertas.vanTarde} actividades van tarde`);
+  if (alertas.enRiesgo) partes.push(alertas.enRiesgo === 1 ? "1 proyecto en riesgo" : `${alertas.enRiesgo} proyectos en riesgo`);
+  const ojo = partes.length ? `Ojo: ${partes.join(" y ")}.` : "";
+  const decide =
+    decidir === 0 ? "Nada te espera por decidir." : decidir === 1 ? "Una decisión te espera." : `${decidir} decisiones te esperan.`;
+  if (ojo) return `${decide} ${ojo}`;
+  return decidir === 0 ? "Nada te espera por decidir. Todo va en orden." : `${decide} Lo demás va en orden.`;
 }
 
-/** Lo que llegó sin cuadro propio (maqueta: «Lo nuevo, sin cuadros nuevos»). */
+/** Lo que llegó sin cuadro propio: dónde quedó cada cosa nueva. */
 const LO_NUEVO = [
   { titulo: "Asistente, chat y mesa de clientes", donde: "En la burbuja de la esquina", glifo: "chat" },
   { titulo: "Llamadas, reuniones y minutas", donde: "En Reuniones y en cada chat", glifo: "calendar" },
@@ -202,7 +215,12 @@ export default function InicioDeCuadros() {
             {ahora ? saludo(ahora.getHours()) : "Hola"}
             {nombre ? `, ${nombre}.` : "."}
           </h1>
-          <p className={styles.frase}>{fraseDelDia(cifras.decidir)}</p>
+          <p className={styles.frase}>
+            {fraseDelDia(cifras.decidir, {
+              enRiesgo: vertientes.some((v) => v.clave === "proyectos") ? cifras.proyectos?.enRiesgo : undefined,
+              vanTarde: vertientes.some((v) => v.clave === "operativo") ? cifras.operativo?.vanTarde : undefined,
+            })}
+          </p>
         </div>
         {chips.length ? (
           <ul className={styles.chips} aria-label="Lo que te espera hoy">
@@ -260,11 +278,22 @@ export default function InicioDeCuadros() {
                       {numeros.map((n) => (
                         <div key={n.etiqueta} className={styles.cifra} data-tono={n.tono}>
                           <dt>{n.etiqueta}</dt>
-                          <dd>{n.valor}</dd>
+                          <dd>
+                            <Link href={n.href ?? v.url} className={styles.cifraEnlace} aria-label={`${n.valor} ${n.etiqueta}`}>
+                              {n.valor}
+                            </Link>
+                          </dd>
                         </div>
                       ))}
                     </dl>
-                  ) : null}
+                  ) : (
+                    // Mientras llegan las cifras se reserva su alto para que la página no brinque (CLS).
+                    <div className={styles.cifras} aria-hidden="true">
+                      {[0, 1, 2].map((i) => (
+                        <span key={i} className={styles.cifraEspera} />
+                      ))}
+                    </div>
+                  )}
                   {atajos.length ? (
                     <ul className={styles.atajos}>
                       {atajos.map((a) => {
@@ -316,8 +345,8 @@ export default function InicioDeCuadros() {
       </ul>
 
       {vertientes.length > 0 ? (
-        <aside className={styles.nuevo} aria-label="Lo nuevo, sin cuadros nuevos">
-          <p className={styles.nuevoTitulo}>Lo nuevo, sin cuadros nuevos</p>
+        <aside className={styles.nuevo} aria-label="Dónde quedó lo nuevo">
+          <p className={styles.nuevoTitulo}>Dónde quedó lo nuevo</p>
           <ul>
             {LO_NUEVO.map((n) => (
               <li key={n.titulo}>

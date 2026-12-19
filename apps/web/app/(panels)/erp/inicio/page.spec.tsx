@@ -96,7 +96,8 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
 
   it("arriba dice cuántas decisiones esperan y la asistencia de hoy", async () => {
     montar();
-    await waitFor(() => expect(screen.getByText("3 decisiones te esperan. Lo demás va en orden.")).toBeTruthy());
+    // Con cifras en rojo abajo ya no dice «Lo demás va en orden» (capataz 19-12).
+    await waitFor(() => expect(screen.getByText(/^3 decisiones te esperan\./)).toBeTruthy());
     expect(screen.getByText("te toca decidir").previousSibling?.textContent).toBe("3");
     expect(screen.getByText("asistencia").previousSibling?.textContent).toBe("1 / 2");
   });

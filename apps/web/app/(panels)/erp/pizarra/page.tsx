@@ -165,7 +165,7 @@ export default function PizarraPage() {
   };
 
   const [muestra, setMuestra] = useState(false);
-  const [deInicial, setDeInicial] = useState<DeQueEsActividad | null>(null);
+  const [deInicial, setDeInicial] = useState<DeQueEsActividad | "tarde" | null>(null);
   // Filtros de «Hoy»: los mueven la cabecera (tipo, foto de la persona) y la lista.
   const [verHoy, setVerHoy] = useState<VerActividades>("todas");
   const [personaHoy, setPersonaHoy] = useState<number | null>(null);
@@ -187,6 +187,8 @@ export default function PizarraPage() {
       // ?de=PROYECTO|SERVICIO|COMERCIAL|TRASLADO|TAREA: desde el Inicio, la lista del equipo ya filtrada por tipo.
       const de = params.get("de");
       if (de === "PROYECTO" || de === "SERVICIO" || de === "COMERCIAL" || de === "TRASLADO" || de === "TAREA") setDeInicial(de);
+      // ?ver=tarde: la cifra «van tarde» del Inicio abre la lista del equipo con solo las vencidas.
+      if (params.get("ver") === "tarde") setDeInicial("tarde");
       if (valida(q)) {
         setVista(q);
         return;

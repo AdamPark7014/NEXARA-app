@@ -178,7 +178,8 @@
 
 .sigue {
   min-width: 0;
-  max-width: 15rem;
+  /* «Sigue: Levantamiento · 16 dic (vencida)» cabe completo (con 15rem se cortaba 6 px, capataz 19-12). */
+  max-width: 17rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -442,25 +443,27 @@
     content: none;
   }
   /* Cliente (ya va bajo el título), responsable, margen y la flecha: fuera. La tarjeta entera abre el proyecto. */
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(2),
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(3),
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(5),
+  /* Por su etiqueta y no por posición (capataz 19-12): dentro de cada cliente la tabla no lleva la columna
+     «Cliente» y los números se recorrían (salía el margen y se escondía el avance). */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Cliente"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Responsable"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Margen real"],
   .tabla.tabla.tabla[data-phone-cards="true"] tbody td:last-child {
     display: none;
   }
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(1),
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(7) {
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Proyecto"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Estado"] {
     grid-column: 1 / -1;
   }
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(7) {
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Estado"] {
     order: 2;
   }
   /* Avance a la izquierda con su ancho justo y la entrega a la derecha con el resto: en el teléfono de 360 px la
      entrega se parte en dos renglones dentro de su celda en vez de encimarse con el avance. */
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(4) {
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Avance"] {
     order: 3;
   }
-  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(6) {
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Entrega"] {
     order: 4;
     justify-self: end;
     min-width: 0;
@@ -505,10 +508,10 @@
   .tabla .apoyo {
     display: none;
   }
-  /* Los dos selectores quedan bajo los chips, uno junto al otro, con aire para el dedo. */
+  /* Los dos selectores bajo los chips, uno por renglón: lado a lado se cortaban («Todos los r…», capataz 19-12). */
   .selectsBarra {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-s2);
     margin-top: var(--ui-s2);
   }
@@ -586,3 +589,11 @@
 .cabezaCliente { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 16px; }
 .nombreCliente { margin: 0; font-size: var(--ui-fs-body, 14px); font-weight: 600; color: var(--ui-text, inherit); overflow-wrap: anywhere; }
 .cuentaCliente { font-size: var(--ui-fs-meta, 12px); color: var(--ui-text-muted, #5b6472); margin-right: auto; white-space: nowrap; }
+
+/* Teléfono: el «+ Proyecto» de cada cliente se repetía en cada sección (16 controles en la primera pantalla);
+   arriba ya está «Nuevo proyecto» y la ficha del cliente también lo ofrece (capataz 19-12). */
+@media (max-width: 767px) {
+  .cabezaCliente > a {
+    display: none;
+  }
+}

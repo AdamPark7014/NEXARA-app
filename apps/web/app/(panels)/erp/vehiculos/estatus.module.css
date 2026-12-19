@@ -76,6 +76,9 @@
 }
 
 .botonTexto {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   min-height: 32px;
   padding: 0 8px;
   border: 0;

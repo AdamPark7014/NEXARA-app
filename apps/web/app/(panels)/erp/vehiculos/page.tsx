@@ -287,6 +287,13 @@ function Tarjeta(p: {
               Prestar
             </button>
           ) : null}
+          {/* Prestado (y más si va atrasado): el siguiente paso es ver con quién está y su viaje (capataz 19-12: la tarjeta
+              atrasada no tenía ninguna acción). La devolución con fotos se registra desde la app. */}
+          {v.estado === "PRESTADO" ? (
+            <Link href={`/erp/vehiculos/${v.id}`} className={v.atrasado ? styles.tonal : styles.botonTexto}>
+              Ver préstamo
+            </Link>
+          ) : null}
         </div>
       </div>
     </li>
