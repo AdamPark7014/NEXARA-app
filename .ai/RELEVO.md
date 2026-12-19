@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 09:20 México / 15:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Tiempos y KPIs por tipo. DESPLEGADO API+web 0c432c352 (respaldo nexara-20261219-0913-antes-0c432c352.dump; incluye 5cf7da9e8 y e8ea183d5 de la web).**
+  - `agruparTiempos` cuenta cada fila en su clave vieja y en `tipo:<tipoClave>` (`claveDeTipoNuevo`); `ComplejidadService.tiempos` usa la del tipo si ya tiene mediana (≥3), si no la vieja. `GET ai/complejidad/tiempos?tipoClave=`; `TiemposActividadService.tipicoMin` y `ComplejidadCampo` (web) la mandan.
+  - KPIs (`kpis-equipo` `leerEntregas`): el estándar de respaldo de lo que no tenía tiempo estándar agrupa por tipo de los 28.
+  - 1c7bd7449: `BandejaSoporte.spec.tsx` esperaba la cuenta y el aviso sin `waitFor`; en CI con carga leía la cuenta anterior. Solo la prueba.
+  - Android/iOS: no aplica (la API ya calcula; las apps no piden lo típico).
 - **19-12 10:30 México / 16:30 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Ajustes, Compras, Avisos y Contabilidad: e8ea183d5 y 5cf7da9e8 en main SIN desplegar (junto con 40c26b977, 847a6f39e, 535693253).**
   - `ErpModuleCards`: `data-columnas` 3/4 desde 1024 px (6 tarjetas = 3+3). Compras: KpiCard Recepciones sin aria-label distinto.
   - Avisos: gap 8 px en `.list` y `.actions`; `.open` con `--ui-brand-text`; sin «0 necesitan tu atención».
