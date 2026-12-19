@@ -523,15 +523,6 @@ final class ViaticosRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
-    /// `PATCH viatics/:id/pagado` — marca el pago y levanta la póliza contable.
-    /// A partir de aquí el viático ya no se reparte.
-    func marcarPagado(id: Int) async throws {
-        struct Vacio: Encodable {}
-        try await CoreRepository.requireOnline()
-        let data = try await api.patchJSON("viatics/\(id)/pagado", body: Vacio())
-        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
-    }
-
     /// `POST viatics/panel/:id/pagar` con la evidencia de la transferencia (campo `comprobante`), como la mesa de la
     /// web. Quien paga solo sube eso; los tickets los sube quien gastó (Adam, 18-12-2026). Nunca se encola: levanta
     /// la póliza.

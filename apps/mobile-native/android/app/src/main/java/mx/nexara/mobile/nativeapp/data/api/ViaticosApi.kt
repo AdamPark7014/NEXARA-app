@@ -312,14 +312,6 @@ interface ViaticosApi {
     ): ResponseBody
 
     /**
-     * `PATCH viatics/:id/pagado` — marca el pago y levanta la póliza.
-     *
-     * Sin cuerpo: el controlador no lee ninguno.
-     */
-    @PATCH("viatics/{id}/pagado")
-    suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
-
-    /**
      * `POST viatics/panel/:id/pagar` — el pago con la evidencia de la transferencia (campo `comprobante`), como la
      * mesa de la web. Quien paga solo sube eso; los tickets del gasto los sube quien gastó (Adam, 18-12-2026).
      */

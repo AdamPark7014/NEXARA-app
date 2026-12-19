@@ -238,11 +238,6 @@ class ViaticosRepository(context: Context) {
         ).close()
     }
 
-    /** Marca el pago: el servidor levanta la póliza y el viático deja de repartirse. */
-    suspend fun marcarPagado(id: Long) {
-        api.marcarPagado(id).close()
-    }
-
     /** Paga con la evidencia de la transferencia: sin ella la API no lo acepta (`viatics/panel/:id/pagar`). */
     suspend fun pagarConComprobante(id: Long, comprobante: GeoPhoto) {
         api.pagarConComprobante(id, comprobante.parteJpeg("comprobante", "comprobante-pago.jpg")).close()
