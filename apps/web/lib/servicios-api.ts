@@ -71,6 +71,9 @@ export type TicketFila = {
   fotos: number;
   creado: string;
   resueltoEn: string | null;
+  /** Tiempo límite por prioridad (19-12) y si ya pasó sin resolverse. */
+  limite?: string;
+  vencido?: boolean;
 };
 
 export type Panel = {

@@ -205,3 +205,24 @@ export function contrasenaValida(c: string | null | undefined): string | null {
   if (!/[A-Za-z]/.test(s) || !/\d/.test(s)) return 'La contraseña lleva letras y números.';
   return null;
 }
+
+/**
+ * Tiempo límite para resolver un ticket según su prioridad (auditoría 19-12: los tickets no tenían SLA ni avisos).
+ * Horas corridas desde que se levantó; se fijan aquí hasta que haya parámetro por cliente.
+ */
+export const HORAS_LIMITE_POR_PRIORIDAD: Record<'URGENTE' | 'ALTA' | 'NORMAL' | 'BAJA', number> = {
+  URGENTE: 4,
+  ALTA: 24,
+  NORMAL: 48,
+  BAJA: 120,
+};
+
+export function limiteDeTicket(t: { prioridad: string; createdAt: Date | string }): Date {
+  const horas = HORAS_LIMITE_POR_PRIORIDAD[t.prioridad as keyof typeof HORAS_LIMITE_POR_PRIORIDAD] ?? HORAS_LIMITE_POR_PRIORIDAD.NORMAL;
+  return new Date(new Date(t.createdAt).getTime() + horas * 3_600_000);
+}
+
+/** Un ticket va tarde si sigue abierto (sin resolver) después de su límite. */
+export function ticketVencido(t: { prioridad: string; createdAt: Date | string; estado: string }, ahora = new Date()): boolean {
+  return (ESTADOS_ABIERTOS as readonly string[]).includes(t.estado) && limiteDeTicket(t).getTime() < ahora.getTime();
+}

@@ -63,7 +63,15 @@ export function TablaTickets({
       key: "estado",
       label: "Estado",
       width: 120,
-      render: (t) => <StatusBadge tone={ESTADO_TONO[t.estado]} label={ESTADO_ETIQUETA[t.estado]} />,
+      render: (t) =>
+        t.vencido ? (
+          <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
+            <StatusBadge tone={ESTADO_TONO[t.estado]} label={ESTADO_ETIQUETA[t.estado]} />
+            <Badge tone="danger">Va tarde</Badge>
+          </span>
+        ) : (
+          <StatusBadge tone={ESTADO_TONO[t.estado]} label={ESTADO_ETIQUETA[t.estado]} />
+        ),
     },
     {
       key: "atiende",

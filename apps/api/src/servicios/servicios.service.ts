@@ -38,8 +38,7 @@ import {
   type Categoria,
   type EstadoTicket,
   type Prioridad,
-  type UsuarioServicio,
-} from './servicios-reglas.js';
+  type UsuarioServicio, limiteDeTicket, ticketVencido } from './servicios-reglas.js';
 
 type Usuario = UsuarioServicio & { id: number; nombre?: string | null };
 
@@ -697,6 +696,9 @@ export class ServiciosService implements OnModuleInit {
       fotos: t._count.evidencias,
       creado: t.createdAt,
       resueltoEn: t.resueltoEn,
+      // Tiempo límite por prioridad (19-12): la lista y el portal enseñan cuándo vence y si ya va tarde.
+      limite: limiteDeTicket(t),
+      vencido: ticketVencido(t),
     }));
   }
 
