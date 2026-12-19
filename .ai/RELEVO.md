@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 02:35 México / 08:35 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…», auditoría nocturna, tanda 3) — Compras, nómina semanal, multas, firma de cotización y rango del «superior». API DESPLEGADA 6cfb42cb4 (respaldo nexara-20261219-0220-antes-6cfb42cb4.dump) y 7184f1a2c en cola con respaldo; web con «pagar con comprobante» desplegada en 455762dff.**
+  - 69c472651: requisición y orden de compra no las aprueba quien las pidió o armó (salvo dirección); nómina semanal: nadie ajusta su propia fila, días ni descuentos y el sueldo base solo lo cambia dirección; multas: nadie decide la suya y una decidida solo registra su pago.
+  - 6cfb42cb4: al cambiar partidas, total o margen de una cotización se anulan (`isCancelled`) las autorizaciones COTIZACION_MONTO completas: al enviar se vuelve a pedir la firma.
+  - 7184f1a2c: `isSuperiorInChain` — quien creó o lleva la actividad solo es superior del ejecutor si su `ROLE_TIER` es igual o mayor (`ActivityChain.rangos`).
+  - Dato: en producción hay 0 órdenes de compra, requisiciones, multas, pagos a personal e instancias de flujo; nómina semanal 1 semana. Eran huecos sin uso real todavía.
+  - Pruebas: jest procurement, fines, employee-payments, cotizaciones, workflow, activities en verde (PDF y fotos repetidas fallan solo bajo carga y pasan solos); tsc limpio.
+  - Web no aplica (mensajes de la API llegan tal cual); Android e iOS: no aplica (sin pantallas de compras/multas/nómina semanal en apps).
 - **19-12 02:15 México / 08:15 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Ficha de actividad v3 y Asignar. DESPLEGADO 32882d391 (incluye 2cd930c47, 7e3030f35 y la web 9d5ba83a0 de la auditoría; respaldo nexara-20261219-0208-antes-32882d391.dump; api y web 0 reinicios; /erp 200).**
   - Adam: «Se ve mejor, pero no me convence… autocalifícate como si esto fuera un 2 de 10… cada botón, cada diseño, cada módulo».
   - Ficha (2cd930c47): Datos clave sin repetir cliente/responsable/fechas/estándar en Core; tipo legible (`tipoLegible`); sin «Tipo de trabajo» que contradecía; «Qué hay que hacer» fuera del desplegable (ahora «Documentos y cotización»); equipos en solo lectura como tabla; ayuda de incidencias solo al registrar; `RecordPage` prop `asideFirst` (Tiempo arriba abajo de 1024 px); evidencias 2 por renglón y cuadradas en teléfono.
