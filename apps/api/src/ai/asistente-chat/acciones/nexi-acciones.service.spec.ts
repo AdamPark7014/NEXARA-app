@@ -5,6 +5,8 @@ const AHORA = new Date('2026-12-19T20:00:00Z');
 
 function armar(opts: { omnisciente?: boolean; actividades?: number } = {}) {
   const filas = Array.from({ length: opts.actividades ?? 2 }, (_, i) => ({
+    id: 100 + i,
+    tipoClave: 'servicios.preventivo',
     anNumber: `AN-00${i + 1}`,
     titulo: `Mantenimiento ${i + 1}`,
     estatus: i === 0 ? 'FINALIZADA' : 'PENDIENTE',
@@ -19,6 +21,13 @@ function armar(opts: { omnisciente?: boolean; actividades?: number } = {}) {
   }));
   const prisma = {
     activity: { findMany: jest.fn().mockResolvedValue(filas) },
+    actividadEquipo: {
+      findMany: jest.fn().mockResolvedValue([
+        { familia: 'camaras', nombre: 'Cámara domo', cantidad: 17, valores: [] },
+        { familia: 'cableado', nombre: 'Tubería', cantidad: 3, valores: [{ metros: 120 }, { metros: 100 }, { metros: 80 }] },
+      ]),
+    },
+    stockMovement: { findMany: jest.fn().mockResolvedValue([]) },
     chatChannel: {
       findMany: jest.fn().mockResolvedValue([
         { id: 30, name: 'Obras', slug: 'obras' },
@@ -67,13 +76,16 @@ describe('Nexi: acciones con los permisos de quien pide', () => {
   });
 
   it('«compártelo aquí» publica el PDF en el grupo donde lo pidieron, a nombre de quien lo pidió', async () => {
-    const { svc, chat } = armar();
+    const { svc, chat, prisma } = armar();
     const r = await svc.informe(ceo, 2, detectarPedidoDocumento('haz un pdf de lo trabajado en IPADE y compártelo aquí', AHORA)!, { modo: 'grupo', canalId: 30 }, sinIA);
     expect(chat.publicarComoAsistente).toHaveBeenCalledWith(30, 1, expect.stringContaining('IPADE Santa Fe'), 2, null, {
       url: '/uploads/chat/1-x-Informe.pdf',
       nombre: expect.stringMatching(/^Informe-IPADE-Santa-Fe-\d{4}-\d{2}-\d{2}\.pdf$/),
     });
     expect(r.texto).toContain('Lo compartí en este chat.');
+    // Se cuenta como persona: lo tangible primero.
+    expect(r.texto).toContain('instalamos 17 cámaras, y tendimos 300 metros de tubería');
+    expect(prisma.actividadEquipo.findMany.mock.calls[0][0].where.activityId).toEqual({ in: [100] });
     expect(r.archivo?.url).toBe('/uploads/chat/1-x-Informe.pdf');
   });
 

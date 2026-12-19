@@ -15,9 +15,13 @@ import {
   entradaParaIA,
   huellaDe,
   nombreArchivo,
+  esHecha,
   parrafoPorReglas,
+  SIN_LOGROS,
   type ActividadResumen,
+  type Logros,
 } from './resumen-trabajo.js';
+import { tipoPorClave } from '../../../activities/tipos-actividad.js';
 
 type Actor = ActorLiga & { nombre?: string | null; roleKey?: string | null };
 
@@ -38,7 +42,7 @@ type UltimoPdf = { url: string; nombre: string; titulo: string; cuerpo: string; 
 const MAX_ACTIVIDADES = 400;
 const VIGENCIA_ULTIMO_MS = 2 * 3600 * 1000;
 
-export const PROMPT_RESUMEN = `Eres Nexi, el asistente interno de NEXARA (CCTV, control de acceso, redes e infraestructura TI en México). Escribe el párrafo de apertura de un informe de trabajo para dirección: 2 a 3 frases en español de México, tono profesional y concreto, en tercera persona, sin saludos, sin markdown, sin inventar datos que no estén en la entrada. Menciona el avance general y lo que sigue pendiente. Responde en JSON.`;
+export const PROMPT_RESUMEN = `Eres Nexi, del equipo de NEXARA (CCTV, control de acceso, redes e infraestructura TI en México). Escribe el párrafo de apertura de un informe de trabajo como lo contaría alguien del equipo a dirección: 2 a 3 frases en español de México, en primera persona del plural («instalamos», «cerramos», «nos falta»), cálido pero profesional, sin saludos, sin markdown, sin folios. Empieza con el arranque que te dan y con lo más tangible (equipos instalados, metros tendidos, trabajos cerrados); luego lo que sigue o lo atrasado. Usa solo cifras que estén en la entrada; no inventes nada. Responde en JSON.`;
 
 const ESQUEMA_RESUMEN = {
   type: 'object',
@@ -97,12 +101,13 @@ export class NexiAccionesService {
     }
     const tema = nombreBonito(pedido.tema, filas);
     const destinos = destinosEfectivos(pedido.destinos, origen);
-    const { parrafo, conIA } = await this.parrafo(tenantId, tema, pedido.periodo.texto, filas, ia);
-    const cuerpo = cuerpoDeResumen({ tema, periodo: pedido.periodo.texto, filas, parrafo, pedidoPor: user.nombre || 'quien lo pidió' });
+    const logros = await this.logrosDe(tenantId, filas.filter(esHecha).map((a) => a.id));
+    const { parrafo, conIA } = await this.parrafo(tenantId, tema, pedido.periodo.texto, filas, logros, ia);
+    const cuerpo = cuerpoDeResumen({ tema, periodo: pedido.periodo.texto, filas, parrafo, logros, pedidoPor: user.nombre || 'quien lo pidió' });
     const titulo = `Resumen de trabajo · ${tema}`.slice(0, 200);
     const proyectoId = proyectoUnico(filas);
-    const c = cifrasDe(filas);
-    const lineas = [`Listo: preparé el informe de ${tema} (${pedido.periodo.texto}, ${c.total} ${c.total === 1 ? 'actividad' : 'actividades'}).`];
+    // En el chat, lo esencial (la frase de reglas: corta y sin IA) y luego a dónde quedó.
+    const lineas = [`Listo, aquí va el informe de ${tema}. ${parrafoPorReglas(tema, pedido.periodo.texto, cifrasDe(filas), logros)}`];
 
     const resultado = await this.entregar(user, tenantId, { titulo, cuerpo, proyectoId, tema }, destinos, origen);
     lineas.push(...resultado.lineas);
@@ -222,7 +227,7 @@ export class NexiAccionesService {
   // ─────────────────────────── datos ───────────────────────────
 
   /** Actividades del tema en el periodo, solo las que su perfil puede abrir (misma regla que las tarjetas del chat). */
-  async actividadesDe(user: Actor, tenantId: number, pedido: PedidoDocumento): Promise<Array<ActividadResumen & { projectId: number | null }>> {
+  async actividadesDe(user: Actor, tenantId: number, pedido: PedidoDocumento): Promise<Array<ActividadResumen & { id: number; projectId: number | null }>> {
     const t = pedido.tema;
     const contiene = { contains: t, mode: 'insensitive' as const };
     const alcance = user.isSuperAdmin ? { isOmniscient: true, reportIds: [] } : await this.chat.resolveChatScope(user.id, tenantId);
@@ -259,7 +264,9 @@ export class NexiAccionesService {
         ],
       },
       select: {
+        id: true,
         anNumber: true,
+        tipoClave: true,
         titulo: true,
         estatus: true,
         fechaAsignacion: true,
@@ -275,7 +282,9 @@ export class NexiAccionesService {
       take: MAX_ACTIVIDADES,
     });
     return filas.map((a) => ({
+      id: a.id,
       anNumber: a.anNumber,
+      tipo: tipoPorClave(a.tipoClave)?.nombre ?? null,
       titulo: a.titulo,
       estatus: a.estatus,
       responsable: a.responsable?.nombre ?? null,
@@ -288,17 +297,48 @@ export class NexiAccionesService {
     }));
   }
 
+  /**
+   * Lo que quedó en sitio en las actividades hechas: equipos capturados (con metros en cableado) y material que salió
+   * del almacén para ellas. Dos consultas, sin IA.
+   */
+  async logrosDe(tenantId: number, ids: number[]): Promise<Logros> {
+    if (!ids.length) return SIN_LOGROS;
+    const [equipos, salidas] = await Promise.all([
+      this.prisma.actividadEquipo.findMany({
+        where: { companyId: tenantId, activityId: { in: ids } },
+        select: { familia: true, nombre: true, cantidad: true, valores: true },
+      }),
+      this.prisma.stockMovement.findMany({
+        where: { companyId: tenantId, activityId: { in: ids }, type: 'DISPATCH' },
+        select: { productId: true, quantity: true, product: { select: { name: true, unitName: true } } },
+        take: 2000,
+      }),
+    ]);
+    const materiales = new Map<number, { nombre: string; cantidad: number; unidad: string | null }>();
+    for (const m of salidas) {
+      const prev = materiales.get(m.productId);
+      const cantidad = Number(m.quantity) || 0;
+      if (prev) prev.cantidad += cantidad;
+      else materiales.set(m.productId, { nombre: m.product?.name ?? 'material', cantidad, unidad: m.product?.unitName ?? null });
+    }
+    return {
+      equipos: equipos.map((e) => ({ familia: e.familia, nombre: e.nombre, cantidad: e.cantidad, metros: metrosDe(e.valores) })),
+      materiales: [...materiales.values()],
+    };
+  }
+
   /** El párrafo de apertura: memoria de 6 h, IA si hay cupo y si no, reglas. */
   private async parrafo(
     tenantId: number,
     tema: string,
     periodo: string,
     filas: ActividadResumen[],
+    logros: Logros,
     ia: { permitir: () => boolean },
   ): Promise<{ parrafo: string; conIA: boolean }> {
-    const porReglas = parrafoPorReglas(tema, periodo, cifrasDe(filas));
+    const porReglas = parrafoPorReglas(tema, periodo, cifrasDe(filas), logros);
     if (filas.length < 3 || !this.claude.disponible()) return { parrafo: porReglas, conIA: false };
-    const huella = `${tenantId}:${huellaDe(tema, periodo, filas)}`;
+    const huella = `${tenantId}:${huellaDe(tema, periodo, filas, logros)}`;
     const memo = this.parrafos.get(huella);
     if (memo && Date.now() - memo.at < 6 * 3600 * 1000) return { parrafo: memo.texto, conIA: true };
     if (!ia.permitir()) return { parrafo: porReglas, conIA: false };
@@ -307,12 +347,12 @@ export class NexiAccionesService {
         proceso: 'nexi-informe',
         companyId: tenantId,
         sistema: [PROMPT_RESUMEN],
-        usuario: entradaParaIA(tema, periodo, filas),
+        usuario: entradaParaIA(tema, periodo, filas, new Date(), logros),
         esquema: ESQUEMA_RESUMEN,
         modelo: process.env.NEXI_MODELO_INFORME || 'claude-haiku-5-5',
         esfuerzo: 'low',
         pensar: false,
-        maxTokens: 260,
+        maxTokens: 300,
         timeoutMs: 10_000,
         reintentos: 1,
       });
@@ -404,4 +444,15 @@ function proyectoUnico(filas: Array<{ projectId: number | null }>): number | nul
 
 function diaCompacto(d: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d).replace(/-/g, '');
+}
+
+/** Metros de un renglón de cableado: la suma de `metros` que el técnico llenó por unidad. */
+export function metrosDe(valores: unknown): number {
+  if (!Array.isArray(valores)) return 0;
+  let total = 0;
+  for (const v of valores) {
+    const m = v && typeof v === 'object' ? Number((v as Record<string, unknown>).metros) : NaN;
+    if (Number.isFinite(m) && m > 0) total += m;
+  }
+  return total;
 }
