@@ -98,6 +98,10 @@ export const COTIZACIONES_CORE_PATHS: PageRule[] = [
   // módulo Clientes (punto 2.1), quien cotiza se quedaba sin dónde ver a sus clientes finales.
   '/erp/operativo',
   '/erp/operativo/**',
+  // Documentos (cartas, oficios e informes con la portada de la cotización): el mismo público, espejo de
+  // `COTIZACIONES_CORE_URL_RULES` en la API. Antes la ruta se traducía a /erp/documents y quedaba abierta a todos.
+  '/erp/documentos',
+  '/erp/documentos/**',
 ];
 
 /**

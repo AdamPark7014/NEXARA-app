@@ -97,7 +97,7 @@ describe("el menú de cada persona", () => {
     expect(menu("ing_campo")).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Servicios", "Documentos"],
+      "Clientes y obra": ["Servicios"],
       Recursos: ["Vehículos", "Herramientas", "Reuniones"],
       Personas: ["Organigrama"],
     });
