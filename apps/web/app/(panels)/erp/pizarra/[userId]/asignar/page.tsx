@@ -181,6 +181,7 @@ export default function AsignarActividadPage() {
   const userId = Number(params?.userId);
 
   const [kind, setKind] = useState<ActivityKind | null>(null);
+  const [pendientesForm, setPendientesForm] = useState<PendingItem[]>([]);
   /** Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la rejilla de tipos de antes. */
   const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
   // Hasta que el catálogo conteste no se pinta ninguna rejilla: así la vieja no aparece y luego brinca a Área → Tipo.
@@ -542,16 +543,19 @@ export default function AsignarActividadPage() {
           },
         ]
       : []),
+    // Lo que falta del formulario va en esta misma lista (una sola, no dos lado a lado).
     ...(verTiempo && planValido
-      ? [
-          {
-            id: "datos",
-            label: "Datos de la actividad",
-            hint: "título, lugar y fecha",
-            done: Boolean(pendiente),
-            fieldId: ID_PASO.datos,
-          },
-        ]
+      ? pendientesForm.length && !pendiente
+        ? pendientesForm
+        : [
+            {
+              id: "datos",
+              label: "Datos de la actividad",
+              hint: "título, lugar y fecha",
+              done: Boolean(pendiente),
+              fieldId: ID_PASO.datos,
+            },
+          ]
       : []),
   ];
 
@@ -942,6 +946,7 @@ export default function AsignarActividadPage() {
                     tipoClave={tipo?.clave}
                     tituloInicial={tipo?.titulo ?? undefined}
                     pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
+                    onPendientes={setPendientesForm}
                     assignmentCharge={effectiveCharge ?? undefined}
                     initialResponsableId={userId}
                     extraTeamIds={extraIds}

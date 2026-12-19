@@ -164,6 +164,11 @@ type Props = {
   tituloInicial?: string;
   /** El tipo lleva equipos (instalación, preventivo, levantamiento…): sale el buscador del catálogo. */
   pideEquipos?: boolean;
+  /**
+   * La página que lo contiene ya tiene su lista de pendientes (Asignar): el formulario le pasa los suyos
+   * y no pinta una segunda lista al lado.
+   */
+  onPendientes?: (items: PendingItem[]) => void;
   /** Encargo: ejecucion | despacho */
   assignmentCharge?: string;
   /** Fotos de evidencia 2–8 (default 4). */
@@ -203,6 +208,7 @@ export default function OpsActivityForm({
   tipoClave,
   tituloInicial,
   pideEquipos = false,
+  onPendientes,
   assignmentCharge,
   evidencePhotoRequired = 4,
   selfAssign = false,
@@ -1130,6 +1136,15 @@ export default function OpsActivityForm({
     });
   }
 
+  const clavePendientes = JSON.stringify(pendientes.map((p) => [p.id, p.label, p.done, Boolean(p.error)]));
+  const pendientesRef = useRef(pendientes);
+  pendientesRef.current = pendientes;
+  useEffect(() => {
+    onPendientes?.(pendientesRef.current);
+    // Solo cuando cambia lo que se ve de la lista, no en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clavePendientes, onPendientes]);
+
   const hayDonde = form.projectMode === "with_project" || needsClientPicker || Boolean(pendingRequestId);
   const textoSinProyecto =
     tone === "core"
@@ -1207,7 +1222,7 @@ export default function OpsActivityForm({
             ) : null}
           </header>
         }
-        pending={pendientes}
+        pending={onPendientes ? undefined : pendientes}
         pendingTitle={isEdit ? "Antes de guardar" : "Antes de crear"}
         footer={
           <FormFooter
