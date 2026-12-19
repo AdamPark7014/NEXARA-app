@@ -49,6 +49,18 @@ const LIGAR_PROHIBIDO =
 
 export type AssigneeRole = 'LEAD' | 'TECNICO' | 'APOYO';
 
+
+/** La revisión de una evidencia, en palabras (antes salía «Evidencia approved»). */
+const ESTADO_REVISION: Record<string, string> = {
+  approved: 'aprobada',
+  aprobada: 'aprobada',
+  rejected: 'rechazada',
+  rechazada: 'rechazada',
+  pending: 'por revisar',
+  pendiente: 'por revisar',
+  needs_changes: 'con cambios pedidos',
+};
+
 @Injectable()
 export class ActivityTeamService {
   private readonly logger = new Logger(ActivityTeamService.name);
@@ -1104,7 +1116,7 @@ export class ActivityTeamService {
         id: 'ev-entry',
         at: new Date(evidence.entryPhotoUploadedAt).toISOString(),
         kind: 'evidencia',
-        title: 'Check-in / llegada registrada',
+        title: 'Llegada registrada',
         icon: '📍',
       });
     }
@@ -1113,7 +1125,7 @@ export class ActivityTeamService {
         id: 'ev-exit',
         at: new Date(evidence.exitPhotoUploadedAt).toISOString(),
         kind: 'evidencia',
-        title: 'Check-out / salida registrada',
+        title: 'Salida registrada',
         icon: '📍',
       });
     }
@@ -1131,7 +1143,7 @@ export class ActivityTeamService {
         id: 'ev-review',
         at: new Date(evidence.reviewedAt).toISOString(),
         kind: 'evidencia',
-        title: `Evidencia ${String(evidence.reviewStatus ?? 'revisada').toLowerCase()}`,
+        title: `Evidencia ${ESTADO_REVISION[String(evidence.reviewStatus ?? '').toLowerCase()] ?? 'revisada'}`,
         subtitle: evidence.reviewedBy?.nombre,
         icon: '📸',
       });

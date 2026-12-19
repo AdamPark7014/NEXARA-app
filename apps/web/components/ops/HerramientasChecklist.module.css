@@ -38,7 +38,7 @@
 
 .tituloT {
   margin: 0;
-  font-size: var(--ui-fs-section);
+  font-size: var(--ui-text-base); /* igual que los títulos de sección de la ficha (capataz 19-12) */
   font-weight: var(--ui-fw-semibold);
   color: var(--ui-fg);
 }

@@ -218,17 +218,23 @@
   font-weight: 600;
   line-height: 1.2;
   color: var(--ui-fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Nada cortado con «…»: si no cabe, baja a otro renglón (capataz 19-12, tableta 820). */
+  overflow-wrap: anywhere;
 }
 
 .stepM {
   font-size: 12px;
+  line-height: 1.3;
   color: var(--ui-fg-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+}
+
+/* Tableta y laptop chica: seis pasos en una fila dejan ~70 px de texto; menos aire alrededor. */
+@media (max-width: 1280px) {
+  .step {
+    gap: 8px;
+    padding: 12px 10px;
+  }
 }
 
 .stepT a {
