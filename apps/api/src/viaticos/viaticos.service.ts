@@ -1068,6 +1068,17 @@ export class ViaticosService implements OnModuleInit {
     if (action === 'approve' && asignoYQuiereAprobar(viatico as any, actor, actorRole)) {
       throw new ForbiddenException('Este viático lo asignaste tú: lo autorizan David y luego dirección.');
     }
+    // Nadie autoriza su propio dinero (auditoría 19-12): un coordinador que pide un viático y le toca el paso lo
+    // dejaba aprobado él mismo. Solo dirección no tiene a quién pasárselo.
+    if (
+      action === 'approve' &&
+      actor?.id != null &&
+      !actor?.isSuperAdmin &&
+      actorRole !== 'ceo' &&
+      Number((viatico as any).usuarioId) === Number(actor.id)
+    ) {
+      throw new ForbiddenException('No puedes autorizar tu propio viático: lo autoriza quien sigue en la cadena.');
+    }
     // Lo que asignó quien firma el primer paso (Liz) no espera su propia revisión: lo cierra dirección.
     const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step);
     const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step);

@@ -27,6 +27,7 @@ import {
 } from '../common/edicion-simultanea/edicion-simultanea.js';
 import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
 import { margenDeCotizacion } from '../workflow/approval-thresholds.js';
+type PartidaMargen = Parameters<typeof margenDeCotizacion>[0][number];
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CotizacionStatus, Prisma } from '@prisma/client';
 import { CreateCotizacionDto } from './dto/create-cotizacion.dto.js';
@@ -1026,6 +1027,35 @@ export class CotizacionesService {
       }
       updateData['status'] = status;
     }
+    // Salir o quedar aprobada por esta puerta exige lo mismo que «Enviar»: partidas, cliente del padrón, margen
+    // capturado y la firma de dirección si rebasa el tope o deja poco margen (auditoría 19-12). Se mide con lo que
+    // quedará guardado, no con lo de antes.
+    if ((status === CotizacionStatus.SENT || status === CotizacionStatus.APPROVED) && status !== existing.status) {
+      const partidas = dto.items ? (dto.items.length ? this.normalizeItems(dto.items) : []) : existing.items;
+      const margenFinal =
+        dto.marginPercent !== undefined ? this.margenGeneralDe(dto.marginPercent) : existing.marginPercent;
+      const conIvaFinal = dto.conIva !== undefined ? dto.conIva !== false : (existing as { conIva?: boolean }).conIva !== false;
+      const totalFinal = dto.items
+        ? this.calculateTotals(
+            partidas as ReturnType<typeof this.normalizeItems>,
+            this.margenGeneralDe(margenFinal == null ? null : Number(margenFinal)),
+            conIvaFinal,
+            margenModoGuardado(dto.marginMode ?? (existing as { marginMode?: unknown }).marginMode),
+          ).total
+        : Number(existing.total);
+      await this.validarParaEnviar(
+        {
+          ...existing,
+          items: partidas,
+          marginPercent: margenFinal,
+          total: totalFinal,
+          salesClientId: salesClientIdResuelto !== undefined ? salesClientIdResuelto : existing.salesClientId,
+        },
+        id,
+        updatedById,
+        status === CotizacionStatus.SENT ? ESTADO.ENVIADA : ESTADO.APROBADA,
+      );
+    }
     // Editar una enviada la devuelve a borrador: lo que sale al cliente siempre es una versión
     // cerrada, no el documento que alguien está tocando.
     if (veniaBloqueada && !status) updateData['status'] = CotizacionStatus.DRAFT;
@@ -1591,10 +1621,10 @@ export class CotizacionesService {
     return updated;
   }
 
-  /** Lo que se exige para que salga, sea por correo o por fuera. */
-  private async validarParaEnviar(quote: any, id: number, senderId?: number) {
-    if (!transicionPermitida(quote.status, ESTADO.ENVIADA)) {
-      throw new BadRequestException(motivoTransicionInvalida(quote.status, ESTADO.ENVIADA));
+  /** Lo que se exige para que salga (o quede aprobada), sea por correo, por fuera o por la edición. */
+  private async validarParaEnviar(quote: any, id: number, senderId?: number, estado: string = ESTADO.ENVIADA) {
+    if (!transicionPermitida(quote.status, estado as never)) {
+      throw new BadRequestException(motivoTransicionInvalida(quote.status, estado as never));
     }
     if (!quote.items?.length) {
       throw new BadRequestException('Agrega al menos una partida antes de enviar la cotización.');
@@ -2203,12 +2233,15 @@ export class CotizacionesService {
       throw new BadRequestException(motivoTransicionInvalida(quote.status, ESTADO.APROBADA));
     }
     await this.exigirDestinoParaSalir({ id, destino: (quote as { destino?: unknown }).destino, companyId: quote.companyId });
+    // Aprobar también pasa por el margen (auditoría 19-12): antes solo se medía el monto y una cotización con margen
+    // bajo quedaba aprobada sin la firma que sí se pide al enviarla.
     await this.aprobacionPorMonto?.exigir({
       tipo: 'COTIZACION',
       entityId: id,
       monto: Number(quote.total),
       actorId: userId,
       companyId: quote.companyId,
+      margen: margenDeCotizacion((quote as { items?: PartidaMargen[] }).items ?? [], (quote as { marginPercent?: unknown }).marginPercent).porcentaje,
     });
     await this.core.registrarParticipante(id, userId, 'APROBO');
     const updated = await this.db.cotizacion.update({

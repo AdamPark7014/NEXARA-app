@@ -15,7 +15,7 @@
  * Reglas incluidas:
  *  - COTIZACION descuento > 15 %  → "Aprobación de descuento en cotización"
  *  - EXPENSE   monto    > 5 000   → "Aprobación de gasto operativo"
- *  - VIATIC    out-of-policy      → "Aprobación de viáticos"
+ *  - VIATIC    ninguna: lo autoriza su propia cadena (auditoría 19-12)
  *  - SALES_PROJECT presupuesto > 500 000 → "Aprobación de proyecto > $500k"
  *  - PURCHASE_ORDER cualquier OC  → "Aprobación de orden de compra"
  *
@@ -72,16 +72,10 @@ const RULES: Record<AutoApprovalContext['entityType'], AutoApprovalRule[]> = {
       },
     },
   ],
-  VIATIC: [
-    {
-      workflowName: 'Aprobación de viáticos',
-      shouldTrigger: (p) => {
-        const amount = Number(p.amount ?? p.montoSolicitado ?? 0);
-        const outOfPolicy = Boolean(p.outOfPolicy);
-        return outOfPolicy || amount > 3000;
-      },
-    },
-  ],
+  // Viáticos: sin flujo paralelo (auditoría 19-12). Su cadena (Liz → David/dirección, `reglas_aprobacion`) ya pide
+  // la firma por monto y fuera de política; el flujo genérico tenía un solo paso sin aprobador y, al cerrarse,
+  // `onWorkflowApproved` dejaba el viático «Aprobado» saltándose esa cadena.
+  VIATIC: [],
   SALES_PROJECT: [
     {
       workflowName: 'Aprobación de proyecto > $500k',

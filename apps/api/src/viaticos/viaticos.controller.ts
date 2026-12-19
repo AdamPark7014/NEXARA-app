@@ -343,11 +343,16 @@ export class ViaticosController {
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
   markPagado(
-    @Param('id') id: string,
-    @CurrentUser() user: any,
-    @CurrentCompanyId() companyId: number | null,
+    @Param('id') _id: string,
+    @CurrentUser() _user: any,
+    @CurrentCompanyId() _companyId: number | null,
   ) {
-    return this.viaticosService.markPagado(+id, user?.id, companyId);
+    // Sin la evidencia de la transferencia no hay pago (Adam, 18-12-2026; auditoría 19-12): esta puerta marcaba
+    // «Pagado» y levantaba la póliza sin comprobante. Se paga en `POST viatics/panel/:id/pagar`, que lo exige; las
+    // dos apps y la mesa de la web ya van por ahí.
+    throw new BadRequestException(
+      'Para pagar un viático sube la evidencia de la transferencia en Gestión de viáticos: sin comprobante no se registra el pago.',
+    );
   }
 
   @Patch(':id')

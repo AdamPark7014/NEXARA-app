@@ -65,7 +65,6 @@ import {
   approveViatico,
   assignViaticoLote,
   comprobarViatico,
-  markViaticoPagado,
   patchViatico,
   postViatico,
   downloadViaticsReportPdf,
@@ -858,7 +857,11 @@ export default function ViaticosPage() {
     setSaving(true);
     setSaveErr(null);
     try {
-      if (action === "pagado") await markViaticoPagado(token, selected.id);
+      if (action === "pagado") {
+        setSaving(false);
+        irAPagar();
+        return;
+      }
       else
         await approveViatico(
           token,
@@ -871,7 +874,7 @@ export default function ViaticosPage() {
         );
       void load();
       setMode(null);
-      toast.success(action === "reject" ? "Viático rechazado" : action === "pagado" ? "Marcado como pagado" : "Viático aprobado");
+      toast.success(action === "reject" ? "Viático rechazado" : "Viático aprobado");
     } catch (e) {
       // El aviso se queda en el formulario: un toast se va y la persona no sabe
       // si el viático quedó aprobado o no.
@@ -1098,30 +1101,13 @@ export default function ViaticosPage() {
     }
   };
 
-  const markPagadoRow = (v: Viatico) => {
-    if (rowBusyId != null) return;
-    const nombre = `${folioViatico(v.id)} · ${v.concepto ?? "viático"}`;
-    setConfirmState({
-      message: `¿Marcar como pagado ${nombre}? Se registra la salida de dinero.`,
-      confirmLabel: "Marcar pagado",
-      danger: false,
-      fn: async () => {
-        setRowBusyId(v.id);
-        setActionError(null);
-        try {
-          await markViaticoPagado(token, v.id);
-          void load();
-          toast.success("Marcado como pagado");
-        } catch (err) {
-          setActionError(
-            `No se pudo marcar pagado ${nombre}: ${formatApiError(err, "el servidor no respondió")}`,
-          );
-        } finally {
-          setRowBusyId(null);
-        }
-      },
-    });
+  /** El pago se registra con la evidencia de la transferencia, en la mesa de viáticos (auditoría 19-12). */
+  const irAPagar = () => {
+    toast.info("El pago se registra con la evidencia de la transferencia, en Gestión de viáticos.");
+    window.location.assign("/erp/gestion-viaticos");
   };
+
+  const markPagadoRow = (_v: Viatico) => irAPagar();
 
   const softDelete = (v: Viatico) => {
     if (rowBusyId != null) return;
