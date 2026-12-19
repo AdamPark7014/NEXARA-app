@@ -2,6 +2,11 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 08:25 México / 14:25 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Operativo y botón principal: dcd71abcf en main SIN desplegar (junto con 8ef8a2ecf; producción está en 598f7359e).**
+  - Operativo › Actividades (`ActividadesHoy`): cifras «actividades abiertas» y «van tarde» enlazadas (`/erp/pizarra?vista=equipo` y `&ver=tarde`); `.tipos` 5 columnas (3 bajo 1279, 2 bajo 1100 con el quinto a lo ancho); nombres con `overflow-wrap`; enlace del pie subrayado; transición al tocar.
+  - `base.module.css` `.btnPrimary:hover` usa `--ui-brand-press` (con #1fa88d el blanco quedaba 2.98:1).
+  - Capataz r29 → r30 sin bloqueos en Servicios, Operativo, Ventas, Documentos y Reuniones (quedan canon de letra 12/13 px, carrusel del equipo en Documentos, ceros en la pestaña Traslados).
+  - Web hecho (sin desplegar); API no aplica; Android/iOS: no aplica.
 - **19-12 08:05 México / 14:05 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Escritorio empieza y termina con un botón. DESPLEGADO API+web 598f7359e (respaldo nexara-20261219-0750-antes-598f7359e.dump; incluye fd60fed65).**
   - `saveEntryPhoto`/`saveExitPhoto`: `photoUrl` vacío solo en tipos de escritorio (`esDeEscritorioPorId`); guarda URL y coordenadas nulas; doble toque responde la fila. Campo sin foto: 400. Deshacer cuenta inicios por `entryPhotoUploadedAt`. Prueba `activity-evidence.escritorio.spec.ts`.
   - Web `ActivityEvidenceFlow`: `sinFotoDeEscritorio` (deEscritorio y no corrección) → botones «Empezar»/«Terminar» sin cámara.
