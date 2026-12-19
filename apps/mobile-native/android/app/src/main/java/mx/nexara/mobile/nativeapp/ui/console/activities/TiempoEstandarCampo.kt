@@ -95,14 +95,19 @@ internal fun TiempoEstandarCampo(
     // La IA leyó una cantidad del título: se pone mientras nadie la haya escrito a mano.
     LaunchedEffect(sugerencia?.cantidad, regla?.unidades?.size) {
         val n = sugerencia?.cantidad ?: return@LaunchedEffect
+        // Con varios trabajos leídos, la cantidad sola no dice nada («2» eran nodos, no metros): manda la suma.
+        if (sugerencia.porTrabajos?.totalMin != null) return@LaunchedEffect
         if (regla?.unidades.isNullOrEmpty() || n <= 0 || cantidadAMano) return@LaunchedEffect
         cantidad = n.toString()
         cantidadDeIA = true
     }
 
     val n = cantidad.toIntOrNull() ?: 0
+    // Varios trabajos en el texto (Adam, 18-12-2026): la suma de la API manda hasta que alguien escriba la cantidad.
+    val porTrabajos = sugerencia?.porTrabajos?.takeIf { !cantidadAMano && regla != null && !regla.agenda && (it.totalMin ?: 0) > 0 }
     val resultado = regla?.let {
-        TiempoEstandar.calcular(
+        if (porTrabajos != null) TiempoEstandar.conTrabajos(porTrabajos, it, null, tabla?.topeMin ?: TiempoEstandar.TOPE_MIN)
+        else TiempoEstandar.calcular(
             it,
             cantidad = n,
             unidad = unidad?.clave,
@@ -111,7 +116,7 @@ internal fun TiempoEstandarCampo(
             topeMin = tabla?.topeMin ?: TiempoEstandar.TOPE_MIN,
         )
     }
-    val envio = TiempoEstandar.envio(regla, resultado, n, unidad, cambiando, motivo)
+    val envio = TiempoEstandar.envio(regla, resultado, if (porTrabajos != null) 0 else n, unidad, cambiando, motivo)
 
     LaunchedEffect(envio) { alCambiar(envio) }
     DisposableEffect(Unit) { onDispose { alCambiar(null) } }
@@ -136,7 +141,14 @@ internal fun TiempoEstandarCampo(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Tiempo estándar · ${regla.nombre}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
 
-        if (cantidadDeIA && n > 0 && unidad != null) {
+        if (porTrabajos != null) {
+            val supuestos = porTrabajos.supuestos.orEmpty()
+            AvisoIA(
+                "La IA leyó ${TiempoEstandar.trabajosLeidos(porTrabajos)} trabajos y el tiempo suma cada uno con la tabla." +
+                    (if (supuestos.isNotEmpty()) " Supuso: ${supuestos.joinToString("; ")}." else "") +
+                    " Si prefieres contar una sola cosa, escribe la cantidad abajo.",
+            )
+        } else if (cantidadDeIA && n > 0 && unidad != null) {
             AvisoIA("La IA leyó el título: $n ${if (n == 1) unidad.singular else unidad.plural}. Confírmalo o corrige la cantidad; el tiempo lo calcula la tabla, no la IA.")
         }
 

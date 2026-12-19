@@ -238,6 +238,21 @@ enum CoreTiempoEstandar {
         return Resultado(totalMin: min(tope, redondeado), desglose: desglose, faltan: [], topado: redondeado > tope)
     }
 
+    /// Varios trabajos en un texto, ya sumados por la API (`sugerencia.porTrabajos`): aquí solo se agrega
+    /// el traslado si el tipo va a otro lugar.
+    static func conTrabajos(_ p: CorePorTrabajos, regla: Regla, traslado: Traslado? = nil, tope: Int = CoreTiempoEstandar.topeMin) -> Resultado {
+        var desglose = p.desglose.isEmpty ? [Concepto(concepto: "Trabajos del texto", minutos: p.totalMin)] : p.desglose
+        if regla.destino {
+            guard let traslado else { return Resultado(totalMin: nil, desglose: desglose, faltan: [.destino], topado: false) }
+            desglose.append(Concepto(concepto: "Ida", minutos: max(0, traslado.idaMin)))
+            desglose.append(Concepto(concepto: "Vuelta", minutos: max(0, traslado.vueltaMin)))
+            if regla.enLugarMin > 0 { desglose.append(Concepto(concepto: "En el lugar", minutos: regla.enLugarMin)) }
+        }
+        let suma = desglose.reduce(0) { $0 + $1.minutos }
+        let redondeado = max(5, Int((Double(suma) / 5).rounded()) * 5)
+        return Resultado(totalMin: min(tope, redondeado), desglose: desglose, faltan: [], topado: redondeado > tope)
+    }
+
     /// «Para calcularlo falta la cantidad de dispositivos.» / «… falta la complejidad y el destino.»
     static func textoFaltan(_ faltan: [Faltante], regla: Regla?) -> String? {
         guard !faltan.isEmpty else { return nil }

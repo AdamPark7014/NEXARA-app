@@ -349,6 +349,30 @@ struct CoreSugerenciaComplejidad: Hashable {
     var cantidad: Int? = nil
     /// A dónde hay que ir, si el título lo nombra (texto, sin coordenadas).
     var destino: String? = nil
+    /// Varios trabajos en el texto, ya sumados por la API con su tabla (pintar 17.5 m², rematar 4 nodos…).
+    var porTrabajos: CorePorTrabajos? = nil
+}
+
+/// La suma trabajo por trabajo (Adam, 18-12-2026: «que no les dé 10 minutos para pintar paredes y ponchar nodos»).
+struct CorePorTrabajos: Hashable {
+    let totalMin: Int
+    let desglose: [CoreTiempoEstandar.Concepto]
+    let supuestos: [String]
+
+    /// Cuántos trabajos leyó la IA (sin contar «Preparar y recoger»).
+    var trabajos: Int { desglose.filter { !$0.concepto.hasPrefix("Preparar") }.count }
+
+    /// Lo que manda la API en `sugerencia.porTrabajos`; nil si no viene o viene vacío.
+    static func de(_ row: Any?) -> CorePorTrabajos? {
+        guard let m = row as? [String: Any], let total = ActivityParse.int(m["totalMin"]), total > 0 else { return nil }
+        let desglose = ((m["desglose"] as? [[String: Any]]) ?? []).compactMap { d -> CoreTiempoEstandar.Concepto? in
+            let c = ActivityParse.str(d["concepto"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !c.isEmpty else { return nil }
+            return CoreTiempoEstandar.Concepto(concepto: c, minutos: Int((ActivityParse.double(d["minutos"]) ?? 0).rounded()))
+        }
+        let supuestos = ((m["supuestos"] as? [Any]) ?? []).map { ActivityParse.str($0) }.filter { !$0.isEmpty }
+        return CorePorTrabajos(totalMin: total, desglose: desglose, supuestos: supuestos)
+    }
 }
 
 // MARK: - Tiempo y entrega que fija el sistema (autoasignación)

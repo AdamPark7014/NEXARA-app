@@ -248,4 +248,27 @@ class TiempoEstandarTest {
         assertFalse(c.containsKey("trasladoMin"))
         assertFalse(c.values.any { it == null })
     }
+
+    // Adam, 18-12-2026: «que no les dé 10 minutos para pintar paredes y ponchar nodos de red».
+    @Test
+    fun variosTrabajosSumanLoQueMandaLaApi() {
+        val p = mx.nexara.mobile.nativeapp.data.api.PorTrabajosDto(
+            totalMin = 235,
+            desglose = listOf(
+                mx.nexara.mobile.nativeapp.data.api.DesgloseTiempoDto("Preparar y recoger: pintura", 30.0),
+                mx.nexara.mobile.nativeapp.data.api.DesgloseTiempoDto("Pintar muro 7 × 2.5 m (17.5 m² × 6 min)", 105.0),
+                mx.nexara.mobile.nativeapp.data.api.DesgloseTiempoDto("Rematar 2 nodos y 2 jacks (4 puntas × 20 min)", 80.0),
+                mx.nexara.mobile.nativeapp.data.api.DesgloseTiempoDto("Colocar faceplates (2 × 10 min)", 20.0),
+            ),
+            supuestos = emptyList(),
+        )
+        val instalacion = TiempoEstandar.Regla("tarea:Instalación", "Instalación", 30, emptyList())
+        val r = TiempoEstandar.conTrabajos(p, instalacion)!!
+        assertEquals(235, r.totalMin)
+        assertEquals(3, TiempoEstandar.trabajosLeidos(p))
+        val conDestino = TiempoEstandar.Regla("servicio:INSTALACION", "Servicio", 30, emptyList(), destino = true, enLugarMin = 0)
+        assertNull(TiempoEstandar.conTrabajos(p, conDestino)!!.totalMin)
+        assertEquals(295, TiempoEstandar.conTrabajos(p, conDestino, TiempoEstandar.Traslado(30, 30))!!.totalMin)
+        assertNull(TiempoEstandar.conTrabajos(null, instalacion))
+    }
 }

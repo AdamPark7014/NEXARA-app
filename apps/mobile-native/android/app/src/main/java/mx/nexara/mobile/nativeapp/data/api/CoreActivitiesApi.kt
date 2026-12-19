@@ -1234,6 +1234,15 @@ data class SugerenciaComplejidadDto(
     val cantidad: Int? = null,
     /** A dónde hay que ir, si el título lo nombra (texto; no trae coordenadas). */
     val destino: String? = null,
+    /** Varios trabajos en el texto, ya sumados por la API con su tabla (pintar 17.5 m², rematar 4 nodos…). */
+    val porTrabajos: PorTrabajosDto? = null,
+)
+
+/** La suma trabajo por trabajo (Adam, 18-12-2026: «que no les dé 10 minutos para pintar paredes y ponchar nodos»). */
+data class PorTrabajosDto(
+    val totalMin: Int? = null,
+    val desglose: List<DesgloseTiempoDto>? = null,
+    val supuestos: List<String>? = null,
 )
 
 data class SugerirComplejidadResponse(

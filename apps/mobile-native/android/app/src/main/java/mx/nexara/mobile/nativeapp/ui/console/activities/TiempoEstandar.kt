@@ -176,6 +176,32 @@ object TiempoEstandar {
         return Resultado(minOf(topeMin, redondeado), desglose, faltan, redondeado > topeMin)
     }
 
+    /**
+     * Varios trabajos en un texto, ya sumados por la API (`sugerencia.porTrabajos`): aquí solo se agrega el
+     * traslado si el tipo va a otro lugar. null si la API no mandó suma.
+     */
+    fun conTrabajos(p: mx.nexara.mobile.nativeapp.data.api.PorTrabajosDto?, regla: Regla, traslado: Traslado? = null, topeMin: Int = TOPE_MIN): Resultado? {
+        val total = p?.totalMin?.takeIf { it > 0 } ?: return null
+        val desglose = p.desglose.orEmpty().mapNotNull { d ->
+            val c = d.concepto?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            Concepto(c, (d.minutos ?: 0.0).let { Math.round(it).toInt() })
+        }.toMutableList()
+        if (desglose.isEmpty()) desglose += Concepto("Trabajos del texto", total)
+        if (regla.destino) {
+            if (traslado == null) return Resultado(null, desglose, listOf(Faltante.DESTINO), false)
+            desglose += Concepto("Ida", traslado.idaMin.coerceAtLeast(0))
+            desglose += Concepto("Vuelta", traslado.vueltaMin.coerceAtLeast(0))
+            if (regla.enLugarMin > 0) desglose += Concepto("En el lugar", regla.enLugarMin)
+        }
+        val suma = desglose.sumOf { it.minutos }
+        val redondeado = maxOf(5, Math.round(suma / 5.0).toInt() * 5)
+        return Resultado(minOf(topeMin, redondeado), desglose, emptyList(), redondeado > topeMin)
+    }
+
+    /** Cuántos trabajos leyó la IA (sin contar «Preparar y recoger»). */
+    fun trabajosLeidos(p: mx.nexara.mobile.nativeapp.data.api.PorTrabajosDto?): Int =
+        p?.desglose.orEmpty().count { !(it.concepto ?: "").startsWith("Preparar") }
+
     /** «Para calcularlo falta la cantidad de dispositivos.» / «… falta la complejidad y el destino.» */
     fun textoFaltan(faltan: List<Faltante>, regla: Regla?): String? {
         if (faltan.isEmpty()) return null

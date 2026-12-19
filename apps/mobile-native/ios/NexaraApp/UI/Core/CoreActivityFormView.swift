@@ -282,8 +282,16 @@ struct CoreActivityFormView: View {
         CoreTiempoEstandar.unidad(reglaEstandar, clave: unidadEstandar)
     }
     private var cantidadEstandarN: Int { Int(cantidadEstandar) ?? 0 }
+    /// Varios trabajos en el texto (Adam, 18-12-2026): la suma de la API manda hasta que alguien escriba la cantidad.
+    private var porTrabajosEstandar: CorePorTrabajos? {
+        guard !cantidadAMano, let regla = reglaEstandar, !regla.agenda else { return nil }
+        return sugerencia?.porTrabajos
+    }
     private var resultadoEstandar: CoreTiempoEstandar.Resultado? {
         guard let regla = reglaEstandar else { return nil }
+        if let p = porTrabajosEstandar {
+            return CoreTiempoEstandar.conTrabajos(p, regla: regla, tope: tablaEstandar?.topeMin ?? CoreTiempoEstandar.topeMin)
+        }
         // Sin mapa en el teléfono no hay traslado: si el tipo va a otro lugar, la API completa el estándar.
         return CoreTiempoEstandar.calcular(
             regla,
@@ -298,7 +306,7 @@ struct CoreActivityFormView: View {
         CoreTiempoEstandar.envio(
             regla: reglaEstandar,
             resultado: resultadoEstandar,
-            cantidad: cantidadEstandarN,
+            cantidad: porTrabajosEstandar == nil ? cantidadEstandarN : 0,
             unidad: unidadEstandarActual,
             cambiando: cambiandoEstandar,
             motivo: motivoEstandar
@@ -787,7 +795,20 @@ struct CoreActivityFormView: View {
     private func estandarEntradas(_ regla: CoreTiempoEstandar.Regla) -> some View {
         let unidad = unidadEstandarActual
         let n = cantidadEstandarN
-        if cantidadDeIA, n > 0, let unidad {
+        if let p = porTrabajosEstandar {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(NxColors.brand)
+                    .accessibilityHidden(true)
+                (Text("La IA leyó \(p.trabajos) trabajos").bold()
+                    + Text(" y el tiempo suma cada uno con la tabla."
+                        + (p.supuestos.isEmpty ? "" : " Supuso: \(p.supuestos.joined(separator: "; ")).")
+                        + " Si prefieres contar una sola cosa, escribe la cantidad abajo."))
+                    .font(NxType.bodySmall)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+        } else if cantidadDeIA, n > 0, let unidad {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "sparkles")
                     .foregroundStyle(NxColors.brand)
@@ -947,7 +968,8 @@ struct CoreActivityFormView: View {
 
     /// La IA leyó una cantidad del título: se pone mientras nadie la haya escrito a mano.
     private func aplicarCantidadIA() {
-        guard let n = sugerencia?.cantidad, n > 0, !cantidadAMano,
+        // Con varios trabajos leídos, la cantidad sola no dice nada («2» eran nodos, no metros): manda la suma.
+        guard sugerencia?.porTrabajos == nil, let n = sugerencia?.cantidad, n > 0, !cantidadAMano,
               let regla = reglaEstandar, !regla.unidades.isEmpty else { return }
         cantidadEstandar = String(n)
         cantidadDeIA = true

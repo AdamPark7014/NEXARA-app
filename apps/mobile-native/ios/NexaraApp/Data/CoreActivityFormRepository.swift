@@ -218,7 +218,8 @@ extension CoreRepository {
             complejidad: nivel,
             motivo: ActivityParse.str(row["motivo"]),
             cantidad: cantidad,
-            destino: destino.isEmpty ? nil : destino
+            destino: destino.isEmpty ? nil : destino,
+            porTrabajos: CorePorTrabajos.de(row["porTrabajos"])
         )
     }
 
