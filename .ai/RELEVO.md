@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 10:30 México / 16:30 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Ajustes, Compras, Avisos y Contabilidad: e8ea183d5 y 5cf7da9e8 en main SIN desplegar (junto con 40c26b977, 847a6f39e, 535693253).**
+  - `ErpModuleCards`: `data-columnas` 3/4 desde 1024 px (6 tarjetas = 3+3). Compras: KpiCard Recepciones sin aria-label distinto.
+  - Avisos: gap 8 px en `.list` y `.actions`; `.open` con `--ui-brand-text`; sin «0 necesitan tu atención».
+  - Contabilidad: `CtxRow` = `<div><dt><Link ::after></dt><dd>` (axe dl/dlitem); enlace 44 px; pie con `--ui-s2`.
+  - Capataz r36–r39: sin BLOQUEO en Gastos, Viáticos, Compras, Almacén, Ajustes, Avisos, Contabilidad, Calendario (lleva a Reuniones), Mi perfil, Supervisión. Queda: Almacén con 8 pestañas (`todasVisibles` lo exige su prueba), escala de letra, módulos en «Más».
+  - Web hecho (sin desplegar); API no aplica; Android/iOS: no aplica.
 - **19-12 09:00 México / 15:00 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Multas, estancias y Excel por tipo. DESPLEGADO API+web 9aea8d8df con la migración `20261219145000_multa_creado_por` (respaldo nexara-20261219-0853-antes-9aea8d8df.dump; incluye 847a6f39e y 535693253 de Resumen/Nómina, que ya quedan en producción).**
   - 30df6ebe3: `fines.creadoPorId` (nula en las de antes; sin FK); se llena desde Multas y desde incidente de kit; quien la puso no la aprueba (sí la rechaza). `fines.creador.spec.ts`.
   - afdce35ea: viáticos y estancias de Servicios llaman `avisarViaticos`: aviso a quien recibe, aviso al primer paso (si asigna coord_admin, el siguiente de `CADENA_ASIGNADO_POR_ADMIN`) y `requestAutoApproval` VIATIC. `ServiciosModule` importa `NotificationsModule`.
