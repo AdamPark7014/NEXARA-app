@@ -69,4 +69,10 @@ describe('Nexi: pedido de PDF (sin IA)', () => {
     expect(detectarIntencion('Me puedes dar el pdf de ejemplo de una cotización').tipo).toBe('ejemplo-cotizacion');
     expect(detectarIntencion('Dame un ejemplo en pdf').tipo).toBe('ejemplo-cotizacion');
   });
+  it('el tema no se come «en los últimos 90 días» (caso real del 19-12)', () => {
+    const p = detectarPedidoDocumento('@Nexi haz un pdf de resumen de lo que se ha trabajado en IPADE en los últimos 90 días', AHORA)!;
+    expect(p.tema).toBe('ipade');
+    expect(p.periodo.texto).toBe('últimos 90 días');
+    expect(detectarPedidoDocumento('haz un informe de lo trabajado en IPADE durante la semana pasada', AHORA)!.tema).toBe('ipade');
+  });
 });

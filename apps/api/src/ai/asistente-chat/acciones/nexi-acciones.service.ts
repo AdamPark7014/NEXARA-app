@@ -303,7 +303,7 @@ export class NexiAccionesService {
    */
   async logrosDe(tenantId: number, ids: number[]): Promise<Logros> {
     if (!ids.length) return SIN_LOGROS;
-    const [equipos, salidas] = await Promise.all([
+    const [equipos, salidas, pasos, sueltas] = await Promise.all([
       this.prisma.actividadEquipo.findMany({
         where: { companyId: tenantId, activityId: { in: ids } },
         select: { familia: true, nombre: true, cantidad: true, valores: true },
@@ -313,7 +313,13 @@ export class NexiAccionesService {
         select: { productId: true, quantity: true, product: { select: { name: true, unitName: true } } },
         take: 2000,
       }),
+      this.prisma.activityEvidence.findMany({
+        where: { activityId: { in: ids } },
+        select: { entryPhotoUrl: true, evidencePhotos: true },
+      }),
+      this.prisma.evidence.count({ where: { companyId: tenantId, actividadId: { in: ids } } }),
     ]);
+    const fotos = sueltas + pasos.reduce((s, p) => s + (p.entryPhotoUrl ? 1 : 0) + (p.evidencePhotos?.length ?? 0), 0);
     const materiales = new Map<number, { nombre: string; cantidad: number; unidad: string | null }>();
     for (const m of salidas) {
       const prev = materiales.get(m.productId);
@@ -324,6 +330,7 @@ export class NexiAccionesService {
     return {
       equipos: equipos.map((e) => ({ familia: e.familia, nombre: e.nombre, cantidad: e.cantidad, metros: metrosDe(e.valores) })),
       materiales: [...materiales.values()],
+      fotos,
     };
   }
 

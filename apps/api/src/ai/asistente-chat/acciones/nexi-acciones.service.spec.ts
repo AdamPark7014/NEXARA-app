@@ -28,6 +28,8 @@ function armar(opts: { omnisciente?: boolean; actividades?: number } = {}) {
       ]),
     },
     stockMovement: { findMany: jest.fn().mockResolvedValue([]) },
+    activityEvidence: { findMany: jest.fn().mockResolvedValue([{ entryPhotoUrl: 'x', evidencePhotos: ['a', 'b'] }]) },
+    evidence: { count: jest.fn().mockResolvedValue(2) },
     chatChannel: {
       findMany: jest.fn().mockResolvedValue([
         { id: 30, name: 'Obras', slug: 'obras' },
@@ -85,6 +87,7 @@ describe('Nexi: acciones con los permisos de quien pide', () => {
     expect(r.texto).toContain('Lo compartí en este chat.');
     // Se cuenta como persona: lo tangible primero.
     expect(r.texto).toContain('instalamos 17 cámaras, y tendimos 300 metros de tubería');
+    expect(r.texto).toContain('cerramos 1 trabajo, documentado con 5 fotos de evidencia');
     expect(prisma.actividadEquipo.findMany.mock.calls[0][0].where.activityId).toEqual({ in: [100] });
     expect(r.archivo?.url).toBe('/uploads/chat/1-x-Informe.pdf');
   });

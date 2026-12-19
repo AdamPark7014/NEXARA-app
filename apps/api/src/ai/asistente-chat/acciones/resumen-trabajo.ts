@@ -27,9 +27,13 @@ export type Logros = {
   equipos: Array<{ familia: string; nombre: string; cantidad: number; metros: number }>;
   /** Material despachado a las actividades, ya sumado por producto. */
   materiales: Array<{ nombre: string; cantidad: number; unidad: string | null }>;
+  /** Fotos de evidencia subidas en esas actividades. */
+  fotos?: number;
 };
 
-export const SIN_LOGROS: Logros = { equipos: [], materiales: [] };
+export const SIN_LOGROS: Logros = { equipos: [], materiales: [], fotos: 0 };
+
+const conFotos = (logros: Logros, n: number) => (logros.fotos ? `, ${n === 1 ? 'documentado' : 'documentados'} con ${NUM.format(logros.fotos)} ${logros.fotos === 1 ? 'foto' : 'fotos'} de evidencia` : '');
 
 export type GrupoEstatus = 'terminadas' | 'revision' | 'curso' | 'canceladas';
 
@@ -220,9 +224,9 @@ export function parrafoPorReglas(tema: string, periodo: string, c: Cifras, logro
     c.revision ? `${pre}${c.revision === 1 ? 'uno espera' : `${c.revision} esperan`} la revisión de evidencias` : '';
   if (equipos) {
     frases.push(`${arranque} ${equipos}.`);
-    if (hechas) frases.push(`En total cerramos ${trabajos(hechas)}${enRevision('; ')}.`);
+    if (hechas) frases.push(`En total cerramos ${trabajos(hechas)}${conFotos(logros, hechas)}${enRevision('; ')}.`);
   } else if (hechas) {
-    frases.push(`${arranque} sacamos adelante ${trabajos(hechas)}${enRevision('; ')}.`);
+    frases.push(`${arranque} sacamos adelante ${trabajos(hechas)}${conFotos(logros, hechas)}${enRevision('; ')}.`);
   } else {
     frases.push(`${arranque} todavía no hay trabajos cerrados.`);
   }
@@ -262,6 +266,7 @@ export function cuerpoDeResumen(p: {
     if (equipos) hicimos.push(`En sitio ${equipos}.`);
     const material = fraseDeMateriales(logros);
     if (material) hicimos.push(material);
+    if (logros.fotos) hicimos.push(`Todo quedó documentado con ${NUM.format(logros.fotos)} ${logros.fotos === 1 ? 'foto' : 'fotos'} de evidencia.`);
     const recientes = [...hechas].sort((a, b) => (b.fechaFinalizacion?.getTime() ?? 0) - (a.fechaFinalizacion?.getTime() ?? 0));
     // Segundo párrafo: lo reciente y lo que espera revisión.
     hicimos.push('\n\n');
@@ -338,7 +343,7 @@ export function entradaParaIA(tema: string, periodo: string, filas: ActividadRes
     `Tema: ${tema}. Arranque: «${arranqueDe(periodo)}».`,
     `Cerrados ${c.terminadas + c.revision} (de ellos ${c.revision} esperan revisión de evidencias); en marcha ${c.curso}; vencidos ${c.vencidas}; cancelados ${c.canceladas}.`,
     `Tipos de lo cerrado: ${fraseDeTipos(hechas) || 'sin tipo'}.`,
-    `En sitio: ${fraseDeEquipos(logros) || 'sin equipos capturados'}.`,
+    `En sitio: ${fraseDeEquipos(logros) || 'sin equipos capturados'}. Fotos de evidencia: ${logros.fotos ?? 0}.`,
     'Trabajos:',
     ...titulos,
   ].join('\n');

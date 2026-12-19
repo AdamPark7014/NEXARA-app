@@ -40,7 +40,7 @@ export function periodoDe(n: string, ahora: Date = new Date()): Periodo {
   if (ultimos) {
     const k = Number(ultimos[1]);
     const dias = ultimos[2] === 'dias' ? k : ultimos[2] === 'semanas' ? k * 7 : k * 30;
-    return { desde: new Date(hoy0.getTime() - (dias - 1) * DIA), hasta: ahora, texto: `últimos ${k} ${ultimos[2]}` };
+    return { desde: new Date(hoy0.getTime() - (dias - 1) * DIA), hasta: ahora, texto: `últimos ${k} ${ultimos[2] === 'dias' ? 'días' : ultimos[2]}` };
   }
   if (/\bhoy\b/.test(n)) return { desde: hoy0, hasta: ahora, texto: 'hoy' };
   if (/\bayer\b/.test(n)) return { desde: new Date(hoy0.getTime() - DIA), hasta: hoy0, texto: 'ayer' };
@@ -116,7 +116,7 @@ export function detectarPedidoCompartir(original: string): PedidoCompartir | nul
 function limpiarTema(crudo: string): string {
   return crudo
     .replace(
-      /\s*\b(?:de|del|de la|en|en el|en la|durante|durante el|durante la|para)?\s*(?:(?:esta|la|este|el)\s+(?:semana|mes|ano)|semana pasada|mes pasado|ultim[oa]s?\s+\d+\s+\w+|hoy|ayer|todo el historial)\b.*$/,
+      /\s*\b(?:(?:de|del|en|durante|para)\s+)?(?:(?:los|las|el|la)\s+)?(?:(?:esta|la|este|el)\s+(?:semana|mes|ano)|semana pasada|mes pasado|ultim[oa]s?\s+\d+\s+\w+|hoy|ayer|todo el historial)\b.*$/,
       '',
     )
     .replace(/\b(?:en pdf|pdf|porfa|por favor|gracias)\b/g, '')
