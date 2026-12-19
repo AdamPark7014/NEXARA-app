@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { DOMAIN_EVENTS, type SalidaDeJornada } from '../domain-events/domain-event.types.js';
 import { ClaudeService } from '../ai/claude/claude.service.js';
+import { peticionResolucion, resolucionParaCliente } from './resolucion-ia.js';
 import { BovedaService } from './boveda.service.js';
 import {
   CATEGORIAS,
@@ -879,9 +880,26 @@ export class ServiciosService implements OnModuleInit {
     const falta = faltaParaResolver(await this.contarFotos(id));
     if (falta) throw new BadRequestException(falta);
     await this.prisma.servicioVisita.updateMany({ where: { ticketId: id, salidaEn: null }, data: { salidaEn: new Date() } });
-    await this.prisma.servicioTicket.update({ where: { id }, data: { estado: 'RESUELTO', resueltoEn: new Date(), resolucion: nota } });
+    // El cliente lee la nota ya en limpio; la original queda en el historial (evento).
+    const resolucion = await this.pasarEnLimpio(empresa, String(t.titulo ?? ''), nota);
+    await this.prisma.servicioTicket.update({ where: { id }, data: { estado: 'RESUELTO', resueltoEn: new Date(), resolucion } });
     await this.evento(id, 'RESUELTO', await this.autorInterno(user), nota);
     return { ok: true };
+  }
+
+  /** Haiku, esfuerzo bajo, 10 s sin reintentos. Cualquier falla deja la nota original. */
+  private async pasarEnLimpio(companyId: number, titulo: string, nota: string): Promise<string> {
+    if (!this.claude?.disponible?.()) return nota;
+    try {
+      const { datos } = await this.claude.json<{ texto?: string }>({
+        ...peticionResolucion({ titulo, nota }),
+        proceso: 'servicio-resolucion',
+        companyId,
+      });
+      return resolucionParaCliente(nota, datos);
+    } catch {
+      return nota;
+    }
   }
 
   async cambiarEstado(user: Usuario, companyId: number | null, id: number, accion: 'cerrar' | 'reabrir' | 'cancelar', body: any) {
