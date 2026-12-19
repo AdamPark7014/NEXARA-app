@@ -11,13 +11,14 @@ import { BovedaService } from './boveda.service.js';
 import { BovedaController, BovedaPortalController } from './boveda.controller.js';
 import { ChatModule } from '../chat/chat.module.js';
 import { SalaService } from './sala.service.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { SalaController, SalaPortalController } from './sala.controller.js';
 
 const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret) throw new Error('JWT_SECRET environment variable is required');
 
 @Module({
-  imports: [PrismaModule, AiModule, ChatModule, JwtModule.register({ secret: jwtSecret })],
+  imports: [PrismaModule, AiModule, ChatModule, NotificationsModule, JwtModule.register({ secret: jwtSecret })],
   controllers: [ServiciosController, ServiciosPortalController, BovedaController, BovedaPortalController, SalaController, SalaPortalController],
   providers: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, BovedaService, SalaService],
   exports: [ServiciosService, ServiciosPortalService, ServicioPortalGuard, SalaService],
