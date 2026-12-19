@@ -107,14 +107,16 @@ describe("bandeja de soporte del asistente", () => {
     fireEvent.click(within(tarjeta(12)).getByRole("button", { name: "Marcar atendido" }));
     await waitFor(() => expect(screen.queryByRole("article", { name: /Caso 12\b/ })).toBeNull());
     expect(api.marcarCaso).toHaveBeenCalledWith("t", 12, "atendido", undefined);
-    expect(onCuenta).toHaveBeenLastCalledWith(2);
+    // La tarjeta sale al momento; la cuenta y el aviso llegan cuando responde el servidor (en CI con carga, después).
+    await waitFor(() => expect(onCuenta).toHaveBeenLastCalledWith(2));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/Caso 12 atendido/) })));
     const aviso = toast.success.mock.calls.at(-1)?.[0] as { message: string; onUndo: () => void };
     expect(aviso.message).toMatch(/Caso 12 atendido/);
 
     act(() => aviso.onUndo());
     expect(await screen.findByRole("article", { name: /Caso 12\b/ })).toBeInTheDocument();
-    expect(api.marcarCaso).toHaveBeenLastCalledWith("t", 12, "nuevo", undefined);
-    expect(onCuenta).toHaveBeenLastCalledWith(3);
+    await waitFor(() => expect(api.marcarCaso).toHaveBeenLastCalledWith("t", 12, "nuevo", undefined));
+    await waitFor(() => expect(onCuenta).toHaveBeenLastCalledWith(3));
   });
 
   it("si marcar falla, el caso se queda donde estaba y se dice por qué", async () => {
