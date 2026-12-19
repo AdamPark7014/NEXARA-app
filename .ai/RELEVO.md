@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 01:25 México / 07:25 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Últimos 3 de los 87. DESPLEGADOS d4a3a0e73 y 462c74cbb (respaldo nexara-20261219-0034-antes-462c74cbb.dump; api y web 0 reinicios; /erp 200). Ficha de actividad d52619316, 72d7c0f61 y e660a6738 en main SIN desplegar (capataz).**
+  - Adam: «Y los módulos en cual vas», «continua ya se reconecto mi lap».
+  - Justificaciones con IA (`attendance/justificacion-ia.ts`, `motivos-aviso.service.ts`): solo «Otro motivo» libre; Haiku 8 s sin reintentos; real → jefe + dirección (ROLES.CEO) con frase; excusa → 400 EXCUSA; «sin asignar» → SIN_ASIGNAR. Falla de IA = flujo de antes. Eval 8/8 por la puerta. AttendanceModule importa AiModule.
+  - 12.2 Servicios (`servicios/resolucion-ia.ts`): al resolver, el portal ve la nota pasada en limpio; la original queda en el evento RESUELTO.
+  - 12.1/10.8 ficha `/erp/actividades/[id]`: pasos sin «…» en tableta, contraste de Tiempo, 5 tamaños de letra, historial en español («Evidencia aprobada»), sin avisos vacíos apilados, galería sin tarjeta sola, 403 de evidencias del equipo oculta la sección, filas de 56 px en teléfono. Capataz r4 26 fallas → r9 11; lo que queda (403 de `costos/acceso`, `vehicles/por-actividad`, `me/activities/:id/evidencias` con rol-prueba, avatar sembrado que falta y CLS) es de la cuenta y datos de prueba locales. Informes en `C:\dev\temporal\nx-1218\r4..r9`.
+  - Pendiente: OK de Adam (excepción del capataz) para desplegar la ficha; base local: `apps/api/uploads/r6/avatar-brenda.jpg` placeholder ignorado por Git.
+  - Web hecho; API hecho; Android/iOS: no aplica (la regla vive en la API y sus mensajes llegan tal cual; la ficha web no tiene par en apps).
 - **18-12 20:50 México / 19-12 02:50 UTC (claude-code, hilo «Asignar con IA sin actividades ambiguas») — Tiempo de actividades con varios trabajos: la IA lee cada trabajo con su cantidad y la tabla los suma. DESPLEGADO ca25ab477 (API y web); apps 9a5e98463 en main.**
   - Adam (captura de WhatsApp, IPADE, cuadrilla de Ricardo Flores): «que no les de 10 minutos para pintar paredes y ponchar nodos de red que trate de interpretar bien indicaciones vagas y corrige esta porfa» y «que igual las indicaciones o descripción las interprete bien».
   - Causa: el modelo solo tenía UNA cantidad; «7 mts» se leyó como metros y la IA dio 2 → «2 metros de tubería × 4 min» = 10 min; la pintura no se contaba.
