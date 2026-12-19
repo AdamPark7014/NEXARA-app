@@ -206,3 +206,15 @@
     width: 100%;
   }
 }
+
+/* Teléfono: filas del historial de 56 px o más, como una lista nativa (capataz 19-12). */
+@media (max-width: 767px) {
+  .evento {
+    min-height: 56px;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--ui-border-subtle);
+  }
+  .evento:last-child {
+    border-bottom: 0;
+  }
+}

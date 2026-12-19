@@ -1261,13 +1261,15 @@ type Props = {
   /** Resumen por persona (pestaña Detalle) con enlace a la vista completa. */
   compact?: boolean;
   verMasHref?: string;
+  /** Avisa que quien mira no participa (403), para que la ficha quite la sección entera. */
+  onSinAcceso?: () => void;
 };
 
 /**
  * Evidencias del equipo por persona y en orden de la cadena (Christian → Luis → Antonio → ingeniero).
  * La API decide qué ve cada quien y a quién puede aprobar o devolver.
  */
-export default function EquipoEvidencias({ activityId, compact = false, verMasHref }: Props) {
+export default function EquipoEvidencias({ activityId, compact = false, verMasHref, onSinAcceso }: Props) {
   const { token } = useUser();
   const [data, setData] = useState<TeamEvidenceResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1276,6 +1278,8 @@ export default function EquipoEvidencias({ activityId, compact = false, verMasHr
   const [revisando, setRevisando] = useState<{ m: TeamEvidenceMember; inicial: RevisionInicial } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const [sinAcceso, setSinAcceso] = useState(false);
+
   const load = useCallback(async () => {
     if (!token || !activityId) return;
     setLoading(true);
@@ -1283,11 +1287,16 @@ export default function EquipoEvidencias({ activityId, compact = false, verMasHr
       setData(await fetchTeamEvidence(token, activityId));
       setError(null);
     } catch (e) {
-      setError(formatApiError(e, "No se pudieron cargar las evidencias del equipo"));
+      // Quien ve la ficha sin participar (dirección, otra área) no tiene equipo que revisar: no es un error.
+      if (/"statusCode"\s*:\s*403/.test(e instanceof Error ? e.message : "")) {
+        setSinAcceso(true);
+        onSinAcceso?.();
+      }
+      else setError(formatApiError(e, "No se pudieron cargar las evidencias del equipo"));
     } finally {
       setLoading(false);
     }
-  }, [token, activityId]);
+  }, [token, activityId, onSinAcceso]);
 
   useEffect(() => {
     void load();
@@ -1305,6 +1314,7 @@ export default function EquipoEvidencias({ activityId, compact = false, verMasHr
   const cerrarVisor = useCallback(() => setVisor(null), []);
   const cerrarRevision = useCallback(() => setRevisando(null), []);
 
+  if (sinAcceso) return null;
   if (loading && !data) {
     return <SkeletonRows rows={3} label="Cargando evidencias del equipo…" />;
   }

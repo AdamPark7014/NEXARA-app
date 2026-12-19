@@ -731,6 +731,7 @@ button.slot:hover:not(:disabled) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    min-width: 44px;
   }
   /* En la cabecera la liga crece hacia arriba y abajo sin mover el renglón; la miga sí ocupa sus 44 px, para no
      quedar pegada a la flecha de regreso de la barra de arriba. */

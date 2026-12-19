@@ -120,6 +120,9 @@ export default function ActivityDetailPage() {
   const { activity, error, reload, id, hrefs, core, actionsSlot } = useActivityDetail();
   const { user } = useUser();
   const router = useRouter();
+  // Quien mira sin participar no ve «Evidencias del equipo» (el servidor responde 403).
+  const [sinEquipo, setSinEquipo] = useState(false);
+  const marcarSinEquipo = useCallback(() => setSinEquipo(true), []);
   const token = user?.token ?? "";
   const puedeEliminar = esCeoChristian(user?.id);
   const v2 = resolveV2RoleKey(user);
@@ -655,9 +658,11 @@ export default function ActivityDetailPage() {
       {/* La unidad que se usó: salida, regreso, km, daños e incidencias (no se pinta si no hubo). */}
       <VehiculoDeActividad activityId={activity.id} />
 
-      <RecordSection title="Evidencias del equipo" subtitle="Lo que subió cada persona y su revisión.">
-        <EquipoEvidencias activityId={activity.id} compact verMasHref={hrefs.evidences} />
-      </RecordSection>
+      {sinEquipo ? null : (
+        <RecordSection title="Evidencias del equipo" subtitle="Lo que subió cada persona y su revisión.">
+          <EquipoEvidencias activityId={activity.id} compact verMasHref={hrefs.evidences} onSinAcceso={marcarSinEquipo} />
+        </RecordSection>
+      )}
 
       {/* Si la calificación corresponde a lo que pasó (solo quien califica la ve). */}
       <RevisionConIA activityId={activity.id} />
