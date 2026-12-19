@@ -15,6 +15,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail } from '../common/platform-accounts.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { ACTIVITY_STATUS, normalizeActivityStatus } from './activity-status.js';
+import { ROLE_TIER, type RoleKey } from '../common/rbac/roles.v2.js';
 
 /** Dos personas sumadas con menos de 5 s de diferencia están en el mismo nivel de la cadena. */
 export const MISMO_MOMENTO_MS = 5_000;
@@ -47,6 +48,8 @@ export type ActivityChain = {
   /** Jefes (managerId hacia arriba) de cada persona de la actividad. */
   managersOf: Map<number, Set<number>>;
   nombres: Map<number, string>;
+  /** Rango (`ROLE_TIER`) de cada persona. Sin él, la regla de quien creó no mira rango (pruebas viejas). */
+  rangos?: Map<number, number>;
 };
 
 export type ChainActor = { id: number; email?: string | null };
@@ -84,7 +87,13 @@ export function isSuperiorInChain(actor: ChainActor | null | undefined, chain: A
   if (chain.managersOf.get(targetUserId)?.has(actor.id)) return true;
 
   const ejecuta = chainExecutorIds(chain).includes(actor.id);
-  if (!ejecuta && (chain.responsableId === actor.id || chain.creadoPorId === actor.id)) return true;
+  if (!ejecuta && (chain.responsableId === actor.id || chain.creadoPorId === actor.id)) {
+    // Quien la creó o la lleva manda sobre quien la ejecuta solo si es de rango igual o mayor (auditoría 19-12): un
+    // administrativo que le asigna algo a un director no lo cancela, reasigna ni reprograma.
+    const mio = chain.rangos?.get(actor.id);
+    const suyo = chain.rangos?.get(targetUserId);
+    if (mio == null || suyo == null || mio >= suyo) return true;
+  }
 
   // Encargado que la recibió antes (o a la vez, si la otra persona no es encargado).
   const mine = chain.members.find((m) => m.userId === actor.id && m.rol === 'LEAD');
@@ -153,7 +162,8 @@ export async function loadActivityChain(
   });
   if (!activity) throw new NotFoundException('Actividad no encontrada');
 
-  const users = await prisma.user.findMany({ select: { id: true, managerId: true, nombre: true } });
+  const users = await prisma.user.findMany({ select: { id: true, managerId: true, nombre: true, roleKey: true } });
+  const rangos = new Map(users.map((u: { id: number; roleKey?: string | null }) => [u.id, ROLE_TIER[u.roleKey as RoleKey] ?? 0]));
   const jefeDe = new Map(users.map((u) => [u.id, u.managerId]));
   const nombres = new Map(users.map((u) => [u.id, String(u.nombre ?? '').trim()]));
   const members: ChainMember[] = (activity.assignees ?? []).map((m: any) => ({
@@ -184,6 +194,7 @@ export async function loadActivityChain(
     members,
     managersOf,
     nombres,
+    rangos,
   };
 }
 
