@@ -88,7 +88,10 @@ private struct TarjetaDeTicket: View {
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if let p = ServiciosRules.marcaPrioridad(ticket.prioridad) {
+                // Ya pasó su tiempo límite: «Va tarde» dice más que la prioridad (no caben tres chips en el renglón).
+                if ticket.vencido == true {
+                    NxStatusChip(text: "Va tarde", tone: .danger).fixedSize()
+                } else if let p = ServiciosRules.marcaPrioridad(ticket.prioridad) {
                     NxStatusChip(text: p.texto, tone: p.tono).fixedSize()
                 }
                 NxStatusChip(text: ServiciosRules.etiquetaEstado(ticket.estado), tone: ServiciosRules.tonoEstado(ticket.estado)).fixedSize()
@@ -172,6 +175,9 @@ struct ServicioTicketView: View {
                 NxStatusChip(text: ServiciosRules.etiquetaEstado(t.estado), tone: ServiciosRules.tonoEstado(t.estado)).fixedSize()
                 if let p = ServiciosRules.marcaPrioridad(t.prioridad) {
                     NxStatusChip(text: p.texto, tone: p.tono).fixedSize()
+                }
+                if t.vencido == true {
+                    NxStatusChip(text: "Va tarde", tone: .danger).fixedSize()
                 }
             }
         }

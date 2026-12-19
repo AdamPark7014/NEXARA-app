@@ -104,6 +104,8 @@ data class ViaticoDto(
     /** `SOLICITUD` o `ASIGNACION`; con `asignadoPorId`, quien lo asignó no lo aprueba (18-12-2026). */
     val origen: String? = null,
     val asignadoPorId: Long? = null,
+    /** Solo en `GET viatics` (39e719eab): lo que quien mira puede hacer con este viático. Manda sobre la regla local. */
+    val puedeDecidir: DecisionViaticoDto? = null,
 ) {
     /** Lo entregado: lo autorizado si ya lo hay; si no, lo solicitado. */
     fun montoVigente(): Double = montoAprobado ?: montoSolicitado ?: 0.0
@@ -118,6 +120,12 @@ data class ViaticoDto(
     /** Pendiente de autorización: el único estado en el que el jefe decide. */
     fun estaPendiente(): Boolean = estatus.equals("Pendiente", ignoreCase = true)
 }
+
+data class DecisionViaticoDto(
+    val aprobar: Boolean = false,
+    val rechazar: Boolean = false,
+    val motivo: String? = null,
+)
 
 /** Una parte del reparto, tal como la espera `ViaticoParteDto` del servidor. */
 data class ViaticoParteBody(

@@ -50,6 +50,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -142,7 +143,9 @@ private fun TarjetaDeTicket(t: ServicioTicketFilaDto, onOpen: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            ServiciosRules.marcaPrioridad(t.prioridad)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
+            // Ya pasó su tiempo límite: «Va tarde» dice más que la prioridad (y no caben tres chips en el renglón).
+            if (t.vencido == true) NxStatusChip("Va tarde", NxTone.Danger)
+            else ServiciosRules.marcaPrioridad(t.prioridad)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
             NxStatusChip(ServiciosRules.etiquetaEstado(t.estado), ServiciosRules.tonoEstado(t.estado))
         }
         val lugar = ServiciosRules.lugar(t)
@@ -295,6 +298,7 @@ private fun Cabecera(t: ServicioTicketDto) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NxStatusChip(ServiciosRules.etiquetaEstado(t.estado), ServiciosRules.tonoEstado(t.estado))
             ServiciosRules.marcaPrioridad(t.prioridad)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
+            if (t.vencido == true) NxStatusChip("Va tarde", NxTone.Danger)
         }
     }
 }

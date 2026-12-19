@@ -28,6 +28,9 @@ struct ServicioTicketFila: Decodable, Hashable, Identifiable {
     var sucursal: ServicioSucursal?
     var atiende: ServicioRef?
     var fotos: Int?
+    /// Tiempo límite por prioridad (17e2c6337) y si ya pasó sin resolverse: «Va tarde».
+    var limite: String?
+    var vencido: Bool?
 }
 
 struct ServiciosPanel: Decodable {
@@ -76,6 +79,9 @@ struct ServicioTicket: Decodable, Hashable, Identifiable {
     var puedeGestionar: Bool?
     /// La visita que tú tienes abierta en este ticket (entraste y no has salido).
     var miVisitaAbierta: Int?
+    /// Tiempo límite por prioridad (17e2c6337) y si ya pasó sin resolverse: «Va tarde».
+    var limite: String?
+    var vencido: Bool?
 }
 
 // MARK: - Caja fuerte del cliente (16-12-2026)

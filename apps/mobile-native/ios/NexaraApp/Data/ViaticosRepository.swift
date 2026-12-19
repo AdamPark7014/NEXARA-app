@@ -147,6 +147,13 @@ struct ViaticoPersonaRef: Decodable, Hashable {
 /// contra eso —no contra lo solicitado— que se comprueban los tickets. El
 /// **reparto**, en cambio, va contra `montoSolicitado`: es lo que valida
 /// `setReparto` del otro lado.
+/// Lo que la API dice que quien mira puede hacer con un viático (39e719eab).
+struct DecisionViatico: Decodable, Hashable {
+    var aprobar: Bool = false
+    var rechazar: Bool = false
+    var motivo: String?
+}
+
 struct Viatico: Decodable, Identifiable, Hashable {
     var id: Int = 0
     var usuarioId: Int?
@@ -176,6 +183,8 @@ struct Viatico: Decodable, Identifiable, Hashable {
     /// `SOLICITUD` o `ASIGNACION`; con `asignadoPorId`, quien lo asignó no lo aprueba (18-12-2026).
     var origen: String?
     var asignadoPorId: Int?
+    /// Solo en `GET viatics` (39e719eab): lo que quien mira puede hacer con este viático. Manda sobre la regla local.
+    var puedeDecidir: DecisionViatico?
 
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, estatus, categoria, motivo
@@ -183,6 +192,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
         case approvalStep, approvalTrail
         case actividadId, actividad, usuario, repartos, liquidacion, topePorUnidad, origen, asignadoPorId
+        case puedeDecidir
     }
 
     init(from decoder: Decoder) throws {
@@ -212,6 +222,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         topePorUnidad = c.dineroFlexible(.topePorUnidad)
         origen = try? c.decode(String.self, forKey: .origen)
         asignadoPorId = try? c.decode(Int.self, forKey: .asignadoPorId)
+        puedeDecidir = try? c.decode(DecisionViatico.self, forKey: .puedeDecidir)
     }
 
     /// «Tope · $600.00 por noche» (hospedaje) o «… por día», como la web; nil sin tope o con una API anterior.

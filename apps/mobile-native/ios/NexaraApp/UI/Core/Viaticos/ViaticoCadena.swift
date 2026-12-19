@@ -53,7 +53,8 @@ enum ViaticoCadena {
     /// «Te toca a ti», «Con coordinación», «Con dirección», «Falta comprobar», «Comprobado» o «Rechazado».
     static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
         if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
-        if v.estatus == "Pendiente" { return puedeAutorizar ? ("Te toca a ti", .warning) : ("Con coordinación", .info) }
+        if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }
+        if v.estatus == "Pendiente" { return (v.puedeDecidir == nil && puedeAutorizar) ? ("Te toca a ti", .warning) : ("Con coordinación", .info) }
         if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
         if tieneComprobante(v) { return ("Comprobado", .success) }
         if v.estatus == "Aprobado" || v.estatus == "Pagado" { return ("Falta comprobar", .danger) }

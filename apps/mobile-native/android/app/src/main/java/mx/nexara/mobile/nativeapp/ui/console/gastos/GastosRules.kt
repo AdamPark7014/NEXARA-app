@@ -116,6 +116,12 @@ object GastosRules {
      * Rechazar no se limita. Es una pista para no ofrecer lo que el servidor negaría; su 403 sigue mandando.
      */
     fun motivoParaNoAutorizar(row: GastoDto, miUsuarioId: Long?, esDireccion: Boolean): String? {
+        // La API dice por gasto si lo puedes autorizar (494e2a8d2); la regla local queda para la API vieja.
+        when (row.puedeAutorizar) {
+            true -> return null
+            false -> return row.motivoNoAutorizar?.takeIf { it.isNotBlank() } ?: "Este gasto no te toca autorizarlo."
+            null -> Unit
+        }
         if (miUsuarioId != null && (miUsuarioId == row.usuarioId || miUsuarioId == row.createdBy?.id)) {
             return "Nadie aprueba un gasto suyo: pídele a otra persona que lo apruebe."
         }

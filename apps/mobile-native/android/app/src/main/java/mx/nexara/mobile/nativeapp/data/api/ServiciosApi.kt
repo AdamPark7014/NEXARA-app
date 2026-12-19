@@ -89,6 +89,9 @@ data class ServicioTicketFilaDto(
     val atiende: ServicioRefDto? = null,
     val fotos: Int? = null,
     val creado: String? = null,
+    /** Tiempo límite por prioridad (17e2c6337) y si ya pasó sin resolverse: «Va tarde». */
+    val limite: String? = null,
+    val vencido: Boolean? = null,
 )
 
 data class ServiciosPanelDto(
@@ -126,6 +129,9 @@ data class ServicioEvidenciaDto(
 )
 
 data class ServicioTicketDto(
+    /** Tiempo límite por prioridad (17e2c6337) y si ya pasó sin resolverse: «Va tarde». */
+    val limite: String? = null,
+    val vencido: Boolean? = null,
     val id: Long,
     val folio: String? = null,
     val titulo: String? = null,

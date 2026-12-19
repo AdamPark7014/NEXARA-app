@@ -36,7 +36,8 @@ object ViaticosBandejaRules {
         v.categoria == "TRANSPORTE" && v.motivo?.trimStart()?.startsWith("pasaje de ", ignoreCase = true) == true
 
     fun pasa(v: ViaticoDto, f: Filtro, puedeAprobar: Boolean): Boolean = when (f) {
-        Filtro.TE_TOCAN -> puedeAprobar && v.estatus == "Pendiente"
+        // La API dice por viático si te toca (39e719eab); sin ese dato, el permiso general y «Pendiente».
+        Filtro.TE_TOCAN -> v.puedeDecidir?.aprobar ?: (puedeAprobar && v.estatus == "Pendiente")
         Filtro.FALTA_COMPROBAR -> (v.estatus == "Aprobado" || v.estatus == "Pagado") && !conTicket(v)
         Filtro.COMPROBADAS -> v.estatus != "Rechazado" && conTicket(v)
         Filtro.TODAS -> true

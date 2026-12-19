@@ -48,6 +48,8 @@ struct ViaticoDetalleView: View {
     /// Nadie aprueba lo suyo: la cadena de aprobación del servidor tampoco lo permite.
     private var puedeDecidir: Bool {
         guard let viatico else { return false }
+        // La API dice por viático si te toca autorizar (39e719eab); sin ese dato, la regla local.
+        if let decision = viatico.puedeDecidir { return decision.aprobar }
         return administra && !esMio && viatico.estaPendiente
             && ViaticoFirmaRules.lePuedeTocar(
                 rol: ViaticoFirmaRules.miRol, paso: viatico.approvalStep, monto: viatico.montoSolicitado,

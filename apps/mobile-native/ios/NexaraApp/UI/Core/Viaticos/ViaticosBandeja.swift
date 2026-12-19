@@ -43,7 +43,8 @@ enum ViaticosBandeja {
     static func pasa(_ v: Viatico, _ filtro: Filtro, puedeAprobar: Bool) -> Bool {
         switch filtro {
         case .todas: return true
-        case .teTocan: return puedeAprobar && v.estatus == "Pendiente"
+        // La API dice por viático si te toca (39e719eab); sin ese dato, el permiso general y «Pendiente».
+        case .teTocan: return v.puedeDecidir?.aprobar ?? (puedeAprobar && v.estatus == "Pendiente")
         case .faltaComprobar: return (v.estatus == "Aprobado" || v.estatus == "Pagado") && !tieneComprobante(v)
         case .comprobadas: return v.estatus != "Rechazado" && tieneComprobante(v)
         }

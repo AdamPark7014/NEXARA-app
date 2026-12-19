@@ -155,4 +155,7 @@ data class GastoDto(
     /** Quién lo capturó, si no fue el mismo. */
     val createdBy: GastoPersonaDto? = null,
     val actividad: GastoActividadDto? = null,
+    /** De la API (494e2a8d2): si quien mira lo puede autorizar y, si no, por qué. Manda sobre la regla local. */
+    val puedeAutorizar: Boolean? = null,
+    val motivoNoAutorizar: String? = null,
 )

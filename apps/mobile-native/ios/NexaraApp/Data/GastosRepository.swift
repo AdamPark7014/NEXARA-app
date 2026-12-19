@@ -90,6 +90,9 @@ struct Gasto: Decodable, Identifiable, Hashable {
     /// Quién lo capturó, si no fue el mismo.
     var createdBy: GastoPersona?
     var actividad: GastoActividad?
+    /// De la API (494e2a8d2): si quien mira lo puede autorizar y, si no, por qué. Manda sobre la regla local.
+    var puedeAutorizar: Bool?
+    var motivoNoAutorizar: String?
 
     /// Clave estable de lista y de la hoja abierta.
     var id: String {
@@ -132,6 +135,7 @@ struct Gasto: Decodable, Identifiable, Hashable {
         case concepto, razonGasto, categoria, montoSolicitado, estatusPago
         case fechaGasto, fechaSolicitud, esRecurrente, isAdministrative
         case ticketEvidenciaUrl, contabilidadRef, usuarioId, usuario, createdBy, actividad
+        case puedeAutorizar, motivoNoAutorizar
     }
 
     init(from decoder: Decoder) throws {
@@ -146,6 +150,8 @@ struct Gasto: Decodable, Identifiable, Hashable {
         fechaSolicitud = try? c.decode(String.self, forKey: .fechaSolicitud)
         esRecurrente = try? c.decode(Bool.self, forKey: .esRecurrente)
         isAdministrative = try? c.decode(Bool.self, forKey: .isAdministrative)
+        puedeAutorizar = try? c.decode(Bool.self, forKey: .puedeAutorizar)
+        motivoNoAutorizar = try? c.decode(String.self, forKey: .motivoNoAutorizar)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         usuarioId = c.enteroFlexible(.usuarioId)

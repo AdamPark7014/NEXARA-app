@@ -73,6 +73,8 @@ data class ViaticoDetalleUiState(
     val puedeDecidir: Boolean
         get() {
             val v = viatico ?: return false
+            // La API dice por viático si te toca autorizar (39e719eab); sin ese dato, la regla local.
+            v.puedeDecidir?.let { return it.aprobar }
             return administraViaticos && !esMio && v.estaPendiente() &&
                 ViaticoFirmaRules.lePuedeTocar(rol, v.approvalStep, v.montoSolicitado, v.origen, v.asignadoPorId, miUsuarioId)
         }

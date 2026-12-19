@@ -92,6 +92,12 @@ enum GastosRules {
     /// $5,000 lo aprueba dirección. Rechazar no se limita: frenar un gasto nunca saca dinero. Es una pista para no
     /// ofrecer un «Aprobar» que el servidor va a negar; su 403 sigue mandando y se enseña tal cual.
     static func motivoParaNoAprobar(_ gasto: Gasto, miUsuarioId: Int?, esDireccion: Bool) -> String? {
+        // La API dice por gasto si lo puedes autorizar (494e2a8d2); la regla local queda para la API vieja.
+        if gasto.puedeAutorizar == true { return nil }
+        if gasto.puedeAutorizar == false {
+            let motivo = (gasto.motivoNoAutorizar ?? "").trimmingCharacters(in: .whitespaces)
+            return motivo.isEmpty ? "Este gasto no te toca autorizarlo." : motivo
+        }
         if let yo = miUsuarioId,
            yo == gasto.usuarioId || yo == gasto.usuario?.id || yo == gasto.createdBy?.id {
             return "Nadie aprueba un gasto suyo: pídele a otra persona que lo apruebe."
