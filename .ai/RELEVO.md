@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **19-12 11:20 México / 17:20 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — La web en el teléfono por rol (técnico, jefe, dirección, cliente) y Documentos. f841681af, b63685553 y 56fbf7f6b; despliegue web con respaldo en curso (`/root/esperar-56fb.sh`, log `/tmp/deploy-56fb.log`).**
+  - Documentos estaba roto en producción para todos: el alias `documentos`→`documents` de `legacy-path-remap.ts` lo mandaba (308) a /erp/pizarra. f841681af lo deja pasar; 56fbf7f6b pone `/erp/documentos` en `page-matrix.ts` junto a Cotizaciones/Operativo (espejo de `COTIZACIONES_CORE_URL_RULES` de la API): lo gana vendedor; técnicos, soporte, RH y contabilidad dejan de verlo. Pruebas `role-modules.spec.ts` y `sidebar-presentation.spec.ts` actualizadas (la CI de b63685553 falló por eso).
+  - Técnico: los cuadros del menú se filtran con `canUserAccessPath`; Inicio no pide `resumenOperativo` sin acceso (antes 403); Mi perfil reserva sus cifras al cargar (CLS 0.417 → 0).
+  - Jefe: opciones del menú «Más» a 44 px con el dedo (`.tabsMenuItem`). El BLOQUEO «fijo-atrapado» del capataz en Asistencias a 390 es de la captura: con toque real el menú abre bien.
+  - Dirección: lo que espera tu firma se lee completo (`.fila .titulo/.meta` sin `nowrap`).
+  - Cliente (portal `/servicio`): pestañas de 44 px con el dedo y letra 14 px; «Salir» tamaño normal. Cuenta de prueba local en la base desechable 55491 (datos en `C:\dev\temporal\pg-capataz-nexara\cuenta-portal.txt`, fuera del repo).
+  - Herramientas locales: `C:\dev\temporal\nx-1218\ronda-rol.ps1` (audita como cualquier rol con la cuenta `rol-prueba`), `domr.cjs`, `clsr.cjs`, `portal.cjs`.
+  - Queda (Grave, no bloqueo): escala de letra y radios en Inicio; Resumen de dirección con 6 ceros en datos locales; Exportar PDF/Excel de Viáticos a 6 px; tres familias tipográficas en el portal.
+  - Web hecho; API no aplica; Android/iOS: no aplica (cambios de la web; las apps siguen en su hilo).
 - **19-12 09:45 México / 15:45 UTC (claude-code, laptop, hilo «Que la plataforma de nexara…») — Segunda pasada por rol. DESPLEGADO API aa54ad969 (respaldo nexara-20261219-0928-antes-aa54ad969.dump) y API 6c2381cc5 (respaldo …-antes-6c2381cc5.dump).**
   - aa54ad969 herramientas: `approve` y `approveRenewal` rechazan a quien pidió la herramienta, salvo dirección (`isCeoEquivalentEmail`).
   - 6c2381cc5: `update` de actividades normaliza `estatus` con `normalizeActivityStatus` (antes «Finalizado»/«Completado» brincaban la revisión de evidencias y el «Por validar»); `getOrCreateActivityEvidence` solo crea registro a responsable o asignado vivo; `gestion-viaticos.revisarTicket`: coord_admin no aprueba comprobantes de su propio viático; `GET hr/leaves/:id` solo para quien lo pidió, su jefe (`managerId`), RH o `HR_APPROVE_LEAVE` (si no, 404); `GET expenses/:id` sin CONTABILIDAD_MANAGE solo lo propio o de su área, como la lista.
