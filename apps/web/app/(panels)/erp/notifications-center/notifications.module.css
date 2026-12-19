@@ -5,7 +5,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -90,11 +90,13 @@ button.body:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.open { color: var(--primary); font-weight: 600; }
+/* --primary sobre la fila no leída daba 4.26:1 (capataz 19-12). */
+.open { color: var(--ui-brand-text); font-weight: 600; }
 
 .actions {
   display: flex;
-  gap: 2px;
+  /* 8 px: con 2 px el dedo tocaba «Eliminar» en vez de «Marcar como leída». */
+  gap: 8px;
 }
 
 .iconBtn {

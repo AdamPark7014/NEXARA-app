@@ -188,12 +188,34 @@ a.pendiente:focus-visible {
   border-top: 0;
 }
 
-a.contextoFila:hover {
-  background: var(--ui-hover);
-  color: inherit;
+.contextoFila[data-enlace] {
+  position: relative;
 }
 
-a.contextoFila:focus-visible {
+.contextoFila[data-enlace]:hover {
+  background: var(--ui-hover);
+}
+
+.contextoEnlace {
+  /* La fila entera es el blanco (::after); el propio enlace también mide 44 px de alto. */
+  display: inline-block;
+  padding-block: 14px;
+  margin-block: -14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.contextoEnlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.contextoEnlace:focus-visible {
+  outline: none;
+}
+
+.contextoFila[data-enlace]:has(.contextoEnlace:focus-visible) {
   outline: var(--ui-focus-outline);
   outline-offset: -2px;
 }
@@ -214,7 +236,7 @@ a.contextoFila:focus-visible {
 .contextoPie {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-s1);
+  gap: var(--ui-s2);
   padding: 8px 12px;
   border-top: 1px solid var(--ui-border-subtle);
 }

@@ -765,19 +765,20 @@ export default function ContabilidadDashboardPage() {
   );
 }
 
+// Un <dl> solo admite <div> con <dt>/<dd> (axe, capataz 19-12): el enlace va dentro del <dt> y cubre la fila entera.
 function CtxRow({ label, value, href }: { label: string; value: ReactNode; href?: string }) {
-  const inner = (
-    <>
-      <dt>{label}</dt>
+  return (
+    <div className={s.contextoFila} data-enlace={href ? "true" : undefined}>
+      <dt>
+        {href ? (
+          <Link href={href} className={s.contextoEnlace}>
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+      </dt>
       <dd>{value}</dd>
-    </>
+    </div>
   );
-  if (href) {
-    return (
-      <Link href={href} className={s.contextoFila}>
-        {inner}
-      </Link>
-    );
-  }
-  return <div className={s.contextoFila}>{inner}</div>;
 }

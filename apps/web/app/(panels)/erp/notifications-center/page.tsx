@@ -378,7 +378,8 @@ export default function NotificationsCenterPage() {
               : notifs === null
                 ? view === "action" ? "Para atender" : "Todas"
                 : view === "action"
-                  ? actionable.length === 1 ? "1 necesita tu atención" : `${actionable.length} necesitan tu atención`
+                  ? // Con cero, el vacío ya dice «Nada urgente»: no repetirlo con «0 necesitan…» (capataz 19-12).
+                    actionable.length === 0 ? "Para atender" : actionable.length === 1 ? "1 necesita tu atención" : `${actionable.length} necesitan tu atención`
                   : stats.unread === 1 ? "1 sin leer" : `${stats.unread} sin leer`
           }
         >
