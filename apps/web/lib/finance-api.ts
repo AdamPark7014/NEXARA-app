@@ -338,3 +338,15 @@ export async function createPrenominaBatch(
     body: JSON.stringify({ from, to, userIds }),
   });
 }
+
+/** Dueño de la empresa (Christian): el único que reabre lo ya pagado (Adam, 20-12-2026). La API lo vuelve a exigir. */
+export const CORREO_DUENO = "gerencia@nexara.com.mx";
+export const esDueno = (email?: string | null) => String(email ?? "").trim().toLowerCase() === CORREO_DUENO;
+
+/**
+ * Regresar una decisión: autorizado o rechazado → pendiente; pagado → autorizado (solo el dueño, con contrapóliza).
+ * `ruta` es `expenses` o `viatics`.
+ */
+export async function revertirDecision(ruta: "expenses" | "viatics", token: string, id: number, motivo: string) {
+  return financeFetch(`${ruta}/${id}/revertir`, token, { method: "POST", body: JSON.stringify({ motivo }) });
+}

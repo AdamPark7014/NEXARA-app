@@ -15,7 +15,7 @@ import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId, requireCom
 import { ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { pdfFechaHora, pdfPeriodo, pdfZona } from '../common/pdf/nexara-pdf-theme.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
-import { motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
+import { motivoParaNoRevertir, type QuienRevierte, motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
 
 const ADMIN_EXPENSE_ACTIVITY_AN = 'SYS-ADMIN-GASTOS';
 
@@ -509,6 +509,56 @@ export class ExpensesService {
     this.anotarCambio(id, existing, updated, actorId, companyId, opciones);
     await this.audit
       .log({ entityType: 'Expense', entityId: id, action: 'APPROVE' }, actorId)
+      .catch(() => undefined);
+    return updated;
+  }
+
+  /**
+   * Regresar una decisión (Adam, 20-12-2026). Pagado → Autorizado (solo el dueño; revierte la póliza del pago con su
+   * contrapóliza) y Autorizado/Rechazado → Pendiente. Pide motivo y deja el antes y el después en la bitácora.
+   */
+  async revertirDecision(id: number, actor: QuienRevierte, motivo: string, companyId?: number | null) {
+    const texto = String(motivo ?? '').trim();
+    if (texto.length < 10) throw new BadRequestException('Escribe el motivo (al menos 10 caracteres).');
+    const existing = await this.prisma.expense.findFirst({
+      where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
+    });
+    assertCompanyAccess(existing, companyId, 'Gasto');
+    const no = motivoParaNoRevertir(existing as any, actor);
+    if (no) throw new ForbiddenException(no);
+    const actorId = Number(actor.id);
+    const pagado = existing.estatusPago === STATUS.PAGADO;
+
+    // La contrapóliza va primero: si el periodo está cerrado, falla aquí y el gasto no cambia.
+    let reversaId: number | null = null;
+    if (pagado && existing.journalEntryId) {
+      const reversa = await this.accounting.reverseJournalEntry(existing.journalEntryId, actorId, companyId ?? existing.companyId);
+      reversaId = reversa.id;
+    }
+    const nuevo = pagado ? STATUS.APROBADO : STATUS.PENDIENTE;
+    const claim = await this.prisma.expense.updateMany({
+      where: { id, estatusPago: existing.estatusPago, ...companyWhere(companyId ?? null) },
+      data: pagado ? { estatusPago: nuevo, journalEntryId: null } : { estatusPago: nuevo },
+    });
+    if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    const updated = await this.prisma.expense.findFirst({
+      where: { id, ...companyWhere(companyId ?? null) },
+      include: { usuario: true, actividad: true, createdBy: true },
+    });
+    this.anotarCambio(id, existing, updated, actorId, companyId);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'Expense',
+          entityId: id,
+          action: pagado ? 'pago_revertido' : 'decision_revertida',
+          previousData: JSON.parse(JSON.stringify(existing)),
+          changes: { motivo: texto, de: existing.estatusPago, a: nuevo, contrapolizaId: reversaId },
+          userId: actorId,
+          companyId: companyId ?? existing.companyId,
+          source: 'correccion',
+        },
+      })
       .catch(() => undefined);
     return updated;
   }

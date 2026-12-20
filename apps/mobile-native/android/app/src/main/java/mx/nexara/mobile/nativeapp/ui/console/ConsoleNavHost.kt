@@ -1016,6 +1016,8 @@ fun ConsoleNavHost(
                             launchSingleTop = true
                         }
                     },
+                    // «Escribe el atajo»: lo que necesita revisión se sigue en «Asignar con IA» con lo mismo escrito.
+                    onAbrirEnAsistente = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
                 )
             }
             nxComposable(ConsoleRoutes.NewActivity, style = NxNavAnimStyle.Modal) { entry ->

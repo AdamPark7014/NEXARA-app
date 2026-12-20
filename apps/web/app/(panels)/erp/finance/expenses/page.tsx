@@ -47,6 +47,7 @@ import ReceiptCapture from "@/components/finance/ReceiptCapture";
 import { FinanceModuleShell } from "@/components/finance/FinanceModuleShell";
 import { Money } from "@/components/ui/DataTable";
 import Modal from "@/components/ui/Modal";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { useUser } from "@/components/UserContext";
 import { toast } from "@/components/Toast";
@@ -58,6 +59,8 @@ import { filterRowsByScope, getErpExpensesSectionConfig } from "@/lib/section-vi
 import {
   EXPENSE_CATEGORIES,
   approveExpense,
+  esDueno,
+  revertirDecision,
   deleteExpense,
   downloadExpensesReportPdf,
   fetchExpensesAnalytics,
@@ -480,6 +483,28 @@ export default function ExpensesPage() {
     }
   };
 
+  const [pedirRegreso, setPedirRegreso] = useState<PedirTextoEstado | null>(null);
+  /** Regresar una decisión (20-12): autorizado o rechazado vuelve a pendiente; pagado, solo el dueño. */
+  const runRegresar = (e: Expense) => {
+    const pagado = e.estado === "Pagado";
+    setActionError(null);
+    setPedirRegreso({
+      titulo: pagado ? "Reabrir el pago" : "Regresar la decisión",
+      etiqueta: "Motivo",
+      descripcion: pagado
+        ? "El gasto vuelve a «Aprobado» y se revierte su póliza de pago con una contrapóliza."
+        : "El gasto vuelve a «Pendiente» para decidirlo otra vez. Queda en la bitácora con tu nombre.",
+      confirmar: pagado ? "Reabrir pago" : "Regresar a pendiente",
+      minimo: 10,
+      peligro: true,
+      fn: async (motivo) => {
+        const updated = await revertirDecision("expenses", token, e.id, motivo);
+        setItems((prev) => prev.map((x) => (x.id === e.id ? mapExpenseRow(updated as Record<string, unknown>) : x)));
+        toast.success(pagado ? "Pago reabierto" : "Decisión regresada");
+      },
+    });
+  };
+
   const runApprove = (e: Expense) => {
     setConfirmState({
       message: `¿Autorizar el gasto "${e.concepto}"?`,
@@ -773,6 +798,11 @@ export default function ExpensesPage() {
             onClick={() => runMarkPagado(e)}
           >
             {rowBusyId === e.id ? "Pagando…" : "Marcar pagado"}
+          </Button>
+        )}
+        {cfg.canApprove && (e.estado === "Aprobado" || e.estado === "Rechazado" || (e.estado === "Pagado" && esDueno(user?.email))) && (
+          <Button size="sm" variant="ghost" aria-label={`Regresar la decisión de ${nombre}`} onClick={() => runRegresar(e)}>
+            {e.estado === "Pagado" ? "Reabrir pago" : "Regresar"}
           </Button>
         )}
         {cfg.canDelete && (
@@ -1455,6 +1485,7 @@ export default function ExpensesPage() {
       </Modal>
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
+      <PedirTexto estado={pedirRegreso} onCerrar={() => setPedirRegreso(null)} />
     </>
   );
 }
