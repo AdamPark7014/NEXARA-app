@@ -21,7 +21,7 @@
   - Pago semanal: chip «Recibo: por firmar/firmado» por persona, «Ver recibo» y «Emitir recibo» (solo `puedeEmitir`, semana pagada y sin recibo vigente); si `registrar-pago` contesta `reciboId` sale «Recibo enviado para firma». Comprobante nuevo (`UI/Common/ComprobanteAdjunto.swift`): tomar foto, elegir de fotos o adjuntar archivo PDF/imagen (tipo real por bytes, HEIC pasa a JPEG, 10 MB) en Pago semanal, Pagos a empleados (campo `files`) y «Marcar pagado» de Gastos (campo `comprobante`, opcional). Viáticos no se tocó.
   - Demo: `Demo/DemoFixtures+Recibos.swift` (uno por firmar, uno firmado, uno de otra persona en la semana pasada, PDF, firma, correos, firmar, emitir, reenviar, anular) y `reciboId` en el `registrar-pago` de la demo.
   - Pruebas: `NexaraAppTests/RecibosNominaTests.swift` (estados, lectura del DTO, conformidad, firma, comprobantes, deep links, avisos, ligas del chat, demo).
-  - Nota: el recibo no trae la empresa; el texto en pantalla usa «NEXARA» y el API firma con nombre comercial o razón social o «NEXARA».
+  - Firma: la hoja enseña el campo `conformidad` del recibo tal cual (el mismo texto del PDF, 52bb76e41); `empresa` y `conformidad` son opcionales y, si el API es anterior, el texto se arma en la app con «NEXARA».
   - Pendiente: ver la CI de iOS en verde, capataz de las pantallas con capturas, publicar (pide OK de Adam).
   - Plataformas: iOS hecho (CI pendiente de confirmar, sin publicar). Web y Android: sus hilos.
 - **20-12 03:30 México / 09:30 UTC (claude-code, laptop, hilo «Nueva cotización en el teléfono»; Adam: «cotizaciones en movil creacion debe estar mucho mejor hecho porfa»). En main, SIN publicar las apps.**
