@@ -117,12 +117,12 @@ final class GastosModelo: ObservableObject {
     }
 
     /// Marca el pago; el servidor levanta el asiento contable y sella el folio.
-    func marcarPagado(_ id: Int) {
+    func marcarPagado(_ id: Int, comprobante: ComprobanteAdjunto? = nil) {
         ejecutar(
             hecho: "Gasto marcado como pagado",
             enCola: "Sin conexión: el pago quedó en la cola y se mandará al recuperar señal",
             fallo: "No se pudo marcar el gasto como pagado"
-        ) { [repo] in try await repo.marcarPagado(id: id) }
+        ) { [repo] in try await repo.marcarPagado(id: id, comprobante: comprobante) }
     }
 
     /// ¿Se ofrecen «Editar» y «Cancelar solicitud»? Solo a quien CREÓ el gasto, y mientras siga «Por aprobar» (tanda 2,

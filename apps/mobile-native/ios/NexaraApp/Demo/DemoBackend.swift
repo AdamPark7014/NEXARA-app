@@ -116,6 +116,8 @@ extension DemoStore {
         if let director = routeInicioDirector(method: method, parts: parts, json: json) { return reply(director.payload, status: director.status) }
         // «Cuando no esté» y «Tus aprobaciones» del Perfil (`DemoFixtures+Delegaciones`): delegar y lo decidido por semana.
         if let delegaciones = routeDelegaciones(method: method, parts: parts, json: json) { return reply(delegaciones.payload, status: delegaciones.status) }
+        // Recibos de nómina firmados (`DemoFixtures+Recibos`): los propios, el PDF, la firma y lo de dirección por semana.
+        if let recibos = routeRecibosNomina(method: method, parts: parts, query: query, json: json) { return recibos }
         switch head {
         case "me":
             return routeMe(method: method, parts: parts, query: query, json: json, now: now)
