@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   coincideBusqueda,
+  contarPrevia,
   decisionUi,
+  filtrarPrevia,
+  filtroPrevioInicial,
+  textoPrevio,
+  type RevisionPendiente,
   minutosEsperando,
   pieRevisadas,
   textoEspera,
@@ -56,5 +61,34 @@ describe("búsqueda", () => {
     expect(coincideBusqueda(item, "IVAN")).toBe(true);
     expect(coincideBusqueda(item, "carolina")).toBe(false);
     expect(coincideBusqueda(item, "  ")).toBe(true);
+  });
+});
+
+describe('revisión previa en la bandeja', () => {
+  const item = (id: number, estado?: 'revisalo' | 'bien') =>
+    ({
+      activityId: id,
+      persona: { id, nombre: `P${id}`, avatarUrl: null, puesto: null },
+      ...(estado ? { prerevision: { estado, motivos: [estado === 'bien' ? 'Están las 4 fotos pedidas.' : 'Falta la foto de salida.'], fuente: 'regla', iaPendiente: true } } : {}),
+    }) as unknown as RevisionPendiente;
+
+  it('sin revisión previa cuenta como «Revísalo» y nunca entra al lote de «Se ven bien»', () => {
+    const l = [item(1, 'bien'), item(2), item(3, 'revisalo'), item(4, 'bien')];
+    expect(contarPrevia(l)).toEqual({ revisalo: 2, bien: 2, todas: 4 });
+    expect(filtrarPrevia(l, 'bien').map((p) => p.activityId)).toEqual([1, 4]);
+    expect(filtrarPrevia(l, 'todas').map((p) => p.activityId)).toEqual([2, 3, 1, 4]);
+  });
+
+  it('entra en «Revísalo primero» si hay algo ahí', () => {
+    expect(filtroPrevioInicial([item(1, 'bien'), item(2, 'revisalo')])).toBe('revisalo');
+    expect(filtroPrevioInicial([item(1, 'bien')])).toBe('bien');
+    expect(filtroPrevioInicial([])).toBe('todas');
+  });
+
+  it('la celda dice el primer motivo y el título todos', () => {
+    const t = textoPrevio(item(1, 'revisalo'));
+    expect(t.titulo).toBe('Revísalo');
+    expect(t.detalle).toBe('Falta la foto de salida.');
+    expect(t.todos).toContain('La IA aún no mira las fotos.');
   });
 });

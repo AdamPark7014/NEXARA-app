@@ -36,7 +36,52 @@ export type RevisionPendiente = {
   jefe?: string | null;
   /** Hasta 4 fotos (entrada, sitio, salida) para revisar el lote. */
   fotos?: string[];
+  /** Revisión previa (20-12-2026): «Revísalo» o «Se ve bien». Sin ella (API vieja) cuenta como «Revísalo». */
+  prerevision?: Prerevision;
 };
+
+/** Lo que la regla (y la IA, si ya miró) dicen de una evidencia antes de que el jefe la abra. La IA solo sugiere. */
+export type Prerevision = {
+  estado: 'revisalo' | 'bien';
+  motivos: string[];
+  fuente: 'regla' | 'regla+ia';
+  /** La IA aún no mira las fotos (pasa cada 10 minutos). */
+  iaPendiente: boolean;
+};
+
+export type FiltroPrevia = 'revisalo' | 'bien' | 'todas';
+
+/** Sin revisión previa se trata como «Revísalo»: nunca se aprueba en lote algo que nadie miró. */
+export function estadoPrevio(p: RevisionPendiente): 'revisalo' | 'bien' {
+  return p.prerevision?.estado === 'bien' ? 'bien' : 'revisalo';
+}
+
+export function contarPrevia(lista: RevisionPendiente[]): Record<FiltroPrevia, number> {
+  const bien = lista.filter((p) => estadoPrevio(p) === 'bien').length;
+  return { revisalo: lista.length - bien, bien, todas: lista.length };
+}
+
+/** El filtro de la bandeja; «Todas» pone primero lo que conviene revisar con calma. */
+export function filtrarPrevia(lista: RevisionPendiente[], filtro: FiltroPrevia): RevisionPendiente[] {
+  if (filtro !== 'todas') return lista.filter((p) => estadoPrevio(p) === filtro);
+  return [...lista.filter((p) => estadoPrevio(p) === 'revisalo'), ...lista.filter((p) => estadoPrevio(p) === 'bien')];
+}
+
+/** Al entrar: «Revísalo primero» si hay algo ahí; si no, «Se ven bien». */
+export function filtroPrevioInicial(lista: RevisionPendiente[]): FiltroPrevia {
+  const n = contarPrevia(lista);
+  if (n.revisalo > 0) return 'revisalo';
+  return n.bien > 0 ? 'bien' : 'todas';
+}
+
+/** La frase corta de la celda; las demás van en el título (al pasar el puntero). */
+export function textoPrevio(p: RevisionPendiente): { titulo: string; detalle: string; todos: string } {
+  const pr = p.prerevision;
+  if (!pr) return { titulo: 'Revísalo', detalle: 'Sin revisión previa', todos: 'Sin revisión previa' };
+  const titulo = pr.estado === 'bien' ? 'Se ve bien' : 'Revísalo';
+  const todos = [...pr.motivos, pr.iaPendiente ? 'La IA aún no mira las fotos.' : 'La IA ya miró las fotos.'].join(' ');
+  return { titulo, detalle: pr.motivos[0] ?? '', todos };
+}
 
 export type RevisionHecha = {
   id: number;

@@ -193,3 +193,27 @@
   justify-content: flex-end;
   gap: var(--ui-s2);
 }
+
+/* Revisión previa (20-12-2026): la pastilla con su primer motivo y la barra «Revísalo primero / Se ven bien». */
+.previa {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  justify-items: start;
+}
+
+.previaMotivo {
+  font-size: var(--ui-fs-caption);
+  line-height: var(--ui-lh-caption);
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.barraPrevia {
+  border-top: 1px solid var(--ui-border);
+}
+
+.previaNota {
+  font-size: var(--ui-fs-caption);
+  color: var(--ui-fg-3);
+}

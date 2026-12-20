@@ -38,6 +38,12 @@ import { cuandoMx } from '@/components/pizarra/equipo-estado';
 import {
   aprobacionesRegresables,
   aprobarLote,
+  contarPrevia,
+  estadoPrevio,
+  filtrarPrevia,
+  filtroPrevioInicial,
+  textoPrevio,
+  type FiltroPrevia,
   regresarARevision,
   coincideBusqueda,
   decisionUi,
@@ -330,6 +336,8 @@ export default function EnEsperaRevisionView({
   const [lote, setLote] = useState<RevisionPendiente[] | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [regresando, setRegresando] = useState<RevisionHecha | null>(null);
+  /** Revisión previa (20-12-2026): null = el filtro que conviene al entrar (`filtroPrevioInicial`). */
+  const [previaElegida, setPreviaElegida] = useState<FiltroPrevia | null>(null);
   const cronometro = useCronometroProceso('revisar', token);
   const ahora = Date.now();
 
@@ -337,7 +345,11 @@ export default function EnEsperaRevisionView({
   /** Lo de otros jefes se puede abrir, pero no te estorba: no te toca a ti. */
   const pendientes = useMemo(() => todas.filter((p) => p.paraTi !== false), [todas]);
   const deOtros = useMemo(() => todas.filter((p) => p.paraTi === false), [todas]);
-  const lista = ver === 'otros' ? deOtros : pendientes;
+  const previa = previaElegida ?? filtroPrevioInicial(pendientes);
+  const conteoPrevia = useMemo(() => contarPrevia(pendientes), [pendientes]);
+  /** Las que la regla y la IA ven bien, para aprobarlas de un toque (con el tope del lote). */
+  const seVenBien = useMemo(() => filtrarPrevia(pendientes, 'bien').slice(0, TOPE_LOTE), [pendientes]);
+  const lista = ver === 'otros' ? deOtros : filtrarPrevia(pendientes, previa);
   const revisadas = useMemo(() => data?.revisadas ?? [], [data]);
   const pendientesVisibles = useMemo(
     () => lista.filter((p) => coincideBusqueda(p, busqueda)),
@@ -352,6 +364,24 @@ export default function EnEsperaRevisionView({
 
   const columnasPendientes: Column<RevisionPendiente>[] = [
     { key: 'actividad', label: 'Actividad', render: (p) => <ActividadCelda item={p} /> },
+    {
+      // Revisión previa: la regla (fotos, salida, hora) y la IA (borrosa o no corresponde). Solo sugiere.
+      key: 'previa',
+      label: 'Revisión previa',
+      width: 260,
+      render: (p) => {
+        const t = textoPrevio(p);
+        const bien = estadoPrevio(p) === 'bien';
+        return (
+          <span className={s.previa} title={t.todos}>
+            <Badge size="sm" tone={bien ? 'success' : 'warning'} dot>
+              {t.titulo}
+            </Badge>
+            {t.detalle ? <span className={s.previaMotivo}>{t.detalle}</span> : null}
+          </span>
+        );
+      },
+    },
     {
       key: 'persona',
       label: 'Quién la envió',
@@ -487,6 +517,36 @@ export default function EnEsperaRevisionView({
     />
   );
 
+  // Segunda barra de «Por revisar»: qué conviene revisar con calma y qué se aprueba de un toque.
+  const barraPrevia =
+    ver === 'pendientes' && pendientes.length > 0 ? (
+      <ModuleToolbar
+        className={s.barraPrevia}
+        chips={
+          <FilterChips ariaLabel="Revisión previa">
+            <FilterChip active={previa === 'revisalo'} count={conteoPrevia.revisalo} dot="warning" onClick={() => setPreviaElegida('revisalo')}>
+              Revísalo primero
+            </FilterChip>
+            <FilterChip active={previa === 'bien'} count={conteoPrevia.bien} dot="success" onClick={() => setPreviaElegida('bien')}>
+              Se ven bien
+            </FilterChip>
+            <FilterChip active={previa === 'todas'} count={conteoPrevia.todas} onClick={() => setPreviaElegida('todas')}>
+              Todas
+            </FilterChip>
+          </FilterChips>
+        }
+        end={
+          token && seVenBien.length > 0 ? (
+            <Button size="sm" variant="primary" onClick={() => setLote(seVenBien)}>
+              {seVenBien.length === 1 ? 'Aprobar la que se ve bien' : `Aprobar las ${seVenBien.length} que se ven bien`}
+            </Button>
+          ) : (
+            <span className={s.previaNota}>La IA sugiere; la decisión y las estrellas siguen siendo tuyas.</span>
+          )
+        }
+      />
+    ) : null;
+
   let contenido: ReactNode;
   if (loading && !data) {
     contenido = (
@@ -567,8 +627,14 @@ export default function EnEsperaRevisionView({
         flush
         className={s.tabla}
         ariaLabel="Evidencias en espera de revisión"
-        emptyTitle={`Nada coincide con «${busqueda.trim()}»`}
-        emptyDescription=""
+        emptyTitle={
+          busqueda.trim()
+            ? `Nada coincide con «${busqueda.trim()}»`
+            : previa === 'bien'
+              ? 'Ninguna se ve lista para aprobar de un toque'
+              : 'Nada que revisar con calma'
+        }
+        emptyDescription={busqueda.trim() ? '' : 'Cambia a «Todas» para ver el resto.'}
       />
     );
   } else {
@@ -697,6 +763,7 @@ export default function EnEsperaRevisionView({
 
       <Card pad={false} className={s.lista}>
         {barra}
+        {barraPrevia}
         {contenido}
         {total > 0 ? (
           <ListFooter>
