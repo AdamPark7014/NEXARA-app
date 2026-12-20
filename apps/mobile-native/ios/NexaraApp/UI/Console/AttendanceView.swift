@@ -10,6 +10,8 @@ enum AsistenciasTab: String, CaseIterable, Identifiable {
     case equipo
     case comidas
     case horarios
+    /// Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
+    case guardias
     case trayectoria
 
     var id: String { rawValue }
@@ -117,7 +119,10 @@ final class AttendanceVM: ObservableObject {
     }
 
     var tabs: [AsistenciasTab] {
-        canSeeTrajectory ? AsistenciasTab.allCases : [.equipo, .comidas, .horarios]
+        var lista: [AsistenciasTab] = [.equipo, .comidas, .horarios]
+        if canManageTeam { lista.append(.guardias) }
+        if canSeeTrajectory { lista.append(.trayectoria) }
+        return lista
     }
 
     /// Quien no ve equipo solo tiene su jornada en esta pestaña: se llama como lo que muestra. Nombres cortos
@@ -127,6 +132,7 @@ final class AttendanceVM: ObservableObject {
         case .equipo: return canManageTeam ? "Equipo" : "Mi jornada"
         case .comidas: return "Comidas"
         case .horarios: return canManageTeam ? "Horarios" : "Mi horario"
+        case .guardias: return "Guardias"
         case .trayectoria: return "Trayectoria"
         }
     }
@@ -553,7 +559,7 @@ struct AttendanceView: View {
             // Las pestañas son la ÚNICA navegación interna y lo único fijo (con la barra): el día, las cifras y los
             // filtros viven dentro de cada pestaña y se desplazan con su lista.
             // Hasta cuatro pestañas: el segmentado nativo bajo el título (Ola 2, 19-12-2026). Con las subrayadas la última
-            // quedaba pegada al borde derecho. Más de cuatro (no pasa hoy) vuelven a las subrayadas, que se desplazan.
+            // quedaba pegada al borde derecho. Más de cuatro (dirección: con Guardias y Trayectoria) vuelven a las subrayadas, que se desplazan.
             if vm.tabs.count <= 4 {
                 NxSegmented(
                     options: vm.tabs.map { vm.title(for: $0) },
@@ -597,7 +603,7 @@ struct AttendanceView: View {
                 }
             case .trayectoria:
                 await vm.loadTrajectory()
-            case .comidas, .horarios:
+            case .comidas, .horarios, .guardias:
                 break
             }
         }
@@ -706,6 +712,8 @@ struct AttendanceView: View {
             )
         case .horarios:
             HorariosView(checa: vm.canRegisterSelf, gestiona: vm.canManageTeam)
+        case .guardias:
+            GuardiasView()
         case .trayectoria:
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {

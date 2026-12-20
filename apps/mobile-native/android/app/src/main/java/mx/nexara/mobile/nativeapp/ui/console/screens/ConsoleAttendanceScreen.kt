@@ -619,6 +619,7 @@ private const val TAB_EQUIPO = "equipo"
 private const val TAB_COMIDAS = "comidas"
 private const val TAB_TRAYECTORIA = "trayectoria"
 private const val TAB_HORARIOS = "horarios"
+private const val TAB_GUARDIAS = "guardias"
 
 /** Las cifras de una hora o de una duración van de ancho fijo: no bailan al cambiar. */
 private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
@@ -650,6 +651,8 @@ fun ConsoleAttendanceScreen(
         add(TAB_EQUIPO to if (!vm.viewMode.canManageTeam) "Mi jornada" else if (conTrayectoria) "Equipo" else "Equipo del día")
         add(TAB_COMIDAS to "Comidas")
         add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Mi horario")
+        // Guardias de fin de semana: quién tiene que venir y si llegó (Adam, 19-12-2026). Solo quien tiene equipo.
+        if (vm.viewMode.canManageTeam) add(TAB_GUARDIAS to "Guardias")
         if (conTrayectoria) add(TAB_TRAYECTORIA to "Trayecto")
     }
     val indice = pestanas.indexOfFirst { it.first == tab }.coerceAtLeast(0)
@@ -687,7 +690,7 @@ fun ConsoleAttendanceScreen(
         // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
         // fuera de la lista: si viviera dentro, al desplazarse se llevaría por delante el calendario abierto.
         // Horarios enseña hoy y lo que sigue: no depende del día elegido.
-        if (tab != TAB_HORARIOS) {
+        if (tab != TAB_HORARIOS && tab != TAB_GUARDIAS) {
             SelectorFecha(
                 fecha = state.fecha,
                 onFecha = vm::setFecha,
@@ -704,6 +707,10 @@ fun ConsoleAttendanceScreen(
             TAB_HORARIOS -> mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosPanel(
                 checa = vm.viewMode.canRegisterSelf,
                 gestiona = vm.viewMode.canManageTeam,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+
+            TAB_GUARDIAS -> mx.nexara.mobile.nativeapp.ui.console.guardias.GuardiasPanel(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
 
