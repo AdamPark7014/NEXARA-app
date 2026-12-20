@@ -1,6 +1,7 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { limpiarDestino } from '../viaticos/destino-gasto.js';
@@ -880,6 +881,116 @@ export class VehiclesService {
     } catch (e) {
       this.logger.warn(`No se pudo liberar la unidad ${record.vehicleId}: ${String((e as Error)?.message ?? e)}`);
     }
+  }
+
+  /**
+   * Deshacer una salida o un regreso mal capturados (Adam, 20-12-2026: que los altos mandos lo arreglen sin pedirlo
+   * por código). Solo quien revisa vehículos (Liz y mandos con `vehicles.review`) o superadmin, con motivo. La captura
+   * completa queda en `audit_logs` (`source='correccion'`) y en el Historial; la persona la vuelve a capturar.
+   * - Regreso: la unidad vuelve a «En uso» y, si quedó libre, otra vez asignada a quien la pidió. Si ya salió con otra
+   *   persona, no se deshace.
+   * - Salida: solo si todavía no hay regreso; la solicitud vuelve a «Pendiente» de entrega.
+   */
+  async deshacerCaptura(
+    id: number,
+    quien: number | ActorVehiculo,
+    body: { momento?: string; motivo?: string },
+    companyId?: number | null,
+  ) {
+    const actor = this.aActor(quien);
+    if (!actor.isSuperAdmin && !actor.puedeRevisar) {
+      throw new ForbiddenException('Solo quien revisa vehículos o dirección puede deshacer una salida o un regreso');
+    }
+    const motivo = String(body?.motivo ?? '').trim();
+    if (motivo.length < 10) throw new BadRequestException('El motivo es obligatorio (al menos 10 caracteres)');
+    const momento = body?.momento === 'salida' ? 'salida' : body?.momento === 'devolucion' ? 'devolucion' : null;
+    if (!momento) throw new BadRequestException('Indica si deshaces la salida o el regreso');
+    const record: any = await this.findOne(id, companyId);
+    const tenantId = companyId ?? record.companyId;
+    const lecturas = objeto(record.lecturasKm);
+    let data: Record<string, unknown>;
+    if (momento === 'devolucion') {
+      if (!record.fotosDevolucion && record.entregaEstatus !== 'Devuelto') {
+        throw new BadRequestException('Esa unidad todavía no tiene regreso registrado');
+      }
+      if (record.vehicleId) {
+        const asset = await this.prisma.vehicleAsset.findFirst({
+          where: { id: record.vehicleId, ...companyWhere(tenantId ?? null) },
+          select: { estatus: true, assignedToId: true },
+        });
+        const otro = asset?.estatus === 'Asignado' && asset.assignedToId != null &&
+          ![record.solicitanteId, record.encargadoId].includes(asset.assignedToId);
+        const enOtroUso = await this.prisma.vehicleControl.count({
+          where: { vehicleId: record.vehicleId, id: { not: id }, entregaEstatus: 'En uso', ...companyWhere(tenantId ?? null) },
+        });
+        if (otro || enOtroUso) {
+          throw new BadRequestException('La unidad ya salió con otra persona: corrige la hora o el kilometraje en lugar de deshacer el regreso');
+        }
+      }
+      delete lecturas.devolucion;
+      data = {
+        fotosDevolucion: Prisma.DbNull,
+        fotoTableroDevolucionUrl: null,
+        videoDevolucionUrl: null,
+        odometroFin: null,
+        kmRecorridos: null,
+        combustibleFinPct: null,
+        costoUso: null,
+        fechaFin: null,
+        entregaEstatus: 'En uso',
+        lecturasKm: Object.keys(lecturas).length ? lecturas : Prisma.DbNull,
+      };
+    } else {
+      if (!record.fotosSalida) throw new BadRequestException('Esa unidad todavía no tiene salida registrada');
+      if (record.fotosDevolucion || record.entregaEstatus === 'Devuelto') {
+        throw new BadRequestException('Primero deshaz el regreso');
+      }
+      delete lecturas.salida;
+      data = {
+        fotosSalida: Prisma.DbNull,
+        fotoTableroSalidaUrl: null,
+        videoSalidaUrl: null,
+        odometroInicio: null,
+        combustibleInicioPct: null,
+        entregaEstatus: 'Pendiente',
+        lecturasKm: Object.keys(lecturas).length ? lecturas : Prisma.DbNull,
+      };
+    }
+    const antes = JSON.parse(JSON.stringify(record));
+    const despues = await this.prisma.$transaction(async (tx) => {
+      await tx.auditLog.create({
+        data: {
+          entityType: 'vehicle_control',
+          entityId: id,
+          action: momento === 'salida' ? 'salida_deshecha' : 'regreso_deshecho',
+          previousData: antes,
+          changes: { motivo, momento },
+          userId: actor.id,
+          companyId: tenantId ?? null,
+          source: 'correccion',
+        },
+      });
+      const actualizado = await tx.vehicleControl.update({ where: { id }, data: data as any });
+      if (momento === 'devolucion' && record.vehicleId && record.solicitanteId) {
+        await tx.vehicleAsset.updateMany({
+          where: { id: record.vehicleId, estatus: 'Disponible' },
+          data: { estatus: 'Asignado', assignedToId: record.solicitanteId, assignedAt: record.fechaInicio ?? new Date() },
+        });
+      }
+      return actualizado;
+    });
+    void this.expediente?.registrar({
+      tipo: 'VehicleControl',
+      registroId: id,
+      companyId: tenantId ?? null,
+      autorId: actor.id,
+      antes,
+      despues: despues as unknown as Record<string, unknown>,
+    });
+    return {
+      message: momento === 'salida' ? 'Salida deshecha: puede volver a capturarla' : 'Regreso deshecho: la unidad sigue en uso',
+      control: despues,
+    };
   }
 
   async startUse(id: number, quien: number | ActorVehiculo, entrada: EntradaCaptura, companyId?: number | null) {

@@ -268,6 +268,19 @@ export class VehiclesController {
     return this.vehiclesService.cancelarPropio(+id, user, companyId, body?.motivo);
   }
 
+  /** Deshacer una salida o un regreso mal capturados: quien revisa vehículos o dirección, con motivo. */
+  @Post(':id/deshacer-captura')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.VEHICLES_REVIEW, PERMISSIONS.CONSOLE_ADMIN] })
+  deshacerCaptura(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: { momento?: string; motivo?: string },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.vehiclesService.deshacerCaptura(+id, actorVehiculo(user), body ?? {}, companyId);
+  }
+
   @Post(':id/start-use')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_REQUEST] })

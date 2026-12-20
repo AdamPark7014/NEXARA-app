@@ -9,7 +9,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { Tag } from "@/components/ui/DataTable";
-import { ButtonLink, Historial, SkeletonRows } from "@/components/base";
+import { ButtonLink, Historial, SkeletonRows, Textarea } from "@/components/base";
 import { Aviso } from "@/components/mesa-contable/piezas";
 import { useUser } from "@/components/UserContext";
 import { sinActividades } from "@/lib/platform-accounts";
@@ -21,6 +21,7 @@ import ResumenVehiculo from "@/components/vehiculos/ResumenVehiculo";
 import { KpiBanda, c, v } from "@/components/vehiculos/piezas";
 import { pesos2 } from "@/lib/costos";
 import { formatApiError } from "@/lib/erp-api";
+import { deshacerCapturaVehiculo } from "@/lib/vehiculos-api";
 import { VEHICULOS_PATH, puedeGestionarInventarioVehiculos } from "@/lib/recursos-core";
 import { googleMapsLink } from "@/lib/static-map";
 import { fechaCorta, getFicha, km, kmPorLitro, type FichaVehiculo } from "@/lib/vehiculos-ficha";
@@ -64,6 +65,23 @@ export default function VehiculoDetallePage() {
   const { user } = useUser();
   const token = user?.token ?? "";
   const puedeEditar = puedeGestionarInventarioVehiculos(user);
+  // Deshacer salida o regreso: quien revisa vehículos o dirección. La API lo vuelve a exigir.
+  const puedeDeshacer = Boolean(
+    (user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin ||
+      user?.permissions?.includes("vehicles.review") ||
+      user?.permissions?.includes("console.admin"),
+  );
+  const [deshaciendo, setDeshaciendo] = useState<{ viaje: AsignacionHistorial; momento: "salida" | "devolucion" } | null>(
+    null,
+  );
+  const [motivo, setMotivo] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [errorDeshacer, setErrorDeshacer] = useState<string | null>(null);
+  const abrirDeshacer = (viaje: AsignacionHistorial, momento: "salida" | "devolucion") => {
+    setMotivo("");
+    setErrorDeshacer(null);
+    setDeshaciendo({ viaje, momento });
+  };
 
   const [datos, setDatos] = useState<DetalleVehiculo | null>(null);
   const [ficha, setFicha] = useState<FichaVehiculo | null>(null);
@@ -97,6 +115,21 @@ export default function VehiculoDetallePage() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  async function guardarDeshacer() {
+    if (!deshaciendo || motivo.trim().length < 10 || guardando) return;
+    setGuardando(true);
+    setErrorDeshacer(null);
+    try {
+      await deshacerCapturaVehiculo(token, deshaciendo.viaje.id, deshaciendo.momento, motivo.trim());
+      setDeshaciendo(null);
+      await cargar();
+    } catch (e) {
+      setErrorDeshacer(formatApiError(e, "No se pudo deshacer"));
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   function cambiarPestana(nueva: Pestana) {
     setPestana(nueva);
@@ -260,7 +293,12 @@ export default function VehiculoDetallePage() {
           {datos && datos.historial.length > 0 && (
             <div style={{ display: "grid", gap: 12 }}>
               {datos.historial.map((viaje) => (
-                <Viaje key={`${viaje.origen}-${viaje.id}`} viaje={viaje} onFoto={setFoto} />
+                <Viaje
+                  key={`${viaje.origen}-${viaje.id}`}
+                  viaje={viaje}
+                  onFoto={setFoto}
+                  onDeshacer={puedeDeshacer && viaje.origen === "solicitud" ? abrirDeshacer : undefined}
+                />
               ))}
             </div>
           )}
@@ -291,6 +329,44 @@ export default function VehiculoDetallePage() {
           />
         </>
       ) : null}
+
+      <Modal
+        open={Boolean(deshaciendo)}
+        onClose={() => !guardando && setDeshaciendo(null)}
+        title={deshaciendo?.momento === "salida" ? "Deshacer la salida" : "Deshacer el regreso"}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeshaciendo(null)} disabled={guardando}>
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void guardarDeshacer()}
+              disabled={motivo.trim().length < 10}
+              loading={guardando}
+            >
+              {deshaciendo?.momento === "salida" ? "Deshacer salida" : "Deshacer regreso"}
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.mini}>
+          {deshaciendo?.momento === "salida"
+            ? "Se quitan las fotos, el kilometraje y el combustible de la salida, y la solicitud vuelve a esperar su entrega. La persona la vuelve a capturar."
+            : "Se quitan las fotos, el kilometraje y el combustible del regreso, y la unidad vuelve a «En uso» con quien la pidió. La persona vuelve a capturar el regreso."}{" "}
+          La captura completa queda en la bitácora con tu nombre y tu motivo.
+        </p>
+        <Textarea
+          aria-label="Motivo"
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          rows={3}
+          maxLength={1000}
+          placeholder="Ej. Capturó el kilometraje de otra unidad."
+        />
+        <p className={styles.mini}>{`${motivo.trim().length}/10 caracteres mínimo`}</p>
+        {errorDeshacer ? <InlineAlert message={errorDeshacer} /> : null}
+      </Modal>
 
       <Modal
         open={Boolean(foto)}
@@ -327,9 +403,12 @@ export default function VehiculoDetallePage() {
 function Viaje({
   viaje,
   onFoto,
+  onDeshacer,
 }: {
   viaje: AsignacionHistorial;
   onFoto: (foto: FotoChecklist) => void;
+  /** Solo para quien revisa vehículos, en solicitudes (no en salidas de inventario). */
+  onDeshacer?: (viaje: AsignacionHistorial, momento: "salida" | "devolucion") => void;
 }) {
   const estado = etiquetaEstatus(viaje.estatus);
   return (
@@ -366,6 +445,20 @@ function Viaje({
       </div>
 
       <AntesYDespues salida={viaje.fotosSalida} devolucion={viaje.fotosDevolucion} onFoto={onFoto} />
+
+      {onDeshacer && (viaje.fotosSalida.length > 0 || viaje.fotosDevolucion.length > 0) ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {viaje.fotosDevolucion.length > 0 ? (
+            <Button size="sm" variant="ghost" onClick={() => onDeshacer(viaje, "devolucion")}>
+              Deshacer regreso
+            </Button>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={() => onDeshacer(viaje, "salida")}>
+              Deshacer salida
+            </Button>
+          )}
+        </div>
+      ) : null}
     </article>
   );
 }

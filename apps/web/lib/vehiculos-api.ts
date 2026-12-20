@@ -423,3 +423,19 @@ export function urlFoto(url: string): string {
   if (/^https?:\/\//i.test(url) || url.startsWith("data:") || url.startsWith("blob:")) return url;
   return `${getApiAssetOrigin()}${url.startsWith("/") ? "" : "/"}${url}`;
 }
+
+/**
+ * Deshacer una salida o un regreso mal capturados (Adam, 20-12-2026). Solo quien revisa vehículos o dirección;
+ * la API lo vuelve a exigir y guarda la captura completa en la bitácora.
+ */
+export function deshacerCapturaVehiculo(
+  token: string,
+  solicitudId: number,
+  momento: "salida" | "devolucion",
+  motivo: string,
+): Promise<{ message: string }> {
+  return erpFetch<{ message: string }>(`vehicles/${solicitudId}/deshacer-captura`, token, {
+    method: "POST",
+    body: JSON.stringify({ momento, motivo }),
+  });
+}
