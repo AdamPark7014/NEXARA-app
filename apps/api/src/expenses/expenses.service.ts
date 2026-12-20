@@ -528,19 +528,34 @@ export class ExpensesService {
     if (no) throw new ForbiddenException(no);
     const actorId = Number(actor.id);
     const pagado = existing.estatusPago === STATUS.PAGADO;
-
-    // La contrapóliza va primero: si el periodo está cerrado, falla aquí y el gasto no cambia.
-    let reversaId: number | null = null;
-    if (pagado && existing.journalEntryId) {
-      const reversa = await this.accounting.reverseJournalEntry(existing.journalEntryId, actorId, companyId ?? existing.companyId);
-      reversaId = reversa.id;
-    }
     const nuevo = pagado ? STATUS.APROBADO : STATUS.PENDIENTE;
+
+    // Primero se reclama el gasto (serializa contra «pagar» y contra un doble toque); luego la contrapóliza.
     const claim = await this.prisma.expense.updateMany({
-      where: { id, estatusPago: existing.estatusPago, ...companyWhere(companyId ?? null) },
-      data: pagado ? { estatusPago: nuevo, journalEntryId: null } : { estatusPago: nuevo },
+      where: { id, estatusPago: existing.estatusPago, deletedAt: null, ...companyWhere(companyId ?? null) },
+      data: pagado
+        ? { estatusPago: nuevo, journalEntryId: null, contabilidadRef: null, comprobantePagoUrl: null }
+        : { estatusPago: nuevo, contabilidadRef: null },
     });
     if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    let reversaId: number | null = null;
+    if (pagado && existing.journalEntryId) {
+      try {
+        reversaId = (await this.accounting.reverseJournalEntry(existing.journalEntryId, actorId, companyId ?? existing.companyId)).id;
+      } catch (error) {
+        // Sin contrapóliza (periodo cerrado…) el gasto vuelve a como estaba: nada a medias.
+        await this.prisma.expense.updateMany({
+          where: { id, estatusPago: nuevo, journalEntryId: null },
+          data: {
+            estatusPago: existing.estatusPago,
+            journalEntryId: existing.journalEntryId,
+            contabilidadRef: existing.contabilidadRef,
+            comprobantePagoUrl: existing.comprobantePagoUrl,
+          },
+        });
+        throw error;
+      }
+    }
     const updated = await this.prisma.expense.findFirst({
       where: { id, ...companyWhere(companyId ?? null) },
       include: { usuario: true, actividad: true, createdBy: true },
@@ -553,13 +568,13 @@ export class ExpensesService {
           entityId: id,
           action: pagado ? 'pago_revertido' : 'decision_revertida',
           previousData: JSON.parse(JSON.stringify(existing)),
-          changes: { motivo: texto, de: existing.estatusPago, a: nuevo, contrapolizaId: reversaId },
+          changes: { motivo: texto, de: existing.estatusPago, a: nuevo, contrapolizaId: reversaId, despues: JSON.parse(JSON.stringify(updated)) },
           userId: actorId,
           companyId: companyId ?? existing.companyId,
           source: 'correccion',
         },
       })
-      .catch(() => undefined);
+      .catch((e) => this.logger.error(`Bitácora de la corrección del gasto ${id} sin guardar: ${String(e)}`));
     return updated;
   }
 
@@ -606,6 +621,12 @@ export class ExpensesService {
       include: { usuario: true, actividad: true, createdBy: true, journalEntry: true },
     });
     if (claim.count === 0) {
+      // La póliza que esta petición acaba de levantar no puede quedar sobre un gasto que no se pagó con ella.
+      if (journalEntryId && journalEntryId !== existing.journalEntryId && actorId) {
+        await this.accounting
+          .reverseJournalEntry(journalEntryId, actorId, companyId ?? existing.companyId)
+          .catch((e) => this.logger.error(`Póliza ${journalEntryId} del gasto ${id} sin revertir: ${String(e)}`));
+      }
       // Pagar dos veces es lo mismo que pagar una: el que llegó segundo recibe el gasto ya pagado, sin repetir nada.
       if (updated?.estatusPago === STATUS.PAGADO) return updated;
       throw new BadRequestException(GASTO_YA_ACTUALIZADO);

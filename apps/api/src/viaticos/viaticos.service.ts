@@ -1269,16 +1269,10 @@ export class ViaticosService implements OnModuleInit {
     if (no) throw new ForbiddenException(no);
     const pagado = viatico.estatus === 'Pagado';
     const actorId = Number(actor.id);
-    if (pagado) {
-      const tickets = await this.prisma.viaticoTicket.count({ where: { viaticoId: id } });
-      if (tickets > 0) {
-        throw new BadRequestException('Este viático ya tiene comprobantes: resuélvelos antes de reabrir el pago.');
-      }
-    }
-    let reversaId: number | null = null;
-    if (pagado && viatico.journalEntryId) {
-      const reversa = await this.accounting.reverseJournalEntry(viatico.journalEntryId, actorId, tenantId);
-      reversaId = reversa.id;
+    // Con comprobantes ya cargados (se pueden subir desde «Aprobado») no se reabre: primero se resuelven los tickets.
+    const tickets = await this.prisma.viaticoTicket.count({ where: { viaticoId: id } });
+    if (tickets > 0 && viatico.estatus !== 'Rechazado') {
+      throw new BadRequestException('Este viático ya tiene comprobantes: resuélvelos antes de regresar la decisión.');
     }
     const trail = appendTrail(viatico.approvalTrail as TrailEntry[] | null, {
       role: 'correccion',
@@ -1289,10 +1283,35 @@ export class ViaticosService implements OnModuleInit {
       note: pagado ? `Pago reabierto: ${texto}` : `Regresado a pendiente: ${texto}`,
     });
     const data = pagado
-      ? { estatus: 'Aprobado', journalEntryId: null, pagadoAt: null, approvalTrail: trail }
-      : { estatus: 'Pendiente', approvalStep: 0, montoAprobado: null, approvalTrail: trail };
-    const claim = await this.prisma['viatico'].updateMany({ where: { id, estatus: viatico.estatus }, data });
+      ? { estatus: 'Aprobado', journalEntryId: null, pagadoAt: null, pagadoPorId: null, comprobantePagoUrl: null, contabilidadRef: null, approvalTrail: trail }
+      : { estatus: 'Pendiente', approvalStep: 0, montoAprobado: null, contabilidadRef: null, approvalTrail: trail };
+    // Primero se reclama el registro (lo que serializa contra «pagar» y contra un doble toque); luego la contrapóliza.
+    const claim = await this.prisma['viatico'].updateMany({
+      where: { id, estatus: viatico.estatus, deletedAt: null, ...companyWhere(tenantId) },
+      data,
+    });
     if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    let reversaId: number | null = null;
+    if (pagado && viatico.journalEntryId) {
+      try {
+        reversaId = (await this.accounting.reverseJournalEntry(viatico.journalEntryId, actorId, tenantId)).id;
+      } catch (error) {
+        // Si la contrapóliza no se pudo (periodo cerrado…), el viático vuelve a como estaba: nada a medias.
+        await this.prisma['viatico'].updateMany({
+          where: { id, estatus: 'Aprobado', journalEntryId: null },
+          data: {
+            estatus: 'Pagado',
+            journalEntryId: viatico.journalEntryId,
+            pagadoAt: viatico.pagadoAt,
+            pagadoPorId: viatico.pagadoPorId,
+            comprobantePagoUrl: viatico.comprobantePagoUrl,
+            contabilidadRef: viatico.contabilidadRef,
+            approvalTrail: viatico.approvalTrail ?? undefined,
+          },
+        });
+        throw error;
+      }
+    }
     const updated = await this.prisma['viatico'].findUnique({
       where: { id },
       include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
@@ -1305,13 +1324,13 @@ export class ViaticosService implements OnModuleInit {
           entityId: id,
           action: pagado ? 'pago_revertido' : 'decision_revertida',
           previousData: JSON.parse(JSON.stringify(viatico)),
-          changes: { motivo: texto, de: viatico.estatus, a: data.estatus, contrapolizaId: reversaId },
+          changes: { motivo: texto, de: viatico.estatus, a: data.estatus, contrapolizaId: reversaId, despues: JSON.parse(JSON.stringify(updated)) },
           userId: actorId,
           companyId: tenantId,
           source: 'correccion',
         },
       })
-      .catch(() => undefined);
+      .catch((e) => this.bitacora.error(`Bitácora de la corrección del viático ${id} sin guardar: ${String(e)}`));
     return updated;
   }
 
@@ -1356,7 +1375,16 @@ export class ViaticosService implements OnModuleInit {
         contabilidadRef: contabilidadRef || `VIAT-${id}-${workDateKey(new Date())}`,
       },
     });
-    if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    if (claim.count === 0) {
+      // Otra petición lo movió (p. ej. alguien regresó la decisión): la póliza que esta acaba de levantar no debe
+      // quedar contabilizada sobre un viático que no se pagó.
+      if (journalEntryId && journalEntryId !== viatico.journalEntryId && actorId) {
+        await this.accounting
+          .reverseJournalEntry(journalEntryId, actorId, companyId ?? viatico.companyId)
+          .catch((e) => this.bitacora.error(`Póliza ${journalEntryId} del viático ${id} sin revertir: ${String(e)}`));
+      }
+      throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    }
     const updated = await this.prisma['viatico'].findUnique({
       where: { id },
       include: { User: { select: { id: true, nombre: true, avatarUrl: true } }, journalEntry: true },
@@ -1398,7 +1426,10 @@ export class ViaticosService implements OnModuleInit {
     if (viatico.origen !== 'SOLICITUD') {
       throw new BadRequestException('Este viático te lo asignaron: pídele a quien lo asignó que lo cambie.');
     }
-    const firmas = Array.isArray(viatico.approvalTrail) ? (viatico.approvalTrail as unknown[]).length : 0;
+    // Una decisión regresada (acción «revert») borra las firmas anteriores: cuenta lo que vino después.
+    const rastro = Array.isArray(viatico.approvalTrail) ? (viatico.approvalTrail as Array<{ action?: string }>) : [];
+    const ultimoRegreso = rastro.map((x) => x?.action).lastIndexOf('revert');
+    const firmas = rastro.slice(ultimoRegreso + 1).length;
     if (
       viatico.estatus !== 'Pendiente' ||
       Number(viatico.approvalStep ?? 0) > 0 ||

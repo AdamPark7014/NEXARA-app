@@ -158,7 +158,7 @@ struct AprobacionDetalleView: View {
 
     private func acciones(_ fila: AprobacionesRules.Pendiente) -> some View {
         let enviando = modelo.decidiendo == fila.aprobacionId
-        let bloqueada = modelo.decidiendo != nil || modelo.aprobandoLote
+        let bloqueada = modelo.ocupado
         // Una acción que todavía no se puede se ve apagada y dice por qué (gasto propio, tope de dirección…).
         let noPuede = AprobacionesRules.motivoNoAprobar(fila, miUsuarioId: miUsuarioId)
         return VStack(alignment: .leading, spacing: NxSpacing.s) {

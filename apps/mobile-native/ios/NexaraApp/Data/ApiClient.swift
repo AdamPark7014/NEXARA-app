@@ -56,16 +56,19 @@ final class ApiClient {
     /// `idempotencyKey` va como `Idempotency-Key`: si el envío se corta sin saber si llegó y la cola lo
     /// reenvía, lleva la misma clave y el servidor no lo crea dos veces. El contrato fijo es el de las
     /// notas del Historial (`POST expediente/:tipo/:id/notas`): contesta la nota ya guardada.
-    func postJSON<T: Encodable>(_ path: String, body: T, idempotencyKey: String? = nil) async throws -> Data {
-        try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey)
+    ///
+    /// `soloEnLinea: true` marca ESTA petición para que no espere nunca en la cola sin conexión, aunque la misma ruta sí
+    /// se encole desde otra pantalla (ver `cabeceraSoloEnLinea`).
+    func postJSON<T: Encodable>(_ path: String, body: T, idempotencyKey: String? = nil, soloEnLinea: Bool = false) async throws -> Data {
+        try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey, soloEnLinea: soloEnLinea)
     }
 
     func putJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
         try await sendJSON(path, method: "PUT", body: body)
     }
 
-    func patchJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
-        try await sendJSON(path, method: "PATCH", body: body)
+    func patchJSON<T: Encodable>(_ path: String, body: T, soloEnLinea: Bool = false) async throws -> Data {
+        try await sendJSON(path, method: "PATCH", body: body, soloEnLinea: soloEnLinea)
     }
 
     func delete(_ path: String) async throws {
@@ -142,11 +145,18 @@ final class ApiClient {
 
     // MARK: Helpers
 
-    private func sendJSON<T: Encodable>(_ path: String, method: String, body: T, idempotencyKey: String? = nil) async throws -> Data {
+    private func sendJSON<T: Encodable>(
+        _ path: String,
+        method: String,
+        body: T,
+        idempotencyKey: String? = nil,
+        soloEnLinea: Bool = false
+    ) async throws -> Data {
         var req = try buildRequest(path, method: method)
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         Self.aplicarClave(idempotencyKey, a: &req)
+        if soloEnLinea { Self.marcarSoloEnLinea(&req) }
         do {
             req.httpBody = try JSONEncoder().encode(body)
         } catch {
@@ -206,6 +216,23 @@ final class ApiClient {
     static func aplicarClave(_ cruda: String?, a req: inout URLRequest) {
         guard let clave = claveDeIdempotencia(cruda) else { return }
         req.setValue(clave, forHTTPHeaderField: cabeceraDeIdempotencia)
+    }
+
+    /// Marca interna de «esta petición solo vale en el momento» (20-12-2026, «Lo que me toca decidir»). Hay rutas que una
+    /// pantalla encola a propósito y otra no: autorizar un gasto (`PATCH expenses/:id/approve`) puede esperar en la cola desde
+    /// «Gastos», pero decidirlo desde la bandeja de Aprobaciones —un jefe mirando una lista que cambia— no. Como la regla por
+    /// ruta (`isOnlineOnly`) no distingue quién pregunta, la pantalla que no quiere cola pone esta cabecera con
+    /// `postJSON/patchJSON(soloEnLinea: true)`. Nunca sale al servidor: `performOnce` la quita antes de enviar.
+    static let cabeceraSoloEnLinea = "X-Nexara-Solo-En-Linea"
+
+    /// Pone la marca de «solo en línea» en la petición.
+    static func marcarSoloEnLinea(_ req: inout URLRequest) {
+        req.setValue("1", forHTTPHeaderField: cabeceraSoloEnLinea)
+    }
+
+    /// ¿Trae la marca de «solo en línea»? Esa petición nunca se encola, sea cual sea su ruta.
+    static func esSoloEnLinea(_ req: URLRequest) -> Bool {
+        req.value(forHTTPHeaderField: cabeceraSoloEnLinea) != nil
     }
 
     /// Rutas que NUNCA van a la cola sin conexión (paridad con `NOT_QUEUEABLE` de
@@ -312,7 +339,10 @@ final class ApiClient {
         }
         if path.hasPrefix("expenses/"), Int(path.dropFirst("expenses/".count)) != nil { return true }
         if path.hasPrefix("viatics/"), Int(path.dropFirst("viatics/".count)) != nil { return true }
-        // Decidir una solicitud y dar de alta una unidad necesitan saber si el servidor los aceptó.
+        // Decidir una solicitud y dar de alta una unidad necesitan saber si el servidor los aceptó. Es también lo que usa
+        // «Lo que me toca decidir» de la bandeja de Aprobaciones (vehículos aquí; herramienta unas líneas abajo). El gasto
+        // (`PATCH expenses/:id/approve`) NO está aquí a propósito: desde «Gastos» sí puede esperar en la cola (hay prueba que
+        // lo cuida, `SolicitudPropiaTests`); la bandeja pide «solo en línea» por petición (`soloEnLinea`).
         if path == "vehicles/inventory" { return true }
         if path.hasPrefix("vehicles/"), path.hasSuffix("/approve") { return true }
         // Pedir préstamo: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.
@@ -354,9 +384,20 @@ final class ApiClient {
 
     /// `true` si esta petición puede esperar en la cola sin conexión.
     private func canQueueOffline(_ req: URLRequest) -> Bool {
-        let method = (req.httpMethod ?? "GET").uppercased()
-        guard Self.mutatingMethods.contains(method) else { return false }
-        return !Self.isNeverQueued(path: relativePath(of: req))
+        Self.puedeEncolarse(
+            method: req.httpMethod ?? "GET",
+            soloEnLinea: Self.esSoloEnLinea(req),
+            path: relativePath(of: req)
+        )
+    }
+
+    /// La regla de `canQueueOffline`, sin la petición (para probarla): solo lo que cambia datos espera en la cola, y no
+    /// lo que `isNeverQueued` excluye por ruta ni lo que la pantalla marcó «solo en línea» (`soloEnLinea`, aunque su ruta
+    /// se encole desde otra pantalla). `path` ya va sin el prefijo del API.
+    static func puedeEncolarse(method: String, soloEnLinea: Bool, path: String) -> Bool {
+        guard mutatingMethods.contains(method.uppercased()) else { return false }
+        if soloEnLinea { return false }
+        return !isNeverQueued(path: path)
     }
 
     /// Rutas cuyo 401 es la respuesta final: renovar la sesión no las arregla.
@@ -500,6 +541,8 @@ final class ApiClient {
         let authTag = String((req.value(forHTTPHeaderField: "Authorization") ?? "anon").prefix(48))
         let online = await NetworkMonitor.shared.isOnline
         let queueable = canQueueOffline(req)
+        // La marca de «solo en línea» es nuestra: ya se usó para decidir lo de la cola y no sale al servidor.
+        req.setValue(nil, forHTTPHeaderField: Self.cabeceraSoloEnLinea)
 
         if !online {
             if method == "GET", let hit = OfflineApiCache.shared.get(url: urlStr, authTag: authTag) {

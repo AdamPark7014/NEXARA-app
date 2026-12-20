@@ -14,7 +14,10 @@ function armar(gasto: Record<string, unknown>) {
   const prisma: any = {
     expense: {
       findFirst: jest.fn(async () => ({ ...fila })),
-      updateMany: jest.fn(async ({ data }: any) => {
+      // Respeta el estado del `where`, como la base: así se prueba el reclamo y la vuelta atrás.
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        if (where?.estatusPago !== undefined && where.estatusPago !== fila.estatusPago) return { count: 0 };
+        if (where?.companyId !== undefined && where.companyId !== fila.companyId) return { count: 0 };
         fila = { ...fila, ...data };
         return { count: 1 };
       }),
@@ -54,7 +57,11 @@ describe('regresar una decisión de gasto', () => {
     await expect(t.svc.revertirDecision(8, conta, MOTIVO, 7)).rejects.toBeInstanceOf(ForbiddenException);
     await t.svc.revertirDecision(8, dueno, MOTIVO, 7);
     expect(t.accounting.reverseJournalEntry).toHaveBeenCalledWith(44, 1, 7);
-    expect(t.fila()).toMatchObject({ estatusPago: 'Aprobado', journalEntryId: null });
+    expect(t.fila()).toMatchObject({ estatusPago: 'Aprobado', journalEntryId: null, contabilidadRef: null, comprobantePagoUrl: null });
+    // Un segundo toque ya no encuentra el gasto «Pagado»: lo regresa a pendiente, sin otra contrapóliza.
+    await t.svc.revertirDecision(8, dueno, MOTIVO, 7);
+    expect(t.fila().estatusPago).toBe('Pendiente');
+    expect(t.accounting.reverseJournalEntry).toHaveBeenCalledTimes(1);
     expect(t.prisma.auditLog.create.mock.calls[0][0].data.changes.contrapolizaId).toBe(555);
   });
 
@@ -63,7 +70,6 @@ describe('regresar una decisión de gasto', () => {
     await expect(t.svc.revertirDecision(8, dueno, 'corto', 7)).rejects.toBeInstanceOf(BadRequestException);
     t.accounting.reverseJournalEntry.mockRejectedValueOnce(new BadRequestException('Periodo cerrado'));
     await expect(t.svc.revertirDecision(8, dueno, MOTIVO, 7)).rejects.toThrow('Periodo cerrado');
-    expect(t.fila().estatusPago).toBe('Pagado');
-    expect(t.prisma.expense.updateMany).not.toHaveBeenCalled();
+    expect(t.fila()).toMatchObject({ estatusPago: 'Pagado', journalEntryId: 44 });
   });
 });

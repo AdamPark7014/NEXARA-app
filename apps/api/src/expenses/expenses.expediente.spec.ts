@@ -66,7 +66,11 @@ function armarBase(
   const systemSetting = { findFirst: jest.fn(async () => (opciones.modo == null ? null : { value: opciones.modo })) };
   const workflowApproval = { findFirst: jest.fn(async () => opciones.aprobacionDelFlujo ?? null) };
   const prisma: any = { expense, auditLog, systemSetting, workflowApproval };
-  const contabilidad = { postOperationalDisbursement: jest.fn().mockResolvedValue({ id: 9, entryNumber: 'POL-0009' }) };
+  // reverseJournalEntry: la póliza de un pago que perdió la carrera se revierte (20-12-2026).
+  const contabilidad = {
+    postOperationalDisbursement: jest.fn().mockResolvedValue({ id: 9, entryNumber: 'POL-0009' }),
+    reverseJournalEntry: jest.fn().mockResolvedValue({ id: 10 }),
+  };
   const bitacora = { log: jest.fn().mockResolvedValue(undefined) };
   const eventos = { publishEntityLifecycle: jest.fn(), requestAutoApproval: jest.fn() };
   const expediente = new ExpedienteService(prisma as never);

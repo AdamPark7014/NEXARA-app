@@ -1,0 +1,268 @@
+import SwiftUI
+
+// «Lo que me toca decidir» dentro de la bandeja de Aprobaciones (Adam, 20-12-2026: «que los mandos altos decidan todo sin
+// vueltas, en web y teléfono»). Gastos por autorizar, préstamos de vehículo, herramienta por aprobar y cotizaciones por
+// revisar: cada elemento trae su título, «persona · $monto · detalle» y, si se puede decidir aquí, un botón principal
+// («Autorizar» en gastos, «Aprobar» en vehículos y herramienta) y «Rechazar», que pide el motivo en una hoja. Las
+// cotizaciones solo llevan «Revisar» (abre la cotización). Lo que no se puede aprobar enseña por qué (`motivoNo`).
+//
+// Todo lo que se decide, qué botones salen y qué ruta lleva cada decisión vive en `DecisionesRules`; este archivo solo lo
+// dibuja. Las decisiones son SOLO EN LÍNEA (`AprobacionesRepository.decidirElemento`). Escrito sin Mac; la compilación y
+// las pruebas (`DecisionesTests`) las corre el trabajo «iOS · pruebas unitarias» del CI.
+
+/// Un rechazo que espera su motivo: el elemento y el grupo al que pertenece.
+private struct RechazoPendiente: Identifiable {
+    let grupo: GrupoDecision
+    let elemento: ElementoDecision
+
+    var id: String { DecisionesRules.llave(grupo.clave, elemento.id) }
+}
+
+/// Los grupos de «Lo que me toca decidir», uno debajo de otro, cada uno como lista agrupada con su resumen.
+struct SeccionDecisiones: View {
+    let grupos: [GrupoDecision]
+    /// Hay algo en camino (una decisión, un lote o la recarga que sigue): ningún botón de decidir responde.
+    let ocupado: Bool
+    /// La llave (`DecisionesRules.llave`) de la decisión que va en camino: su botón enseña el indicador.
+    let decidiendo: String?
+    /// Decide un elemento. Devuelve `nil` si salió bien o el mensaje del servidor si no.
+    let onDecidir: @MainActor (GrupoDecision, ElementoDecision, Bool, String?) async -> String?
+    /// Un fallo de «Autorizar»/«Aprobar» (el de «Rechazar» se enseña dentro de su hoja).
+    let onFallo: (String) -> Void
+
+    @State private var rechazando: RechazoPendiente?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap - NxSpacing.listGap) {
+            ForEach(grupos) { grupo in
+                GrupoDeDecisiones(
+                    grupo: grupo,
+                    ocupado: ocupado,
+                    decidiendo: decidiendo,
+                    onAprobar: { elemento in aprobar(grupo, elemento) },
+                    onRechazar: { elemento in rechazando = RechazoPendiente(grupo: grupo, elemento: elemento) }
+                )
+            }
+        }
+        .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
+        .sheet(item: $rechazando) { pendiente in
+            HojaDeRechazoDecision(
+                grupo: pendiente.grupo,
+                elemento: pendiente.elemento,
+                onCancelar: { rechazando = nil },
+                onRechazar: { motivo in
+                    let falla = await onDecidir(pendiente.grupo, pendiente.elemento, false, motivo)
+                    if falla == nil { rechazando = nil }
+                    return falla
+                }
+            )
+        }
+    }
+
+    /// Un toque y listo: sin diálogo de confirmación (el botón dice lo que hace y el servidor vuelve a validar).
+    private func aprobar(_ grupo: GrupoDecision, _ elemento: ElementoDecision) {
+        guard !ocupado else { return }
+        Task { @MainActor in
+            if let falla = await onDecidir(grupo, elemento, true, nil) {
+                onFallo(falla)
+            } else {
+                NxHaptics.exito()
+            }
+        }
+    }
+}
+
+// MARK: - Un grupo
+
+private struct GrupoDeDecisiones: View {
+    let grupo: GrupoDecision
+    let ocupado: Bool
+    let decidiendo: String?
+    let onAprobar: (ElementoDecision) -> Void
+    let onRechazar: (ElementoDecision) -> Void
+
+    var body: some View {
+        NxAgrupada(titulo: grupo.titulo, subtitulo: DecisionesRules.resumenGrupo(grupo)) {
+            ForEach(Array(grupo.elementos.enumerated()), id: \.element.id) { indice, elemento in
+                if indice > 0 { NxAgrupadaDivisor() }
+                FilaDeDecision(
+                    clave: grupo.clave,
+                    elemento: elemento,
+                    ocupado: ocupado,
+                    enCamino: decidiendo == DecisionesRules.llave(grupo.clave, elemento.id),
+                    onAprobar: { onAprobar(elemento) },
+                    onRechazar: { onRechazar(elemento) }
+                )
+            }
+            if let mas = DecisionesRules.textoMasSinVer(DecisionesRules.masSinVer(grupo)) {
+                NxAgrupadaDivisor()
+                Text(mas)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+// MARK: - Un elemento
+
+private struct FilaDeDecision: View {
+    let clave: ClaveDecision
+    let elemento: ElementoDecision
+    let ocupado: Bool
+    let enCamino: Bool
+    let onAprobar: () -> Void
+    let onRechazar: () -> Void
+
+    var body: some View {
+        let botones = DecisionesRules.botones(clave: clave, elemento: elemento)
+        let secundario = DecisionesRules.lineaSecundaria(elemento)
+
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(DecisionesRules.tituloElemento(elemento))
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !secundario.isEmpty {
+                    Text(secundario)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let motivoNo = botones.motivoNo {
+                    Text(motivoNo)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(DecisionesRules.etiquetaVoz(elemento))
+
+            if botones.hayAccion { acciones(botones) }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func acciones(_ botones: DecisionesRules.Botones) -> some View {
+        if botones.revisar {
+            NavigationLink {
+                CotizacionDetalleView(cotizacionId: elemento.id, onCambio: {})
+                    .nxBrandNavBar(title: "Cotización")
+            } label: {
+                Text(DecisionesRules.textoRevisar)
+                    .font(NxType.labelLarge)
+                    .foregroundStyle(NxColors.brandText)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: NxMetrics.primaryButtonHeight)
+                    .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Abre la cotización para revisarla")
+        } else {
+            HStack(spacing: NxSpacing.s) {
+                if botones.rechazar {
+                    NxSecondaryButton(
+                        DecisionesRules.textoRechazar,
+                        enabled: !ocupado,
+                        fullWidth: true,
+                        tint: NxColors.dangerText,
+                        action: onRechazar
+                    )
+                }
+                if let principal = botones.principal {
+                    NxPrimaryButton(principal, loading: enCamino, enabled: !ocupado || enCamino, fullWidth: true, action: onAprobar)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Hoja del motivo de un rechazo
+
+/// Pide el motivo (mínimo `DecisionesRules.motivoMinimo` letras) y rechaza. Se queda abierta mientras se manda —con el
+/// indicador en «Rechazar» y sin poder cerrarla— y, si el servidor contesta con un error, lo enseña adentro y conserva
+/// lo escrito para reintentar. Un doble toque no manda dos veces.
+private struct HojaDeRechazoDecision: View {
+    let grupo: GrupoDecision
+    let elemento: ElementoDecision
+    let onCancelar: () -> Void
+    /// Devuelve `nil` si salió bien (quien llama cierra la hoja) o el mensaje del servidor.
+    let onRechazar: @MainActor (String) async -> String?
+
+    @State private var motivo = ""
+    @State private var enviando = false
+    @State private var error: String?
+
+    private var valido: Bool { DecisionesRules.motivoValido(motivo) }
+
+    var body: some View {
+        NxSheet(
+            title: DecisionesRules.tituloHojaRechazo(grupo.clave),
+            actionLabel: DecisionesRules.textoRechazar,
+            actionEnabled: valido && !enviando,
+            actionLoading: enviando,
+            disabledReason: DecisionesRules.faltaMotivo(motivo),
+            dismissDisabled: enviando,
+            swipeDisabled: enviando,
+            onCancel: { if !enviando { onCancelar() } },
+            onAction: { enviar() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                NxFormGroup(footer: DecisionesRules.avisoDelMotivo(persona: elemento.persona)) {
+                    NxFormRow(
+                        DecisionesRules.tituloElemento(elemento),
+                        detalle: Self.detalle(elemento)
+                    )
+                }
+                CampoDelineado(
+                    etiqueta: "Motivo",
+                    texto: $motivo,
+                    ayuda: "Por ejemplo: falta el comprobante.",
+                    multilinea: true,
+                    minLineas: 3,
+                    habilitado: !enviando,
+                    fondo: NxColors.surface,
+                    maxLargo: 500
+                )
+                CoreMotivoCounter(count: DecisionesRules.motivoLimpio(motivo).count, minimo: DecisionesRules.motivoMinimo)
+                    .padding(.horizontal, NxSpacing.screenH)
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .accessibilityIdentifier("decision-rechazo-error")
+                }
+            }
+        }
+    }
+
+    /// «persona · $monto · detalle» sin repetir el título; `nil` si no hay nada que enseñar.
+    private static func detalle(_ elemento: ElementoDecision) -> String? {
+        let linea = DecisionesRules.lineaSecundaria(elemento)
+        return linea.isEmpty ? nil : linea
+    }
+
+    private func enviar() {
+        guard !enviando, valido else { return }
+        enviando = true
+        error = nil
+        let escrito = DecisionesRules.motivoLimpio(motivo)
+        Task { @MainActor in
+            let falla = await onRechazar(escrito)
+            enviando = false
+            if let falla { error = falla }
+        }
+    }
+}

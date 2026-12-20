@@ -546,6 +546,9 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/hr/expediente/documentos', methods: ['POST'], scope: 'write' },
   { path: '/api/hr/expediente/solicitudes/*/decidir', methods: ['POST'], scope: 'approve' },
   { path: '/api/hr/solicitudes-aprobacion/mis-pendientes', methods: ['GET'], scope: 'read' },
+  // Regresar un permiso ya decidido: el servicio exige RH, dirección o quien lo decidió en 24 h.
+  { path: '/api/hr/solicitudes-aprobacion/*/regresar', methods: ['POST'], scope: 'approve' },
+  { path: '/api/hr/leaves/*/regresar', methods: ['POST'], scope: 'approve' },
   // Todos preguntan si les toca «Asignar con IA»; a quien no, le responde que no está disponible.
   { path: '/api/ai/asistente/estado', methods: ['GET'], scope: 'read' },
   { path: '/api/notifications/**', scope: 'write' },

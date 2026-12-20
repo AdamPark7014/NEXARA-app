@@ -99,6 +99,18 @@ export class HrController {
     return this.svc.rejectLeave(id, user.id, rejectionReason, companyId);
   }
 
+  /** Regresar a pendiente un permiso ya decidido: RH, dirección o quien lo decidió en 24 h (lo revisa el servicio). */
+  @Post('leaves/:id/regresar')
+  @RBAC({ anyPermissions: [PERMISSIONS.HR_APPROVE_LEAVE, PERMISSIONS.HR_MANAGE] })
+  regresarLeave(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('motivo') motivo: string,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.svc.regresarLeave(id, user.id, motivo ?? '', companyId);
+  }
+
   @Patch('leaves/:id/cancel')
   @RBAC({ anyPermissions: [PERMISSIONS.HR_VIEW, PERMISSIONS.PEOPLE_VIEW] })
   cancelLeave(

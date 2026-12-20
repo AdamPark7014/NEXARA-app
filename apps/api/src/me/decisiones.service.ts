@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { motivoParaNoAutorizar } from '../expenses/autorizacion-gasto.js';
 import { canManageTools } from '../tool-requests/tools-access.js';
+import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
+import { buildApprovalChain, canActOnStep } from '../common/rbac/hierarchical-approval.js';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 
 /**
  * «Lo que me toca decidir» (plan a 10, 20-12-2026): gastos, préstamos de vehículo, herramientas y cotizaciones que
@@ -61,19 +64,36 @@ export function puedeDecidir(actor: any) {
 
 @Injectable()
 export class DecisionesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Quién firma cada paso (igual que la ruta que decide). Sin él, la cadena de fábrica. */
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
+  ) {}
+
+  /** El mismo criterio de `VehiclesService.approveOrReject`: solo lo que esta persona firma en el paso actual. */
+  private async vehiculoEsMio(v: any, actor: any, companyId: number): Promise<boolean> {
+    if (actor?.isSuperAdmin) return true;
+    const rol = actor?.roleKey ?? actor?.role?.orgRoleKey ?? null;
+    const chain = this.reglasAprobacion
+      ? (await this.reglasAprobacion.cadena('vehicles', 0, companyId, v.fechaSolicitud ?? null)).chain
+      : buildApprovalChain('vehicles', 0);
+    const step = v.approvalStep ?? 0;
+    return canActOnStep(rol, step, chain) || (rol === 'ceo' && step < chain.length);
+  }
 
   async misDecisiones(actor: any, companyId: number | null): Promise<{ grupos: GrupoDecision[]; total: number }> {
     const yo = Number(actor?.id) || 0;
     const puede = puedeDecidir(actor);
-    const empresa = companyId ? { companyId } : {};
+    // Siempre dentro de la empresa de la sesión (sin empresa no hay bandeja: nunca «todas»).
+    const tenantId = requireCompanyId(companyId);
+    const empresa = companyWhere(tenantId);
     const db = this.prisma as any;
     const usuario = { select: { nombre: true, apellidoPaterno: true } };
 
     const [gastos, vehiculos, herramientas, cotizaciones] = await Promise.all([
       puede.gastos
         ? db.expense.findMany({
-            where: { ...empresa, deletedAt: null, isAdministrative: true, estatusPago: 'Pendiente', NOT: { usuarioId: yo } },
+            where: { ...empresa, deletedAt: null, isAdministrative: true, estatusPago: 'Pendiente', NOT: [{ usuarioId: yo }, { createdById: yo }] },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
             select: { id: true, concepto: true, categoria: true, montoSolicitado: true, fechaSolicitud: true, usuarioId: true, createdById: true, usuario },
@@ -84,7 +104,7 @@ export class DecisionesService {
             where: { ...empresa, estatusAprobacion: 'Pendiente', NOT: { solicitanteId: yo } },
             orderBy: { fechaSolicitud: 'asc' },
             take: 200,
-            select: { id: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, solicitante: usuario },
+            select: { id: true, nombreVehiculo: true, placasVehiculo: true, motivoUso: true, fechaSolicitud: true, fechaInicioSolicitada: true, approvalStep: true, solicitante: usuario },
           })
         : [],
       puede.herramientas
@@ -110,7 +130,10 @@ export class DecisionesService {
         : [],
     ]);
 
-    return armarDecisiones({ actor, gastos, vehiculos, herramientas, cotizaciones });
+    const vehiculosMios: any[] = [];
+    for (const v of vehiculos) if (await this.vehiculoEsMio(v, actor, tenantId)) vehiculosMios.push(v);
+
+    return armarDecisiones({ actor, gastos, vehiculos: vehiculosMios, herramientas, cotizaciones });
   }
 }
 
