@@ -1,4 +1,5 @@
-Nuevo diseño más limpio en toda la app y modo escritorio en tabletas, con el asistente a un toque.
-Cada actividad y cada traslado dice de qué proyecto, cliente o tema de oficina es, y si es de campo o administrativa.
-Traslados con mapa, ruta, pasaje y aviso de desvío; nuevo módulo de Ventas.
-Asistencia y comidas acordes a cada rol.
+Pestaña Guardias en Asistencia: quién tiene guardia el fin de semana y quién llegó.
+Diseño más claro en el teléfono: barra inferior nativa, color por módulo y listas más compactas.
+Cotiza escribiendo o dictando lo que pide el cliente, y edita cada partida.
+Al asignar: sucursal en trabajos de campo y cotización ligada.
+Autorizar viáticos y gastos según quién decide, y aviso «Va tarde» en tickets.
