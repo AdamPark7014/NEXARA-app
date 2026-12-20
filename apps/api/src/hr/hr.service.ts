@@ -143,6 +143,16 @@ export class HrService {
     return this.getLeave(id, tenantId);
   }
 
+  /** Regresar a pendiente un permiso ya decidido (reglas en `SolicitudAprobacionService.regresar`). */
+  async regresarLeave(id: number, actorId: number, motivo: string, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    if (!this.aprobaciones) throw new BadRequestException('El servicio de aprobaciones no está disponible.');
+    const solicitud = await this.prisma.solicitudAprobacionRh.findFirst({ where: { companyId: tenantId, leaveRequestId: id } });
+    if (!solicitud) throw new BadRequestException('Este permiso se decidió antes del flujo actual: no se puede regresar desde aquí.');
+    await this.aprobaciones.regresar(solicitud.id, tenantId, actorId, motivo);
+    return this.getLeave(id, tenantId);
+  }
+
   /** Incorpora permisos previos al patrón sin dejar una ruta alternativa de aprobación. */
   private async solicitudParaPermiso(id: number, companyId: number) {
     const existente = await this.prisma.solicitudAprobacionRh.findFirst({ where: { companyId, leaveRequestId: id } });

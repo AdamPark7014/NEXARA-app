@@ -13,7 +13,10 @@ function armar(v: Record<string, unknown>, tickets = 0) {
     viatico: {
       findFirst: jest.fn(async () => ({ ...fila })),
       findUnique: jest.fn(async () => ({ ...fila })),
-      updateMany: jest.fn(async ({ data }: any) => {
+      // Respeta el estado del `where`, como la base: así se prueba el reclamo y la vuelta atrás.
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        if (where?.estatus !== undefined && where.estatus !== fila.estatus) return { count: 0 };
+        if (where?.companyId !== undefined && where.companyId !== fila.companyId) return { count: 0 };
         fila = { ...fila, ...data };
         return { count: 1 };
       }),
@@ -45,6 +48,15 @@ describe('regresar una decisión de viático', () => {
     const c = armar({ estatus: 'Pagado', journalEntryId: 30 }, 2);
     await expect(c.svc.revertirDecision(5, dueno, MOTIVO, 7)).rejects.toThrow(/comprobantes/);
     expect(c.accounting.reverseJournalEntry).not.toHaveBeenCalled();
+  });
+
+  it('si la contrapóliza falla, el viático queda pagado como estaba; con tickets no se regresa ni autorizado', async () => {
+    const t = armar({ estatus: 'Pagado', journalEntryId: 30, pagadoPorId: 4, comprobantePagoUrl: '/x.pdf' });
+    t.accounting.reverseJournalEntry.mockRejectedValueOnce(new BadRequestException('Periodo cerrado'));
+    await expect(t.svc.revertirDecision(5, dueno, MOTIVO, 7)).rejects.toThrow('Periodo cerrado');
+    expect(t.fila()).toMatchObject({ estatus: 'Pagado', journalEntryId: 30, pagadoPorId: 4, comprobantePagoUrl: '/x.pdf' });
+    const a = armar({ estatus: 'Aprobado' }, 1);
+    await expect(a.svc.revertirDecision(5, gestora, MOTIVO, 7)).rejects.toThrow(/comprobantes/);
   });
 
   it('nadie regresa lo suyo ni sin motivo', async () => {

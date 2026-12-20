@@ -52,6 +52,21 @@ describe('«Lo que me toca decidir»', () => {
     expect(r.grupos[0].elementos[0]).toMatchObject({ titulo: 'NEX-1 · Acme', detalle: 'CCTV', monto: 1200.5, aprobable: false, href: '/erp/cotizaciones/8' });
   });
 
+  it('préstamos de vehículo: solo los del paso que la persona firma; sin empresa no hay bandeja', async () => {
+    const prisma: any = {
+      expense: { findMany: jest.fn() },
+      vehicleControl: { findMany: jest.fn().mockResolvedValue([{ id: 1, approvalStep: 0 }, { id: 2, approvalStep: 1 }]) },
+      toolRequest: { findMany: jest.fn() },
+      cotizacion: { findMany: jest.fn() },
+    };
+    const reglas: any = { cadena: jest.fn(async () => ({ chain: [{ role: 'coord_admin' }, { role: 'ceo' }] })) };
+    const svc = new DecisionesService(prisma, reglas);
+    const liz = { id: 3, roleKey: 'coord_admin', permissions: ['vehicles.review'] };
+    const r = await svc.misDecisiones(liz, 1);
+    expect(r.grupos[0].elementos.map((e) => e.id)).toEqual([1]);
+    await expect(svc.misDecisiones(liz, null)).rejects.toThrow();
+  });
+
   it('no consulta lo que la persona no puede decidir y nunca trae lo suyo', async () => {
     const prisma: any = {
       expense: { findMany: jest.fn().mockResolvedValue([]) },
@@ -65,6 +80,6 @@ describe('«Lo que me toca decidir»', () => {
     expect(prisma.toolRequest.findMany).not.toHaveBeenCalled();
     expect(prisma.cotizacion.findMany).not.toHaveBeenCalled();
     const where = prisma.expense.findMany.mock.calls[0][0].where;
-    expect(where).toMatchObject({ companyId: 1, estatusPago: 'Pendiente', NOT: { usuarioId: 7 } });
+    expect(where).toMatchObject({ companyId: 1, estatusPago: 'Pendiente', NOT: [{ usuarioId: 7 }, { createdById: 7 }] });
   });
 });
