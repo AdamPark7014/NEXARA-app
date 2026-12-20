@@ -4,6 +4,7 @@ import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -61,6 +62,21 @@ data class ClientPermissionsDto(
     val puedeEditar: Boolean = false,
     val puedeDesactivar: Boolean = false,
     val puedeEliminar: Boolean = false,
+    /**
+     * Corregir teléfono, correo y dirección fiscal (tanda 2 de «funciones que faltan»). Es true para quien edita el padrón y también para
+     * el vendedor, que solo corrige el contacto de los clientes de su cartera; `puedeEditar` sigue en false para él.
+     */
+    val puedeEditarContacto: Boolean = false,
+)
+
+/**
+ * `PATCH ventas/clientes/:id` con SOLO el contacto. Cada campo va únicamente si cambió (Moshi omite los nulos); para vaciar uno se manda
+ * `""`. El servidor al vendedor le rechaza cualquier otro campo que cambie de verdad, así que aquí nunca viajan.
+ */
+data class UpdateClientContactBody(
+    val billingPhone: String? = null,
+    val billingEmail: String? = null,
+    val fiscalAddress: String? = null,
 )
 
 data class CreateClientBody(
@@ -132,6 +148,13 @@ interface ClientsApi {
 
     @POST("ventas/clientes")
     suspend fun createClient(@Body body: CreateClientBody): ClientDto
+
+    /**
+     * Corrige teléfono, correo y dirección fiscal. 403 si el cliente es de otra cartera
+     * (`CLIENT_CONTACT_OWNER_ONLY`) o si se cambia algo más; 400 si no trae ningún campo. Solo en línea.
+     */
+    @PATCH("ventas/clientes/{id}")
+    suspend fun updateContact(@Path("id") id: Long, @Body body: UpdateClientContactBody): ClientDto
 
     /** Deja el cliente «Inactivo». Solo Christian; los demás reciben 403 con mensaje. */
     @POST("ventas/clientes/{id}/desactivar")

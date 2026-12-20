@@ -15,6 +15,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 
 /**
  * Un viático por dentro: importes, reparto, comprobación y —si me toca— la
@@ -67,6 +68,16 @@ data class ViaticoDetalleUiState(
         get() {
             val v = viatico ?: return false
             return (v.estaAprobado() || v.estaPagado()) && esMio
+        }
+
+    /**
+     * Lo pedí yo y nadie lo ha revisado: se puede corregir o retirar (tanda 2 de «funciones que faltan»). Regla en
+     * [ViaticoPropioRules], espejo de la del servidor; si aun así dice que no, se enseña su motivo.
+     */
+    val puedeCancelarOEditar: Boolean
+        get() {
+            val v = viatico ?: return false
+            return ViaticoPropioRules.puedeCancelarOEditar(v, miUsuarioId)
         }
 
     /** Nadie autoriza lo suyo: la cadena de aprobación del servidor tampoco lo permite. */
@@ -184,6 +195,39 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /**
+     * Retira mi solicitud. Solo en línea. Sale del detalle al terminar (ya no existe para el servidor: recargarlo daría 404), así que
+     * no se vuelve a pedir; [onListo] cierra la hoja y la pantalla regresa a la lista.
+     */
+    fun cancelar(motivo: String?, onListo: () -> Unit) {
+        ejecutar(
+            accion = {
+                repo.cancelar(viaticoId, SolicitudPropiaRules.motivoLimpio(motivo))
+                false
+            },
+            exito = { SolicitudPropiaRules.avisoCancelado(SolicitudPropiaRules.Tipo.VIATICO) },
+            fallback = "No se pudo cancelar el viático",
+            onListo = onListo,
+            recargar = false,
+            errorDe = { SolicitudPropiaRules.mensajeDeError(it, SolicitudPropiaRules.Accion.CANCELAR, SolicitudPropiaRules.Tipo.VIATICO) },
+        )
+    }
+
+    /** Corrige lo que cambió (categoría, motivo, monto). Solo en línea; con reparto y monto nuevo, el reparto se quita en el mismo guardado. */
+    fun editar(cambios: ViaticoCambios, onListo: () -> Unit) {
+        if (cambios.vacio) return
+        ejecutar(
+            accion = {
+                repo.editar(viaticoId, cambios)
+                false
+            },
+            exito = { SolicitudPropiaRules.avisoCorregido(SolicitudPropiaRules.Tipo.VIATICO) },
+            fallback = "No se pudo corregir el viático",
+            onListo = onListo,
+            errorDe = { SolicitudPropiaRules.mensajeDeError(it, SolicitudPropiaRules.Accion.CORREGIR, SolicitudPropiaRules.Tipo.VIATICO) },
+        )
+    }
+
     fun aprobar(centavosAprobados: Long?, nota: String?, onListo: () -> Unit) {
         ejecutar(
             accion = {
@@ -232,6 +276,10 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         exito: (encolado: Boolean) -> String,
         fallback: String,
         onListo: () -> Unit,
+        /** `false` cuando la acción deja al viático fuera de la vista (cancelado): volver a leerlo daría 404. */
+        recargar: Boolean = true,
+        /** El texto del error si la acción tiene el suyo; sin él, el del servidor con [fallback]. */
+        errorDe: ((Throwable) -> String)? = null,
     ) {
         if (_state.value.enviando || viaticoId <= 0L) return
         _state.update { it.copy(enviando = true, accionError = null) }
@@ -240,9 +288,9 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
                 val encolado = withContext(Dispatchers.IO) { accion() }
                 _state.update { it.copy(enviando = false, mensaje = exito(encolado)) }
                 onListo()
-                cargar(viaticoId, refresh = true)
+                if (recargar) cargar(viaticoId, refresh = true)
             } catch (e: Throwable) {
-                _state.update { it.copy(enviando = false, accionError = e.toUserMessage(fallback)) }
+                _state.update { it.copy(enviando = false, accionError = errorDe?.invoke(e) ?: e.toUserMessage(fallback)) }
             }
         }
     }

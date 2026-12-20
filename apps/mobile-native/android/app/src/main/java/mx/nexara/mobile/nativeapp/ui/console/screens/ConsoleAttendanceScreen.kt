@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
+import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.app.Application
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
@@ -160,6 +161,8 @@ data class AttendancePersona(
     val correcciones: List<AttendanceCorreccionDto> = emptyList(),
     /** Sin checada pero con actividad en curso (pizarra). */
     val trabajandoSinEntrada: Boolean = false,
+    /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene o no se puede ver. */
+    val telefono: String? = null,
 )
 
 data class AttendanceUiState(
@@ -263,6 +266,7 @@ internal fun mapPersonas(
                 ?: raw.email?.takeIf { it.isNotBlank() }
                 ?: "Usuario #${raw.userId}",
             avatarUrl = raw.avatarUrl?.trim()?.takeIf { it.isNotEmpty() },
+            telefono = raw.telefono?.trim()?.takeIf { it.isNotEmpty() },
             subtitulo = listOfNotNull(
                 raw.roleName?.takeIf { it.isNotBlank() },
                 raw.department?.takeIf { it.isNotBlank() },
@@ -1500,6 +1504,8 @@ internal fun PersonaRow(
                     nombre = persona.nombre,
                     borrador = ContactoRules.borradorSinEntrada(persona.nombre),
                 )
+                // Y llamarle, si hay teléfono: quien no checó a veces no contesta el mensaje.
+                NxLlamarIcono(personaId = persona.userId, yoId = yoId, telefono = persona.telefono, nombre = persona.nombre)
             }
             Icon(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -1518,7 +1524,7 @@ internal fun PersonaRow(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
                 if (!sinEntradaHoy) {
-                    NxPersonaAcciones(personaId = persona.userId, yoId = yoId, nombre = persona.nombre)
+                    NxPersonaAcciones(personaId = persona.userId, yoId = yoId, nombre = persona.nombre, telefono = persona.telefono)
                 }
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {

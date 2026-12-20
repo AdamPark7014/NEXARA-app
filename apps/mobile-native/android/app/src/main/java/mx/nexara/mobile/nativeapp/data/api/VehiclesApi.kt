@@ -367,6 +367,13 @@ interface VehiclesApi {
     @PATCH("vehicles/{id}/approve")
     suspend fun decidirSolicitud(@Path("id") id: Long, @Body body: DecidirSolicitudBody): SolicitudVehiculoDto
 
+    /**
+     * `POST vehicles/:id/cancelar` — quien pidió la unidad retira su solicitud mientras siga `Pendiente`, en el primer paso y sin firmas
+     * (tanda 2 de «funciones que faltan», 20-12-2026). Queda `Cancelado` con su huella en el rastro; no se borra. Solo en línea.
+     */
+    @POST("vehicles/{id}/cancelar")
+    suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
+
     /** `vehicles.inventory`. */
     @POST("vehicles/inventory")
     suspend fun altaUnidad(@Body body: AltaUnidadBody): ResponseBody

@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.ClientsApi
 import mx.nexara.mobile.nativeapp.data.api.CreateClientBody
 import mx.nexara.mobile.nativeapp.data.api.CreateClientProjectBody
 import mx.nexara.mobile.nativeapp.data.api.FiscalLookupDto
+import mx.nexara.mobile.nativeapp.data.api.UpdateClientContactBody
 
 /**
  * Padrón de clientes de Core. El servidor vuelve a comprobar los sectores por
@@ -25,7 +26,17 @@ class ClientsRepository(context: Context) {
         companyIdProvider = { authRepo.companyId() },
     ).create(ClientsApi::class.java)
 
+    /** Sin cola offline: el servidor decide si el cliente es de mi cartera; encolado, la ficha diría «guardado» de algo que se rechaza. */
+    private val apiSinCola: ClientsApi = ApiClient.authed(
+        tokenProvider = { authRepo.token() },
+        companyIdProvider = { authRepo.companyId() },
+        withOffline = false,
+    ).create(ClientsApi::class.java)
+
     suspend fun bySector(sector: ClientSector): List<ClientDto> = api.listBySector(sector.name)
+
+    /** Corrige teléfono, correo y dirección fiscal (solo los campos que cambiaron). Devuelve el cliente como quedó. */
+    suspend fun updateContact(id: Long, body: UpdateClientContactBody): ClientDto = apiSinCola.updateContact(id, body)
 
     suspend fun client(id: Long): ClientDto = api.getClient(id)
 

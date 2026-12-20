@@ -75,8 +75,12 @@ object ContactoRules {
      */
     fun persona(personaId: Long?, yoId: Long?, telefono: String?, hayChat: Boolean): AccionesPersona = AccionesPersona(
         escribir = hayChat && personaId != null && personaId > 0L && personaId != yoId,
-        llamar = OperativoRules.marcar(telefono),
+        llamar = llamarA(personaId, yoId, telefono),
     )
+
+    /** El `tel:` de la persona, o `null`: sin teléfono que sirva, o siendo uno mismo (nadie se llama a sí mismo). */
+    fun llamarA(personaId: Long?, yoId: Long?, telefono: String?): String? =
+        OperativoRules.marcar(telefono)?.takeUnless { personaId != null && personaId == yoId }
 
     /** Primer nombre para saludar: «Ana María Pérez» → «Ana»; sin nombre, null. */
     fun primerNombre(nombre: String?): String? = nombre?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }

@@ -57,6 +57,7 @@ import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.console.util.NxAccionesSolicitudPropia
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AlturaToque
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -104,6 +105,10 @@ internal fun HojaDeGasto(
     onCerrar: () -> Unit,
     /** Por qué esta persona no puede aprobar ESTE gasto (suyo o de más de $5,000): se esconde «Aprobar». */
     motivoNoAutorizar: String? = null,
+    /** Lo capturé yo y sigue pendiente: se ofrece «Editar» y «Cancelar solicitud» (tanda 2 de «funciones que faltan»). */
+    puedeCancelarOEditar: Boolean = false,
+    onEditar: () -> Unit = {},
+    onCancelarSolicitud: () -> Unit = {},
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val id = gasto.id
@@ -207,6 +212,17 @@ internal fun HojaDeGasto(
                     "Aprobar y pagar los hace contabilidad.",
                     fontSize = 13.sp,
                     color = NxColors.Muted,
+                )
+            }
+
+            // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).
+            if (puedeCancelarOEditar && id != null) {
+                NxAccionesSolicitudPropia(
+                    puedeEditar = true,
+                    puedeCancelar = true,
+                    enviando = enviando,
+                    onEditar = onEditar,
+                    onCancelar = onCancelarSolicitud,
                 )
             }
         }

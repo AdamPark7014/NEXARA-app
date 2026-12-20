@@ -1397,6 +1397,8 @@ fun ConsoleNavHost(
                     onRecargaConsumida = {
                         entry.savedStateHandle[ConsoleRoutes.VIATICOS_CHANGED_KEY] = false
                     },
+                    // Retiré mi solicitud: la lista ya se marcó como cambiada (`onCambio`) y este detalle ya no existe.
+                    onCancelado = { navController.popBackStack() },
                 )
             }
             nxComposable(ConsoleRoutes.RepartoViatico, style = NxNavAnimStyle.Push) { entry ->

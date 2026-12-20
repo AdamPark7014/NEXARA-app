@@ -166,6 +166,22 @@ data class MyActivitiesResponseDto(
     /** Ya repartidas por este usuario: da seguimiento. */
     val seguimiento: List<MyActivityItemDto>? = null,
     val doneToday: List<MyActivityItemDto>? = null,
+    /** Solo con `from`/`to`: las que ya terminaron en ese rango, paginadas (tanda 2 de «funciones que faltan»). */
+    val anteriores: MyActivitiesAnterioresDto? = null,
+)
+
+/**
+ * «Anteriores» de `GET me/activities?from&to&page&limit`. `from`/`to` son AAAA-MM-DD en hora de México. Sin ellos el servidor no manda
+ * este bloque y la respuesta es la de siempre (la cola de hoy).
+ */
+data class MyActivitiesAnterioresDto(
+    val from: String? = null,
+    val to: String? = null,
+    val page: Int? = null,
+    val limit: Int? = null,
+    val total: Int? = null,
+    val totalPages: Int? = null,
+    val data: List<MyActivityItemDto>? = null,
 )
 
 data class ReorderMyActivitiesRequest(
@@ -275,6 +291,8 @@ data class TeamBoardUserDto(
     val nombre: String? = null,
     val email: String? = null,
     val avatarUrl: String? = null,
+    /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene o no se puede ver. */
+    val telefono: String? = null,
     val puesto: String? = null,
     /** activo | atrasado | libre | sin_actividad (inactivo solo en APIs viejas). */
     val status: String? = null,
@@ -1328,6 +1346,15 @@ interface CoreActivitiesApi {
 
     @GET("me/activities")
     suspend fun myActivities(): MyActivitiesResponseDto
+
+    /** Las anteriores: lo que terminó entre [from] y [to] (AAAA-MM-DD), de [limit] en [limit]. Solo en línea (la lista cambia sola). */
+    @GET("me/activities")
+    suspend fun myActivitiesAnteriores(
+        @Query("from") from: String,
+        @Query("to") to: String,
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+    ): MyActivitiesResponseDto
 
     /** Tiempo típico de un tipo de trabajo, en total y por complejidad. */
     @GET("ai/complejidad/tiempos")

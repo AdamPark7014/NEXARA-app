@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.AlertDialog
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
@@ -65,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.console.util.copiarAlPortapapeles
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -279,6 +281,7 @@ fun ClientDetailScreen(
     val state by vm.state.collectAsState()
     val client = state.client
     var confirm by remember { mutableStateOf<ClientConfirm?>(null) }
+    var editandoContacto by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.cambios) {
         if (state.cambios > 0) onChanged()
@@ -298,6 +301,19 @@ fun ClientDetailScreen(
                 confirm = null
                 c.onConfirm()
             },
+        )
+    }
+
+    if (editandoContacto && client != null) {
+        HojaEditarContacto(
+            client = client,
+            guardando = state.guardandoContacto,
+            error = state.errorContacto,
+            onCerrar = {
+                editandoContacto = false
+                vm.limpiarErrorContacto()
+            },
+            onGuardar = { cuerpo -> vm.guardarContacto(cuerpo) { editandoContacto = false } },
         )
     }
 
@@ -390,6 +406,20 @@ fun ClientDetailScreen(
                         direccion = client.fiscalAddress,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    // Corregir teléfono, correo y dirección sin pasar por la computadora (tanda 2 de «funciones que faltan»).
+                    if (state.puedeEditarContacto) {
+                        NxSecondaryButton(
+                            text = ClientContactoRules.ETIQUETA,
+                            icon = Icons.Outlined.Edit,
+                            compacto = true,
+                            enabled = !state.busy,
+                            onClick = {
+                                vm.limpiarErrorContacto()
+                                editandoContacto = true
+                            },
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             }
 

@@ -450,10 +450,9 @@ class GastosRulesTest {
 
     @Test
     fun `el pie dice que se hace aqui y que en la computadora`() {
-        // Una sola frase corta (antes eran dos renglones largos): lo que se hace aquí ya lo dicen los botones.
-        assertEquals(
-            "Corregir, borrar y sacar reportes por fechas se hace desde la computadora.",
-            GastosRules.LIMITE,
-        )
+        // Una sola frase corta: lo que se hace aquí ya lo dicen los botones. Corregir y cancelar lo propio ya NO es de la computadora.
+        assertEquals("Los reportes por fechas se sacan desde la computadora.", GastosRules.LIMITE)
+        assertFalse(GastosRules.LIMITE.contains("Corregir"))
+        assertFalse(GastosRules.LIMITE_DIRECCION.contains("Corregir"))
     }
 }

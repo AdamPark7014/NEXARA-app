@@ -19,6 +19,7 @@ import mx.nexara.mobile.nativeapp.data.api.ClientDto
 import mx.nexara.mobile.nativeapp.data.api.ClientPermissionsDto
 import mx.nexara.mobile.nativeapp.data.api.ClientProjectDto
 import mx.nexara.mobile.nativeapp.data.api.CreateClientBody
+import mx.nexara.mobile.nativeapp.data.api.UpdateClientContactBody
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.clients.ClientsRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
@@ -141,7 +142,15 @@ data class ClientDetailUiState(
     val cambios: Int = 0,
     /** Ya se eliminó: la pantalla regresa al padrón. */
     val deleted: Boolean = false,
+    /** Guardando el contacto (teléfono, correo, dirección) y el «no» del servidor, que se pinta dentro de la hoja. */
+    val guardandoContacto: Boolean = false,
+    val errorContacto: String? = null,
+    /** Quién soy: el vendedor solo corrige el contacto de su cartera. */
+    val miId: Long? = null,
 ) {
+    /** «Editar contacto»: con el permiso del servidor y, para el vendedor, un cliente de su cartera. */
+    val puedeEditarContacto: Boolean get() = ClientContactoRules.puedeEditar(permisos, client, miId)
+
     val inactivo: Boolean get() = ClientRules.isInactive(client?.status)
 
     /** Hay algo que mostrar en el menu ⋮ de la ficha. */
@@ -173,6 +182,7 @@ class ClientDetailViewModel(
             it.copy(
                 mySectors = ClientSectors.forEmail(session?.email),
                 projectStart = CoreActivityKinds.todayInMexico(),
+                miId = session?.id,
             )
         }
         load()
@@ -205,6 +215,32 @@ class ClientDetailViewModel(
                 _state.update {
                     it.copy(loading = false, error = e.toUserMessage("No se pudo cargar el cliente"))
                 }
+            }
+        }
+    }
+
+    fun limpiarErrorContacto() = _state.update { it.copy(errorContacto = null) }
+
+    /**
+     * Corrige teléfono, correo y dirección (solo lo que cambió). Solo en línea. Mientras el servidor diga que no (cliente de otra
+     * cartera, sin permiso) la hoja queda abierta con su motivo; al salir bien se actualiza la ficha y el padrón se recarga al volver.
+     */
+    fun guardarContacto(cuerpo: UpdateClientContactBody, onListo: () -> Unit) {
+        if (_state.value.guardandoContacto) return
+        _state.update { it.copy(guardandoContacto = true, errorContacto = null) }
+        viewModelScope.launch {
+            try {
+                val actualizado = withContext(Dispatchers.IO) { repo.updateContact(clientId, cuerpo) }
+                _state.update { s ->
+                    s.copy(
+                        guardandoContacto = false,
+                        client = s.client?.let { ClientContactoRules.aplicar(it, actualizado) } ?: actualizado,
+                        cambios = s.cambios + 1,
+                    )
+                }
+                onListo()
+            } catch (e: Exception) {
+                _state.update { it.copy(guardandoContacto = false, errorContacto = e.toUserMessage("No se pudo guardar el contacto")) }
             }
         }
     }

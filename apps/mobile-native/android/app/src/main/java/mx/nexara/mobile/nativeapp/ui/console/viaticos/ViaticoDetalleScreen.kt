@@ -58,6 +58,9 @@ import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.console.util.NxAccionesSolicitudPropia
+import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -88,6 +91,8 @@ fun ViaticoDetalleScreen(
     /** Se pone a true al volver del reparto: lo de pantalla ya no es lo guardado. */
     recargar: Boolean = false,
     onRecargaConsumida: () -> Unit = {},
+    /** Retiré mi solicitud: ya no existe para el servidor, así que se sale del detalle. */
+    onCancelado: () -> Unit = {},
 ) {
     val vm: ViaticoDetalleViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -95,6 +100,8 @@ fun ViaticoDetalleScreen(
     var comprobando by remember { mutableStateOf(false) }
     var decidiendo by remember { mutableStateOf(false) }
     var confirmandoPago by remember { mutableStateOf(false) }
+    var editando by remember { mutableStateOf(false) }
+    var cancelando by remember { mutableStateOf(false) }
 
     LaunchedEffect(viaticoId) { vm.cargar(viaticoId) }
     LaunchedEffect(recargar) {
@@ -174,6 +181,18 @@ fun ViaticoDetalleScreen(
                 )
             }
 
+            if (state.puedeCancelarOEditar) {
+                item(key = "lo-propio") {
+                    NxAccionesSolicitudPropia(
+                        puedeEditar = true,
+                        puedeCancelar = true,
+                        enviando = state.enviando,
+                        onEditar = { editando = true },
+                        onCancelar = { cancelando = true },
+                    )
+                }
+            }
+
             item { Spacer(Modifier.height(16.dp)) }
         }
 
@@ -203,6 +222,43 @@ fun ViaticoDetalleScreen(
             },
             onAprobar = { centavos, nota -> vm.aprobar(centavos, nota) { decidiendo = false } },
             onRechazar = { nota -> vm.rechazar(nota) { decidiendo = false } },
+        )
+    }
+
+    if (editando && viatico != null) {
+        HojaEditarViatico(
+            viatico = viatico,
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                editando = false
+                vm.limpiarAccionError()
+            },
+            onGuardar = { cambios -> vm.editar(cambios) { editando = false } },
+        )
+    }
+
+    if (cancelando && viatico != null) {
+        NxCancelarSolicitudHoja(
+            tipo = SolicitudPropiaRules.Tipo.VIATICO,
+            resumen = listOfNotNull(
+                etiquetaCategoria(viatico.categoria),
+                Dinero.pesos(Dinero.deApi(viatico.montoVigente())),
+            ).joinToString(" · "),
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                cancelando = false
+                vm.limpiarAccionError()
+            },
+            onConfirmar = { motivo ->
+                vm.cancelar(motivo) {
+                    cancelando = false
+                    // Antes de salir: el aviso de «cambió» del mensaje corre en una recomposición que ya no llega.
+                    onCambio()
+                    onCancelado()
+                }
+            },
         )
     }
 

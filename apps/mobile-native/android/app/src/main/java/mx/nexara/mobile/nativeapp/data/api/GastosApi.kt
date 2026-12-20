@@ -20,6 +20,11 @@ import retrofit2.http.Path
  * | Registrar con ticket | `POST expenses` (multipart)     | `contabilidad.view`  |
  * | Autorizar / rechazar | `PATCH expenses/:id/approve`    | `contabilidad.manage`|
  * | Marcar pagado        | `PATCH expenses/:id/pagado`     | `contabilidad.manage`|
+ * | Corregir lo propio   | `PATCH expenses/:id`            | `contabilidad.view`  |
+ * | Cancelar lo propio   | `POST expenses/:id/cancelar`    | `contabilidad.view`  |
+ *
+ * Corregir y cancelar (tanda 2 de «funciones que faltan», 20-12-2026) son de quien CREÓ el gasto (`createdById`, no a quien se le
+ * carga) mientras siga `Pendiente` y sin tocar; el servidor lo revisa y contesta 400/403 con el motivo.
  *
  * Registrar pide **el mismo permiso que ver**, no el de administrar: quien
  * captura el gasto es quien lo pagó de su bolsa, y quien lo autoriza es otro.
@@ -30,10 +35,10 @@ import retrofit2.http.Path
  * empresa y el resto ve únicamente su departamento (`findByDepartment`). La app
  * no decide quién ve qué; pinta lo que llega.
  *
- * No se declaran aquí `GET expenses/analytics`, `GET expenses/report.pdf`,
- * `PATCH expenses/:id` ni `DELETE expenses/:id`: son trabajo de escritorio
- * (rangos de fechas, reportes y correcciones) y un método que ninguna pantalla
- * llama es código que se pudre sin que nadie lo note.
+ * No se declaran aquí `GET expenses/analytics`, `GET expenses/report.pdf`
+ * ni `DELETE expenses/:id`: son trabajo de escritorio (rangos de fechas,
+ * reportes y borrado de contabilidad) y un método que ninguna pantalla llama
+ * es código que se pudre sin que nadie lo note.
  *
  * **Todo importe se declara `String?`.** `montoSolicitado` es un `Decimal` de
  * Prisma y el controlador devuelve la fila tal cual, así que llega unas veces
@@ -92,6 +97,29 @@ interface GastosApi {
      */
     @PATCH("expenses/{id}/pagado")
     suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
+
+    /**
+     * `POST expenses/:id/cancelar` — quien lo creó lo retira mientras siga pendiente y sin tocar. Borrado lógico («Cancelado»).
+     * Nunca se encola sin señal (`OfflineHttpInterceptor.SOLO_EN_LINEA` incluye `/cancelar`).
+     */
+    @POST("expenses/{id}/cancelar")
+    suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
+
+    /**
+     * `PATCH expenses/:id` como dueño: `concepto`, `monto`, `categoria`, `fecha` (`YYYY-MM-DD`), `esRecurrente` y, si se cambió, la
+     * foto (`ticketEvidencia`). Cada parte es opcional; sin ninguna el servidor contesta 400. Solo en línea.
+     */
+    @Multipart
+    @PATCH("expenses/{id}")
+    suspend fun editar(
+        @Path("id") id: Long,
+        @Part("concepto") concepto: RequestBody?,
+        @Part("monto") monto: RequestBody?,
+        @Part("categoria") categoria: RequestBody?,
+        @Part("esRecurrente") esRecurrente: RequestBody?,
+        @Part("fecha") fecha: RequestBody?,
+        @Part ticketEvidencia: MultipartBody.Part?,
+    ): ResponseBody
 }
 
 /**
@@ -150,6 +178,8 @@ data class GastoDto(
     /** Folio de la póliza; el API lo escribe al autorizar o al pagar. */
     val contabilidadRef: String? = null,
     val usuarioId: Long? = null,
+    /** Quién lo capturó: solo esa persona lo corrige o lo cancela (no a quien se le carga). */
+    val createdById: Long? = null,
     /** De quién es el gasto (a quien se le repone). */
     val usuario: GastoPersonaDto? = null,
     /** Quién lo capturó, si no fue el mismo. */

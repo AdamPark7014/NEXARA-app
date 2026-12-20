@@ -73,4 +73,22 @@ class OfflineQueueRulesTest {
         // La prórroga del propio préstamo sí se encola.
         assertTrue(OfflineHttpInterceptor.isQueueable("$base/tool-requests/7/renewal-request", "POST"))
     }
+
+    @Test
+    fun `cancelar y corregir lo propio solo en linea`() {
+        // Cancelar: ya cubierto por «/cancelar».
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/viatics/7/cancelar", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/expenses/7/cancelar", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/vehicles/7/cancelar", "POST"))
+        // Corregir: el PATCH al registro (viático, gasto, contacto del cliente) lo decide el servidor.
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/viatics/7", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/expenses/7", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/ventas/clientes/7", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/ventas/clientes/7/", "PATCH"))
+        // Lo que ya se encolaba sigue igual: comprobar un viático, crear, y la revisión de un gasto.
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/viatics/7/comprobar", "PATCH"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/viatics", "POST"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/expenses/7/pagado", "PATCH"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/ventas/clientes", "POST"))
+    }
 }

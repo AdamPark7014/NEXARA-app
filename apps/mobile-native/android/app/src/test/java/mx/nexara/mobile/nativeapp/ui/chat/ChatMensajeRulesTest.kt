@@ -34,6 +34,15 @@ class ChatMensajeRulesTest {
     }
 
     @Test
+    fun loQueEscribioElClienteDelPortalNoSeEliminaNiSiquieraElCeo() {
+        val delPortal = msg(autor = -1L).copy(portalAutor = "Clínica Santa Elena")
+        assertFalse("ni el CEO", ChatMensajeRules.puedeEliminar(1L, delPortal, ahora))
+        assertFalse("ni el encargado de la cuenta, aunque la base lo guarde a su nombre", ChatMensajeRules.puedeEliminar(5L, delPortal.copy(authorId = 5L), ahora))
+        assertTrue("un portalAutor vacío no cuenta como mensaje del portal", ChatMensajeRules.puedeEliminar(5L, msg(autor = 5L).copy(portalAutor = "  "), ahora))
+        assertTrue("sin portalAutor es un mensaje normal", ChatMensajeRules.puedeEliminar(5L, msg(autor = 5L).copy(portalAutor = null), ahora))
+    }
+
+    @Test
     fun laFechaSeLeeConZonaYSinFechaNoSeOfrece() {
         assertTrue("con desfase horario", ChatMensajeRules.puedeEliminar(5L, msg(autor = 5L, enviado = "2026-12-20T05:00:00-06:00"), ahora))
         assertFalse("fecha ilegible: el API no la dejaría confirmar", ChatMensajeRules.puedeEliminar(5L, msg(autor = 5L, enviado = "ayer"), ahora))

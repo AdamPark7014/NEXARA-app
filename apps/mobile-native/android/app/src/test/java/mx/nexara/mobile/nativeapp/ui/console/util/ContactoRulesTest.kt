@@ -89,6 +89,19 @@ class ContactoRulesTest {
     }
 
     @Test
+    fun nadieSeLlamaASiMismoYSinTelefonoNoHayLlamada() {
+        // Tanda 2: el teléfono llega en Asistencia, Mi equipo, Desempeño y Usuarios; a uno mismo no se le ofrece llamarse.
+        assertEquals("tel:2221234567", ContactoRules.llamarA(7L, 3L, "(222) 123 4567"))
+        assertNull("uno mismo", ContactoRules.llamarA(3L, 3L, "(222) 123 4567"))
+        assertNull("sin teléfono", ContactoRules.llamarA(7L, 3L, null))
+        assertNull("teléfono que no sirve", ContactoRules.llamarA(7L, 3L, "n/a"))
+        assertEquals("sin saber quién es, el teléfono basta", "tel:2221234567", ContactoRules.llamarA(null, 3L, "2221234567"))
+        val propia = ContactoRules.persona(3L, 3L, "2221234567", hayChat = true)
+        assertFalse(propia.hay)
+        assertTrue(ContactoRules.persona(7L, 3L, "2221234567", hayChat = false).hay)
+    }
+
+    @Test
     fun copiarElRfcSinEspaciosNiGuiones() {
         assertEquals("XAXX010101000", ContactoRules.copiable("  XAXX010101000 "))
         assertNull(ContactoRules.copiable("—"))

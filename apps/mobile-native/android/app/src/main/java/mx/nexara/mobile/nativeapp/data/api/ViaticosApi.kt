@@ -127,6 +127,24 @@ data class DecisionViaticoDto(
     val motivo: String? = null,
 )
 
+/**
+ * `POST viatics/:id/cancelar` — quien lo pidió retira su solicitud mientras siga pendiente y sin firmas (tanda 2 de «funciones que
+ * faltan», 20-12-2026). [motivo] es opcional y queda en el historial.
+ */
+data class CancelarSolicitudBody(val motivo: String? = null)
+
+/**
+ * `PATCH viatics/:id` como dueño (JSON): solo `categoria`, `motivo`, `montoSolicitado` y `partes`; cualquier otro campo es 400.
+ * Los que van `null` no viajan (Moshi omite los nulos). [partes] vacío deshace el reparto: el servidor lo exige cuando cambia el monto de
+ * un viático ya repartido.
+ */
+data class EditarViaticoBody(
+    val categoria: String? = null,
+    val motivo: String? = null,
+    val montoSolicitado: Double? = null,
+    val partes: List<ViaticoParteBody>? = null,
+)
+
 /** Una parte del reparto, tal como la espera `ViaticoParteDto` del servidor. */
 data class ViaticoParteBody(
     val actividadId: Long,
@@ -329,6 +347,14 @@ interface ViaticosApi {
         @Path("id") id: Long,
         @Part comprobante: MultipartBody.Part,
     ): ResponseBody
+
+    /** `POST viatics/:id/cancelar` — nunca se encola sin señal (ver `OfflineHttpInterceptor.SOLO_EN_LINEA`). */
+    @POST("viatics/{id}/cancelar")
+    suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
+
+    /** `PATCH viatics/:id` — corregir lo propio mientras está pendiente; solo en línea. */
+    @PATCH("viatics/{id}")
+    suspend fun editar(@Path("id") id: Long, @Body body: EditarViaticoBody): ResponseBody
 
     /** `GET gestion-viaticos/bandeja` — la mesa de la gestora, primero lo que vence hoy. 403 a quien no la lleva. */
     @GET("gestion-viaticos/bandeja")

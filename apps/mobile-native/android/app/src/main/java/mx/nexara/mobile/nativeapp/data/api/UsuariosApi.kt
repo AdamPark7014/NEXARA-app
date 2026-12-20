@@ -23,6 +23,8 @@ data class UsuarioCuentaDto(
     val id: Long,
     val nombre: String? = null,
     val email: String? = null,
+    /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene. */
+    val telefono: String? = null,
     val isActive: Boolean? = null,
     val employeeNumber: String? = null,
     val role: UsuarioRefDto? = null,

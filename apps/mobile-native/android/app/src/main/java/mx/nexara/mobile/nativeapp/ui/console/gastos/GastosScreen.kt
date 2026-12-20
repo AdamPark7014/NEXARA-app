@@ -57,6 +57,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
@@ -91,9 +93,9 @@ private val ANCHO_MONTO = 96.dp
  * La web tiene una tabla de seis columnas, dos pestañas y un reporte por rango
  * de fechas. Aquí se hace lo que se hace con el teléfono en la mano:
  * **registrar el gasto con la foto del ticket** donde se pagó, y **autorizarlo
- * o marcarlo pagado** desde donde estés. Corregir y reportar siguen siendo
- * trabajo de escritorio, y la nota del pie lo dice sin echar a nadie al
- * navegador.
+ * o marcarlo pagado** desde donde estés. Lo propio sin revisar también se
+ * corrige o se cancela desde la ficha (tanda 2 de «funciones que faltan»);
+ * los reportes por fechas siguen siendo trabajo de escritorio.
  *
  * Sigue el contrato de `.ai/DISENO-FINANZAS.md`: una tira de cifras en vez de
  * tarjetas con resplandor (1 y 7), filas densas con el monto a la derecha (2),
@@ -118,6 +120,10 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
     var abiertoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var altaAbierta by rememberSaveable { mutableStateOf(false) }
     var porAprobar by remember { mutableStateOf<GastoDto?>(null) }
+    // Lo mío sin revisar: la hoja de «Editar» y la confirmación de «Cancelar solicitud» (sobre la ficha del gasto).
+    var editando by rememberSaveable { mutableStateOf(false) }
+    var cancelando by rememberSaveable { mutableStateOf(false) }
+    val errorPropio by vm.errorPropio.collectAsState()
 
     val todos = state.datos.orEmpty()
     val visibles = remember(todos, filtro, consulta) { GastosRules.aplicar(todos, filtro, consulta) }
@@ -152,6 +158,8 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
         if (accion.aviso != null) {
             abiertoId = null
             altaAbierta = false
+            editando = false
+            cancelando = false
         }
         vm.limpiarAccion()
         alcance.launch { snackbar.showSnackbar(mensaje) }
@@ -261,7 +269,43 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
             onRechazar = { id, motivo -> vm.rechazar(id, motivo) },
             onMarcarPagado = { vm.marcarPagado(it) },
             onCerrar = { abiertoId = null },
+            puedeCancelarOEditar = vm.puedeCancelarOEditar(gasto),
+            onEditar = {
+                vm.limpiarErrorPropio()
+                editando = true
+            },
+            onCancelarSolicitud = {
+                vm.limpiarErrorPropio()
+                cancelando = true
+            },
         )
+
+        if (editando) {
+            HojaEditarGasto(
+                gasto = gasto,
+                enviando = accion.enviando,
+                error = errorPropio,
+                onCerrar = {
+                    editando = false
+                    vm.limpiarErrorPropio()
+                },
+                onGuardar = { cambios, foto -> gasto.id?.let { vm.editar(it, cambios, foto) } },
+            )
+        }
+
+        if (cancelando) {
+            NxCancelarSolicitudHoja(
+                tipo = SolicitudPropiaRules.Tipo.GASTO,
+                resumen = GastosRules.conceptoTexto(gasto) + " · " + GastosRules.montoTexto(gasto),
+                enviando = accion.enviando,
+                error = errorPropio,
+                onConfirmar = { motivo -> gasto.id?.let { vm.cancelar(it, motivo) } },
+                onCerrar = {
+                    cancelando = false
+                    vm.limpiarErrorPropio()
+                },
+            )
+        }
     }
 
     porAprobar?.let { gasto ->

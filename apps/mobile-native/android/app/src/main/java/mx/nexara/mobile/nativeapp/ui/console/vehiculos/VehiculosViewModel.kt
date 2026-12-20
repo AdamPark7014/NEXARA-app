@@ -25,6 +25,7 @@ import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 
 /**
  * Vehículos de Core en el teléfono: lo que traigo asignado, mis solicitudes y
@@ -343,6 +344,30 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Throwable) {
                 // 400 del servidor: lista en español de lo que falta. Se enseña igual.
                 _state.update { it.copy(enviando = false, accionError = e.toUserMessage("No se pudo solicitar")) }
+            }
+        }
+    }
+
+    /**
+     * Retira mi solicitud pendiente. Solo en línea. Mientras falle (ya avanzó, no es mía, sin señal) la hoja se queda abierta con el
+     * motivo del servidor debajo; al salir bien se relee la lista y la solicitud aparece «Cancelada».
+     */
+    fun cancelarSolicitud(id: Long, motivo: String?, onListo: () -> Unit) {
+        if (_state.value.enviando || id <= 0L) return
+        _state.update { it.copy(enviando = true, accionError = null) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repo.cancelarSolicitud(id, SolicitudPropiaRules.motivoLimpio(motivo)) }
+                _state.update { it.copy(enviando = false, mensaje = SolicitudPropiaRules.avisoCancelado(SolicitudPropiaRules.Tipo.VEHICULO)) }
+                onListo()
+                load(refresh = true)
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        enviando = false,
+                        accionError = SolicitudPropiaRules.mensajeDeError(e, SolicitudPropiaRules.Accion.CANCELAR, SolicitudPropiaRules.Tipo.VEHICULO),
+                    )
+                }
             }
         }
     }

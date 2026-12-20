@@ -444,6 +444,8 @@ data class AttendanceRangeUserDto(
     val email: String? = null,
     /** Foto de la persona (la API ya la manda en el rango del equipo). */
     val avatarUrl: String? = null,
+    /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene o no se puede ver. */
+    val telefono: String? = null,
     val department: String? = null,
     val roleName: String? = null,
     val totalMinutes: Int? = null,

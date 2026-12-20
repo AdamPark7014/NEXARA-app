@@ -4,11 +4,13 @@ import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.GastosApi
 import mx.nexara.mobile.nativeapp.data.api.ResolverGastoBody
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.gastos.GastoCambios
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -30,6 +32,13 @@ class GastosRepository(context: Context) {
     private val api: GastosApi = ApiClient.authed(
         tokenProvider = { authRepo.token() },
         companyIdProvider = { authRepo.companyId() },
+    ).create(GastosApi::class.java)
+
+    /** Sin cola offline: corregir o cancelar lo propio solo vale si el servidor confirma que nadie lo ha tocado. */
+    private val apiSinCola: GastosApi = ApiClient.authed(
+        tokenProvider = { authRepo.token() },
+        companyIdProvider = { authRepo.companyId() },
+        withOffline = false,
     ).create(GastosApi::class.java)
 
     private val textMedia = "text/plain".toMediaType()
@@ -106,6 +115,24 @@ class GastosRepository(context: Context) {
 
     /** Marca el pago; el servidor levanta el asiento contable. Mismo aviso de cola. */
     suspend fun marcarPagado(id: Long): Boolean = api.marcarPagado(id).seEncolo()
+
+    /** Retira un gasto que yo registré, mientras siga pendiente (`POST expenses/:id/cancelar`). El motivo es opcional. */
+    suspend fun cancelar(id: Long, motivo: String?) {
+        apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
+    }
+
+    /** Corrige un gasto propio pendiente (`PATCH expenses/:id`): solo viajan los campos que cambiaron; la foto, si se cambió. */
+    suspend fun editar(id: Long, cambios: GastoCambios, foto: GeoPhoto?) {
+        apiSinCola.editar(
+            id = id,
+            concepto = cambios.concepto?.let { texto(it) },
+            monto = cambios.centavos?.let { texto(importe(it)) },
+            categoria = cambios.categoria?.let { texto(it) },
+            esRecurrente = cambios.esRecurrente?.let { texto(if (it) "true" else "false") },
+            fecha = cambios.fecha?.let { texto(it) },
+            ticketEvidencia = foto?.let { parteFoto(it) },
+        ).close()
+    }
 
     private fun texto(valor: String): RequestBody = valor.toRequestBody(textMedia)
 

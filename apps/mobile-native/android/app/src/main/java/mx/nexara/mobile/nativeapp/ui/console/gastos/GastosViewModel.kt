@@ -12,6 +12,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.GastosRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
@@ -57,6 +58,15 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _accion = MutableStateFlow(GastoAccionUiState())
     val accion: StateFlow<GastoAccionUiState> = _accion
+
+    /**
+     * El «no» del servidor a cancelar o corregir lo propio («ya lo revisaron», «solo quien lo capturó»). Va aparte de [accion]: ese error
+     * sale en la cinta de la pantalla, que queda DEBAJO de la hoja abierta; este se pinta dentro de la hoja, donde se está leyendo.
+     */
+    private val _errorPropio = MutableStateFlow<String?>(null)
+    val errorPropio: StateFlow<String?> = _errorPropio
+
+    fun limpiarErrorPropio() { _errorPropio.value = null }
 
     /**
      * Si le enseñamos los botones de decidir.
@@ -132,6 +142,48 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
         enCola = "Sin conexión: el rechazo quedó en la cola y se mandará al recuperar señal",
         fallo = "No se pudo rechazar el gasto",
     ) { repo.resolver(id, aprobar = false, nota = motivo) }
+
+    /** ¿Lo capturé yo y sigue pendiente? Entonces se ofrece «Editar» y «Cancelar solicitud». */
+    fun puedeCancelarOEditar(gasto: GastoDto): Boolean = GastoPropioRules.puedeCancelarOEditar(gasto, miUsuarioId)
+
+    /** Retira mi gasto pendiente. Solo en línea: el servidor confirma que nadie lo había revisado. */
+    fun cancelar(id: Long, motivo: String?) = ejecutarPropio(
+        accion = SolicitudPropiaRules.Accion.CANCELAR,
+        hecho = SolicitudPropiaRules.avisoCancelado(SolicitudPropiaRules.Tipo.GASTO),
+    ) { repo.cancelar(id, SolicitudPropiaRules.motivoLimpio(motivo)) }
+
+    /** Corrige mi gasto pendiente: solo viaja lo que cambió; la foto, si se tomó otra. Solo en línea. */
+    fun editar(id: Long, cambios: GastoCambios, foto: GeoPhoto?) {
+        if (cambios.vacio && foto == null) return
+        ejecutarPropio(
+            accion = SolicitudPropiaRules.Accion.CORREGIR,
+            hecho = SolicitudPropiaRules.avisoCorregido(SolicitudPropiaRules.Tipo.GASTO),
+        ) { repo.editar(id, cambios, foto) }
+    }
+
+    /**
+     * Como [ejecutar] pero sin cola y con el error dentro de la hoja ([errorPropio]). Lo bueno cierra la hoja por el aviso y relee la
+     * lista: el servidor es quien dice cómo quedó (un cancelado ya no vuelve en ella).
+     */
+    private fun ejecutarPropio(
+        accion: SolicitudPropiaRules.Accion,
+        hecho: String,
+        bloque: suspend () -> Unit,
+    ) {
+        if (_accion.value.enviando) return
+        _errorPropio.value = null
+        _accion.value = GastoAccionUiState(enviando = true)
+        viewModelScope.launch {
+            try {
+                bloque()
+                _accion.value = GastoAccionUiState(aviso = hecho)
+                lanzar(refresco = true)
+            } catch (e: Throwable) {
+                _accion.value = GastoAccionUiState()
+                _errorPropio.value = SolicitudPropiaRules.mensajeDeError(e, accion, SolicitudPropiaRules.Tipo.GASTO)
+            }
+        }
+    }
 
     /** Marca el pago; el servidor levanta el asiento contable y sella el folio. */
     fun marcarPagado(id: Long) = ejecutar(

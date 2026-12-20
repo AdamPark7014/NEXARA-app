@@ -488,10 +488,13 @@ object GastosRules {
         }
     }
 
-    /** Qué no hace esta pantalla, al pie y sin botón que eche al navegador. */
-    const val LIMITE = "Corregir, borrar y sacar reportes por fechas se hace desde la computadora."
+    /**
+     * Qué no hace esta pantalla, al pie y sin botón que eche al navegador. Corregir y cancelar lo propio ya se hace aquí (tanda 2 de
+     * «funciones que faltan»); quedan los reportes por fechas y el borrado de contabilidad.
+     */
+    const val LIMITE = "Los reportes por fechas se sacan desde la computadora."
 
-    const val LIMITE_DIRECCION = "Corregir, borrar y sacar reportes por fechas se hace desde la computadora."
+    const val LIMITE_DIRECCION = "Los reportes por fechas se sacan desde la computadora."
 
     // ── Por rol ──────────────────────────────────────────────────────────────
 

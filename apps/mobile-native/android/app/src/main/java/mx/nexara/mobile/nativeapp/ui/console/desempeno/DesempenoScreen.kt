@@ -355,7 +355,7 @@ private fun DetallePersona(
             }
         }
         // Hablarle a la persona cuyo desempeño se revisa, sin salir a Chat (a uno mismo no se ofrece).
-        item(key = "escribir") { NxPersonaAcciones(personaId = id, yoId = yoId, nombre = d?.persona?.nombre) }
+        item(key = "escribir") { NxPersonaAcciones(personaId = id, yoId = yoId, nombre = d?.persona?.nombre, telefono = d?.persona?.telefono) }
         error?.let { e -> item(key = "error") { NxErrorBlock(e, onRetry = { recarga++ }) } }
         if (d == null && error == null) item(key = "esq") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
         if (d != null) {

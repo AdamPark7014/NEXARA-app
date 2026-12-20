@@ -209,6 +209,18 @@ class OfflineHttpInterceptor(
             val limpia = ruta.trimEnd('/')
             return limpia.endsWith("/approve") || limpia.endsWith("/pagado") || limpia.endsWith("/pagar")
         }
+
+        /**
+         * Corregir a mano un viático, un gasto o los datos de contacto de un cliente (`PATCH …/viatics/7`, `…/expenses/7`,
+         * `…/ventas/clientes/7`, tanda 2 de «funciones que faltan»): el servidor decide si todavía se puede (nadie lo revisó, es de
+         * quien lo corrige, el cliente es de su cartera). Encolado, la pantalla diría «corregido» de algo que el servidor rechazará horas
+         * después. Solo la ruta del registro: `/viatics/7/comprobar` (PATCH multipart) y `/expenses/7/pagado` siguen su propia regla.
+         */
+        private val EDICION_DE_REGISTRO = Regex("""/(viatics|expenses|ventas/clientes)/\d+/?$""")
+
+        private fun esEdicionDeRegistro(ruta: String, method: String): Boolean =
+            method.equals("PATCH", ignoreCase = true) && EDICION_DE_REGISTRO.containsMatchIn(ruta)
+
         private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/")
 
         fun isQueueable(url: String, method: String = "POST"): Boolean {
@@ -218,6 +230,7 @@ class OfflineHttpInterceptor(
             if (esIniciarActividad(ruta)) return false
             if (esDecisionDeViatico(ruta)) return false
             if (esEntregaDeHerramienta(ruta)) return false
+            if (esEdicionDeRegistro(ruta, method)) return false
             if (method.equals("DELETE", ignoreCase = true) && BORRADO_SOLO_EN_LINEA.any { ruta.contains(it) }) return false
             return true
         }

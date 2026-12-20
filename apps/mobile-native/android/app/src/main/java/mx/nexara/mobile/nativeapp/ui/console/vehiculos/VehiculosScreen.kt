@@ -14,6 +14,8 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
+import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -257,6 +259,9 @@ fun VehiculosScreen(
         return
     }
 
+    // «Cancelar solicitud» de lo mío pendiente: la solicitud elegida, con la confirmación abierta.
+    var aCancelar by remember { mutableStateOf<SolicitudResumenDto?>(null) }
+
     // Buscar entre las unidades disponibles (con pocas unidades no se ofrece).
     var consulta by rememberSaveable { mutableStateOf("") }
     var buscando by rememberSaveable { mutableStateOf(false) }
@@ -294,7 +299,7 @@ fun VehiculosScreen(
             }
             if (state.solicitudes.isNotEmpty()) {
                 item { NxSectionHeader(title = "Mis solicitudes") }
-                items(state.solicitudes, key = { it.id ?: 0L }) { s -> SolicitudRow(s) }
+                items(state.solicitudes, key = { it.id ?: 0L }) { s -> SolicitudRow(s, onCancelar = { aCancelar = it }) }
             }
             if (state.disponibles.isNotEmpty()) {
                 item {
@@ -397,6 +402,22 @@ fun VehiculosScreen(
                     fechaFin = fin,
                     onListo = { solicitando = null },
                 )
+            },
+        )
+    }
+
+    aCancelar?.let { solicitud ->
+        NxCancelarSolicitudHoja(
+            tipo = SolicitudPropiaRules.Tipo.VEHICULO,
+            resumen = SolicitudVehiculoRules.resumen(solicitud),
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                aCancelar = null
+                vm.limpiarAccionError()
+            },
+            onConfirmar = { motivo ->
+                vm.cancelarSolicitud(solicitud.id ?: 0L, motivo) { aCancelar = null }
             },
         )
     }
@@ -607,26 +628,39 @@ internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun SolicitudRow(solicitud: SolicitudResumenDto) {
+internal fun SolicitudRow(solicitud: SolicitudResumenDto, onCancelar: ((SolicitudResumenDto) -> Unit)? = null) {
     val estatus = solicitud.estatusAprobacion.orEmpty()
-    val tono = when (estatus.uppercase()) {
-        "APROBADA", "APROBADO" -> NxTone.Success
-        "RECHAZADA", "RECHAZADO" -> NxTone.Danger
-        else -> NxTone.Warning
+    val cancelada = SolicitudVehiculoRules.estaCancelada(solicitud)
+    Column {
+        NxListRow(
+            title = listOfNotNull(
+                solicitud.nombreVehiculo?.takeIf { it.isNotBlank() },
+                solicitud.placasVehiculo?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ").ifBlank { "Solicitud" },
+            subtitle = listOfNotNull(
+                solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+                solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+            ).joinToString(" → ").ifBlank { null },
+            // Una cancelada ya no entrega nada: no se le pinta «Entrega: …».
+            meta = solicitud.entregaEstatus?.takeIf { it.isNotBlank() && !cancelada }
+                ?.let { "Entrega: ${NxStatusLabels.label(it).lowercase()}" },
+            chipText = when {
+                cancelada -> SolicitudVehiculoRules.ETIQUETA_CANCELADA
+                estatus.isBlank() -> "Pendiente"
+                else -> NxStatusLabels.labelFemenino(estatus)
+            },
+            chipTone = SolicitudVehiculoRules.tono(solicitud),
+        )
+        // Lo mío sin revisar se retira desde aquí, sin pasar por la computadora ni por quien la iba a autorizar.
+        if (onCancelar != null && SolicitudVehiculoRules.puedeCancelar(solicitud)) {
+            NxTextButton(
+                text = SolicitudPropiaRules.ETIQUETA_CANCELAR,
+                onClick = { onCancelar(solicitud) },
+                modifier = Modifier.align(Alignment.End),
+                contentColor = NxColors.DangerText,
+            )
+        }
     }
-    NxListRow(
-        title = listOfNotNull(
-            solicitud.nombreVehiculo?.takeIf { it.isNotBlank() },
-            solicitud.placasVehiculo?.takeIf { it.isNotBlank() },
-        ).joinToString(" · ").ifBlank { "Solicitud" },
-        subtitle = listOfNotNull(
-            solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-            solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-        ).joinToString(" → ").ifBlank { null },
-        meta = solicitud.entregaEstatus?.takeIf { it.isNotBlank() }?.let { "Entrega: ${NxStatusLabels.label(it).lowercase()}" },
-        chipText = if (estatus.isBlank()) "Pendiente" else NxStatusLabels.labelFemenino(estatus),
-        chipTone = tono,
-    )
 }
 
 /**

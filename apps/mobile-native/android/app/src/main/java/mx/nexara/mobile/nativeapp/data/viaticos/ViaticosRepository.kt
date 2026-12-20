@@ -13,6 +13,8 @@ import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.BandejaMesaDto
+import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
+import mx.nexara.mobile.nativeapp.data.api.EditarViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.RevisarTicketBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.SetRepartoBody
@@ -24,6 +26,7 @@ import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ParteReparto
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoCambios
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -49,6 +52,16 @@ class ViaticosRepository(context: Context) {
     private val api: ViaticosApi = ApiClient.authed(
         tokenProvider = { authRepo.token() },
         companyIdProvider = { authRepo.companyId() },
+    ).create(ViaticosApi::class.java)
+
+    /**
+     * Sin cola offline: cancelar o corregir lo propio solo vale mientras el servidor confirme que nadie lo ha revisado. Encolado, la app
+     * diría «cancelado» de algo que otra persona pudo autorizar mientras tanto.
+     */
+    private val apiSinCola: ViaticosApi = ApiClient.authed(
+        tokenProvider = { authRepo.token() },
+        companyIdProvider = { authRepo.companyId() },
+        withOffline = false,
     ).create(ViaticosApi::class.java)
 
     private val textMedia = "text/plain".toMediaType()
@@ -241,6 +254,27 @@ class ViaticosRepository(context: Context) {
     /** Paga con la evidencia de la transferencia: sin ella la API no lo acepta (`viatics/panel/:id/pagar`). */
     suspend fun pagarConComprobante(id: Long, comprobante: GeoPhoto) {
         api.pagarConComprobante(id, comprobante.parteJpeg("comprobante", "comprobante-pago.jpg")).close()
+    }
+
+    /** Retira mi solicitud pendiente (`POST viatics/:id/cancelar`). El motivo es opcional. */
+    suspend fun cancelar(id: Long, motivo: String?) {
+        apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
+    }
+
+    /**
+     * Corrige mi solicitud mientras nadie la haya revisado (`PATCH viatics/:id`). Solo viajan los campos que cambiaron; con [centavos]
+     * en un viático ya repartido, [deshacerReparto] manda `partes: []` (el servidor exige un reparto que cuadre en el mismo guardado).
+     */
+    suspend fun editar(id: Long, cambios: ViaticoCambios) {
+        apiSinCola.editar(
+            id,
+            EditarViaticoBody(
+                categoria = cambios.categoria,
+                motivo = cambios.motivo,
+                montoSolicitado = cambios.centavos?.let { Dinero.aApi(it) },
+                partes = if (cambios.centavos != null && cambios.deshacerReparto) emptyList() else null,
+            ),
+        ).close()
     }
 
     private fun texto(valor: String): RequestBody = valor.toRequestBody(textMedia)

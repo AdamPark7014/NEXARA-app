@@ -71,6 +71,11 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun myActivities(): MyActivitiesResponseDto = api.myActivities()
 
+    /** «Anteriores»: una página de lo que terminó en el rango. Devuelve el bloque `anteriores` (vacío si el servidor no lo manda). */
+    suspend fun myActivitiesAnteriores(from: String, to: String, page: Int, limit: Int): mx.nexara.mobile.nativeapp.data.api.MyActivitiesAnterioresDto =
+        api.myActivitiesAnteriores(from, to, page, limit).anteriores
+            ?: mx.nexara.mobile.nativeapp.data.api.MyActivitiesAnterioresDto(from = from, to = to, page = page, limit = limit, total = 0, totalPages = 0, data = emptyList())
+
     /** Cumpleaños y aniversarios de hoy en la empresa (aviso arriba de Actividades). */
     suspend fun celebracionesHoy(): CelebracionesHoyDto = api.celebracionesHoy()
 

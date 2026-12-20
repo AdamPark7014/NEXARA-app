@@ -48,6 +48,8 @@ data class DesempenoPersonaDto(
     val nombre: String? = null,
     val puesto: String? = null,
     val avatarUrl: String? = null,
+    /** Para «Llamar»: solo dirección, RH o la propia persona lo reciben; a un par le llega `null`. */
+    val telefono: String? = null,
 )
 
 data class DesempenoFilaDto(

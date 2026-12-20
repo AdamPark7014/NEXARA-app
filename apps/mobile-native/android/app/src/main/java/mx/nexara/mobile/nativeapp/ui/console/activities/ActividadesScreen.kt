@@ -118,6 +118,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
+import mx.nexara.mobile.nativeapp.ui.console.util.NxLlamarIcono
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.console.util.abrirContacto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -713,7 +714,7 @@ private fun RenglonParaAtender(r: EquipoEstado.RenglonAtencion, meId: Long?, onC
                 )
             }
             // «Sin entrada · falta preguntar por qué»: escribirle desde la misma fila, sin salir a Chat y buscarlo.
-            NxPersonaAcciones(personaId = r.persona.id, yoId = meId, nombre = r.persona.nombre, modifier = Modifier.padding(top = 6.dp))
+            NxPersonaAcciones(personaId = r.persona.id, yoId = meId, nombre = r.persona.nombre, telefono = r.persona.telefono, modifier = Modifier.padding(top = 6.dp))
         }
         Box(Modifier.padding(top = 10.dp)) { Chevron() }
     }
@@ -951,6 +952,13 @@ internal fun PersonBoardCard(
                     marcas.forEach { m -> NxStatusDot(m.texto, color = m.color, fontSize = 12.sp) }
                 }
             }
+            // «Llamar»: el marcador con su número, si lo tiene y no soy yo (tanda 2 de «funciones que faltan»). El renglón de arriba ya
+            // lleva «Escribir» y el estado; un segundo ícono ahí le quitaría el lugar al nombre en un teléfono de 360 dp.
+            if (ContactoRules.llamarA(user.id, meId, user.telefono) != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    NxLlamarIcono(personaId = user.id, yoId = meId, telefono = user.telefono, nombre = user.nombre, modifier = Modifier.offset(x = 8.dp))
+                }
+            }
         }
     }
 }
@@ -980,6 +988,8 @@ private fun MisActividadesContent(
     var buscando by rememberSaveable { mutableStateOf(false) }
     var highlightId by remember(highlightActivityId) { mutableStateOf(highlightActivityId) }
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
+    // «Anteriores»: lo ya terminado por rango y paginado (tanda 2). Estado aparte: no pisa `data`.
+    val anteriores = rememberAnteriores(repo)
     // Regla del 18-09: lo que te asignan no se acepta ni se rechaza, únicamente se inicia.
     val scope = rememberCoroutineScope()
     var iniciandoId by remember { mutableStateOf<Long?>(null) }
@@ -1029,6 +1039,7 @@ private fun MisActividadesContent(
         onRefresh = {
             refreshing = true
             reload++
+            anteriores.refrescar()
         },
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -1261,6 +1272,12 @@ private fun MisActividadesContent(
                         }
                     }
                 }
+            }
+
+            // «Anteriores»: al final y también con la cola vacía (justo entonces se busca lo de antes). Con una cifra de «Por hacer» o
+            // «En seguimiento» elegida, o con una búsqueda, no estorba.
+            if ((estado == NxEstadoPantalla.CONTENIDO || estado == NxEstadoPantalla.VACIO) && secciones.hechasHoy && consulta.isBlank()) {
+                seccionAnteriores(anteriores, onOpen = { id -> onOpenActivity(id, null) })
             }
         }
     }

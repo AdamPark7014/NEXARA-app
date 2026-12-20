@@ -195,7 +195,7 @@ private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerra
                 }
             }
             // Escribirle sin salir a Chat y buscarla: abre su mensaje directo (sin Chat en la cuenta o siendo uno mismo, no se pinta).
-            NxPersonaAcciones(personaId = u.id, yoId = yoId, nombre = u.nombre)
+            NxPersonaAcciones(personaId = u.id, yoId = yoId, nombre = u.nombre, telefono = u.telefono)
             NxGrupo(titulo = "Datos") {
                 u.email?.takeIf { it.isNotBlank() }?.let { correo ->
                     NxFila(

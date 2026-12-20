@@ -136,6 +136,22 @@ fun NxEscribirIcono(personaId: Long?, yoId: Long?, nombre: String?, modifier: Mo
     }
 }
 
+/**
+ * «Llamar» como ícono de 48 dp, junto a [NxEscribirIcono], para filas sin lugar para un botón con texto (Asistencia, Mi equipo). Abre el
+ * marcador con el número ya puesto (no llama solo). Sin teléfono que sirva, o siendo uno mismo, no se pinta ([ContactoRules.llamarA]).
+ */
+@Composable
+fun NxLlamarIcono(personaId: Long?, yoId: Long?, telefono: String?, nombre: String?, modifier: Modifier = Modifier) {
+    val contexto = LocalContext.current
+    val tel = ContactoRules.llamarA(personaId, yoId, telefono) ?: return
+    androidx.compose.material3.IconButton(
+        onClick = { abrirContacto(contexto, ContactoRules.Accion(ContactoRules.Tipo.LLAMAR, tel)) },
+        modifier = modifier.size(NxMedidas.Tactil).semantics { contentDescription = "Llamar a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}" },
+    ) {
+        Icon(Icons.Outlined.Call, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(22.dp))
+    }
+}
+
 private fun iconoDe(tipo: ContactoRules.Tipo, comoLlegar: Boolean): ImageVector = when (tipo) {
     ContactoRules.Tipo.LLAMAR -> Icons.Outlined.Call
     ContactoRules.Tipo.WHATSAPP -> Icons.AutoMirrored.Outlined.Chat

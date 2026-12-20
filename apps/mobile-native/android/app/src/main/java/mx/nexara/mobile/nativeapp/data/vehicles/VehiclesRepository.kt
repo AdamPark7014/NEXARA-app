@@ -6,6 +6,7 @@ import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AltaUnidadBody
+import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.DecidirSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.FichaDireccionDto
@@ -71,6 +72,11 @@ class VehiclesRepository(context: Context) {
                 note = nota?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
+
+    /** Retira mi solicitud pendiente. Sin cola: sin señal falla a la vista en vez de dar por cancelado algo que el servidor no vio. */
+    suspend fun cancelarSolicitud(id: Long, motivo: String?) {
+        apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
+    }
 
     suspend fun altaUnidad(nombre: String, placas: String, notas: String) {
         apiSinCola.altaUnidad(

@@ -106,6 +106,8 @@ data class ChatMessageDto(
     val asistente: Boolean = false,
     /** Quién le preguntó al asistente (solo en sus respuestas publicadas). */
     val pedidoPor: ChatPedidoPorDto? = null,
+    /** Nombre del cliente cuando el mensaje lo escribió él desde el portal de la sala; `null` en lo del personal. Ese mensaje no se elimina. */
+    val portalAutor: String? = null,
 )
 
 data class ChatPedidoPorDto(
@@ -587,7 +589,10 @@ interface ChatApi {
     @POST("chat/messages/{id}/pin")
     suspend fun pinMessage(@Path("id") messageId: Long): ChatMessageDto
 
-    /** Elimina un mensaje (solo el usuario 1; el API contesta 403 a los demás). Lo demás llega por `chat:message-deleted`. */
+    /**
+     * Elimina un mensaje: el usuario 1 (CEO) cualquiera; el resto solo el suyo durante 24 h, nunca una respuesta del asistente ni un
+     * mensaje del cliente del portal (403 con el motivo). Ver `ChatMensajeRules.puedeEliminar`. Lo demás llega por `chat:message-deleted`.
+     */
     @DELETE("chat/messages/{id}")
     suspend fun deleteMessage(@Path("id") messageId: Long): okhttp3.ResponseBody
 

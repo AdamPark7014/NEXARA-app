@@ -91,6 +91,9 @@ fun JSONObject.toChatMessageDto(): ChatMessageDto {
                 recipientCount = it.optInt("recipientCount", 0),
             )
         },
+        // Sin esto un mensaje que llega en vivo perdería el dato y el menú ofrecería «Eliminar» donde el servidor contesta 403.
+        asistente = optBoolean("asistente", false),
+        portalAutor = optString("portalAutor").takeIf { it.isNotBlank() && !isNull("portalAutor") },
     )
 }
 

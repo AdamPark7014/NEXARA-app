@@ -14,7 +14,8 @@ object ChatMensajeRules {
     /**
      * Quién puede eliminar un mensaje: la regla del API (`DELETE chat/messages/:id`, `chat-delete-permission.ts`) y de la web.
      * Christian (usuario 1, el CEO) borra cualquiera; el resto del personal solo SUS mensajes, durante las primeras 24 horas, y nunca una
-     * respuesta del asistente. Fuera de eso el servidor contesta 403, así que la app no ofrece el botón.
+     * respuesta del asistente. Un mensaje que escribió el cliente desde el portal de su sala (`portalAutor`) no se elimina desde la app:
+     * no es de ninguna persona del equipo. Fuera de eso el servidor contesta 403, así que la app no ofrece el botón.
      */
     const val ID_QUIEN_ELIMINA = 1L
 
@@ -23,6 +24,7 @@ object ChatMensajeRules {
 
     fun puedeEliminar(currentUserId: Long, msg: ChatMessageDto, ahora: Instant = NxReloj.ahora()): Boolean {
         if (msg.id <= 0L) return false
+        if (!msg.portalAutor.isNullOrBlank()) return false
         if (currentUserId == ID_QUIEN_ELIMINA) return true
         if (currentUserId <= 0L || msg.authorId != currentUserId || msg.asistente) return false
         val enviado = enviadoEn(msg) ?: return false
