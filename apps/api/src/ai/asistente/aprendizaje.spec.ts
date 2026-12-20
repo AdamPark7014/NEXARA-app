@@ -66,3 +66,37 @@ describe('aprendizaje de Asignar con IA', () => {
     expect(g).toMatchObject({ subtipo: 'Entrega', responsableId: 4, dia: '2026-12-14', tiempoEstimadoMin: 60, clientId: null, responsableOrigen: 'dicho' });
   });
 });
+
+describe('lecciones para el prompt (20-12-2026)', () => {
+  const { correcciones, bloqueLecciones } = jest.requireActual('./aprendizaje') as typeof import('./aprendizaje');
+  const base = { coreKind: 'SOPORTE', subtipo: 'Mantenimiento', responsableId: 5, responsableOrigen: 'sugerido', clientId: 1, projectId: null, dia: '2026-12-10', tiempoEstimadoMin: 60, prioridad: 'Media' };
+  const en = new Date('2026-12-10T16:00:00Z');
+  const creada = (id: number, titulo: string, cambios: Record<string, unknown>) => ({ ...base, ...cambios, titulo, id, creadaEn: new Date(en.getTime() + 5 * 60_000) });
+
+  it('convierte lo corregido en ejemplos, sin repetir títulos parecidos y con nombre solo si se conoce', () => {
+    // La más reciente gana entre títulos parecidos.
+    const lotes = [{ en: new Date(en.getTime() - 60_000), userId: 9, propuestas: [{ ...base, titulo: 'Revisar DVR de Oxxo Centro sur' }] }, { en, userId: 9, propuestas: [
+      { ...base, titulo: 'Revisar DVR de Oxxo Centro' },
+      { ...base, titulo: 'Cablear rack de bodega' },
+      { ...base, titulo: 'Visita a cliente Pádel' },
+    ] }];
+    const creadas = new Map([[9, [
+      creada(1, 'Revisar DVR de Oxxo Centro', { coreKind: 'INSTALACION', subtipo: null, tiempoEstimadoMin: 120, responsableId: 7 }),
+      creada(2, 'Revisar DVR de Oxxo Centro sur', { coreKind: 'INSTALACION', subtipo: null }),
+      creada(3, 'Cablear rack de bodega', { responsableId: 8 }),
+      creada(4, 'Visita a cliente Pádel', { dia: '2026-12-11' }),
+    ]]]);
+    const lista = correcciones(lotes as any, creadas as any);
+    expect(lista).toHaveLength(4);
+    const texto = bloqueLecciones(lista, new Map([[7, 'Juan']]));
+    expect(texto).toContain('«Revisar DVR de Oxxo Centro»: tipo SOPORTE / Mantenimiento → INSTALACION; responsable → Juan; duración 1 h → 2 h');
+    expect(texto.match(/Oxxo/g)).toHaveLength(1);
+    // Responsable sin nombre conocido y cambio solo de día: no enseñan nada.
+    expect(texto).not.toContain('Cablear');
+    expect(texto).not.toContain('Pádel');
+  });
+
+  it('sin correcciones no hay bloque (el prompt queda como siempre)', () => {
+    expect(bloqueLecciones([], new Map())).toBe('');
+  });
+});
