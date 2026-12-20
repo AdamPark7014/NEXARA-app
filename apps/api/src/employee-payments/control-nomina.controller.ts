@@ -25,6 +25,7 @@ import { ModulePolicyService } from '../common/tenant/module-policy.service.js';
 import { esSuperAdmin } from '../common/tenant/module-policy.js';
 import { ControlNominaService } from './control-nomina.service.js';
 import { NominaPagoService, type ArchivoComprobante } from './nomina-pago.service.js';
+import { RecibosNominaService } from './recibos/recibos-nomina.service.js';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { nombreArchivoControl } from './control-nomina-excel.js';
 import { esContadoraNomina, esRhNomina } from './nomina-alcance.js';
@@ -51,6 +52,7 @@ export class ControlNominaController {
     private readonly service: ControlNominaService,
     private readonly pagos: NominaPagoService,
     private readonly policy: ModulePolicyService,
+    private readonly recibos: RecibosNominaService,
   ) {}
 
   private viewer(user: any) {
@@ -59,6 +61,7 @@ export class ControlNominaController {
       roleKey: user?.roleKey ?? null,
       email: user?.email ?? null,
       isSuperAdmin: Boolean(user?.isSuperAdmin),
+      permissions: Array.isArray(user?.permissions) ? (user.permissions as string[]) : [],
     };
   }
 
@@ -340,5 +343,44 @@ export class ControlNominaController {
     if (!uid) throw new BadRequestException('userId es obligatorio');
     await this.gate(user, companyId);
     return this.pagos.detalle(this.viewer(user), companyId, { semana, userId: uid }, await this.acceso(user, companyId));
+  }
+  // ── Recibos de nómina (docs/RECIBOS-NOMINA.md). Emitir, anular y reenviar: solo el director general. ──
+
+  /** GET …/recibos?semana — los recibos de la semana (dirección y contabilidad con montos). */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @Get('recibos')
+  async recibosDeSemana(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Query('semana') semana?: string) {
+    if (!semana) throw new BadRequestException('semana es obligatoria');
+    await this.gate(user, companyId);
+    return this.recibos.deSemana(this.viewer(user), companyId, semana, await this.acceso(user, companyId));
+  }
+
+  /** POST …/recibos/emitir — para una semana ya pagada completa. */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @Post('recibos/emitir')
+  async emitirRecibo(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Body() body: { semana: string; userId: number | string }) {
+    await this.gate(user, companyId);
+    return this.recibos.emitir(this.viewer(user), this.actor(user).id, companyId, { semana: body?.semana, userId: Number(body?.userId) }, await this.acceso(user, companyId));
+  }
+
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @Post('recibos/:id/reenviar')
+  async reenviarRecibo(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.recibos.reenviar(this.viewer(user), companyId, id);
+  }
+
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @Post('recibos/:id/anular')
+  async anularRecibo(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { motivo?: string },
+  ) {
+    return this.recibos.anular(this.viewer(user), companyId, id, String(body?.motivo ?? ''));
   }
 }

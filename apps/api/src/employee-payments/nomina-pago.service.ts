@@ -61,6 +61,12 @@ export function extensionComprobante(b: Buffer): string | null {
 export class NominaPagoService {
   private readonly logger = new Logger('NominaPago');
 
+  /**
+   * Lo engancha `RecibosNominaService`: cuando un pago deja la semana de alguien en cero, emite su recibo
+   * (docs/RECIBOS-NOMINA.md). Devuelve el id del recibo o `null`; nunca hace fallar el pago.
+   */
+  alTerminarSemana?: (a: { viewer: Viewer; actorId: number; companyId: number; semana: string; userId: number; acceso: Acceso }) => Promise<number | null>;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly control: ControlNominaService,
@@ -307,7 +313,11 @@ export class NominaPagoService {
         aviso = `El pago quedó registrado, pero falta su póliza. Márcalo pagado en la lista (pago #${porMarcar}).`;
       }
     }
-    return { ok: true, id: registro.id, pagoId: porMarcar, aviso };
+    let reciboId: number | null = null;
+    if (porMarcar != null && this.alTerminarSemana) {
+      reciboId = await this.alTerminarSemana({ viewer, actorId: actor.id, companyId: tenantId, semana: datos.semana.inicio, userId: fila.userId, acceso }).catch(() => null);
+    }
+    return { ok: true, id: registro.id, pagoId: porMarcar, aviso, reciboId };
   }
 
   /** El comprobante solo sale por aquí, con el mismo alcance; `/uploads` no sirve esa carpeta. */

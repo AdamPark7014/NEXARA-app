@@ -10,6 +10,7 @@ function armar(pago: Record<string, unknown>, polizaStatus: string | null = 'POS
       updateMany: jest.fn(async () => ({ count: 1 })),
     },
     journalEntry: { findFirst: jest.fn(async () => (polizaStatus ? { id: 77, status: polizaStatus } : null)) },
+    nominaRecibo: { updateMany: jest.fn(async () => ({ count: 1 })) },
   };
   const accounting: any = { reverseJournalEntry: jest.fn(async () => ({ id: 78 })) };
   const audit: any = { log: jest.fn(async () => undefined) };
@@ -21,6 +22,10 @@ describe('anular un pago revierte su póliza (FIN-09)', () => {
     const { service, prisma, accounting } = armar({ journalEntryId: 77 });
     await service.remove(9, 4, 1);
     expect(accounting.reverseJournalEntry).toHaveBeenCalledWith(77, 4, 1);
+    // Su recibo de nómina queda anulado con motivo (docs/RECIBOS-NOMINA.md).
+    expect(prisma.nominaRecibo.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ companyId: 1, employeePaymentId: 9 }), data: expect.objectContaining({ estado: 'ANULADO' }) }),
+    );
     expect(prisma.employeePayment.updateMany.mock.invocationCallOrder[0]).toBeLessThan(accounting.reverseJournalEntry.mock.invocationCallOrder[0]);
   });
 

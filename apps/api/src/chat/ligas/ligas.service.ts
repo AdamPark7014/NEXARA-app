@@ -8,9 +8,12 @@ import { checkUrlAccess } from '../../common/rbac/url-matrix.js';
 import { LEGACY_TO_V2, ROLES, type RoleKey } from '../../common/rbac/roles.v2.js';
 import { puedeVerCliente } from '../../ventas/client-access.js';
 import { ChatService } from '../chat.service.js';
+import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
+import { normalizarFolioRecibo } from '../../employee-payments/recibos/recibo-reglas.js';
 import {
   ESTADO_COTIZACION,
   ESTADO_FACTURA,
+  ESTADO_RECIBO_NOMINA,
   ESTADO_PROYECTO,
   NO_ENCONTRADA,
   SIN_ACCESO,
@@ -97,7 +100,7 @@ export class LigasService {
 
     const pendientes: Pendiente[] = [];
     const salida: Record<string, TarjetaLiga> = {};
-    const folios: Array<{ ref: string; folio: string; tipo: 'actividad' | 'cotizacion' }> = [];
+    const folios: Array<{ ref: string; folio: string; tipo: 'actividad' | 'cotizacion' | 'recibo' }> = [];
     for (const ref of unicos) {
       if (ref.startsWith('folio:')) {
         const folio = ref.slice(6).trim().toUpperCase();
@@ -134,6 +137,8 @@ export class LigasService {
             return this.viaticos(items, tenantId, user);
           case 'factura':
             return this.facturas(items, tenantId, user);
+          case 'recibo':
+            return this.recibos(items, tenantId, user);
           default:
             return Promise.resolve([] as TarjetaLiga[]);
         }
@@ -145,14 +150,15 @@ export class LigasService {
 
   /** Folios sueltos → liga con id. Lo que no aparece queda como tarjeta «No se encontró». */
   private async foliosALigas(
-    folios: Array<{ ref: string; folio: string; tipo: 'actividad' | 'cotizacion' }>,
+    folios: Array<{ ref: string; folio: string; tipo: 'actividad' | 'cotizacion' | 'recibo' }>,
     tenantId: number,
     salida: Record<string, TarjetaLiga>,
   ): Promise<Pendiente[]> {
     if (!folios.length) return [];
     const an = folios.filter((f) => f.tipo === 'actividad').map((f) => f.folio);
     const cot = folios.filter((f) => f.tipo === 'cotizacion').map((f) => f.folio);
-    const [acts, cots] = await Promise.all([
+    const rn = folios.filter((f) => f.tipo === 'recibo').map((f) => normalizarFolioRecibo(f.folio) ?? f.folio);
+    const [acts, cots, recs] = await Promise.all([
       an.length
         ? this.prisma.activity.findMany({
             where: { companyId: tenantId, deletedAt: null, anNumber: { in: an, mode: 'insensitive' } },
@@ -173,6 +179,9 @@ export class LigasService {
             orderBy: { id: 'desc' },
           })
         : Promise.resolve([]),
+      rn.length
+        ? this.prisma.nominaRecibo.findMany({ where: { companyId: tenantId, folio: { in: rn } }, select: { id: true, folio: true } })
+        : Promise.resolve([]),
     ]);
     const out: Pendiente[] = [];
     for (const f of folios) {
@@ -180,6 +189,11 @@ export class LigasService {
         const a = acts.find((x) => x.anNumber.toUpperCase() === f.folio);
         if (a) out.push({ ref: f.ref, liga: { tipo: 'actividad', id: a.id }, folio: f.folio });
         else salida[f.ref] = tarjetaGenerica(f.ref, 'actividad', '/erp/actividades', NO_ENCONTRADA, f.folio);
+      } else if (f.tipo === 'recibo') {
+        const folio = normalizarFolioRecibo(f.folio) ?? f.folio;
+        const r = recs.find((x) => x.folio === folio);
+        if (r) out.push({ ref: f.ref, liga: { tipo: 'recibo', id: r.id }, folio });
+        else salida[f.ref] = tarjetaGenerica(f.ref, 'recibo', '/erp/recibos-nomina', NO_ENCONTRADA, folio);
       } else {
         const c =
           cots.find((x) => x.quoteNumber.toUpperCase() === f.folio) ??
@@ -557,6 +571,45 @@ export class LigasService {
     });
   }
 
+  /**
+   * Recibos de nómina: completos solo para su dueño, dirección y contabilidad (los mismos que los abren en
+   * `RecibosNominaService`); RH y los demás ven la tarjeta genérica, sin monto.
+   */
+  private veRecibosAjenos(user: ActorLiga): boolean {
+    if (user.isSuperAdmin || isCeoEquivalentEmail(user.email)) return true;
+    const rol = this.rolV2(user);
+    if (rol === ROLES.RH) return false;
+    return (user.permissions ?? []).includes(PERMISSIONS.CONTABILIDAD_MANAGE) || rol === ROLES.CONTABILIDAD;
+  }
+
+  private async recibos(items: Pendiente[], tenantId: number, user: ActorLiga): Promise<TarjetaLiga[]> {
+    const filas = await this.prisma.nominaRecibo.findMany({
+      where: { id: { in: items.map((i) => i.liga.id) }, companyId: tenantId },
+      select: { id: true, folio: true, userId: true, estado: true, total: true, emitidoAt: true, firmadoAt: true, user: { select: { nombre: true } } },
+    });
+    const ajenos = this.veRecibosAjenos(user);
+    return items.map(({ ref, liga }) => {
+      const r = filas.find((x) => x.id === liga.id);
+      const href = rutaDeLiga.recibo(liga.id);
+      if (!r) return tarjetaGenerica(ref, 'recibo', href, NO_ENCONTRADA);
+      if (r.userId !== user.id && !ajenos) return tarjetaGenerica(ref, 'recibo', href, SIN_ACCESO, r.folio);
+      return {
+        ref,
+        tipo: 'recibo',
+        acceso: true,
+        folio: r.folio,
+        titulo: r.userId === user.id ? 'Mi recibo de nómina' : `Recibo de ${r.user?.nombre ?? 'nómina'}`,
+        estado: ESTADO_RECIBO_NOMINA[r.estado] ?? r.estado,
+        detalle: [
+          `Emitido ${fechaCorta(r.emitidoAt)}`,
+          r.firmadoAt ? `Firmado ${fechaCorta(r.firmadoAt)}` : null,
+        ].filter((x): x is string => Boolean(x)),
+        monto: { total: numero(r.total) ?? 0, moneda: 'MXN' },
+        href,
+      };
+    });
+  }
+
   // ─────────────────────────── selector ───────────────────────────
 
   /**
@@ -716,6 +769,27 @@ export class LigasService {
             href: rutaDeLiga.factura(f.id),
           };
         });
+      }
+      case 'recibo': {
+        const ajenos = this.veRecibosAjenos(user);
+        const folio = normalizarFolioRecibo(query);
+        const filas = await this.prisma.nominaRecibo.findMany({
+          where: {
+            companyId: tenantId,
+            ...(ajenos ? {} : { userId: user.id }),
+            ...(query ? { OR: [{ folio: ci(folio ?? query) }, { user: { nombre: ci(query) } }] } : {}),
+          },
+          select: { id: true, folio: true, estado: true, emitidoAt: true, user: { select: { nombre: true } } },
+          orderBy: { emitidoAt: 'desc' },
+          take: 20,
+        });
+        return filas.map((r) => ({
+          kind,
+          id: r.id,
+          label: `Recibo ${r.folio}`,
+          subtitle: [r.user?.nombre, ESTADO_RECIBO_NOMINA[r.estado] ?? r.estado, fechaCorta(r.emitidoAt)].filter(Boolean).join(' · '),
+          href: rutaDeLiga.recibo(r.id),
+        }));
       }
       default:
         return [];

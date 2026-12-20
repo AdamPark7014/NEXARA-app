@@ -14,6 +14,7 @@
  *   asistencia   /erp/asistencias/indicadores/7?desde=2026-10-29&hasta=2026-10-29   (persona y día)
  *   viático      /erp/finance/viatics?highlight=44
  *   factura      /erp/invoicing/9
+ *   recibo       /erp/recibos-nomina/4                      (recibo de nómina; folio suelto RN-2026-00012)
  *
  * Además se resuelven los folios escritos sueltos (`AN-0031`, `NEX-…`) con `folio:<FOLIO>`.
  * La web (`apps/web/lib/ligas.ts`) lleva la misma tabla de rutas: si cambia una, cambian las dos.
@@ -28,6 +29,7 @@ export const TIPOS_LIGA = [
   'asistencia',
   'viatico',
   'factura',
+  'recibo',
 ] as const;
 
 export type TipoLiga = (typeof TIPOS_LIGA)[number];
@@ -42,6 +44,7 @@ export const KIND_DE_TIPO: Record<TipoLiga, string> = {
   asistencia: 'ATTENDANCE',
   viatico: 'VIATIC',
   factura: 'INVOICE',
+  recibo: 'PAYROLL_RECEIPT',
 };
 
 export const TIPO_DE_KIND: Record<string, TipoLiga> = Object.fromEntries(
@@ -57,6 +60,7 @@ export const ETIQUETA_TIPO: Record<TipoLiga, string> = {
   asistencia: 'Asistencia',
   viatico: 'Viático',
   factura: 'Factura',
+  recibo: 'Recibo de nómina',
 };
 
 export type LigaParseada = {
@@ -81,6 +85,7 @@ export const rutaDeLiga = {
     `/erp/asistencias/indicadores/${userId}?desde=${fecha}&hasta=${fecha}`,
   viatico: (id: number) => `/erp/finance/viatics?highlight=${id}`,
   factura: (id: number) => `/erp/invoicing/${id}`,
+  recibo: (id: number) => `/erp/recibos-nomina/${id}`,
 };
 
 function entero(v: string | null | undefined): number | null {
@@ -132,12 +137,17 @@ export function parsearLiga(href: string): LigaParseada | null {
     const id = entero(m[1]);
     return id ? { tipo: 'factura', id } : null;
   }
+  if ((m = p.match(/^\/erp\/recibos-nomina\/(\d+)$/))) {
+    const id = entero(m[1]);
+    return id ? { tipo: 'recibo', id } : null;
+  }
   return null;
 }
 
-/** Folio suelto que se puede resolver: actividad (`AN-0031`) o cotización (`NEX-…`, `NXR-…`). */
-export function tipoDeFolio(folio: string): 'actividad' | 'cotizacion' | null {
+/** Folio suelto que se puede resolver: actividad (`AN-0031`), cotización (`NEX-…`, `NXR-…`) o recibo (`RN-2026-00012`). */
+export function tipoDeFolio(folio: string): 'actividad' | 'cotizacion' | 'recibo' | null {
   const f = String(folio ?? '').trim().toUpperCase();
+  if (/^RN-\d{4}-\d{1,6}$/.test(f)) return 'recibo';
   if (/^AN-\d{3,}$/.test(f)) return 'actividad';
   if (/^(NEX-[A-Z]{2}\d{8}-\d{4,}(-[A-Z]{2}(\.[A-Z]{2})*)?(-R\d+)?|NXR-\d{4}-\d{3,})$/.test(f)) return 'cotizacion';
   return null;
@@ -204,6 +214,12 @@ export const ESTADO_PROYECTO: Record<string, string> = {
   COMPLETED: 'Terminado',
   PLANNED: 'Planeado',
   CANCELLED: 'Cancelado',
+};
+
+export const ESTADO_RECIBO_NOMINA: Record<string, string> = {
+  PENDIENTE_FIRMA: 'Por firmar',
+  FIRMADO: 'Firmado',
+  ANULADO: 'Anulado',
 };
 
 export const ESTADO_FACTURA: Record<string, string> = {
