@@ -8,9 +8,8 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.PagoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.PagoSemanaDto
 import mx.nexara.mobile.nativeapp.data.api.PagoSemanalApi
-import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.data.api.textoMultipart
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /** Nada se encola ni se enseña de la caché: un saldo viejo haría pagar dos veces. */
@@ -27,7 +26,8 @@ class PagoSemanalRepository(context: Context) {
     suspend fun detalle(lunes: String, userId: Long): PagoDetalleDto =
         withContext(Dispatchers.IO) { api.detalle(lunes, userId) }
 
-    suspend fun registrar(lunes: String, userId: Long, centavos: Long, forma: String, fecha: String, comprobante: GeoPhoto?) =
+    /** El comprobante es foto, imagen o PDF del banco (≤ 10 MB); viaja con su mime real en el campo `comprobante`. */
+    suspend fun registrar(lunes: String, userId: Long, centavos: Long, forma: String, fecha: String, comprobante: ComprobanteAdjunto?) =
         withContext(Dispatchers.IO) {
             api.registrar(
                 semana = textoMultipart(lunes),
@@ -35,7 +35,7 @@ class PagoSemanalRepository(context: Context) {
                 monto = textoMultipart(Dinero.formatear(centavos).replace(",", "")),
                 forma = textoMultipart(forma),
                 fecha = textoMultipart(fecha),
-                comprobante = comprobante?.parteJpeg("comprobante", "comprobante-pago.jpg"),
+                comprobante = comprobante?.parte("comprobante"),
             )
         }
 }

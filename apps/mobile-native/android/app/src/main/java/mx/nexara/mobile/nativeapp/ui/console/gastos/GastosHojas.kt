@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
+import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
@@ -101,7 +103,7 @@ internal fun HojaDeGasto(
     enviando: Boolean,
     onAutorizar: (Long) -> Unit,
     onRechazar: (Long, String) -> Unit,
-    onMarcarPagado: (Long) -> Unit,
+    onMarcarPagado: (Long, ComprobanteAdjunto?) -> Unit,
     onCerrar: () -> Unit,
     /** Por qué esta persona no puede aprobar ESTE gasto (suyo o de más de $5,000): se esconde «Aprobar». */
     motivoNoAutorizar: String? = null,
@@ -249,7 +251,7 @@ private fun AccionesDeGasto(
     onCancelarMotivo: () -> Unit,
     onAutorizar: (Long) -> Unit,
     onRechazar: (Long, String) -> Unit,
-    onMarcarPagado: (Long) -> Unit,
+    onMarcarPagado: (Long, ComprobanteAdjunto?) -> Unit,
     motivoNoAutorizar: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -297,11 +299,14 @@ private fun AccionesDeGasto(
             }
 
             GastosRules.puedePagar(gasto) -> {
+                // Opcional: con el comprobante del pago (foto, PDF o imagen) queda en la póliza y en el gasto.
+                var comprobante by remember(id) { mutableStateOf<ComprobanteAdjunto?>(null) }
+                CampoDeComprobante(comprobante = comprobante, enabled = !enviando, onCambio = { comprobante = it })
                 BotonDeAccion(
                     texto = "Marcar como pagado",
                     enviando = enviando,
                     habilitado = true,
-                    onClick = { onMarcarPagado(id) },
+                    onClick = { onMarcarPagado(id, comprobante) },
                 )
                 Text(
                     "Al marcarlo, el sistema levanta la póliza contable con su folio.",

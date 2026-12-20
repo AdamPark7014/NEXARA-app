@@ -81,4 +81,13 @@ data class PagoDetalleDto(
     val movimientos: List<MovimientoPagoDto>? = null,
 )
 
-data class PagoRegistradoDto(val ok: Boolean? = null, val id: Long? = null, val aviso: String? = null)
+/**
+ * [reciboId]: el pago terminó la semana de la persona y el API emitió su recibo de nómina para firma
+ * (`docs/RECIBOS-NOMINA.md`); sin él, el pago fue parcial o el recibo no se pudo emitir.
+ */
+data class PagoRegistradoDto(
+    val ok: Boolean? = null,
+    val id: Long? = null,
+    val aviso: String? = null,
+    val reciboId: Long? = null,
+)

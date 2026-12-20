@@ -99,6 +99,8 @@ import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
+import mx.nexara.mobile.nativeapp.ui.console.recibos.MisRecibosScreen
+import mx.nexara.mobile.nativeapp.ui.console.recibos.ReciboDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculosScreen
@@ -214,6 +216,17 @@ internal object ConsoleRoutes {
     const val PagosEmpleados = "console/pagos-empleados"
 
     /**
+     * «Mis recibos de nómina» (`/erp/recibos-nomina`): los recibos propios, con su firma. Se llega desde Perfil o desde un aviso; no
+     * es un módulo de «Más» (lo tiene todo el personal).
+     */
+    const val Recibos = "console/recibos"
+
+    /** Un recibo de nómina (`/erp/recibos-nomina/:id`): el PDF, el desglose, los correos, la firma y, para dirección, reenviar y anular. */
+    const val ReciboDetalle = "console/recibos/{id}"
+
+    fun reciboDetalle(id: Long): String = "console/recibos/$id"
+
+    /**
      * Gastos administrativos (`/erp/finance/expenses`) — registrar con la foto
      * del ticket, autorizar y marcar pagado.
      *
@@ -311,6 +324,8 @@ internal object ConsoleRoutes {
         Clients, ClientDetail, NewClient -> ModulosRules.CLAVE_CLIENTES
         Cotizaciones, NuevaCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
+        // Los recibos llevan la tinta de Nómina (la de Pagos a empleados), aunque no sean un módulo de «Más».
+        Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
         Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
         Reuniones, ReunionDetalle -> CoreExtraModule.REUNIONES.key
@@ -335,7 +350,7 @@ internal object ConsoleRoutes {
         ProyectoDetalle, ReunionDetalle, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, ArchivoCotizaciones,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -713,6 +728,8 @@ fun ConsoleNavHost(
         ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
         ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
+        ConsoleRoutes.Recibos -> "Mis recibos de nómina"
+        ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
         ConsoleRoutes.Gastos -> "Gastos"
         ConsoleRoutes.Aprobaciones -> "Aprobaciones"
         ConsoleRoutes.Control -> "Centro de control"
@@ -1111,6 +1128,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
+                    onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) ({ navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }) else null,
                 )
             }
@@ -1321,8 +1339,19 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
                     PagosEmpleadosConSemana(
                         veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
+                        onVerRecibo = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
                     )
                 }
+            }
+            // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
+            nxComposable(ConsoleRoutes.Recibos, style = NxNavAnimStyle.Push) {
+                MisRecibosScreen(
+                    onAbrir = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
+                )
+            }
+            nxComposable(ConsoleRoutes.ReciboDetalle, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                ReciboDetalleScreen(reciboId = id)
             }
             // Aprobaciones: aquí sí se decide. Comprueba el módulo igual que el
             // resto de «Más»; quién puede firmar **qué paso** lo decide el API
