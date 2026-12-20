@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 02:50 México / 08:50 UTC (claude-code, laptop, hilo «Procesos»; Adam: «si tienes mi ok y solo el dueño puede reabrir algo ya pagado y el 3 y 4 si lo que dijiste»). DESPLEGADAS API y web 768f824f0 (ola 1 de correcciones para mandos altos). Sin migraciones.**
+  - Respaldo `/root/respaldos-predeploy/nexara-20261220-0242-antes-ola1-768f824f0.dump` (183 MB). Script `/root/deploy-ola1.sh`; anteriores en `nexara-api:prev` y `nexara-web:prev`. Los 5 respaldos predeploy viejos se movieron a la laptop (`C:\dev\datos\respaldos-nexara-predeploy\`) porque el disco estaba al 91 %; sigue al 91 % (7.1 GB libres): hay que limpiar imágenes de otros productos.
+  - Verificado: `/api/health/live` y `version.json` → 768f824f; rutas nuevas dan 401 sin sesión; en 6 min solo avisos viejos (secciones SEO sin publicar, un `limit` >100 de otro cliente).
+  - Lo nuevo: 0b42c37b3 Asistencia «Quitar entrada» (dirección/RH, con su salida si se confirma, 62 días) + `GET attendance/correccion/permisos|bitacora` + «Cambios de este día» en la ficha; a7995c44d Actividades «Regresar a revisión» una evidencia aprobada (quien aprobó en 24 h, dirección siempre); 00f9fc1b1 Vehículos «Deshacer salida/regreso» (quien revisa vehículos o dirección) en la pestaña Viajes; a737e7711 iOS y 768f824f0 Android: hoja «Corregir» en Asistencia → Equipo y «Cambios de este día».
+  - También subió lo de otros hilos que estaba en main: 3fc5d11f7 (borrado solo nivel alto en almacén/herramientas), 7220fc349 (Inicio de escritorio), fca6b225b/91e13fb91 (apps: cancelar lo propio, Asignar con IA), 4eb79dce9 («Tu lugar» en Inicio).
+  - No se corrió el capataz sobre los dos diálogos nuevos (usan Modal/Button/Textarea del sistema). Pendiente.
+  - Plan a 10: `C:\dev\datos\proyectos-claude\nexara\plan-a-10-2026-12-20\PLAN.md`. Sigue ola 1: bandeja única «Lo que me toca decidir», IA con contexto de empresa y aprendizaje de correcciones; luego viáticos/gastos/RH (lo pagado solo lo reabre Christian).
+  - Plataformas: API y Web desplegadas. Android en main (29 pruebas verdes, sin publicar). iOS en main (la compila la CI, sin publicar).
+
 - **20-12 03:00 México / 09:00 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par») — iOS 1.5.5 (23) EN REVISIÓN de Apple con capturas nuevas; Android 1.5.5 (30) en revisión de Google. Reuniones completas en las dos apps, en main.**
   - Capturas App Store: run 50597108111 (`ios-screenshots.yml`, commit ec3ba08e3) → 8 en 6.9 (APP_IPHONE_67) y 8 en 6.5 (APP_IPHONE_65), subidas con `ARTA-app/scripts/asc_capturas.py` (`ASC_BUNDLE_ID=mx.nexara.mobile.NexaraApp ASC_TIPO_CAPTURA=…`); las viejas se borraron. Luego `asc_publicar.py enviar 1.5.5` → WAITING_FOR_REVIEW.
   - Capturas de Play: pendientes; el emulador lo usa Black Ticket.
