@@ -559,6 +559,10 @@ extension DemoStore {
 
     private func routeAttendance(method: String, parts: [String], query: [String: String], json: DemoJSON, now: Date) -> DemoReply {
         let sub = parts.count > 1 ? parts[1] : ""
+        // Corregir la asistencia de alguien del equipo (20-12-2026): permisos, bitácora del día, `registro-asistido` y
+        // `:id/correccion|deshacer-salida|quitar-entrada`. No son MI checada (no abren ni cierran mi jornada demo) y el equipo
+        // de la demo se arma de nuevo en cada lectura, así que solo contestan que quedó hecho.
+        if let respuesta = correccionDelEquipo(method: method, parts: parts, json: json) { return respuesta }
         if method == "POST" {
             // `attendance/salida/deshacer`: la jornada vuelve a quedar abierta; no es una checada nueva.
             if sub == "salida" {
@@ -599,6 +603,48 @@ extension DemoStore {
             return reply(fxRiesgoSalida(now: now))
         default:
             return empty()
+        }
+    }
+
+    /// Correcciones de asistencia del equipo (Adam, 20-12-2026). `nil` = esa ruta no es de las correcciones.
+    ///  - `GET attendance/correccion/permisos`: la demo es de dirección, puede todo.
+    ///  - `GET attendance/correccion/bitacora`: sin cambios que contar.
+    ///  - `POST attendance/registro-asistido`, `PATCH attendance/:id/correccion`, `POST attendance/:id/deshacer-salida` y
+    ///    `POST attendance/:id/quitar-entrada`: contestan lo que contestaría el API, sin tocar nada (el equipo de la demo se
+    ///    arma de nuevo en cada lectura y ninguna de estas es MI checada).
+    private func correccionDelEquipo(method: String, parts: [String], json: DemoJSON) -> DemoReply? {
+        let sub = parts.count > 1 ? parts[1] : ""
+        let tercera = parts.count > 2 ? parts[2] : ""
+        if method == "GET", sub == "correccion" {
+            if tercera == "permisos" {
+                return reply(dj([
+                    "registrar": true,
+                    "deshacerSalida": true,
+                    "corregirHora": true,
+                    "quitarEntrada": true,
+                    "diasAtras": 62,
+                ]))
+            }
+            return reply([DemoJSON]())
+        }
+        if method == "POST", sub == "registro-asistido" {
+            let tipo = (json["type"] as? String ?? "entrada").lowercased()
+            return reply(dj(["message": tipo == "salida" ? "Salida registrada" : "Entrada registrada"]))
+        }
+        guard Int(sub) != nil else { return nil }
+        switch (method, tercera) {
+        case ("PATCH", "correccion"):
+            return reply(dj(["message": "Checada corregida"]))
+        case ("POST", "deshacer-salida"):
+            return reply(dj(["message": "Salida deshecha"]))
+        case ("POST", "quitar-entrada"):
+            let conSalida = (json["conSalida"] as? Bool) == true
+            return reply(dj([
+                "message": conSalida ? "Entrada y salida quitadas" : "Entrada quitada",
+                "salidaQuitada": conSalida,
+            ]))
+        default:
+            return nil
         }
     }
 

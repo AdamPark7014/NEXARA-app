@@ -32,6 +32,9 @@ struct AttendanceCorreccion: Hashable {
 /// ella (contrato A: validación, sin conexión, fuera de sitio, cierre automático,
 /// correcciones). Antes iOS tiraba esos campos y no podía enseñar ningún aviso.
 struct AttendancePunch: Hashable, Identifiable {
+    /// Id de la fila en el API (`attendances[].id`): las correcciones (`attendance/:id/correccion`, `deshacer-salida`,
+    /// `quitar-entrada`) lo piden. `nil` si el API no lo manda.
+    let serverId: Int?
     let type: String
     let timestamp: String
     let photoUrl: String
@@ -79,6 +82,7 @@ struct AttendancePunch: Hashable, Identifiable {
     }
 
     init(raw: [String: Any]) {
+        serverId = StockParse.int(raw["id"])
         type = StockParse.str(raw["type"], raw["tipo"]).lowercased()
         timestamp = StockParse.str(raw["timestamp"], raw["createdAt"])
         photoUrl = StockParse.str(raw["photoUrl"])

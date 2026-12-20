@@ -21,6 +21,8 @@ struct AsistenciasEquipoTab: View {
     /// Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista.
     @State private var expandida: Int?
     @State private var justificando: AttendanceJustifyTarget?
+    /// «Corregir»: poner o cambiar una checada, deshacer una salida o quitar una entrada (Adam, 20-12-2026).
+    @State private var corrigiendo: CorreccionPedida?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -56,6 +58,15 @@ struct AsistenciasEquipoTab: View {
                 dia: AttendanceClock.etiquetaDia(vm.dateString, esHoy: vm.isToday)
             ) { motivo in
                 await vm.justifyAbsence(userId: target.userId, motivo: motivo)
+            }
+        }
+        .sheet(item: $corrigiendo) { pedida in
+            CorreccionAsistenciaSheet(
+                objetivo: pedida.objetivo,
+                acciones: pedida.acciones,
+                hoy: AttendanceClock.today()
+            ) { aviso in
+                Task { await vm.correccionTerminada(aviso) }
             }
         }
     }
@@ -123,7 +134,10 @@ struct AsistenciasEquipoTab: View {
                             }
                         },
                         onPhoto: onPhoto,
-                        onJustificar: justificar(row)
+                        onJustificar: justificar(row),
+                        fecha: vm.dateString,
+                        versionBitacora: vm.versionBitacora,
+                        onCorregir: corregir(row)
                     )
                 }
             }
@@ -144,6 +158,20 @@ struct AsistenciasEquipoTab: View {
         return { justificando = AttendanceJustifyTarget(userId: row.member.userId, nombre: row.member.displayName) }
     }
 
+    /// «Corregir»: solo si el API le deja a quien mira alguna acción que tenga sentido para esta persona y este día
+    /// (`attendance/correccion/permisos` + lo que ya tiene checado). Sin acciones no se pinta el botón.
+    private func corregir(_ row: AttendanceDayRow) -> (() -> Void)? {
+        let objetivo = CorreccionObjetivo(row: row, fecha: vm.dateString)
+        let acciones = CorreccionAsistenciaReglas.acciones(
+            permisos: vm.permisosCorreccion,
+            objetivo: objetivo,
+            hoy: AttendanceClock.today(),
+            corrigeLoPropio: vm.corrigeLoPropio
+        )
+        guard !acciones.isEmpty else { return nil }
+        return { corrigiendo = CorreccionPedida(objetivo: objetivo, acciones: acciones) }
+    }
+
     /// «Hoy, jueves…» → «hoy, jueves…» dentro de una frase.
     static func minuscula(_ texto: String) -> String {
         texto.prefix(1).lowercased() + texto.dropFirst()
@@ -161,9 +189,17 @@ private struct PersonaRow: View {
     let onToggle: () -> Void
     let onPhoto: (CorePhotoItem) -> Void
     let onJustificar: (() -> Void)?
+    /// Día que se ve (`AAAA-MM-DD`): «Cambios de este día» lo pide.
+    let fecha: String
+    /// Cambia tras cada corrección: la ficha abierta vuelve a leer «Cambios de este día».
+    let versionBitacora: Int
+    /// «Corregir» (`nil` = el API no le deja a quien mira nada que tenga sentido aquí).
+    let onCorregir: (() -> Void)?
 
     @Environment(\.openURL) private var openURL
     @ObservedObject private var sesion = SessionStore.shared
+    /// Lo corregido ese día (`attendance/correccion/bitacora`); vacío si no hay o no se pudo leer.
+    @State private var bitacora: [EventoBitacoraAsistencia] = []
 
     /// «Escribir» a quien no checó (o a cualquiera del equipo): su mensaje directo, sin salir de Asistencia a buscarlo.
     private var puedeEscribir: Bool {
@@ -273,12 +309,16 @@ private struct PersonaRow: View {
             if !row.avisos.isEmpty {
                 AvisosChecada(avisos: row.avisos)
             }
-            ForEach(Array(row.correcciones.enumerated()), id: \.offset) { _, correccion in
-                Text(AttendanceBadges.correccionTexto(correccion))
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(AttendanceBadges.morado)
-                    .fixedSize(horizontal: false, vertical: true)
+            // «Cambios de este día» ya cuenta las horas corregidas: con él a la vista no se repiten debajo.
+            if !bitacora.contains(where: { $0.tipo == "hora" }) {
+                ForEach(Array(row.correcciones.enumerated()), id: \.offset) { _, correccion in
+                    Text(AttendanceBadges.correccionTexto(correccion))
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(AttendanceBadges.morado)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            BitacoraDiaSeccion(eventos: bitacora)
 
             if row.fotoEntrada != nil || row.fotoSalida != nil {
                 HStack(spacing: 10) {
@@ -292,6 +332,30 @@ private struct PersonaRow: View {
             }
 
             acciones
+        }
+        // «Cambios de este día»: se lee al abrir la ficha y otra vez si cambia el día, lo checado o tras una corrección.
+        .task(id: claveBitacora) { await cargarBitacora() }
+    }
+
+    /// Cambia cuando hay algo nuevo que leer en «Cambios de este día».
+    private var claveBitacora: String {
+        [
+            String(row.member.userId),
+            fecha,
+            row.entryPunch?.timestamp ?? "",
+            row.exitPunch?.timestamp ?? "",
+            String(row.correcciones.count),
+            String(versionBitacora),
+        ].joined(separator: "|")
+    }
+
+    /// `attendance/correccion/bitacora`. Sin lista (sin señal, API vieja, sin permiso) no se pinta nada: la ficha sirve igual.
+    private func cargarBitacora() async {
+        do {
+            let lista = try await CorreccionAsistenciaRepository.shared.bitacora(userId: row.member.userId, fecha: fecha)
+            if !Task.isCancelled { bitacora = lista }
+        } catch {
+            if !Task.isCancelled { bitacora = [] }
         }
     }
 
@@ -349,6 +413,12 @@ private struct PersonaRow: View {
             // «Llamar» (tanda 2): solo si el API mandó un teléfono marcable; sin él no se dibuja nada.
             if ContactoRules.urlLlamar(row.member.telefono) != nil {
                 LlamarBoton(telefono: row.member.telefono, contorno: true)
+            }
+            // «Corregir» (Adam, 20-12-2026): poner la entrada o la salida que faltó, cambiar su hora, deshacer una salida
+            // de hoy o quitar una entrada mal puesta. Una hoja con las opciones que apliquen.
+            if let onCorregir {
+                botonContorno("Corregir", action: onCorregir)
+                    .accessibilityHint("Poner o cambiar la entrada o la salida de esta persona")
             }
             if let onJustificar {
                 botonContorno("Justificar falta", action: onJustificar)

@@ -63,6 +63,15 @@ final class AttendanceVM: ObservableObject {
     /// Sin checada + actividad en curso (desde me/board).
     @Published private(set) var sinEntradaIds: Set<Int> = []
 
+    // Correcciones del equipo (Adam, 20-12-2026): qué puede hacer quien mira lo dice el API
+    // (`attendance/correccion/permisos`); `nil` = todavía no se sabe (no se pinta «Corregir»).
+    @Published private(set) var permisosCorreccion: PermisosCorreccion?
+    /// Cambia tras cada corrección para que las fichas abiertas vuelvan a leer «Cambios de este día».
+    @Published private(set) var versionBitacora = 0
+    /// «Listo: …» de la última corrección (snackbar).
+    @Published var avisoCorreccion: String?
+    private var pidiendoPermisos = false
+
     // Mi jornada
     @Published var current: AttendanceCurrent?
     @Published var myPunches: [AttendancePunch] = []
@@ -314,6 +323,8 @@ final class AttendanceVM: ObservableObject {
                     }
                 )
             }
+            // Los permisos de corrección llegan aparte: el equipo ya se ve y la lista no espera.
+            Task { await cargarPermisosCorreccion() }
         } catch {
             guard fecha == dateString else { return }
             if initial || members.isEmpty {
@@ -321,6 +332,38 @@ final class AttendanceVM: ObservableObject {
                 teamError = error.toUserMessage(fallback: "No se pudo cargar el equipo")
             }
         }
+    }
+
+    // MARK: Correcciones (poner o cambiar una checada, deshacer una salida, quitar una entrada)
+
+    /// Qué correcciones puede hacer quien mira. Se pide una vez por pantalla. Un 403 (sin permiso) o un 404 (API de antes de
+    /// las correcciones) dejan «ninguna»; cualquier otro fallo (sin señal, 5xx, sesión) se vuelve a intentar en la
+    /// siguiente carga del equipo y mientras tanto no se pinta «Corregir».
+    func cargarPermisosCorreccion() async {
+        guard canManageTeam, permisosCorreccion == nil, !pidiendoPermisos else { return }
+        pidiendoPermisos = true
+        defer { pidiendoPermisos = false }
+        do {
+            permisosCorreccion = try await CorreccionAsistenciaRepository.shared.permisos()
+        } catch let api as ApiError {
+            if case .http(let codigo, _) = api, codigo == 403 || codigo == 404 {
+                permisosCorreccion = PermisosCorreccion.ninguno
+            }
+        } catch {
+            return
+        }
+    }
+
+    /// Dirección también corrige su propia hora (el API lo deja solo a ella); los demás no se tocan a sí mismos.
+    var corrigeLoPropio: Bool {
+        user?.isSuperAdmin == true || CoreOrg.isCeo(user?.email)
+    }
+
+    /// Terminó una corrección: se dice el «Listo: …», se vuelve a leer el equipo y se refrescan las fichas abiertas.
+    func correccionTerminada(_ aviso: String) async {
+        avisoCorreccion = aviso
+        versionBitacora += 1
+        await loadTeam(initial: false)
     }
 
     /// Mi jornada del día que se ve: jornada abierta, checadas y, si no checé
@@ -656,6 +699,8 @@ struct AttendanceView: View {
             onTerminarActividad: onTerminarActividad,
             onConfirmar: { marcar("salida") }
         )
+        // «Listo: entrada de … puesta a las 08:05.» tras corregir la asistencia de alguien del equipo.
+        .avisoSnackbar($vm.avisoCorreccion)
     }
 
     /// Antes de la foto de la checada: permiso y ubicación encendida (ver `AvisoUbicacionChecada`).

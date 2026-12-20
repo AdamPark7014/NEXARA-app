@@ -238,6 +238,14 @@ final class ApiClient {
         if path == "deshacer" || path.hasSuffix("/deshacer") { return true }
         // Cambiar la salida de alguien es de hoy: encolado, llegaría cuando ya se fue.
         if path.hasPrefix("attendance/horarios") { return true }
+        // Corregir la asistencia de alguien del equipo (20-12-2026): poner una entrada o salida, cambiar su hora, deshacer una
+        // salida de hoy o quitar una entrada. El API revisa quién es su jefe y qué hay ese día (y un 409 pide confirmar la
+        // salida); encoladas llegarían horas después sobre una jornada que ya cambió y nadie vería el rechazo.
+        if path == "attendance/registro-asistido" { return true }
+        if path.hasPrefix("attendance/"),
+           path.hasSuffix("/correccion") || path.hasSuffix("/deshacer-salida") || path.hasSuffix("/quitar-entrada") {
+            return true
+        }
         // Mover el paso atrás con fotos encoladas las dejaría en el paso equivocado.
         if path.hasSuffix("/volver-paso") { return true }
         // Aplicar un formato necesita la respuesta: dice cuáles actividades quedaron.

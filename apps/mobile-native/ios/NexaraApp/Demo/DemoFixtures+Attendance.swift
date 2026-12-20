@@ -33,7 +33,8 @@ extension DemoStore {
     // MARK: Checadas
 
     /// Una checada tal como la manda `GET attendance/history` / `attendance/hierarchy/range`.
-    func punchJSON(type: String, time: Date, photo: String, index: Int) -> DemoJSON {
+    /// `id`: la fila en el API (`attendances[].id`); las correcciones del equipo (`attendance/:id/correccion`) lo piden.
+    func punchJSON(type: String, time: Date, photo: String, index: Int, id: Int? = nil) -> DemoJSON {
         let coords = DemoImages.coords
         let lat = coords.latitude + Double(index % 7) * 0.0006
         let lng = coords.longitude - Double(index % 5) * 0.0005
@@ -42,6 +43,7 @@ extension DemoStore {
             "timestamp": DemoClock.iso(time),
             "deviceInfo": DemoStore.deviceInfo,
         ])
+        if let id { json["id"] = id }
         if !photo.isEmpty { json["photoUrl"] = photo }
         if type == "entrada" {
             json["entryLatitude"] = lat
@@ -151,18 +153,18 @@ extension DemoStore {
             if from == today {
                 if let entry = clockIn(for: p.id) {
                     let entryPhoto = p.id == DemoMode.meId ? fotoEntradaPropia : DemoImages.dataURL(.selfie)
-                    punches.append(punchJSON(type: "entrada", time: entry, photo: entryPhoto, index: p.id))
+                    punches.append(punchJSON(type: "entrada", time: entry, photo: entryPhoto, index: p.id, id: 91_000 + p.id * 2))
                     let exit = clockOut(for: p.id)
                     if let exit {
                         let exitPhoto = p.id == DemoMode.meId ? myExitPhoto : ""
-                        punches.append(punchJSON(type: "salida", time: exit, photo: exitPhoto, index: p.id + 3))
+                        punches.append(punchJSON(type: "salida", time: exit, photo: exitPhoto, index: p.id + 3, id: 91_001 + p.id * 2))
                     }
                     minutes = DemoClock.minutes(from: entry, to: exit ?? now)
                     days = [dj(["date": today, "totalMinutes": minutes, "isOpen": exit == nil])]
                 }
             } else if from < today, let pair = historicPunches(day: from, personId: p.id) {
-                punches.append(punchJSON(type: "entrada", time: pair.entry, photo: "", index: p.id))
-                punches.append(punchJSON(type: "salida", time: pair.exit, photo: "", index: p.id + 3))
+                punches.append(punchJSON(type: "entrada", time: pair.entry, photo: "", index: p.id, id: 91_000 + p.id * 2))
+                punches.append(punchJSON(type: "salida", time: pair.exit, photo: "", index: p.id + 3, id: 91_001 + p.id * 2))
                 minutes = DemoClock.minutes(from: pair.entry, to: pair.exit)
                 days = [dj(["date": from, "totalMinutes": minutes, "isOpen": false])]
             }
