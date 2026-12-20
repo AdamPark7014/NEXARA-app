@@ -935,3 +935,139 @@
     transform: none;
   }
 }
+
+/* Escritorio (Adam, 20-12-2026: «los 4 grandes en una sola fila y abajo todos los módulos bien distribuidos y centrados,
+   que quepa todo en la pantalla»). Las cuatro áreas en un renglón compacto; las familias de módulos lado a lado, cada
+   una en su columna de dos cuadros, repartidas a todo el ancho (antes la rejilla dejaba huecos vacíos a la derecha). */
+@media (min-width: 1101px) {
+  .vertientes[data-n="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .vertientes[data-n="4"] .vertiente {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .vertientes[data-n="4"] .vertienteCabeza {
+    gap: 8px;
+  }
+
+  .vertientes[data-n="4"] .vertienteIcono :global(.nx-tile) {
+    --sz: 40px;
+    border-radius: 10px;
+  }
+
+  .vertientes[data-n="4"] .vertienteIcono :global(.nx-tile) > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .vertientes[data-n="4"] .vertienteNombre {
+    font-size: 16px;
+  }
+
+  /* La frase completa en dos renglones a lo más, sin «…» (capataz: texto-truncado). */
+  .vertientes[data-n="4"] .vertienteFrase {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .vertientes[data-n="4"] .flecha {
+    width: 32px;
+    height: 32px;
+  }
+
+  .vertientes[data-n="4"] .cifra {
+    padding: 0 8px;
+  }
+
+  .vertientes[data-n="4"] .cifra:first-child {
+    padding-left: 0;
+  }
+
+  .vertientes[data-n="4"] .cifra dd {
+    font-size: 22px;
+  }
+
+  .vertientes[data-n="4"] .cifra dt {
+    font-size: 12px;
+  }
+
+  .vertientes[data-n="4"] .nadaAbierto {
+    min-height: 44px;
+  }
+
+  /* Atajos como pastillas que se acomodan solas: nada de «Actividade-s» partido en dos renglones. */
+  .vertientes[data-n="4"] .atajos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .vertientes[data-n="4"] .atajos > li {
+    flex: 1 1 auto;
+  }
+
+  .vertientes[data-n="4"] .atajo > span:first-child {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .vertientes[data-n="4"] .atajo {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+
+  .modulos[data-familias] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 20px 24px;
+    align-items: start;
+  }
+
+  .modulos[data-familias] > .busqueda,
+  .modulos[data-familias] > .sinModulos {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  .modulos[data-familias] .familia + .familia {
+    margin-top: 0;
+  }
+
+  .modulos[data-familias] .cuadros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .modulos[data-familias] .cuadro {
+    gap: 8px;
+    min-height: 100px;
+    padding: 16px 8px;
+  }
+
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) {
+    --sz: 40px;
+    border-radius: 10px;
+  }
+
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .modulos[data-familias] .cuadroNombre {
+    font-size: 13px;
+  }
+
+  /* Un solo grupo (pocos módulos): cuadros de tamaño fijo centrados, sin huecos a un lado. */
+  .modulos:not([data-familias]) .cuadros {
+    grid-template-columns: repeat(auto-fit, 148px);
+    justify-content: center;
+  }
+}

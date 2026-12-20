@@ -417,6 +417,7 @@ export default function InicioDeCuadros() {
       <div
         ref={rejilla}
         className={styles.modulos}
+        data-familias={grupos.length > 1 ? grupos.length : undefined}
         data-listo={ancho > 0 && listo ? "true" : undefined}
       >
         {conBuscador ? (
