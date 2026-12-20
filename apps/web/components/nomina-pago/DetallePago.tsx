@@ -19,6 +19,7 @@ import {
   type DetallePagoSemanal,
   type FormaPagoNomina,
 } from "@/lib/nomina-pago-api";
+import { reciboPath } from "@/lib/recibos-nomina";
 import s from "./pago.module.css";
 
 type Vista = "calculo" | "ajustar" | "registrar";
@@ -73,7 +74,7 @@ export default function DetallePago({
     void cargar();
   }, [cargar]);
 
-  const correr = async (fn: () => Promise<{ aviso?: string | null } | null | undefined>, exito: string) => {
+  const correr = async (fn: () => Promise<{ aviso?: string | null; reciboId?: number | null } | null | undefined>, exito: string) => {
     if (cerrojo.current) return;
     cerrojo.current = true;
     setOcupado(true);
@@ -81,7 +82,14 @@ export default function DetallePago({
     try {
       const r = await fn();
       if (r?.aviso) toast.error(r.aviso);
-      else toast.success(exito);
+      else if (r?.reciboId) {
+        const reciboId = r.reciboId;
+        toast.success({
+          title: "Recibo enviado para firma",
+          message: `${exito} Se mandó a ${nombre} para que lo revise y lo firme.`,
+          action: { label: "Ver recibo", onClick: () => window.location.assign(reciboPath(reciboId)) },
+        });
+      } else toast.success(exito);
       setAjuste("");
       setMotivo("");
       setArchivo(null);
@@ -276,7 +284,7 @@ export default function DetallePago({
               </Field>
               <div>
                 <label className={s.etiqueta} htmlFor={archivoId}>
-                  Comprobante (opcional, PDF o imagen)
+                  Adjuntar comprobante (PDF o imagen)
                 </label>
                 <input
                   id={archivoId}
@@ -296,7 +304,7 @@ export default function DetallePago({
                   }}
                 />
               </div>
-              <p className={s.nota}>Solo dirección registra pagos. Puedes pagar una parte. Al completar se marca «Pagado» en la lista y se asienta su póliza.</p>
+              <p className={s.nota}>Solo dirección registra pagos. Puedes pagar una parte. Al completar se marca «Pagado» en la lista, se asienta su póliza y se manda el recibo a firma. El comprobante es opcional.</p>
             </>
           )}
         </>

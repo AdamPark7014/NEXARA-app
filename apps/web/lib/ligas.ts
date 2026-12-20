@@ -16,7 +16,8 @@ export type TipoLiga =
   | "proyecto"
   | "asistencia"
   | "viatico"
-  | "factura";
+  | "factura"
+  | "recibo";
 
 /** Pestañas del selector «Ligar» (`GET chat/mentions?kind=`). `USER` es mencionar a una persona. */
 export type KindLiga =
@@ -28,7 +29,8 @@ export type KindLiga =
   | "PROJECT"
   | "ATTENDANCE"
   | "VIATIC"
-  | "INVOICE";
+  | "INVOICE"
+  | "PAYROLL_RECEIPT";
 
 export const ETIQUETA_TIPO: Record<TipoLiga, string> = {
   actividad: "Actividad",
@@ -39,6 +41,7 @@ export const ETIQUETA_TIPO: Record<TipoLiga, string> = {
   asistencia: "Asistencia",
   viatico: "Viático",
   factura: "Factura",
+  recibo: "Recibo de nómina",
 };
 
 export type PestanaLigar = { kind: KindLiga; etiqueta: string; buscar: string };
@@ -54,6 +57,7 @@ export const PESTANAS_LIGAR: PestanaLigar[] = [
   { kind: "EVIDENCE", etiqueta: "Evidencias", buscar: "Evidencia, actividad o comentario…" },
   { kind: "VIATIC", etiqueta: "Viáticos", buscar: "Motivo, categoría o persona…" },
   { kind: "INVOICE", etiqueta: "Facturas", buscar: "Folio o cliente…" },
+  { kind: "PAYROLL_RECEIPT", etiqueta: "Recibos", buscar: "Folio RN-… o persona…" },
 ];
 
 /** Tipo de la liga a partir de su ruta, o `null` si no es una liga conocida. */
@@ -73,6 +77,7 @@ export function tipoDeRuta(href: string): TipoLiga | null {
   }
   if (p === "/erp/finance/viatics" && /^\d+$/.test(params.get("highlight") ?? "")) return "viatico";
   if (/^\/erp\/invoicing\/\d+$/.test(p)) return "factura";
+  if (/^\/erp\/recibos-nomina\/\d+$/.test(p)) return "recibo";
   return null;
 }
 
@@ -105,7 +110,9 @@ export function refsDelMensaje(body: string, max = MAX_TARJETAS): RefLiga[] {
     if (folio) foliosCubiertos.add(folio);
     const folioCot = /^(NEX-\S+|NXR-\S+)/i.exec(etiqueta!.trim())?.[1]?.toUpperCase() ?? null;
     if (folioCot) foliosCubiertos.add(folioCot);
-    out.push({ ref: href!, tipo, folio: folio ?? folioCot });
+    const folioRecibo = /^(RN-\d{4}-\d{1,6})/i.exec(etiqueta!.trim())?.[1]?.toUpperCase() ?? null;
+    if (folioRecibo) foliosCubiertos.add(folioRecibo);
+    out.push({ ref: href!, tipo, folio: folio ?? folioCot ?? folioRecibo });
   }
 
   for (const f of detectarFolios(texto, 10)) {
@@ -144,4 +151,5 @@ export const LISTA_DE_TIPO: Record<TipoLiga, string> = {
   asistencia: "/erp/asistencias",
   viatico: "/erp/finance/viatics",
   factura: "/erp/invoicing",
+  recibo: "/erp/recibos-nomina",
 };

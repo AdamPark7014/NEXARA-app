@@ -84,6 +84,8 @@ interface Expense {
   fecha?: string;
   esRecurrente?: boolean;
   ticketEvidenciaUrl?: string | null;
+  /** Comprobante del pago (PDF o imagen de la transferencia), si se adjuntó al marcarlo pagado. */
+  comprobantePagoUrl?: string | null;
   /** Folio contable: la API lo escribe al generar la póliza. Puede no existir aún. */
   contabilidadRef?: string | null;
   creadoPor?: { id?: number; nombre?: string };
@@ -159,10 +161,14 @@ function mapExpenseRow(raw: Record<string, unknown>): Expense {
     fecha: fechaRaw ? String(fechaRaw).slice(0, 10) : undefined,
     esRecurrente: Boolean(raw.esRecurrente),
     ticketEvidenciaUrl: (raw.ticketEvidenciaUrl as string | null | undefined) ?? null,
+    comprobantePagoUrl: (raw.comprobantePagoUrl as string | null | undefined) ?? null,
     contabilidadRef: (raw.contabilidadRef as string | null | undefined) ?? null,
     creadoPor: (raw.usuario ?? raw.creadoPor ?? raw.createdBy) as Expense["creadoPor"],
   };
 }
+
+/** Tope del comprobante del pago (el API corta en 10 MB). */
+const COMPROBANTE_PAGO_MAX = 10 * 1024 * 1024;
 
 type FormErrors = { concepto?: string; monto?: string; evidencia?: string };
 
@@ -252,6 +258,10 @@ export default function ExpensesPage() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+
+  const [pagarTarget, setPagarTarget] = useState<Expense | null>(null);
+  const [pagarArchivo, setPagarArchivo] = useState<File | null>(null);
+  const [pagarErr, setPagarErr] = useState<string | null>(null);
 
   const [rejectTarget, setRejectTarget] = useState<Expense | null>(null);
   const [rejectNote, setRejectNote] = useState("");
@@ -517,30 +527,54 @@ export default function ExpensesPage() {
     }
   };
 
+  /** «Marcar pagado» abre una hoja: el gasto, el comprobante de la transferencia (opcional) y confirmar. */
   const runMarkPagado = (e: Expense) => {
     if (rowBusyId != null) return;
-    setConfirmState({
-      message: `¿Marcar como pagado "${e.concepto}"? Se registra la salida de dinero.`,
-      confirmLabel: "Marcar pagado",
-      danger: false,
-      fn: async () => {
-        setRowBusyId(e.id);
-        setActionError(null);
-        try {
-          const updated = await markExpensePagado(token, e.id);
-          setItems((prev) =>
-            prev.map((x) => (x.id === e.id ? mapExpenseRow(updated as Record<string, unknown>) : x)),
-          );
-          toast.success("Marcado como pagado");
-        } catch (err) {
-          setActionError(
-            `No se pudo marcar pagado "${e.concepto}": ${formatApiError(err, "el servidor no respondió")}`,
-          );
-        } finally {
-          setRowBusyId(null);
-        }
-      },
-    });
+    setPagarTarget(e);
+    setPagarArchivo(null);
+    setPagarErr(null);
+  };
+
+  const cerrarPagar = () => {
+    if (pagarTarget && rowBusyId === pagarTarget.id) return;
+    setPagarTarget(null);
+    setPagarArchivo(null);
+    setPagarErr(null);
+  };
+
+  const submitPagar = async () => {
+    const e = pagarTarget;
+    if (!e || !token || rowBusyId != null) return;
+    if (pagarArchivo && pagarArchivo.size > COMPROBANTE_PAGO_MAX) {
+      setPagarErr("El comprobante pesa más de 10 MB. Elige un archivo más ligero.");
+      return;
+    }
+    if (pagarArchivo) {
+      const tipoOk =
+        pagarArchivo.type === "application/pdf" ||
+        pagarArchivo.type.startsWith("image/") ||
+        /\.(pdf|png|jpe?g|webp|heic)$/i.test(pagarArchivo.name);
+      if (!tipoOk) {
+        setPagarErr("El comprobante debe ser PDF o imagen.");
+        return;
+      }
+    }
+    setRowBusyId(e.id);
+    setPagarErr(null);
+    setActionError(null);
+    try {
+      const updated = await markExpensePagado(token, e.id, pagarArchivo);
+      setItems((prev) =>
+        prev.map((x) => (x.id === e.id ? mapExpenseRow(updated as Record<string, unknown>) : x)),
+      );
+      toast.success("Marcado como pagado");
+      setPagarTarget(null);
+      setPagarArchivo(null);
+    } catch (err) {
+      setPagarErr(`No se pudo marcar pagado "${e.concepto}": ${formatApiError(err, "el servidor no respondió")}`);
+    } finally {
+      setRowBusyId(null);
+    }
   };
 
   const remove = (e: Expense) => {
@@ -641,6 +675,20 @@ export default function ExpensesPage() {
               ) : (
                 <span className={s.sinComprobante}>· Sin comprobante</span>
               )}
+              {assetUrl(e.comprobantePagoUrl) ? (
+                <span>
+                  ·{" "}
+                  <a
+                    href={assetUrl(e.comprobantePagoUrl) ?? "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Ver comprobante del pago de ${e.concepto ?? "el gasto"}`}
+                    className={s.enlace}
+                  >
+                    Ver comprobante del pago
+                  </a>
+                </span>
+              ) : null}
             </div>
             {/* En el teléfono las acciones bajan bajo el concepto: una columna más obligaba a deslizar la tabla. */}
             {narrow ? <div className={s.accionesMovil}>{filaAcciones(e)}</div> : null}
@@ -1297,6 +1345,57 @@ export default function ExpensesPage() {
               <Historial tipo="Expense" registroId={editing.id} variante="incrustado" />
             </div>
           ) : null}
+        </FieldGrid>
+      </Modal>
+
+      <Modal
+        open={Boolean(pagarTarget)}
+        onClose={cerrarPagar}
+        title="Marcar como pagado"
+        footer={
+          <>
+            <Button variant="ghost" onClick={cerrarPagar} disabled={rowBusyId != null}>
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void submitPagar()}
+              disabled={rowBusyId != null}
+              loading={rowBusyId != null && rowBusyId === pagarTarget?.id}
+            >
+              {rowBusyId != null && rowBusyId === pagarTarget?.id ? "Pagando…" : "Marcar pagado"}
+            </Button>
+          </>
+        }
+      >
+        <div className={s.rechazoCabeza}>
+          <span className={s.rechazoConcepto}>{pagarTarget?.concepto}</span>
+          <span className={s.rechazoMonto}>
+            <Money value={pagarTarget?.monto ?? 0} />
+          </span>
+        </div>
+        <FieldGrid>
+          <div className={s.completo}>
+            <ReceiptCapture
+              file={pagarArchivo}
+              onFile={(f) => {
+                setPagarArchivo(f);
+                setPagarErr(null);
+              }}
+              label="Adjuntar comprobante (PDF o imagen)"
+              hint="Opcional · el PDF o la imagen de la transferencia, hasta 10 MB"
+              showCamera={narrow}
+              disabled={rowBusyId != null}
+            />
+          </div>
+          <div className={`${s.completo} ${s.pista}`}>Se registra la salida de dinero y su póliza.</div>
+          {pagarErr && (
+            <div className={s.completo}>
+              <Alert tone="danger" role="alert">
+                {pagarErr}
+              </Alert>
+            </div>
+          )}
         </FieldGrid>
       </Modal>
 

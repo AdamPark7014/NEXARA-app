@@ -128,7 +128,13 @@ export async function approveExpense(
   });
 }
 
-export async function markExpensePagado(token: string, id: number) {
+/** Marca un gasto como pagado. Con `comprobante` (PDF o imagen de la transferencia, hasta 10 MB) va como multipart. */
+export async function markExpensePagado(token: string, id: number, comprobante?: File | null) {
+  if (comprobante) {
+    const form = new FormData();
+    form.append("comprobante", comprobante);
+    return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: form });
+  }
   return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: "{}" });
 }
 
