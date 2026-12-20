@@ -1216,6 +1216,18 @@ data class RevisionPendienteDto(
     val paraTi: Boolean? = null,
     /** Su jefe directo, para decir a quién le toca. */
     val jefe: String? = null,
+    /** Revisión previa (20-12-2026): «Revísalo» o «Se ve bien», con motivos. Null con una API anterior. */
+    val prerevision: PrerevisionDto? = null,
+)
+
+/** Lo que la regla (fotos, salida, hora) y la IA (borrosa o no corresponde) dicen antes que el jefe. Solo sugiere. */
+data class PrerevisionDto(
+    /** `revisalo` | `bien`. */
+    val estado: String? = null,
+    val motivos: List<String>? = null,
+    val fuente: String? = null,
+    /** La IA aún no mira las fotos (pasa cada 10 minutos). */
+    val iaPendiente: Boolean? = null,
 )
 
 /** Una evidencia del lote: de qué actividad y de quién. */

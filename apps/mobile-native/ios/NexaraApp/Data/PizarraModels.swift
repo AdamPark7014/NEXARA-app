@@ -68,8 +68,21 @@ struct RevisionPendiente: Decodable, Identifiable, Hashable {
     var paraTi: Bool? = nil
     /// Su jefe directo, para decir a quién le toca.
     var jefe: String? = nil
+    /// Revisión previa (20-12-2026): «Revísalo» o «Se ve bien», con motivos. nil con una API anterior.
+    var prerevision: PrerevisionEvidencia? = nil
 
     var id: Int { activityId }
+}
+
+/// Lo que la regla (fotos, salida, hora) y la IA (borrosa o no corresponde) dicen antes que el jefe. Solo sugiere.
+/// Todo opcional: un dato raro deja la fila sin revisión previa, nunca tumba la bandeja.
+struct PrerevisionEvidencia: Decodable, Hashable {
+    /// `revisalo` | `bien`.
+    var estado: String?
+    var motivos: [String]?
+    var fuente: String?
+    /// La IA aún no mira las fotos (pasa cada 10 minutos).
+    var iaPendiente: Bool?
 }
 
 /// Una evidencia del lote: de qué actividad y de quién.

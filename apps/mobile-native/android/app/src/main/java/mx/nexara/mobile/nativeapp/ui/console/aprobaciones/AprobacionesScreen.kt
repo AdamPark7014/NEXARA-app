@@ -460,6 +460,7 @@ fun AprobacionesScreen(
     if (pidiendoLote) {
         DialogoDeLote(
             cuantas = BandejaRules.loteDe(state.evidencias).size,
+            soloBien = BandejaRules.conPrevia(state.evidencias),
             onCancelar = { pidiendoLote = false },
             onConfirmar = { estrellas, nota ->
                 pidiendoLote = false
@@ -495,19 +496,27 @@ private fun SeccionEvidencias(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Evidencias", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
             Text(BandejaRules.resumen(evidencias), style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            // Revisión previa (20-12-2026): qué conviene revisar con calma y qué se aprueba de un toque.
+            val conPrevia = BandejaRules.conPrevia(evidencias)
+            BandejaRules.resumenPrevio(evidencias)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Slate, fontWeight = FontWeight.SemiBold)
+            }
             val cuantas = BandejaRules.loteDe(evidencias).size
             if (cuantas > 0) {
                 // Secundario: la única primaria llena de esta pantalla vive en el detalle de cada solicitud.
                 NxSecondaryButton(
-                    text = BandejaRules.textoBotonLote(cuantas),
+                    text = BandejaRules.textoBotonLote(cuantas, soloBien = conPrevia),
                     onClick = onLote,
                     enabled = !bloqueada,
                     loading = enviando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = ALTO_BOTON),
                 )
             }
+            if (conPrevia) {
+                Text(BandejaRules.NOTA_IA_SUGIERE, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
             val ahora = remember { NxReloj.ahora() }
-            val aLaVista = (evidencias.teTocan + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
+            val aLaVista = (BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
             aLaVista.forEach { r ->
                 Row(
                     modifier = Modifier
@@ -525,6 +534,16 @@ private fun SeccionEvidencias(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        BandejaRules.lineaPrevia(r)?.let { linea ->
+                            Text(
+                                linea,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (BandejaRules.estadoPrevio(r) == BandejaRules.BIEN) NxColors.SuccessText else NxColors.WarningText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Text(
                             EnEsperaRevision.detalle(r, ahora),
                             style = MaterialTheme.typography.bodySmall,
@@ -567,6 +586,7 @@ private fun FilaDeOtraPantalla(clase: InicioV2Rules.Clase, titulo: String, detal
 @Composable
 private fun DialogoDeLote(
     cuantas: Int,
+    soloBien: Boolean = false,
     onCancelar: () -> Unit,
     onConfirmar: (Int, String) -> Unit,
 ) {
@@ -576,7 +596,7 @@ private fun DialogoDeLote(
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text(BandejaRules.textoBotonLote(cuantas)) },
+        title = { Text(BandejaRules.textoBotonLote(cuantas, soloBien)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

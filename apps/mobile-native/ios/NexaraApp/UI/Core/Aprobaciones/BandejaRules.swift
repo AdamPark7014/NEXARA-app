@@ -37,17 +37,59 @@ enum BandejaRules {
         return partes.joined(separator: " · ")
     }
 
-    /// Sin persona no hay a quién aprobarle: esa fila se abre y se revisa una por una.
+    /// Revisión previa (20-12-2026): con la API nueva el lote son solo las que «se ven bien» (lo que nadie miró nunca
+    /// entra); con una API anterior, todas las que te tocan, como antes. Sin persona no hay a quién aprobarle.
     static func loteDe(_ e: Evidencias) -> [LoteItem] {
-        Array(e.teTocan.compactMap { r in r.persona?.id.map { LoteItem(activityId: r.activityId, userId: $0) } }.prefix(topeLote))
+        let base = conPrevia(e) ? e.teTocan.filter { estadoPrevio($0) == bien } : e.teTocan
+        return Array(base.compactMap { r in r.persona?.id.map { LoteItem(activityId: r.activityId, userId: $0) } }.prefix(topeLote))
+    }
+
+    static let bien = "bien"
+    static let revisalo = "revisalo"
+    static let notaIaSugiere = "La IA sugiere; la decisión y las estrellas siguen siendo tuyas."
+
+    /// La API ya manda la revisión previa (en alguna fila).
+    static func conPrevia(_ e: Evidencias) -> Bool { (e.teTocan + e.deOtros).contains { $0.prerevision != nil } }
+
+    /// Sin revisión previa cuenta como «Revísalo».
+    static func estadoPrevio(_ r: RevisionPendiente) -> String { r.prerevision?.estado == bien ? bien : revisalo }
+
+    /// Lo que conviene revisar con calma va primero; dentro de cada grupo, el orden que ya traían.
+    static func ordenPrevio(_ lista: [RevisionPendiente]) -> [RevisionPendiente] {
+        lista.filter { estadoPrevio($0) == revisalo } + lista.filter { estadoPrevio($0) == bien }
+    }
+
+    /// «2 revísalo primero · 9 se ven bien»; nil con una API anterior.
+    static func resumenPrevio(_ e: Evidencias) -> String? {
+        guard conPrevia(e) else { return nil }
+        let nBien = e.teTocan.filter { estadoPrevio($0) == bien }.count
+        let nRevisalo = e.teTocan.count - nBien
+        var partes: [String] = []
+        if nRevisalo > 0 { partes.append("\(nRevisalo) revísalo primero") }
+        if nBien == 1 { partes.append("1 se ve bien") }
+        if nBien > 1 { partes.append("\(nBien) se ven bien") }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». nil sin revisión previa.
+    static func lineaPrevia(_ r: RevisionPendiente) -> String? {
+        guard let p = r.prerevision else { return nil }
+        if estadoPrevio(r) == bien { return "Se ve bien" }
+        let primero = (p.motivos ?? []).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return ["Revísalo", primero].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// La acción de la barra de Aprobaciones. No lleva número: el número va en el título de su hoja.
     static let textoBotonLote = "Aprobar en lote"
+    /// Con revisión previa: solo se aprueban de un toque las que se ven bien.
+    static let textoBotonLoteBien = "Aprobar las que se ven bien"
 
-    /// Título de la hoja del lote: «Aprobar 1 evidencia» · «Aprobar 28 evidencias».
-    static func tituloHojaLote(_ cuantas: Int) -> String {
-        cuantas == 1 ? "Aprobar 1 evidencia" : "Aprobar \(NxFormat.integer(cuantas)) evidencias"
+    static func textoBoton(_ e: Evidencias) -> String { conPrevia(e) ? textoBotonLoteBien : textoBotonLote }
+
+    /// Título de la hoja del lote: «Aprobar 1 evidencia» · «Aprobar 28 evidencias» · «Aprobar las 9 que se ven bien».
+    static func tituloHojaLote(_ cuantas: Int, soloBien: Bool = false) -> String {
+        if soloBien { return cuantas == 1 ? "Aprobar la que se ve bien" : "Aprobar las \(NxFormat.integer(cuantas)) que se ven bien" }
+        return cuantas == 1 ? "Aprobar 1 evidencia" : "Aprobar \(NxFormat.integer(cuantas)) evidencias"
     }
 
     /// Por qué «Aprobar» está apagado en la hoja del lote.

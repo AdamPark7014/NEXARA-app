@@ -43,12 +43,54 @@ object BandejaRules {
         e.deOtros.size.takeIf { it > 0 }?.let { "$it con sus jefes" },
     ).joinToString(" · ")
 
-    /** Sin persona no hay a quién aprobarle: esa fila se abre y se revisa una por una. */
-    fun loteDe(e: Evidencias): List<LoteItemDto> =
-        e.teTocan.mapNotNull { r -> r.persona?.id?.let { LoteItemDto(r.activityId, it) } }.take(topeLote())
+    /**
+     * Revisión previa (20-12-2026): con la API nueva, el lote son solo las que «se ven bien» (lo que nadie miró nunca entra);
+     * con una API anterior, que no la manda, todas las que te tocan, como antes. Sin persona no hay a quién aprobarle.
+     */
+    fun loteDe(e: Evidencias): List<LoteItemDto> {
+        val base = if (conPrevia(e)) e.teTocan.filter { estadoPrevio(it) == BIEN } else e.teTocan
+        return base.mapNotNull { r -> r.persona?.id?.let { LoteItemDto(r.activityId, it) } }.take(topeLote())
+    }
 
-    fun textoBotonLote(cuantas: Int): String =
-        if (cuantas == 1) "Aprobar 1" else "Aprobar $cuantas en lote"
+    const val BIEN = "bien"
+    const val REVISALO = "revisalo"
+
+    /** La API ya manda la revisión previa (en alguna fila). */
+    fun conPrevia(e: Evidencias): Boolean = (e.teTocan + e.deOtros).any { it.prerevision != null }
+
+    /** Sin revisión previa cuenta como «Revísalo». */
+    fun estadoPrevio(r: RevisionPendienteDto): String = if (r.prerevision?.estado == BIEN) BIEN else REVISALO
+
+    /** Lo que conviene revisar con calma va primero; dentro de cada grupo, el orden que ya traían. */
+    fun ordenPrevio(lista: List<RevisionPendienteDto>): List<RevisionPendienteDto> =
+        lista.filter { estadoPrevio(it) == REVISALO } + lista.filter { estadoPrevio(it) == BIEN }
+
+    /** «2 revísalo primero · 9 se ven bien»; null con una API anterior. */
+    fun resumenPrevio(e: Evidencias): String? {
+        if (!conPrevia(e)) return null
+        val bien = e.teTocan.count { estadoPrevio(it) == BIEN }
+        val revisalo = e.teTocan.size - bien
+        return listOfNotNull(
+            revisalo.takeIf { it > 0 }?.let { "$it revísalo primero" },
+            bien.takeIf { it > 0 }?.let { if (it == 1) "1 se ve bien" else "$it se ven bien" },
+        ).joinToString(" · ").ifEmpty { null }
+    }
+
+    /** La línea de cada fila: «Revísalo · Falta la foto de salida.» o «Se ve bien». Null sin revisión previa. */
+    fun lineaPrevia(r: RevisionPendienteDto): String? {
+        val p = r.prerevision ?: return null
+        val primero = p.motivos.orEmpty().firstOrNull()?.takeIf { it.isNotBlank() }
+        return if (estadoPrevio(r) == BIEN) "Se ve bien" else listOfNotNull("Revísalo", primero).joinToString(" · ")
+    }
+
+    fun textoBotonLote(cuantas: Int, soloBien: Boolean = false): String = when {
+        soloBien && cuantas == 1 -> "Aprobar la que se ve bien"
+        soloBien -> "Aprobar las $cuantas que se ven bien"
+        cuantas == 1 -> "Aprobar 1"
+        else -> "Aprobar $cuantas en lote"
+    }
+
+    const val NOTA_IA_SUGIERE = "La IA sugiere; la decisión y las estrellas siguen siendo tuyas."
 
     fun notaValida(nota: String): Boolean = nota.trim().length >= MIN_NOTA
 

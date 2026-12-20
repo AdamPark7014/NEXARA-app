@@ -329,11 +329,11 @@ private struct SeccionEvidencias: View {
     let evidencias: BandejaRules.Evidencias
 
     var body: some View {
-        let aLaVista = Array((evidencias.teTocan + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
+        let aLaVista = Array((BandejaRules.ordenPrevio(evidencias.teTocan) + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
         let ahora = NxClock.now
         let faltan = evidencias.total - aLaVista.count
 
-        NxAgrupada(titulo: "Evidencias por revisar", subtitulo: BandejaRules.resumen(evidencias)) {
+        NxAgrupada(titulo: "Evidencias por revisar", subtitulo: Self.subtitulo(evidencias)) {
             ForEach(Array(aLaVista.enumerated()), id: \.element.id) { indice, r in
                 if indice > 0 { NxAgrupadaDivisor() }
                 NavigationLink {
@@ -342,7 +342,11 @@ private struct SeccionEvidencias: View {
                 } label: {
                     NxFila(
                         titulo: BandejaRules.titulo(r),
-                        subtitulo: Self.sinVacio(BandejaRules.detalle(r, ahora: ahora)),
+                        subtitulo: Self.sinVacio(
+                            [BandejaRules.lineaPrevia(r), Self.sinVacio(BandejaRules.detalle(r, ahora: ahora))]
+                                .compactMap { $0 }
+                                .joined(separator: "\n")
+                        ),
                         chevron: true
                     )
                 }
@@ -363,6 +367,12 @@ private struct SeccionEvidencias: View {
     }
 
     private static func sinVacio(_ texto: String) -> String? { texto.isEmpty ? nil : texto }
+
+    /// «3 te tocan» y, con revisión previa, «2 revísalo primero · 1 se ve bien» y que la IA solo sugiere.
+    private static func subtitulo(_ e: BandejaRules.Evidencias) -> String {
+        guard let previo = BandejaRules.resumenPrevio(e) else { return BandejaRules.resumen(e) }
+        return [BandejaRules.resumen(e), previo, BandejaRules.notaIaSugiere].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
 }
 
 /// Viáticos y gastos: se aprueban en su propia pantalla; aquí solo se avisa cuántos esperan. Un grupo con una
@@ -407,6 +417,7 @@ private struct SeccionViaticosYGastos: View {
 /// hoja dice por qué.
 private struct HojaDeLote: View {
     let cuantas: Int
+    var soloBien: Bool = false
     let onCancelar: () -> Void
     let onConfirmar: (Int, String) -> Void
 
@@ -417,7 +428,7 @@ private struct HojaDeLote: View {
 
     var body: some View {
         NxSheet(
-            title: BandejaRules.tituloHojaLote(cuantas),
+            title: BandejaRules.tituloHojaLote(cuantas, soloBien: soloBien),
             actionLabel: "Aprobar",
             actionEnabled: falta == nil,
             disabledReason: falta,
@@ -552,7 +563,7 @@ struct AprobacionesView: View {
                     if modelo.aprobandoLote {
                         ProgressView().controlSize(.small)
                     } else {
-                        Button(BandejaRules.textoBotonLote) { pidiendoLote = true }
+                        Button(BandejaRules.textoBoton(modelo.evidencias)) { pidiendoLote = true }
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(!modelo.ocupado ? NxColors.brandText : NxColors.muted)
                             .disabled(modelo.ocupado)
@@ -563,6 +574,7 @@ struct AprobacionesView: View {
         .sheet(isPresented: $pidiendoLote) {
             HojaDeLote(
                 cuantas: BandejaRules.loteDe(modelo.evidencias).count,
+                soloBien: BandejaRules.conPrevia(modelo.evidencias),
                 onCancelar: { pidiendoLote = false },
                 onConfirmar: { estrellas, nota in
                     pidiendoLote = false
