@@ -44,6 +44,7 @@ describe('sin entrada no se trabaja: qué peticiones piden jornada abierta', () 
       '/api/devices',
       '/api/hr/solicitudes-aprobacion',
       '/api/me/activities/tiempo-calculado',
+      '/api/me/recibos-nomina/12/firmar',
     ]) {
       expect(pideJornadaAbierta({ metodo: 'POST', url, usuario: tecnico, env: {} })).toBe(false);
     }
