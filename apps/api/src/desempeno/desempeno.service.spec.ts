@@ -5,15 +5,28 @@ const dia = (hora: string) => new Date(`2026-12-14T${hora}:00-06:00`);
 
 type Asignacion = { userId: number; horasPlan: number | null; inicioRealAt: Date | null; finRealAt: Date | null; activity: Record<string, unknown> };
 
-function armar(opciones: { usuarios: Array<Record<string, unknown>>; asignaciones: Asignacion[]; parametros?: Record<string, unknown> | 'falla' }) {
+function armar(opciones: {
+  usuarios: Array<Record<string, unknown>>;
+  asignaciones: Asignacion[];
+  parametros?: Record<string, unknown> | 'falla';
+  /** Aplica el periodo de la consulta (por `fechaInicio` de la actividad), como lo haría la base. */
+  filtrarPorFecha?: boolean;
+}) {
+  type DondeAsignacion = { userId: { in: number[] }; activity: { OR: Array<{ fechaInicio?: { gte: Date; lte: Date } }> } };
   const prisma = {
     user: {
       findMany: jest.fn(async () => opciones.usuarios),
       findFirst: jest.fn(async ({ where }: { where: { id: number } }) => opciones.usuarios.find((u) => u.id === where.id) ?? null),
     },
     activityAssignee: {
-      findMany: jest.fn(async ({ where }: { where: { userId: { in: number[] } } }) =>
-        opciones.asignaciones.filter((a) => where.userId.in.includes(a.userId)),
+      findMany: jest.fn(async ({ where }: { where: DondeAsignacion }) =>
+        opciones.asignaciones.filter((a) => {
+          if (!where.userId.in.includes(a.userId)) return false;
+          if (!opciones.filtrarPorFecha) return true;
+          const periodo = where.activity.OR[1]?.fechaInicio;
+          const inicio = a.activity['fechaInicio'] as Date;
+          return !periodo || (inicio >= periodo.gte && inicio <= periodo.lte);
+        }),
       ),
     },
     activityWorkSession: { findMany: jest.fn(async () => []) },
@@ -154,3 +167,101 @@ describe('DesempenoService · teléfono de la persona', () => {
   });
 });
 
+
+describe('DesempenoService · tu lugar del Inicio', () => {
+  // Miércoles 16-12-2026 (hora de México): semana 14 al 20 y mes de diciembre; antes, la semana 7 al 13 y noviembre.
+  const AHORA = new Date('2026-12-16T18:00:00Z');
+  const diaDe = (aaaammdd: string) => new Date(`${aaaammdd}T09:00:00-06:00`);
+  /** `n` actividades de 1 h planeada que se tardaron `realMin` minutos, el día indicado. */
+  const lote = (userId: number, n: number, realMin: number, dia: string) =>
+    Array.from({ length: n }, () => actividad(userId, 1, realMin, { fechaInicio: diaDe(dia) }));
+  const EQUIPO = [
+    persona(10, 'Ana', 'ing_campo'),
+    persona(11, 'Beto', 'ing_soporte'),
+    persona(12, 'Caro', 'administrativo'),
+    persona(13, 'Dani', 'ing_campo'),
+    persona(1, 'Christian', 'ceo'),
+    persona(2, 'Tere', 'rh'),
+  ];
+
+  it('da la posición entre los de su rango y no revela nombres ni datos de otros', async () => {
+    const { servicio } = armar({
+      usuarios: EQUIPO,
+      filtrarPorFecha: true,
+      asignaciones: [
+        ...lote(10, 3, 60, '2026-12-14'), // índice 100
+        ...lote(11, 3, 50, '2026-12-15'), // índice 120
+        ...lote(13, 3, 75, '2026-12-14'), // índice 80
+        ...lote(12, 5, 10, '2026-12-14'), // otro rango: no cuenta
+      ],
+    });
+    const l = await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, { periodo: 'semana' }, AHORA);
+    expect(l).toMatchObject({
+      periodo: 'semana', desde: '2026-12-14', hasta: '2026-12-20', grupo: 'campo', tituloGrupo: 'Campo y soporte',
+      posicion: 2, total: 3, indice: 100, promedioGrupo: 100, mejorIndice: 120, sinLugar: null,
+    });
+    const json = JSON.stringify(l);
+    for (const nombre of ['Beto', 'Dani', 'Caro', 'Christian']) expect(json).not.toContain(nombre);
+  });
+
+  it('el mismo número de actividades de otro rango no mueve su posición: administración compite aparte', async () => {
+    const { servicio } = armar({
+      usuarios: EQUIPO,
+      asignaciones: [...lote(12, 3, 40, '2026-12-14'), ...lote(10, 3, 60, '2026-12-14')],
+    });
+    const caro = await servicio.miLugar({ id: 12, roleKey: 'administrativo' }, EMPRESA, {}, AHORA);
+    expect(caro).toMatchObject({ grupo: 'mandos', tituloGrupo: 'Administración y mandos', posicion: 1, total: 1, indice: 150 });
+  });
+
+  it('periodo=mes toma el mes completo y por omisión es la semana', async () => {
+    const { servicio } = armar({ usuarios: EQUIPO, filtrarPorFecha: true, asignaciones: [...lote(10, 3, 60, '2026-12-02'), ...lote(10, 1, 60, '2026-12-14')] });
+    const mes = await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, { periodo: 'mes' }, AHORA);
+    expect(mes).toMatchObject({ periodo: 'mes', desde: '2026-12-01', hasta: '2026-12-31', medidas: 4, posicion: 1 });
+    const semana = await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, {}, AHORA);
+    expect(semana).toMatchObject({ periodo: 'semana', medidas: 1, posicion: null });
+    expect(semana.sinLugar?.codigo).toBe('pocas_actividades');
+    // Un periodo raro cae a la semana, no truena.
+    expect((await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, { periodo: 'año' }, AHORA)).periodo).toBe('semana');
+  });
+
+  it('la tendencia compara contra la semana anterior de quien pregunta', async () => {
+    const { servicio } = armar({
+      usuarios: EQUIPO,
+      filtrarPorFecha: true,
+      asignaciones: [...lote(10, 3, 50, '2026-12-14'), ...lote(10, 3, 60, '2026-12-07')], // 120 ahora, 100 antes
+    });
+    const l = await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, { periodo: 'semana' }, AHORA);
+    expect(l.indice).toBe(120);
+    expect(l.tendencia).toEqual({ indiceAnterior: 100, delta: 20, sentido: 'sube' });
+  });
+
+  it('dirección, RH y quien no está en la empresa reciben sinLugar', async () => {
+    const { servicio, prisma } = armar({ usuarios: EQUIPO, asignaciones: lote(10, 3, 60, '2026-12-14') });
+    for (const viewer of [{ id: 1, roleKey: 'ceo' }, { id: 2, roleKey: 'rh' }, { id: 999, roleKey: 'ing_campo' }]) {
+      const l = await servicio.miLugar(viewer, EMPRESA, {}, AHORA);
+      expect(l.sinLugar?.codigo).toBe('no_se_mide');
+      expect(l).toMatchObject({ grupo: null, posicion: null, total: 0 });
+    }
+    // Ni siquiera se midió a nadie para contestarles.
+    expect(prisma.activityAssignee.findMany).not.toHaveBeenCalled();
+  });
+
+  it('el rango sale de la base, no del token: un rol viejo en el JWT no lo cambia de grupo', async () => {
+    const { servicio } = armar({ usuarios: EQUIPO, asignaciones: lote(12, 3, 60, '2026-12-14') });
+    const l = await servicio.miLugar({ id: 12, roleKey: 'ing_campo' }, EMPRESA, {}, AHORA);
+    expect(l.grupo).toBe('mandos');
+  });
+
+  it('cuesta pocas consultas: una de personas, dos del rango y dos del periodo anterior', async () => {
+    const { servicio, prisma } = armar({ usuarios: EQUIPO, asignaciones: lote(10, 3, 60, '2026-12-14') });
+    await servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, EMPRESA, {}, AHORA);
+    expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.activityAssignee.findMany).toHaveBeenCalledTimes(2); // rango y periodo anterior
+    expect(prisma.activityWorkSession.findMany.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it('sin empresa activa no responde', async () => {
+    const { servicio } = armar({ usuarios: EQUIPO, asignaciones: [] });
+    await expect(servicio.miLugar({ id: 10, roleKey: 'ing_campo' }, null, {}, AHORA)).rejects.toThrow('empresa');
+  });
+});

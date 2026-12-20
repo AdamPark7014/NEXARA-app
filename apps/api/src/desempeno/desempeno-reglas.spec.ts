@@ -5,8 +5,12 @@ import {
   gruposVisibles,
   lunesDe,
   medirActividad,
+  miLugarDe,
+  miLugarNoSeMide,
   nivelDeIndice,
   ordenarRanking,
+  periodoAnteriorDeLugar,
+  periodoDeLugar,
   reglasDesde,
   resumir,
   seMide,
@@ -170,5 +174,98 @@ describe('Tere (RH) supervisa el cumplimiento de todos (Adam, 17-12-2026)', () =
     const { gruposVisibles, veTodo } = require('./desempeno-reglas');
     expect(veTodo({ id: 30, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toBe(true);
     expect(gruposVisibles({ id: 30, email: 'tere.garcia@nexara.com.mx', roleKey: 'rh' })).toEqual(['campo', 'mandos']);
+  });
+});
+
+describe('rangos de la plantilla real (Adam, 20-12-2026)', () => {
+  it('instalación y soporte compiten en campo; Antonio, David, Daniela, Mónica, Josué y los arquitectos, en mandos', () => {
+    // Claves de rol tal como están en producción el 20-12-2026.
+    expect(['ing_campo', 'ing_soporte'].map((r) => grupoDeRol(r))).toEqual(['campo', 'campo']);
+    const mandos = ['enc_soporte', 'coord_operaciones', 'administrativo', 'arquitecto', 'dir_operaciones', 'lider_diseno'];
+    expect(mandos.map((r) => grupoDeRol(r))).toEqual(mandos.map(() => 'mandos'));
+  });
+});
+
+describe('«Tu lugar» del Inicio', () => {
+  it('la semana va de lunes a domingo y el mes, del 1 al último día', () => {
+    expect(periodoDeLugar('semana', '2026-12-20')).toEqual({ desde: '2026-12-14', hasta: '2026-12-20' });
+    expect(periodoDeLugar('mes', '2026-12-20')).toEqual({ desde: '2026-12-01', hasta: '2026-12-31' });
+    expect(periodoDeLugar('mes', '2028-02-10')).toEqual({ desde: '2028-02-01', hasta: '2028-02-29' });
+  });
+
+  it('el periodo anterior es la semana o el mes de antes, también al cambiar de año', () => {
+    expect(periodoAnteriorDeLugar('semana', { desde: '2026-12-14', hasta: '2026-12-20' })).toEqual({ desde: '2026-12-07', hasta: '2026-12-13' });
+    expect(periodoAnteriorDeLugar('mes', { desde: '2026-12-01', hasta: '2026-12-31' })).toEqual({ desde: '2026-11-01', hasta: '2026-11-30' });
+    expect(periodoAnteriorDeLugar('mes', { desde: '2026-01-01', hasta: '2026-01-31' })).toEqual({ desde: '2025-12-01', hasta: '2025-12-31' });
+  });
+
+  const rango = { desde: '2026-12-14', hasta: '2026-12-20' };
+  const gente = (def: Array<[number, number, number]>) =>
+    ordenarRanking(
+      def.map(([id, plan, real]) => ({
+        persona: { id, nombre: `P${id}` },
+        resumen: resumir(Array.from({ length: 3 }, () => medirActividad(act(plan, real)))),
+      })),
+    );
+
+  it('da posición, total, índice, promedio y mejor índice; sin nombres de nadie', () => {
+    // Índices: 1 → 120, 2 → 100, 3 → 80.
+    const filas = gente([[1, 60, 50], [2, 60, 60], [3, 60, 75]]);
+    const anterior = resumir(Array.from({ length: 3 }, () => medirActividad(act(60, 66))));
+    const l = miLugarDe({ periodo: 'semana', rango, grupo: 'campo', filas, yoId: 2, anterior, reglas: REGLAS_FABRICA });
+    expect(l).toMatchObject({
+      periodo: 'semana', desde: '2026-12-14', hasta: '2026-12-20', grupo: 'campo', tituloGrupo: 'Campo y soporte',
+      posicion: 2, total: 3, indice: 100, nivel: 'EN_TIEMPO', promedioGrupo: 100, mejorIndice: 120, medidas: 3, minimoMedidas: 3,
+      sinLugar: null,
+    });
+    expect(l.tendencia).toEqual({ indiceAnterior: 91, delta: 9, sentido: 'sube' });
+    expect(JSON.stringify(l)).not.toContain('P1');
+  });
+
+  it('un empate comparte lugar y la tendencia puede bajar o quedar igual', () => {
+    const filas = gente([[1, 60, 60], [2, 60, 60]]);
+    const bajo = resumir(Array.from({ length: 3 }, () => medirActividad(act(60, 50))));
+    expect(miLugarDe({ periodo: 'mes', rango, grupo: 'mandos', filas, yoId: 2, anterior: bajo, reglas: REGLAS_FABRICA })).toMatchObject({
+      posicion: 1, total: 2, tendencia: { delta: -20, sentido: 'baja' },
+    });
+    const igual = resumir(Array.from({ length: 3 }, () => medirActividad(act(60, 60))));
+    expect(miLugarDe({ periodo: 'mes', rango, grupo: 'mandos', filas, yoId: 2, anterior: igual, reglas: REGLAS_FABRICA }).tendencia?.sentido).toBe('igual');
+  });
+
+  it('sin suficientes actividades no hay lugar, pero se dice cuántas faltan; sin tendencia', () => {
+    const filas = ordenarRanking([
+      { persona: { id: 1, nombre: 'A' }, resumen: resumir(Array.from({ length: 3 }, () => medirActividad(act(60, 60)))) },
+      { persona: { id: 2, nombre: 'B' }, resumen: resumir([medirActividad(act(60, 30))]) },
+    ]);
+    const l = miLugarDe({ periodo: 'semana', rango, grupo: 'campo', filas, yoId: 2, anterior: resumir([medirActividad(act(60, 60))]), reglas: REGLAS_FABRICA });
+    expect(l.posicion).toBeNull();
+    expect(l.total).toBe(1);
+    expect(l.medidas).toBe(1);
+    expect(l.tendencia).toBeNull();
+    expect(l.sinLugar).toEqual({ codigo: 'pocas_actividades', motivo: expect.stringContaining('1 de 3 actividades medidas esta semana') });
+  });
+
+  it('el periodo anterior con pocas medidas no da tendencia', () => {
+    const filas = gente([[1, 60, 60]]);
+    const poco = resumir([medirActividad(act(60, 60))]);
+    expect(miLugarDe({ periodo: 'semana', rango, grupo: 'campo', filas, yoId: 1, anterior: poco, reglas: REGLAS_FABRICA }).tendencia).toBeNull();
+    expect(miLugarDe({ periodo: 'semana', rango, grupo: 'campo', filas, yoId: 1, anterior: null, reglas: REGLAS_FABRICA }).tendencia).toBeNull();
+  });
+
+  it('quien no se mide (dirección, RH, gestora) recibe sinLugar y nada de su rango', () => {
+    const l = miLugarNoSeMide('mes', rango, REGLAS_FABRICA);
+    expect(l).toMatchObject({ grupo: null, tituloGrupo: null, posicion: null, total: 0, indice: null, promedioGrupo: null, mejorIndice: null });
+    expect(l.sinLugar?.codigo).toBe('no_se_mide');
+    // Si alguien que no está en su propio ranking pregunta, cae en lo mismo.
+    expect(miLugarDe({ periodo: 'mes', rango, grupo: 'campo', filas: gente([[1, 60, 60]]), yoId: 99, anterior: null, reglas: REGLAS_FABRICA }).sinLugar?.codigo).toBe('no_se_mide');
+  });
+
+  it('el mínimo de Parámetros manda en el motivo', () => {
+    const reglas = reglasDesde({ minimoMedidas: 5 });
+    const filas = ordenarRanking(
+      [{ persona: { id: 1, nombre: 'A' }, resumen: resumir(Array.from({ length: 3 }, () => medirActividad(act(60, 60), reglas))) }],
+      reglas,
+    );
+    expect(miLugarDe({ periodo: 'mes', rango, grupo: 'campo', filas, yoId: 1, anterior: null, reglas }).sinLugar?.motivo).toContain('3 de 5 actividades medidas este mes');
   });
 });

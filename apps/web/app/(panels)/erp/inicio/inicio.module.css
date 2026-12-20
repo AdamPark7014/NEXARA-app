@@ -144,6 +144,260 @@
   color: var(--ui-fg-3);
 }
 
+/* ── Tu lugar (Adam, 20-12-2026): posición entre los de tu rango, para que haya competencia ─────────────── */
+.lugar {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr) auto;
+  grid-template-areas: "cabeza cuerpo acciones";
+  align-items: center;
+  gap: 12px 28px;
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  color: var(--ui-fg);
+}
+
+.lugarCabeza {
+  grid-area: cabeza;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lugarIcono {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--ui-brand-text, #0f6b5a);
+  background: var(--ui-brand-soft, rgba(22, 133, 112, 0.12));
+}
+
+.lugarTitulo {
+  min-width: 0;
+}
+
+.lugarTitulo h2 {
+  margin: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.lugarTitulo p {
+  margin: 2px 0 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+.lugarCuerpo {
+  grid-area: cuerpo;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "puesto cifras"
+    "barra barra"
+    "mensaje mensaje";
+  align-items: center;
+  gap: 6px 24px;
+  min-width: 0;
+}
+
+.lugarPuesto {
+  grid-area: puesto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.lugarPuesto strong {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-weight: var(--ui-fw-bold, 700);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.lugar[data-sin] .lugarPuesto strong {
+  font-size: var(--ui-text-lg);
+  font-weight: 650;
+  color: var(--ui-fg-2, var(--ui-fg));
+}
+
+.lugarTendencia {
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-fg-3);
+}
+
+.lugarTendencia[data-sentido="sube"] {
+  color: var(--ui-success-text, #15803d);
+}
+
+.lugarTendencia[data-sentido="baja"] {
+  color: var(--ui-warning-text, #9a5b06);
+}
+
+.lugarOculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lugarCifras {
+  grid-area: cifras;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+}
+
+.lugarCifras > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.lugarCifras dt {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+.lugarCifras dd {
+  margin: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lugarCifras [data-destaca] dd {
+  font-weight: var(--ui-fw-bold, 700);
+}
+
+/* La barra: el índice entre 50 y 150 se reparte en 0–100 %; la marca es el promedio de tu rango. */
+.lugarBarra {
+  grid-area: barra;
+  position: relative;
+  block-size: 8px;
+  border-radius: var(--ui-radius-pill, 999px);
+  background: var(--ui-bg-2, rgba(16, 24, 40, 0.08));
+}
+
+.lugarRelleno {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: var(--ui-radius-pill, 999px);
+  background: var(--ui-info);
+}
+
+.lugar[data-nivel="ALTO"] .lugarRelleno {
+  background: var(--ui-success);
+}
+
+.lugar[data-nivel="BAJO"] .lugarRelleno {
+  background: var(--ui-warning);
+}
+
+.lugarMarca {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--ui-fg-3);
+}
+
+.lugarMensaje {
+  grid-area: mensaje;
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+/* Sin lugar todavía: el motivo ocupa el sitio de las cifras. */
+.lugar[data-sin] .lugarCuerpo {
+  grid-template-areas: "puesto mensaje";
+}
+
+.lugarAcciones {
+  grid-area: acciones;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.lugarPeriodo {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--ui-bg-2, rgba(16, 24, 40, 0.06));
+}
+
+.lugarPeriodo button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-fg-3);
+  font: inherit;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lugarPeriodo button[aria-pressed="true"] {
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+
+.lugarEnlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-brand-text, #0f6b5a);
+  text-decoration: none;
+}
+
+.lugarEnlace:hover {
+  text-decoration: underline;
+}
+
+.lugarPeriodo button:focus-visible,
+.lugarEnlace:focus-visible {
+  outline: 2px solid var(--ui-brand, #168570);
+  outline-offset: 3px;
+}
+
+@media (pointer: coarse) {
+  .lugarPeriodo button {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+
+  .lugarEnlace {
+    min-height: 44px;
+  }
+}
+
 /* ── Tu siguiente paso (cuando no hay nada que atender) ────────────────────────────── */
 .siguiente {
   margin-bottom: 24px;
@@ -652,6 +906,14 @@
     padding: 8px 0 32px;
   }
 
+  .lugar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "cabeza acciones"
+      "cuerpo cuerpo";
+    margin-bottom: 20px;
+  }
+
   .cabeza {
     margin-bottom: 20px;
   }
@@ -764,6 +1026,58 @@
 
   .chipFlecha {
     display: grid;
+  }
+
+  /* «Tu lugar» en el teléfono: una tarjeta de 16 px de radio; el puesto en grande, tres cifras en renglón y el periodo
+     con el enlace al pie, con el dedo (44 px). */
+  .lugar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cabeza"
+      "cuerpo"
+      "acciones";
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 16px;
+  }
+
+  .lugarCuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "puesto"
+      "cifras"
+      "barra"
+      "mensaje";
+    gap: 8px;
+  }
+
+  .lugar[data-sin] .lugarCuerpo {
+    grid-template-areas:
+      "puesto"
+      "mensaje";
+  }
+
+  .lugarPuesto strong {
+    font-size: 1.375rem;
+  }
+
+  .lugarCifras {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .lugarCifras > div {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .lugarAcciones {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--ui-border-subtle);
   }
 
   .siguiente {

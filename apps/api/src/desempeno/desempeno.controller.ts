@@ -31,6 +31,16 @@ export class DesempenoController {
     return this.service.ranking(this.viewer(req), companyId, { desde, hasta, grupo });
   }
 
+  /**
+   * «Tu lugar» del Inicio: posición entre los de su rango, índice, promedio y tendencia de quien pregunta.
+   * `periodo=semana` (por omisión) o `mes`. Quien no se mide recibe `sinLugar`. Las apps lo consumen igual.
+   */
+  @RBAC({})
+  @Get('mi-lugar')
+  miLugar(@Req() req: any, @CurrentCompanyId() companyId: number | null, @Query('periodo') periodo?: string) {
+    return this.service.miLugar(this.viewer(req), companyId, { periodo });
+  }
+
   /** Atención a solicitudes de viáticos y vehículos (Liz). La ven ella, dirección y RH; el resto, lista vacía. */
   @RBAC({})
   @Get('atencion')

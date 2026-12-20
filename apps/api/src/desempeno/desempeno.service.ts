@@ -12,7 +12,11 @@ import {
   gruposVisibles,
   lunesDe,
   medirActividad,
+  miLugarDe,
+  miLugarNoSeMide,
   ordenarRanking,
+  periodoAnteriorDeLugar,
+  periodoDeLugar,
   reglasDesde,
   resumir,
   seMide,
@@ -20,6 +24,8 @@ import {
   veTodo,
   type ActividadMedida,
   type Grupo,
+  type MiLugar,
+  type PeriodoLugar,
   type ReglasDesempeno,
   type ResumenPersona,
   type Viewer,
@@ -146,6 +152,38 @@ export class DesempenoService {
       filas,
       generadoAt: new Date().toISOString(),
     };
+  }
+
+  /**
+   * «Tu lugar» del Inicio: la posición de quien pregunta entre los de su rango, su índice, el promedio y la tendencia.
+   * Solo viaja lo propio y agregados (total, promedio, mejor índice); nunca el nombre ni el dato de otra persona.
+   * Costo: 1 consulta de personas + 2 del rango (asignaciones y relojes) + 2 del periodo anterior solo de quien pregunta.
+   * `ahora` es solo para pruebas; el controlador no lo pasa.
+   */
+  async miLugar(viewer: Viewer, companyId: number | null, q: { periodo?: string }, ahora: Date = new Date()): Promise<MiLugar> {
+    if (!companyId) throw new ForbiddenException('Sin empresa activa.');
+    const periodo: PeriodoLugar = q.periodo === 'mes' ? 'mes' : 'semana';
+    const rango = periodoDeLugar(periodo, workDateKey(ahora));
+    const reglas = await this.reglas(companyId);
+
+    const usuarios = await this.prisma.user.findMany({
+      where: { isActive: true, companyMemberships: { some: { companyId } } },
+      select: { id: true, nombre: true, email: true, roleKey: true },
+    });
+    const yo = usuarios.find((u) => u.id === viewer.id);
+    if (!yo || !seMide(yo)) return miLugarNoSeMide(periodo, rango, reglas);
+
+    const grupo = grupoDeRol(yo.roleKey, reglas);
+    const delGrupo = usuarios.filter((u) => seMide(u) && grupoDeRol(u.roleKey, reglas) === grupo);
+    const [actual, previo] = await Promise.all([
+      this.medir(companyId, rango, delGrupo.map((u) => u.id), reglas),
+      this.medir(companyId, periodoAnteriorDeLugar(periodo, rango), [yo.id], reglas),
+    ]);
+    const filas = ordenarRanking(
+      delGrupo.map((u) => ({ persona: { id: u.id, nombre: u.nombre }, resumen: resumir(actual.get(u.id) ?? [], reglas) })),
+      reglas,
+    );
+    return miLugarDe({ periodo, rango, grupo, filas, yoId: yo.id, anterior: resumir(previo.get(yo.id) ?? [], reglas), reglas });
   }
 
   async detalle(viewer: Viewer, companyId: number | null, userId: number, q: { desde?: string; hasta?: string }): Promise<DetalleResponse> {

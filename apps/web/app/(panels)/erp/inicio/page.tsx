@@ -25,6 +25,9 @@ import { resumenOperativo, type ResumenOperativo } from "@/lib/operativo-api";
 import { asistenciaDeHoy, veAsistenciaDelEquipo } from "@/lib/inicio-asistencia";
 import { listMyPendingApprovals } from "@/lib/workflow-api";
 import { canUserAccessPath } from "@/lib/user-access";
+import { miLugarApi, type MiLugar } from "@/lib/inicio-lugar";
+import type { Periodo } from "@/lib/desempeno-ranking";
+import TuLugar from "./TuLugar";
 import styles from "./inicio.module.css";
 
 /**
@@ -104,6 +107,34 @@ function useCifras(
     if (conAsistencia && user) esperadas.push("asistencia");
   }
   return { cifras, cargadas: vencido || esperadas.every((k) => k in cifras) };
+}
+
+/**
+ * «Tu lugar» (20-12-2026): su propia llamada, no la de `useCifras`, porque quien más la necesita (el técnico) no lleva
+ * cuadros grandes. `undefined` = cargando; `null` = no aplica o no llegó (la tarjeta no sale). Al cambiar de periodo se
+ * queda lo anterior hasta que llegue lo nuevo, y si no llega, lo anterior sigue a la vista. Con tope de 2.5 s, como
+ * las cifras, para que la página no espere de más.
+ */
+function useMiLugar(token: string | null | undefined, menuListo: boolean) {
+  const [periodo, setPeriodo] = useState<Periodo>("semana");
+  const [lugar, setLugar] = useState<MiLugar | null | undefined>(undefined);
+  const [vencido, setVencido] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setVencido(true), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!token || !menuListo) return;
+    let vivo = true;
+    void miLugarApi(token, periodo).then(
+      (l) => vivo && setLugar(l),
+      () => vivo && setLugar((previo) => previo ?? null),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [token, menuListo, periodo]);
+  return { lugar, setPeriodo, listo: !token || lugar !== undefined || vencido };
 }
 
 function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null {
@@ -191,7 +222,8 @@ export default function InicioDeCuadros() {
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
   const { cifras, cargadas } = useCifras(token, vertientes, user, listo);
-  const cargando = !(listo && cargadas);
+  const { lugar, setPeriodo, listo: lugarListo } = useMiLugar(token, listo);
+  const cargando = !(listo && cargadas && lugarListo);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
   const [ahora, setAhora] = useState<Date | null>(null);
   useEffect(() => setAhora(new Date()), []);
@@ -314,6 +346,8 @@ export default function InicioDeCuadros() {
 
       {/* Un solo hueco del alto aproximado de lo que viene, en lugar de que cada bloque brinque al llegar. */}
       {cargando ? <div className={`ui-skeleton ${styles.esqueleto}`} aria-hidden="true" /> : null}
+
+      {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
 
       {pasos.length ? (
         <section className={styles.siguiente} aria-label="Tu siguiente paso">

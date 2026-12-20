@@ -245,6 +245,121 @@ export function sumarDias(dia: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/* ───────────────────────── «Tu lugar» en el Inicio (Adam, 20-12-2026) ─────────────────────────
+ * Cada quien ve en qué posición está de cuántos en su rango, su índice, el promedio y cómo va contra el periodo
+ * anterior. Nunca viaja el nombre ni el dato de otra persona: solo posición, total, promedio y el mejor índice. */
+
+export type PeriodoLugar = 'semana' | 'mes';
+
+/** Último día del mes de un día `AAAA-MM-DD`. */
+function finDeMes(dia: string): string {
+  const [a, m] = dia.split('-').map(Number);
+  return new Date(Date.UTC(a, m, 0, 12)).toISOString().slice(0, 10);
+}
+
+/** La semana (lunes a domingo) o el mes calendario de un día. */
+export function periodoDeLugar(periodo: PeriodoLugar, hoy: string): { desde: string; hasta: string } {
+  if (periodo === 'mes') return { desde: `${hoy.slice(0, 8)}01`, hasta: finDeMes(hoy) };
+  const lunes = lunesDe(hoy);
+  return { desde: lunes, hasta: sumarDias(lunes, 6) };
+}
+
+/** El periodo inmediato anterior del mismo tipo. */
+export function periodoAnteriorDeLugar(periodo: PeriodoLugar, actual: { desde: string; hasta: string }): { desde: string; hasta: string } {
+  if (periodo === 'mes') return periodoDeLugar('mes', sumarDias(actual.desde, -1));
+  return { desde: sumarDias(actual.desde, -7), hasta: sumarDias(actual.desde, -1) };
+}
+
+export type SinLugarCodigo = 'no_se_mide' | 'pocas_actividades';
+
+export type MiLugar = {
+  periodo: PeriodoLugar;
+  desde: string;
+  hasta: string;
+  grupo: Grupo | null;
+  tituloGrupo: string | null;
+  /** Lugar entre quienes tienen lugar en su rango (1 = el mejor; un empate comparte lugar). null si no lo tiene. */
+  posicion: number | null;
+  /** Cuántas personas de su rango tienen lugar en el periodo. */
+  total: number;
+  indice: number | null;
+  nivel: Nivel | null;
+  /** Promedio del índice de quienes tienen lugar en su rango (incluida la persona). */
+  promedioGrupo: number | null;
+  /** El índice más alto de su rango, sin decir de quién. */
+  mejorIndice: number | null;
+  medidas: number;
+  minimoMedidas: number;
+  /** Contra el periodo anterior (mismo tipo): solo si en los dos tiene lugar. */
+  tendencia: { indiceAnterior: number; delta: number; sentido: 'sube' | 'baja' | 'igual' } | null;
+  /** Por qué no tiene lugar (y la tarjeta explica en vez de esconderse), o null si lo tiene. */
+  sinLugar: { codigo: SinLugarCodigo; motivo: string } | null;
+};
+
+const PERIODO_TEXTO: Record<PeriodoLugar, string> = { semana: 'esta semana', mes: 'este mes' };
+
+/** Quien no se mide (dirección, RH, la gestora de viáticos): sin lugar y sin grupo. */
+export function miLugarNoSeMide(periodo: PeriodoLugar, r: { desde: string; hasta: string }, reglas: ReglasDesempeno): MiLugar {
+  return {
+    periodo, ...r, grupo: null, tituloGrupo: null, posicion: null, total: 0, indice: null, nivel: null,
+    promedioGrupo: null, mejorIndice: null, medidas: 0, minimoMedidas: reglas.minimoMedidas, tendencia: null,
+    sinLugar: { codigo: 'no_se_mide', motivo: 'Tu puesto no entra a la comparación entre compañeros.' },
+  };
+}
+
+/**
+ * Arma «tu lugar» con el ranking ya ordenado de su rango (`ordenarRanking`) y, si hay, su resumen del periodo anterior.
+ * Pura: no lee la base ni guarda nada.
+ */
+export function miLugarDe(a: {
+  periodo: PeriodoLugar;
+  rango: { desde: string; hasta: string };
+  grupo: Grupo;
+  filas: Array<FilaRanking<{ id: number }>>;
+  yoId: number;
+  anterior: ResumenPersona | null;
+  reglas: ReglasDesempeno;
+}): MiLugar {
+  const { periodo, grupo, reglas } = a;
+  const conLugar = a.filas.filter((f) => f.lugar != null);
+  const indices = conLugar.map((f) => f.resumen.indice ?? 0);
+  const yo = a.filas.find((f) => f.persona.id === a.yoId);
+  if (!yo) return miLugarNoSeMide(periodo, a.rango, reglas);
+
+  const tieneLugar = yo.lugar != null && yo.resumen.indice != null;
+  const previo = a.anterior;
+  const previoValido = previo != null && previo.indice != null && previo.medidas >= reglas.minimoMedidas;
+  const tendencia =
+    tieneLugar && previoValido
+      ? (() => {
+          const delta = (yo.resumen.indice as number) - (previo!.indice as number);
+          return { indiceAnterior: previo!.indice as number, delta, sentido: (delta > 0 ? 'sube' : delta < 0 ? 'baja' : 'igual') as 'sube' | 'baja' | 'igual' };
+        })()
+      : null;
+
+  return {
+    periodo,
+    ...a.rango,
+    grupo,
+    tituloGrupo: GRUPOS[grupo].titulo,
+    posicion: tieneLugar ? yo.lugar : null,
+    total: conLugar.length,
+    indice: yo.resumen.indice,
+    nivel: yo.resumen.nivel,
+    promedioGrupo: indices.length ? Math.round(indices.reduce((s, n) => s + n, 0) / indices.length) : null,
+    mejorIndice: indices.length ? Math.max(...indices) : null,
+    medidas: yo.resumen.medidas,
+    minimoMedidas: reglas.minimoMedidas,
+    tendencia,
+    sinLugar: tieneLugar
+      ? null
+      : {
+          codigo: 'pocas_actividades',
+          motivo: `Llevas ${yo.resumen.medidas} de ${reglas.minimoMedidas} actividades medidas ${PERIODO_TEXTO[periodo]}; con ${reglas.minimoMedidas} entras al ranking.`,
+        },
+  };
+}
+
 const veces = (n: number) => (n === 2 ? 'el doble' : n === 3 ? 'el triple' : `${String(Math.round(n * 10) / 10)} veces`);
 
 /** La explicación que ve la gente, con los números que rigen hoy (no los de fábrica). */
