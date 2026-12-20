@@ -16,6 +16,8 @@ import { ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { pdfFechaHora, pdfPeriodo, pdfZona } from '../common/pdf/nexara-pdf-theme.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
 import { motivoParaNoRevertir, type QuienRevierte, motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
+import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
+import type { DecisionGasto } from '../notifications/aviso-gasto.js';
 
 const ADMIN_EXPENSE_ACTIVITY_AN = 'SYS-ADMIN-GASTOS';
 
@@ -69,7 +71,15 @@ export class ExpensesService {
     private readonly audit: AuditService,
     /** Historial de cambios del gasto (global). Sin él, el gasto se edita igual y no se anota nada. */
     @Optional() private readonly expediente?: ExpedienteService,
+    /** Avisos a quien pidió el gasto (plan a 10, ola 2). Sin él, el gasto se decide igual y no avisa. */
+    @Optional() private readonly avisos?: NotificationHierarchyService,
   ) {}
+
+  /** Avisa sin esperar ni fallar: la decisión ya quedó guardada. */
+  private avisar(gasto: any, decision: DecisionGasto, actorId?: number | null, motivo?: string | null) {
+    if (!gasto || !this.avisos) return;
+    void this.avisos.notifyExpenseDecision(gasto, decision, actorId, motivo).catch(() => undefined);
+  }
 
   /**
    * Historial: estado del pago, monto, categoría y persona, con su antes y su después. No espera ni falla. Se llama con
@@ -494,6 +504,7 @@ export class ExpensesService {
       await this.audit
         .log({ entityType: 'Expense', entityId: id, action: 'REJECT', changes: { note } }, actorId)
         .catch(() => undefined);
+      this.avisar(updated, 'rejected', actorId, note);
       return updated;
     }
 
@@ -510,6 +521,7 @@ export class ExpensesService {
     await this.audit
       .log({ entityType: 'Expense', entityId: id, action: 'APPROVE' }, actorId)
       .catch(() => undefined);
+    this.avisar(updated, 'approved', opciones?.porElFlujo ? null : actorId);
     return updated;
   }
 
@@ -575,6 +587,7 @@ export class ExpensesService {
         },
       })
       .catch((e) => this.logger.error(`Bitácora de la corrección del gasto ${id} sin guardar: ${String(e)}`));
+    this.avisar(updated, 'reopened', actorId, texto);
     return updated;
   }
 
@@ -643,6 +656,7 @@ export class ExpensesService {
         actorId,
       )
       .catch(() => undefined);
+    if (existing.estatusPago !== STATUS.PAGADO) this.avisar(updated, 'paid', actorId);
     return updated;
   }
 

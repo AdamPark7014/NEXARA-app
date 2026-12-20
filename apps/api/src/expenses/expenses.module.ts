@@ -6,9 +6,10 @@ import { AuthModule } from '../auth/auth.module.js';
 import { WorkflowModule } from '../workflow/workflow.module.js';
 import { AccountingModule } from '../accounting/accounting.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, WorkflowModule, AccountingModule, AuditModule],
+  imports: [PrismaModule, AuthModule, WorkflowModule, AccountingModule, AuditModule, NotificationsModule],
   controllers: [ExpensesController],
   providers: [ExpensesService],
   exports: [ExpensesService],

@@ -3721,6 +3721,11 @@ enum NotificationType {
   VIATICO_APPROVED
   VIATICO_REJECTED
   VIATICO_PAID
+  // GASTOS: a quien lo pidió, autorizado, rechazado, pagado o regresado (20-12-2026)
+  EXPENSE_APPROVED
+  EXPENSE_REJECTED
+  EXPENSE_PAID
+  EXPENSE_REOPENED
 
   // TOOLS - Herramientas
   TOOL_REQUESTED

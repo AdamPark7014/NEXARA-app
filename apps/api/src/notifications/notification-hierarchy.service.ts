@@ -17,6 +17,7 @@ import { fechaAviso, horaAviso, nombreCorto } from './notification-push-meta.js'
 import { CEO_EQUIVALENT_EMAILS, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
+import { destinatariosAvisoGasto, textoAvisoGasto, TIPO_AVISO_GASTO, type DecisionGasto, type GastoParaAviso } from './aviso-gasto.js';
 import { mensajeAsignacionParaAsignado, tituloAsignacion } from './avisos-inteligentes.js';
 
 /**
@@ -2006,6 +2007,36 @@ export class NotificationHierarchyService {
       });
     } catch (error) {
       this.logger.error(`Error notifying viatico review:`, error);
+    }
+  }
+
+  /**
+   * Avisos de gastos (plan a 10, ola 2, 20-12-2026): a quien pidió el gasto (y a quien lo capturó, si fue otro) cuando se
+   * autoriza, se rechaza, se paga o se regresa la decisión. Nunca a quien decidió. Texto y destinatarios en `aviso-gasto.ts`.
+   */
+  async notifyExpenseDecision(gasto: GastoParaAviso & { companyId?: number | null }, decision: DecisionGasto, actorId?: number | null, motivo?: string | null) {
+    try {
+      const ids = destinatariosAvisoGasto(gasto, actorId);
+      if (!ids.length) return;
+      const reales = await this.destinatariosFinanzas(gasto.companyId, { id: { in: ids } });
+      const { title, message } = textoAvisoGasto(gasto, decision, motivo);
+      for (const persona of reales) {
+        await this.notificationsService.createNotification({
+          userId: persona.id,
+          type: TIPO_AVISO_GASTO[decision],
+          category: 'expenses',
+          companyId: gasto.companyId ?? undefined,
+          title,
+          message,
+          relatedEntityId: gasto.id,
+          entityType: 'Expense',
+          relatedUrl: appUrls.erpExpenses(gasto.id),
+          priority: 'high',
+          triggerUserId: actorId ?? undefined,
+        });
+      }
+    } catch (error) {
+      this.logger.error(`Error notifying expense ${decision}:`, error);
     }
   }
 

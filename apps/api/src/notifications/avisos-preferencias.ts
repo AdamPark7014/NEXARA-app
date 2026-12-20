@@ -292,7 +292,7 @@ export function categoriaDeAviso(aviso: AvisoParaPreferencias): ClaveAviso | nul
   if (ATRASO.has(evento)) return 'actividad_atraso';
   if (REVISION.has(evento)) return 'actividad_revision';
   if (POR_APROBAR.has(evento) || /^RH_.+_PENDIENTE$/.test(evento)) return 'aprobacion_pendiente';
-  if (evento === 'VIATICO_PAID') return 'pagos';
+  if (evento === 'VIATICO_PAID' || evento === 'EXPENSE_PAID') return 'pagos';
   if (evento === 'PAYMENT_REGISTERED' && (aviso.category === 'nomina' || aviso.entityType === 'NominaRecibo')) return 'pagos';
   return null;
 }
