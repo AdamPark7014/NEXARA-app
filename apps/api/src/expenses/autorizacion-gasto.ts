@@ -97,3 +97,19 @@ export function puedeRegresarViatico(
       (tickets > 0 && viatico.estatus !== 'Rechazado' ? 'Este viático ya tiene comprobantes: resuélvelos antes de regresar la decisión.' : null);
   return { regresar: no === null, reabrirPago: no === null && viatico.estatus === 'Pagado', motivo: no };
 }
+
+/** Lo mismo que `puedeRegresarViatico` para un gasto administrativo (`POST expenses/:id/revertir`): solo contabilidad o dirección. */
+export function puedeRegresarGasto(
+  gasto: GastoPorAutorizar & { estatusPago?: string | null; isAdministrative?: boolean | null },
+  user: any,
+): { regresar: boolean; reabrirPago: boolean; motivo: string | null } {
+  const permisos: string[] = user?.permissions ?? [];
+  const actor = quienRevierteDe(user, ['contabilidad.manage']);
+  const entra = actor.esDireccion || ['contabilidad.manage', 'console.admin'].some((p) => permisos.includes(p));
+  const no = !entra
+    ? 'Solo contabilidad o dirección regresan la decisión de un gasto'
+    : gasto.isAdministrative === false
+      ? 'Este gasto no es administrativo'
+      : motivoParaNoRevertir(gasto, actor);
+  return { regresar: no === null, reabrirPago: no === null && gasto.estatusPago === 'Pagado', motivo: no };
+}

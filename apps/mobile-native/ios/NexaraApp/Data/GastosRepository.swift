@@ -96,6 +96,8 @@ struct Gasto: Decodable, Identifiable, Hashable {
     /// De la API (494e2a8d2): si quien mira lo puede autorizar y, si no, por qué. Manda sobre la regla local.
     var puedeAutorizar: Bool?
     var motivoNoAutorizar: String?
+    /// Autorizado, rechazado o pagado (20-12-2026): si quien mira puede regresar la decisión. Sin el dato, no se enseña.
+    var puedeRegresar: RegresarViatico?
 
     /// Clave estable de lista y de la hoja abierta.
     var id: String {
@@ -142,7 +144,7 @@ struct Gasto: Decodable, Identifiable, Hashable {
         case concepto, razonGasto, categoria, montoSolicitado, estatusPago
         case fechaGasto, fechaSolicitud, esRecurrente, isAdministrative
         case ticketEvidenciaUrl, contabilidadRef, usuarioId, createdById, usuario, createdBy, actividad
-        case puedeAutorizar, motivoNoAutorizar
+        case puedeAutorizar, motivoNoAutorizar, puedeRegresar
     }
 
     init(from decoder: Decoder) throws {
@@ -159,6 +161,7 @@ struct Gasto: Decodable, Identifiable, Hashable {
         isAdministrative = try? c.decode(Bool.self, forKey: .isAdministrative)
         puedeAutorizar = try? c.decode(Bool.self, forKey: .puedeAutorizar)
         motivoNoAutorizar = try? c.decode(String.self, forKey: .motivoNoAutorizar)
+        puedeRegresar = try? c.decode(RegresarViatico.self, forKey: .puedeRegresar)
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         usuarioId = c.enteroFlexible(.usuarioId)
@@ -297,6 +300,18 @@ final class GastosRepository {
             files: [comprobante.parte(campo: "comprobante")]
         )
         return CoreRepository.isQueuedOffline(data)
+    }
+
+    /// `POST expenses/:id/revertir` (20-12-2026) — contabilidad o dirección regresan la decisión; lo pagado, solo el
+    /// dueño. Motivo de al menos 10 letras. Solo con señal: el servidor puede negarlo.
+    func revertir(id: Int, motivo: String) async throws {
+        struct Body: Encodable { let motivo: String }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "expenses/\(id)/revertir",
+            body: Body(motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines))
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// `POST expenses/:id/cancelar` (tanda 2, 20-12-2026) — quien CREÓ el gasto lo retira mientras siga pendiente y sin

@@ -38,6 +38,8 @@ struct HojaDeGasto: View {
     /// Quien creó el gasto lo corrige o lo cancela desde su ficha (tanda 2, 20-12-2026).
     @State private var editando = false
     @State private var cancelando = false
+    /// Contabilidad o dirección regresan la decisión (20-12-2026), si la API dice que sí.
+    @State private var regresando = false
     /// «Marcar pagado» puede llevar el comprobante del pago (el PDF o la imagen de la transferencia): opcional.
     @State private var comprobante: ComprobanteAdjunto?
     @State private var camaraComprobante = false
@@ -127,6 +129,18 @@ struct HojaDeGasto: View {
                 )
             }
         }
+        .sheet(isPresented: $regresando) {
+            if let id = gasto.idServidor {
+                let reabrir = gasto.puedeRegresar?.reabrirPago == true
+                HojaRegresarDecision(
+                    reabrirPago: reabrir,
+                    sujeto: "El gasto",
+                    onConfirmar: { motivo in try await modelo.regresarDecision(id, motivo: motivo, reabrirPago: reabrir) },
+                    onListo: { regresando = false },
+                    onCerrar: { regresando = false }
+                )
+            }
+        }
         .sheet(isPresented: $cancelando) {
             if let id = gasto.idServidor {
                 HojaCancelarSolicitud(
@@ -208,6 +222,17 @@ struct HojaDeGasto: View {
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
+            }
+
+            if gasto.idServidor != nil, gasto.puedeRegresar?.regresar == true {
+                NxSecondaryButton(
+                    RegresarDecisionRules.boton(reabrirPago: gasto.puedeRegresar?.reabrirPago == true),
+                    enabled: !modelo.enviando,
+                    fullWidth: true
+                ) {
+                    regresando = true
+                }
+                .accessibilityIdentifier("gasto-regresar")
             }
 
             // Quien lo creó puede corregirlo o retirarlo mientras siga por aprobar.

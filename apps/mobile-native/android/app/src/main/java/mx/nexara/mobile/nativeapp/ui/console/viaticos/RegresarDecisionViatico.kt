@@ -30,17 +30,20 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 object RegresarDecisionRules {
     const val MINIMO_MOTIVO = 10
 
-    fun puede(v: ViaticoDto?): Boolean = v?.puedeRegresar?.regresar == true
+    fun puede(v: ViaticoDto?): Boolean = puede(v?.puedeRegresar)
+
+    fun puede(p: RegresarViaticoDto?): Boolean = p?.regresar == true
 
     fun esReabrirPago(p: RegresarViaticoDto?): Boolean = p?.reabrirPago == true
 
     fun boton(reabrirPago: Boolean): String = if (reabrirPago) "Reabrir el pago" else "Regresar la decisión"
 
-    fun descripcion(reabrirPago: Boolean): String =
+    /** [sujeto]: «El viático» o «El gasto». */
+    fun descripcion(reabrirPago: Boolean, sujeto: String = "El viático"): String =
         if (reabrirPago) {
-            "El viático vuelve a «Aprobado» y se revierte su póliza de pago. Queda en la bitácora con tu nombre."
+            "$sujeto vuelve a «Aprobado» y se revierte su póliza de pago. Queda en la bitácora con tu nombre."
         } else {
-            "El viático vuelve a «Pendiente» y empieza su cadena de firmas otra vez. Queda en la bitácora con tu nombre."
+            "$sujeto vuelve a «Pendiente» y se decide otra vez. Queda en la bitácora con tu nombre."
         }
 
     fun confirmar(reabrirPago: Boolean): String = if (reabrirPago) "Reabrir pago" else "Regresar a pendiente"
@@ -61,6 +64,7 @@ internal fun HojaRegresarDecision(
     error: String?,
     onCerrar: () -> Unit,
     onConfirmar: (String) -> Unit,
+    sujeto: String = "El viático",
 ) {
     var motivo by rememberSaveable { mutableStateOf("") }
     val faltan = RegresarDecisionRules.faltan(motivo)
@@ -70,7 +74,7 @@ internal fun HojaRegresarDecision(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(RegresarDecisionRules.boton(reabrirPago), style = MaterialTheme.typography.titleLarge, color = NxColors.Slate)
-            Text(RegresarDecisionRules.descripcion(reabrirPago), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+            Text(RegresarDecisionRules.descripcion(reabrirPago, sujeto), style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
             NxFormTextField(
                 value = motivo,
                 onValueChange = { motivo = it.take(300) },

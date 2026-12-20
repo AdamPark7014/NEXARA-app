@@ -31,4 +31,15 @@ final class RegresarDecisionViaticoTests: XCTestCase {
         XCTAssertEqual(RegresarDecisionRules.faltan("corto"), 5)
         XCTAssertTrue(RegresarDecisionRules.motivoValido("Se autorizó con el monto equivocado"))
     }
+
+    func testEnGastosLeeElMismoDatoYDiceElGasto() throws {
+        let gasto = try JSONDecoder().decode(
+            Gasto.self,
+            from: Data(#"{"id":4,"estatusPago":"Aprobado","puedeRegresar":{"regresar":true,"reabrirPago":false}}"#.utf8)
+        )
+        XCTAssertEqual(gasto.puedeRegresar?.regresar, true)
+        let viejo = try JSONDecoder().decode(Gasto.self, from: Data(#"{"id":4,"estatusPago":"Aprobado"}"#.utf8))
+        XCTAssertNil(viejo.puedeRegresar)
+        XCTAssertTrue(RegresarDecisionRules.descripcion(reabrirPago: false, sujeto: "El gasto").hasPrefix("El gasto vuelve a «Pendiente»"))
+    }
 }

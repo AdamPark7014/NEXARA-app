@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { ExpensesService } from './expenses.service.js';
-import { motivoParaNoAutorizar, quienRevierteDe, type QuienAutoriza } from './autorizacion-gasto.js';
+import { motivoParaNoAutorizar, puedeRegresarGasto, quienRevierteDe, type QuienAutoriza } from './autorizacion-gasto.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 
 /** Dirección para el tope de $5,000: el CEO (por rol o correo) y super admin. Antes solo contaba super admin. */
@@ -37,7 +37,10 @@ function conDecision(resultado: any, user: any) {
   const gestor = Boolean(user?.isSuperAdmin || user?.permissions?.includes(PERMISSIONS.CONTABILIDAD_MANAGE));
   const quien = quienAutorizaDe(user);
   const marcar = (g: any) => {
-    if (!g || g.estado !== 'Pendiente') return g;
+    if (!g) return g;
+    // Corrección (20-12-2026): autorizado, rechazado o pagado dice si quien mira puede regresar la decisión.
+    if (['Aprobado', 'Rechazado', 'Pagado'].includes(g.estatusPago)) return { ...g, puedeRegresar: puedeRegresarGasto(g, user) };
+    if (g.estado !== 'Pendiente') return g;
     const motivo = gestor ? motivoParaNoAutorizar(g, quien) : 'Necesitas permiso de contabilidad.';
     return { ...g, puedeAutorizar: !motivo, motivoNoAutorizar: motivo };
   };

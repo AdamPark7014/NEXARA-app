@@ -40,4 +40,11 @@ class RegresarDecisionRulesTest {
         assertTrue(RegresarDecisionRules.motivoValido("Se autorizó con el monto equivocado"))
         assertEquals(0, RegresarDecisionRules.faltan("Se autorizó con el monto equivocado"))
     }
+
+    @Test
+    fun enGastosDiceElGastoYUsaElMismoDatoDeLaApi() {
+        assertTrue(RegresarDecisionRules.puede(RegresarViaticoDto(regresar = true)))
+        assertFalse(RegresarDecisionRules.puede(null as RegresarViaticoDto?))
+        assertTrue(RegresarDecisionRules.descripcion(false, "El gasto").startsWith("El gasto vuelve a «Pendiente»"))
+    }
 }

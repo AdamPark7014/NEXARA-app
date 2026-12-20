@@ -113,6 +113,10 @@ interface GastosApi {
      * `POST expenses/:id/cancelar` — quien lo creó lo retira mientras siga pendiente y sin tocar. Borrado lógico («Cancelado»).
      * Nunca se encola sin señal (`OfflineHttpInterceptor.SOLO_EN_LINEA` incluye `/cancelar`).
      */
+    /** `POST expenses/:id/revertir` — regresa la decisión (o reabre el pago, solo el dueño). Solo en línea. */
+    @POST("expenses/{id}/revertir")
+    suspend fun revertir(@Path("id") id: Long, @Body body: RevertirViaticoBody): ResponseBody
+
     @POST("expenses/{id}/cancelar")
     suspend fun cancelar(@Path("id") id: Long, @Body body: CancelarSolicitudBody): ResponseBody
 
@@ -199,4 +203,6 @@ data class GastoDto(
     /** De la API (494e2a8d2): si quien mira lo puede autorizar y, si no, por qué. Manda sobre la regla local. */
     val puedeAutorizar: Boolean? = null,
     val motivoNoAutorizar: String? = null,
+    /** Autorizado, rechazado o pagado (20-12-2026): si quien mira puede regresar la decisión. Sin el dato, no se enseña. */
+    val puedeRegresar: RegresarViaticoDto? = null,
 )

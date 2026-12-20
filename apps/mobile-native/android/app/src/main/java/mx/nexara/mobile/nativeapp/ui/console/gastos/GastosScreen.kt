@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.HojaRegresarDecision
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.AlertDialog
@@ -123,6 +125,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
     // Lo mío sin revisar: la hoja de «Editar» y la confirmación de «Cancelar solicitud» (sobre la ficha del gasto).
     var editando by rememberSaveable { mutableStateOf(false) }
     var cancelando by rememberSaveable { mutableStateOf(false) }
+    var regresando by rememberSaveable { mutableStateOf(false) }
     val errorPropio by vm.errorPropio.collectAsState()
 
     val todos = state.datos.orEmpty()
@@ -160,6 +163,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
             altaAbierta = false
             editando = false
             cancelando = false
+            regresando = false
         }
         vm.limpiarAccion()
         alcance.launch { snackbar.showSnackbar(mensaje) }
@@ -278,6 +282,10 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                 vm.limpiarErrorPropio()
                 cancelando = true
             },
+            onRegresar = {
+                vm.limpiarErrorPropio()
+                regresando = true
+            },
         )
 
         if (editando) {
@@ -290,6 +298,21 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                     vm.limpiarErrorPropio()
                 },
                 onGuardar = { cambios, foto -> gasto.id?.let { vm.editar(it, cambios, foto) } },
+            )
+        }
+
+        if (regresando) {
+            val reabrir = RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar)
+            HojaRegresarDecision(
+                reabrirPago = reabrir,
+                enviando = accion.enviando,
+                error = errorPropio,
+                sujeto = "El gasto",
+                onCerrar = {
+                    regresando = false
+                    vm.limpiarErrorPropio()
+                },
+                onConfirmar = { motivo -> gasto.id?.let { vm.regresar(it, motivo, reabrir) } },
             )
         }
 

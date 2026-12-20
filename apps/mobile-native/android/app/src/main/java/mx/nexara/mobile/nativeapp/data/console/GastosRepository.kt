@@ -8,6 +8,7 @@ import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.GastosApi
 import mx.nexara.mobile.nativeapp.data.api.ResolverGastoBody
+import mx.nexara.mobile.nativeapp.data.api.RevertirViaticoBody
 import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
@@ -123,6 +124,11 @@ class GastosRepository(context: Context) {
     }
 
     /** Retira un gasto que yo registré, mientras siga pendiente (`POST expenses/:id/cancelar`). El motivo es opcional. */
+    /** Regresa la decisión de un gasto (`POST expenses/:id/revertir`). Sin cola: la API puede negarlo. */
+    suspend fun revertir(id: Long, motivo: String) {
+        apiSinCola.revertir(id, RevertirViaticoBody(motivo = motivo.trim())).close()
+    }
+
     suspend fun cancelar(id: Long, motivo: String?) {
         apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
     }

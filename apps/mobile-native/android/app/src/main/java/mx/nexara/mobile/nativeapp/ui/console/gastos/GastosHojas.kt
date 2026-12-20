@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
@@ -111,6 +112,8 @@ internal fun HojaDeGasto(
     puedeCancelarOEditar: Boolean = false,
     onEditar: () -> Unit = {},
     onCancelarSolicitud: () -> Unit = {},
+    /** Corrección de contabilidad o dirección (20-12-2026): solo si la API dice `puedeRegresar.regresar`. */
+    onRegresar: () -> Unit = {},
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val id = gasto.id
@@ -215,6 +218,14 @@ internal fun HojaDeGasto(
                     fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
+            }
+
+            if (RegresarDecisionRules.puede(gasto.puedeRegresar) && id != null) {
+                MoreBotonContorno(
+                    onClick = onRegresar,
+                    enabled = !enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
+                ) { Text(RegresarDecisionRules.boton(RegresarDecisionRules.esReabrirPago(gasto.puedeRegresar))) }
             }
 
             // Lo mío sin revisar: se corrige o se retira desde aquí (no hace falta la computadora).

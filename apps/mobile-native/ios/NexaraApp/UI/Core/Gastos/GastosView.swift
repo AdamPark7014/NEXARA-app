@@ -131,6 +131,13 @@ final class GastosModelo: ObservableObject {
         SolicitudPropiaRules.puedeCorregirGasto(gasto, miId: miUsuarioId)
     }
 
+    /// `POST expenses/:id/revertir`: lo lanza la hoja del motivo, que cuenta el fallo con las palabras del servidor.
+    func regresarDecision(_ id: Int, motivo: String, reabrirPago: Bool) async throws {
+        try await repo.revertir(id: id, motivo: motivo)
+        avisoAccion = RegresarDecisionRules.aviso(reabrirPago: reabrirPago)
+        await lanzar(refresco: true)
+    }
+
     /// `POST expenses/:id/cancelar`. Lo lanza la hoja de confirmación, que cuenta el fallo con las palabras del servidor;
     /// al salir bien se avisa (la pantalla cierra la ficha) y se relee la lista.
     func cancelarPropio(_ id: Int, motivo: String?) async throws {

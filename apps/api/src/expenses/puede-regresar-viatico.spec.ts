@@ -1,5 +1,5 @@
 import { PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
-import { puedeRegresarViatico } from './autorizacion-gasto.js';
+import { puedeRegresarGasto, puedeRegresarViatico } from './autorizacion-gasto.js';
 
 const conta = { id: 5, email: 'conta@x.mx', permissions: ['contabilidad.manage'] };
 const tecnico = { id: 9, email: 'tec@x.mx', permissions: ['viatics.create'] };
@@ -35,5 +35,25 @@ describe('puedeRegresarViatico (botón «Regresar» en web y apps)', () => {
 
   it('pendiente o cancelado no se regresa', () => {
     expect(puedeRegresarViatico(v('Pendiente'), dueno, 0).regresar).toBe(false);
+  });
+});
+
+describe('puedeRegresarGasto (botón «Regresar» de gastos en apps)', () => {
+  const g = (estatusPago: string, extra: Record<string, unknown> = {}) => ({ estatusPago, usuarioId: 20, createdById: 21, montoSolicitado: 900, ...extra });
+  const coordinador = { id: 7, email: 'coord@x.mx', permissions: ['viatics.manage'] };
+
+  it('contabilidad regresa un autorizado; quien solo administra viáticos no', () => {
+    expect(puedeRegresarGasto(g('Aprobado'), conta).regresar).toBe(true);
+    expect(puedeRegresarGasto(g('Aprobado'), coordinador).regresar).toBe(false);
+  });
+
+  it('nadie regresa lo que registró; lo pagado solo el dueño', () => {
+    expect(puedeRegresarGasto(g('Rechazado', { createdById: 5 }), conta).regresar).toBe(false);
+    expect(puedeRegresarGasto(g('Pagado'), conta).regresar).toBe(false);
+    expect(puedeRegresarGasto(g('Pagado'), dueno)).toEqual({ regresar: true, reabrirPago: true, motivo: null });
+  });
+
+  it('un gasto no administrativo no se regresa', () => {
+    expect(puedeRegresarGasto(g('Aprobado', { isAdministrative: false }), conta).regresar).toBe(false);
   });
 });

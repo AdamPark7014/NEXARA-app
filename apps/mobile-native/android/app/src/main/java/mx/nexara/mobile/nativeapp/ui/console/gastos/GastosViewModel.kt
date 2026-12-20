@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.RegresarDecisionRules
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -185,6 +186,12 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** Regresa la decisión (o reabre el pago): la API decide si se puede (`puedeRegresar`). Solo en línea. */
+    fun regresar(id: Long, motivo: String, reabrirPago: Boolean) = ejecutarPropio(
+        accion = SolicitudPropiaRules.Accion.CORREGIR,
+        hecho = RegresarDecisionRules.aviso(reabrirPago),
+    ) { repo.revertir(id, motivo) }
 
     /** Marca el pago; el servidor levanta el asiento contable y sella el folio. */
     fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null) = ejecutar(

@@ -13,10 +13,11 @@ enum RegresarDecisionRules {
 
     static func boton(reabrirPago: Bool) -> String { reabrirPago ? "Reabrir el pago" : "Regresar la decisión" }
 
-    static func descripcion(reabrirPago: Bool) -> String {
+    /// `sujeto`: «El viático» o «El gasto».
+    static func descripcion(reabrirPago: Bool, sujeto: String = "El viático") -> String {
         reabrirPago
-            ? "El viático vuelve a «Aprobado» y se revierte su póliza de pago. Queda en la bitácora con tu nombre."
-            : "El viático vuelve a «Pendiente» y empieza su cadena de firmas otra vez. Queda en la bitácora con tu nombre."
+            ? "\(sujeto) vuelve a «Aprobado» y se revierte su póliza de pago. Queda en la bitácora con tu nombre."
+            : "\(sujeto) vuelve a «Pendiente» y se decide otra vez. Queda en la bitácora con tu nombre."
     }
 
     static func confirmar(reabrirPago: Bool) -> String { reabrirPago ? "Reabrir pago" : "Regresar a pendiente" }
@@ -36,6 +37,7 @@ enum RegresarDecisionRules {
 /// La hoja con el motivo obligatorio. Recibe la llamada al API y avisa al terminar.
 struct HojaRegresarDecision: View {
     let reabrirPago: Bool
+    var sujeto: String = "El viático"
     let onConfirmar: (String) async throws -> Void
     let onListo: () -> Void
     let onCerrar: () -> Void
@@ -57,7 +59,7 @@ struct HojaRegresarDecision: View {
             onAction: confirmar
         ) {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                Text(RegresarDecisionRules.descripcion(reabrirPago: reabrirPago))
+                Text(RegresarDecisionRules.descripcion(reabrirPago: reabrirPago, sujeto: sujeto))
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
