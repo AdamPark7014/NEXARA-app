@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 16:15 México / 22:15 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Maqueta de la pre-revisión de evidencias con IA (PLAN.md ola 2), SIN código.**
+  - Maqueta web (bandeja del jefe) y teléfono: https://claude.ai/artifact/E7157EbeEgDTA1pfz8yMt3 . «Revísalo primero / Se ven bien / Todas», «Aprobar las 9 que se ven bien», motivo por tarjeta. Regla (sin IA): fotos pedidas por campo, foto de salida, hora dentro de la actividad. IA (Haiku, foto chica): solo borrosa / no corresponde a lo pedido. La IA sugiere; decide el jefe. Evidencia visible solo a quien la mandó y sus jefes.
+  - Espera el visto bueno de Adam (frase: «sí, construye la revisión previa»). No construir antes.
+  - Siguiente paso exacto: correcciones de Viáticos, Gastos y RH del PLAN.md ola 2; deploy de ce787cd (con migración) espera «sí, despliega avisos de gastos»; apps 1.5.6 esperan «sí, publica las apps 1.5.6».
 - **20-12 15:45 México / 21:45 UTC (claude-code, cuenta de Adam en la nube, hilo «Retomar donde quedó la otra sesión»). Tras el despliegue 84a89d5a (ver entrada del RC abajo/arriba). En main ce787cd, SIN DESPLEGAR.**
   - Adam 15:28 México: «continua con todo por favor».
   - 6e97634 web: «No cumplidas por reprogramar» pasó revisión de diseño con capturas 1280 y 390 (`/mnt/project-files/supervision/no-cumplidas-*.png`): causa como pastilla, «Elegir todas» alineada con las casillas, fecha y botón juntos a la derecha. Vitest verde.
