@@ -301,18 +301,25 @@ export function conformidadDe(r: ReciboNomina, empresa: string): string {
 
 const FECHA_HORA = new Intl.DateTimeFormat("es-MX", {
   timeZone: "America/Mexico_City",
+  year: "numeric",
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-  hour12: false,
+  hour12: true,
 });
 
-/** «20 dic, 09:41» en hora de México; vacío si no hay fecha. */
+/** «20 dic, 09:41 a. m.» en hora de México (con el año si no es el de hoy); vacío si no hay fecha. a. m./p. m. como en todo NEXARA. */
 export function fechaHora(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? FECHA_HORA.format(d).replace(".", "") : "";
+  if (!Number.isFinite(d.getTime())) return "";
+  const partes = (fecha: Date) => Object.fromEntries(FECHA_HORA.formatToParts(fecha).map((p) => [p.type, p.value]));
+  const x = partes(d);
+  const esteAnio = partes(new Date()).year;
+  const dia = `${x.day} ${String(x.month).replace(".", "")}${x.year !== esteAnio ? ` ${x.year}` : ""}`;
+  const periodo = /^p/i.test(String(x.dayPeriod ?? "")) ? "p. m." : "a. m.";
+  return `${dia}, ${x.hour}:${x.minute} ${periodo}`;
 }
 
 /** Lo que pasó con un correo, en frases cortas y en orden: «Enviado 20 dic, 09:41 · Entregado … · Abierto …». */
@@ -322,6 +329,11 @@ export function lineaDeTiempoDeCorreo(c: CorreoDeRecibo): string[] {
   if (c.entregadoAt) partes.push(`Entregado ${fechaHora(c.entregadoAt)}`);
   if (c.abiertoAt) partes.push(`Abierto ${fechaHora(c.abiertoAt)}`);
   return partes;
+}
+
+/** Todos los correos del recibo quedaron sin mandarse porque el envío está apagado (no es una falla de nadie). */
+export function correosApagados(correos: ReadonlyArray<CorreoDeRecibo>): boolean {
+  return correos.length > 0 && correos.every((c) => c.estado === "NO_ENVIADO" && c.modo === "apagado");
 }
 
 /** El error de un correo en español sencillo (lo que guarda el API puede venir de Brevo en inglés). */

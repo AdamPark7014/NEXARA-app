@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, EmptyState, PageHead, SkeletonRows, StatusBadge } from "@/components/base";
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, PageHead, SkeletonRows, StatusBadge } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { formatApiError } from "@/lib/erp-api";
 import { formatoMonedaMx } from "@/lib/nomina-pago-api";
@@ -28,7 +28,7 @@ function Fila({ r }: { r: ReciboNomina }) {
   const porFirmar = r.estado === "PENDIENTE_FIRMA";
   return (
     <li>
-      <Link href={reciboPath(r.id)} className={s.fila} data-estado={r.estado} aria-label={`Recibo ${r.folio}, ${periodoLargo(r.semana, r.fin)}, ${ETIQUETA_RECIBO[r.estado]}`}>
+      <Link href={reciboPath(r.id)} className={s.fila} data-estado={r.estado}>
         <span className={s.filaTexto}>
           <span className={s.folio}>{r.folio}</span>
           <span className={s.semana}>Semana del {periodoLargo(r.semana, r.fin)}</span>
@@ -101,7 +101,6 @@ export default function MisRecibosNominaPage() {
       <PageHead
         title="Mis recibos de nómina"
         description="Revisa cada recibo de tu pago y fírmalo de conformidad."
-        breadcrumbs={[{ label: "Inicio", href: "/erp/inicio" }, { label: "Mis recibos de nómina" }]}
       />
 
       {error ? (
@@ -131,6 +130,7 @@ export default function MisRecibosNominaPage() {
             tone="neutral"
             title="Todavía no tienes recibos"
             description="Cuando se registre el pago completo de tu nómina de una semana, el recibo aparece aquí y te llega un aviso para firmarlo."
+            action={<ButtonLink href="/erp/inicio">Ir al inicio</ButtonLink>}
           />
         </Card>
       ) : null}
