@@ -55,8 +55,11 @@
   gap: var(--ui-s3);
 }
 
-.barra > :last-child {
-  margin-left: auto;
+.barra > :first-child {
+  /* «Elegir todas» alineada con las casillas de la lista; fecha y botón juntos a la derecha. */
+  margin-right: auto;
+  padding-left: var(--ui-s3);
+  align-self: center;
 }
 
 .lista {
@@ -110,6 +113,14 @@
   color: var(--ui-fg-muted);
 }
 
+.causa {
+  padding: 2px var(--ui-s2);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-fg);
+  font-weight: 550;
+}
+
 .nueva {
   color: var(--ui-fg);
   font-weight: 600;
@@ -118,6 +129,5 @@
 @media (max-width: 600px) {
   .barra > :last-child {
     width: 100%;
-    margin-left: 0;
   }
 }
