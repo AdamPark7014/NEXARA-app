@@ -15,6 +15,7 @@ import XCTest
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
 ///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
 ///   85-87 acciones de la ficha de cotización · 88-91 «Nueva cotización» · 100 en adelante: las pantallas v2 en oscuro (`NEXARA_DEMO_TEMA=oscuro`).
+///   200 en adelante: recibos de nómina (Mi perfil, detalle, firma, «Semana» de dirección).
 /// El iPhone es solo vertical (Info.plist): no hay capturas horizontales.
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
@@ -1586,6 +1587,81 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.2)
         capturar("reunion-con-videollamada")
+        cerrarRecorrido()
+    }
+
+    // MARK: - Recibos de nómina (capturas 200 en adelante)
+
+    /// Recibos de nómina firmados (20-12): «Mis recibos de nómina» desde Mi perfil, el detalle del que está por
+    /// firmar, la hoja de firma (con un trazo), el recibo ya firmado y, en «Semana» de dirección, el estado del recibo
+    /// de cada persona. Capturas 200 en adelante.
+    func testRecibosNomina() throws {
+        guard abrirModulo("perfil", "Mi perfil", rol: nil) else { return }
+        numero = 199
+        let fila = app.descendants(matching: .any).matching(identifier: "perfil-recibos-nomina").firstMatch
+        var subidas = 0
+        while !(fila.exists && fila.isHittable), subidas < 6 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+            subidas += 1
+        }
+        guard fila.exists else {
+            adjuntarJerarquia("dbg-sin-fila-recibos")
+            XCTFail("Mi perfil no trae «Mis recibos de nómina»")
+            return
+        }
+        capturar("recibos-perfil-fila")
+        tocar(fila)
+        Thread.sleep(forTimeInterval: 1.5)
+        capturar("recibos-lista")
+        guard abrirPrimeraFila() else {
+            adjuntarJerarquia("dbg-recibos-sin-fila")
+            XCTFail("No se abrió ningún recibo")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        capturar("recibo-detalle")
+        deslizarYCapturar("recibo-detalle-abajo")
+        let firmar = app.descendants(matching: .any).matching(identifier: "recibo-firmar").firstMatch
+        var vueltas = 0
+        while !(firmar.exists && firmar.isHittable), vueltas < 4 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+            vueltas += 1
+        }
+        if firmar.exists {
+            tocar(firmar)
+            Thread.sleep(forTimeInterval: 1.2)
+            capturar("recibo-firma-hoja")
+            let lienzo = app.descendants(matching: .any).matching(identifier: "recibo-lienzo").firstMatch
+            if lienzo.waitForExistence(timeout: 4) {
+                let inicio = lienzo.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6))
+                inicio.press(forDuration: 0.05, thenDragTo: lienzo.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3)))
+                lienzo.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.3))
+                    .press(forDuration: 0.05, thenDragTo: lienzo.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.65)))
+                _ = tocarSiExiste([app.descendants(matching: .any).matching(identifier: "recibo-acepto").firstMatch], timeout: 3)
+                capturar("recibo-firma-trazada")
+                if tocarSiExiste([app.buttons.matching(identifier: "recibo-firmar-confirmar").firstMatch], timeout: 3, pausa: 2.5) {
+                    capturar("recibo-firmado")
+                } else {
+                    omitir("recibo-firmado: no se pudo confirmar la firma")
+                }
+            } else {
+                omitir("recibo-firma-trazada: no apareció el lienzo")
+            }
+        } else {
+            omitir("recibo-firma-hoja: no hay «Firmar de conformidad»")
+        }
+        // Dirección: «Semana» muestra el estado del recibo de cada persona y, sin recibo, «Emitir recibo».
+        guard abrirModulo("erp-pagos-empleados", "Nómina", rol: nil) else { return }
+        _ = tocarSiExiste(textoTocable("Semana"), timeout: 6)
+        capturar("recibos-semana-estado")
+        let sinRecibo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Luis Fernando Torres")).firstMatch
+        if tocarSiExiste([sinRecibo], timeout: 5, pausa: 1.5) {
+            capturar("recibos-emitir")
+        } else {
+            omitir("recibos-emitir: no se encontró a Luis Fernando Torres en «Semana»")
+        }
         cerrarRecorrido()
     }
 }
