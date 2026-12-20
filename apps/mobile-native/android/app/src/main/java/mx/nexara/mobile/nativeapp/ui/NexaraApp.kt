@@ -17,9 +17,12 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.access.PanelAccessResolver
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.onboarding.OnboardingStore
+import mx.nexara.mobile.nativeapp.security.ActivaBiometriaReglas
+import mx.nexara.mobile.nativeapp.security.AppLock
 import mx.nexara.mobile.nativeapp.ui.console.ConsoleNavHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
 import mx.nexara.mobile.nativeapp.ui.onboarding.OnboardingScreen
+import mx.nexara.mobile.nativeapp.ui.screens.ActivaBiometriaScreen
 import mx.nexara.mobile.nativeapp.ui.screens.LoginScreen
 import mx.nexara.mobile.nativeapp.ui.session.SessionExpiredHost
 import mx.nexara.mobile.nativeapp.ui.tickets.TicketsNavHost
@@ -29,6 +32,9 @@ import mx.nexara.mobile.nativeapp.ui.servicioportal.ServicioPortalRules
 private object Routes {
     const val Login = "login"
     const val Onboarding = "onboarding"
+
+    /** «Activa huella o rostro»: una sola vez, justo después del primer inicio de sesión con éxito. */
+    const val ActivaBiometria = "activa-biometria"
 
     /** NEXARA Core — la única superficie del personal interno. */
     const val Erp = "erp"
@@ -80,6 +86,9 @@ fun NexaraApp() {
         }
     }
 
+    /** Dónde sigue la persona al entrar: la bienvenida la primera vez y, si no, su casa. */
+    fun destinoTrasEntrar(): String = if (onboardingCompleted != true) Routes.Onboarding else homeRoute()
+
     fun completeOnboarding() {
         scope.launch {
             onboardingStore.markCompleted()
@@ -96,9 +105,26 @@ fun NexaraApp() {
             composable(Routes.Login) {
                 LoginScreen(
                     onLoggedIn = {
-                        val target = if (onboardingCompleted != true) Routes.Onboarding else homeRoute()
+                        // «Activa huella o rostro» solo si el teléfono tiene biometría y la persona no eligió antes.
+                        val ofrecer = ActivaBiometriaReglas.debeOfrecer(
+                            biometriaDisponible = AppLock.hasBiometrics(context),
+                            yaSeOfrecio = AppLock.wasBiometricOffered(context),
+                            yaEligio = AppLock.hasExplicitChoice(context),
+                        )
+                        val target = if (ofrecer) Routes.ActivaBiometria else destinoTrasEntrar()
                         navController.navigate(target) {
                             popUpTo(Routes.Login) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+
+            composable(Routes.ActivaBiometria) {
+                ActivaBiometriaScreen(
+                    onTerminar = {
+                        navController.navigate(destinoTrasEntrar()) {
+                            popUpTo(Routes.ActivaBiometria) { inclusive = true }
                             launchSingleTop = true
                         }
                     },

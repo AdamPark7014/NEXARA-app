@@ -82,6 +82,8 @@ class MainActivity : FragmentActivity() {
                     var locked by remember { mutableStateOf(false) }
                     var isUnlocking by remember { mutableStateOf(false) }
                     var unlockAttempt by remember { mutableStateOf(0) }
+                    // «Usar código del teléfono»: la siguiente verificación pide directo el PIN, patrón o contraseña.
+                    var pedirCodigo by remember { mutableStateOf(false) }
                     val authRepo = remember { AuthRepository(this@MainActivity) }
                     val activity = this@MainActivity
 
@@ -93,8 +95,10 @@ class MainActivity : FragmentActivity() {
                         activity.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
                         isUnlocking = true
                         // Si el efecto se cancela a media huella, el botón «Desbloquear» no se queda muerto.
+                        val soloCodigo = pedirCodigo
+                        pedirCodigo = false
                         val ok = try {
-                            AppLock.authenticate(activity)
+                            AppLock.authenticate(activity, soloCodigo = soloCodigo)
                         } finally {
                             isUnlocking = false
                         }
@@ -148,9 +152,33 @@ class MainActivity : FragmentActivity() {
                         if (locked) {
                             // «Atrás» con candado no navega la app de abajo: la manda a segundo plano.
                             BackHandler { activity.moveTaskToBack(true) }
+                            // Quién es: el saludo y la cara del candado salen de la sesión guardada.
+                            val usuario = remember { authRepo.loadSession() }
+                            val hayCodigo = remember { AppLock.hasDeviceCredential(activity) }
                             AppLockScreen(
                                 isUnlocking = isUnlocking,
                                 onUnlock = { if (!isUnlocking) unlockAttempt++ },
+                                nombre = usuario?.nombre,
+                                correo = usuario?.email,
+                                fotoUrl = usuario?.avatarUrl,
+                                onUsarCodigo = if (hayCodigo) {
+                                    {
+                                        if (!isUnlocking) {
+                                            pedirCodigo = true
+                                            unlockAttempt++
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                                // Cerrar sesión desde el candado: la sesión se borra y la actividad se rehace; sin sesión la app
+                                // arranca en el inicio de sesión (el candado, al ser estado de esta composición, desaparece).
+                                onCerrarSesion = {
+                                    authRepo.logout()
+                                    AppLock.clearBackground(activity)
+                                    locked = false
+                                    activity.recreate()
+                                },
                                 modifier = Modifier.pointerInput(Unit) {
                                     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
                                 },
