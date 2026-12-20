@@ -54,13 +54,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.sesion
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -225,42 +231,70 @@ internal fun AhoraTarjeta(
                     }
                 }
             }
-            // Ola 2 (punto 1): UN solo dato de tiempo. El anillo con el «30 %» decía lo mismo que los minutos y el plan (36 min de 2 h):
-            // ahora el tiempo corrido va grande, el plan y la evidencia en la misma línea y una barra fina del plan debajo, sin porcentaje.
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-                    // Sin anunciar cada segundo: la lectura cambia por minuto.
-                    contentDescription = (segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada") + (pie?.let { ". $it" } ?: "")
-                },
-            ) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        segundos?.let { InicioRules.tiempoCorrido(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
-                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                        color = c.fg,
-                        maxLines = 1,
-                    )
-                    pie?.let {
+            // A1 «Obra» (Adam, 20-12): el anillo grande con brillo. Exterior = el tiempo contra el plan; interior = la evidencia. La cifra
+            // va adentro y, al lado, TIEMPO (plan y entrega) y EVIDENCIA (pasos y el que sigue). Sin porcentaje (Ola 2, 19-12: la cifra
+            // y el plan ya lo dicen). Con letra grande el anillo y los datos se apilan.
+            val tiempoTexto = segundos?.let { InicioRules.tiempoCorrido(it) }
+            val (cifra, unidad) = tiempoTexto?.let { NxAnilloMedidas.partirTiempo(it) }
+                ?: ((InicioRules.horaDe(a.fechaInicio) ?: "—") to "programada")
+            val plan = InicioRules.pieBanda(a)
+            val evidenciaPasos = InicioRules.avance(a)
+            val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }
+            val apilarAnillo = LocalDensity.current.fontScale >= 1.3f
+            val anillo: @Composable () -> Unit = {
+                NxAnilloBrillo(
+                    avanceTiempo = avance,
+                    avanceEvidencia = evidenciaPasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else null },
+                    excedida = a.excedida == true,
+                    tamano = if (apilarAnillo) 156.dp else 136.dp,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.muted,
+                            cifra,
+                            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
+                            color = c.fg,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            modifier = Modifier.weight(1f).padding(bottom = 4.dp),
                         )
+                        if (unidad.isNotEmpty()) Text(unidad, style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1)
                     }
                 }
-                if (avance != null) BarraDePlan(avance = avance, excedida = a.excedida == true)
+            }
+            val datos: @Composable (Modifier) -> Unit = { m ->
+                Column(m, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    DatoDelAnillo("TIEMPO", plan ?: if (segundos == null) "Programada para hoy" else "Sin plan", NxAnilloMedidas.Teal)
+                    evidenciaPasos?.let { (hechos, total) ->
+                        DatoDelAnillo("EVIDENCIA", "$hechos de $total pasos", NxAnilloMedidas.Cielo, sigue?.let { "Sigue: $it" })
+                    }
+                }
+            }
+            val lectura = (segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada") + (pie?.let { ". $it" } ?: "")
+            if (apilarAnillo) {
+                Column(
+                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lectura },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    anillo()
+                    datos(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    // Sin anunciar cada segundo: la lectura cambia por minuto.
+                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lectura },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    anillo()
+                    datos(Modifier.weight(1f))
+                }
             }
     }
     val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
             // Ola 2 (punto 1): UNA acción principal, la que toca ahora, a todo lo ancho; «Pausar» y «Terminar actividad» son de texto (la
             // secundaria con contorno de antes pesaba casi como la principal y la tarjeta tenía tres botones).
-            NxPrimaryButton(
+            // Fase 0 del Inicio premium: el principal del día con el degradado de marca y 58 dp (antes, tinta plana de 56).
+            NxBotonMarca(
                 text = InicioRules.etiquetaCorta(accion),
                 onClick = { onPrimary(accion) },
                 loading = accionEnCurso,
@@ -268,7 +302,7 @@ internal fun AhoraTarjeta(
                     InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
                     else -> null
                 },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
             if (pausable || conTerminar) {
                 // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
@@ -336,7 +370,7 @@ internal fun AhoraTarjeta(
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
     }
-    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+    NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         if (horizontal) {
             // Acostado: la actividad a la izquierda y sus acciones a la derecha; la tarjeta cabe en ~200 dp de alto.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
@@ -349,24 +383,17 @@ internal fun AhoraTarjeta(
     }
 }
 
-/** La barra fina del plan (6 dp): cuánto del tiempo previsto va corrido. Sin porcentaje: el tiempo y el plan ya están escritos arriba. */
+/** Un dato junto al anillo: la etiqueta pequeña en mayúsculas con su color, el valor en negrita y, si hay, una línea de apoyo. Lleva una barra vertical del color del trazo que le corresponde. */
 @Composable
-private fun BarraDePlan(avance: Float, excedida: Boolean, modifier: Modifier = Modifier) {
+private fun DatoDelAnillo(etiqueta: String, valor: String, color: androidx.compose.ui.graphics.Color, apoyo: String? = null) {
     val c = NxTheme.colors
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(c.border),
-    ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(avance.coerceIn(0.02f, 1f))
-                .clip(CircleShape)
-                .background(if (excedida) c.danger else c.brand),
-        )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+        Box(Modifier.width(3.dp).fillMaxHeight().clip(CircleShape).background(color))
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(etiqueta, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold), color = c.fg2)
+            Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = c.fg)
+            if (apoyo != null) Text(apoyo, style = MaterialTheme.typography.bodySmall, color = c.fg2)
+        }
     }
 }
 
@@ -496,8 +523,7 @@ fun AccesosRapidos(
                                 .weight(1f)
                                 .heightIn(min = 52.dp)
                                 .nxPresion(fuente)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(NxColors.Card)
+                                .nxVidrio(RoundedCornerShape(16.dp))
                                 .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
                                     haptics.tick()
                                     onAbrir(acceso)
@@ -522,7 +548,7 @@ fun AccesosRapidos(
             }
         } else {
             // Letra grande: una lista de una columna (a 2×2 «herramienta» no cabía y se cortaba a media palabra).
-            NxGrupo {
+            NxGrupo(vidrio = true) {
                 accesos.forEachIndexed { i, acceso ->
                     NxFila(
                         principal = acceso.etiqueta,

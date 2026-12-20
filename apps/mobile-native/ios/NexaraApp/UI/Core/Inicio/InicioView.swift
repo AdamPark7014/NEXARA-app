@@ -135,19 +135,6 @@ struct InicioView: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)
-            // Firma de Inicio (revisión estricta 07-12): un velo de marca muy suave detrás del saludo y la primera
-            // tarjeta, que se va con el desplazamiento. Inicio se siente de NEXARA y no de Ajustes.
-            .background(alignment: .top) {
-                // Maquetas 16-12 (limpio, sin brillos): el velo ya no es verde, es la retícula fina del fondo.
-                LinearGradient(
-                    colors: [NxColors.reticula, NxColors.surface.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 300)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
         }
         // Aviso de demostración: ocupa su propio lugar sobre la barra inferior y la lista se detiene encima.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -158,17 +145,10 @@ struct InicioView: View {
                     .background(NxColors.surface)
             }
         }
-        .background(NxFondoReticula().ignoresSafeArea())
-        // Franja del color del fondo detrás de la barra de estado: al desplazar, la banda oscura
-        // pasaba por debajo de la hora (en negro) y no se leía.
-        .overlay(alignment: .top) {
-            // Con el mismo velo de marca que arranca el contenido, para que no haya corte bajo la hora.
-            ZStack {
-                NxColors.surface
-            }
-            .ignoresSafeArea(edges: .top)
-            .frame(height: 0)
-        }
+        // Fase 0 del Inicio premium (20-12): el fondo con profundidad sutil (dos halos de marca) en vez del gris plano.
+        .background(NxFondoProfundo().ignoresSafeArea())
+        // (Fase 0: se quitó la franja plana de `NxColors.surface` de 0 pt que iba aquí: con el halo de marca arriba a la
+        // derecha, una franja del color liso bajo la hora habría cortado el degradado.)
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await reload() }
         .task { await reload() }
@@ -499,10 +479,11 @@ private extension InicioRules.Tono {
     }
 }
 
-/// Cabecera de «Mi día»: fecha 13 gris, «Mi día» y la campana ÚNICA de la app (`NxBellButton`: de contorno,
-/// 44 pt, con la insignia numérica de avisos sin leer), alineada al margen de 16 como el resto de la pantalla.
-/// Dirección general lee «Tu equipo hoy». Con `grande` (técnico v2) el título es el grande del sistema con
-/// Dynamic Type (34) y la fecha lleva el saludo: «Hola, Diego · Viernes 4 de diciembre».
+/// Cabecera de «Mi día»: logo, fecha 13 gris, «Mi día» (o el saludo, en dirección) y la campana ÚNICA de la app
+/// (`NxBellButton`: de contorno, 44 pt, con la insignia numérica de avisos sin leer, ahora sobre un círculo de vidrio), con la
+/// cara de quien está en la app. Fase 0 del Inicio premium (20-12): el dibujo lo pone `NxCabeceraMarca`; aquí solo se decide
+/// qué dice. Dirección general lee su saludo como título; el técnico, «Mi día» con el saludo en la línea de la fecha:
+/// «Hola, Diego · Viernes 4 de diciembre».
 private struct InicioHeader: View {
     var titulo: String = "Mi día"
     var saludo: String? = nil
@@ -519,39 +500,13 @@ private struct InicioHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(lineaFecha)
-                    .font(grande ? NxV2Type.nota : NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(grande ? 2 : 1)
-                Text(titulo)
-                    .font(grande ? NxV2Type.pantalla : NxFont.display(size: 30, weight: .semibold))
-                    .tracking(-0.6)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            NxBellButton(action: onOpenNotifications)
-            if let persona {
-                Button {
-                    NxHaptics.tick()
-                    onAbrirPerfil?()
-                } label: {
-                    NxAvatar(nombre: persona.nombre, url: persona.url, size: 40, estilo: .persona)
-                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(NxPressableStyle())
-                .disabled(onAbrirPerfil == nil)
-                .accessibilityLabel("Tu perfil")
-                .accessibilityIdentifier("inicio-perfil-avatar")
-            }
-        }
-        .padding(.top, 16)
-        .padding(.bottom, 4)
+        NxCabeceraMarca(
+            titulo: titulo,
+            subtitulo: lineaFecha,
+            persona: persona,
+            onOpenNotifications: onOpenNotifications,
+            onAbrirPerfil: onAbrirPerfil
+        )
     }
 }
 
@@ -657,6 +612,11 @@ private struct InicioJornadaCard: View {
             InicioJornadaLinea(texto: texto, trabajado: derecha, tono: tono)
             accionesDeLinea(abierta: abierta, minutosDeshacer: minutosDeshacer)
         }
+        // Fase 0 del Inicio premium (20-12): la jornada en una cápsula de vidrio, no suelta sobre el fondo.
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .nxVidrio()
     }
 
     private func textoDeLinea(abierta: Bool, olvidada: Bool, inicioIso: String?, salidaIso: String?, now: Date) -> String {
@@ -811,7 +771,7 @@ private struct InicioJornadaCard: View {
             .padding(.vertical, 14)
             if sinEntrada {
                 // Misma tarjeta de entrada que Asistencia: una sola acción primaria, a todo el ancho.
-                NxPrimaryButton(
+                NxBotonMarca(
                     "Registrar entrada",
                     systemImage: "rectangle.portrait.and.arrow.forward",
                     loading: vm.checkInLoading,
@@ -865,8 +825,8 @@ private struct InicioJornadaCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Tarjeta única: radio 16, borde de 1 px.
-        .nxCardSurface()
+        // Tarjeta única de vidrio (Fase 0 del Inicio premium, 20-12): radio 16, filo de 1 pt.
+        .nxVidrio()
     }
 }
 
@@ -1013,13 +973,13 @@ private struct InicioEquipoCard: View {
                 }
             }
             if let onVerEquipo {
-                NxPrimaryButton("Ver la pizarra del equipo", action: onVerEquipo)
+                NxBotonMarca("Ver la pizarra del equipo", action: onVerEquipo)
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Sin borde: la sombra flotante la separa del fondo.
-        .nxCardSurface(radius: 22)
+        // Vidrio de la Fase 0 del Inicio premium (20-12), radio único de tarjeta.
+        .nxVidrio()
     }
 }
 

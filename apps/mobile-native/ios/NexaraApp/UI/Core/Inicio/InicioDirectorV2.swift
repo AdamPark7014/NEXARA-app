@@ -812,7 +812,9 @@ private struct SeccionEquipo: View {
                 .accessibilityIdentifier("inicio-director-equipo-ver-todos")
             }
             .padding(.horizontal, 4)
-            NxAgrupada {
+            // Vidrio de la Fase 0 del Inicio premium (20-12). «Esperan tu aprobación» sigue lisa: sus filas se deslizan y
+            // la acción de debajo no debe verse a través del vidrio.
+            NxAgrupada(vidrio: true) {
                 ForEach(Array(equipo.excepciones.enumerated()), id: \.element.id) { indice, excepcion in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaExcepcion(

@@ -52,6 +52,8 @@ fun NxGrupo(
     titulo: String? = null,
     pie: String? = null,
     color: androidx.compose.ui.graphics.Color = NxColors.Card,
+    /** Fase 0 del Inicio premium: el grupo como superficie de vidrio ([nxVidrio]) en vez de la tarjeta lisa. Solo Inicio lo pide. */
+    vidrio: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -71,8 +73,13 @@ fun NxGrupo(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(NxFormaGrupo)
-                .background(color),
+                .then(
+                    if (vidrio) {
+                        Modifier.nxVidrio(NxFormaGrupo)
+                    } else {
+                        Modifier.clip(NxFormaGrupo).background(color)
+                    },
+                ),
             content = contenido,
         )
         if (pie != null) {

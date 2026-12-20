@@ -147,7 +147,8 @@ private struct InicioAhoraContenido: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        // Vidrio de la Fase 0 del Inicio premium (20-12).
+        .nxVidrio()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-ahora")
     }
@@ -156,8 +157,7 @@ private struct InicioAhoraContenido: View {
     private var informacion: some View {
         encabezado
         if let lugar { lugarFila(lugar) }
-        tiempo
-        evidenciaFila
+        anilloYDatos
         if let error {
             Text(error)
                 .font(NxV2Type.secundario)
@@ -282,65 +282,84 @@ private struct InicioAhoraContenido: View {
         }
     }
 
-    // MARK: Tiempo, plan y evidencia
+    // MARK: Anillo, tiempo y evidencia
 
-    /// Revisión estricta 07-12: la cifra con el anillo «en vivo» de la app a la derecha (el mismo lenguaje que el
-    /// detalle), en vez de una barra de 6 pt que casi no se veía.
-    private var tiempo: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(InicioTecnicoV2Rules.tiempoPrincipal(item, segundos: segundos))
+    /// A1 «Obra» (Adam, 20-12): el anillo grande con brillo. Exterior = el tiempo contra el plan; interior = la evidencia. La
+    /// cifra va adentro y, al lado, TIEMPO (plan y entrega) y EVIDENCIA (pasos y el que sigue). Sin porcentaje (Ola 2, 19-12:
+    /// la cifra y el plan ya lo dicen). Con letra de accesibilidad el anillo y los datos se apilan. Ya va dentro de la etiqueta de
+    /// la cabecera (`InicioTecnicoV2Rules.etiquetaAhora`): sin anunciar el cronómetro cada vez que cambia.
+    private var anilloYDatos: some View {
+        let partido = NxAnilloMedidas.partirTiempo(InicioTecnicoV2Rules.tiempoPrincipal(item, segundos: segundos))
+        let unidad = segundos == nil ? "programada" : partido.unidad
+        let evidencia = InicioRules.avance(item)
+        let apilar = tamanoLetra.isAccessibilitySize
+        return Group {
+            if apilar {
+                VStack(alignment: .center, spacing: 12) {
+                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: 156)
+                    datos(evidencia: evidencia)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: 136)
+                    datos(evidencia: evidencia)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func anillo(cifra: String, unidad: String, evidencia: (hechos: Int, total: Int)?, tamano: CGFloat) -> some View {
+        NxAnilloBrillo(
+            avanceTiempo: avance,
+            avanceEvidencia: evidencia.flatMap { $0.total > 0 ? Double($0.hechos) / Double($0.total) : nil },
+            excedida: item.excedida == true,
+            tamano: tamano
+        ) {
+            VStack(spacing: 0) {
+                Text(cifra)
                     .font(NxV2Type.cifraGrande)
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let pie {
-                    Text(pie)
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let avance {
-                // Ola 2 (19-12): el anillo ya no escribe «31 %»: la cifra de la izquierda (37 min) y el plan de abajo
-                // (Plan 2 h) dicen lo mismo con palabras. Aquí queda solo el avance dibujado; si ya se pasó del plan,
-                // una marca ámbar (no solo el color).
-                ZStack {
-                    NxAnilloEnVivo(avance: avance, excedida: item.excedida == true, tamano: 56, grosor: 6)
-                    if item.excedida == true {
-                        Image(systemName: "exclamationmark")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(NxColors.warningText)
+                    .minimumScaleFactor(0.5)
+                if !unidad.isEmpty {
+                    HStack(spacing: 4) {
+                        Text(unidad)
+                            .font(NxV2Type.secundarioFuerte)
+                            .foregroundStyle(NxColors.fg2)
+                            .lineLimit(1)
+                        // Pasado del plan: una marca ámbar (no solo el color).
+                        if item.excedida == true {
+                            Image(systemName: "exclamationmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(NxColors.warningText)
+                        }
                     }
                 }
             }
+            .frame(maxWidth: tamano * 0.62)
         }
-        // Ya va dentro de la etiqueta de la cabecera: sin anunciar el cronómetro cada vez que cambia.
-        .accessibilityHidden(true)
     }
 
-    @ViewBuilder
-    private var evidenciaFila: some View {
-        if let texto = InicioTecnicoV2Rules.evidencia(item) {
-            HStack(alignment: .center, spacing: 6) {
-                Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 14, weight: .regular))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-                Text(textoEvidenciaCompleto(texto))
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func datos(evidencia: (hechos: Int, total: Int)?) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            InicioDatoDelAnillo(
+                etiqueta: "TIEMPO",
+                valor: pie ?? "Sin plan",
+                color: NxSpectrum.teal,
+                apoyo: nil
+            )
+            if let evidencia {
+                InicioDatoDelAnillo(
+                    etiqueta: "EVIDENCIA",
+                    valor: "\(min(max(evidencia.hechos, 0), evidencia.total)) de \(evidencia.total) pasos",
+                    color: NxColors.rgb(NxAnilloMedidas.cielo),
+                    apoyo: InicioTecnicoV2Rules.siguientePaso(item).map { "Sigue: \($0)" }
+                )
             }
-            .accessibilityHidden(true)
         }
-    }
-
-    private func textoEvidenciaCompleto(_ contador: String) -> String {
-        guard let paso = InicioTecnicoV2Rules.siguientePaso(item) else { return contador }
-        return "\(contador) · Sigue: \(paso)"
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Acciones
@@ -442,8 +461,45 @@ private struct InicioAhoraContenido: View {
     }
 }
 
-/// El botón principal de la tarjeta: 54 pt (`NxMetrics.primaryButtonHeight`) y el radio único `NxRadius.boton`; lleno de
-/// tinta para la acción primaria de la pantalla y tintado (relleno suave, sin marco) cuando otra manda. La letra sigue el
+/// Un dato junto al anillo: la etiqueta pequeña en mayúsculas, el valor en negrita y, si hay, una línea de apoyo. Lleva una barra
+/// vertical del color del trazo que le corresponde.
+private struct InicioDatoDelAnillo: View {
+    let etiqueta: String
+    let valor: String
+    let color: Color
+    let apoyo: String?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Capsule()
+                .fill(color)
+                .frame(width: 3)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(etiqueta)
+                    .font(NxV2Type.nota)
+                    .fontWeight(.semibold)
+                    .tracking(0.8)
+                    .foregroundStyle(NxColors.fg2)
+                Text(valor)
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let apoyo {
+                    Text(apoyo)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// El botón principal de la tarjeta: el radio único `NxRadius.boton`; lleno con el degradado de marca de 58 pt
+/// (`NxBotonMarca`, Fase 0 del Inicio premium, 20-12) para la acción primaria de la pantalla y tintado de 54 pt
+/// (`NxMetrics.primaryButtonHeight`, relleno suave, sin marco) cuando otra manda. La letra sigue el
 /// Dynamic Type y el botón crece con ella. Lo secundario («Pausar», «Terminar») usa `NxPillButtonStyle`, no este.
 private struct InicioTecnicoBoton: View {
     enum Estilo { case lleno, tintado }
@@ -476,6 +532,18 @@ private struct InicioTecnicoBoton: View {
     }
 
     var body: some View {
+        if estilo == .lleno {
+            // Fase 0 del Inicio premium (20-12): el principal lleno lleva el degradado de marca (58 pt, letra blanca ≥ 4.5:1).
+            NxBotonMarca(titulo, systemImage: systemImage, loading: cargando) {
+                accion()
+            }
+            .accessibilityIdentifier(identificador)
+        } else {
+            botonTintado
+        }
+    }
+
+    private var botonTintado: some View {
         Button(action: accion) {
             HStack(alignment: .center, spacing: 8) {
                 if cargando {
@@ -567,7 +635,7 @@ struct InicioSiguientesLista: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             InicioTecnicoSeccion(titulo: "Lo que sigue hoy", accion: "Ver todas", onAccion: onVerTodas)
-            NxAgrupadaLista(items) { item in
+            NxAgrupadaLista(items, vidrio: true) { item in
                 fila(item)
             }
         }
@@ -716,7 +784,7 @@ struct InicioAccesosRapidos: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity, alignment: .leading)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .nxVidrio()
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
@@ -725,7 +793,7 @@ struct InicioAccesosRapidos: View {
 
     /// Letra de accesibilidad: una columna de filas (a 2×2 «herramienta» no cabe y se corta a media palabra).
     private var lista: some View {
-        NxAgrupadaLista(accesos) { acceso in
+        NxAgrupadaLista(accesos, vidrio: true) { acceso in
             NxFila(
                 titulo: acceso.etiqueta,
                 chevron: true,
@@ -862,7 +930,7 @@ struct InicioTecnicoVacio: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 20)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .nxVidrio()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-vacio")
     }
@@ -896,7 +964,7 @@ struct InicioTecnicoError: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 20)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .nxVidrio()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-error")
     }
@@ -915,7 +983,7 @@ struct InicioTecnicoEsqueleto: View {
                 NxAgrupadaDivisor()
                 fila
             }
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+            .nxVidrio()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Cargando tu día")
@@ -942,7 +1010,7 @@ struct InicioTecnicoEsqueleto: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .nxVidrio()
     }
 
     private var fila: some View {

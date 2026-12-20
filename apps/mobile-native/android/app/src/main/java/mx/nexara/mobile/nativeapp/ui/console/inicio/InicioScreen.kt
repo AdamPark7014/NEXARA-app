@@ -4,6 +4,11 @@ import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilUnicoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraMarca
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
@@ -204,7 +209,8 @@ fun InicioScreen(
             vm.load(initial = false)
             attendanceVm?.refresh(initial = false)
         },
-        modifier = Modifier.fillMaxSize().background(c.surface),
+        // Fase 0 del Inicio premium: el fondo de página con dos luces suaves arriba (en vez del gris liso).
+        modifier = Modifier.fillMaxSize().nxFondoProfundo(),
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -414,6 +420,11 @@ fun InicioScreen(
 
 // ── Cabecera ────────────────────────────────────────────────────────────────
 
+/**
+ * La cabecera de Inicio (Fase 0 del Inicio premium): el logo real de NEXARA, la fecha y el saludo, la campana y la cara de quien usa
+ * la app ([NxCabeceraMarca]). Es el mismo orden de siempre —campana y persona a la DERECHA, como en las demás pestañas— con la marca a
+ * la izquierda; el saludo ya trae su «Hola, …» o «Tu equipo hoy».
+ */
 @Composable
 internal fun InicioHeader(
     fecha: String,
@@ -425,76 +436,15 @@ internal fun InicioHeader(
     fotoUrl: String? = null,
     onAvatar: (() -> Unit)? = null,
 ) {
-    val c = NxTheme.colors
-    // Teléfono acostado: una sola línea de 56 («Hola, Valeria · viernes 4 de diciembre»), no los ~100 dp de la vertical.
-    if (mx.nexara.mobile.nativeapp.ui.enterprise.nxCabeceraCompacta()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                titulo,
-                fontFamily = InterTight,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
-                if (nombre != null) AvatarDeCabecera(nombre, fotoUrl, onAvatar)
-            }
-        }
-        return
-    }
-    // Inicio puede usar el título grande (28), pero la campana es la MISMA de todas las pantallas
-    // raíz: ícono de contorno con la insignia numérica, sin círculo flotante.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                titulo,
-                fontFamily = InterTight,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-        // Campana y cara a la DERECHA, en el mismo orden y lugar que la cabecera de las demás pestañas
-        // ([NxLargeTopBar]): la persona no cambia de lado al pasar de Inicio a Actividades o al Chat.
-        Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
-            if (nombre != null) AvatarDeCabecera(nombre, fotoUrl, onAvatar)
-        }
-    }
-}
-
-/** La cara de quien usa la app en la cabecera: 40 dp dentro de un blanco táctil de 48, abre «Mi perfil». */
-@Composable
-private fun AvatarDeCabecera(nombre: String, fotoUrl: String?, onAvatar: (() -> Unit)?) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
-            .semantics { contentDescription = "Mi perfil" },
-        contentAlignment = Alignment.Center,
-    ) { mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl, lado = 40.dp) }
+    NxCabeceraMarca(
+        saludo = titulo,
+        fecha = fecha,
+        unreadCount = unreadCount,
+        onOpenNotifications = onOpenNotifications,
+        nombre = nombre,
+        fotoUrl = fotoUrl,
+        onAvatar = onAvatar,
+    )
 }
 
 @Composable
@@ -702,20 +652,25 @@ internal fun JornadaTarjeta(
 ) {
     val c = NxTheme.colors
     if (compacta && jornada == InicioRules.Jornada.EN_JORNADA && lineaCompacta != null) {
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onComida, modifier = Modifier.heightIn(min = 48.dp)) {
+        // Fase 0 del Inicio premium: la jornada es una cápsula de vidrio —la línea arriba y, abajo, «Comida» y «Registrar salida» a un
+        // toque, cada una en su mitad—, no una línea suelta con dos botones de texto.
+        Column(Modifier.fillMaxWidth().nxVidrio(NxShapes.Card)) {
+            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = true, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            HorizontalDivider(color = c.border)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onComida, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Comida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
-                TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
+                Box(Modifier.width(1.dp).height(24.dp).background(c.border))
+                TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Text("Registrar salida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
             }
             if (minutosDeshacer != null) {
-                TextButton(onClick = onDeshacer, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
+                HorizontalDivider(color = c.border)
+                TextButton(onClick = onDeshacer, enabled = !loading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("¿Fue un error? Deshacer · quedan $minutosDeshacer min", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
             }
@@ -726,9 +681,7 @@ internal fun JornadaTarjeta(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .nxFlotante(shape)
-            .clip(shape)
-            .background(c.card),
+            .nxVidrio(shape),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
@@ -826,16 +779,17 @@ private fun JornadaBoton(
     enabled: Boolean = true,
 ) {
     val c = NxTheme.colors
+    if (primario) {
+        // El botón principal del día lleva el degradado de marca (Fase 0 del Inicio premium); aquí en su versión de 48.
+        NxBotonMarca(text = text, onClick = onClick, modifier = Modifier, enabled = enabled, loading = loading, icon = icon, compacto = true)
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
         shape = NxShapes.Button,
-        colors = if (primario) {
-            ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = Color.White)
-        } else {
-            ButtonDefaults.buttonColors(containerColor = c.card, contentColor = c.fg)
-        },
-        border = if (primario) null else androidx.compose.foundation.BorderStroke(1.dp, c.border),
+        colors = ButtonDefaults.buttonColors(containerColor = c.card, contentColor = c.fg),
+        border = androidx.compose.foundation.BorderStroke(1.dp, c.border),
         modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
@@ -843,7 +797,7 @@ private fun JornadaBoton(
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
                 strokeWidth = 2.dp,
-                color = if (primario) Color.White else c.brand,
+                color = c.brand,
             )
         } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1113,8 +1067,8 @@ private fun BandaBoton(
 @Composable
 internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityItemDto) -> Unit) {
     val c = NxTheme.colors
-    // Lista agrupada sin borde (dirección v2): como el resto de las listas de Inicio.
-    NxGrupo {
+    // Lista agrupada sin borde (dirección v2): como el resto de las listas de Inicio; ahora de vidrio (Fase 0 del Inicio premium).
+    NxGrupo(vidrio = true) {
         items.forEachIndexed { i, a ->
             NxFila(
                 principal = InicioRules.titulo(a),
@@ -1161,7 +1115,7 @@ private fun VerTodasRow(onClick: () -> Unit) {
 @Composable
 private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
     val c = NxTheme.colors
-    NxCard {
+    NxTarjetaVidrio {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -1180,7 +1134,7 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
                 }
             }
             if (onVerEquipo != null) {
-                NxPrimaryButton(text = "Ver al equipo", onClick = onVerEquipo)
+                NxBotonMarca(text = "Ver al equipo", onClick = onVerEquipo)
             }
         }
     }
@@ -1189,7 +1143,7 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
 @Composable
 internal fun TodoAlDiaCard(hechasHoy: Int, onVerTodas: (() -> Unit)?) {
     val c = NxTheme.colors
-    NxCard {
+    NxTarjetaVidrio {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,

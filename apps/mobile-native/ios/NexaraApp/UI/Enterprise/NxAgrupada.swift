@@ -82,13 +82,33 @@ struct NxAgrupada<Content: View>: View {
     var titulo: String?
     var subtitulo: String?
     var pie: String?
+    /// Superficie de vidrio (Fase 0 del Inicio premium, 20-12) en vez de la tarjeta lisa. Solo Inicio la pide; por omisión
+    /// el grupo se pinta como siempre.
+    var vidrio: Bool
     let content: Content
 
-    init(titulo: String? = nil, subtitulo: String? = nil, pie: String? = nil, @ViewBuilder content: () -> Content) {
+    init(
+        titulo: String? = nil,
+        subtitulo: String? = nil,
+        pie: String? = nil,
+        vidrio: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
         self.titulo = titulo
         self.subtitulo = subtitulo
         self.pie = pie
+        self.vidrio = vidrio
         self.content = content()
+    }
+
+    @ViewBuilder
+    private var superficie: some View {
+        let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
+        if vidrio {
+            NxVidrioFondo(forma: forma)
+        } else {
+            forma.fill(NxColors.card)
+        }
     }
 
     var body: some View {
@@ -100,7 +120,7 @@ struct NxAgrupada<Content: View>: View {
             VStack(spacing: 0) { content }
                 .environment(\.nxEnLista, true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+                .background { superficie }
                 .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
             if let pie, !pie.isEmpty {
                 Text(pie)
@@ -130,6 +150,7 @@ struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
     var titulo: String?
     var subtitulo: String?
     var pie: String?
+    var vidrio: Bool
     let fila: (Item) -> Fila
 
     init(
@@ -137,17 +158,19 @@ struct NxAgrupadaLista<Item: Identifiable, Fila: View>: View {
         titulo: String? = nil,
         subtitulo: String? = nil,
         pie: String? = nil,
+        vidrio: Bool = false,
         @ViewBuilder fila: @escaping (Item) -> Fila
     ) {
         self.items = items
         self.titulo = titulo
         self.subtitulo = subtitulo
         self.pie = pie
+        self.vidrio = vidrio
         self.fila = fila
     }
 
     var body: some View {
-        NxAgrupada(titulo: titulo, subtitulo: subtitulo, pie: pie) {
+        NxAgrupada(titulo: titulo, subtitulo: subtitulo, pie: pie, vidrio: vidrio) {
             ForEach(Array(items.enumerated()), id: \.element.id) { indice, item in
                 if indice > 0 { NxAgrupadaDivisor() }
                 fila(item)

@@ -81,6 +81,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
@@ -284,8 +285,8 @@ private fun CeldaCifra(
         modifier
             .fillMaxHeight()
             .then(if (onClick != null) Modifier.nxPresion(fuente) else Modifier)
-            .clip(NxFormaGrupo)
-            .background(c.card)
+            // Fase 0 del Inicio premium: la celda de cifra es de vidrio.
+            .nxVidrio(NxFormaGrupo)
             .then(if (onClick != null) Modifier.clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
             .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
@@ -420,7 +421,7 @@ private fun EquipoExcepcionSeccion(e: InicioV2Rules.EquipoExcepcion, onPersona: 
             }
         }
         if (e.excepciones.isNotEmpty()) {
-            NxGrupo {
+            NxGrupo(vidrio = true) {
                 e.excepciones.forEachIndexed { i, x ->
                     NxFila(
                         principal = InicioV2Rules.nombreCorto(x.persona.nombre),
@@ -453,8 +454,7 @@ private fun VanBien(usuarios: List<TeamBoardUserDto>, onPizarra: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(NxFormaGrupo)
-            .background(c.card)
+            .nxVidrio(NxFormaGrupo)
             .clickable(onClick = onPizarra)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .heightIn(min = 40.dp),
