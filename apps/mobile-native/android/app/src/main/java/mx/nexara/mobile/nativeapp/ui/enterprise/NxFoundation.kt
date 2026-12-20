@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -110,8 +111,14 @@ fun NxLightStatusBarIcons() {
 // ── Botones ─────────────────────────────────────────────────────────────────
 
 /**
+ * LOS TRES BOTONES de la app (Ola 1 de UI/UX de teléfono, 19-12-2026: «cinco idiomas de botón» pasaron a tres, con un solo radio,
+ * [NxShapes.Boton]): [NxPrimaryButton] (principal, relleno), [NxSecondaryButton] (secundario, contorno) y [NxTextButton] (texto).
+ * Los tres tienen versión [compacto] de 40 dp para la barra y para las filas de una lista; fuera de eso miden 54.
+ */
+
+/**
  * Acción principal de la pantalla (maquetas aprobadas 16-12-2026): TINTA, oscuro sobre claro y claro sobre oscuro,
- * radio 16, 54 dp, ancho completo por omisión. Un solo principal por zona. Quien pasa [containerColor] (verde,
+ * radio único, 54 dp, ancho completo por omisión. Un solo principal por zona. Quien pasa [containerColor] (el acento del módulo,
  * peligro…) conserva su color con letra blanca.
  */
 @Composable
@@ -123,6 +130,7 @@ fun NxPrimaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
     containerColor: Color = Color.Unspecified,
+    compacto: Boolean = false,
 ) {
     val tinta = containerColor == Color.Unspecified
     val fondo = if (tinta) NxColors.Slate else containerColor
@@ -133,8 +141,8 @@ fun NxPrimaryButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = modifier.nxPresion(fuente).heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.BotonPrincipal,
+        modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
             containerColor = fondo,
             contentColor = letra,
@@ -143,13 +151,13 @@ fun NxPrimaryButton(
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
             disabledContentColor = NxColors.Fg2,
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = if (compacto) PaddingValues(horizontal = 16.dp, vertical = 6.dp) else PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         NxButtonContent(text = text, loading = loading, icon = icon, progressColor = letra)
     }
 }
 
-/** Acción secundaria: contorno `border-strong`, misma altura que [NxPrimaryButton]. */
+/** Acción secundaria: contorno `border-strong`, misma altura y mismo radio que [NxPrimaryButton]. */
 @Composable
 fun NxSecondaryButton(
     text: String,
@@ -159,24 +167,76 @@ fun NxSecondaryButton(
     loading: Boolean = false,
     icon: ImageVector? = null,
     contentColor: Color = NxColors.Slate,
+    compacto: Boolean = false,
 ) {
     val fuente = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled && !loading,
         interactionSource = fuente,
-        modifier = modifier.nxPresion(fuente).heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.Button,
+        modifier = modifier.nxPresion(fuente).heightIn(min = if (compacto) NxDimens.BotonCompactoAlto else NxDimens.PrimaryButtonHeight),
+        shape = NxShapes.Boton,
         border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = contentColor,
             // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
             disabledContentColor = NxColors.Fg2,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        contentPadding = if (compacto) PaddingValues(horizontal = 16.dp, vertical = 6.dp) else PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
         NxButtonContent(text = text, loading = loading, icon = icon, progressColor = contentColor)
     }
+}
+
+/**
+ * Acción de texto: sin relleno ni contorno, en el acento del módulo (verde de marca fuera de un módulo), 48 dp de toque y el
+ * mismo radio. Es la tercera de las tres: «Cancelar», «Ver todo», «Archivo».
+ */
+@Composable
+fun NxTextButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+    contentColor: Color = Color.Unspecified,
+) {
+    val color = if (contentColor == Color.Unspecified) NxTheme.acentoTexto else contentColor
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = NxMedidas.Tactil),
+        shape = NxShapes.Boton,
+        colors = ButtonDefaults.textButtonColors(contentColor = color, disabledContentColor = NxColors.Fg2),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        NxButtonContent(text = text, loading = false, icon = icon, progressColor = color)
+    }
+}
+
+/**
+ * La acción principal de la barra («Nueva», «Asignar»): el principal en versión compacta y con el acento del módulo. Es el
+ * único botón de la barra; los demás van como íconos o en [NxTextButton].
+ */
+@Composable
+fun NxBotonDeBarra(
+    text: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    descripcion: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    NxPrimaryButton(
+        text = text,
+        onClick = onClick,
+        icon = icon,
+        containerColor = NxTheme.acento,
+        compacto = true,
+        // 8 de margen a la derecha: no se pega al borde ni al avatar.
+        modifier = modifier
+            .padding(end = 8.dp)
+            .then(if (descripcion != null) Modifier.semantics { contentDescription = descripcion } else Modifier),
+    )
 }
 
 @Composable

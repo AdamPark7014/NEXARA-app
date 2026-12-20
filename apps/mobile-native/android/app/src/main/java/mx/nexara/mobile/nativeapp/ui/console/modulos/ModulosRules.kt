@@ -224,7 +224,7 @@ object ModulosRules {
     fun tintaDeVertiente(cuadro: CuadroVertiente, oscuro: Boolean): mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta {
         val base = androidx.compose.ui.graphics.Color(colorDeVertiente(cuadro.vertiente))
         val relleno = if (oscuro) androidx.compose.ui.graphics.lerp(base, androidx.compose.ui.graphics.Color.Black, 0.12f) else base
-        return mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta(relleno, relleno.copy(alpha = if (oscuro) 0.28f else 0.12f))
+        return mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta(relleno, relleno.copy(alpha = if (oscuro) 0.28f else 0.12f), relleno)
     }
 
     /** Texto para TalkBack de un mosaico: «Aprobaciones, 6 por aprobar» o «Almacén». */

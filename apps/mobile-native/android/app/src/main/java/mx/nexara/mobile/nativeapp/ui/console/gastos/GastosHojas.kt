@@ -24,16 +24,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Button
+import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -125,7 +125,7 @@ internal fun HojaDeGasto(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     GastosRules.conceptoTexto(gasto),
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     maxLines = 3,
@@ -205,7 +205,7 @@ internal fun HojaDeGasto(
             } else if (id != null) {
                 Text(
                     "Aprobar y pagar los hace contabilidad.",
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
             }
@@ -289,14 +289,14 @@ private fun AccionesDeGasto(
                 )
                 Text(
                     "Al marcarlo, el sistema levanta la póliza contable con su folio.",
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
             }
 
             else -> Text(
                 "Este gasto ya está cerrado; no queda nada por decidir.",
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = NxColors.Muted,
             )
         }
@@ -416,7 +416,7 @@ internal fun HojaDeAltaDeGasto(
         ) {
             Text(
                 "Registrar un gasto",
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
             )
@@ -522,7 +522,7 @@ internal fun HojaDeAltaDeGasto(
                 // Lo que falta, o lo que pasa si no hay señal. Nunca los dos:
                 // con el formulario a medias, la cola todavía no viene a cuento.
                 falta ?: "Sin señal se guarda en la cola con su foto y sale solo al volver la red.",
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = if (falta != null) NxColors.Warning else NxColors.Muted,
             )
             TextButton(

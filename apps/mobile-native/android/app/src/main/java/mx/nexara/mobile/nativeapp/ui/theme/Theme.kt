@@ -110,13 +110,13 @@ private val DarkColors = darkColorScheme(
     scrim = Color.Black,
 )
 
-/** Cuatro radios: campo 8 · botón 12 · tarjeta 16 · píldora (chips e insignias). */
+/** Los radios: campo 8 · botón 16 · tarjeta, grupo y hoja 20 · píldora (chips e insignias). */
 val NexaraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 /**

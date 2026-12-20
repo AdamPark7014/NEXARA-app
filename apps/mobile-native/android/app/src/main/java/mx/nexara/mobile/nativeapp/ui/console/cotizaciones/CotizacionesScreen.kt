@@ -56,15 +56,18 @@ import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonDeBarra
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCifrasCompactas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -114,7 +117,7 @@ fun CotizacionesScreen(
     }
     // «Nueva» como pastilla en la barra (la maqueta): la acción principal de la pantalla, siempre a la vista.
     if (onNueva != null || onArchivo != null) NxCabeceraAcciones {
-        if (onArchivo != null) androidx.compose.material3.TextButton(onClick = onArchivo) { Text("Archivo") }
+        if (onArchivo != null) NxTextButton(text = "Archivo", onClick = onArchivo)
         if (onNueva != null) BotonNueva(onNueva)
     }
 
@@ -132,20 +135,22 @@ fun CotizacionesScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
         ) {
-            if (state.hayDatos && todas.isNotEmpty()) {
-                item(key = "cifras") { CifrasDeCotizaciones(cifras, enPesos) }
-            }
-
-            item(key = "filtros") {
-                MoreFilaDePastillas(
-                    CotizacionesRules.Filtro.entries.map { opcion ->
-                        MorePastilla(
+            // Ola 1 de UI/UX (punto 4): cifras en una línea y sin ceros, UNA fila de filtros con la lupa al final (cliente, folio o
+            // persona): el buscador se abre al tocarla y la primera cotización queda arriba del pliegue.
+            item(key = "encabezado") {
+                NxEncabezadoDeModulo(
+                    cifras = if (state.hayDatos && todas.isNotEmpty()) cifrasMetricas(cifras, enPesos) else emptyList(),
+                    pastillas = CotizacionesRules.Filtro.entries.map { opcion ->
+                        NxPastilla(
                             etiqueta = opcion.etiqueta,
                             conteo = conteos[opcion],
                             seleccionada = opcion == filtro,
                             onClick = { vm.cambiarFiltro(opcion) },
                         )
                     },
+                    consulta = consulta.takeIf { state.hayDatos && todas.isNotEmpty() },
+                    onConsulta = vm::buscar,
+                    placeholderBusqueda = "Cliente, folio o persona",
                 )
             }
 
@@ -163,16 +168,6 @@ fun CotizacionesScreen(
             }
 
             if (state.hayDatos) {
-                // El buscador siempre a la vista (antes solo con más de 6): cliente, folio o quien la hizo.
-                if (todas.isNotEmpty()) {
-                    item(key = "buscar") {
-                        NxSearchField(
-                            value = consulta,
-                            onValueChange = vm::buscar,
-                            placeholder = "Cliente, folio o persona",
-                        )
-                    }
-                }
                 if (visibles.isEmpty()) {
                     item(key = "vacio") { VacioDeCotizaciones(todas.isEmpty(), esDireccion, consulta, filtro, vm) }
                 } else {
@@ -197,44 +192,10 @@ fun CotizacionesScreen(
     }
 }
 
-/**
- * «+ Nueva»: pastilla llena de la marca de 36 de alto (la medida de los controles de la barra) dentro de un área táctil de 48. Antes la pastilla
- * pintada medía 48-50 y era lo más grande de la cabecera, más que el título.
- */
+/** «+ Nueva» de la barra: el botón principal compacto del sistema ([NxBotonDeBarra]) con el acento del módulo. */
 @Composable
 internal fun BotonNueva(onClick: () -> Unit) {
-    val c = NxTheme.colors
-    val forma = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    val fuente = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            // 12 de margen a la derecha: la pastilla no se pega al borde de la pantalla.
-            .padding(end = 12.dp)
-            .heightIn(min = NxMedidas.Tactil)
-            .nxPresion(fuente)
-            .clip(forma)
-            .clickable(
-                interactionSource = fuente,
-                indication = androidx.compose.material3.ripple(),
-                role = androidx.compose.ui.semantics.Role.Button,
-                onClickLabel = "Crear una cotización nueva",
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .height(36.dp)
-                .clip(forma)
-                .background(c.brand)
-                .padding(start = 12.dp, end = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            Text("Nueva", style = MaterialTheme.typography.labelLarge, color = Color.White)
-        }
-    }
+    NxBotonDeBarra(text = "Nueva", onClick = onClick, icon = Icons.Filled.Add, descripcion = "Crear una cotización nueva")
 }
 
 @Composable
@@ -297,46 +258,19 @@ private fun VacioDeCotizaciones(
     }
 }
 
-/** Una franja de dos cifras (22 en negrita, tabulares): lo que está en la mesa y lo que ya se ganó. «MXN» una sola vez. */
-@Composable
-internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras, enPesos: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        NxGrupo {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CifraSuelta(
-                    etiqueta = "Por cerrar",
-                    valor = Dinero.pesos(cifras.porCerrarCentavos),
-                    pie = if (cifras.porCerrar == 1) "1 enviada" else "${cifras.porCerrar} enviadas",
-                    modifier = Modifier.weight(1f),
-                )
-                CifraSuelta(
-                    etiqueta = "Ganadas",
-                    valor = Dinero.pesos(cifras.aprobadoCentavos),
-                    pie = if (cifras.aprobadas == 1) "1 ganada" else "${cifras.aprobadas} ganadas",
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        if (enPesos) Text("Montos en MXN", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.padding(start = 16.dp))
-    }
+/** Las dos cifras de la mesa en el formato del sistema ([NxMetric]): lo que está por cerrar y lo que ya se ganó. «MXN» una sola vez. */
+internal fun cifrasMetricas(cifras: CotizacionesRules.Cifras, enPesos: Boolean): List<NxMetric> {
+    val unidad = if (enPesos) " · MXN" else ""
+    return listOf(
+        NxMetric("por-cerrar", "Por cerrar$unidad", Dinero.pesos(cifras.porCerrarCentavos)),
+        NxMetric("ganadas", "Ganadas$unidad", Dinero.pesos(cifras.aprobadoCentavos)),
+    )
 }
 
+/** La franja de cifras de Cotizaciones (compacta, una línea, sin ceros). Ver [NxCifrasCompactas]. */
 @Composable
-private fun CifraSuelta(etiqueta: String, valor: String, pie: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier.semantics(mergeDescendants = true) { contentDescription = "$etiqueta: $valor, $pie" },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-        Text(
-            valor,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-            color = NxColors.Slate,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-    }
+internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras, enPesos: Boolean) {
+    NxCifrasCompactas(cifrasMetricas(cifras, enPesos))
 }
 
 /**

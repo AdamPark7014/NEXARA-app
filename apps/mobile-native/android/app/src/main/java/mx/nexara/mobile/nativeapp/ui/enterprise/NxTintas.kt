@@ -18,8 +18,11 @@ object NxOklch {
     /** Luminosidad común de todas las tintas de módulo. */
     const val L_MODULO = 0.56
 
-    /** Croma común (en oscuro baja 15 %: [CROMA_OSCURO]). */
-    const val C_MODULO = 0.14
+    /**
+     * Croma común (en oscuro baja 15 %: [CROMA_OSCURO]). Ola 1 de UI/UX de teléfono (19-12-2026): de 0.14 a 0.17, tintas más
+     * vivas (Adam: «los módulos se ven excesivamente equis»); la luminosidad no cambia, así que el glifo blanco se lee igual.
+     */
+    const val C_MODULO = 0.17
     const val CROMA_OSCURO = 0.85
 
     /** OKLCH → sRGB. Si el color queda fuera del gamut se baja el croma (la luminosidad no se mueve). */
@@ -108,9 +111,19 @@ enum class NxFamiliaModulo(
     PLATAFORMA("Plataforma", 256.0, croma = 0.06, luminosidad = 0.40, luminosidadOscuro = 0.50),
 }
 
-/** Una tinta lista para pintar: relleno del mosaico (glifo blanco encima) y su versión suave para fondos. */
+/**
+ * Una tinta lista para pintar: relleno del mosaico (glifo blanco encima), su versión suave para fondos y [texto], el mismo
+ * tono con luminosidad para leerse como letra sobre la tarjeta y sobre [suave] (≥ 4.5:1 en claro y en oscuro).
+ */
 @Immutable
-data class NxTinta(val relleno: Color, val suave: Color)
+data class NxTinta(val relleno: Color, val suave: Color, val texto: Color = relleno)
+
+/**
+ * La identidad del módulo en pantalla (Ola 1, punto 1): `ConsoleNavHost` la provee mientras se ve un módulo y la leen la
+ * cabecera, el chip activo, la pestaña activa, el progreso, el vacío y el botón de acción. `null` = pantalla sin módulo (Inicio,
+ * Chat…): todo vuelve al verde de marca. Nada la lee por su cuenta: los componentes del sistema ([NxTheme.acento] y compañía).
+ */
+val LocalNxModulo = androidx.compose.runtime.compositionLocalOf<NxTinta?> { null }
 
 object NxTintas {
     /**
@@ -122,7 +135,8 @@ object NxTintas {
         val tono = familia.tonoBase + variacion
         val relleno = NxOklch.aColor(if (oscuro) familia.luminosidadOscuro else familia.luminosidad, croma, tono)
         val suave = NxOklch.aColor(if (oscuro) 0.30 else 0.95, croma * if (oscuro) 0.6 else 0.25, tono)
-        return NxTinta(relleno, suave)
+        val texto = NxOklch.aColor(if (oscuro) 0.80 else 0.46, croma, tono)
+        return NxTinta(relleno, suave, texto)
     }
 
     /** Ocho tintas apagadas para las iniciales de una persona (croma bajo, tonos repartidos). */

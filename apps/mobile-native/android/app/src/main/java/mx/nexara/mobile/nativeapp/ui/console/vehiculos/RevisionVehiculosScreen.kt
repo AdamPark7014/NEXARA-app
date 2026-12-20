@@ -26,7 +26,7 @@ import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -343,7 +343,7 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
         // Dos pesos distintos: «Confirmar daño» de contorno en la marca (abre la hoja con costo y quién paga, que sí lleva el primario) y
         // «Descartar» como texto. Antes los dos eran el mismo botón de contorno y descartar un daño pesaba igual que confirmarlo.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            androidx.compose.material3.TextButton(
+            mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(
                 onClick = { onDescartar(h) },
                 modifier = Modifier.heightIn(min = NxMedidas.Tactil),
             ) {

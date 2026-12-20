@@ -19,10 +19,11 @@ import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 /**
  * El botón de «crear nuevo» de las pantallas de «Más» (sistema de apps, 03-12-2026): FAB extendido en
- * marca, radio 12, a 16 dp del borde. Es el único de la app en estas pantallas; la lista de cada
+ * el acento del módulo (verde de marca fuera de uno), radio único de botón, a 16 dp del borde. Es el único de la app en estas pantallas; la lista de cada
  * pantalla lleva ≥ 88 dp de relleno inferior para que nunca tape la última fila.
  */
 @Composable
@@ -36,9 +37,9 @@ fun BoxScope.MoreFab(
         onClick = onClick,
         icon = { Icon(icon, contentDescription = null) },
         text = { Text(text, style = MaterialTheme.typography.labelLarge) },
-        containerColor = NxColors.Brand,
+        containerColor = NxTheme.acento,
         contentColor = Color.White,
-        shape = NxShapes.Button,
+        shape = NxShapes.Boton,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp, pressedElevation = 4.dp),
         modifier = modifier
             .align(Alignment.BottomEnd)

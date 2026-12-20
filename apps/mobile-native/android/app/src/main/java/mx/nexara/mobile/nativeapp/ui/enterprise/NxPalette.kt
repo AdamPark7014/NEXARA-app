@@ -270,4 +270,26 @@ object NxTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalNxColors.current
+
+    /**
+     * El acento de la pantalla: la tinta del módulo que se está viendo ([LocalNxModulo]) o, fuera de un módulo, el verde de
+     * marca. Lo leen el chip y la pestaña activos, el progreso, el vacío, el buscador y el botón de acción: así un módulo se
+     * reconoce por su color en toda la pantalla y no solo por el cuadrito de la cabecera (Ola 1 de UI/UX, 19-12-2026).
+     */
+    val acento: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNxModulo.current?.relleno ?: LocalNxColors.current.brand
+
+    /** El acento como letra: legible sobre la tarjeta y sobre [acentoSuave] (AA). */
+    val acentoTexto: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNxModulo.current?.texto ?: LocalNxColors.current.brandText
+
+    /** El fondo suave del acento (chip activo, círculo del vacío, cabecera del módulo). */
+    val acentoSuave: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalNxModulo.current?.suave ?: LocalNxColors.current.brandSoft
 }

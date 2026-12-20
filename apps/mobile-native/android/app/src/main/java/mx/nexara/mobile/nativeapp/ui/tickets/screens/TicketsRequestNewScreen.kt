@@ -37,7 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 
 import androidx.compose.foundation.verticalScroll
 
-import androidx.compose.material3.Button
+import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 
 import androidx.compose.material3.DropdownMenuItem
 
@@ -50,7 +50,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 
-import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 
 import androidx.compose.material3.OutlinedTextField
 

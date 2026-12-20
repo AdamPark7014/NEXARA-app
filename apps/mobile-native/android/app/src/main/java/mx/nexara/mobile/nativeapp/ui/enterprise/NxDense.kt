@@ -73,8 +73,8 @@ object NxUi {
     /** Campo y chip cuadrado. */
     val Radius = 8.dp
 
-    /** Tarjeta. */
-    val RadiusLg = 16.dp
+    /** Tarjeta: el radio único (igual que [NxShapes.Card]). */
+    val RadiusLg = 20.dp
 
     /** Alto visible de un control denso. */
     val ControlH = 36.dp
@@ -109,9 +109,9 @@ fun NxMetricStrip(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .nxRelieve(shape)
             .clip(shape)
-            .background(NxColors.Card)
-            .border(1.dp, NxColors.Border, shape),
+            .background(NxColors.Card),
     ) {
         items.chunked(columnas).forEachIndexed { fila, celdas ->
             if (fila > 0) HorizontalDivider(color = NxColors.BorderSubtle)
@@ -147,7 +147,7 @@ private fun NxMetricCell(
     Column(
         modifier = modifier
             .then(clickable)
-            .background(if (activa) NxColors.BrandSoft else Color.Transparent)
+            .background(if (activa) NxTheme.acentoSuave else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -302,8 +302,8 @@ fun NxSegmented(
                     .weight(1f)
                     .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (on) NxColors.BrandSoft else Color.Transparent)
-                    .then(if (on) Modifier.border(1.dp, NxColors.Brand, RoundedCornerShape(10.dp)) else Modifier)
+                    .background(if (on) NxTheme.acentoSuave else Color.Transparent)
+                    .then(if (on) Modifier.border(1.dp, NxTheme.acento, RoundedCornerShape(10.dp)) else Modifier)
                     .selectable(selected = on, role = Role.Tab) { onSelect(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -313,7 +313,7 @@ fun NxSegmented(
                     // Con 4 o más opciones no caben a 15: baja a 13 (escala del sistema).
                     style = if (options.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (on) NxColors.BrandDark else NxColors.Fg2,
+                    color = if (on) NxTheme.acentoTexto else NxColors.Fg2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

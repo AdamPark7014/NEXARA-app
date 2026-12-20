@@ -4,9 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
+import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,10 +17,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 
 /**
- * Botones de contenido libre con el estilo único de las apps (sistema de apps, 03-12-2026): el
- * primario lleno en `brand` con radio 12 y 50 dp de alto, y el secundario con contorno
- * `border-strong`. Existen para las filas que arman su contenido (texto + ícono + contador) y por
- * eso no pueden usar `NxPrimaryButton(text = …)`. Un solo verde: nada de botones `success`.
+ * Botones de contenido libre con el estilo único de las apps: el primario en tinta y el secundario con contorno
+ * `border-strong`, los dos con el radio único [NxShapes.Boton] (Ola 1 de UI/UX, 19-12-2026). Existen para las filas que arman su
+ * contenido (texto + ícono + contador) y por eso no pueden usar `NxPrimaryButton(text = …)`. Un solo verde: nada de botones `success`.
  */
 @Composable
 fun MoreBoton(
@@ -37,7 +36,7 @@ fun MoreBoton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.BotonPrincipal,
+        shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (tinta) NxColors.Slate else containerColor,
             contentColor = if (tinta) NxColors.Card else Color.White,
@@ -64,7 +63,7 @@ fun MoreBotonContorno(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = NxShapes.Button,
+        shape = NxShapes.Boton,
         border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = contentColor,
@@ -91,11 +90,12 @@ fun MoreBotonSuave(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 40.dp),
-        shape = NxShapes.Button,
+        modifier = modifier.heightIn(min = NxDimens.BotonCompactoAlto),
+        shape = NxShapes.Boton,
         colors = ButtonDefaults.buttonColors(
-            containerColor = NxColors.BrandSoft,
-            contentColor = NxColors.BrandDark,
+            // El acento del módulo (verde de marca fuera de un módulo): el tonal de las filas lleva la identidad de su pantalla.
+            containerColor = NxTheme.acentoSuave,
+            contentColor = NxTheme.acentoTexto,
         ),
         elevation = null,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

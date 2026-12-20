@@ -31,16 +31,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.mutableStateOf
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
@@ -171,43 +170,33 @@ fun ViaticosScreen(
                 if (!enEquipo) {
                     state.saldo?.let { saldo ->
                         item(key = "saldo") {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    "Tu saldo de viáticos",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = NxColors.Slate,
-                                )
-                                NxMetricStrip(items = SaldoViaticosRules.cifras(saldo))
-                            }
+                            // Ola 1 (punto 4): las tres cifras en una línea, sin tarjeta ni título (cada una dice qué es) y sin las en cero.
+                            NxEncabezadoDeModulo(cifras = SaldoViaticosRules.cifras(saldo))
                         }
                     }
                 }
 
                 if (bandeja && state.delEquipo.isNotEmpty()) {
-                    item(key = "bandeja-cifras") {
+                    item(key = "bandeja") {
                         val cifras = ViaticosBandejaRules.cifras(state.delEquipo, state.puedeAutorizar, NxFormat.hoyMexico())
-                        NxMetricStrip(
-                            items = ViaticosBandejaRules.metricas(cifras),
+                        NxEncabezadoDeModulo(
+                            cifras = ViaticosBandejaRules.metricas(cifras),
                             seleccion = filtroEquipo.name.takeIf { filtroEquipo != ViaticosBandejaRules.Filtro.TODAS },
-                            onSelect = { clave ->
+                            onCifra = { clave ->
                                 ViaticosBandejaRules.Filtro.entries.firstOrNull { it.name == clave }?.let { f ->
                                     filtroEquipo = if (filtroEquipo == f) ViaticosBandejaRules.Filtro.TODAS else f
                                 }
                             },
-                        )
-                    }
-                    item(key = "bandeja-chips") {
-                        NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
-                            ViaticosBandejaRules.Filtro.entries.forEach { f ->
-                                NxFilterPill(
-                                    label = f.etiqueta,
-                                    count = if (f == ViaticosBandejaRules.Filtro.TODAS) null
+                            pastillas = ViaticosBandejaRules.Filtro.entries.map { f ->
+                                NxPastilla(
+                                    etiqueta = f.etiqueta,
+                                    conteo = if (f == ViaticosBandejaRules.Filtro.TODAS) null
                                     else ViaticosBandejaRules.cuantos(state.delEquipo, f, state.puedeAutorizar).takeIf { it > 0 },
-                                    selected = filtroEquipo == f,
+                                    seleccionada = filtroEquipo == f,
                                     onClick = { filtroEquipo = f },
                                 )
-                            }
-                        }
+                            },
+                        )
                     }
                 }
 
@@ -458,7 +447,7 @@ private fun DialogoRechazo(fila: FilaMesaDto, onCancelar: () -> Unit, onConfirma
  * lector de pantalla; los chips sueltos sonarían a lista de palabras.
  */
 @Composable
-private fun TarjetaViatico(
+internal fun TarjetaViatico(
     viatico: ViaticoDto,
     mostrarPersona: Boolean,
     onClick: () -> Unit,

@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -71,13 +75,18 @@ import androidx.compose.ui.unit.sp
  * encabezado: usa estos. Los colores salen de [NxColors] (tokens, claro y oscuro).
  */
 
-/** Cuatro formas, nada más: campo 8 · botón 12 · tarjeta 16 · píldora (chips e insignias). */
+/**
+ * Las formas del sistema: campo 8 · botón 16 (UNO solo para principal, secundario, tonal, de texto y acción de la barra) ·
+ * tarjeta y grupo 20 (UNO solo, también la hoja) · píldora (chips e insignias). Ola 1 de UI/UX de teléfono, 19-12-2026.
+ */
 object NxShapes {
     val Field = RoundedCornerShape(8.dp)
+    /** Radio de TODOS los botones. */
+    val Boton = RoundedCornerShape(16.dp)
     val Button = RoundedCornerShape(12.dp)
-    /** Botón principal del teléfono (maqueta: 16). */
-    val BotonPrincipal = RoundedCornerShape(16.dp)
-    /** Tarjeta de la maqueta: 20. */
+    /** Antes era el del principal; ahora es el mismo de todos ([Boton]). */
+    val BotonPrincipal = Boton
+    /** Radio único de tarjeta, grupo de filas y hoja. */
     val Card = RoundedCornerShape(20.dp)
     val Pill = RoundedCornerShape(percent = 50)
 }
@@ -115,8 +124,27 @@ object NxMedidas {
 // ── Tarjeta ─────────────────────────────────────────────────────────────────
 
 /**
- * La tarjeta: superficie, radio 16, borde de 1 px y SIN sombra difusa. Una sola señal de
- * estado dentro (un chip), no franja + borde + punto.
+ * El relieve de una superficie sobre el fondo de la página (Ola 1 de UI/UX, punto 7: «sombra sutil, sin cuadrícula»): en claro una
+ * sombra de 1 dp (antes cada tarjeta llevaba un filo gris y, apiladas, hacían una cuadrícula); en oscuro, donde la sombra no se ve,
+ * el filo de 1 px de siempre. Una sola función para [NxCard], la tira de cifras y lo que quiera subir del fondo.
+ */
+@Composable
+fun Modifier.nxRelieve(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    if (NxTheme.colors.isDark) {
+        this.border(1.dp, NxColors.Border, shape)
+    } else {
+        this.shadow(
+            elevation = 1.dp,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.10f),
+            spotColor = Color.Black.copy(alpha = 0.10f),
+        )
+    }
+
+/**
+ * La tarjeta: superficie, radio único [NxShapes.Card] y relieve sutil ([nxRelieve]) sin filo gris. Una sola señal de estado
+ * dentro (un chip), no franja + borde + punto. Quien pasa [borderColor] (el aviso ámbar, el error) conserva su filo de 1 px.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -124,13 +152,16 @@ fun NxCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     color: Color = NxColors.Card,
-    borderColor: Color = NxColors.Border,
+    borderColor: Color = Color.Unspecified,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     /** Pulsación larga (p. ej. marcar favorito sin gastar un botón por fila). Requiere [onClick]. */
     onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val borde = BorderStroke(1.dp, borderColor)
+    val oscuro = NxTheme.colors.isDark
+    val conFilo = borderColor != Color.Unspecified || oscuro
+    val borde = if (conFilo) BorderStroke(1.dp, if (borderColor == Color.Unspecified) NxColors.Border else borderColor) else null
+    val sombra = if (conFilo) 0.dp else 1.dp
     if (onClick != null && onLongClick != null) {
         Surface(
             modifier = modifier
@@ -140,6 +171,7 @@ fun NxCard(
             shape = NxShapes.Card,
             color = color,
             border = borde,
+            shadowElevation = sombra,
         ) {
             Column(Modifier.padding(contentPadding), content = content)
         }
@@ -150,6 +182,7 @@ fun NxCard(
             shape = NxShapes.Card,
             color = color,
             border = borde,
+            shadowElevation = sombra,
         ) {
             Column(Modifier.padding(contentPadding), content = content)
         }
@@ -159,6 +192,7 @@ fun NxCard(
             shape = NxShapes.Card,
             color = color,
             border = borde,
+            shadowElevation = sombra,
         ) {
             Column(Modifier.padding(contentPadding), content = content)
         }
@@ -213,7 +247,7 @@ fun NxBellButton(
             ) {
                 Text(
                     if (unreadCount > 99) "99+" else unreadCount.toString(),
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -225,11 +259,10 @@ fun NxBellButton(
 }
 
 /**
- * La barra de título: UNA sola. Título 22 seminegrita a la izquierda, flecha de volver en
- * detalle, campana con insignia solo en pantallas raíz, y un divisor neutro de 1 px
- * (sin la franja de colores).
+ * La barra de título de las pantallas de detalle y de formulario. Es la MISMA fila que la cabecera de las pestañas
+ * ([NxLargeTopBar] ya colapsada): misma fuente (Inter Tight 22), misma posición del título y de las acciones, 56 dp. Con la
+ * tinta de un módulo ([LocalNxModulo]) el fondo es el suave del módulo (Ola 1 de UI/UX, 19-12-2026, puntos 1 y 2).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxTopBar(
     title: String,
@@ -242,55 +275,80 @@ fun NxTopBar(
     moduloColor: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(modifier) {
-        TopAppBar(
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (moduloIcono != null && moduloColor != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(moduloColor, RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(moduloIcono, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
-                        }
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = NxColors.Slate,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
+    NxFilaDeCabecera(
+        titulo = title,
+        tamTitulo = NxCabeceraMedidas.TituloChico,
+        alto = NxCabeceraMedidas.Colapsada,
+        modifier = modifier,
+        onBack = onBack,
+        moduloIcono = moduloIcono,
+        moduloColor = moduloColor,
+        divisor = true,
+        acciones = {
+            actions()
+            if (onBell != null) NxBellButton(unreadCount = unreadCount, onClick = onBell)
+        },
+    )
+}
+
+/**
+ * La fila única de todas las cabeceras: [back] · [tile del módulo] · título · acciones. [NxTopBar] y [NxLargeTopBar] solo
+ * cambian el tamaño del título y el alto; el resto (fuente, márgenes, color, divisor) es idéntico.
+ */
+@Composable
+internal fun NxFilaDeCabecera(
+    titulo: String,
+    tamTitulo: Float,
+    alto: Dp,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    moduloColor: Color? = null,
+    divisor: Boolean = true,
+    acciones: (@Composable RowScope.() -> Unit)? = null,
+) {
+    // Bajo la tinta suave va siempre la superficie de la pantalla: la tinta de una vertiente puede traer transparencia.
+    val fondo = if (LocalNxModulo.current != null) NxTheme.acentoSuave else NxColors.Surface
+    Column(modifier.background(NxColors.Surface).background(fondo)) {
+        Row(
+            Modifier
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .fillMaxWidth()
+                .height(alto)
+                .padding(start = if (onBack != null) 4.dp else NxMedidas.MargenLateral, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.size(NxMedidas.Tactil)) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = NxColors.Slate)
                 }
-            },
-            navigationIcon = {
-                if (onBack != null) {
-                    IconButton(onClick = onBack, modifier = Modifier.size(NxMedidas.Tactil)) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = NxColors.Slate,
-                        )
-                    }
+            }
+            if (moduloIcono != null && moduloColor != null) {
+                Box(
+                    modifier = Modifier.size(32.dp).background(moduloColor, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(moduloIcono, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
-            },
-            actions = {
-                actions()
-                if (onBell != null) NxBellButton(unreadCount = unreadCount, onClick = onBell)
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = NxColors.Surface,
-                scrolledContainerColor = NxColors.Surface,
-                titleContentColor = NxColors.Slate,
-                navigationIconContentColor = NxColors.Slate,
-                actionIconContentColor = NxColors.Slate,
-            ),
-        )
-        HorizontalDivider(color = NxColors.Border, thickness = 1.dp)
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(
+                titulo,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+                    .semantics { heading() },
+                // La misma fuente en todas las cabeceras: Inter Tight de los títulos (antes la grande salía en Roboto).
+                style = MaterialTheme.typography.titleLarge,
+                fontSize = tamTitulo.sp,
+                lineHeight = (tamTitulo * 1.25f).sp,
+                color = NxColors.Slate,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            acciones?.invoke(this)
+        }
+        if (divisor) HorizontalDivider(color = if (LocalNxModulo.current != null) Color.Transparent else NxColors.Border, thickness = 1.dp)
     }
 }
 
@@ -351,9 +409,10 @@ fun NxFilterChip(
     val c = NxTheme.colors
     // Sin marco gris: el chip apagado es un relleno hundido y el elegido, verde suave con su filo de marca. Con el marco de 1 px los chips
     // pesaban como campos de formulario y la fila de filtros se leía como una botonera.
-    val fondo = if (selected) c.brandSoft else nxRelleno()
-    val borde = if (selected) c.brand else Color.Transparent
-    val texto = if (selected) c.brandText else c.fg2
+    // El elegido lleva el acento del módulo (la tinta de Cotizaciones, de Gastos…; verde de marca fuera de un módulo).
+    val fondo = if (selected) NxTheme.acentoSuave else nxRelleno()
+    val borde = if (selected) NxTheme.acento else Color.Transparent
+    val texto = if (selected) NxTheme.acentoTexto else c.fg2
     val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -511,7 +570,8 @@ fun NxTone.texto(): Color = when (this) {
     NxTone.Warning -> NxColors.WarningText
     NxTone.Danger -> NxColors.DangerText
     NxTone.Info -> NxColors.InfoText
-    NxTone.Brand -> NxColors.BrandDark
+    // El tono «marca» es la identidad de la pantalla: dentro de un módulo, su tinta (Ola 1, punto 1).
+    NxTone.Brand -> NxTheme.acentoTexto
 }
 
 /** Relleno fuerte del tono: solo para puntos y fondos, nunca para texto chico. */
@@ -522,7 +582,7 @@ fun NxTone.punto(): Color = when (this) {
     NxTone.Warning -> NxColors.Warning
     NxTone.Danger -> NxColors.Danger
     NxTone.Info -> NxColors.Info
-    NxTone.Brand -> NxColors.Brand
+    NxTone.Brand -> NxTheme.acento
 }
 
 /** Fondo suave del tono (`*-bg`). */
@@ -533,7 +593,7 @@ fun NxTone.fondo(): Color = when (this) {
     NxTone.Warning -> NxColors.WarningSoft
     NxTone.Danger -> NxColors.DangerSoft
     NxTone.Info -> NxColors.InfoSoft
-    NxTone.Brand -> NxColors.BrandSoft
+    NxTone.Brand -> NxTheme.acentoSuave
 }
 
 /** Espaciador vertical con las medidas del sistema. */

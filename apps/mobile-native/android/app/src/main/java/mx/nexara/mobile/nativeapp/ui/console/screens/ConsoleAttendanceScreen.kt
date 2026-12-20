@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,7 +105,7 @@ import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.RiesgoSalidaDto
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaHoja
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaRules
-import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /*

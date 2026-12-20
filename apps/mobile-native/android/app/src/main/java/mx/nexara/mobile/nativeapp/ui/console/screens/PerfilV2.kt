@@ -288,7 +288,7 @@ fun PerfilFirma(
                 vista == null -> {
                     Text(error ?: "No se pudieron contar tus aprobaciones.", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
                     if (onReintentar != null) {
-                        androidx.compose.material3.TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                        mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
                     }
                 }
                 else -> {

@@ -53,7 +53,7 @@ fun ProyectosScreen(
     onArchivo: (() -> Unit)? = null,
 ) {
     if (onArchivo != null) mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones {
-        androidx.compose.material3.TextButton(onClick = onArchivo, modifier = Modifier.padding(end = 8.dp)) { Text("Archivo") }
+        mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = onArchivo, modifier = Modifier.padding(end = 8.dp)) { Text("Archivo") }
     }
     val state by vm.state.collectAsState()
     val filtro by vm.filtro.collectAsState()

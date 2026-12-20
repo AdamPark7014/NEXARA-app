@@ -52,7 +52,7 @@ internal fun CadenaDelViatico(pasos: List<ViaticoCadenaRules.Paso>) {
                     }
                     Text(
                         p.etiqueta,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         lineHeight = 13.sp,
                         textAlign = TextAlign.Center,
                         fontWeight = if (p.estado == EstadoPaso.ACTUAL) FontWeight.SemiBold else FontWeight.Normal,

@@ -146,7 +146,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                 items(AsignarViaticoRules.filtrarPersonas(state.personas, consulta), key = { "p-${it.first}" }) { (id, nombre) ->
                     Text(
                         nombre,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         color = NxColors.Slate,
                         modifier = Modifier
                             .fillMaxWidth()

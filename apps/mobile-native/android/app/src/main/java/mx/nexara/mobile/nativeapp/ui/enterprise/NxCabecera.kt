@@ -54,8 +54,9 @@ import androidx.compose.ui.util.lerp
 object NxCabeceraMedidas {
     val Expandida = 68.dp
     val Colapsada = 56.dp
-    const val TituloGrande = 30f
-    const val TituloChico = 20f
+    /** Título expandido y colapsado: 28 → 22 (el 22 es el de [NxTopBar]: al colapsar son la misma cabecera). */
+    const val TituloGrande = 28f
+    const val TituloChico = 22f
 }
 
 @Stable
@@ -126,10 +127,10 @@ fun NxCabeceraAcciones(contenido: @Composable RowScope.() -> Unit) {
 }
 
 /**
- * La barra de las pestañas raíz en UNA sola fila (como la maqueta): el título a la izquierda (30 que se
- * encoge a 20 al desplazar), las acciones de la pantalla y, al final, el avatar de 40 (abre el perfil) en un
- * área táctil de 48 con el margen de 16 de todo el sistema. Antes el avatar vivía en su propia fila sobre un
- * título de 34: ~100 dp de cabecera que no decían nada.
+ * La barra de las pestañas raíz y de la raíz de cada módulo en UNA sola fila (como la maqueta): el título a la izquierda
+ * (28 que se encoge a 22 al desplazar, la misma fuente y posición que [NxTopBar]), las acciones de la pantalla y, en las pestañas,
+ * la campana y el avatar de 40 (abre el perfil). En la raíz de un módulo lleva la flecha de volver y el cuadro de su ícono
+ * ([moduloIcono]) y la barra se pinta con la tinta suave de ese módulo (Ola 1 de UI/UX, 19-12-2026, puntos 1 y 2).
  */
 @Composable
 fun NxLargeTopBar(
@@ -143,32 +144,25 @@ fun NxLargeTopBar(
     /** La campana de todas las pantallas raíz (la misma de Inicio, con su insignia); sin [onCampana] no se pinta. */
     unreadCount: Int = 0,
     onCampana: (() -> Unit)? = null,
+    /** Raíz de un módulo: la flecha de volver a «Módulos». */
+    onBack: (() -> Unit)? = null,
+    moduloIcono: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    moduloColor: androidx.compose.ui.graphics.Color? = null,
 ) {
     val f = estado.fraccion
     val alto = with(LocalDensity.current) { estado.alturaPx.toDp() }
     val tam = lerp(NxCabeceraMedidas.TituloChico, NxCabeceraMedidas.TituloGrande, f)
-    Column(modifier.background(NxColors.Surface)) {
-        Row(
-            Modifier
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .fillMaxWidth()
-                .height(alto)
-                .padding(start = NxMedidas.MargenLateral, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                titulo,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-                    .semantics { heading() },
-                color = NxColors.Slate,
-                fontSize = tam.sp,
-                lineHeight = (tam * 1.2f).sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    NxFilaDeCabecera(
+        titulo = titulo,
+        tamTitulo = tam,
+        alto = alto,
+        modifier = modifier,
+        onBack = onBack,
+        moduloIcono = moduloIcono,
+        moduloColor = moduloColor,
+        // El divisor solo aparece cuando la lista ya se movió: colapsada.
+        divisor = f < 0.05f,
+        acciones = {
             if (acciones != null) acciones()
             if (onCampana != null) NxBellButton(unreadCount = unreadCount, onClick = onCampana)
             if (avatar != null) {
@@ -187,10 +181,8 @@ fun NxLargeTopBar(
                     contentAlignment = Alignment.Center,
                 ) { avatar() }
             }
-        }
-        // El divisor solo aparece cuando la lista ya se movió: colapsada.
-        if (f < 0.05f) HorizontalDivider(color = NxColors.Border, thickness = 1.dp)
-    }
+        },
+    )
 }
 
 /** Un botón de la cabecera: glifo de 24 en 48 dp, con su descripción para TalkBack. */

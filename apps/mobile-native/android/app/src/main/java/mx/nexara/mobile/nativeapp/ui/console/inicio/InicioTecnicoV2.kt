@@ -32,7 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -373,9 +373,8 @@ fun MiniReproductor(
             modifier = Modifier.clearAndSetSemantics { },
         )
         if (pausable) {
-            TextButton(onClick = onPausar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Pausar", color = c.brandText, style = MaterialTheme.typography.labelLarge)
-            }
+            // El botón de texto del sistema (Ola 1, punto 5); en verde de marca aunque el módulo de abajo tenga su tinta.
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton(text = "Pausar", onClick = onPausar, contentColor = c.brandText)
         } else {
             Spacer(Modifier.width(12.dp))
         }

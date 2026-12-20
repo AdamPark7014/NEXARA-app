@@ -300,6 +300,42 @@ internal object ConsoleRoutes {
         else -> More
     }
 
+    /**
+     * Clave del módulo (Core o Clientes) al que pertenece [ruta]: su lista, su ficha, su alta, su archivo. `null` en pestañas y
+     * pantallas sin módulo (Inicio, Chat, Perfil…). De aquí sale la TINTA del módulo (Ola 1 de UI/UX, punto 1).
+     */
+    fun moduloDe(ruta: String?): String? = when (ruta) {
+        null -> null
+        Clients, ClientDetail, NewClient -> ModulosRules.CLAVE_CLIENTES
+        Cotizaciones, NuevaCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
+        Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
+        Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
+        Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
+        Reuniones, ReunionDetalle -> CoreExtraModule.REUNIONES.key
+        else -> CoreExtraModule.entries.firstOrNull { forExtra(it) == ruta }?.key
+    }
+
+    /** ¿[ruta] es la RAÍZ de un módulo (la lista a la que se llega desde «Módulos»)? Ahí va la cabecera grande con el cuadro del módulo. */
+    fun esRaizDeModulo(ruta: String?): Boolean =
+        ruta != null && (ruta == Clients || CoreExtraModule.entries.any { forExtra(it) == ruta })
+
+    /**
+     * Cromo (Ola 1 de UI/UX, punto 3): la barra inferior y el mini-reproductor son de las pestañas y de las listas de módulo. En un
+     * detalle, un formulario o una pantalla a la que se llega para hacer una sola cosa NO van: roban 80 dp justo donde se escribe y
+     * se decide, y llevan a otra pestaña a medias. La cápsula «Demostración» no existe en Android.
+     */
+    fun conBarraInferior(ruta: String?): Boolean = ruta !in SIN_BARRA_INFERIOR
+
+    private val SIN_BARRA_INFERIOR: Set<String?> = setOf(
+        ActivityDetail, ActivityHistorial, ProyectoHistorial, VehiculoHistorial,
+        NewActivity, Formatos, BoardPerson,
+        ClientDetail, NewClient,
+        ProyectoDetalle, ReunionDetalle, ArchivoProyectos,
+        CotizacionDetalle, NuevaCotizacion, ArchivoCotizaciones,
+        NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
+        VehiculosRevision, MyProfile,
+    )
+
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
     fun tienePantallaNativa(module: CoreExtraModule): Boolean =
         !forExtra(module).startsWith("console/more/")
@@ -682,10 +718,10 @@ fun ConsoleNavHost(
     val enInicio = (currentRoute ?: startRoute) == ConsoleRoutes.Inicio
     /** El detalle de actividad lleva su dock con la acción grande: ahí la barra inferior estorba. */
     // El historial lleva su campo de nota pegado abajo: ahí la barra inferior también estorba.
-    val conBarraInferior = currentRoute != ConsoleRoutes.ActivityDetail &&
-        currentRoute != ConsoleRoutes.ActivityHistorial &&
-        currentRoute != ConsoleRoutes.ProyectoHistorial &&
-        currentRoute != ConsoleRoutes.VehiculoHistorial
+    val conBarraInferior = ConsoleRoutes.conBarraInferior(currentRoute)
+    // Identidad del módulo (Ola 1, punto 1): su tinta en cabecera, chip activo, progreso, vacío y botón de acción.
+    val claveDeModulo = ConsoleRoutes.moduloDe(currentRoute)
+    val tintaDeModulo = claveDeModulo?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark) }
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
@@ -715,7 +751,10 @@ fun ConsoleNavHost(
         )
     }
     // La cabecera grande (título de 34 que se encoge, campana y avatar a la derecha) es de las pestañas raíz (la campana va en todas, como en Inicio). El detalle sigue con la barra de siempre y su flecha de volver.
-    val conCabeceraGrande = !escritorio && esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
+    // Ola 1 (punto 2): la raíz de cada módulo usa la MISMA cabecera grande (28 → 22, misma fuente y posición) con la flecha de volver
+    // y el cuadro del módulo; sin campana ni avatar. El detalle y el formulario siguen con la barra chica, que es esa misma fila ya colapsada.
+    val enRaizDeModulo = !escritorio && ConsoleRoutes.esRaizDeModulo(currentRoute)
+    val conCabeceraGrande = !escritorio && (esRaiz || enRaizDeModulo) && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
     // El Inicio de siempre (jornada, aviso, actividad de ahora). En tableta y pantalla grande abre como «Resumen».
     val pantallaResumen: @Composable () -> Unit = {
             InicioScreen(
@@ -777,6 +816,7 @@ fun ConsoleNavHost(
             )
     }
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
     Scaffold(
         containerColor = NxColors.Surface,
         modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
@@ -798,28 +838,27 @@ fun ConsoleNavHost(
                     chatSinLeer = chatUnread,
                 )
             }
+            // Identidad del módulo (capataz 13-12): en la pantalla raíz de cada módulo, su ícono en su color.
+            val iconoDeModulo = when {
+                claveDeModulo == null -> null
+                claveDeModulo == ModulosRules.CLAVE_CLIENTES -> mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Clientes
+                else -> CoreExtraModule.entries.firstOrNull { it.key == claveDeModulo }
+                    ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
+            }
             if (conCabeceraGrande) {
                 NxLargeTopBar(
                     titulo = currentTitle,
                     estado = cabeceraEstado,
-                    avatar = { NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) },
-                    onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
+                    avatar = if (enRaizDeModulo) null else ({ NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) }),
+                    onAvatar = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } }),
                     acciones = cabeceraDestino.contenido,
                     unreadCount = unreadCount,
-                    onCampana = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },
+                    onCampana = if (enRaizDeModulo) null else ({ navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }),
+                    onBack = if (enRaizDeModulo) ({ navController.popBackStack() }) else null,
+                    moduloIcono = if (enRaizDeModulo) iconoDeModulo else null,
+                    moduloColor = if (enRaizDeModulo) tintaDeModulo?.relleno else null,
                 )
             } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
-                // Identidad del módulo (capataz 13-12): en la pantalla raíz de cada módulo, su ícono en su color.
-                val moduloDeRuta = when (currentRoute) {
-                    ConsoleRoutes.Clients -> ModulosRules.CLAVE_CLIENTES
-                    else -> CoreExtraModule.entries.firstOrNull { ConsoleRoutes.forExtra(it) == currentRoute }?.key
-                }
-                val iconoDeModulo = when {
-                    moduloDeRuta == null -> null
-                    moduloDeRuta == ModulosRules.CLAVE_CLIENTES -> mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Clientes
-                    else -> CoreExtraModule.entries.firstOrNull { it.key == moduloDeRuta }
-                        ?.let { mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.de(it) }
-                }
                 NxTopBar(
                     title = currentTitle,
                     // En tableta y pantalla grande no hay pestañas abajo: toda pantalla fuera de Inicio regresa, como la web.
@@ -828,8 +867,9 @@ fun ConsoleNavHost(
                         escritorio -> ({ if (!navController.popBackStack()) selectTab(ConsoleRoutes.Inicio) })
                         else -> null
                     },
-                    moduloIcono = iconoDeModulo,
-                    moduloColor = moduloDeRuta?.let { ModulosRules.tintaDe(it, mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.isDark).relleno },
+                    // En escritorio la raíz del módulo lleva su cuadro; en el detalle, solo la tinta de la barra.
+                    moduloIcono = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) iconoDeModulo else null,
+                    moduloColor = if (ConsoleRoutes.esRaizDeModulo(currentRoute)) tintaDeModulo?.relleno else null,
                     // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
                     actions = { cabeceraDestino.contenido?.invoke(this) },
                     // Bajo la barra de la web ya no lleva el margen de la barra de estado.
@@ -1395,6 +1435,7 @@ fun ConsoleNavHost(
         }
     }
     }
+    }
     pausandoActividadId?.let { id ->
         PausarPropiaDialog(
             activityId = id,
@@ -1420,7 +1461,7 @@ fun ConsoleNavHost(
                 Text(mx.nexara.mobile.nativeapp.data.api.MENSAJE_JORNADA_NO_ABIERTA + ". Puedes consultar, pero no operar hasta checar.")
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(
                     onClick = {
                         barreraJornada = false
                         if (tieneAsistencia) selectTab(ConsoleRoutes.Attendance)
@@ -1428,7 +1469,7 @@ fun ConsoleNavHost(
                 ) { Text("Ir a checar entrada") }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { barreraJornada = false }) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = { barreraJornada = false }) {
                     Text("Seguir consultando")
                 }
             },

@@ -20,7 +20,7 @@ import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,11 +57,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxRelieve
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
@@ -169,15 +168,25 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                 }
 
                 NxEstadoPantalla.CONTENIDO -> {
-                    // Regla 7: la tira solo aparece cuando hay filas que contar.
-                    // Un periodo que de verdad cerró en cero sí se enseña.
-                    item(key = "cifras") {
-                        NxMetricStrip(
-                            items = metricas,
+                    // Ola 1 de UI/UX (punto 4): cifras en una línea y sin ceros, UNA fila de filtros con la lupa al final
+                    // (el buscador se abre al tocarla; con pocos pagos buscar estorba más de lo que ayuda: sin lupa).
+                    item(key = "encabezado") {
+                        NxEncabezadoDeModulo(
+                            cifras = metricas,
                             seleccion = PagosRules.metricaDeFiltro(filtro),
-                            onSelect = { clave ->
-                                PagosRules.filtroDeMetrica(clave)?.let(vm::alternarFiltro)
+                            onCifra = { clave -> PagosRules.filtroDeMetrica(clave)?.let(vm::alternarFiltro) },
+                            pastillas = PagosRules.Filtro.entries.map { opcion ->
+                                NxPastilla(
+                                    etiqueta = opcion.etiqueta,
+                                    conteo = conteos[opcion],
+                                    color = PagosRules.colorDeFiltro(opcion),
+                                    seleccionada = opcion == filtro,
+                                    onClick = { vm.alternarFiltro(opcion) },
+                                )
                             },
+                            consulta = consulta.takeIf { todos.size > UMBRAL_BUSQUEDA },
+                            onConsulta = vm::buscar,
+                            placeholderBusqueda = "Buscar por empleado, concepto o folio",
                         )
                     }
 
@@ -186,42 +195,13 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                         item(key = "aviso-importes") { AvisoDeImportes(texto) }
                     }
 
-                    // Regla 8: una sola fila de filtros, sin caja y sin fondo.
-                    item(key = "filtros") {
-                        NxFilterBar(sangrado = NxMedidas.MargenLateral) {
-                            PagosRules.Filtro.entries.forEach { opcion ->
-                                NxFilterPill(
-                                    label = opcion.etiqueta,
-                                    count = conteos[opcion],
-                                    color = PagosRules.colorDeFiltro(opcion),
-                                    selected = opcion == filtro,
-                                    onClick = { vm.alternarFiltro(opcion) },
-                                )
-                            }
-                        }
-                    }
-
-                    // Con pocos pagos, buscar estorba más de lo que ayuda.
-                    if (todos.size > UMBRAL_BUSQUEDA) {
-                        item(key = "buscar") {
-                            NxSearchField(
-                                value = consulta,
-                                onValueChange = vm::buscar,
-                                placeholder = "Buscar por empleado, concepto o folio",
-                            )
-                        }
-                    }
-
                     if (visibles.isEmpty()) {
                         item(key = "sin-coincidencias") {
                             SinCoincidencias(consulta = consulta, filtro = filtro, vm = vm)
                         }
                     } else {
                         item(key = "cabecera") {
-                            NxSectionTitle(
-                                title = nxTituloConRecuento(PagosRules.tituloLista(filtro), visibles.size),
-                                subtitle = "Del más reciente al más viejo.",
-                            )
+                            NxSectionTitle(title = nxTituloConRecuento(PagosRules.tituloLista(filtro), visibles.size))
                         }
                         // Regla 2 y regla 9: UNA superficie con filas separadas por
                         // una línea de 1px, no una tarjeta por pago dentro de otra caja.
@@ -229,9 +209,9 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                             Column(
                                 Modifier
                                     .fillMaxWidth()
+                                    .nxRelieve(NxShapes.Card)
                                     .clip(NxShapes.Card)
-                                    .background(NxColors.Card)
-                                    .border(1.dp, NxColors.Border, NxShapes.Card),
+                                    .background(NxColors.Card),
                             ) {
                                 visibles.forEachIndexed { i, pago ->
                                     if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)

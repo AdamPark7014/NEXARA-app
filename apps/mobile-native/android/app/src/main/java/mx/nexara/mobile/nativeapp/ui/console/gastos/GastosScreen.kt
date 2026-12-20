@@ -1,8 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,19 +51,18 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
@@ -195,42 +193,19 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                     }
 
                     NxEstadoPantalla.CONTENIDO -> {
-                        // Reglas 1 y 7: la tira solo aparece cuando hay filas
-                        // que contar, y tocar una celda filtra la lista en el
-                        // sitio en vez de mandar a otro control.
-                        if (cifras.isNotEmpty()) {
-                            item(key = "cifras") {
-                                // Las cifras viven solo aquí; los chips de abajo filtran sin repetir el número.
-                                NxMetricStrip(items = cifras)
-                                Espacio(12)
-                            }
-                        }
-
-                        // Filtros: UNA fila que se desliza con la lista (no fija), sin recuento.
-                        item(key = "filtros") {
-                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
-                                GastosRules.Filtro.entries.forEach { opcion ->
-                                    NxFilterPill(
-                                        label = opcion.etiqueta,
-                                        count = null,
-                                        selected = opcion == filtro,
-                                        onClick = { vm.alternarFiltro(opcion) },
-                                    )
-                                }
-                            }
-                            Espacio(12)
-                        }
-
-                        // Con pocos gastos, buscar es más trabajo que mirar.
-                        if (todos.size > UMBRAL_BUSQUEDA) {
-                            item(key = "buscar") {
-                                NxSearchField(
-                                    value = consulta,
-                                    onValueChange = vm::buscar,
-                                    placeholder = "Buscar por concepto, persona o categoría",
-                                )
-                                Espacio(12)
-                            }
+                        // Ola 1 de UI/UX (punto 4): cifras en una línea y sin ceros, UNA fila de filtros con la lupa al final
+                        // (el buscador se abre al tocarla; con pocos gastos buscar es más trabajo que mirar, no hay lupa).
+                        item(key = "encabezado") {
+                            NxEncabezadoDeModulo(
+                                cifras = cifras,
+                                pastillas = GastosRules.Filtro.entries.map { opcion ->
+                                    NxPastilla(etiqueta = opcion.etiqueta, seleccionada = opcion == filtro, onClick = { vm.alternarFiltro(opcion) })
+                                },
+                                consulta = consulta.takeIf { todos.size > UMBRAL_BUSQUEDA },
+                                onConsulta = vm::buscar,
+                                placeholderBusqueda = "Buscar por concepto, persona o categoría",
+                            )
+                            Espacio(8)
                         }
 
                         if (visibles.isEmpty()) {
@@ -239,11 +214,9 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             }
                         } else {
                             item(key = "cabecera") {
-                                NxSectionTitle(
-                                    title = nxTituloConRecuento(filtro.etiqueta, visibles.size),
-                                    subtitle = "Del más reciente al más viejo",
-                                )
-                                Espacio(8)
+                                // Sin el renglón «del más reciente al más viejo»: la lista ya va así y cada fila trae su fecha.
+                                NxSectionTitle(title = nxTituloConRecuento(filtro.etiqueta, visibles.size))
+                                Espacio(4)
                             }
                             itemsIndexed(
                                 visibles,
@@ -381,7 +354,7 @@ private fun VacioDeFiltro(
  * concepto y en rojo, porque es lo que impide cerrar el mes.
  */
 @Composable
-private fun FilaDeGasto(
+internal fun FilaDeGasto(
     gasto: GastoDto,
     primera: Boolean,
     ultima: Boolean,
@@ -428,7 +401,7 @@ private fun FilaDeGasto(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     concepto,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     maxLines = 2,
@@ -436,7 +409,7 @@ private fun FilaDeGasto(
                 )
                 Text(
                     GastosRules.contextoTexto(gasto),
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -448,24 +421,19 @@ private fun FilaDeGasto(
                 // lo demás («Revisar», «Marcar pagado») abre la hoja.
                 accion?.let {
                     if (it == "Aprobar") {
-                        Text(
-                            "Aprobar",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .heightIn(min = 36.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(NxColors.BrandDark)
-                                .clickable(onClick = onAprobar)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        // El botón principal compacto del sistema (antes una píldora propia de esta fila).
+                        NxPrimaryButton(
+                            text = "Aprobar",
+                            onClick = onAprobar,
+                            containerColor = NxTheme.acento,
+                            compacto = true,
+                            modifier = Modifier.padding(top = 6.dp),
                         )
                     } else {
                         Text(
                             "$it ›",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NxColors.BrandDark,
+                            color = NxTheme.acentoTexto,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -480,7 +448,7 @@ private fun FilaDeGasto(
                 Text(
                     monto,
                     style = CIFRAS_TABULARES,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     textAlign = TextAlign.End,
@@ -488,7 +456,7 @@ private fun FilaDeGasto(
                 )
                 Text(
                     fecha,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                     textAlign = TextAlign.End,
                     maxLines = 1,

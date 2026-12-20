@@ -107,7 +107,7 @@ fun NxTabs(
                             texto,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (on) NxColors.BrandDark else NxColors.Fg2,
+                            color = if (on) NxTheme.acentoTexto else NxColors.Fg2,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 4.dp),
@@ -117,7 +117,7 @@ fun NxTabs(
                         Modifier
                             .fillMaxWidth()
                             .height(2.dp)
-                            .background(if (on) NxColors.Brand else androidx.compose.ui.graphics.Color.Transparent),
+                            .background(if (on) NxTheme.acento else androidx.compose.ui.graphics.Color.Transparent),
                     )
                 }
             }

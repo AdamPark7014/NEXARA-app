@@ -46,7 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -323,7 +323,7 @@ private fun AccionesDeCotizacion(id: Long, puedeAprobar: Boolean, onRevisar: () 
             title = { Text("¿Aprobar esta cotización?") },
             text = { Text("Queda ganada y ya no se reabre.") },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+                mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = {
                     confirmando = false
                     enviando = true
                     error = null
@@ -338,7 +338,7 @@ private fun AccionesDeCotizacion(id: Long, puedeAprobar: Boolean, onRevisar: () 
                     }
                 }) { Text("Aprobar") }
             },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
+            dismissButton = { mx.nexara.mobile.nativeapp.ui.enterprise.TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
         )
     }
 }

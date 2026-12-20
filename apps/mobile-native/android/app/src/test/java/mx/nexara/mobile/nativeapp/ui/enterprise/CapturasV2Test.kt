@@ -101,7 +101,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asistente.Propuestas
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonNueva
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.partidasDeCotizacion
-import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CifrasDeCotizaciones
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.cifrasMetricas
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FilaDeCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AccesosRapidos
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AprobacionHojaContenido
@@ -117,8 +117,6 @@ import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosContenido
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosUiState
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAcceso
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAccesos
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAjustes
@@ -682,17 +680,31 @@ class CapturasV2Test {
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Cotizaciones() {
-        // «+ Nueva» en la barra (la acción principal de la pantalla) y el buscador siempre a la vista.
-        NxTopBar(title = "Cotizaciones", onBack = {}, actions = { BotonNueva(onClick = {}) })
-        val hoy = DatosDeCaptura.HOY
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
-            CifrasDeCotizaciones(CotizacionesRules.cifras(cotizaciones), enPesos = true)
-            val conteos = CotizacionesRules.conteos(cotizaciones)
-            MoreFilaDePastillas(CotizacionesRules.Filtro.entries.mapIndexed { i, f -> MorePastilla(etiqueta = f.etiqueta, conteo = conteos[f], seleccionada = i == 0, onClick = {}) })
-            NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar cliente, folio o persona")
-            CotizacionesRules.porSemana(cotizaciones, hoy).forEach { (seccion, filas) ->
-                NxGrupo(titulo = seccion.titulo) {
-                    filas.forEachIndexed { i, c -> FilaDeCotizacion(c, hoy, separador = i < filas.lastIndex, onAbrir = {}) }
+        // Ola 1 de UI/UX: cabecera grande con volver, cuadro y tinta del módulo; «+ Nueva» (principal compacto) a la derecha;
+        // y el encabezado compacto: cifras en una línea, una fila de filtros con la lupa y la primera cotización arriba del pliegue.
+        val tinta = ModulosRules.tintaDe(CoreExtraModule.COTIZACIONES.key, NxTheme.colors.isDark)
+        NxModuloProvider(tinta) {
+            NxLargeTopBar(
+                titulo = "Cotizaciones",
+                estado = rememberNxCabeceraEstado(),
+                onBack = {},
+                moduloIcono = mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Cotizaciones,
+                moduloColor = tinta.relleno,
+                acciones = { BotonNueva(onClick = {}) },
+            )
+            val hoy = DatosDeCaptura.HOY
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+                val conteos = CotizacionesRules.conteos(cotizaciones)
+                NxEncabezadoDeModulo(
+                    cifras = cifrasMetricas(CotizacionesRules.cifras(cotizaciones), enPesos = true),
+                    pastillas = CotizacionesRules.Filtro.entries.mapIndexed { i, f -> NxPastilla(etiqueta = f.etiqueta, conteo = conteos[f], seleccionada = i == 0, onClick = {}) },
+                    consulta = "",
+                    placeholderBusqueda = "Cliente, folio o persona",
+                )
+                CotizacionesRules.porSemana(cotizaciones, hoy).forEach { (seccion, filas) ->
+                    NxGrupo(titulo = seccion.titulo) {
+                        filas.forEachIndexed { i, c -> FilaDeCotizacion(c, hoy, separador = i < filas.lastIndex, onAbrir = {}) }
+                    }
                 }
             }
         }

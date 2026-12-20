@@ -21,7 +21,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +51,7 @@ private fun EstadoDia.tono(): NxTone = when (this) {
 @Composable
 private fun TituloTarjeta(texto: String, pie: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+        Text(texto, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
         if (!pie.isNullOrBlank()) Text(pie, fontSize = 13.sp, color = NxColors.Fg2)
     }
 }
@@ -78,7 +78,7 @@ private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Día ${d.numero}",
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.BrandDark,
                 modifier = Modifier.background(NxColors.BrandSoft, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -103,7 +103,7 @@ private fun DiaRenglon(d: ProyectoResumenRules.DiaDeObra) {
                     )
                 }
             }
-            Text("${d.hechas} de ${d.total}", fontSize = 12.sp, color = NxColors.Fg2)
+            Text("${d.hechas} de ${d.total}", fontSize = 13.sp, color = NxColors.Fg2)
             Row {
                 d.personas.take(3).forEachIndexed { i, p ->
                     Box(Modifier.offset(x = (-8 * i).dp)) { PersonAvatar(p.nombre, p.avatarUrl, size = 24.dp) }
@@ -132,7 +132,7 @@ internal fun ParaCerrarTarjeta(p: ProyectoResumenRules.ParaCerrar, onIr: (Proyec
                 )
                 Column(Modifier.weight(1f)) {
                     Text(item.titulo, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = NxColors.Slate)
-                    Text(item.detalle, fontSize = 12.sp, color = NxColors.Fg2)
+                    Text(item.detalle, fontSize = 13.sp, color = NxColors.Fg2)
                 }
             }
         }
@@ -152,7 +152,7 @@ internal fun EquipoYSuPapel(filas: List<ProyectoResumenRules.FilaEquipo>) {
                 PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(f.persona.nombre?.trim().orEmpty().ifEmpty { "Persona" }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                    Text(f.hace, fontSize = 12.sp, color = NxColors.Fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(f.hace, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 NxStatusChip(f.papel, if (f.responsable) NxTone.Info else NxTone.Neutral)
             }
@@ -167,7 +167,7 @@ internal fun DineroDelProyecto(d: ProyectoResumenRules.LecturaDinero) {
         TituloTarjeta("Dinero del proyecto")
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Costo de obra", fontSize = 13.sp, color = NxColors.Fg2, modifier = Modifier.weight(1f))
-            Text(d.real, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(d.real, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             d.deCotizado?.let { Text(it, fontSize = 13.sp, color = NxColors.Fg2) }
         }
         d.barra?.let { b ->
@@ -181,7 +181,7 @@ internal fun DineroDelProyecto(d: ProyectoResumenRules.LecturaDinero) {
         Text(d.nota, fontSize = 13.sp, color = if (d.pasado) NxColors.Warning else NxColors.Fg2)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Outlined.Lock, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(16.dp))
-            Text("Venta y margen: en Costos, desde la computadora. Son confidenciales.", fontSize = 12.sp, color = NxColors.Muted)
+            Text("Venta y margen: en Costos, desde la computadora. Son confidenciales.", fontSize = 13.sp, color = NxColors.Muted)
         }
     }
 }

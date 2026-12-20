@@ -249,6 +249,24 @@ fun NavGraphBuilder.nxComposable(
 }
 
 /**
+ * PROPUESTA de la Ola 1 de UI/UX de teléfono (19-12-2026, punto 6): la pestaña activa de la barra inferior y del riel en el
+ * verde de marca (ícono y letra en `brand-text`, indicador en `brand-soft`). Es REVERSIBLE con este único valor: en `false`
+ * vuelve a la tinta de las maquetas del 16-12 (ícono y letra en `fg`, indicador un velo de tinta). Adam decide.
+ */
+const val BARRA_ACTIVA_EN_VERDE = true
+
+/** Color del ícono y de la letra de la pestaña activa (ver [BARRA_ACTIVA_EN_VERDE]). */
+@Composable
+private fun nxPestanaActiva(): androidx.compose.ui.graphics.Color =
+    if (BARRA_ACTIVA_EN_VERDE) NxTheme.colors.brandText else NxTheme.colors.fg
+
+/** Indicador (la pastilla detrás del ícono) de la pestaña activa. */
+@Composable
+private fun nxIndicadorActivo(): androidx.compose.ui.graphics.Color =
+    if (BARRA_ACTIVA_EN_VERDE) NxTheme.colors.brandSoft
+    else if (NxTheme.colors.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido
+
+/**
  * Barra inferior de Core: superficie de tarjeta con un divisor neutro de 1 px arriba (sin sombra
  * difusa); la pestaña activa va en el verde de texto de marca con el ícono RELLENO en las 5 pestañas
  * y el indicador M3 en `brand-soft`, y una insignia roja con el conteo cuando hay algo pendiente. Lee el tema.
@@ -313,10 +331,10 @@ fun NxBottomTabBar(
                         }
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        // Activa en tinta con una pastilla suave (maquetas): se ve aunque el color no se distinga.
-                        selectedIconColor = c.fg,
-                        selectedTextColor = c.fg,
-                        indicatorColor = if (c.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido,
+                        // Activa con una pastilla suave: se ve aunque el color no se distinga (verde de marca o tinta, ver BARRA_ACTIVA_EN_VERDE).
+                        selectedIconColor = nxPestanaActiva(),
+                        selectedTextColor = nxPestanaActiva(),
+                        indicatorColor = nxIndicadorActivo(),
                         unselectedIconColor = c.fg2,
                         unselectedTextColor = c.fg2,
                     ),
@@ -384,7 +402,7 @@ fun NxRailTabs(
                 },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
                 colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
-                    selectedIconColor = c.fg, selectedTextColor = c.fg, indicatorColor = if (c.isDark) NxMaqueta.Oscuro.Elegido else NxMaqueta.Claro.Elegido,
+                    selectedIconColor = nxPestanaActiva(), selectedTextColor = nxPestanaActiva(), indicatorColor = nxIndicadorActivo(),
                     unselectedIconColor = c.fg2, unselectedTextColor = c.fg2,
                 ),
             )

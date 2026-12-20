@@ -34,7 +34,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -235,8 +235,8 @@ fun ProyectoDetalleScreen(
                                     Modifier.fillMaxWidth().padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Text("Toca: $nombre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                                    Text("Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.", fontSize = 15.sp, color = NxUi.Fg2)
+                                    Text("Toca: $nombre", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                                    Text("Asigna a la gente y diles qué documentar; la IA te ayuda a redactarlo.", fontSize = 14.sp, color = NxUi.Fg2)
                                     NxPrimaryButton(text = "Asignar $nombre", onClick = { pasoAsignando = paso }, modifier = Modifier.padding(top = 4.dp))
                                 }
                             }
@@ -266,7 +266,7 @@ fun ProyectoDetalleScreen(
                         !state.expediente?.disenos.isNullOrEmpty()
                     if (ProyectoDetalleRules.conteo(p, seccion) == 0 && !conDisenos) {
                         item(key = "vacio-${seccion.name}") {
-                            MoreTarjeta { Text(ProyectoDetalleRules.vacio(seccion), fontSize = 15.sp, color = NxUi.Fg2) }
+                            MoreTarjeta { Text(ProyectoDetalleRules.vacio(seccion), fontSize = 14.sp, color = NxUi.Fg2) }
                         }
                     }
                     when (seccion) {
@@ -277,7 +277,7 @@ fun ProyectoDetalleScreen(
                                     MoreTarjeta {
                                         Text(
                                             if (faltan.size == 1) "Al plan le falta 1 cosa" else "Al plan le falta ${faltan.size} cosas",
-                                            fontSize = 15.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = NxColors.Slate,
                                         )
@@ -335,7 +335,7 @@ fun ProyectoDetalleScreen(
                             if (flujo.isNotEmpty()) {
                                 item(key = "flujo") {
                                     MoreTarjeta {
-                                        Text("Del prospecto al cierre", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                                        Text("Del prospecto al cierre", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                                         Cronologia(flujo)
                                     }
                                 }
@@ -487,7 +487,7 @@ private fun Cabecera(
             color = NxColors.Slate,
         )
         val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
-        quien.forEach { Text(it, fontSize = 15.sp, color = NxUi.Fg2) }
+        quien.forEach { Text(it, fontSize = 14.sp, color = NxUi.Fg2) }
         principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
         error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
         if (ProyectoDetalleRules.tieneCronologia(p.milestones)) {
@@ -557,7 +557,7 @@ private fun Cronologia(pasos: List<ProyectoDetalleRules.PasoCronologia>) {
                 Column(Modifier.weight(1f).padding(top = 3.dp, bottom = if (ultimo) 0.dp else 12.dp)) {
                     Text(
                         paso.etiqueta,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = if (actual) FontWeight.SemiBold else FontWeight.Normal,
                         color = NxColors.Slate,
                     )
@@ -575,8 +575,8 @@ private fun SiguientePasoTarjeta(paso: ProyectoDetalleRules.SiguientePaso, onAcc
             Modifier.fillMaxWidth().background(NxColors.BrandTint, RoundedCornerShape(12.dp)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(paso.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            Text(paso.texto, fontSize = 15.sp, color = NxUi.Fg2)
+            Text(paso.titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(paso.texto, fontSize = 14.sp, color = NxUi.Fg2)
             if (onAccion != null) {
                 val etiqueta = when (paso.accion) {
                     ProyectoDetalleRules.AccionDePaso.FACTURAR -> "Abrir cotización"
@@ -612,7 +612,7 @@ private fun Resumen(p: ProyectoDetalleDto, veDinero: Boolean) {
 private fun Dato(etiqueta: String, valor: String) {
     Column {
         Text(etiqueta, fontSize = 13.sp, color = NxUi.Fg2)
-        Text(valor, fontSize = 15.sp, color = NxColors.Slate)
+        Text(valor, fontSize = 14.sp, color = NxColors.Slate)
     }
 }
 
@@ -625,7 +625,7 @@ private fun Renglon(titulo: String, detalle: String = "", estado: String? = null
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                 if (detalle.isNotBlank()) Text(detalle, fontSize = 13.sp, color = NxUi.Fg2)
             }
             estado?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxUi.Fg2) }
@@ -655,7 +655,7 @@ private fun DialogoAccion(
                         accion.pideFechaDeEntrega -> "Se anota hoy como día de entrega."
                         else -> "El proyecto pasa a «${ProyectoDetalleRules.etiquetaEstado(accion.hacia)}»."
                     },
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     color = NxUi.Fg2,
                 )
                 if (accion.pideMotivo) {

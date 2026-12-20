@@ -46,7 +46,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
@@ -58,11 +58,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifrasVisibles
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
@@ -109,50 +110,47 @@ fun VentasScreen(
     val vistaActual = if (esEmbudo) VentasRules.vistaDelEmbudo(state.vista) else state.vista
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+      Column(Modifier.fillMaxSize()) {
+        // QUÉ se ve (Prospectos · Embudo): las pestañas de subrayado del sistema, no otra fila de chips.
+        MoreSelectorDeVista(
+            VentasRules.Seccion.entries.map { s ->
+                val n = if (s == VentasRules.Seccion.PROSPECTOS) state.resumen?.prospectosMios else state.resumen?.oportunidades
+                MorePastilla(etiqueta = s.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = s == state.seccion) { vm.cambiarSeccion(s) }
+            },
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            state.resumen?.let { r ->
-                item(key = "cifras") {
-                    NxMetricStrip(
-                        listOf(
-                            NxMetric("mios", "Mis prospectos", "${r.prospectosMios ?: 0}"),
-                            NxMetric("sin", "Sin dueño", "${r.prospectosSinDueno ?: 0}", pista = "esperan que alguien los tome"),
-                            NxMetric("opo", "Oportunidades", "${r.oportunidades ?: 0}"),
-                            NxMetric("juego", "En juego", VentasRules.pesos(r.valorAbierto)),
-                        ),
-                    )
+            // Ola 1 de UI/UX (punto 4): cifras en una línea y sin ceros, UNA fila de filtros (vista y estado) con la lupa al final.
+            val cifras = state.resumen?.let { r ->
+                listOf(
+                    NxMetric("mios", "Mis prospectos", "${r.prospectosMios ?: 0}"),
+                    NxMetric("sin", "Sin dueño", "${r.prospectosSinDueno ?: 0}"),
+                    NxMetric("opo", "Oportunidades", "${r.oportunidades ?: 0}"),
+                    NxMetric("juego", "En juego", VentasRules.pesos(r.valorAbierto)),
+                )
+            }.orEmpty()
+            val pastillas = buildList {
+                if (vistas.size > 1) {
+                    vistas.forEach { v -> add(NxPastilla(etiqueta = v.etiqueta, seleccionada = v == vistaActual, onClick = { vm.cambiarVista(v) })) }
+                }
+                if (!esEmbudo) {
+                    VentasRules.Estado.entries.forEachIndexed { i, e ->
+                        add(NxPastilla(etiqueta = e.etiqueta, seleccionada = e == state.estado, grupoNuevo = i == 0 && vistas.size > 1, onClick = { vm.cambiarEstado(e) }))
+                    }
                 }
             }
-            item(key = "secciones") {
-                MoreFilaDePastillas(
-                    VentasRules.Seccion.entries.map { s ->
-                        val n = if (s == VentasRules.Seccion.PROSPECTOS) state.resumen?.prospectosMios else state.resumen?.oportunidades
-                        MorePastilla(etiqueta = s.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = s == state.seccion) { vm.cambiarSeccion(s) }
-                    },
-                )
-            }
-            if (vistas.size > 1 || !esEmbudo) {
-                item(key = "filtros") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (vistas.size > 1) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                vistas.forEach { v ->
-                                    NxFilterChip(selected = v == vistaActual, onClick = { vm.cambiarVista(v) }, label = { Text(v.etiqueta) })
-                                }
-                            }
-                        }
-                        if (!esEmbudo) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                VentasRules.Estado.entries.forEach { e ->
-                                    NxFilterChip(selected = e == state.estado, onClick = { vm.cambiarEstado(e) }, label = { Text(e.etiqueta) })
-                                }
-                            }
-                            NxSearchField(value = state.buscar, onValueChange = vm::buscar, placeholder = "Nombre, empresa, correo o teléfono")
-                        }
-                    }
+            if (nxCifrasVisibles(cifras).isNotEmpty() || pastillas.isNotEmpty() || !esEmbudo) {
+                item(key = "encabezado") {
+                    NxEncabezadoDeModulo(
+                        cifras = cifras,
+                        pastillas = pastillas,
+                        consulta = state.buscar.takeIf { !esEmbudo },
+                        onConsulta = vm::buscar,
+                        placeholderBusqueda = "Nombre, empresa, correo o teléfono",
+                    )
                 }
             }
             when {
@@ -187,6 +185,7 @@ fun VentasScreen(
                 }
             }
         }
+      }
         MoreFab(text = "Nuevo prospecto", icon = Icons.Outlined.PersonAdd, onClick = { hoja = HojaVentas.Nuevo })
         NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
     }

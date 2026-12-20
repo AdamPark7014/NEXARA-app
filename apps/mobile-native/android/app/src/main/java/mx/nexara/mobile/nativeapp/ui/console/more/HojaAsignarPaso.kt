@@ -77,7 +77,7 @@ fun HojaAsignarPaso(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Asignar ${nombrePaso.lowercase()}", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+            Text("Asignar ${nombrePaso.lowercase()}", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
             OutlinedTextField(
                 value = titulo,
                 onValueChange = { titulo = it.take(200) },

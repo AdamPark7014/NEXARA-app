@@ -137,12 +137,14 @@ object NxDimens {
     val PanelRadius = 20.dp
     /** Controles: botones y campos grandes. */
     val ControlRadius = 12.dp
-    /** Hojas y diálogos: la misma forma que las tarjetas. */
-    val SheetRadius = 16.dp
+    /** Hojas y diálogos: el mismo radio que las tarjetas. */
+    val SheetRadius = 20.dp
     /** Sin sombra difusa: la tarjeta se define por su borde de 1 px. */
     val PanelElevation = 0.dp
     /** Acción principal en el teléfono: se toca con el pulgar y con guantes. */
     val PrimaryButtonHeight = 54.dp
+    /** Botón compacto (barra y filas de lista): 40 dp visibles, el toque de 48 lo da su caja. */
+    val BotonCompactoAlto = 40.dp
     /** Acción principal del dock de detalle (al alcance del pulgar). */
     val DockButtonHeight = 50.dp
 }
@@ -428,10 +430,10 @@ fun NxEmptyState(
                     modifier = Modifier
                         .size(56.dp)
                         .testTag("nx-vacio-icono")
-                        .background(NxColors.BrandSoft, CircleShape),
+                        .background(NxTheme.acentoSuave, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(26.dp))
+                    Icon(icon, contentDescription = null, tint = NxTheme.acentoTexto, modifier = Modifier.size(26.dp))
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -466,7 +468,7 @@ fun NxLoadingBlock(message: String = "Cargando…") {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CircularProgressIndicator(color = NxColors.Brand)
+        CircularProgressIndicator(color = NxTheme.acento)
         Text(message, color = NxColors.Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -585,14 +587,14 @@ fun NxSearchField(
         // obligatorio de formulario. Mismo criterio en iOS.
         shape = NxShapes.Pill,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = NxColors.Brand,
+            focusedBorderColor = NxTheme.acento,
             unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
             disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
             focusedContainerColor = NxColors.Card,
             unfocusedContainerColor = nxRelleno(),
             disabledContainerColor = nxRelleno(),
-            cursorColor = NxColors.Brand,
-            focusedLeadingIconColor = NxColors.BrandDark,
+            cursorColor = NxTheme.acento,
+            focusedLeadingIconColor = NxTheme.acentoTexto,
         ),
     )
 }
