@@ -793,7 +793,7 @@ export default function ExpensesPage() {
           <Button
             size="sm"
             variant="secondary"
-            aria-label={`Marcar como pagado ${nombre}`}
+            aria-label={rowBusyId === e.id ? `Pagando ${nombre}` : `Marcar pagado: ${nombre}`}
             disabled={rowBusyId === e.id}
             onClick={() => runMarkPagado(e)}
           >
@@ -801,7 +801,7 @@ export default function ExpensesPage() {
           </Button>
         )}
         {cfg.canApprove && (e.estado === "Aprobado" || e.estado === "Rechazado" || (e.estado === "Pagado" && esDueno(user?.email))) && (
-          <Button size="sm" variant="ghost" aria-label={`Regresar la decisión de ${nombre}`} onClick={() => runRegresar(e)}>
+          <Button size="sm" variant="ghost" aria-label={`${e.estado === "Pagado" ? "Reabrir pago" : "Regresar la decisión"} de ${nombre}`} onClick={() => runRegresar(e)}>
             {e.estado === "Pagado" ? "Reabrir pago" : "Regresar"}
           </Button>
         )}

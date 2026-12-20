@@ -55,7 +55,21 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPalette
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoLugarMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -163,14 +177,21 @@ fun ActivityHeaderV2(
     }
 }
 
-/** Dónde es el trabajo: cliente, sucursal y «Mapa» si hay coordenadas. */
+/**
+ * Dónde es el trabajo (A1 «Obra», Adam 20-12-2026): con coordenadas en `destino`, el mapa del lugar con tu posición si la app ya la tiene,
+ * la dirección y «Cómo llegar» con el botón de marca; sin ellas, la tarjeta de antes (cliente, sucursal y «Cómo llegar» a la búsqueda por
+ * dirección). Si el cliente trae teléfono o correo, «Contacto en sitio» con Llamar, WhatsApp y Correo (los mismos botones de Cliente).
+ */
 @Composable
 fun ActivityPlaceCard(
     detail: ActivityDto,
     onOpenMap: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Última posición conocida de la persona (si ya dio permiso); null = solo el pin del lugar. */
+    posicion: NxPuntoMapa? = null,
 ) {
     val c = NxTheme.colors
+    val contexto = androidx.compose.ui.platform.LocalContext.current
     val titulo = detail.client?.name?.takeIf { it.isNotBlank() } ?: detail.branchName?.takeIf { it.isNotBlank() } ?: return
     val sub = listOfNotNull(
         detail.branchName?.takeIf { it.isNotBlank() && it != titulo },
@@ -181,36 +202,92 @@ fun ActivityPlaceCard(
     val direccion = listOfNotNull(detail.branchAddress, detail.branchCity, detail.branchState).filter { it.isNotBlank() }.joinToString(", ")
     val mapa = CoreActivityRules.mapsUrl(detail.branchLatitude, detail.branchLongitude)
         ?: ContactoRules.comoLlegar(null, null, direccion, titulo)
-    NxCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier.size(44.dp).background(c.infoSoft, RoundedCornerShape(NxDimens.ControlRadius)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Outlined.Place, contentDescription = null, tint = c.infoText, modifier = Modifier.size(22.dp))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sub.isNotBlank()) {
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val destino = InicioMapaRules.destinoDe(detail)
+    val telefono = detail.client?.contactPhone?.takeIf { it.isNotBlank() }
+    val correo = detail.client?.contactEmail?.takeIf { it.isNotBlank() }
+    NxCard(modifier = modifier, contentPadding = PaddingValues(0.dp)) {
+        if (destino != null) {
+            val pines = remember(destino, posicion) {
+                InicioMapaRules.puntosAhora(destino.punto, posicion).map { p ->
+                    if (p == destino.punto) NxPinMapa(p, NxPinTipo.LUGAR, titulo = titulo) else NxPinMapa(p, NxPinTipo.PROPIA, titulo = "Tu posición")
                 }
             }
-            if (mapa != null) {
-                Button(
-                    onClick = { onOpenMap(mapa) },
-                    colors = ButtonDefaults.buttonColors(containerColor = c.brandSoft, contentColor = c.brandText),
-                    shape = NxShapes.Button,
-                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+            val cerca = ActividadesPremiumRules.distanciaDeTi(posicion, destino.punto)
+            Box(Modifier.fillMaxWidth().height(148.dp)) {
+                NxMapaModulo(
+                    spec = NxMapaModuloSpec(pines = pines),
+                    modifier = Modifier.matchParentSize().clearAndSetSemantics { },
+                    relleno = PaddingValues(top = 12.dp, bottom = 40.dp),
+                )
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .clickable(onClickLabel = InicioMapaRules.etiquetaComoLlegar(titulo), role = Role.Button) { abrirComoLlegar(contexto, destino.punto, titulo) }
+                        .semantics { contentDescription = "Mapa de $titulo${cerca?.let { ". $it" }.orEmpty()}" },
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).align(Alignment.BottomStart),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Outlined.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Cómo llegar", style = MaterialTheme.typography.labelLarge)
+                    (destino.direccion ?: direccion.ifBlank { null })?.let {
+                        NxChipMapa(it, Modifier.weight(1f, fill = false).clearAndSetSemantics { }, icono = NxIconoLugarMapa)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    cerca?.let { NxChipMapa(it, Modifier.clearAndSetSemantics { }) }
                 }
+            }
+        }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (destino == null) {
+                    Box(
+                        modifier = Modifier.size(44.dp).background(c.infoSoft, RoundedCornerShape(NxDimens.ControlRadius)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Place, contentDescription = null, tint = c.infoText, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (sub.isNotBlank()) {
+                        Text(sub, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (mapa != null && destino == null) {
+                    Button(
+                        onClick = { onOpenMap(mapa) },
+                        colors = ButtonDefaults.buttonColors(containerColor = c.brandSoft, contentColor = c.brandText),
+                        shape = NxShapes.Button,
+                        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(Icons.Outlined.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Cómo llegar", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            if (destino != null) {
+                NxBotonMarca(
+                    text = "Cómo llegar",
+                    onClick = { abrirComoLlegar(contexto, destino.punto, titulo) },
+                    icon = Icons.Outlined.Navigation,
+                    compacto = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (telefono != null || correo != null) {
+                Text(
+                    "CONTACTO EN SITIO",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
+                    color = c.fg2,
+                )
+                mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones(telefono = telefono, correo = correo, direccion = null)
             }
         }
     }
@@ -398,7 +475,8 @@ fun ActivityDock(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NxPrimaryButton(
+                    // A1 «Obra»: el botón principal del dock lleva el degradado de marca, como el de Inicio.
+                    NxBotonMarca(
                         text = textoPrimario,
                         onClick = onPrimary,
                         enabled = enabled,

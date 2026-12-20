@@ -57,6 +57,10 @@
   background: var(--ui-hover);
 }
 
+.fila:active {
+  background: var(--ui-active, var(--ui-hover));
+}
+
 .fila:focus-visible {
   outline: var(--ui-focus-outline);
   outline-offset: calc(var(--ui-focus-offset) * -1);
@@ -195,7 +199,7 @@
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface-2);
   color: var(--ui-fg-2);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   line-height: 1.5;
 }
 
@@ -209,7 +213,7 @@
   position: relative;
   border: 1.5px dashed var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
-  background: #fff;
+  background: var(--ui-surface);
   overflow: hidden;
 }
 
@@ -227,12 +231,18 @@
   -webkit-user-select: none;
 }
 
+/* En oscuro la tinta (azul casi negro, para el PDF) se ve invertida: clara sobre la superficie oscura. Lo que se
+   exporta es el bitmap, no esta vista, así que el PNG de la firma sigue siendo tinta oscura. */
+:global(body.dark) .firmaLienzo {
+  filter: invert(1);
+}
+
 .firmaPista {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  color: #94a3b8;
+  color: var(--ui-fg-3);
   font-size: var(--ui-text-base, 1rem);
   pointer-events: none;
 }
@@ -241,7 +251,7 @@
   position: absolute;
   inset-inline: 8%;
   inset-block-end: 22%;
-  border-block-end: 1px solid #cbd5e1;
+  border-block-end: 1px solid var(--ui-border-strong);
   pointer-events: none;
 }
 
@@ -253,14 +263,14 @@
 }
 
 .firmaAyuda {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   color: var(--ui-fg-3);
 }
 
 .firmaAviso {
   margin: 0;
   color: var(--ui-danger-text);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   font-weight: var(--ui-fw-semibold);
 }
 
@@ -311,7 +321,7 @@
 }
 
 .correoPara {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   color: var(--ui-fg-2);
   overflow-wrap: anywhere;
 }
@@ -330,15 +340,21 @@
 
 .correoTiempo {
   margin: 0;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   color: var(--ui-fg-3);
 }
 
 .correoFalla {
   margin: 0;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   font-weight: var(--ui-fw-semibold);
   color: var(--ui-danger-text);
+}
+
+/* Un correo apagado no es una falla: se explica en el tono de apoyo, no en rojo. */
+.correoFalla[data-tono="aviso"] {
+  font-weight: var(--ui-fw-regular, 400);
+  color: var(--ui-fg-2);
 }
 
 .correoAcciones {
@@ -368,4 +384,101 @@
   .correoMarco {
     block-size: 480px;
   }
+}
+
+/* ───────────── el recibo en PDF ───────────── */
+
+/* Mientras baja el PDF, el esqueleto ocupa lo mismo que el visor (y en el teléfono lo que la tarjeta del documento),
+   para que la firma y los correos no brinquen al llegar. */
+.reservaVisor {
+  min-block-size: 800px;
+}
+
+.reservaDocumento {
+  min-block-size: 140px;
+}
+
+@media (max-width: 640px) {
+  .reservaVisor {
+    min-block-size: 140px;
+  }
+}
+
+/* Teléfono: el PDF es una tarjeta del documento; el visor se abre en una hoja a pantalla completa. */
+.documento {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-2);
+}
+
+.documentoIcono {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: 24px;
+}
+
+.documentoTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.documentoNombre {
+  font-size: var(--ui-fs-body);
+  font-weight: var(--ui-fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.documentoMeta {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+}
+
+.documentoAcciones {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ui-space-2);
+}
+
+/* Correos apagados: una línea y, plegados, los correos que quedaron preparados. */
+.correosApagados {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+
+.correosApagadosTexto {
+  margin: 0;
+  font-size: var(--ui-fs-body);
+  color: var(--ui-fg-2);
+}
+
+.correosDetalle > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ui-touch-min, 44px);
+  cursor: pointer;
+  color: var(--ui-brand-text);
+  font-size: var(--ui-fs-body);
+  font-weight: var(--ui-fw-semibold);
+}
+
+.correosDetalle > summary:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-xs);
+}
+
+.correosDetalle[open] > summary {
+  margin-block-end: var(--ui-space-2);
 }

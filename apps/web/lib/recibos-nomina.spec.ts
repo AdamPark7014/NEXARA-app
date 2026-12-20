@@ -7,6 +7,7 @@ import {
   emitirRecibo,
   errorDeCorreo,
   estadoDeRecibo,
+  correosApagados,
   fechaHora,
   firmarRecibo,
   htmlDeCorreo,
@@ -142,7 +143,10 @@ describe("recibos de nómina: palabras", () => {
   it("la hora va en México y vacía si no hay fecha", () => {
     expect(fechaHora(null)).toBe("");
     expect(fechaHora("no es fecha")).toBe("");
-    expect(fechaHora("2026-12-20T15:41:00Z")).toMatch(/20 dic.*09:41/);
+    expect(fechaHora("2026-12-20T15:41:00Z")).toMatch(/^20 dic(?: 2026)?, 09:41 a\. m\.$/);
+    expect(fechaHora("2026-12-20T21:05:00Z")).toMatch(/^20 dic(?: 2026)?, 03:05 p\. m\.$/);
+    // En otro año se dice el año.
+    expect(fechaHora("2024-03-05T15:41:00Z")).toBe("5 mar 2024, 09:41 a. m.");
   });
 
   it("la línea de tiempo de un correo va en orden y solo con lo que pasó", () => {
@@ -154,6 +158,14 @@ describe("recibos de nómina: palabras", () => {
     expect(partes[0]).toMatch(/^Enviado /);
     expect(partes[1]).toMatch(/^Entregado /);
     expect(partes[2]).toMatch(/^Abierto /);
+  });
+
+  it("«correos apagados» solo cuando todos quedaron sin mandar por el envío apagado", () => {
+    const apagado = correo({ estado: "NO_ENVIADO", modo: "apagado" });
+    expect(correosApagados([])).toBe(false);
+    expect(correosApagados([apagado, apagado])).toBe(true);
+    expect(correosApagados([apagado, correo({ estado: "ENTREGADO" })])).toBe(false);
+    expect(correosApagados([correo({ estado: "REBOTADO", modo: "real" })])).toBe(false);
   });
 
   it("el error de un correo se dice en español sencillo", () => {

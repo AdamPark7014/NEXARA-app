@@ -8,13 +8,13 @@ private struct AttendanceJustifyTarget: Identifiable {
     var id: Int { userId }
 }
 
-/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): mi jornada si registro, y si administro gente UNA sola
+/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): «Mi día» si solo registro; si administro gente, la portada del
+/// equipo (mapa, anillo y quién no ha entrado) y UNA sola
 /// barra de filtros (con las cuentas: «Todos 10», «En jornada 9», «Sin entrada 1») y la lista densa del equipo
 /// —una fila por persona, con su chip de estado, separadas por una línea— cuyo detalle se abre al tocarla. Un
 /// solo encabezado por nivel; la misma cifra no se repite en tira, chips y título.
 struct AsistenciasEquipoTab: View {
     @ObservedObject var vm: AttendanceVM
-    @ObservedObject private var tracker = ShiftGpsTracker.shared
     let onMark: (String) -> Void
     let onPhoto: (CorePhotoItem) -> Void
 
@@ -26,23 +26,20 @@ struct AsistenciasEquipoTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            if vm.canRegisterSelf {
-                LocationPermissionBanner(
-                    message: "La asistencia registra tu GPS al marcar entrada o salida.",
-                    requestOnAppear: true
-                )
-                MiJornadaCard(vm: vm, onMark: onMark)
-                if tracker.isTracking {
-                    GpsJornadaAviso(onDetener: { Task { await vm.detenerGpsManual() } })
-                }
-            }
-
             if vm.canManageTeam {
+                // Quien manda gente y también checa: su entrada o su cierre, ahí mismo, con el aviso del servidor y el motivo
+                // (o la tarjeta de siempre cuando ya no hay nada que marcar). Sin pestaña extra: el día completo está en Inicio.
+                if vm.canRegisterSelf {
+                    AsistenciaMiDiaFranja(vm: vm, onMark: onMark)
+                }
                 // Bandeja del jefe (hilo de avisos insistentes): arriba de la lista del equipo; sin pendientes
                 // o sin permiso no se pinta nada.
                 MotivosEquipoCard()
                 equipo
-            } else if !vm.canRegisterSelf {
+            } else if vm.canRegisterSelf {
+                // Quien solo checa: «Mi día» con el mapa, el anillo y la línea del día (Asistencia «Obra»).
+                AsistenciaMiDiaView(vm: vm, onMark: onMark)
+            } else {
                 NxEmptyState(
                     title: "Vista de equipo",
                     subtitle: "Disponible para dirección, RRHH y coordinadores.",
@@ -97,6 +94,14 @@ struct AsistenciasEquipoTab: View {
     @ViewBuilder
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
         let visibles = AttendanceUx.excepcionesPrimero(vm.filter.map { f in rows.filter { $0.estado == f } } ?? rows)
+        // La portada del equipo: mapa en vivo (solo dirección), «9/10 con entrada» y quién no ha entrado. Cuenta a todos,
+        // con o sin filtro.
+        AsistenciaEquipoHero(
+            rows: rows,
+            esHoy: vm.isToday,
+            conMapa: vm.canSeeTrajectory,
+            onJustificar: { justificar($0) }
+        )
         // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde. Las
         // cuentas salen de las MISMAS filas que la lista, así que siempre cuadran con ella.
         NxFilterBar {

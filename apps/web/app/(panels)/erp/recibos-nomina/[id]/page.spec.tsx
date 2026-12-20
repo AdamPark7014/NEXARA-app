@@ -166,6 +166,29 @@ describe("Recibo de nómina (detalle)", () => {
     expect(within(items[2]!).getByText(/apagados/)).toBeInTheDocument();
   });
 
+  it("con el envío apagado, la persona no ve el registro de correos ni se le promete uno", async () => {
+    m.verRecibo.mockResolvedValue(
+      recibo({ puedeFirmar: false, estado: "FIRMADO", firmadoAt: "2026-12-20T16:00:00Z", correos: [correo({ estado: "NO_ENVIADO", modo: "apagado", enviadoAt: null, entregadoAt: null })] }),
+    );
+    render(<ReciboNominaPage />);
+    await screen.findByTestId("pdf");
+    expect(screen.queryByRole("heading", { name: "Correos" })).toBeNull();
+    expect(screen.queryByText(/Te mandamos una copia por correo/)).toBeNull();
+    expect(screen.getByText(/Descarga tu copia desde el recibo/)).toBeInTheDocument();
+  });
+
+  it("dirección ve los correos apagados en una línea, con los preparados plegados", async () => {
+    m.verRecibo.mockResolvedValue(
+      recibo({ userId: 77, nombre: "Otra Persona", puedeFirmar: false, puedeReenviar: true, correos: [correo({ id: 1, estado: "NO_ENVIADO", modo: "apagado", enviadoAt: null, entregadoAt: null }), correo({ id: 2, tipo: "FIRMADO", estado: "NO_ENVIADO", modo: "apagado", enviadoAt: null, entregadoAt: null })] }),
+    );
+    render(<ReciboNominaPage />);
+    expect(await screen.findByText(/Los correos de recibos están apagados: este recibo no se mandó por correo/)).toBeInTheDocument();
+    expect(screen.getByText("Ver los 2 correos preparados")).toBeInTheDocument();
+    // Y como el recibo es de otra persona, la miga vuelve a Nómina, no a «Mis recibos».
+    expect(screen.getByRole("link", { name: "Nómina" })).toHaveAttribute("href", "/erp/finance/employee-payments");
+    expect(screen.queryByRole("link", { name: "Mis recibos de nómina" })).toBeNull();
+  });
+
   it("al abrir un correo lo pide con la sesión y lo mete en un iframe sin permisos", async () => {
     render(<ReciboNominaPage />);
     const lista = await screen.findByRole("list", { name: "Correos del recibo" });

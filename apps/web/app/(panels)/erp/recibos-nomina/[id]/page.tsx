@@ -26,6 +26,7 @@ import {
   RECIBOS_PATH,
   TONO_RECIBO,
   anularRecibo,
+  correosApagados,
   fechaHora,
   nombreEmpresaActiva,
   periodoLargo,
@@ -79,7 +80,9 @@ export default function ReciboNominaPage() {
     };
   }, [faltaEmpresa, token]);
 
-  const volverALista = [{ label: "Inicio", href: "/erp/inicio" }, { label: "Mis recibos de nómina", href: RECIBOS_PATH }];
+  // Quien abre el recibo de otra persona (dirección, RH) viene de Nómina, no de «Mis recibos de nómina» (que es solo lo suyo).
+  const esMio = recibo ? recibo.userId === user?.id : true;
+  const volverALista = esMio ? [{ label: "Mis recibos de nómina", href: RECIBOS_PATH }] : [{ label: "Nómina", href: "/erp/finance/employee-payments" }];
 
   if (error && !recibo) {
     return (
@@ -109,7 +112,8 @@ export default function ReciboNominaPage() {
 
   const r = recibo;
   const periodo = periodoLargo(r.semana, r.fin);
-  const esMio = r.userId === user?.id;
+  // Con el envío apagado no se promete un correo que no va a llegar.
+  const sinCorreo = correosApagados(r.correos);
 
   const reenviar = () =>
     setConfirmar({
@@ -158,12 +162,12 @@ export default function ReciboNominaPage() {
         statusLabel={ETIQUETA_RECIBO[r.estado]}
         statusTone={TONO_RECIBO[r.estado]}
         title={`Recibo de nómina · ${formatoMonedaMx(r.total)}`}
-        person={{ name: r.nombre, role: r.puesto ?? undefined }}
-        meta={[{ label: `Semana del ${periodo}` }]}
+        person={{ name: r.nombre }}
+        meta={[...(r.puesto ? [{ label: r.puesto }] : []), { label: `Semana del ${periodo}` }]}
         primaryAction={
           r.puedeFirmar ? (
             <Button variant="primary" onClick={irAFirmar}>
-              Firmar de conformidad
+              Ir a firmar
             </Button>
           ) : undefined
         }
@@ -185,7 +189,7 @@ export default function ReciboNominaPage() {
           { label: "Semana", value: periodo },
           { label: "Emitido", value: fechaHora(r.emitidoAt), hint: `Por ${r.emitidoPor}` },
           ...(r.firmadoAt ? [{ label: "Firmado", value: fechaHora(r.firmadoAt) }] : []),
-          { label: "Huella", value: <span className={s.huella}>{r.huella}</span>, hint: "Identifica este recibo; no cambia si no cambia el documento." },
+          { label: "Huella", value: <span className={s.huella}>{r.huella}</span>, hint: "Sirve para comprobar que el PDF no se ha modificado." },
         ]}
         aside={
           r.estado === "ANULADO" ? (
@@ -199,13 +203,13 @@ export default function ReciboNominaPage() {
             <AsideCard title="Firmado de conformidad">
               <div className={s.constancia}>
                 <span>El PDF lleva las dos firmas y la constancia: fecha y hora, equipo y huella.</span>
-                {esMio ? <span>Te mandamos una copia por correo.</span> : null}
+                {esMio ? <span>{sinCorreo ? "Descarga tu copia desde el recibo." : "Te mandamos una copia por correo."}</span> : null}
               </div>
             </AsideCard>
           ) : null
         }
       >
-        <RecordSection title="Recibo" subtitle={`Semana del ${periodo}`}>
+        <RecordSection title="Recibo">
           <ReciboPdf reciboId={r.id} folio={r.folio} token={token} version={`${r.estado}:${r.firmadoAt ?? ""}:${r.anuladoAt ?? ""}`} />
         </RecordSection>
 
@@ -218,7 +222,10 @@ export default function ReciboNominaPage() {
               onFirmado={(firmado) => {
                 setRecibo(firmado);
                 avisarCambioDeRecibos();
-                toast.success({ title: "Recibo firmado", message: "Te mandamos el recibo firmado por correo." });
+                toast.success({
+                  title: "Recibo firmado",
+                  message: correosApagados(firmado.correos) ? "Puedes descargar el recibo firmado desde esta pantalla." : "Te mandamos el recibo firmado por correo.",
+                });
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
               onConflicto={() => {
@@ -229,9 +236,12 @@ export default function ReciboNominaPage() {
           </RecordSection>
         ) : null}
 
-        <RecordSection title="Correos" subtitle="Cada correo del recibo, con su estado y tal como salió.">
-          <CorreosRecibo reciboId={r.id} correos={r.correos} token={token} />
-        </RecordSection>
+        {/* Quien firma no necesita el registro técnico de correos si el envío está apagado: no hay nada que ver ni que hacer. */}
+        {esMio && sinCorreo ? null : (
+          <RecordSection title="Correos" subtitle="Lo que se mandó por correo de este recibo y si llegó.">
+            <CorreosRecibo reciboId={r.id} correos={r.correos} token={token} />
+          </RecordSection>
+        )}
       </RecordPage>
 
       <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />

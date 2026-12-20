@@ -1644,11 +1644,31 @@ final class ParityScreenshotsUITests: XCTestCase {
 
     // MARK: - Recibos de nómina (capturas 200 en adelante)
 
+    /// Relanza el demo y abre «Mi perfil» con el avatar de «Módulos» (en la v2 ya no hay renglón con ese título).
+    private func abrirMiPerfil() -> Bool {
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos") else {
+            adjuntarJerarquia("dbg-perfil-sin-shell")
+            XCTFail("No se llegó a «Módulos» en el demo")
+            return false
+        }
+        let avatar = app.descendants(matching: .any).matching(identifier: "modulos-perfil-avatar").firstMatch
+        guard tocarSiExiste([avatar, app.buttons["Tu perfil"]], timeout: 8, pausa: 1.5) else {
+            adjuntarJerarquia("dbg-perfil-sin-avatar")
+            XCTFail("No se abrió «Mi perfil» desde el avatar de «Módulos»")
+            return false
+        }
+        return true
+    }
+
     /// Recibos de nómina firmados (20-12): «Mis recibos de nómina» desde Mi perfil, el detalle del que está por
     /// firmar, la hoja de firma (con un trazo), el recibo ya firmado y, en «Semana» de dirección, el estado del recibo
     /// de cada persona. Capturas 200 en adelante.
     func testRecibosNomina() throws {
-        guard abrirModulo("perfil", "Mi perfil", rol: nil) else { return }
+        guard abrirMiPerfil() else { return }
         numero = 199
         let fila = app.descendants(matching: .any).matching(identifier: "perfil-recibos-nomina").firstMatch
         var subidas = 0

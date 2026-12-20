@@ -189,6 +189,11 @@
   .tabla tfoot td:empty {
     display: none;
   }
+
+  /* Sin recibo ni nada que pagar: en la ficha del teléfono no hace falta ese renglón. */
+  .tabla td[data-vacia="true"] {
+    display: none;
+  }
 }
 
 /* Columna «Recibo» (20-12-2026): estado, liga al recibo y, si toca, «Emitir recibo». */

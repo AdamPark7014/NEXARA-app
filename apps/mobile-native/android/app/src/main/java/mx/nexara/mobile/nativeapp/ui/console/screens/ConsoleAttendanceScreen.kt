@@ -70,6 +70,12 @@ import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.common.rememberAsegurarUbicacion
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
@@ -188,6 +194,8 @@ data class AttendanceUiState(
     val trayectoCargando: Boolean = false,
     /** Mi falta justificada del día que se ve (si no checé entrada). */
     val miJustificacion: AttendanceJustificacionDto? = null,
+    /** «Tu semana» (A1 «Obra»): lunes a domingo con lo trabajado; vacío si el API no contestó. */
+    val semana: List<AsistenciaPremiumRules.DiaSemana> = emptyList(),
 ) {
     val presentes: Int get() = personas.count { it.estado == AttendanceEstado.PRESENTE }
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
@@ -459,6 +467,31 @@ class ConsoleAttendanceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** «Tu semana»: lo trabajado de lunes a hoy (solo quien checa). Si el API no contesta, la tarjeta no se pinta. */
+    fun cargarSemana() {
+        if (!viewMode.canRegisterSelf) return
+        val yo = sesion?.id ?: return
+        val hoy = NxFormat.hoyMexico()
+        val lunes = AsistenciaPremiumRules.lunesDe(hoy)
+        viewModelScope.launch {
+            val dias = runCatching { withContext(Dispatchers.IO) { repo.attendanceRangeMia(lunes.toString(), hoy.toString()) } }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull()?.users.orEmpty().firstOrNull { it.userId == yo }?.days.orEmpty()
+            if (dias.isNotEmpty()) _state.update { it.copy(semana = AsistenciaPremiumRules.semana(dias, hoy)) }
+        }
+    }
+
+    /** El equipo en campo para el mapa de «Equipo» (solo dirección: el API contesta 403 a los demás y entonces no hay mapa). */
+    fun cargarEquipoGps() {
+        if (!puedeVerTrayectoria) return
+        viewModelScope.launch {
+            val equipo = runCatching { withContext(Dispatchers.IO) { repo.gpsTeam() } }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull() ?: return@launch
+            _state.update { it.copy(equipoGps = equipo) }
+        }
+    }
+
     /**
      * Registra la checada y, en la entrada, enciende el GPS de jornada: consent
      * en el API + servicio en primer plano. En la salida se apagan los dos.
@@ -690,7 +723,7 @@ fun ConsoleAttendanceScreen(
         if (tab == TAB_TRAYECTORIA) vm.cargarTrayectoria()
     }
 
-    Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Column(Modifier.fillMaxSize().nxFondoProfundo()) {
         // Las pestañas primero: son la navegación. Un solo control segmentado, segmentos de igual ancho.
         NxTabs(
             options = pestanas.map { it.second },
@@ -926,6 +959,9 @@ private fun EquipoTab(
     val versionCorreccion by correcciones.version.collectAsState()
     var corrigiendoId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.personas) { correcciones.cargarPermisos() }
+    // A1 «Obra»: «Tu semana» (quien checa) y el mapa del equipo en campo (solo dirección); ambos se vuelven a pedir al registrar o al abrir.
+    LaunchedEffect(state.misChecadas.size) { vm.cargarSemana() }
+    LaunchedEffect(state.fecha) { if (state.fecha == hoyIso()) vm.cargarEquipoGps() }
     LaunchedEffect(expandida, state.fecha, versionCorreccion) {
         expandida?.let { correcciones.cargarBitacora(it, state.fecha) }
     }
@@ -956,6 +992,8 @@ private fun EquipoTab(
                 )
             }
             item { MiJornadaCard(vm = vm, state = state, esHoy = esHoy, ahoraMs = ahoraMs, onTerminarActividad = onTerminarActividad) }
+            // A1 «Obra»: lo trabajado de la semana, a la vista debajo de la jornada.
+            if (state.semana.isNotEmpty()) item(key = "mi-semana") { HistorialSemanaCard(state.semana) }
             // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
             MotivosAvisoRules.avisoDelDia(
                 esHoy = esHoy,
@@ -1002,6 +1040,14 @@ private fun EquipoTab(
                 // La recarga falló pero ya hay datos: se avisa sin borrarlos.
                 if (state.error != null) {
                     item { NxRefreshErrorBanner(message = state.error, onRetry = { vm.refresh() }) }
+                }
+                // A1 «Obra»: el equipo en un vistazo (anillo, cuentas y, solo para dirección, el mapa de quienes están en campo).
+                val resumenEquipo = AsistenciaPremiumRules.resumenEquipo(state.personas, yoId)
+                if (resumenEquipo.total > 0) {
+                    item(key = "equipo-hero") {
+                        val pines = remember(state.equipoGps, esHoy) { if (esHoy) AsistenciaPremiumRules.pinesEquipo(state.equipoGps) else emptyList() }
+                        EquipoHeroPremium(resumen = resumenEquipo, pines = pines)
+                    }
                 }
                 // Regla 7: la tira solo aparece cuando hay gente que contar.
                 item {
@@ -1305,9 +1351,25 @@ private fun MiJornadaCard(
         esHoy = esHoy,
     )
     val colores = NxTheme.colors
+    // A1 «Obra»: tu ubicación con su precisión (la última que el teléfono ya tiene; sin permiso o sin lectura, la tarjeta queda sin mapa),
+    // el anillo de la jornada y la línea del día.
+    val ubicacion = rememberUbicacionPropia(state.misChecadas.size)
+    val minutosHoy = if (hayEntrada && esHoy) {
+        if (abierta) (transcurridoMs(inicioIso, null, ahoraMs) / 60_000L).toInt()
+        else (state.current?.totalMinutes?.takeIf { it > 0 } ?: (transcurridoMs(inicioIso, salidaIso, ahoraMs) / 60_000L).toInt())
+    } else {
+        0
+    }
 
-    NxCard(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
+    NxTarjetaVidrio(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (esHoy && ubicacion != null && (puedeEntrada || puedeSalida || abierta)) {
+                MapaDeMiJornada(
+                    ubicacion = ubicacion,
+                    gpsActivo = state.gpsActivo,
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     modifier = Modifier
@@ -1345,6 +1407,10 @@ private fun MiJornadaCard(
                         color = NxColors.Fg2,
                     )
                 }
+                if (hayEntrada && esHoy && (abierta || completada)) AnilloDeJornada(minutos = minutosHoy, abierta = abierta)
+            }
+            if (hayEntrada && esHoy) {
+                LineaDelDia(entradaIso = inicioIso, salidaIso = salidaIso.takeIf { completada }, ahora = ahora)
             }
 
             miFalta?.let { FaltaJustificadaNota(it) }
@@ -1356,7 +1422,7 @@ private fun MiJornadaCard(
                 else -> null
             }
             if (siguiente != null || state.checkInLoading) {
-                NxPrimaryButton(
+                NxBotonMarca(
                     text = when {
                         state.checkInLoading -> "Registrando…"
                         siguiente == "salida" -> "Registrar salida"
@@ -1709,6 +1775,13 @@ private fun TrayectoriaTab(
             )
         }
 
+        val pinesEquipo = AsistenciaPremiumRules.pinesEquipo(state.equipoGps)
+        if (pinesEquipo.isNotEmpty()) {
+            item(key = "mapa-equipo") {
+                MapaDeTrayecto(pines = pinesEquipo, ruta = emptyList(), descripcion = InicioMapaRules.etiquetaMapaEquipo(pinesEquipo.size))
+            }
+        }
+
         if (state.equipoGps.isEmpty()) {
             item {
                 NxEmptyState(
@@ -1796,6 +1869,16 @@ private fun TrayectoriaTab(
                     )
                 }
             } else {
+                val recorrido = AsistenciaPremiumRules.recorrido(state.trayecto)
+                if (recorrido.isNotEmpty()) {
+                    item(key = "mapa-recorrido") {
+                        val pines = buildList {
+                            add(NxPinMapa(recorrido.first(), NxPinTipo.PERSONA, titulo = "Entrada", iniciales = "E"))
+                            if (recorrido.size > 1) add(NxPinMapa(recorrido.last(), NxPinTipo.PROPIA, titulo = "Último punto"))
+                        }
+                        MapaDeTrayecto(pines = pines, ruta = recorrido, descripcion = "Mapa de tu recorrido con ${recorrido.size} puntos")
+                    }
+                }
                 item {
                     val ruta = state.trayecto.mapNotNull { p ->
                         val lat = attendanceCoord(p.latitud)

@@ -57,6 +57,8 @@ enum MapaEquipoRules {
 struct MapaEquipoView: View {
     let personas: [MapaEquipoRules.Persona]
     let fecha: String
+    /// Alto del mapa: «Trayectoria» lo pide grande (Asistencia «Obra», 20-12-2026).
+    var altura: CGFloat = 340
 
     @State private var posicion: MapCameraPosition = .automatic
     @State private var elegido: Int?
@@ -97,8 +99,24 @@ struct MapaEquipoView: View {
                 }
             }
         }
-        .frame(height: 340)
+        .frame(height: altura)
         .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        // «Equipo en vivo» y cuántos comparten su ubicación, encima del mapa y arriba: abajo MapKit pone su logotipo y «Legal».
+        // Los chips no reciben toques: los pines de debajo siguen siendo tocables.
+        .overlay(alignment: .top) {
+            AsistenciaFilaChips {
+                AsistenciaChipTexto(
+                    texto: fecha == AttendanceClock.today() ? "Equipo en vivo" : "Última posición del equipo",
+                    tono: .success
+                )
+                AsistenciaChipTexto(
+                    texto: "\(AsistenciaPremiumReglas.personasTexto(personas.count)) con GPS",
+                    systemImage: AsisIcono.gps
+                )
+            }
+            .padding(10)
+            .allowsHitTesting(false)
+        }
         .overlay(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
         .accessibilityIdentifier("asistencias-mapa-equipo")
     }

@@ -8,6 +8,7 @@ import {
   ETIQUETA_MODO_CORREO,
   ETIQUETA_TIPO_CORREO,
   TONO_ESTADO_CORREO,
+  correosApagados,
   errorDeCorreo,
   htmlDeCorreo,
   lineaDeTiempoDeCorreo,
@@ -59,7 +60,7 @@ export default function CorreosRecibo({ reciboId, correos, token }: { reciboId: 
     );
   }
 
-  return (
+  const lista = (
     <ul className={s.correos} aria-label="Correos del recibo">
       {correos.map((c) => {
         const panel = `${idBase}-${c.id}`;
@@ -77,8 +78,8 @@ export default function CorreosRecibo({ reciboId, correos, token }: { reciboId: 
                 </span>
               </div>
               <div className={s.correoEtiquetas}>
-                {c.modo !== "real" ? (
-                  <Badge tone={c.modo === "prueba" ? "warning" : "neutral"} size="sm">
+                {c.modo === "prueba" ? (
+                  <Badge tone="warning" size="sm">
                     {ETIQUETA_MODO_CORREO[c.modo]}
                   </Badge>
                 ) : null}
@@ -87,7 +88,11 @@ export default function CorreosRecibo({ reciboId, correos, token }: { reciboId: 
             </div>
             <p className={s.correoAsunto}>{c.asunto}</p>
             {tiempo.length ? <p className={s.correoTiempo}>{tiempo.join(" · ")}</p> : null}
-            {falla ? <p className={s.correoFalla}>{falla}</p> : null}
+            {falla ? (
+              <p className={s.correoFalla} data-tono={c.estado === "NO_ENVIADO" ? "aviso" : "error"}>
+                {falla}
+              </p>
+            ) : null}
             <div className={s.correoAcciones}>
               <Button size="sm" variant="secondary" aria-expanded={esAbierto} aria-controls={panel} onClick={() => alternar(c.id)}>
                 {esAbierto ? "Ocultar el correo" : "Ver el correo"}
@@ -119,4 +124,18 @@ export default function CorreosRecibo({ reciboId, correos, token }: { reciboId: 
       })}
     </ul>
   );
+
+  // Con el envío apagado no hay nada que vigilar: una sola línea lo dice y los correos preparados quedan a un toque.
+  if (correosApagados(correos)) {
+    return (
+      <div className={s.correosApagados}>
+        <p className={s.correosApagadosTexto}>Los correos de recibos están apagados: este recibo no se mandó por correo.</p>
+        <details className={s.correosDetalle}>
+          <summary>{correos.length === 1 ? "Ver el correo preparado" : `Ver los ${correos.length} correos preparados`}</summary>
+          {lista}
+        </details>
+      </div>
+    );
+  }
+  return lista;
 }

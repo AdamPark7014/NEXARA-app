@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import IosShareOutlinedIcon from "@mui/icons-material/IosShareOutlined";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import styles from "./PDFViewer.module.css";
 import { triggerBlobDownload, triggerFileDownload } from "@/lib/file-download";
 import { isCapacitorNative } from "@/lib/capacitor-env";
@@ -195,7 +199,10 @@ export default function PDFViewer({
     <div className={containerClass}>
       <div className={styles.header}>
         <div className={styles.info}>
-          <h3 className={styles.fileName}>📄 {fileName}</h3>
+          <h3 className={styles.fileName}>
+            <DescriptionOutlinedIcon className={styles.fileIcon} fontSize="inherit" aria-hidden="true" />
+            <span>{fileName}</span>
+          </h3>
           {pageCount > 0 ? (
             <p className={styles.meta}>
               <span>
@@ -204,7 +211,10 @@ export default function PDFViewer({
               <span className={styles.metaSep} aria-hidden="true">{" · "}</span>
               <span>{zoomLabel}</span>
             </p>
-          ) : null}
+          ) : (
+            // Reserva la línea mientras carga: sin ella la cabecera crece al llegar el PDF (CLS en tablet).
+            <p className={styles.meta} aria-hidden="true">{"\u00a0"}</p>
+          )}
         </div>
         <div className={styles.actions}>
           <div className={styles.zoomGroup} role="group" aria-label="Zoom">
@@ -241,18 +251,29 @@ export default function PDFViewer({
           </div>
           <button
             type="button"
-            className={`${styles.btn} ${styles.btnPrimary}`}
+            className={`${styles.btn} ${styles.btnSecondary}`}
             onClick={() => void handleDownload()}
             title={isCapacitorNative() ? "Guardar o compartir PDF" : "Descargar PDF"}
           >
-            {isCapacitorNative() ? "📤 Guardar / compartir" : "📥 Descargar"}
+            {isCapacitorNative() ? (
+              <>
+                <IosShareOutlinedIcon className={styles.btnIcon} fontSize="inherit" aria-hidden="true" />
+                <span>Guardar / compartir</span>
+              </>
+            ) : (
+              <>
+                <FileDownloadOutlinedIcon className={styles.btnIcon} fontSize="inherit" aria-hidden="true" />
+                <span>Descargar</span>
+              </>
+            )}
           </button>
           <button
             type="button"
             className={`${styles.btn} ${styles.btnSecondary}`}
             onClick={(e) => void handleOpenExternal(e)}
           >
-            🔗 Abrir fuera del visor
+            <OpenInNewRoundedIcon className={styles.btnIcon} fontSize="inherit" aria-hidden="true" />
+            <span>Abrir fuera del visor</span>
           </button>
         </div>
       </div>
@@ -279,6 +300,9 @@ export default function PDFViewer({
         <div
           ref={pagesHostRef}
           className={styles.pagesHost}
+          role="region"
+          aria-label="Vista del documento"
+          tabIndex={0}
           hidden={Boolean(error) || (loading && pageCount === 0)}
         />
       </div>

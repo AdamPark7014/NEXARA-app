@@ -62,11 +62,10 @@ struct GuardiasView: View {
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
             if puede {
-                Button("Programar guardia") {
+                NxBotonMarca("Programar guardia", systemImage: "plus") {
                     hecho = nil
                     programando = true
                 }
-                .buttonStyle(NxPrimaryButtonStyle())
             }
             if let hecho {
                 Label(hecho, systemImage: "checkmark.circle")
@@ -99,16 +98,34 @@ struct GuardiasView: View {
                 systemImage: "calendar.badge.checkmark"
             )
         }
-        ForEach(fines, id: \.sabado) { fin in
-            finDeSemana(fin, porDia: porDia)
+        // «Este fin de semana» primero, luego los próximos y, al final, los que ya pasaron (solo con guardias).
+        let este = fines.first { AsistenciaPremiumReglas.esEsteFinDeSemana(sabado: $0.sabado, pasado: $0.pasado, hoy: hoy) }
+        let proximos = fines.filter { !$0.pasado && $0.sabado != este?.sabado }
+        let pasados = fines.filter { $0.pasado }
+        if let este {
+            finDeSemana(este, porDia: porDia, titulo: "Este fin de semana")
+        }
+        if !proximos.isEmpty {
+            NxSectionHeader(title: "Próximos fines de semana")
+                .padding(.top, NxSpacing.xs)
+            ForEach(proximos, id: \.sabado) { fin in
+                finDeSemana(fin, porDia: porDia, titulo: "Fin de semana del \(GuardiasReglas.diaCorto(fin.sabado))")
+            }
+        }
+        if !pasados.isEmpty {
+            NxSectionHeader(title: "Pasados")
+                .padding(.top, NxSpacing.xs)
+            ForEach(pasados, id: \.sabado) { fin in
+                finDeSemana(fin, porDia: porDia, titulo: "Fin de semana del \(GuardiasReglas.diaCorto(fin.sabado))")
+            }
         }
     }
 
-    private func finDeSemana(_ fin: GuardiasReglas.FinDeSemana, porDia: [String: [Guardia]]) -> some View {
+    private func finDeSemana(_ fin: GuardiasReglas.FinDeSemana, porDia: [String: [Guardia]], titulo: String) -> some View {
         let delFin = fin.dias.flatMap { porDia[$0] ?? [] }
         let dias = fin.dias.filter { !fin.pasado || !(porDia[$0] ?? []).isEmpty }
         return VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: (fin.pasado ? "Pasado · " : "") + "Fin de semana del \(GuardiasReglas.diaCorto(fin.sabado))") {
+            NxSectionHeader(title: titulo) {
                 if let insignia = GuardiasReglas.insigniaFin(delFin) {
                     NxStatusChip(text: insignia, tone: GuardiasReglas.faltaron(delFin) > 0 ? .danger : .brand)
                 }
@@ -135,7 +152,7 @@ struct GuardiasView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCard(padding: 0)
+            .nxVidrio()
         }
     }
 
@@ -152,6 +169,9 @@ struct GuardiasView: View {
                 HStack(spacing: 8) {
                     if let e = GuardiasReglas.estado(g) {
                         NxStatusChip(text: e.texto, tone: tono(e.tono))
+                    } else {
+                        // Aún no toca: la guardia está programada.
+                        NxStatusChip(text: "Programada", tone: .neutral)
                     }
                     if let detalle {
                         Text(detalle)

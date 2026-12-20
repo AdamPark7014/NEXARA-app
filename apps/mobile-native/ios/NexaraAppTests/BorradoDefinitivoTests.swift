@@ -6,6 +6,14 @@ import XCTest
 /// borra. Espejo de `BORRADO_DEFINITIVO_EMAILS` del API y de `PorRolTest` en Android.
 final class BorradoDefinitivoTests: XCTestCase {
     func testSoloNivelAltoBorraParaSiempre() {
+        // Las pruebas unitarias arrancan en modo demo (`-NEXARA_DEMO 1`, ver project-tests.yml) y en el demo nadie borra
+        // para siempre: la regla por correo se prueba fuera del demo y el demo se deja como estaba.
+        let eraDemo = DemoMode.isActive
+        DemoMode.isActive = true
+        XCTAssertFalse(CoreOrg.puedeBorrarDefinitivo("gerencia@nexara.com.mx"), "En el demo no se borra para siempre")
+        DemoMode.isActive = false
+        defer { DemoMode.isActive = eraDemo }
+
         XCTAssertTrue(CoreOrg.puedeBorrarDefinitivo("gerencia@nexara.com.mx"))
         XCTAssertTrue(CoreOrg.puedeBorrarDefinitivo(" Getzemani.DelValle@nexara.com.mx "))
         XCTAssertTrue(CoreOrg.puedeBorrarDefinitivo("developer@nexara.com.mx"))

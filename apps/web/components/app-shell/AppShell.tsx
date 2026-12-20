@@ -1944,6 +1944,7 @@ const SLUG_FRASES: Record<string, string> = {
   "cuentas-por-cobrar": "Por cobrar",
   "cuentas-por-pagar": "Por pagar",
   "cuando-no-este": "Cuando no esté",
+  "recibos-nomina": "Mis recibos de nómina",
 };
 
 function humanize(slug: string) {

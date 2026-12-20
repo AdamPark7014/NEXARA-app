@@ -198,7 +198,7 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
 /** El verde de marca en la escala de matiz de Google (0–360): el mismo teal del logotipo. */
 private const val MATIZ_MARCA = 165f
 
-private fun iconoDe(pin: NxPinMapa, densidad: Float): BitmapDescriptor? = runCatching {
+internal fun iconoDe(pin: NxPinMapa, densidad: Float): BitmapDescriptor? = runCatching {
     when (pin.tipo) {
         NxPinTipo.LUGAR -> BitmapDescriptorFactory.defaultMarker(MATIZ_MARCA)
         NxPinTipo.PROPIA -> BitmapDescriptorFactory.fromBitmap(circulo(densidad, 22, 0xFF3AA9CC.toInt(), null, halo = true))

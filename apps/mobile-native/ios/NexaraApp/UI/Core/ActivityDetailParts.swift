@@ -853,7 +853,8 @@ struct EvidenceDockAction {
 }
 
 /// Dock inferior fijo (`ActivityDock`): superficie de tarjeta con un divisor de 1 px arriba (sin sombra),
-/// UN botón primario (50, radio 12, 15 SemiBold) y, a su lado y en la misma fila, las acciones
+/// UN botón primario con el degradado de marca (`NxMarcaButtonStyle`, 58, el mismo de Inicio y de la lista; Actividades
+/// «Obra», 21-12-2026) y, a su lado y en la misma fila, las acciones
 /// secundarias compactas de contorno (Pausar, Adjuntar, Tomar otra…); si no caben con texto pasan a
 /// solo icono, nunca a una segunda fila. ALTURA CONSTANTE (ronda 2, T11): ya no lleva línea de ayuda ni
 /// de error (cambiaban la altura entre pestañas); la ayuda va como `accessibilityHint` y el error sale
@@ -868,8 +869,6 @@ struct ActivityDockBar: View {
     var error: String? = nil
     var secondary: [ActivityDockSecondary] = []
     let onPrimary: () -> Void
-
-    private var on: Bool { enabled && !loading }
 
     /// Por qué el botón está apagado (la ayuda o el error), solo mientras está apagado.
     private var razonApagado: String? {
@@ -911,23 +910,19 @@ struct ActivityDockBar: View {
 
     private var primario: some View {
         Button(action: onPrimary) {
-            HStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 8) {
                 if loading {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(Color.white)
+                        .tint(NxColors.fg2)
                         .frame(width: 20, height: 20)
-                        .padding(.trailing, 10)
                 } else if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                        .padding(.trailing, 8)
+                        .font(.body.weight(.semibold))
                         .accessibilityHidden(true)
                 }
                 VStack(spacing: 2) {
                     Text(label)
-                        .font(NxType.labelLarge)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .truncationMode(.tail)
@@ -940,21 +935,15 @@ struct ActivityDockBar: View {
                     }
                 }
             }
-            .foregroundStyle(on ? Color.white : NxColors.muted)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
-            .background(
-                on ? NxColors.brand : NxColors.border,
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
-        .buttonStyle(NxPressableStyle())
-        .disabled(!on)
+        // El degradado de marca (apagado: relleno gris legible y letra fg2). Cargando también queda apagado (con el
+        // spinner en gris): así ni un segundo toque ni VoiceOver ni el teclado repiten la petición.
+        .buttonStyle(NxMarcaButtonStyle())
+        .disabled(!enabled || loading)
         .accessibilityHint(error ?? hint ?? "")
     }
 
-    /// Acciones secundarias tintadas, compactas. `soloIcono` las reduce a un cuadro de 50 con
+    /// Acciones secundarias tintadas, compactas. `soloIcono` las reduce a un cuadro de 58 con
     /// el nombre para VoiceOver (solo las que traen icono; las demás siguen con texto).
     @ViewBuilder
     private func secundarias(soloIcono: Bool) -> some View {
@@ -979,15 +968,16 @@ struct ActivityDockBar: View {
                 .foregroundStyle(activo ? NxColors.brandText : NxColors.muted)
                 .padding(.horizontal, compacto ? 0 : 14)
                 .frame(
-                    minWidth: compacto ? NxMetrics.primaryButtonHeight : nil,
-                    minHeight: NxMetrics.primaryButtonHeight
+                    minWidth: compacto ? NxProfundidad.botonAlto : nil,
+                    minHeight: NxProfundidad.botonAlto
                 )
-                // Tintadas como `NxSecondaryButton` (ronda 4): relleno suave de marca en lugar del contorno gris.
+                // Tintadas como `NxSecondaryButton` (ronda 4): relleno suave de marca en lugar del contorno gris. Del alto
+                // y el radio del botón primario, para que la fila quede pareja.
                 .background(
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
                         .fill(activo ? NxColors.brand.opacity(0.11) : NxColors.border.opacity(0.5))
                 )
-                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
             }
             .buttonStyle(NxPressableStyle())
             .disabled(!activo)

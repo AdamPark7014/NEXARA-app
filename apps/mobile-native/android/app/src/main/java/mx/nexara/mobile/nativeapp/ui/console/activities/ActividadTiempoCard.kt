@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.ActivityAssigneeRefDto
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
@@ -87,6 +88,9 @@ fun ActividadTiempoCard(
     modifier: Modifier = Modifier,
     soyQuienEjecuta: Boolean = false,
     onDecirTiempo: suspend (Int) -> Unit = {},
+    /** A1 «Obra»: pasos de evidencia hechos de los que lleva (el trazo interior del anillo) y su texto «2/4» para el centro. */
+    avanceEvidencia: Float? = null,
+    pasosTexto: String? = null,
 ) {
     val m = ActividadTiempoRules.medidorDe(detail, miFila)
     if (!ActividadTiempoRules.visible(m)) return
@@ -119,11 +123,19 @@ fun ActividadTiempoCard(
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (m.plan != null) {
-                AnilloTiempo(
-                    avance = m.avance ?: 0f,
-                    color = tono.anillo,
-                    descripcion = ActividadTiempoRules.etiquetaAccesible(m),
-                )
+                // El anillo con brillo del Inicio: por fuera el tiempo contra el plan; por dentro, la evidencia (si la actividad la lleva).
+                val descripcion = ActividadTiempoRules.etiquetaAccesible(m) + (pasosTexto?.let { ". Evidencia $it" } ?: "")
+                NxAnilloBrillo(
+                    avanceTiempo = m.avance ?: 0f,
+                    avanceEvidencia = avanceEvidencia,
+                    excedida = m.estado == ActividadTiempoRules.Estado.EXCEDIDA,
+                    tamano = 96.dp,
+                    modifier = Modifier.semantics { contentDescription = descripcion },
+                ) {
+                    if (pasosTexto != null) {
+                        Text(pasosTexto, fontFamily = InterTight, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TiempoTexto, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
+                    }
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
                 Text(
@@ -268,29 +280,5 @@ private fun CampoDeTiempo(valor: String, unidad: String, largo: Int, alCambiar: 
                 .semantics { contentDescription = if (unidad == "h") "Horas" else "Minutos" },
         )
         Text(unidad, fontSize = 13.sp, color = TiempoTexto)
-    }
-}
-
-/** Anillo de 84 dp: pista blanca tenue y el avance encima, empezando arriba. */
-@Composable
-private fun AnilloTiempo(avance: Float, color: Color, descripcion: String) {
-    val pista = NxTheme.colors.border
-    Box(
-        Modifier
-            .size(84.dp)
-            .semantics { contentDescription = descripcion },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(84.dp)) {
-            val grosor = 9.dp.toPx()
-            val trazo = Stroke(width = grosor, cap = StrokeCap.Round)
-            val esquina = Offset(grosor / 2, grosor / 2)
-            val lado = Size(size.width - grosor, size.height - grosor)
-            drawArc(pista, 0f, 360f, false, topLeft = esquina, size = lado, style = trazo)
-            val barrido = 360f * avance.coerceIn(0f, 1f)
-            if (barrido > 0f) {
-                drawArc(color, -90f, barrido, false, topLeft = esquina, size = lado, style = trazo)
-            }
-        }
     }
 }

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Alert, Button, Checkbox } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import { errorDeArchivoDeFirma, faltaParaFirmar } from "@/lib/firma-trazo";
-import { ErrorDeRecibos, conformidadDe, firmarRecibo, type ReciboNomina } from "@/lib/recibos-nomina";
+import { ErrorDeRecibos, conformidadDe, correosApagados, firmarRecibo, type ReciboNomina } from "@/lib/recibos-nomina";
 import LienzoFirma, { type LienzoFirmaHandle } from "./LienzoFirma";
 import s from "./recibos.module.css";
 
@@ -105,7 +105,10 @@ export default function FirmaDeConformidad({
       <Button variant="primary" size="lg" fullWidth loading={enviando} disabled={enviando} onClick={() => void firmar()}>
         Firmar de conformidad
       </Button>
-      <p className={s.firmaNota}>Quedan guardados tu firma, la fecha y hora, y el equipo desde el que firmas. Te llega el recibo firmado por correo.</p>
+      <p className={s.firmaNota}>
+        Quedan guardados tu firma, la fecha y hora, y el dispositivo desde el que firmas.
+        {correosApagados(recibo.correos) ? "" : " Te llega el recibo firmado por correo."}
+      </p>
     </section>
   );
 }

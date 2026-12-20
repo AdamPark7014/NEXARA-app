@@ -35,18 +35,16 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
     if (!token) return;
     const id = ++pedido.current;
     setError(null);
-    // Los recibos son un adorno del pago: si fallan no estorban a la tabla.
-    void recibosDeSemana(token, semana).then(
-      (r) => {
-        if (id === pedido.current) setRecibos(r);
-      },
-      () => {
-        if (id === pedido.current) setRecibos(null);
-      },
-    );
+    // Los recibos son un adorno del pago: si fallan no estorban a la tabla (solo no hay columna «Recibo»).
+    // Se espera a los dos antes de pintar para que la columna no aparezca después y recorra la tabla.
+    const losRecibos = recibosDeSemana(token, semana).catch(() => null);
     try {
       const r = await semanaPago(token, semana);
-      if (id === pedido.current) setDatos(r);
+      const rec = await losRecibos;
+      if (id === pedido.current) {
+        setRecibos(rec);
+        setDatos(r);
+      }
     } catch (e) {
       if (id === pedido.current) setError(formatApiError(e, "No se pudieron cargar los pagos."));
     }
@@ -283,6 +281,16 @@ function CeldaRecibo({
   const estado = anulado ? { texto: "Anulado", tono: "neutral" as const } : estadoDeRecibo(vigente);
   const ver = vigente ?? anulado;
   const emitible = puedeEmitirA({ puedeEmitir: recibos.puedeEmitir, saldo: fila.saldo?.saldo, pagado: fila.saldo?.pagado, vigente });
+  // Sin nada que pagar ni pagado, el Estado ya dice «Sin monto»: un segundo «Sin recibo» en cada fila es ruido.
+  const sinNada = !ver && !emitible && !((fila.saldo?.saldo ?? 0) > 0) && !((fila.saldo?.pagado ?? 0) > 0);
+  if (sinNada) {
+    return (
+      <td data-l="Recibo" data-vacia="true">
+        <span className="ui-sr-only">Sin recibo</span>
+        <span aria-hidden="true">—</span>
+      </td>
+    );
+  }
   return (
     <td data-l="Recibo">
       <span className={s.celdaRecibo}>
