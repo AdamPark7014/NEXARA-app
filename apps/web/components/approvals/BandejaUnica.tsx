@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useUser } from "@/components/UserContext";
 import { cargarBandeja, type GrupoBandeja } from "@/lib/bandeja";
+import { ACCION_DECISION, decidir, type ClaveDecision, type ElementoDecision } from "@/lib/decisiones";
 import { decidirBaja, listarBajas, type BajaRequest } from "@/lib/delegated-users-api";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import InlineAlert from "@/components/ui/InlineAlert";
@@ -56,6 +57,37 @@ export default function BandejaUnica({
       vivo = false;
     };
   }, [token, recarga, tick, puedeDecidirBajas]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+  /** Decidir aquí mismo un gasto, préstamo de vehículo o herramienta: aprobar de un toque, rechazar con motivo. */
+  const decidirAqui = async (clave: ClaveDecision, e: ElementoDecision, accion: "aprobar" | "rechazar") => {
+    if (busy !== null) return;
+    setAviso(null);
+    if (accion === "rechazar") {
+      setPedir({
+        titulo: `Rechazar: ${e.titulo}`,
+        etiqueta: "Motivo",
+        descripcion: e.persona ? `${e.persona} verá este motivo.` : "Quien lo pidió verá este motivo.",
+        confirmar: "Rechazar",
+        minimo: 5,
+        peligro: true,
+        fn: async (motivo) => {
+          await decidir(token, clave, e.id, "rechazar", motivo);
+          setTick((n) => n + 1);
+        },
+      });
+      return;
+    }
+    setBusy(e.id);
+    try {
+      await decidir(token, clave, e.id, "aprobar");
+      setTick((n) => n + 1);
+    } catch (err) {
+      setAviso(formatApiError(err, "No se pudo completar la acción."));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const actuar = async (id: number, accion: "aprobar" | "rechazar" | "revertir" | "confirmar") => {
     if (busy !== null) return;
@@ -158,6 +190,36 @@ export default function BandejaUnica({
                     <button type="button" className={s.boton} disabled={busy === b.id} onClick={() => actuar(b.id, "revertir")}>
                       Revertir
                     </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : g.decisiones?.length ? (
+            <ul className={s.ejemplos}>
+              {g.decisiones.map((e) => (
+                <li key={e.id} style={{ display: "grid", gap: 6 }}>
+                  <span>
+                    <span title={e.titulo}>{e.titulo}</span>
+                  </span>
+                  <small>
+                    {[e.persona, e.monto != null ? MXN.format(e.monto) : null, e.detalle || null].filter(Boolean).join(" · ")}
+                  </small>
+                  {e.motivoNo ? <small>{e.motivoNo}</small> : null}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {e.aprobable ? (
+                      <>
+                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g.clave as ClaveDecision, e, "aprobar")}>
+                          {busy === e.id ? "Guardando…" : ACCION_DECISION[g.clave as ClaveDecision]}
+                        </button>
+                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g.clave as ClaveDecision, e, "rechazar")}>
+                          Rechazar
+                        </button>
+                      </>
+                    ) : (
+                      <Link href={e.href} className={s.boton}>
+                        {g.clave === "cotizaciones" ? "Revisar" : "Abrir"}
+                      </Link>
+                    )}
                   </div>
                 </li>
               ))}
