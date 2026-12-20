@@ -71,6 +71,11 @@ export class CreateActivityDto {
   @IsInt()
   projectId?: number;
 
+  /** Cotización que respalda el trabajo (auditoría 19-12, F8): liga la actividad a lo vendido; null la desliga. */
+  @IsOptional()
+  @IsInt()
+  cotizacionId?: number | null;
+
   /** Cliente final (área Comercial). Con `tipoClave` comercial y un `clientId`, la API lo resuelve sola. */
   @IsOptional()
   @IsInt()

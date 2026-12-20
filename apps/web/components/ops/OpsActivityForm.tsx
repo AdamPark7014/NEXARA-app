@@ -4,6 +4,7 @@
 import EquiposDeActividad from "./EquiposDeActividad";
 import { camposConEquipos, guardarEquiposDeActividad, type EquipoElegido } from "@/lib/equipos-api";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { listarCotizaciones, type CotizacionRow } from "@/lib/cotizaciones-api";
 import Modal from "@/components/ui/Modal";
 import {
   Alert,
@@ -291,6 +292,8 @@ export default function OpsActivityForm({
   const [salesServicioId, setSalesServicioId] = useState<number | null>(null);
   const [permisosCliente, setPermisosCliente] = useState(NO_CLIENT_PERMISSIONS);
   const [clientesProyecto, setClientesProyecto] = useState<SalesClient[]>([]);
+  /** Cotizaciones para ligar (F8). null = no se pudieron leer (sin permiso): el campo no se enseña. */
+  const [cotizacionesLigables, setCotizacionesLigables] = useState<CotizacionRow[] | null>(null);
   const [salesProyectoId, setSalesProyectoId] = useState<number | null>(null);
   const [altaProyectoAbierta, setAltaProyectoAbierta] = useState(false);
   const [nombreProyecto, setNombreProyecto] = useState("");
@@ -1186,7 +1189,37 @@ export default function OpsActivityForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clavePendientes, onPendientes]);
 
-  const hayDonde = form.projectMode === "with_project" || needsClientPicker || Boolean(pendingRequestId);
+  // F5 (auditoría 19-12): un trabajo de campo sin proyecto dice a qué sucursal va; antes solo con solicitud del cliente.
+  const pideSucursal =
+    Boolean(pendingRequestId) || (lugarTipo === "campo" && form.projectMode !== "with_project" && !tipoClave?.endsWith(".traslado"));
+  const hayDonde = form.projectMode === "with_project" || needsClientPicker || pideSucursal;
+  const nombreClienteElegido = useMemo(() => {
+    if (!form.clientId) return "";
+    const todos = [...clientesCorporativos, ...clientesComerciales, ...clientesProyecto];
+    return todos.find((c) => String(c.serviceClientId) === form.clientId)?.name ?? "";
+  }, [form.clientId, clientesCorporativos, clientesComerciales, clientesProyecto]);
+  const opcionesCotizacion = useMemo(() => {
+    if (!cotizacionesLigables?.length) return [];
+    const norm = (t?: string | null) => (t ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const cliente = norm(nombreClienteElegido);
+    const delCliente = cliente
+      ? cotizacionesLigables.filter((c) => norm(c.clienteEmpresa).includes(cliente) || norm(c.clienteNombre).includes(cliente))
+      : [];
+    const lista = delCliente.length ? delCliente : cotizacionesLigables.slice(0, 40);
+    const elegida = cotizacionesLigables.find((c) => String(c.id) === form.cotizacionId);
+    return elegida && !lista.includes(elegida) ? [elegida, ...lista] : lista;
+  }, [cotizacionesLigables, nombreClienteElegido, form.cotizacionId]);
+
+  useEffect(() => {
+    if (!token || !hayDonde || cotizacionesLigables !== null) return;
+    let vivo = true;
+    listarCotizaciones(token)
+      .then((filas) => vivo && setCotizacionesLigables(Array.isArray(filas) ? filas : []))
+      .catch(() => vivo && setCotizacionesLigables([]));
+    return () => {
+      vivo = false;
+    };
+  }, [token, hayDonde, cotizacionesLigables]);
   const textoSinProyecto =
     tone === "core"
       ? needsClientPicker
@@ -1839,7 +1872,24 @@ export default function OpsActivityForm({
                 </div>
               ) : null}
 
-              {pendingRequestId ? (
+              {opcionesCotizacion.length ? (
+                <Field label="Cotización (opcional)" hint="Liga el trabajo a lo que se le vendió al cliente.">
+                  <Select
+                    aria-label="Cotización que respalda el trabajo"
+                    value={form.cotizacionId}
+                    onChange={(e) => setForm((prev) => ({ ...prev, cotizacionId: e.target.value }))}
+                  >
+                    <option value="">Sin cotización</option>
+                    {opcionesCotizacion.map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {c.folio} · {c.clienteEmpresa || c.clienteNombre || "Sin cliente"} · {c.estadoEtiqueta}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              ) : null}
+
+              {pideSucursal ? (
                 <FieldGrid>
                   <Field label="Sucursal">
                     <Input placeholder="Sucursal" value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} />

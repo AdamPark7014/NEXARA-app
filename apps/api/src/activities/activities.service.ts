@@ -274,6 +274,16 @@ export class ActivitiesService {
   }
 
   /** A quien se le desactivó el perfil no se le asigna nada (su historial se queda). */
+  /** La cotización que se liga a una actividad tiene que ser de la misma empresa y estar viva. */
+  private async assertCotizacionDeEmpresa(cotizacionId: number | null | undefined, companyId: number | null | undefined) {
+    if (cotizacionId == null) return;
+    const cot = await this.prisma.cotizacion.findFirst({
+      where: { id: cotizacionId, deletedAt: null, ...(companyId != null ? { companyId } : {}) },
+      select: { id: true },
+    });
+    if (!cot) throw new BadRequestException('Esa cotización no existe o es de otra empresa.');
+  }
+
   private async assertResponsableActivo(userId: number | null | undefined) {
     const id = Number(userId);
     if (!Number.isInteger(id) || id <= 0) return;
@@ -359,6 +369,7 @@ export class ActivitiesService {
     const db = opciones.tx ?? this.prisma;
     await this.assertResponsableActivo(dtoRecibido.responsableId);
     const resolvedCompanyId = await resolveRequiredCompanyId(this.prisma, companyId);
+    await this.assertCotizacionDeEmpresa(dtoRecibido.cotizacionId, resolvedCompanyId);
     // Misma puerta para web, apps y Asignar con IA: una instalación del cliente
     // con proyecto vigente se liga al proyecto, sin adivinar cuál si hay varios.
     if (dtoRecibido.clientId && dtoRecibido.ticketType === 'INSTALACION' && !dtoRecibido.projectId) {
@@ -1497,6 +1508,7 @@ export class ActivitiesService {
     // antes de que nada lo lea o lo mande a la base.
     const { versionEsperada, resto: sinVersion } = separarVersionEsperada(updateActivityDto);
     updateActivityDto = sinVersion;
+    await this.assertCotizacionDeEmpresa(updateActivityDto.cotizacionId, companyId);
     const prev = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
       select: SELECT_ACTIVIDAD_ANTES,
