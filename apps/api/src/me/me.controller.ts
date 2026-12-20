@@ -583,6 +583,33 @@ export class MeController {
     );
   }
 
+  /** Regresar a revisión una evidencia aprobada por error: quien la aprobó en 24 h o dirección siempre, con motivo. */
+  @Post('activities/:id/evidencias/:userId/regresar')
+  regresarTeamEvidence(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Param('id', ParseIntPipe) activityId: number,
+    @Param('userId', ParseIntPipe) evidenceUserId: number,
+    @Body() body: { motivo?: string },
+  ) {
+    if (!user?.id || user?.isClient || user?.isBranchUser) {
+      throw new UnauthorizedException('Token de usuario inválido');
+    }
+    return this.myActivities.regresarEvidencia(
+      {
+        id: Number(user.id),
+        email: user.email ?? null,
+        roleKey: user.roleKey ?? null,
+        isSuperAdmin: Boolean(user.isSuperAdmin),
+        permissions: Array.isArray(user.permissions) ? user.permissions : [],
+      },
+      companyId,
+      activityId,
+      evidenceUserId,
+      body,
+    );
+  }
+
   /** Aprobar o devolver (pasos o todo) la evidencia de alguien de la cadena, con observaciones y calificación. */
   @Post('activities/:id/evidencias/:userId/revision')
   reviewTeamEvidence(

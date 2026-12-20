@@ -2181,6 +2181,60 @@ export class ActivityEvidenceService {
   }
 
   /**
+   * Regresar a revisión una evidencia aprobada por error (Adam, 20-12-2026: que los altos mandos lo corrijan sin
+   * pedirlo por código). Vuelve a «Por revisar»; si la actividad quedó «Finalizada» por esa aprobación, vuelve a
+   * «Por Validar». Queda en el historial de revisiones como `REGRESADA` con el motivo y quién lo hizo.
+   * Quién puede lo decide `MyActivitiesService.regresarEvidencia`.
+   */
+  async regresarARevision(p: {
+    activityId: number;
+    evidenceUserId: number;
+    porId: number;
+    motivo: string;
+    companyId?: number | null;
+  }) {
+    const evidence = await this.prisma.activityEvidence.findFirst({
+      where: { activityId: p.activityId, userId: p.evidenceUserId, ...companyWhere(p.companyId ?? null) },
+    });
+    if (!evidence) throw new NotFoundException('Evidencias no encontradas');
+    if (evidence.reviewStatus !== 'APPROVED') {
+      throw new BadRequestException('Solo se regresa a revisión una evidencia aprobada');
+    }
+    const activity = await this.prisma.activity.findFirst({
+      where: { id: p.activityId, ...companyWhere(p.companyId ?? null) },
+      select: { id: true, estatus: true },
+    });
+    if (!activity) throw new NotFoundException('Actividad no encontrada');
+    const estabaFinalizada = /finaliz/i.test(String(activity.estatus ?? ''));
+    await this.prisma.$transaction(async (tx) => {
+      await tx.activityEvidenceReview.create({
+        data: {
+          activityId: evidence.activityId,
+          companyId: evidence.companyId,
+          evidenceUserId: evidence.userId,
+          reviewerId: p.porId,
+          decision: 'REGRESADA',
+          steps: Prisma.DbNull,
+          notes: p.motivo,
+          score: null,
+          snapshot: { reviewedAt: evidence.reviewedAt ? evidence.reviewedAt.toISOString() : null, reviewedById: evidence.reviewedById, eficienciaScore: evidence.eficienciaScore, estatusActividad: activity.estatus },
+        },
+      });
+      await tx.activityEvidence.update({
+        where: { id: evidence.id },
+        data: { reviewStatus: 'PENDING', reviewNotes: null, reviewedById: null, reviewedAt: null, eficienciaScore: null },
+      });
+      if (estabaFinalizada) {
+        await tx.activity.update({
+          where: { id: activity.id },
+          data: { estatus: 'Por Validar', fechaFinalizacion: null, eficienciaScore: null },
+        });
+      }
+    });
+    return { message: 'La evidencia volvió a revisión', actividadReabierta: estabaFinalizada };
+  }
+
+  /**
    * Revisión desde la cadena de mando (Christian, responsable, encargados, jefe directo).
    * Quién puede revisar a quién lo decide MyActivitiesService; observaciones y calificación son obligatorias.
    */

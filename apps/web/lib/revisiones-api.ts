@@ -3,10 +3,15 @@
  * devolver, y lo que ya revisó en los últimos 30 días. La regla de quién revisa a quién es la
  * misma de la vista de evidencias (`GET me/activities/:id/evidencias`), en la API.
  */
-import { erpFetch } from "@/lib/erp-api";
-import type { Tone } from "@/components/base";
+import { erpFetch } from '@/lib/erp-api';
+import type { Tone } from '@/components/base';
 
-export type PersonaRevision = { id: number; nombre: string; avatarUrl: string | null; puesto: string | null };
+export type PersonaRevision = {
+  id: number;
+  nombre: string;
+  avatarUrl: string | null;
+  puesto: string | null;
+};
 
 export type RevisionPendiente = {
   activityId: number;
@@ -60,7 +65,7 @@ export const TOPE_REVISADAS = 100;
 /** Pie de «Revisadas por ti»: con el tope lleno no se sabe el total, y no se inventa. */
 export function pieRevisadas(total: number): string {
   if (total >= TOPE_REVISADAS) return `Las ${TOPE_REVISADAS} más recientes de los últimos 30 días`;
-  return `${total} revisi${total === 1 ? "ón" : "ones"} en los últimos 30 días`;
+  return `${total} revisi${total === 1 ? 'ón' : 'ones'} en los últimos 30 días`;
 }
 
 export type ResultadoLote = {
@@ -78,18 +83,21 @@ export function aprobarLote(
   calificacion: number,
   observaciones: string,
 ): Promise<ResultadoLote> {
-  return erpFetch<ResultadoLote>("me/revisiones/aprobar-lote", token, {
-    method: "POST",
+  return erpFetch<ResultadoLote>('me/revisiones/aprobar-lote', token, {
+    method: 'POST',
     body: JSON.stringify({ items, calificacion, observaciones }),
   });
 }
 
 export function fetchRevisiones(token: string): Promise<RevisionesResponse> {
-  return erpFetch<RevisionesResponse>("me/revisiones", token);
+  return erpFetch<RevisionesResponse>('me/revisiones', token);
 }
 
 /** Cuánto lleva esperando, en minutos (null sin fecha o con fecha inválida). */
-export function minutosEsperando(iso: string | null | undefined, ahora: number = Date.now()): number | null {
+export function minutosEsperando(
+  iso: string | null | undefined,
+  ahora: number = Date.now(),
+): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return null;
@@ -101,32 +109,62 @@ export function minutosEsperando(iso: string | null | undefined, ahora: number =
  * cuenta como cumplido y revisarlo tarde no es un atraso (Adam, 29-10), así que no lleva semáforo.
  */
 export function textoEspera(minutos: number | null): string {
-  if (minutos == null) return "Sin fecha de envío";
-  if (minutos < 1) return "hace un momento";
+  if (minutos == null) return 'Sin fecha de envío';
+  if (minutos < 1) return 'hace un momento';
   if (minutos < 60) return `hace ${minutos} min`;
   const horas = Math.floor(minutos / 60);
   if (horas < 24) return `hace ${horas} h`;
   const dias = Math.floor(horas / 24);
-  return dias === 1 ? "hace 1 día" : `hace ${dias} días`;
+  return dias === 1 ? 'hace 1 día' : `hace ${dias} días`;
 }
 
 export const DECISION_UI: Record<string, { label: string; tone: Tone }> = {
-  APROBADA: { label: "Aprobada", tone: "success" },
-  DEVUELTA_PASOS: { label: "Devuelta (pasos)", tone: "warning" },
-  DEVUELTA_TODO: { label: "Devuelta completa", tone: "warning" },
+  APROBADA: { label: 'Aprobada', tone: 'success' },
+  DEVUELTA_PASOS: { label: 'Devuelta (pasos)', tone: 'warning' },
+  DEVUELTA_TODO: { label: 'Devuelta completa', tone: 'warning' },
+  REGRESADA: { label: 'Regresada a revisión', tone: 'neutral' },
 };
 
+/**
+ * Regresar a revisión una evidencia aprobada por error (Adam, 20-12-2026). Quien la aprobó en 24 h, dirección
+ * siempre; la API lo decide.
+ */
+export function regresarARevision(
+  token: string,
+  activityId: number,
+  userId: number,
+  motivo: string,
+) {
+  return erpFetch<{ message: string; actividadReabierta: boolean }>(
+    `me/activities/${activityId}/evidencias/${userId}/regresar`,
+    token,
+    { method: 'POST', body: JSON.stringify({ motivo }) },
+  );
+}
+
+/** La aprobación más reciente de cada actividad y persona que todavía no se regresó: solo esas se pueden regresar. */
+export function aprobacionesRegresables(revisadas: RevisionHecha[]): Set<number> {
+  const vistas = new Set<string>();
+  const ids = new Set<number>();
+  const ordenadas = [...revisadas].sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  );
+  for (const r of ordenadas) {
+    const llave = `${r.activityId}-${r.persona.id}`;
+    if (vistas.has(llave)) continue;
+    vistas.add(llave);
+    if (r.decision === 'APROBADA') ids.add(r.id);
+  }
+  return ids;
+}
+
 export function decisionUi(decision: string): { label: string; tone: Tone } {
-  return DECISION_UI[decision] ?? { label: decision, tone: "neutral" };
+  return DECISION_UI[decision] ?? { label: decision, tone: 'neutral' };
 }
 
 /** «José Ramírez» encuentra «jose», «ramirez» o «AN-0012» sin pelear con acentos. */
 function normalizar(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 export function coincideBusqueda(

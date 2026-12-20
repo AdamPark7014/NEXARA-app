@@ -226,3 +226,19 @@ export function ordenarPorEspera<T extends { enviadaAt: Date | null }>(items: T[
   const t = (d: Date | null) => (d ? d.getTime() : Number.MAX_SAFE_INTEGER);
   return [...items].sort((a, b) => t(a.enviadaAt) - t(b.enviadaAt));
 }
+
+/** Plazo para que quien aprobó regrese su aprobación; dirección, siempre (Adam, 20-12-2026: «el 3 y 4 sí»). */
+export const PLAZO_REGRESAR_PROPIA_MS = 24 * 3_600_000;
+
+export function puedeRegresarEvidencia(p: {
+  direccion: boolean;
+  aproboEl: boolean;
+  aprobadaAt: Date;
+  ahora: Date;
+}): { ok: true } | { ok: false; motivo: string } {
+  if (p.direccion) return { ok: true };
+  if (!p.aproboEl) return { ok: false, motivo: 'Solo quien la aprobó o dirección pueden regresarla a revisión' };
+  return p.ahora.getTime() - p.aprobadaAt.getTime() <= PLAZO_REGRESAR_PROPIA_MS
+    ? { ok: true }
+    : { ok: false, motivo: 'Pasaron más de 24 horas: pídeselo a dirección' };
+}

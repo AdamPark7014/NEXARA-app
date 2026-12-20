@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
-import FactCheckOutlinedIcon from "@mui/icons-material/FactCheckOutlined";
-import CelebrationOutlinedIcon from "@mui/icons-material/CelebrationOutlined";
+import { useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
+import CelebrationOutlinedIcon from '@mui/icons-material/CelebrationOutlined';
 import {
   Alert,
   Badge,
@@ -27,16 +27,18 @@ import {
   WhenCell,
   type Column,
   type RowKey,
-} from "@/components/base";
-import Modal from "@/components/ui/Modal";
-import { FotoProtegida } from "@/components/ops/EquipoEvidencias";
-import { useCronometroProceso } from "@/lib/cronometro-proceso";
-import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
-import { kindIcon, kindLabel } from "@/lib/activity-labels";
-import { conOrigen, type OrigenActividad } from "@/lib/actividad-origen";
-import { cuandoMx } from "@/components/pizarra/equipo-estado";
+} from '@/components/base';
+import Modal from '@/components/ui/Modal';
+import { FotoProtegida } from '@/components/ops/EquipoEvidencias';
+import { useCronometroProceso } from '@/lib/cronometro-proceso';
+import ActivityKindIcon from '@/components/ops/ActivityKindIcon';
+import { kindIcon, kindLabel } from '@/lib/activity-labels';
+import { conOrigen, type OrigenActividad } from '@/lib/actividad-origen';
+import { cuandoMx } from '@/components/pizarra/equipo-estado';
 import {
+  aprobacionesRegresables,
   aprobarLote,
+  regresarARevision,
   coincideBusqueda,
   decisionUi,
   minutosEsperando,
@@ -46,14 +48,14 @@ import {
   type RevisionHecha,
   type RevisionPendiente,
   type RevisionesResponse,
-} from "@/lib/revisiones-api";
-import c from "./comun.module.css";
-import s from "./EnEsperaRevisionView.module.css";
+} from '@/lib/revisiones-api';
+import c from './comun.module.css';
+import s from './EnEsperaRevisionView.module.css';
 
-export type VerRevisiones = "pendientes" | "otros" | "revisadas";
+export type VerRevisiones = 'pendientes' | 'otros' | 'revisadas';
 
 const llaveDe = (p: RevisionPendiente) => `${p.activityId}-${p.persona.id}`;
-const NOTA_LOTE = "Revisado en lote: todo correcto.";
+const NOTA_LOTE = 'Revisado en lote: todo correcto.';
 
 /** Aprobar varias de un jalón: las estrellas se eligen, como en una sola; la nota se puede editar. */
 function AprobarLote({
@@ -86,16 +88,23 @@ function AprobarLote({
       );
       onHecho(r.aprobadas.length, r.fallidas.length);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudieron aprobar. Intenta de nuevo.");
+      setError(e instanceof Error ? e.message : 'No se pudieron aprobar. Intenta de nuevo.');
     } finally {
       setEnviando(false);
     }
   };
 
   return (
-    <Modal open onClose={onCerrar} title={items.length === 1 ? "Aprobar 1 evidencia" : `Aprobar ${items.length} evidencias`}>
+    <Modal
+      open
+      onClose={onCerrar}
+      title={items.length === 1 ? 'Aprobar 1 evidencia' : `Aprobar ${items.length} evidencias`}
+    >
       <div className={s.lote}>
-        <p className={s.sub}>Revisa las fotos antes de aprobar. Todas quedan con la misma calificación y nota; cada persona recibe un solo aviso.</p>
+        <p className={s.sub}>
+          Revisa las fotos antes de aprobar. Todas quedan con la misma calificación y nota; cada
+          persona recibe un solo aviso.
+        </p>
         <ul className={s.loteLista} aria-label="Evidencias a aprobar">
           {items.map((p) => (
             <li key={`${p.activityId}-${p.persona.id}`} className={s.loteFila}>
@@ -106,7 +115,13 @@ function AprobarLote({
               {p.fotos?.length ? (
                 <span className={s.loteFotos}>
                   {p.fotos.map((url, i) => (
-                    <FotoProtegida key={`${url}-${i}`} url={url} alt={`Foto ${i + 1} de ${p.anNumber}`} className={s.loteFoto} alto={56} />
+                    <FotoProtegida
+                      key={`${url}-${i}`}
+                      url={url}
+                      alt={`Foto ${i + 1} de ${p.anNumber}`}
+                      className={s.loteFoto}
+                      alto={56}
+                    />
                   ))}
                 </span>
               ) : (
@@ -133,7 +148,13 @@ function AprobarLote({
         <label className={s.sub} htmlFor="lote-nota">
           Nota (opcional)
         </label>
-        <Textarea id="lote-nota" rows={2} value={nota} invalid={!notaValida} onChange={(e) => setNota(e.target.value)} />
+        <Textarea
+          id="lote-nota"
+          rows={2}
+          value={nota}
+          invalid={!notaValida}
+          onChange={(e) => setNota(e.target.value)}
+        />
         {error ? (
           <Alert tone="danger" role="alert">
             {error}
@@ -143,8 +164,13 @@ function AprobarLote({
           <Button variant="ghost" onClick={onCerrar}>
             Cancelar
           </Button>
-          <Button variant="primary" disabled={!estrellas || !notaValida} loading={enviando} onClick={() => void aprobar()}>
-            {items.length === 1 ? "Aprobar" : `Aprobar ${items.length}`}
+          <Button
+            variant="primary"
+            disabled={!estrellas || !notaValida}
+            loading={enviando}
+            onClick={() => void aprobar()}
+          >
+            {items.length === 1 ? 'Aprobar' : `Aprobar ${items.length}`}
           </Button>
         </div>
       </div>
@@ -152,15 +178,24 @@ function AprobarLote({
   );
 }
 
-const DESDE_REVISION: OrigenActividad = { tipo: "revision" };
-const DESDE_REVISADAS: OrigenActividad = { tipo: "revisadas" };
+const DESDE_REVISION: OrigenActividad = { tipo: 'revision' };
+const DESDE_REVISADAS: OrigenActividad = { tipo: 'revisadas' };
 
 /** Revisar = la pestaña Evidencias de la actividad, en el bloque de revisión, sabiendo de dónde vino. */
 export function hrefRevisar(activityId: number, origen: OrigenActividad = DESDE_REVISION): string {
   return conOrigen(`/erp/actividades/${activityId}/evidencias#revision`, origen);
 }
 
-function ActividadCelda({ item }: { item: { titulo: string; anNumber: string; coreKind: string | null; ticketTypeCustom: string | null } }) {
+function ActividadCelda({
+  item,
+}: {
+  item: {
+    titulo: string;
+    anNumber: string;
+    coreKind: string | null;
+    ticketTypeCustom: string | null;
+  };
+}) {
   return (
     <span className={s.actividad}>
       <span className={s.tipo} aria-hidden="true">
@@ -184,10 +219,90 @@ function Estrellas({ valor }: { valor: number | null }) {
   if (valor == null) return null;
   const v = Math.max(0, Math.min(5, Math.round(valor)));
   return (
-    <span className={s.estrellas} role="img" aria-label={`Eficiencia ${v} de 5`} title={`Eficiencia ${v} de 5`}>
-      {"★".repeat(v)}
-      <span className={s.estrellasVacias}>{"★".repeat(5 - v)}</span>
+    <span
+      className={s.estrellas}
+      role="img"
+      aria-label={`Eficiencia ${v} de 5`}
+      title={`Eficiencia ${v} de 5`}
+    >
+      {'★'.repeat(v)}
+      <span className={s.estrellasVacias}>{'★'.repeat(5 - v)}</span>
     </span>
+  );
+}
+
+const MOTIVO_MINIMO = 10;
+
+/** Regresar a revisión una aprobación hecha por error: vuelve a «Por revisar» con tu motivo. */
+function RegresarRevision({
+  token,
+  item,
+  onCerrar,
+  onHecho,
+}: {
+  token: string;
+  item: RevisionHecha;
+  onCerrar: () => void;
+  onHecho: (reabierta: boolean) => void;
+}) {
+  const [motivo, setMotivo] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listo = motivo.trim().length >= MOTIVO_MINIMO;
+  const guardar = async () => {
+    if (!listo || guardando) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      const r = await regresarARevision(token, item.activityId, item.persona.id, motivo.trim());
+      onHecho(Boolean(r?.actividadReabierta));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo regresar a revisión');
+    } finally {
+      setGuardando(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      onClose={() => !guardando && onCerrar()}
+      title="Regresar a revisión"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onCerrar} disabled={guardando}>
+            Cancelar
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void guardar()}
+            disabled={!listo}
+            loading={guardando}
+          >
+            Regresar a revisión
+          </Button>
+        </>
+      }
+    >
+      <p>
+        {item.anNumber} · {item.persona.nombre}. Tu aprobación se quita y la evidencia vuelve a «Por
+        revisar». Si la actividad ya estaba finalizada, vuelve a «Por validar». Queda tu nombre y tu
+        motivo.
+      </p>
+      <Textarea
+        aria-label="Motivo"
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+        rows={3}
+        maxLength={1000}
+        placeholder="Ej. Faltaba la foto de la salida y la aprobé sin verla."
+      />
+      <p className={s.loteQuien}>{`${motivo.trim().length}/${MOTIVO_MINIMO} caracteres mínimo`}</p>
+      {error ? (
+        <Alert tone="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
+    </Modal>
   );
 }
 
@@ -210,23 +325,25 @@ export default function EnEsperaRevisionView({
   token?: string | null;
 }) {
   const router = useRouter();
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState('');
   const [seleccion, setSeleccion] = useState<RowKey[]>([]);
   const [lote, setLote] = useState<RevisionPendiente[] | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const cronometro = useCronometroProceso("revisar", token);
+  const [regresando, setRegresando] = useState<RevisionHecha | null>(null);
+  const cronometro = useCronometroProceso('revisar', token);
   const ahora = Date.now();
 
   const todas = useMemo(() => data?.pendientes ?? [], [data]);
   /** Lo de otros jefes se puede abrir, pero no te estorba: no te toca a ti. */
   const pendientes = useMemo(() => todas.filter((p) => p.paraTi !== false), [todas]);
   const deOtros = useMemo(() => todas.filter((p) => p.paraTi === false), [todas]);
-  const lista = ver === "otros" ? deOtros : pendientes;
+  const lista = ver === 'otros' ? deOtros : pendientes;
   const revisadas = useMemo(() => data?.revisadas ?? [], [data]);
   const pendientesVisibles = useMemo(
     () => lista.filter((p) => coincideBusqueda(p, busqueda)),
     [lista, busqueda],
   );
+  const regresables = useMemo(() => aprobacionesRegresables(revisadas), [revisadas]);
   const revisadasVisibles = useMemo(
     () => revisadas.filter((r) => coincideBusqueda(r, busqueda)),
     [revisadas, busqueda],
@@ -234,24 +351,26 @@ export default function EnEsperaRevisionView({
   const correcciones = pendientes.filter((p) => p.correccion).length;
 
   const columnasPendientes: Column<RevisionPendiente>[] = [
-    { key: "actividad", label: "Actividad", render: (p) => <ActividadCelda item={p} /> },
+    { key: 'actividad', label: 'Actividad', render: (p) => <ActividadCelda item={p} /> },
     {
-      key: "persona",
-      label: "Quién la envió",
+      key: 'persona',
+      label: 'Quién la envió',
       width: 220,
       render: (p) => (
         <PersonCell
           name={p.persona.nombre}
           avatarUrl={p.persona.avatarUrl}
-          subtitle={ver === "otros" && p.jefe ? `Le toca a ${p.jefe}` : (p.persona.puesto ?? undefined)}
+          subtitle={
+            ver === 'otros' && p.jefe ? `Le toca a ${p.jefe}` : (p.persona.puesto ?? undefined)
+          }
         />
       ),
     },
     {
       // Solo informa desde cuándo está: lo enviado ya cuenta como cumplido y revisarlo tarde no
       // es un atraso (Adam, 29-10), así que sin semáforo.
-      key: "enviada",
-      label: "Enviada",
+      key: 'enviada',
+      label: 'Enviada',
       width: 170,
       render: (p) => (
         <WhenCell
@@ -261,18 +380,26 @@ export default function EnEsperaRevisionView({
       ),
     },
     {
-      key: "estado",
-      label: "Estado",
+      key: 'estado',
+      label: 'Estado',
       width: 170,
       render: (p) => (
         <span className={s.estado}>
           {p.correccion ? (
-            <Badge size="sm" tone="violet" title="Le devolvieron evidencia y ya mandó la corrección">
+            <Badge
+              size="sm"
+              tone="violet"
+              title="Le devolvieron evidencia y ya mandó la corrección"
+            >
               Corrección
             </Badge>
           ) : null}
           {p.escalada ? (
-            <Badge size="sm" tone="warning" title="Lleva más de 24 horas sin revisar. Revisarla tarde no le cuenta como atraso a quien la entregó">
+            <Badge
+              size="sm"
+              tone="warning"
+              title="Lleva más de 24 horas sin revisar. Revisarla tarde no le cuenta como atraso a quien la entregó"
+            >
               Más de 24 h
             </Badge>
           ) : null}
@@ -283,18 +410,22 @@ export default function EnEsperaRevisionView({
   ];
 
   const columnasRevisadas: Column<RevisionHecha>[] = [
-    { key: "actividad", label: "Actividad", render: (r) => <ActividadCelda item={r} /> },
+    { key: 'actividad', label: 'Actividad', render: (r) => <ActividadCelda item={r} /> },
     {
-      key: "persona",
-      label: "De quién",
+      key: 'persona',
+      label: 'De quién',
       width: 220,
       render: (r) => (
-        <PersonCell name={r.persona.nombre} avatarUrl={r.persona.avatarUrl} subtitle={r.persona.puesto ?? undefined} />
+        <PersonCell
+          name={r.persona.nombre}
+          avatarUrl={r.persona.avatarUrl}
+          subtitle={r.persona.puesto ?? undefined}
+        />
       ),
     },
     {
-      key: "decision",
-      label: "Tu revisión",
+      key: 'decision',
+      label: 'Tu revisión',
       width: 200,
       render: (r) => {
         const d = decisionUi(r.decision);
@@ -309,8 +440,8 @@ export default function EnEsperaRevisionView({
       },
     },
     {
-      key: "fecha",
-      label: "Cuándo",
+      key: 'fecha',
+      label: 'Cuándo',
       width: 150,
       render: (r) => <WhenCell time={cuandoMx(r.at, ahora)} />,
     },
@@ -328,15 +459,27 @@ export default function EnEsperaRevisionView({
       }
       chips={
         <FilterChips ariaLabel="Qué ver">
-          <FilterChip active={ver === "pendientes"} count={pendientes.length} onClick={() => onVer("pendientes")}>
+          <FilterChip
+            active={ver === 'pendientes'}
+            count={pendientes.length}
+            onClick={() => onVer('pendientes')}
+          >
             Por revisar
           </FilterChip>
           {deOtros.length > 0 ? (
-            <FilterChip active={ver === "otros"} count={deOtros.length} onClick={() => onVer("otros")}>
+            <FilterChip
+              active={ver === 'otros'}
+              count={deOtros.length}
+              onClick={() => onVer('otros')}
+            >
               De otros jefes
             </FilterChip>
           ) : null}
-          <FilterChip active={ver === "revisadas"} count={revisadas.length} onClick={() => onVer("revisadas")}>
+          <FilterChip
+            active={ver === 'revisadas'}
+            count={revisadas.length}
+            onClick={() => onVer('revisadas')}
+          >
             Revisadas por ti
           </FilterChip>
         </FilterChips>
@@ -367,7 +510,7 @@ export default function EnEsperaRevisionView({
         </Alert>
       </div>
     );
-  } else if (ver === "pendientes" && pendientes.length === 0) {
+  } else if (ver === 'pendientes' && pendientes.length === 0) {
     contenido = (
       <EmptyState
         icon={<CelebrationOutlinedIcon />}
@@ -377,11 +520,11 @@ export default function EnEsperaRevisionView({
         description={
           deOtros.length > 0
             ? `Las ${deOtros.length} que siguen pendientes las revisan sus jefes. Si pasan de 24 horas, te aparecen aquí.`
-            : "Cuando alguien de tu equipo envíe su evidencia, aparece aquí para que la apruebes o la devuelvas."
+            : 'Cuando alguien de tu equipo envíe su evidencia, aparece aquí para que la apruebes o la devuelvas.'
         }
       />
     );
-  } else if (ver === "revisadas" && revisadas.length === 0) {
+  } else if (ver === 'revisadas' && revisadas.length === 0) {
     contenido = (
       <EmptyState
         icon={<FactCheckOutlinedIcon />}
@@ -390,7 +533,7 @@ export default function EnEsperaRevisionView({
         title="No has revisado nada en los últimos 30 días"
       />
     );
-  } else if (ver === "pendientes" || ver === "otros") {
+  } else if (ver === 'pendientes' || ver === 'otros') {
     contenido = (
       <DataTable
         columns={columnasPendientes}
@@ -402,10 +545,12 @@ export default function EnEsperaRevisionView({
         selectRowLabel={(p) => `Elegir la evidencia de ${p.persona.nombre} en ${p.anNumber}`}
         selectionBar={({ rows }) => (
           <Button size="sm" variant="primary" onClick={() => setLote(rows)}>
-            {rows.length === 1 ? "Aprobar 1" : `Aprobar ${rows.length}`}
+            {rows.length === 1 ? 'Aprobar 1' : `Aprobar ${rows.length}`}
           </Button>
         )}
-        onRowClick={(p) => router.push(conOrigen(`/erp/actividades/${p.activityId}`, DESDE_REVISION))}
+        onRowClick={(p) =>
+          router.push(conOrigen(`/erp/actividades/${p.activityId}`, DESDE_REVISION))
+        }
         rowActions={(p) => (
           <ButtonLink
             href={hrefRevisar(p.activityId)}
@@ -434,15 +579,30 @@ export default function EnEsperaRevisionView({
         rowKey={(r) => r.id}
         onRowClick={(r) => router.push(hrefRevisar(r.activityId, DESDE_REVISADAS))}
         rowActions={(r) => (
-          <ButtonLink
-            href={hrefRevisar(r.activityId, DESDE_REVISADAS)}
-            size="sm"
-            variant="ghost"
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`Ver la revisión de ${r.persona.nombre} en ${r.anNumber}`}
-          >
-            Ver
-          </ButtonLink>
+          <>
+            <ButtonLink
+              href={hrefRevisar(r.activityId, DESDE_REVISADAS)}
+              size="sm"
+              variant="ghost"
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Ver la revisión de ${r.persona.nombre} en ${r.anNumber}`}
+            >
+              Ver
+            </ButtonLink>
+            {token && regresables.has(r.id) ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRegresando(r);
+                }}
+                aria-label={`Regresar a revisión la evidencia de ${r.persona.nombre} en ${r.anNumber}`}
+              >
+                Regresar
+              </Button>
+            ) : null}
+          </>
         )}
         rowActionsLabel="Abrir"
         flush
@@ -454,8 +614,8 @@ export default function EnEsperaRevisionView({
     );
   }
 
-  const total = ver === "revisadas" ? revisadas.length : lista.length;
-  const visibles = ver === "revisadas" ? revisadasVisibles.length : pendientesVisibles.length;
+  const total = ver === 'revisadas' ? revisadas.length : lista.length;
+  const visibles = ver === 'revisadas' ? revisadasVisibles.length : pendientesVisibles.length;
 
   return (
     <div className={s.vista}>
@@ -463,6 +623,22 @@ export default function EnEsperaRevisionView({
         <Alert tone="success" role="status">
           {aviso}
         </Alert>
+      ) : null}
+      {regresando && token ? (
+        <RegresarRevision
+          token={token}
+          item={regresando}
+          onCerrar={() => setRegresando(null)}
+          onHecho={(reabierta) => {
+            setRegresando(null);
+            setAviso(
+              reabierta
+                ? 'La evidencia volvió a revisión y la actividad a «Por validar».'
+                : 'La evidencia volvió a revisión.',
+            );
+            onRecargar();
+          }}
+        />
       ) : null}
       {lote && token ? (
         <AprobarLote
@@ -477,7 +653,7 @@ export default function EnEsperaRevisionView({
               fallidas
                 ? `Aprobadas: ${aprobadas}. No se pudieron aprobar: ${fallidas}; ábrelas una por una.`
                 : aprobadas === 1
-                  ? "Aprobaste 1 evidencia."
+                  ? 'Aprobaste 1 evidencia.'
                   : `Aprobaste ${aprobadas} evidencias.`,
             );
             onRecargar();
@@ -492,15 +668,15 @@ export default function EnEsperaRevisionView({
             tone="brand"
             hint="entregadas: ya cuentan como cumplidas"
             icon={<RateReviewOutlinedIcon />}
-            onClick={() => onVer("pendientes")}
-            pressed={ver === "pendientes"}
+            onClick={() => onVer('pendientes')}
+            pressed={ver === 'pendientes'}
           />
           <Stat
             label="Correcciones"
             value={correcciones}
             hint="reenviadas tras devolverlas"
             icon={<FactCheckOutlinedIcon />}
-            iconTone={correcciones > 0 ? "warning" : "neutral"}
+            iconTone={correcciones > 0 ? 'warning' : 'neutral'}
           />
         </StatRow>
       ) : null}
@@ -526,7 +702,7 @@ export default function EnEsperaRevisionView({
           <ListFooter>
             {busqueda.trim()
               ? `${visibles} de ${total}`
-              : ver === "pendientes"
+              : ver === 'pendientes'
                 ? `${total} por revisar · las más antiguas primero`
                 : pieRevisadas(total)}
           </ListFooter>

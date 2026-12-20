@@ -51,6 +51,7 @@ import {
   reglaDeRevision,
   revisaTodo,
   rangosDe,
+  puedeRegresarEvidencia,
 } from './revision-evidencias.js';
 import {
   ActivitySessionsService,
@@ -1016,6 +1017,38 @@ export class MyActivitiesService {
   ) {
     await this.revisarUnaEvidencia(viewer, companyId, activityId, evidenceUserId, dto);
     return this.teamEvidence(viewer, companyId, activityId);
+  }
+
+  /**
+   * Regresar a revisión una evidencia aprobada por error (Adam, 20-12-2026). Quien la aprobó, en las primeras
+   * 24 horas; dirección (quien revisa todo), siempre. Nadie la suya. Motivo de al menos 10 letras.
+   */
+  async regresarEvidencia(
+    viewer: TeamEvidenceViewer,
+    companyId: number | null,
+    activityId: number,
+    evidenceUserId: number,
+    body: { motivo?: string },
+  ) {
+    const motivo = String(body?.motivo ?? '').trim();
+    if (motivo.length < 10) throw new BadRequestException('El motivo es obligatorio (al menos 10 caracteres)');
+    if (evidenceUserId === viewer.id) throw new ForbiddenException('No puedes regresar a revisión tu propia evidencia');
+    const ultima = await this.prisma.activityEvidenceReview.findFirst({
+      where: { activityId, evidenceUserId, ...companyWhere(companyId) },
+      orderBy: { createdAt: 'desc' },
+      select: { decision: true, reviewerId: true, createdAt: true },
+    });
+    if (!ultima || ultima.decision !== 'APROBADA') {
+      throw new BadRequestException('Solo se regresa a revisión una evidencia aprobada');
+    }
+    const permiso = puedeRegresarEvidencia({
+      direccion: revisaTodo(viewer),
+      aproboEl: ultima.reviewerId === viewer.id,
+      aprobadaAt: ultima.createdAt,
+      ahora: new Date(),
+    });
+    if (!permiso.ok) throw new ForbiddenException(permiso.motivo);
+    return this.evidence.regresarARevision({ activityId, evidenceUserId, porId: viewer.id, motivo, companyId });
   }
 
   /**
