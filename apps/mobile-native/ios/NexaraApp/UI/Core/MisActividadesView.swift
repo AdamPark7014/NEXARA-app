@@ -54,23 +54,21 @@ struct MisActividadesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                // Los cumpleaños y aniversarios se desplazan con la lista (la cabecera fija es barra + pestañas).
-                CelebracionesBanner()
-                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    encabezado
-                    // Regla 7: sin nada que contar, la tira no se pinta.
-                    if !metricas.isEmpty {
-                        NxMetricStrip(items: metricas)
-                    }
-                    // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
-                    // «vacía», así que el botón del estado vacío no sale. Este sí.
-                    if ActividadesUx.autoasignarProminente(canSelfAssign, porHacer: open.count) && estado == .contenido {
-                        NxPrimaryButton("Tomar una actividad") { showSelfAssign = true }
-                    }
-                    cuerpo
-                    Color.clear.frame(height: NxSpacing.sectionGap)
+            // Los cumpleaños y aniversarios ya no van aquí arriba (empujaban todo hacia abajo al cargar): los pone
+            // `ActividadesHomeView` como un aviso inferior que no mueve la lista (Ola 2, 19-12-2026).
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                encabezado
+                // Regla 7: sin nada que contar, la tira no se pinta.
+                if !metricas.isEmpty {
+                    NxMetricStrip(items: metricas)
                 }
+                // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
+                // «vacía», así que el botón del estado vacío no sale. Este sí.
+                if ActividadesUx.autoasignarProminente(canSelfAssign, porHacer: open.count) && estado == .contenido {
+                    NxPrimaryButton("Tomar una actividad") { showSelfAssign = true }
+                }
+                cuerpo
+                Color.clear.frame(height: NxSpacing.sectionGap)
             }
             .padding(NxSpacing.screenH)
         }
@@ -305,11 +303,13 @@ struct MisActividadesView: View {
 
 // MARK: - Una actividad de la cola
 
-/// Tarjeta tocable entera: número y título arriba, «cliente · folio» y cuándo/cuánto debajo, chips de
-/// estado y chevron. UNA sola señal de estado (el chip; nada de franja + borde + punto). La acción
-/// llena («Iniciar actividad», «Tomar fotos», «Terminar actividad»…: las mismas palabras que Inicio) es solo la de
-/// la #1; en las demás el toque abre el detalle, donde el dock lleva la acción. Solo «Repartir» conserva su botón,
-/// de contorno. Con la evidencia a medias, «Terminar actividad» sale apagada y dice cuánto falta.
+/// Tarjeta tocable entera, en TRES líneas (Ola 2, 19-12-2026): el título, «cliente · folio» y «cuándo · cuánto», con una sola
+/// palabra de color al final de la tercera SOLO si algo pide atención («Urgente», «Atrasada», «Por repartir», «Te la
+/// regresaron»). Se acabaron el chip «En curso» (el botón ya lo dice), las indicaciones, «por qué va aquí» y «la
+/// tomaste tú»: viven en el detalle. UN solo botón, el de la #1 («Iniciar actividad», «Tomar fotos», «Terminar
+/// actividad»…: las mismas palabras que Inicio); en las demás el toque abre el detalle, donde el dock lleva la acción.
+/// Con la evidencia a medias, debajo del botón una línea dice cuánto falta (ya no hay un segundo botón apagado). El orden
+/// se cambia desde el menú «···» de la derecha (en vez de una fila «Ordenar» con su raya).
 private struct OpenActivityCard: View {
     let a: MyActivityItem
     let index: Int
@@ -322,6 +322,11 @@ private struct OpenActivityCard: View {
     let onOpen: (String?) -> Void
     let onRepartir: () -> Void
     let onMove: (Int, Int) -> Void
+
+    private struct Alerta {
+        let texto: String
+        let color: Color
+    }
 
     private var first: Bool { index == 0 }
     private var accion: ActividadesUx.PrimaryAction { ActividadesUx.primaryAction(a) }
@@ -357,19 +362,25 @@ private struct OpenActivityCard: View {
         return ActividadesTexto.minutos(Double(est)) + tope
     }
 
-    /// Quién la mandó: dato de contexto, no otro chip de colores.
-    private var quien: String? {
-        if a.autoAsignada == true { return "La tomaste tú" }
-        return ActividadesSemaforo.asignadaPorTexto(a.quienAsigno?.nombre)
-    }
-
     /// «hoy 11:15 · Plan 2 h · real 27 min».
     private var cuandoYTiempo: String {
         [cuando, tiempo].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// ¿Hay un botón en la tarjeta? La #1 lleva la acción llena; «Repartir» va de contorno en cualquiera.
-    private var llevaBoton: Bool { first || accion.kind == .repartir }
+    /// Lo único que merece una palabra de color: primero un estado malo, luego por repartir, el semáforo y la urgencia.
+    private var alerta: Alerta? {
+        if let color = ActividadesUx.colorEstatus(a.estatus) {
+            return Alerta(texto: CoreStatusUI.estatus(a.estatus).label, color: color)
+        }
+        if a.porRepartir == true { return Alerta(texto: "Por repartir", color: NxColors.warningText) }
+        if let luz = ActividadesSemaforo.luz(a.semaforo), luz.pideAccion {
+            return Alerta(texto: luz.etiqueta, color: luz.color)
+        }
+        if ActividadesUx.esUrgente(a.prioridad) {
+            return Alerta(texto: CoreStatusUI.priority(a.prioridad).label, color: NxColors.dangerText)
+        }
+        return nil
+    }
 
     /// Solo la #1 ya empezada y con pasos por hacer: «Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida.»
     private var motivoNoTerminar: String? {
@@ -377,27 +388,32 @@ private struct OpenActivityCard: View {
         return ActividadesUx.motivoNoTerminar(a)
     }
 
+    /// «···» solo si hay a dónde moverla.
+    private var mostrarOrden: Bool { canReorder && hayMovimientos }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button { onOpen(nil) } label: {
-                contenido
+            HStack(alignment: .top, spacing: 0) {
+                Button { onOpen(nil) } label: {
+                    contenido
+                }
+                .buttonStyle(NxPressableStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Abre el detalle de la actividad")
+                .accessibilityIdentifier("actividad-detalle")
+                if mostrarOrden {
+                    reordenar
+                }
             }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("Abre el detalle de la actividad")
-            .accessibilityIdentifier("actividad-detalle")
-            if llevaBoton {
+            if first {
                 boton
             }
-            // Una acción que todavía no se puede se ve apagada y DICE por qué y cuánto falta.
+            // Una acción que todavía no se puede dice cuánto falta, en una línea y sin segundo botón.
             if let motivoNoTerminar {
-                VStack(alignment: .leading, spacing: 6) {
-                    NxSecondaryButton(ActividadesUx.accionTerminar, enabled: false, fullWidth: true, action: {})
-                    Text(motivoNoTerminar)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(motivoNoTerminar)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let iniciarError {
                 Text(iniciarError)
@@ -405,15 +421,15 @@ private struct OpenActivityCard: View {
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if canReorder, hayMovimientos {
-                NxRowDivider()
-                reordenar
-            }
         }
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.card, in: forma)
         .overlay(forma.strokeBorder(highlighted ? NxColors.brand : NxColors.border, lineWidth: 1))
+        // Quien no ve el menú «···» (VoiceOver) igual puede repartir una que le toca repartir.
+        .accessibilityAction(named: Text("Repartir")) {
+            if accion.kind == .repartir { onRepartir() }
+        }
     }
 
     private var contenido: some View {
@@ -424,69 +440,53 @@ private struct OpenActivityCard: View {
                 .frame(width: 28, height: 28)
                 .background(first ? NxColors.brand : NxColors.brandSoft, in: Circle())
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                if first {
-                    Text("Empieza por aquí")
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.brandText)
-                }
+            VStack(alignment: .leading, spacing: 2) {
                 Text(a.titulo ?? "")
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if !clienteYFolio.isEmpty {
                     Text(clienteYFolio)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
-                Text(cuandoYTiempo)
+                lineaCuando
                     .font(NxType.bodySmall)
-                    .foregroundStyle(a.excedida == true && (tiempo ?? "").hasPrefix("Plan") ? NxColors.dangerText : NxColors.muted)
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                estados
-                    .padding(.top, 2)
-                if let indicaciones = ActividadesTexto.limpio(a.indicaciones) {
-                    Text(indicaciones)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.fg2)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-                if let porQue = ActividadesTexto.limpio(a.ordenJustificacion) {
-                    Text("Por qué va aquí: \(porQue)")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let quien {
-                    Text(quien)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
-                .frame(width: 20, height: 28)
-                .accessibilityHidden(true)
+            if !mostrarOrden {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .frame(width: 20, height: 28)
+                    .accessibilityHidden(true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 
-    /// La acción de la pantalla (solo la #1, llena) o «Repartir» (contorno) en las demás.
-    @ViewBuilder
-    private var boton: some View {
-        if first {
-            NxPrimaryButton(accion.label, loading: iniciando, enabled: !iniciando, action: alPulsar)
-        } else {
-            NxSecondaryButton(accion.label, fullWidth: true, action: alPulsar)
+    /// Tercera línea: «Inicia hoy 09:04 · Plan 2 h · real 37 min · Urgente» (la última palabra, de color, solo si hay alerta).
+    private var lineaCuando: Text {
+        let excedida = a.excedida == true && (tiempo ?? "").hasPrefix("Plan")
+        var texto = Text(cuandoYTiempo).foregroundStyle(excedida ? NxColors.dangerText : NxColors.muted)
+        if let alerta {
+            texto = texto
+                + Text(" · ").foregroundStyle(NxColors.muted)
+                + Text(alerta.texto).fontWeight(.semibold).foregroundStyle(alerta.color)
         }
+        return texto
+    }
+
+    /// La acción de la pantalla, llena, solo en la #1.
+    private var boton: some View {
+        NxPrimaryButton(accion.label, loading: iniciando, enabled: !iniciando, action: alPulsar)
     }
 
     private func alPulsar() {
@@ -501,29 +501,12 @@ private struct OpenActivityCard: View {
         }
     }
 
-    /// UN chip de estado con el vocabulario único («En curso», no «En Proceso») y, solo si hay alerta,
-    /// una segunda señal: el semáforo que pide acción («Atrasada», «Por vencer») o, si no, «Urgente».
-    /// «En tiempo» es lo normal y no se dice.
-    private var estados: some View {
-        ActividadesFlow(horizontal: 6, vertical: 6) {
-            if a.porRepartir == true {
-                NxStatusChip(text: "Por repartir", tone: .warning)
-            }
-            NxStatusChip(text: CoreStatusUI.estatus(a.estatus).label, tone: ActividadesUx.tonoEstatus(a.estatus))
-            if let luz = ActividadesSemaforo.luz(a.semaforo), luz.pideAccion {
-                NxStatusChip(text: luz.etiqueta, tone: luz.tono)
-            } else if ActividadesUx.esUrgente(a.prioridad) {
-                NxStatusChip(text: CoreStatusUI.priority(a.prioridad).label, tone: .danger)
-            }
-        }
-    }
-
     /// «Subir» no se ofrece en la primera ni «Bajar» en la última: un botón apagado a 1,8:1 no
     /// le sirve a nadie. Cada uno es legible y de 44 pt.
     private var hayMovimientos: Bool { index > 0 || index < total - 1 }
 
-    /// Paridad con Android (07-12): las tres flechas por tarjeta pesaban como la acción principal. Ahora es UN botón
-    /// gris «Ordenar» que abre el menú nativo con lo que aplica (Hacerla primera · Subir · Bajar).
+    /// Un menú «···» (el nativo) con lo que aplica: Hacerla primera · Subir · Bajar. Antes era una fila entera «Ordenar» con
+    /// su raya debajo de cada tarjeta.
     private var reordenar: some View {
         Menu {
             if index > 1 {
@@ -536,21 +519,17 @@ private struct OpenActivityCard: View {
                 Button { onMove(index, index + 1) } label: { Label("Bajar", systemImage: "arrow.down") }
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 13, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("Ordenar")
-                    .font(NxType.bodySmall.weight(.medium))
-            }
-            .foregroundStyle(NxColors.fg2)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 30)
-            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
-            .frame(minHeight: NxMetrics.minTap)
-            .contentShape(Rectangle())
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
         }
+        // El icono queda alineado con el margen de la tarjeta (el área táctil sobresale 8 pt).
+        .padding(.top, -8)
+        .padding(.trailing, -8)
         .accessibilityLabel("Cambiar el orden de esta actividad")
+        .accessibilityIdentifier("actividad-ordenar")
     }
 }
 

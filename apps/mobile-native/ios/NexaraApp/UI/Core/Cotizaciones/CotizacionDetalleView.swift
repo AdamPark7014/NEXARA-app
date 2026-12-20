@@ -29,6 +29,7 @@ struct CotizacionDetalleView: View {
     var onCambio: () -> Void = {}
 
     @ObservedObject private var session = SessionStore.shared
+    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
 
     @State private var cotizacion: CotizacionDetalle?
     /// La hoja abierta (SwiftUI presenta bien una sola por pantalla).
@@ -101,6 +102,13 @@ struct CotizacionDetalleView: View {
             .padding(16)
         }
         .nxScreenBackground()
+        // El total y la acción principal, FIJOS abajo (Ola 2, 19-12-2026): ya no hay que bajar para encontrar el botón
+        // ni subir para ver cuánto es.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let cotizacion {
+                dock(cotizacion)
+            }
+        }
         .refreshable {
             await cargar(refresco: true)
             if vista == .historial { await cargarHistorial() }
@@ -372,14 +380,10 @@ struct CotizacionDetalleView: View {
     private func ficha(_ cotizacion: CotizacionDetalle) -> some View {
         let botones = CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion)
 
-        FichaCotizacionCabecera(cotizacion: cotizacion)
+        FichaCotizacionCabecera(cotizacion: cotizacion, conMonto: false)
 
-        acciones(cotizacion)
-
-        if botones.pdfEsPrincipal {
-            bloqueDePdf(pdfEsPrincipal: true)
-        } else if let errorPdf {
-            // El PDF se pidió desde el menú de la barra y falló: el aviso con «Reintentar» queda a la vista.
+        if let errorPdf {
+            // El PDF se pidió (desde el dock o desde el menú de la barra) y falló: el aviso con «Reintentar» queda a la vista.
             NxErrorBlock(message: errorPdf, onRetry: {
                 self.errorPdf = nil
                 let interno = ultimoPdfInterno
@@ -578,21 +582,6 @@ struct CotizacionDetalleView: View {
         }
     }
 
-    private func bloqueDePdf(pdfEsPrincipal: Bool) -> some View {
-        BotonesDePdf(
-            descargando: descargandoPdf,
-            error: errorPdf,
-            pdfEsPrincipal: pdfEsPrincipal,
-            onAbrir: { Task { await bajarPdf(interno: false) } },
-            onAbrirInterno: { Task { await bajarPdf(interno: true) } },
-            onReintentar: {
-                errorPdf = nil
-                let interno = ultimoPdfInterno
-                Task { await bajarPdf(interno: interno) }
-            }
-        )
-    }
-
     /// La primera carga falló: error con «Reintentar» o, si es por falta de señal, «Sin conexión».
     @ViewBuilder
     private func errorDeCarga(_ mensaje: String) -> some View {
@@ -618,12 +607,83 @@ struct CotizacionDetalleView: View {
         CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).accion != nil
     }
 
-    /// Lo que se puede hacer con ella en este estado. Lo demás no se ofrece.
+    /// El dock fijo de abajo: el total (con los centavos chicos) y su nota, y debajo LA acción de este estado, una sola llena.
+    /// Altura estable entre las tres vistas de la ficha (Etapas, Partidas e Historial).
+    @ViewBuilder
+    private func dock(_ cotizacion: CotizacionDetalle) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            totalDelDock(cotizacion)
+            acciones(cotizacion)
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            NxColors.card
+                .overlay(alignment: .top) {
+                    Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// «$51,063.20» (22 negrita, centavos a 13) y a su lado «MXN · IVA incluido ($7,043.20)»; con letra de accesibilidad,
+    /// una debajo de la otra.
+    @ViewBuilder
+    private func totalDelDock(_ cotizacion: CotizacionDetalle) -> some View {
+        let nota = CotizacionEtapasRules.notaDelMonto(cotizacion)
+        let total = totalTexto(cotizacion)
+        Group {
+            if tamanoDeLetra.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    total
+                    Text(nota)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    total
+                        .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    Text(nota)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func totalTexto(_ cotizacion: CotizacionDetalle) -> some View {
+        if let centavos = CotizacionEtapasRules.totalCentavos(cotizacion) {
+            let partes = CotizacionesRules.partesDeImporte(centavos)
+            let enteros = Text(partes.entero).font(NxType.cifra).foregroundStyle(NxColors.fg)
+            let centimos = Text(partes.decimales).font(Font.system(.footnote, weight: .semibold)).foregroundStyle(NxColors.muted)
+            let junto = enteros + centimos
+            junto
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        } else {
+            Text("—")
+                .font(NxType.cifra)
+                .foregroundStyle(NxColors.muted)
+        }
+    }
+
+    /// La acción de este estado, una sola llena: marcar como enviada, «La ganamos» (con «La perdimos» al lado) o, si no hay
+    /// nada que decidir, el PDF final. Lo demás no se ofrece.
     @ViewBuilder
     private func acciones(_ cotizacion: CotizacionDetalle) -> some View {
-        if hayAccion(cotizacion) {
-            // Capataz 13-12: sin título ni párrafo de relleno; el botón dice qué hacer. Una sola acción llena.
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
+            if hayAccion(cotizacion) {
+                // Capataz 13-12: sin título ni párrafo de relleno; el botón dice qué hacer. Una sola acción llena.
                 if CotizacionesRules.puedeMarcarEnviada(cotizacion) {
                     if let faltas = CotizacionesRules.textoFaltas(cotizacion) {
                         Text(faltas)
@@ -638,6 +698,7 @@ struct CotizacionDetalleView: View {
                             ligaEnvio = nil
                             hoja = .comoSalio
                         }
+                        .accessibilityIdentifier("cotizacion-marcar-enviada")
                     }
                 } else {
                     HStack(spacing: 8) {
@@ -657,12 +718,22 @@ struct CotizacionDetalleView: View {
                         }
                     }
                 }
-                if let errorAccion {
-                    Text(errorAccion)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.dangerText)
-                        .fixedSize(horizontal: false, vertical: true)
+            } else {
+                // Nada que decidir: el PDF final es la acción (el interno vive en el menú «PDF» de la barra).
+                NxPrimaryButton(
+                    descargandoPdf ? "Bajando el PDF…" : "PDF final",
+                    systemImage: descargandoPdf ? nil : "doc.richtext",
+                    loading: descargandoPdf
+                ) {
+                    Task { await bajarPdf(interno: false) }
                 }
+                .accessibilityIdentifier("cotizacion-pdf-final")
+            }
+            if let errorAccion {
+                Text(errorAccion)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -929,47 +1000,6 @@ struct CotizacionPdfAbierto: Identifiable, Hashable {
 
     static func == (a: CotizacionPdfAbierto, b: CotizacionPdfAbierto) -> Bool { a.id == b.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
-}
-
-// MARK: - PDF
-
-/// El PDF de la propuesta. Mientras baja, los botones se bloquean y lo dicen; si falla,
-/// el aviso va aparte y no toca el detalle. Si hay algo que decidir, el botón principal
-/// es ese y el PDF se queda de contorno: UNO solo lleno por pantalla.
-private struct BotonesDePdf: View {
-    let descargando: Bool
-    let error: String?
-    let pdfEsPrincipal: Bool
-    let onAbrir: () -> Void
-    let onAbrirInterno: () -> Void
-    let onReintentar: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if pdfEsPrincipal {
-                NxPrimaryButton(
-                    descargando ? "Bajando el PDF…" : "PDF final",
-                    systemImage: descargando ? nil : "doc.richtext",
-                    loading: descargando,
-                    action: onAbrir
-                )
-            } else {
-                NxSecondaryButton(
-                    descargando ? "Bajando el PDF…" : "PDF final",
-                    systemImage: descargando ? nil : "doc.richtext",
-                    loading: descargando,
-                    fullWidth: true,
-                    action: onAbrir
-                )
-            }
-
-            // El interno (costo y margen) vive en el menú «PDF» de la barra.
-
-            if let error {
-                NxErrorBlock(message: error, onRetry: onReintentar)
-            }
-        }
-    }
 }
 
 // MARK: - Quién intervino

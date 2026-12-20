@@ -273,19 +273,14 @@ struct CoreShellView: View {
             VStack(spacing: 0) {
                 // Revisión a ojo 06-12: el aviso de demostración solo va en Inicio (donde no hay mini-reproductor); en las
                 // demás pestañas se sale del demo con «Cerrar sesión» del perfil.
-                if tab == .inicio && DemoMode.isActive && !DemoMode.sinBanner {
+                // En el iPhone y el iPad con riel lo pone `InicioView` dentro de su propio scroll (un inset fuera del
+                // `NavigationStack` no llega al contenido); aquí solo el Inicio de escritorio, que no tiene scroll propio.
+                if tab == .inicio && esEscritorio && DemoMode.isActive && !DemoMode.sinBanner {
                     DemoBanner()
                         .padding(.bottom, NxSpacing.xs)
                 }
-                // Mini-reproductor (v2): la actividad en curso sobre la barra, solo en Módulos (capataz 13-12). En Inicio y
-                // Actividades la tarjeta ya está a la vista; en Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar.
-                if tab == .mas {
-                    MiniReproductorHost(
-                        store: inicio,
-                        esInicio: false,
-                        onAbrir: { id in present(.activity(id: id, tab: nil)) }
-                    )
-                }
+                // El mini-reproductor (la actividad en curso sobre la barra, solo en Módulos) ya no vive aquí: va como inset
+                // DENTRO de `ModulosView` (ver `tabRoot(.mas)`), porque un inset fuera del `NavigationStack` no llega al scroll.
             }
         }
     }
@@ -334,7 +329,8 @@ struct CoreShellView: View {
             onOpenDesempeno: abrirExtra(.kpisEquipo),
             onOpenPersona: { present(.person(userId: $0)) },
             onOpenExtra: { modulo in abrirExtra(modulo)?() },
-            onOpenChat: { userId in abrirChatDirecto(userId: userId) }
+            onOpenChat: { userId in abrirChatDirecto(userId: userId) },
+            conAvisoDemo: !esEscritorio
         )
     }
 
@@ -385,6 +381,18 @@ struct CoreShellView: View {
                     tieneActividades: modules.contains(.actividades),
                     onAbrirActividades: { if modules.contains(.actividades) { selected = .actividades } }
                 )
+                // Mini-reproductor (v2): la actividad en curso sobre la barra, solo en Módulos (capataz 13-12). En Inicio y
+                // Actividades la tarjeta ya está a la vista; en Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar.
+                // Va aquí, dentro de la pila, para que el inset sí llegue al scroll y no tape la última fila (Ola 2, 19-12).
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if muestraFlotantes {
+                        MiniReproductorHost(
+                            store: inicio,
+                            esInicio: false,
+                            onAbrir: { id in present(.activity(id: id, tab: nil)) }
+                        )
+                    }
+                }
             }
         }
     }

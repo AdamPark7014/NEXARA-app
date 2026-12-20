@@ -75,36 +75,45 @@ struct ActividadesHomeView: View {
     private var viendoEquipo: Bool { isCeo || (conPestanas && equipoElegido) }
     private var verMias: Bool { !isCeo && (!conPestanas || !equipoElegido) }
 
-    private var vistaSeleccion: Binding<String> {
-        Binding(
-            get: { equipoElegido ? Self.vistaEquipo : Self.vistaMias },
-            set: { vista = $0 }
-        )
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             if conPestanas {
-                NxUnderlineTabs(
-                    tabs: [
-                        NxUnderlineTab(id: Self.vistaMias, title: "Mis actividades", systemImage: "checkmark.seal"),
-                        NxUnderlineTab(id: Self.vistaEquipo, title: "Mi equipo", systemImage: "person.2"),
-                    ],
-                    selection: vistaSeleccion
+                // Dos vistas = el segmentado nativo bajo el título (no pestañas subrayadas a todo el ancho).
+                NxSegmented(
+                    options: ["Mis actividades", "Mi equipo"],
+                    selectedIndex: equipoElegido ? 1 : 0,
+                    onSelect: { vista = $0 == 1 ? Self.vistaEquipo : Self.vistaMias }
                 )
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
             }
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(NxColors.surface)
-        // Crear = «+» en la barra (SISTEMA-APPS): sin texto suelto ni botón flotante.
-        .nxAddButton("Asignar actividad", visible: FormatosRules.visible(session.currentUser)) {
-            ruta = .formatos
+        // Cumpleaños y aniversarios: un aviso de una línea ABAJO, sobre la barra de pestañas. Antes iba arriba, dentro del
+        // desplazamiento, y al cargar empujaba toda la lista unos 60 pt hacia abajo. Aquí la lista no se mueve.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            CelebracionesBanner()
         }
-        // «Asignar» con IA y por voz (v2): se pinta solo si la API dice que esta persona puede usarlo.
+        // «Asignar» y «+» juntos, a la derecha de la barra superior (ya sin cápsula: en una barra de iOS los botones van
+        // sin relleno). «+» crea con formato; «Asignar» arma la actividad con IA (voz o texto).
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                AsignarConIaBoton(onCreada: { Task { await cargarPizarra() } })
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                AsignarConIaBoton(enBarra: true, onCreada: { Task { await cargarPizarra() } })
+                if FormatosRules.visible(session.currentUser) {
+                    Button {
+                        ruta = .formatos
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Asignar actividad")
+                    .accessibilityIdentifier("add-button")
+                }
             }
         }
         .task(id: rango) { await cargarPizarra() }
@@ -227,23 +236,20 @@ struct TeamBoardView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                // Los cumpleaños y aniversarios se desplazan con la lista (no van en la cabecera fija).
-                CelebracionesBanner()
-                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                    // Periodo y cifras juntos (12 entre sí); lo demás, a 24.
-                    VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSegmented(
-                            options: ActividadesRango.allCases.map(\.etiqueta),
-                            selectedIndex: rangoIndice,
-                            onSelect: { i in rango = ActividadesRango.allCases[i] }
-                        )
-                        resumen
-                    }
-                    cuerpo
-                    enEsperaDeRevision
-                    asignadas
+            // Los cumpleaños y aniversarios los pone `ActividadesHomeView` abajo, sin mover esta lista.
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                // Periodo y cifras juntos (12 entre sí); lo demás, a 24.
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    NxSegmented(
+                        options: ActividadesRango.allCases.map(\.etiqueta),
+                        selectedIndex: rangoIndice,
+                        onSelect: { i in rango = ActividadesRango.allCases[i] }
+                    )
+                    resumen
                 }
+                cuerpo
+                enEsperaDeRevision
+                asignadas
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 12)

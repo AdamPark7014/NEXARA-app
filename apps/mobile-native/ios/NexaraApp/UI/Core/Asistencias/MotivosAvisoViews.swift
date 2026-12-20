@@ -41,7 +41,9 @@ struct MotivoAvisoFranja: View {
                         .foregroundStyle(NxColors.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                NxSecondaryButton(MotivosAvisoRules.boton(aviso), fullWidth: true) {
+                // Nivel 3 (solo texto): el botón de la tarjeta es «Cerrar mi jornada»; dejar un motivo es la salida honesta,
+                // no una segunda acción grande (Ola 2, 19-12-2026).
+                NxTextButton(MotivosAvisoRules.boton(aviso)) {
                     error = nil
                     abierta = true
                     if catalogo.isEmpty {

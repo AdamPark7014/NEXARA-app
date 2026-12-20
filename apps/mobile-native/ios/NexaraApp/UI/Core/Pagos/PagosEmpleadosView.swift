@@ -84,6 +84,8 @@ struct PagosEmpleadosView: View {
         }
         .refreshable { await cargar(refresco: true) }
         .nxScreenBackground()
+        // Ola 2 (19-12-2026): búsqueda del sistema bajo el título; antes una caja de 44 pt dentro del scroll.
+        .nxBuscar($consulta, prompt: "Buscar por empleado, concepto o folio", aplica: todos.count > Self.umbralBusqueda)
         // Registrar es la acción de la pantalla: un «+» en la barra, sin botón flotante que tape la última
         // fila. En el vacío el botón ya está en el mensaje: uno solo por pantalla.
         .nxAddButton("Registrar pago", visible: estado == .contenido) { registrando = true }
@@ -128,10 +130,6 @@ struct PagosEmpleadosView: View {
         // Lo único que puede hacer que el total de abajo esté mal.
         if let texto = PagosRules.avisoImportesTexto(todos) {
             AvisoDeImportes(texto: texto)
-        }
-
-        if todos.count > Self.umbralBusqueda {
-            NxSearchField(text: $consulta, placeholder: "Buscar por empleado, concepto o folio")
         }
 
         if visibles.isEmpty {
@@ -303,8 +301,12 @@ private struct FilaDePago: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text(monto)
-                        .font(.system(size: 17, weight: .bold).monospacedDigit())
+                    // Los centavos más chicos (`NxDinero`).
+                    NxDinero.texto(
+                        monto,
+                        fuente: .system(size: 17, weight: .bold),
+                        centavos: Font.system(.footnote, weight: .semibold)
+                    )
                         // Un importe ilegible no grita en rojo, pero tampoco se disfraza
                         // de cifra: va en gris y dice «—».
                         .foregroundStyle(monto == PagosRules.sinDato ? NxColors.muted : NxColors.fg)

@@ -14,6 +14,9 @@ import SwiftUI
 /// con borde es del protagonista de la pantalla) y, si urge, «Vence en 2 días». VoiceOver la lee como una sola frase.
 struct FichaCotizacionCabecera: View {
     let cotizacion: CotizacionDetalle
+    /// `false` = la cabecera queda en tres líneas (cliente y estado, folio, avisos) porque el monto vive en el dock fijo de
+    /// abajo (`CotizacionDetalleView`, Ola 2, 19-12-2026). VoiceOver sigue leyendo el total en la cabecera.
+    var conMonto: Bool = true
 
     @Environment(\.dynamicTypeSize) private var tamano
 
@@ -22,7 +25,9 @@ struct FichaCotizacionCabecera: View {
         let avisos = CotizacionEtapasRules.avisosDeCabecera(cotizacion, hoy: hoy)
         MoreTarjeta {
             quien
-            monto
+            if conMonto {
+                monto
+            }
             if !avisos.isEmpty {
                 avisosDe(avisos)
             }

@@ -552,11 +552,27 @@ struct AttendanceView: View {
         VStack(spacing: 0) {
             // Las pestañas son la ÚNICA navegación interna y lo único fijo (con la barra): el día, las cifras y los
             // filtros viven dentro de cada pestaña y se desplazan con su lista.
-            NxUnderlineTabs(
-                tabs: vm.tabs.map { NxUnderlineTab(id: $0, title: vm.title(for: $0)) },
-                selection: $vm.tab
-            )
-            .background(NxColors.surface)
+            // Hasta cuatro pestañas: el segmentado nativo bajo el título (Ola 2, 19-12-2026). Con las subrayadas la última
+            // quedaba pegada al borde derecho. Más de cuatro (no pasa hoy) vuelven a las subrayadas, que se desplazan.
+            if vm.tabs.count <= 4 {
+                NxSegmented(
+                    options: vm.tabs.map { vm.title(for: $0) },
+                    selectedIndex: vm.tabs.firstIndex(of: vm.tab) ?? 0,
+                    onSelect: { indice in
+                        if vm.tabs.indices.contains(indice) { vm.tab = vm.tabs[indice] }
+                    }
+                )
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
+                .background(NxColors.surface)
+            } else {
+                NxUnderlineTabs(
+                    tabs: vm.tabs.map { NxUnderlineTab(id: $0, title: vm.title(for: $0)) },
+                    selection: $vm.tab
+                )
+                .background(NxColors.surface)
+            }
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -33,9 +33,20 @@ struct VehiculosView: View {
     @State private var interruptorConsultado = false
     /// Daños que propuso la IA y esperan revisión (para la fila «Revisión»); `nil` = no se pudo leer.
     @State private var porRevisar: Int?
+    /// La unidad libre que se tocó: sus acciones («Registrar salida», «Solicitar») salen en una hoja de acciones (Ola 2).
+    @State private var elegida: VehiculoFlota?
+    /// Búsqueda del sistema (solo con una flota grande).
+    @State private var consulta = ""
 
     /// El API ya manda solo los libres; el demo trae también uno en uso.
     private var disponibles: [VehiculoFlota] { datos.disponibles.filter(\.disponible) }
+
+    /// Los libres que coinciden con lo buscado (nombre o placas); sin búsqueda, todos.
+    private var disponiblesVisibles: [VehiculoFlota] {
+        let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty else { return disponibles }
+        return disponibles.filter { $0.titulo.localizedCaseInsensitiveContains(texto) }
+    }
 
     private var vacio: Bool {
         datos.activa == nil && datos.solicitudes.isEmpty && disponibles.isEmpty
@@ -83,6 +94,26 @@ struct VehiculosView: View {
         // Al volver de «Revisión» el recuento ya cambió.
         .onAppear { Task { await cargarPorRevisar() } }
         .avisoSnackbar($mensaje)
+        // Tocar una unidad libre: sus dos acciones en la hoja de acciones del sistema (antes, dos botones por fila).
+        .confirmationDialog(
+            elegida?.titulo ?? "",
+            isPresented: Binding(get: { elegida != nil }, set: { if !$0 { elegida = nil } }),
+            titleVisibility: .visible,
+            presenting: elegida
+        ) { vehiculo in
+            Button(FlotillaRules.accionRegistrarSalida) {
+                abrirChecklist(ChecklistRequest(
+                    accion: .salida(asignacion: vehiculo.id, inventario: true),
+                    vehiculo: vehiculo.titulo,
+                    odometroInicio: nil,
+                    vehiculoId: vehiculo.id
+                ))
+            }
+            if FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes).texto != "Solicitud pendiente" {
+                Button("Solicitar para otro día") { solicitar = vehiculo }
+            }
+            Button("Cancelar", role: .cancel) {}
+        }
         // Las dos son `NxSheet` (la hoja única): el «Cancelar» lo pone la hoja y pregunta antes de tirar fotos.
         // Con la captura guiada prendida, salida y regreso van por sus 5 pasos; apagada, el check list de siempre.
         .sheet(item: $checklist) { req in
@@ -166,22 +197,14 @@ struct VehiculosView: View {
                 if !disponibles.isEmpty {
                     NxAgrupada(
                         titulo: "Disponibles · \(disponibles.count)",
-                        subtitulo: "«Registrar salida» la saca ahora; «Solicitar» la pide para otro día"
+                        subtitulo: "Toca una para sacarla o pedirla"
                     ) {
-                        ForEach(Array(disponibles.enumerated()), id: \.element.id) { indice, vehiculo in
+                        ForEach(Array(disponiblesVisibles.enumerated()), id: \.element.id) { indice, vehiculo in
                             if indice > 0 { NxAgrupadaDivisor() }
                             DisponibleVehiculoRow(
                                 vehiculo: vehiculo,
                                 estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
-                                onSolicitar: { solicitar = vehiculo },
-                                onSalida: {
-                                    abrirChecklist(ChecklistRequest(
-                                        accion: .salida(asignacion: vehiculo.id, inventario: true),
-                                        vehiculo: vehiculo.titulo,
-                                        odometroInicio: nil,
-                                        vehiculoId: vehiculo.id
-                                    ))
-                                }
+                                onElegir: { elegida = vehiculo }
                             )
                         }
                     }
@@ -198,16 +221,16 @@ struct VehiculosView: View {
                         onAction: altaDeUnidad
                     )
                 }
-                // De contorno: el principal de esta pantalla es sacar o regresar la unidad.
-                if daDeAltaUnidades && !vacio {
-                    NxSecondaryButton("Dar de alta unidad", fullWidth: true) { dandoDeAlta = true }
-                }
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, NxSpacing.listGap)
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
+        // Dar de alta una unidad es de quien lleva el inventario y no la acción de la pantalla: un «+» en la barra (con la
+        // lista vacía, el aviso ya lo ofrece) y no un botón de contorno al pie.
+        .nxAddButton("Dar de alta unidad", visible: daDeAltaUnidades && !vacio) { dandoDeAlta = true }
+        .nxBuscar($consulta, prompt: "Buscar por nombre o placas", aplica: disponibles.count > 6)
         .refreshable {
             await cargar()
             await cargarInterruptor(forzar: true)
@@ -317,6 +340,11 @@ private struct AsignacionActivaCard: View {
         FlotillaRules.resumenDeSalida(km: activa.odometroInicio, combustiblePct: nil)
     }
 
+    /// «4 dic, 08:56 → 14:41 · Salió con 48,210 km»: fechas y kilometraje en una sola línea.
+    private var periodo: String {
+        [fechas, salida].compactMap { $0 }.joined(separator: " · ")
+    }
+
     /// La actividad a la que va la unidad (folio · título · proyecto), si el servidor la manda.
     private var destino: String? {
         FlotillaRules.destinoDeLaUnidad(activa.actividad)
@@ -375,15 +403,12 @@ private struct AsignacionActivaCard: View {
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if let fechas {
-                    Text(fechas)
+                // Fechas y kilometraje en UNA línea («4 dic, 08:56 → 14:41 · Salió con 48,210 km»).
+                if !periodo.isEmpty {
+                    Text(periodo)
                         .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
-                }
-                if let salida {
-                    Text(salida)
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let pct = activa.combustibleInicioPct {
                     MedidorDeCombustible(pct: pct)
@@ -406,13 +431,15 @@ private struct AsignacionActivaCard: View {
                         }
                     }
                     if puedeCargarGasolina {
-                        NxSecondaryButton("Cargar gasolina", fullWidth: true) {
+                        // Nivel 3 (solo texto): sale unas veces por viaje; el botón grande es registrar el regreso.
+                        NxTextButton("Cargar gasolina") {
                             onGasolina(GasolinaRequest(
                                 vehicleId: vehicleId,
                                 vehiculo: nombre,
                                 prestamoId: activa.esInventario ? nil : activa.id
                             ))
                         }
+                        .frame(maxWidth: .infinity)
                     }
                 }
                 .padding(.top, NxSpacing.s)
@@ -597,54 +624,50 @@ private struct SolicitudVehiculoRow: View {
     }
 }
 
-/// Una unidad libre: su nombre y placas, kilometraje y gasolina y, debajo, las dos acciones de texto («Registrar
-/// salida» y «Solicitar») a 44 pt de alto, sin borde ni relleno: la acción llena de la pantalla es «Registrar regreso»
-/// del vehículo que ya traigo. El chip solo sale cuando dice algo que el grupo «Disponibles» no dice
-/// («Solicitud pendiente»).
+/// Una unidad libre, en una fila compacta (Ola 2, 19-12-2026): mosaico, nombre y placas, «63,120 km · Combustible 50 %» y, solo
+/// si dice algo que el grupo «Disponibles» no dice, un chip («Gasolina baja», «Solicitud pendiente»). Sin botones en la fila:
+/// tocarla abre la hoja de acciones del sistema (`confirmationDialog` de `VehiculosView`) con «Registrar salida» y «Solicitar».
 private struct DisponibleVehiculoRow: View {
     let vehiculo: VehiculoFlota
     let estado: FlotillaRules.EstadoMostrado
-    let onSolicitar: () -> Void
-    let onSalida: () -> Void
+    let onElegir: () -> Void
 
     private var detalle: String? {
-        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: nil)
+        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: vehiculo.combustibleUltimoPct)
     }
 
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
     private var yaSolicitada: Bool { estado.texto == "Solicitud pendiente" }
 
-    private var acciones: [NxAccionesEnFila.Accion] {
-        var lista = [
-            NxAccionesEnFila.Accion(
-                id: "salida",
-                titulo: FlotillaRules.accionRegistrarSalida,
-                etiquetaAccesible: "\(FlotillaRules.accionRegistrarSalida) de \(vehiculo.titulo)",
-                accion: onSalida
-            )
-        ]
-        if !yaSolicitada {
-            lista.append(NxAccionesEnFila.Accion(
-                id: "solicitar",
-                titulo: "Solicitar",
-                etiquetaAccesible: "Solicitar \(vehiculo.titulo)",
-                accion: onSolicitar
-            ))
-        }
-        return lista
+    private var gasolinaBaja: Bool {
+        guard let pct = vehiculo.combustibleUltimoPct else { return false }
+        return FlotillaRules.nivelDeCombustible(pct) == .bajo
+    }
+
+    private var chip: (texto: String, tono: NxTone)? {
+        if yaSolicitada { return (estado.texto, nxTone(estado.tono)) }
+        if gasolinaBaja { return ("Gasolina baja", .danger) }
+        return nil
     }
 
     var body: some View {
-        FilaDeVehiculo(
-            titulo: vehiculo.titulo,
-            detalles: [detalle].compactMap { $0 },
-            chipTexto: yaSolicitada ? estado.texto : nil,
-            chipTono: nxTone(estado.tono),
-            conMosaico: true,
-            combustiblePct: vehiculo.combustibleUltimoPct
-        ) {
-            NxAccionesEnFila(acciones: acciones)
+        Button(action: onElegir) {
+            FilaDeVehiculo(
+                titulo: vehiculo.titulo,
+                detalles: [detalle].compactMap { $0 },
+                chipTexto: chip?.texto,
+                chipTono: chip?.tono ?? .neutral,
+                conMosaico: true,
+                combustiblePct: nil
+            ) { EmptyView() }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            [vehiculo.titulo, detalle, chip?.texto].compactMap { $0 }.joined(separator: ", ")
+        )
+        .accessibilityHint("Abre sus acciones: registrar salida o solicitar")
     }
 }
 

@@ -17,8 +17,9 @@ extension CotizacionesRules.Estado {
 /// Cotizaciones v2 (`/erp/cotizaciones`, dirección v2 punto 7) en el teléfono — espejo de `CotizacionesScreen.kt`.
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
-/// De arriba abajo: una tira de DOS cifras (lo que está por cerrar y lo ganado; «MXN» una sola vez), los
-/// filtros, y la lista agrupada SIN borde con los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
+/// Receta de módulo compacto (Ola 2, 19-12-2026): título grande, filtros FIJOS bajo la barra, búsqueda del sistema y, en
+/// el scroll, UNA línea de cifras (lo que está por cerrar y lo ganado; «MXN» una sola vez) y la lista agrupada SIN borde con
+/// los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
 /// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
 /// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
 /// 2 días» en ámbar, solo en las enviadas). Sin avatar ni folio: el folio vive en el detalle.
@@ -89,28 +90,10 @@ struct CotizacionesView: View {
                 }
 
                 if hayDatos {
-                    if !todas.isEmpty {
-                        TiraDeCotizaciones(
-                            cifras: CotizacionesRules.cifras(todas),
-                            enPesos: CotizacionesRules.todasEnPesos(todas)
-                        )
-                        .padding(.horizontal, NxSpacing.screenH)
-
-                        // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
-                        FilaDePastillasDeCotizacion(
-                            conteos: conteos,
-                            seleccion: filtro,
-                            onSelect: { nuevo in
-                                NxHaptics.tick()
-                                filtro = nuevo
-                            }
-                        )
-                    }
-
-                    if todas.count > 6 {
-                        NxSearchField(text: $consulta, placeholder: "Buscar por cliente, folio o quien la hizo")
-                            .padding(.horizontal, NxSpacing.screenH)
-                    }
+                    // Ola 2 (19-12-2026): las dos cifras en UNA línea de texto (lo que no vale cero), no una tarjeta de 72 pt;
+                    // los filtros quedaron fijos bajo la barra y la búsqueda es la del sistema (ver abajo).
+                    NxCifrasEnLinea(cifras: cifrasEnLinea(todas))
+                        .padding(.horizontal, NxSpacing.screenH + NxSpacing.xs)
 
                     if visibles.isEmpty {
                         vacio(sinRegistros: todas.isEmpty)
@@ -138,6 +121,23 @@ struct CotizacionesView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
+        // UNA sola fila de filtros, fija bajo la barra (receta de módulo compacto): el scroll toca la barra y el título
+        // grande se encoge con él.
+        .nxEncabezadoFijo {
+            if hayDatos && !todas.isEmpty {
+                // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
+                FilaDePastillasDeCotizacion(
+                    conteos: conteos,
+                    seleccion: filtro,
+                    onSelect: { nuevo in
+                        NxHaptics.tick()
+                        filtro = nuevo
+                    }
+                )
+            }
+        }
+        // Búsqueda del sistema bajo el título (antes una caja de 44 pt dentro del scroll con más de 6 cotizaciones).
+        .nxBuscar($consulta, prompt: "Buscar por cliente, folio o quien la hizo", aplica: todas.count > 6)
         .refreshable { await cargar(refresco: true) }
         .task {
             // La primera carga, una sola vez: volver del detalle no lo pide todo otra vez.
@@ -185,6 +185,35 @@ struct CotizacionesView: View {
             )
         }
         .avisoSnackbar($aviso)
+    }
+
+    // MARK: Cifras
+
+    /// «$297,134 por cerrar · $120,000 ganadas (MXN)»: solo lo que no vale cero. Pesos enteros (los centavos de una suma no
+    /// le sirven a quien decide); la moneda se dice una vez, al final.
+    private func cifrasEnLinea(_ todas: [CotizacionResumen]) -> [NxCifraEnLinea] {
+        guard !todas.isEmpty else { return [] }
+        let cifras = CotizacionesRules.cifras(todas)
+        let enPesos = CotizacionesRules.todasEnPesos(todas)
+        var lista: [NxCifraEnLinea] = []
+        if cifras.porCerrarCentavos > 0 {
+            lista.append(NxCifraEnLinea(
+                id: "por-cerrar",
+                valor: CotizacionesRules.partesDeImporte(cifras.porCerrarCentavos).entero,
+                etiqueta: "por cerrar"
+            ))
+        }
+        if cifras.ganadoCentavos > 0 {
+            lista.append(NxCifraEnLinea(
+                id: "ganadas",
+                valor: CotizacionesRules.partesDeImporte(cifras.ganadoCentavos).entero,
+                etiqueta: "ganadas"
+            ))
+        }
+        if enPesos, let ultima = lista.last {
+            lista[lista.count - 1] = NxCifraEnLinea(id: ultima.id, valor: ultima.valor, etiqueta: ultima.etiqueta + " (MXN)")
+        }
+        return lista
     }
 
     // MARK: Fila
@@ -455,75 +484,6 @@ private struct FilaDePastillasDeCotizacion: View {
     }
 }
 
-// MARK: - Tira de cifras
-
-/// Lo que está en la mesa y lo que ya se ganó, en UNA tira de 72 pt con dos cifras de 22 en negrita (tabulares).
-/// «MXN» se dice una sola vez, arriba; ni la tira ni las filas repiten la moneda. La cifra va en `fg`: el color se
-/// reserva para lo que pide acción. Cuántas son lo dicen los chips de abajo, no esta tira.
-private struct TiraDeCotizaciones: View {
-    let cifras: CotizacionesRules.Cifras
-    let enPesos: Bool
-
-    @Environment(\.dynamicTypeSize) private var tamano
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if enPesos {
-                Text("Montos en MXN")
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.horizontal, NxSpacing.xs)
-            }
-            NxAgrupada {
-                celdas
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.vertical, NxSpacing.s)
-                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            }
-        }
-    }
-
-    /// Con letra muy grande las dos cifras no caben lado a lado: una debajo de la otra.
-    @ViewBuilder
-    private var celdas: some View {
-        if tamano.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 12) {
-                celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
-                celda(etiqueta: "Ganadas", centavos: cifras.ganadoCentavos)
-            }
-        } else {
-            HStack(alignment: .top, spacing: NxSpacing.m) {
-                celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
-                celda(etiqueta: "Ganadas", centavos: cifras.ganadoCentavos)
-            }
-        }
-    }
-
-    private func celda(etiqueta: String, centavos: Int) -> some View {
-        let partes = CotizacionesRules.partesDeImporte(centavos)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(etiqueta)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
-            HStack(alignment: .lastTextBaseline, spacing: 0) {
-                Text(partes.entero)
-                    .font(NxV2Type.cifra)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                Text(partes.decimales)
-                    .font(NxV2Type.secundarioFuerte)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.muted)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(etiqueta): \(partes.entero)\(partes.decimales) pesos")
-    }
-}
-
 // MARK: - Fila
 
 /// Una cotización en la lista agrupada: el cliente es el título (con el concepto debajo), el monto va a la derecha
@@ -609,9 +569,12 @@ private struct FilaDeCotizacion: View {
 
     /// El protagonista: el monto, tabular y a la derecha, sin «MXN» (se dice una vez arriba).
     private var monto: some View {
-        Text(CotizacionesRules.montoDeFila(cotizacion))
-            .font(Font.system(.title3, weight: .bold))
-            .monospacedDigit()
+        // Los centavos más chicos (`NxDinero`): «$51,063» pesa en la fila, «.20» solo acompaña.
+        NxDinero.texto(
+            CotizacionesRules.montoDeFila(cotizacion),
+            fuente: Font.system(.title3, weight: .bold),
+            centavos: Font.system(.footnote, weight: .semibold)
+        )
             .foregroundStyle(NxColors.fg)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -628,27 +591,14 @@ private struct FilaDeCotizacion: View {
 
 // MARK: - Esqueleto
 
-/// Lo que se ve mientras llega la lista: la tira y cinco filas con la forma real (cliente y concepto a la izquierda,
+/// Lo que se ve mientras llega la lista: la línea de cifras y cinco filas con la forma real (cliente y concepto a la izquierda,
 /// monto y chip a la derecha).
 private struct EsqueletoDeCotizaciones: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            NxAgrupada {
-                HStack(alignment: .top, spacing: NxSpacing.m) {
-                    ForEach(0..<2, id: \.self) { _ in
-                        VStack(alignment: .leading, spacing: 6) {
-                            NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s)
-                                .frame(maxWidth: 80, alignment: .leading)
-                            NxSkeletonBlock(height: 22, cornerRadius: NxRadius.s)
-                                .frame(maxWidth: 130, alignment: .leading)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, NxSpacing.s)
-                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            }
+            NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s)
+                .frame(maxWidth: 220, alignment: .leading)
+                .padding(.horizontal, NxSpacing.xs)
             NxAgrupada {
                 ForEach(0..<5, id: \.self) { indice in
                     if indice > 0 { NxAgrupadaDivisor() }

@@ -123,9 +123,10 @@ struct MiJornadaCard: View {
             boton
 
             // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
+            // Va como texto centrado bajo el botón (sin raya ni segundo botón grande: Ola 2, 19-12-2026).
             if let aviso = MotivosAvisoRules.avisoDelDia(esHoy: esHoy, jornadaAbierta: abierta, hayEntrada: hayEntrada) {
-                NxRowDivider()
                 MotivoAvisoFranja(aviso: aviso)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
 
             if esHoy && !abierta && salidaIso != nil {

@@ -133,16 +133,14 @@ private struct InicioAhoraContenido: View {
                 NxDosColumnas(derechaFija: 240, espacio: 16, abajo: true) {
                     VStack(alignment: .leading, spacing: 12) {
                         informacion
-                        cierreFila
                         notaFila
                     }
-                    botonesEnColumna
+                    botones
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     informacion
                     botones
-                    cierreFila
                     notaFila
                 }
             }
@@ -165,14 +163,6 @@ private struct InicioAhoraContenido: View {
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// En dos columnas los botones se apilan a lo ancho de su columna.
-    private var botonesEnColumna: some View {
-        VStack(spacing: 10) {
-            botonPrincipal(acciones.principal)
-            if acciones.pausar { botonPausar }
         }
     }
 
@@ -314,14 +304,16 @@ private struct InicioAhoraContenido: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
+                // Ola 2 (19-12): el anillo ya no escribe «31 %»: la cifra de la izquierda (37 min) y el plan de abajo
+                // (Plan 2 h) dicen lo mismo con palabras. Aquí queda solo el avance dibujado; si ya se pasó del plan,
+                // una marca ámbar (no solo el color).
                 ZStack {
-                    NxAnilloEnVivo(avance: avance, excedida: item.excedida == true, tamano: 64, grosor: 7)
-                    Text("\(Int((min(max(avance, 0), 9.99) * 100).rounded()))%")
-                        .font(NxV2Type.notaFuerte)
-                        .monospacedDigit()
-                        .foregroundStyle(item.excedida == true ? NxColors.warningText : NxColors.brandText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    NxAnilloEnVivo(avance: avance, excedida: item.excedida == true, tamano: 56, grosor: 6)
+                    if item.excedida == true {
+                        Image(systemName: "exclamationmark")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(NxColors.warningText)
+                    }
                 }
             }
         }
@@ -353,28 +345,13 @@ private struct InicioAhoraContenido: View {
 
     // MARK: Acciones
 
-    @ViewBuilder
+    /// Una sola acción principal (la de la tarjeta: «Foto», «Iniciar», «Terminar»…) a todo el ancho y debajo, en una fila
+    /// ligera, lo secundario: «Pausar» y «Terminar» (Ola 2, 19-12: antes eran dos contornos de 56 y 48 pt que pesaban
+    /// igual que la foto). Los identificadores de las pruebas no cambian.
     private var botones: some View {
-        let principal = botonPrincipal(acciones.principal)
-        if acciones.pausar {
-            if tamanoLetra.isAccessibilitySize {
-                // Con letra grande los botones se apilan: «Pausar» nunca se corta.
-                VStack(spacing: 10) {
-                    principal
-                    botonPausar
-                }
-            } else {
-                GeometryReader { geo in
-                    let util = max(0, geo.size.width - 10)
-                    HStack(spacing: 10) {
-                        principal.frame(width: util * 2 / 3)
-                        botonPausar.frame(width: util / 3)
-                    }
-                }
-                .frame(height: 56)
-            }
-        } else {
-            principal
+        VStack(spacing: 8) {
+            botonPrincipal(acciones.principal)
+            secundarias
         }
     }
 
@@ -382,8 +359,7 @@ private struct InicioAhoraContenido: View {
         InicioTecnicoBoton(
             titulo: boton.titulo,
             systemImage: boton.systemImage,
-            estilo: principalDeLaPantalla ? .lleno : .contorno,
-            altura: 56,
+            estilo: principalDeLaPantalla ? .lleno : .tintado,
             cargando: ocupado,
             identificador: boton.identificador
         ) {
@@ -394,35 +370,65 @@ private struct InicioAhoraContenido: View {
         .accessibilityAction(named: Text("Agregar nota")) { onNota() }
     }
 
-    private var botonPausar: some View {
-        InicioTecnicoBoton(
-            titulo: "Pausar",
-            systemImage: nil,
-            estilo: .contorno,
-            altura: 56,
-            cargando: false,
-            identificador: "inicio-ahora-pausar"
-        ) {
-            NxHaptics.tick()
-            onPausar()
+    /// «Pausar» y «Terminar»: tintados de 44 pt (el compacto del sistema de botones), lado a lado; con letra de
+    /// accesibilidad, uno bajo el otro para que ninguno se corte.
+    @ViewBuilder
+    private var secundarias: some View {
+        let hayPausar = acciones.pausar
+        let cierre = acciones.cierre
+        if hayPausar || cierre != nil {
+            if tamanoLetra.isAccessibilitySize {
+                VStack(spacing: 8) {
+                    botonPausarSiHay(hayPausar)
+                    botonCierreSiHay(cierre)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    botonPausarSiHay(hayPausar)
+                    botonCierreSiHay(cierre)
+                }
+            }
         }
     }
 
     @ViewBuilder
-    private var cierreFila: some View {
-        if let cierre = acciones.cierre {
-            InicioTecnicoBoton(
-                titulo: cierre.titulo,
-                systemImage: cierre.systemImage,
-                estilo: .contorno,
-                altura: 48,
-                cargando: false,
-                identificador: cierre.identificador
-            ) {
-                NxHaptics.tick()
+    private func botonPausarSiHay(_ hay: Bool) -> some View {
+        if hay {
+            botonSecundario("Pausar", systemImage: "pause.fill", identificador: "inicio-ahora-pausar") {
+                onPausar()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func botonCierreSiHay(_ cierre: InicioTecnicoV2Rules.Boton?) -> some View {
+        if let cierre {
+            botonSecundario(cierre.titulo, systemImage: cierre.systemImage, identificador: cierre.identificador) {
                 onPrimary(cierre.accion)
             }
         }
+    }
+
+    private func botonSecundario(
+        _ titulo: String,
+        systemImage: String,
+        identificador: String,
+        accion: @escaping () -> Void
+    ) -> some View {
+        Button {
+            NxHaptics.tick()
+            accion()
+        } label: {
+            HStack(alignment: .center, spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(titulo)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.fg, border: NxColors.border, fullWidth: true))
+        .accessibilityIdentifier(identificador)
     }
 
     @ViewBuilder
@@ -436,15 +442,15 @@ private struct InicioAhoraContenido: View {
     }
 }
 
-/// Botón de la tarjeta: 56 pt (48 el de cierre), radio 12; lleno de `brand` para la acción primaria de la
-/// pantalla, de contorno para lo demás. La letra sigue el Dynamic Type y el botón crece con ella.
+/// El botón principal de la tarjeta: 54 pt (`NxMetrics.primaryButtonHeight`) y el radio único `NxRadius.boton`; lleno de
+/// tinta para la acción primaria de la pantalla y tintado (relleno suave, sin marco) cuando otra manda. La letra sigue el
+/// Dynamic Type y el botón crece con ella. Lo secundario («Pausar», «Terminar») usa `NxPillButtonStyle`, no este.
 private struct InicioTecnicoBoton: View {
-    enum Estilo { case lleno, contorno }
+    enum Estilo { case lleno, tintado }
 
     let titulo: String
     let systemImage: String?
     let estilo: Estilo
-    let altura: CGFloat
     let cargando: Bool
     let identificador: String
     let accion: () -> Void
@@ -452,8 +458,7 @@ private struct InicioTecnicoBoton: View {
     init(
         titulo: String,
         systemImage: String? = nil,
-        estilo: Estilo = .contorno,
-        altura: CGFloat = 56,
+        estilo: Estilo = .tintado,
         cargando: Bool = false,
         identificador: String,
         accion: @escaping () -> Void
@@ -461,7 +466,6 @@ private struct InicioTecnicoBoton: View {
         self.titulo = titulo
         self.systemImage = systemImage
         self.estilo = estilo
-        self.altura = altura
         self.cargando = cargando
         self.identificador = identificador
         self.accion = accion
@@ -484,7 +488,7 @@ private struct InicioTecnicoBoton: View {
                         .accessibilityHidden(true)
                 }
                 Text(titulo)
-                    .font(NxV2Type.cuerpoFuerte)
+                    .font(NxType.labelLarge)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.center)
@@ -492,24 +496,18 @@ private struct InicioTecnicoBoton: View {
             .foregroundStyle(colorLetra)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: altura)
-            .background { fondo }
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
+            .background(fondo, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
         .disabled(cargando)
         .accessibilityIdentifier(identificador)
     }
 
-    @ViewBuilder
-    private var fondo: some View {
-        let forma = RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-        if estilo == .lleno {
-            // Maquetas 16-12: el principal va en tinta (oscuro en claro, claro en oscuro).
-            forma.fill(NxColors.primario)
-        } else {
-            forma.strokeBorder(NxColors.borderStrong, lineWidth: 1)
-        }
+    /// Maquetas 16-12: el principal va en tinta (oscuro en claro, claro en oscuro); el tintado, un gris suave.
+    private var fondo: Color {
+        estilo == .lleno ? NxColors.primario : NxColors.fg.opacity(0.08)
     }
 }
 
@@ -702,19 +700,22 @@ struct InicioAccesosRapidos: View {
             NxHaptics.tick()
             onAbrir(acceso)
         } label: {
-            HStack(alignment: .center, spacing: 10) {
-                InicioAccesoMosaico(acceso: acceso, lado: 36)
+            // Ola 2 (19-12): el verbo en UNA línea («Pedir herramienta» se partía en dos). El mosaico baja a 32 y el
+            // margen a 10; si aun así no cupiera (iPhone chico, letra grande) la letra se encoge hasta 80 % antes de
+            // cortarse; con letra de accesibilidad la cuadrícula ya es una lista.
+            HStack(alignment: .center, spacing: 8) {
+                InicioAccesoMosaico(acceso: acceso, lado: 32)
                 Text(acceso.etiqueta)
                     .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 56, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity, alignment: .leading)
             .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }

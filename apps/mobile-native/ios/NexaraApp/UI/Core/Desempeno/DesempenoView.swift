@@ -10,31 +10,36 @@ struct DesempenoView: View {
     @State private var estado = CoreExtrasEstado<DesempenoRanking>()
     @State private var atencion: [AtencionSolicitudes] = []
     @State private var verComo = false
+    @State private var consulta = ""
+
+    /// A partir de cuántas personas con lugar aparece la búsqueda.
+    private static let umbralBusqueda = 6
 
     private var esActual: Bool { rango == DesempenoRules.periodoDe(periodo, DesempenoRules.hoyMx()) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            cabecera
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    if let aviso = estado.avisoDesactualizado {
-                        MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
-                    }
-                    if estado.mostrandoEsqueleto {
-                        NxSkeletonList(itemCount: 6, itemHeight: 64)
-                    } else if let error = estado.error {
-                        NxErrorBlock(message: error) { Task { await cargar() } }
-                    } else if let datos = estado.datos {
-                        contenido(datos)
-                    }
-                    ForEach(atencion) { AtencionSolicitudesCard(a: $0) }
+        // Ola 2 (19-12-2026): UN solo segmentado (Semana | Mes) fijo bajo la barra, con el navegador de periodo; el grupo
+        // («Campo y soporte» / «Administración y mandos») ya no es un segundo segmentado sino un menú en la línea de abajo.
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let aviso = estado.avisoDesactualizado {
+                    MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                 }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, NxSpacing.s)
+                if estado.mostrandoEsqueleto {
+                    NxSkeletonList(itemCount: 6, itemHeight: 64)
+                } else if let error = estado.error {
+                    NxErrorBlock(message: error) { Task { await cargar() } }
+                } else if let datos = estado.datos {
+                    contenido(datos)
+                }
+                ForEach(atencion) { AtencionSolicitudesCard(a: $0) }
             }
-            .refreshable { await cargar() }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.s)
         }
+        .refreshable { await cargar() }
+        .nxEncabezadoFijo { cabecera }
+        .nxBuscar($consulta, prompt: "Buscar persona", aplica: (estado.datos?.conLugar.count ?? 0) > Self.umbralBusqueda)
         .background(NxColors.surface)
         .navigationDestination(for: DesempenoPersona.self) { p in
             DesempenoPersonaView(persona: p, periodo: periodo, rango: rango)
@@ -77,23 +82,56 @@ struct DesempenoView: View {
                 onAtras: { rango = DesempenoRules.mover(periodo, rango.desde, -1) },
                 onAdelante: { if !esActual { rango = DesempenoRules.mover(periodo, rango.desde, 1) } }
             )
-            if let datos = estado.datos, datos.grupos.count > 1 {
-                NxSegmented(
-                    options: datos.grupos.map(\.titulo),
-                    selectedIndex: datos.grupos.firstIndex { $0.id == datos.grupo } ?? 0
-                ) { i in grupo = datos.grupos[i].id }
-                .accessibilityIdentifier("desempeno-rango")
-            }
         }
         .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, NxSpacing.s)
+        .padding(.top, 4)
+        .padding(.bottom, NxSpacing.xs)
         .background(NxColors.surface)
+    }
+
+    /// «Campo y soporte ▾»: el grupo del ranking. Con un solo grupo es texto; con dos (dirección y RH) abre el menú.
+    @ViewBuilder
+    private func selectorDeGrupo(_ d: DesempenoRanking) -> some View {
+        let titulo = d.tituloGrupo ?? "Todos"
+        if d.grupos.count > 1 {
+            Menu {
+                ForEach(d.grupos, id: \.id) { g in
+                    Button {
+                        grupo = g.id
+                    } label: {
+                        if g.id == d.grupo {
+                            Label(g.titulo, systemImage: "checkmark")
+                        } else {
+                            Text(g.titulo)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(titulo)
+                        .font(NxV2Type.notaFuerte)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(NxColors.brandText)
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Grupo: \(titulo)")
+            .accessibilityIdentifier("desempeno-rango")
+        } else {
+            Text(titulo)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.fg2)
+        }
     }
 
     @ViewBuilder
     private func contenido(_ d: DesempenoRanking) -> some View {
         HStack {
-            Text(d.tituloGrupo.map { "\($0): contra lo planeado" } ?? "Contra lo planeado")
+            selectorDeGrupo(d)
+            Text("· contra lo planeado")
                 .font(NxV2Type.nota)
                 .foregroundStyle(NxColors.fg2)
             Spacer(minLength: 0)
@@ -115,14 +153,26 @@ struct DesempenoView: View {
                 onAction: esActual ? { rango = DesempenoRules.mover(periodo, rango.desde, -1) } : nil
             )
         } else {
-            VStack(spacing: 0) {
-                ForEach(Array(d.conLugar.enumerated()), id: \.element.id) { i, fila in
-                    if i > 0 { NxAgrupadaDivisor() }
-                    NavigationLink(value: fila.persona) { FilaRankingView(fila: fila) }
-                        .buttonStyle(.plain)
+            let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+            let filas = texto.isEmpty ? d.conLugar : d.conLugar.filter { $0.persona.nombre.localizedCaseInsensitiveContains(texto) }
+            if filas.isEmpty {
+                NxEmptyState(
+                    title: "Sin coincidencias",
+                    subtitle: "Nadie del ranking se llama «\(texto)».",
+                    systemImage: "magnifyingglass",
+                    actionLabel: "Limpiar búsqueda",
+                    onAction: { consulta = "" }
+                )
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(filas.enumerated()), id: \.element.id) { i, fila in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        NavigationLink(value: fila.persona) { FilaRankingView(fila: fila) }
+                            .buttonStyle(.plain)
+                    }
                 }
+                .nxCard(padding: 0)
             }
-            .nxCard(padding: 0)
         }
         if !d.sinLugar.isEmpty {
             Text("Sin lugar todavía (menos de \(d.minimoMedidas) actividades medidas)")

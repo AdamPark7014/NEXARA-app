@@ -11,6 +11,24 @@ enum CifrasDeVertientes {
         var detalle: String? = nil
     }
 
+    /// Las partes de una línea de cifras que NO valen cero (Ola 2, 19-12-2026: «0 en obra · 0 por cerrar · 0 en riesgo» no
+    /// informa nada): «0 en obra · 2 por cerrar · 0 en riesgo» → [«2 por cerrar»]. Una parte que no empieza con número se
+    /// conserva. Vacía si todo vale cero: quien llama pone entonces su frase de siempre.
+    static func sinCeros(_ linea: String) -> [String] {
+        linea.components(separatedBy: " · ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { parte in
+                guard let primera = parte.split(separator: " ").first else { return false }
+                return Int(primera) != 0
+            }
+    }
+
+    /// Lo mismo, listo para escribirse: «2 por cerrar · 1 en riesgo»; nil si todo vale cero.
+    static func lineaSinCeros(_ linea: String) -> String? {
+        let partes = sinCeros(linea)
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
     static func proyectos(_ filas: [ProyectoResumenFila]) -> Cifras {
         let activos = filas.filter { $0.status == "ACTIVE" }
         let porCerrar = activos.filter { ($0.resumen?.avance?.porcentaje ?? 0) >= 90 }.count

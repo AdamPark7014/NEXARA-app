@@ -7,12 +7,13 @@ import UIKit
 // grande NATIVO «Módulos» (el mismo de las demás pestañas; tu foto a la derecha, en la barra), así que NO lleva
 // `nxBrandNavBar` en el shell. La búsqueda es la del sistema (`.searchable`), bajo el título.
 //
-// De arriba abajo:
+// De arriba abajo (Ola 2, 19-12-2026):
 //  1. Búsqueda global (módulo, cliente, folio o persona; campo del sistema). Con 2 letras o más consulta personas, clientes y
 //     cotizaciones; el resultado sale agrupado Módulos · Personas · Clientes · Cotizaciones (máx. 5 cada uno).
-//  2. Favoritos (hasta 4) con su dato vivo: «6 por aprobar», «$297,133 por cerrar». Se editan con «Editar».
-//  3. Las familias (Clientes y obra · Equipo · Recursos · Dinero · Plataforma) como mosaicos de color con glifo
-//     blanco; los favoritos no se repiten aquí salvo al editar. Desde la letra AX1 pasan a lista de filas.
+//  2. La REJILLA completa, en un solo lenguaje y arriba del pliegue: las cuatro áreas (Proyectos, Servicios, Comercial,
+//     Operativo) y luego todos los módulos del rol, como mosaicos de color con su nombre debajo (cuatro por fila, todos del
+//     mismo alto). Debajo, una línea con lo que no vale cero de las áreas. Desde la letra AX1 pasa a listas.
+//  3. Favoritos (hasta 4) en UNA fila, con su dato vivo: «5 por aprobar», «$297,134 por cerrar». Se editan con «Editar».
 //  4. «Cuenta»: tu perfil (foto, nombre y puesto), Ayuda y Cerrar sesión.
 //
 // Las reglas viven en `ModulosRules`, el estado de las consultas en `ModulosModelo` y los favoritos en
@@ -156,13 +157,22 @@ struct ModulosView: View {
         .animation(animacion, value: clavesFavoritas)
     }
 
+    /// Ola 2 (19-12-2026): la rejilla de módulos va PRIMERO y completa (las cuatro áreas y todos los módulos del rol, en
+    /// un solo lenguaje: mosaico de color con su nombre debajo), de modo que cabe arriba del pliegue sin bajar. Debajo,
+    /// una línea con lo que no vale cero de las áreas y, al final, los favoritos con su dato vivo en UNA fila.
+    /// Con letra de accesibilidad todo pasa a listas (los mosaicos de cuatro columnas ya no caben).
     @ViewBuilder
     private var bloqueDeModulos: some View {
-        if !vertientes.isEmpty && !editando {
-            seccionVertientes
+        if usaLista {
+            if !vertientes.isEmpty && !editando {
+                seccionVertientes
+            }
+            seccionFavoritos
+            familias
+        } else {
+            rejilla
+            seccionFavoritos
         }
-        seccionFavoritos
-        familias
         if visibles.isEmpty {
             NxEmptyState(
                 title: "Sin módulos",
@@ -192,9 +202,136 @@ struct ModulosView: View {
         }
     }
 
-    // MARK: Vertientes
+    // MARK: Rejilla (áreas + módulos)
 
-    /// Un renglón grande por vertiente, de lado a lado: mosaico de 48, el nombre y qué hay dentro.
+    /// Una celda de la rejilla: un área (los cuadros grandes de antes) o un módulo.
+    private enum CeldaRejilla: Identifiable {
+        case area(ModulosRules.CuadroVertiente)
+        case modulo(ModulosRules.Modulo)
+
+        var id: String {
+            switch self {
+            case .area(let cuadro): return "area-" + cuadro.id
+            case .modulo(let modulo): return "modulo-" + modulo.clave
+            }
+        }
+    }
+
+    /// Las áreas primero y luego los módulos por familia (el color de cada familia los agrupa a la vista). Los favoritos
+    /// SÍ están: la fila de abajo les suma su dato vivo, no los reemplaza.
+    private var celdasDeRejilla: [CeldaRejilla] {
+        let abajo = ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes)
+        let ordenados = ModulosRules.porFamilia(abajo).flatMap { $0.modulos }
+        return vertientes.map { CeldaRejilla.area($0) } + ordenados.map { CeldaRejilla.modulo($0) }
+    }
+
+    private var rejilla: some View {
+        let columnas = ModulosRules.columnasMosaico
+        let filas = ModulosRules.partir(celdasDeRejilla, de: columnas)
+        return VStack(alignment: .leading, spacing: 16) {
+            // Editando favoritos las estrellas están en la rejilla: la instrucción va junto a ellas.
+            if editando {
+                Text(ModulosRules.textoDeEdicion(cantidad: favoritos.count))
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+            VStack(spacing: 10) {
+                ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(fila) { celda in
+                            celdaDeRejilla(celda)
+                        }
+                        ForEach(0..<(columnas - fila.count), id: \.self) { _ in
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                        }
+                    }
+                }
+            }
+            // Solo lo que no vale cero; sin cifras (o todo en cero) no dibuja nada ni deja hueco.
+            NxCifrasEnLinea(cifras: cifrasDeAreas)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    @ViewBuilder
+    private func celdaDeRejilla(_ celda: CeldaRejilla) -> some View {
+        switch celda {
+        case .area(let cuadro):
+            celdaArea(cuadro)
+        case .modulo(let modulo):
+            celdaMosaico(modulo)
+        }
+    }
+
+    /// Un área en la rejilla: el mismo mosaico y la misma letra que un módulo, con su color de la web.
+    private func celdaArea(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
+        let dato = modelo.cifrasVertientes[cuadro.vertiente].flatMap { CifrasDeVertientes.lineaSinCeros($0.linea) }
+        return Button {
+            abrirArea(cuadro)
+        } label: {
+            VStack(spacing: 6) {
+                ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 52)
+                Text(cuadro.vertiente.titulo)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        // Editando favoritos las áreas no se eligen: se atenúan y no abren nada.
+        .disabled(editando)
+        .opacity(editando ? 0.4 : 1)
+        .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(dato ?? cuadro.vertiente.frase)")
+        .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
+    }
+
+    private func abrirArea(_ cuadro: ModulosRules.CuadroVertiente) {
+        NxHaptics.tick()
+        OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
+        if let modulo = cuadro.modulo {
+            destino = destinoDe(modulo)
+        } else {
+            onAbrirActividades()
+        }
+    }
+
+    /// «2 en obra · 3 tickets abiertos · 1 venta abierta»: lo que no vale cero de las áreas, en una línea. Primero la
+    /// cifra principal de cada área y luego las demás, hasta cinco.
+    private var cifrasDeAreas: [NxCifraEnLinea] {
+        let porArea: [[NxCifraEnLinea]] = vertientes.map { cuadro in
+            guard let cifras = modelo.cifrasVertientes[cuadro.vertiente] else { return [] }
+            var lista: [NxCifraEnLinea] = []
+            for (indice, parte) in CifrasDeVertientes.sinCeros(cifras.linea).enumerated() {
+                guard let corte = parte.firstIndex(of: " ") else { continue }
+                lista.append(NxCifraEnLinea(
+                    id: "\(cuadro.id)-\(indice)",
+                    valor: String(parte[..<corte]),
+                    etiqueta: String(parte[parte.index(after: corte)...])
+                ))
+            }
+            return lista
+        }
+        var salida: [NxCifraEnLinea] = []
+        var nivel = 0
+        while salida.count < 5, porArea.contains(where: { nivel < $0.count }) {
+            for lista in porArea where nivel < lista.count && salida.count < 5 {
+                salida.append(lista[nivel])
+            }
+            nivel += 1
+        }
+        return salida
+    }
+
+    // MARK: Vertientes (letra de accesibilidad: una fila grande por área)
+
+    /// Un renglón por área, de lado a lado: mosaico de 48, el nombre y lo que no vale cero.
     private var seccionVertientes: some View {
         VStack(spacing: 8) {
             ForEach(vertientes) { cuadro in
@@ -206,14 +343,10 @@ struct ModulosView: View {
     private func filaDeVertiente(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
         let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
         let cifras = modelo.cifrasVertientes[cuadro.vertiente]
+        // Sin ceros (Ola 2): «0 en obra · 0 por cerrar · 0 en riesgo» no dice nada; si todo vale cero, la frase del área.
+        let dato = cifras.flatMap { CifrasDeVertientes.lineaSinCeros($0.linea) } ?? cuadro.vertiente.frase
         return Button {
-            NxHaptics.tick()
-            OperativoRules.areaPedida = OperativoRules.area(deTarjeta: cuadro.vertiente)
-            if let modulo = cuadro.modulo {
-                destino = destinoDe(modulo)
-            } else {
-                onAbrirActividades()
-            }
+            abrirArea(cuadro)
         } label: {
             HStack(spacing: 16) {
                 ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 48)
@@ -222,21 +355,11 @@ struct ModulosView: View {
                         .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                    // 1.3: las tres cifras del cuadro, como la web; sin dato, la frase de siempre.
-                    Text(cifras?.linea ?? cuadro.vertiente.frase)
+                    Text(dato)
                         .font(NxV2Type.secundario)
-                        .foregroundStyle(cifras == nil ? NxColors.muted : NxColors.fg2)
+                        .foregroundStyle(NxColors.fg2)
                         .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    if let detalle = cifras?.detalle {
-                        Text(detalle)
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.muted)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
@@ -251,7 +374,7 @@ struct ModulosView: View {
         }
         .buttonStyle(NxPressableStyle())
         .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
-        .accessibilityLabel("\(cuadro.vertiente.titulo), \(cifras.map { [$0.linea, $0.detalle].compactMap { $0 }.joined(separator: ", ") } ?? cuadro.vertiente.frase)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(dato)")
         .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
@@ -262,13 +385,7 @@ struct ModulosView: View {
         if !favoritos.isEmpty || editando {
             VStack(alignment: .leading, spacing: 12) {
                 NxSectionHeader(title: "Favoritos") { botonEditar }
-                if editando {
-                    Text(ModulosRules.textoDeEdicion(cantidad: favoritos.count))
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                filasDeFavoritos
+                filaDeFavoritos
             }
         } else if !visibles.isEmpty {
             botonElegirFavoritos
@@ -307,55 +424,72 @@ struct ModulosView: View {
         .accessibilityHint("Elige hasta 4 módulos para tenerlos arriba, con su cifra del día")
     }
 
-    /// Dos mosaicos por fila (uno con letra grande). Los de una misma fila miden lo mismo de alto.
-    private var filasDeFavoritos: some View {
-        let columnas = usaLista ? 1 : 2
-        let filas = ModulosRules.partir(favoritos, de: columnas)
-        return VStack(spacing: 12) {
-            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(fila) { modulo in
-                        tileFavorito(modulo)
-                    }
-                    ForEach(0..<(columnas - fila.count), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+    /// Los favoritos en UNA fila (Ola 2): con uno o dos, repartidos a lo ancho y del mismo alto; con tres o cuatro, la fila
+    /// se desliza hacia un lado (la tarjeta de 168 deja ver la siguiente). Con letra de accesibilidad, una columna.
+    @ViewBuilder
+    private var filaDeFavoritos: some View {
+        if usaLista {
+            VStack(spacing: 10) {
+                ForEach(favoritos) { modulo in
+                    tarjetaFavorito(modulo)
+                }
+            }
+        } else if favoritos.count <= 2 {
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(favoritos) { modulo in
+                    tarjetaFavorito(modulo)
+                }
+                if favoritos.count == 1 {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(favoritos) { modulo in
+                        tarjetaFavorito(modulo)
+                            .frame(width: 168)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
+            // La fila llega al borde de la pantalla al deslizarse (no se corta en el margen de 16).
+            .scrollClipDisabled()
         }
     }
 
-    /// Favorito: mosaico de 40, el nombre y su cifra del día (22 en negrita) o, sin dato vivo, lo que hace el módulo.
+    /// Favorito: mosaico de 40 a la izquierda; a la derecha el nombre y su dato del día (17 seminegrita, centavos chicos) o,
+    /// sin dato vivo, lo que hace el módulo. Todas del mismo alto.
     @ViewBuilder
-    private func tileFavorito(_ modulo: ModulosRules.Modulo) -> some View {
+    private func tarjetaFavorito(_ modulo: ModulosRules.Modulo) -> some View {
         let cifra = modelo.cifras[modulo.clave]
         let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
         Button {
             tocar(modulo)
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 8) {
-                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
-                    Spacer(minLength: 0)
-                    if editando {
-                        estrella(activa: true, lado: 28)
-                    }
+            HStack(alignment: .center, spacing: 10) {
+                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(modulo.etiqueta)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    datoDeFavorito(modulo)
                 }
-                Text(modulo.etiqueta)
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                datoDeFavorito(modulo)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if editando {
+                    estrella(activa: true, lado: 28)
+                }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)
             .background(NxColors.card, in: forma)
             .contentShape(forma)
         }
         .buttonStyle(NxPressableStyle())
-        .accessibilityIdentifier("modulos-\(modulo.clave)")
+        .accessibilityIdentifier("modulos-favorito-\(modulo.clave)")
         .accessibilityLabel(ModulosRules.descripcion(modulo, cifra: editando ? nil : cifra, favorito: true))
         .accessibilityHint(editando ? "Quita de favoritos" : "Abre el módulo")
         .accessibilityAction(named: Text("Quitar de favoritos")) { alternar(modulo) }
@@ -365,23 +499,21 @@ struct ModulosView: View {
     private func datoDeFavorito(_ modulo: ModulosRules.Modulo) -> some View {
         if let cifra = modelo.cifras[modulo.clave] {
             VStack(alignment: .leading, spacing: 0) {
-                Text(cifra.valor)
-                    .font(NxV2Type.cifra)
-                    .monospacedDigit()
+                NxDinero.total(cifra.valor)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.7)
                 Text(cifra.pie)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
             }
         } else if modelo.cargandoCifras && ModulosRules.tieneCifraViva(modulo) {
-            VStack(alignment: .leading, spacing: 6) {
-                NxSkeletonBlock(height: 22, cornerRadius: NxRadius.s)
+            VStack(alignment: .leading, spacing: 4) {
+                NxSkeletonBlock(height: 18, cornerRadius: NxRadius.s)
                     .frame(width: 64)
-                NxSkeletonBlock(height: 13, cornerRadius: NxRadius.s)
-                    .frame(width: 88)
+                NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s)
+                    .frame(width: 80)
             }
         } else {
             Text(ModulosRules.resumen(modulo, rol: rol))
@@ -392,67 +524,22 @@ struct ModulosView: View {
         }
     }
 
-    // MARK: Familias
+    // MARK: Familias (letra de accesibilidad)
 
+    /// Letra grande: una lista por familia (los mosaicos de cuatro columnas ya no caben). Con letra normal la rejilla de
+    /// arriba (`rejilla`) ya trae todos los módulos.
     @ViewBuilder
     private var familias: some View {
-        // Lo que ya abre un cuadro grande no se repite en la cuadrícula.
+        // Lo que ya abre un cuadro grande no se repite en la lista.
         let abajo = ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes)
         let restantes = ModulosRules.restantes(visibles: abajo, favoritos: favoritos, editando: editando)
         let grupos = ModulosRules.porFamilia(restantes)
-        if usaLista {
-            // Letra grande: una lista por familia (los mosaicos de 4 columnas ya no caben).
-            ForEach(grupos) { grupo in
-                listaDeFamilia(grupo)
-            }
-        } else {
-            // Cada familia en su tarjeta; dos familias chicas seguidas comparten fila (ver `ModulosRules.bloques`).
-            ForEach(Array(ModulosRules.bloques(grupos).enumerated()), id: \.offset) { _, bloque in
-                if bloque.count == 2 {
-                    HStack(alignment: .top, spacing: 10) {
-                        cuadriculaDeFamilia(bloque[0], columnas: 2)
-                        cuadriculaDeFamilia(bloque[1], columnas: 2)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else if let grupo = bloque.first {
-                    cuadriculaDeFamilia(grupo, columnas: ModulosRules.columnasMosaico)
-                }
-            }
+        ForEach(grupos) { grupo in
+            listaDeFamilia(grupo)
         }
     }
 
-    private func cuadriculaDeFamilia(_ grupo: ModulosRules.Grupo, columnas: Int) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(grupo.familia.titulo)
-                .font(NxV2Type.notaFuerte)
-                .foregroundStyle(NxColors.fg2)
-                .textCase(.uppercase)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-            filasDeMosaicos(grupo.modulos, columnas: columnas)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-    }
-
-    private func filasDeMosaicos(_ modulos: [ModulosRules.Modulo], columnas: Int) -> some View {
-        let filas = ModulosRules.partir(modulos, de: columnas)
-        return VStack(spacing: 8) {
-            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(fila) { modulo in
-                        celdaMosaico(modulo)
-                    }
-                    ForEach(0..<(columnas - fila.count), id: \.self) { _ in
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
-                    }
-                }
-            }
-        }
-    }
-
-    /// Un módulo de la cuadrícula: mosaico de 56 con glifo blanco y la etiqueta de 13 en una línea.
+    /// Un módulo de la rejilla: mosaico de 52 con glifo blanco y la etiqueta de 13 en una línea (todos del mismo alto).
     @ViewBuilder
     private func celdaMosaico(_ modulo: ModulosRules.Modulo) -> some View {
         let esFavorito = clavesFavoritas.contains(modulo.clave)
@@ -461,7 +548,7 @@ struct ModulosView: View {
         } label: {
             VStack(spacing: 6) {
                 ZStack(alignment: .topTrailing) {
-                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 56)
+                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 52)
                     if editando {
                         estrella(activa: esFavorito, lado: 24)
                             .offset(x: 8, y: -8)

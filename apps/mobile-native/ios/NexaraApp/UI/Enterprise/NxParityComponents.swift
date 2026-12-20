@@ -700,9 +700,8 @@ struct NxMetricStrip: View {
                 .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
-            Text(metric.valor)
-                .font(NxType.cifra)
-                .monospacedDigit()
+            // Si la cifra es dinero («$1,234.50»), los centavos van más chicos (`NxDinero`).
+            NxDinero.cifra(metric.valor)
                 .foregroundStyle(metric.color ?? NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

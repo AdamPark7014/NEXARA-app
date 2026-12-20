@@ -30,9 +30,10 @@ enum CelebracionesTexto {
 /// Quien celebra se ve primero; «Cerrar» lo oculta hasta el día siguiente.
 ///
 /// Una tira de una línea (dos como máximo) en tinte suave de marca, con un ícono de línea:
-/// sin degradado, sin emojis y con la X en 44 pt de toque. No lleva margen lateral ni de arriba: va
-/// como primer elemento DENTRO del desplazamiento de Mis actividades y Mi equipo (la cabecera fija
-/// es solo barra y pestañas) y trae su propio hueco de abajo cuando se ve.
+/// sin degradado, sin emojis y con la X en 44 pt de toque. Ola 2 (19-12-2026): ya NO va arriba dentro del
+/// desplazamiento (al cargar empujaba toda la lista hacia abajo); `ActividadesHomeView` la pone como
+/// `safeAreaInset(edge: .bottom)`, sobre la barra de pestañas, y trae sus propios márgenes cuando se ve.
+/// Sin celebración (o ya cerrada) mide 0.
 struct CelebracionesBanner: View {
     @ObservedObject private var session = SessionStore.shared
     @State private var hoy: CelebracionesHoy?
@@ -46,8 +47,9 @@ struct CelebracionesBanner: View {
         VStack(spacing: 0) {
             if let hoy, !cerrado, !lista.isEmpty {
                 card(fecha: hoy.fecha)
-                    .padding(.bottom, NxSpacing.listGap)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity)
@@ -91,6 +93,8 @@ struct CelebracionesBanner: View {
         .padding(.trailing, 0)
         .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
         .background(NxColors.brandSoft, in: forma)
+        // Opaco por debajo: la lista pasa por detrás del aviso al desplazarse y el tinte suave solo no la tapa.
+        .background(NxColors.surface, in: forma)
         .overlay(forma.strokeBorder(NxColors.brandSoft2, lineWidth: 1))
         .accessibilityElement(children: .contain)
     }

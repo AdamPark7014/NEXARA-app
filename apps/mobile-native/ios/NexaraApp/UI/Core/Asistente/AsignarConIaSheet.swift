@@ -18,11 +18,15 @@ import UIKit
 /// quedó creada, para que la lista de atrás se recargue.
 struct AsignarConIaBoton: View {
     let onCreada: () -> Void
+    /// En la barra superior (Actividades) va sin cápsula: un botón de texto con su icono, como los de una barra de iOS.
+    /// En el cuerpo de la pantalla (Inicio de dirección, escritorio) sigue siendo la cápsula suave de siempre.
+    var enBarra: Bool = false
 
     @ObservedObject private var acceso = AsistenteIaAcceso.shared
     @State private var abierta = false
 
-    init(onCreada: @escaping () -> Void = {}) {
+    init(enBarra: Bool = false, onCreada: @escaping () -> Void = {}) {
+        self.enBarra = enBarra
         self.onCreada = onCreada
     }
 
@@ -59,9 +63,9 @@ struct AsignarConIaBoton: View {
                     .font(NxType.labelLarge)
             }
             .foregroundStyle(NxColors.brandText)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, enBarra ? 4 : 12)
             .frame(height: 36)
-            .background(NxColors.brandSoft, in: Capsule())
+            .background(enBarra ? Color.clear : NxColors.brandSoft, in: Capsule())
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
         }

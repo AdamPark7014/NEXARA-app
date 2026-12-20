@@ -14,17 +14,20 @@ struct PagosEmpleadosConSemana: View {
             isSuperAdmin: session.currentUser?.isSuperAdmin ?? false,
             demo: DemoMode.isActive
         )
-        VStack(spacing: 0) {
-            if vePagos {
-                NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.top, NxSpacing.listGap)
-                    .padding(.bottom, NxSpacing.xs)
-            }
+        Group {
             if vista == 0 || !vePagos {
                 PagoSemanalView()
             } else {
                 PagosEmpleadosView()
+            }
+        }
+        // Ola 2 (19-12-2026): el segmentado queda FIJO bajo la barra (receta de módulo compacto) y el título es grande.
+        .nxEncabezadoFijo {
+            if vePagos {
+                NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, 4)
+                    .padding(.bottom, NxSpacing.xs)
             }
         }
         .nxScreenBackground()
@@ -49,6 +52,10 @@ struct PagoSemanalView: View {
     @State private var datos: PagoSemana?
     @State private var error: String?
     @State private var abierta: PagoFila?
+    @State private var consulta = ""
+
+    /// A partir de cuántas personas aparece la búsqueda.
+    private static let umbralBusqueda = 6
 
     private var hoy: String { AttendanceClock.dayString(NxClock.now) }
     private var haySiguiente: Bool { HorariosReglas.sumar(lunes, 7) <= hoy }
@@ -68,6 +75,8 @@ struct PagoSemanalView: View {
             .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
+        // Búsqueda del sistema bajo el título (con una plantilla chica no hace falta).
+        .nxBuscar($consulta, prompt: "Buscar persona", aplica: (datos?.filas?.count ?? 0) > Self.umbralBusqueda)
         .refreshable { await cargar() }
         .task(id: lunes) { await cargar() }
         .sheet(item: $abierta) { fila in
@@ -92,14 +101,16 @@ struct PagoSemanalView: View {
 
     @ViewBuilder
     private func contenido(_ d: PagoSemana) -> some View {
-        let filas = d.filas ?? []
+        let todas = d.filas ?? []
+        let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filas = texto.isEmpty ? todas : todas.filter { ($0.nombre ?? "").localizedCaseInsensitiveContains(texto) }
         if d.montosOcultos == true {
             NxEmptyState(
                 title: "Montos ocultos",
                 subtitle: "Los montos los ven dirección y contabilidad.",
                 systemImage: "lock"
             )
-        } else if filas.isEmpty {
+        } else if todas.isEmpty {
             NxEmptyState(
                 title: "Nadie en esta semana",
                 subtitle: "Aparecen las personas con nómina en la semana elegida.",
@@ -107,43 +118,50 @@ struct PagoSemanalView: View {
             )
         } else {
             resumen(d)
-            grupo(titulo: "Faltan por pagar", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) > 0 })
-            grupo(titulo: "Ya pagados", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) <= 0 })
-        }
-    }
-
-    /// Cuánto falta por pagar y cuánto va, con su barra de avance de un solo color y su «42 %». Un resumen
-    /// de dinero dice la moneda: «$11,831.50 MXN».
-    private func resumen(_ d: PagoSemana) -> some View {
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Text("Por pagar")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(HorariosReglas.pesos(d.totales?.saldo))
-                    .font(.system(size: 28, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text("MXN")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+            if filas.isEmpty {
+                NxEmptyState(
+                    title: "Sin coincidencias",
+                    subtitle: "Nadie se llama «\(texto)» en esta semana.",
+                    systemImage: "magnifyingglass",
+                    actionLabel: "Limpiar búsqueda",
+                    onAction: { consulta = "" }
+                )
+            } else {
+                grupo(titulo: "Faltan por pagar", repite: "Por pagar", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) > 0 })
+                grupo(titulo: "Ya pagados", repite: "Pagado", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) <= 0 })
             }
-            NxProgressBar(
-                valor: PagosRules.avanceDePago(pagado: d.totales?.pagado, total: d.totales?.final),
-                tint: NxColors.brand
-            )
-            Text("Pagado \(HorariosReglas.pesos(d.totales?.pagado)) de \(HorariosReglas.pesos(d.totales?.final)) MXN")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
         }
-        .accessibilityElement(children: .combine)
-        .nxCard(padding: NxSpacing.screenH)
     }
 
+    /// Ola 2: ya no es una tarjeta de 150 pt con un número de 28. Es UNA línea de texto («$11,831 por pagar · $8,574 pagados
+    /// de $20,406 MXN») y la barra de avance debajo; los centavos de una suma no le sirven a quien decide.
+    private func resumen(_ d: PagoSemana) -> some View {
+        let porPagar = NxDinero.partir(HorariosReglas.pesos(d.totales?.saldo)).entero
+        let pagado = NxDinero.partir(HorariosReglas.pesos(d.totales?.pagado)).entero
+        let total = NxDinero.partir(HorariosReglas.pesos(d.totales?.final)).entero
+        var cifras: [NxCifraEnLinea] = []
+        if HorariosReglas.centavos(d.totales?.saldo) > 0 {
+            cifras.append(NxCifraEnLinea(id: "por-pagar", valor: porPagar, etiqueta: "por pagar", pideAccion: true))
+        }
+        if HorariosReglas.centavos(d.totales?.pagado) > 0 {
+            cifras.append(NxCifraEnLinea(id: "pagado", valor: pagado, etiqueta: "pagados de \(total) MXN"))
+        }
+        let avance = PagosRules.avanceDePago(pagado: d.totales?.pagado, total: d.totales?.final)
+        return VStack(alignment: .leading, spacing: 8) {
+            NxCifrasEnLinea(cifras: cifras)
+            // Sin total no hay avance que dibujar (no es «0 %»).
+            if avance != nil {
+                NxProgressBar(valor: avance, tint: NxColors.brand)
+            }
+        }
+        .padding(.horizontal, NxSpacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// `repite` es la palabra del chip que el título del grupo ya dice («Por pagar» en «Faltan por pagar»): no se repite fila
+    /// por fila; solo sale el chip que agrega algo («Pago parcial»).
     @ViewBuilder
-    private func grupo(titulo: String, filas: [PagoFila]) -> some View {
+    private func grupo(titulo: String, repite: String, filas: [PagoFila]) -> some View {
         if !filas.isEmpty {
             // La cuenta va dentro del título («Faltan por pagar · 3»), sin número suelto.
             NxSectionHeader(title: "\(titulo) · \(NxFormat.integer(filas.count))")
@@ -152,7 +170,7 @@ struct PagoSemanalView: View {
             VStack(spacing: 0) {
                 ForEach(Array(filas.enumerated()), id: \.element.id) { indice, fila in
                     if indice > 0 { NxInsetDivider() }
-                    filaDe(fila)
+                    filaDe(fila, repite: repite)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
@@ -160,7 +178,7 @@ struct PagoSemanalView: View {
         }
     }
 
-    private func filaDe(_ fila: PagoFila) -> some View {
+    private func filaDe(_ fila: PagoFila, repite: String) -> some View {
         let debe = HorariosReglas.centavos(fila.saldo?.saldo) > 0
         let estado = PagosRules.estadoSemana(fila.estado)
         let importe = HorariosReglas.pesos(debe ? fila.saldo?.saldo : fila.saldo?.final)
@@ -171,12 +189,13 @@ struct PagoSemanalView: View {
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                    NxStatusChip(text: estado.texto, tone: estado.tono)
+                    if estado.texto != repite {
+                        NxStatusChip(text: estado.texto, tone: estado.tono)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(importe)
-                    .font(.system(size: 15, weight: .bold))
-                    .monospacedDigit()
+                // Los centavos más chicos (`NxDinero`).
+                NxDinero.fila(importe)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 Image(systemName: "chevron.right")

@@ -32,6 +32,10 @@ struct InicioView: View {
     var onOpenExtra: ((CoreExtraModule) -> Void)? = nil
     /// Dirección: abre el chat directo con una persona del equipo (nil = no se pinta «Chat»).
     var onOpenChat: ((Int) -> Void)? = nil
+    /// La cápsula «Demostración · datos ficticios» va DENTRO de esta pantalla (inset inferior del `ScrollView`): un inset
+    /// puesto fuera de un `NavigationStack` no llega a su contenido en el iPhone y la cápsula tapaba «Lo que sigue /
+    /// Ver todas» (Ola 2, 19-12). El shell la pone él mismo solo en el Inicio de escritorio.
+    var conAvisoDemo: Bool = false
 
     @ObservedObject private var session = SessionStore.shared
     @ObservedObject private var badge = NotificationsBadgeStore.shared
@@ -143,6 +147,13 @@ struct InicioView: View {
                 .frame(height: 300)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+            }
+        }
+        // Aviso de demostración: ocupa su propio lugar sobre la barra inferior y la lista se detiene encima.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if conAvisoDemo && DemoMode.isActive && !DemoMode.sinBanner {
+                DemoBanner()
+                    .padding(.bottom, NxSpacing.xs)
             }
         }
         .background(NxFondoReticula().ignoresSafeArea())
@@ -690,29 +701,22 @@ private struct InicioJornadaCard: View {
         botonTexto("Cerrar mi jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
     }
 
-    /// Acción de texto de 44 pt de toque (SISTEMA-APPS): la jornada no lleva botones de contorno.
+    /// Acción compacta de la jornada («Comida», «Cerrar mi jornada», «Ver jornada»): el nivel 2 compacto del sistema de
+    /// botones (`NxPillButtonStyle` tintado: 44 pt, radio único `NxRadius.boton`, relleno suave de marca, sin marco). Antes
+    /// era una cápsula a la medida de 34 pt que no se parecía a ningún otro botón (Ola 2, 19-12).
     private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
             HStack(alignment: .center, spacing: 6) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.system(size: 14, weight: .semibold))
                         .accessibilityHidden(true)
                 }
                 Text(cargando ? "Registrando…" : titulo)
-                    .font(NxV2Type.secundarioFuerte)
                     .lineLimit(1)
             }
-            .foregroundStyle(NxColors.brandText)
-            // Revisión a ojo 06-12: como texto suelto no se leía como botón. Ahora es el botón «tintado» de iOS:
-            // cápsula de 34 pt en el tono suave de marca, con 44 pt de toque.
-            .padding(.horizontal, 14)
-            .frame(minHeight: 34)
-            .background(NxColors.brandSoft, in: Capsule())
-            .frame(minHeight: NxMetrics.minTap)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(NxPressableStyle())
+        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.border))
         .disabled(cargando)
         .accessibilityLabel(cargando ? "Registrando" : titulo)
     }

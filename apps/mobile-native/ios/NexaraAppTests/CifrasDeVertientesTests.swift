@@ -63,4 +63,29 @@ final class CifrasDeVertientesTests: XCTestCase {
         let r = OperativoResumen(comercialAbiertas: 4, tareasAbiertas: nil, clientesFinales: 12, prospectos: nil)
         XCTAssertEqual(CifrasDeVertientes.comercial(r).linea, "12 clientes finales · 4 ventas abiertas · 0 prospectos")
     }
+
+    // MARK: Sin ceros (Ola 2, 19-12-2026)
+
+    func testSinCerosQuitaLasPartesQueValenCero() {
+        XCTAssertEqual(
+            CifrasDeVertientes.sinCeros("0 en obra · 2 por cerrar · 0 en riesgo"),
+            ["2 por cerrar"]
+        )
+        XCTAssertEqual(
+            CifrasDeVertientes.sinCeros("12 clientes finales · 0 ventas abiertas · 3 prospectos"),
+            ["12 clientes finales", "3 prospectos"]
+        )
+    }
+
+    func testSinCerosTodoEnCeroDejaLaLineaVaciaYQuienLlamaPoneSuFrase() {
+        XCTAssertTrue(CifrasDeVertientes.sinCeros("0 en obra · 0 por cerrar · 0 en riesgo").isEmpty)
+        XCTAssertNil(CifrasDeVertientes.lineaSinCeros("0 tareas · 0 traslados · 0 van tarde"))
+    }
+
+    func testSinCerosNoTocaUnDiezNiUnaPartesSinNumero() {
+        // «10» no es cero; «05» tampoco se confunde; una parte sin número se conserva.
+        XCTAssertEqual(CifrasDeVertientes.sinCeros("10 en obra · 0 por cerrar"), ["10 en obra"])
+        XCTAssertEqual(CifrasDeVertientes.sinCeros("Sin dato · 0 en riesgo"), ["Sin dato"])
+        XCTAssertEqual(CifrasDeVertientes.lineaSinCeros("1 tarea · 0 traslados · 2 van tarde"), "1 tarea · 2 van tarde")
+    }
 }
