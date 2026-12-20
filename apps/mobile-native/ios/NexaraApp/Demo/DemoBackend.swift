@@ -424,6 +424,10 @@ extension DemoStore {
     }
 
     private func createActivity(_ json: DemoJSON, selfAssign: Bool, now: Date) -> DemoReply {
+        // Sistema (API 96ec38a97): «Otro» sin texto es 400, como la API; el resto se guarda tal cual.
+        let sistemaTexto = ((json["sistema"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let sistema: String? = sistemaTexto.isEmpty ? nil : sistemaTexto
+        if let sistema, let aviso = SistemasActividadRules.validar(sistema) { return failure(400, aviso) }
         nextActivityId += 1
         let id = nextActivityId
         let owner = selfAssign ? DemoMode.meId : (json["responsableId"] as? Int ?? DemoMode.meId)
@@ -457,6 +461,7 @@ extension DemoStore {
             descripcion: ""
         )
         extraActivities.append(activity)
+        if let sistema { sistemaCreado[id] = sistema }
         let complejidad = DemoComplejidad(
             elegida: (fijo?["complejidad"] as? String) ?? (json["complejidad"] as? String),
             sugerida: fijo == nil ? json["complejidadSugerida"] as? String : nil

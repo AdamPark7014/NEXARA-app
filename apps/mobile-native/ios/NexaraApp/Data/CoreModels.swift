@@ -627,6 +627,8 @@ struct MyActivityItem: Decodable, Identifiable, Hashable {
     let prioridad: String?
     let coreKind: String?
     let ticketTypeCustom: String?
+    /// Sistema de la actividad (API 96ec38a97); nil en actividades viejas o de tipos que no lo piden.
+    let sistema: String?
     let assignmentCharge: String?
     let fechaInicio: String?
     let fechaMaxima: String?
@@ -914,6 +916,8 @@ struct TeamBoardHistoryItem: Decodable, Identifiable, Hashable {
     let estatus: String?
     let coreKind: String?
     let ticketTypeCustom: String?
+    /// Sistema de la actividad (API 96ec38a97); nil en actividades viejas o de tipos que no lo piden.
+    let sistema: String?
     let assignmentCharge: String?
     let fechaAsignacion: String?
     let fechaFinalizacion: String?

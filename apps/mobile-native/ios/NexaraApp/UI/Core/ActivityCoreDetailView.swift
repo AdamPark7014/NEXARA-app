@@ -792,6 +792,8 @@ struct ActivityCoreDetailView: View {
             if let tipo = ActivityDetailRules.tipoLegible(custom: text("ticketTypeCustom"), ticketType: ticketType) {
                 ActivityDetailRow(label: "Tipo", value: tipo)
             }
+            // Sistema (API 96ec38a97): «Otro: Cercas eléctricas» se lee «Cercas eléctricas»; sin valor, la fila no sale.
+            ActivityDetailRow(label: "Sistema", value: SistemasActividadRules.visible(text("sistema")))
             if !core {
                 ActivityDetailRow(label: "Asignación", value: ActivityDetailFormat.dateTime(text("fechaAsignacion")))
                 ActivityDetailRow(label: "Inicio", value: ActivityDetailFormat.dateTime(text("fechaInicio")))
