@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { tipoParaGuardar, tipoTrasMover } from './tipos-actividad.js';
+import { leerSistema } from './sistemas-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -381,6 +382,12 @@ export class ActivitiesService {
     }
     const { trasladoDe: marcaTraslado, ...sinMarca } = dtoRecibido as CreateActivityDto & { clienteFinalId?: number | null };
     dtoRecibido = sinMarca;
+    // «Sistema» (20-12): uno del catálogo u «Otro: texto» de 3 a 60 caracteres; se guarda ya normalizado.
+    if (sinMarca.sistema !== undefined) {
+      const sistema = leerSistema(sinMarca.sistema);
+      if (!sistema.ok) throw new BadRequestException(sistema.error);
+      dtoRecibido = { ...sinMarca, sistema: sistema.valor ?? undefined };
+    }
     // Auditoría 19-12: lo del área Operativo es interno; un traslado de Operativo no se liga solo a un proyecto o cliente.
     const trasladoDe =
       marcaTraslado ??
@@ -1740,6 +1747,13 @@ export class ActivitiesService {
           updateActivityDto = { ...updateActivityDto, estatus: ACTIVITY_STATUS.POR_VALIDAR } as UpdateActivityDto;
         }
       }
+    }
+
+    // «Sistema» (20-12): normalizado como al crear; vacío o null lo quita.
+    if (updateActivityDto.sistema !== undefined) {
+      const sistema = leerSistema(updateActivityDto.sistema);
+      if (!sistema.ok) throw new BadRequestException(sistema.error);
+      updateActivityDto = { ...updateActivityDto, sistema: sistema.valor } as UpdateActivityDto;
     }
 
     // Prioridad siempre en ALTA | MEDIA | BAJA, venga como venga del cliente.

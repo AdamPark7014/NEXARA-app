@@ -1,21 +1,26 @@
 import { ForbiddenException } from '@nestjs/common';
 import { JORNADA_OFICINA } from '../activities/tiempo-entrega.js';
 import { FormatosActividadService, type AplicarFormato } from './formatos-actividad.service.js';
-import { formatosIniciales } from './receta-formato.js';
+import { OLD_SEEDS, formatosIniciales } from './receta-formato.js';
 
 const DAVID = { id: 2, roleKey: 'coord_operaciones', email: 'd@x', departmentId: 1, nombre: 'David', permissions: [] } as any;
 const TECNICO = { id: 9, roleKey: 'ing_campo', email: 't@x', departmentId: 1, permissions: [] } as any;
 
 const receta = formatosIniciales()[0].receta;
-const formato = { id: 7, companyId: 1, nombre: 'Instalación CCTV', version: 3, receta, archivadoAt: null };
+const formato = { id: 7, companyId: 1, nombre: 'Instalación de cámaras completa', descripcion: 'Del levantamiento a la entrega', version: 3, usos: 2, receta, archivadoAt: null };
 
-function armar(opts: { previa?: { actividades: number[] } | null; falla?: string; hayFormatos?: number; clienteOk?: boolean } = {}) {
+function armar(opts: { previa?: { actividades: number[] } | null; falla?: string; filas?: any[]; clienteOk?: boolean } = {}) {
   let n = 100;
+  // El catálogo de la empresa en la base: `create` agrega y `findMany` respeta `archivadoAt: null`.
+  const filas: any[] = opts.filas ?? [formato];
   const prisma: any = {
     formatoActividad: {
-      count: jest.fn(async () => opts.hayFormatos ?? 1),
-      create: jest.fn(async ({ data }: any) => ({ id: 1, ...data })),
-      findMany: jest.fn(async () => [formato]),
+      create: jest.fn(async ({ data }: any) => {
+        const nueva = { id: 500 + filas.length, usos: 0, version: 1, archivadoAt: null, ...data };
+        filas.push(nueva);
+        return nueva;
+      }),
+      findMany: jest.fn(async ({ where }: any = {}) => filas.filter((f) => !('archivadoAt' in (where ?? {})) || f.archivadoAt == null)),
       findFirst: jest.fn(async () => formato),
       update: jest.fn(async ({ data }: any) => ({ ...formato, ...data })),
     },
@@ -90,15 +95,71 @@ describe('quién puede', () => {
 });
 
 describe('catálogo', () => {
-  it('la primera vez deja tres para empezar', async () => {
-    const { service, prisma } = armar({ hayFormatos: 0 });
-    await service.listar(DAVID, 1);
-    expect(prisma.formatoActividad.create).toHaveBeenCalledTimes(3);
+  const NOMBRES_NUEVOS = formatosIniciales().map((f) => f.nombre);
+  const viejas = () =>
+    OLD_SEEDS.map((s, i) => ({
+      id: 20 + i,
+      companyId: 1,
+      nombre: s.nombre,
+      descripcion: s.descripcion,
+      // Tal como las sembraba la versión anterior: receta cruda.
+      receta: JSON.parse(JSON.stringify(s.receta)),
+      usos: 0,
+      version: 1,
+      archivadoAt: null,
+    }));
+
+  it('la primera vez deja los cinco atajos nuevos', async () => {
+    const { service, prisma } = armar({ filas: [] });
+    const lista = await service.listar(DAVID, 1);
+    expect(prisma.formatoActividad.create).toHaveBeenCalledTimes(5);
+    expect(lista.map((f: any) => f.nombre).sort()).toEqual([...NOMBRES_NUEVOS].sort());
+    expect(lista.every((f: any) => f.receta.renglones.length > 0)).toBe(true);
   });
-  it('si ya hay, aunque sea archivado, no siembra', async () => {
-    const { service, prisma } = armar({ hayFormatos: 1 });
-    await service.listar(DAVID, 1);
+  it('si ya tiene uno suyo, no siembra', async () => {
+    const { service, prisma } = armar({ filas: [formato] });
+    const lista = await service.listar(DAVID, 1);
     expect(prisma.formatoActividad.create).not.toHaveBeenCalled();
+    expect(lista).toHaveLength(1);
+  });
+  it('las tres semillas de antes, intactas, se esconden y se siembran los cinco nuevos sin borrar nada', async () => {
+    const { service, prisma } = armar({ filas: viejas() });
+    const lista = await service.listar(DAVID, 1);
+    expect(lista.map((f: any) => f.nombre).sort()).toEqual([...NOMBRES_NUEVOS].sort());
+    expect(prisma.formatoActividad.create).toHaveBeenCalledTimes(5);
+    // Nada se borra ni se edita: las viejas siguen en la base.
+    expect(prisma.formatoActividad.update).not.toHaveBeenCalled();
+    expect(prisma.formatoActividad.delete).toBeUndefined();
+  });
+  it('listar dos veces no duplica los nuevos', async () => {
+    const { service, prisma } = armar({ filas: viejas() });
+    await service.listar(DAVID, 1);
+    const otra = await service.listar(DAVID, 1);
+    expect(prisma.formatoActividad.create).toHaveBeenCalledTimes(5);
+    expect(otra).toHaveLength(5);
+  });
+  it('una semilla vieja que se usó o se editó sigue a la vista y no se siembra nada', async () => {
+    const usada = { ...viejas()[0], usos: 4 };
+    const editada = viejas()[1];
+    editada.receta.renglones[0].minutosBase += 15;
+    const { service, prisma } = armar({ filas: [usada, editada, viejas()[2]] });
+    const lista = await service.listar(DAVID, 1);
+    expect(lista.map((f: any) => f.nombre).sort()).toEqual(['Instalación CCTV', 'Sucursal de restaurante']);
+    expect(prisma.formatoActividad.create).not.toHaveBeenCalled();
+  });
+  it('si ya existe uno nuevo (aunque esté archivado) no se vuelve a crear por nombre', async () => {
+    const archivado = { ...formato, id: 31, nombre: 'Correctivo urgente', archivadoAt: new Date() };
+    const { service, prisma } = armar({ filas: [...viejas(), archivado] });
+    await service.listar(DAVID, 1);
+    const creados = prisma.formatoActividad.create.mock.calls.map((c: any) => c[0].data.nombre);
+    expect(creados).toHaveLength(4);
+    expect(creados).not.toContain('Correctivo urgente');
+  });
+  it('lo que se siembra lleva el tipo y el sistema de cada renglón', async () => {
+    const { service, prisma } = armar({ filas: [] });
+    await service.listar(DAVID, 1);
+    const cctv = prisma.formatoActividad.create.mock.calls.map((c: any) => c[0].data).find((d: any) => d.nombre === 'Instalación de cámaras completa');
+    expect(cctv.receta.renglones[1]).toMatchObject({ tipoClave: 'proyectos.cableado', sistema: 'Cámaras (CCTV)', tipo: 'Cableado y canalización' });
   });
   it('editar sube la versión', async () => {
     const { service, prisma } = armar();
@@ -116,18 +177,18 @@ describe('aplicar', () => {
   it('crea todo el paquete, con cliente y sucursal, sin un aviso por renglón', async () => {
     const { service, activities, team, campos, notifications } = armar();
     const r = await service.aplicar(7, aplicar(), DAVID, 1);
-    expect(activities.create).toHaveBeenCalledTimes(5);
+    expect(activities.create).toHaveBeenCalledTimes(6);
     for (const c of activities.create.mock.calls) {
       expect(c[0]).toMatchObject({ clientId: 3, branchName: 'Angelópolis', responsableId: 10, creadoPorId: 2, assignmentCharge: 'ejecucion' });
       expect(c[2]).toEqual({ sinAviso: true });
     }
-    expect(team.addMember).toHaveBeenCalledTimes(5);
-    expect(campos.definirCampos).toHaveBeenCalledTimes(4);
+    expect(team.addMember).toHaveBeenCalledTimes(6);
+    expect(campos.definirCampos).toHaveBeenCalledTimes(6);
     expect(notifications.createNotification).toHaveBeenCalledTimes(2);
     expect(notifications.createNotification).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: 10, type: 'ACTIVITY_ASSIGNED', title: 'Te asignaron 5 actividades de «Instalación CCTV»' }),
+      expect.objectContaining({ userId: 10, type: 'ACTIVITY_ASSIGNED', title: 'Te asignaron 6 actividades de «Instalación de cámaras completa»' }),
     );
-    expect(r.actividades).toHaveLength(5);
+    expect(r.actividades).toHaveLength(6);
     expect(r.fallidas).toEqual([]);
   });
 
@@ -135,15 +196,18 @@ describe('aplicar', () => {
     const { service, activities } = armar();
     await service.aplicar(7, aplicar(), DAVID, 1);
     const dto = activities.create.mock.calls[2][0] as any;
-    expect(dto).toMatchObject({ titulo: 'Montaje de cámaras', tiempoEstimadoMin: 210, tiempoEstandarMin: 210, ticketTypeCustom: 'Instalación', coreKind: 'tarea' });
-    expect(dto.estandarDesglose[0].concepto).toContain('Instalación CCTV');
-    // Tres horas y media a partir de las 14:00: la comida y la salida la pasan al día siguiente.
-    expect(dto.periodoInicio).toBe('2026-11-10');
-    expect(dto.periodoFin).toBe('2026-11-11');
-    expect(dto.fechaInicio).toBe('2026-11-10T20:00:00.000Z');
+    expect(dto).toMatchObject({ titulo: 'Instalación de cámaras', tiempoEstimadoMin: 210, tiempoEstandarMin: 210, ticketTypeCustom: 'Instalación', coreKind: 'tarea' });
+    expect(dto.estandarDesglose[0].concepto).toContain('Instalación de cámaras completa');
+    // Una detrás de otra: el levantamiento (30 min) y el cableado caben antes de la comida; la instalación termina a la
+    // salida (18:00) y la configuración, que ya no empieza ese día, arranca a la entrada del siguiente.
+    expect(dto.fechaInicio).toBe('2026-11-10T19:30:00.000Z');
+    expect(dto.fechaEntregaEsperada).toBe('2026-11-11T00:00:00.000Z');
+    expect(dto.periodoInicio).toBeUndefined();
     const primera = activities.create.mock.calls[0][0] as any;
-    expect(primera.fechaEntregaEsperada).toBe('2026-11-10T17:00:00.000Z');
+    expect(primera.fechaEntregaEsperada).toBe('2026-11-10T16:30:00.000Z');
     expect(primera.periodoFin).toBeUndefined();
+    const config = activities.create.mock.calls[3][0] as any;
+    expect(config).toMatchObject({ fechaInicio: '2026-11-11T16:00:00.000Z', tiempoEstimadoMin: 55 });
   });
 
   it('lo editado en pantalla manda sobre la receta', async () => {
@@ -174,6 +238,51 @@ describe('aplicar', () => {
     expect(servicio.ticketTypeCustom).toBeUndefined();
   });
 
+  it('cada actividad nace en su tipo y con su sistema (20-12)', async () => {
+    const { service, activities } = armar();
+    await service.aplicar(7, aplicar({ clientId: null, projectId: 4 }), DAVID, 1);
+    const claves = activities.create.mock.calls.map((c) => (c[0] as any).tipoClave);
+    expect(claves).toEqual([
+      'proyectos.levantamiento',
+      'proyectos.cableado',
+      'proyectos.instalacion',
+      'proyectos.configuracion',
+      'proyectos.pruebas',
+      'proyectos.cierre',
+    ]);
+    for (const c of activities.create.mock.calls) expect((c[0] as any).sistema).toBe('Cámaras (CCTV)');
+    expect((activities.create.mock.calls[3][0] as any).ticketTypeCustom).toBe('Configuración y soporte remoto');
+  });
+
+  it('un renglón sin tipo ni sistema (formato propio de antes) no manda llaves vacías', async () => {
+    const { service, activities } = armar();
+    await service.aplicar(7, aplicar({ renglones: [{ titulo: 'Solo esta', minutos: 30 }] }), DAVID, 1);
+    const dto = activities.create.mock.calls[0][0] as any;
+    expect('tipoClave' in dto).toBe(false);
+    expect('sistema' in dto).toBe(false);
+  });
+
+  it('un renglón de servicio sale como lo que es: preventivo o emergencia (urgente, prioridad alta)', async () => {
+    const { service, activities } = armar();
+    const [, , preventivo, correctivo] = formatosIniciales();
+    await service.aplicar(
+      7,
+      aplicar({
+        renglones: [
+          { ...preventivo.receta.renglones[0], minutos: 110 },
+          { ...correctivo.receta.renglones[0], minutos: 120 },
+          { titulo: 'Sin tipo', coreKind: 'servicio', minutos: 30 },
+        ],
+      }),
+      DAVID,
+      1,
+    );
+    const [prev, urgente, sinTipo] = activities.create.mock.calls.map((c) => c[0] as any);
+    expect(prev).toMatchObject({ ticketType: 'PREVENTIVO', prioridad: 'MEDIA', tipoClave: 'servicios.preventivo' });
+    expect(urgente).toMatchObject({ ticketType: 'EMERGENCIA', prioridad: 'ALTA', tipoClave: 'servicios.emergencia' });
+    expect(sinTipo).toMatchObject({ ticketType: 'CORRECTIVO', prioridad: 'MEDIA' });
+  });
+
   it('con proyecto, el cliente es el del proyecto', async () => {
     const { service, activities } = armar();
     await service.aplicar(7, aplicar({ clientId: null, projectId: 4 }), DAVID, 1);
@@ -196,10 +305,10 @@ describe('aplicar', () => {
   });
 
   it('si una falla, las demás quedan y dice cuál', async () => {
-    const { service } = armar({ falla: 'Montaje de cámaras' });
+    const { service } = armar({ falla: 'Instalación de cámaras' });
     const r = await service.aplicar(7, aplicar(), DAVID, 1);
-    expect(r.actividades).toHaveLength(4);
-    expect(r.fallidas).toEqual([{ titulo: 'Montaje de cámaras', motivo: 'Falló esa' }]);
+    expect(r.actividades).toHaveLength(5);
+    expect(r.fallidas).toEqual([{ titulo: 'Instalación de cámaras', motivo: 'Falló esa' }]);
   });
 
   it('todo se revisa antes de crear la primera', async () => {

@@ -154,6 +154,21 @@
   font-weight: 600;
   font-size: var(--ui-text-sm, 0.875rem);
 }
+.resumenPaso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  flex-wrap: wrap;
+}
+.resumenTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.resumenTexto .areaTipoCierre {
+  margin: 0;
+}
 .areaTipoCierre {
   margin: 10px 0 0;
   color: var(--ui-text-muted, inherit);

@@ -54,6 +54,7 @@ import {
   provisionSalesServiceClient,
   type SalesClient,
 } from "@/lib/sales-api";
+import AtajoEscrito from "./AtajoEscrito";
 import DetalleRenglon from "./DetalleRenglon";
 import EditorFormato from "./EditorFormato";
 import s from "./formatos.module.css";
@@ -341,6 +342,9 @@ function FormatosActividad() {
           action={<Button onClick={() => setEditor({ id: null, inicial: null })}>Nuevo formato</Button>}
         />
       ) : (
+        <>
+        {/* Fuera de la rejilla: interpretar un atajo escrito no es parte del tiempo ni de los clics de asignar con formato. */}
+        <AtajoEscrito persona={responsable} />
         <div
           className={s.rejilla}
           onClickCapture={() => {
@@ -352,26 +356,31 @@ function FormatosActividad() {
         >
           <section className={s.panel} aria-labelledby="mis-formatos">
             <h2 id="mis-formatos" className={s.titulo}>
-              Mis formatos
+              Atajos
             </h2>
-            <div className={s.lista}>
-              {formatos.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={s.formato}
-                  aria-pressed={f.id === elegidoId}
-                  onClick={() => elegir(f)}
-                >
-                  <b>{f.nombre}</b>
-                  <small>
-                    {plural(f.receta.renglones.length, "actividad", "actividades")}
-                    {f.usos ? ` · se usó ${plural(f.usos, "vez", "veces")}` : ""}
-                  </small>
-                </button>
-              ))}
-            </div>
-            <p className={s.pista}>También se crea un formato guardando una actividad ya hecha, desde su menú.</p>
+            <Field label="Atajo">
+              <Select
+                id="formato-atajo"
+                value={elegidoId == null ? "" : String(elegidoId)}
+                onChange={(e) => {
+                  const f = formatos.find((x) => String(x.id) === e.target.value);
+                  if (f) elegir(f);
+                }}
+              >
+                {elegidoId == null ? <option value="">Elige un atajo</option> : null}
+                {formatos.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.nombre} · {plural(f.receta.renglones.length, "actividad", "actividades")}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {elegido ? (
+              <p className={s.pista}>
+                {elegido.usos ? `Se usó ${plural(elegido.usos, "vez", "veces")}.` : "Todavía no se usa."}
+              </p>
+            ) : null}
+            <p className={s.pista}>También se crea un atajo guardando una actividad ya hecha, desde su menú.</p>
           </section>
 
           <section className={s.panel} aria-label={elegido ? `Asignar ${elegido.nombre}` : "Asignar"}>
@@ -664,6 +673,7 @@ function FormatosActividad() {
             ) : null}
           </section>
         </div>
+        </>
       )}
     </ModulePage>
   );
