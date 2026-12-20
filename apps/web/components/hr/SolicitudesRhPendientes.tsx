@@ -67,7 +67,7 @@ export default function SolicitudesRhPendientes({ token }: { token: string }) {
   };
 
   if (!token) return null;
-  return <div id="personal">
+  return <div id="personal" className={data?.length === 0 ? s.sinPendientesTel : undefined}>
     <Section title="Solicitudes de personal" actions={<Button variant="secondary" disabled={busy} onClick={() => setTick((n) => n + 1)}>Actualizar personal</Button>}>
       {error && <InlineAlert variant="danger" message={error} action={<Button variant="secondary" disabled={busy} onClick={() => setTick((n) => n + 1)}>Reintentar</Button>} />}
       {!data && !error ? <div role="status" aria-label="Cargando solicitudes de personal"><SkeletonList rows={2} /></div> : null}

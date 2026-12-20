@@ -112,6 +112,34 @@
   .saludoAcciones .principal {
     width: 100%;
   }
+
+  /* Tarjeta plana de la misma familia que las demás (16 px, sin brillo ni borde); la fecha en 13 (canon móvil: ≤5 tamaños). */
+  .saludo {
+    border: 0;
+    border-radius: 16px;
+    background: var(--ui-surface, var(--ui-bg));
+  }
+
+  .fecha {
+    font-size: var(--ui-text-xs);
+  }
+
+  /* Hoy primero: el saludo, el motivo y la actividad que toca; lo que mide la semana va después. */
+  .vista > * {
+    order: 3;
+  }
+
+  .vista > .saludo {
+    order: 0;
+  }
+
+  .vista > .motivo {
+    order: 1;
+  }
+
+  .vista > .cola {
+    order: 2;
+  }
 }
 
 /* El motivo del día ya trae su tarjeta: dentro de la rejilla manda el `gap`, no su margen. */

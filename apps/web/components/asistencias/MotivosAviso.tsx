@@ -146,7 +146,8 @@ export function DejarMotivo({ token, aviso }: { token: string; aviso: AvisoConMo
                 ? "¿Hoy no te toca entrar? Deja el motivo para que tu jefe lo revise."
                 : "¿En junta, en traslado o esperando material? Deja el motivo para que tu jefe lo revise."}
           </p>
-          <Button variant="secondary" size="lg" onClick={() => void abrir()}>
+          {/* La salida honesta, no la acción del día: sin borde ni relleno para no competir con «Auto-asignarme». */}
+          <Button variant="ghost" size="lg" onClick={() => void abrir()}>
             {BOTON[aviso]}
           </Button>
         </>

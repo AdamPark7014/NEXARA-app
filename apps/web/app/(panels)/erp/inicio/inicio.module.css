@@ -1,9 +1,20 @@
 /* Inicio de cuadros de Core (fila 1.3, maqueta «Inicio» aprobada el 16-12-2026): saludo con lo que te espera, tres
-   cuadros grandes con sus cifras y atajos, los módulos de tu puesto en tarjetas y «Lo nuevo» al pie. */
+   cuadros grandes con sus cifras y atajos y los módulos de tu puesto en tarjetas. En teléfono (≤ 519 px) es otra pantalla:
+   lo de hoy en filas, las áreas en una lista agrupada y los módulos en tres columnas (19-12-2026). */
 .pagina {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px 0 48px;
+}
+
+/* Mientras llegan las cifras solo se ve el saludo y un hueco: nada de lo de abajo se pinta a pedazos ni brinca. */
+.pagina[data-cargando] > :not(.cabeza):not(.esqueleto) {
+  display: none;
+}
+
+.esqueleto {
+  min-height: 460px;
+  border-radius: var(--ui-radius-lg, 16px);
 }
 
 /* ── Saludo y lo que te espera ─────────────────────────────────────────── */
@@ -89,7 +100,23 @@
 }
 
 .chipIcono[data-tono="revisar"] {
-  background: var(--ui-warning, #d97706);
+  background: var(--ui-warning-text, #9a5b06);
+}
+
+.chipIcono[data-tono="tarde"] {
+  background: var(--ui-danger-text, #b42020);
+}
+
+/* La flecha de «tócame» solo en el teléfono (donde cada chip es una fila) y en «Tu siguiente paso». */
+.chipFlecha {
+  display: none;
+  flex: 0 0 auto;
+  color: var(--ui-fg-3);
+}
+
+.siguiente .chipFlecha,
+.paso .chipFlecha {
+  display: grid;
 }
 
 .chipTexto {
@@ -104,7 +131,68 @@
 }
 
 .chipTexto span {
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+}
+
+/* ── Tu siguiente paso (cuando no hay nada que atender) ────────────────────────────── */
+.siguiente {
+  margin-bottom: 24px;
+}
+
+.siguienteTitulo {
+  margin: 0 0 8px;
+  font-size: var(--ui-text-lg);
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.siguienteLista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.paso:hover {
+  color: var(--ui-fg);
+}
+
+.paso:focus-visible {
+  outline: 2px solid var(--ui-brand, #168570);
+  outline-offset: 3px;
+}
+
+.pasoTexto {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.pasoTexto strong {
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
+}
+
+.pasoTexto span {
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -226,6 +314,21 @@
   margin: 0;
 }
 
+/* Con las tres cifras en cero no se pintan tres ceros: una línea que dice que no hay nada abierto. */
+.nadaAbierto {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-3);
+}
+
+/* La línea de resumen es del teléfono (donde las cifras y los atajos no caben); en escritorio mandan las cifras. */
+.vertienteResumen {
+  display: none;
+}
+
 /* El número arriba y su nombre abajo, como en la maqueta; en el código va primero el nombre (dt antes de dd). */
 .cifra {
   display: flex;
@@ -345,7 +448,7 @@
 }
 
 .atajoCuenta {
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
   font-variant-numeric: tabular-nums;
 }
@@ -434,7 +537,7 @@
   background: var(--ui-surface-2);
   box-shadow: 0 0 0 1px var(--ui-border);
   color: var(--ui-fg);
-  font-size: 12px;
+  font-size: var(--ui-text-xs);
   font-weight: 700;
   line-height: 22px;
 }
@@ -452,64 +555,6 @@
 .cuadro:focus-visible {
   outline: 2px solid var(--ui-brand, #168570);
   outline-offset: 3px;
-}
-
-/* ── Lo nuevo, sin cuadros nuevos ────────────────────────────────────── */
-.nuevo {
-  margin-top: 28px;
-  padding: 16px 20px;
-  border-radius: 18px;
-  border: 1px dashed var(--ui-border);
-}
-
-.nuevoTitulo {
-  margin: 0 0 12px;
-  font-size: var(--ui-text-sm);
-  font-weight: 600;
-  color: var(--ui-fg-3);
-}
-
-.nuevo ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nuevo li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.nuevo li > span:last-child {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.nuevo strong {
-  font-size: 14px;
-  color: var(--ui-fg);
-}
-
-.nuevo li > span:last-child > span {
-  font-size: 13px;
-  color: var(--ui-fg-3);
-}
-
-.nuevoIcono {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--ui-surface-2);
-  color: var(--ui-fg-2);
 }
 
 /* ── Anchos ──────────────────────────────────────────────────────────── */
@@ -579,37 +624,240 @@
   visibility: hidden;
 }
 
-/* Teléfono: tres cuadros por renglón, como la pantalla de inicio de un teléfono; los chips en una tira. */
+/* Teléfono: como la pantalla de un teléfono, no una página encogida (Adam, 19-12-2026). Arriba lo de hoy en filas de
+   64 px; después las áreas en una sola lista agrupada (icono, nombre, resumen en una línea, flecha) y los módulos en
+   tres columnas. Radios 10 · 16 · pastilla; letra 13 · 14 · 16 · 22. */
 @media (max-width: 519px) {
+  .frase {
+    min-height: 1.4em;
+  }
+
+  .pagina {
+    padding: 8px 0 24px;
+  }
+
+  .cabeza {
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  .fecha {
+    font-size: var(--ui-text-xs);
+    margin-bottom: 4px;
+  }
+
+  .saludo {
+    letter-spacing: -0.02em;
+  }
+
+  .frase {
+    margin-top: 4px;
+    font-size: var(--ui-text-sm);
+    min-height: 20px;
+  }
+
+  /* Con filas de «hoy» debajo, la frase repetía lo mismo con palabras. */
+  .cabeza[data-chips] .frase {
+    display: none;
+  }
+
+  /* Lo de hoy: filas de una lista agrupada, la que manda se toca primero. */
+  .chips {
+    display: grid;
+    gap: 0;
+    margin-top: 16px;
+    border-radius: 16px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+    overflow: hidden;
+  }
+
+  .chips > li + li {
+    border-top: 1px solid var(--ui-border-subtle);
+  }
+
+  .chip {
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .chipIcono {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .chipTexto {
+    flex: 1;
+    min-width: 0;
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  .chipTexto strong {
+    font-size: var(--ui-text-lg);
+    font-weight: 700;
+  }
+
+  .chipTexto span {
+    font-size: var(--ui-text-sm);
+    color: var(--ui-fg-2);
+  }
+
+  .chipFlecha {
+    display: grid;
+  }
+
+  .siguiente {
+    margin-bottom: 20px;
+  }
+
+  .siguienteLista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    border-radius: 16px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+    overflow: hidden;
+  }
+
+  .siguienteLista > li + li {
+    border-top: 1px solid var(--ui-border-subtle);
+  }
+
+  .paso {
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .pasoTexto span {
+    font-size: var(--ui-text-sm);
+  }
+
+  /* Las áreas: una lista agrupada de filas de 64 px, sin cifras ni atajos (tocar el área abre su módulo). */
+  .vertientes,
+  .vertientes[data-n="2"],
+  .vertientes[data-n="4"] {
+    gap: 0;
+    margin-bottom: 24px;
+    border-radius: 16px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+    overflow: hidden;
+  }
+
+  .vertientes > li + li {
+    border-top: 1px solid var(--ui-border-subtle);
+  }
+
+  .vertiente {
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .vertiente::before,
+  .cifras,
+  .nadaAbierto,
+  .atajos,
+  .vertienteFrase[data-resumen] {
+    display: none;
+  }
+
+  .vertienteCabeza {
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border-radius: 0;
+  }
+
+  .vertienteIcono :global(.nx-tile) {
+    --sz: 40px;
+    border-radius: 10px;
+  }
+
+  .vertienteIcono :global(.nx-tile) > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .vertienteNombre {
+    font-size: var(--ui-text-lg);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .vertienteFrase,
+  .vertienteResumen {
+    display: block;
+    /* Baja a otro renglón antes que cortarse con «…» (capataz: texto-truncado). */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--ui-text-sm);
+    color: var(--ui-fg-3);
+  }
+
+  .vertienteResumen[data-vacio] {
+    color: var(--ui-fg-3);
+  }
+
+  .vertienteFrase[data-resumen] {
+    display: none;
+  }
+
+  .flecha {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 0;
+    color: var(--ui-fg-3);
+  }
+
+  .seccion {
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+
   .cuadros {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
 
   .cuadro {
-    min-height: 104px;
+    min-height: 96px;
+    gap: 8px;
     padding: 12px 4px;
+    border-radius: 16px;
   }
 
   .cuadroIcono :global(.nx-tile) {
-    --sz: 44px;
+    --sz: 40px;
+    border-radius: 10px;
   }
 
-  .chips {
-    width: 100%;
+  .cuadroIcono :global(.nx-tile) > svg {
+    width: 22px;
+    height: 22px;
   }
 
-  .chips > li {
-    flex: 1 1 0;
-    min-width: 0;
+  .cuadroNombre {
+    font-size: var(--ui-text-sm);
   }
 
-  .chip {
-    padding-right: 8px;
-  }
-
-  .nuevo ul {
-    grid-template-columns: minmax(0, 1fr);
+  .cuenta {
+    top: 8px;
+    right: 8px;
+    font-size: var(--ui-text-xs);
   }
 }
 

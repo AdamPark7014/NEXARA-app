@@ -125,4 +125,72 @@ describe("Inicio de cuadros con cifras (fila 1.3)", () => {
     expect(listarProyectos).not.toHaveBeenCalled();
     expect(fetchTeamBoard).not.toHaveBeenCalled();
   });
+describe("Inicio en el teléfono (capataz 19-12: sin ceros, sin relleno, lo de hoy primero)", () => {
+  it("cada área trae su línea de resumen con lo que no es cero", async () => {
+    montar();
+    expect(await screen.findByText("2 en obra · 1 por cerrar · 1 en riesgo")).toBeTruthy();
+    expect(await screen.findByText("7 tareas · 1 traslado · 1 va tarde")).toBeTruthy();
+  });
+
+  it("las actividades tarde y los proyectos en riesgo suben a «hoy» como filas que se tocan", async () => {
+    montar();
+    const tarde = await screen.findByText("actividad va tarde");
+    expect(tarde.previousSibling?.textContent).toBe("1");
+    expect(tarde.closest("a")?.getAttribute("href")).toContain("ver=tarde");
+    const riesgo = await screen.findByText("proyecto en riesgo");
+    expect(riesgo.closest("a")?.getAttribute("href")).toBe("/erp/proyectos");
+  });
+
+  it("sin nada abierto no pinta tres ceros: dice que no hay nada y no repite números", async () => {
+    listarProyectos.mockResolvedValue([]);
+    panel.mockResolvedValue({ nivel: "gestion", archivados: 0, clientes: [], misTickets: [] });
+    fetchTeamBoard.mockResolvedValue({ users: [] });
+    resumenOperativo.mockResolvedValue({ comercialAbiertas: 0, tareasAbiertas: 0, clientesFinales: 0, prospectos: 0 });
+    listMyPendingApprovals.mockResolvedValue([]);
+    veAsistencia = false;
+    montar();
+    const proyectos = screen.getByRole("region", { name: "Proyectos" });
+    await waitFor(() => expect(within(proyectos).getAllByText("Nada abierto por ahora").length).toBeGreaterThan(0));
+    expect(within(proyectos).queryByText("en obra")).toBeNull();
+    expect(within(proyectos).queryByText("por cerrar")).toBeNull();
+  });
+
+  it("sin nada que atender enseña el siguiente paso (con su enlace), no una pantalla en blanco", async () => {
+    listarProyectos.mockResolvedValue([]);
+    panel.mockResolvedValue({ nivel: "gestion", archivados: 0, clientes: [], misTickets: [] });
+    fetchTeamBoard.mockResolvedValue({ users: [] });
+    resumenOperativo.mockResolvedValue({ comercialAbiertas: 0, tareasAbiertas: 0, clientesFinales: 0, prospectos: 0 });
+    listMyPendingApprovals.mockResolvedValue([]);
+    veAsistencia = false;
+    montar();
+    const siguiente = await screen.findByRole("region", { name: "Tu siguiente paso" });
+    expect(within(siguiente).getByRole("link", { name: /Mis actividades/ }).getAttribute("href")).toBe("/erp/pizarra");
+  });
+
+  it("con decisiones pendientes el siguiente paso no estorba", async () => {
+    montar();
+    await waitFor(() => expect(screen.getByText("te toca decidir")).toBeTruthy());
+    expect(screen.queryByRole("region", { name: "Tu siguiente paso" })).toBeNull();
+  });
+
+  it("no lleva el relleno «Dónde quedó lo nuevo» ni «Solo aparecen los que usa tu puesto»", () => {
+    montar();
+    expect(screen.queryByText(/Dónde quedó lo nuevo/)).toBeNull();
+    expect(screen.queryByText(/Solo aparecen los que usa tu puesto/)).toBeNull();
+  });
+
+  it("quien no lleva cuadros grandes (ventas) también ve su siguiente paso", async () => {
+    veAsistencia = false;
+    montar({
+      nombre: "Mariana",
+      listo: true,
+      modulos: [
+        { id: "pizarra", label: "Actividades", url: "/erp/pizarra" },
+        { id: "erp-cotizaciones", label: "Cotizaciones", url: "/erp/cotizaciones" },
+      ],
+    });
+    const siguiente = await screen.findByRole("region", { name: "Tu siguiente paso" });
+    expect(within(siguiente).getByRole("link", { name: /Cotizaciones/ }).getAttribute("href")).toBe("/erp/cotizaciones");
+  });
+});
 });

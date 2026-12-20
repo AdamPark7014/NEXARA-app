@@ -53,7 +53,7 @@
 }
 
 .cifras dt {
-  font-size: 12px;
+  font-size: 13px;
   opacity: 0.75;
 }
 
@@ -66,5 +66,25 @@
 @media (max-width: 760px) {
   .tarjeta {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Teléfono: una franja corta con el índice y lo que dice, sin tres cuadros más ni el 40 px que gritaba más que el título. */
+@media (max-width: 480px) {
+  .tarjeta {
+    gap: 8px;
+    padding: 16px;
+    border-radius: 16px;
+    /* Sin brillos ni sombra larga: un color sólido de la misma tinta (capataz 19-12: tarjetas planas, un solo sistema). */
+    background: #10262f;
+    box-shadow: none;
+  }
+
+  .valor {
+    font-size: var(--ui-text-title, 22px);
+  }
+
+  .cifras {
+    display: none;
   }
 }

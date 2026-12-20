@@ -153,7 +153,7 @@
   border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   background: var(--ui-danger, #dc2626);
   color: #fff;

@@ -631,7 +631,7 @@
     flex-direction: column;
     gap: 0;
     background: var(--ui-surface);
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: var(--ui-elev-1);
     overflow: hidden;
   }
@@ -677,6 +677,12 @@
     justify-self: end;
     font-size: var(--ui-text-title);
     text-align: right;
+  }
+
+  /* «Sin kit», «Ninguno», «Sin medir»: una palabra no se pinta como cifra de 22 px; es el dato de la fila (16 px). */
+  .stats > .stat .statValue[data-texto] {
+    font-size: var(--ui-text-lg);
+    font-weight: 600;
   }
 
   .stats > .stat .meter,

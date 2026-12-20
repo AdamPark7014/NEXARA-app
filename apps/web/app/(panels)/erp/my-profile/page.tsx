@@ -199,7 +199,9 @@ export default function MyProfilePage() {
     return { sections, pct: Math.round((filled / total) * 100) };
   }, [form]);
 
-  const pctColor = (pct: number) => (pct === 100 ? "var(--success)" : pct >= 50 ? "var(--warning)" : "var(--danger)");
+  // La barra lleva el color de relleno; el NÚMERO, el de texto (el naranja de relleno daba 2.57:1 sobre el fondo; capataz 19-12).
+  const pctColor = (pct: number) => (pct === 100 ? "var(--ui-success)" : pct >= 50 ? "var(--ui-warning)" : "var(--ui-danger)");
+  const pctTexto = (pct: number) => (pct === 100 ? "var(--ui-success-text)" : pct >= 50 ? "var(--ui-warning-text)" : "var(--ui-danger-text)");
   const hoy = hybrid?.items?.[0];
   const entrada = hhmm(hoy?.erp?.checkIn);
   const salida = hhmm(hoy?.erp?.checkOut);
@@ -253,7 +255,18 @@ export default function MyProfilePage() {
             <div className={s.progress} aria-label="Qué tan completo está tu perfil">
               <div className={s.progressHead}>
                 <span className={s.progressTitle}>Tu perfil está completo</span>
-                <span className={s.progressPct} style={{ color: pctColor(completeness.pct) }}>{completeness.pct}%</span>
+                <span className={s.progressPct} style={{ color: pctTexto(completeness.pct) }}>{completeness.pct}%</span>
+              </div>
+              {/* Teléfono: una barra y lo que falta, no tres barras con su «x de y». */}
+              <div className={s.progressResumen}>
+                <div className={s.track} role="presentation">
+                  <div className={s.fill} style={{ width: `${completeness.pct}%`, background: pctColor(completeness.pct) }} />
+                </div>
+                <span className={s.progressFalta}>
+                  {completeness.sections.some((sec) => sec.filled < sec.total)
+                    ? `Falta: ${completeness.sections.filter((sec) => sec.filled < sec.total).map((sec) => `${sec.label.toLowerCase()} (${sec.filled} de ${sec.total})`).join(", ")}`
+                    : "Tu perfil está al día."}
+                </span>
               </div>
               {completeness.sections.map((sec) => (
                 <div key={sec.label} className={s.progressItem}>

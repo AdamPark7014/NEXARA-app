@@ -111,6 +111,14 @@ const STEP_COLOR: Record<ApprovalChainStep["estado"], string> = {
   "En espera": "var(--text-tertiary)",
 };
 
+/** El texto del estado usa la tinta de TEXTO (4.5:1), no la de relleno de la bolita (naranja #e08a0b daba 2.6:1; capataz 19-12). */
+const STEP_TEXT: Record<ApprovalChainStep["estado"], string> = {
+  Aprobado: "var(--ui-success-text)",
+  Rechazado: "var(--ui-danger-text)",
+  Pendiente: "var(--ui-warning-text)",
+  "En espera": "var(--ui-fg-3)",
+};
+
 const FILTERS: Array<{ key: Filtro; label: string }> = [
   { key: "all", label: "Todas" },
   { key: "Alta", label: "Alta" },
@@ -147,7 +155,7 @@ function ApprovalChain({ pasos }: { pasos: ApprovalChainStep[] }) {
                   {paso.isCurrent && <span className={s.stepNow}>En curso</span>}
                 </div>
                 <div className={s.stepInfo}>
-                  <span style={{ color, fontWeight: 600 }}>{paso.estado}</span>
+                  <span style={{ color: STEP_TEXT[paso.estado] ?? "var(--ui-fg-3)", fontWeight: 600 }}>{paso.estado}</span>
                   {paso.quien && <span>{paso.quien}</span>}
                   {paso.fecha && <span>{paso.fecha}</span>}
                 </div>
@@ -303,8 +311,18 @@ export default function ApprovalsPage() {
   };
 
   const [gruposBandeja, setGruposBandeja] = useState<GrupoBandeja[] | null>(null);
+  // Lo de arriba (la bandeja única) llega más tarde que la lista de abajo: si todo se pinta a la vez, la lista brinca
+  // (capataz 19-12: CLS 0.68). Lo de abajo espera a que arriba tenga su altura, con tope de 2.5 s si arriba falla.
+  const [esperaVencida, setEsperaVencida] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setEsperaVencida(true), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
   const showSkeleton = loading && data === null;
   const todoCaido = sinRed && data === null;
+  const arribaListo = !token || todoCaido || gruposBandeja !== null || esperaVencida;
+  /** Todo lo que se ve pasa junto: un solo esqueleto hasta tener la bandeja y la lista, y luego la página ya armada. */
+  const listo = arribaListo && !showSkeleton;
   const hasFilters = filter !== "all" || searchQ.trim() !== "";
   // Firmas de flujo: sus cifras, filtros y buscador solo cuando hay alguna (15-11: «módulos sin info»).
   const hayFirmas = counts.all > 0 || hasFilters;
@@ -326,7 +344,7 @@ export default function ApprovalsPage() {
         </>
       }
       filters={
-        !hayFirmas ? undefined : <FilterToolbar
+        !(hayFirmas && listo) ? undefined : <FilterToolbar
           search={{ value: searchQ, onChange: setSearchQ, placeholder: "Buscar por tipo, título, folio o solicitante…" }}
           onClear={() => {
             setSearchQ("");
@@ -372,13 +390,21 @@ export default function ApprovalsPage() {
       )}
       {notice && <InlineAlert variant="success" message={notice} onDismiss={() => setNotice(null)} />}
 
-      {token && !todoCaido ? <BandejaUnica token={token} onGrupos={setGruposBandeja} /> : null}
-      {token && !todoCaido ? <SolicitudesRhPendientes token={token} /> : null}
+      {!listo && token && !todoCaido ? (
+        <div className={s.list} aria-busy="true" aria-label="Cargando aprobaciones">
+          <div className={s.skeletonCard} />
+          <div className={s.skeletonCard} />
+        </div>
+      ) : null}
+      <div hidden={!listo}>
+        {token && !todoCaido ? <BandejaUnica token={token} onGrupos={setGruposBandeja} /> : null}
+        {token && !todoCaido ? <SolicitudesRhPendientes token={token} /> : null}
+      </div>
 
-      {hayFirmas ? <h2 id="firmas" className={s.subtitulo}>Firmas de flujo</h2> : null}
+      {hayFirmas && listo ? <h2 id="firmas" className={s.subtitulo}>Firmas de flujo</h2> : null}
 
-      {!showSkeleton && data && hayFirmas && (
-        <div style={{ marginBottom: 14 }}>
+      {listo && data && hayFirmas && (
+        <div className={s.resumenFirmas} style={{ marginBottom: 14 }}>
           <MetricStrip
             ariaLabel="Resumen de la bandeja"
             metrics={[
@@ -392,7 +418,7 @@ export default function ApprovalsPage() {
         </div>
       )}
 
-      {hayFirmas ? <div className={s.chips} role="group" aria-label="Filtrar por prioridad">
+      {hayFirmas && listo ? <div className={s.chips} role="group" aria-label="Filtrar por prioridad" data-scroll-x>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -407,12 +433,7 @@ export default function ApprovalsPage() {
         ))}
       </div> : null}
 
-      {showSkeleton ? (
-        <div className={s.list} aria-busy="true" aria-label="Cargando aprobaciones">
-          <div className={s.skeletonCard} />
-          <div className={s.skeletonCard} />
-        </div>
-      ) : !token ? (
+      {!listo ? null : !token ? (
         <EmptyState icon="🔒" title="Inicia sesión" description="Necesitas iniciar sesión para ver tus aprobaciones." />
       ) : list.length === 0 ? (
         data === null ? (

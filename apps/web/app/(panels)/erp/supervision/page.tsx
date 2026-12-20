@@ -397,8 +397,9 @@ export default function SupervisionPage() {
 
           {planes?.rol === "supervisor" ? (
             <>
-              {ind ? (
-                <div className={styles.totales} style={{ marginBottom: 16 }}>
+              {/* Cinco ceros no dicen nada: sin cifras mientras no haya un solo plan, conflicto o falta; el aviso de abajo lo dice una vez. */}
+              {ind && (ind.planesRecibidos || planes.faltantes.length || ind.actividadesProgramadas || ind.personasSinAsignacion || ind.conflictosHorario.length) ? (
+                <dl className={styles.totales} style={{ marginBottom: 16 }}>
                   {[
                     ["Planes recibidos", ind.planesRecibidos],
                     ["Faltantes", planes.faltantes.length],
@@ -411,7 +412,7 @@ export default function SupervisionPage() {
                       <dd>{val}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               ) : null}
 
               {vacioPlan ? (
@@ -632,16 +633,18 @@ function Resumen({
   expandido: Record<number, boolean>;
   setExpandido: Dispatch<SetStateAction<Record<number, boolean>>>;
 }) {
+  const hayCifras = [...columnas, ["checadas", "Asistencia"], ["retardos", "Retardos"], ["faltas", "Faltas"]].some(([key]) => Number(totales[key]) > 0);
   return (
     <>
-      <dl className={styles.totales}>
+      {/* Nueve ceros no dicen nada: sin cifras mientras nadie tenga actividades, checadas ni faltas (capataz 19-12). */}
+      {hayCifras ? <dl className={styles.totales}>
         {[...columnas, ["checadas", "Asistencia"], ["retardos", "Retardos"], ["faltas", "Faltas"]].map(([key, label]) => (
           <div key={key}>
             <dt>{label}</dt>
             <dd>{totales[key] ?? 0}</dd>
           </div>
         ))}
-      </dl>
+      </dl> : null}
       {!personas.length ? (
         <p>No hay personas en este equipo para la fecha elegida.</p>
       ) : (

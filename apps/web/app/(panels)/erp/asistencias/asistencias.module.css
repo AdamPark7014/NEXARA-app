@@ -272,6 +272,29 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+
+  /* La gente del equipo es UNA lista agrupada con divisores, no 17 tarjetas sueltas de 190 px con borde cada una
+     (Adam, 19-12-2026: «web encogida»). */
+  .tarjetas {
+    gap: 0;
+    padding: 0;
+    border-radius: 16px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-elev-1);
+    overflow: hidden;
+  }
+
+  .tarjeta,
+  .tarjeta[data-estado="AUSENTE"] {
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .tarjeta + .tarjeta {
+    border-top: 1px solid var(--ui-border-subtle);
+  }
 }
 
 /* ─── Ficha del día (modal) ───────────────────────────────────────────── */

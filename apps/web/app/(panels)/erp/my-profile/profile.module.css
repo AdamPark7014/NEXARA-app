@@ -66,7 +66,7 @@
 }
 
 .progressPct {
-  font-size: 20px;
+  font-size: var(--ui-text-stat, 22px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -74,6 +74,11 @@
 .progressItem {
   display: grid;
   gap: 6px;
+}
+
+/* El resumen de una barra es del teléfono. */
+.progressResumen {
+  display: none;
 }
 
 .progressLabel {
@@ -143,6 +148,59 @@
   }
   .fact dt {
     font-size: 13px;
+  }
+
+  /* Tarjeta de avance a la manera de una app: título y porcentaje, una barra y una línea de lo que falta. */
+  .progress {
+    gap: 8px;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--ui-surface);
+    border: 0;
+    box-shadow: var(--ui-elev-1);
+  }
+
+  .progressItem {
+    display: none;
+  }
+
+  .progressResumen {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 8px;
+  }
+
+  .progressFalta {
+    font-size: var(--ui-text-sm);
+    color: var(--ui-fg-2);
+  }
+
+  .track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--ui-track);
+  }
+
+  .fill {
+    border-radius: 999px;
+  }
+
+  /* Los datos de cuenta son filas de lista (etiqueta arriba, dato abajo, 56 px), no una pila suelta. */
+  .facts {
+    gap: 0;
+  }
+
+  .fact {
+    min-height: 56px;
+    padding: 10px 0;
+  }
+
+  .fact + .fact {
+    border-top: 1px solid var(--ui-border-subtle);
+  }
+
+  .input {
+    min-height: 44px;
   }
 }
 

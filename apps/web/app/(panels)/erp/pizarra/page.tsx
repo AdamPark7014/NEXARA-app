@@ -422,7 +422,10 @@ export default function PizarraPage() {
   const secundarias = (ids: readonly Vista[]) => ids.filter((v) => !PRINCIPALES.has(v) && v !== vistaActiva);
   const pestanasNodo = (ids: readonly Vista[]) => (
     <div className={p.pestanasSimples}>
-      <Tabs ariaLabel="Vista de actividades" items={pestanasVisibles(ids)} value={vistaActiva} onChange={cambiarVista} />
+      {/* Una sola pestaña no es una elección: sin control segmentado de uno (capataz 19-12, teléfono). */}
+      {pestanasVisibles(ids).length > 1 ? (
+        <Tabs ariaLabel="Vista de actividades" items={pestanasVisibles(ids)} value={vistaActiva} onChange={cambiarVista} />
+      ) : null}
       {secundarias(ids).length > 0 ? (
         <nav className={p.otrasVistas} aria-label="Otras vistas de actividades">
           {secundarias(ids).map((v) => (

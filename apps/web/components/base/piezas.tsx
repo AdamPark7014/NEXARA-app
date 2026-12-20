@@ -345,7 +345,7 @@ export function Stat({
           ))}
         </span>
       ) : null}
-      <span className={[s.statValue, valor].filter(Boolean).join(" ")}>
+      <span className={[s.statValue, valor].filter(Boolean).join(" ")} data-texto={typeof value === "string" && /\p{L}{3,}/u.test(value) ? "" : undefined}>
         {loading ? <span className={`ui-skeleton ${s.statSkeleton}`} aria-hidden="true" /> : value}
         {!loading && suffix != null ? <small className={s.statSuffix}>{suffix}</small> : null}
         {href ? (

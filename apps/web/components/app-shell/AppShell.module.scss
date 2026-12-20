@@ -3227,3 +3227,114 @@
     min-height: 44px;
   }
 }
+
+/* ============================================================
+   TELÉFONO NATIVO (Adam, 19-12-2026: «se siente como una web encogida»; capataz web a 390 px: 2.8/10)
+   ------------------------------------------------------------
+   Barra superior plana (volver como texto, íconos de 44 px, un solo «+» de marca) y barra inferior de cinco destinos
+   con la letra de apoyo (13 px) y la pestaña activa en verde de marca. La luna del modo oscuro pasa al menú de la cuenta:
+   cinco íconos juntos no se tocan bien. Radios: 10 · 16 · pastilla. Va al final para ganar por orden.
+   ============================================================ */
+.soloTelefono {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .soloTelefono {
+    display: flex;
+  }
+
+  .temaBtn {
+    display: none;
+  }
+
+  .topbar {
+    gap: 4px;
+    padding: 0 8px 0 4px;
+    background-color: var(--ui-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* «‹ Inicio»: texto de marca con su flecha, sin pastilla con borde (la pastilla pesaba más que el título de abajo). */
+  .volverInicio {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 8px 0 4px;
+    border-radius: var(--ui-radius);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-brand-text);
+    font-weight: 500;
+
+    &:hover {
+      background: var(--ui-hover);
+    }
+  }
+
+  .marcaBarra {
+    padding-left: 8px;
+  }
+
+  /* Íconos de la barra: 44 px de blanco táctil, 8 px entre ellos. */
+  .iconBtn,
+  .paletteBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* El «+» es la única acción de color de la barra: círculo sólido de marca, sin degradado ni halo. */
+  .primaryAction {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--ui-brand);
+    box-shadow: none;
+    filter: none;
+  }
+}
+
+@media (max-width: 900px) {
+  /* Lo último de cada pantalla pasa por encima del orbe de Nexi (56 px + 20 de aire sobre la barra): al llegar al final
+     del scroll nada queda tapado (capataz 19-12: «Organigrama» bajo el orbe). */
+  .main {
+    padding-bottom: calc(var(--nx-tabbar-alto, 64px) + 88px);
+  }
+
+  .userMenuItem {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .tabBar {
+    gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -1px 0 var(--ui-border);
+  }
+
+  .tab {
+    font-size: var(--ui-text-xs);
+    font-weight: 500;
+    color: var(--ui-fg-2);
+
+    &[aria-current="page"] {
+      color: var(--ui-brand-text);
+      font-weight: 650;
+    }
+  }
+
+  .tabIcon {
+    border-radius: 999px;
+  }
+
+  .tab[aria-current="page"] .tabIcon {
+    background: var(--ui-brand-soft-2);
+  }
+
+  .tabBadge {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    font-size: var(--ui-text-xs);
+  }
+}

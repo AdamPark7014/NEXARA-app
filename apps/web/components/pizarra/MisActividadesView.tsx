@@ -265,7 +265,7 @@ export default function MisActividadesPage() {
 
       {/* Sin nada por hacer ni hecho hoy, tres ceros no dicen nada: el saludo ya dice «Todo al día». */}
       {data && (open.length || done.length || seguimiento.length) ? (
-        <StatRow cols={seguimiento.length ? 4 : 3} ariaLabel="Resumen de tu día">
+        <StatRow cols={1 + (urgentes || atrasadas ? 1 : 0) + (done.length ? 1 : 0) + (seguimiento.length ? 1 : 0)} ariaLabel="Resumen de tu día">
           <Stat
             label="Por hacer"
             value={open.length}
@@ -283,28 +283,33 @@ export default function MisActividadesPage() {
             hint={open.length ? undefined : "nada pendiente"}
             onClick={() => irASeccion("cola-por-hacer")}
           />
-          <Stat
-            label="Urgentes"
-            value={urgentes}
-            tone={urgentes ? "danger" : "default"}
-            hint={atrasadas ? `${atrasadas} ya van tarde` : "ninguna va tarde"}
-            icon={<PriorityHighIcon />}
-            iconTone={urgentes ? "danger" : "neutral"}
-            semaforo={atrasadas ? "rojo" : porVencer ? "ambar" : "verde"}
-            onClick={() => irASeccion("cola-por-hacer")}
-          />
-          <Stat
-            label="Hechas hoy"
-            value={done.length}
-            tone={done.length ? "brand" : "default"}
-            hint={done.length ? "bien hecho" : "todavía ninguna"}
-            icon={<TaskAltIcon />}
-            iconTone="success"
-            onClick={() => {
-              setShowDone(true);
-              irASeccion(done.length ? "hechas-hoy" : "cola-por-hacer");
-            }}
-          />
+          {/* Un cero no se pinta como cifra grande: solo lo que sí hay (capataz 19-12, ceros-dominantes). */}
+          {urgentes || atrasadas ? (
+            <Stat
+              label="Urgentes"
+              value={urgentes}
+              tone={urgentes ? "danger" : "default"}
+              hint={atrasadas ? `${atrasadas} ya van tarde` : "ninguna va tarde"}
+              icon={<PriorityHighIcon />}
+              iconTone={urgentes ? "danger" : "neutral"}
+              semaforo={atrasadas ? "rojo" : porVencer ? "ambar" : "verde"}
+              onClick={() => irASeccion("cola-por-hacer")}
+            />
+          ) : null}
+          {done.length ? (
+            <Stat
+              label="Hechas hoy"
+              value={done.length}
+              tone="brand"
+              hint="bien hecho"
+              icon={<TaskAltIcon />}
+              iconTone="success"
+              onClick={() => {
+                setShowDone(true);
+                irASeccion("hechas-hoy");
+              }}
+            />
+          ) : null}
           {seguimiento.length ? (
             <Stat
               label="En seguimiento"

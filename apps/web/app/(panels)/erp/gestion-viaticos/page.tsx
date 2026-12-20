@@ -141,7 +141,7 @@ export default function ViaticosGastosPage() {
           />
         }
       >
-        <div className={styles.etapas} role="group" aria-label="Qué falta">
+        <div className={styles.etapas} role="group" aria-label="Qué falta" data-scroll-x>
           <BotonEtapa activo={etapa === "ABIERTOS"} onClick={() => setEtapa("ABIERTOS")} titulo="Pendientes" valor={null} />
           <BotonEtapa
             activo={etapa === "POR_APROBAR"}

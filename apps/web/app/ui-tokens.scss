@@ -827,5 +827,22 @@ body.dark {
     --ui-text-xs: 13px;
     --ui-text-sm: 14px;
     --ui-text-base: 14px;
+
+    /* Escala de teléfono (Adam, 19-12-2026: «se siente web encogida»; capataz: 5 tamaños y 4 radios como máximo).
+       Letra: 13 apoyo · 14 cuerpo · 16 sección · 22 título y cifra. Sin 12, 18, 20, 26 ni 28 sueltos: lo que leía
+       esos tokens converge solo. */
+    --ui-text-2xs: 13px;
+    --ui-text-xl: 16px;
+    --ui-text-stat: 22px;
+    --ui-text-display: 22px;
+    --ui-fs-page: 22px;
+    --ui-fs-stat: 22px;
+    --ui-fs-caption: 14px;
+    --ui-fs-meta: var(--ui-text-sm);
+
+    /* Radios: 8 control chico · 10 control · 16 tarjeta y grupo · pastilla. Tarjetas de 14, 18 y 20 pasan a 16. */
+    --ui-radius-lg: 16px;
+    --ui-radius-xl: 16px;
+    --ui-card-radius: 16px;
   }
 }

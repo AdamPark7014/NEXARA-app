@@ -67,7 +67,6 @@
 
 .ejemplos li {
   min-width: 0;
-  overflow: hidden;
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -78,19 +77,15 @@
 }
 
 .ejemplos li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ejemplos li small {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 45%;
-  overflow: hidden;
   color: var(--ui-fg-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ejemplos li span {
@@ -152,4 +147,29 @@
   color: var(--ui-fg-3);
   font-size: 14px;
   text-align: center;
+}
+
+/* Teléfono: el ejemplo (título y quién) baja a dos renglones completos; nada se corta con «…» (capataz 19-12). */
+@media (max-width: 600px) {
+  .ejemplos li {
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+  }
+
+  .ejemplos li span,
+  .ejemplos li small {
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Sin solicitudes de personal no hay nada que enseñar en el teléfono: el aviso de «vacío» no ocupa media pantalla. */
+@media (max-width: 640px) {
+  .sinPendientesTel {
+    display: none;
+  }
 }

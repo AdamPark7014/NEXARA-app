@@ -24,6 +24,21 @@
   .franja > button {
     flex: 1 1 100%;
   }
+
+  /* En el teléfono es una nota con su salida de texto, no otra tarjeta con botón a lo ancho (capataz 19-12). */
+  .franja {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .franja > button {
+    justify-content: flex-start;
+    padding-inline: 0;
+    color: var(--ui-brand-text);
+  }
 }
 
 /* Lugar de la franja mientras la API contesta: lo mismo que mide ya puesta (texto a dos renglones y el botón de 44 px). */
@@ -36,6 +51,12 @@
 @media (min-width: 720px) {
   .franjaReserva {
     min-height: 77px;
+  }
+}
+
+@media (max-width: 640px) {
+  .franjaReserva {
+    min-height: 88px;
   }
 }
 

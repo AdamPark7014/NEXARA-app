@@ -519,11 +519,29 @@
   }
 }
 
-/* Teléfono: las etapas en dos columnas parejas (cifras cortas), no tres tarjetas apretadas. */
+/* Teléfono: las etapas son UN renglón de pastillas que se desliza (como los filtros de un chat), no ocho botones en cuatro
+   renglones que se comían la primera pantalla (Adam, 19-12-2026). Marcado `data-scroll-x`: el deslizar es a propósito. */
 @media (max-width: 640px) {
   .etapas {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--ui-s2);
+    margin-inline: calc(var(--ui-s4) * -1);
+    padding-inline: var(--ui-s4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .etapas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .etapa,
+  .etapaActiva {
+    border-radius: 999px;
+    scroll-snap-align: start;
   }
 }
 

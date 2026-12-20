@@ -35,7 +35,7 @@ import styles from "./inicio.module.css";
  */
 
 /** `href`: cada cifra abre su lista (capataz 19-12: «cada número debe abrir su lista ya filtrada»). */
-type Cifra = { valor: number | string; etiqueta: string; tono?: "alerta" | "peligro"; href?: string };
+type Cifra = { valor: number | string; etiqueta: string; tono?: "alerta" | "peligro"; href?: string; uno?: string };
 
 const EQUIPO = "/erp/pizarra?vista=equipo";
 
@@ -56,13 +56,22 @@ function useCifras(
   token: string | null | undefined,
   vertientes: readonly CuadroDeVertiente[],
   user: Parameters<typeof asistenciaDeHoy>[1] | null | undefined,
-): Cifras {
+  menuListo = true,
+): { cifras: Cifras; cargadas: boolean } {
   const [cifras, setCifras] = useState<Cifras>({});
   const claves = vertientes.map((v) => v.clave).join(",");
   const conAsistencia = veAsistenciaDelEquipo(user);
+  // Todo lo de abajo espera a que lleguen las cifras: si cada una brinca la página al llegar, el capataz marca salto de
+  // diseño (CLS 0.2–0.3). Con tope de 2.5 s por si una de las APIs no contesta.
+  const [vencido, setVencido] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setVencido(true), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => {
     // Tere no tiene cuadros grandes pero sí supervisa la asistencia de todos: su cifra también sale.
-    if (!token || (!claves && !conAsistencia)) return;
+    // Con el menú a medias salen áreas que este puesto no tiene (y su API contesta 403): se espera a que quede listo.
+    if (!menuListo || !token || (!claves && !conAsistencia)) return;
     let vivo = true;
     const poner = (parte: Cifras) => vivo && setCifras((c) => ({ ...c, ...parte }));
     if (claves.includes("proyectos")) {
@@ -85,8 +94,16 @@ function useCifras(
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `user` cambia de identidad en cada render; basta el id.
-  }, [token, claves, conAsistencia, user?.id]);
-  return cifras;
+  }, [token, claves, conAsistencia, user?.id, menuListo]);
+  const esperadas: Array<keyof Cifras> = [];
+  if (token && menuListo && (claves || conAsistencia)) {
+    esperadas.push("decidir");
+    if (claves.includes("proyectos")) esperadas.push("proyectos");
+    if (claves.includes("servicios")) esperadas.push("servicios");
+    if (claves.includes("operativo") || claves.includes("proyectos") || claves.includes("servicios")) esperadas.push("operativo");
+    if (conAsistencia && user) esperadas.push("asistencia");
+  }
+  return { cifras, cargadas: vencido || esperadas.every((k) => k in cifras) };
 }
 
 function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null {
@@ -99,23 +116,23 @@ function cifrasDe(clave: CuadroDeVertiente["clave"], c: Cifras): Cifra[] | null 
   }
   if (clave === "servicios" && c.servicios) {
     return [
-      { valor: c.servicios.clientes, etiqueta: "clientes" },
-      { valor: c.servicios.ticketsAbiertos, etiqueta: "tickets abiertos" },
-      { valor: c.servicios.anteriores, etiqueta: "anteriores" },
+      { valor: c.servicios.clientes, etiqueta: "clientes", uno: "cliente" },
+      { valor: c.servicios.ticketsAbiertos, etiqueta: "tickets abiertos", uno: "ticket abierto" },
+      { valor: c.servicios.anteriores, etiqueta: "anteriores", uno: "anterior" },
     ];
   }
   if (clave === "operativo" && c.operativo) {
     return [
-      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", href: `${EQUIPO}&de=TAREA` },
-      { valor: c.operativo.trasladosInternos, etiqueta: "traslados", href: `${EQUIPO}&de=TRASLADO` },
-      { valor: c.operativo.vanTarde, etiqueta: "van tarde", tono: c.operativo.vanTarde ? "peligro" : undefined, href: `${EQUIPO}&ver=tarde` },
+      { valor: c.resumen?.tareasAbiertas ?? c.operativo.porTipo.TAREA, etiqueta: "tareas", uno: "tarea", href: `${EQUIPO}&de=TAREA` },
+      { valor: c.operativo.trasladosInternos, etiqueta: "traslados", uno: "traslado", href: `${EQUIPO}&de=TRASLADO` },
+      { valor: c.operativo.vanTarde, etiqueta: "van tarde", uno: "va tarde", tono: c.operativo.vanTarde ? "peligro" : undefined, href: `${EQUIPO}&ver=tarde` },
     ];
   }
   if (clave === "comercial" && c.resumen) {
     return [
-      { valor: c.resumen.clientesFinales, etiqueta: "clientes finales" },
-      { valor: c.resumen.comercialAbiertas, etiqueta: "ventas abiertas" },
-      { valor: c.resumen.prospectos ?? 0, etiqueta: "prospectos" },
+      { valor: c.resumen.clientesFinales, etiqueta: "clientes finales", uno: "cliente final" },
+      { valor: c.resumen.comercialAbiertas, etiqueta: "ventas abiertas", uno: "venta abierta" },
+      { valor: c.resumen.prospectos ?? 0, etiqueta: "prospectos", uno: "prospecto" },
     ];
   }
   return null;
@@ -138,6 +155,19 @@ function cifraDeAtajo(clave: CuadroDeVertiente["clave"], cifra: string | undefin
 }
 
 /**
+ * Una línea por área para el teléfono: solo lo que no es cero («2 en obra · 1 en riesgo»). Con todo en cero no se
+ * enseñan tres ceros: se dice que no hay nada abierto (capataz 19-12: «bloques llenos de ceros»).
+ */
+function resumenDeCifras(numeros: readonly Cifra[] | null): string | null {
+  if (!numeros) return null;
+  const con = numeros.filter((n) => Number(n.valor) > 0);
+  if (!con.length) return "Nada abierto por ahora";
+  return con.map((n) => `${n.valor} ${Number(n.valor) === 1 && n.uno ? n.uno : n.etiqueta}`).join(" · ");
+}
+
+const sinPendientes = (numeros: readonly Cifra[] | null) => numeros != null && numeros.every((n) => !(Number(n.valor) > 0));
+
+/**
  * La frase no dice «todo va en orden» si abajo hay cifras en rojo (capataz 19-12: decía «Todo va en orden» con
  * 3 proyectos en riesgo y 14 actividades tarde).
  */
@@ -153,14 +183,6 @@ function fraseDelDia(decidir: number | null | undefined, alertas: { enRiesgo?: n
   return decidir === 0 ? "Nada te espera por decidir. Todo va en orden." : `${decide} Lo demás va en orden.`;
 }
 
-/** Lo que llegó sin cuadro propio: dónde quedó cada cosa nueva. */
-const LO_NUEVO = [
-  { titulo: "Asistente, chat y mesa de clientes", donde: "En la burbuja de la esquina", glifo: "chat" },
-  { titulo: "Llamadas, reuniones y minutas", donde: "En Reuniones y en cada chat", glifo: "calendar" },
-  { titulo: "Portal, sala y caja fuerte", donde: "Dentro de cada cliente", glifo: "shield" },
-  { titulo: "Traslados con mapa", donde: "En tu actividad y en Vehículos", glifo: "truck" },
-] as const;
-
 export default function InicioDeCuadros() {
   const { token, user } = useUser();
   // «En obra» solo a quien la abre (los mismos puestos que ven «Tiempos de obra» en Proyectos).
@@ -168,7 +190,8 @@ export default function InicioDeCuadros() {
   const { modulos, nombre, listo } = useMenuDeCuadros();
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
-  const cifras = useCifras(token, vertientes, user);
+  const { cifras, cargadas } = useCifras(token, vertientes, user, listo);
+  const cargando = !(listo && cargadas);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
   const [ahora, setAhora] = useState<Date | null>(null);
   useEffect(() => setAhora(new Date()), []);
@@ -192,7 +215,7 @@ export default function InicioDeCuadros() {
     : "";
 
   const urlDe = (id: string) => modulos.find((m) => m.id === id)?.url;
-  const chips: Array<{ clave: string; valor: string; etiqueta: string; glifo: "task" | "clock" | "eye"; tono: string; url?: string }> = [];
+  const chips: Array<{ clave: string; valor: string; etiqueta: string; glifo: "task" | "clock" | "eye" | "alert" | "folder"; tono: string; url?: string }> = [];
   if (cifras.decidir) chips.push({ clave: "decidir", valor: String(cifras.decidir), etiqueta: "te toca decidir", glifo: "task", tono: "decidir", url: "/erp/approvals" });
   if (cifras.asistencia) {
     chips.push({
@@ -207,10 +230,34 @@ export default function InicioDeCuadros() {
   if (cifras.operativo?.porRevisar) {
     chips.push({ clave: "revisar", valor: String(cifras.operativo.porRevisar), etiqueta: "evidencias por revisar", glifo: "eye", tono: "revisar", url: "/erp/pizarra?vista=revision" });
   }
+  // Lo que va mal sube a «Hoy», donde se toca (antes solo estaba escrito en la frase).
+  const vanTarde = vertientes.some((v) => v.clave === "operativo") ? (cifras.operativo?.vanTarde ?? 0) : 0;
+  if (vanTarde) {
+    chips.push({ clave: "tarde", valor: String(vanTarde), etiqueta: vanTarde === 1 ? "actividad va tarde" : "actividades van tarde", glifo: "alert", tono: "tarde", url: `${EQUIPO}&ver=tarde` });
+  }
+  const enRiesgo = vertientes.some((v) => v.clave === "proyectos") ? (cifras.proyectos?.enRiesgo ?? 0) : 0;
+  if (enRiesgo) {
+    chips.push({ clave: "riesgo", valor: String(enRiesgo), etiqueta: enRiesgo === 1 ? "proyecto en riesgo" : "proyectos en riesgo", glifo: "folder", tono: "tarde", url: urlDe("erp-proyectos") });
+  }
+
+  // Sin nada que atender, un vacío útil: no una pantalla en blanco, sino el siguiente paso del día (a quien no carga
+  // cifras, como ventas, se le enseña igual). Espera a que llegue lo que decide, para no brincar.
+  const sinCifras = vertientes.length === 0 && !veAsistenciaDelEquipo(user);
+  const sinNada = chips.length === 0 && listo && (cifras.decidir === 0 || sinCifras);
+  const pasos = sinNada
+    ? [
+        { clave: "actividades", url: urlDe("pizarra") ?? urlDe("mis-actividades"), titulo: "Mis actividades", detalle: "Lo que te toca hoy, en orden", tinta: "actividades" as const, glifo: "board" as const },
+        { clave: "asistencia", url: urlDe("asistencias"), titulo: "Tu asistencia", detalle: "Entrada, comida y salida de hoy", tinta: "asistencia" as const, glifo: "clock" as const },
+        { clave: "cotizaciones", url: urlDe("erp-cotizaciones"), titulo: "Cotizaciones", detalle: "Las que tienes abiertas y su estado", tinta: "cotizaciones" as const, glifo: "quote" as const },
+        { clave: "chat", url: urlDe("chat"), titulo: "Chat", detalle: "Mensajes de tu equipo y tus clientes", tinta: "chat" as const, glifo: "chat" as const },
+      ]
+        .filter((p) => p.url)
+        .slice(0, 2)
+    : [];
 
   return (
-    <div className={styles.pagina}>
-      <header className={styles.cabeza}>
+    <div className={styles.pagina} data-cargando={cargando ? "" : undefined}>
+      <header className={styles.cabeza} data-chips={chips.length ? "" : undefined}>
         <div className={styles.cabezaTexto}>
           <p className={styles.fecha}>{fecha || " "}</p>
           <h1 className={styles.saludo}>
@@ -236,6 +283,11 @@ export default function InicioDeCuadros() {
                     <strong>{c.valor}</strong>
                     <span>{c.etiqueta}</span>
                   </span>
+                  {c.url ? (
+                    <span className={styles.chipFlecha} aria-hidden="true">
+                      <ShellIcon name="right" size={18} />
+                    </span>
+                  ) : null}
                 </>
               );
               return (
@@ -254,10 +306,36 @@ export default function InicioDeCuadros() {
         ) : null}
       </header>
 
+      {/* Un solo hueco del alto aproximado de lo que viene, en lugar de que cada bloque brinque al llegar. */}
+      {cargando ? <div className={`ui-skeleton ${styles.esqueleto}`} aria-hidden="true" /> : null}
+
+      {pasos.length ? (
+        <section className={styles.siguiente} aria-label="Tu siguiente paso">
+          <h2 className={styles.siguienteTitulo}>Tu siguiente paso</h2>
+          <ul className={styles.siguienteLista}>
+            {pasos.map((p) => (
+              <li key={p.clave}>
+                <Link href={p.url!} className={styles.paso}>
+                  <ModuloTile tinta={p.tinta} glifo={p.glifo} size={40} />
+                  <span className={styles.pasoTexto}>
+                    <strong>{p.titulo}</strong>
+                    <span>{p.detalle}</span>
+                  </span>
+                  <span className={styles.chipFlecha} data-siempre aria-hidden="true">
+                    <ShellIcon name="right" size={18} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {vertientes.length > 0 ? (
         <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length} data-listo={listo ? "true" : undefined}>
           {vertientes.map((v) => {
             const numeros = cifrasDe(v.clave, cifras);
+            const resumen = resumenDeCifras(numeros);
             const atajos = atajosDeVertiente(v.clave, modulos, { gestiona: cifras.servicioGestiona, veObra });
             const tituloId = `vertiente-${v.clave}`;
             return (
@@ -269,13 +347,18 @@ export default function InicioDeCuadros() {
                     </span>
                     <span className={styles.vertienteTexto}>
                       <span id={tituloId} className={styles.vertienteNombre}>{v.nombre}</span>
-                      <span className={styles.vertienteFrase}>{v.frase}</span>
+                      <span className={styles.vertienteFrase} data-resumen={resumen ? "" : undefined}>{v.frase}</span>
+                      {resumen ? (
+                        <span className={styles.vertienteResumen} data-vacio={sinPendientes(numeros) ? "" : undefined}>{resumen}</span>
+                      ) : null}
                     </span>
                     <span className={styles.flecha} aria-hidden="true">
                       <ShellIcon name="right" size={18} />
                     </span>
                   </Link>
-                  {numeros ? (
+                  {numeros && sinPendientes(numeros) ? (
+                    <p className={styles.nadaAbierto}>Nada abierto por ahora</p>
+                  ) : numeros ? (
                     <dl className={styles.cifras}>
                       {numeros.map((n) => (
                         <div key={n.etiqueta} className={styles.cifra} data-tono={n.tono}>
@@ -304,7 +387,7 @@ export default function InicioDeCuadros() {
                           <li key={a.clave}>
                             <Link href={a.url} className={styles.atajo}>
                               <span>{a.label}</span>
-                              {n != null ? <span className={styles.atajoCuenta}>{n}</span> : null}
+                              {n != null && n > 0 ? <span className={styles.atajoCuenta}>{n}</span> : null}
                               <ShellIcon name="right" size={14} />
                             </Link>
                           </li>
@@ -322,7 +405,6 @@ export default function InicioDeCuadros() {
       {vertientes.length > 0 ? (
         <div className={styles.seccion}>
           <h2>Módulos</h2>
-          <span>Solo aparecen los que usa tu puesto</span>
         </div>
       ) : null}
 
@@ -346,24 +428,6 @@ export default function InicioDeCuadros() {
         ))}
       </ul>
 
-      {vertientes.length > 0 ? (
-        <aside className={styles.nuevo} aria-label="Dónde quedó lo nuevo">
-          <p className={styles.nuevoTitulo}>Dónde quedó lo nuevo</p>
-          <ul>
-            {LO_NUEVO.map((n) => (
-              <li key={n.titulo}>
-                <span className={styles.nuevoIcono}>
-                  <ShellIcon name={n.glifo} size={16} />
-                </span>
-                <span>
-                  <strong>{n.titulo}</strong>
-                  <span>{n.donde}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      ) : null}
     </div>
   );
 }

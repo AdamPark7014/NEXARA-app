@@ -505,10 +505,16 @@
   line-height: 1.35;
   color: var(--ui-fg-3);
 }
+/* La vista previa baja a dos renglones antes que cortarse con «…» en uno (capataz 19-12: texto-truncado). */
 .filaPrev > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .filaPrev svg {
   flex: none;
@@ -3268,4 +3274,12 @@ button.cvTema:hover {
 }
 .panelFoto label {
   cursor: pointer;
+}
+
+/* Teléfono: la lista y la conversación van en pantallas distintas; una fila «marcada» en la lista confunde (capataz 19-12). */
+@media (max-width: 600px) {
+  .filaOn .filaMain,
+  .filaOn:hover .filaMain {
+    background: transparent;
+  }
 }

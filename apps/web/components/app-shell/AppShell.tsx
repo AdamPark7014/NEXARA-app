@@ -1387,7 +1387,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
 
           <button
             type="button"
-            className={styles.iconBtn}
+            className={`${styles.iconBtn} ${styles.temaBtn}`}
             onClick={toggleDarkMode}
             aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
             title={darkMode ? "Modo claro" : "Modo oscuro"}
@@ -1544,6 +1544,21 @@ export default function AppShell({ panel, children }: AppShellProps) {
                       </span>
                       Cambiar de cuenta
                     </Link>
+                    {/* En el teléfono la luna sale de la barra (cinco íconos juntos no se tocan bien): vive aquí. */}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        toggleDarkMode();
+                        setCuentaOpen(false);
+                      }}
+                      className={`${styles.userMenuItem} ${styles.soloTelefono}`}
+                    >
+                      <span className={styles.userMenuItemIcon} aria-hidden="true">
+                        <ShellIcon name={darkMode ? "sun" : "moon"} size={18} />
+                      </span>
+                      {darkMode ? "Modo claro" : "Modo oscuro"}
+                    </button>
                     <hr className={styles.userMenuSep} />
                     <button type="button" role="menuitem" onClick={handleLogout} className={styles.userMenuItem} data-variant="danger">
                       <span className={styles.userMenuItemIcon} aria-hidden="true">

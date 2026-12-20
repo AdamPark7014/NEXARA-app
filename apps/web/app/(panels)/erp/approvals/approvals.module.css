@@ -28,7 +28,8 @@
 .chip[aria-pressed="true"] {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  /* La tinta de TEXTO de marca (≥ 4.5:1 sobre el tinte); --primary daba 3.7:1 (capataz 19-12). */
+  color: var(--ui-brand-text, var(--primary));
 }
 
 .chip:focus-visible,
@@ -322,6 +323,130 @@
   .entityLink { margin-left: 0; }
 }
 
+/* ─── Teléfono: una bandeja de decisiones, no tres pantallas de tarjetas (capataz 19-12) ───────────────────────
+   Escala del teléfono: letras 13/14/16/22 y esquinas 8/10/16/pastilla. Cada solicitud ocupa menos de media pantalla:
+   Aprobar y Rechazar lado a lado, lo demás como texto, y de la cadena solo el paso que toca. */
+@media (max-width: 640px) {
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(var(--ui-s4, 16px) * -1);
+    padding-inline: var(--ui-s4, 16px);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--ui-s4, 16px);
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar { display: none; }
+
+  .chip {
+    flex: none;
+    font-size: var(--ui-text-sm, 14px);
+    scroll-snap-align: start;
+  }
+
+  .chipCount {
+    font-size: var(--ui-text-xs, 13px);
+    border-radius: 999px;
+  }
+
+  .list { gap: 12px; }
+
+  .card {
+    padding: 16px;
+    gap: 12px;
+    border: 0;
+    box-shadow: var(--ui-elev-1, var(--nx-panel-elev-1));
+  }
+
+  .tag {
+    font-size: var(--ui-text-xs, 13px);
+    border-radius: 8px;
+    padding: 2px 8px;
+  }
+
+  .waiting,
+  .stepInfo { font-size: var(--ui-text-xs, 13px); }
+
+  .cardAmount {
+    font-size: var(--ui-text-stat, 22px);
+    font-weight: 700;
+  }
+
+  .cardDetail {
+    font-size: var(--ui-text-sm, 14px);
+    margin: 4px 0 8px;
+    line-height: 1.4;
+  }
+
+  .fieldLabel {
+    font-size: var(--ui-text-xs, 13px);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .fieldValue,
+  .stepRole,
+  .modalLead,
+  .modalNote { font-size: var(--ui-text-sm, 14px); }
+
+  .stepNow {
+    font-size: var(--ui-text-xs, 13px);
+    border-radius: 999px;
+    padding: 0 8px;
+  }
+
+  .textarea { border-radius: 10px; }
+
+  /* Decisión a la mano: Aprobar y Rechazar a partes iguales; «Pedir más info» y «Ver solicitud» como texto. */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .actions > button {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .actions > :nth-child(n+3) {
+    grid-column: span 1;
+    justify-self: start;
+    font-size: var(--ui-text-sm, 14px);
+  }
+
+  .entityLink {
+    font-size: var(--ui-text-sm, 14px);
+    min-height: 44px;
+    justify-self: end;
+  }
+
+  /* La cadena: solo el paso que toca (quién firma ahora), sin recuadro ni riel. */
+  .chain {
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--ui-border-subtle, var(--border));
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .chainTitle { display: none; }
+
+  .chainList:has(.stepNow) .step:not(:has(.stepNow)) { display: none; }
+
+  .step {
+    grid-template-columns: 12px 1fr;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .stepRail .stepLine { display: none; }
+
+  .subtitulo { font-size: var(--ui-text-lg, 16px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeletonCard { animation: none; }
   .chip { transition: none; }
@@ -331,4 +456,10 @@
   margin: 8px 0 12px;
   font-size: 15px;
   font-weight: 600;
+}
+
+/* Resumen de la bandeja en el teléfono: lo que decide (cuántas y cuánto), no cinco renglones de cifras. */
+@media (max-width: 640px) {
+  .resumenFirmas [class*="stat_"]:nth-child(n+3),
+  .resumenFirmas > div > div:nth-child(n+3) { display: none; }
 }
