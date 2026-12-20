@@ -1413,6 +1413,12 @@ fun ConsoleNavHost(
                         onOpenActivity = openActivity,
                         onOpenViaticos = { navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } },
                         onOpenGastos = { navController.navigate(ConsoleRoutes.Gastos) { launchSingleTop = true } },
+                        // «Revisar» de las cotizaciones por revisar: solo si el rol abre Cotizaciones; si no, no sale el botón.
+                        onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
+                            { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                        } else {
+                            null
+                        },
                     )
                 }
             }

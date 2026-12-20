@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.BandejaRules
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
@@ -57,7 +58,13 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
             val nuevas = withContext(Dispatchers.IO) {
                 coroutineScope {
                     val apr = if (CoreExtraModule.APROBACIONES.key in favoritos && CoreExtraModule.APROBACIONES in extras) {
-                        async { runCatching { aprobaciones.pendientes().size }.getOrNull() }
+                        // Las firmas del flujo MÁS «Lo que me toca decidir» (`me/decisiones`), como el número del menú de la web.
+                        async {
+                            BandejaRules.contador(
+                                runCatching { aprobaciones.pendientes().size }.getOrNull(),
+                                aprobaciones.totalDecisiones(),
+                            )
+                        }
                     } else {
                         null
                     }
