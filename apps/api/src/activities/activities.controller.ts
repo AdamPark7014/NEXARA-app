@@ -42,6 +42,7 @@ import {
   type ActorAsignacion,
   type DestinoAsignacion,
 } from './asignacion-departamento.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 @Controller('activities')
 @UseGuards(UrlAccessGuard) // RBAC v2 — gate por URL/rol antes que RbacGuard legacy
@@ -451,10 +452,11 @@ export class ActivitiesController {
   @Delete(':id')
   remove(
     @Param('id') id: string,
-    @CurrentUser() user: { id?: number },
+    @CurrentUser() user: { id?: number; email?: string | null },
     @CurrentCompanyId() companyId: number | null,
   ) {
-    return this.activitiesService.remove(+id, companyId, Number(user?.id));
+    assertBorradoDefinitivo(user, 'actividades');
+    return this.activitiesService.remove(+id, companyId, Number(user?.id), user?.email ?? null);
   }
 
   /**

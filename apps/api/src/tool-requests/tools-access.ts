@@ -1,5 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
-import { ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
+import {
+  DIRECCION_GENERAL_EMAIL,
+  ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL,
+  PLATFORM_OWNER_EMAIL,
+} from '../common/platform-accounts.js';
 
 /**
  * Quién aprueba y administra herramientas, y quién puede pedir préstamo.
@@ -42,7 +46,7 @@ export function assertCanCreateToolLoan(solicitante: Solicitante | null | undefi
 
 export function assertCanManageTools(email: string | null | undefined): void {
   if (!canManageTools(email)) {
-    throw new ForbiddenException('Solo Christian e Iván pueden aprobar o administrar herramientas.');
+    throw new ForbiddenException('Solo dirección e Iván pueden aprobar o administrar herramientas.');
   }
 }
 

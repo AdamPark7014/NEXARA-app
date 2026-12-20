@@ -28,6 +28,7 @@ import { ExcelImportService } from '../common/excel-import.service.js';
 import { COLUMNAS_EVIDENCIAS } from '../common/excel/reportes.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { UpdateEvidenceDto } from './dto/update-evidence.dto.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 @Controller('evidences')
 export class EvidencesController {
@@ -168,7 +169,8 @@ export class EvidencesController {
   @Delete(':id')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.EVIDENCES_REVIEW] })
-  remove(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+  remove(@CurrentUser() actorBorrado: any, @Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+    assertBorradoDefinitivo(actorBorrado, 'evidencias revisadas o ajenas');
     return this.evidencesService.remove(+id, companyId);
   }
 

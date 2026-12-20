@@ -17,6 +17,7 @@ import { FinesService, CreateFineDto, UpdateFineDto } from './fines.service';
 import { PERMISSIONS } from '../common/permissions.js';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 @Controller('fines')
 @UseGuards(RbacGuard)
@@ -159,6 +160,7 @@ export class FinesController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'multas');
     if (!this.isOpsManager(user)) {
       throw new ForbiddenException('No autorizado');
     }

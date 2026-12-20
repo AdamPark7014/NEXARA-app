@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { isCeoEquivalentEmail, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { Prisma } from '@prisma/client';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { DESTINOS_GASTO, ETIQUETA_DESTINO, limpiarDestino, type DestinoGasto } from '../viaticos/destino-gasto.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
@@ -993,6 +994,41 @@ export class ToolRequestsService {
     return this.prisma.toolRequest.delete({
       where: { id },
     });
+  }
+
+  /**
+   * Borra una herramienta del inventario para siempre (solo nivel alto: el controlador lo exige con
+   * `assertBorradoDefinitivo`). Sus asignaciones de kit caen con ella; los préstamos pasados se
+   * quedan como historial de quien la pidió, sin la liga. Si está prestada, primero se recibe.
+   * Antes de borrar se guarda una foto en `audit_logs` (`HerramientaBorrada`).
+   */
+  async eliminarHerramientaDefinitiva(id: number, actorId: number | null, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const item = await this.prisma.toolInventoryItem.findFirst({
+      where: { id, companyId: tenantId },
+      select: { id: true, toolName: true, model: true, serialNumber: true, codigoInterno: true, status: true },
+    });
+    if (!item) throw new NotFoundException('Herramienta no encontrada');
+    const prestada = await this.prisma.toolRequest.count({
+      where: { inventoryItemId: id, status: { in: ['APPROVED', 'IN_USE'] } },
+    });
+    if (prestada > 0) {
+      throw new BadRequestException('La herramienta está apartada o prestada: recíbela o rechaza la solicitud antes de borrarla.');
+    }
+    await this.prisma.toolInventoryItem.delete({ where: { id } });
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'HerramientaBorrada',
+          entityId: id,
+          action: 'DELETE',
+          userId: actorId ?? null,
+          companyId: tenantId,
+          previousData: item as unknown as Prisma.InputJsonValue,
+        },
+      })
+      .catch(() => undefined);
+    return { ok: true, id, mensaje: 'Se borró la herramienta del inventario.' };
   }
 
   async getStatsByUser(usuarioId: number, companyId?: number | null) {

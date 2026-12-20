@@ -146,6 +146,19 @@ export function borrarEmpaque(token: string, packagingId: number) {
   );
 }
 
+/**
+ * Borra un artículo del almacén para siempre: existencia, lotes y movimientos. Solo el nivel alto
+ * (Christian, Getzemani, Adam); a los demás la API les contesta 403.
+ */
+export function borrarArticuloDefinitivo(token: string, productId: number) {
+  return pedir<{ ok: true; quedaEnCatalogo: boolean; movimientosBorrados: number; mensaje: string }>(
+    `stock/products/${productId}`,
+    token,
+    { method: "DELETE" },
+    "No se pudo borrar el artículo",
+  );
+}
+
 // ── Recolección de herramienta ──────────────────────────────────────
 
 export type ActividadSolicitable = {

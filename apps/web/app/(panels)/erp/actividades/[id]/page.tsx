@@ -31,7 +31,7 @@ import { resolveV2RoleKey } from "@/lib/user-access";
 import { formatosVisibles, puedeVerFormatos } from "@/lib/formatos-actividad";
 import { getMissingEvidence, parseApiErrorWithEvidence } from "@/lib/parse-missing-evidence";
 import { formatApiError } from "@/lib/erp-api";
-import { esCeoChristian } from "@/lib/ceo-user";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { puedeEditarActividad } from "@/lib/actividad-edicion";
 import { obtenerTiposActividad, type CatalogoTipos } from "@/lib/tipos-actividad";
 import { deleteActivity } from "@/lib/ops-activities-api";
@@ -127,7 +127,7 @@ export default function ActivityDetailPage() {
   const [sinEquipo, setSinEquipo] = useState(false);
   const marcarSinEquipo = useCallback(() => setSinEquipo(true), []);
   const token = user?.token ?? "";
-  const puedeEliminar = esCeoChristian(user?.id);
+  const puedeEliminar = puedeBorrarDefinitivo(user);
   const v2 = resolveV2RoleKey(user);
 
   // Editar va con el permiso que exige el PATCH (activities.manage), no con el rol: antes ing_campo veía

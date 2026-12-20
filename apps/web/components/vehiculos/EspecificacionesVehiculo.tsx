@@ -19,6 +19,8 @@ import {
   type Fuente,
 } from "@/lib/vehiculos-ficha";
 import { Pastilla, PastillaFuente, c, v } from "./piezas";
+import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 type Fila = { campo: string; valor: string | null; fuente?: Fuente | null };
 
@@ -98,6 +100,9 @@ export default function EspecificacionesVehiculo({
   puedeEditar: boolean;
   onCambio: (f: FichaVehiculo) => void;
 }) {
+  // Quitar borra el registro de la base: solo el nivel alto (Adam, 20-12-2026).
+  const { user: usuarioActual } = useUser();
+  const puedeBorrar = puedeBorrarDefinitivo(usuarioActual);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = ficha.vehiculo.id;
@@ -172,7 +177,7 @@ export default function EspecificacionesVehiculo({
               <a className={v.enlace} href={urlFoto(d.url)} target="_blank" rel="noopener noreferrer">
                 Abrir
               </a>
-              {puedeEditar ? (
+              {puedeEditar && puedeBorrar ? (
                 <button type="button" className={v.botonTexto} onClick={() => void quitar(d.id)} aria-label={`Quitar ${d.nombre}`}>
                   Quitar
                 </button>

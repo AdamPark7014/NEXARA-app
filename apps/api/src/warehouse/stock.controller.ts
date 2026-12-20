@@ -26,6 +26,7 @@ import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { FilesInterceptor } from '../common/files/interceptores-subida.js';
 import { MAX_FOTOS_POR_SUBIDA } from './evidencia-salida.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 @Controller('stock')
 @UseGuards(UrlAccessGuard)
@@ -151,10 +152,28 @@ export class StockController {
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.STOCK_MANAGE] })
   deletePackaging(
+    @CurrentUser() user: any,
     @Param('id', ParseIntPipe) id: number,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'una presentación');
     return this.service.deletePackaging(id, companyId);
+  }
+
+  /**
+   * Borrar un artículo del almacén para siempre (existencia, movimientos y lotes). Solo nivel alto
+   * (Christian, Getzemani, Adam); quien opera el almacén registra entradas y salidas, no borra.
+   */
+  @Delete('products/:productId')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.STOCK_MANAGE, PERMISSIONS.STOCK_VIEW] })
+  eliminarArticulo(
+    @CurrentUser() user: any,
+    @Param('productId', ParseIntPipe) productId: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    assertBorradoDefinitivo(user, 'artículos del almacén');
+    return this.service.eliminarArticuloDefinitivo(productId, user?.id ?? null, companyId);
   }
 
   @Get('levels')

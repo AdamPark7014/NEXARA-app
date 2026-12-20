@@ -21,6 +21,7 @@ import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { ServiciosService } from './servicios.service.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 const IMAGEN = /^image\/(jpeg|png|webp|heic|heif)$/;
 
@@ -83,6 +84,7 @@ export class ServiciosController {
 
   @Delete('clientes/:id')
   borrar(@CurrentUser() u: any, @CurrentCompanyId() c: number | null, @Param('id', ParseIntPipe) id: number) {
+    assertBorradoDefinitivo(u, 'clientes de servicio');
     return this.s.borrarCliente(u, c, id);
   }
 

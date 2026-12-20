@@ -23,6 +23,7 @@ import { MenuFila } from "@/components/mesa-contable/piezas";
 import { exportToExcel } from "@/lib/export-excel";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
 import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
 import { getHrSectionConfig } from "@/lib/section-views";
@@ -746,7 +747,7 @@ export default function HrPage() {
               etiqueta={`Más acciones de ${e.nombre}`}
               opciones={[
                 { texto: e.isActive === false ? "Reactivar" : "Dar de baja", onElegir: () => toggleActive(e) },
-                { texto: "Eliminar", onElegir: () => deleteEmpleado(e) },
+                ...(puedeBorrarDefinitivo(user) ? [{ texto: "Eliminar", onElegir: () => deleteEmpleado(e) }] : []),
               ]}
             />
           )}

@@ -17,6 +17,7 @@
  * desarrollo conserva el acceso técnico total.
  */
 import { isCeoEquivalentEmail, isDeveloperSuperAdminEmail } from '../common/platform-accounts.js';
+import { puedeBorrarDefinitivo } from '../common/borrado-definitivo.js';
 
 /**
  * Roles que agregan y corrigen clientes aunque no tengan gente a su cargo.
@@ -145,7 +146,7 @@ export function clientPermissions(actor: ClientActor | null | undefined, hasDire
     puedeEditar: manage,
     puedeEditarContacto: manage || canEditClientContact(actor),
     puedeDesactivar: owner,
-    puedeEliminar: owner,
+    puedeEliminar: puedeBorrarDefinitivo(actor),
     puedeAltaRapidaCorporativa: canQuickCreateCorporateClient(actor),
   };
 }

@@ -45,6 +45,7 @@ import CajaFuerte from "@/components/servicios/CajaFuerte";
 import { EstadoAcceso, FormAcceso } from "../_acceso";
 import { TablaTickets } from "../_tickets";
 import s from "../servicios.module.css";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 type Pestana = "tickets" | "sucursales" | "viaticos" | "caja" | "datos";
 type Forma = null | "ticket" | "sucursal" | "viatico" | "estancia" | `acceso-${number}`;
@@ -735,6 +736,8 @@ function Datos({
 }
 
 function ZonaArchivo({ token, c, alTerminar, alBorrar }: { token: string; c: ClienteFicha; alTerminar: (m: string) => void; alBorrar: () => void }) {
+  const { user: usuarioActual } = useUser();
+  const puedeBorrar = puedeBorrarDefinitivo(usuarioActual);
   const { error, ocupado, enviar } = useEnvio();
   const archivado = Boolean(c.archivadoEn);
   return (
@@ -765,7 +768,7 @@ function ZonaArchivo({ token, c, alTerminar, alBorrar }: { token: string; c: Cli
             Archivar cliente
           </Button>
         )}
-        {c.ultimoFolio === 0 ? (
+        {c.ultimoFolio === 0 && puedeBorrar ? (
           <Button
             variant="danger"
             disabled={ocupado}

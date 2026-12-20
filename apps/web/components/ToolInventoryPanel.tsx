@@ -47,6 +47,7 @@ import { completarCodigosHerramientas } from '@/lib/almacen-api';
 import { formatApiError } from '@/lib/erp-api';
 import { PERMISSIONS, hasPermission } from '@/lib/permissions';
 import { toast } from '@/components/Toast';
+import { puedeBorrarDefinitivo } from '@/lib/borrado-definitivo';
 
 interface InventoryItem {
   id: number;
@@ -374,6 +375,32 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
     setEditSerial(item.serialNumber);
     setEditStatus(item.status);
     setError(null);
+  };
+
+  // Borrar para siempre: solo el nivel alto (Adam, 20-12-2026). Iván retira o reemplaza, no borra.
+  const puedeBorrar = puedeBorrarDefinitivo(user);
+  const [borrando, setBorrando] = useState(false);
+  const borrarHerramienta = async () => {
+    if (!user?.token || !editTarget || !puedeBorrar) return;
+    const ok = window.confirm(
+      `¿Borrar ${editTarget.toolName} (${editTarget.serialNumber}) para siempre? Se va de la base con sus asignaciones. Si solo ya no sirve, márcala «Retirada».`,
+    );
+    if (!ok) return;
+    setBorrando(true);
+    try {
+      const res = await fetch(buildApiUrl(`tool-requests/inventory/${editTarget.id}`), {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${user.token}` },
+      });
+      if (!res.ok) throw new Error(formatApiError(await res.text().catch(() => ""), `HTTP ${res.status}`));
+      toast.success("Herramienta borrada");
+      setEditTarget(null);
+      await fetchItems();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo borrar");
+    } finally {
+      setBorrando(false);
+    }
   };
 
   const submitEdit = async (e: React.FormEvent) => {
@@ -801,6 +828,11 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
                 </Field>
               </FieldGrid>
               <div className={`${styles.formActions} ${styles.formActionsLinea}`}>
+                {puedeBorrar ? (
+                  <Button type="button" variant="danger" loading={borrando} onClick={() => void borrarHerramienta()}>
+                    Borrar para siempre
+                  </Button>
+                ) : null}
                 <Button type="button" variant="ghost" onClick={() => setEditTarget(null)}>
                   Cancelar
                 </Button>

@@ -12,6 +12,7 @@ import {
 } from './rbac/url-matrix.js';
 import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canManageTools } from '../tool-requests/tools-access.js';
+import { puedeBorrarDefinitivo } from './borrado-definitivo.js';
 import { alcanceDeAsignarConIa } from '../ai/asistente/quien-asigna.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -96,6 +97,11 @@ export class RbacGuard extends AuthGuard('jwt') {
       }
       if (!result.allowed && canManageTools(user.email)) {
         result = checkUrlRules(HERRAMIENTAS_POR_CORREO_URL_RULES, url, method);
+      }
+      // Borrado definitivo (Adam, 20-12-2026): el nivel alto (Christian, Getzemani, Adam) llega a todo DELETE;
+      // cada ruta vuelve a exigirlo con `assertBorradoDefinitivo` y sus permisos de abajo siguen aplicando.
+      if (!result.allowed && method === 'DELETE' && puedeBorrarDefinitivo(user)) {
+        result = { allowed: true, scope: 'admin', matchedRule: 'borrado-definitivo' };
       }
       if (!result.allowed) {
         this.logger.warn(`[v2 DENY] role=${v2Role} ${method} ${url}`);

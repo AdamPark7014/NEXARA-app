@@ -12,6 +12,8 @@ import { buildRoleData, resolveTemplateOrThrow } from './role-template.js';
 import { buildRoleAccessSummary, resolveMatrixKey } from './role-access-summary.js';
 import { listAllowedUrls } from '../common/rbac/url-matrix.js';
 import { deriveModuleKeysFromPaths } from '../me/navigation-module-map.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
+import { CurrentUser } from '../common/current-user.decorator.js';
 
 @Controller('roles')
 export class RolesController {
@@ -179,7 +181,8 @@ export class RolesController {
   @Delete(':id')
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.ROLES_MANAGE] })
-  async remove(@Param('id') id: string) {
+  async remove(@CurrentUser() actorBorrado: any, @Param('id') id: string) {
+    assertBorradoDefinitivo(actorBorrado, 'roles');
     const roleId = Number(id);
     if (!Number.isInteger(roleId) || roleId <= 0) {
       throw new BadRequestException('Identificador de rol inválido');

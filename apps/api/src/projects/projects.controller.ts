@@ -28,6 +28,8 @@ import { RbacGuard } from '../common/rbac.guard.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
 import { workDateKey } from '../common/time/workday.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
+import { CurrentUser } from '../common/current-user.decorator.js';
 
 interface MulterFile {
   fieldname: string;
@@ -161,18 +163,22 @@ export class ProjectsController {
   @Delete(':id')
   @UseGuards(RbacGuard)
   remove(
+    @CurrentUser() actorBorrado: any,
     @Param('id', ParseIntPipe) id: number,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(actorBorrado, 'proyectos');
     return this.projectsService.remove(id, companyId);
   }
 
   @Post(':id/delete')
   @UseGuards(RbacGuard)
   removeViaPost(
+    @CurrentUser() actorBorrado: any,
     @Param('id', ParseIntPipe) id: number,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(actorBorrado, 'proyectos');
     return this.projectsService.remove(id, companyId);
   }
 

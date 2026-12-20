@@ -119,7 +119,9 @@ import {
 } from "@/lib/stock-api";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { rotuloDeApoyo, useListaDeApoyo } from "@/lib/lista-de-apoyo";
-import { crearEmpaque, listarEmpaques, type Empaque } from "@/lib/almacen-api";
+import { borrarArticuloDefinitivo, crearEmpaque, listarEmpaques, type Empaque } from "@/lib/almacen-api";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
+import DeleteForeverOutlined from "@mui/icons-material/DeleteForeverOutlined";
 import { etiquetaCantidad, previsualizarConversion } from "@/lib/empaque";
 import { toast } from "@/components/Toast";
 import { SelectorFotos } from "@/components/herramientas/EvidenciaPrestamo";
@@ -952,6 +954,26 @@ export function VistaAlmacen({
       fn: submitCloseCount,
     });
 
+  // Borrar el artículo para siempre: solo el nivel alto (Adam, 20-12-2026). Quien opera el almacén
+  // registra entradas y salidas; no borra.
+  const puedeBorrarArticulos = puedeBorrarDefinitivo(user);
+  const pedirBorrarArticulo = (r: StockRow) =>
+    setConfirmar({
+      title: "Borrar artículo para siempre",
+      message: `¿Borrar «${r.nombre}» del almacén? Se van su existencia, sus lotes y todos sus movimientos, sin forma de recuperarlos. Para corregir una cantidad registra una entrada o salida.`,
+      confirmLabel: "Borrar para siempre",
+      fn: async () => {
+        if (!token || !r.productId) return;
+        try {
+          const res = await borrarArticuloDefinitivo(token, r.productId);
+          toast.success(res?.mensaje ?? "Artículo borrado");
+          refrescar();
+        } catch (e) {
+          toast.error(formatApiError(e, "No se pudo borrar el artículo"));
+        }
+      },
+    });
+
   const pedirCancelarConteo = (count: CycleCountRow) =>
     setConfirmar({
       title: "Cancelar conteo",
@@ -1206,6 +1228,18 @@ export function VistaAlmacen({
           aria-label={`Editar mínimo de ${r.nombre}`}
         >
           <EditOutlined fontSize="small" />
+        </Button>
+      ) : null}
+      {puedeBorrarArticulos && r.productId ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon
+          onClick={() => pedirBorrarArticulo(r)}
+          title="Borrar para siempre"
+          aria-label={`Borrar ${r.nombre} para siempre`}
+        >
+          <DeleteForeverOutlined fontSize="small" />
         </Button>
       ) : null}
     </>

@@ -71,13 +71,13 @@ describe('entregar una herramienta', () => {
     const { service, tx } = build();
     await expect(
       service.deliver(5, 7, { managerEmail: 'operaciones@nexara.com.mx' }),
-    ).rejects.toThrow(/Christian e Iván/);
+    ).rejects.toThrow(/dirección e Iván/);
     expect(tx.toolInventoryItem.updateMany).not.toHaveBeenCalled();
   });
 
   it('sin firma de quien entrega, no se entrega', async () => {
     const { service, tx } = build();
-    await expect(service.deliver(5, 7)).rejects.toThrow(/Christian e Iván/);
+    await expect(service.deliver(5, 7)).rejects.toThrow(/dirección e Iván/);
     expect(tx.toolInventoryItem.updateMany).not.toHaveBeenCalled();
   });
 });

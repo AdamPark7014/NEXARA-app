@@ -406,6 +406,88 @@ export class WarehouseService {
     return { ok: true };
   }
 
+  /**
+   * Borrado definitivo de un artículo del almacén (solo nivel alto: el controlador lo exige con
+   * `assertBorradoDefinitivo`). Quita su existencia en todos los almacenes, lotes, reservas,
+   * conteos, movimientos y presentaciones. El producto sale también del catálogo, salvo que una
+   * cotización, factura, compra o pedido lo use: entonces se queda en el catálogo (sin existencia)
+   * para no romper esos documentos, y la respuesta lo dice.
+   *
+   * Antes de borrar se guarda una foto en `audit_logs` (`AlmacenArticuloBorrado`): cuánto había y
+   * cuántos movimientos se fueron.
+   */
+  async eliminarArticuloDefinitivo(productId: number, actorId: number | null, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const producto = await this.prisma.product.findFirst({
+      where: { id: productId, ...companyWhere(tenantId) },
+      select: { id: true, sku: true, name: true, codigoBarras: true, upc: true, ean: true },
+    });
+    if (!producto) throw new NotFoundException('Artículo no encontrado');
+
+    const [niveles, movimientos] = await Promise.all([
+      this.prisma.stockLevel.findMany({
+        where: { productId, ...companyWhere(tenantId) },
+        select: { warehouseId: true, quantity: true, unitCost: true },
+      }),
+      this.prisma.stockMovement.count({ where: { productId, ...companyWhere(tenantId) } }),
+    ]);
+
+    const borrado = await this.prisma.$transaction(async (tx) => {
+      await tx.stockReservation.deleteMany({ where: { productId } });
+      await tx.cycleCountItem.deleteMany({ where: { productId } });
+      // LotStock cae en cascada con el lote y con el nivel de existencia.
+      await tx.stockMovement.deleteMany({ where: { productId } });
+      await tx.lot.deleteMany({ where: { productId } });
+      await tx.stockLevel.deleteMany({ where: { productId } });
+      await tx.productPackaging.deleteMany({ where: { productId } });
+      return { ok: true };
+    });
+
+    // El catálogo: se intenta aparte para que un documento que lo usa no deshaga lo de arriba.
+    let quedaEnCatalogo = false;
+    try {
+      await this.prisma.product.delete({ where: { id: productId } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') {
+        quedaEnCatalogo = true;
+      } else {
+        throw e;
+      }
+    }
+
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'AlmacenArticuloBorrado',
+          entityId: productId,
+          action: 'DELETE',
+          userId: actorId ?? null,
+          companyId: tenantId,
+          previousData: {
+            producto,
+            existencias: niveles.map((n) => ({
+              warehouseId: n.warehouseId,
+              cantidad: Number(n.quantity),
+              costoUnitario: Number(n.unitCost),
+            })),
+            movimientos,
+            quedaEnCatalogo,
+          } as Prisma.InputJsonValue,
+        },
+      })
+      .catch((e) => this.logger.warn(`No se guardó la bitácora del borrado ${productId}: ${String(e)}`));
+
+    return {
+      ...borrado,
+      productId,
+      movimientosBorrados: movimientos,
+      quedaEnCatalogo,
+      mensaje: quedaEnCatalogo
+        ? 'Se borró del almacén. Sigue en el catálogo porque lo usa una cotización, factura o compra.'
+        : 'Se borró del almacén y del catálogo.',
+    };
+  }
+
   // ── Stock Movements ───────────────────────────────────────────────
   private generateMovementNumber(companyId: number): Promise<string> {
     return this.folio.next('STOCK_MOVEMENT', companyId);

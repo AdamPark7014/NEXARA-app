@@ -18,6 +18,8 @@ import {
   type FichaVehiculo,
 } from "@/lib/vehiculos-ficha";
 import { Pastilla, c, v } from "./piezas";
+import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 const TONO = { VENCIDO: "mal", PRONTO: "atencion", OK: "ok" } as const;
 const TEXTO = { VENCIDO: "Vencido", PRONTO: "Pronto", OK: "Al día" } as const;
@@ -33,6 +35,9 @@ export default function MantenimientoVehiculo({
   puedeEditar: boolean;
   onCambio: (f: FichaVehiculo) => void;
 }) {
+  // Quitar borra el registro de la base: solo el nivel alto (Adam, 20-12-2026).
+  const { user: usuarioActual } = useUser();
+  const puedeBorrar = puedeBorrarDefinitivo(usuarioActual);
   const [error, setError] = useState<string | null>(null);
   const { veCostos } = ficha.acceso;
 
@@ -132,9 +137,11 @@ export default function MantenimientoVehiculo({
                     </td>
                     {puedeEditar ? (
                       <td>
-                        <button type="button" className={v.botonTexto} onClick={() => void quitar(s.id)} aria-label={`Quitar servicio del ${fechaCorta(s.fecha)}`}>
-                          Quitar
-                        </button>
+                        {puedeBorrar ? (
+                          <button type="button" className={v.botonTexto} onClick={() => void quitar(s.id)} aria-label={`Quitar servicio del ${fechaCorta(s.fecha)}`}>
+                            Quitar
+                          </button>
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>

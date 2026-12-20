@@ -1,4 +1,8 @@
-import { ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL } from '../common/platform-accounts.js';
+import {
+  DIRECCION_GENERAL_EMAIL,
+  ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL,
+  PLATFORM_OWNER_EMAIL,
+} from '../common/platform-accounts.js';
 
 /**
  * Quién controla el almacén aunque su rol no lo traiga.

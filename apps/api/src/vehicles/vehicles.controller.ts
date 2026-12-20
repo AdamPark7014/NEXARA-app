@@ -43,6 +43,7 @@ import {
 import { CAMPO_VIDEO_VUELTA, SLOTS_GUIADA, esCapturaGuiada, leerMetaGuiada } from './captura-guiada.js';
 import { DanosVehiculoService } from './danos-vehiculo.service.js';
 import type { ActorVehiculo, EntradaCaptura } from './vehicles.service.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 /**
  * Un campo de archivo por foto: las siete del checklist (apps viejas) y las de la captura guiada
@@ -622,7 +623,8 @@ export class VehiclesController {
   @Delete('inventory/:id')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_INVENTORY] })
-  removeInventory(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+  removeInventory(@CurrentUser() actorBorrado: any, @Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+    assertBorradoDefinitivo(actorBorrado, 'vehículos del inventario');
     return this.vehiclesService.removeAsset(+id, companyId);
   }
 

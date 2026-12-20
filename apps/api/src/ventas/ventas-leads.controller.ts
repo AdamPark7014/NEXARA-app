@@ -21,6 +21,7 @@ import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { SalesPaginationQueryDto } from './dto/sales-pagination-query.dto.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 const SALES_VIEW_ACCESS = [PERMISSIONS.SALES_VIEW, PERMISSIONS.PANEL_VENTAS];
 const SALES_MANAGE_ACCESS = [PERMISSIONS.SALES_MANAGE, PERMISSIONS.PANEL_VENTAS];
@@ -101,6 +102,7 @@ export class VentasLeadsController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'prospectos');
     const removed = await this.ventasService.deleteLead(id, user, companyId);
     await this.ventasService.createAuditEvent({
       action: 'lead.delete',

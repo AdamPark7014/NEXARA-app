@@ -30,6 +30,7 @@ import { SalesPaginationQueryDto } from './dto/sales-pagination-query.dto.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
 import { SatService } from '../pac/sat.service.js';
 import { OcultarMontosInterceptor } from '../common/visibilidad/ocultar-montos.interceptor.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 const SALES_VIEW_ACCESS = [
   PERMISSIONS.SALES_VIEW,
@@ -191,6 +192,7 @@ export class VentasClientesController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'clientes');
     const removed = await this.ventasService.deleteClient(id, user, companyId);
     await this.ventasService.createAuditEvent({
       action: 'client.delete',

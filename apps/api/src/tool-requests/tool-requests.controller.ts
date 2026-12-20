@@ -12,6 +12,7 @@ import {
   UploadedFiles,
   UnauthorizedException,
   ForbiddenException,
+  ParseIntPipe,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
@@ -33,6 +34,7 @@ import {
   ResolveKitEventDto,
 } from './tool-requests.service.js';
 import { assertCanCreateToolLoan, assertCanManageTools, hasToolsManageAccess } from './tools-access.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 import { BusquedaRapidaService } from './busqueda-rapida.service.js';
 import { MAX_FOTOS_EVIDENCIA, fotosDelCuerpo } from './evidencia-prestamo.js';
 
@@ -217,6 +219,18 @@ export class ToolRequestsController {
     };
 
     return this.toolRequestsService.updateInventoryItem(parseInt(id, 10), patch, user.id, companyId);
+  }
+
+  /** Borrar la herramienta del inventario para siempre: solo nivel alto (Christian, Getzemani, Adam). */
+  @Delete('inventory/:id')
+  @RBAC({ anyPermissions: [PERMISSIONS.TOOLS_MANAGE, PERMISSIONS.TOOLS_INVENTORY] })
+  async eliminarHerramienta(
+    @CurrentUser() user: any,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    assertBorradoDefinitivo(user, 'herramientas del inventario');
+    return this.toolRequestsService.eliminarHerramientaDefinitiva(id, user?.id ?? null, companyId);
   }
 
   @Post('inventory/:id/replace')
@@ -650,10 +664,11 @@ export class ToolRequestsController {
     );
   }
 
-  // Eliminar solicitud
+  // Eliminar solicitud: borrado definitivo, solo nivel alto (Adam, 20-12-2026).
   @Delete(':id')
   @RBAC({ permissions: [PERMISSIONS.TOOLS_MANAGE] })
-  async delete(@Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+  async delete(@CurrentUser() user: any, @Param('id') id: string, @CurrentCompanyId() companyId: number | null) {
+    assertBorradoDefinitivo(user, 'solicitudes de herramienta');
     return this.toolRequestsService.delete(parseInt(id, 10), companyId);
   }
 

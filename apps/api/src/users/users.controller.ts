@@ -20,6 +20,7 @@ import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { diskStorage } from 'multer';
 import * as fs from 'node:fs';
+import { assertBorradoDefinitivo, puedeBorrarDefinitivo } from '../common/borrado-definitivo.js';
 
 /** JSON con las llaves ordenadas: el mismo `moduleAccess` en otro orden no cuenta como cambio. */
 function jsonEstable(valor: unknown): string {
@@ -741,13 +742,14 @@ export class UsersController {
     @Param('id') id: string,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'cuentas de usuario');
     const target = await this.usersService.findOne(+id, companyId);
     if (!target) throw new ForbiddenException('Usuario no encontrado');
     // Christian, Adam (developer), Getsemaní y Claudia: nunca se borran (antes solo los dos primeros).
     if (isSuperAdminEmail(target.email) || isCeoEquivalentEmail(target.email)) {
       throw new ForbiddenException('Este usuario no puede eliminarse');
     }
-    if (!user.isSuperAdmin && target.departmentId !== user.departmentId) {
+    if (!user.isSuperAdmin && !puedeBorrarDefinitivo(user) && target.departmentId !== user.departmentId) {
       throw new ForbiddenException('Solo puedes eliminar usuarios de tu departamento');
     }
     return this.usersService.remove(+id, companyId);

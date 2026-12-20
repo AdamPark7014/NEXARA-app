@@ -42,6 +42,7 @@ import { ACCESOS_PERSONA, accesosCambiaron } from "@/lib/accesos-persona";
 import { cuadrosDelPuesto, resumenDeAccesos, tieneAccesosPropios, type CuadroDelPuesto } from "@/lib/usuarios-accesos";
 import AccesosDePersona from "@/components/usuarios/AccesosDePersona";
 import DesactivarCuenta, { type CotizacionAbierta } from "@/components/usuarios/DesactivarCuenta";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 const UserAccessTree = dynamic(() => import("@/components/UserAccessTree"), {
   ssr: false,
@@ -1071,7 +1072,8 @@ export default function UsersPage() {
     else setSelected(new Set(visibleUsers.map((u) => u.id)));
   };
 
-  const canDelete = !!currentUser?.isSuperAdmin || (currentUser?.nivelAutoridad ?? 0) >= 5;
+  // Borrar una cuenta es definitivo: solo el nivel alto (Adam, 20-12-2026; `lib/borrado-definitivo.ts`).
+  const canDelete = puedeBorrarDefinitivo(currentUser);
 
   const rowActions = (u: ApiUser): RowAction[] => {
     const list: RowAction[] = [

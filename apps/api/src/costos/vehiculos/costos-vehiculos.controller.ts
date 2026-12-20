@@ -49,6 +49,7 @@ import type { ActorCostos } from '../costos-acceso.js';
 import { CostosVehiculosService, TIPOS_DOCUMENTO } from './costos-vehiculos.service.js';
 import { LecturaVehiculoService } from './lectura-vehiculo.service.js';
 import { OcultarMontosInterceptor } from '../../common/visibilidad/ocultar-montos.interceptor.js';
+import { assertBorradoDefinitivo } from '../../common/borrado-definitivo.js';
 
 const TOPE_PDF = 120 * 1024 * 1024;
 const TOPE_FOTO = 15 * 1024 * 1024;
@@ -338,6 +339,7 @@ export class CostosVehiculosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'servicios de un vehículo');
     return this.vehiculos.quitarServicio(companyId, id, servicioId, await this.actor(user));
   }
 
@@ -383,6 +385,7 @@ export class CostosVehiculosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'cargas de combustible');
     return this.vehiculos.quitarCarga(companyId, id, cargaId, await this.actor(user));
   }
 
@@ -432,6 +435,7 @@ export class CostosVehiculosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
+    assertBorradoDefinitivo(user, 'documentos de un vehículo');
     return this.vehiculos.quitarDocumento(companyId, id, documentoId, await this.actor(user));
   }
 }

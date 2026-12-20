@@ -28,6 +28,7 @@ import {
   checkUrlRules,
 } from './url-matrix';
 import { canManageAlmacen } from '../../warehouse/almacen-access';
+import { puedeBorrarDefinitivo } from '../borrado-definitivo';
 import { canUsarMesaContable } from '../../accounting/mesa-contable/mesa-por-correo';
 import { LEGACY_TO_V2, type RoleKey, ROLES } from './roles.v2';
 
@@ -65,6 +66,10 @@ export class UrlAccessGuard extends AuthGuard('jwt') {
     // Mesa contable concedida por persona (Contadora General): sin cambiarle el rol.
     if (!result.allowed && canUsarMesaContable(user.email)) {
       result = checkUrlRules(MESA_CONTABLE_POR_CORREO_URL_RULES, url, method);
+    }
+    // Borrado definitivo: el nivel alto llega a todo DELETE; la ruta lo vuelve a exigir (`assertBorradoDefinitivo`).
+    if (!result.allowed && method === 'DELETE' && puedeBorrarDefinitivo(user)) {
+      result = { allowed: true, scope: 'admin', matchedRule: 'borrado-definitivo' };
     }
     // Whitelist: sin match (o deny) → Forbidden. No fallthrough a legacy.
     if (!result.allowed) {

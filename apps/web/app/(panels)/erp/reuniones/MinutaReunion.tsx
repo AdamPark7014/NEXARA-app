@@ -30,6 +30,8 @@ import {
 import EditarMinuta from "./EditarMinuta";
 import NotasEnVivo from "./NotasEnVivo";
 import s from "./reuniones.module.css";
+import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 const TIPO_LABEL: Record<Propuesta["tipo"], string> = { ACUERDO: "Acuerdo", LECCION: "Lección", RIESGO: "Riesgo" };
 const CONSULTA_MS = 4_000;
@@ -57,6 +59,8 @@ export default function MinutaReunion({
   onCambio: () => Promise<void> | void;
 }) {
   const [g, setG] = useState<GrabacionExistente>(inicial);
+  const { user: usuarioActual } = useUser();
+  const puedeBorrar = puedeBorrarDefinitivo(usuarioActual);
   const [propuestas, setPropuestas] = useState<Propuesta[]>(() => (inicial.minuta ? propuestasDe(inicial.minuta) : []));
   const [guardando, setGuardando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -250,9 +254,11 @@ export default function MinutaReunion({
           <Button variant="primary" onClick={() => void regenerar()}>
             Volver a intentar
           </Button>
-          <Button variant="ghost" onClick={() => void borrar()}>
-            Borrar grabación
-          </Button>
+          {puedeBorrar ? (
+            <Button variant="ghost" onClick={() => void borrar()}>
+              Borrar grabación
+            </Button>
+          ) : null}
         </div>
       </div>
     );
@@ -471,9 +477,11 @@ export default function MinutaReunion({
         <Button size="sm" variant="ghost" onClick={() => pedirRegenerar()}>
           Volver a escribir la minuta
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => void borrar()}>
-          Borrar grabación
-        </Button>
+        {puedeBorrar ? (
+          <Button size="sm" variant="ghost" onClick={() => void borrar()}>
+            Borrar grabación
+          </Button>
+        ) : null}
       </div>
       {verNotas ? <NotasEnVivo notas={g.notas} grabando={false} /> : null}
       {transcripcion !== null ? <pre className={s.transcripcion}>{transcripcion}</pre> : null}

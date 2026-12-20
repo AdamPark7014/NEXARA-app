@@ -29,7 +29,7 @@ function conJsonNulo<T extends object>(datos: T): ConJsonNulo<T> {
   return salida as ConJsonNulo<T>;
 }
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
-import { esCeoChristian } from '../common/ceo-user.js';
+import { puedeBorrarDefinitivo } from '../common/borrado-definitivo.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { CreateActivityDto } from './dto/create-activity.dto.js';
@@ -1852,9 +1852,10 @@ export class ActivitiesService {
    * de soft-delete reescribe esa llamada y se queda únicamente con `deletedAt`,
    * así que `deletedById` no se guardaría.
    */
-  async remove(id: number, companyId: number | null | undefined, userId: number) {
-    if (!esCeoChristian(userId)) {
-      throw new ForbiddenException('Solo el CEO puede eliminar actividades');
+  async remove(id: number, companyId: number | null | undefined, userId: number, email?: string | null) {
+    // Nivel alto (Christian, Getzemani, Adam): la lista única de `common/borrado-definitivo.ts`.
+    if (!puedeBorrarDefinitivo({ id: userId, email })) {
+      throw new ForbiddenException('Solo dirección (Christian, Getzemani o Adam) puede eliminar actividades');
     }
     const existing = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },

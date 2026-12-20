@@ -21,6 +21,8 @@ import {
   type FichaVehiculo,
 } from "@/lib/vehiculos-ficha";
 import { c, v } from "./piezas";
+import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 
 export default function GasolinaVehiculo({
   ficha,
@@ -33,6 +35,9 @@ export default function GasolinaVehiculo({
   puedeEditar: boolean;
   onCambio: (f: FichaVehiculo) => void;
 }) {
+  // Quitar borra el registro de la base: solo el nivel alto (Adam, 20-12-2026).
+  const { user: usuarioActual } = useUser();
+  const puedeBorrar = puedeBorrarDefinitivo(usuarioActual);
   const [error, setError] = useState<string | null>(null);
   const { rendimiento } = ficha;
 
@@ -98,9 +103,11 @@ export default function GasolinaVehiculo({
                   </td>
                   {puedeEditar ? (
                     <td>
-                      <button type="button" className={v.botonTexto} onClick={() => void quitar(x.id)} aria-label={`Quitar carga del ${fechaCorta(x.fecha)}`}>
-                        Quitar
-                      </button>
+                      {puedeBorrar ? (
+                        <button type="button" className={v.botonTexto} onClick={() => void quitar(x.id)} aria-label={`Quitar carga del ${fechaCorta(x.fecha)}`}>
+                          Quitar
+                        </button>
+                      ) : null}
                     </td>
                   ) : null}
                 </tr>

@@ -13,6 +13,7 @@ import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { SkeletonList } from "@/components/PageState";
 import { useUser } from "@/components/UserContext";
+import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { useHrManagementGuard } from "@/lib/useHrManagementGuard";
 import { getHrSubmoduleConfig } from "@/lib/section-views";
 import { buildApiUrl } from "@/lib/api-base";
@@ -402,7 +403,7 @@ export default function FinesPage() {
           {cfg.canEdit && (
             <Button size="sm" variant="ghost" onClick={() => openEdit(f)} aria-label={`Editar sanción de ${f.usuario?.nombre ?? "persona"}`}>Editar</Button>
           )}
-          {cfg.canApprove && (
+          {cfg.canApprove && puedeBorrarDefinitivo(user) && (
             <Button size="sm" variant="danger" onClick={() => remove(f)} aria-label={`Eliminar sanción de ${f.usuario?.nombre ?? "persona"}`}>Eliminar</Button>
           )}
         </div>

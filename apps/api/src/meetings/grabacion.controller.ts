@@ -24,6 +24,7 @@ import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js'
 import { ReunionVisibleGuard } from './visibilidad.js';
 import { GrabacionService, type AcuerdoConfirmado, type CuerpoParte } from './grabacion.service.js';
 import type { EdicionMinuta } from './minuta-ia.js';
+import { assertBorradoDefinitivo } from '../common/borrado-definitivo.js';
 
 /**
  * Grabación de juntas con notas en vivo y minuta automática. Va fuera de `/reuniones` a
@@ -128,7 +129,8 @@ export class GrabacionController {
   }
 
   @Delete(':id')
-  borrar(@Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+  borrar(@CurrentUser() actorBorrado: any, @Param('id', ParseIntPipe) id: number, @CurrentCompanyId() companyId: number | null) {
+    assertBorradoDefinitivo(actorBorrado, 'grabaciones de reuniones');
     return this.grabacion.borrar(id, companyId);
   }
 }
