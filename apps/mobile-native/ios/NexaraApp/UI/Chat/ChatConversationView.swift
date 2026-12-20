@@ -383,7 +383,7 @@ struct ChatConversationView: View {
     @State private var confirmLeave = false
     @State private var reactors: ChatReactorsItem?
     @State private var scrollToTop = 0
-    /// «Eliminar» (solo el CEO): el mensaje que espera su confirmación.
+    /// «Eliminar» (el CEO cualquiera; los demás el suyo en 24 h): el mensaje que espera su confirmación.
     @State private var porEliminar: ChatMessageRow?
     /// «Crear actividad desde este mensaje».
     @State private var crearOrigen: ChatActividadOrigen?
@@ -795,9 +795,9 @@ struct ChatConversationView: View {
 
     // MARK: Acciones
 
-    /// «Eliminar» solo para el CEO (`ChatAtajos.puedeEliminarMensajes`); nil esconde la opción del menú.
+    /// «Eliminar» (tanda 2, 20-12-2026): la pantalla siempre lo ofrece y cada burbuja decide si lo muestra
+    /// (`ChatAtajos.puedeEliminar`: el CEO cualquiera; los demás su mensaje en las primeras 24 h). Pide confirmación aparte.
     private var accionEliminar: ((ChatMessageRow) -> Void)? {
-        guard ChatAtajos.puedeEliminarMensajes(miId: store.currentUserId) else { return nil }
         return { msg in porEliminar = msg }
     }
 
@@ -1029,7 +1029,7 @@ struct ChatThreadSheet: View {
     @State private var showCamera = false
     @State private var reactors: ChatReactorsItem?
     @State private var crearOrigen: ChatActividadOrigen?
-    /// «Eliminar» (solo el CEO): el mensaje que espera su confirmación.
+    /// «Eliminar» (el CEO cualquiera; los demás el suyo en 24 h): el mensaje que espera su confirmación.
     @State private var porEliminar: ChatMessageRow?
 
     private var busy: Bool { store.sending || store.uploading }
@@ -1161,9 +1161,9 @@ struct ChatThreadSheet: View {
         }
     }
 
-    /// «Eliminar» solo para el CEO (`ChatAtajos.puedeEliminarMensajes`); nil esconde la opción del menú.
+    /// «Eliminar» (tanda 2, 20-12-2026): la pantalla siempre lo ofrece y cada burbuja decide si lo muestra
+    /// (`ChatAtajos.puedeEliminar`: el CEO cualquiera; los demás su mensaje en las primeras 24 h). Pide confirmación aparte.
     private var accionEliminar: ((ChatMessageRow) -> Void)? {
-        guard ChatAtajos.puedeEliminarMensajes(miId: store.currentUserId) else { return nil }
         return { msg in porEliminar = msg }
     }
 

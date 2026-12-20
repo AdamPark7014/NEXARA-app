@@ -1268,7 +1268,8 @@ final class ChatStore: ObservableObject {
         }
     }
 
-    /// «Eliminar» un mensaje (solo el CEO; el API contesta 403 a los demás). Sale de la lista al volver el 200; el
+    /// «Eliminar» un mensaje (el CEO cualquiera; los demás el suyo en 24 h; si no, el API contesta 403 y se enseña su
+    /// motivo en `channelActionError`). Sale de la lista al volver el 200; el
     /// aviso en vivo `chat:message-deleted` llega después y ya no encuentra nada que quitar.
     func deleteMessage(_ msg: ChatMessageRow) async {
         guard msg.id > 0 else { return }

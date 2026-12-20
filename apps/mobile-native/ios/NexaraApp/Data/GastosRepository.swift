@@ -85,6 +85,9 @@ struct Gasto: Decodable, Identifiable, Hashable {
     /// Folio de la póliza; el API lo escribe al autorizar o al pagar.
     var contabilidadRef: String?
     var usuarioId: Int?
+    /// Quién lo CREÓ (`createdById`): solo esa persona lo corrige o lo cancela mientras está pendiente. Puede ser distinta
+    /// de `usuarioId` (a quien se le repone). `nil` en filas viejas o con una API anterior.
+    var createdById: Int?
     /// De quién es el gasto (a quien se le repone).
     var usuario: GastoPersona?
     /// Quién lo capturó, si no fue el mismo.
@@ -113,7 +116,9 @@ struct Gasto: Decodable, Identifiable, Hashable {
         ticketEvidenciaUrl: String? = nil,
         contabilidadRef: String? = nil,
         usuario: GastoPersona? = nil,
-        createdBy: GastoPersona? = nil
+        createdBy: GastoPersona? = nil,
+        createdById: Int? = nil,
+        usuarioId: Int? = nil
     ) {
         self.idServidor = idServidor
         self.concepto = concepto
@@ -128,13 +133,15 @@ struct Gasto: Decodable, Identifiable, Hashable {
         self.contabilidadRef = contabilidadRef
         self.usuario = usuario
         self.createdBy = createdBy
+        self.createdById = createdById
+        self.usuarioId = usuarioId
     }
 
     private enum CodingKeys: String, CodingKey {
         case idServidor = "id"
         case concepto, razonGasto, categoria, montoSolicitado, estatusPago
         case fechaGasto, fechaSolicitud, esRecurrente, isAdministrative
-        case ticketEvidenciaUrl, contabilidadRef, usuarioId, usuario, createdBy, actividad
+        case ticketEvidenciaUrl, contabilidadRef, usuarioId, createdById, usuario, createdBy, actividad
         case puedeAutorizar, motivoNoAutorizar
     }
 
@@ -155,6 +162,7 @@ struct Gasto: Decodable, Identifiable, Hashable {
         ticketEvidenciaUrl = try? c.decode(String.self, forKey: .ticketEvidenciaUrl)
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         usuarioId = c.enteroFlexible(.usuarioId)
+        createdById = c.enteroFlexible(.createdById)
         usuario = try? c.decode(GastoPersona.self, forKey: .usuario)
         createdBy = try? c.decode(GastoPersona.self, forKey: .createdBy)
         actividad = try? c.decode(GastoActividad.self, forKey: .actividad)
@@ -277,5 +285,70 @@ final class GastosRepository {
         struct Vacio: Encodable {}
         let data = try await api.patchJSON("expenses/\(id)/pagado", body: Vacio())
         return CoreRepository.isQueuedOffline(data)
+    }
+
+    /// `POST expenses/:id/cancelar` (tanda 2, 20-12-2026) — quien CREÓ el gasto lo retira mientras siga pendiente y sin
+    /// tocar. El servidor hace un borrado lógico (estado «Cancelado», queda en el historial) y contesta 403 si no es suyo
+    /// y 400 si ya lo revisaron. Solo con señal: encolado, llegaría cuando contabilidad ya pudo aprobarlo.
+    func cancelar(id: Int, motivo: String?) async throws {
+        struct Body: Encodable { let motivo: String? }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "expenses/\(id)/cancelar",
+            body: Body(motivo: SolicitudPropiaRules.motivoLimpio(motivo))
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `PATCH expenses/:id` — quien creó el gasto corrige concepto, importe, categoría, fecha, si se repite y, si da una foto
+    /// nueva, el comprobante, mientras siga pendiente y sin tocar. Sin foto va como JSON; con foto, como multipart.
+    /// `fecha` (`YYYY-MM-DD`) solo viaja si cambió. Nunca se encola: el servidor decide si todavía se puede.
+    func editar(
+        id: Int,
+        concepto: String,
+        centavos: Int,
+        categoria: String,
+        esRecurrente: Bool,
+        fecha: String?,
+        ticket: CapturedGeoPhoto?
+    ) async throws {
+        try await CoreRepository.requireOnline()
+        let conceptoLimpio = concepto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let categoriaLimpia = categoria.trimmingCharacters(in: .whitespacesAndNewlines)
+        let data: Data
+        if let ticket {
+            var campos: [String: String] = [
+                "concepto": conceptoLimpio,
+                "monto": Dinero.textoApi(centavos),
+                "categoria": categoriaLimpia,
+                "esRecurrente": esRecurrente ? "true" : "false",
+            ]
+            if let fecha, !fecha.isEmpty { campos["fecha"] = fecha }
+            data = try await api.uploadMultipartFiles(
+                "expenses/\(id)",
+                method: "PATCH",
+                fields: campos,
+                files: [(field: "ticketEvidencia", data: ticket.jpeg, fileName: "ticket-gasto.jpg", mimeType: "image/jpeg")]
+            )
+        } else {
+            struct Body: Encodable {
+                let concepto: String
+                let monto: Double
+                let categoria: String
+                let esRecurrente: Bool
+                let fecha: String?
+            }
+            data = try await api.patchJSON(
+                "expenses/\(id)",
+                body: Body(
+                    concepto: conceptoLimpio,
+                    monto: Dinero.aApi(centavos),
+                    categoria: categoriaLimpia,
+                    esRecurrente: esRecurrente,
+                    fecha: (fecha?.isEmpty ?? true) ? nil : fecha
+                )
+            )
+        }
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 }

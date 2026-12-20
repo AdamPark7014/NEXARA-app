@@ -11,6 +11,8 @@ enum ActividadesRuta: Hashable {
     case formatos
     /// Los traslados de hoy del equipo (maqueta «Traslados en vivo», 16-12-2026).
     case traslados
+    /// Lo que ya cerré en los últimos 30 días (tanda 2 de «funciones que faltan», 20-12-2026).
+    case anteriores
 
     @MainActor @ViewBuilder
     func destino(myId: Int?) -> some View {
@@ -27,6 +29,9 @@ enum ActividadesRuta: Hashable {
         case .traslados:
             TrasladosEquipoDestino()
                 .nxBrandNavBar(title: "Traslados de hoy")
+        case .anteriores:
+            AnterioresActividadesView(myId: myId)
+                .nxBrandNavBar(title: "Anteriores")
         }
     }
 }
@@ -146,7 +151,8 @@ struct ActividadesHomeView: View {
         } else if verMias {
             MisActividadesView(
                 onOpenActivity: { id, tab in ruta = .actividad(id: id, tab: tab) },
-                onOpenPerson: { id in ruta = .persona(id: id, nombre: nombre(de: id)) }
+                onOpenPerson: { id in ruta = .persona(id: id, nombre: nombre(de: id)) },
+                onOpenAnteriores: { ruta = .anteriores }
             )
         } else {
             TeamBoardView(
@@ -365,8 +371,8 @@ struct TeamBoardView: View {
                         PersonBoardCard(user: user, meId: meId)
                     }
                     .buttonStyle(NxPressableStyle())
-                    // Pulsación larga: escribirle sin abrir su día.
-                    .escribirMenu(userId: user.id)
+                    // Pulsación larga: escribirle o llamarle sin abrir su día.
+                    .equipoContactoMenu(userId: user.id, telefono: user.telefono)
                 }
             }
         }
@@ -1002,10 +1008,22 @@ struct TeamMemberDetailView: View {
                         .padding(.top, 8)
                     ActEstadoExtras(user: p)
                         .padding(.top, 6)
-                    // «Escribir»: abre su mensaje directo (un solo toque desde su día).
-                    if !isSelf && ChatAtajos.puedeEscribir(a: p.id, miId: myId, tieneChat: ChatAtajos.sesionTieneChat(session.currentUser)) {
-                        EscribirBoton(userId: p.id)
-                            .padding(.top, 8)
+                    // «Escribir» abre su mensaje directo y «Llamar» el marcador (un solo toque desde su día). Cada uno se
+                    // esconde solo; si no caben juntos en esta columna angosta, se apilan.
+                    let puedeEscribir = !isSelf && ChatAtajos.puedeEscribir(a: p.id, miId: myId, tieneChat: ChatAtajos.sesionTieneChat(session.currentUser))
+                    let puedeLlamar = !isSelf && ContactoRules.urlLlamar(p.telefono) != nil
+                    if puedeEscribir || puedeLlamar {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                if puedeEscribir { EscribirBoton(userId: p.id) }
+                                if puedeLlamar { LlamarBoton(telefono: p.telefono) }
+                            }
+                            VStack(alignment: .leading, spacing: 8) {
+                                if puedeEscribir { EscribirBoton(userId: p.id) }
+                                if puedeLlamar { LlamarBoton(telefono: p.telefono) }
+                            }
+                        }
+                        .padding(.top, 8)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

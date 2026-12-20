@@ -382,6 +382,12 @@ struct DesempenoPersonaView: View {
         )
     }
 
+    /// El teléfono que se puede marcar: el del detalle y, si falta, el de la fila. El API solo lo manda a dirección, RH o a la
+    /// propia persona; a los demás llega vacío y el botón no sale.
+    private var telefonoParaLlamar: String? {
+        LlamarPersonaRules.telefonoMarcable([estado.datos?.persona.telefono, persona.telefono])
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -392,9 +398,17 @@ struct DesempenoPersonaView: View {
                         Text([persona.puesto, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))
                             .font(NxV2Type.nota)
                             .foregroundStyle(NxColors.fg2)
-                        if puedeEscribir {
-                            EscribirBoton(userId: persona.id, contorno: true)
-                                .padding(.top, 6)
+                        if puedeEscribir || telefonoParaLlamar != nil {
+                            // «Escribir» y «Llamar» (tanda 2): se acomodan en renglones si no caben juntos en 360 pt.
+                            AsisFlowLayout(horizontal: 8, vertical: 8) {
+                                if puedeEscribir {
+                                    EscribirBoton(userId: persona.id, contorno: true)
+                                }
+                                if telefonoParaLlamar != nil {
+                                    LlamarBoton(telefono: telefonoParaLlamar, contorno: true)
+                                }
+                            }
+                            .padding(.top, 6)
                         }
                     }
                     Spacer(minLength: 0)

@@ -787,6 +787,9 @@ struct TeamBoardUser: Decodable, Identifiable, Hashable {
     let email: String?
     let avatarUrl: String?
     let puesto: String?
+    /// Teléfono de la persona (el API lo manda en `me/board` y `me/board/:userId`, tanda 2 de «funciones que faltan»,
+    /// 20-12-2026). Sirve para «Llamar» en la ficha de Mi equipo; nil si no tiene o el API es anterior.
+    let telefono: String?
     let status: String?
     let currentActivity: TeamBoardActivity?
     let openActivities: [TeamBoardOpenActivity]?
@@ -824,7 +827,7 @@ struct TeamBoardUser: Decodable, Identifiable, Hashable {
     let kpis: TeamBoardKpis?
 
     private enum CodingKeys: String, CodingKey {
-        case id, nombre, email, avatarUrl, puesto, status, currentActivity, openActivities
+        case id, nombre, email, avatarUrl, puesto, telefono, status, currentActivity, openActivities
         case clockInAt, workedMinutes, activityStartedAt, activityElapsedMinutes
         case currentLateMinutes, currentLateReason, idleSinceAt, lastFinished
         case entradaHoyAt, salidaHoyAt
@@ -843,6 +846,7 @@ struct TeamBoardUser: Decodable, Identifiable, Hashable {
         email = opt(String.self, .email)
         avatarUrl = opt(String.self, .avatarUrl)
         puesto = opt(String.self, .puesto)
+        telefono = opt(String.self, .telefono)
         status = opt(String.self, .status)
         currentActivity = opt(TeamBoardActivity.self, .currentActivity)
         openActivities = opt([TeamBoardOpenActivity].self, .openActivities)

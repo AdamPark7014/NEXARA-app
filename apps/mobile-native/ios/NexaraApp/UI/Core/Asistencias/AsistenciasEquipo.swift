@@ -346,6 +346,10 @@ private struct PersonaRow: View {
             if puedeEscribir {
                 EscribirBoton(userId: row.member.userId, contorno: true)
             }
+            // «Llamar» (tanda 2): solo si el API mandó un teléfono marcable; sin él no se dibuja nada.
+            if ContactoRules.urlLlamar(row.member.telefono) != nil {
+                LlamarBoton(telefono: row.member.telefono, contorno: true)
+            }
             if let onJustificar {
                 botonContorno("Justificar falta", action: onJustificar)
             }

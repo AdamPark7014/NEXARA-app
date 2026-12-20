@@ -35,6 +35,9 @@ struct HojaDeGasto: View {
     /// El rechazo pide motivo, y se teclea aquí mismo.
     @State private var pidiendoMotivo = false
     @State private var motivo = ""
+    /// Quien creó el gasto lo corrige o lo cancela desde su ficha (tanda 2, 20-12-2026).
+    @State private var editando = false
+    @State private var cancelando = false
 
     var body: some View {
         Group {
@@ -89,6 +92,34 @@ struct HojaDeGasto: View {
             onAction: accion?.ejecutar
         ) {
             ficha(gasto)
+        }
+        .sheet(isPresented: $editando) {
+            if let id = gasto.idServidor {
+                HojaEditarGasto(
+                    gasto: gasto,
+                    onGuardar: { borrador, foto in
+                        let original = GastosEdicionRules.borrador(de: gasto)
+                        try await modelo.corregirPropio(
+                            id,
+                            borrador: borrador,
+                            fecha: GastosEdicionRules.fechaParaEnviar(borrador, original: original),
+                            ticket: foto
+                        )
+                    },
+                    onCerrar: { editando = false }
+                )
+            }
+        }
+        .sheet(isPresented: $cancelando) {
+            if let id = gasto.idServidor {
+                HojaCancelarSolicitud(
+                    titulo: "Cancelar gasto",
+                    resumen: GastosRules.conceptoTexto(gasto) + " · " + GastosRules.montoTexto(gasto),
+                    onConfirmar: { motivo in try await modelo.cancelarPropio(id, motivo: motivo) },
+                    onListo: { cancelando = false },
+                    onCerrar: { cancelando = false }
+                )
+            }
         }
     }
 
@@ -161,6 +192,30 @@ struct HojaDeGasto: View {
                         .foregroundStyle(NxColors.muted)
                 }
             }
+
+            // Quien lo creó puede corregirlo o retirarlo mientras siga por aprobar.
+            if modelo.puedeCorregir(gasto) {
+                accionesPropias
+            }
+        }
+    }
+
+    /// «Editar» y «Cancelar solicitud»: lo que se hace con un gasto propio antes de que lo revisen. El servidor vuelve a
+    /// comprobar que sigue pendiente y que es suyo; si ya no, su respuesta se enseña en la hoja que se abre.
+    private var accionesPropias: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            NxSecondaryButton("Editar", systemImage: "pencil", enabled: !modelo.enviando, fullWidth: true) {
+                editando = true
+            }
+            .accessibilityIdentifier("gasto-editar")
+            NxSecondaryButton("Cancelar solicitud", enabled: !modelo.enviando, fullWidth: true, tint: NxColors.dangerText) {
+                cancelando = true
+            }
+            .accessibilityIdentifier("gasto-cancelar")
+            Text("Mientras esté por aprobar lo corriges o lo retiras; después lo decide contabilidad.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

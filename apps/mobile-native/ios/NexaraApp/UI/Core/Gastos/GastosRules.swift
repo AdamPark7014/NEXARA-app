@@ -411,9 +411,9 @@ enum GastosRules {
     }
 
     /// Lo que esta pantalla no hace, en UNA línea al pie (13 `muted`) y sin botón que eche al navegador.
-    static let limite = "Corregir, borrar y sacar reportes: en la computadora."
+    static let limite = "Lo tuyo se corrige o se cancela abriéndolo, mientras esté por aprobar. Reportes por fechas: en la computadora."
 
-    static let limiteDireccion = "Corregir, borrar y sacar reportes: en la computadora."
+    static let limiteDireccion = "Reportes por fechas: en la computadora."
 
     // MARK: Por rol
 

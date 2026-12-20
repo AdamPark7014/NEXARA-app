@@ -534,6 +534,56 @@ final class ViaticosRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
+    /// `POST viatics/:id/cancelar` (tanda 2, 20-12-2026) — quien pidió el viático lo retira mientras siga pendiente, sin
+    /// firmas y sin póliza. Borrado lógico: queda «Cancelado» en el historial. Contesta 400 si ya lo revisaron y 403 si lo
+    /// asignaron o no es suyo. Solo con señal: encolado, llegaría cuando ya pudieron autorizarlo.
+    func cancelar(id: Int, motivo: String?) async throws {
+        struct Body: Encodable { let motivo: String? }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "viatics/\(id)/cancelar",
+            body: Body(motivo: SolicitudPropiaRules.motivoLimpio(motivo))
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `PATCH viatics/:id` — quien lo pidió corrige categoría, concepto, importe y, con una foto nueva, el comprobante,
+    /// mientras siga pendiente y sin firmas. Solo viaja lo que cambió (`nil` = no se manda). Sin foto va como JSON; con
+    /// foto, como multipart. Nunca se encola: el servidor decide si todavía se puede.
+    func editar(
+        id: Int,
+        centavos: Int?,
+        motivo: String?,
+        categoria: String?,
+        ticket: CapturedGeoPhoto?
+    ) async throws {
+        try await CoreRepository.requireOnline()
+        let data: Data
+        if let ticket {
+            var campos: [String: String] = [:]
+            if let centavos { campos["montoSolicitado"] = Dinero.textoApi(centavos) }
+            if let motivo { campos["motivo"] = motivo }
+            if let categoria { campos["categoria"] = categoria }
+            data = try await api.uploadMultipartFiles(
+                "viatics/\(id)",
+                method: "PATCH",
+                fields: campos,
+                files: [(field: "ticketEvidencia", data: ticket.jpeg, fileName: "ticket.jpg", mimeType: "image/jpeg")]
+            )
+        } else {
+            struct Body: Encodable {
+                let montoSolicitado: Double?
+                let motivo: String?
+                let categoria: String?
+            }
+            data = try await api.patchJSON(
+                "viatics/\(id)",
+                body: Body(montoSolicitado: centavos.map { Dinero.aApi($0) }, motivo: motivo, categoria: categoria)
+            )
+        }
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     /// `POST viatics/panel/:id/pagar` con la evidencia de la transferencia (campo `comprobante`), como la mesa de la
     /// web. Quien paga solo sube eso; los tickets los sube quien gastó (Adam, 18-12-2026). Nunca se encola: levanta
     /// la póliza.

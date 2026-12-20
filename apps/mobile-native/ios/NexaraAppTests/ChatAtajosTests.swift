@@ -4,19 +4,81 @@ import XCTest
 // MARK: - Atajos al chat (tanda 1 de «funciones que faltan», 20-12-2026)
 //
 // «Escribir» a una persona, «Pedir más información» en una aprobación y «Copiar» / «Eliminar» en un mensaje: quién
-// los ve y qué texto llevan. Son reglas puras: no dependen de la pantalla ni de la red. Escritas sin Mac; las corre el
+// los ve y qué texto llevan. «Eliminar» (tanda 2): el CEO cualquiera; los demás el suyo en 24 h. Son reglas puras: no dependen de la pantalla ni de la red. Escritas sin Mac; las corre el
 // trabajo «iOS · pruebas unitarias» del CI.
 
 final class ChatAtajosTests: XCTestCase {
 
-    // MARK: Eliminar mensajes: solo el CEO
+    // MARK: Eliminar mensajes: el CEO cualquiera; los demás el suyo en 24 h (tanda 2, 20-12-2026)
 
-    func testSoloElUsuarioUnoEliminaMensajes() {
-        // Igual que el API (`puedeEliminarMensajesDeChat`) y la web (`esCeoChristian`).
-        XCTAssertTrue(ChatAtajos.puedeEliminarMensajes(miId: 1))
-        XCTAssertFalse(ChatAtajos.puedeEliminarMensajes(miId: 2))
-        XCTAssertFalse(ChatAtajos.puedeEliminarMensajes(miId: 0))
-        XCTAssertFalse(ChatAtajos.puedeEliminarMensajes(miId: nil))
+    /// Un mensaje con lo mínimo que lee `ChatMessageRow(raw:)`. `autor` es el `authorId` que manda el API.
+    private func mensaje(
+        id: Int = 10,
+        autor: Int,
+        creado: String,
+        asistente: Bool = false,
+        portal: String = ""
+    ) -> ChatMessageRow {
+        var raw: [String: Any] = ["id": id, "channelId": 1, "authorId": autor, "body": "Hola", "createdAt": creado]
+        if asistente { raw["asistente"] = true }
+        if !portal.isEmpty { raw["portalAutor"] = portal }
+        return ChatMessageRow(raw: raw)
+    }
+
+    /// «Ahora» de las pruebas: 20-dic-2026 12:00 UTC.
+    private var ahora: Date { Date(timeIntervalSince1970: 1_797_768_000) }
+
+    func testElCEOEliminaCualquierMensajeSinVentana() {
+        let viejoAjeno = mensaje(autor: 7, creado: "2026-01-02T10:00:00Z")
+        XCTAssertTrue(ChatAtajos.puedeEliminar(viejoAjeno, miId: 1, ahora: ahora))
+        XCTAssertTrue(ChatAtajos.puedeEliminar(mensaje(autor: 1, creado: "2026-01-02T10:00:00Z"), miId: 1, ahora: ahora))
+        // El API deja pasar al CEO también en lo del asistente y lo del portal.
+        XCTAssertTrue(ChatAtajos.puedeEliminar(mensaje(autor: -1, creado: "2026-12-20T11:00:00Z", portal: "Laura"), miId: 1, ahora: ahora))
+    }
+
+    func testCadaQuienEliminaSuMensajeDentroDeLas24Horas() {
+        let hace12h = mensaje(autor: 5, creado: "2026-12-20T00:00:00Z")
+        XCTAssertTrue(ChatAtajos.puedeEliminar(hace12h, miId: 5, ahora: ahora))
+        // Justo a las 24 h todavía cuenta (`ahora - enviado > plazo` del API es falso).
+        let hace24h = mensaje(autor: 5, creado: "2026-12-19T12:00:00Z")
+        XCTAssertTrue(ChatAtajos.puedeEliminar(hace24h, miId: 5, ahora: ahora))
+        // Un minuto después de las 24 h ya no.
+        let hace24h01 = mensaje(autor: 5, creado: "2026-12-19T11:59:00Z")
+        XCTAssertFalse(ChatAtajos.puedeEliminar(hace24h01, miId: 5, ahora: ahora))
+    }
+
+    func testNadieMasEliminaElMensajeDeOtro() {
+        let deOtro = mensaje(autor: 7, creado: "2026-12-20T11:00:00Z")
+        XCTAssertFalse(ChatAtajos.puedeEliminar(deOtro, miId: 5, ahora: ahora))
+    }
+
+    func testElAsistenteYElClienteDelPortalNoSeEliminan() {
+        let delAsistente = mensaje(autor: 5, creado: "2026-12-20T11:00:00Z", asistente: true)
+        XCTAssertFalse(ChatAtajos.puedeEliminar(delAsistente, miId: 5, ahora: ahora))
+        // El portal guarda el mensaje a nombre del encargado de la cuenta (`portalAutor`), pero no lo escribió él.
+        let delPortal = mensaje(autor: 5, creado: "2026-12-20T11:00:00Z", portal: "Laura Gómez")
+        XCTAssertFalse(ChatAtajos.puedeEliminar(delPortal, miId: 5, ahora: ahora))
+    }
+
+    func testSinSaberQuienSoyOSinFechaLegibleNoSeOfreceEliminar() {
+        let mio = mensaje(autor: 5, creado: "2026-12-20T11:00:00Z")
+        XCTAssertFalse(ChatAtajos.puedeEliminar(mio, miId: nil, ahora: ahora))
+        XCTAssertFalse(ChatAtajos.puedeEliminar(mio, miId: 0, ahora: ahora))
+        XCTAssertFalse(ChatAtajos.puedeEliminar(mensaje(autor: 5, creado: "ayer"), miId: 5, ahora: ahora))
+        // Un mensaje que todavía no tiene id (se está enviando) no se elimina.
+        XCTAssertFalse(ChatAtajos.puedeEliminar(mensaje(id: 0, autor: 5, creado: "2026-12-20T11:00:00Z"), miId: 5, ahora: ahora))
+    }
+
+    func testLaConfirmacionDiceDeQuienEsElMensaje() {
+        let mio = mensaje(autor: 5, creado: "2026-12-20T11:00:00Z")
+        let ajeno = mensaje(autor: 7, creado: "2026-12-20T11:00:00Z")
+        XCTAssertEqual(ChatAtajos.textoConfirmarEliminar(miId: 5, mensaje: mio), "Tu mensaje se quita para todos y no se puede deshacer.")
+        XCTAssertEqual(ChatAtajos.textoConfirmarEliminar(miId: 1, mensaje: ajeno), "Se quita para todos y no se puede deshacer.")
+    }
+
+    func testElMensajeLeeElAutorDelPortal() {
+        XCTAssertEqual(mensaje(autor: -1, creado: "2026-12-20T11:00:00Z", portal: "Laura").portalAutor, "Laura")
+        XCTAssertEqual(mensaje(autor: 5, creado: "2026-12-20T11:00:00Z").portalAutor, "")
     }
 
     // MARK: Escribir

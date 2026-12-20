@@ -284,6 +284,14 @@ final class ApiClient {
         // (el 409 de traslape y el 422 de permisos se enseñan tal cual); encoladas llegarían fuera de fecha.
         if path == "workflow/delegaciones" { return true }
         if path.hasPrefix("workflow/delegaciones/"), path.hasSuffix("/cancelar") { return true }
+        // Cancelar o corregir lo propio (tanda 2, 20-12-2026): viático, gasto o solicitud de vehículo. El servidor revisa que
+        // siga pendiente y sin tocar; encolado, llegaría cuando ya lo firmaron y nadie se enteraría del 400. `PATCH
+        // expenses/:id` y `PATCH viatics/:id` son la corrección (la ruta es solo el id).
+        if path.hasSuffix("/cancelar"), path.hasPrefix("expenses/") || path.hasPrefix("viatics/") || path.hasPrefix("vehicles/") {
+            return true
+        }
+        if path.hasPrefix("expenses/"), Int(path.dropFirst("expenses/".count)) != nil { return true }
+        if path.hasPrefix("viatics/"), Int(path.dropFirst("viatics/".count)) != nil { return true }
         // Decidir una solicitud y dar de alta una unidad necesitan saber si el servidor los aceptó.
         if path == "vehicles/inventory" { return true }
         if path.hasPrefix("vehicles/"), path.hasSuffix("/approve") { return true }

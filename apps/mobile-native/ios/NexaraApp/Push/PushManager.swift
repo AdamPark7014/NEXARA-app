@@ -31,7 +31,9 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         // Categorías para agrupar y enriquecer avisos (extensión de notificación)
-        let chat = UNNotificationCategory(identifier: "chat", actions: [], intentIdentifiers: [], options: [.customDismissAction])
+        // «chat» es la de antes (sin acciones); los avisos de chat de hoy llegan como `CHAT_MESSAGE`, con «Responder» y «Abrir».
+        let chat = UNNotificationCategory(identifier: PushChatRules.categoriaAnterior, actions: [], intentIdentifiers: [], options: [.customDismissAction])
+        let chatMensaje = PushChatRules.categoriaChat()
         let tickets = UNNotificationCategory(identifier: "tickets", actions: [], intentIdentifiers: [], options: [])
         let alerts = UNNotificationCategory(identifier: "alerts", actions: [], intentIdentifiers: [], options: [.customDismissAction])
         let ops = UNNotificationCategory(identifier: "ops", actions: [], intentIdentifiers: [], options: [])
@@ -40,7 +42,7 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
         let quotes = UNNotificationCategory(identifier: "quotes", actions: [], intentIdentifiers: [], options: [])
         let finance = UNNotificationCategory(identifier: "finance", actions: [], intentIdentifiers: [], options: [])
         let security = UNNotificationCategory(identifier: "security", actions: [], intentIdentifiers: [], options: [])
-        center.setNotificationCategories([chat, tickets, alerts, ops, approvals, attendance, quotes, finance, security])
+        center.setNotificationCategories([chat, chatMensaje, tickets, alerts, ops, approvals, attendance, quotes, finance, security])
         #if canImport(FirebaseCore) && canImport(FirebaseMessaging)
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             if FirebaseApp.app() == nil {
@@ -210,6 +212,12 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
             completionHandler()
             return
         }
+        // «Responder» desde el aviso de un chat: se envía sin abrir la app y no navega a ningún lado (la acción no abre la
+        // app, así que un deep link aquí quedaría esperando y movería a la persona a otra pantalla más tarde).
+        if PushChatRules.esResponder(response.actionIdentifier) {
+            responderDesdeAviso(response, completionHandler: completionHandler)
+            return
+        }
         Task { @MainActor in await NotificationsBadgeStore.shared.refresh() }
         var destination = NotificationDeepLinkResolver.resolve(userInfo: userInfo)
         if Self.isChat(userInfo), Self.lacksChatChannel(destination) {
@@ -225,6 +233,77 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
             }
         }
         completionHandler()
+    }
+
+    // MARK: Responder desde el aviso
+
+    /// «Responder»: el texto escrito en el aviso va al canal del aviso. Sin texto no hay nada que hacer. Sin un canal
+    /// conocido no se adivina a quién escribirle (sería escribir en otra conversación): se avisa que no salió y el toque
+    /// abre lo mismo que habría abierto el aviso original.
+    private func responderDesdeAviso(_ response: UNNotificationResponse, completionHandler: @escaping () -> Void) {
+        let content = response.notification.request.content
+        let userInfo = content.userInfo
+        guard let texto = PushChatRules.textoLimpio((response as? UNTextInputNotificationResponse)?.userText) else {
+            completionHandler()
+            return
+        }
+        let canal = Self.chatChannelId(userInfo: userInfo, threadIdentifier: content.threadIdentifier)
+        if let respuesta = PushChatRules.respuesta(texto: texto, canal: canal) {
+            enviarRespuestaRapida(respuesta, completionHandler: completionHandler)
+            return
+        }
+        var llaves: [String: String] = [:]
+        for clave in ["url", "relatedUrl", "thread_id", "message_id"] {
+            if let valor = Self.text(userInfo, clave) { llaves[clave] = valor }
+        }
+        let aviso = PushChatRules.avisoDeFallo(texto: texto, userInfo: llaves)
+        Task {
+            await Self.mostrarAviso(aviso)
+            completionHandler()
+        }
+    }
+
+    /// Envía la respuesta escrita en el aviso: el mismo `POST chat/channels/:id/messages` que usa el chat al mandar un
+    /// mensaje (`ChatRepository.postMessage`). Sin señal el mensaje queda en la cola sin conexión y sale al volver la red,
+    /// igual que dentro de la app. El tiempo extra de `beginBackgroundTask` evita que iOS suspenda la app a medio envío;
+    /// el `completionHandler` solo se llama cuando ya terminó (o falló). Si no salió, un aviso local lo dice (con el texto
+    /// escrito) y, al tocarlo, abre ese chat para mandarlo de nuevo.
+    private func enviarRespuestaRapida(_ respuesta: PushChatRules.Respuesta, completionHandler: @escaping () -> Void) {
+        Task { @MainActor in
+            let tarea = TareaEnSegundoPlano()
+            tarea.id = UIApplication.shared.beginBackgroundTask(withName: "nexara-responder-aviso") {
+                // Se acabó el tiempo que da iOS: se cierra la tarea para que no suspenda la app con el envío abierto.
+                UIApplication.shared.endBackgroundTask(tarea.id)
+                tarea.id = .invalid
+            }
+            var enviada = false
+            do {
+                let mensaje = try await ChatRepository.shared.postMessage(channelId: respuesta.canal, body: respuesta.texto)
+                enviada = true
+                // Contestar es haberlo leído: el mensaje ya publicado (no uno en cola) marca el canal como leído.
+                if mensaje.id > 0 { await ChatRepository.shared.markRead(channelId: respuesta.canal) }
+            } catch {
+                print("PushManager: no se pudo enviar la respuesta del aviso - \(error.localizedDescription)")
+            }
+            if !enviada { await Self.mostrarAviso(PushChatRules.avisoDeFallo(respuesta)) }
+            if tarea.id != .invalid {
+                UIApplication.shared.endBackgroundTask(tarea.id)
+                tarea.id = .invalid
+            }
+            completionHandler()
+        }
+    }
+
+    /// Aviso local de «no se envió» (mismas llaves que un aviso de chat, para que el toque abra ese canal). Cada uno con
+    /// su identificador: un segundo fallo no borra el texto del primero.
+    private static func mostrarAviso(_ aviso: PushChatRules.AvisoDeFallo) async {
+        let contenido = UNMutableNotificationContent()
+        contenido.title = aviso.titulo
+        contenido.body = aviso.cuerpo
+        contenido.sound = .default
+        contenido.userInfo = aviso.userInfo
+        let pedido = UNNotificationRequest(identifier: "nexara-respuesta-fallida-\(UUID().uuidString)", content: contenido, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(pedido)
     }
 
     // MARK: Datos del push
@@ -281,6 +360,12 @@ final class PushManager: NSObject, UNUserNotificationCenterDelegate {
         }
         return id
     }
+}
+
+/// El identificador de una tarea en segundo plano (`beginBackgroundTask`), en una caja para que el cierre de «se acabó el
+/// tiempo» y el cuerpo del envío compartan el mismo valor sin capturar una variable local.
+fileprivate final class TareaEnSegundoPlano: @unchecked Sendable {
+    var id: UIBackgroundTaskIdentifier = .invalid
 }
 
 /// Conversación de chat abierta en pantalla. La fija y la limpia `ChatView`;

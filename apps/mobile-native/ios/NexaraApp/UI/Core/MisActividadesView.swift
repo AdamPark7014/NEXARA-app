@@ -20,6 +20,8 @@ struct MisActividadesView: View {
     let onOpenActivity: (Int, String?) -> Void
     /// «Repartir» lleva al día de uno mismo, donde está el panel de despacho.
     let onOpenPerson: (Int) -> Void
+    /// «Anteriores»: lo cerrado en los últimos 30 días (tanda 2 de «funciones que faltan», 20-12-2026).
+    var onOpenAnteriores: () -> Void = {}
 
     @ObservedObject private var session = SessionStore.shared
     @State private var data: MyActivitiesResponse?
@@ -102,6 +104,10 @@ struct MisActividadesView: View {
                     NxPrimaryButton("Tomar una actividad") { showSelfAssign = true }
                 }
                 cuerpo
+                // Con una cifra o una búsqueda puestas, la pantalla ya está filtrando: el acceso espera a que se suelten.
+                if (estado == .contenido || estado == .vacio) && seleccionVigente == nil && !buscando {
+                    anterioresAcceso
+                }
                 Color.clear.frame(height: NxSpacing.sectionGap)
             }
             .padding(NxSpacing.screenH)
@@ -228,6 +234,48 @@ struct MisActividadesView: View {
                 onAction: { seleccion = nil }
             )
         }
+    }
+
+    /// «Anteriores»: una fila al final de la lista, con el mismo aspecto de «Hechas hoy».
+    private var anterioresAcceso: some View {
+        Button {
+            NxHaptics.tick()
+            onOpenAnteriores()
+        } label: {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(NxColors.brandText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Anteriores")
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                    Text(ActividadesAnteriores.textoAcceso)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.m)
+            .padding(.vertical, 10)
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(NxColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                .strokeBorder(NxColors.border, lineWidth: 1)
+        )
+        .padding(.top, NxSpacing.listGap)
+        .accessibilityIdentifier("actividades-anteriores")
     }
 
     private var accionVacia: (() -> Void)? {

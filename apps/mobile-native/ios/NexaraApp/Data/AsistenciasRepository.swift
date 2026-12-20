@@ -188,6 +188,8 @@ struct AttendanceTeamMember: Hashable, Identifiable {
     let userId: Int
     let userName: String
     let email: String
+    /// Teléfono de la persona (`telefono` del API, tanda 2); vacío si el API no lo manda (versión anterior) o no lo tiene.
+    let telefono: String
     let department: String
     let roleName: String
     let totalMinutes: Int
@@ -211,6 +213,7 @@ struct AttendanceTeamMember: Hashable, Identifiable {
         userId = StockParse.int(raw["userId"], raw["id"]) ?? 0
         userName = StockParse.str(raw["userName"], raw["nombre"])
         email = StockParse.str(raw["email"])
+        telefono = StockParse.str(raw["telefono"], raw["phone"])
         department = StockParse.str(raw["department"], raw["departamento"])
         roleName = StockParse.str(raw["roleName"], raw["rol"])
         totalMinutes = StockParse.int(raw["totalMinutes"]) ?? 0

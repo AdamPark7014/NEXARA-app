@@ -269,7 +269,8 @@ final class ChatRepository {
         return ChatMessageRow(raw: ConsoleHelpers.decodeMap(data))
     }
 
-    /// DELETE `chat/messages/:id`: borra el mensaje (solo lo permite el API al CEO, usuario 1; a los demás les contesta 403).
+    /// DELETE `chat/messages/:id`: borra el mensaje. El API deja al CEO (usuario 1) borrar cualquiera y a los demás solo el
+    /// suyo, en las primeras 24 horas, sin el del asistente ni el del cliente del portal; el resto recibe 403.
     func deleteMessage(messageId: Int64) async throws {
         try await api.delete("chat/messages/\(messageId)")
     }

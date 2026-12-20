@@ -24,6 +24,9 @@ struct UsuarioCuenta: Decodable, Hashable, Identifiable {
     /// `low` · `medium` · `high`, calculado por la API.
     var riskLevel: String?
     var activeSessions: Int?
+    /// Teléfono de la persona (tanda 2, 20-12-2026): `GET users` lo manda como `telefono` a quien ya ve a esa persona.
+    /// Va al final a propósito (valor `nil` por omisión): el inicializador de siempre sigue sirviendo.
+    var telefono: String?
 }
 
 final class UsuariosRepository {

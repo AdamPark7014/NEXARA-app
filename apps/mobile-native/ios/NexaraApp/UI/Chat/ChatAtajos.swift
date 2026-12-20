@@ -8,13 +8,31 @@ import SwiftUI
 /// `CoreShellView` abre la pestaña Chat en ese canal). Así no hay un segundo flujo de chat que mantener.
 enum ChatAtajos {
 
-    /// Solo Christian (usuario 1) puede borrar mensajes del chat: es la lista cerrada del API
-    /// (`puedeEliminarMensajesDeChat`, `DELETE chat/messages/:id` contesta 403 a cualquier otro) y de la web
-    /// (`esCeoChristian`). La app solo esconde el botón; decide el servidor.
+    /// Christian (usuario 1) borra cualquier mensaje, sin ventana de tiempo: es la lista cerrada del API
+    /// (`puedeEliminarMensajesDeChat`) y de la web (`esCeoChristian`).
     static let usuarioQueElimina = 1
 
-    static func puedeEliminarMensajes(miId: Int64?) -> Bool {
-        miId == Int64(usuarioQueElimina)
+    /// Cuánto después de enviarlo una persona (que no es el CEO) puede borrar su propio mensaje: 24 horas
+    /// (`PLAZO_ELIMINAR_PROPIO_MS` del API, tanda 2 de «funciones que faltan», 20-12-2026).
+    static let ventanaEliminarPropio: TimeInterval = 24 * 60 * 60
+
+    /// ¿Se ofrece «Eliminar» en este mensaje? Espejo de `motivoParaNoEliminarPropio` del API: el CEO borra cualquiera; los
+    /// demás solo el suyo, durante las primeras 24 horas, y nunca una respuesta del asistente ni un mensaje que el cliente
+    /// escribió desde el portal. Es una pista para no ofrecer un botón que el servidor va a negar con 403; decide el servidor
+    /// (también revisa que siga siendo miembro del canal con permiso de escribir).
+    static func puedeEliminar(_ mensaje: ChatMessageRow, miId: Int64?, ahora: Date = NxClock.now) -> Bool {
+        guard let miId, miId > 0, mensaje.id > 0 else { return false }
+        if miId == Int64(usuarioQueElimina) { return true }
+        if mensaje.asistente || !mensaje.portalAutor.isEmpty { return false }
+        guard mensaje.authorId == miId else { return false }
+        guard let enviado = ChatTime.parse(mensaje.createdAt) else { return false }
+        return ahora.timeIntervalSince(enviado) <= ventanaEliminarPropio
+    }
+
+    /// Lo que dice la confirmación de eliminar: el CEO quita lo de otros; cada quien, lo suyo. Siempre es para todos.
+    static func textoConfirmarEliminar(miId: Int64?, mensaje: ChatMessageRow) -> String {
+        if mensaje.authorId == miId { return "Tu mensaje se quita para todos y no se puede deshacer." }
+        return "Se quita para todos y no se puede deshacer."
     }
 
     /// Se ofrece «Escribir» a otra persona, con el módulo Chat a la vista y sin escribirse a uno mismo.
@@ -79,8 +97,8 @@ enum ChatAtajos {
     }
 }
 
-/// Pide confirmación antes de eliminar un mensaje. Se ofrece solo al CEO (`ChatAtajos.puedeEliminarMensajes`); borrar
-/// quita el mensaje para todos y no se deshace.
+/// Pide confirmación antes de eliminar un mensaje. Se ofrece al CEO (cualquiera) y a cada quien en el suyo durante las
+/// primeras 24 horas (`ChatAtajos.puedeEliminar`); borrar quita el mensaje para todos y no se deshace.
 struct ChatEliminarAlerta: ViewModifier {
     @Binding var mensaje: ChatMessageRow?
     let onEliminar: (ChatMessageRow) -> Void
@@ -93,8 +111,8 @@ struct ChatEliminarAlerta: ViewModifier {
         ) { msg in
             Button("Eliminar", role: .destructive) { onEliminar(msg) }
             Button("Cancelar", role: .cancel) {}
-        } message: { _ in
-            Text("Se quita para todos y no se puede deshacer.")
+        } message: { msg in
+            Text(ChatAtajos.textoConfirmarEliminar(miId: SessionStore.shared.currentUser.flatMap { Int64($0.id) }, mensaje: msg))
         }
     }
 }

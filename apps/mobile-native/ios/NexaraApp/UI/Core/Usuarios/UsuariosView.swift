@@ -188,8 +188,16 @@ struct UsuarioFichaView: View {
                     if let hasta = UsuariosRules.bloqueadaHasta(usuario, ahora: ahora) {
                         Text(hasta).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
-                    if puedeEscribir {
-                        EscribirBoton(userId: usuario.id)
+                    if puedeEscribir || LlamarPersonaRules.puedeLlamar(usuario.telefono) {
+                        // «Escribir» y «Llamar» (tanda 2): en renglones si no caben juntos en 360 pt.
+                        AsisFlowLayout(horizontal: 8, vertical: 8) {
+                            if puedeEscribir {
+                                EscribirBoton(userId: usuario.id)
+                            }
+                            if LlamarPersonaRules.puedeLlamar(usuario.telefono) {
+                                LlamarBoton(telefono: usuario.telefono)
+                            }
+                        }
                     }
                 }
 

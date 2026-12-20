@@ -11,6 +11,10 @@ struct ViaticoDetalleView: View {
     let viaticoId: Int
     /// La lista de arriba quedó desfasada: que relea.
     var onCambio: () -> Void = {}
+    /// Un aviso para la lista cuando este detalle se cierra solo (el viático se canceló): la cinta se ve allá.
+    var onAviso: (String) -> Void = { _ in }
+
+    @Environment(\.dismiss) private var dismiss
 
     @State private var viatico: Viatico?
     @State private var cargando = true
@@ -22,6 +26,9 @@ struct ViaticoDetalleView: View {
     @State private var confirmandoPago = false
     @State private var repartiendo = false
     @State private var enviando = false
+    /// Quien pidió el viático lo corrige o lo cancela mientras nadie lo haya firmado (tanda 2, 20-12-2026).
+    @State private var editando = false
+    @State private var cancelando = false
 
     private var miId: Int? { ViaticoSesion.miId }
     private var administra: Bool { ViaticoSesion.administra }
@@ -43,6 +50,12 @@ struct ViaticoDetalleView: View {
     private var puedeComprobar: Bool {
         guard let viatico else { return false }
         return (viatico.estaAprobado || viatico.estaPagado) && esMio
+    }
+
+    /// «Editar» y «Cancelar solicitud»: lo pedí yo, sigue Pendiente, sin firmas ni póliza (el 400 / 403 del servidor manda).
+    private var puedeCorregir: Bool {
+        guard let viatico else { return false }
+        return SolicitudPropiaRules.puedeCorregirViatico(viatico, miId: miId)
     }
 
     /// Nadie aprueba lo suyo: la cadena de aprobación del servidor tampoco lo permite.
@@ -150,6 +163,45 @@ struct ViaticoDetalleView: View {
                     confirmandoPago = false
                     avisar(texto)
                 }
+            }
+        }
+        .sheet(isPresented: $editando) {
+            if let viatico {
+                HojaEditarViatico(
+                    viatico: viatico,
+                    onGuardar: { cambios, foto in
+                        try await ViaticosRepository.shared.editar(
+                            id: viaticoId,
+                            centavos: cambios.centavos,
+                            motivo: cambios.motivo,
+                            categoria: cambios.categoria,
+                            ticket: foto
+                        )
+                    },
+                    onListo: {
+                        editando = false
+                        avisar("Viático corregido")
+                    },
+                    onCerrar: { editando = false }
+                )
+            }
+        }
+        .sheet(isPresented: $cancelando) {
+            if let viatico {
+                HojaCancelarSolicitud(
+                    titulo: "Cancelar viático",
+                    resumen: viatico.titulo + " · " + Dinero.pesos(viatico.solicitadoCentavos),
+                    onConfirmar: { motivo in
+                        try await ViaticosRepository.shared.cancelar(id: viaticoId, motivo: motivo)
+                    },
+                    onListo: {
+                        cancelando = false
+                        onAviso("Viático cancelado")
+                        onCambio()
+                        dismiss()
+                    },
+                    onCerrar: { cancelando = false }
+                )
             }
         }
     }
@@ -329,6 +381,23 @@ struct ViaticoDetalleView: View {
                         confirmandoPago = true
                     }
                 }
+            }
+        }
+        // Lo que se hace con un viático propio antes de que lo firmen: corregirlo o retirarlo.
+        if puedeCorregir {
+            VStack(alignment: .leading, spacing: 10) {
+                NxSecondaryButton("Editar", systemImage: "pencil", enabled: !enviando, fullWidth: true) {
+                    editando = true
+                }
+                .accessibilityIdentifier("viatico-editar")
+                NxSecondaryButton("Cancelar solicitud", enabled: !enviando, fullWidth: true, tint: NxColors.dangerText) {
+                    cancelando = true
+                }
+                .accessibilityIdentifier("viatico-cancelar")
+                Text("Mientras nadie lo haya firmado lo corriges o lo retiras; después lo decide quien autoriza.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         // Pagar es de contabilidad: quien solo administra viáticos no ve el botón, pero sí quién lo hace.

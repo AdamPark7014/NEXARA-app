@@ -177,6 +177,10 @@ struct ChatMessageRow: Identifiable, Equatable {
     /// Quién le preguntó al asistente (solo en sus respuestas publicadas).
     var pedidoPorId: Int64? = nil
     var pedidoPorNombre: String = ""
+    /// Nombre del cliente cuando el mensaje lo escribió desde el portal de servicio (`portalAutor` del API; el mensaje se
+    /// guarda a nombre del encargado de la cuenta, pero no lo escribió él). Vacío en todo lo demás. Esos mensajes no se
+    /// eliminan desde la app (salvo el CEO, que borra cualquiera).
+    var portalAutor: String = ""
 
     var isPinned: Bool { !pinnedAt.isEmpty }
     var isEdited: Bool { !editedAt.isEmpty }
@@ -207,6 +211,7 @@ struct ChatMessageRow: Identifiable, Equatable {
         let audiencia = StockParse.int64(raw["audienciaId"]) ?? 0
         audienciaId = audiencia > 0 ? audiencia : nil
         asistente = ChatJSON.bool(raw["asistente"])
+        portalAutor = StockParse.str(raw["portalAutor"])
         if let pedido = raw["pedidoPor"] as? [String: Any], let quien = StockParse.int64(pedido["id"]) {
             pedidoPorId = quien
             pedidoPorNombre = StockParse.str(pedido["nombre"])

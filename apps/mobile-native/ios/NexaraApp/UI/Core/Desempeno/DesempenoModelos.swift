@@ -41,15 +41,18 @@ struct DesempenoPersona: Decodable, Equatable, Hashable {
     var nombre: String
     var puesto: String?
     var avatarUrl: String?
+    /// Teléfono (tanda 2): el API solo lo manda a dirección, RH o a la propia persona; a los demás llega `null`.
+    var telefono: String?
 
-    init(id: Int, nombre: String, puesto: String? = nil, avatarUrl: String? = nil) {
+    init(id: Int, nombre: String, puesto: String? = nil, avatarUrl: String? = nil, telefono: String? = nil) {
         self.id = id
         self.nombre = nombre
         self.puesto = puesto
         self.avatarUrl = avatarUrl
+        self.telefono = telefono
     }
 
-    private enum CodingKeys: String, CodingKey { case id, nombre, puesto, avatarUrl }
+    private enum CodingKeys: String, CodingKey { case id, nombre, puesto, avatarUrl, telefono }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -57,6 +60,7 @@ struct DesempenoPersona: Decodable, Equatable, Hashable {
         nombre = (try? c.decodeIfPresent(String.self, forKey: .nombre)) ?? "Usuario #\(id)"
         puesto = try? c.decodeIfPresent(String.self, forKey: .puesto)
         avatarUrl = try? c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        telefono = try? c.decodeIfPresent(String.self, forKey: .telefono)
     }
 }
 

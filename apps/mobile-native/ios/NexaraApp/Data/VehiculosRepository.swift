@@ -139,6 +139,16 @@ struct SolicitudResumen: Decodable, Identifiable, Hashable {
     var rechazada: Bool {
         ["rechazada", "rechazado"].contains(estatusAprobacion.lowercased())
     }
+
+    /// La retiró quien la pidió (`POST vehicles/:id/cancelar`, tanda 2, 20-12-2026): el API la deja con estado «Cancelado».
+    var cancelada: Bool {
+        ["cancelada", "cancelado"].contains(estatusAprobacion.trimmingCharacters(in: .whitespaces).lowercased())
+    }
+
+    /// Sigue esperando respuesta: la única que se puede cancelar.
+    var pendiente: Bool {
+        estatusAprobacion.trimmingCharacters(in: .whitespaces).lowercased() == "pendiente"
+    }
 }
 
 /// Un vehículo del inventario que podría tomar.
@@ -562,6 +572,19 @@ final class VehiculosRepository {
     func solicitudes() async throws -> [SolicitudPorAprobar] {
         let data = try await api.get("vehicles")
         return try ApiClient.decodeList(data)
+    }
+
+    /// `POST vehicles/:id/cancelar` (tanda 2, 20-12-2026): quien pidió el vehículo retira su solicitud mientras siga pendiente
+    /// y sin firmas. El servidor la deja con estado «Cancelado» y una huella en su rastro; contesta 403 si no es del que
+    /// pregunta (ni el CEO cancela la de otro) y 400 si ya la autorizaron o la rechazaron. Solo con señal.
+    func cancelarSolicitud(id: Int, motivo: String?) async throws {
+        struct Body: Encodable { let motivo: String? }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "vehicles/\(id)/cancelar",
+            body: Body(motivo: SolicitudPropiaRules.motivoLimpio(motivo))
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// `PATCH vehicles/:id/approve`. Solo con señal: el servidor revisa si la solicitud sigue

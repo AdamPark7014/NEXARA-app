@@ -47,27 +47,38 @@ struct CoreSalesClient: Decodable, Identifiable, Hashable {
 struct CoreClientPermissions: Decodable, Equatable {
     var puedeAgregar: Bool
     var puedeEditar: Bool
+    /// Corregir solo el contacto (teléfono, correo y dirección fiscal): verdadero para quien edita el padrón y para el
+    /// vendedor (tanda 2, 20-12-2026). Con un API anterior, que no manda el campo, vale lo mismo que `puedeEditar`.
+    var puedeEditarContacto: Bool
     var puedeDesactivar: Bool
     var puedeEliminar: Bool
 
     /// Mientras carga o si falla la consulta: nada visible.
     static let ninguno = CoreClientPermissions(puedeAgregar: false, puedeEditar: false, puedeDesactivar: false, puedeEliminar: false)
 
-    init(puedeAgregar: Bool, puedeEditar: Bool, puedeDesactivar: Bool, puedeEliminar: Bool) {
+    init(
+        puedeAgregar: Bool,
+        puedeEditar: Bool,
+        puedeEditarContacto: Bool = false,
+        puedeDesactivar: Bool,
+        puedeEliminar: Bool
+    ) {
         self.puedeAgregar = puedeAgregar
         self.puedeEditar = puedeEditar
+        self.puedeEditarContacto = puedeEditarContacto
         self.puedeDesactivar = puedeDesactivar
         self.puedeEliminar = puedeEliminar
     }
 
     private enum CodingKeys: String, CodingKey {
-        case puedeAgregar, puedeEditar, puedeDesactivar, puedeEliminar
+        case puedeAgregar, puedeEditar, puedeEditarContacto, puedeDesactivar, puedeEliminar
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         puedeAgregar = (try? container.decode(Bool.self, forKey: .puedeAgregar)) ?? false
         puedeEditar = (try? container.decode(Bool.self, forKey: .puedeEditar)) ?? false
+        puedeEditarContacto = (try? container.decode(Bool.self, forKey: .puedeEditarContacto)) ?? puedeEditar
         puedeDesactivar = (try? container.decode(Bool.self, forKey: .puedeDesactivar)) ?? false
         puedeEliminar = (try? container.decode(Bool.self, forKey: .puedeEliminar)) ?? false
     }
@@ -139,6 +150,18 @@ struct CoreSalesClientCreateBody: Encodable {
     var status: String = "Activo"
 }
 
+/// Cuerpo de `PATCH ventas/clientes/:id` para corregir el contacto (tanda 2, 20-12-2026): SOLO lo que cambió, con los
+/// nombres de campo del API (`CLIENT_CONTACT_FIELDS`). Lo que va en `nil` no se manda (el codificador sintetizado omite
+/// los opcionales vacíos); una cadena vacía sí se manda y borra el dato. Las reglas viven en `ClienteContactoRules`.
+struct ClienteContactoCambios: Encodable, Equatable {
+    var billingPhone: String? = nil
+    var billingEmail: String? = nil
+    var fiscalAddress: String? = nil
+
+    /// Nada que mandar: el API contestaría 400 («Indica qué corregir»).
+    var estaVacio: Bool { billingPhone == nil && billingEmail == nil && fiscalAddress == nil }
+}
+
 /// Clientes de Core — mismas rutas que `apps/web/app/(panels)/erp/clientes`
 /// (`ventas-clientes.controller.ts` y `operational-projects`).
 final class ClientesRepository {
@@ -186,6 +209,15 @@ final class ClientesRepository {
     func permissions() async throws -> CoreClientPermissions {
         let data = try await api.get("ventas/clientes/permisos")
         return try JSONDecoder().decode(CoreClientPermissions.self, from: data)
+    }
+
+    /// `PATCH ventas/clientes/:id` con SOLO el teléfono, el correo y la dirección fiscal que cambiaron. Nunca va a la cola
+    /// sin conexión: quien corrige un dato necesita saber si el API lo aceptó (403 si el cliente es de otro encargado o si
+    /// llegara otro campo; 400 si no hay nada que corregir). La respuesta no se lee: la ficha vuelve a pedir el cliente.
+    func actualizarContacto(id: Int, cambios: ClienteContactoCambios) async throws {
+        try await requireOnline()
+        let data = try await api.patchJSON("ventas/clientes/\(id)", body: cambios)
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
     /// Desactivar, reactivar y eliminar no van a la cola sin conexión: solo Christian

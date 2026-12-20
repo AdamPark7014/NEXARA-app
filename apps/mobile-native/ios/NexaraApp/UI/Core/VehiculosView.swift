@@ -27,6 +27,8 @@ struct VehiculosView: View {
     @State private var solicitar: VehiculoFlota?
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
+    /// La solicitud mía que se quiere cancelar (pide confirmación y un motivo opcional en una hoja).
+    @State private var cancelando: SolicitudResumen?
     /// El interruptor `vehiculos.captura_guiada` de la API (apagado en producción). Apagado, o sin saberlo todavía, todo
     /// sigue como siempre: el check list de siete fotos y ninguna pantalla nueva.
     @State private var capturaGuiadaActiva = false
@@ -154,6 +156,21 @@ struct VehiculosView: View {
                 Task { await cargar() }
             }
         }
+        .sheet(item: $cancelando) { solicitud in
+            HojaCancelarSolicitud(
+                titulo: "Cancelar solicitud",
+                resumen: SolicitudVehiculoRow.resumen(solicitud),
+                onConfirmar: { motivo in
+                    try await VehiculosRepository.shared.cancelarSolicitud(id: solicitud.id, motivo: motivo)
+                },
+                onListo: {
+                    cancelando = nil
+                    mensaje = "Solicitud cancelada"
+                    Task { await cargar() }
+                },
+                onCerrar: { cancelando = nil }
+            )
+        }
         .sheet(isPresented: $dandoDeAlta) {
             AltaDeUnidadSheet { nombre in
                 mensaje = "Unidad dada de alta: \(nombre)"
@@ -190,7 +207,10 @@ struct VehiculosView: View {
                     NxAgrupada(titulo: "Mis solicitudes · \(datos.solicitudes.count)") {
                         ForEach(Array(datos.solicitudes.enumerated()), id: \.element.id) { indice, solicitud in
                             if indice > 0 { NxAgrupadaDivisor() }
-                            SolicitudVehiculoRow(solicitud: solicitud)
+                            SolicitudVehiculoRow(
+                                solicitud: solicitud,
+                                onCancelar: SolicitudPropiaRules.puedeCancelarVehiculo(solicitud) ? { cancelando = solicitud } : nil
+                            )
                         }
                     }
                 }
@@ -592,20 +612,31 @@ extension FilaDeVehiculo where Pie == EmptyView {
 
 private struct SolicitudVehiculoRow: View {
     let solicitud: SolicitudResumen
+    /// «Cancelar solicitud» (tanda 2, 20-12-2026): solo en las pendientes; `nil` no dibuja el botón.
+    var onCancelar: (() -> Void)? = nil
 
     private var tono: NxTone {
         switch solicitud.estatusAprobacion.uppercased() {
         case "APROBADA", "APROBADO": return .success
         case "RECHAZADA", "RECHAZADO": return .danger
+        case "CANCELADA", "CANCELADO": return .neutral
         default: return .warning
         }
     }
 
-    private var titulo: String {
+    private var titulo: String { Self.titulo(solicitud) }
+
+    private static func titulo(_ solicitud: SolicitudResumen) -> String {
         let partes = [solicitud.nombreVehiculo ?? "", solicitud.placasVehiculo ?? ""]
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         return partes.isEmpty ? "Solicitud" : partes.joined(separator: " · ")
+    }
+
+    /// Qué se cancela, para la hoja de confirmación: la unidad y las fechas pedidas.
+    static func resumen(_ solicitud: SolicitudResumen) -> String {
+        let fechas = FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
+        return [titulo(solicitud), fechas].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var fechas: String? {
@@ -620,13 +651,25 @@ private struct SolicitudVehiculoRow: View {
 
     var body: some View {
         let estatus = solicitud.estatusAprobacion.trimmingCharacters(in: .whitespaces)
-        FilaDeVehiculo(
-            titulo: titulo,
-            detalles: [fechas, entrega].compactMap { $0 },
-            chipTexto: estatus.isEmpty ? "Pendiente" : NxStatusText.label(estatus),
-            chipTono: tono
-        )
-        .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 0) {
+            FilaDeVehiculo(
+                titulo: titulo,
+                detalles: [fechas, entrega].compactMap { $0 },
+                chipTexto: estatus.isEmpty ? "Pendiente" : NxStatusText.label(estatus),
+                chipTono: tono
+            )
+            .accessibilityElement(children: .combine)
+            if let onCancelar {
+                HStack(spacing: 8) {
+                    Button("Cancelar solicitud", action: onCancelar)
+                        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
+                        .accessibilityIdentifier("vehiculo-cancelar-\(solicitud.id)")
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.bottom, 12)
+            }
+        }
     }
 }
 

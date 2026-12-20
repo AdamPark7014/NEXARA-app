@@ -125,6 +125,43 @@ final class GastosModelo: ObservableObject {
         ) { [repo] in try await repo.marcarPagado(id: id) }
     }
 
+    /// ¿Se ofrecen «Editar» y «Cancelar solicitud»? Solo a quien CREÓ el gasto, y mientras siga «Por aprobar» (tanda 2,
+    /// 20-12-2026). Es una pista; manda el 400 / 403 del servidor, que la hoja enseña con sus palabras.
+    func puedeCorregir(_ gasto: Gasto) -> Bool {
+        SolicitudPropiaRules.puedeCorregirGasto(gasto, miId: miUsuarioId)
+    }
+
+    /// `POST expenses/:id/cancelar`. Lo lanza la hoja de confirmación, que cuenta el fallo con las palabras del servidor;
+    /// al salir bien se avisa (la pantalla cierra la ficha) y se relee la lista.
+    func cancelarPropio(_ id: Int, motivo: String?) async throws {
+        try await repo.cancelar(id: id, motivo: motivo)
+        avisoAccion = "Gasto cancelado"
+        await lanzar(refresco: true)
+    }
+
+    /// `PATCH expenses/:id` con lo que quien lo creó corrigió. `fecha` solo si cambió; `ticket` solo si tomó otra foto.
+    func corregirPropio(
+        _ id: Int,
+        borrador: GastosEdicionRules.Borrador,
+        fecha: String?,
+        ticket: CapturedGeoPhoto?
+    ) async throws {
+        guard let centavos = Dinero.parsearCentavos(borrador.importe), centavos > 0 else {
+            throw CoreError.message("Ese importe no se entiende")
+        }
+        try await repo.editar(
+            id: id,
+            concepto: borrador.concepto,
+            centavos: centavos,
+            categoria: borrador.categoria,
+            esRecurrente: borrador.recurrente,
+            fecha: fecha,
+            ticket: ticket
+        )
+        avisoAccion = "Gasto corregido"
+        await lanzar(refresco: true)
+    }
+
     /// Registra un gasto con la foto del ticket. El importe se convierte a
     /// centavos aquí: la cifra que viaja es la que validó `faltaParaRegistrar`.
     func registrar(
@@ -221,9 +258,8 @@ final class GastosModelo: ObservableObject {
 /// (`GastosScreen.kt`).
 ///
 /// Aquí se hace lo que se hace con el teléfono en la mano: **registrar el gasto
-/// con la foto del ticket** y **aprobarlo o marcarlo pagado**. Corregir y
-/// reportar siguen en la computadora, y la tarjeta informativa del pie lo dice sin
-/// echar a nadie al navegador.
+/// con la foto del ticket**, **aprobarlo o marcarlo pagado** y, quien lo creó, **corregirlo o cancelarlo** mientras
+/// siga por aprobar (tanda 2, 20-12-2026). Los reportes por fechas siguen en la computadora.
 ///
 /// Orden (SISTEMA-APPS): primero los chips que filtran (con su recuento y nada más), el encabezado con UNA línea de
 /// suma en MXN y las filas en UNA tarjeta (el buscador es el del sistema, bajo el título), con el monto a la

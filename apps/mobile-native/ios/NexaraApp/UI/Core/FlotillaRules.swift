@@ -246,7 +246,7 @@ enum FlotillaRules {
         let placas = limpio(vehiculo.placas)
         let nombre = limpio(vehiculo.nombre)
         return solicitudes.contains { solicitud in
-            guard !solicitud.aprobada && !solicitud.rechazada else { return false }
+            guard !solicitud.aprobada && !solicitud.rechazada && !solicitud.cancelada else { return false }
             let suyas = limpio(solicitud.placasVehiculo)
             if !placas.isEmpty && !suyas.isEmpty { return placas == suyas }
             return !nombre.isEmpty && nombre == limpio(solicitud.nombreVehiculo)
@@ -272,11 +272,12 @@ enum FlotillaRules {
 
     // MARK: Solicitudes y altas
 
-    /// Lo que todavía se puede decidir: el servidor rechaza lo que ya está `Aprobado` o `Rechazado`.
+    /// Lo que todavía se puede decidir: el servidor rechaza lo que ya está `Aprobado`, `Rechazado` o `Cancelado`
+    /// (quien la pidió pudo retirarla).
     static func porAprobar(_ solicitudes: [SolicitudPorAprobar]) -> [SolicitudPorAprobar] {
         solicitudes.filter { solicitud in
             let estatus = solicitud.estatusAprobacion.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            return !["aprobado", "aprobada", "rechazado", "rechazada"].contains(estatus)
+            return !["aprobado", "aprobada", "rechazado", "rechazada", "cancelado", "cancelada"].contains(estatus)
         }
     }
 

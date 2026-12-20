@@ -234,7 +234,11 @@ struct ViaticosView: View {
             })
         }
         .navigationDestination(item: $destino) { item in
-            ViaticoDetalleView(viaticoId: item.id, onCambio: { Task { await cargar() } })
+            ViaticoDetalleView(
+                viaticoId: item.id,
+                onCambio: { Task { await cargar() } },
+                onAviso: { texto in mensaje = texto }
+            )
                 .nxBrandNavBar(title: "Viático")
         }
         .sheet(item: $decision) { viatico in

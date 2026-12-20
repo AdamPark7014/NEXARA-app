@@ -18,7 +18,8 @@ struct ChatMessageActions {
     var onShowReactors: (ChatMessageRow, String?) -> Void
     /// «Crear actividad desde este mensaje»; `nil` si la pantalla no lo ofrece.
     var onCrearActividad: ((ChatMessageRow) -> Void)? = nil
-    /// «Eliminar»; `nil` si quien mira no puede (solo el CEO, `ChatAtajos.puedeEliminarMensajes`). Pide confirmación aparte.
+    /// «Eliminar»; `nil` si la pantalla no lo ofrece. Cada burbuja lo muestra solo si `ChatAtajos.puedeEliminar` lo permite
+    /// (el CEO cualquiera; los demás su mensaje en las primeras 24 h). Pide confirmación aparte.
     var onDelete: ((ChatMessageRow) -> Void)? = nil
 }
 
@@ -151,6 +152,9 @@ struct ChatMessageCard: View {
     /// Una respuesta que Nexi publicó en el grupo no es de nadie del canal: nunca «mía».
     private var isOwn: Bool { !msg.asistente && msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
+    /// «Eliminar» en el menú: el CEO cualquiera; los demás solo su mensaje, en las primeras 24 horas y sin el del asistente
+    /// ni el del cliente del portal. El servidor vuelve a decidir (403).
+    private var puedeEliminar: Bool { ChatAtajos.puedeEliminar(msg, miId: currentUserId) }
     private var textoVisible: String {
         ChatV2Rules.textoVisible(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
     }
@@ -325,7 +329,7 @@ struct ChatMessageCard: View {
         if let texto = textoParaCopiar {
             lista.append((titulo: "Copiar texto", accion: { UIPasteboard.general.string = texto }))
         }
-        if let borrar = actions.onDelete {
+        if let borrar = actions.onDelete, puedeEliminar {
             lista.append((titulo: "Eliminar", accion: { borrar(msg) }))
         }
         if canThread && msg.replyCount > 0 {
@@ -394,7 +398,7 @@ struct ChatMessageCard: View {
                 Label("Ver reacciones", systemImage: "person.2")
             }
         }
-        if let borrar = actions.onDelete {
+        if let borrar = actions.onDelete, puedeEliminar {
             Button(role: .destructive) {
                 borrar(msg)
             } label: {

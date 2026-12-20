@@ -82,6 +82,8 @@ struct ClienteDetailView: View {
     @State private var projects: [CoreOperationalProject] = []
     @State private var permisos = CoreClientPermissions.ninguno
     @State private var accion: ClienteAccion?
+    /// La hoja «Editar contacto» (teléfono, correo y dirección fiscal; tanda 2).
+    @State private var editandoContacto = false
     @State private var loading = true
     @State private var error: String?
     @State private var busy = false
@@ -98,6 +100,17 @@ struct ClienteDetailView: View {
 
     /// Hay algo que mostrar en el menú ⋮.
     private var showOwnerActions: Bool { permisos.puedeDesactivar || permisos.puedeEliminar }
+
+    /// «Editar contacto» (tanda 2): si el API lo permite y, para quien solo corrige el contacto (el vendedor), solo en un
+    /// cliente de su cartera. Es una pista; el 403 del API manda.
+    private func puedeEditarContacto(_ client: CoreSalesClient) -> Bool {
+        ClienteContactoRules.puedeOfrecer(
+            puedeEditarContacto: permisos.puedeEditarContacto,
+            puedeEditarPadron: permisos.puedeEditar,
+            encargadoId: client.owner?.id,
+            miId: session.currentUser.flatMap { Int($0.id) }
+        )
+    }
 
     var body: some View {
         ScrollView {
@@ -144,6 +157,21 @@ struct ClienteDetailView: View {
         .nxScreenBackground()
         .scrollDismissesKeyboard(.interactively)
         .task { await load() }
+        .sheet(isPresented: $editandoContacto) {
+            if let client {
+                HojaEditarContactoCliente(
+                    clienteId: client.id,
+                    nombre: Self.nombre(client.name),
+                    original: Self.contacto(client),
+                    onGuardado: {
+                        editandoContacto = false
+                        onChanged?()
+                        Task { await load() }
+                    },
+                    onCerrar: { editandoContacto = false }
+                )
+            }
+        }
         .alert(
             accion?.titulo ?? "",
             isPresented: Binding(
@@ -228,6 +256,10 @@ struct ClienteDetailView: View {
             dato("Régimen", Self.regimen(client.fiscalRegime))
             dato("Correo", client.billingEmail, abre: ContactoRules.urlCorreo(client.billingEmail))
             dato("Teléfono", client.billingPhone, abre: ContactoRules.urlLlamar(client.billingPhone))
+            if puedeEditarContacto(client) {
+                Spacer().frame(height: NxSpacing.s)
+                NxBotonContorno(title: "Editar contacto", enabled: !busy) { editandoContacto = true }
+            }
         }
     }
 
