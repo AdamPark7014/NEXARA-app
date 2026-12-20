@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 17:05 México / 23:05 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). REVISIÓN PREVIA DE EVIDENCIA CON IA construida en las 4 plataformas. En main 50b0a1f, SIN DESPLEGAR.**
+  - Adam 16:41 México, sobre la maqueta (https://claude.ai/artifact/E7157EbeEgDTA1pfz8yMt3): «si obvio perfeccionalo por favor».
+  - d319a46 API: `GET me/revisiones` trae `prerevision {estado revisalo|bien, motivos, fuente, iaPendiente}` por evidencia. Regla pura `ai/revision/prerevision-evidencia.ts` (fotos pedidas por campo de esa persona, entrada/salida, sin fotos, entregada después del límite +15 min). IA: `PrerevisionEvidenciaService`, cron cada 10 min, Haiku con hasta 4 fotos a 512 px, solo borrosa / no corresponde; guarda en `activity_evidences.prerevision` y `prerevisionAt` (otra vez si se corrige). Parámetro `evidencias.prerevision_ia` (1/0). **MIGRACIÓN 20261220230500_prerevision_evidencia** (2 columnas). `rutaEnDiscoDeUpload` exportada del servicio del ZIP.
+  - 6eb6683 web: «En espera de revisión» con columna «Revisión previa», filtros «Revísalo primero · Se ven bien · Todas» y «Aprobar las N que se ven bien» (mismo lote). Capturas `/mnt/project-files/supervision/prerevision-*.png`.
+  - 50b0a1f Android + iOS: en Aprobaciones › Evidencias, línea «Revísalo · motivo» / «Se ve bien», orden, resumen y lote solo de las que se ven bien (con API vieja, como antes).
+  - Pruebas: jest me/ai-revision/parametros/activities-evidence 958 verdes + arranque-di; vitest revisiones y vista 21 verdes; typecheck api y web verdes; ios-static-check limpio. Android/iOS: CI de 50b0a1f.
+  - La IA NO se ha probado contra fotos reales (la llave está solo en el servidor). Tras desplegar: ver en el log «Revisión previa: N miradas» y revisar 5 casos con Adam.
+  - Siguiente paso exacto: CI verde de 50b0a1f; desplegar junto con ce787cd (dos migraciones: avisos de gastos y prerevision) cuando Adam escriba «sí, despliega»; luego correr la eval de tickets en el servidor.
 - **20-12 16:35 México / 22:35 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Correcciones del PLAN §3 en las apps. En main 8d0a7f6, SIN DESPLEGAR.**
   - Adam 16:19 México: «va continua porfa».
   - 563a172 viáticos: `GET viatics/:id` trae `puedeRegresar {regresar, reabrirPago, motivo}` (regla pura `puedeRegresarViatico` en `expenses/autorizacion-gasto.ts`, igual que `POST viatics/:id/revertir`). Android (`RegresarDecisionViatico.kt`) e iOS (`RegresarDecisionViatico.swift`): botón «Regresar la decisión» / «Reabrir el pago» en el detalle, hoja con motivo ≥ 10, solo en línea (`/revertir` en SOLO_EN_LINEA y en `isOnlineOnly`).
