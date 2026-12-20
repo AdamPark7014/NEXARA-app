@@ -29,6 +29,7 @@ import {
   type RowKey,
 } from "@/components/base";
 import Modal from "@/components/ui/Modal";
+import { FotoProtegida } from "@/components/ops/EquipoEvidencias";
 import { useCronometroProceso } from "@/lib/cronometro-proceso";
 import ActivityKindIcon from "@/components/ops/ActivityKindIcon";
 import { kindIcon, kindLabel } from "@/lib/activity-labels";
@@ -66,11 +67,12 @@ function AprobarLote({
   onCerrar: () => void;
   onHecho: (aprobadas: number, fallidas: number) => void;
 }) {
-  const [estrellas, setEstrellas] = useState(0);
+  // 5★ ya puestas y la nota es opcional (Adam, 19-12): se cambian si hace falta.
+  const [estrellas, setEstrellas] = useState(5);
   const [nota, setNota] = useState(NOTA_LOTE);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const notaValida = nota.trim().length >= 5;
+  const notaValida = true;
 
   const aprobar = async () => {
     setEnviando(true);
@@ -80,7 +82,7 @@ function AprobarLote({
         token,
         items.map((p) => ({ activityId: p.activityId, userId: p.persona.id })),
         estrellas,
-        nota.trim(),
+        nota.trim() || NOTA_LOTE,
       );
       onHecho(r.aprobadas.length, r.fallidas.length);
     } catch (e) {
@@ -93,7 +95,26 @@ function AprobarLote({
   return (
     <Modal open onClose={onCerrar} title={items.length === 1 ? "Aprobar 1 evidencia" : `Aprobar ${items.length} evidencias`}>
       <div className={s.lote}>
-        <p className={s.sub}>Todas quedan aprobadas con la misma calificación y la misma nota. Cada persona recibe un solo aviso.</p>
+        <p className={s.sub}>Revisa las fotos antes de aprobar. Todas quedan con la misma calificación y nota; cada persona recibe un solo aviso.</p>
+        <ul className={s.loteLista} aria-label="Evidencias a aprobar">
+          {items.map((p) => (
+            <li key={`${p.activityId}-${p.persona.id}`} className={s.loteFila}>
+              <span className={s.loteQuien}>
+                <strong>{p.anNumber}</strong> · {p.persona.nombre}
+                <span className={s.loteTitulo}>{p.titulo}</span>
+              </span>
+              {p.fotos?.length ? (
+                <span className={s.loteFotos}>
+                  {p.fotos.map((url, i) => (
+                    <FotoProtegida key={`${url}-${i}`} url={url} alt={`Foto ${i + 1} de ${p.anNumber}`} className={s.loteFoto} alto={56} />
+                  ))}
+                </span>
+              ) : (
+                <span className={s.loteTitulo}>Sin fotos</span>
+              )}
+            </li>
+          ))}
+        </ul>
         <div role="radiogroup" aria-label="Calificación de eficiencia" className={s.loteEstrellas}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
@@ -110,7 +131,7 @@ function AprobarLote({
           ))}
         </div>
         <label className={s.sub} htmlFor="lote-nota">
-          Observaciones
+          Nota (opcional)
         </label>
         <Textarea id="lote-nota" rows={2} value={nota} invalid={!notaValida} onChange={(e) => setNota(e.target.value)} />
         {error ? (

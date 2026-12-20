@@ -441,7 +441,7 @@ private fun DialogoDeLote(
     onCancelar: () -> Unit,
     onConfirmar: (Int, String) -> Unit,
 ) {
-    var estrellas by remember { mutableStateOf(0) }
+    var estrellas by remember { mutableStateOf(5) } // 5★ ya puestas (Adam, 19-12)
     var nota by remember { mutableStateOf(BandejaRules.NOTA_LOTE) }
     val valido = BandejaRules.calificacionValida(estrellas) && BandejaRules.notaValida(nota)
 

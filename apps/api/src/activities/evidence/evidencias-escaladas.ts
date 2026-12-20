@@ -60,6 +60,6 @@ export function textoEscalada(t: TarjetaEscalada): { title: string; message: str
   return {
     title:
       total === 1 ? '1 evidencia lleva más de 24 h sin revisar' : `${total} evidencias llevan más de 24 h sin revisar`,
-    message: partes.join(' · '),
+    message: `${partes.join(' · ')}. Ábrelas: se aprueban en lote viendo sus fotos.`,
   };
 }

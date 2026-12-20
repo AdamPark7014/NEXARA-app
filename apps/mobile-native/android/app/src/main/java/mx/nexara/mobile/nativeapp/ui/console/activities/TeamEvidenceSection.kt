@@ -896,7 +896,8 @@ private fun ReviewSheet(
     var aprobar by remember { mutableStateOf(inicial.aprobar) }
     var todo by remember { mutableStateOf(false) }
     var marcados by remember { mutableStateOf(inicial.pasos.toSet()) }
-    var calificacion by remember { mutableIntStateOf(0) }
+    // 5★ ya puestas al aprobar; se cambian si hace falta (Adam, 19-12).
+    var calificacion by remember { mutableIntStateOf(if (inicial.aprobar) 5 else 0) }
     var observaciones by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -1038,7 +1039,7 @@ private fun ReviewSheet(
             OutlinedTextField(
                 value = observaciones,
                 onValueChange = { observaciones = it.take(2000) },
-                label = { Text(if (aprobar) "¿Por qué la apruebas?" else "¿Qué debe corregir y por qué?") },
+                label = { Text(if (aprobar) "Nota (opcional)" else "¿Qué debe corregir y por qué?") },
                 placeholder = {
                     Text(
                         if (aprobar) {

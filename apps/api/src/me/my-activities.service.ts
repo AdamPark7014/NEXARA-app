@@ -104,9 +104,27 @@ export type ReprogramarDespachoDto = { fecha: string; motivo?: string };
 /** Aprobar varias evidencias a la vez con la misma regla del botón «Aprobar». */
 export type AprobarLoteDto = {
   items: Array<{ activityId: number; userId: number }>;
-  observaciones: string;
-  calificacion: number;
+  /** Opcional: sin nota queda «Todo correcto.». */
+  observaciones?: string;
+  /** Opcional: sin estrellas cuenta 5. */
+  calificacion?: number;
 };
+
+/** Nota que queda cuando se aprueba sin escribir nada. */
+export const NOTA_APROBAR_POR_OMISION = 'Todo correcto.';
+
+/**
+ * Aprobar en un toque (Adam, 19-12: «aplica todo de la forma más profesional»): la nota es opcional
+ * («Todo correcto.» si viene vacía o muy corta) y sin estrellas cuenta 5. Una calificación enviada se respeta.
+ */
+export function conValoresDeAprobar(observaciones: unknown, calificacion: unknown): { observaciones: string; calificacion: number } {
+  const nota = String(observaciones ?? '').trim();
+  const sinEstrellas = calificacion === undefined || calificacion === null || calificacion === '';
+  return {
+    observaciones: nota.length >= 5 ? nota : nota ? `${NOTA_APROBAR_POR_OMISION} ${nota}` : NOTA_APROBAR_POR_OMISION,
+    calificacion: sinEstrellas ? 5 : Number(calificacion),
+  };
+}
 
 /** Hasta cuántas evidencias por llamada. */
 export const APROBAR_LOTE_MAX = 100;
@@ -157,7 +175,15 @@ export type RevisionPendienteItem = {
   escalada: boolean;
   /** Su jefe directo, para decir a quién le toca cuando no es a quien mira. */
   jefe: string | null;
+  /** Hasta 4 fotos (entrada, sitio, salida) para revisar el lote sin abrir cada una. */
+  fotos: string[];
 };
+
+/** Hasta 4 fotos para ver de un vistazo: entrada, dos del sitio y salida. */
+export function fotosParaLote(ev: { entryPhotoUrl?: string | null; evidencePhotos?: string[] | null; exitPhotoUrl?: string | null }): string[] {
+  const sitio = (ev.evidencePhotos ?? []).filter(Boolean).slice(0, 2);
+  return [ev.entryPhotoUrl, ...sitio, ev.exitPhotoUrl].filter((u): u is string => typeof u === 'string' && u.length > 0).slice(0, 4);
+}
 
 /** Una revisión que hizo quien mira (aprobó o devolvió). */
 export type RevisionHechaItem = {
@@ -921,10 +947,8 @@ export class MyActivitiesService {
     }
     const revision: RevisarEvidenciaDto = {
       decision: 'aprobar',
-      observaciones: String(dto.observaciones ?? ''),
-      calificacion: Number(dto.calificacion),
+      ...conValoresDeAprobar(dto.observaciones, dto.calificacion),
     };
-    if (revision.observaciones.trim().length < 5) throw new BadRequestException('Escribe por qué las apruebas');
     if (!Number.isInteger(revision.calificacion) || revision.calificacion < 1 || revision.calificacion > 5) {
       throw new BadRequestException('Califica su eficiencia de 1 a 5 estrellas');
     }
@@ -986,13 +1010,17 @@ export class MyActivitiesService {
     if (decision !== 'aprobar' && decision !== 'devolver') {
       throw new BadRequestException('Indica si apruebas o devuelves la evidencia');
     }
-    const observaciones = String(dto.observaciones ?? '').trim();
+    // Aprobar va en un toque: sin nota ni estrellas, «Todo correcto.» y 5★ (Adam, 19-12).
+    // Devolver sigue pidiendo qué corregir y la calificación.
+    const valores =
+      decision === 'aprobar'
+        ? conValoresDeAprobar(dto.observaciones, dto.calificacion)
+        : { observaciones: String(dto.observaciones ?? '').trim(), calificacion: Number(dto.calificacion) };
+    const observaciones = valores.observaciones;
     if (observaciones.length < 5) {
-      throw new BadRequestException(
-        decision === 'aprobar' ? 'Escribe por qué la apruebas' : 'Escribe qué debe corregir y por qué',
-      );
+      throw new BadRequestException('Escribe qué debe corregir y por qué');
     }
-    const calificacion = Number(dto.calificacion);
+    const calificacion = valores.calificacion;
     if (!Number.isInteger(calificacion) || calificacion < 1 || calificacion > 5) {
       throw new BadRequestException('Califica su eficiencia de 1 a 5 estrellas');
     }
@@ -1073,6 +1101,9 @@ export class MyActivitiesService {
         reviewStatus: true,
         completedAt: true,
         correctionSubmittedAt: true,
+        entryPhotoUrl: true,
+        evidencePhotos: true,
+        exitPhotoUrl: true,
         user: { select: { id: true, nombre: true, avatarUrl: true, puesto: true } },
         activity: {
           select: {
@@ -1134,6 +1165,7 @@ export class MyActivitiesService {
         correccion: ev.correctionSubmittedAt != null,
         escalada,
         jefe: jefeId != null ? (usuarioPorId.get(jefeId)?.nombre ?? null) : null,
+        fotos: fotosParaLote(ev),
         paraTi: revisionParaTi({
           revisaTodo: todo,
           esJefeDirecto: jefeId === viewer.id,

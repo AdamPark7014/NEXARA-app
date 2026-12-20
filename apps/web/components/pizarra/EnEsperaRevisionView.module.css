@@ -62,7 +62,7 @@
 }
 
 .estrellas {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   letter-spacing: 1px;
   color: var(--ui-warning-text, #b7791f);
   white-space: nowrap;
@@ -142,6 +142,50 @@
 
 .estrellaOff {
   color: var(--ui-border);
+}
+
+/* Lista del lote: quién y sus fotos, para no aprobar a ciegas. */
+.loteLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ui-s2);
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+}
+
+.loteFila {
+  display: grid;
+  gap: var(--ui-s1);
+  padding-bottom: var(--ui-s2);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.loteQuien {
+  display: grid;
+  min-width: 0;
+}
+
+.loteTitulo {
+  color: var(--ui-fg-muted);
+  font-size: var(--ui-text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loteFotos {
+  display: grid;
+  grid-template-columns: repeat(4, 56px);
+  gap: 6px;
+}
+
+.loteFoto {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
 }
 
 .loteAcciones {

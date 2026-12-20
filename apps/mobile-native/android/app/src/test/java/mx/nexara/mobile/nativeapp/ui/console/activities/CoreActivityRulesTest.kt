@@ -192,9 +192,9 @@ class CoreActivityRulesTest {
             listOf("marca qué pasos debe corregir", "califica su eficiencia", "escribe qué debe corregir"),
             CoreActivityRules.revisionFaltantes(aprobar = false, todo = false, pasosMarcados = 0, calificacion = 0, observaciones = "mal"),
         )
-        assertEquals(
-            listOf("escribe por qué la apruebas"),
-            CoreActivityRules.revisionFaltantes(aprobar = true, todo = false, pasosMarcados = 0, calificacion = 5, observaciones = " ok "),
+        // Aprobar en dos toques: con estrellas basta, la nota es opcional.
+        assertTrue(
+            CoreActivityRules.revisionFaltantes(aprobar = true, todo = false, pasosMarcados = 0, calificacion = 5, observaciones = "").isEmpty(),
         )
         assertTrue(
             CoreActivityRules.revisionFaltantes(aprobar = false, todo = true, pasosMarcados = 0, calificacion = 3, observaciones = "Rehaz todo").isEmpty(),

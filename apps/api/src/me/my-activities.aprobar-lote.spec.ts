@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { MyActivitiesService } from './my-activities.service.js';
+import { MyActivitiesService, conValoresDeAprobar } from './my-activities.service.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 
 const CEO = { id: 1, email: null, roleKey: 'ceo', isSuperAdmin: false, permissions: [] };
@@ -84,12 +84,9 @@ describe('aprobar por lote (Adam, 29-10: las 90 más viejas en espera de revisi�
     expect(notificationHierarchy.notifyEvidenceBatchApproved).toHaveBeenCalledTimes(1);
   });
 
-  it('sin observación, calificación fuera de 1–5 o lote vacío o de más de 100: no se toca nada', async () => {
+  it('calificación fuera de 1–5 o lote vacío o de más de 100: no se toca nada', async () => {
     const { service, revisar } = armar();
     const uno = [{ activityId: 1, userId: 2 }];
-    await expect(service.approveTeamEvidenceBatch(CEO, 1, { items: uno, observaciones: 'ok', calificacion: 5 })).rejects.toThrow(
-      BadRequestException,
-    );
     await expect(service.approveTeamEvidenceBatch(CEO, 1, { ...LOTE, items: uno, calificacion: 6 })).rejects.toThrow(
       'de 1 a 5',
     );
@@ -146,5 +143,27 @@ describe('aviso agrupado de la aprobación por lote', () => {
     const { svc, notificationsService } = avisos();
     await svc.notifyEvidenceBatchApproved({ userId: 1, reviewerId: 1, reviewerName: 'Christian', actividades: [{ activityId: 1, an: null, titulo: null }] });
     expect(notificationsService.createNotification).not.toHaveBeenCalled();
+  });
+
+  it('en un toque (Adam, 19-12): sin nota ni estrellas aprueba con «Todo correcto.» y 5★', async () => {
+    const { service, revisar } = armar();
+    revisar.mockResolvedValue(undefined as never);
+    await service.approveTeamEvidenceBatch(CEO, 1, { items: [{ activityId: 7, userId: 9 }] });
+    expect(revisar).toHaveBeenCalledWith(
+      CEO,
+      1,
+      7,
+      9,
+      { decision: 'aprobar', observaciones: 'Todo correcto.', calificacion: 5 },
+      { silencioso: true },
+    );
+  });
+});
+
+describe('conValoresDeAprobar', () => {
+  it('respeta lo escrito y las estrellas; completa lo que falta', () => {
+    expect(conValoresDeAprobar('Muy buen trabajo', 4)).toEqual({ observaciones: 'Muy buen trabajo', calificacion: 4 });
+    expect(conValoresDeAprobar('ok', undefined)).toEqual({ observaciones: 'Todo correcto. ok', calificacion: 5 });
+    expect(conValoresDeAprobar('', null)).toEqual({ observaciones: 'Todo correcto.', calificacion: 5 });
   });
 });

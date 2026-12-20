@@ -226,8 +226,9 @@ enum TeamEvidenceUI {
         if !(1...5).contains(calificacion) {
             faltan.append("califica su eficiencia")
         }
-        if observaciones.trimmingCharacters(in: .whitespacesAndNewlines).count < 5 {
-            faltan.append(aprobar ? "escribe por qué la apruebas" : "escribe qué debe corregir")
+        // Aprobar va en dos toques: la nota es opcional (la API pone «Todo correcto.»). Adam, 19-12.
+        if !aprobar && observaciones.trimmingCharacters(in: .whitespacesAndNewlines).count < 5 {
+            faltan.append("escribe qué debe corregir")
         }
         return faltan
     }
@@ -1703,6 +1704,8 @@ private struct TeamEvidenceReviewSheet: View {
         self.coreKind = coreKind
         self.onDone = onDone
         _aprobar = State(initialValue: request.decision != "devolver")
+        // 5★ ya puestas al aprobar; se cambian si hace falta (Adam, 19-12).
+        _calificacion = State(initialValue: request.decision != "devolver" ? 5 : 0)
         _marcados = State(initialValue: Set(request.pasos))
     }
 
@@ -1837,7 +1840,7 @@ private struct TeamEvidenceReviewSheet: View {
     }
 
     private var campoObservaciones: some View {
-        let etiqueta = aprobar ? "¿Por qué la apruebas?" : "¿Qué debe corregir y por qué?"
+        let etiqueta = aprobar ? "Nota (opcional)" : "¿Qué debe corregir y por qué?"
         let ejemplo = aprobar
             ? "Ej. Fotos claras, hoja firmada por el gerente y dejó el sitio limpio."
             : "Ej. La foto de salida no muestra el equipo instalado; tómala de frente."

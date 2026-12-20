@@ -41,7 +41,7 @@ describe('textoEscalada', () => {
   it('cuenta todo y dice de quién es', () => {
     const t = textoEscalada({ userId: 1, companyId: 7, tuyas: 1, deOtros: [{ jefe: 'David Morales Zenón', n: 2 }] });
     expect(t.title).toBe('3 evidencias llevan más de 24 h sin revisar');
-    expect(t.message).toBe('1 de tu gente · 2 de David Morales');
+    expect(t.message).toBe('1 de tu gente · 2 de David Morales. Ábrelas: se aprueban en lote viendo sus fotos.');
   });
   it('singular', () => {
     expect(textoEscalada({ userId: 1, companyId: 7, tuyas: 1, deOtros: [] }).title).toBe(

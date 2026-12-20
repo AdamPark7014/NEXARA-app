@@ -870,7 +870,8 @@ function RevisionModal({
   const [decision, setDecision] = useState(inicial.decision);
   const [todo, setTodo] = useState(false);
   const [marcados, setMarcados] = useState<string[]>(inicial.pasos ?? []);
-  const [calificacion, setCalificacion] = useState(0);
+  // Aprobar va en dos toques: 5★ ya puestas y la nota es opcional (Adam, 19-12). Devolver pide estrellas y motivo.
+  const [calificacion, setCalificacion] = useState(inicial.decision === "aprobar" ? 5 : 0);
   const [hover, setHover] = useState(0);
   const [observaciones, setObservaciones] = useState("");
   const [saving, setSaving] = useState(false);
@@ -888,9 +889,7 @@ function RevisionModal({
   const faltan: string[] = [];
   if (decision === "devolver" && !todo && marcados.length === 0) faltan.push("marca qué pasos debe corregir");
   if (!calificacion) faltan.push("califica su eficiencia");
-  if (observaciones.trim().length < 5) {
-    faltan.push(decision === "aprobar" ? "escribe por qué la apruebas" : "escribe qué debe corregir");
-  }
+  if (decision === "devolver" && observaciones.trim().length < 5) faltan.push("escribe qué debe corregir");
 
   const enviar = async () => {
     if (faltan.length) {
@@ -1038,7 +1037,7 @@ function RevisionModal({
         </div>
 
         <label className={s.campo}>
-          <span className={s.etiqueta}>{decision === "aprobar" ? "¿Por qué la apruebas?" : "¿Qué debe corregir y por qué?"}</span>
+          <span className={s.etiqueta}>{decision === "aprobar" ? "Nota (opcional)" : "¿Qué debe corregir y por qué?"}</span>
           <Textarea
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
@@ -1046,7 +1045,7 @@ function RevisionModal({
             maxLength={2000}
             placeholder={
               decision === "aprobar"
-                ? "Ej. Fotos claras, hoja firmada por el gerente y dejó el sitio limpio."
+                ? "Si no escribes nada queda «Todo correcto.»"
                 : "Ej. La foto de salida no muestra el equipo instalado; tómala de frente."
             }
           />
@@ -1192,7 +1191,7 @@ function TarjetaPersona({
               devuélvela de nuevo.
             </>
           ) : (
-            <>Ya envió su evidencia. Revísala, califícala y apruébala o devuélvela.</>
+            <>Ya envió su evidencia. Revísala y apruébala o devuélvela.</>
           )}
         </Alert>
       ) : null}

@@ -282,7 +282,7 @@ private struct HojaDeLote: View {
     let onCancelar: () -> Void
     let onConfirmar: (Int, String) -> Void
 
-    @State private var estrellas = 0
+    @State private var estrellas = 5 // 5★ ya puestas (Adam, 19-12)
     @State private var nota = BandejaRules.notaLote
 
     private var falta: String? { BandejaRules.faltaParaLote(estrellas: estrellas, nota: nota) }

@@ -29,6 +29,8 @@ export type RevisionPendiente = {
   escalada?: boolean;
   /** Su jefe directo, para decir a quién le toca. */
   jefe?: string | null;
+  /** Hasta 4 fotos (entrada, sitio, salida) para revisar el lote. */
+  fotos?: string[];
 };
 
 export type RevisionHecha = {

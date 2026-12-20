@@ -799,9 +799,8 @@ object CoreActivityRules {
     ): List<String> = buildList {
         if (!aprobar && !todo && pasosMarcados == 0) add("marca qué pasos debe corregir")
         if (calificacion !in 1..5) add("califica su eficiencia")
-        if (observaciones.trim().length < 5) {
-            add(if (aprobar) "escribe por qué la apruebas" else "escribe qué debe corregir")
-        }
+        // Aprobar va en dos toques: la nota es opcional (la API pone «Todo correcto.»). Adam, 19-12.
+        if (!aprobar && observaciones.trim().length < 5) add("escribe qué debe corregir")
     }
 
     // ── Texto y formatos ────────────────────────────────────────────────────
