@@ -234,9 +234,11 @@ function VideoDe({ pista, propio }: { pista: Track; propio: boolean }) {
 
 /** Retrato real en círculo sobre fondo claro; sin foto, iniciales sobre fondo neutro (estilo de la plataforma). */
 export function Avatar({ nombre, foto, talla = 84 }: { nombre: string; foto: string | null; talla?: number }) {
+  const [rota, setRota] = useState<string | null>(null);
+  const conFoto = Boolean(foto) && rota !== foto;
   return (
-    <span className={s.avatar} data-foto={!!foto} style={{ ["--t" as string]: `${talla}px` }} aria-hidden="true">
-      {foto ? <img src={foto} alt="" /> : iniciales(nombre)}
+    <span className={s.avatar} data-foto={conFoto} style={{ ["--t" as string]: `${talla}px` }} aria-hidden="true">
+      {conFoto ? <img src={foto as string} alt="" onError={() => setRota(foto)} /> : iniciales(nombre)}
     </span>
   );
 }

@@ -471,16 +471,17 @@ export default function ApprovalsPage() {
                 className={`${s.card} ${isHighlighted ? s.cardHighlighted : ""}`}
                 aria-labelledby={`${a.key}-title`}
               >
-                <div style={{ minWidth: 0 }}>
+                <div className={s.cardCuerpo}>
                   <div className={s.cardMeta}>
                     <span className={s.tag}>{a.type}</span>
                     <span className={`${s.tag} ${a.prioridad === "Alta" ? s.tagHigh : a.prioridad === "Media" ? s.tagMedium : ""}`}>
-                      Prioridad {a.prioridad.toLowerCase()}
+                      <span className={s.palabraPrioridad}>Prioridad </span>{a.prioridad.toLowerCase()}
                     </span>
                     {a.cubres ? <span className={`${s.tag} ${s.tagCubres}`}>{a.cubres}</span> : null}
                     <span className={`${s.waiting} ${days >= 3 ? s.waitingVeryLate : days >= 1 ? s.waitingLate : ""}`}>
-                      {a.fechaSolicitud}
-                      {days >= 1 ? ` · ${days} ${days === 1 ? "día" : "días"} esperando` : ""}
+                      <span className={days >= 1 ? s.fechaSolicitud : undefined}>{a.fechaSolicitud}</span>
+                      {days >= 1 ? <span className={s.fechaSolicitud}> · </span> : null}
+                      {days >= 1 ? <span className={s.diasEsperando}>{`${days} ${days === 1 ? "día" : "días"} esperando`}</span> : null}
                     </span>
                   </div>
 
@@ -488,11 +489,11 @@ export default function ApprovalsPage() {
                   {a.monto != null && <div className={s.cardAmount}>{formatMonto(a.monto, a.moneda)}</div>}
                   <p className={s.cardDetail}>{a.detalle}</p>
 
-                  <div>
+                  <div className={s.solicita}>
                     <div className={s.fieldLabel}>Solicita</div>
                     <div className={s.fieldValue}>
                       {a.solicita}
-                      {a.solicitaRol && <span> · {a.solicitaRol}</span>}
+                      {a.solicitaRol && <span className={s.solicitaRol}> · {a.solicitaRol}</span>}
                     </div>
                   </div>
 
@@ -503,7 +504,7 @@ export default function ApprovalsPage() {
                     <Button variant="ghost" iconLeft="✕" onClick={() => openReject(a)} disabled={decidingId !== null} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
                       Rechazar
                     </Button>
-                    <Button variant="secondary" iconLeft="💬" onClick={() => { setInfoTarget(a); setInfoMessage(""); }}>
+                    <Button variant="ghost" iconLeft="💬" onClick={() => { setInfoTarget(a); setInfoMessage(""); }}>
                       Pedir más info
                     </Button>
                     {a.href && (

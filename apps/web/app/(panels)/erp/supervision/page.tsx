@@ -428,7 +428,7 @@ export default function SupervisionPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p>No hay coordinadores esperados configurados para tu árbol.</p>
+                    <p>Tu árbol aún no tiene coordinadores esperados.</p>
                   )}
                 </div>
               ) : null}

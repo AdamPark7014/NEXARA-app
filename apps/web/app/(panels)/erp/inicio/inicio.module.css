@@ -474,6 +474,49 @@
   color: var(--ui-fg-3);
 }
 
+/* Los módulos por familia (Trabajo, Clientes y obra, Recursos…), como «Módulos» en la app; con muchos, buscador arriba. */
+.busqueda {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: 36px;
+  margin: 0 0 16px;
+  padding: 0 14px;
+  /* Borde de verdad (no sombra) con el contraste de un campo: 3:1 (WCAG 1.4.11). */
+  border: 1px solid var(--ui-field-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-text-base);
+}
+
+.busqueda::placeholder {
+  color: var(--ui-fg-3);
+}
+
+.busqueda:focus-visible {
+  outline: 2px solid var(--ui-brand, #168570);
+  outline-offset: 2px;
+}
+
+.sinModulos {
+  margin: 8px 4px;
+  color: var(--ui-fg-3);
+  font-size: var(--ui-text-sm);
+}
+
+.familia + .familia {
+  margin-top: 20px;
+}
+
+.familiaTitulo {
+  margin: 0 0 8px 4px;
+  font-size: var(--ui-text-sm);
+  font-weight: 650;
+  color: var(--ui-fg-3);
+}
+
 .cuadros {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
@@ -619,7 +662,7 @@
 
 /* Las columnas las decide la página al medir y los módulos los confirma el servidor: ese instante la cuadrícula
    y las vertientes esperan sin verse, para que nada cambie de lugar a la vista. */
-.cuadros:not([data-listo]),
+.modulos:not([data-listo]),
 .vertientes:not([data-listo]) {
   visibility: hidden;
 }
@@ -828,15 +871,25 @@
     padding: 0 4px;
   }
 
+  .busqueda {
+    max-width: none;
+    height: 44px;
+    margin-bottom: 12px;
+  }
+
+  .familia + .familia {
+    margin-top: 16px;
+  }
+
   .cuadros {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
 
   .cuadro {
-    min-height: 96px;
-    gap: 8px;
-    padding: 12px 4px;
+    min-height: 88px;
+    gap: 6px;
+    padding: 10px 4px;
     border-radius: 16px;
   }
 

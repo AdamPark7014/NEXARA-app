@@ -193,5 +193,12 @@
     display: block;
     -webkit-line-clamp: unset;
     line-clamp: none;
+    /* El texto de cuerpo del teléfono es de 14 (la lista es lo que más se lee: capataz 19-12, canon-cuerpo). */
+    font-size: var(--ui-text-sm, 14px);
+  }
+  .quien,
+  .ligar,
+  .quienTexto {
+    font-size: var(--ui-text-xs, 13px);
   }
 }

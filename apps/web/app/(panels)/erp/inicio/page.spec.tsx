@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MenuDeCuadrosContext, type MenuDeCuadros } from "@/components/app-shell/menu-context";
 
@@ -191,6 +191,30 @@ describe("Inicio en el teléfono (capataz 19-12: sin ceros, sin relleno, lo de h
     });
     const siguiente = await screen.findByRole("region", { name: "Tu siguiente paso" });
     expect(within(siguiente).getByRole("link", { name: /Cotizaciones/ }).getAttribute("href")).toBe("/erp/cotizaciones");
+  });
+  it("con muchos módulos trae buscador y los agrupa por familia, como la app", async () => {
+    veAsistencia = false;
+    const ids: Array<[string, string]> = [
+      ["pizarra", "Actividades"], ["asistencias", "Asistencia"], ["kpis-equipo", "Desempeño"],
+      ["erp-clients", "Clientes"], ["erp-cotizaciones", "Cotizaciones"], ["erp-vehiculos", "Vehículos"],
+      ["erp-herramientas", "Herramientas"], ["erp-almacen", "Almacén"], ["gestion-viaticos", "Viáticos y gastos"],
+      ["employee-payments", "Nómina y pagos"],
+    ];
+    montar({ nombre: "Valeria", listo: true, modulos: ids.map(([id, label]) => ({ id, label, url: `/erp/${id}` })) });
+    const buscador = await screen.findByRole("searchbox", { name: "Buscar módulo" });
+    expect(screen.getByRole("heading", { name: "Trabajo" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recursos" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Dinero" })).toBeTruthy();
+    fireEvent.change(buscador, { target: { value: "almacen" } });
+    expect(screen.getByRole("link", { name: /Almacén/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Cotizaciones/ })).toBeNull();
+    fireEvent.change(buscador, { target: { value: "zzz" } });
+    expect(screen.getByText("Ningún módulo se llama así.")).toBeTruthy();
+  });
+
+  it("con pocos módulos no pone buscador ni títulos de familia", () => {
+    montar();
+    expect(screen.queryByRole("searchbox", { name: "Buscar módulo" })).toBeNull();
   });
 });
 });

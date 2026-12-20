@@ -993,9 +993,33 @@
 /* ─── Teléfono y tablet vertical: filas apiladas, sin tabla apretada ───── */
 
 @media (max-width: 899px) {
+  /* Lo que se explica o se repite en otra parte no ocupa un control en el teléfono (tope 12 a la vista). */
+  .soloEscritorio {
+    display: none;
+  }
+
+  /* De las dos cifras solo la primera (lo que toca cerrar, o si no, lo ganado): la otra ya es una ficha de abajo. */
+  .cifras > .cifra:nth-child(n + 2) {
+    display: none;
+  }
+
   .cabeza {
     flex-wrap: wrap;
     gap: 8px 12px;
+  }
+
+  /* El título en su renglón y, debajo, «Archivo» y «Nueva cotización» a partes iguales. */
+  .cabeza > .tituloFila {
+    flex: 1 1 100%;
+  }
+
+  .cabeza > a {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .cabeza > .espacio {
+    display: none;
   }
 
   .cifras {

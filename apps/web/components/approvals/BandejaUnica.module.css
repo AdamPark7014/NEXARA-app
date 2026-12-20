@@ -149,6 +149,46 @@
   text-align: center;
 }
 
+/* Teléfono: cada grupo (evidencias, viáticos…) a un cuarto de pantalla: insignia y título en una fila, el resumen, un
+   ejemplo y el botón. */
+@media (max-width: 640px) {
+  .rejilla {
+    gap: 12px;
+  }
+
+  .tarjeta {
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--ui-border);
+    box-shadow: none;
+  }
+
+  .cantidad {
+    min-width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: var(--ui-text-xl, 16px);
+  }
+
+  .resumen {
+    font-size: var(--ui-text-sm, 14px);
+    line-height: 1.35;
+  }
+
+  .ejemplos li {
+    padding: 8px 12px;
+  }
+
+  .boton {
+    align-self: stretch;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0 16px;
+  }
+}
+
 /* Teléfono: el ejemplo (título y quién) baja a dos renglones completos; nada se corta con «…» (capataz 19-12). */
 @media (max-width: 600px) {
   .ejemplos li {

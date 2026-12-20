@@ -398,12 +398,63 @@
 
   .textarea { border-radius: 10px; }
 
-  /* Decisión a la mano: Aprobar y Rechazar a partes iguales; «Pedir más info» y «Ver solicitud» como texto. */
+  /* Cada solicitud, a un cuarto de pantalla (Adam, 19-12): arriba el título y el monto, abajo quién la pide y cuánto
+     lleva esperando, una línea de detalle y la decisión. Sin etiquetas, sin «Solicita», sin la cadena. */
+  /* Borde fino y sin sombra: las tarjetas de una lista no flotan (capataz: «sombra-radio-en-todo»). */
+  .card { padding: 12px 16px; gap: 0; border: 1px solid var(--ui-border, var(--border)); box-shadow: none; }
+
+  .cardCuerpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 2px;
+    min-width: 0;
+  }
+
+  .cardTitle { grid-row: 1; grid-column: 1; font-size: var(--ui-text-xl, 16px); align-self: start; text-wrap: balance; }
+
+  .cardAmount {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+    font-size: var(--ui-text-xl, 16px);
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .solicita { grid-row: 2; grid-column: 1; min-width: 0; }
+  .solicita .fieldLabel { display: none; }
+  .solicitaRol { display: none; }
+
+  .cardMeta {
+    grid-row: 2;
+    grid-column: 2;
+    margin: 0;
+    justify-self: end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* De la etiqueta solo queda la prioridad cuando no es baja; el tipo ya lo dice el detalle. */
+  .cardMeta .tag:not(.tagHigh):not(.tagMedium):not(.tagCubres) { display: none; }
+  .palabraPrioridad,
+  .fechaSolicitud { display: none; }
+
+  .cardDetail {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
   .actions {
+    grid-row: 4;
+    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   .actions > button {
@@ -414,27 +465,19 @@
   .actions > :nth-child(n+3) {
     grid-column: span 1;
     justify-self: start;
+    min-height: 36px;
+    padding-inline: 0;
     font-size: var(--ui-text-sm, 14px);
   }
 
   .entityLink {
     font-size: var(--ui-text-sm, 14px);
-    min-height: 44px;
+    min-height: 36px;
     justify-self: end;
   }
 
-  /* La cadena: solo el paso que toca (quién firma ahora), sin recuadro ni riel. */
-  .chain {
-    padding: 8px 0 0;
-    border: 0;
-    border-top: 1px solid var(--ui-border-subtle, var(--border));
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .chainTitle { display: none; }
-
-  .chainList:has(.stepNow) .step:not(:has(.stepNow)) { display: none; }
+  /* La cadena (quién más firma) vive en «Ver solicitud»: en la bandeja de quien decide solo estorba. */
+  .chain { display: none; }
 
   .step {
     grid-template-columns: 12px 1fr;

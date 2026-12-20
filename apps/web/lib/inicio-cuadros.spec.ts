@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, esInicioDeCuadros, regresoDeCuadros, saludo } from "./inicio-cuadros";
+import { agruparCuadros, columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, esInicioDeCuadros, regresoDeCuadros, saludo } from "./inicio-cuadros";
 
 const m = (id: string) => ({ id, label: id, url: `/erp/${id}` });
 
@@ -84,5 +84,15 @@ describe("Inicio de cuadros", () => {
     // Sin módulo a la vista (no lo lleva su rol), al Inicio.
     expect(regresoDeCuadros("/erp/cotizaciones/7", modulos).alInicio).toBe(true);
     expect(regresoDeCuadros(null, modulos).alInicio).toBe(true);
+  });
+
+  it("agrupa los módulos por familia, como la app, y los busca sin acentos", () => {
+    const todos = [m("erp-almacen"), m("pizarra"), m("erp-proyectos"), m("settings"), m("nuevo-raro")].map((c) =>
+      c.id === "erp-almacen" ? { ...c, label: "Almacén" } : c,
+    );
+    expect(agruparCuadros(todos).map((g) => g.titulo)).toEqual(["Trabajo", "Clientes y obra", "Recursos", "Ajustes"]);
+    expect(agruparCuadros(todos).find((g) => g.titulo === "Ajustes")!.cuadros.map((c) => c.id)).toEqual(["settings", "nuevo-raro"]);
+    expect(agruparCuadros(todos, "almacen").flatMap((g) => g.cuadros.map((c) => c.id))).toEqual(["erp-almacen"]);
+    expect(agruparCuadros(todos, "zzz")).toEqual([]);
   });
 });

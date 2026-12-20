@@ -319,18 +319,39 @@ button.cifra:focus-visible,
 }
 
 @media (max-width: 640px) {
-  /* Carrusel a propósito (data-scroll-x), con 8 px entre personas para no tocar a la de al lado. */
+  /* El equipo en una rejilla de cuatro por renglón, sin carrusel (capataz 19-12: lo de al lado de la pantalla no se
+     ve y obliga a deslizar). Foto de 48, nombre y «x de y» en la letra mínima del teléfono (13). */
   .equipo {
-    display: flex;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
+    padding: 8px;
   }
-  .equipo > li {
-    flex: 0 0 96px;
+  .persona {
+    padding: 8px 2px;
+    gap: 4px;
   }
-  .equipo::-webkit-scrollbar {
+  .marco {
+    border-radius: 12px;
+  }
+  .marco .foto {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 17px !important;
+  }
+  .nombre {
+    font-size: var(--ui-text-xs, 13px);
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .rayitas {
     display: none;
+  }
+  .cuenta {
+    font-size: var(--ui-text-xs, 13px);
+    letter-spacing: 0;
   }
 }

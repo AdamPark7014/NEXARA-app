@@ -3296,9 +3296,10 @@
 
 @media (max-width: 900px) {
   /* Lo último de cada pantalla pasa por encima del orbe de Nexi (56 px + 20 de aire sobre la barra): al llegar al final
-     del scroll nada queda tapado (capataz 19-12: «Organigrama» bajo el orbe). */
+     del scroll nada queda tapado (capataz 19-12: «Organigrama» bajo el orbe). El colchón da el recorrido para que, en una
+     pantalla corta, lo que cae bajo el orbe todavía se pueda subir de él: 20 de aire + 2 orbes (112) + 24 = 156. */
   .main {
-    padding-bottom: calc(var(--nx-tabbar-alto, 64px) + 88px);
+    padding-bottom: calc(var(--nx-tabbar-alto, 64px) + 160px);
   }
 
   .userMenuItem {

@@ -100,10 +100,13 @@ function iniciales(nombre: string) {
 }
 
 function Avatar({ url, nombre, className }: { url?: string | null; nombre: string; className: string }) {
-  const src = url ? resolveAssetUrl(url) : "";
+  const crudo = url ? resolveAssetUrl(url) : "";
+  // Si la foto no carga caen las iniciales, no un cuadro roto.
+  const [rota, setRota] = useState<string | null>(null);
+  const src = rota === crudo ? "" : crudo;
   if (src) {
     // El nombre ya va escrito al lado: la foto es decorativa para el lector de pantalla.
-    return <img src={src} alt="" width={34} height={34} loading="lazy" draggable={false} className={className} />;
+    return <img src={src} alt="" width={34} height={34} loading="lazy" draggable={false} className={className} onError={() => setRota(crudo)} />;
   }
   return (
     <span aria-hidden className={className}>

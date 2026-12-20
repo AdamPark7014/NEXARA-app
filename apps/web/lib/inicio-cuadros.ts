@@ -5,6 +5,7 @@
  */
 import type { TintaModulo } from "@/lib/tintas-modulo";
 import type { ShellIconName } from "@/components/app-shell/ShellIcons";
+import { CORE_GROUP_ORDER, grupoCore } from "@/components/app-shell/sidebar-presentation";
 
 export const INICIO_DE_CUADROS = "/erp/inicio";
 
@@ -73,6 +74,34 @@ export function cuadrosDeVertiente<M extends { id: string; url: string }>(modulo
 export function cuadrosDeModulos(modulos: readonly Cuadro[], vertientes: readonly { moduloId: string }[] = []): Cuadro[] {
   const yaArriba = new Set(vertientes.map((v) => v.moduloId));
   return modulos.filter((m) => !yaArriba.has(m.id)).map((m) => ({ ...m, label: ETIQUETA[m.id] ?? m.label }));
+}
+
+/** Desde cuántos módulos hace falta un buscador (la app trae el suyo en «Módulos»). */
+export const MODULOS_CON_BUSCADOR = 8;
+
+export type GrupoDeCuadros = { titulo: string; cuadros: Cuadro[] };
+
+const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/**
+ * Los módulos de abajo por familia (las mismas del menú de Core: Trabajo · Clientes y obra · Recursos · Dinero ·
+ * Personas · Ajustes), como «Módulos» en la app, y filtrados por lo que la persona escribe. Lo que el menú no
+ * conoce cae en «Ajustes»; las familias vacías no salen. «Inicio» (Resumen y Chat) va dentro de «Trabajo».
+ */
+export function agruparCuadros(cuadros: readonly Cuadro[], consulta = ""): GrupoDeCuadros[] {
+  const q = sinAcentos(consulta);
+  const visibles = q ? cuadros.filter((c) => sinAcentos(c.label).includes(q)) : cuadros;
+  // «Inicio» (Resumen y Chat) se une a «Trabajo»: un título para un solo cuadro sobra.
+  const nombre = (t: string) => (t === "Inicio" ? "Trabajo" : t);
+  const orden = CORE_GROUP_ORDER.map(nombre);
+  const porTitulo = new Map<string, Cuadro[]>();
+  for (const c of visibles) {
+    const t = nombre(grupoCore(c.id));
+    porTitulo.set(t, [...(porTitulo.get(t) ?? []), c]);
+  }
+  return [...porTitulo.keys()]
+    .sort((a, b) => orden.indexOf(a) - orden.indexOf(b))
+    .map((titulo) => ({ titulo, cuadros: porTitulo.get(titulo)! }));
 }
 
 /** «Buenos días», «Buenas tardes» o «Buenas noches» según la hora local. */

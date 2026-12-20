@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { STATUS_LABELS, type TeamBoardUser } from "@/lib/team-board-api";
 import {
@@ -51,7 +51,10 @@ export function AvatarAro({
   size?: number;
   className?: string;
 }) {
-  const src = avatarUrl ? resolveAssetUrl(avatarUrl) : "";
+  const crudo = avatarUrl ? resolveAssetUrl(avatarUrl) : "";
+  // Si la foto no carga (archivo faltante) caen las iniciales, no un cuadro roto.
+  const [rota, setRota] = useState<string | null>(null);
+  const src = rota === crudo ? "" : crudo;
   const etiqueta = atrasada ? "Atrasada" : estado ? TITULO_ARO[estado] : undefined;
   return (
     <span
@@ -65,7 +68,7 @@ export function AvatarAro({
       <span className={s.recorte}>
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className={s.foto} src={src} alt="" />
+          <img className={s.foto} src={src} alt="" onError={() => setRota(crudo)} />
         ) : (
           <span className={[s.ini, TINTAS[tintaPersona(nombre)]].join(" ")} aria-hidden="true">
             {iniciales(nombre)}

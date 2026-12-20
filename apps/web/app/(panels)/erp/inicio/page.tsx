@@ -6,7 +6,7 @@ import ModuloTile from "@/components/ui/ModuloTile";
 import { ShellIcon } from "@/components/app-shell/ShellIcons";
 import { useMenuDeCuadros } from "@/components/app-shell/menu-context";
 import { useUser } from "@/components/UserContext";
-import { ANCHO_CUADROS_FLUIDOS, columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente } from "@/lib/inicio-cuadros";
+import { MODULOS_CON_BUSCADOR, agruparCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente } from "@/lib/inicio-cuadros";
 import { atajosDeVertiente } from "@/lib/inicio-atajos";
 import { ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
@@ -198,7 +198,7 @@ export default function InicioDeCuadros() {
 
   // Columnas según el ancho real, para que el último cuadro no quede solo en su renglón. Se mide antes de pintar
   // (y la cuadrícula espera oculta ese instante) para que nada brinque al cargar.
-  const rejilla = useRef<HTMLUListElement | null>(null);
+  const rejilla = useRef<HTMLDivElement | null>(null);
   const [ancho, setAncho] = useState(0);
   useLayoutEffect(() => {
     const el = rejilla.current;
@@ -208,7 +208,10 @@ export default function InicioDeCuadros() {
     setAncho(Math.round(el.clientWidth));
     return () => ro.disconnect();
   }, []);
-  const columnas = ancho >= ANCHO_CUADROS_FLUIDOS ? columnasDeCuadros(cuadros.length, ancho) : null;
+  // Con muchos módulos, buscador y familias (como «Módulos» en la app): nadie lee 17 cuadros para hallar uno.
+  const [busca, setBusca] = useState("");
+  const conBuscador = cuadros.length >= MODULOS_CON_BUSCADOR;
+  const grupos = useMemo(() => agruparCuadros(cuadros, conBuscador ? busca : ""), [cuadros, conBuscador, busca]);
 
   const fecha = ahora
     ? new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(ahora)
@@ -255,9 +258,12 @@ export default function InicioDeCuadros() {
         .slice(0, 2)
     : [];
 
+  // Las filas de «hoy» salen todas juntas cuando llegan las cifras: una a una empujaban el esqueleto de abajo (CLS 0.17).
+  const hayChips = chips.length > 0 && !cargando;
+
   return (
     <div className={styles.pagina} data-cargando={cargando ? "" : undefined}>
-      <header className={styles.cabeza} data-chips={chips.length ? "" : undefined}>
+      <header className={styles.cabeza} data-chips={hayChips ? "" : undefined}>
         <div className={styles.cabezaTexto}>
           <p className={styles.fecha}>{fecha || " "}</p>
           <h1 className={styles.saludo}>
@@ -271,7 +277,7 @@ export default function InicioDeCuadros() {
             })}
           </p>
         </div>
-        {chips.length ? (
+        {hayChips ? (
           <ul className={styles.chips} aria-label="Lo que te espera hoy">
             {chips.map((c) => {
               const dentro = (
@@ -408,25 +414,43 @@ export default function InicioDeCuadros() {
         </div>
       ) : null}
 
-      <ul
+      <div
         ref={rejilla}
-        className={styles.cuadros}
-        aria-label="Módulos"
+        className={styles.modulos}
         data-listo={ancho > 0 && listo ? "true" : undefined}
-        style={columnas ? { gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` } : undefined}
       >
-        {cuadros.map((m) => (
-          <li key={m.id}>
-            <Link href={m.url} className={styles.cuadro}>
-              <span className={styles.cuadroIcono}>
-                <ModuloTile moduleId={m.id} size={44} />
-              </span>
-              {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
-              <span className={styles.cuadroNombre}>{m.label}</span>
-            </Link>
-          </li>
+        {conBuscador ? (
+          <input
+            type="search"
+            className={styles.busqueda}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar módulo"
+            aria-label="Buscar módulo"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+        ) : null}
+        {grupos.length === 0 && busca ? <p className={styles.sinModulos}>Ningún módulo se llama así.</p> : null}
+        {grupos.map((g) => (
+          <section key={g.titulo} className={styles.familia} aria-label={grupos.length > 1 ? g.titulo : "Módulos"}>
+            {grupos.length > 1 ? <h3 className={styles.familiaTitulo}>{g.titulo}</h3> : null}
+            <ul className={styles.cuadros} aria-label={g.titulo}>
+              {g.cuadros.map((m) => (
+                <li key={m.id}>
+                  <Link href={m.url} className={styles.cuadro}>
+                    <span className={styles.cuadroIcono}>
+                      <ModuloTile moduleId={m.id} size={44} />
+                    </span>
+                    {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
+                    <span className={styles.cuadroNombre}>{m.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
 
     </div>
   );

@@ -216,6 +216,7 @@ export default function CotizacionesPage() {
             {items.length ? <span className={s.cuenta}>{items.length === 1 ? "1 en total" : `${items.length} en total`}</span> : null}
           </h1>
         </div>
+        <span className={s.soloEscritorio}>
         <InfoPopover label="¿Cómo se lee un folio?" title="Cómo se lee un folio">
           <FolioExplicado
             folio={ejemplo?.folio ?? "NEX-LJ75100126-0007-JA.CE-R2"}
@@ -229,6 +230,7 @@ export default function CotizacionesPage() {
             filtro.
           </p>
         </InfoPopover>
+        </span>
         <span className={s.espacio} />
         {primeraCarga && !items.length ? (
           // Mientras llega la lista se aparta el lugar de las cifras: en el teléfono pasan a un renglón propio y empujaban todo lo de abajo.
@@ -282,14 +284,17 @@ export default function CotizacionesPage() {
             <Alert
               tone="warning"
               action={
-                <LinkButton
-                  onClick={() => {
-                    setEstado("BORRADOR");
-                    cambiarFiltros({ q: "" });
-                  }}
-                >
-                  Ver borradores
-                </LinkButton>
+                // En el teléfono la ficha «Borrador» de abajo hace lo mismo: un control menos en la primera pantalla.
+                <span className={s.soloEscritorio}>
+                  <LinkButton
+                    onClick={() => {
+                      setEstado("BORRADOR");
+                      cambiarFiltros({ q: "" });
+                    }}
+                  >
+                    Ver borradores
+                  </LinkButton>
+                </span>
               }
             >
               {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
