@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 03:00 México / 09:00 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par») — iOS 1.5.5 (23) EN REVISIÓN de Apple con capturas nuevas; Android 1.5.5 (30) en revisión de Google. Reuniones completas en las dos apps, en main.**
+  - Capturas App Store: run 50597108111 (`ios-screenshots.yml`, commit ec3ba08e3) → 8 en 6.9 (APP_IPHONE_67) y 8 en 6.5 (APP_IPHONE_65), subidas con `ARTA-app/scripts/asc_capturas.py` (`ASC_BUNDLE_ID=mx.nexara.mobile.NexaraApp ASC_TIPO_CAPTURA=…`); las viejas se borraron. Luego `asc_publicar.py enviar 1.5.5` → WAITING_FOR_REVIEW.
+  - Capturas de Play: pendientes; el emulador lo usa Black Ticket.
+  - 91e13fb91: Asignar con IA en Android arma equipo (LEAD + TECNICO), guarda herramientas y puntos de foto, respeta la hora compromiso; topes de sucursal 160/60/120/120/220 en Android e iOS.
+  - dd9f3815a (iOS) y 3f0ac297b (Android): Reuniones (convocar/editar, grabar con micrófono en partes de 20 s con cola sin señal, minuta con IA, videollamada, lista, acuerdos, realizada/cancelar) y ligar cotización con cliente, proyecto, total, estado y vigencia. Android: compila y 80 pruebas JVM en verde. iOS: sin compilar en local; lo valida el CI de capturas.
+  - Siguiente versión de las apps: 1.5.6 (Play versionCode 31, iOS build 24). Falta: sistema con «Otro», tipos nuevos de Proyectos y atajos nuevos en las apps (espera la parte API/web, que va en este mismo hilo y trae una migración aditiva que necesita el OK de Adam para desplegar).
+  - Plataformas: Web no aplica (ya tenía Reuniones). API no aplica. Android en main, sin publicar. iOS en main, sin publicar.
+
 - **19-12 23:50 México / 20-12 05:50 UTC (claude-code, laptop, hilo «UI/UX de teléfono») — DESPLEGADA la web 90274cfb9 (Adam: «Si hazlo todo porfa», a la pregunta de subir la web con el rediseño para teléfono). Solo web, sin migraciones; la API ya estaba en 90274cfb (hilo de procesos).**
   - Respaldo `/root/respaldos-predeploy/nexara-20261219-2341-antes-web-90274cfb9.dump` (183 MB). Script `/root/deploy-web-90274.sh` (build web + `reiniciar-sin-corte.sh web`); la web anterior (e3631abf) quedó en `nexara-web:prev`. Volver atrás: `docker tag nexara-web:prev nexara-web:latest && bash deploy/reiniciar-sin-corte.sh web`.
   - Verificado: `version.json` → 90274cfb; `/`, `/login`, `/erp` 200; nexara-web arriba, 0 errores en 3 min. Disco 11 GB libres (86 %).
