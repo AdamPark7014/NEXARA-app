@@ -582,9 +582,12 @@ final class AsistenteIaModelo: ObservableObject {
             case .creada(let id):
                 cambiarCreacion(indice, .creada(id))
                 idsCreados.append(id)
-                // Al autoasignarse no se arma equipo: la API ya la dejó a su nombre.
-                let nota = paraMi ? nil : await sumarAlEquipo(actividad: id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email)
-                if let nota { marcarAviso(indice, nota) }
+                // Al autoasignarse no hay nada que armar: la API ya la dejó a su nombre. Si no, como la web y Android:
+                // puntos de foto, herramientas y equipo (lo que falle se dice, la actividad ya existe).
+                if !paraMi,
+                   let nota = await repositorio.completarActividad(id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email) {
+                    marcarAviso(indice, nota)
+                }
                 // Área Comercial: se liga a su cliente final, como en la web y Android.
                 if let comercial = AsistenteIaRules.ligaComercial(propuesta) {
                     do {
@@ -609,30 +612,6 @@ final class AsistenteIaModelo: ObservableObject {
         return AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: u.email, horaEntrada: nil)
     }
 
-    /// Como «Asignar actividad»: LEAD y ayudantes con el tiempo estimado. Si falla, la actividad ya existe: se dice.
-    private func sumarAlEquipo(
-        actividad: Int,
-        propuesta: AsistentePropuesta,
-        cuerpo: [String: AsistenteJson],
-        destinoEmail: String?
-    ) async -> String? {
-        let pasos = AsistenteIaRules.pasosEquipo(propuesta, payload: cuerpo, destinoEmail: destinoEmail)
-        for paso in pasos {
-            do {
-                try await CoreRepository.shared.addTeamMember(
-                    activityId: actividad,
-                    userId: paso.userId,
-                    rol: paso.rol,
-                    indicaciones: paso.indicaciones,
-                    horasPlan: paso.horasPlan
-                )
-            } catch {
-                return "La actividad se creó, pero no se guardó el equipo: \(error.toUserMessage()). Ponlo desde la actividad."
-            }
-        }
-        return nil
-    }
-
     private func cambiarCreacion(_ indice: Int, _ creacion: AsistenteCreacion) {
         guard let posicion = propuestas.firstIndex(where: { $0.indice == indice }) else { return }
         propuestas[posicion].creacion = creacion
@@ -640,7 +619,12 @@ final class AsistenteIaModelo: ObservableObject {
 
     private func marcarAviso(_ indice: Int, _ nota: String) {
         guard let posicion = propuestas.firstIndex(where: { $0.indice == indice }) else { return }
-        propuestas[posicion].avisoPosterior = nota
+        // Varios avisos de una misma tarjeta (equipo, Comercial…) se suman: ninguno tapa al otro.
+        if let anterior = propuestas[posicion].avisoPosterior {
+            propuestas[posicion].avisoPosterior = "\(anterior) \(nota)"
+        } else {
+            propuestas[posicion].avisoPosterior = nota
+        }
     }
 
     // MARK: Capturas del demo

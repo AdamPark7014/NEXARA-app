@@ -82,6 +82,43 @@ final class AsistenteIaRulesTests: XCTestCase {
     }
     """#
 
+    /// Una propuesta con equipo, herramientas, puntos de foto y hora «a más tardar» (la forma que manda la API).
+    private static let jsonConEquipo = #"""
+    {
+      "propuestas": [
+        {
+          "tipo": "servicio",
+          "titulo": "Correctivo · Plaza Norte",
+          "agenda": { "dia": "2026-12-21", "hora": "09:00", "hasta": null, "horaDicha": true, "diaDicho": true, "compromiso": "14:00" },
+          "duracionMin": 90,
+          "cupo": 3,
+          "ayudantes": [ { "id": 9, "nombre": "Ana Ruiz" }, { "id": 7, "nombre": "Diego Ramírez" } ],
+          "herramientas": [
+            { "descripcion": "Escalera", "cantidad": 2 },
+            { "descripcion": "  ", "cantidad": 1 },
+            { "descripcion": "Multímetro", "cantidad": 0 }
+          ],
+          "camposEvidencia": [
+            { "nombre": "Cámara 1", "momentos": ["DESPUES", "antes", "ANTES"], "notas": "Foto del ángulo completo" },
+            { "nombre": " camara  1 ", "momentos": ["ANTES"] },
+            { "nombre": "Rack", "momentos": [] },
+            { "nombre": "", "momentos": ["ANTES"] },
+            { "nombre": "NVR", "momentos": ["despues", "nada"] }
+          ],
+          "payload": { "responsableId": 7, "tiempoEstimadoMin": 90, "coreKind": "servicio", "clientId": 4106 }
+        }
+      ]
+    }
+    """#
+
+    /// La propuesta de `jsonConEquipo`; `cambios` reemplaza trozos del texto (para probar otras agendas).
+    private func propuestaConEquipo(_ cambios: [String: String] = [:]) throws -> AsistentePropuesta {
+        var texto = Self.jsonConEquipo
+        for (de, a) in cambios { texto = texto.replacingOccurrences(of: de, with: a) }
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(texto.utf8))
+        return AsistenteIaRules.aPropuesta(try XCTUnwrap(respuesta.propuestas?.first), indice: 0)
+    }
+
     private func propuestaBase() throws -> AsistentePropuesta {
         let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonReal.utf8))
         let dto = try XCTUnwrap(respuesta.propuestas?.first)
@@ -597,6 +634,107 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: [:], destinoEmail: nil), [])
         XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: ["responsableId": .int(102)], destinoEmail: nil), [])
         XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: ["tiempoEstimadoMin": .int(60)], destinoEmail: nil), [])
+    }
+
+    // MARK: Lo que la IA deja en la OT: herramientas, puntos de foto, hora «a más tardar»
+
+    func testLaIaArmaElEquipoGuardaHerramientasYRespetaElCompromiso() throws {
+        let p = try propuestaConEquipo()
+        // Herramientas con cantidad: sin renglones vacíos ni cantidad en cero.
+        XCTAssertEqual(p.herramientasRef, [AsistenteHerramienta(descripcion: "Escalera", cantidad: 2)])
+        // Puntos de foto: momentos en el orden del trabajo y sin repetir, un nombre repetido (sin acentos) una sola vez,
+        // y sin los que no traen nombre ni momentos válidos.
+        XCTAssertEqual(p.camposEvidencia, [
+            AsistenteCampoEvidencia(nombre: "Cámara 1", momentos: ["ANTES", "DESPUES"], notas: "Foto del ángulo completo"),
+            AsistenteCampoEvidencia(nombre: "NVR", momentos: ["DESPUES"], notas: nil),
+        ])
+        XCTAssertEqual(p.cupo, 3)
+        XCTAssertEqual(p.compromiso, "14:00")
+
+        // Equipo: el responsable de LEAD con su tiempo y cada ayudante de TECNICO (el responsable no se repite).
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        let pasos = AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: nil)
+        XCTAssertEqual(pasos, [
+            AsistentePasoEquipo(userId: 7, rol: "LEAD", horasPlan: 1.5, indicaciones: nil),
+            AsistentePasoEquipo(userId: 9, rol: "TECNICO", horasPlan: 1.5, indicaciones: nil),
+        ])
+        // El kit de herramientas vale para el responsable y su equipo, sin repetir.
+        XCTAssertEqual(AsistenteIaRules.usuariosDelKit(p, payload: cuerpo), [7, 9])
+
+        // La entrega es la hora compromiso (14:00 de México = 20:00 UTC), no el inicio (09:00 = 15:00 UTC).
+        XCTAssertEqual(cuerpo["fechaInicio"]?.stringValue, "2026-12-21T15:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaEntregaEsperada"]?.stringValue, "2026-12-21T20:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaMaxima"]?.stringValue, "2026-12-21T20:00:00.000Z")
+    }
+
+    func testConVariosDiasNoHayHoraCompromiso() throws {
+        let p = try propuestaConEquipo([#""hasta": null"#: #""hasta": "2026-12-23""#])
+        XCTAssertNil(p.compromiso)
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["fechaEntregaEsperada"]?.stringValue, cuerpo["fechaInicio"]?.stringValue)
+        // Un solo día (hasta = el mismo día) sí la conserva.
+        XCTAssertEqual(try propuestaConEquipo([#""hasta": null"#: #""hasta": "2026-12-21""#]).compromiso, "14:00")
+    }
+
+    func testElKitSeArmaConElResponsableQueQuedoEnLaTarjeta() throws {
+        var p = try propuestaConEquipo()
+        p.responsableId = 12
+        p.ayudantes = [AsistenteReferencia(id: 9, nombre: "Ana Ruiz")]
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(AsistenteIaRules.usuariosDelKit(p, payload: cuerpo), [12, 9])
+        // Sin responsable en el cuerpo se usa el de la tarjeta; sin nadie queda vacío.
+        XCTAssertEqual(AsistenteIaRules.usuariosDelKit(p, payload: [:]), [12, 9])
+        p.responsableId = nil
+        p.ayudantes = []
+        XCTAssertEqual(AsistenteIaRules.usuariosDelKit(p, payload: [:]), [])
+    }
+
+    func testLosPuntosDeFotoRespetanLosLimitesDeLaApi() {
+        var dtos: [AsistenteCampoEvidenciaDto] = []
+        for n in 1...45 {
+            dtos.append(AsistenteCampoEvidenciaDto(nombre: "Cámara \(n)", momentos: ["ANTES"], notas: nil))
+        }
+        dtos[0] = AsistenteCampoEvidenciaDto(
+            nombre: String(repeating: "x", count: 130),
+            momentos: ["EN_PROGRESO"],
+            notas: String(repeating: "n", count: 600)
+        )
+        let campos = AsistenteIaRules.camposDeEvidencia(dtos)
+        XCTAssertEqual(campos.count, 40)
+        XCTAssertEqual(campos[0].nombre.count, 120)
+        XCTAssertEqual(campos[0].notas?.count, 500)
+        XCTAssertEqual(AsistenteIaRules.camposDeEvidencia(nil), [])
+        XCTAssertEqual(AsistenteIaRules.herramientasPedidas(nil), [])
+        // Una herramienta sin cantidad cuenta una.
+        XCTAssertEqual(
+            AsistenteIaRules.herramientasPedidas([AsistenteHerramientaDto(descripcion: " Taladro ", cantidad: nil)]),
+            [AsistenteHerramienta(descripcion: "Taladro", cantidad: 1)]
+        )
+    }
+
+    func testLoQueNoSeGuardoDespuesDeCrearSeDiceConSuMotivo() {
+        XCTAssertNil(AsistenteIaRules.avisoPosterior(sinPuntos: false, sinHerramientas: false, equipo: nil))
+        XCTAssertEqual(
+            AsistenteIaRules.avisoPosterior(sinPuntos: true, sinHerramientas: false, equipo: nil),
+            "La actividad se creó, pero no se guardaron los puntos de foto. Agrégalos desde la actividad."
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.avisoPosterior(sinPuntos: false, sinHerramientas: true, equipo: nil),
+            "La actividad se creó, pero no se guardaron las herramientas. Agrégalas desde la actividad."
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.avisoPosterior(sinPuntos: true, sinHerramientas: true, equipo: nil),
+            "La actividad se creó, pero no se guardaron los puntos de foto ni las herramientas. Agrégalos desde la actividad."
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.avisoPosterior(sinPuntos: false, sinHerramientas: false, equipo: "Sin conexión."),
+            "La actividad se creó, pero no se guardó el equipo: Sin conexión. Ponlo desde la actividad."
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.avisoPosterior(sinPuntos: false, sinHerramientas: true, equipo: "Sin conexión"),
+            "La actividad se creó, pero no se guardaron las herramientas. Agrégalas desde la actividad. "
+                + "Tampoco se guardó el equipo: Sin conexión. Ponlo desde la actividad."
+        )
     }
 
     // MARK: Fechas, horas y duraciones

@@ -426,6 +426,12 @@ extension DemoStore {
                 "puedeCancelar": false, "puedePasar": false, "personas": [DemoJSON](),
                 "cerrada": false, "motivoMinimo": 10,
             ]))
+        case "team", "herramientas", "evidencia-campos":
+            // Lo que «Asignar con IA» guarda al crear (`DemoFixtures+Asistente`): equipo, herramientas y puntos de foto.
+            if parts.count == 3, let guardado = routeCompletarAsistente(method: method, accion: action, activityId: id, json: json) {
+                return reply(guardado.payload, status: guardado.status)
+            }
+            return empty()
         default:
             return empty()
         }

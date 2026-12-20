@@ -197,7 +197,8 @@ final class AtajoEscritoModelo: ObservableObject {
             case .creada(let id):
                 creadas += 1
                 idsCreados.append(id)
-                if let nota = await sumarAlEquipo(actividad: id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino.email) {
+                // Como «Asignar con IA»: puntos de foto, herramientas y equipo; lo que falle se dice (la actividad ya existe).
+                if let nota = await repositorio.completarActividad(id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino.email) {
                     avisos.append(nota)
                 }
                 if let comercial = AsistenteIaRules.ligaComercial(propuesta) {
@@ -213,30 +214,6 @@ final class AtajoEscritoModelo: ObservableObject {
         } catch {
             fallos.append("«\(propuesta.titulo)»: \(error.toUserMessage(fallback: "No se pudo crear la actividad"))")
         }
-    }
-
-    /// Como «Asignar actividad»: LEAD y ayudantes con el tiempo estimado. Si falla, la actividad ya existe: se dice.
-    private func sumarAlEquipo(
-        actividad: Int,
-        propuesta: AsistentePropuesta,
-        cuerpo: [String: AsistenteJson],
-        destinoEmail: String?
-    ) async -> String? {
-        let pasos = AsistenteIaRules.pasosEquipo(propuesta, payload: cuerpo, destinoEmail: destinoEmail)
-        for paso in pasos {
-            do {
-                try await CoreRepository.shared.addTeamMember(
-                    activityId: actividad,
-                    userId: paso.userId,
-                    rol: paso.rol,
-                    indicaciones: paso.indicaciones,
-                    horasPlan: paso.horasPlan
-                )
-            } catch {
-                return "La actividad se creó, pero no se guardó el equipo: \(error.toUserMessage()). Ponlo desde la actividad."
-            }
-        }
-        return nil
     }
 
     private func ofrecerDeshacer() {
