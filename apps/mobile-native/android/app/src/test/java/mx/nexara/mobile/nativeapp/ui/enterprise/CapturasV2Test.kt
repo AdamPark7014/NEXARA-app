@@ -828,7 +828,7 @@ class CapturasV2Test {
         Box(Modifier.weight(1f)) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionContenido(
                 s = estado, onElegirCliente = {}, onProyecto = {}, onAgregar = {}, onCantidad = { _, _ -> }, onQuitar = {},
-                onElegirRevisor = {}, onAbrirSinRevision = {}, onGuardar = {},
+                onElegirRevisor = {}, onAbrirSinRevision = {}, onGuardar = {}, onDarDeAltaIa = {},
             )
         }
         BarraInferior("mas")
@@ -842,6 +842,38 @@ class CapturasV2Test {
     @Test fun nuevaCotizacionLlenaClaro() = capturar("5-nueva-cotizacion", false, completa = true) { NuevaCotizacion(nuevaLlenaConTotal) }
     @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlenaConTotal) }
     @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlenaConTotal) }
+
+    /** Lo que deja «Cotizar con IA»: partidas con lo dudoso marcado, cliente fuera del padrón, complementos, aviso y condiciones cambiadas. */
+    private val nuevaConIa = nuevaLlena.copy(
+        borrador = nuevaLlena.borrador.copy(
+            cliente = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente(null, "Taller Reyes"),
+            partidas = nuevaLlena.borrador.partidas.take(2) + mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(
+                4, "Cable UTP Cat6 305 m", unidad = "Bobina", cantidad = 1, precioCentavos = 0, revisar = true, pedido = "300 metros de cable",
+            ),
+            margenPct = 25.0,
+            vigenciaDias = 30,
+        ),
+        ia = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizarIaState(
+            agregadas = 3,
+            clienteNuevo = "Taller Reyes",
+            complementos = listOf(mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto(name = "Fuente 12 V 10 A", brand = "Epcom", unitPrice = "650")),
+            avisos = listOf("No encontré precio para «cable»: ponlo tú."),
+            parecida = "Ya cotizaste casi lo mismo: NEX-0412 para Parque Industrial · 5 de 6 partidas iguales",
+        ),
+        puedeCrearCliente = true,
+    )
+    @Test fun nuevaCotizacionIaClaro() = capturar("5-nueva-cotizacion-ia", false, completa = true) { NuevaCotizacion(nuevaConIa) }
+    @Test fun nuevaCotizacionIaOscuro() = capturar("5-nueva-cotizacion-ia", true, completa = true) { NuevaCotizacion(nuevaConIa) }
+    @Test fun nuevaCotizacionDictando() = capturar("5-nueva-cotizacion-dictando", false) {
+        NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(
+            ia = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizarIaState(fase = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FaseIa.GRABANDO, msGrabados = 7_400),
+        ))
+    }
+    @Test fun nuevaCotizacionPensando() = capturar("5-nueva-cotizacion-pensando", false) {
+        NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(
+            ia = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizarIaState(texto = "6 cámaras bala 4 MP y un NVR de 8 canales para Taller Reyes", fase = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FaseIa.PENSANDO),
+        ))
+    }
 
     /**
      * Las mismas partidas con lo que contestaría la API en cada modo del margen (20 %): el total es el mismo ($36,169.73) y cambia el desglose.

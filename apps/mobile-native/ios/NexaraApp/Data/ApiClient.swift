@@ -286,6 +286,10 @@ final class ApiClient {
         if path.hasPrefix("cotizaciones/"), Int(path.dropFirst("cotizaciones/".count)) != nil { return true }
         // «Nueva cotización»: el folio sale del servidor (sin él no hay qué enseñar), la vista previa de totales solo sirve
         // mientras se arma y pedir revisión necesita la respuesta. Paridad con `apiSinCola` de Android.
+        if path == "cotizaciones" || path == "cotizaciones/vista-previa" || path == "cotizaciones/interpretar" { return true }
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/pedir-revision") { return true }
+        // «Nueva cotización»: el folio sale del servidor (sin él no hay qué enseñar), la vista previa de totales solo sirve
+        // mientras se arma y pedir revisión necesita la respuesta. Paridad con `apiSinCola` de Android.
         if path == "cotizaciones" || path == "cotizaciones/vista-previa" { return true }
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/pedir-revision") { return true }
         // «Cuando no esté»: delegar o cancelar la delegación de aprobaciones solo vale con el servidor enterado
@@ -324,7 +328,8 @@ final class ApiClient {
     }
 
     private static func esConsultaDeVoz(path: String) -> Bool {
-        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir"
+        // «Cotizar con IA» busca en el catálogo y, si hace falta, pregunta a la IA: espera lo mismo que el dictado.
+        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar"
     }
 
     /// Ruta de la petición sin el prefijo del API (`/api`), en minúsculas y sin barras en los bordes.
