@@ -3,8 +3,10 @@ import { erpFetch } from "@/lib/erp-api";
 /**
  * Guardias de fin de semana: quién trabaja cada sábado y domingo.
  *
- * Solo quien tiene guardia puede checar ese día, y su entrada se registra sola al iniciar
- * su primer servicio o tarea. Dirección programa a cualquiera; un encargado, a su gente.
+ * Desde el 19-12-2026 cualquiera checa en fin de semana: la guardia dice quién debía
+ * trabajar. A esa persona se le insiste con el aviso «Tienes guardia hoy» y la lista dice si
+ * llegó. Su entrada también sale sola al iniciar su primer servicio o tarea. Dirección
+ * programa a cualquiera; un encargado, a su gente.
  */
 
 export type PersonaGuardia = { id: number; nombre: string; puesto: string | null; avatarUrl: string | null };
@@ -19,7 +21,13 @@ export type Guardia = {
   creadoPor: { id: number; nombre: string } | null;
   createdAt: string;
   puedeQuitar: boolean;
+  /** Si cumplió. Versiones viejas del API no lo mandan. */
+  estado?: EstadoGuardia;
+  /** Hora de su entrada de ese día (ISO), si checó. */
+  entradaAt?: string | null;
 };
+
+export type EstadoGuardia = "PROXIMA" | "ESPERANDO" | "LLEGO" | "NO_LLEGO" | "SIN_DATO";
 
 export type GuardiasRango = {
   desde: string;
@@ -102,4 +110,12 @@ export function diaCorto(fecha: string): string {
   }).formatToParts(d);
   const v = (t: string) => (partes.find((p) => p.type === t)?.value ?? "").replace(/\.$/, "");
   return `${v("weekday")} ${v("day")} ${v("month")}`;
+}
+
+/** `AAAA-MM-DD` más `dias` días. */
+export function sumarDias(fecha: string, dias: number): string {
+  const d = aUtc(fecha);
+  if (!d) return fecha;
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
 }

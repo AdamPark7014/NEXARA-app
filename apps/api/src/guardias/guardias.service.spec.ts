@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { GuardiasService } from './guardias.service.js';
+import { GuardiasService, estadoDeGuardia } from './guardias.service.js';
 import { esSabadoODomingo } from './guardias-reglas.js';
 
 /**
@@ -183,5 +183,59 @@ describe('ver y quitar guardias', () => {
 
     prisma.guardia.findFirst.mockResolvedValue({ id: 4, userId: 40, fecha: new Date('2026-10-03T00:00:00Z') });
     await expect(service.quitar(DAVID, 4, 7)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('quién cumplió su guardia (Adam, 19-12-2026)', () => {
+  /** Domingo 4 de octubre, 12:00 en México. */
+  const DOM_12 = new Date('2026-10-04T18:00:00Z');
+  const fila = (id: number, userId: number, fecha: string) => ({
+    id,
+    userId,
+    fecha: new Date(`${fecha}T00:00:00Z`),
+    nota: null,
+    createdAt: JUEVES,
+    user: PADRON.find((p) => p.id === userId),
+    creadoPor: null,
+  });
+
+  it('las reglas: próxima, esperando hoy, llegó y no llegó', () => {
+    expect(estadoDeGuardia('2026-10-10', '2026-10-04', null)).toBe('PROXIMA');
+    expect(estadoDeGuardia('2026-10-04', '2026-10-04', null)).toBe('ESPERANDO');
+    expect(estadoDeGuardia('2026-10-03', '2026-10-04', null)).toBe('NO_LLEGO');
+    expect(estadoDeGuardia('2026-10-03', '2026-10-04', new Date())).toBe('LLEGO');
+  });
+
+  it('la lista dice quién llegó (con su hora), quién no y a quién se espera hoy', async () => {
+    jest.setSystemTime(DOM_12);
+    const { service, prisma } = build();
+    prisma.guardia.findMany.mockResolvedValue([
+      fila(1, 30, SABADO),
+      fila(2, 40, SABADO),
+      fila(3, 30, DOMINGO),
+      fila(4, 40, '2026-10-10'),
+    ]);
+    const entrada = new Date('2026-10-03T14:05:00Z');
+    prisma.attendance = {
+      findMany: jest.fn().mockResolvedValue([{ userId: 30, workDate: new Date('2026-10-03T00:00:00Z'), timestamp: entrada }]),
+    };
+    const r = await service.listar(CEO, { desde: SABADO, hasta: '2026-10-11' }, 7);
+    expect(r.items.map((i) => [i.id, i.estado, i.entradaAt])).toEqual([
+      [1, 'LLEGO', entrada.toISOString()],
+      [2, 'NO_LLEGO', null],
+      [3, 'ESPERANDO', null],
+      [4, 'PROXIMA', null],
+    ]);
+    const where = prisma.attendance.findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ companyId: 7, type: 'entrada', userId: { in: [30, 40] } });
+  });
+
+  it('si no se puede leer la asistencia, nadie queda señalado', async () => {
+    jest.setSystemTime(DOM_12);
+    const { service, prisma } = build();
+    prisma.guardia.findMany.mockResolvedValue([fila(2, 40, SABADO), fila(4, 40, '2026-10-10')]);
+    prisma.attendance = { findMany: jest.fn().mockRejectedValue(new Error('sin base')) };
+    const r = await service.listar(CEO, { desde: SABADO, hasta: '2026-10-11' }, 7);
+    expect(r.items.map((i) => i.estado)).toEqual(['SIN_DATO', 'PROXIMA']);
   });
 });

@@ -227,9 +227,11 @@ export class RecordatorioEntradaService {
       if (!(await this.reclamar(c.id, toca.turno, turnoPrevio.get(c.id)))) continue;
 
       const horario = horaDeEntrada(ahora, toca.entrada);
+      // Fin de semana: solo se le espera porque tiene guardia, y el aviso lo dice.
+      const guardia = finDeSemana && conGuardia.has(c.id);
       try {
         if (toca.aviso === 'buenos-dias') {
-          const { title, message } = avisoBuenosDias({ nombre: c.nombre, horario, minutosTarde: toca.minutosTarde });
+          const { title, message } = avisoBuenosDias({ nombre: c.nombre, horario, minutosTarde: toca.minutosTarde, guardia });
           const fila = await this.notifications.createNotification({
             userId: c.id,
             type: TIPO,
@@ -248,7 +250,7 @@ export class RecordatorioEntradaService {
           });
           if (fila) enviados.buenosDias.push(c.id);
         } else {
-          const { title, message } = avisoSinEntrada({ horario, minutosTarde: toca.minutosTarde, cadaMin });
+          const { title, message } = avisoSinEntrada({ horario, minutosTarde: toca.minutosTarde, cadaMin, guardia });
           const llave = llaveDeTarjeta(c.id);
           // Solo push: repetirlo cada turno no deja filas en la campana.
           await this.push.sendToUser(c.id, {

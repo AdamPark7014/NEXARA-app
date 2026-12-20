@@ -31,7 +31,24 @@ export type GuardiaDto = {
   createdAt: string;
   /** ¿Quien consulta la puede quitar? */
   puedeQuitar: boolean;
+  /**
+   * Si cumplió (Adam, 19-12-2026: la guardia es para saber quién debía trabajar y no lo hizo).
+   * PROXIMA: todavía no llega el día · ESPERANDO: es hoy y aún no checa · LLEGO · NO_LLEGO ·
+   * SIN_DATO: no se pudo leer su asistencia.
+   */
+  estado: EstadoGuardia;
+  /** Hora de su entrada de ese día (ISO), si checó. */
+  entradaAt: string | null;
 };
+
+export type EstadoGuardia = 'PROXIMA' | 'ESPERANDO' | 'LLEGO' | 'NO_LLEGO' | 'SIN_DATO';
+
+/** Cómo quedó la guardia frente a su entrada de ese día. */
+export function estadoDeGuardia(fecha: string, hoy: string, entrada: Date | null): EstadoGuardia {
+  if (entrada) return 'LLEGO';
+  if (fecha > hoy) return 'PROXIMA';
+  return fecha === hoy ? 'ESPERANDO' : 'NO_LLEGO';
+}
 
 export const NOTA_GUARDIA_MAX = 300;
 /** Ventana máxima de una consulta: un trimestre basta para cualquier calendario. */
@@ -140,6 +157,7 @@ export class GuardiasService {
       orderBy: [{ fecha: 'asc' }, { userId: 'asc' }],
     });
 
+    const entradas = await this.entradasDe(tenantId, filas, hoy);
     const programableIds = new Set(programables.map((u) => u.id));
     return {
       desde,
@@ -147,7 +165,14 @@ export class GuardiasService {
       hoy,
       puedeProgramar: programables.length > 0,
       personas: programables.map((u) => this.persona(u)),
-      items: filas.map((f) => this.dto(f, programableIds.has(f.userId) && fechaClave(f.fecha) >= hoy)),
+      items: filas.map((f) =>
+        this.dto(
+          f,
+          programableIds.has(f.userId) && fechaClave(f.fecha) >= hoy,
+          hoy,
+          entradas ? (entradas.get(`${f.userId}|${fechaClave(f.fecha)}`) ?? null) : undefined,
+        ),
+      ),
     };
   }
 
@@ -225,9 +250,9 @@ export class GuardiasService {
       title: `Tienes guardia el ${fechaLegible(fecha)}`,
       message: nota
         ? `Nota: ${nota}`
-        : 'Ese día puedes checar; tu entrada se registra al iniciar tu primer servicio o tarea.',
+        : 'Ese día te toca trabajar: registra tu entrada en la app (también se registra sola al iniciar tu primer servicio o tarea).',
     });
-    return this.dto(fila, true);
+    return this.dto(fila, true, workDateKey(new Date()), null);
   }
 
   async quitar(actor: GuardiaActor, id: number, companyId?: number | null) {
@@ -253,6 +278,43 @@ export class GuardiasService {
     return { removed: true, id: fila.id };
   }
 
+  /**
+   * Primera entrada de cada guardia ya vencida o de hoy (`userId|AAAA-MM-DD`). null si no se pudo
+   * leer: entonces nadie aparece como «no llegó» (no saber no es motivo para señalar a alguien).
+   */
+  private async entradasDe(
+    tenantId: number,
+    filas: Array<{ userId: number; fecha: Date }>,
+    hoy: string,
+  ): Promise<Map<string, Date> | null> {
+    const vencidas = filas.filter((f) => fechaClave(f.fecha) <= hoy);
+    const out = new Map<string, Date>();
+    if (!vencidas.length) return out;
+    const db = this.prisma as any;
+    if (typeof db?.attendance?.findMany !== 'function') return null;
+    try {
+      const checadas: Array<{ userId: number; workDate: Date | null; timestamp: Date }> = await db.attendance.findMany({
+        where: {
+          ...companyWhere(tenantId),
+          type: 'entrada',
+          userId: { in: [...new Set(vencidas.map((f) => f.userId))] },
+          workDate: { in: [...new Set(vencidas.map((f) => fechaClave(f.fecha)))].map(fechaColumna) },
+        },
+        select: { userId: true, workDate: true, timestamp: true },
+        orderBy: { timestamp: 'asc' },
+      });
+      for (const c of checadas) {
+        if (!c.workDate) continue;
+        const clave = `${c.userId}|${fechaClave(c.workDate)}`;
+        if (!out.has(clave)) out.set(clave, c.timestamp);
+      }
+      return out;
+    } catch (error) {
+      this.logger.warn(`entradas de guardias: ${String(error)}`);
+      return null;
+    }
+  }
+
   private persona(u: { id: number; nombre: string; puesto: string | null; avatarUrl: string | null }): PersonaGuardia {
     return { id: u.id, nombre: u.nombre, puesto: u.puesto ?? null, avatarUrl: u.avatarUrl ?? null };
   }
@@ -268,7 +330,11 @@ export class GuardiasService {
       creadoPor?: { id: number; nombre: string } | null;
     },
     puedeQuitar: boolean,
+    hoy = workDateKey(new Date()),
+    /** undefined = no se pudo saber. */
+    entrada?: Date | null,
   ): GuardiaDto {
+    const fecha = fechaClave(f.fecha);
     return {
       id: f.id,
       userId: f.userId,
@@ -278,6 +344,8 @@ export class GuardiasService {
       creadoPor: f.creadoPor ? { id: f.creadoPor.id, nombre: f.creadoPor.nombre } : null,
       createdAt: f.createdAt.toISOString(),
       puedeQuitar,
+      estado: entrada === undefined && fecha <= hoy ? 'SIN_DATO' : estadoDeGuardia(fecha, hoy, entrada ?? null),
+      entradaAt: entrada ? entrada.toISOString() : null,
     };
   }
 

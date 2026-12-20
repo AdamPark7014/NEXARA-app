@@ -48,6 +48,7 @@ describe("AvisoGuardia", () => {
     expect(texto).not.toContain("ese día. Prográmala en Asistencias → Guardias.");
     expect(frases(texto)).toHaveLength(1);
     expect(texto).toContain("El sáb 3 oct es fin de semana y Israel no tiene guardia");
-    expect(texto).toContain("sin guardia no se puede checar ese día, prográmala en Asistencias → Guardias.");
+    expect(texto).toContain("puede checar igual, y si le toca trabajar, prográmala en Asistencias → Guardias para que se le recuerde.");
+    expect(texto).not.toContain("no se puede checar");
   });
 });

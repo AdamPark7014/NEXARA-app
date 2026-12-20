@@ -71,27 +71,28 @@ describe("GuardiasPanel", () => {
     // Domingo vacío y el siguiente fin también.
     expect(screen.getByRole("heading", { name: "Guardias" })).toBeTruthy();
     expect(screen.queryByText(/solo checa quien tiene guardia/i)).toBeNull();
-    expect(within(sabado).getByText("Nadie de guardia.")).toBeTruthy();
+    expect(within(sabado).getByText("Nadie de guardia")).toBeTruthy();
     expect(screen.getByLabelText(/Fin de semana del sáb 10 oct/)).toBeTruthy();
   });
 
-  it("quien tiene gente a su cargo programa: persona, sábado o domingo y nota", async () => {
+  it("quien tiene gente a su cargo programa: persona, día en botones (el primero ya elegido) y nota", async () => {
     const f = api();
     render(<GuardiasPanel token="tok" />);
     const form = await screen.findByRole("region", { name: "Programar guardia" });
 
-    expect(within(form).queryByText(/sábado o domingo que le toca/i)).toBeNull();
     const boton = within(form).getByRole("button", { name: "Programar guardia" });
     expect((boton as HTMLButtonElement).disabled).toBe(true);
+    expect(within(form).getByText("Elige a la persona")).toBeTruthy();
 
-    const [persona, dia] = within(form).getAllByRole("combobox");
-    // Solo se ofrecen sábados y domingos.
-    const opciones = within(dia).getAllByRole("option").map((o) => (o as HTMLOptionElement).value).filter(Boolean);
-    expect(opciones).toEqual(["2026-10-03", "2026-10-04", "2026-10-10", "2026-10-11"]);
+    // Solo se ofrecen sábados y domingos, y el primero queda elegido.
+    const dias = within(within(form).getByRole("group", { name: "Día de la guardia" })).getAllByRole("button");
+    expect(dias.map((d) => d.textContent)).toEqual(["sáb 3 oct", "dom 4 oct", "sáb 10 oct", "dom 11 oct"]);
+    await waitFor(() => expect(dias[0].getAttribute("aria-pressed")).toBe("true"));
 
-    fireEvent.change(persona, { target: { value: "31" } });
-    fireEvent.change(dia, { target: { value: "2026-10-04" } });
+    fireEvent.change(within(form).getByRole("combobox"), { target: { value: "31" } });
+    fireEvent.click(dias[1]);
     fireEvent.change(within(form).getByPlaceholderText("Cubre emergencias de CCTV"), { target: { value: " Obra Cholula " } });
+    expect((boton as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(boton);
 
     await waitFor(() => expect(llamadas(f, "POST")).toHaveLength(1));
@@ -102,13 +103,42 @@ describe("GuardiasPanel", () => {
     await waitFor(() => expect(llamadas(f, "GET").length).toBeGreaterThanOrEqual(2));
   });
 
+  it("dice quién llegó y quién no; el fin de semana pasado cuenta a los que faltaron", async () => {
+    api({
+      lista: rango({
+        desde: "2026-09-24",
+        hoy: "2026-10-03",
+        items: [
+          { ...rango().items[0], id: 1, fecha: "2026-09-26", puedeQuitar: false, estado: "NO_LLEGO", entradaAt: null },
+          {
+            ...rango().items[0],
+            id: 2,
+            userId: 31,
+            persona: ISRAEL,
+            fecha: "2026-10-03",
+            estado: "LLEGO",
+            entradaAt: "2026-10-03T13:03:00.000Z",
+          },
+          { ...rango().items[0], id: 3, fecha: "2026-10-03", estado: "ESPERANDO", entradaAt: null },
+        ],
+      }),
+    });
+    render(<GuardiasPanel token="tok" />);
+    const pasado = await screen.findByLabelText(/Fin de semana del sáb 26/);
+    expect(within(pasado).getByText("No llegó")).toBeTruthy();
+    expect(within(pasado).getByText("1 no llegó")).toBeTruthy();
+    const hoy = screen.getByLabelText(/Fin de semana del sáb 3 oct/);
+    expect(within(hoy).getByText(/Llegó 7:03/)).toBeTruthy();
+    expect(within(hoy).getByText("Sin entrada")).toBeTruthy();
+  });
+
   it("quitar pide confirmación y luego borra", async () => {
     const f = api();
     render(<GuardiasPanel token="tok" />);
     fireEvent.click(await screen.findByRole("button", { name: /Quitar guardia de Joan Sánchez/ }));
 
     const dialogo = await screen.findByRole("alertdialog");
-    expect(dialogo.textContent).toMatch(/ya no podrá checar el sáb 3 oct/);
+    expect(dialogo.textContent).toMatch(/ya no tendrá guardia el sáb 3 oct/);
     fireEvent.click(within(dialogo).getByRole("button", { name: "Quitar" }));
 
     await waitFor(() => expect(llamadas(f, "DELETE")).toHaveLength(1));

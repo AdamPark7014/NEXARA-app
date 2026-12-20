@@ -30,8 +30,8 @@ type ChecadaDelDia = ChecadaValidable & {
   exitLongitude?: unknown;
 };
 
-/** Mismo texto que manda el servidor al rechazar una entrada de fin de semana sin guardia. */
-const AVISO_FIN_DE_SEMANA = 'Hoy es fin de semana: solo quien tiene guardia puede checar. Pide a tu encargado que te programe.';
+/** Sábado o domingo con guardia (Adam, 19-12-2026): cualquiera checa; a quien le toca, se le recuerda. */
+const AVISO_GUARDIA_HOY = 'Tienes guardia hoy, entra a laborar por favor: registra tu entrada.';
 
 const AttendanceForm = ({ compact = false }: { compact?: boolean }) => {
   const { user } = useUser();
@@ -467,8 +467,8 @@ const AttendanceForm = ({ compact = false }: { compact?: boolean }) => {
     fetchRange();
   }, [user, rangeFrom, rangeTo]);
 
-  // Sábado y domingo solo checa quien tiene guardia: avisar antes de intentarlo (el servidor
-  // es quien decide; si la consulta falla no se afirma nada).
+  // Sábado y domingo checa cualquiera; a quien tiene guardia se le recuerda que le toca
+  // (si la consulta falla no se afirma nada).
   useEffect(() => {
     const hoy = new Date().toLocaleDateString('sv-SE');
     if (!user?.token || !user.id || !esFinDeSemanaISO(hoy)) {
@@ -659,7 +659,7 @@ const AttendanceForm = ({ compact = false }: { compact?: boolean }) => {
   const fueraDeSitio = [checadaDelTipo(history, 'salida'), checadaDelTipo(history, 'entrada')]
     .filter((c): c is ChecadaValidable => Boolean(c?.fueraDeSitio))
     .sort((a, b) => ((b.timestamp ?? '') > (a.timestamp ?? '') ? 1 : -1))[0];
-  const avisoGuardia = isToday(selectedDate) && sinGuardiaHoy === true && canRegisterEntry;
+  const avisoGuardia = isToday(selectedDate) && sinGuardiaHoy === false && canRegisterEntry;
 
   return (
     <div className={`${styles.root} ${compact ? styles.rootCompact : ''}`}>
@@ -735,8 +735,8 @@ const AttendanceForm = ({ compact = false }: { compact?: boolean }) => {
         )}
 
         {avisoGuardia ? (
-          <Alert tone="warning" title="Fin de semana sin guardia">
-            {AVISO_FIN_DE_SEMANA}
+          <Alert tone="info" title="Guardia de fin de semana">
+            {AVISO_GUARDIA_HOY}
           </Alert>
         ) : null}
 
@@ -817,7 +817,7 @@ const AttendanceForm = ({ compact = false }: { compact?: boolean }) => {
             </Alert>
           )}
           {error && (
-            <Alert tone="danger" role="alert" title={error === AVISO_FIN_DE_SEMANA ? 'Fin de semana sin guardia' : undefined}>
+            <Alert tone="danger" role="alert">
               {error}
             </Alert>
           )}

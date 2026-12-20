@@ -50,7 +50,7 @@ import { DomainEventBusService } from '../domain-events/domain-event-bus.service
 import { HorarioService } from './horario/horario.service.js';
 import { parseWorkDate, workDateColumn, workDateKey, workDayBounds, workDayEnd, workDayStart } from '../common/time/workday.js';
 import { DOMAIN_EVENTS, type EntradaDeJornada, type SalidaDeJornada } from '../domain-events/domain-event.types.js';
-import { MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA, diaDeGuardia } from '../guardias/guardias-reglas.js';
+import { diaDeGuardia } from '../guardias/guardias-reglas.js';
 import { festivoSinLaborar } from '../festivos/festivos-datos.js';
 import { mensajeFestivoSinLaborar } from '../festivos/festivos-reglas.js';
 import {
@@ -974,11 +974,6 @@ export class AttendanceService {
     const motivo = String(body.motivo).trim();
     const dia = this.getDateOnly(at);
 
-    if (type === 'entrada' && (await diaDeGuardia(this.prisma, { userId: targetId, companyId: tenantId, at })) === 'SIN_GUARDIA') {
-      throw new BadRequestException(
-        'Ese día es fin de semana y esa persona no tiene guardia. Prográmala primero en Guardias.',
-      );
-    }
     const festivo = type === 'entrada' ? await festivoSinLaborar(this.prisma, { userId: targetId, companyId: tenantId, at }) : null;
     if (festivo) {
       throw new BadRequestException(
@@ -2311,12 +2306,9 @@ export class AttendanceService {
     const now = hora.at;
     const today = this.getDateOnly(now);
 
-    // Sábado y domingo solo abre jornada quien tiene guardia ese día. La salida no se
-    // bloquea: cerrar una jornada abierta siempre se permite.
+    // Sábado y domingo checa cualquiera (Adam, 19-12-2026): la guardia no da permiso, solo
+    // dice quién debía trabajar. A quien la tiene no se le aplica la geocerca de oficina.
     const guardia = await diaDeGuardia(this.prisma, { userId, companyId: tenantId, at: now });
-    if (dto.type === 'entrada' && guardia === 'SIN_GUARDIA') {
-      await this.rechazar(contexto, MOTIVO_RECHAZO.finDeSemanaSinGuardia, MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA);
-    }
     // Entre semana, un festivo que dirección no marcó como laborable para esta persona.
     if (dto.type === 'entrada') {
       const festivo = await festivoSinLaborar(this.prisma, { userId, companyId: tenantId, at: now });

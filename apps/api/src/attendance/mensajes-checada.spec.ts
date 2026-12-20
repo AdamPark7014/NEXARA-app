@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   CODIGOS_CHECADA,
   FRASES_QUE_LAS_APPS_LEEN,
@@ -54,12 +52,5 @@ describe('mensajes de checada y comida repetidas', () => {
     expect(rechazoSalidaYaRegistrada().code).toBe('CHECADA_SALIDA_YA_REGISTRADA');
     expect(rechazoComidaRegresoYaRegistrado().code).toBe('COMIDA_REGRESO_YA_REGISTRADO');
     expect(new Set(Object.values(CODIGOS_CHECADA)).size).toBe(Object.keys(CODIGOS_CHECADA).length);
-  });
-
-  it('el texto de fin de semana sigue intacto: la web lo compara por igualdad', () => {
-    const fuente = readFileSync(resolve(__dirname, '../guardias/guardias-reglas.ts'), 'utf8');
-    expect(fuente).toContain(
-      "'Hoy es fin de semana: solo quien tiene guardia puede checar. Pide a tu encargado que te programe.'",
-    );
   });
 });

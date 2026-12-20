@@ -1,7 +1,9 @@
 /**
  * Guardias de fin de semana.
  *
- * Regla del dueño: el sábado y el domingo solo abre jornada quien tiene guardia ese día.
+ * Regla del dueño (cambió el 19-12-2026): el sábado y el domingo cualquiera puede checar.
+ * La guardia no da permiso: dice quién debía trabajar, y a esa persona se le insiste
+ * («Tienes guardia hoy, entra a laborar por favor») y se le avisa a su jefe si no llega.
  * A quien la tiene no se le aplica la geocerca de oficina —trabaja donde lo manden— y su
  * entrada sale sola al iniciar su primer servicio o tarea del día, con la ubicación y la
  * hora de ese inicio.
@@ -10,9 +12,6 @@
  * los del servidor: el contenedor corre en UTC y el viernes a las 18:00 ya es sábado ahí.
  */
 import { WORKDAY_TIMEZONE, workDateColumn, workDateKey } from '../common/time/workday.js';
-
-export const MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA =
-  'Hoy es fin de semana: solo quien tiene guardia puede checar. Pide a tu encargado que te programe.';
 
 /** Tipos de actividad cuyo inicio genera la entrada de quien tiene guardia. */
 export const TIPOS_QUE_ABREN_JORNADA = ['servicio', 'tarea'] as const;

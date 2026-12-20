@@ -1,10 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
-import { Alert, Avatar, Badge, Button, Card, CardHead, Field, Input, Select, SkeletonRows } from "@/components/base";
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardHead,
+  Field,
+  FilterChip,
+  FilterChips,
+  Input,
+  Select,
+  SkeletonRows,
+  type Tone,
+} from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import {
   NOTA_GUARDIA_MAX,
@@ -13,6 +27,8 @@ import {
   finesDeSemana,
   programarGuardia,
   quitarGuardia,
+  sumarDias,
+  type EstadoGuardia,
   type Guardia,
   type GuardiasRango,
 } from "@/lib/guardias-api";
@@ -22,6 +38,9 @@ const ERROR_CARGA = "No se pudieron cargar las guardias.";
 const ERROR_PROGRAMAR = "No se pudo programar la guardia.";
 const ERROR_QUITAR = "No se pudo quitar la guardia.";
 const VACIO = "No tienes guardias programadas.";
+/** Se enseña el fin de semana pasado para ver quién cumplió. */
+const DIAS_ATRAS = 7;
+const DIAS_ADELANTE = 35;
 
 /** Una sola frase. Si el API manda un párrafo, se queda el respaldo. */
 function unaFrase(texto: string, respaldo: string): string {
@@ -31,8 +50,27 @@ function unaFrase(texto: string, respaldo: string): string {
   return partes.length > 1 ? respaldo : limpio;
 }
 
+function horaCorta(iso: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    timeZone: "America/Mexico_City",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** Etiqueta y tono de cómo va cada guardia (el API decide el estado). */
+function estadoVisible(g: Guardia): { texto: string; tono: Tone } | null {
+  const estado: EstadoGuardia | undefined = g.estado;
+  if (estado === "LLEGO") return { texto: g.entradaAt ? `Llegó ${horaCorta(g.entradaAt)}` : "Llegó", tono: "success" };
+  if (estado === "NO_LLEGO") return { texto: "No llegó", tono: "danger" };
+  if (estado === "ESPERANDO") return { texto: "Sin entrada", tono: "warning" };
+  return null;
+}
+
 /**
- * Guardias de sábado y domingo. Quién puede programar lo decide el API (`puedeProgramar`).
+ * Guardias de sábado y domingo: quién debía trabajar y si llegó. Desde el 19-12-2026 cualquiera
+ * checa en fin de semana; quien tiene guardia recibe el aviso «Tienes guardia hoy» y, si no
+ * llega, su jefe se entera. Quién puede programar lo decide el API (`puedeProgramar`).
  */
 export default function GuardiasPanel({ token }: { token: string }) {
   const [datos, setDatos] = useState<GuardiasRango | null>(null);
@@ -43,6 +81,7 @@ export default function GuardiasPanel({ token }: { token: string }) {
   const [nota, setNota] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [hecho, setHecho] = useState<string | null>(null);
   const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
   const personaRef = useRef<HTMLSelectElement>(null);
 
@@ -51,7 +90,8 @@ export default function GuardiasPanel({ token }: { token: string }) {
     setCargando(true);
     setError(null);
     try {
-      setDatos(await fetchGuardias(token));
+      const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" });
+      setDatos(await fetchGuardias(token, { desde: sumarDias(hoy, -DIAS_ATRAS), hasta: sumarDias(hoy, DIAS_ADELANTE) }));
     } catch (e) {
       // Si ya había calendario, se queda a la vista; solo se avisa.
       setError(unaFrase(formatApiError(e, ERROR_CARGA), ERROR_CARGA));
@@ -65,9 +105,13 @@ export default function GuardiasPanel({ token }: { token: string }) {
   }, [cargar]);
 
   const fines = useMemo(() => (datos ? finesDeSemana(datos.desde, datos.hasta) : []), [datos]);
-  const dias = useMemo(
-    () => fines.flatMap((f) => [f.sabado, f.domingo]).filter((d): d is string => Boolean(d)),
-    [fines],
+  /** Días que todavía se pueden programar: de hoy en adelante. */
+  const diasLibres = useMemo(
+    () =>
+      fines
+        .flatMap((f) => [f.sabado, f.domingo])
+        .filter((d): d is string => Boolean(d) && (!datos || (d as string) >= datos.hoy)),
+    [fines, datos],
   );
   const porDia = useMemo(() => {
     const m = new Map<string, Guardia[]>();
@@ -75,12 +119,19 @@ export default function GuardiasPanel({ token }: { token: string }) {
     return m;
   }, [datos]);
 
+  // El primer día libre queda elegido: con solo escoger a la persona ya se puede guardar.
+  useEffect(() => {
+    if (!fecha && diasLibres.length) setFecha(diasLibres[0]);
+  }, [diasLibres, fecha]);
+
   const programar = async () => {
     if (!persona || !fecha) return;
     setGuardando(true);
     setErrorForm(null);
+    setHecho(null);
     try {
-      await programarGuardia(token, { userId: Number(persona), fecha, nota: nota.trim() || undefined });
+      const g = await programarGuardia(token, { userId: Number(persona), fecha, nota: nota.trim() || undefined });
+      setHecho(`Guardia de ${g.persona?.nombre ?? "esa persona"} el ${diaCorto(fecha)} programada; ya le llegó el aviso.`);
       setPersona("");
       setNota("");
       await cargar();
@@ -95,6 +146,7 @@ export default function GuardiasPanel({ token }: { token: string }) {
   const programarEn = (d: string) => {
     setFecha(d);
     setErrorForm(null);
+    setHecho(null);
     personaRef.current?.focus();
     personaRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   };
@@ -102,7 +154,7 @@ export default function GuardiasPanel({ token }: { token: string }) {
   const pedirQuitar = (g: Guardia) => {
     setConfirmar({
       title: "Quitar guardia",
-      message: `${g.persona?.nombre ?? "Esta persona"} ya no podrá checar el ${diaCorto(g.fecha)}.`,
+      message: `${g.persona?.nombre ?? "Esta persona"} ya no tendrá guardia el ${diaCorto(g.fecha)} ni recibirá el aviso.`,
       confirmLabel: "Quitar",
       danger: true,
       fn: async () => {
@@ -116,10 +168,20 @@ export default function GuardiasPanel({ token }: { token: string }) {
     });
   };
 
+  const encabezado = (
+    <header className={s.cabeza}>
+      <h2 className={s.titulo}>Guardias</h2>
+      <p className={s.bajada}>
+        Sábado y domingo checa cualquiera. Quien tiene guardia recibe el aviso de que le toca, y si no llega, su jefe
+        se entera.
+      </p>
+    </header>
+  );
+
   if (cargando && !datos) {
     return (
       <div className={s.panel}>
-        <h2 className={s.titulo}>Guardias</h2>
+        {encabezado}
         <SkeletonRows rows={4} label="Cargando guardias" />
       </div>
     );
@@ -128,7 +190,7 @@ export default function GuardiasPanel({ token }: { token: string }) {
   if (error && !datos) {
     return (
       <div className={s.panel}>
-        <h2 className={s.titulo}>Guardias</h2>
+        {encabezado}
         <p className={s.frase} role="alert">
           {error}
         </p>
@@ -143,15 +205,16 @@ export default function GuardiasPanel({ token }: { token: string }) {
   if (!datos) return null;
 
   const sinNada = !datos.puedeProgramar && datos.items.length === 0;
+  const falta = !persona ? "Elige a la persona" : !fecha ? "Elige el día" : null;
 
   return (
     <div className={s.panel}>
-      <h2 className={s.titulo}>Guardias</h2>
+      {encabezado}
 
       {error ? (
-        <p className={s.aviso} role="alert">
+        <Alert tone="danger" role="alert">
           {error}
-        </p>
+        </Alert>
       ) : null}
 
       {datos.puedeProgramar ? (
@@ -170,17 +233,25 @@ export default function GuardiasPanel({ token }: { token: string }) {
                   ))}
                 </Select>
               </Field>
-              <Field label="Día" required>
-                <Select value={fecha} onChange={(e) => setFecha(e.target.value)}>
-                  <option value="">Sábado o domingo</option>
-                  {dias.map((d) => (
-                    <option key={d} value={d}>
-                      {diaCorto(d)}
-                    </option>
+            </div>
+            <div className={s.diasElegir}>
+              <span className={s.etiqueta} id="guardia-dia">
+                Día
+              </span>
+              {diasLibres.length ? (
+                <FilterChips ariaLabel="Día de la guardia">
+                  {diasLibres.map((d) => (
+                    <FilterChip key={d} active={fecha === d} onClick={() => setFecha(d)}>
+                      {d === datos.hoy ? `Hoy · ${diaCorto(d)}` : diaCorto(d)}
+                    </FilterChip>
                   ))}
-                </Select>
-              </Field>
-              <Field label="Nota" optional className={s.campoNota}>
+                </FilterChips>
+              ) : (
+                <span className={s.nadie}>No hay sábados ni domingos por delante en este rango.</span>
+              )}
+            </div>
+            <div className={s.campos}>
+              <Field label="Nota" optional>
                 <Input
                   value={nota}
                   maxLength={NOTA_GUARDIA_MAX}
@@ -194,11 +265,17 @@ export default function GuardiasPanel({ token }: { token: string }) {
                 {errorForm}
               </Alert>
             ) : null}
+            {hecho ? (
+              <Alert tone="success" role="status">
+                {hecho}
+              </Alert>
+            ) : null}
             <div className={s.pie}>
+              {falta ? <span className={s.falta}>{falta}</span> : null}
               <Button
                 variant="primary"
                 iconStart={<EventAvailableOutlinedIcon fontSize="inherit" aria-hidden="true" />}
-                disabled={!persona || !fecha || guardando}
+                disabled={Boolean(falta) || guardando}
                 loading={guardando}
                 onClick={() => void programar()}
               >
@@ -218,12 +295,30 @@ export default function GuardiasPanel({ token }: { token: string }) {
           {fines.map((f) => {
             const primero = (f.sabado ?? f.domingo) as string;
             const diasDelFin = [f.sabado, f.domingo].filter((d): d is string => Boolean(d));
+            const pasado = diasDelFin.every((d) => d < datos.hoy);
             const total = diasDelFin.reduce((n, d) => n + (porDia.get(d)?.length ?? 0), 0);
+            const faltaron = diasDelFin.reduce(
+              (n, d) => n + (porDia.get(d) ?? []).filter((g) => g.estado === "NO_LLEGO").length,
+              0,
+            );
+            // Un fin de semana pasado sin guardias no dice nada.
+            if (pasado && total === 0) return null;
             return (
-              <section key={primero} className={s.fin} aria-label={`Fin de semana del ${diaCorto(primero)}`}>
+              <section
+                key={primero}
+                className={s.fin}
+                data-pasado={pasado ? "true" : undefined}
+                aria-label={`Fin de semana del ${diaCorto(primero)}`}
+              >
                 <header className={s.finHead}>
-                  <h3 className={s.finTitulo}>Fin de semana del {diaCorto(primero)}</h3>
-                  {total > 0 ? (
+                  <h3 className={s.finTitulo}>
+                    {pasado ? "Pasado · " : ""}Fin de semana del {diaCorto(primero)}
+                  </h3>
+                  {faltaron > 0 ? (
+                    <Badge size="sm" tone="danger">
+                      {faltaron === 1 ? "1 no llegó" : `${faltaron} no llegaron`}
+                    </Badge>
+                  ) : total > 0 ? (
                     <Badge size="sm" tone="brand">
                       {total === 1 ? "1 de guardia" : `${total} de guardia`}
                     </Badge>
@@ -232,7 +327,10 @@ export default function GuardiasPanel({ token }: { token: string }) {
                 <div className={s.dias}>
                   {diasDelFin.map((d) => {
                     const lista = porDia.get(d) ?? [];
+                    // En un fin de semana pasado, el día sin guardias sobra.
+                    if (pasado && lista.length === 0) return null;
                     const esHoy = d === datos.hoy;
+                    const editable = datos.puedeProgramar && d >= datos.hoy;
                     return (
                       <div key={d} className={s.dia} data-hoy={esHoy ? "true" : undefined}>
                         <div className={s.diaHead}>
@@ -242,41 +340,56 @@ export default function GuardiasPanel({ token }: { token: string }) {
                               Hoy
                             </Badge>
                           ) : null}
-                          {datos.puedeProgramar ? (
+                          {editable ? (
                             <Button
                               size="sm"
                               variant="ghost"
-                              icon
                               className={s.diaMas}
                               aria-label={`Programar guardia el ${diaCorto(d)}`}
-                              title="Programar guardia este día"
                               onClick={() => programarEn(d)}
                             >
-                              <AddOutlinedIcon fontSize="small" aria-hidden="true" />
+                              Agregar
                             </Button>
                           ) : null}
                         </div>
                         {lista.length === 0 ? (
-                          <span className={s.nadie}>Nadie de guardia.</span>
+                          <span className={s.nadie}>Nadie de guardia</span>
                         ) : (
                           <ul className={s.personas}>
                             {lista.map((g) => {
                               const nombre = g.persona?.nombre ?? `Persona #${g.userId}`;
+                              const estado = estadoVisible(g);
                               return (
                                 <li key={g.id} className={s.persona}>
-                                  <Avatar name={nombre} avatarUrl={g.persona?.avatarUrl} size={32} />
+                                  <Avatar name={nombre} avatarUrl={g.persona?.avatarUrl} size={36} />
                                   <span className={s.personaTexto}>
-                                    <span className={s.personaNombre}>{nombre}</span>
-                                    {g.nota ? <span className={s.personaNota}>{g.nota}</span> : null}
+                                    <span className={s.personaNombre} title={nombre}>
+                                      {nombre}
+                                    </span>
+                                    {estado || g.nota || g.persona?.puesto ? (
+                                      <span className={s.personaMeta}>
+                                        {estado ? (
+                                          <Badge size="sm" tone={estado.tono} className={s.estado}>
+                                            {estado.texto}
+                                          </Badge>
+                                        ) : null}
+                                        {g.nota || g.persona?.puesto ? (
+                                          <span className={s.personaNota}>{g.nota || g.persona?.puesto}</span>
+                                        ) : null}
+                                      </span>
+                                    ) : null}
                                   </span>
                                   {g.puedeQuitar ? (
                                     <Button
                                       size="sm"
-                                      variant="danger-ghost"
-                                      aria-label={`Quitar guardia de ${g.persona?.nombre ?? "esta persona"} el ${diaCorto(g.fecha)}`}
+                                      variant="ghost"
+                                      icon
+                                      className={s.quitar}
+                                      aria-label={`Quitar guardia de ${nombre} el ${diaCorto(g.fecha)}`}
+                                      title="Quitar guardia"
                                       onClick={() => pedirQuitar(g)}
                                     >
-                                      Quitar
+                                      <CloseOutlinedIcon fontSize="small" aria-hidden="true" />
                                     </Button>
                                   ) : null}
                                 </li>

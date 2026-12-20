@@ -147,8 +147,19 @@ export function avisoBuenosDias(p: {
   /** Hora de entrada de su horario, ya escrita («10:00 a. m.»). */
   horario: string;
   minutosTarde: number;
+  /** Sábado o domingo con guardia: el aviso lo dice con todas sus letras (Adam, 19-12-2026). */
+  guardia?: boolean;
 }): { title: string; message: string } {
   const nombre = primerNombre(p.nombre);
+  if (p.guardia) {
+    return {
+      title: nombre ? `${nombre}, tienes guardia hoy` : 'Tienes guardia hoy',
+      message:
+        p.minutosTarde > 0
+          ? `Entra a laborar por favor: tu guardia empezó a las ${p.horario}. Registra tu entrada en la app.`
+          : `Entra a laborar por favor: tu guardia empieza a las ${p.horario}. Registra tu entrada en la app.`,
+    };
+  }
   const title = nombre ? `Buenos días, ${nombre} ☀️` : 'Buenos días ☀️';
   // Las horas terminan en «a. m.»/«p. m.»: los textos no les ponen otro punto detrás.
   if (p.minutosTarde > 0) {
@@ -160,9 +171,20 @@ export function avisoBuenosDias(p: {
   return { title, message: `¿Ya registraste tu entrada? Tu horario empieza a las ${p.horario}` };
 }
 
-export function avisoSinEntrada(p: { horario: string; minutosTarde: number; cadaMin?: number }): { title: string; message: string } {
+export function avisoSinEntrada(p: { horario: string; minutosTarde: number; cadaMin?: number; guardia?: boolean }): {
+  title: string;
+  message: string;
+} {
   const cada = Math.max(1, Math.round(p.cadaMin ?? CADA_MIN_SIN_ENTRADA));
   const repite = cada === 60 ? 'cada hora' : cada % 60 === 0 ? `cada ${cada / 60} horas` : `cada ${cada} minutos`;
+  if (p.guardia) {
+    return {
+      title: 'Tienes guardia hoy, entra a laborar por favor',
+      message:
+        `Tu guardia empezó a las ${p.horario} (van ${duracion(p.minutosTarde)}) y no has registrado tu entrada. ` +
+        `Este aviso se repite ${repite} hasta que la registres o dejes un motivo válido.`,
+    };
+  }
   return {
     title: 'No has registrado tu entrada',
     message:

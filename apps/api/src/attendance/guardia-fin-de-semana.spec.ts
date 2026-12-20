@@ -1,14 +1,12 @@
-import { BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { AttendanceService } from './attendance.service.js';
-import { MOTIVO_RECHAZO } from './asistencia-confiable.js';
 import { PETICION_APP } from './peticion-de-app.testing.js';
 import { abrirJornadaDeGuardia } from './entrada-guardia.js';
 import { ActivityEvidenceService } from '../activities/evidence/activity-evidence.service';
-import { MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA, esFinDeSemana } from '../guardias/guardias-reglas.js';
+import { esFinDeSemana } from '../guardias/guardias-reglas.js';
 
 /**
- * Regla del dueño: el sábado y el domingo solo abre jornada quien tiene guardia ese día.
- * Quien la tiene no pasa por la geocerca de oficina, y su entrada sale sola al iniciar su
+ * Regla del dueño (19-12-2026): el sábado y el domingo checa cualquiera; la guardia solo
+ * dice quién debía trabajar. Quien la tiene no pasa por la geocerca de oficina, y su entrada sale sola al iniciar su
  * primer servicio o tarea del día, con la hora y la ubicación de ese inicio.
  *
  * Los días se miden en hora de México: el viernes a las 19:00 ya es sábado en UTC.
@@ -77,22 +75,16 @@ describe('qué es fin de semana', () => {
 });
 
 describe('checada en fin de semana', () => {
-  it('sin guardia: se rechaza con el mensaje claro y queda el intento (sin despertar a sus jefes)', async () => {
+  it('sin guardia también checa (Adam, 19-12-2026), con la geocerca de siempre y sin rechazo', async () => {
     jest.useFakeTimers().setSystemTime(SAB_10);
-    const { service, prisma, notifyAttendanceFlagged } = build();
+    const { service, prisma } = build();
 
-    const intento = service.register(entrada(), 3, PETICION_APP, 7);
-    await expect(intento).rejects.toBeInstanceOf(UnprocessableEntityException);
-    await expect(intento).rejects.toThrow(MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA);
+    await service.register(entrada(), 3, PETICION_APP, 7);
 
-    expect(prisma.attendance.create).not.toHaveBeenCalled();
-    expect(prisma.attendanceRejection.create.mock.calls[0][0].data).toMatchObject({
-      userId: 3,
-      type: 'entrada',
-      motivo: MOTIVO_RECHAZO.finDeSemanaSinGuardia,
-      companyId: 7,
-    });
-    expect(notifyAttendanceFlagged).not.toHaveBeenCalled();
+    expect(prisma.attendanceRejection.create).not.toHaveBeenCalled();
+    const data = prisma.attendance.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ type: 'entrada', userId: 3, companyId: 7 });
+    expect(data.fueraDeSitio).toBe(true);
   });
 
   it('con guardia: entra desde donde esté, sin geocerca de oficina', async () => {
@@ -112,9 +104,10 @@ describe('checada en fin de semana', () => {
 
   it('el domingo a las 23:00 de México sigue siendo fin de semana aunque en UTC ya sea lunes', async () => {
     jest.useFakeTimers().setSystemTime(DOM_23);
-    const { service, prisma } = build();
-    await expect(service.register(entrada(), 3, PETICION_APP, 7)).rejects.toThrow(MENSAJE_FIN_DE_SEMANA_SIN_GUARDIA);
-    expect(prisma.attendance.create).not.toHaveBeenCalled();
+    const { service, prisma } = build({ conGuardia: true });
+    await service.register(entrada(), 3, PETICION_APP, 7);
+    expect(prisma.guardia.findFirst.mock.calls[0][0].where.fecha).toEqual(new Date('2026-10-04T00:00:00.000Z'));
+    expect(prisma.attendance.create.mock.calls[0][0].data.fueraDeSitio).toBe(false);
   });
 
   it('el viernes a las 19:00 de México es entre semana aunque en UTC ya sea sábado', async () => {
@@ -156,14 +149,12 @@ describe('checada en fin de semana', () => {
     expect(prisma.attendance.create).toHaveBeenCalled();
   });
 
-  it('su jefe tampoco le abre jornada en fin de semana si no tiene guardia', async () => {
+  it('su jefe también le abre jornada en fin de semana aunque no tenga guardia', async () => {
     jest.useFakeTimers().setSystemTime(SAB_10);
     const { service, prisma } = build();
     const ceo = { id: 1, email: 'gerencia@nexara.com.mx', roleKey: 'ceo' };
-    await expect(
-      service.registrarPorJefe(ceo, { userId: 3, type: 'entrada', motivo: 'Se le descompuso el teléfono' }, 7),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.attendance.create).not.toHaveBeenCalled();
+    await service.registrarPorJefe(ceo, { userId: 3, type: 'entrada', motivo: 'Se le descompuso el teléfono' }, 7);
+    expect(prisma.attendance.create.mock.calls[0][0].data).toMatchObject({ userId: 3, type: 'entrada', registradaPorId: 1 });
   });
 });
 

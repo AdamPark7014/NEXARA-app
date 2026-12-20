@@ -6,7 +6,8 @@ import { diaCorto, esFinDeSemanaISO, fetchCoberturaGuardias } from "@/lib/guardi
 
 /**
  * Aviso (no bloquea) al asignar una actividad en sábado o domingo a quien no tiene guardia
- * ese día: sin guardia no podrá checar, y su entrada no se generará al iniciarla.
+ * ese día. Desde el 19-12-2026 puede checar igual; la guardia sirve para recordarle que le
+ * toca y para que su entrada salga sola al iniciar la actividad.
  */
 export default function AvisoGuardia({
   token,
@@ -48,8 +49,8 @@ export default function AvisoGuardia({
   const quien = sinGuardia.length === 1 ? sinGuardia[0] : sinGuardia.join(", ");
   const verbo = sinGuardia.length === 1 ? "no tiene" : "no tienen";
   return (
-    <Alert tone="warning" title="Fin de semana sin guardia">
-      {`El ${diaCorto(fecha)} es fin de semana y ${quien} ${verbo} guardia: sin guardia no se puede checar ese día, prográmala en Asistencias → Guardias.`}
+    <Alert tone="info" title="Fin de semana sin guardia">
+      {`El ${diaCorto(fecha)} es fin de semana y ${quien} ${verbo} guardia: puede checar igual, y si le toca trabajar, prográmala en Asistencias → Guardias para que se le recuerde.`}
     </Alert>
   );
 }
