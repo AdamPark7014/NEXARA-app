@@ -35,6 +35,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,8 +129,15 @@ fun AprobacionesScreen(
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
+    // Buscar por folio, solicitante, tipo, proveedor o importe; se suma a la pastilla elegida. Al cerrar la lupa se vacía.
+    var consulta by rememberSaveable { mutableStateOf("") }
+    var buscando by rememberSaveable { mutableStateOf(false) }
+    val buscandoAbierto = buscando || consulta.isNotEmpty()
+    val contexto = LocalContext.current
+    val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
+
     val todas = state.filas
-    val visibles = remember(todas, filtro) { AprobacionesRules.aplicar(todas, filtro) }
+    val visibles = remember(todas, filtro, consulta) { AprobacionesRules.buscar(AprobacionesRules.aplicar(todas, filtro), consulta) }
     val conteos = remember(todas) { AprobacionesRules.conteos(todas) }
 
     // `hayDatos` es «hay filas», no «el servidor ya contestó»: una bandeja
@@ -203,30 +216,57 @@ fun AprobacionesScreen(
                             }
                         }
 
+                        item(key = "cabecera") {
+                            NxSectionTitle(
+                                title = if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
+                                subtitle = if (visibles.isEmpty()) null else AprobacionesRules.resumenDeLista(visibles),
+                                trailing = {
+                                    NxLupa(
+                                        abierta = buscandoAbierto,
+                                        conTexto = consulta.isNotEmpty(),
+                                        onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
+                                    )
+                                },
+                            )
+                        }
+                        if (buscandoAbierto) {
+                            item(key = "buscar") {
+                                NxCampoBusqueda(
+                                    consulta = consulta,
+                                    onConsulta = { consulta = it },
+                                    placeholder = "Buscar por folio, solicitante o proveedor",
+                                )
+                            }
+                        }
+
                         if (visibles.isEmpty()) {
                             item(key = "sin-coincidencias") {
-                                NxEmptyState(
-                                    title = "Nada en «${filtro.etiqueta.lowercase()}»",
-                                    subtitle = when (filtro) {
-                                        AprobacionesRules.Filtro.ATRASADAS ->
-                                            "Ninguna lleva más de dos días sin resolver. Vas al día."
-                                        AprobacionesRules.Filtro.CIERRAN ->
-                                            "En ninguna tu aprobación es la última: todas pasan a otra persona después de ti."
-                                        AprobacionesRules.Filtro.TODAS ->
-                                            "No hay nada en este filtro."
-                                    },
-                                    actionLabel = "Ver todas",
-                                    onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
-                                    icon = IconosModulo.Aprobaciones,
-                                )
+                                if (consulta.isNotBlank()) {
+                                    NxEmptyState(
+                                        title = BuscarRules.sinResultados(consulta),
+                                        subtitle = "Prueba con otra palabra, o quita la búsqueda para ver todas.",
+                                        actionLabel = "Quitar búsqueda",
+                                        onAction = { consulta = ""; buscando = false },
+                                        icon = IconosModulo.Aprobaciones,
+                                    )
+                                } else {
+                                    NxEmptyState(
+                                        title = "Nada en «${filtro.etiqueta.lowercase()}»",
+                                        subtitle = when (filtro) {
+                                            AprobacionesRules.Filtro.ATRASADAS ->
+                                                "Ninguna lleva más de dos días sin resolver. Vas al día."
+                                            AprobacionesRules.Filtro.CIERRAN ->
+                                                "En ninguna tu aprobación es la última: todas pasan a otra persona después de ti."
+                                            AprobacionesRules.Filtro.TODAS ->
+                                                "No hay nada en este filtro."
+                                        },
+                                        actionLabel = "Ver todas",
+                                        onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
+                                        icon = IconosModulo.Aprobaciones,
+                                    )
+                                }
                             }
                         } else {
-                            item(key = "cabecera") {
-                                NxSectionTitle(
-                                    title = if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
-                                    subtitle = AprobacionesRules.resumenDeLista(visibles),
-                                )
-                            }
                             // Una sola lista agrupada, la misma forma que «Esperan tu aprobación» del Inicio. La fila solo resume;
                             // Aprobar y Rechazar viven en el detalle.
                             item(key = "lista") {
@@ -315,6 +355,7 @@ fun AprobacionesScreen(
     revisando?.let { fila ->
         HojaDeAprobacion(
             fila = fila,
+            yoId = yoId,
             bloqueada = state.decidiendo != null,
             onAprobar = {
                 revisando = null
@@ -564,6 +605,7 @@ private fun FilaDeAprobacion(
 @Composable
 private fun HojaDeAprobacion(
     fila: AprobacionesRules.Pendiente,
+    yoId: Long?,
     bloqueada: Boolean,
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
@@ -608,6 +650,15 @@ private fun HojaDeAprobacion(
             )
         }
         Text(fila.paso, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+        // ¿Falta algo para decidir? Se le escribe a quien la pidió sin salir a buscarlo: abre su chat con el folio ya escrito.
+        NxPersonaAcciones(
+            personaId = fila.solicitaId,
+            yoId = yoId,
+            nombre = fila.solicita,
+            borrador = AprobacionesRules.borradorMasInformacion(fila),
+            etiqueta = "Pedir más información",
+            alAbrir = onCerrar,
+        )
         if (fila.cadena.isNotEmpty()) {
             CadenaDeFirmas(fila.cadena)
         }

@@ -587,6 +587,10 @@ interface ChatApi {
     @POST("chat/messages/{id}/pin")
     suspend fun pinMessage(@Path("id") messageId: Long): ChatMessageDto
 
+    /** Elimina un mensaje (solo el usuario 1; el API contesta 403 a los demás). Lo demás llega por `chat:message-deleted`. */
+    @DELETE("chat/messages/{id}")
+    suspend fun deleteMessage(@Path("id") messageId: Long): okhttp3.ResponseBody
+
     /** Ficha del canal: miembros, silencio y si la vista es supervisada. */
     @GET("chat/channels/{id}")
     suspend fun getChannel(@Path("id") channelId: Long): ChatChannelDetailDto

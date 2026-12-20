@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
@@ -251,6 +252,62 @@ object ActividadesUx {
                 )
             }
         }
+    }
+
+    /**
+     * Qué listas de «Mis actividades» se ven según la cifra que se tocó (tanda 1 de «funciones que faltan», 20-12-2026): cada cifra de la
+     * tira abre SU lista, filtrada. Sin cifra elegida se ve todo, como siempre; tocar la elegida otra vez la suelta.
+     */
+    data class Secciones(val porHacer: Boolean, val seguimiento: Boolean, val hechasHoy: Boolean, val hechasHoyAbiertas: Boolean)
+
+    fun seccionesVisibles(seleccion: String?): Secciones = when (seleccion) {
+        METRICA_POR_HACER -> Secciones(porHacer = true, seguimiento = false, hechasHoy = false, hechasHoyAbiertas = false)
+        METRICA_HECHAS -> Secciones(porHacer = false, seguimiento = false, hechasHoy = true, hechasHoyAbiertas = true)
+        METRICA_SEGUIMIENTO -> Secciones(porHacer = false, seguimiento = true, hechasHoy = false, hechasHoyAbiertas = false)
+        else -> Secciones(porHacer = true, seguimiento = true, hechasHoy = true, hechasHoyAbiertas = false)
+    }
+
+    /** Tocar la cifra elegida la suelta (vuelve a verse todo); tocar otra cambia de lista. */
+    fun alternarSeleccion(actual: String?, tocada: String): String? = if (actual == tocada) null else tocada
+
+    /** Lo que dice la lista filtrada por cifra cuando no hay nada: «Nada en “Hechas hoy”». */
+    fun tituloVacio(seleccion: String?): String = when (seleccion) {
+        METRICA_POR_HACER -> "Nada por hacer"
+        METRICA_HECHAS -> "Nada hecho hoy"
+        METRICA_SEGUIMIENTO -> "Nada en seguimiento"
+        else -> "Nada por mostrar"
+    }
+
+    /** Lo que se busca en una actividad propia: título, folio, cliente, proyecto, tipo y quién la asignó. */
+    fun camposBusqueda(a: MyActivityItemDto): List<String?> = listOf(
+        a.titulo,
+        a.anNumber,
+        a.cliente,
+        a.proyecto,
+        CoreActivityRules.kindLabel(a.coreKind, a.ticketTypeCustom),
+        a.quienAsigno?.nombre,
+    )
+
+    fun buscarMias(lista: List<MyActivityItemDto>, consulta: String): List<MyActivityItemDto> =
+        BuscarRules.filtrar(lista, consulta, ::camposBusqueda)
+
+    /** Lo que se busca en una persona de la pizarra: nombre, puesto y lo que tiene abierto (título, folio, cliente). */
+    fun camposBusquedaPersona(u: TeamBoardUserDto): List<String?> =
+        listOf(u.nombre, u.puesto) + u.openActivities.orEmpty().flatMap { listOf(it.titulo, it.anNumber, it.cliente) }
+
+    fun buscarEquipo(users: List<TeamBoardUserDto>, consulta: String): List<TeamBoardUserDto> =
+        BuscarRules.filtrar(users, consulta, ::camposBusquedaPersona)
+
+    /** Reordenar solo con la cola completa a la vista: con una búsqueda o un filtro los lugares no son los de la cola. */
+    fun puedeReordenar(canReorder: Boolean, consulta: String, seleccion: String?): Boolean =
+        canReorder && consulta.isBlank() && (seleccion == null || seleccion == METRICA_POR_HACER)
+
+    /**
+     * Pizarra: la cifra tocada (clave de [EquipoAro]) pasa a ser el filtro de personas; tocarla otra vez lo suelta. `null` = todos.
+     */
+    fun alternarAro(actual: EquipoAro?, clave: String): EquipoAro? {
+        val tocada = EquipoAro.entries.firstOrNull { it.clave == clave } ?: return actual
+        return if (actual == tocada) null else tocada
     }
 
     const val TAB_EVIDENCIAS = "evidencias"

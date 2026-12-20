@@ -1,0 +1,175 @@
+package mx.nexara.mobile.nativeapp.ui.console.util
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+
+/**
+ * La fila de acciones de contacto (Llamar · WhatsApp · Correo · Mapa) con el botón secundario compacto del sistema. Solo pinta las
+ * que caben con los datos que hay ([ContactoRules.acciones]); sin ninguna no ocupa lugar. Es la misma pieza en Cotización,
+ * Cliente y Actividad.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NxContactoAcciones(
+    telefono: String?,
+    correo: String?,
+    direccion: String?,
+    modifier: Modifier = Modifier,
+    comoLlegar: Boolean = false,
+    soloLlegarYLlamar: Boolean = false,
+) {
+    val contexto = LocalContext.current
+    val acciones = remember(telefono, correo, direccion, soloLlegarYLlamar) {
+        if (soloLlegarYLlamar) ContactoRules.llegarYLlamar(telefono, direccion) else ContactoRules.acciones(telefono, correo, direccion)
+    }
+    if (acciones.isEmpty()) return
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        acciones.forEach { a ->
+            NxSecondaryButton(
+                text = ContactoRules.etiqueta(a, comoLlegar),
+                icon = iconoDe(a.tipo, comoLlegar),
+                compacto = true,
+                onClick = { abrirContacto(contexto, a) },
+            )
+        }
+    }
+}
+
+/**
+ * «Escribir» y «Llamar» en la fila de una persona (Asistencia «Sin entrada», Usuarios, Mi equipo, Desempeño). «Escribir» abre su mensaje
+ * directo en Chat, con [borrador] si lo hay ([LocalAbrirChat]); sin Chat en la cuenta, sin [telefono] o siendo uno mismo, ese botón no
+ * se pinta. [nombre] va en la descripción de accesibilidad: «Escribir a Ana».
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NxPersonaAcciones(
+    personaId: Long?,
+    yoId: Long?,
+    nombre: String?,
+    modifier: Modifier = Modifier,
+    telefono: String? = null,
+    borrador: String? = null,
+    /** «Escribir» por omisión; en Aprobaciones «Pedir más información». */
+    etiqueta: String = "Escribir",
+    /** Antes de pasar a Chat (cerrar la hoja desde la que se tocó). */
+    alAbrir: () -> Unit = {},
+) {
+    val contexto = LocalContext.current
+    val abrirChat = LocalAbrirChat.current
+    val acciones = ContactoRules.persona(personaId, yoId, telefono, hayChat = abrirChat != null)
+    if (!acciones.hay) return
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (acciones.escribir && abrirChat != null && personaId != null) {
+            NxSecondaryButton(
+                text = etiqueta,
+                icon = Icons.AutoMirrored.Outlined.Chat,
+                compacto = true,
+                onClick = {
+                    alAbrir()
+                    abrirChat.abrirDm(personaId, borrador)
+                },
+                modifier = Modifier.semantics { contentDescription = "$etiqueta a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}" },
+            )
+        }
+        acciones.llamar?.let { tel ->
+            NxSecondaryButton(
+                text = "Llamar",
+                icon = Icons.Outlined.Call,
+                compacto = true,
+                onClick = { abrirContacto(contexto, ContactoRules.Accion(ContactoRules.Tipo.LLAMAR, tel)) },
+                modifier = Modifier.semantics { contentDescription = "Llamar a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}" },
+            )
+        }
+    }
+}
+
+/**
+ * «Escribir» como ícono de 48 dp, para filas que no tienen lugar para un botón con texto (la lista de asistencia). Misma regla que
+ * [NxPersonaAcciones]: sin Chat en la cuenta o siendo uno mismo, no se pinta.
+ */
+@Composable
+fun NxEscribirIcono(personaId: Long?, yoId: Long?, nombre: String?, modifier: Modifier = Modifier, borrador: String? = null) {
+    val abrirChat = LocalAbrirChat.current
+    if (abrirChat == null || personaId == null || !ContactoRules.persona(personaId, yoId, null, hayChat = true).escribir) return
+    androidx.compose.material3.IconButton(
+        onClick = { abrirChat.abrirDm(personaId, borrador) },
+        modifier = modifier.size(NxMedidas.Tactil).semantics { contentDescription = "Escribir a ${nombre?.takeIf { it.isNotBlank() } ?: "esta persona"}" },
+    ) {
+        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(22.dp))
+    }
+}
+
+private fun iconoDe(tipo: ContactoRules.Tipo, comoLlegar: Boolean): ImageVector = when (tipo) {
+    ContactoRules.Tipo.LLAMAR -> Icons.Outlined.Call
+    ContactoRules.Tipo.WHATSAPP -> Icons.AutoMirrored.Outlined.Chat
+    ContactoRules.Tipo.CORREO -> Icons.Outlined.Email
+    ContactoRules.Tipo.MAPA -> if (comoLlegar) Icons.Outlined.Navigation else Icons.Outlined.Place
+}
+
+/** Abre la app que corresponde; sin app para eso (tableta sin teléfono, sin cliente de correo) avisa en vez de callar. */
+fun abrirContacto(contexto: Context, accion: ContactoRules.Accion) {
+    val intent = Intent(accion.tipo.accionIntent, Uri.parse(accion.uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { contexto.startActivity(intent) }.onFailure {
+        Toast.makeText(contexto, "Este dispositivo no puede ${accion.tipo.etiqueta.lowercase()}", Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** Al portapapeles; en Android 13 o más el sistema ya avisa «Copiado», antes se avisa con un aviso corto. */
+fun copiarAlPortapapeles(contexto: Context, etiqueta: String, valor: String) {
+    val cm = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    cm.setPrimaryClip(ClipData.newPlainText(etiqueta, valor))
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(contexto, "$etiqueta copiado", Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * «Escribir»: abre el mensaje directo con una persona en Chat, con un borrador opcional (el folio de una aprobación). Lo provee el
+ * shell de Core (`ConsoleNavHost`) y vale `null` cuando la cuenta no tiene el módulo Chat: sin él no se muestra el botón.
+ */
+class AbrirChat(val abrirDm: (userId: Long, borrador: String?) -> Unit)
+
+val LocalAbrirChat = staticCompositionLocalOf<AbrirChat?> { null }
+
+/** Para las capturas y las pantallas que se prueban sueltas: provee [AbrirChat] sin pasar por el shell. */
+@Composable
+fun ConAbrirChat(abrir: AbrirChat?, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAbrirChat provides abrir, content = content)
+}

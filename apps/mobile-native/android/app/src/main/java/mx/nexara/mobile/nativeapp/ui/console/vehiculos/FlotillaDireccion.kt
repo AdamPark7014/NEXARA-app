@@ -35,6 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -294,6 +299,11 @@ internal fun FlotillaDireccionContenido(
     val delMes = datos?.vehiculos.orEmpty().associateBy { it.id }
     val reparto = FlotillaRules.repartoDelMes(datos?.reparto)
     val ocupados = vehiculos.count { !it.conductor?.nombre.isNullOrBlank() }
+    var consulta by rememberSaveable { mutableStateOf("") }
+    var buscando by rememberSaveable { mutableStateOf(false) }
+    val buscandoAbierto = buscando || consulta.isNotEmpty()
+    val ofreceBuscar = VehiculosBuscarRules.ofreceBuscar(vehiculos.size)
+    val vistos = remember(vehiculos, consulta) { VehiculosBuscarRules.buscar(vehiculos, consulta) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(NxMedidas.MargenLateral),
@@ -387,10 +397,46 @@ internal fun FlotillaDireccionContenido(
             }
         }
         if (vehiculos.isNotEmpty()) {
-            item(key = "flotilla") {
-                NxGrupo(titulo = "Flotilla", pie = "${vehiculos.size} en total, $ocupados afuera") {
-                    vehiculos.forEachIndexed { i, v ->
-                        FilaVehiculo(v, delMes[v.id], separador = i < vehiculos.lastIndex, onClick = { onAbrir(v) })
+            if (ofreceBuscar) {
+                // Con muchas unidades el título lleva la lupa; el campo se abre debajo.
+                item(key = "flotilla-titulo") {
+                    NxSectionTitle(
+                        title = "Flotilla",
+                        subtitle = "${vehiculos.size} en total, $ocupados afuera",
+                        trailing = {
+                            NxLupa(
+                                abierta = buscandoAbierto,
+                                conTexto = consulta.isNotEmpty(),
+                                onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
+                            )
+                        },
+                    )
+                }
+                if (buscandoAbierto) {
+                    item(key = "flotilla-buscar") {
+                        NxCampoBusqueda(consulta = consulta, onConsulta = { consulta = it }, placeholder = "Buscar por nombre, placas o conductor")
+                    }
+                }
+            }
+            if (vistos.isEmpty()) {
+                item(key = "flotilla-sin-resultados") {
+                    NxEmptyState(
+                        title = BuscarRules.sinResultados(consulta),
+                        subtitle = "Prueba con otro nombre o con las placas.",
+                        actionLabel = "Quitar búsqueda",
+                        onAction = { consulta = ""; buscando = false },
+                        icon = IconosModulo.Vehiculos,
+                    )
+                }
+            } else {
+                item(key = "flotilla") {
+                    NxGrupo(
+                        titulo = "Flotilla".takeIf { !ofreceBuscar },
+                        pie = "${vehiculos.size} en total, $ocupados afuera".takeIf { !ofreceBuscar },
+                    ) {
+                        vistos.forEachIndexed { i, v ->
+                            FilaVehiculo(v, delMes[v.id], separador = i < vistos.lastIndex, onClick = { onAbrir(v) })
+                        }
                     }
                 }
             }

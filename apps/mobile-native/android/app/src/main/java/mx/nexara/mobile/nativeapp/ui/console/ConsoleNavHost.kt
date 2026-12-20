@@ -69,6 +69,8 @@ import mx.nexara.mobile.nativeapp.data.notifications.NotificationsRepository
 import mx.nexara.mobile.nativeapp.navigation.PendingDeepLink
 import mx.nexara.mobile.nativeapp.navigation.PendingModuleLink
 import mx.nexara.mobile.nativeapp.ui.chat.ChatScreen
+import mx.nexara.mobile.nativeapp.ui.console.util.AbrirChat
+import mx.nexara.mobile.nativeapp.ui.console.util.LocalAbrirChat
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.BoardPersonScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ConsoleActivityDetailByIdScreen
@@ -501,6 +503,9 @@ fun ConsoleNavHost(
     val navController = rememberNavController()
     var chatChannelId by remember { mutableStateOf<Long?>(null) }
     var chatMessageId by remember { mutableStateOf<Long?>(null) }
+    /** «Escribir» a una persona desde otra pantalla: Chat abre su mensaje directo (con borrador) y apaga la bandera. */
+    var chatDmUserId by remember { mutableStateOf<Long?>(null) }
+    var chatBorrador by remember { mutableStateOf<String?>(null) }
     /** `?vista=mias|equipo` que llegó por deep link a Actividades. */
     var actividadesVista by remember { mutableStateOf<String?>(null) }
     var proyectoResaltado by remember { mutableStateOf<Long?>(null) }
@@ -661,6 +666,22 @@ fun ConsoleNavHost(
         }
     }
 
+    /**
+     * «Escribir» desde cualquier pantalla (fila de persona, «Pedir más información»): abre el mensaje directo en Chat. `null` si la
+     * cuenta no tiene el módulo Chat; las pantallas lo leen de [LocalAbrirChat] y sin él no pintan el botón.
+     */
+    val abrirChat = remember(tieneChat) {
+        if (tieneChat) {
+            AbrirChat { userId, borrador ->
+                chatDmUserId = userId
+                chatBorrador = borrador
+                selectTab(ConsoleRoutes.Chat)
+            }
+        } else {
+            null
+        }
+    }
+
     val currentTitle = when (currentRoute) {
         ConsoleRoutes.Inicio -> "Inicio"
         ConsoleRoutes.Resumen -> "Resumen"
@@ -815,7 +836,7 @@ fun ConsoleNavHost(
                 },
             )
     }
-    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
+    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino, LocalAbrirChat provides abrirChat) {
     mx.nexara.mobile.nativeapp.ui.enterprise.NxModuloProvider(tintaDeModulo) {
     Scaffold(
         containerColor = NxColors.Surface,
@@ -1011,6 +1032,9 @@ fun ConsoleNavHost(
                 ChatScreen(
                     initialChannelId = chatChannelId,
                     initialMessageId = chatMessageId,
+                    initialDmUserId = chatDmUserId,
+                    initialBorrador = chatBorrador,
+                    onDmAbierto = { chatDmUserId = null; chatBorrador = null },
                     onConversacion = { chatEnConversacion = it },
                     onCrearActividad = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
                     abrirAsistente = abrirAsistenteEnChat,

@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Videocam
@@ -61,6 +62,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
+import mx.nexara.mobile.nativeapp.ui.console.util.copiarAlPortapapeles
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -1065,6 +1067,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Elimina el mensaje (solo lo ofrece [ChatMensajeRules.puedeEliminar]); la lista lo quita al confirmar el servidor. */
+    fun deleteMessage(msg: ChatMessageDto) {
+        viewModelScope.launch {
+            _state.update { it.copy(channelActionError = null) }
+            runCatching { withContext(Dispatchers.IO) { repo.deleteMessage(msg.id) } }
+                .onSuccess { handleMessageDeleted(ChatMessageDeletedEvent(id = msg.id, channelId = msg.channelId, parentId = msg.parentId)) }
+                .onFailure { e -> _state.update { it.copy(channelActionError = e.toUserMessage("No se pudo eliminar el mensaje")) } }
+        }
+    }
+
     fun onAppResume() {
         _state.value.selectedChannel?.id?.let { channelId ->
             RealtimeBus.joinChatChannel(channelId)
@@ -1975,6 +1987,13 @@ fun ChatScreen(
      */
     abrirAsistente: Boolean = false,
     onAsistenteAbierto: () -> Unit = {},
+    /**
+     * «Escribir» desde otra pantalla (fila de persona, «Pedir más información» de Aprobaciones): abre el mensaje directo con esa
+     * persona (`POST chat/dm`) y deja [initialBorrador] en el redactor. [onDmAbierto] avisa para que quien aloja apague su bandera.
+     */
+    initialDmUserId: Long? = null,
+    initialBorrador: String? = null,
+    onDmAbierto: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1998,6 +2017,13 @@ fun ChatScreen(
         if (!abrirAsistente || state.asistenteEstado?.privado != true) return@LaunchedEffect
         vm.abrirAsistente()
         onAsistenteAbierto()
+    }
+
+    LaunchedEffect(initialDmUserId) {
+        val userId = initialDmUserId ?: return@LaunchedEffect
+        vm.openDm(userId)
+        if (!initialBorrador.isNullOrBlank() && draft.isBlank()) draft = initialBorrador
+        onDmAbierto()
     }
 
     LaunchedEffect(initialChannelId, state.channels) {
@@ -2032,6 +2058,9 @@ fun ChatScreen(
     /** true tras pedir «Buscar en mensajes»: muestra resultados de `chat/search` arriba de la lista. */
     var buscandoEnMensajes by rememberSaveable { mutableStateOf(false) }
     var showNewConversation by remember { mutableStateOf(false) }
+    /** El mensaje que se va a eliminar (pide confirmación); `pedirEliminar` solo lo llega a ofrecer el menú de quien puede. */
+    var mensajePorEliminar by remember { mutableStateOf<ChatMessageDto?>(null) }
+    val pedirEliminar: (ChatMessageDto) -> Unit = { mensajePorEliminar = it }
 
     val onAttachmentPicked: (Uri) -> Unit = { uri ->
         vm.uploadAndSend(uri, ChatMencionesBorrador.aMarkdown(draft, draftMenciones.toList()))
@@ -2515,6 +2544,7 @@ fun ChatScreen(
                                 onOpenAttachment = openAttachment,
                                 onOpenEntityLink = openEntityLink,
                                 tarjetas = state.ligaTarjetas,
+                                onEliminar = pedirEliminar,
                             )
                         }
                     }
@@ -2551,6 +2581,7 @@ fun ChatScreen(
                                     onOpenEntityLink = openEntityLink,
                                     tarjetas = state.ligaTarjetas,
                                     onCrearActividad = onCrearActividad,
+                                    onEliminar = pedirEliminar,
                                 )
                             }
                         }
@@ -2613,9 +2644,24 @@ fun ChatScreen(
                         onOpenAttachment = openAttachment,
                         onOpenEntityLink = openEntityLink,
                         tarjetas = state.ligaTarjetas,
+                        onEliminar = pedirEliminar,
                     )
                 }
             }
+        }
+        // Confirmación antes de borrar: es para todos y no se deshace.
+        mensajePorEliminar?.let { msg ->
+            AlertDialog(
+                onDismissRequest = { mensajePorEliminar = null },
+                title = { Text(ChatMensajeRules.TITULO_ELIMINAR) },
+                text = { Text(ChatMensajeRules.TEXTO_ELIMINAR) },
+                confirmButton = {
+                    TextButton(onClick = { mensajePorEliminar = null; vm.deleteMessage(msg) }) {
+                        Text(ChatMensajeRules.ELIMINAR, color = NxColors.DangerText)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { mensajePorEliminar = null }) { Text("Cancelar") } },
+            )
         }
         if (state.showEditTopic) {
             EditTopicDialog(
@@ -3700,6 +3746,7 @@ private fun ThreadSheetContent(
     onOpenAttachment: (String, String?) -> Unit,
     onOpenEntityLink: (String) -> Unit,
     tarjetas: Map<String, ChatTarjetaLigaDto> = emptyMap(),
+    onEliminar: ((ChatMessageDto) -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -3721,6 +3768,7 @@ private fun ThreadSheetContent(
             onOpenEntityLink = onOpenEntityLink,
             showThreadHint = false,
             tarjetas = tarjetas,
+            onEliminar = onEliminar,
         )
         when {
             loading -> NxLoadingBlock("Cargando respuestas…")
@@ -3744,6 +3792,7 @@ private fun ThreadSheetContent(
                         onOpenEntityLink = onOpenEntityLink,
                         showThreadHint = false,
                         tarjetas = tarjetas,
+                        onEliminar = onEliminar,
                     )
                 }
             }
@@ -3809,6 +3858,7 @@ private fun PinnedMessagesSection(
     onOpenAttachment: (String, String?) -> Unit,
     onOpenEntityLink: (String) -> Unit,
     tarjetas: Map<String, ChatTarjetaLigaDto> = emptyMap(),
+    onEliminar: ((ChatMessageDto) -> Unit)? = null,
 ) {
     NxCard(
         color = NxColors.BrandSoft,
@@ -3850,6 +3900,7 @@ private fun PinnedMessagesSection(
                     onOpenAttachment = onOpenAttachment,
                     onOpenEntityLink = onOpenEntityLink,
                     tarjetas = tarjetas,
+                    onEliminar = onEliminar,
                 )
             }
         }
@@ -3913,7 +3964,10 @@ internal fun ChatMessageCard(
     /** Caché de tarjetas de ligas del chat (`POST chat/ligas`). */
     tarjetas: Map<String, ChatTarjetaLigaDto> = emptyMap(),
     onCrearActividad: ((String) -> Unit)? = null,
+    /** «Eliminar» (con su confirmación, la pone quien llama); null = esta cuenta no puede y el menú no lo ofrece. */
+    onEliminar: ((ChatMessageDto) -> Unit)? = null,
 ) {
+    val contexto = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
     var reactorsSheetOpen by remember { mutableStateOf(false) }
@@ -4158,6 +4212,18 @@ internal fun ChatMessageCard(
                             crear(readableChatText(msg.body))
                         }
                     },
+                    onCopiar = ChatMensajeRules.textoParaCopiar(msg)?.let { texto ->
+                        {
+                            menuExpanded = false
+                            copiarAlPortapapeles(contexto, "Mensaje", texto)
+                        }
+                    },
+                    onEliminar = onEliminar?.takeIf { ChatMensajeRules.puedeEliminar(currentUserId, msg) }?.let { eliminar ->
+                        {
+                            menuExpanded = false
+                            eliminar(msg)
+                        }
+                    },
                 )
             }
         }
@@ -4188,6 +4254,8 @@ private fun messageActionItems(
     onPin: () -> Unit,
     onOpenThread: () -> Unit,
     onCrearActividad: (() -> Unit)? = null,
+    onCopiar: (() -> Unit)? = null,
+    onEliminar: (() -> Unit)? = null,
 ) {
     DropdownMenuItem(
         text = { Text("Reaccionar") },
@@ -4218,11 +4286,25 @@ private fun messageActionItems(
             onClick = onOpenThread,
         )
     }
+    if (onCopiar != null) {
+        DropdownMenuItem(
+            text = { Text(ChatMensajeRules.COPIAR) },
+            onClick = onCopiar,
+            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
+        )
+    }
     if (onCrearActividad != null && msg.body.isNotBlank()) {
         DropdownMenuItem(
             text = { Text("Crear actividad desde este mensaje") },
             onClick = onCrearActividad,
             leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+        )
+    }
+    if (onEliminar != null) {
+        DropdownMenuItem(
+            text = { Text(ChatMensajeRules.ELIMINAR, color = NxColors.DangerText) },
+            onClick = onEliminar,
+            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = NxColors.DangerText) },
         )
     }
 }

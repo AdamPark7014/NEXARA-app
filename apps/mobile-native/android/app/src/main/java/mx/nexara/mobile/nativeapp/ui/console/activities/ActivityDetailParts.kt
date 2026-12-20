@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Place
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
+import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
@@ -176,7 +177,10 @@ fun ActivityPlaceCard(
         detail.branchCity?.takeIf { it.isNotBlank() },
         detail.branchState?.takeIf { it.isNotBlank() },
     ).joinToString(" · ").ifBlank { detail.branchAddress?.takeIf { it.isNotBlank() } ?: "" }
+    // Coordenadas de la sucursal si las hay; si no, su dirección o el nombre del lugar: «Cómo llegar» siempre que haya algo que buscar.
+    val direccion = listOfNotNull(detail.branchAddress, detail.branchCity, detail.branchState).filter { it.isNotBlank() }.joinToString(", ")
     val mapa = CoreActivityRules.mapsUrl(detail.branchLatitude, detail.branchLongitude)
+        ?: ContactoRules.comoLlegar(null, null, direccion, titulo)
     NxCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -203,9 +207,9 @@ fun ActivityPlaceCard(
                     modifier = Modifier.heightIn(min = NxMedidas.Tactil),
                     contentPadding = PaddingValues(horizontal = 14.dp),
                 ) {
-                    Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Mapa", style = MaterialTheme.typography.labelLarge)
+                    Text("Cómo llegar", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

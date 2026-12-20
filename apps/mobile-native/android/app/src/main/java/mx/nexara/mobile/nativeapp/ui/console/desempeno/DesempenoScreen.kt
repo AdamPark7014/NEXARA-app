@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.desempeno
 
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -322,6 +323,8 @@ private fun DetallePersona(
     var datos by remember(id) { mutableStateOf<DesempenoDetalleDto?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var recarga by remember { mutableIntStateOf(0) }
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
     LaunchedEffect(id, recarga) {
         error = null
         try {
@@ -351,6 +354,8 @@ private fun DetallePersona(
                 DesempenoRules.nivel(d?.resumen?.nivel)?.let { (t, tono) -> NxStatusChip(t, tono.nx()) }
             }
         }
+        // Hablarle a la persona cuyo desempeño se revisa, sin salir a Chat (a uno mismo no se ofrece).
+        item(key = "escribir") { NxPersonaAcciones(personaId = id, yoId = yoId, nombre = d?.persona?.nombre) }
         error?.let { e -> item(key = "error") { NxErrorBlock(e, onRetry = { recarga++ }) } }
         if (d == null && error == null) item(key = "esq") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
         if (d != null) {

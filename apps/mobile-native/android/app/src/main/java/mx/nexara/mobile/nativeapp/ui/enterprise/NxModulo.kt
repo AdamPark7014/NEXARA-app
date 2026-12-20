@@ -237,28 +237,45 @@ fun NxEncabezadoDeModulo(
                     }
                 }
                 if (consulta != null) {
-                    IconButton(
+                    NxLupa(
+                        abierta = buscando,
+                        conTexto = consulta.isNotEmpty(),
                         onClick = { if (buscando) { onConsulta(""); abierta = false } else abierta = true },
-                        modifier = Modifier.size(NxMedidas.Tactil),
-                    ) {
-                        Icon(
-                            if (buscando) Icons.Filled.Close else Icons.Outlined.Search,
-                            contentDescription = if (buscando) "Cerrar la búsqueda" else "Buscar",
-                            tint = if (buscando || consulta.isNotEmpty()) NxTheme.acentoTexto else NxColors.Fg2,
-                        )
-                    }
+                    )
                 }
             }
         }
         if (buscando) {
-            val foco = remember { FocusRequester() }
-            LaunchedEffect(Unit) { if (consulta.isNullOrEmpty()) runCatching { foco.requestFocus() } }
-            NxSearchField(
-                value = consulta.orEmpty(),
-                onValueChange = onConsulta,
-                placeholder = placeholderBusqueda,
-                modifier = Modifier.focusRequester(foco),
-            )
+            NxCampoBusqueda(consulta = consulta.orEmpty(), onConsulta = onConsulta, placeholder = placeholderBusqueda)
         }
     }
+}
+
+/**
+ * La lupa de una lista: abre el campo de búsqueda y, ya abierto, lo cierra (con una X). Es la misma de [NxEncabezadoDeModulo]; las
+ * pantallas que no usan ese encabezado (Actividades, Aprobaciones, Vehículos) la ponen donde les cabe y llevan su propio estado
+ * (`abierta` con `rememberSaveable`; la consulta al cerrar se vacía).
+ */
+@Composable
+fun NxLupa(abierta: Boolean, conTexto: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier.size(NxMedidas.Tactil)) {
+        Icon(
+            if (abierta) Icons.Filled.Close else Icons.Outlined.Search,
+            contentDescription = if (abierta) "Cerrar la búsqueda" else "Buscar",
+            tint = if (abierta || conTexto) NxTheme.acentoTexto else NxColors.Fg2,
+        )
+    }
+}
+
+/** El campo de búsqueda que aparece al tocar [NxLupa]: toma el foco al abrirse si estaba vacío (con texto no roba el teclado). */
+@Composable
+fun NxCampoBusqueda(consulta: String, onConsulta: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (consulta.isEmpty()) runCatching { foco.requestFocus() } }
+    NxSearchField(
+        value = consulta,
+        onValueChange = onConsulta,
+        placeholder = placeholder,
+        modifier = modifier.focusRequester(foco),
+    )
 }

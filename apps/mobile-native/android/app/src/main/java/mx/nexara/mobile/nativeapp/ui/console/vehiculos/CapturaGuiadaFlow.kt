@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -147,13 +148,15 @@ fun CapturaGuiadaFlow(
     var grabando by remember { mutableStateOf(false) }
     var fotoAbierta by remember { mutableStateOf<String?>(null) }
     val fotos = remember { mutableStateMapOf<String, GeoPhoto>() }
-    var km by remember { mutableStateOf("") }
-    var kmEscrito by remember { mutableStateOf(false) }
-    var nivel by remember { mutableStateOf<String?>(null) }
-    var nivelEscrito by remember { mutableStateOf(false) }
+    // Lo que se escribe y se elige (km, gasolina, actividad) sobrevive a que Android mate la app (rememberSaveable). El video y las
+    // fotos no caben en un Bundle y el paso no se guarda: sin ellos el flujo volvería a un paso que ya no tiene con qué seguir.
+    var km by rememberSaveable { mutableStateOf("") }
+    var kmEscrito by rememberSaveable { mutableStateOf(false) }
+    var nivel by rememberSaveable { mutableStateOf<String?>(null) }
+    var nivelEscrito by rememberSaveable { mutableStateOf(false) }
     var lectura by remember { mutableStateOf(LecturaTablero.SIN_FOTO) }
     var lecturaIa by remember { mutableStateOf<CapturaGuiadaRules.LecturaIa?>(null) }
-    var actividadId by remember { mutableStateOf<Long?>(null) }
+    var actividadId by rememberSaveable { mutableStateOf<Long?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var confirmaSalir by remember { mutableStateOf(false) }
     val tieneAvance = vuelta != null || fotos.isNotEmpty()

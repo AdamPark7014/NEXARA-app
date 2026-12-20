@@ -55,6 +55,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -208,12 +209,14 @@ private fun AssignFlow(
         k.kindsForAssignment(user.email, targetEmail, roleKey, user.isSuperAdmin)
     }
 
-    var kind by remember(targetUserId) { mutableStateOf<String?>(null) }
-    var charge by remember(targetUserId) { mutableStateOf<String?>(null) }
-    var headcount by remember(targetUserId) { mutableIntStateOf(1) }
+    // Lo elegido y escrito sobrevive a que Android mate la app en segundo plano (rememberSaveable); lo que no cabe en un Bundle
+    // (listas de personas, el catálogo) se vuelve a cargar o se vuelve a elegir.
+    var kind by rememberSaveable(targetUserId) { mutableStateOf<String?>(null) }
+    var charge by rememberSaveable(targetUserId) { mutableStateOf<String?>(null) }
+    var headcount by rememberSaveable(targetUserId) { mutableIntStateOf(1) }
     var extraIds by remember(targetUserId) { mutableStateOf<List<Long>>(emptyList()) }
     var extraNotes by remember(targetUserId) { mutableStateOf<Map<Long, String>>(emptyMap()) }
-    var leadNotes by remember(targetUserId) { mutableStateOf("") }
+    var leadNotes by rememberSaveable(targetUserId) { mutableStateOf("") }
     var teamError by remember(targetUserId) { mutableStateOf<String?>(null) }
     var exitReady by remember(targetUserId) { mutableStateOf(false) }
     var exitId by remember(targetUserId) { mutableStateOf<Long?>(null) }
@@ -229,8 +232,12 @@ private fun AssignFlow(
     // Modelo único (18-12-2026): Área → Tipo. Sin catálogo (API vieja o caída) queda la rejilla de tipos de antes.
     var catalogo by remember { mutableStateOf<CatalogoTiposDto?>(null) }
     LaunchedEffect(Unit) { catalogo = runCatching { repo.tiposActividad() }.getOrNull() }
-    var area by remember(targetUserId) { mutableStateOf<String?>(null) }
+    var area by rememberSaveable(targetUserId) { mutableStateOf<String?>(null) }
     var tipo by remember(targetUserId) { mutableStateOf<TipoActividadDto?>(null) }
+    // El tipo no cabe en un Bundle: se guarda su clave y, al llegar el catálogo tras una restauración, se vuelve a elegir.
+    var tipoClaveGuardada by rememberSaveable(targetUserId) { mutableStateOf<String?>(null) }
+    var tipoRestaurado by remember(targetUserId) { mutableStateOf(false) }
+    LaunchedEffect(tipo) { if (tipo != null || tipoRestaurado) tipoClaveGuardada = tipo?.clave }
     // Equipos del tipo (b0a9aa3a7): cada unidad suma un punto con fotos.
     var equipos by remember(targetUserId) { mutableStateOf<List<EquipoElegido>>(emptyList()) }
     // Al autoasignarse también elige sus equipos (6d3c11ee0, igual que la web); los puntos con fotos solo quien asigna.
@@ -248,6 +255,16 @@ private fun AssignFlow(
     }
     LaunchedEffect(permitidos) {
         if (!conTipos) return@LaunchedEffect
+        // Tras una restauración (la app murió en segundo plano) se recupera el tipo que estaba elegido, una sola vez.
+        if (!tipoRestaurado) {
+            tipoRestaurado = true
+            if (tipo == null) {
+                tipoClaveGuardada?.let { clave -> permitidos.tipos.firstOrNull { it.clave == clave } }?.let { t ->
+                    area = t.area
+                    tipo = t
+                }
+            }
+        }
         // Una sola área o un solo tipo se eligen solos; un tipo que ya no se puede asignar se quita.
         if (tipo != null && permitidos.tipos.none { it.clave == tipo?.clave }) tipo = null
         if (area == null && permitidos.areas.size == 1) area = permitidos.areas[0].clave
@@ -632,7 +649,7 @@ private fun AssignFlow(
         if (pideEquipos) {
             SeccionEquipos(repo = repo, value = equipos, onChange = { equipos = it })
         }
-        key(tipo?.clave ?: kind, effectiveCharge) {
+        key(ActivityFormSaver.clavePanel(tipo?.clave, tipoClaveGuardada, kind), effectiveCharge) {
             ActivityFormPanel(
                 stepTitle = title,
                 stepIcon = meta.glyph.icon,
@@ -690,8 +707,9 @@ internal fun ActivityFormPanel(
 ) {
     val k = CoreActivityKinds
     val scope = rememberCoroutineScope()
-    var form by remember { mutableStateOf(initial) }
-    var horaTocada by remember { mutableStateOf(false) }
+    // Todo lo escrito se guarda (rememberSaveable + ActivityFormSaver): contestar una llamada a la mitad ya no vacía el formulario.
+    var form by rememberSaveable(stateSaver = ActivityFormSaver.saver) { mutableStateOf(initial) }
+    var horaTocada by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(horaEntrada) {
         if (!horaTocada && horaEntrada != null) form = form.copy(hora = k.horaDeEntrada(horaEntrada))
     }
@@ -704,10 +722,10 @@ internal fun ActivityFormPanel(
     var error by remember { mutableStateOf<String?>(null) }
     /** «¿Quisiste decir p. m.?»: (inicio corregido, entrega corregida), y si ya dijo que es de madrugada. */
     var preguntaPm by remember { mutableStateOf<Pair<String?, String?>?>(null) }
-    var madrugadaConfirmada by remember { mutableStateOf(false) }
+    var madrugadaConfirmada by rememberSaveable { mutableStateOf(false) }
     var success by remember { mutableStateOf<String?>(null) }
     var showOtroDialog by remember { mutableStateOf(false) }
-    var otroInput by remember { mutableStateOf("") }
+    var otroInput by rememberSaveable { mutableStateOf("") }
     /** Lo que la IA leyó del título (cantidad y destino) para el tiempo estándar. */
     var sugerenciaIA by remember { mutableStateOf<SugerenciaComplejidadDto?>(null) }
     /** El tiempo estándar que se manda al asignar a otro; null = nada que mandar. */
@@ -771,7 +789,7 @@ internal fun ActivityFormPanel(
         }
     }
     val selectedProject = activeProjects.firstOrNull { it.id == form.projectId }
-    var sinProyectoExplicito by remember { mutableStateOf(false) }
+    var sinProyectoExplicito by rememberSaveable { mutableStateOf(false) }
     // Cliente de servicio u oficina (Adam, 17-12-2026); null = lo que diga el proyecto del formulario.
     var trasladoEleccion by remember { mutableStateOf<TrasladoDestinoRules.Eleccion?>(null) }
     val proyectosCliente = activeProjects.filter { form.clientId != null && it.client?.id == form.clientId }

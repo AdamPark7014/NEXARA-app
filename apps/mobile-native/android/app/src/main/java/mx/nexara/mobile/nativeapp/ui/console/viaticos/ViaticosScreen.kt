@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -106,11 +108,15 @@ fun ViaticosScreen(
     // Bandeja de quien aprueba (tanda 4): cuatro cifras y chips sobre lo del equipo.
     var filtroEquipo by remember { mutableStateOf(ViaticosBandejaRules.Filtro.TODAS) }
     val bandeja = enEquipo && state.puedeAutorizar
-    val lista = when {
+    // Buscar por persona, motivo, proyecto, vehículo o monto; cada pestaña vuelve a empezar sin búsqueda.
+    var consulta by rememberSaveable(actual) { mutableStateOf("") }
+    val listaBase = when {
         bandeja -> ViaticosBandejaRules.filtrar(state.delEquipo, filtroEquipo, state.puedeAutorizar)
         enEquipo -> state.delEquipo
         else -> state.mios
     }
+    val lista = remember(listaBase, consulta) { ViaticosBandejaRules.buscar(listaBase, consulta) }
+    val hayParaBuscar = (if (enEquipo) state.delEquipo else state.mios).isNotEmpty()
     var vistaMesa by remember { mutableStateOf(MesaViaticosRules.Vista.BANDEJA) }
     var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
 
@@ -165,13 +171,16 @@ fun ViaticosScreen(
                     }
                 }
 
-                // «Tu saldo de viáticos» (7.3): solo en lo mío; quien administra lo del equipo no cambia.
-                if (!enEquipo) {
-                    state.saldo?.let { saldo ->
-                        item(key = "saldo") {
-                            // Ola 1 (punto 4): las tres cifras en una línea, sin tarjeta ni título (cada una dice qué es) y sin las en cero.
-                            NxEncabezadoDeModulo(cifras = SaldoViaticosRules.cifras(saldo))
-                        }
+                // «Tu saldo de viáticos» (7.3): solo en lo mío; quien administra lo del equipo no cambia. La lupa va en el mismo encabezado.
+                if (!enEquipo && (state.saldo != null || hayParaBuscar)) {
+                    item(key = "saldo") {
+                        // Ola 1 (punto 4): las tres cifras en una línea, sin tarjeta ni título (cada una dice qué es) y sin las en cero.
+                        NxEncabezadoDeModulo(
+                            cifras = state.saldo?.let { SaldoViaticosRules.cifras(it) }.orEmpty(),
+                            consulta = if (hayParaBuscar) consulta else null,
+                            onConsulta = { consulta = it },
+                            placeholderBusqueda = "Buscar por motivo, proyecto o monto",
+                        )
                     }
                 }
 
@@ -195,6 +204,9 @@ fun ViaticosScreen(
                                     onClick = { filtroEquipo = f },
                                 )
                             },
+                            consulta = consulta,
+                            onConsulta = { consulta = it },
+                            placeholderBusqueda = "Buscar por persona, motivo o monto",
                         )
                     }
                 }
@@ -213,7 +225,15 @@ fun ViaticosScreen(
 
                 if (!state.loading && lista.isEmpty()) {
                     item {
-                        if (bandeja && state.delEquipo.isNotEmpty()) {
+                        if (consulta.isNotBlank() && hayParaBuscar) {
+                            NxEmptyState(
+                                title = BuscarRules.sinResultados(consulta),
+                                subtitle = "Prueba con otra palabra o quita la búsqueda.",
+                                actionLabel = "Quitar búsqueda",
+                                onAction = { consulta = "" },
+                                icon = IconosModulo.Viaticos,
+                            )
+                        } else if (bandeja && state.delEquipo.isNotEmpty()) {
                             NxEmptyState(
                                 title = ViaticosBandejaRules.vacio(filtroEquipo),
                                 subtitle = "Prueba con otro filtro.",

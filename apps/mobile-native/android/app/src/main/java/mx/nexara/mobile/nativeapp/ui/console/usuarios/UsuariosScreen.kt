@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.usuarios
 
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -171,6 +172,7 @@ private fun TarjetaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onOpe
 @Composable
 private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerrar: () -> Unit) {
     val contexto = LocalContext.current
+    val yoId = remember(contexto) { mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()?.id }
     val estado = UsuariosRules.estado(u, ahora)
     NxModalSheet(onDismissRequest = onCerrar) {
         Column(
@@ -192,6 +194,8 @@ private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerra
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
                 }
             }
+            // Escribirle sin salir a Chat y buscarla: abre su mensaje directo (sin Chat en la cuenta o siendo uno mismo, no se pinta).
+            NxPersonaAcciones(personaId = u.id, yoId = yoId, nombre = u.nombre)
             NxGrupo(titulo = "Datos") {
                 u.email?.takeIf { it.isNotBlank() }?.let { correo ->
                     NxFila(

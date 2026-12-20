@@ -1,5 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxEscribirIcono
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import android.app.Application
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
@@ -900,6 +903,8 @@ private fun EquipoTab(
     onAbrir: (String) -> Unit,
 ) {
     val esHoy = state.fecha == hoyIso()
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val yoId = remember(contexto) { AuthRepository(contexto).loadSession()?.id }
     var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     /** Persona a la que Christian le está justificando la falta. */
     var justificando by remember { mutableStateOf<AttendancePersona?>(null) }
@@ -1039,6 +1044,7 @@ private fun EquipoTab(
                                         expandida = if (expandida == persona.userId) null else persona.userId
                                     },
                                     onAbrir = onAbrir,
+                                    yoId = yoId,
                                     // Solo Christian, en un día sin entrada que no sea futuro.
                                     onJustificar = if (
                                         FaltasJustificadas.ofrecerJustificar(
@@ -1429,7 +1435,7 @@ private fun GpsJornadaAviso(onDetener: () -> Unit) {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PersonaRow(
+internal fun PersonaRow(
     persona: AttendancePersona,
     ahora: Instant,
     esHoy: Boolean,
@@ -1438,8 +1444,12 @@ private fun PersonaRow(
     onAbrir: (String) -> Unit,
     /** «Justificar falta» (solo Christian, día sin entrada). */
     onJustificar: (() -> Unit)? = null,
+    /** Quien mira, para no ofrecerse «Escribir» a uno mismo. */
+    yoId: Long? = null,
 ) {
     val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
+    // «Sin entrada» hoy: preguntarle por qué desde la misma fila (abre su mensaje directo con el saludo ya escrito).
+    val sinEntradaHoy = esHoy && persona.estado == AttendanceEstado.AUSENTE
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -1483,6 +1493,14 @@ private fun PersonaRow(
                     )
                 }
             }
+            if (sinEntradaHoy) {
+                NxEscribirIcono(
+                    personaId = persona.userId,
+                    yoId = yoId,
+                    nombre = persona.nombre,
+                    borrador = ContactoRules.borradorSinEntrada(persona.nombre),
+                )
+            }
             Icon(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = if (expandida) "Ocultar detalle" else "Ver detalle",
@@ -1498,6 +1516,9 @@ private fun PersonaRow(
             ) {
                 persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+                }
+                if (!sinEntradaHoy) {
+                    NxPersonaAcciones(personaId = persona.userId, yoId = yoId, nombre = persona.nombre)
                 }
                 val justificacion = persona.justificacion
                 if (persona.estado == AttendanceEstado.JUSTIFICADA && justificacion != null) {

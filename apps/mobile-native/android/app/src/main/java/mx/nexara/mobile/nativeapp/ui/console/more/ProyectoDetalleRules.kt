@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAlcanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoDocumentoDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoEtapaDto
 
 /**
@@ -59,6 +60,55 @@ object ProyectoDetalleRules {
         Seccion.EQUIPO -> "Solo está quien lo lleva. Falta el equipo de trabajo."
         Seccion.DOCUMENTOS -> "Sin documentos todavía."
         Seccion.ACTIVIDADES -> "Todavía no hay actividades ligadas al proyecto."
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Documentos del proyecto: se abren en la app (antes decían «Se abre desde la computadora»)
+    // ---------------------------------------------------------------------------------------------
+
+    /** Tipo en palabras para el renglón: «PDF», «Excel», «Plano»… por la extensión; si no, por la clase del documento. */
+    fun tipoDeDocumento(d: ProyectoDocumentoDto): String {
+        val ext = (d.fileUrl ?: d.nombre).orEmpty().substringBefore('?').substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "pdf" -> "PDF"
+            "xlsx", "xlsm", "xls", "csv" -> "Excel"
+            "docx", "doc" -> "Word"
+            "pptx", "ppt" -> "PowerPoint"
+            "png", "jpg", "jpeg", "webp", "gif", "heic", "heif" -> "Imagen"
+            "txt" -> "Texto"
+            "zip" -> "ZIP"
+            else -> when (d.kind?.trim()?.uppercase()) {
+                "PLANO" -> "Plano"
+                "ACTA" -> "Acta"
+                "CONTRATO" -> "Contrato"
+                "MINUTA" -> "Minuta"
+                "REPORTE" -> "Reporte"
+                else -> "Archivo"
+            }
+        }
+    }
+
+    /** «PDF · subido el 12 mar»; sin fecha, solo el tipo. Sin archivo en el servidor se dice, no se finge que abre. */
+    fun detalleDeDocumento(d: ProyectoDocumentoDto, hoy: java.time.LocalDate = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.hoyMexico()): String {
+        if (!puedeAbrirDocumento(d)) return "Sin archivo cargado"
+        val fecha = ProyectosRules.fechaCorta(d.createdAt, hoy)?.let { "subido el $it" }
+        return listOfNotNull(tipoDeDocumento(d), fecha).joinToString(" · ")
+    }
+
+    /** Solo se abre lo que trae dirección del archivo. */
+    fun puedeAbrirDocumento(d: ProyectoDocumentoDto): Boolean = !d.fileUrl.isNullOrBlank()
+
+    /**
+     * Nombre del archivo al bajarlo a la caché: el nombre del documento con la extensión de su archivo si no la trae
+     * («Plano planta baja» + `.pdf`), para que el visor y «Compartir» sepan qué es.
+     */
+    fun nombreDeArchivo(d: ProyectoDocumentoDto): String {
+        val nombre = d.nombre?.trim().orEmpty().ifEmpty { "Documento ${d.id ?: ""}".trim() }
+        val ext = d.fileUrl.orEmpty().substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+            .takeIf { it.length in 2..5 && it.all(Char::isLetterOrDigit) }
+            .orEmpty()
+        val yaLaTrae = ext.isNotEmpty() && nombre.lowercase().endsWith(".$ext")
+        return if (ext.isEmpty() || yaLaTrae) nombre else "$nombre.$ext"
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -1,7 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.shared
 
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,6 +66,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import androidx.compose.material.icons.outlined.DeleteOutline
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDeslizable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -148,6 +151,16 @@ internal object NotificationSeen {
     /** «Nuevo» = llegó sin leer en esta visita o sigue sin leer. */
     fun isNew(row: NotificationRowDto, newIds: Set<Long>): Boolean =
         row.id in newIds || row.isRead != true
+
+    /**
+     * Lo que queda en pantalla al borrar un aviso (deslizándolo o con la pulsación larga): la fila sale en el acto, sin esperar a recargar,
+     * y el contador de no leídas baja si era de los no leídos (nunca debajo de cero). El servidor confirma antes de llamar a esto.
+     */
+    fun sinAviso(rows: List<NotificationRowDto>, unreadCount: Int, id: Long): Pair<List<NotificationRowDto>, Int> {
+        val fila = rows.firstOrNull { it.id == id } ?: return rows to unreadCount
+        val nuevaCuenta = if (fila.isRead != true) (unreadCount - 1).coerceAtLeast(0) else unreadCount
+        return rows.filterNot { it.id == id } to nuevaCuenta
+    }
 }
 
 data class NotificationsUiState(
@@ -305,7 +318,10 @@ class NotificationsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repo.delete(id) }
-                _state.update { it.copy(saving = false, message = "Eliminada") }
+                _state.update {
+                    val (filas, cuenta) = NotificationSeen.sinAviso(it.rows, it.unreadCount, id)
+                    it.copy(saving = false, message = "Eliminada", rows = filas, unreadCount = cuenta)
+                }
                 refresh(initial = false)
             } catch (e: Exception) {
                 _state.update { it.copy(saving = false, error = e.toUserMessage("No se pudo eliminar")) }
@@ -531,7 +547,7 @@ private fun LazyListScope.feedItems(
 }
 
 @Composable
-private fun NotificationCard(
+internal fun NotificationCard(
     n: NotificationRowDto,
     /** Llegó sin leer en esta visita: fondo azul tenue y etiqueta «Nuevo» hasta salir. */
     isNew: Boolean,
@@ -550,11 +566,17 @@ private fun NotificationCard(
     // Una sola señal de «nuevo»: el punto de marca (y el título en seminegrita). Sin fondo tintado
     // ni etiqueta aparte.
     // Capataz 13-12: un ⋮ en cada aviso era ruido. Eliminar vive en la pulsación larga (y en TalkBack).
+  // Deslizar a la izquierda enseña «Eliminar» (TalkBack lo recibe como acción personalizada); la pulsación larga sigue ahí.
+  NxDeslizable(
+    accionesFin = listOf(NxAccionDeslizable("Eliminar", Icons.Outlined.DeleteOutline, NxTheme.colors.danger, onDelete)),
+    fondoContenido = Color.Transparent,
+    forma = NxShapes.Card,
+    habilitado = !saving,
+  ) {
   Box {
     NxCard(
         modifier = Modifier.semantics {
             if (isNew) stateDescription = "Nuevo"
-            customActions = listOf(CustomAccessibilityAction("Eliminar") { onDelete(); true })
         },
         onClick = { if (navigable) onOpen() },
         onLongClick = { if (!saving) menu = true },
@@ -602,5 +624,6 @@ private fun NotificationCard(
             },
         )
     }
+  }
   }
 }

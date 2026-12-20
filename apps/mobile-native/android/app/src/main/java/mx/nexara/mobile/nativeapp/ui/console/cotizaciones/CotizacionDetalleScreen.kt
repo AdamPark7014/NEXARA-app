@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones
 import androidx.compose.foundation.clickable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -467,6 +468,12 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
                 cotizacion.sentToEmail?.takeIf { it.isNotBlank() }?.let { "a $it" },
             ).joinToString(" · ")
             LineaResumen(quien, principal = true)
+            // El cliente se contacta desde aquí: Llamar, WhatsApp, Correo y Mapa con lo que trae la cotización (sin dato, sin botón).
+            NxContactoAcciones(
+                telefono = cotizacion.clientPhone,
+                correo = cotizacion.clientEmail ?: cotizacion.sentToEmail,
+                direccion = cotizacion.clientAddress,
+            )
             LineaResumen(cuando)
             LineaResumen(quienLaHizo)
             // Lo que salió de ella una vez ganada: el proyecto (a un toque si el rol lo abre), su factura y su cobro.

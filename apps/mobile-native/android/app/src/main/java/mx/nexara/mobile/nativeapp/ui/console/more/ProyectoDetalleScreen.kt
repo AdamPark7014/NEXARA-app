@@ -8,6 +8,16 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.Spacer
 import android.app.Application
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mx.nexara.mobile.nativeapp.data.api.ProyectoDocumentoDto
+import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
+import mx.nexara.mobile.nativeapp.ui.common.mimeDeArchivo
+import mx.nexara.mobile.nativeapp.ui.util.downloadAuthedToCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -170,6 +180,36 @@ fun ProyectoDetalleScreen(
     /** «Asignar <paso>» abierto (levantamiento, planos…), o null. */
     var pasoAsignando by remember { mutableStateOf<String?>(null) }
     val hoy = remember { NxFormat.hoyMexico().toString() }
+    val hoyFecha = remember { NxFormat.hoyMexico() }
+
+    // Documentos del proyecto: se bajan con la sesión a la caché y se ven en el visor de la app.
+    val contexto = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var docAbriendoId by remember { mutableStateOf<Long?>(null) }
+    var docAbierto by remember { mutableStateOf<Pair<ProyectoDocumentoDto, File>?>(null) }
+    fun abrirDocumento(d: ProyectoDocumentoDto) {
+        val url = d.fileUrl?.takeIf { it.isNotBlank() } ?: return
+        if (docAbriendoId != null) return
+        scope.launch {
+            docAbriendoId = d.id ?: -1L
+            try {
+                val archivo = withContext(Dispatchers.IO) { downloadAuthedToCache(contexto, url, ProyectoDetalleRules.nombreDeArchivo(d)) }
+                docAbierto = d to archivo
+            } catch (e: Exception) {
+                Toast.makeText(contexto, e.toUserMessage("No se pudo abrir el documento"), Toast.LENGTH_SHORT).show()
+            } finally {
+                docAbriendoId = null
+            }
+        }
+    }
+    docAbierto?.let { (d, archivo) ->
+        DocumentoDialog(
+            archivo = archivo,
+            titulo = d.nombre?.trim().orEmpty().ifEmpty { "Documento" },
+            mime = mimeDeArchivo(archivo.name),
+            onClose = { docAbierto = null },
+        )
+    }
 
     LaunchedEffect(proyectoId) { vm.cargar(proyectoId) }
     pasoAsignando?.let { paso ->
@@ -400,7 +440,18 @@ fun ProyectoDetalleScreen(
                         }
                         ProyectoDetalleRules.Seccion.DOCUMENTOS -> {
                             items(p.documents.orEmpty(), key = { "doc-${it.id}" }) { d ->
-                                Renglon(titulo = d.nombre.orEmpty(), detalle = "Se abre desde la computadora")
+                                // Un toque lo abre aquí mismo (visor con Guardar, Compartir y Abrir con…), sin ir a la computadora.
+                                val abriendo = docAbriendoId != null && docAbriendoId == d.id
+                                Renglon(
+                                    titulo = d.nombre.orEmpty(),
+                                    detalle = ProyectoDetalleRules.detalleDeDocumento(d, hoy = hoyFecha),
+                                    estado = if (abriendo) "Abriendo…" else null,
+                                    onClick = if (ProyectoDetalleRules.puedeAbrirDocumento(d) && docAbriendoId == null) {
+                                        { abrirDocumento(d) }
+                                    } else {
+                                        null
+                                    },
+                                )
                             }
                             // 3.16: cada diseño de cámaras junto a la actividad de la que sale y su tiempo.
                             val disenos = state.expediente?.disenos.orEmpty().filter { it.id != null }

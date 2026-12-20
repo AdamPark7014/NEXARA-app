@@ -43,6 +43,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -253,6 +257,13 @@ fun VehiculosScreen(
         return
     }
 
+    // Buscar entre las unidades disponibles (con pocas unidades no se ofrece).
+    var consulta by rememberSaveable { mutableStateOf("") }
+    var buscando by rememberSaveable { mutableStateOf(false) }
+    val buscandoAbierto = buscando || consulta.isNotEmpty()
+    val ofreceBuscar = VehiculosBuscarRules.ofreceBuscar(state.disponibles.size)
+    val disponiblesVistos = remember(state.disponibles, consulta) { VehiculosBuscarRules.buscar(state.disponibles, consulta) }
+
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.load(refresh = true) }) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -286,15 +297,46 @@ fun VehiculosScreen(
                 items(state.solicitudes, key = { it.id ?: 0L }) { s -> SolicitudRow(s) }
             }
             if (state.disponibles.isNotEmpty()) {
-                item { NxSectionHeader(title = "Disponibles") }
+                item {
+                    NxSectionHeader(
+                        title = "Disponibles",
+                        trailing = if (ofreceBuscar) {
+                            {
+                                NxLupa(
+                                    abierta = buscandoAbierto,
+                                    conTexto = consulta.isNotEmpty(),
+                                    onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                if (ofreceBuscar && buscandoAbierto) {
+                    item(key = "buscar") {
+                        NxCampoBusqueda(consulta = consulta, onConsulta = { consulta = it }, placeholder = "Buscar por nombre, placas o conductor")
+                    }
+                }
+                if (disponiblesVistos.isEmpty()) {
+                    item(key = "sin-resultados") {
+                        NxEmptyState(
+                            title = BuscarRules.sinResultados(consulta),
+                            subtitle = "Prueba con otro nombre o con las placas.",
+                            actionLabel = "Quitar búsqueda",
+                            onAction = { consulta = ""; buscando = false },
+                            icon = IconosModulo.Vehiculos,
+                        )
+                    }
+                }
                 // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
                 // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
-                item(key = "disponibles") {
+                if (disponiblesVistos.isNotEmpty()) item(key = "disponibles") {
                     NxGrupo {
-                        state.disponibles.forEachIndexed { i, v ->
+                        disponiblesVistos.forEachIndexed { i, v ->
                             DisponibleRow(
                                 vehiculo = v,
-                                separador = i < state.disponibles.lastIndex,
+                                separador = i < disponiblesVistos.lastIndex,
                                 onSolicitar = { solicitando = v },
                                 onSalida = {
                                     vm.abrirChecklist(

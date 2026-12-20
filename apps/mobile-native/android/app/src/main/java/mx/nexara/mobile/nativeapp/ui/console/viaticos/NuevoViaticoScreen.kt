@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,20 +81,22 @@ fun NuevoViaticoScreen(
     val vm: ViaticosViewModel = viewModel()
     val state by vm.state.collectAsState()
 
-    var importe by remember { mutableStateOf("") }
-    var motivo by remember { mutableStateOf("") }
-    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
-    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var foraneo by remember { mutableStateOf(false) }
+    // Lo escrito y elegido se guarda (rememberSaveable): si Android mata la app mientras el técnico saca el ticket, al volver el
+    // formulario sigue lleno. La foto no cabe en el Bundle: esa sí se vuelve a tomar.
+    var importe by rememberSaveable { mutableStateOf("") }
+    var motivo by rememberSaveable { mutableStateOf("") }
+    var destino by rememberSaveable { mutableStateOf<DestinoGasto?>(null) }
+    var eleccion by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
+    var foraneo by rememberSaveable { mutableStateOf(false) }
     var ticket by remember { mutableStateOf<GeoPhoto?>(null) }
     var camaraAbierta by remember { mutableStateOf(false) }
-    var intentado by remember { mutableStateOf(false) }
+    var intentado by rememberSaveable { mutableStateOf(false) }
 
     val contexto = LocalContext.current
     val repo = remember { ViaticosRepository(contexto.applicationContext) }
     val opciones by produceState<OpcionesDestino?>(initialValue = null) { value = repo.opcionesDestino() }
     val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
-    var categoriaElegida by remember { mutableStateOf("ALIMENTACION") }
+    var categoriaElegida by rememberSaveable { mutableStateOf("ALIMENTACION") }
     val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
     val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
     val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }

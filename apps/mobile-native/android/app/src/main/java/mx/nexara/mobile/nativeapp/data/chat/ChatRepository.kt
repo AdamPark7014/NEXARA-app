@@ -171,6 +171,10 @@ class ChatRepository(context: Context) {
     suspend fun pinMessage(messageId: Long): ChatMessageDto =
         api.pinMessage(messageId)
 
+    suspend fun deleteMessage(messageId: Long) {
+        api.deleteMessage(messageId).close()
+    }
+
     /** Ficha del canal: miembros, silencio y si la vista es supervisada. */
     suspend fun channelDetail(channelId: Long): ChatChannelDetailDto =
         api.getChannel(channelId)

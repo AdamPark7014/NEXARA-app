@@ -47,6 +47,26 @@ object ViaticosBandejaRules {
 
     fun cuantos(lista: List<ViaticoDto>, f: Filtro, puedeAprobar: Boolean): Int = lista.count { pasa(it, f, puedeAprobar) }
 
+    /**
+     * Lo que se busca en cada viático (lo mismo que dice su tarjeta): quién lo pide, el motivo, la categoría con su nombre, el estado, el
+     * proyecto, el vehículo o la actividad, y el monto («1200» encuentra $1,200.00).
+     */
+    fun camposBusqueda(v: ViaticoDto): List<String?> = listOf(
+        v.usuario?.nombre,
+        v.motivo,
+        etiquetaCategoria(v.categoria),
+        v.estatus,
+        v.project?.name,
+        v.vehicle?.nombre,
+        v.vehicle?.placas,
+        v.actividad?.anNumber,
+        v.montoVigente().takeIf { it > 0 }?.let { m -> "%.0f %.2f".format(java.util.Locale.US, m, m) },
+    )
+
+    /** La búsqueda se suma al filtro de pastillas; sin consulta, la misma lista. */
+    fun buscar(lista: List<ViaticoDto>, consulta: String): List<ViaticoDto> =
+        mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules.filtrar(lista, consulta, ::camposBusqueda)
+
     data class Cifras(
         val esperan: Int,
         val porComprobar: Double,

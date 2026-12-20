@@ -322,6 +322,8 @@ object AprobacionesRules {
         val solicitaRol: String,
         /** Foto de quien lo pide; `null` sin foto (sale el círculo con iniciales). */
         val solicitaFoto: String? = null,
+        /** Id de quien lo pide: con él «Pedir más información» abre su chat. `null` si el API no lo manda. */
+        val solicitaId: Long? = null,
         /** CUÁNTO, ya formateado. [SIN_DATO] cuando el API no manda importe. */
         val importe: String,
         val importeCentavos: Long?,
@@ -386,6 +388,7 @@ object AprobacionesRules {
             solicita = instancia?.startedBy?.nombre?.trim()?.ifEmpty { null } ?: "Sin solicitante",
             solicitaRol = instancia?.startedBy?.role?.nombre?.trim()?.ifEmpty { null } ?: SIN_DATO,
             solicitaFoto = instancia?.startedBy?.avatarUrl?.trim()?.ifEmpty { null },
+            solicitaId = instancia?.startedBy?.id?.takeIf { it > 0 },
             importe = centavos?.let { Dinero.pesos(it) + (moneda?.let { m -> " $m" } ?: "") } ?: SIN_DATO,
             // Lo que no está en pesos no entra a las sumas de la bandeja (se mezclarían monedas).
             importeCentavos = if (moneda == null) centavos else null,
@@ -441,6 +444,27 @@ object AprobacionesRules {
 
     fun aplicar(filas: List<Pendiente>, filtro: Filtro): List<Pendiente> =
         filas.filter { cumple(it, filtro) }
+
+    // ── Buscar y pedir más información ───────────────────────────────────────
+
+    /** Lo que se busca en cada solicitud: folio o título, tipo, flujo, quién la pide, el detalle (cliente, proveedor…) y el importe. */
+    fun camposBusqueda(f: Pendiente): List<String?> =
+        listOf(f.titulo, f.tipo, f.flujo, f.solicita, f.detalle, f.importe.takeIf { it != SIN_DATO })
+
+    /** El filtro de pastillas y, encima, la búsqueda: las dos se suman, no se pisan. */
+    fun buscar(filas: List<Pendiente>, consulta: String): List<Pendiente> =
+        mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules.filtrar(filas, consulta, ::camposBusqueda)
+
+    /**
+     * El mensaje que queda escrito al abrir el chat con quien pidió: el folio y qué se necesita. Se puede cambiar antes de enviar;
+     * no se manda solo.
+     */
+    fun borradorMasInformacion(f: Pendiente): String =
+        "Hola ${f.solicita.takeIf { it != "Sin solicitante" }?.substringBefore(' ')?.let { "$it, " }.orEmpty()}" +
+            "sobre ${f.titulo}: necesito más información para aprobarlo. "
+
+    /** ¿Se ofrece «Pedir más información»? Con quien pidió identificado y distinto de uno mismo (nadie se escribe a sí mismo). */
+    fun puedePedirInformacion(f: Pendiente, yoId: Long?): Boolean = f.solicitaId != null && f.solicitaId != yoId
 
     fun conteos(filas: List<Pendiente>): Map<Filtro, Int> =
         Filtro.entries.associateWith { filtro -> filas.count { cumple(it, filtro) } }

@@ -3,7 +3,10 @@ package mx.nexara.mobile.nativeapp.ui.console.clients
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +63,9 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
+import mx.nexara.mobile.nativeapp.ui.console.util.ContactoRules
+import mx.nexara.mobile.nativeapp.ui.console.util.NxContactoAcciones
+import mx.nexara.mobile.nativeapp.ui.console.util.copiarAlPortapapeles
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -370,12 +376,20 @@ fun ClientDetailScreen(
                     Text("Fiscal", fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     ClientFactRow("Razón social", client.legalName)
-                    ClientFactRow("RFC", client.taxId)
+                    // Mantener pulsado el RFC lo copia (para pegarlo en una factura o en el SAT).
+                    ClientFactRow("RFC", client.taxId, copiable = true)
                     ClientFactRow("Dirección", client.fiscalAddress)
                     ClientFactRow("Código postal", client.fiscalZipCode)
                     ClientFactRow("Régimen", client.fiscalRegime)
                     ClientFactRow("Correo", client.billingEmail)
                     ClientFactRow("Teléfono", client.billingPhone)
+                    // Teléfono, correo y dirección se tocan: Llamar, WhatsApp, Correo y Mapa (solo los que hay).
+                    NxContactoAcciones(
+                        telefono = client.billingPhone,
+                        correo = client.billingEmail,
+                        direccion = client.fiscalAddress,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
             }
 
@@ -601,10 +615,27 @@ internal fun ConfirmActionDialog(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ClientFactRow(label: String, value: String?) {
+private fun ClientFactRow(label: String, value: String?, copiable: Boolean = false) {
+    val contexto = LocalContext.current
+    val aCopiar = if (copiable) ContactoRules.copiable(value) else null
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (aCopiar != null) {
+                    // 48 dp de toque y la pulsación larga copia; TalkBack lo anuncia como acción de la fila.
+                    Modifier.heightIn(min = 48.dp).combinedClickable(
+                        onClick = {},
+                        onLongClick = { copiarAlPortapapeles(contexto, label, aCopiar) },
+                        onLongClickLabel = "Copiar $label",
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.padding(end = 12.dp))
