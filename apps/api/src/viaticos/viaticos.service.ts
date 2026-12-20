@@ -28,6 +28,7 @@ import { ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 import { generateViaticsReportPdf } from './viatics-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { AccountingService } from '../accounting/accounting.service.js';
+import { motivoParaNoRevertir, type QuienRevierte } from '../expenses/autorizacion-gasto.js';
 import { AuditService } from '../audit/audit.service.js';
 import { assertCompanyAccess, resolveRequiredCompanyId, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
@@ -1247,6 +1248,71 @@ export class ViaticosService implements OnModuleInit {
         .catch(() => undefined);
     }
     return avanzado;
+  }
+
+  /**
+   * Regresar una decisión (Adam, 20-12-2026). Autorizado o rechazado vuelve a pendiente y empieza su cadena de firmas
+   * otra vez; pagado vuelve a autorizado solo con el dueño, revirtiendo la póliza del pago. Si ya tiene comprobantes
+   * no se reabre el pago: primero se resuelven los tickets. Motivo obligatorio y antes/después en la bitácora.
+   */
+  async revertirDecision(id: number, actor: QuienRevierte & { nombre?: string | null }, motivo: string, companyId?: number | null) {
+    const texto = String(motivo ?? '').trim();
+    if (texto.length < 10) throw new BadRequestException('Escribe el motivo (al menos 10 caracteres).');
+    const tenantId = requireCompanyId(companyId);
+    const viatico = await this.prisma['viatico'].findFirst({ where: { id, deletedAt: null, ...companyWhere(tenantId) } });
+    assertCompanyAccess(viatico, tenantId, 'Viático');
+    const no = motivoParaNoRevertir(
+      { estatusPago: viatico.estatus, usuarioId: viatico.usuarioId, createdById: viatico.asignadoPorId ?? null, montoSolicitado: viatico.montoSolicitado },
+      actor,
+      'viático',
+    );
+    if (no) throw new ForbiddenException(no);
+    const pagado = viatico.estatus === 'Pagado';
+    const actorId = Number(actor.id);
+    if (pagado) {
+      const tickets = await this.prisma.viaticoTicket.count({ where: { viaticoId: id } });
+      if (tickets > 0) {
+        throw new BadRequestException('Este viático ya tiene comprobantes: resuélvelos antes de reabrir el pago.');
+      }
+    }
+    let reversaId: number | null = null;
+    if (pagado && viatico.journalEntryId) {
+      const reversa = await this.accounting.reverseJournalEntry(viatico.journalEntryId, actorId, tenantId);
+      reversaId = reversa.id;
+    }
+    const trail = appendTrail(viatico.approvalTrail as TrailEntry[] | null, {
+      role: 'correccion',
+      userId: actorId,
+      userName: actor.nombre ?? undefined,
+      action: 'revert',
+      at: new Date().toISOString(),
+      note: pagado ? `Pago reabierto: ${texto}` : `Regresado a pendiente: ${texto}`,
+    });
+    const data = pagado
+      ? { estatus: 'Aprobado', journalEntryId: null, pagadoAt: null, approvalTrail: trail }
+      : { estatus: 'Pendiente', approvalStep: 0, montoAprobado: null, approvalTrail: trail };
+    const claim = await this.prisma['viatico'].updateMany({ where: { id, estatus: viatico.estatus }, data });
+    if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    const updated = await this.prisma['viatico'].findUnique({
+      where: { id },
+      include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
+    });
+    this.anotarCambio(id, viatico, updated, actorId, tenantId);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'Viatico',
+          entityId: id,
+          action: pagado ? 'pago_revertido' : 'decision_revertida',
+          previousData: JSON.parse(JSON.stringify(viatico)),
+          changes: { motivo: texto, de: viatico.estatus, a: data.estatus, contrapolizaId: reversaId },
+          userId: actorId,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      })
+      .catch(() => undefined);
+    return updated;
   }
 
   async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string | null) {

@@ -71,7 +71,9 @@ import {
   type ViaticoLiquidacion,
   type ViaticoParte,
 } from "@/lib/viatics-api";
+import { esDueno, revertirDecision } from "@/lib/finance-api";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { avisoDeshacer } from "@/components/AvisoDeshacer";
 import { deshacerAlta } from "@/lib/deshacer-api";
 import { toast } from "@/components/Toast";
@@ -390,6 +392,27 @@ export default function ViaticosPage() {
   const [actividades, setActividades] = useState<ActividadAsignable[]>([]);
   const [assignCatalogLoading, setAssignCatalogLoading] = useState(false);
   const [assignCatalogErr, setAssignCatalogErr] = useState<string | null>(null);
+
+  const [pedirRegreso, setPedirRegreso] = useState<PedirTextoEstado | null>(null);
+  /** Regresar una decisión (20-12): autorizado o rechazado vuelve a pendiente con su cadena; pagado, solo el dueño. */
+  const runRegresar = (v: Viatico) => {
+    const pagado = v.estatus === "Pagado";
+    setPedirRegreso({
+      titulo: pagado ? "Reabrir el pago" : "Regresar la decisión",
+      etiqueta: "Motivo",
+      descripcion: pagado
+        ? "El viático vuelve a «Aprobado» y se revierte su póliza de pago. Si ya tiene comprobantes no se puede."
+        : "El viático vuelve a «Pendiente» y empieza su cadena de firmas otra vez. Queda en la bitácora con tu nombre.",
+      confirmar: pagado ? "Reabrir pago" : "Regresar a pendiente",
+      minimo: 10,
+      peligro: true,
+      fn: async (motivo) => {
+        await revertirDecision("viatics", token, v.id, motivo);
+        toast.success(pagado ? "Pago reabierto" : "Decisión regresada");
+        await load();
+      },
+    });
+  };
 
   const load = useCallback(async () => {
     if (!isContextReady) return;
@@ -1219,6 +1242,20 @@ export default function ViaticosPage() {
             {busy ? "Pagando…" : "Marcar pagado"}
           </Button>
         )}
+        {cfg.canApprove &&
+          (v.estatus === "Aprobado" || v.estatus === "Rechazado" || (v.estatus === "Pagado" && esDueno(user?.email))) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Regresar la decisión de ${nombre}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                runRegresar(v);
+              }}
+            >
+              {v.estatus === "Pagado" ? "Reabrir pago" : "Regresar"}
+            </Button>
+          )}
         {cfg.canDelete && (
           <Button
             size="sm"
@@ -2463,6 +2500,7 @@ export default function ViaticosPage() {
       </Modal>
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
+      <PedirTexto estado={pedirRegreso} onCerrar={() => setPedirRegreso(null)} />
     </FinanceModuleShell>
   );
 }
