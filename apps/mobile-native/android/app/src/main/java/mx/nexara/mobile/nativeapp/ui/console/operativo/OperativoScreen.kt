@@ -40,9 +40,9 @@ import mx.nexara.mobile.nativeapp.data.api.OperativoActividadDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -54,7 +54,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -124,29 +123,33 @@ fun OperativoScreen(vm: OperativoViewModel = viewModel(), onAbrirProyecto: (Long
                 )
             }
             val vistasDelArea = OperativoRules.areaDe(state.vista).vistas
-            if (vistasDelArea.size > 1) item(key = "vistas") {
+            val conBuscador = state.vista == OperativoRules.Vista.CLIENTES && state.clientes.orEmpty().size > 8
+            // Ola 2 (punto 6): las vistas del área en la fila compacta de filtros y, solo con más de ocho clientes, la lupa al final.
+            if (vistasDelArea.size > 1 || conBuscador) item(key = "vistas") {
                 val r = state.resumen
-                MoreFilaDePastillas(
-                    vistasDelArea.map { v ->
-                        val n = when (v) {
-                            OperativoRules.Vista.COMERCIAL -> r?.comercialAbiertas
-                            OperativoRules.Vista.TAREAS -> r?.tareasAbiertas
-                            OperativoRules.Vista.CLIENTES -> r?.clientesFinales
-                            OperativoRules.Vista.PROSPECTOS -> r?.prospectos
+                NxEncabezadoDeModulo(
+                    pastillas = if (vistasDelArea.size > 1) {
+                        vistasDelArea.map { v ->
+                            val n = when (v) {
+                                OperativoRules.Vista.COMERCIAL -> r?.comercialAbiertas
+                                OperativoRules.Vista.TAREAS -> r?.tareasAbiertas
+                                OperativoRules.Vista.CLIENTES -> r?.clientesFinales
+                                OperativoRules.Vista.PROSPECTOS -> r?.prospectos
+                            }
+                            NxPastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista, onClick = { vm.cambiarVista(v) })
                         }
-                        MorePastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista) {
-                            vm.cambiarVista(v)
-                        }
+                    } else {
+                        emptyList()
                     },
+                    consulta = buscar.takeIf { conBuscador },
+                    onConsulta = { buscar = it },
+                    placeholderBusqueda = "Cliente o teléfono",
                 )
             }
             if (state.vista == OperativoRules.Vista.TAREAS) {
                 item(key = "nueva") {
                     NxSecondaryButton(text = "Nueva tarea", icon = Icons.Outlined.Add, onClick = { nueva = true }, modifier = Modifier.fillMaxWidth())
                 }
-            }
-            if (state.vista == OperativoRules.Vista.CLIENTES && state.clientes.orEmpty().size > 8) {
-                item(key = "buscar") { NxSearchField(value = buscar, onValueChange = { buscar = it }, placeholder = "Buscar cliente o teléfono") }
             }
             state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
 

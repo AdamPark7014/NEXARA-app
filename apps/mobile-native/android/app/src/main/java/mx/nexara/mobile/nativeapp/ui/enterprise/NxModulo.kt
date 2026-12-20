@@ -166,12 +166,11 @@ private fun NxCifraCompacta(metric: NxMetric, activa: Boolean, onSelect: ((Strin
             .padding(vertical = 4.dp)
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
     ) {
-        Text(
+        // Los centavos más chicos (Ola 2, punto 7): «$154,512.00» se lee por los pesos.
+        NxDineroText(
             metric.valor,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleMedium,
             color = metric.color?.let { nxTinta(it) } ?: NxColors.Slate,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Text(
             metric.etiqueta,

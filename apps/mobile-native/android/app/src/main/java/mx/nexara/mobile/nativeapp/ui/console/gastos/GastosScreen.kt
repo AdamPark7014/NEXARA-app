@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.graphics.Color
@@ -445,14 +446,13 @@ internal fun FilaDeGasto(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
+                // Los centavos más chicos (Ola 2, punto 7).
+                NxDineroText(
                     monto,
-                    style = CIFRAS_TABULARES,
-                    fontSize = 16.sp,
+                    style = CIFRAS_TABULARES.copy(fontSize = 16.sp),
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     textAlign = TextAlign.End,
-                    maxLines = 1,
                 )
                 Text(
                     fecha,

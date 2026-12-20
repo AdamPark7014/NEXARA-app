@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
@@ -306,12 +307,7 @@ internal fun FilaDeCotizacion(
         modifier = Modifier.semantics { contentDescription = descripcion },
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    monto,
-                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                    color = NxColors.Slate,
-                    maxLines = 1,
-                )
+                NxDineroText(monto, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 NxStatusChip(etiquetaEstado, estado.tono())
             }
         },

@@ -28,11 +28,12 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -40,7 +41,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -448,28 +448,17 @@ private fun LazyListScope.seccionPrestamos(
         }
     }
 
-    item(key = "prestamos-filtros") {
-        MoreFilaDePastillas(
-            HerramientasRules.FiltroPrestamo.entries.map { opcion ->
-                MorePastilla(
-                    etiqueta = opcion.etiqueta,
-                    seleccionada = opcion == filtro,
-                    onClick = { onFiltro(opcion) },
-                )
+    // Ola 2 (punto 6): el encabezado compacto de los módulos: una fila de filtros con la lupa al final (el buscador se abre con ella y
+    // solo existe cuando hay lista que valga la pena filtrar: con tres renglones estorba más de lo que ayuda).
+    item(key = "prestamos-encabezado") {
+        NxEncabezadoDeModulo(
+            pastillas = HerramientasRules.FiltroPrestamo.entries.map { opcion ->
+                NxPastilla(etiqueta = opcion.etiqueta, seleccionada = opcion == filtro, onClick = { onFiltro(opcion) })
             },
+            consulta = consulta.takeIf { total > 6 },
+            onConsulta = onBuscar,
+            placeholderBusqueda = "Herramienta, modelo o serie",
         )
-    }
-
-    // El buscador solo cuando hay lista que valga la pena filtrar: con tres
-    // renglones estorba más de lo que ayuda.
-    if (total > 6) {
-        item(key = "prestamos-buscar") {
-            NxSearchField(
-                value = consulta,
-                onValueChange = onBuscar,
-                placeholder = "Buscar por herramienta, modelo o serie",
-            )
-        }
     }
 
     if (prestamos.isEmpty()) {

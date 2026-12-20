@@ -766,23 +766,24 @@ class CapturasV2Test {
     private fun androidx.compose.foundation.layout.ColumnScope.Ficha(d: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto) {
         NxTopBar(title = "Cotización", onBack = {})
         val accion = CotizacionesRules.accion(d, esDireccion = true)
-        // El mismo orden que la pantalla: de quién es y en qué etapa va, el PDF, lo que le toca decidir, importes y partidas.
-        androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CabezaDeCotizacion(d, onAbrirProyecto = {}) }
-            item {
-                mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonDePdf(
-                    principal = accion == null, descargando = false, error = null, onAbrir = {}, onAbrirInterno = {}, onDescartarError = {},
-                )
+        // Ola 2: el mismo orden que la pantalla: de quién es y en qué etapa va, importes y partidas; el total y la acción (o el PDF) en el
+        // dock fijo de abajo. La ficha no tiene barra inferior (es una pantalla hija: `ConsoleRoutes.conBarraInferior`).
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 150.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CabezaDeCotizacion(d, onAbrirProyecto = {}) }
+                item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ImportesDeCotizacion(d, conTotal = false) }
+                partidasDeCotizacion(d)
             }
-            if (accion != null) item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.AccionDeCotizacion(accion, onAbrir = {}) }
-            item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ImportesDeCotizacion(d) }
-            partidasDeCotizacion(d)
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.DockDeCotizacion(
+                cotizacion = d, accion = accion, falta = null, descargando = false,
+                onAccion = {}, onPdf = {}, onPdfInterno = {},
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+            )
         }
-        BarraInferior("mas")
     }
 
     @Test fun fichaEnviadaClaro() = capturar("5-cotizacion-ficha", false, completa = true) { Ficha(fichaEnviada) }
@@ -1091,7 +1092,14 @@ class CapturasV2Test {
             listOf(
                 mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 4, nombre = "RAM 700", placas = "TYB-55-10", estatus = "Disponible", odometroUltimo = 31_870, combustibleUltimoPct = 60),
                 mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 5, nombre = "Nissan NP300", placas = "TXC-90-22", estatus = "Disponible", odometroUltimo = 77_420, combustibleUltimoPct = 40),
-            ).forEach { mx.nexara.mobile.nativeapp.ui.console.vehiculos.DisponibleRow(it, onSolicitar = {}, onSalida = {}) }
+            ).let { unidades ->
+                // Ola 2: una fila por unidad en un solo grupo; los botones viven en la hoja que abre el toque.
+                NxGrupo {
+                    unidades.forEachIndexed { i, v ->
+                        mx.nexara.mobile.nativeapp.ui.console.vehiculos.DisponibleRow(v, onSolicitar = {}, onSalida = {}, separador = i < unidades.lastIndex)
+                    }
+                }
+            }
         }
         BarraInferior("mas", tecnico = true)
     }

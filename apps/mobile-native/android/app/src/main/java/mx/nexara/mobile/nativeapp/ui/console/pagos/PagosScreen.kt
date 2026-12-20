@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -337,13 +338,12 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
+            NxDineroText(
                 monto,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 // Un importe ilegible no grita en rojo, pero tampoco se disfraza
                 // de cifra: va en gris y dice «—».
                 color = if (monto == PagosRules.SIN_DATO) NxColors.Muted else NxColors.Slate,
-                maxLines = 1,
                 textAlign = TextAlign.End,
             )
             NxStatusChip(estado.etiqueta, nxTonoDeColor(PagosRules.colorDe(estado)))

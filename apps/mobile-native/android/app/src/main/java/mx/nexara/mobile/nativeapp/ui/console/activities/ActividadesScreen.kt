@@ -72,6 +72,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1183,15 +1189,15 @@ private fun MisActividadesContent(
 }
 
 /**
- * Una actividad de la cola.
- *
- * El orden de lectura es el del técnico: número y título arriba y grandes,
- * enseguida el botón que dice el siguiente paso, y solo después el estado y los
- * datos. UNA señal de estado (el chip) y, si es urgente, su aviso: antes cada
- * tarjeta sumaba franja de prioridad, borde grueso y cuatro puntos de color. Toda
- * la tarjeta abre el detalle; la flecha lo dice.
+ * Una actividad de la cola, en TRES líneas (Ola 2 de UI/UX de teléfono, 19-12-2026, punto 3: la tarjeta tenía siete bloques y un botón
+ * en cada una):
+ *  1. el título;
+ *  2. tipo · lugar · cuándo («Tarea · Clínica Santa Elena · vie 4 dic · 09:00»);
+ *  3. el estado (una señal, con su punto de color; si es urgente, «Urgente») y quién la mandó.
+ * El botón con el siguiente paso es solo de la primera (la de ahora); las demás se abren con un toque en la fila y se reordenan con el
+ * control de la derecha. Ya no hay chip de estado aparte (repetía lo de la tercera línea) ni «Ahora» sobre el título: la primera lo dice
+ * con su círculo verde y su botón. El folio, las indicaciones y el «por qué va aquí» viven en el detalle.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OpenActivityCard(
     a: MyActivityItemDto,
@@ -1210,166 +1216,99 @@ internal fun OpenActivityCard(
 ) {
     val first = index == 0
     val estatus = CoreActivityRules.estatusUi(a.estatus)
-    // «Empieza por aquí» solo si todavía no empieza; una que ya corre dice «Ahora» (como la tarjeta de Inicio).
-    val empezada = a.enCurso == true || a.enPausa == true || !a.inicioRealAt.isNullOrBlank() || estatus.label == "En curso"
+    val luz = ActivitySemaforo.luz(a.semaforo)
+    val urgente = CoreActivityRules.isUrgent(a.prioridad)
+    // UNA señal de estado: lo que pide acción manda sobre el estatus.
+    val (estado, tono) = when {
+        a.porRepartir == true -> "Te toca repartirla" to NxTone.Warning
+        luz != null && luz.clave != ActivitySemaforo.VERDE -> luz.etiqueta to ActividadesUx.tonoDe(ActividadesUx.colorSemaforo(a.semaforo))
+        else -> estatus.label to ActividadesUx.tonoDeEstatus(estatus)
+    }
+    val quien = when {
+        a.autoAsignada == true -> "Auto-asignada"
+        else -> ActivitySemaforo.asignadaPorTexto(a.quienAsigno?.nombre)
+    }
+    // Varios días: «Día 3 de 10 · termina vie 25 sep» en vez de la hora del primer día.
+    val cuandoLargo = CoreActivityRules.formatWhen(a.fechaInicio ?: a.fechaMaxima)
+    // De hoy basta la hora («hoy 09:00»): deja sitio al lugar en una línea y la hora nunca queda cortada.
+    val hoyPrefijo = remember { CoreActivityRules.formatWhen(NxReloj.ahora().toString())?.substringBefore(" · ") }
+    val cuandoCorto = if (cuandoLargo != null && hoyPrefijo != null && cuandoLargo.startsWith("$hoyPrefijo · ")) "hoy " + cuandoLargo.substringAfter(" · ") else cuandoLargo
+    val cuando = ActivityPeriodo.cuandoTexto(a.periodo, cuandoCorto) ?: "Sin fecha"
+    val lugar = (a.cliente ?: a.proyecto)?.takeIf { it.isNotBlank() }
+    // La hora antes que el lugar: si la línea no cabe, se recorta el lugar y no la hora.
+    val tipoLugarHora = listOfNotNull(CoreActivityRules.kindLabel(a.coreKind, a.ticketTypeCustom), cuando, lugar).joinToString(" · ")
+    val titulo = a.titulo.orEmpty()
+    // Una sola acción principal: la de la primera. (Una por repartir pide su propia acción aunque no sea la primera.)
+    val accion = ActividadesUx.primaryAction(a)
+    val alPulsar: () -> Unit = {
+        when {
+            accion.kind == ActividadesUx.PrimaryKind.REPARTIR -> onRepartir()
+            accion.kind == ActividadesUx.PrimaryKind.ABRIR -> onOpen(null)
+            accion.marcaInicio -> onIniciar(accion.tab)
+            else -> onOpen(accion.tab)
+        }
+    }
     NxCard(
         onClick = { onOpen(null) },
-        borderColor = if (highlighted) NxColors.Brand else NxColors.Border,
+        // Sin filo gris (relieve sutil del sistema); solo la recién movida lleva el filo verde.
+        borderColor = if (highlighted) NxColors.Brand else Color.Unspecified,
+        contentPadding = PaddingValues(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(if (first) NxColors.Brand else NxColors.BrandSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(if (first) NxColors.Brand else NxColors.BrandSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "${index + 1}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (first) Color.White else NxColors.BrandDark,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tipoLugarHora, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(tono.punto()))
                     Text(
-                        "${index + 1}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (first) Color.White else NxColors.BrandDark,
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (first) {
-                        Text(
-                            if (empezada) "Ahora" else "Empieza por aquí",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = NxColors.BrandDark,
-                        )
-                    }
-                    Text(
-                        a.titulo.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NxColors.Slate,
-                    )
-                    // El tipo, con su ícono: es lo que distingue una obra de un trámite de un vistazo.
-                    NxIconText(
-                        text = listOfNotNull(
-                            CoreActivityRules.kindLabel(a.coreKind, a.ticketTypeCustom),
-                            a.anNumber?.takeIf { it.isNotBlank() }?.let { "Folio $it" },
-                        ).joinToString(" · "),
-                        icon = CoreActivityRules.kindGlyph(a.coreKind).icon,
-                        fontSize = 13.sp,
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = tono.texto(), fontWeight = FontWeight.SemiBold)) { append(estado) }
+                            if (urgente) withStyle(SpanStyle(color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)) { append(" · Urgente") }
+                            quien?.let { append(" · $it") }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
-                        iconSize = 16.dp,
-                        maxLines = 2, // como la Pizarra de la web (7acf7a2): dos renglones antes de «…»
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Chevron()
             }
-
-            // Estado: UNA señal (lo que pide acción manda sobre el estatus) y, aparte, si es urgente.
-            val luz = ActivitySemaforo.luz(a.semaforo)
-            val urgente = CoreActivityRules.isUrgent(a.prioridad)
-            val senalEsEstatus = a.porRepartir != true && (luz == null || luz.clave == ActivitySemaforo.VERDE)
-            // El estado a la izquierda y, a la derecha en la MISMA fila, el control de orden: la tarjeta pierde un renglón entero de ~85 dp.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlowRow(
-                    Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    when {
-                        a.porRepartir == true -> NxStatusChip("Te toca repartirla", NxTone.Warning)
-                        luz != null && luz.clave != ActivitySemaforo.VERDE ->
-                            NxStatusChip(luz.etiqueta, ActividadesUx.tonoDe(ActividadesUx.colorSemaforo(a.semaforo)))
-                        else -> NxStatusChip(estatus.label, ActividadesUx.tonoDeEstatus(estatus))
-                    }
-                    if (urgente) NxStatusChip("Urgente", NxTone.Danger)
-                }
-                if (canReorder && total > 1) {
-                    ControlDeOrden(
-                        lugar = index + 1,
-                        total = total,
-                        onSubir = if (index > 0) ({ onMove(index, index - 1) }) else null,
-                        onBajar = if (index < total - 1) ({ onMove(index, index + 1) }) else null,
-                        onPrimero = if (index > 1) ({ onMove(index, 0) }) else null,
-                    )
-                }
-            }
-
-            // Cuándo, cuánto y dónde: tres datos con su ícono, en una sola línea si caben.
-            val meta = buildList {
-                // El estatus va aquí cuando el chip dice otra cosa (por vencer, atrasada…).
-                if (!senalEsEstatus) add(estatus.label to NxGlyph.IN_PROGRESS.icon)
-                // Varios días: «Día 3 de 10 · termina vie 25 sep» en vez de la hora del primer día.
-                add(
-                    (
-                        ActivityPeriodo.cuandoTexto(a.periodo, CoreActivityRules.formatWhen(a.fechaInicio ?: a.fechaMaxima))
-                            ?: "Sin fecha"
-                        ) to NxIcons.Calendar,
+            if (canReorder && total > 1) {
+                ControlDeOrden(
+                    lugar = index + 1,
+                    total = total,
+                    onSubir = if (index > 0) ({ onMove(index, index - 1) }) else null,
+                    onBajar = if (index < total - 1) ({ onMove(index, index + 1) }) else null,
+                    onPrimero = if (index > 1) ({ onMove(index, 0) }) else null,
                 )
-                val tiempo = ActivitySemaforo.planRealTexto(a.minutosPlan, a.minutosReales)
-                    ?: a.tiempoEstimadoMin?.takeIf { it > 0 }?.let { est ->
-                        val tope = a.tiempoMaximoMin?.takeIf { it > 0 }
-                            ?.let { " · tope ${CoreActivityRules.formatMinutes(it)}" }.orEmpty()
-                        "${CoreActivityRules.formatMinutes(est)}$tope"
-                    }
-                tiempo?.let { add(it to Icons.Outlined.Schedule) }
-                (a.cliente ?: a.proyecto)?.takeIf { it.isNotBlank() }?.let { add(it to Icons.Outlined.LocationOn) }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                meta.forEach { (text, icon) ->
-                    NxIconText(
-                        text = text,
-                        icon = icon,
-                        fontSize = 13.sp,
-                        color = if (text.startsWith("Plan") && a.excedida == true) NxColors.DangerText else NxColors.Muted,
-                        iconSize = 16.dp,
-                    )
-                }
-            }
-
-            // Quién la mandó: dato de contexto, no otro chip de colores.
-            val quien = when {
-                a.autoAsignada == true -> "Auto-asignada"
-                else -> ActivitySemaforo.asignadaPorTexto(a.quienAsigno?.nombre)
-            }
-            quien?.let {
-                NxIconText(text = it, icon = NxGlyph.PERSON.icon, fontSize = 13.sp, color = NxColors.Muted, iconSize = 16.dp)
-            }
-
-            // Nota con una línea de margen en vez de un recuadro relleno.
-            a.indicaciones?.takeIf { it.isNotBlank() }?.let { NotaConMargen(it) }
-            a.ordenJustificacion?.takeIf { it.isNotBlank() }?.let {
-                NxIconText(
-                    text = "Por qué va aquí: $it",
-                    icon = NxGlyph.DOCUMENTATION.icon,
-                    fontSize = 13.sp,
-                    color = NxColors.Muted,
-                    iconSize = 16.dp,
-                )
-            }
-
-            // Al final, como en Inicio: primero qué es, cómo va, cuándo y dónde; luego el botón con el siguiente paso.
-            // Una acción principal que dice el siguiente paso. Sin inicio real es «Iniciar actividad»:
-            // no hay aceptar ni rechazar (regla del 18-09). Solo la #1 lleva el botón lleno.
-            val accion = ActividadesUx.primaryAction(a)
-            val alPulsar: () -> Unit = {
-                when {
-                    accion.kind == ActividadesUx.PrimaryKind.REPARTIR -> onRepartir()
-                    accion.kind == ActividadesUx.PrimaryKind.ABRIR -> onOpen(null)
-                    accion.marcaInicio -> onIniciar(accion.tab)
-                    else -> onOpen(accion.tab)
-                }
-            }
-            if (first) {
-                NxPrimaryButton(text = accion.label, onClick = alPulsar, loading = iniciando)
             } else {
-                NxSecondaryButton(
-                    text = accion.label,
-                    onClick = alPulsar,
-                    loading = iniciando,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Spacer(Modifier.width(12.dp))
             }
-            iniciarError?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
+        }
+        if (first) {
+            Box(Modifier.padding(end = 12.dp, top = 12.dp)) {
+                NxPrimaryButton(text = accion.label, onClick = alPulsar, loading = iniciando)
             }
+        } else if (accion.kind == ActividadesUx.PrimaryKind.REPARTIR) {
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) {
+                NxTextButton(text = accion.label, onClick = alPulsar, enabled = !iniciando)
+            }
+        }
+        iniciarError?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText, modifier = Modifier.padding(top = 4.dp, end = 12.dp))
         }
     }
 }

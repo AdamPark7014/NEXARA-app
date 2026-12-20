@@ -29,9 +29,9 @@ import mx.nexara.mobile.nativeapp.data.api.UsuarioCuentaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -39,7 +39,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -68,16 +67,20 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Ola 2 (punto 6): los focos en la fila compacta de filtros y la búsqueda detrás de la lupa (solo con más de seis cuentas).
             item(key = "focos") {
-                MoreFilaDePastillas(
-                    UsuariosRules.Foco.entries.map { f ->
-                        MorePastilla(
+                NxEncabezadoDeModulo(
+                    pastillas = UsuariosRules.Foco.entries.map { f ->
+                        NxPastilla(
                             etiqueta = f.etiqueta,
                             conteo = conteos[f]?.takeIf { it > 0 },
                             seleccionada = f == state.foco,
                             onClick = { vm.cambiarFoco(f) },
                         )
                     },
+                    consulta = state.consulta.takeIf { todos.size > 6 },
+                    onConsulta = vm::buscar,
+                    placeholderBusqueda = "Nombre, correo, puesto o área",
                 )
             }
 
@@ -96,15 +99,6 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                     )
                 }
             } else {
-                if (todos.size > 6) {
-                    item(key = "buscar") {
-                        NxSearchField(
-                            value = state.consulta,
-                            onValueChange = vm::buscar,
-                            placeholder = "Buscar por nombre, correo, puesto o área",
-                        )
-                    }
-                }
                 if (visibles.isEmpty()) {
                     item(key = "vacio") {
                         when {

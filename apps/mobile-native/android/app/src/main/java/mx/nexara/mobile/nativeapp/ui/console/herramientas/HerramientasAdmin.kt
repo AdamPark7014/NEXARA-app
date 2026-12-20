@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,8 +38,6 @@ import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.data.api.RenovacionPendienteDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -168,25 +168,15 @@ internal fun LazyListScope.seccionEmpresa(
     onRecibir: (PrestamoHerramientaDto) -> Unit,
     onOtroCodigo: (PrestamoHerramientaDto) -> Unit,
 ) {
-    item(key = "empresa-filtros") {
-        MoreFilaDePastillas(
-            HerramientasRules.FiltroEmpresa.entries.map { opcion ->
-                MorePastilla(
-                    etiqueta = opcion.etiqueta,
-                    seleccionada = opcion == filtro,
-                    onClick = { onFiltro(opcion) },
-                )
+    item(key = "empresa-encabezado") {
+        NxEncabezadoDeModulo(
+            pastillas = HerramientasRules.FiltroEmpresa.entries.map { opcion ->
+                NxPastilla(etiqueta = opcion.etiqueta, seleccionada = opcion == filtro, onClick = { onFiltro(opcion) })
             },
+            consulta = consulta.takeIf { total > 6 },
+            onConsulta = onBuscar,
+            placeholderBusqueda = "Herramienta, serie o persona",
         )
-    }
-    if (total > 6) {
-        item(key = "empresa-buscar") {
-            NxSearchField(
-                value = consulta,
-                onValueChange = onBuscar,
-                placeholder = "Buscar por herramienta, serie o persona",
-            )
-        }
     }
     if (prestamos.isEmpty()) {
         item(key = "empresa-vacio") {

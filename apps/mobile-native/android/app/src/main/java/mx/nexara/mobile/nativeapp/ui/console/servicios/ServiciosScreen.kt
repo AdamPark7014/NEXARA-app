@@ -46,9 +46,9 @@ import mx.nexara.mobile.nativeapp.ui.common.NxAsyncImage
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -87,13 +87,12 @@ fun ServiciosScreen(vm: ServiciosViewModel = viewModel()) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.gestion) {
+                // Ola 2 (punto 6): «Mis tickets / Abiertos» en la fila compacta de filtros, con su conteo.
                 item(key = "vistas") {
-                    MoreFilaDePastillas(
-                        ServiciosRules.Vista.entries.map { v ->
+                    NxEncabezadoDeModulo(
+                        pastillas = ServiciosRules.Vista.entries.map { v ->
                             val n = if (v == ServiciosRules.Vista.MIOS) state.mios?.size else state.abiertos?.size
-                            MorePastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista) {
-                                vm.cambiarVista(v)
-                            }
+                            NxPastilla(etiqueta = v.etiqueta, conteo = n?.takeIf { it > 0 }, seleccionada = v == state.vista, onClick = { vm.cambiarVista(v) })
                         },
                     )
                 }

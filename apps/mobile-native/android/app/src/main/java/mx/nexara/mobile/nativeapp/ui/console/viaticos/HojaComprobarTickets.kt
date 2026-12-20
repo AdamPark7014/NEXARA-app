@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
@@ -251,7 +252,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
             }
             val a = d.avance
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(ComprobacionTicketsRules.pesos(a?.comprobado), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                NxDineroText(ComprobacionTicketsRules.pesos(a?.comprobado), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                 Spacer(Modifier.size(6.dp))
                 Text("de ${ComprobacionTicketsRules.pesos(a?.entregado)}", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
             }
@@ -369,7 +370,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                                 color = NxColors.Muted,
                             )
                         }
-                        Text(ComprobacionTicketsRules.pesos(t.monto), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                        NxDineroText(ComprobacionTicketsRules.pesos(t.monto), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                         val (etiqueta, tono) = ComprobacionTicketsRules.estado(t.estado)
                         NxStatusChip(
                             etiqueta,

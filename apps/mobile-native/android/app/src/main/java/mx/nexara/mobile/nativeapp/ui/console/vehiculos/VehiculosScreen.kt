@@ -13,6 +13,13 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -280,21 +287,28 @@ fun VehiculosScreen(
             }
             if (state.disponibles.isNotEmpty()) {
                 item { NxSectionHeader(title = "Disponibles") }
-                items(state.disponibles, key = { it.id ?: 0L }) { v ->
-                    DisponibleRow(
-                        vehiculo = v,
-                        onSolicitar = { solicitando = v },
-                        onSalida = {
-                            vm.abrirChecklist(
-                                FlujoChecklist(
-                                    id = v.id ?: 0L,
-                                    vehiculo = v.etiqueta(),
-                                    devolucion = false,
-                                    inventario = true,
-                                ),
+                // Ola 2 (punto 5): UNA fila por unidad en un solo grupo (nombre, placas · km y el combustible como barra fina); el toque abre
+                // la hoja con «Registrar salida» y «Solicitar». Antes cada unidad era una tarjeta con sus dos botones repetidos.
+                item(key = "disponibles") {
+                    NxGrupo {
+                        state.disponibles.forEachIndexed { i, v ->
+                            DisponibleRow(
+                                vehiculo = v,
+                                separador = i < state.disponibles.lastIndex,
+                                onSolicitar = { solicitando = v },
+                                onSalida = {
+                                    vm.abrirChecklist(
+                                        FlujoChecklist(
+                                            id = v.id ?: 0L,
+                                            vehiculo = v.etiqueta(),
+                                            devolucion = false,
+                                            inventario = true,
+                                        ),
+                                    )
+                                },
                             )
-                        },
-                    )
+                        }
+                    }
                 }
             }
             if (!state.loading && state.error == null && state.vacio) {
@@ -438,50 +452,55 @@ internal fun AsignacionActivaCard(
             ).joinToString(" · ")
             if (linea.isNotBlank()) Text(linea, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, modifier = SangriaMosaico)
         }
-        val fechas = listOfNotNull(
-            activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-            activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-        ).joinToString(" → ")
-        if (fechas.isNotBlank()) {
-            Text(fechas, fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico)
+        // Ola 2 (punto 5): las fechas y el kilometraje en UNA línea gris; el combustible, la barra fina; UN botón principal (el que toca
+        // ahora) y «Cargar gasolina» de texto debajo. Antes eran hasta cuatro líneas sueltas y tres botones del mismo peso.
+        val cuando = listOfNotNull(
+            listOfNotNull(
+                activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+                activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+            ).joinToString(" → ").takeIf { it.isNotBlank() },
+            activa.odometroInicio?.let { "salió con ${NxFormatoCampo.km(it.toDouble())}" },
+        ).joinToString(" · ").replaceFirstChar { it.uppercase() }
+        if (cuando.isNotBlank()) {
+            Text(cuando, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, modifier = SangriaMosaico)
         }
-        activa.odometroInicio?.let { Text("Salió con ${NxFormatoCampo.km(it.toDouble())}", fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico) }
         // El combustible con el que salió, como medidor (rojo con ¼ o menos): se lee de un vistazo, no hay que leer «75 %».
         activa.combustibleInicioPct?.let { MedidorCombustible(it, SangriaMosaico) }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (activa.pideSalida) {
-                MoreBoton(
-                    onClick = {
-                        onAccion(
-                            FlujoChecklist(
-                                id = activa.id ?: 0L,
-                                vehiculo = nombre,
-                                devolucion = false,
-                                inventario = activa.esInventario,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                ) { Text("Registrar salida") }
-            }
-            if (activa.pideDevolucion) {
-                MoreBoton(
-                    onClick = { onAccion(activa.flujoDeRegreso()) },
-                    modifier = Modifier.weight(1f),
-                ) { Text("Registrar regreso") }
-            }
+        Spacer(Modifier.height(12.dp))
+        if (activa.pideSalida) {
+            NxPrimaryButton(
+                text = "Registrar salida",
+                onClick = {
+                    onAccion(
+                        FlujoChecklist(
+                            id = activa.id ?: 0L,
+                            vehiculo = nombre,
+                            devolucion = false,
+                            inventario = activa.esInventario,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            )
+        }
+        if (activa.pideDevolucion) {
+            NxPrimaryButton(
+                text = "Registrar regreso",
+                onClick = { onAccion(activa.flujoDeRegreso()) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            )
         }
         // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
         val vehicleId = activa.vehiculo?.id?.takeIf { it > 0 }
         if (activa.pideDevolucion && vehicleId != null) {
-            // 8 dp como mínimo entre un botón y el siguiente (antes iban pegados).
-            Spacer(Modifier.height(8.dp))
-            MoreBotonContorno(
-                // Un préstamo (no inventario) carga la gasolina a su proyecto, servicio u operativo.
-                onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Cargar gasolina") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                NxTextButton(
+                    text = "Cargar gasolina",
+                    // Un préstamo (no inventario) carga la gasolina a su proyecto, servicio u operativo.
+                    onClick = { onGasolina(vehicleId, nombre, activa.id?.takeIf { !activa.esInventario && it > 0 }) },
+                    icon = Icons.Outlined.LocalGasStation,
+                )
+            }
         }
     }
 }
@@ -568,40 +587,96 @@ internal fun SolicitudRow(solicitud: SolicitudResumenDto) {
     )
 }
 
+/**
+ * Una unidad libre, en UNA fila (Ola 2, punto 5): mosaico, nombre, «placas · km» y a la derecha el combustible como barra fina. No lleva
+ * botones: el toque abre [HojaDeUnidad] con lo que se puede hacer («Registrar salida» y «Solicitar»). Va dentro de un `NxGrupo`.
+ */
 @Composable
 internal fun DisponibleRow(
     vehiculo: VehiculoFlotaDto,
     onSolicitar: () -> Unit,
     onSalida: () -> Unit,
+    separador: Boolean = true,
 ) {
-    // La misma anatomía que la unidad en uso: nombre y estado arriba, los datos debajo y las dos acciones a todo lo ancho
-    // (con las palabras de la web: «Registrar salida»). Antes iban apretadas a la derecha y «Salida» no decía de qué.
-    NxPanelShell {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MosaicoVehiculo()
-            Text(
-                vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                modifier = Modifier.weight(1f),
-            )
-            NxStatusChip(vehiculo.estatus?.takeIf { it.isNotBlank() }?.let { NxStatusLabels.label(it) } ?: "Disponible", NxTone.Neutral)
-        }
-        listOfNotNull(
-            vehiculo.placas?.takeIf { it.isNotBlank() },
-            vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
-        ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico) }
-        vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it, SangriaMosaico) }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Suaves y del ancho de su texto, como en iOS: el relleno sólido es solo del primario de la pantalla
-            // («Registrar regreso» de lo que traes). Primero lo que se hace ahora (salida), luego pedirla para otro día.
-            MoreBotonSuave(onClick = onSalida) { Text("Registrar salida") }
-            MoreBotonSuave(onClick = onSolicitar) { Text("Solicitar") }
+    var abierta by remember { mutableStateOf(false) }
+    NxFila(
+        principal = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
+        secundario = detalleDeUnidad(vehiculo),
+        inicio = { MosaicoVehiculo() },
+        fin = vehiculo.combustibleUltimoPct?.let { pct -> { CombustibleFino(pct) } },
+        onClick = { abierta = true },
+        separador = separador,
+        maxLineasPrincipal = 1,
+        maxLineasSecundario = 1,
+    )
+    if (abierta) {
+        HojaDeUnidad(
+            vehiculo = vehiculo,
+            onCerrar = { abierta = false },
+            onSalida = { abierta = false; onSalida() },
+            onSolicitar = { abierta = false; onSolicitar() },
+        )
+    }
+}
+
+/** «Placas · km» de la unidad (una línea); null si no hay ninguno de los dos. */
+internal fun detalleDeUnidad(vehiculo: VehiculoFlotaDto): String? = listOfNotNull(
+    vehiculo.placas?.takeIf { it.isNotBlank() },
+    vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
+).joinToString(" · ").takeIf { it.isNotBlank() }
+
+/** La hoja de una unidad libre: su combustible y las dos cosas que se hacen con ella. La primaria es sacarla ahora. */
+@Composable
+internal fun HojaDeUnidad(
+    vehiculo: VehiculoFlotaDto,
+    onCerrar: () -> Unit,
+    onSalida: () -> Unit,
+    onSolicitar: () -> Unit,
+) {
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
+        subtitulo = detalleDeUnidad(vehiculo),
+        etiquetaAccion = "Registrar salida",
+        onAccion = onSalida,
+        etiquetaCancelar = "Cancelar",
+    ) {
+        ContenidoDeUnidad(vehiculo, onSolicitar)
+    }
+}
+
+/** El cuerpo de la hoja (aparte para que las capturas lo pinten dentro de su marco de hoja). */
+@Composable
+internal fun ColumnScope.ContenidoDeUnidad(vehiculo: VehiculoFlotaDto, onSolicitar: () -> Unit) {
+    vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it) }
+    NxTextButton(
+        text = "Solicitarla para otro día",
+        onClick = onSolicitar,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
+}
+
+/**
+ * El combustible en una fila de lista: el porcentaje con el color de su nivel y una barra fina de 4 dp debajo (rojo con ¼ o menos, ámbar
+ * hasta ½, verde arriba). Una sola frase para TalkBack, igual que [MedidorCombustible].
+ */
+@Composable
+internal fun CombustibleFino(pct: Int, modifier: Modifier = Modifier) {
+    val p = pct.coerceIn(0, 100)
+    val (relleno, texto) = when (FlotillaRules.nivelCombustible(p)) {
+        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger to NxColors.DangerText
+        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning to NxColors.WarningText
+        FlotillaRules.NivelCombustible.BIEN -> NxColors.Success to NxColors.SuccessText
+    }
+    val descripcion = FlotillaRules.descripcionCombustible(p)
+    Column(
+        modifier.width(64.dp).clearAndSetSemantics { contentDescription = descripcion },
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(NxFormatoCampo.porcentaje(p), style = MaterialTheme.typography.labelMedium, color = texto, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(NxColors.Border)) {
+            if (p > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(p / 100f).clip(RoundedCornerShape(2.dp)).background(relleno))
         }
     }
 }

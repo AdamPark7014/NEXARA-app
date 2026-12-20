@@ -4,6 +4,18 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -114,9 +126,15 @@ fun CotizacionDetalleScreen(
     }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+        // Ola 2 (punto 4): el total y la acción principal viven en un dock fijo abajo (siempre a la vista, aunque la propuesta tenga
+        // veinte partidas); la lista deja su holgura de abajo según lo que mida el dock.
+        val densidad = LocalDensity.current
+        var alturaDock by remember { mutableStateOf(0.dp) }
+        val cotizacion = state.cotizacion
+        val accion = cotizacion?.let { CotizacionesRules.accion(it, esDireccion) }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + alturaDock),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             state.avisoRefresco?.let { aviso ->
@@ -133,22 +151,14 @@ fun CotizacionDetalleScreen(
                 item(key = "error") { NxErrorBlock(error, onRetry = { vm.cargar(cotizacionId) }) }
             }
 
-            val cotizacion = state.cotizacion
             if (cotizacion != null) {
-                val accion = CotizacionesRules.accion(cotizacion, esDireccion)
-
                 item(key = "cabeza") { CabezaDeCotizacion(cotizacion, onAbrirProyecto) }
 
-                item(key = "pdf") {
-                    BotonDePdf(
-                        // Un solo botón principal: si hay algo que decidir, es eso.
-                        principal = accion == null,
-                        descargando = state.descargandoPdf,
-                        error = state.errorPdf,
-                        onAbrir = vm::abrirPdf,
-                        onAbrirInterno = vm::abrirPdfInterno,
-                        onDescartarError = vm::limpiarErrorPdf,
-                    )
+                // El PDF ya no ocupa un bloque de la lista: sus botones están en el dock. Aquí solo su aviso si falló.
+                state.errorPdf?.let { error ->
+                    item(key = "pdf-error") {
+                        NxErrorBlock(error, onRetry = { vm.limpiarErrorPdf(); vm.abrirPdf() })
+                    }
                 }
 
                 if (accion != null && pideDestino) {
@@ -168,22 +178,13 @@ fun CotizacionDetalleScreen(
                         )
                     }
                 }
-                if (accion != null) {
-                    item(key = "accion") {
-                        AccionDeCotizacion(
-                            accion,
-                            onAbrir = { dialogo = accion },
-                            falta = faltaDestino,
-                        )
-                    }
-                }
                 CotizacionesRules.avisoFaltas(cotizacion)?.let { faltan ->
                     item(key = "faltas") {
                         Text(faltan, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     }
                 }
 
-                item(key = "importes") { ImportesDeCotizacion(cotizacion) }
+                item(key = "importes") { ImportesDeCotizacion(cotizacion, conTotal = false) }
 
                 partidasDeCotizacion(cotizacion)
 
@@ -194,9 +195,24 @@ fun CotizacionDetalleScreen(
 
         }
 
+        if (cotizacion != null) {
+            DockDeCotizacion(
+                cotizacion = cotizacion,
+                accion = accion,
+                falta = faltaDestino,
+                descargando = state.descargandoPdf,
+                onAccion = { accion?.let { dialogo = it } },
+                onPdf = vm::abrirPdf,
+                onPdfInterno = vm::abrirPdfInterno,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { alturaDock = with(densidad) { it.height.toDp() } },
+            )
+        }
+
         NxSnackbarHost(
             snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + alturaDock),
         )
     }
 
@@ -236,30 +252,88 @@ fun CotizacionDetalleScreen(
     }
 }
 
-/** Lo que le toca decidir aquí a quien la mira. */
+/**
+ * El dock fijo de la ficha (Ola 2, punto 4): arriba el TOTAL (con los centavos más chicos) y a la derecha el PDF como acción secundaria;
+ * abajo UN botón principal de 56: lo que toca decidir («Marcar como enviada», «La ganamos») o, si no hay nada que decidir, «PDF final».
+ * Con una acción pendiente, «PDF» abre un menú con el final (para el cliente) y el interno (con costo y margen). Si falta algo antes de la
+ * acción (el «¿para qué es?») el botón se apaga y el motivo se lee encima, no en silencio.
+ */
 @Composable
-internal fun AccionDeCotizacion(
-    accion: CotizacionesRules.Accion,
-    onAbrir: () -> Unit,
-    /** Lo que falta antes (8.2: para qué es). El botón no se apaga callado: dice qué. */
-    falta: String? = null,
+internal fun DockDeCotizacion(
+    cotizacion: CotizacionDetalleDto,
+    accion: CotizacionesRules.Accion?,
+    falta: String?,
+    descargando: Boolean,
+    onAccion: () -> Unit,
+    onPdf: () -> Unit,
+    onPdfInterno: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    // Capataz 13-12: sin tarjeta ni párrafo de relleno; el botón dice qué hacer.
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        MoreBoton(
-            onClick = onAbrir,
-            enabled = falta == null,
-            modifier = Modifier.fillMaxWidth(),
+    val c = NxTheme.colors
+    val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(NxColors.Card),
+    ) {
+        // El filo de arriba separa el dock de la lista que pasa por detrás (plano, sin sombra: se ve igual en claro y en oscuro).
+        HorizontalDivider(color = NxColors.Border)
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                when (accion) {
-                    CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
-                    CotizacionesRules.Accion.APROBAR -> "La ganamos"
-                },
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Total", style = MaterialTheme.typography.labelMedium, color = c.muted)
+                Spacer(Modifier.width(8.dp))
+                NxDineroText(
+                    CotizacionesRules.pesos(cotizacion.total) + (moneda?.let { " $it" } ?: ""),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = c.fg,
+                    modifier = Modifier.weight(1f),
+                )
+                if (accion != null) {
+                    Box {
+                        NxTextButton(
+                            text = if (descargando) "Bajando…" else "PDF",
+                            onClick = { menu = true },
+                            enabled = !descargando,
+                            icon = Icons.Default.PictureAsPdf,
+                            contentColor = c.fg2,
+                        )
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("PDF final (para el cliente)") }, onClick = { menu = false; onPdf() })
+                            DropdownMenuItem(text = { Text("PDF interno (con costo y margen)") }, onClick = { menu = false; onPdfInterno() })
+                        }
+                    }
+                } else {
+                    NxTextButton(text = "PDF interno", onClick = onPdfInterno, enabled = !descargando, contentColor = c.fg2)
+                }
+            }
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText, modifier = Modifier.padding(end = 8.dp)) }
+            Box(Modifier.padding(end = 8.dp)) {
+                if (accion != null) {
+                    NxPrimaryButton(
+                        text = when (accion) {
+                            CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
+                            CotizacionesRules.Accion.APROBAR -> "La ganamos"
+                        },
+                        onClick = onAccion,
+                        enabled = falta == null,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    )
+                } else {
+                    NxPrimaryButton(
+                        text = if (descargando) "Bajando…" else "PDF final",
+                        onClick = onPdf,
+                        enabled = !descargando,
+                        loading = descargando,
+                        icon = Icons.Default.PictureAsPdf,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    )
+                }
+            }
         }
-        falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
     }
 }
 
@@ -379,14 +453,22 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
 
         EtapasDeCotizacion(etapas)
 
+        // Ola 2 (punto 4): los datos en TRES líneas (antes eran hasta diez filas de «etiqueta — valor»): quién, cuándo y quién la hizo.
+        // Lo que salió de ella una vez ganada (proyecto, factura, cobro) solo aparece cuando existe.
         MoreTarjeta {
-            Linea("Contacto", cotizacion.clientName)
-            Linea("Segmento", cotizacion.segmentoEtiqueta)
-            Linea("Emisión", CotizacionesRules.fechaCorta(cotizacion.issueDate))
-            Linea("Vigente hasta", CotizacionesRules.fechaCorta(cotizacion.validUntil))
-            Linea("Enviada", CotizacionesRules.fechaCorta(cotizacion.sentAt))
-            Linea("Al correo", cotizacion.sentToEmail)
-            Linea("Elaboró", cotizacion.elaboro?.nombre)
+            val quien = listOfNotNull(cotizacion.clientName, cotizacion.segmentoEtiqueta).filter { it.isNotBlank() }.joinToString(" · ")
+            val cuando = listOfNotNull(
+                CotizacionesRules.fechaCorta(cotizacion.issueDate)?.let { "Emitida $it" },
+                CotizacionesRules.fechaCorta(cotizacion.validUntil)?.let { "vigente hasta $it" },
+                CotizacionesRules.fechaCorta(cotizacion.sentAt)?.let { "enviada $it" },
+            ).joinToString(" · ")
+            val quienLaHizo = listOfNotNull(
+                cotizacion.elaboro?.nombre?.takeIf { it.isNotBlank() }?.let { "Elaboró $it" },
+                cotizacion.sentToEmail?.takeIf { it.isNotBlank() }?.let { "a $it" },
+            ).joinToString(" · ")
+            LineaResumen(quien, principal = true)
+            LineaResumen(cuando)
+            LineaResumen(quienLaHizo)
             // Lo que salió de ella una vez ganada: el proyecto (a un toque si el rol lo abre), su factura y su cobro.
             cotizacion.hilo?.proyecto?.let { p ->
                 val id = p.id
@@ -433,6 +515,20 @@ private fun LineaToque(etiqueta: String, valor: String, onClick: () -> Unit) {
     }
 }
 
+/** Una línea del resumen (una sola, con puntos medios); nada si viene vacía. */
+@Composable
+private fun LineaResumen(texto: String, principal: Boolean = false) {
+    if (texto.isBlank()) return
+    Text(
+        texto,
+        style = if (principal) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
+        color = if (principal) NxColors.Slate else NxColors.Fg2,
+        // Un renglón con letra normal; con letra grande baja a otro renglón en vez de comerse la fecha o el correo.
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 /** «Etiqueta — valor» en una fila; no se pinta nada si el valor está vacío. */
 @Composable
 private fun Linea(etiqueta: String, valor: String?) {
@@ -458,79 +554,26 @@ private fun Linea(etiqueta: String, valor: String?) {
 }
 
 /**
- * El PDF de la propuesta.
- *
- * Vive arriba: quien abre una cotización en el teléfono casi siempre está delante del cliente o a
- * punto de reenviársela. Mientras baja, el botón se bloquea y lo dice; si falla, el aviso va aparte y
- * no toca el detalle que se está leyendo.
- */
-@Composable
-internal fun BotonDePdf(
-    principal: Boolean,
-    descargando: Boolean,
-    error: String?,
-    onAbrir: () -> Unit,
-    onAbrirInterno: () -> Unit,
-    onDescartarError: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Los dos PDF son del mismo tamaño y llevan el mismo ícono, lado a lado: el final es el de enviar al cliente; el interno trae costo y margen.
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            if (principal) {
-                MoreBoton(onClick = onAbrir, enabled = !descargando, modifier = Modifier.weight(1f)) {
-                    ContenidoBotonPdf(descargando, colorProgreso = NxColors.Card)
-                }
-            } else {
-                MoreBotonContorno(onClick = onAbrir, enabled = !descargando, modifier = Modifier.weight(1f)) {
-                    ContenidoBotonPdf(descargando, colorProgreso = NxColors.Brand)
-                }
-            }
-            MoreBotonContorno(onClick = onAbrirInterno, enabled = !descargando, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.size(8.dp))
-                Text("PDF interno")
-            }
-        }
-        if (error != null) {
-            NxErrorBlock(error, onRetry = { onDescartarError(); onAbrir() })
-        }
-    }
-}
-
-@Composable
-private fun ContenidoBotonPdf(descargando: Boolean, colorProgreso: androidx.compose.ui.graphics.Color) {
-    if (descargando) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
-            color = colorProgreso,
-        )
-        Spacer(Modifier.size(10.dp))
-        Text("Bajando…")
-    } else {
-        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.size(8.dp))
-        Text("PDF final")
-    }
-}
-
-/**
  * Subtotal, impuestos y total, con el total destacado. Los renglones de arriba dependen de dónde se aplicó el margen (`marginMode`): ver
  * `CotizacionesRules.renglonesDeImportes`. Una cotización sin el campo se ve como siempre.
  */
 @Composable
-internal fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
+internal fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto, conTotal: Boolean = true) {
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
 
     MoreTarjeta {
         CotizacionesRules.renglonesDeImportes(cotizacion).forEach { FilaImporte(it.etiqueta, it.valor) }
-        HorizontalDivider(color = NxColors.Surface)
-        FilaImporte(
-            etiqueta = "Total",
-            valor = CotizacionesRules.pesos(cotizacion.total) + (moneda?.let { " $it" } ?: ""),
-            destacado = true,
-        )
-        cotizacion.totalesPorGrupo?.let { porGrupo ->
+        // Con el dock fijo el total ya está a la vista abajo: no se repite en la tarjeta.
+        if (conTotal) {
+            HorizontalDivider(color = NxColors.Surface)
+            FilaImporte(
+                etiqueta = "Total",
+                valor = CotizacionesRules.pesos(cotizacion.total) + (moneda?.let { " $it" } ?: ""),
+                destacado = true,
+            )
+        }
+        // Con el dock el subtotal de cada grupo ya está en su encabezado de «Partidas»: no se repite aquí.
+        cotizacion.totalesPorGrupo?.takeIf { conTotal }?.let { porGrupo ->
             Text(
                 "Por grupo: " + listOfNotNull(
                     porGrupo.equipos?.let { "equipos ${CotizacionesRules.pesos(it)}" },
@@ -568,17 +611,15 @@ private fun FilaImporte(etiqueta: String, valor: String, destacado: Boolean = fa
             color = if (destacado) NxColors.Slate else NxColors.Muted,
             modifier = Modifier.weight(1f),
         )
-        Text(
+        NxDineroText(
             valor,
             style = if (destacado) {
-                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
             } else {
-                MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                MaterialTheme.typography.bodySmall
             },
             color = NxColors.Slate,
             textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -653,7 +694,7 @@ private fun GrupoDePartidas(grupo: CotizacionGrupoDto) {
                     color = NxColors.Muted,
                 )
             }
-            Text(
+            NxDineroText(
                 CotizacionesRules.pesos(grupo.subtotal),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
@@ -698,10 +739,10 @@ private fun FilaDePartida(partida: CotizacionPartidaDto) {
                 )
             }
             CotizacionesRules.partidaCantidadTexto(partida)?.let { cantidad ->
-                Text(cantidad, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+                Text(NxDinero.anotar(cantidad), style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
             }
         }
-        Text(
+        NxDineroText(
             CotizacionesRules.partidaImporteTexto(partida),
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
             color = NxColors.Slate,

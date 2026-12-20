@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -68,13 +69,16 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
+import mx.nexara.mobile.nativeapp.ui.enterprise.texto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
@@ -167,7 +171,13 @@ internal fun AhoraTarjeta(
     val avance = InicioRules.avancePlan(a, segundos)
     val (estado, tono) = estadoAhora(a)
     // El contador de evidencia manda en la tarjeta («Evidencia 2 de 4»): dice cuánto falta para poder terminar.
-    val evidencia = InicioRules.avance(a)?.let { (hechos, total) -> "Evidencia $hechos de $total" }
+    // «Terminar actividad» siempre a la vista cuando ya empezó la captura y la principal es otra (fotos, hoja): lleva a Evidencias,
+    // sin abrir la cámara, y dice qué falta. Cuando la principal YA es terminar, no se repite.
+    val conTerminar = onTerminar != null && InicioRules.terminarAparte(a, accion)
+    // Con evidencia incompleta el botón está apagado y DICE por qué (cuántos pasos faltan): no se puede cerrar a medias.
+    val motivo = if (conTerminar) InicioRules.motivoNoTerminar(a) else null
+    // Ola 2: «Evidencia 1 de 4» y «Faltan 3 de 4 pasos» eran el mismo dato: si el motivo ya se lee bajo el botón, no se repite arriba.
+    val evidencia = InicioRules.avance(a)?.takeIf { motivo == null }?.let { (hechos, total) -> "Evidencia $hechos de $total" }
     val pie = listOfNotNull(InicioRules.pieBanda(a), evidencia).joinToString(" · ").ifEmpty { null }
         ?: if (segundos == null) "Programada para hoy" else null
 
@@ -181,7 +191,16 @@ internal fun AhoraTarjeta(
             ) {
                 NxStatusChip(estado, tono)
                 Spacer(Modifier.weight(1f))
-                InicioRules.pastillaBanda(a)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.fg2) }
+                // El semáforo con su color (verde, ámbar, rojo): se lee de un vistazo, no como un gris más.
+                InicioRules.pastillaBanda(a)?.let { luz ->
+                    val tonoLuz = when (ActivitySemaforo.luz(a.semaforo)?.clave) {
+                        ActivitySemaforo.ROJO -> NxTone.Danger
+                        ActivitySemaforo.AMARILLO -> NxTone.Warning
+                        else -> NxTone.Success
+                    }
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(tonoLuz.punto()))
+                    Text(luz, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto())
+                }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Abrir la actividad", tint = c.muted, modifier = Modifier.size(20.dp))
             }
             Text(
@@ -195,7 +214,7 @@ internal fun AhoraTarjeta(
             if (lugar != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
-                    Text(lugar, style = MaterialTheme.typography.bodyLarge, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(lugar, style = MaterialTheme.typography.bodyLarge, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     TextButton(
                         onClick = { abrirMapa(context, lugar) },
                         modifier = Modifier.heightIn(min = 44.dp),
@@ -206,76 +225,90 @@ internal fun AhoraTarjeta(
                     }
                 }
             }
-            // La cifra a la izquierda y, a la derecha, el anillo «en vivo» con el porcentaje del plan (el mismo de iOS):
-            // la barra de 6 dp de antes casi no se veía.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f).clearAndSetSemantics {
-                        // Sin anunciar cada segundo: la lectura cambia por minuto.
-                        contentDescription = segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada"
-                    },
-                ) {
+            // Ola 2 (punto 1): UN solo dato de tiempo. El anillo con el «30 %» decía lo mismo que los minutos y el plan (36 min de 2 h):
+            // ahora el tiempo corrido va grande, el plan y la evidencia en la misma línea y una barra fina del plan debajo, sin porcentaje.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+                    // Sin anunciar cada segundo: la lectura cambia por minuto.
+                    contentDescription = (segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada") + (pie?.let { ". $it" } ?: "")
+                },
+            ) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         segundos?.let { InicioRules.tiempoCorrido(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
                         style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                         color = c.fg,
+                        maxLines = 1,
                     )
-                    pie?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    pie?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            modifier = Modifier.weight(1f).padding(bottom = 4.dp),
+                        )
+                    }
                 }
-                if (avance != null) {
-                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloEnVivo(avance = avance, excedida = a.excedida == true)
-                }
+                if (avance != null) BarraDePlan(avance = avance, excedida = a.excedida == true)
             }
     }
     val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
-            // Con letra grande (o el teléfono acostado) los dos botones se apilan (ancho completo): «Pausar» nunca se corta.
-            val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
-            val principal: @Composable (Modifier) -> Unit = { mod ->
-                NxPrimaryButton(
-                    text = InicioRules.etiquetaCorta(accion),
-                    onClick = { onPrimary(accion) },
-                    loading = accionEnCurso,
-                    icon = when (accion.kind) {
-                        InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
-                        else -> null
-                    },
-                    modifier = mod.heightIn(min = 56.dp),
-                )
-            }
-            val pausar: @Composable (Modifier) -> Unit = { mod ->
-                NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, modifier = mod.heightIn(min = 56.dp))
-            }
-            if (apilar) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    principal(Modifier.fillMaxWidth())
-                    if (pausable) pausar(Modifier.fillMaxWidth())
+            // Ola 2 (punto 1): UNA acción principal, la que toca ahora, a todo lo ancho; «Pausar» y «Terminar actividad» son de texto (la
+            // secundaria con contorno de antes pesaba casi como la principal y la tarjeta tenía tres botones).
+            NxPrimaryButton(
+                text = InicioRules.etiquetaCorta(accion),
+                onClick = { onPrimary(accion) },
+                loading = accionEnCurso,
+                icon = when (accion.kind) {
+                    InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                    else -> null
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            )
+            if (pausable || conTerminar) {
+                // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
+                val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
+                val pausar: @Composable () -> Unit = {
+                    NxTextButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg2)
                 }
-            } else {
-                // 3 : 2, no 2 : 1: a un tercio del ancho «Pausar» con su ícono no cabe y se leía «Paus».
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    principal(Modifier.weight(if (pausable) 3f else 1f))
-                    if (pausable) pausar(Modifier.weight(2f))
+                val terminar: @Composable () -> Unit = {
+                    NxTextButton(
+                        text = "Terminar actividad",
+                        onClick = { onTerminar?.invoke() },
+                        enabled = motivo == null,
+                        icon = Icons.Outlined.TaskAlt,
+                        modifier = Modifier.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
+                    )
                 }
-            }
-            // «Terminar actividad» siempre a la vista cuando ya empezó la captura y la principal es otra (fotos, hoja): lleva a
-            // Evidencias, sin abrir la cámara, y dice qué falta. Cuando la principal YA es terminar, no se repite.
-            if (onTerminar != null && InicioRules.terminarAparte(a, accion)) {
-                // Con evidencia incompleta el botón está apagado y DICE por qué y qué falta (1 de 4 pasos hechos): no se puede cerrar a medias.
-                val motivo = InicioRules.motivoNoTerminar(a)
-                NxSecondaryButton(
-                    text = "Terminar actividad",
-                    onClick = onTerminar,
-                    enabled = motivo == null,
-                    icon = Icons.Outlined.TaskAlt,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
-                )
-                // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error (el botón apagado ya dice que no se puede).
-                motivo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2) }
+                if (apilar) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (pausable) pausar()
+                        if (conTerminar) terminar()
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        if (pausable) pausar()
+                        if (conTerminar) terminar()
+                    }
+                }
+                // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error. Una sola línea («Faltan 3 de 4 pasos»); los
+                // pasos concretos los dice «Evidencia 1 de 4» y el botón principal (el siguiente paso).
+                motivo?.let {
+                    Text(
+                        it.substringBefore(":"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.fg2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                    )
+                }
             }
             // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
             // checklist de regreso. Antes el texto mandaba a navegar a Módulos › Vehículos.
@@ -311,8 +344,29 @@ internal fun AhoraTarjeta(
                 Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { info(); acciones() }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { info(); acciones() }
         }
+    }
+}
+
+/** La barra fina del plan (6 dp): cuánto del tiempo previsto va corrido. Sin porcentaje: el tiempo y el plan ya están escritos arriba. */
+@Composable
+private fun BarraDePlan(avance: Float, excedida: Boolean, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(CircleShape)
+            .background(c.border),
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(avance.coerceIn(0.02f, 1f))
+                .clip(CircleShape)
+                .background(if (excedida) c.danger else c.brand),
+        )
     }
 }
 
@@ -431,36 +485,40 @@ fun AccesosRapidos(
             }
         }
         if (LocalDensity.current.fontScale < 1.15f) {
-            // Los cuatro en una fila (la maqueta): mosaico de 52 con su nombre debajo, sobre el pliegue.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                accesos.forEach { acceso ->
-                    val fuente = remember { MutableInteractionSource() }
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .nxPresion(fuente)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
-                                haptics.tick()
-                                onAbrir(acceso)
-                            }
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 52.dp)
-                        Text(
-                            acceso.etiqueta,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NxColors.Slate,
-                            maxLines = 2,
-                            minLines = 2,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            // Ola 2 (punto 1): 2 × 2 en vez de cuatro columnas. En cuatro columnas «Pedir herramienta» y «Registrar viático» se partían en dos
+            // renglones; cada acceso es ahora un renglón corto (mosaico de 36 + el verbo completo en UNA línea).
+            accesos.chunked(2).forEach { par ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    par.forEach { acceso ->
+                        val fuente = remember { MutableInteractionSource() }
+                        Row(
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = 52.dp)
+                                .nxPresion(fuente)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(NxColors.Card)
+                                .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
+                                    haptics.tick()
+                                    onAbrir(acceso)
+                                }
+                                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 36.dp)
+                            Text(
+                                acceso.etiqueta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NxColors.Slate,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
+                    if (par.size == 1) Spacer(Modifier.weight(1f))
                 }
-                repeat((4 - accesos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         } else {
             // Letra grande: una lista de una columna (a 2×2 «herramienta» no cabía y se cortaba a media palabra).

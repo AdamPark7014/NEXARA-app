@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,8 +43,6 @@ import mx.nexara.mobile.nativeapp.data.viaticos.ReporteViaticosRules.Periodo
 import mx.nexara.mobile.nativeapp.data.viaticos.TotalesReporteDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.activities.todayInMexico
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
@@ -93,11 +92,11 @@ fun ReporteViaticosSeccion(cabecera: @Composable () -> Unit) {
         item(key = "cabecera") { cabecera() }
         item(key = "periodo") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoreFilaDePastillas(
-                    listOf(
-                        MorePastilla(etiqueta = "Por mes", seleccionada = !porFechas, onClick = { porFechas = false }),
-                        MorePastilla(etiqueta = "Por fechas", seleccionada = porFechas, onClick = { porFechas = true }),
-                    ),
+                // Ola 2 (punto 6): dos opciones que se excluyen = un segmentado (las pastillas de arriba son las vistas de la mesa).
+                NxSegmented(
+                    options = listOf("Por mes", "Por fechas"),
+                    selectedIndex = if (porFechas) 1 else 0,
+                    onSelect = { porFechas = it == 1 },
                 )
                 if (porFechas) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

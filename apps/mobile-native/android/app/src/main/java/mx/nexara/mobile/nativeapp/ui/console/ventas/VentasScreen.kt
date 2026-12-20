@@ -51,6 +51,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
 import mx.nexara.mobile.nativeapp.ui.console.operativo.hoyMexico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
@@ -283,7 +284,7 @@ private fun TarjetaOportunidad(o: OportunidadDto, hoy: String, espera: Boolean, 
                 Text(o.titulo.orEmpty(), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 o.quien?.trim()?.ifEmpty { null }?.let { LineaSecundaria(it) }
             }
-            Text(VentasRules.pesos(o.valor), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+            NxDineroText(VentasRules.pesos(o.valor), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
         }
         val (cierre, vencida) = VentasRules.textoCierre(o.cierre, hoy)
         NxStatusChip(cierre, if (vencida) NxTone.Danger else NxTone.Neutral)

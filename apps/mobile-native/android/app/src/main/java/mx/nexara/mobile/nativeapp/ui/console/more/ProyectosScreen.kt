@@ -26,11 +26,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import androidx.compose.foundation.border
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -99,14 +100,9 @@ fun ProyectosScreen(
                 val grupo = ProyectosRules.grupoMostrado(grupoElegido, cuenta)
                 if (chips.isNotEmpty()) {
                     item(key = "clientes-grupo") {
-                        MoreFilaDePastillas(
-                            chips.map { g ->
-                                MorePastilla(
-                                    etiqueta = g.etiqueta,
-                                    conteo = cuenta[g],
-                                    seleccionada = grupo == g,
-                                    onClick = { vm.elegirGrupo(g) },
-                                )
+                        NxEncabezadoDeModulo(
+                            pastillas = chips.map { g ->
+                                NxPastilla(etiqueta = g.etiqueta, conteo = cuenta[g], seleccionada = grupo == g, onClick = { vm.elegirGrupo(g) })
                             },
                         )
                     }
@@ -142,24 +138,29 @@ fun ProyectosScreen(
                 return@LazyColumn
             }
 
-            cliente?.let { c ->
-                item(key = "cliente-elegido") {
-                    MoreFilaDePastillas(
-                        listOf(MorePastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = true, onClick = { vm.elegirCliente(null) })),
-                    )
-                }
-            }
-
+            // Ola 2 (punto 6): UNA fila de filtros: el cliente elegido (con «Quitar») y, tras una raya, los estados con su conteo; la
+            // búsqueda detrás de la lupa del final (solo con más de seis proyectos).
             item(key = "filtros") {
-                MoreFilaDePastillas(
-                    ProyectosRules.Filtro.entries.map { opcion ->
-                        MorePastilla(
-                            etiqueta = opcion.etiqueta,
-                            conteo = conteos[opcion],
-                            seleccionada = opcion == filtro,
-                            onClick = { vm.cambiarFiltro(opcion) },
-                        )
+                NxEncabezadoDeModulo(
+                    pastillas = buildList {
+                        cliente?.let { c ->
+                            add(NxPastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = true, onClick = { vm.elegirCliente(null) }))
+                        }
+                        ProyectosRules.Filtro.entries.forEachIndexed { i, opcion ->
+                            add(
+                                NxPastilla(
+                                    etiqueta = opcion.etiqueta,
+                                    conteo = conteos[opcion],
+                                    seleccionada = opcion == filtro,
+                                    grupoNuevo = i == 0 && cliente != null,
+                                    onClick = { vm.cambiarFiltro(opcion) },
+                                ),
+                            )
+                        }
                     },
+                    consulta = consulta.takeIf { todos.size > 6 },
+                    onConsulta = vm::buscar,
+                    placeholderBusqueda = "Proyecto, cliente o responsable",
                 )
             }
 
@@ -184,16 +185,6 @@ fun ProyectosScreen(
             }
 
             if (state.hayDatos) {
-                if (todos.size > 6) {
-                    item(key = "buscar") {
-                        NxSearchField(
-                            value = consulta,
-                            onValueChange = vm::buscar,
-                            placeholder = "Buscar por proyecto, cliente o responsable",
-                        )
-                    }
-                }
-
                 if (visibles.isEmpty()) {
                     item(key = "vacio") {
                         if (todos.isEmpty()) {

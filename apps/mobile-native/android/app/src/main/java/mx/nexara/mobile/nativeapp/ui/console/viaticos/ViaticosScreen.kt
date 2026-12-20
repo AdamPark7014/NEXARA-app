@@ -31,11 +31,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.mutableStateOf
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEncabezadoDeModulo
@@ -296,9 +295,10 @@ private fun MesaDeViaticos(
     val filas = MesaViaticosRules.filas(state.mesa, vista)
     val conteos = MesaViaticosRules.conteos(state.mesa)
     val pastillas: @Composable () -> Unit = {
-        MoreFilaDePastillas(
-            MesaViaticosRules.Vista.entries.map { v ->
-                MorePastilla(
+        // Ola 2 (punto 6): la fila compacta de vistas de la mesa (Bandeja · Tickets · Reporte).
+        NxEncabezadoDeModulo(
+            pastillas = MesaViaticosRules.Vista.entries.map { v ->
+                NxPastilla(
                     etiqueta = v.etiqueta,
                     conteo = conteos[v].takeIf { v != MesaViaticosRules.Vista.REPORTE },
                     seleccionada = v == vista,
@@ -389,7 +389,7 @@ private fun TarjetaDeMesa(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             fila.monto?.takeIf { it > 0 }?.let {
-                Text(Dinero.pesos(Dinero.deApi(it)), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+                NxDineroText(Dinero.pesos(Dinero.deApi(it)), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             }
             if (accion != MesaViaticosRules.Accion.NINGUNA) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -510,11 +510,10 @@ internal fun TarjetaViatico(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
+                    NxDineroText(
                         Dinero.pesos(vigente),
                         style = MaterialTheme.typography.headlineSmall,
                         color = NxColors.Slate,
-                        maxLines = 1,
                     )
                     if (recortado) {
                         // El jefe recortó la cifra: se dice, no se esconde.

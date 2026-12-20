@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -65,7 +66,10 @@ import mx.nexara.mobile.nativeapp.ui.console.operativo.OperativoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxCifraVacia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -172,7 +176,14 @@ fun ModulosScreen(
     )
 }
 
-/** El contenido de la lanzadera, sin estado propio: se pinta igual en la app y en las capturas de la JVM. */
+/**
+ * El contenido de la lanzadera, sin estado propio: se pinta igual en la app y en las capturas de la JVM.
+ *
+ * Ola 2 de UI/UX de teléfono (19-12-2026, punto 2): LA CUADRÍCULA PRIMERO y completa arriba del pliegue. Orden: búsqueda → las cuatro
+ * áreas (Proyectos, Servicios, Comercial, Operativo) en una sola fila → todos los módulos en 4 columnas → los favoritos en UNA fila de
+ * cifras. Todos los módulos están SIEMPRE en la cuadrícula (cambiar un favorito no mueve nada de lugar) y los favoritos son atajos con
+ * su cifra del día; una cifra en cero no se pinta (dice lo que hace el módulo). Con letra grande la cuadrícula pasa a lista.
+ */
 @Composable
 internal fun ModulosContenido(
     visibles: List<ModulosRules.Modulo>,
@@ -194,17 +205,17 @@ internal fun ModulosContenido(
     onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
 ) {
     val oscuro = NxTheme.colors.isDark
-    // Lo que ya abre un cuadro grande no se repite en la cuadrícula.
-    val abajo = remember(visibles, vertientes) { ModulosRules.sinVertientes(visibles, vertientes) }
-    val restantes = remember(abajo, favoritos, editando) { ModulosRules.restantes(abajo, favoritos, editando) }
-    val familias = remember(restantes) { ModulosRules.porFamilia(restantes) }
+    // Lo que ya abre un área no se repite en la cuadrícula (y al editar favoritos sí: ahí cada módulo se puede marcar).
+    val abajo = remember(visibles, vertientes, editando) { if (editando) visibles else ModulosRules.sinVertientes(visibles, vertientes) }
+    val familias = remember(abajo) { ModulosRules.porFamilia(abajo) }
     val tintas = remember(oscuro, visibles) { visibles.associate { it.clave to ModulosRules.tintaDe(it.clave, oscuro) } }
+    val clavesFavoritas = remember(favoritos) { favoritos.map { it.clave }.toSet() }
     val abrir = onAbrir
     val alternar = onAlternar
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(NxColors.Surface),
         contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "buscar") {
             NxSearchField(
@@ -217,95 +228,86 @@ internal fun ModulosContenido(
         if (consulta.isNotBlank()) {
             resultados(consulta, visibles, rol, state, abrir, onAbrirCotizacion, onAbrirPersona, onAbrirCliente)
         } else {
-            if (vertientes.isNotEmpty() && !editando) {
-                item(key = "vertientes") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        vertientes.forEach { c ->
-                            FilaVertiente(c, ModulosRules.tintaDeVertiente(c, oscuro), onClick = { onAbrirVertiente(c) })
-                        }
-                    }
-                }
-            }
-            if (favoritos.isNotEmpty() || editando) {
-                item(key = "favoritos") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NxSectionTitle(title = "Favoritos", modifier = Modifier.weight(1f))
-                            TextButton(onClick = { onEditando(!editando) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                                Text(if (editando) "Listo" else "Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                        if (favoritos.isEmpty()) {
-                            Text(
-                                "Marca con la estrella los módulos que más usas y aquí verás su cifra del día.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NxColors.Muted,
-                            )
-                        }
-                        favoritos.chunked(2).forEach { par ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                                par.forEach { m ->
-                                    TileFavorito(
-                                        modulo = m,
-                                        tinta = tintas.getValue(m.clave),
-                                        cifra = state.cifras[m.clave],
-                                        resumen = ModulosRules.resumen(m, rol),
-                                        editando = editando,
-                                        onClick = { if (editando) alternar(m) else abrir(m) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                if (par.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-            if (favoritos.isEmpty() && !editando && hayGuardados) {
-                item(key = "editar-vacio") {
-                    TextButton(onClick = { onEditando(true) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                        Text("Elegir favoritos", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
+            val hayVertientes = vertientes.isNotEmpty() && !editando
             if (lista) {
-                // Letra grande: una lista por familia (los mosaicos de 4 columnas ya no caben).
+                // Letra grande: las áreas y los módulos en listas (los mosaicos de 4 columnas ya no caben).
+                if (hayVertientes) {
+                    item(key = "vertientes") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            vertientes.forEach { c ->
+                                FilaVertiente(c, ModulosRules.tintaDeVertiente(c, oscuro), onClick = { onAbrirVertiente(c) })
+                            }
+                        }
+                    }
+                }
+                if (favoritos.isNotEmpty() || editando || hayGuardados) {
+                    item(key = "favoritos") {
+                        BloqueDeFavoritos(favoritos, tintas, state, rol, editando, onEditando, hayGuardados, { m -> if (editando) alternar(m) else abrir(m) })
+                    }
+                }
                 familias.forEach { (familia, modulos) ->
                     item(key = "familia-${familia.name}") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
                             NxSectionTitle(title = familia.titulo)
                             NxGrupo {
                                 modulos.forEachIndexed { i, m ->
-                                    FilaModulo(m, tintas.getValue(m.clave), ModulosRules.resumen(m, rol), editando, m.clave in favoritos.map { it.clave },
+                                    FilaModulo(m, tintas.getValue(m.clave), ModulosRules.resumen(m, rol), editando, m.clave in clavesFavoritas,
                                         separador = i < modulos.lastIndex, onClick = { if (editando) alternar(m) else abrir(m) })
                                 }
                             }
                         }
                     }
                 }
-            } else if (restantes.isNotEmpty()) {
-                // UNA cuadrícula de 4 columnas con todos los módulos (maqueta de la dirección v2, pantalla 3: «Todos los módulos · 12»): el color de
-                // cada mosaico ya dice la familia, y partirla en rótulos por familia dejaba un mosaico solo en cada renglón. Los rótulos por familia
-                // quedan para la lista de letra grande.
-                item(key = "todos") {
-                    val planos = familias.flatMap { it.second }
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NxSectionTitle(title = (if (favoritos.isEmpty() && !editando) "Todos los módulos" else "Más módulos") + " · ${planos.size}")
-                        planos.chunked(4).forEach { fila ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                fila.forEach { m ->
-                                    CeldaMosaico(
-                                        modulo = m,
-                                        tinta = tintas.getValue(m.clave),
-                                        esFavorito = m.clave in favoritos.map { it.clave },
-                                        editando = editando,
-                                        onClick = { if (editando) alternar(m) else abrir(m) },
-                                        modifier = Modifier.weight(1f),
-                                    )
+            } else {
+                if (hayVertientes) {
+                    item(key = "areas") {
+                        // Las cuatro áreas en UNA fila, sobre una superficie propia: son «dónde trabajo» y los módulos de abajo «qué uso».
+                        Row(
+                            Modifier.fillMaxWidth().clip(NxFormaGrupo).background(NxColors.Card).padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            vertientes.forEach { c ->
+                                CeldaMosaico(
+                                    etiqueta = c.vertiente.titulo,
+                                    tinta = ModulosRules.tintaDeVertiente(c, oscuro),
+                                    icono = c.icono(),
+                                    descripcion = "${c.vertiente.titulo}, ${c.vertiente.frase}",
+                                    estrella = null,
+                                    onClick = { onAbrirVertiente(c) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat((4 - vertientes.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+                if (abajo.isNotEmpty()) {
+                    // UNA cuadrícula de 4 columnas con todos los módulos (el color de cada mosaico ya dice la familia).
+                    item(key = "todos") {
+                        val planos = familias.flatMap { it.second }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            planos.chunked(4).forEach { fila ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                                    fila.forEach { m ->
+                                        CeldaMosaico(
+                                            etiqueta = m.etiquetaCorta,
+                                            tinta = tintas.getValue(m.clave),
+                                            icono = m.icono(),
+                                            descripcion = ModulosRules.descripcion(m, null, m.clave in clavesFavoritas),
+                                            estrella = if (editando) m.clave in clavesFavoritas else null,
+                                            onClick = { if (editando) alternar(m) else abrir(m) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                                repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
+                    }
+                }
+                if (favoritos.isNotEmpty() || editando || hayGuardados) {
+                    item(key = "favoritos") {
+                        BloqueDeFavoritos(favoritos, tintas, state, rol, editando, onEditando, hayGuardados, { m -> if (editando) alternar(m) else abrir(m) })
                     }
                 }
             }
@@ -315,6 +317,57 @@ internal fun ModulosContenido(
                         title = "Sin módulos",
                         subtitle = "Tu cuenta todavía no tiene módulos. Pídele a dirección que te los active.",
                         icon = IconosModulo.Proyectos,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Los favoritos en UNA fila: tarjetas del mismo alto con el módulo, su cifra del día (los centavos más chicos) y lo que cuenta. Dos
+ * caben a lo ancho; con tres o cuatro la fila se desliza. Una cifra en cero no se pinta: la tarjeta dice lo que se hace en el módulo.
+ */
+@Composable
+private fun BloqueDeFavoritos(
+    favoritos: List<ModulosRules.Modulo>,
+    tintas: Map<String, NxTinta>,
+    state: ModulosUiState,
+    rol: MoreHubRules.Rol,
+    editando: Boolean,
+    onEditando: (Boolean) -> Unit,
+    hayGuardados: Boolean,
+    onClick: (ModulosRules.Modulo) -> Unit,
+) {
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NxSectionTitle(title = "Favoritos", modifier = Modifier.weight(1f))
+            NxTextButton(text = if (editando) "Listo" else "Editar", onClick = { onEditando(!editando) })
+        }
+        if (favoritos.isEmpty()) {
+            Text(
+                if (editando) "Toca los módulos que más usas y aquí verás su cifra del día." else "Elige tus favoritos para ver aquí su cifra del día.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Muted,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            if (!editando && hayGuardados) NxTextButton(text = "Elegir favoritos", onClick = { onEditando(true) })
+        } else {
+            val ancho = LocalConfiguration.current.screenWidthDp.dp - NxMedidas.MargenLateral * 2
+            val unidad = if (favoritos.size <= 2) ((ancho - 12.dp * (favoritos.size - 1)) / favoritos.size).coerceAtMost(260.dp) else 168.dp
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                favoritos.forEach { m ->
+                    FavoritoCompacto(
+                        modulo = m,
+                        tinta = tintas.getValue(m.clave),
+                        cifra = state.cifras[m.clave]?.takeUnless { nxCifraVacia(it.valor) },
+                        resumen = ModulosRules.resumen(m, rol),
+                        editando = editando,
+                        onClick = { onClick(m) },
+                        modifier = Modifier.width(unidad),
                     )
                 }
             }
@@ -426,9 +479,15 @@ private fun FilaVertiente(cuadro: ModulosRules.CuadroVertiente, tinta: NxTinta, 
     }
 }
 
-/** Favorito: mosaico de 40, el nombre y su cifra del día (22 en negrita) o, sin dato vivo, lo que hace el módulo. */
+/** Alto fijo de todas las tarjetas de favorito: la fila nunca queda con tarjetas de alturas distintas. */
+private val ALTO_FAVORITO = 84.dp
+
+/**
+ * Favorito compacto: mosaico de 36, el nombre y debajo su cifra del día (los centavos más chicos) con su pie en una línea o, sin
+ * cifra viva (o en cero), lo que hace el módulo. Todas del mismo alto.
+ */
 @Composable
-private fun TileFavorito(
+private fun FavoritoCompacto(
     modulo: ModulosRules.Modulo,
     tinta: NxTinta,
     cifra: ModulosRules.Cifra?,
@@ -439,52 +498,56 @@ private fun TileFavorito(
 ) {
     val fuente = remember { MutableInteractionSource() }
     val descripcion = ModulosRules.descripcion(modulo, cifra, favorito = true)
-    Column(
+    Row(
         modifier
-            .fillMaxHeight()
+            .heightIn(min = ALTO_FAVORITO)
             .nxPresion(fuente)
             .clip(NxFormaGrupo)
             .background(NxColors.Card)
             .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = descripcion }
-            .heightIn(min = 120.dp)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            NxMosaico(tinta, modulo.icono(), lado = 40.dp)
-            Spacer(Modifier.weight(1f))
-            if (editando) Icon(Icons.Filled.Star, contentDescription = null, tint = NxColors.Warning, modifier = Modifier.size(24.dp))
-        }
-        Text(modulo.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (cifra != null) {
-            // La cifra y su pie en dos líneas fijas: los mosaicos de una fila quedan del mismo alto.
-            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                // La cifra se achica hasta caber: un importe nunca pierde su último dígito (letra grande incluida).
-                var tamano by remember(cifra.valor) { mutableStateOf(22f) }
-                Text(
-                    cifra.valor,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = tamano.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                    color = NxColors.Slate,
-                    maxLines = 1,
-                    softWrap = false,
-                    onTextLayout = { if (it.hasVisualOverflow && tamano > 13f) tamano -= 1f },
-                )
-                Text(cifra.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        NxMosaico(tinta, modulo.icono(), lado = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(modulo.etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (editando) Icon(Icons.Filled.Star, contentDescription = null, tint = NxColors.Warning, modifier = Modifier.size(18.dp))
             }
-        } else {
-            Text(resumen, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (cifra != null) {
+                // La cifra se achica hasta caber: un importe nunca pierde su último dígito (letra grande incluida).
+                // Caja de alto fijo: el pie queda a la misma altura en todas las tarjetas aunque una cifra se achique.
+                var tamano by remember(cifra.valor) { mutableStateOf(22f) }
+                Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(
+                        NxDinero.anotar(cifra.valor),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = tamano.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                        color = NxColors.Slate,
+                        maxLines = 1,
+                        softWrap = false,
+                        onTextLayout = { if (it.hasVisualOverflow && tamano > 13f) tamano -= 1f },
+                    )
+                }
+                Text(cifra.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                Text(resumen, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
 
-/** Un módulo de la cuadrícula: mosaico de 56 con glifo blanco y la etiqueta de 13 en una línea. */
+/**
+ * Un cuadro de la cuadrícula (módulo o área): mosaico de 48 con glifo blanco y la etiqueta de 13 en UNA línea. [estrella] `null` = sin
+ * estrella (fuera de edición); `true`/`false` = el módulo es favorito o no, mientras se eligen los favoritos.
+ */
 @Composable
 private fun CeldaMosaico(
-    modulo: ModulosRules.Modulo,
+    etiqueta: String,
     tinta: NxTinta,
-    esFavorito: Boolean,
-    editando: Boolean,
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    descripcion: String,
+    estrella: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -494,29 +557,29 @@ private fun CeldaMosaico(
             .nxPresion(fuente)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = ModulosRules.descripcion(modulo, null, esFavorito) }
+            .semantics(mergeDescendants = true) { contentDescription = descripcion }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            NxMosaico(tinta, modulo.icono(), lado = 56.dp)
-            if (editando) {
+            NxMosaico(tinta, icono, lado = 48.dp)
+            if (estrella != null) {
                 Box(
                     Modifier.offset(x = 8.dp, y = (-8).dp).size(24.dp).clip(CircleShape).background(NxColors.Card),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        if (esFavorito) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        if (estrella) Icons.Filled.Star else Icons.Outlined.StarBorder,
                         contentDescription = null,
-                        tint = if (esFavorito) NxColors.Warning else NxColors.Muted,
+                        tint = if (estrella) NxColors.Warning else NxColors.Muted,
                         modifier = Modifier.size(18.dp),
                     )
                 }
             }
         }
         Text(
-            modulo.etiquetaCorta,
+            etiqueta,
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Slate,
             maxLines = 1,

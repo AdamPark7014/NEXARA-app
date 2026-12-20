@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
@@ -459,7 +460,7 @@ private fun BloqueReparto(
                             Text(nota, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
                         }
                     }
-                    Text(
+                    NxDineroText(
                         Dinero.pesos(Dinero.deApi(parte.monto)),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = NxColors.Slate,

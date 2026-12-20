@@ -40,6 +40,7 @@ import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
 import mx.nexara.mobile.nativeapp.ui.common.guardarEnCache
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -118,12 +119,11 @@ private fun RenglonCosto(etiqueta: String, monto: String, total: Boolean = false
             color = if (total) c.fg else c.fg2,
             modifier = Modifier.weight(1f),
         )
-        Text(
+        NxDineroText(
             monto,
-            fontSize = 15.sp,
             fontWeight = if (total) FontWeight.SemiBold else FontWeight.Medium,
             color = c.fg,
-            style = TextStyle(fontFeatureSettings = "tnum"),
+            style = TextStyle(fontSize = 15.sp),
         )
     }
 }

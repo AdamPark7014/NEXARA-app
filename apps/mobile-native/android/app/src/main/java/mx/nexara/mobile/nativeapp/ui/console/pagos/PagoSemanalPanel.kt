@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
 import androidx.compose.foundation.background
@@ -250,7 +251,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
                         Superficie {
                             Column(Modifier.padding(16.dp)) {
                                 Text("Por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                                Text(
+                                NxDineroText(
                                     PagoSemanalRules.pesos(datos.totales?.saldo),
                                     style = MaterialTheme.typography.displaySmall,
                                     color = NxColors.Slate,
@@ -309,7 +310,7 @@ private fun Fila(f: PagoFilaDto, onTocar: () -> Unit) {
             )
             Text(PagoSemanalRules.estado(f.estado), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
-        Text(
+        NxDineroText(
             PagoSemanalRules.pesos(if (debe) f.saldo?.saldo else f.saldo?.final),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = NxColors.Slate,
@@ -326,7 +327,7 @@ private fun Renglon(titulo: String, detalle: String?, monto: String) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
         }
-        Text(monto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
+        NxDineroText(monto, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
     }
 }
 
@@ -353,7 +354,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
                 d == null -> NxSkeletonList(itemCount = 3, itemHeight = 48.dp)
                 else -> {
                     Text("Saldo por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                    Text(
+                    NxDineroText(
                         PagoSemanalRules.pesos(d.saldo?.saldo),
                         style = MaterialTheme.typography.displaySmall,
                         color = NxColors.Slate,
