@@ -59,6 +59,15 @@ data class AprobacionesUiState(
     val decidiendoElemento: String? = null,
     /** El servidor confirmó una decisión de «Lo que me toca decidir»: la pantalla lo dice en un snackbar y lo limpia. */
     val avisoElemento: String? = null,
+    /** «No cumplidas por reprogramar» (plan a 10, ola 2): vacía si no hay o la API es vieja. */
+    val noCumplidas: List<NoCumplidasRules.Item> = emptyList(),
+    val errorNoCumplidas: String? = null,
+    val elegidasNoCumplidas: Set<Long> = emptySet(),
+    val reprogramandoLote: Boolean = false,
+    /** El servidor no aceptó el lote entero (red, motivo): se lee en la hoja, que sigue abierta. */
+    val errorLote: String? = null,
+    /** Lo que hizo el lote (cuántas y cuáles no). La pantalla lo dice en un snackbar y lo limpia. */
+    val avisoLote: String? = null,
 )
 
 /**
@@ -99,9 +108,72 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
         if (arrancado) return
         arrancado = true
         cargar(refresco = false)
+        cargarNoCumplidas()
     }
 
     fun refrescar() = cargar(refresco = true)
+
+    /** Lee «No cumplidas por reprogramar» aparte de la bandeja: si falla, solo su sección lo dice. */
+    fun cargarNoCumplidas() {
+        viewModelScope.launch {
+            try {
+                val items = NoCumplidasRules.items(repo.noCumplidas())
+                _state.update { st ->
+                    st.copy(
+                        noCumplidas = items,
+                        errorNoCumplidas = null,
+                        elegidasNoCumplidas = st.elegidasNoCumplidas.filter { id -> items.any { it.id == id } }.toSet(),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorNoCumplidas = e.toUserMessage("No se pudieron leer las no cumplidas")) }
+            }
+        }
+    }
+
+    fun alternarNoCumplida(id: Long) = _state.update {
+        it.copy(elegidasNoCumplidas = if (id in it.elegidasNoCumplidas) it.elegidasNoCumplidas - id else it.elegidasNoCumplidas + id)
+    }
+
+    fun alternarTodasNoCumplidas() = _state.update {
+        val todas = it.noCumplidas.map { i -> i.id }.toSet()
+        it.copy(elegidasNoCumplidas = if (it.elegidasNoCumplidas.containsAll(todas)) emptySet() else todas)
+    }
+
+    fun descartarAvisoLote() = _state.update { it.copy(avisoLote = null) }
+
+    fun descartarErrorLote() = _state.update { it.copy(errorLote = null) }
+
+    /** Reprograma las elegidas. Devuelve por el estado: `avisoLote` si el servidor contestó (aunque alguna fallara), `errorLote` si no. */
+    fun reprogramarNoCumplidas(motivo: String, onListo: () -> Unit) {
+        val st = _state.value
+        if (st.reprogramandoLote || st.elegidasNoCumplidas.isEmpty()) return
+        if (!NoCumplidasRules.motivoValido(motivo)) {
+            _state.update { it.copy(errorLote = "Escribe el motivo (mínimo ${NoCumplidasRules.MINIMO_MOTIVO} letras).") }
+            return
+        }
+        _state.update { it.copy(reprogramandoLote = true, errorLote = null) }
+        viewModelScope.launch {
+            try {
+                val r = repo.reprogramarNoCumplidas(st.elegidasNoCumplidas.toList(), motivo)
+                _state.update {
+                    it.copy(
+                        reprogramandoLote = false,
+                        avisoLote = NoCumplidasRules.mensajeResultado(r, it.noCumplidas),
+                        elegidasNoCumplidas = NoCumplidasRules.fallidas(r),
+                    )
+                }
+                onListo()
+                cargarNoCumplidas()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(reprogramandoLote = false, errorLote = e.toUserMessage("No se pudo reprogramar")) }
+            }
+        }
+    }
 
     fun reintentar() = cargar(refresco = _state.value.let { it.filas.isNotEmpty() || it.decisiones.isNotEmpty() })
 

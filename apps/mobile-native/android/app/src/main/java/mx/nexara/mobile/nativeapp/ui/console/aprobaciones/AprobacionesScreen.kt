@@ -135,6 +135,8 @@ fun AprobacionesScreen(
     var porAprobar by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
     // «Lo que me toca decidir»: a cuál se le pide el motivo del rechazo (la hoja sigue abierta hasta que el servidor confirma).
     var rechazandoDecision by remember { mutableStateOf<DecisionesRules.Elemento?>(null) }
+    // «No cumplidas por reprogramar»: la hoja del motivo está abierta.
+    var reprogramandoNoCumplidas by remember { mutableStateOf(false) }
     val enLinea by NetworkMonitor.isOnline.collectAsState()
     val snackbar = rememberNxSnackbarHostState()
     val alcance = rememberCoroutineScope()
@@ -147,6 +149,13 @@ fun AprobacionesScreen(
         val mensaje = state.avisoElemento ?: return@LaunchedEffect
         rechazandoDecision = null
         vm.limpiarAvisoElemento()
+        alcance.launch { snackbar.showSnackbar(mensaje) }
+    }
+
+    // Lo que hizo el lote de no cumplidas: se dice en un snackbar (mismo patrón que arriba).
+    LaunchedEffect(state.avisoLote) {
+        val mensaje = state.avisoLote ?: return@LaunchedEffect
+        vm.descartarAvisoLote()
         alcance.launch { snackbar.showSnackbar(mensaje) }
     }
 
@@ -168,10 +177,10 @@ fun AprobacionesScreen(
         cargando = state.cargando,
         error = state.error,
         hayDatos = BandejaRules.hayAlgo(todas.size, state.evidencias, state.viaticos, state.gastos, DecisionesRules.total(state.decisiones)) ||
-            state.errorDecisiones != null,
+            state.noCumplidas.isNotEmpty() || state.errorDecisiones != null,
     )
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.refrescar(); vm.cargarNoCumplidas() }) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // 88 abajo: nada tapa la última fila (barra de pestañas, gestos).
@@ -236,6 +245,20 @@ fun AprobacionesScreen(
                             rechazandoDecision = it
                         },
                         onRevisar = { onOpenCotizacion?.invoke(it.id) },
+                    )
+                    seccionNoCumplidas(
+                        items = state.noCumplidas,
+                        error = state.errorNoCumplidas,
+                        elegidas = state.elegidasNoCumplidas,
+                        enviando = state.reprogramandoLote,
+                        enLinea = enLinea,
+                        onReintentar = vm::cargarNoCumplidas,
+                        onAlternar = vm::alternarNoCumplida,
+                        onTodas = vm::alternarTodasNoCumplidas,
+                        onReprogramar = {
+                            vm.descartarErrorLote()
+                            reprogramandoNoCumplidas = true
+                        },
                     )
                     if (todas.isNotEmpty()) {
                         // Regla 8: una sola fila de filtros, sin recuento (las cifras viven en la tira),
@@ -375,6 +398,17 @@ fun AprobacionesScreen(
         NxSnackbarHost(
             snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+        )
+    }
+
+    if (reprogramandoNoCumplidas) {
+        HojaReprogramarNoCumplidas(
+            elegidas = state.elegidasNoCumplidas.size,
+            enviando = state.reprogramandoLote,
+            enLinea = enLinea,
+            error = state.errorLote,
+            onConfirmar = { motivo -> vm.reprogramarNoCumplidas(motivo) { reprogramandoNoCumplidas = false } },
+            onCerrar = { reprogramandoNoCumplidas = false },
         )
     }
 

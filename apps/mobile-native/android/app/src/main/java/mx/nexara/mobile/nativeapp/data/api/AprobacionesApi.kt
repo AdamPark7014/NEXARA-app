@@ -6,6 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Aprobaciones (workflow) en el teléfono — espejo de
@@ -72,6 +73,18 @@ interface AprobacionesApi {
         @Path(value = "ruta", encoded = true) ruta: String,
         @Body cuerpo: Map<String, String>,
     ): ResponseBody
+
+    /**
+     * «No cumplidas por reprogramar» (plan a 10, ola 2, 20-12-2026; `ActivityNoCumplidasController` de la API): las no cumplidas de
+     * los últimos [dias] que manda quien pregunta, con la fecha sugerida (siguiente día laborable, a su hora). Una API vieja contesta
+     * 404: se lee como «ninguna».
+     */
+    @GET("activities/no-cumplidas/por-reprogramar")
+    suspend fun noCumplidasPorReprogramar(@Query("dias") dias: Int = 14): NoCumplidasPorReprogramarDto
+
+    /** Reprograma varias con un motivo (≥ 10 letras). Sin `fecha`: cada una al siguiente día laborable a su hora. Solo en línea. */
+    @POST("activities/no-cumplidas/reprogramar-lote")
+    suspend fun reprogramarNoCumplidasEnLote(@Body cuerpo: ReprogramarLoteRequest): ReprogramarLoteRespuestaDto
 
     /** Lo mismo para las herramientas: `tool-requests/{id}/approve` (cuerpo `{}`) y `tool-requests/{id}/reject` (`{adminNotes}`). */
     @POST("{ruta}")
@@ -262,4 +275,48 @@ data class AprobacionPendienteDto(
     val instance: WfInstanciaDto? = null,
     val resumen: WfResumenDto? = null,
     val delegadoDe: DelegadoDeDto? = null,
+)
+
+/** `GET activities/no-cumplidas/por-reprogramar`. Todo anulable con valor por omisión. */
+data class NoCumplidasPorReprogramarDto(
+    val dias: Int? = null,
+    val total: Int? = null,
+    val items: List<NoCumplidaDto>? = null,
+)
+
+data class NoCumplidaDto(
+    val id: Long? = null,
+    val titulo: String? = null,
+    /** La fecha que tenía (ISO). */
+    val fecha: String? = null,
+    val responsable: PersonaNoCumplidaDto? = null,
+    val causa: String? = null,
+    val causaEtiqueta: String? = null,
+    val registradoAt: String? = null,
+    /** Siguiente día laborable a la misma hora (ISO): a donde pasa si no se elige otro día. */
+    val fechaSugerida: String? = null,
+)
+
+data class PersonaNoCumplidaDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val avatarUrl: String? = null,
+)
+
+data class ReprogramarLoteRequest(
+    val ids: List<Long>,
+    val motivo: String,
+)
+
+data class ReprogramarLoteRespuestaDto(
+    val reprogramadas: Int? = null,
+    val fallidas: Int? = null,
+    val resultados: List<ResultadoLoteDto>? = null,
+)
+
+data class ResultadoLoteDto(
+    val id: Long? = null,
+    val ok: Boolean? = null,
+    val fecha: String? = null,
+    val error: String? = null,
 )

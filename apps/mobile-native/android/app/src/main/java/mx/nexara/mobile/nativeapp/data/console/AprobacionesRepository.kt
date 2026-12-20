@@ -10,6 +10,9 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.DecisionRequestDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionesDto
+import mx.nexara.mobile.nativeapp.data.api.NoCumplidasPorReprogramarDto
+import mx.nexara.mobile.nativeapp.data.api.ReprogramarLoteRequest
+import mx.nexara.mobile.nativeapp.data.api.ReprogramarLoteRespuestaDto
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import retrofit2.HttpException
 
@@ -72,6 +75,19 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
             if (DecisionesRules.sinDecisiones(e.code())) null else throw e
         }
     }
+
+    /** «No cumplidas por reprogramar». `null` = la API aún no trae la ruta (404) o no aplica (403): sin sección y sin error. */
+    suspend fun noCumplidas(): NoCumplidasPorReprogramarDto? = withContext(Dispatchers.IO) {
+        try {
+            api.noCumplidasPorReprogramar()
+        } catch (e: HttpException) {
+            if (e.code() == 404 || e.code() == 403) null else throw e
+        }
+    }
+
+    /** Reprograma las elegidas con un motivo; la respuesta dice cuáles no se pudieron y por qué. */
+    suspend fun reprogramarNoCumplidas(ids: List<Long>, motivo: String): ReprogramarLoteRespuestaDto =
+        withContext(Dispatchers.IO) { api.reprogramarNoCumplidasEnLote(ReprogramarLoteRequest(ids, motivo.trim())) }
 
     /** Solo el número, para las cifras del módulo y del Inicio; `null` si no se pudo leer o no aplica (no se inventa un «0»). */
     suspend fun totalDecisiones(): Int? =

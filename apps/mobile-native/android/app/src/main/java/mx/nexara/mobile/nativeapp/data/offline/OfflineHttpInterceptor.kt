@@ -139,6 +139,8 @@ class OfflineHttpInterceptor(
          */
         private val SOLO_EN_LINEA = listOf(
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
+            // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
+            "/no-cumplidas/reprogramar-lote",
             // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
             // aplica. `/deshacer` cubre los dos.
             "/deshacer",
