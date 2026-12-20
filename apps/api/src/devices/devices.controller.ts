@@ -15,7 +15,7 @@ export class DevicesController {
     if (user?.isClient || user?.isBranchUser || !user?.id) {
       return { ok: false, reason: 'forbidden' };
     }
-    return this.devices.registerFcmToken(Number(user.id), body);
+    return this.devices.registerFcmToken(Number(user.id), body, user?.jti);
   }
 
   /** Token VoIP del iPhone: la llamada suena con CallKit aunque la app esté cerrada. */
@@ -24,7 +24,7 @@ export class DevicesController {
     if (user?.isClient || user?.isBranchUser || !user?.id) {
       return { ok: false, reason: 'forbidden' };
     }
-    return this.devices.registerVoipToken(Number(user.id), body);
+    return this.devices.registerVoipToken(Number(user.id), body, user?.jti);
   }
 
   @Delete('voip-token')
@@ -39,7 +39,7 @@ export class DevicesController {
     if (user?.isClient || user?.isBranchUser || !user?.id) {
       return { ok: false, reason: 'forbidden' };
     }
-    return this.devices.registerWebPush(Number(user.id), body);
+    return this.devices.registerWebPush(Number(user.id), body, user?.jti);
   }
 
   @Delete('web-push')

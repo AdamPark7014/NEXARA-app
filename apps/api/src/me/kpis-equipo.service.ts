@@ -202,6 +202,19 @@ type DatosPersona = {
   calificacion: { n: number; pct: number | null };
 };
 
+/** Lo propio de una persona en un rango (`getMios`). */
+export type MisKpisDelRango =
+  | { seMide: false }
+  | {
+      seMide: true;
+      horario: HorarioKpi;
+      totales: TotalesKpi;
+      dias: DiaKpi[];
+      festivos: Record<string, FestivoKpi>;
+      justificadas: string[];
+      fechaIngreso: Date | null;
+    };
+
 type Calculada = { u: ScopedPersona; d: DatosPersona; dias: DiaKpi[]; totales: TotalesKpi };
 type ScopedPersona = KpiPersona & { managerId?: number | null };
 
@@ -479,6 +492,51 @@ export class KpisEquipoService {
       entregas,
       ritmoReferencia: referencia.ritmo,
     };
+  }
+
+  /**
+   * Los números de UNA persona (la de la sesión) en un rango, con el mismo cálculo que Desempeño y el tablero del jefe.
+   * Para «Mis números del mes» del Perfil de las apps.
+   *
+   * No pasa por el alcance de la pizarra (`resolveScope`): ese se arma para quien mira a otros y deja fuera al propio
+   * observador cuando ve a toda la empresa. Aquí cada quien ve solo lo suyo, sin la referencia del equipo.
+   * Las cuentas que no se miden (dirección externa, RH, coordinación administrativa) vuelven con `seMide: false`.
+   */
+  async getMios(
+    viewer: Viewer,
+    companyId: number | null,
+    rango: { desde: string; hasta: string },
+    ahora: Date = new Date(),
+  ): Promise<MisKpisDelRango> {
+    const ajustes = await this.ajustes(companyId);
+    return conAjustesDesempeno(ajustes, async () => {
+      if (noSeMide(viewer)) return { seMide: false as const };
+      const datos = await this.cargar([viewer.id], companyId, rango, null);
+      const d = datos.get(viewer.id) ?? vacio();
+      const { dias, totales } = calculaKpisPersona({
+        desde: rango.desde,
+        hasta: rango.hasta,
+        ahora,
+        horario: d.horario,
+        checadas: d.checadas,
+        comidas: d.comidas,
+        actividades: d.actividades,
+        justificadas: d.justificadas.map((j) => j.fecha),
+        festivos: d.festivos,
+        aprobacionesExtra: d.aprobacionesExtra,
+        entregas: d.entregas,
+        fechaIngreso: d.fechaIngreso,
+      });
+      return {
+        seMide: true as const,
+        horario: d.horario,
+        totales,
+        dias,
+        festivos: d.festivos,
+        justificadas: d.justificadas.map((j) => j.fecha),
+        fechaIngreso: d.fechaIngreso,
+      };
+    });
   }
 
   /**

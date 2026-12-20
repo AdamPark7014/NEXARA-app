@@ -571,6 +571,12 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   // las cuentas de dirección ni de la plataforma.
   { path: '/api/users/delegated/*/activo', methods: ['PATCH'], scope: 'write' },
   { path: '/api/me/**', methods: ['GET'], scope: 'read' },
+  // Perfil de las apps (20-12-2026): avisos, equipos con sesión, foto y contraseña. Cada endpoint trabaja solo con el
+  // usuario de la sesión (y rechaza al portal del cliente y a las cuentas de sucursal): no abre nada de nadie más.
+  { path: '/api/me/avisos', methods: ['PATCH'], scope: 'write' },
+  { path: '/api/me/dispositivos/*', methods: ['DELETE'], scope: 'write' },
+  { path: '/api/me/foto', methods: ['POST'], scope: 'write' },
+  { path: '/api/me/contrasena', methods: ['POST'], scope: 'write' },
   { path: '/api/devices/**', methods: ['GET', 'POST', 'PATCH', 'DELETE'], scope: 'write' },
   { path: '/api/company/mine', methods: ['GET'], scope: 'read' },
   // ¿Entra al diseñador de videovigilancia? Solo la bandera: responde `{ puede }`, nunca 403.

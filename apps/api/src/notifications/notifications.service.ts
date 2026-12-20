@@ -359,9 +359,18 @@ export class NotificationsService {
   /**
    * Push al teléfono sin fila en la campana: mensajes de chat, que ya viven en su conversación.
    */
-  pushOnly(userId: number, payload: PushPayload) {
-    this.emitPushToSocket(userId, payload);
+  async pushOnly(userId: number, payload: PushPayload) {
+    if (await this.avisoPermitido(userId, payload)) this.emitPushToSocket(userId, payload);
     return this.pushDispatch.sendToUser(userId, payload);
+  }
+
+  /** Perfil › Avisos: categorías apagadas y «No molestar». La campana no se toca, solo el teléfono. */
+  private async avisoPermitido(userId: number, payload: PushPayload): Promise<boolean> {
+    try {
+      return (await this.pushDispatch.permiteAviso?.(userId, payload)) !== false;
+    } catch {
+      return true;
+    }
   }
 
   /** Mismo aviso por el socket del usuario: la app lo pinta como notificación del sistema. */
@@ -578,7 +587,7 @@ export class NotificationsService {
         icon: payload.icon ?? iconForNotification(String(payload.type), payload.category),
         reemplazar: payload.reemplazar,
       };
-      this.emitPushToSocket(payload.userId, push);
+      if (await this.avisoPermitido(payload.userId, push)) this.emitPushToSocket(payload.userId, push);
       void this.pushDispatch
         .sendToUser(payload.userId, push)
         .catch((err) => this.logger.warn(`Push dispatch: ${err instanceof Error ? err.message : err}`));

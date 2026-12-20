@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import * as webpush from 'web-push';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApnsVoip, cuerpoVoip, tokenMuerto } from './apns-voip.js';
+import { decidirEnvio, leerPreferenciasDe, type LectorDePreferencias } from '../notifications/avisos-preferencias.js';
 
 /**
  * Categoría APNs (`aps.category`) de los avisos de chat. Es el identificador con el que la app de iPhone registra las
@@ -56,6 +57,11 @@ export type PushPayload = {
    * anterior con su `collapseKey` en vez de apilarse. Android ya lo reemplaza por `tag`.
    */
   reemplazar?: boolean;
+  /**
+   * Urgente de verdad (no solo prioridad alta): atraviesa el horario de «No molestar» de la persona.
+   * Las llamadas y las alertas de seguridad ya lo atraviesan por su canal.
+   */
+  urgente?: boolean;
 };
 
 /** Errores de FCM que significan que el token ya no sirve (app desinstalada o reinstalada). */
@@ -307,7 +313,21 @@ export class PushDispatchService {
     return enviados;
   }
 
+  /**
+   * ¿Este aviso va al teléfono de esta persona ahora? Respeta sus categorías apagadas y su «No molestar»
+   * (Perfil › Avisos). Si no se pueden leer sus preferencias, sí (ante la duda no se esconde nada).
+   */
+  async permiteAviso(userId: number, payload: PushPayload): Promise<boolean> {
+    try {
+      const prefs = await leerPreferenciasDe(this.prisma as unknown as LectorDePreferencias, userId);
+      return decidirEnvio(prefs, payload).enviar;
+    } catch {
+      return true;
+    }
+  }
+
   async sendToUser(userId: number, payload: PushPayload): Promise<void> {
+    if (!(await this.permiteAviso(userId, payload))) return;
     const rows = await this.prisma.userPushEndpoint.findMany({ where: { userId } });
     const { data, collapseKey, kind, threadId } = this.buildData(userId, payload);
 

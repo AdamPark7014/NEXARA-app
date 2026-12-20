@@ -3,6 +3,7 @@ import { canManageAlmacen } from '../warehouse/almacen-access.js';
 import { canUsarMesaContable } from '../accounting/mesa-contable/mesa-por-correo.js';
 import { rememberExpiresIn, rememberMaxMs } from '../common/security/session-cookie.js';
 import { fallosVigentes } from '../common/security/fallos-login.js';
+import { MOBILE_SESSION_IDLE_MS } from './sesion-inactividad.js';
 import { ModuleRef } from '@nestjs/core';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
@@ -59,8 +60,7 @@ type UserWithRole = {
   email?: string;
 };
 
-/** Una sesión móvil sin usar este tiempo ya no se renueva y pide iniciar sesión otra vez. */
-const MOBILE_SESSION_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
+// Una sesión móvil sin usar este tiempo ya no se renueva y pide iniciar sesión otra vez (`sesion-inactividad.ts`).
 
 @Injectable()
 export class AuthService {

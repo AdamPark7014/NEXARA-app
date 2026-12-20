@@ -20,6 +20,13 @@ import { QueSigueService } from './que-sigue.service.js';
 import { HorasExtraService } from './horas-extra.service.js';
 import { TrayectosService } from '../activities/trayectos/trayectos.service.js';
 import { ModulePolicyModule } from '../common/tenant/module-policy.module.js';
+import { CredentialVaultModule } from '../credential-vault/credential-vault.module.js';
+import { MiPerfilController } from './mi-perfil.controller.js';
+import { ResumenMesService } from './resumen-mes.service.js';
+import { AvisosPerfilService } from './avisos-perfil.service.js';
+import { DispositivosService } from './dispositivos.service.js';
+import { FotoPerfilService } from './foto-perfil.service.js';
+import { ContrasenaPropiaService } from './contrasena-propia.service.js';
 
 @Module({
   imports: [
@@ -31,8 +38,10 @@ import { ModulePolicyModule } from '../common/tenant/module-policy.module.js';
     ActivitySessionsModule,
     NotificationsModule,
     ModulePolicyModule,
+    // Para olvidar lo que la bóveda del dueño tenía de una contraseña que la persona acaba de cambiar.
+    CredentialVaultModule,
   ],
-  controllers: [MeController, DireccionController, QueSigueController],
+  controllers: [MeController, DireccionController, QueSigueController, MiPerfilController],
   providers: [
     MeService,
     TeamBoardService,
@@ -46,6 +55,12 @@ import { ModulePolicyModule } from '../common/tenant/module-policy.module.js';
     PeerRequestsService,
     HorasExtraService,
     TrayectosService,
+    // Perfil de las apps (20-12-2026).
+    ResumenMesService,
+    AvisosPerfilService,
+    DispositivosService,
+    FotoPerfilService,
+    ContrasenaPropiaService,
   ],
   // Nómina calcula las horas del periodo con el mismo módulo que ve el jefe en los
   // indicadores. Si fueran dos cálculos distintos, tarde o temprano darían distinto.

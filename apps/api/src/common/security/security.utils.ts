@@ -233,6 +233,21 @@ export const isRateLimitExemptPath = (pathValue?: string | null): boolean => {
   return RATE_LIMIT_EXEMPT_PATH.test(path);
 };
 
+/**
+ * Rutas que entran al limitador estricto de autenticación (25 intentos por IP y ruta cada 15 min, y no el global):
+ * el inicio de sesión de cada tipo de cuenta y `me/contrasena`, que pide la contraseña actual y por eso es otra
+ * puerta para adivinarla con una sesión robada. Sin distinguir mayúsculas ni la barra final (Express tampoco).
+ */
+const RUTAS_DE_AUTENTICACION = /^\/api\/(?:(?:auth|client-auth|branch-auth|portal)\b|me\/contrasena\/*$)/i;
+
+export const esRutaDeAutenticacion = (pathValue?: string | null): boolean => {
+  if (!pathValue) {
+    return false;
+  }
+
+  return RUTAS_DE_AUTENTICACION.test(pathValue.split('?')[0] || '');
+};
+
 export const getAllowedHostPatterns = (): RegExp[] => {
   return PARSED_ALLOWED_HOST_PATTERNS;
 };

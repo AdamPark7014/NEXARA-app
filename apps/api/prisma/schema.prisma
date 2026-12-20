@@ -6308,11 +6308,15 @@ model UserPushEndpoint {
   /// Token VoIP de APNs (iPhone, CallKit + PushKit). `voipSandbox`: app de desarrollo.
   voipToken       String?  @unique @db.VarChar(256)
   voipSandbox     Boolean  @default(false)
+  /// `jti` de la sesión (`UserSession.jti`) con la que se dio de alta el token. Al cerrar esa sesión (desde «Dispositivos
+  /// con sesión» o al cambiar la contraseña) se borran sus avisos. Vacío en altas con un token viejo sin `jti`: esas filas no se tocan.
+  sessionJti      String?  @db.VarChar(64)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionJti])
   @@map("UserPushEndpoint")
 }
 
