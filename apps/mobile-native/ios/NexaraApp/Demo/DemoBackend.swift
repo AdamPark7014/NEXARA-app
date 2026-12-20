@@ -182,12 +182,20 @@ extension DemoStore {
                 })
             }
             if isGet, parts.count == 2, parts[1] == "activas" { return reply([DemoJSON]()) }
+            // Prender o apagar la videollamada de una reunión (`DemoFixtures+Reuniones`).
+            if method == "POST", parts.count == 4, parts[1] == "reuniones", parts[3] == "videollamada", let id = Int(parts[2]) {
+                return reply(routeVideollamadaReunion(id: id, json: json))
+            }
             return reply(dj(["message": "En la demostración no se marca a nadie."]), status: 409)
         case "reuniones":
             // Reuniones y «Mis acuerdos» (`DemoFixtures+Reuniones`); el acta llega como PDF.
             let r = routeReuniones(method: method, parts: parts, json: json)
             if let binario = r.binario { return DemoReply(status: r.status, data: binario) }
             return reply(r.payload, status: r.status)
+        case "grabaciones-reuniones":
+            // La grabación y la minuta con IA de una reunión (`DemoFixtures+Reuniones`).
+            let g = routeGrabacionesReuniones(method: method, parts: parts, json: json)
+            return reply(g.payload, status: g.status)
         case "proyectos":
             if isGet, parts.count == 3, parts[1] == "clientes", parts[2] == "situacion" {
                 // Todos los clientes de la demo tienen algo abierto: actuales, como diría la API.
