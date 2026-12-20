@@ -292,6 +292,36 @@ function svgTicket(c: (typeof CASOS_TICKET)[number]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560"><rect width="800" height="560" fill="#f4f1ea"/>${texto}</svg>`;
 }
 
+/**
+ * Tickets que NO son de gasolina (plan a 10, ola 2: «ticket/factura arreglados con eval»). Antes una comida caía en
+ * GASOLINA (IA-04): aquí se mide el tipo, el total y la fecha de caseta, comida con IVA, hotel y estacionamiento.
+ */
+const CASOS_TICKET_OTROS = [
+  {
+    id: 'o01', tipo: 'CASETA', total: 187, iso: '2026-12-14',
+    lineas: ['CAPUFE', 'PLAZA DE COBRO 031 SAN MARTIN', 'FECHA: 14/12/2026  HORA: 07:41', 'CLASE: 01 AUTOMOVIL', 'CUOTA: $187.00', 'FORMA DE PAGO: EFECTIVO', 'FOLIO: 5521983'],
+  },
+  {
+    id: 'o02', tipo: 'COMIDA', total: 348, iso: '2026-12-15',
+    lineas: ['RESTAURANTE LA FONDA DE SAN JUAN', 'RFC: FSJ981204AB1', 'FECHA: 15/12/2026  14:22', '2 COMIDA CORRIDA    $240.00', '2 AGUA DE SABOR      $60.00', 'SUBTOTAL: $300.00', 'IVA 16%: $48.00', 'TOTAL: $348.00', 'SON: TRESCIENTOS CUARENTA Y OCHO PESOS 00/100 M.N.'],
+  },
+  {
+    id: 'o03', tipo: 'HOSPEDAJE', total: 1218, iso: '2026-12-16',
+    lineas: ['HOTEL CAMINO REAL TLAXCALA', 'FECHA: 16/12/2026', '1 NOCHE HABITACION SENCILLA', 'SUBTOTAL: $1,050.00', 'IVA: $168.00', 'TOTAL: $1,218.00', 'PAGO CON TARJETA'],
+  },
+  {
+    id: 'o04', tipo: 'ESTACIONAMIENTO', total: 45, iso: '2026-12-17',
+    lineas: ['ESTACIONAMIENTO PLAZA DORADA', 'ENTRADA: 17/12/2026 09:05', 'SALIDA: 17/12/2026 11:52', 'TIEMPO: 2 H 47 MIN', 'TOTAL A PAGAR: $45.00'],
+  },
+];
+
+function svgTicketOtro(c: (typeof CASOS_TICKET_OTROS)[number]): string {
+  const texto = c.lineas
+    .map((l, i) => `<text x="40" y="${70 + i * 44}" fill="#1a1a1a" font-size="26" font-family="Courier">${l}</text>`)
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${120 + c.lineas.length * 44}"><rect width="100%" height="100%" fill="#f4f1ea"/>${texto}</svg>`;
+}
+
 /** La misma ruta que una foto real: se reduce y se pasa a JPEG. */
 const imagenDe = async (svg: string, desenfoque = 0) => {
   let foto = sharp(Buffer.from(svg));
@@ -338,7 +368,7 @@ async function evalTicket(modelo: string): Promise<Resultado[]> {
       modelo,
       esfuerzo: CONFIG_LECTURA.esfuerzo,
       pensar: CONFIG_LECTURA.pensar,
-      maxTokens: 160,
+      maxTokens: 260, // el mismo tope que en producción (`leerTicket`): con 160 la respuesta se cortaba
     });
     registrarGasto('vehiculo-ticket', uso.usdAprox);
     const r = limpiarTicket(datos);
@@ -347,6 +377,28 @@ async function evalTicket(modelo: string): Promise<Resultado[]> {
     salida.push({ caso: `${c.id}/importe`, ok: cerca(r.importe, importe, 0.01), detalle: `leyó ${r.importe}, era ${importe}` });
     salida.push({ caso: `${c.id}/fecha`, ok: r.fecha === c.iso, detalle: `leyó ${r.fecha}, era ${c.iso}` });
     salida.push({ caso: `${c.id}/cuadra`, ok: r.legible && !r.revisar, detalle: `legible ${r.legible}, revisar ${r.revisar}` });
+    salida.push({ caso: `${c.id}/tipo`, ok: r.tipo === 'GASOLINA', detalle: `leyó ${r.tipo}, era GASOLINA` });
+  }
+  for (const c of CASOS_TICKET_OTROS) {
+    asegurarPresupuesto(0.01);
+    const { datos, uso } = await claude.json<Record<string, unknown>>({
+      proceso: 'eval-vehiculo-ticket',
+      companyId: 0,
+      sistema: [PROMPT_TICKET],
+      usuario: 'Lee este ticket.',
+      imagenes: [await imagenDe(svgTicketOtro(c))],
+      esquema: ESQUEMA_TICKET,
+      modelo,
+      esfuerzo: CONFIG_LECTURA.esfuerzo,
+      pensar: CONFIG_LECTURA.pensar,
+      maxTokens: 260,
+    });
+    registrarGasto('vehiculo-ticket', uso.usdAprox);
+    const r = limpiarTicket(datos);
+    salida.push({ caso: `${c.id}/tipo`, ok: r.tipo === c.tipo, detalle: `leyó ${r.tipo}, era ${c.tipo}` });
+    salida.push({ caso: `${c.id}/importe`, ok: cerca(r.importe, c.total, 0.01), detalle: `leyó ${r.importe}, era ${c.total}` });
+    salida.push({ caso: `${c.id}/fecha`, ok: r.fecha === c.iso, detalle: `leyó ${r.fecha}, era ${c.iso}` });
+    salida.push({ caso: `${c.id}/sin-litros`, ok: r.litros == null, detalle: `litros ${r.litros}` });
   }
   return salida;
 }
@@ -358,7 +410,7 @@ async function main() {
     conuee: { correr: evalConuee, modelo: CONFIG_LECTURA.modelo, llamadas: CASOS_CONUEE.length },
     manual: { correr: evalManual, modelo: CONFIG_LECTURA.modelo, llamadas: CASOS_MANUAL.length },
     tablero: { correr: evalTablero, modelo: MODELO_TABLERO, llamadas: CASOS_TABLERO.length },
-    ticket: { correr: evalTicket, modelo: CONFIG_LECTURA.modelo, llamadas: CASOS_TICKET.length },
+    ticket: { correr: evalTicket, modelo: CONFIG_LECTURA.modelo, llamadas: CASOS_TICKET.length + CASOS_TICKET_OTROS.length },
   };
   const elegidas = args.funcion ? [args.funcion] : Object.keys(funciones);
   const resumen: Record<string, unknown> = {};
