@@ -323,6 +323,8 @@ struct InicioView: View {
                     error: store.accionError,
                     // Una sola acción primaria llena: si falta registrar la entrada, esa manda.
                     principalDeLaPantalla: !(muestraJornada && !attendance.hasEntryToday && !attendance.isOpen),
+                    // A1 «Obra» (20-12): con las coordenadas del detalle, la tarjeta abre con un mapa real.
+                    destino: store.destinos[actual.id],
                     onPrimary: { accion in Task { await primaria(accion, actual) } },
                     onPausar: {
                         store.accionError = nil
@@ -335,6 +337,7 @@ struct InicioView: View {
                     NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
                 }
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
+                InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
                 let siguientes = store.siguientes
                 if !siguientes.isEmpty {
                     InicioSiguientesLista(
@@ -348,6 +351,7 @@ struct InicioView: View {
             } else {
                 InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
+                InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
             }
             // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {

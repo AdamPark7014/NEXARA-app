@@ -93,6 +93,16 @@ final class DeviceLocation: NSObject, ObservableObject, CLLocationManagerDelegat
         return s == .authorizedWhenInUse || s == .authorizedAlways
     }
 
+    /// La última posición que el sistema guardó para la app, SIN pedir permiso ni encender el GPS y sin tocar la lectura
+    /// de la checada (`continuation`): es lo que usa el mapa de Inicio para su punto azul. `nil` sin permiso o sin
+    /// posición guardada. En el modo demostración, las coordenadas fijas. Quien la usa descarta la que ya es vieja
+    /// (`InicioMapaReglas.posicionPropia`).
+    func ultimaConocida() -> DeviceCoords? {
+        if DemoMode.isActive { return DemoImages.coords }
+        guard hasPermission else { return nil }
+        return manager.location.map { $0.toCoords() }
+    }
+
     func current() async -> DeviceCoords? {
         // Modo demostración: coordenadas fijas (Puebla), sin permiso, sin GPS real y sin «mock».
         if DemoMode.isActive { return DemoImages.coords }

@@ -603,6 +603,16 @@ extension DemoStore {
         if let title = projectTitle(a), let pid = a.projectId {
             json["project"] = dj(["id": pid, "title": title])
         }
+        // A1 «Obra» (20-12): las actividades con cliente o proyecto traen su lugar (`destino`), cerca de la posición
+        // demo (`DemoImages.coords`), para que la franja de mapa de «Ahora» tenga qué enseñar. Sin `direccion`, para no
+        // cambiar el resumen del detalle.
+        if json["client"] != nil || json["project"] != nil {
+            let desfase = Double(a.id % 7)
+            json["destino"] = dj([
+                "lat": DemoImages.coords.latitude + 0.012 + desfase * 0.0006,
+                "lng": DemoImages.coords.longitude + 0.009 - desfase * 0.0005,
+            ])
+        }
         if let fin = a.finMin { json["fechaFinalizacion"] = iso(fin) }
         // Plan y reales del detalle (antes «Plan —» aquí y «Plan 2 h» en Inicio): los mismos campos que la lista.
         json.merge(semaforoJSON(a, now: DemoClock.now)) { actual, _ in actual }

@@ -27,7 +27,53 @@ interface DesempenoApi {
     /** Atención a solicitudes de viáticos y vehículos (Liz). Vacía para quien no la ve. */
     @GET("desempeno/atencion")
     suspend fun atencion(@Query("dias") dias: Int = 30): List<AtencionPersonaDto>
+
+    /**
+     * «Tu lugar» del Inicio (20-12-2026): la posición de quien consulta entre los de su rango, con su índice, el promedio y la
+     * tendencia. `periodo` = `semana` (por omisión) o `mes`. Quien no se mide (dirección, RH) recibe `sinLugar.codigo = no_se_mide`.
+     * La regla vive en `apps/api/src/desempeno/desempeno-reglas.ts`; la app solo lo lee.
+     */
+    @GET("desempeno/mi-lugar")
+    suspend fun miLugar(@Query("periodo") periodo: String): MiLugarDto
 }
+
+/** `GET desempeno/mi-lugar` (tipo `MiLugar` de la API). Todo opcional: una API vieja o un campo que falte no tumba la pantalla. */
+data class MiLugarDto(
+    /** semana | mes */
+    val periodo: String? = null,
+    val desde: String? = null,
+    val hasta: String? = null,
+    /** campo | mandos; null si no se mide. */
+    val grupo: String? = null,
+    /** «Campo y soporte». */
+    val tituloGrupo: String? = null,
+    /** 1 = el mejor; null si todavía no tiene lugar. */
+    val posicion: Int? = null,
+    val total: Int = 0,
+    /** Enteros en la API (se redondean allá); `Double` por si algún día llegan con decimales. */
+    val indice: Double? = null,
+    /** ALTO | EN_TIEMPO | BAJO */
+    val nivel: String? = null,
+    val promedioGrupo: Double? = null,
+    val mejorIndice: Double? = null,
+    val medidas: Int = 0,
+    val minimoMedidas: Int = 0,
+    val tendencia: MiLugarTendenciaDto? = null,
+    val sinLugar: MiLugarSinLugarDto? = null,
+)
+
+data class MiLugarTendenciaDto(
+    val indiceAnterior: Double? = null,
+    val delta: Double = 0.0,
+    /** sube | baja | igual */
+    val sentido: String? = null,
+)
+
+data class MiLugarSinLugarDto(
+    /** no_se_mide | pocas_actividades */
+    val codigo: String? = null,
+    val motivo: String? = null,
+)
 
 data class DesempenoResumenDto(
     val indice: Double? = null,

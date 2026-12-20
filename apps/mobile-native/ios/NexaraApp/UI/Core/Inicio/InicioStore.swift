@@ -50,6 +50,8 @@ final class InicioStore: ObservableObject {
             cargadoEnReloj = NxClock.now
             data = respuesta
             error = nil
+            // El mapa de «Ahora» necesita las coordenadas, que solo trae el detalle: se piden aparte y sin esperar.
+            Task { [weak self] in await self?.cargarDestinoDeAhora() }
         } catch {
             if let api = error as? ApiError, case .http(403, _) = api {
                 sinPermisoDeActividades = true
@@ -64,6 +66,45 @@ final class InicioStore: ObservableObject {
 
     /// La API contestó 403 a `me/activities`: este rol no las tiene. Vive lo que vive el shell (la sesión).
     private var sinPermisoDeActividades = false
+
+    // MARK: Destino de «Ahora» (el mapa de la tarjeta, A1 «Obra»)
+
+    /// Dónde es cada actividad que ya se pidió: su `destino {direccion, lat, lng}` del DETALLE (`GET activities/:id`);
+    /// `GET me/activities` no trae coordenadas. Solo entran las de coordenadas válidas (`InicioMapaReglas`).
+    @Published private(set) var destinos: [Int: InicioMapaReglas.Destino] = [:]
+    /// Actividades cuyo detalle ya se resolvió CON destino, o que agotaron sus reintentos: no se vuelve a pedir.
+    private var destinosResueltos = Set<Int>()
+    /// Actividades cuyo detalle llegó SIN coordenadas: se vuelve a mirar pasados 10 minutos (si luego les cargan el lugar, el
+    /// mapa sale sin reiniciar la app), no en cada refresco.
+    private var destinosSinCoordenadas: [Int: Date] = [:]
+    private static let esperaSinCoordenadas: TimeInterval = 10 * 60
+    private var destinosEnVuelo = Set<Int>()
+    private var fallosDestino: [Int: Int] = [:]
+
+    /// Pide el detalle SOLO de la actividad de «Ahora», una vez por actividad. Si falla se reintenta en los siguientes
+    /// refrescos hasta tres veces y luego se rinde: sin mapa, como antes. Nunca muestra un error: el mapa es un extra.
+    func cargarDestinoDeAhora() async {
+        guard let id = actual?.id else { return }
+        guard !destinosResueltos.contains(id), !destinosEnVuelo.contains(id) else { return }
+        if let revisado = destinosSinCoordenadas[id], Date().timeIntervalSince(revisado) < Self.esperaSinCoordenadas { return }
+        destinosEnVuelo.insert(id)
+        defer { destinosEnVuelo.remove(id) }
+        do {
+            let detalle = try await CoreRepository.shared.activityDetail(activityId: id)
+            if let destino = InicioMapaReglas.destino(desde: detalle) {
+                destinosResueltos.insert(id)
+                destinosSinCoordenadas[id] = nil
+                destinos[id] = destino
+            } else {
+                destinosSinCoordenadas[id] = Date()
+                if destinos[id] != nil { destinos[id] = nil }
+            }
+        } catch {
+            let fallos = (fallosDestino[id] ?? 0) + 1
+            fallosDestino[id] = fallos
+            if fallos >= 3 { destinosResueltos.insert(id) }
+        }
+    }
 
     /// «Iniciar»: guarda la hora real de inicio. `true` si quedó.
     func iniciar(_ activityId: Int) async -> Bool {

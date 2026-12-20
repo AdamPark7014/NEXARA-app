@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -72,8 +75,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
@@ -159,6 +166,13 @@ internal fun AhoraTarjeta(
     /** La unidad que sigue fuera («Nissan Frontier · TXA-12-34») y el atajo «Registrar regreso»; null = no hay unidad por regresar. */
     vehiculo: String? = null,
     onRegresoVehiculo: (() -> Unit)? = null,
+    /**
+     * A1 «Obra» (Adam, 20-12): el lugar con coordenadas (el `destino` del detalle de la actividad). Con él la tarjeta lleva arriba la franja de
+     * MAPA REAL con el pin del lugar y, si hay, la posición propia; tocar el mapa abre «Cómo llegar». Sin él la tarjeta queda como antes.
+     */
+    destino: NxPuntoMapa? = null,
+    /** Última posición conocida de la persona (si ya dio permiso de ubicación); null = solo el pin del lugar. */
+    posicion: NxPuntoMapa? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -188,9 +202,18 @@ internal fun AhoraTarjeta(
         ?: if (segundos == null) "Programada para hoy" else null
 
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
+    // La franja de mapa va solo con el teléfono de pie (acostado, la tarjeta ya va en dos columnas y no sobra alto).
+    val conMapa = destino != null && !horizontal
+    val luz = InicioRules.pastillaBanda(a)
+    val tonoLuz = when (ActivitySemaforo.luz(a.semaforo)?.clave) {
+        ActivitySemaforo.ROJO -> NxTone.Danger
+        ActivitySemaforo.AMARILLO -> NxTone.Warning
+        else -> NxTone.Success
+    }
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable).
-            Row(
+            // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable). Con mapa, el estado y el semáforo
+            // van como chips sobre el mapa.
+            if (!conMapa) Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -198,14 +221,9 @@ internal fun AhoraTarjeta(
                 NxStatusChip(estado, tono)
                 Spacer(Modifier.weight(1f))
                 // El semáforo con su color (verde, ámbar, rojo): se lee de un vistazo, no como un gris más.
-                InicioRules.pastillaBanda(a)?.let { luz ->
-                    val tonoLuz = when (ActivitySemaforo.luz(a.semaforo)?.clave) {
-                        ActivitySemaforo.ROJO -> NxTone.Danger
-                        ActivitySemaforo.AMARILLO -> NxTone.Warning
-                        else -> NxTone.Success
-                    }
+                luz?.let {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(tonoLuz.punto()))
-                    Text(luz, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto())
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto())
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Abrir la actividad", tint = c.muted, modifier = Modifier.size(20.dp))
             }
@@ -213,20 +231,25 @@ internal fun AhoraTarjeta(
                 InicioRules.titulo(a),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = c.fg,
-                maxLines = 3,
+                maxLines = if (conMapa) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onDetalle),
             )
-            if (lugar != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (lugar != null && !conMapa) {
+                // Compacta (36 dp): «Cómo llegar» conserva su zona táctil de 44 dp saliéndose del renglón.
+                Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                     Text(lugar, style = MaterialTheme.typography.bodyLarge, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(
-                        onClick = { abrirMapa(context, lugar) },
-                        modifier = Modifier.heightIn(min = 44.dp),
+                    Row(
+                        Modifier
+                            .requiredHeight(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = "Cómo llegar a $lugar", role = Role.Button) { abrirMapa(context, lugar) }
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Outlined.Navigation, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
                         Text("Cómo llegar", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -241,26 +264,35 @@ internal fun AhoraTarjeta(
             val evidenciaPasos = InicioRules.avance(a)
             val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }
             val apilarAnillo = LocalDensity.current.fontScale >= 1.3f
+            // Compacto (Adam, 20-12: «debería tener accesos rápidos»): el anillo baja de 136 a 96 para que los accesos
+            // queden a la vista en un teléfono de 390×844; con letra grande se apila y vuelve a crecer.
+            val ladoAnillo = if (apilarAnillo) 148.dp else 96.dp
             val anillo: @Composable () -> Unit = {
                 NxAnilloBrillo(
                     avanceTiempo = avance,
                     avanceEvidencia = evidenciaPasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else null },
                     excedida = a.excedida == true,
-                    tamano = if (apilarAnillo) 156.dp else 136.dp,
+                    tamano = ladoAnillo,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             cifra,
-                            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
+                            // La cifra mide una cuarta parte del anillo (una quinta si es «1:05»): cabe dentro del anillo interior.
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (ladoAnillo.value * if (cifra.length > 3) 0.2f else 0.25f).sp,
+                                lineHeight = (ladoAnillo.value * if (cifra.length > 3) 0.24f else 0.3f).sp,
+                            ),
                             color = c.fg,
                             maxLines = 1,
                         )
-                        if (unidad.isNotEmpty()) Text(unidad, style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1)
+                        if (unidad.isNotEmpty()) Text(unidad, style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1)
                     }
                 }
             }
             val datos: @Composable (Modifier) -> Unit = { m ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     DatoDelAnillo("TIEMPO", plan ?: if (segundos == null) "Programada para hoy" else "Sin plan", NxAnilloMedidas.Teal)
                     evidenciaPasos?.let { (hechos, total) ->
                         DatoDelAnillo("EVIDENCIA", "$hechos de $total pasos", NxAnilloMedidas.Cielo, sigue?.let { "Sigue: $it" })
@@ -305,43 +337,46 @@ internal fun AhoraTarjeta(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (pausable || conTerminar) {
-                // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
-                val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
-                val pausar: @Composable () -> Unit = {
-                    NxTextButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg2)
-                }
-                val terminar: @Composable () -> Unit = {
-                    NxTextButton(
-                        text = "Terminar actividad",
-                        onClick = { onTerminar?.invoke() },
-                        enabled = motivo == null,
-                        icon = Icons.Outlined.TaskAlt,
-                        modifier = Modifier.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
-                    )
-                }
-                if (apilar) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (pausable) pausar()
-                        if (conTerminar) terminar()
+                // Fila y motivo pegados (sin el hueco de 8 dp entre bloques): «Faltan 3 de 4 pasos» es del botón de arriba.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    // Con letra grande (o el teléfono acostado) las dos de texto se apilan: ninguna se corta.
+                    val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
+                    val pausar: @Composable () -> Unit = {
+                        NxTextButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, contentColor = c.fg2)
                     }
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        if (pausable) pausar()
-                        if (conTerminar) terminar()
+                    val terminar: @Composable () -> Unit = {
+                        NxTextButton(
+                            text = "Terminar actividad",
+                            onClick = { onTerminar?.invoke() },
+                            enabled = motivo == null,
+                            icon = Icons.Outlined.TaskAlt,
+                            modifier = Modifier.semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
+                        )
                     }
-                }
-                // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error. Una sola línea («Faltan 3 de 4 pasos»); los
-                // pasos concretos los dice «Evidencia 1 de 4» y el botón principal (el siguiente paso).
-                motivo?.let {
-                    Text(
-                        it.substringBefore(":"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.fg2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                    )
+                    if (apilar) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (pausable) pausar()
+                            if (conTerminar) terminar()
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            if (pausable) pausar()
+                            if (conTerminar) terminar()
+                        }
+                    }
+                    // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error. Una sola línea («Faltan 3 de 4 pasos»); los
+                    // pasos concretos los dice «Evidencia 1 de 4» y el botón principal (el siguiente paso).
+                    motivo?.let {
+                        Text(
+                            it.substringBefore(":"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.fg2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                        )
+                    }
                 }
             }
             // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
@@ -370,15 +405,29 @@ internal fun AhoraTarjeta(
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
     }
-    NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+    // Con mapa la tarjeta no lleva relleno: la franja va de borde a borde arriba y el resto lleva su propio margen de 16.
+    NxTarjetaVidrio(contentPadding = androidx.compose.foundation.layout.PaddingValues(if (conMapa) 0.dp else 16.dp)) {
         if (horizontal) {
             // Acostado: la actividad a la izquierda y sus acciones a la derecha; la tarjeta cabe en ~200 dp de alto.
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { info() }
                 Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
             }
+        } else if (conMapa) {
+            FranjaMapaAhora(
+                destino = destino,
+                posicion = posicion,
+                lugar = lugar,
+                estado = estado,
+                tono = tono,
+                luz = luz,
+                tonoLuz = tonoLuz,
+                onDetalle = onDetalle,
+                onComoLlegar = { comoLlegar(context, destino, lugar) },
+            )
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { info(); acciones() }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { info(); acciones() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { info(); acciones() }
         }
     }
 }
@@ -401,6 +450,139 @@ private fun DatoDelAnillo(etiqueta: String, valor: String, color: androidx.compo
 private fun abrirMapa(context: Context, lugar: String) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(lugar)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
+}
+
+/**
+ * «Cómo llegar» con las coordenadas del lugar: navegación por voz de la app de mapas; si no hay (o falla), cualquier app de mapas con el
+ * pin y el nombre; y de último, las indicaciones de Google Maps en el navegador. Nunca revienta: sin ninguna app, no pasa nada.
+ */
+internal fun comoLlegar(context: Context, punto: NxPuntoMapa, lugar: String?) {
+    val uris = listOf(InicioMapaRules.uriNavegacion(punto), InicioMapaRules.uriGeo(punto, lugar), InicioMapaRules.uriWeb(punto))
+    for (uri in uris) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isSuccess) return
+    }
+}
+
+// ── La franja de mapa de «Ahora» (A1 «Obra») ────────────────────────────────
+
+/** Alto de la franja de mapa de la tarjeta «Ahora». */
+private val AltoFranjaMapa = 96.dp
+
+/**
+ * Lo que va encima del mapa: estado (arriba a la izquierda, abre la actividad), semáforo (arriba a la derecha), el lugar (abajo a la
+ * izquierda) y «Cómo llegar» (abajo a la derecha). Los chips llevan fondo de tarjeta casi opaco: se leen sobre cualquier mapa, claro u oscuro.
+ */
+@Composable
+private fun FranjaMapaAhora(
+    destino: NxPuntoMapa,
+    posicion: NxPuntoMapa?,
+    lugar: String?,
+    estado: String,
+    tono: NxTone,
+    luz: String?,
+    tonoLuz: NxTone,
+    onDetalle: () -> Unit,
+    onComoLlegar: () -> Unit,
+) {
+    val c = NxTheme.colors
+    // El lugar y, si hay y no está encima (ya en el sitio), la posición propia.
+    val pines = remember(destino, posicion) {
+        InicioMapaRules.puntosAhora(destino, posicion).map { p ->
+            if (p == destino) NxPinMapa(p, NxPinTipo.LUGAR, titulo = lugar) else NxPinMapa(p, NxPinTipo.PROPIA, titulo = "Tu posición")
+        }
+    }
+    val descripcion = buildString {
+        append("Mapa")
+        if (!lugar.isNullOrBlank()) append(": $lugar")
+        if (posicion != null) append(". Se ve tu posición")
+        append(". Toca para ")
+        append(InicioMapaRules.etiquetaComoLlegar(lugar).replaceFirstChar { it.lowercase() })
+    }
+    Box(Modifier.fillMaxWidth().height(AltoFranjaMapa)) {
+        // El mapa deja libres arriba y abajo las bandas de los chips; el logo de Google sube sobre ellos y el pin queda en lo libre.
+        NxMapaInicio(
+            pines = pines,
+            modifier = Modifier.matchParentSize().clearAndSetSemantics { },
+            relleno = androidx.compose.foundation.layout.PaddingValues(top = 38.dp, bottom = 36.dp),
+        )
+        // La capa que se toca: todo el mapa abre «Cómo llegar».
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(onClickLabel = InicioMapaRules.TITULO_COMO_LLEGAR, role = Role.Button, onClick = onComoLlegar)
+                .semantics { contentDescription = descripcion },
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp).align(Alignment.TopStart),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier
+                    .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
+                    .background(c.card.copy(alpha = 0.96f))
+                    .clickable(role = Role.Button, onClick = onDetalle),
+            ) { NxStatusChip(estado, tono) }
+            Spacer(Modifier.weight(1f))
+            if (luz != null) {
+                Row(
+                    Modifier
+                        .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
+                        .background(c.card.copy(alpha = 0.96f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .clearAndSetSemantics { contentDescription = "Semáforo: $luz" },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(tonoLuz.punto()))
+                    Text(luz, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto(), maxLines = 1)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).align(Alignment.BottomStart),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!lugar.isNullOrBlank()) {
+                // El lugar toma lo que sobra junto a «Cómo llegar» (sin Spacer con peso: se repartía el ancho a la mitad y cortaba el nombre).
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .wrapContentWidth(Alignment.Start)
+                        .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
+                        .background(c.card.copy(alpha = 0.96f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .clearAndSetSemantics { },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                    Text(lugar, style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Row(
+                Modifier
+                    .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
+                    .background(c.brand)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .clearAndSetSemantics { },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(Icons.Outlined.Navigation, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(14.dp))
+                Text(
+                    InicioMapaRules.TITULO_COMO_LLEGAR,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = androidx.compose.ui.graphics.Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
 }
 
 // ── Mini-reproductor ────────────────────────────────────────────────────────
@@ -480,6 +662,9 @@ private fun InicioV2Rules.Acceso.tinta(oscuro: Boolean): NxTinta = when (modulo)
     else -> mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro)
 }
 
+/** Alto mínimo de cada acceso: ícono de 34 + dos renglones de 12 sp + márgenes. */
+private val AltoAcceso = 78.dp
+
 /** Los accesos elegidos viven en el teléfono. `null` = nunca los tocó: rigen los de omisión. */
 class AccesosRapidosStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("nexara_accesos_rapidos", Context.MODE_PRIVATE)
@@ -487,7 +672,11 @@ class AccesosRapidosStore(context: Context) {
     fun guardar(claves: List<String>) = prefs.edit().putString("claves", claves.joinToString(",")).apply()
 }
 
-/** Los cuatro accesos del día en una fila (2×2 con letra grande): «Pedir material», «Pedir herramienta», «Registrar viático»… Editables con «Editar». */
+/**
+ * Los cuatro accesos del día en UNA fila de mosaicos verticales, cada uno con el color de SU módulo (A1 «Obra», Adam 20-12: «debería
+ * tener accesos rápidos»): visibles sin bajar en 390×844, justo debajo de la tarjeta «Ahora». Con letra grande, lista de una columna.
+ * Editables con «Editar».
+ */
 @Composable
 fun AccesosRapidos(
     extras: List<CoreExtraModule>,
@@ -504,47 +693,60 @@ fun AccesosRapidos(
     val disponibles = remember(extras) { InicioV2Rules.accesosDisponibles(extras) }
     if (disponibles.isEmpty()) return
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            NxSectionTitle(title = "Accesos rápidos", modifier = Modifier.weight(1f))
-            TextButton(onClick = { editando = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Título compacto (24 dp de alto); «Editar» conserva su zona táctil de 48 dp saliéndose del renglón (los mosaicos, que van encima, ganan el toque).
+        Row(Modifier.fillMaxWidth().height(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Accesos rápidos",
+                style = MaterialTheme.typography.titleMedium,
+                color = NxColors.Slate,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Box(
+                Modifier
+                    .requiredHeight(NxMedidas.Tactil)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { editando = true }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text("Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
             }
         }
         if (LocalDensity.current.fontScale < 1.15f) {
-            // Ola 2 (punto 1): 2 × 2 en vez de cuatro columnas. En cuatro columnas «Pedir herramienta» y «Registrar viático» se partían en dos
-            // renglones; cada acceso es ahora un renglón corto (mosaico de 36 + el verbo completo en UNA línea).
-            accesos.chunked(2).forEach { par ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    par.forEach { acceso ->
-                        val fuente = remember { MutableInteractionSource() }
-                        Row(
-                            Modifier
-                                .weight(1f)
-                                .heightIn(min = 52.dp)
-                                .nxPresion(fuente)
-                                .nxVidrio(RoundedCornerShape(16.dp))
-                                .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
-                                    haptics.tick()
-                                    onAbrir(acceso)
-                                }
-                                .padding(start = 8.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 36.dp)
-                            Text(
-                                acceso.etiqueta,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Slate,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+            // Cuatro columnas de mosaico vertical: el ícono (36) arriba y el verbo en hasta dos renglones de 12 sp. Todos del mismo alto.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
+                accesos.forEach { acceso ->
+                    val fuente = remember { MutableInteractionSource() }
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = AltoAcceso)
+                            .nxPresion(fuente)
+                            .nxVidrio(RoundedCornerShape(16.dp))
+                            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClickLabel = acceso.etiqueta) {
+                                haptics.tick()
+                                onAbrir(acceso)
+                            }
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = acceso.etiqueta },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    ) {
+                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 34.dp)
+                        Text(
+                            acceso.etiqueta,
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
+                            color = NxColors.Slate,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
                     }
-                    if (par.size == 1) Spacer(Modifier.weight(1f))
                 }
+                // Con menos de cuatro accesos, los huecos conservan el ancho de la columna (los mosaicos no se estiran).
+                repeat((InicioV2Rules.MAX_ACCESOS - accesos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         } else {
             // Letra grande: una lista de una columna (a 2×2 «herramienta» no cabía y se cortaba a media palabra).
