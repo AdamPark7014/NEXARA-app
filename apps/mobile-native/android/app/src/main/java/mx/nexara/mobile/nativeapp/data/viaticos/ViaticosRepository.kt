@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.BandejaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
+import mx.nexara.mobile.nativeapp.data.api.RevertirViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.EditarViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.RevisarTicketBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverViaticoBody
