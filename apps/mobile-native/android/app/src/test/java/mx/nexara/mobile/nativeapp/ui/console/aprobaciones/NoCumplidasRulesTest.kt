@@ -4,7 +4,7 @@ import mx.nexara.mobile.nativeapp.data.api.NoCumplidaDto
 import mx.nexara.mobile.nativeapp.data.api.NoCumplidasPorReprogramarDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaNoCumplidaDto
 import mx.nexara.mobile.nativeapp.data.api.ReprogramarLoteRespuestaDto
-import mx.nexara.mobile.nativeapp.data.api.ResultadoLoteDto
+import mx.nexara.mobile.nativeapp.data.api.ResultadoNoCumplidaDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,14 +73,14 @@ class NoCumplidasRulesTest {
         val r = ReprogramarLoteRespuestaDto(
             reprogramadas = 1,
             fallidas = 1,
-            resultados = listOf(ResultadoLoteDto(id = 7, ok = true), ResultadoLoteDto(id = 9, ok = false, error = "Ya no está No cumplida")),
+            resultados = listOf(ResultadoNoCumplidaDto(id = 7, ok = true), ResultadoNoCumplidaDto(id = 9, ok = false, error = "Ya no está No cumplida")),
         )
         assertEquals(
             "Se reprogramó 1 actividad. No se pudieron 1: Actividad 9 (Ya no está No cumplida)",
             NoCumplidasRules.mensajeResultado(r, items),
         )
         assertEquals(setOf(9L), NoCumplidasRules.fallidas(r))
-        val todo = ReprogramarLoteRespuestaDto(resultados = listOf(ResultadoLoteDto(id = 7, ok = true), ResultadoLoteDto(id = 9, ok = true)))
+        val todo = ReprogramarLoteRespuestaDto(resultados = listOf(ResultadoNoCumplidaDto(id = 7, ok = true), ResultadoNoCumplidaDto(id = 9, ok = true)))
         assertEquals("Se reprogramaron 2 actividades.", NoCumplidasRules.mensajeResultado(todo, items))
         assertEquals(emptySet<Long>(), NoCumplidasRules.fallidas(todo))
     }

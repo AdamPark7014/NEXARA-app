@@ -63,7 +63,7 @@ struct NoCumplidasRespuesta: Decodable, Hashable {
 }
 
 /// Cómo le fue a cada una del lote.
-struct ResultadoLote: Decodable, Hashable {
+struct ResultadoNoCumplida: Decodable, Hashable {
     var id: Int?
     var ok: Bool?
     var fecha: String?
@@ -73,7 +73,7 @@ struct ResultadoLote: Decodable, Hashable {
 struct ReprogramarLoteRespuesta: Decodable, Hashable {
     var reprogramadas: Int?
     var fallidas: Int?
-    var resultados: [ResultadoLote]?
+    var resultados: [ResultadoNoCumplida]?
 }
 
 extension AprobacionesRepository {

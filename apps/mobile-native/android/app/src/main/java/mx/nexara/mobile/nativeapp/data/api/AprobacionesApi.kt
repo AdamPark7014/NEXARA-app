@@ -311,10 +311,10 @@ data class ReprogramarLoteRequest(
 data class ReprogramarLoteRespuestaDto(
     val reprogramadas: Int? = null,
     val fallidas: Int? = null,
-    val resultados: List<ResultadoLoteDto>? = null,
+    val resultados: List<ResultadoNoCumplidaDto>? = null,
 )
 
-data class ResultadoLoteDto(
+data class ResultadoNoCumplidaDto(
     val id: Long? = null,
     val ok: Boolean? = null,
     val fecha: String? = null,

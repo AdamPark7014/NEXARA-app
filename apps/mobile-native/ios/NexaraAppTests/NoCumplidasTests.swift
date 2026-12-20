@@ -76,7 +76,7 @@ final class NoCumplidasTests: XCTestCase {
         )
         XCTAssertEqual(NoCumplidasRules.fallidas(r), [9])
 
-        let todo = ReprogramarLoteRespuesta(resultados: [ResultadoLote(id: 7, ok: true), ResultadoLote(id: 9, ok: true)])
+        let todo = ReprogramarLoteRespuesta(resultados: [ResultadoNoCumplida(id: 7, ok: true), ResultadoNoCumplida(id: 9, ok: true)])
         XCTAssertEqual(NoCumplidasRules.mensajeResultado(todo, items: lista), "Se reprogramaron 2 actividades.")
         XCTAssertEqual(NoCumplidasRules.fallidas(todo), [])
     }
