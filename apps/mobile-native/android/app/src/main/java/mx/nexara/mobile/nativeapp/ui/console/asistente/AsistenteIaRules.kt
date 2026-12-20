@@ -73,6 +73,8 @@ object AsistenteIaRules {
         /** HH:MM */
         val hora: String?,
         val horaDicha: Boolean,
+        /** Hora compromiso («a más tardar a las 2»), HH:MM; vale solo si es después del inicio. */
+        val compromiso: String? = null,
         val duracionMin: Int?,
         val duracionOrigenEstimada: Boolean,
         val duracionOriginalMin: Int?,
@@ -87,6 +89,12 @@ object AsistenteIaRules {
         val faltantes: List<String>,
         val herramientas: List<String>,
         val ayudantes: List<String>,
+        /** Los ayudantes que la IA reconoció (id + nombre): entran al equipo como TECNICO. */
+        val ayudantesRef: List<ReferenciaDto> = emptyList(),
+        /** Herramientas con cantidad, para el checklist de la OT. */
+        val herramientasRef: List<mx.nexara.mobile.nativeapp.data.api.HerramientaPropuestaDto> = emptyList(),
+        val camposEvidencia: List<mx.nexara.mobile.nativeapp.data.api.CampoEvidenciaPropuestaDto> = emptyList(),
+        val cupo: Int? = null,
         val payload: Map<String, Any?>,
         val creacion: Creacion = Creacion.Pendiente,
         /**
@@ -133,6 +141,8 @@ object AsistenteIaRules {
             dia = agenda?.dia?.takeIf { it.length == 10 },
             hora = agenda?.hora?.takeIf { Regex("""\d{2}:\d{2}""").matches(it) },
             horaDicha = agenda?.horaDicha == true,
+            // Como la web (`agendaFinal`): con varios días no hay hora compromiso.
+            compromiso = agenda?.compromiso?.takeIf { c -> Regex("""\d{2}:\d{2}""").matches(c) && !(agenda.hasta != null && agenda.dia != null && agenda.hasta > agenda.dia) },
             duracionMin = duracion,
             duracionOrigenEstimada = dto.duracionOrigen == "estimada",
             duracionOriginalMin = duracion,
@@ -146,6 +156,10 @@ object AsistenteIaRules {
             faltantes = dto.faltantes.orEmpty(),
             herramientas = dto.herramientas.orEmpty().map { h -> if (h.cantidad > 1) "${h.cantidad} × ${h.descripcion}" else h.descripcion },
             ayudantes = dto.ayudantes.orEmpty().map { it.nombre }.filter { it.isNotBlank() },
+            ayudantesRef = dto.ayudantes.orEmpty().filter { it.id > 0 },
+            herramientasRef = dto.herramientas.orEmpty().filter { it.descripcion.isNotBlank() && it.cantidad > 0 },
+            camposEvidencia = dto.camposEvidencia.orEmpty().filter { it.nombre.isNotBlank() && it.momentos.isNotEmpty() },
+            cupo = dto.cupo?.toInt()?.takeIf { it > 0 },
             payload = payload,
             duda = dto.duda?.trim()?.takeIf { it.isNotBlank() },
             clienteComercial = dto.clienteComercial?.takeIf { it.id > 0 && it.nombre.isNotBlank() },
@@ -281,7 +295,7 @@ object AsistenteIaRules {
             out["complejidadSugerida"] = p.payload["complejidadSugerida"] ?: p.complejidad
         }
         if (p.duracionOrigenEstimada && p.duracionMin != p.duracionOriginalMin && p.motivoCambioTiempo.isNotBlank()) {
-            out["estandarCambiadoMotivo"] = p.motivoCambioTiempo.trim().take(500)
+            out["estandarCambiadoMotivo"] = p.motivoCambioTiempo.trim().take(300)
         }
         // Fechas como el formulario: inicio = entrega = máxima. Sin día no se manda ninguna.
         if (p.dia != null) {
@@ -289,12 +303,33 @@ object AsistenteIaRules {
             val iso = aIso(p.dia, hora)
             if (iso != null) {
                 for (k in CAMPOS_FECHA) out.remove(k)
+                // La entrega es la hora compromiso si la hay (como la web); si no, el inicio.
+                val limite = p.compromiso?.takeIf { hora != null && CoreActivityKinds.compromisoValido(hora, it) }?.let { aIso(p.dia, it) } ?: iso
                 out["fechaInicio"] = iso
-                out["fechaEntregaEsperada"] = iso
-                out["fechaMaxima"] = iso
+                out["fechaEntregaEsperada"] = limite
+                out["fechaMaxima"] = limite
             }
         }
         return out
+    }
+
+    /** Un integrante del equipo que se suma después de crear (igual que «Asignar actividad»). */
+    data class PasoEquipo(val userId: Long, val rol: String, val horasPlan: Double, val indicaciones: String?)
+
+    /**
+     * Como la web y iOS: el responsable entra como LEAD con el tiempo estimado (y el cupo si es despacho) y cada
+     * ayudante reconocido como TECNICO. Sin responsable o sin tiempo no se arma equipo.
+     */
+    fun pasosEquipo(p: Propuesta, payload: Map<String, Any?>, destinoEmail: String?): List<PasoEquipo> {
+        val responsable = (payload["responsableId"] as? Number)?.toLong()?.takeIf { it > 0 } ?: return emptyList()
+        val minutos = (payload["tiempoEstimadoMin"] as? Number)?.toDouble()?.takeIf { it > 0 } ?: return emptyList()
+        val horas = Math.round(minutos / 60.0 * 100) / 100.0
+        val nota = if (CoreActivityKinds.forcesDespachoOnly(destinoEmail, p.tipo)) CoreActivityKinds.formatDispatchHeadcountNote(p.cupo ?: 1, null) else null
+        val pasos = mutableListOf(PasoEquipo(responsable, "LEAD", horas, nota))
+        for (a in p.ayudantesRef) {
+            if (a.id != responsable && pasos.none { it.userId == a.id }) pasos += PasoEquipo(a.id, "TECNICO", horas, null)
+        }
+        return pasos
     }
 
     // ── Qué impide crearla ──────────────────────────────────────────────────

@@ -514,7 +514,7 @@ enum AsistenteIaRules {
             salida["complejidadSugerida"] = propuesta.payload["complejidadSugerida"] ?? .string(complejidad.rawValue)
         }
         if pideMotivoDeTiempo(propuesta), CoreTiempoEstandar.motivoValido(propuesta.motivoCambioTiempo) {
-            salida["estandarCambiadoMotivo"] = .string(String(limpio(propuesta.motivoCambioTiempo).prefix(500)))
+            salida["estandarCambiadoMotivo"] = .string(String(limpio(propuesta.motivoCambioTiempo).prefix(300)))
         } else {
             salida.removeValue(forKey: "estandarCambiadoMotivo")
         }

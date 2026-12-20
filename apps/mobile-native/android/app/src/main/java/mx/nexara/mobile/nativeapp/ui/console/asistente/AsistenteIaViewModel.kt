@@ -315,6 +315,48 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 val id = if (paraMi) repo.crearMia(payload) else repo.crear(payload)
                 cambiarCreacion(indice, if (id != null) AsistenteIaRules.Creacion.Creada(id) else AsistenteIaRules.Creacion.EnCola)
                 _state.update { it.copy(creadas = it.creadas + 1) }
+                // Como la web: los puntos de foto y las herramientas que propuso la IA quedan en la OT.
+                if (id != null && !paraMi) {
+                    val avisos = mutableListOf<String>()
+                    if (p.camposEvidencia.isNotEmpty()) {
+                        try {
+                            actividades.definirCamposEvidencia(id, p.camposEvidencia.map { it.nombre to it.momentos })
+                        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                            avisos += "no se guardaron los puntos de foto"
+                        }
+                    }
+                    if (p.herramientasRef.isNotEmpty()) {
+                        try {
+                            val kit = (listOfNotNull(p.responsableId) + p.ayudantesRef.map { it.id }).filter { it > 0 }.distinct()
+                            actividades.definirHerramientas(id, p.herramientasRef.map { it.descripcion to it.cantidad }, kit)
+                        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                            avisos += "no se guardaron las herramientas"
+                        }
+                    }
+                    if (avisos.isNotEmpty()) _state.update { s ->
+                        s.copy(propuestas = s.propuestas.map {
+                            if (it.indice == indice) it.copy(avisoPosterior = "Se creó, pero ${avisos.joinToString(" ni ")}. Agrégalo desde la actividad.") else it
+                        })
+                    }
+                }
+                // Equipo: LEAD con el tiempo estimado y los ayudantes, como «Asignar actividad» y la web.
+                if (id != null && !paraMi) {
+                    val destinoEmail = _state.value.personas.firstOrNull { it.id == p.responsableId }?.email
+                    for (paso in AsistenteIaRules.pasosEquipo(p, payload, destinoEmail)) {
+                        try {
+                            actividades.addTeamMember(id, paso.userId, paso.rol, paso.indicaciones, paso.horasPlan)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            _state.update { s ->
+                                s.copy(propuestas = s.propuestas.map {
+                                    if (it.indice == indice) it.copy(avisoPosterior = "Se creó, pero no se guardó el equipo: ${e.toUserMessage("sin conexión")}. Ponlo desde la actividad.") else it
+                                })
+                            }
+                            break
+                        }
+                    }
+                }
                 // Área Comercial: se liga a su cliente final (el alta no acepta `clienteFinalId`), como en la web.
                 val comercial = AsistenteIaRules.ligaComercial(p)
                 if (id != null && comercial != null) {

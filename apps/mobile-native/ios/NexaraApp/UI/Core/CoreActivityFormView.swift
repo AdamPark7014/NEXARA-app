@@ -1358,11 +1358,11 @@ struct CoreActivityFormView: View {
         body.tipoClave = tipoModelo?.clave
         if pideSucursal {
             func limpio(_ s: String) -> String? { let t = coreClean(s); return t.isEmpty ? nil : t }
-            body.branchName = limpio(branchName)
-            body.branchNumber = limpio(branchNumber)
-            body.branchCity = limpio(branchCity)
-            body.branchState = limpio(branchState)
-            body.branchAddress = limpio(branchAddress)
+            body.branchName = limpio(branchName).map { String($0.prefix(160)) }
+            body.branchNumber = limpio(branchNumber).map { String($0.prefix(60)) }
+            body.branchCity = limpio(branchCity).map { String($0.prefix(120)) }
+            body.branchState = limpio(branchState).map { String($0.prefix(120)) }
+            body.branchAddress = limpio(branchAddress).map { String($0.prefix(220)) }
         }
         body.cotizacionId = cotizacionId
         // Traslado de oficina: sin proyecto ni cliente (la API rechaza si vienen juntos).

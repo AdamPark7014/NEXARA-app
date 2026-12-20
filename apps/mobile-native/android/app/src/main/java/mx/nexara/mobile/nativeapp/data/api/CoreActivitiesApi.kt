@@ -1488,6 +1488,10 @@ interface CoreActivitiesApi {
      * Checklist de herramientas de una OT mía. Solo de quien la tiene asignada:
      * a los demás el API contesta 403.
      */
+    /** Lo que la OT pide llevar (quien asigna). Mismo cuerpo que `definirRequisitos` de la web. */
+    @PUT("activities/{id}/herramientas")
+    suspend fun definirHerramientas(@Path("id") activityId: Long, @Body body: Map<String, @JvmSuppressWildcards Any>): retrofit2.Response<Unit>
+
     @GET("me/activities/{id}/herramientas")
     suspend fun herramientasChecklist(@Path("id") activityId: Long): HerramientasChecklistDto
 

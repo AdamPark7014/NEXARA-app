@@ -254,4 +254,25 @@ class AsistenteIaRulesTest {
         assertEquals("Proyectos · «CCTV IPADE»", AsistenteIaRules.quedaEn(servicio.copy(proyectoId = 3, proyectoNombre = "CCTV IPADE")))
         assertEquals("Operativo", AsistenteIaRules.quedaEn(p.copy(clienteComercial = null)))
     }
+
+    @Test
+    fun laIaArmaElEquipoGuardaHerramientasYRespetaElCompromiso() {
+        val dto = moshi.adapter(PropuestaActividadDto::class.java).fromJson(
+            """{"tipo":"servicio","titulo":"Correctivo","agenda":{"dia":"2026-12-21","hora":"09:00","compromiso":"14:00"},
+               "ayudantes":[{"id":9,"nombre":"Ana"},{"id":7,"nombre":"Diego"}],
+               "herramientas":[{"descripcion":"Escalera","cantidad":2}],
+               "camposEvidencia":[{"nombre":"Cámara 1","momentos":["ANTES","DESPUES"]}],
+               "payload":{"responsableId":7,"tiempoEstimadoMin":90}}""")!!
+        val p = AsistenteIaRules.aPropuesta(dto, 0)
+        val pasos = AsistenteIaRules.pasosEquipo(p, p.payload, null)
+        assertEquals(listOf(7L to "LEAD", 9L to "TECNICO"), pasos.map { it.userId to it.rol })
+        assertEquals(1.5, pasos.first().horasPlan, 0.0)
+        assertEquals("Escalera", p.herramientasRef.single().descripcion)
+        assertEquals("Cámara 1", p.camposEvidencia.single().nombre)
+        val cuerpo = AsistenteIaRules.payloadFinal(p, null)
+        assertTrue((cuerpo["fechaEntregaEsperada"] as String) > (cuerpo["fechaInicio"] as String))
+        // Un motivo largo no pasa de 300 (el tope de la API).
+        val largo = p.copy(duracionOrigenEstimada = true, duracionMin = 200, duracionOriginalMin = 90, motivoCambioTiempo = "x".repeat(400))
+        assertEquals(300, (AsistenteIaRules.payloadFinal(largo, null)["estandarCambiadoMotivo"] as String).length)
+    }
 }

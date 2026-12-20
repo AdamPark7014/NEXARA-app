@@ -51,6 +51,8 @@ data class AgendaDto(
 
 data class HerramientaPropuestaDto(val descripcion: String = "", val cantidad: Int = 1)
 
+data class CampoEvidenciaPropuestaDto(val nombre: String = "", val momentos: List<String> = emptyList(), val notas: String? = null)
+
 data class ProyectoOpcionDto(val id: Long = 0L, val nombre: String = "", val clientId: Long = 0L)
 
 data class OpcionesAsistenteDto(
@@ -93,7 +95,11 @@ data class PropuestaActividadDto(
     /** `baja` · `media` · `alta` (como la manda el API). */
     val complejidad: String? = null,
     val ayudantes: List<ReferenciaDto>? = null,
+    /** Cuántas personas pide el despacho (Luis/Antonio + servicio). */
+    val cupo: Double? = null,
     val herramientas: List<HerramientaPropuestaDto>? = null,
+    /** Qué fotografiar por elemento (Cámara 1 × antes/después…): se guarda al crear, como en la web. */
+    val camposEvidencia: List<CampoEvidenciaPropuestaDto>? = null,
     val notaResponsable: String? = null,
     val notaCliente: String? = null,
     val faltantes: List<String>? = null,

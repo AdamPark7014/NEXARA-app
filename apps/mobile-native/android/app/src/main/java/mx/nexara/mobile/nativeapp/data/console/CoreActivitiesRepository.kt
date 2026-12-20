@@ -182,6 +182,24 @@ class CoreActivitiesRepository(context: Context) {
 
     suspend fun equiposDeActividad(activityId: Long) = api.equiposDeActividad(activityId)
 
+    /** Checklist de herramientas de la OT; `kit` = responsable y equipo (sus kits valen para esta OT). */
+    suspend fun definirHerramientas(activityId: Long, herramientas: List<Pair<String, Int>>, kit: List<Long>) {
+        val body = buildMap<String, Any> {
+            put("requisitos", herramientas.map { (d, n) -> mapOf("descripcion" to d.trim(), "cantidad" to n) })
+            if (kit.isNotEmpty()) put("allowedKitUserIds", kit)
+            put("usePersonalKit", false)
+        }
+        val r = api.definirHerramientas(activityId, body)
+        if (!r.isSuccessful) throw retrofit2.HttpException(r)
+    }
+
+    /** Puntos de foto que propuso la IA (nombre × momentos). */
+    suspend fun definirCamposEvidencia(activityId: Long, campos: List<Pair<String, List<String>>>) {
+        val r = api.definirCamposEvidencia(activityId, mx.nexara.mobile.nativeapp.ui.console.activities.CamposEvidenciaBody(
+            campos.map { (n, m) -> mx.nexara.mobile.nativeapp.ui.console.activities.CampoEvidenciaBody(n.take(120), m) }))
+        if (!r.isSuccessful) throw retrofit2.HttpException(r)
+    }
+
     suspend fun guardarDatosDeEquipo(activityId: Long, filaId: Long, valores: List<Map<String, String>>) {
         val r = api.guardarDatosDeEquipo(activityId, filaId, mx.nexara.mobile.nativeapp.ui.console.activities.ValoresEquipoBody(valores))
         if (!r.isSuccessful) throw retrofit2.HttpException(r)

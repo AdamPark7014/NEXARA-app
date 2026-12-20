@@ -1106,13 +1106,13 @@ internal fun ActivityFormPanel(
         if (pideSucursal) {
             Gap()
             Text("¿A qué sucursal va?", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            OutlinedTextField(value = form.branchName, onValueChange = { form = form.copy(branchName = it.take(120)) }, label = { Text("Sucursal") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = form.branchName, onValueChange = { form = form.copy(branchName = it.take(160)) }, label = { Text("Sucursal") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = form.branchNumber, onValueChange = { form = form.copy(branchNumber = it.take(20)) }, label = { Text("Número") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(value = form.branchCity, onValueChange = { form = form.copy(branchCity = it.take(80)) }, label = { Text("Ciudad") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                OutlinedTextField(value = form.branchNumber, onValueChange = { form = form.copy(branchNumber = it.take(60)) }, label = { Text("Número") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = form.branchCity, onValueChange = { form = form.copy(branchCity = it.take(120)) }, label = { Text("Ciudad") }, singleLine = true, modifier = Modifier.weight(1.4f))
             }
-            OutlinedTextField(value = form.branchState, onValueChange = { form = form.copy(branchState = it.take(80)) }, label = { Text("Estado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = form.branchAddress, onValueChange = { form = form.copy(branchAddress = it.take(240)) }, label = { Text("Dirección") }, singleLine = false, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = form.branchState, onValueChange = { form = form.copy(branchState = it.take(120)) }, label = { Text("Estado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = form.branchAddress, onValueChange = { form = form.copy(branchAddress = it.take(220)) }, label = { Text("Dirección") }, singleLine = false, modifier = Modifier.fillMaxWidth())
         }
 
         if (meta.ticketType == null) {
