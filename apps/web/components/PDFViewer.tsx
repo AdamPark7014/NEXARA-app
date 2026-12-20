@@ -211,7 +211,10 @@ export default function PDFViewer({
               <span className={styles.metaSep} aria-hidden="true">{" · "}</span>
               <span>{zoomLabel}</span>
             </p>
-          ) : null}
+          ) : (
+            // Reserva la línea mientras carga: sin ella la cabecera crece al llegar el PDF (CLS en tablet).
+            <p className={styles.meta} aria-hidden="true">{"\u00a0"}</p>
+          )}
         </div>
         <div className={styles.actions}>
           <div className={styles.zoomGroup} role="group" aria-label="Zoom">
