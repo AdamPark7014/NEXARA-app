@@ -90,6 +90,6 @@ describe('Cargos por pérdida: permisos y aplicación atómica', () => {
   it('rechaza fechas imposibles y años sin salario mínimo verificado', async () => {
     const {service}=fixture();
     await expect(service.aplicarSemana(actor,7,'2026-02-30')).rejects.toThrow();
-    await expect(service.aplicarSemana(actor,7,'2027-02-01')).rejects.toThrow('salario mínimo');
+    await expect(service.aplicarSemana(actor,7,'2028-02-07')).rejects.toThrow('salario mínimo');
   });
 });

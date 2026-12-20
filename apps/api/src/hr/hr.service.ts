@@ -30,6 +30,7 @@ export class HrService {
     },
     userId: number,
     companyId?: number | null,
+    capturadoPorId: number = userId,
   ) {
     const tenantId = requireCompanyId(companyId);
     const start = new Date(dto.startDate);
@@ -54,7 +55,7 @@ export class HrService {
         include: { user: { select: { id: true, nombre: true, managerId: true, avatarUrl: true } } },
       });
       const solicitud = await aprobaciones.crear({
-        companyId: tenantId, tipo: tipoSolicitud, userId, solicitadoPorId: userId,
+        companyId: tenantId, tipo: tipoSolicitud, userId, solicitadoPorId: capturadoPorId,
         aprobadorActualId: persona.managerId, leaveRequestId: leave.id,
         payload: { leaveRequestId: leave.id, type: dto.type, startDate: dto.startDate, endDate: dto.endDate, days, reason: dto.reason?.trim() || null },
       }, tx);
@@ -62,7 +63,7 @@ export class HrService {
     });
     const destinos = solicitud.aprobadorActualId ? [solicitud.aprobadorActualId] : await aprobaciones.idsDireccion(tenantId, userId);
     await aprobaciones.avisar(destinos, {
-      companyId: tenantId, triggerUserId: userId, relatedEntityId: solicitud.id,
+      companyId: tenantId, triggerUserId: capturadoPorId, relatedEntityId: solicitud.id,
       type: AVISO_RH_PENDIENTE[tipoSolicitud], title: (tipoSolicitud === 'VACACIONES' ? 'Vacaciones: ' : 'Permiso: ') + leave.user.nombre,
       message: 'Del ' + dto.startDate + ' al ' + dto.endDate + '. Revisa la solicitud en el expediente.', relatedUrl: '/erp/hr/' + userId,
     });

@@ -45,6 +45,7 @@ import {
 } from './cotizacion-formato-nexara.js';
 import type { PlanoArchivo } from '../common/pdf/planos-pdf.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { DOMAIN_EVENTS } from '../domain-events/domain-event.types.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { VentasService } from '../ventas/ventas.service.js';
@@ -1343,6 +1344,18 @@ export class CotizacionesService {
         console.error('Error applying quote signed side effects:', error);
       });
       void this.sincronizarActividad(updated.id, updated.status).catch(() => undefined);
+      if (updated.companyId && updated.createdById) {
+        // La firma del cliente nunca se cae por lo que pase después (abrir el proyecto).
+        try {
+          this.domainEvents?.publish?.(DOMAIN_EVENTS.COTIZACION_FIRMADA, {
+            cotizacionId: updated.id,
+            companyId: updated.companyId,
+            autorId: updated.createdById,
+          });
+        } catch (error) {
+          console.error('Error publicando cotizacion.firmada:', error);
+        }
+      }
       void this.core
         .avisar({
           cotizacionId: updated.id,

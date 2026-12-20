@@ -23,10 +23,10 @@ export class HrController {
   ) {
     const userPermissions: string[] = user.permissions || [];
     const isHrStaff = userPermissions.includes(PERMISSIONS.HR_VIEW) || userPermissions.includes(PERMISSIONS.HR_MANAGE) || user.isSuperAdmin;
-    if (!isHrStaff) {
-      dto = { ...dto, userId: user.id };
-    }
-    return this.svc.createLeave(dto, user.id, companyId);
+    // RH captura a nombre de otra persona (la web manda `userId`); antes se ignoraba y la solicitud quedaba
+    // a nombre de quien capturaba. Sin ser de RH, siempre es la propia.
+    const paraQuien = isHrStaff && Number(dto?.userId) > 0 ? Number(dto.userId) : user.id;
+    return this.svc.createLeave(dto, paraQuien, companyId, user.id);
   }
 
   @Get('leaves')

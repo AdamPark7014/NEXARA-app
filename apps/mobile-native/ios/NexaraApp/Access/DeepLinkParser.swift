@@ -245,6 +245,9 @@ enum DeepLinkParser {
                 chatChannelId: channel ?? positiveInt64(params["channel"] ?? params["channelid"]),
                 chatMessageId: positiveInt64(params["msg"] ?? params["messageid"])
             ))
+        case "approvals", "aprobaciones":
+            // El aviso «espera tu aprobación» abre Aprobaciones (antes caía en la casa de Core).
+            return .core(extraLink(.aprobaciones))
         case "my-profile", "mi-perfil":
             return .core(CoreLink(module: .perfil))
         case "clientes":

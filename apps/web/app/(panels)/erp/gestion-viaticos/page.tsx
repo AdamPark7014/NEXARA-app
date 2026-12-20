@@ -488,6 +488,9 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
   const [facturar, setFacturar] = useState<{ items: TicketViatico[]; puede: boolean } | null>(null);
   const [ocupado, setOcupado] = useState<number | null>(null);
   const { onError, onAviso } = p;
+  // «Facturado» pide el XML o el PDF de la factura (la API lo exige); antes el botón mandaba la acción sola y siempre fallaba.
+  const archivoFactura = useRef<HTMLInputElement>(null);
+  const [porFacturar, setPorFacturar] = useState<number | null>(null);
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -572,6 +575,27 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
   if (!facturar.items.length) return <EmptyState title="Sin tickets por facturar" />;
   return (
     <ul className={styles.lista}>
+      <input
+        ref={archivoFactura}
+        type="file"
+        accept=".xml,.pdf,application/pdf,text/xml,application/xml"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          const id = porFacturar;
+          setPorFacturar(null);
+          if (!token || id == null || !files.length) return;
+          const xml = files.find((f) => f.name.toLowerCase().endsWith(".xml"));
+          const pdf = files.find((f) => f.name.toLowerCase().endsWith(".pdf"));
+          if (!xml && !pdf) {
+            onError("Elige el XML o el PDF de la factura.");
+            return;
+          }
+          void actuar(id, () => facturarTicket(token, id, { accion: "facturado" }, { xml, pdf }), "Ticket facturado");
+        }}
+      />
       {facturar.items.map((t) => (
         <li key={t.id} className={styles.renglonCorto}>
           <div className={styles.quien}>
@@ -601,9 +625,12 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                   type="button"
                   className={styles.tonal}
                   disabled={ocupado === t.id}
-                  onClick={() => actuar(t.id, () => facturarTicket(token, t.id, { accion: "facturado" }), "Ticket facturado")}
+                  onClick={() => {
+                    setPorFacturar(t.id);
+                    archivoFactura.current?.click();
+                  }}
                 >
-                  Facturado
+                  Subir factura
                 </button>
               </>
             ) : null}

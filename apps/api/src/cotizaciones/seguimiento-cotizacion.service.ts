@@ -8,6 +8,7 @@ import { ParametrosService } from '../parametros/parametros.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   etapaDeSeguimiento,
+  DIAS_SEGUNDA_PREGUNTA,
   HORAS_BORRADOR_MINIMO,
   reglasSeguimientoDesde,
   SEGUIMIENTO_FABRICA,
@@ -111,18 +112,27 @@ export class SeguimientoCotizacionService {
       where: {
         status: 'DRAFT',
         deletedAt: null,
-        borradorAvisadoAt: null,
-        createdAt: { lte: limite },
+        // Primera pregunta a las horas de la regla; segunda (y última) a los 7 días si sigue en borrador.
+        // Medido 20-12: 42 de 81 cotizaciones en 60 días nunca salieron con una sola pregunta.
+        OR: [
+          { borradorAvisadoAt: null, createdAt: { lte: limite } },
+          { borradorAvisadoAt: { not: null }, createdAt: { lte: new Date(ahora.getTime() - DIAS_SEGUNDA_PREGUNTA * 24 * HORA_MS) } },
+        ],
         createdById: { not: null },
-        OR: [{ validUntil: null }, { validUntil: { gte: workDateColumn(ahora) } }],
+        AND: [{ OR: [{ validUntil: null }, { validUntil: { gte: workDateColumn(ahora) } }] }],
       },
-      select: { id: true, createdById: true, companyId: true, createdAt: true, updatedAt: true },
+      select: { id: true, createdById: true, companyId: true, createdAt: true, updatedAt: true, borradorAvisadoAt: true },
       // Los más viejos primero: si hubiera más de 500, los recién creados esperan a la corrida de mañana.
       orderBy: { createdAt: 'asc' },
       take: 500,
     });
     const reglasDe = await this.reglasPorEmpresa(candidatos.map((b) => b.companyId));
-    const borradores = candidatos.filter((b) => ahora.getTime() - b.createdAt.getTime() >= reglasDe(b.companyId).horasBorrador * HORA_MS);
+    const segundaDesde = (b: { createdAt: Date }) => b.createdAt.getTime() + DIAS_SEGUNDA_PREGUNTA * 24 * HORA_MS;
+    const borradores = candidatos.filter((b) =>
+      b.borradorAvisadoAt == null
+        ? ahora.getTime() - b.createdAt.getTime() >= reglasDe(b.companyId).horasBorrador * HORA_MS
+        : b.borradorAvisadoAt.getTime() < segundaDesde(b),
+    );
     const porAutor = new Map<number, typeof borradores>();
     for (const b of borradores) {
       const autor = b.createdById as number;
@@ -136,14 +146,14 @@ export class SeguimientoCotizacionService {
       const marcadas: typeof suyas = [];
       for (const b of suyas) {
         const { count } = await this.prisma.cotizacion.updateMany({
-          where: { id: b.id, borradorAvisadoAt: null, updatedAt: b.updatedAt },
+          where: { id: b.id, borradorAvisadoAt: b.borradorAvisadoAt ?? null, updatedAt: b.updatedAt },
           data: { borradorAvisadoAt: ahora, updatedAt: b.updatedAt },
         });
         if (count) marcadas.push(b);
       }
       if (!marcadas.length) continue;
       const count = marcadas.length;
-      const { title, message } = textoBorradores(count);
+      const { title, message } = textoBorradores(count, marcadas.every((b) => b.borradorAvisadoAt != null));
       await this.notifications.createNotification({
         userId: autor,
         type: 'QUOTE_SENT',

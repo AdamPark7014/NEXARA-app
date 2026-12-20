@@ -130,6 +130,7 @@ object DeepLinkParser {
     private val TOOL_SEGMENTS = setOf("herramientas", "tools")
     private val WAREHOUSE_SEGMENTS = setOf("almacen", "warehouse", "inventario")
     private val PROJECT_SEGMENTS = setOf("proyectos", "projects")
+    private val APPROVAL_SEGMENTS = setOf("approvals", "aprobaciones")
 
     /**
      * Viáticos. La web los tiene bajo `/erp/finance/viatics`, y los enlaces
@@ -224,6 +225,8 @@ object DeepLinkParser {
                 entityId = second?.toLongOrNull()?.takeIf { it > 0L } ?: params.longParam("channel"),
                 params = extra,
             )
+            // El aviso «espera tu aprobación» abre Aprobaciones (antes caía en la casa de Core y había que buscarlo).
+            first in APPROVAL_SEGMENTS -> module(CoreKeys.APROBACIONES, params = extra)
             first in PROFILE_SEGMENTS -> module(CoreKeys.MY_PROFILE, params = extra)
             first in CLIENT_SEGMENTS -> module(
                 CoreKeys.CLIENTS,

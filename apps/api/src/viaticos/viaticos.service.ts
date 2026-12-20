@@ -1155,7 +1155,7 @@ export class ViaticosService implements OnModuleInit {
       });
       this.anotarCambio(id, viatico, updated, actor?.id, companyId);
       if (updated?.usuarioId) {
-        await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'rejected', 0);
+        await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'rejected', 0, note);
       }
       await this.audit
         .log({ entityType: 'Viatico', entityId: id, action: 'REJECT', changes: { note } }, actor?.id)
@@ -1277,6 +1277,12 @@ export class ViaticosService implements OnModuleInit {
       include: { User: { select: { id: true, nombre: true, avatarUrl: true } }, journalEntry: true },
     });
     this.anotarCambio(id, viatico, updated, actorId, companyId);
+    // Al técnico: ya tiene el dinero y lo que sigue es subir tickets (antes no se enteraba del depósito).
+    if (updated?.usuarioId && updated.usuarioId !== actorId) {
+      void this.notificationHierarchy
+        .notifyViaticReview(updated.usuarioId, id, 'paid', this.amountOf(updated))
+        .catch(() => undefined);
+    }
     await this.audit
       .log(
         {

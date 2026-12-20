@@ -72,7 +72,16 @@ export function textoSeguimiento(c: {
   };
 }
 
-export function textoBorradores(n: number): { title: string; message: string } {
+/** Días de borrador para la segunda y última pregunta. */
+export const DIAS_SEGUNDA_PREGUNTA = 7;
+
+export function textoBorradores(n: number, segunda = false): { title: string; message: string } {
+  if (segunda) {
+    return {
+      title: n === 1 ? 'Tu cotización lleva una semana en borrador' : `Tus ${n} cotizaciones llevan una semana en borrador`,
+      message: 'Mándala al cliente o archívala si ya no va. Si ya salió, márcala con «Ya la envié».',
+    };
+  }
   return {
     title: n === 1 ? '¿Ya mandaste tu cotización?' : `¿Ya mandaste tus ${n} cotizaciones?`,
     message: 'Si ya salieron, márcalas con «Ya la envié» para que les demos seguimiento.',

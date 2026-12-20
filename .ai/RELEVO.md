@@ -3849,3 +3849,26 @@ de tubería en los últimos 30 días» y «perfecciónalo aún más y súbelo a 
   API 9e1779fe0 (`…-1559-antes-9e1779fe0.dump`); `/api/health/live` → 9e1779fe. Ojo: un despliegue mío chocó con `esperar-db1a.sh` de otro hilo; lo paré a tiempo
   (estaba en pg_dump) y lo puse en cola con el patrón `ocupado` (los guiones en cola se llaman `cola-*.sh` para no esperarse a sí mismos).
 - Paridad: API hecho · Web hecho · Android e iOS hecho (la tarjeta del PDF ya estaba; el texto viene de la API).
+
+## 19-12-2026 20:30 México (02:30 UTC) — claude-code · Procesos de punta a punta (tandas 1 y 2)
+
+Pedido de Adam: «Mejora todos los procesos… subieron de un 2 a un 5, ve qué falta para un 10». Auditoría con 5 capataces
+(informes en `C:\dev\datos\proyectos-claude\nexara\procesos-2026-12-20\`, consolidado `INFORME.md`). Trabajé en un clon limpio
+(`C:\dev\temporal\nx-procesos`) porque `C:\dev\apps\NEXARA-app` tiene 79 archivos sucios de otro hilo (no tocados).
+
+Cambios (sin migraciones):
+- Venta: al firmar el cliente se publica `cotizacion.firmada` y `CotizacionGanadaService` abre o liga el proyecto solo
+  (no duplica si la cotización ya tenía proyecto; SERVICIO/OPERATIVO no abre nada en automático). La firma nunca falla por esto.
+- Cotizaciones: oferta CT agregada desde el editor guarda clave, número de parte y almacén; el pedido a CT ya no pierde partidas.
+  Borrador sin mandar: segunda pregunta al vendedor a los 7 días.
+- Viáticos: «Subir factura» adjunta XML/PDF (antes el botón siempre fallaba); aviso «Viático depositado» (`VIATICO_PAID`) y
+  el rechazo lleva el motivo.
+- RH: RH puede capturar un permiso a nombre de otro (queda quién lo capturó); el aviso de decisión llega al empleado y a quien lo pidió.
+- Cargos por pérdida: salario mínimo 2027 $348.12 (CONASAMI 07-12-2026; falta ver el DOF); planes que cruzan de año usan el mayor.
+- Apps: el push de una aprobación abre el módulo Aprobaciones (Android e iOS) en vez de Inicio.
+
+Verificado: tsc API y web limpios; jest API completo 840/841 suites (la que fallaba era la firma, corregida y en verde);
+vitest web viáticos+cotizaciones 205/205; Android `AppUrlsParityTest`/`DeepLinkParserTest` (ver bitácora); iOS sin Mac, lo valida CI.
+Paridad: API hecho · Web hecho · Android hecho · iOS hecho (sin compilar aquí).
+Pendiente: NO desplegado; espera OK de Adam. Tres decisiones abiertas: 29 evidencias de Luis esperando a Christian,
+aprobar evidencia en un toque, prender escalación (`piloto.escalacion`).

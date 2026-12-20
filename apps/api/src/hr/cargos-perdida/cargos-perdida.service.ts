@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { assertRhActor } from '../rh-actor.js';
 import { workDateKey } from '../../common/time/workday.js';
 import { parseFechaIso } from '../../supervision/supervision-helpers.js';
-import { topeSemanalArt110, sueldoMensualDeSemanal, planCuotasCargoPerdida } from './cargos-perdida.helpers.js';
+import { topeSemanalArt110, sueldoMensualDeSemanal, planCuotasCargoPerdida, minimoDiarioDe } from './cargos-perdida.helpers.js';
 
 type Actor = { id: number; roleKey?: string | null; isSuperAdmin?: boolean };
 
@@ -160,7 +160,7 @@ export class CargosPerdidaService {
     const fecha = String(semana ?? '').trim();
     parseFechaIso(fecha);
     const lunes = lunesDe(fecha);
-    if (lunes.slice(0, 4) !== '2026') throw new BadRequestException('Actualiza el salario mínimo para aplicar cuotas de otro año.');
+    if (minimoDiarioDe(Number(lunes.slice(0, 4))) == null) throw new BadRequestException('Actualiza el salario mínimo para aplicar cuotas de otro año.');
     return this.prisma.$transaction(async (tx) => {
       const inicio = new Date(lunes + 'T12:00:00.000Z');
       const nomina = await tx.nominaSemana.upsert({
@@ -199,7 +199,7 @@ export class CargosPerdidaService {
         });
         const cobrado = historial.reduce((sum, d) => sum + cents(Number(d.monto)), 0);
         if (!Number.isFinite(monto) || monto <= 0 || Math.abs(monto * 100 - cents(monto)) > 1e-6 ||
-            cents(monto) + acumulado > cents(topeSemanalArt110(sueldo)) ||
+            cents(monto) + acumulado > cents(topeSemanalArt110(sueldo, minimoDiarioDe(Number(lunes.slice(0, 4))) ?? undefined)) ||
             cents(Number(cargo.montoTotal)) > cents(sueldoMensualDeSemanal(sueldo)) ||
             cobrado + cents(monto) > cents(Number(cargo.montoTotal))) {
           throw new BadRequestException('Las cuotas exceden el saldo o el límite legal de la persona. Revisa el plan antes de aplicar la semana.');

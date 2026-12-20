@@ -183,3 +183,36 @@ describe('partidas como alcance', () => {
     expect(alcanceDePartidas([{ id: 1, name: 'x'.repeat(500), qty: 1 }])[0]!.titulo).toHaveLength(240);
   });
 });
+
+describe('Procesos 20-12: la venta sigue sola', () => {
+  it('si «Mandar a…» ya eligió un proyecto, ganar lo usa y lo liga en vez de crear otro', async () => {
+    const { servicio, proyectos, prisma } = armar({ proyectoId: 40 } as any);
+    prisma.operationalProject.findFirst = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 40, title: 'Plaza Norte', cotizacionId: null });
+    prisma.operationalProject.update = jest.fn(async () => ({}));
+    const r = await servicio.ganar(7, {}, ACTOR, 1);
+    expect(proyectos.crear).not.toHaveBeenCalled();
+    expect(prisma.operationalProject.update).toHaveBeenCalledWith({ where: { id: 40 }, data: { cotizacionId: 7 } });
+    expect(r.proyecto).toEqual({ id: 40, title: 'Plaza Norte' });
+  });
+
+  it('la firma del cliente no inventa un proyecto para lo que va a Servicio', async () => {
+    const { servicio, proyectos } = armar({ status: 'APPROVED', destino: 'SERVICIO' } as any);
+    const r = await servicio.ganar(7, { via: 'FIRMA' }, ACTOR, 1, { automatico: true });
+    expect(proyectos.crear).not.toHaveBeenCalled();
+    expect(r).toEqual({ cotizacionId: 7, proyecto: null, errorProyecto: null });
+  });
+
+  it('al firmar el cliente se gana sola con el autor como responsable', async () => {
+    const handlers: Record<string, (p: any) => Promise<void>> = {};
+    const bus: any = { subscribe: (ev: string, h: any) => (handlers[ev] = h) };
+    const { prisma, cotizaciones, proyectos, operacion } = armar({ status: 'APPROVED', signedAt: new Date() } as any);
+    const servicio = new CotizacionGanadaService(prisma, cotizaciones, proyectos, operacion, bus);
+    servicio.onModuleInit();
+    await handlers['cotizacion.firmada']({ cotizacionId: 7, companyId: 1, autorId: 11 });
+    expect(proyectos.crear).toHaveBeenCalledTimes(1);
+    expect(proyectos.crear.mock.calls[0][0]).toMatchObject({ responsableId: 11, cotizacionId: 7 });
+  });
+});

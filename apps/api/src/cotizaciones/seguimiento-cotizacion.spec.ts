@@ -115,6 +115,24 @@ describe('SeguimientoCotizacionService', () => {
     );
   });
 
+  it('a la semana se pregunta otra vez (la última) lo que sigue en borrador', async () => {
+    const avisado = hace(5);
+    const { service, notifications, prisma } = armar({
+      borradores: [
+        { id: 1, createdById: 9, companyId: 1, createdAt: hace(8), borradorAvisadoAt: avisado },
+        // Ya se le preguntó la segunda vez (después del día 7): no se vuelve a preguntar.
+        { id: 2, createdById: 9, companyId: 1, createdAt: hace(20), borradorAvisadoAt: hace(1) },
+      ],
+    });
+    expect((await service.revisar(AHORA)).borradores).toBe(1);
+    expect(prisma.cotizacion.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: 1, borradorAvisadoAt: avisado }) }),
+    );
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 9, title: 'Tu cotización lleva una semana en borrador' }),
+    );
+  });
+
   it('avisar de un borrador no mueve su versión: cada fila conserva su updatedAt', async () => {
     const v1 = new Date('2026-11-05T15:55:00Z');
     const v2 = new Date('2026-11-05T15:56:00Z');
@@ -187,7 +205,8 @@ describe('SeguimientoCotizacionService', () => {
       expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 9 }));
       // La consulta trae desde el mínimo que una empresa puede elegir (12 h) y cada fila se decide con su regla.
       const consulta = prisma.cotizacion.findMany.mock.calls.find(([a]: any) => a.where.status === 'DRAFT')[0];
-      expect(consulta.where.createdAt.lte).toEqual(haceHoras(12));
+      expect(consulta.where.OR[0].createdAt.lte).toEqual(haceHoras(12));
+      expect(consulta.where.OR[1].createdAt.lte).toEqual(haceHoras(7 * 24));
       expect(consulta.orderBy).toEqual({ createdAt: 'asc' });
     });
 

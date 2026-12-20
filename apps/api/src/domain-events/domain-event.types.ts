@@ -13,7 +13,11 @@ export const DOMAIN_EVENTS = {
   GPS_PUNTO: 'gps.punto',
   /** Terminó un tramo en transporte al que la persona sí llegó: su pasaje va a viáticos. */
   TRASLADO_PASAJE: 'traslado.pasaje',
+  /** El cliente firmó la cotización por su enlace: la venta sigue sola (proyecto). */
+  COTIZACION_FIRMADA: 'cotizacion.firmada',
 } as const;
+
+export type CotizacionFirmada = { cotizacionId: number; companyId: number; autorId: number };
 
 export type DomainEventName = (typeof DOMAIN_EVENTS)[keyof typeof DOMAIN_EVENTS];
 

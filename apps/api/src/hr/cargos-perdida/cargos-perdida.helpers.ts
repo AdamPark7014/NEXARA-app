@@ -4,6 +4,23 @@ import { BadRequestException } from '@nestjs/common';
 // CONASAMI, vigente del 01-01 al 31-12 de 2026, zona general (Puebla).
 export const SALARIO_MINIMO_DIARIO_MX = 315.04;
 
+/**
+ * Salario mínimo diario general por año (CONASAMI, zona general). 2027: $348.12 desde el 01-01-2027
+ * (anunciado el 07-12-2026). Cada diciembre se agrega el año siguiente; sin él, los cargos de ese año se detienen.
+ */
+export const SALARIO_MINIMO_DIARIO_POR_ANIO: Readonly<Record<number, number>> = { 2026: 315.04, 2027: 348.12 };
+
+export function minimoDiarioDe(anio: number): number | null {
+  return SALARIO_MINIMO_DIARIO_POR_ANIO[anio] ?? null;
+}
+
+/** El mínimo para un plan que empieza en `anio`: si ya se conoce el del año siguiente y es mayor, ese (tope más bajo, nunca de más). */
+export function minimoParaPlan(anio: number): number | null {
+  const este = minimoDiarioDe(anio);
+  if (este == null) return null;
+  return Math.max(este, minimoDiarioDe(anio + 1) ?? este);
+}
+
 export type CuotaCargo = { semanaIso: string; monto: number };
 
 export function sueldoMensualDeSemanal(sueldoSemanal: number): number {
@@ -42,7 +59,9 @@ export function planCuotasCargoPerdida(input: {
       `El cargo no puede pasar de un mes de salario (tope $${topeMensual.toFixed(2)}). Art. 110 fr. I LFT.`,
     );
   }
-  const topeSemanal = topeSemanalArt110(input.sueldoSemanal, input.minimoDiario);
+  const anioInicio = Number(String(input.semanaInicio).slice(0, 4));
+  const minimoDiario = input.minimoDiario ?? minimoParaPlan(anioInicio) ?? undefined;
+  const topeSemanal = topeSemanalArt110(input.sueldoSemanal, minimoDiario);
   if (topeSemanal <= 0) {
     throw new BadRequestException(
       'Con este sueldo no hay excedente sobre el mínimo: no se puede descontar por art. 110 fr. I.',
@@ -53,7 +72,7 @@ export function planCuotasCargoPerdida(input: {
       fecha.toISOString().slice(0, 10) !== input.semanaInicio || fecha.getUTCDay() !== 1) {
     throw new BadRequestException('La semana de inicio debe ser AAAA-MM-DD (lunes).');
   }
-  if (input.semanaInicio.slice(0, 4) !== '2026' && input.minimoDiario === undefined) {
+  if (minimoDiario === undefined) {
     throw new BadRequestException('Actualiza el salario mínimo vigente antes de calcular cuotas de otro año.');
   }
   if (Math.ceil(Math.round(monto * 100) / Math.round(topeSemanal * 100)) > 520) {

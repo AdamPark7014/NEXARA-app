@@ -6,6 +6,7 @@ import MoreHorizRoundedIcon from "@mui/icons-material/MoreHorizRounded";
 import KeyboardReturnRoundedIcon from "@mui/icons-material/KeyboardReturnRounded";
 import { Button } from "@/components/base";
 import { smartQuoteSearch, type SmartOffer } from "@/lib/smart-quote-api";
+import { suggestApiWarehouseFromRows } from "@/lib/ct-warehouse-labels";
 import {
   GRUPOS_PARTIDA,
   GRUPO_LABEL,
@@ -960,6 +961,14 @@ function FilaNueva({
         brand: o.marca ?? null,
         model: o.modelo ?? null,
         imagenUrl: o.imagen ?? null,
+        // Liga con CT: sin ella la cotización ganada no arma el borrador de compra al proveedor.
+        productCtId: o.id,
+        sku: o.clave ?? null,
+        partNumber: o.numParte ?? null,
+        supplierSku: o.clave ?? null,
+        supplierCode: "CT",
+        supplierWarehouseCode: suggestApiWarehouseFromRows(o.stockByWarehouse),
+        stockSnapshot: Number.isFinite(o.stockTotal) ? o.stockTotal : null,
       }),
     );
     limpiar();

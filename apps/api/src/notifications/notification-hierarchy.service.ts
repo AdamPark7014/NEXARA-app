@@ -1975,17 +1975,22 @@ export class NotificationHierarchyService {
   async notifyViaticReview(
     userId: number,
     viaticId: number,
-    status: 'approved' | 'rejected',
+    status: 'approved' | 'rejected' | 'paid',
     amount: number,
+    /** Por qué se rechazó: antes el técnico solo sabía que se rechazó y tenía que preguntar. */
+    motivo?: string | null,
   ) {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: viaticId }, select: { companyId: true } });
       if (!(await this.destinatariosFinanzas(viatico?.companyId, { id: userId })).length) return;
-      const type = status === 'approved' ? 'VIATICO_APPROVED' : 'VIATICO_REJECTED';
-      const title = status === 'approved' ? 'Viático aprobado' : 'Viático rechazado';
+      const type = status === 'approved' ? 'VIATICO_APPROVED' : status === 'paid' ? 'VIATICO_PAID' : 'VIATICO_REJECTED';
+      const title = status === 'approved' ? 'Viático aprobado' : status === 'paid' ? 'Viático depositado' : 'Viático rechazado';
+      const nota = motivo?.trim() ? `: ${motivo.trim().slice(0, 200)}` : '';
       const message = status === 'approved'
         ? `Tu viático de $${amount.toFixed(2)} ha sido aprobado`
-        : `Tu viático de $${amount.toFixed(2)} ha sido rechazado`;
+        : status === 'paid'
+          ? `Ya se depositó tu viático de $${amount.toFixed(2)}. Sube tus tickets conforme gastes.`
+          : `Tu viático de $${amount.toFixed(2)} ha sido rechazado${nota}`;
 
       await this.notificationsService.createNotification({
         userId,

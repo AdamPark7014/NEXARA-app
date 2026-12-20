@@ -66,7 +66,7 @@ describe('las consultas cuentan el último día de vigencia', () => {
     const findMany = jest.fn(async (_a: any) => []);
     const servicio = new SeguimientoCotizacionService({ cotizacion: { findMany } } as any, {} as any);
     await (servicio as any).preguntarSiLaMando(NOW);
-    const vigente = findMany.mock.calls[0]![0].where.OR.find((o: any) => o.validUntil);
+    const vigente = findMany.mock.calls[0]![0].where.AND[0].OR.find((o: any) => o.validUntil);
     expect(HOY.getTime()).toBeGreaterThanOrEqual(vigente.validUntil.gte.getTime());
   });
 

@@ -317,7 +317,8 @@ export class SolicitudAprobacionService {
       )
       .catch(() => this.logger.warn('No se pudo registrar la decisión de la solicitud RH.'));
 
-    await this.avisar([actual.solicitadoPorId].filter((x) => x !== actorId), {
+    // También a la persona de la solicitud (cuando RH la capturó por ella, antes no se enteraba).
+    await this.avisar([...new Set([actual.solicitadoPorId, actual.userId])].filter((x) => x != null && x !== actorId), {
       type: AVISO_RH_DECISION[estado],
       title: estado === 'APROBADA'
         ? `Solicitud aprobada: ${actual.user.nombre}`

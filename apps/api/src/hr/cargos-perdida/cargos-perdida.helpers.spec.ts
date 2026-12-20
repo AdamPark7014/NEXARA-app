@@ -1,4 +1,4 @@
-import { planCuotasCargoPerdida, topeSemanalArt110, sueldoMensualDeSemanal } from './cargos-perdida.helpers.js';
+import { planCuotasCargoPerdida, topeSemanalArt110, sueldoMensualDeSemanal, minimoDiarioDe, minimoParaPlan } from './cargos-perdida.helpers.js';
 
 describe('cargos-perdida.helpers', () => {
   it('usa el mínimo general 2026 y trunca el límite a centavos', () => {
@@ -10,7 +10,7 @@ describe('cargos-perdida.helpers', () => {
     expect(() => planCuotasCargoPerdida({ montoTotal: 100, sueldoSemanal: 3500, semanaInicio })).toThrow();
   });
   it('no devuelve planes truncados ni importes inferiores a un centavo', () => {
-    expect(() => planCuotasCargoPerdida({ montoTotal: 1000, sueldoSemanal: 2205.32, semanaInicio: '2026-11-16' })).toThrow('520');
+    expect(() => planCuotasCargoPerdida({ montoTotal: 1000, sueldoSemanal: 2205.32, semanaInicio: '2026-11-16', minimoDiario: 315.04 })).toThrow('520');
     expect(() => planCuotasCargoPerdida({ montoTotal: 0.001, sueldoSemanal: 3500, semanaInicio: '2026-11-16' })).toThrow();
   });
   it('respeta tope semanal 30% del excedente y tope de un mes', () => {
@@ -32,5 +32,19 @@ describe('cargos-perdida.helpers', () => {
     expect(() =>
       planCuotasCargoPerdida({ montoTotal: 999999, sueldoSemanal: 2000, semanaInicio: '2026-11-16' }),
     ).toThrow(/mes de salario/i);
+  });
+});
+
+describe('salario mínimo por año (procesos 20-12)', () => {
+  it('2027 usa $348.12 y ya no detiene los cargos del año nuevo', () => {
+    expect(minimoDiarioDe(2027)).toBe(348.12);
+    const plan = planCuotasCargoPerdida({ montoTotal: 1000, sueldoSemanal: 3500, semanaInicio: '2027-01-04' });
+    expect(plan.topeSemanal).toBe(Math.floor((3500 - 348.12 * 7) * 0.3 * 100 + 1e-8) / 100);
+  });
+  it('un plan que empieza en 2026 usa el mínimo mayor ya conocido (tope más bajo)', () => {
+    expect(minimoParaPlan(2026)).toBe(348.12);
+  });
+  it('un año sin mínimo cargado sigue pidiendo actualizarlo', () => {
+    expect(() => planCuotasCargoPerdida({ montoTotal: 100, sueldoSemanal: 5000, semanaInicio: '2028-01-03' })).toThrow('salario mínimo');
   });
 });

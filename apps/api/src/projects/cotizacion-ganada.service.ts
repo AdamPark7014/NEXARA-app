@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit, Optional } from '@nestjs/common';
+import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { DOMAIN_EVENTS, type CotizacionFirmada } from '../domain-events/domain-event.types.js';
 import { ventaSinIva } from '../costos/calculos/libro-costos.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CotizacionesService } from '../cotizaciones/cotizaciones.service.js';
@@ -25,7 +27,7 @@ type Actor = { id: number };
  * sale como «ganada sin proyecto» y esta misma llamada lo vuelve a intentar. Por eso es idempotente.
  */
 @Injectable()
-export class CotizacionGanadaService {
+export class CotizacionGanadaService implements OnModuleInit {
   private readonly logger = new Logger(CotizacionGanadaService.name);
 
   constructor(
@@ -33,7 +35,20 @@ export class CotizacionGanadaService {
     private readonly cotizaciones: CotizacionesService,
     private readonly proyectos: ProyectosProfesionalService,
     private readonly operacion: OperationalProjectsService,
+    @Optional() private readonly eventos?: DomainEventBusService,
   ) {}
+
+  /**
+   * Procesos 20-12: cuando el cliente firma por el enlace, la venta sigue sola el mismo camino que «La ganamos»
+   * (proyecto con las partidas como alcance, responsable = quien cotizó). Antes la cotización quedaba «ganada
+   * sin proyecto» hasta que el vendedor entraba a crearlo. Si ya tiene proyecto o va a Servicio/Operativo, no crea nada.
+   */
+  onModuleInit() {
+    this.eventos?.subscribe<CotizacionFirmada>(DOMAIN_EVENTS.COTIZACION_FIRMADA, async ({ cotizacionId, companyId, autorId }) => {
+      const r = await this.ganar(cotizacionId, { via: 'FIRMA' }, { id: autorId }, companyId, { automatico: true });
+      if (r.errorProyecto) this.logger.warn(`Firma de ${cotizacionId}: proyecto pendiente (${r.errorProyecto})`);
+    });
+  }
 
   private leer(id: number, tenantId: number) {
     return this.prisma.cotizacion.findFirst({
@@ -42,7 +57,7 @@ export class CotizacionGanadaService {
     });
   }
 
-  async ganar(id: number, datos: DatosGanada, actor: Actor, companyId?: number | null) {
+  async ganar(id: number, datos: DatosGanada, actor: Actor, companyId?: number | null, opciones: { automatico?: boolean } = {}) {
     const tenantId = requireCompanyId(companyId);
     const cotizacion = await this.leer(id, tenantId);
     if (!cotizacion) throw new NotFoundException('Cotización no encontrada');
@@ -66,6 +81,25 @@ export class CotizacionGanadaService {
       select: { id: true, title: true },
     });
     if (existente) return { cotizacionId: id, proyecto: existente, errorProyecto: null };
+
+    // «Mandar a… un proyecto» ya eligió el proyecto: ganar lo usa en vez de crear otro (antes se duplicaba).
+    const elegido = cotizacion.proyectoId
+      ? await this.prisma.operationalProject.findFirst({
+          where: { id: cotizacion.proyectoId, companyId: tenantId, deletedAt: null, status: { not: 'CANCELLED' } },
+          select: { id: true, title: true, cotizacionId: true },
+        })
+      : null;
+    if (elegido) {
+      if (elegido.cotizacionId == null) {
+        await this.prisma.operationalProject.update({ where: { id: elegido.id }, data: { cotizacionId: id } });
+      }
+      return { cotizacionId: id, proyecto: { id: elegido.id, title: elegido.title }, errorProyecto: null };
+    }
+    // Lo que va a Servicio u Operativo no es un proyecto: la firma no lo inventa (a mano, «Crear proyecto» sigue igual).
+    const destino = String(cotizacion.destino ?? '').toUpperCase();
+    if (opciones.automatico && (destino === 'SERVICIO' || destino === 'OPERATIVO')) {
+      return { cotizacionId: id, proyecto: null, errorProyecto: null };
+    }
 
     try {
       const proyecto = await this.crearProyecto(cotizacion, responsableId, datos.startDate ?? null, actor, tenantId);

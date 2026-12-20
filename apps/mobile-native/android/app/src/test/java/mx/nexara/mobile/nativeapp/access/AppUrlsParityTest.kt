@@ -62,13 +62,13 @@ class AppUrlsParityTest {
         home("erpExpenses", "/erp/finance/expenses?highlight=1"),
         home("erpUsers", "/erp/users?highlight=1"),
         home("erpProcurement", "/erp/procurement?tab=orders&id=1"),
-        home("erpApprovals", "/erp/approvals?highlight=1"),
         home("integraAccess", "/integra/access"),
         // El organigrama es de escritorio: la app ya no lo tiene.
         home("erpOrganigrama", "/erp/organigrama"),
         home("erpHrOrgchart", "/erp/hr/orgchart"),
 
         // ── Módulos de «Más»: el aviso abre su ficha, no la casa de Core ─────
+        Case("erpApprovals", "/erp/approvals?highlight=1", PanelId.ERP, CoreKeys.APROBACIONES, null),
         Case("erpMisVehiculos", "/erp/vehiculos/mis-vehiculos?highlight=1", PanelId.ERP, CoreKeys.VEHICULOS, null),
         Case("erpVehiculos", "/erp/vehiculos?tab=requests&highlight=1", PanelId.ERP, CoreKeys.VEHICULOS, null),
         Case("erpHerramientas", "/erp/almacen/herramientas?tab=requests&highlight=1", PanelId.ERP, CoreKeys.HERRAMIENTAS, null),

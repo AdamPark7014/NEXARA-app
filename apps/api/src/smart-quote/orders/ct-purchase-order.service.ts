@@ -114,7 +114,10 @@ export class CtPurchaseOrderService {
     });
     if (!quote) throw new NotFoundException('Cotización no encontrada');
 
-    const ctItems = quote.items.filter((i) => i.productCtId && (i.supplierSku || i.sku));
+    // Basta la liga al catálogo CT: la clave sale de la partida o, si el editor no la guardó
+    // (catálogo de la web, Cotizar con IA, apps), del producto CT. Antes sin clave la partida no
+    // contaba y la cotización ganada se quedaba sin borrador de compra.
+    const ctItems = quote.items.filter((i) => i.productCtId);
     if (!ctItems.length) {
       return {
         lines: [],
@@ -130,7 +133,7 @@ export class CtPurchaseOrderService {
       };
     }
 
-    const lines = await Promise.all(
+    const conClave = await Promise.all(
       ctItems.map(async (item) => {
         const product = await this.prisma.productCT.findUnique({
           where: { id: item.productCtId! },
@@ -149,7 +152,7 @@ export class CtPurchaseOrderService {
         const stockOk = stockAtWarehouse == null ? true : stockAtWarehouse >= item.qty;
         return {
           cotizacionItemId: item.id,
-          clave: item.supplierSku || item.sku,
+          clave: item.supplierSku || item.sku || product?.clave || null,
           nombre: item.name,
           qty: item.qty,
           unitCost,
@@ -167,6 +170,7 @@ export class CtPurchaseOrderService {
         };
       }),
     );
+    const lines = conClave.filter((l) => !!l.clave);
 
     const subtotalCost = lines.reduce((s, l) => s + l.lineCost, 0);
     const subtotalSell = lines.reduce((s, l) => s + l.lineSell, 0);
