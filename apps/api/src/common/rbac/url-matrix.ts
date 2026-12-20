@@ -479,6 +479,9 @@ export const ACTIVITY_SUPERIOR_URL_RULES: UrlRule[] = [
   { path: '/api/activities/*/no-cumplida', methods: ['POST'], scope: 'approve' },
   { path: '/api/activities/*/reprogramar', methods: ['POST'], scope: 'approve' },
   { path: '/api/activities/*/incumplimientos', methods: ['GET'], scope: 'read' },
+  // No cumplidas por reprogramar y reprogramar en lote (20-12-2026): el servicio filtra por mando.
+  { path: '/api/activities/no-cumplidas/por-reprogramar', methods: ['GET'], scope: 'read' },
+  { path: '/api/activities/no-cumplidas/reprogramar-lote', methods: ['POST'], scope: 'approve' },
   // «Ligar» a proyecto, servicio o ninguno (17-12-2026): el servicio decide (quien la tiene, quien la asignó, su jefe).
   { path: '/api/activities/*/ligar', methods: ['GET', 'POST'], scope: 'write' },
 ];

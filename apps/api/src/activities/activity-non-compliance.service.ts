@@ -40,6 +40,7 @@ import {
 } from './incumplimiento.js';
 import { ActivityTeamService } from './activity-team.service.js';
 import { leerIncumplimientos, type IncumplimientoDto } from './incumplimiento-lectura.js';
+import { diasDeBusqueda, fechaNueva, idsDelLote, MAX_LOTE } from './reprogramar-lote.js';
 
 const LOTE = 500;
 
@@ -457,6 +458,101 @@ export class ActivityNonComplianceService implements OnModuleInit {
       where: { id: activityId, ...companyWhere(tenantId) },
       include: { responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
+  }
+
+  /**
+   * No cumplidas que quien pregunta puede reprogramar (plan a 10, ola 2): las registradas en los últimos `dias` que
+   * siguen «No cumplida», con la fecha que se propone (el siguiente día laborable a la misma hora). Misma regla de
+   * mando que reprogramar una: superior de quienes la ejecutan, o Christian.
+   */
+  async porReprogramar(actor: ChainActor | undefined, companyId: number | null | undefined, diasRaw?: unknown) {
+    if (!actor?.id) throw new ForbiddenException('Usuario no autenticado');
+    const tenantId = requireCompanyId(companyId);
+    const dias = diasDeBusqueda(diasRaw);
+    const ahora = new Date();
+    const desde = new Date(ahora.getTime() - dias * 86_400_000);
+    const filas = await this.prisma.activity.findMany({
+      where: {
+        companyId: tenantId,
+        deletedAt: null,
+        estatus: { in: statusVariants(ACTIVITY_STATUS.NO_CUMPLIDA) },
+        nonCompliances: { some: { registradoAt: { gte: desde } } },
+      },
+      select: {
+        id: true,
+        titulo: true,
+        fechaInicio: true,
+        fechaMaxima: true,
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
+        nonCompliances: {
+          orderBy: { registradoAt: 'desc' },
+          take: 1,
+          select: { causa: true, registradoAt: true, limite: true },
+        },
+      },
+      orderBy: { fechaMaxima: 'desc' },
+      take: 200,
+    });
+    // Una sola lectura del organigrama para toda la lista (la cadena de cada actividad la pedía otra vez).
+    const usuarios = await this.prisma.user.findMany({ select: { id: true, managerId: true, nombre: true, roleKey: true } });
+    const lector = { activity: this.prisma.activity, user: { findMany: async () => usuarios } };
+    const items = [];
+    for (const f of filas) {
+      const chain = await loadActivityChain(lector as any, f.id, tenantId).catch(() => null);
+      if (!chain || !canCancelActivity(actor, chain)) continue;
+      const original = f.fechaInicio ?? f.fechaMaxima;
+      const ultimo = f.nonCompliances[0];
+      items.push({
+        id: f.id,
+        titulo: f.titulo,
+        fecha: original ? original.toISOString() : null,
+        responsable: f.responsable ?? null,
+        causa: ultimo?.causa ?? null,
+        causaEtiqueta: ultimo ? etiquetaCausa(ultimo.causa) : null,
+        registradoAt: ultimo?.registradoAt?.toISOString() ?? null,
+        fechaSugerida: fechaNueva(null, original, ahora)?.toISOString() ?? null,
+      });
+    }
+    return { dias, total: items.length, items };
+  }
+
+  /**
+   * Reprograma varias no cumplidas de una vez con el mismo motivo. Cada una pasa por `reprogramar` (mando, fecha
+   * válida, cierre de jornada, aviso y bitácora): si una falla, las demás siguen y la respuesta dice cuál y por qué.
+   * `fecha` vacía = el siguiente día laborable a la hora que tenía cada una; `AAAA-MM-DD` = ese día a su hora.
+   */
+  async reprogramarLote(
+    body: { ids?: unknown; fecha?: unknown; motivo?: unknown },
+    actor: ChainActor | undefined,
+    companyId: number | null | undefined,
+  ) {
+    if (!actor?.id) throw new ForbiddenException('Usuario no autenticado');
+    const tenantId = requireCompanyId(companyId);
+    const ids = idsDelLote(body?.ids);
+    if (!ids.length) throw new BadRequestException('Elige al menos una actividad');
+    if (ids.length > MAX_LOTE) throw new BadRequestException(`Se reprograman hasta ${MAX_LOTE} actividades a la vez`);
+    const motivo = cleanMotivo(body?.motivo);
+    if (!motivo) throw new BadRequestException(`Escribe el motivo de la reprogramación (mínimo ${MOTIVO_MINIMO} caracteres)`);
+    const ahora = new Date();
+    const resultados: Array<{ id: number; ok: boolean; fecha?: string; error?: string }> = [];
+    for (const id of ids) {
+      try {
+        const fila = await this.prisma.activity.findFirst({
+          where: { id, deletedAt: null, ...companyWhere(tenantId) },
+          select: { fechaInicio: true, fechaMaxima: true },
+        });
+        if (!fila) throw new BadRequestException('Actividad no encontrada');
+        const nueva = fechaNueva(body?.fecha, fila.fechaInicio ?? fila.fechaMaxima, ahora);
+        if (!nueva) throw new BadRequestException('Indica la nueva fecha y hora');
+        await this.reprogramar(id, { fecha: nueva.toISOString(), motivo }, actor, tenantId);
+        resultados.push({ id, ok: true, fecha: nueva.toISOString() });
+      } catch (error) {
+        const mensaje = error instanceof Error ? error.message : String(error);
+        resultados.push({ id, ok: false, error: mensaje });
+      }
+    }
+    const reprogramadas = resultados.filter((r) => r.ok).length;
+    return { reprogramadas, fallidas: resultados.length - reprogramadas, resultados };
   }
 
   /** El último incumplimiento de la actividad (el vigente si está «No cumplida»), o null. */

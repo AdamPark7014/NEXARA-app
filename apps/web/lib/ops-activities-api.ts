@@ -300,6 +300,37 @@ export function reprogramarNoCumplida(token: string, activityId: number, fecha: 
   });
 }
 
+/** No cumplida que quien pregunta puede reprogramar, con la fecha que se propone (siguiente día laborable, misma hora). */
+export type NoCumplidaPorReprogramar = {
+  id: number;
+  titulo: string;
+  fecha: string | null;
+  responsable: { id: number; nombre: string; avatarUrl: string | null } | null;
+  causa: string | null;
+  causaEtiqueta: string | null;
+  registradoAt: string | null;
+  fechaSugerida: string | null;
+};
+
+export function fetchNoCumplidasPorReprogramar(token: string, dias = 14) {
+  return apiFetch<{ dias: number; total: number; items: NoCumplidaPorReprogramar[] }>(
+    `activities/no-cumplidas/por-reprogramar?dias=${dias}`,
+    token,
+  );
+}
+
+/** Reprograma varias con un motivo. `fecha` vacía = siguiente día laborable a la hora de cada una; `AAAA-MM-DD` = ese día. */
+export function reprogramarNoCumplidasEnLote(token: string, ids: number[], motivo: string, fecha?: string) {
+  return apiFetch<{
+    reprogramadas: number;
+    fallidas: number;
+    resultados: Array<{ id: number; ok: boolean; fecha?: string; error?: string }>;
+  }>("activities/no-cumplidas/reprogramar-lote", token, {
+    method: "POST",
+    body: JSON.stringify({ ids, motivo, ...(fecha ? { fecha } : {}) }),
+  });
+}
+
 /** Registro de incumplimiento (cierre de jornada sin entrega o registro de un superior). */
 export type Incumplimiento = {
   id: number;

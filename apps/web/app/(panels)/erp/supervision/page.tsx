@@ -32,6 +32,7 @@ import PanelTabs from "@/components/ui/PanelTabs";
 import EmptyState from "@/components/ui/EmptyState";
 import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
+import NoCumplidasPorReprogramar from "@/components/ops/NoCumplidasPorReprogramar";
 
 type Tab = "plan" | "cierre";
 
@@ -267,6 +268,9 @@ export default function SupervisionPage() {
       </label>
 
       {loading ? <p role="status">Cargando…</p> : null}
+
+      {/* Lo que no se cumplió, para reabrirlo en lote antes de armar el plan o el cierre (plan a 10, ola 2). */}
+      <NoCumplidasPorReprogramar token={token} />
 
       {tab === "plan" && !loading && !error ? (
         <section>

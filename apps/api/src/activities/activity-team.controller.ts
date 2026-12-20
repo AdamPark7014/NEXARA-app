@@ -85,6 +85,32 @@ export class ActivityTeamController {
   }
 }
 
+/**
+ * «No cumplidas» por reprogramar, en lote (plan a 10, ola 2): la lista de quien manda y reprogramar varias con un
+ * motivo. Antes de `activities/:id` para que «no-cumplidas» no se lea como un id. El servicio decide quién puede.
+ */
+@Controller('activities/no-cumplidas')
+@UseGuards(AuthGuard('jwt'), RbacGuard)
+export class ActivityNoCumplidasController {
+  constructor(private readonly incumplimientos: ActivityNonComplianceService) {}
+
+  @Get('por-reprogramar')
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  porReprogramar(@Query('dias') dias: string | undefined, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.incumplimientos.porReprogramar({ id: Number(user?.id), email: user?.email ?? null }, companyId, dias);
+  }
+
+  @Post('reprogramar-lote')
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  reprogramarLote(
+    @Body() body: { ids?: number[]; fecha?: string; motivo?: string },
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.incumplimientos.reprogramarLote(body ?? {}, { id: Number(user?.id), email: user?.email ?? null }, companyId);
+  }
+}
+
 @Controller('activities/:id')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class ActivityReassignController {

@@ -17,7 +17,7 @@ import { ActivityNonComplianceService } from './activity-non-compliance.service.
 import { ResumenDiarioService } from './resumen-diario.service.js';
 import { ActivityLifecycleService } from './activity-lifecycle.service.js';
 import { ActivityTeamService } from './activity-team.service.js';
-import { ActivityTeamController, ActivityReassignController } from './activity-team.controller.js';
+import { ActivityTeamController, ActivityReassignController, ActivityNoCumplidasController } from './activity-team.controller.js';
 import { EquiposActividadController, EquiposCatalogoController } from './equipos/equipos-actividad.controller.js';
 import { EquiposActividadService } from './equipos/equipos-actividad.service.js';
 import { ActivityIssuesService } from './activity-issues.service.js';
@@ -41,6 +41,7 @@ import {
   // El orden importa: los controladores con rutas literales van primero para
   // que `activities/reportes/...` no caiga en `activities/:id`.
   controllers: [
+    ActivityNoCumplidasController,
     EquiposCatalogoController,
     EquiposActividadController,
     ActivityIssuesReportController,
