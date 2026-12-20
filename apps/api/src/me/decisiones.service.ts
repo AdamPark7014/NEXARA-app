@@ -39,8 +39,8 @@ export type GrupoDecision = {
 };
 
 const MAX = 20;
-const nombre = (u?: { nombre?: string | null; apellidoPaterno?: string | null } | null) =>
-  u ? [u.nombre, u.apellidoPaterno].filter(Boolean).join(' ') || null : null;
+// User solo tiene `nombre` (nombre completo); pedir apellidoPaterno hacía que Prisma respondiera 400.
+const nombre = (u?: { nombre?: string | null } | null) => (u?.nombre ? u.nombre : null);
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -88,7 +88,7 @@ export class DecisionesService {
     const tenantId = requireCompanyId(companyId);
     const empresa = companyWhere(tenantId);
     const db = this.prisma as any;
-    const usuario = { select: { nombre: true, apellidoPaterno: true } };
+    const usuario = { select: { nombre: true } };
 
     const [gastos, vehiculos, herramientas, cotizaciones] = await Promise.all([
       puede.gastos
