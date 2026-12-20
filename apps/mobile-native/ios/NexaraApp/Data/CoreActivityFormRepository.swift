@@ -58,6 +58,9 @@ struct CoreActivityCreateBody: Encodable {
     var trasladoDe: String? = nil
     /// Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora.
     var tipoClave: String? = nil
+    /// Sistema de la actividad (API 96ec38a97): uno de los ocho o `Otro: <texto>`. Solo viaja si el tipo lo pide y se
+    /// eligió uno; nil no se codifica.
+    var sistema: String? = nil
     /// A qué sucursal va un trabajo de campo sin proyecto (ff58df40a); los nil no se codifican.
     var branchName: String? = nil
     var branchNumber: String? = nil

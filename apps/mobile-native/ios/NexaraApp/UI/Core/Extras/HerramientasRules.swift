@@ -498,7 +498,9 @@ enum HerramientasReglas {
     }
 
     static func perfil(de usuario: SessionUser?) -> Perfil {
-        perfil(
+        // Nivel alto (Christian, Getzemani, Adam): aprueba, entrega y da de alta, como Iván.
+        if CoreOrg.puedeBorrarDefinitivo(usuario?.email) { return .administra }
+        return perfil(
             esDireccion: CoreOrg.esDireccion(email: usuario?.email, roleKey: usuario?.roleKey),
             permisos: usuario?.permissions ?? []
         )

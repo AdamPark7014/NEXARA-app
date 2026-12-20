@@ -104,6 +104,7 @@ object NotificationDeepLinkResolver {
     private val EVIDENCE_CATEGORIES = setOf("evidences", "evidence")
     private val CHAT_ENTITY_TYPES = setOf("chat_message", "chat_channel", "chat", "channel")
     private val TICKET_ENTITY_TYPES = setOf("ticket", "tickets", "service_sheet")
+    private val RECIBO_ENTITY_TYPES = setOf("nominarecibo", "nomina_recibo", "payroll_receipt")
 
     /**
      * Tipos que apuntaban a módulos que ya no existen en la app (viáticos,
@@ -179,6 +180,9 @@ object NotificationDeepLinkResolver {
         )
         in TICKET_ENTITY_TYPES -> DeepLinkDestination.Module(panel = PanelId.PORTAL, key = "tickets", entityId = entityId)
         "client", "clients", "salesclient" -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.CLIENTS, entityId = entityId)
+        // El aviso de un recibo (`NominaRecibo`, `relatedEntityId` = id del recibo) abre ESE recibo. No se mapea la categoría
+        // «nomina»: la comparten otros avisos de nómina que no son de un recibo.
+        in RECIBO_ENTITY_TYPES -> DeepLinkDestination.Module(panel = PanelId.ERP, key = CoreKeys.RECIBOS_NOMINA, entityId = entityId)
         // Antes que la lista de descartes: lo que ya tiene pantalla, a su pantalla.
         in EXTRA_ENTITY_TYPES -> extra(EXTRA_ENTITY_TYPES.getValue(entityType), entityId)
         in NON_CORE_ENTITY_TYPES -> DeepLinkParser.CORE_HOME

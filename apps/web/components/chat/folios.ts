@@ -5,11 +5,12 @@
  *                que deja el selector: `[AN-0031 · Título](/erp/actividades/20)`, que ya trae el id.
  *   Cotización   `NEX-LJ75100126-0007` con cadena `-JA.CE` y revisión `-R2` opcionales
  *                (`apps/api/src/cotizaciones/folio-core.ts`), o los viejos `NXR-2026-763366`.
+ *   Recibo       `RN-2026-00012` (recibo de nómina; lo emite `employee-payments/recibos`).
  *
  * Solo detecta: los datos los resuelve la tarjeta con los endpoints que ya existen.
  */
 
-export type FolioTipo = "actividad" | "cotizacion";
+export type FolioTipo = "actividad" | "cotizacion" | "recibo";
 
 export type FolioDetectado = {
   tipo: FolioTipo;
@@ -26,6 +27,7 @@ const PASTILLA_ACTIVIDAD = /\[(AN-\d{3,})[^\]\n]*\]\(\/erp\/actividades\/(\d+)\)
 const ACTIVIDAD = /(?<![A-Za-z0-9-])AN-\d{3,}(?![\dA-Za-z])/g;
 const COTIZACION =
   /(?<![A-Za-z0-9-])(?:NEX-[A-Z]{2}\d{8}-\d{4,}(?:-[A-Z]{2}(?:\.[A-Z]{2})*)?(?:-R\d+)?|NXR-\d{4}-\d{3,})(?![\dA-Za-z])/g;
+const RECIBO = /(?<![A-Za-z0-9-])RN-\d{4}-\d{1,6}(?![\dA-Za-z])/g;
 
 /**
  * Folios del mensaje, en orden de aparición y sin repetir. Una pastilla de actividad gana sobre el
@@ -46,6 +48,10 @@ export function detectarFolios(body: string, max = MAX_TARJETAS): FolioDetectado
   }
   for (const m of texto.matchAll(COTIZACION)) {
     hallados.push({ tipo: "cotizacion", folio: m[0].toUpperCase(), pos: m.index ?? 0 });
+  }
+
+  for (const m of texto.matchAll(RECIBO)) {
+    hallados.push({ tipo: "recibo", folio: m[0].toUpperCase(), pos: m.index ?? 0 });
   }
 
   hallados.sort((a, b) => a.pos - b.pos);

@@ -75,8 +75,15 @@ enum BandejaRules {
     }
 
     /// Con algo de esto ya no es «no hay nada esperándote».
-    static func hayAlgo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int) -> Bool {
-        filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0
+    /// `decisiones`: lo de «Lo que me toca decidir» (`me/decisiones`, 20-12-2026); 0 si el API no lo trae.
+    static func hayAlgo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int, decisiones: Int = 0) -> Bool {
+        filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0 || decisiones > 0
+    }
+
+    /// Qué se carga primero cuando algo falla: la bandeja solo cuenta como «no se pudo» si no se leyó NINGUNA fuente. Con
+    /// `decisiones` (o evidencias) leídas, un 403 del flujo de aprobaciones no tumba la pantalla.
+    static func fallaTodo(revisionesLeidas: Bool, firmasFallaron: Bool, decisionesLeidas: Int) -> Bool {
+        !revisionesLeidas && firmasFallaron && decisionesLeidas == 0
     }
 
     static func titulo(_ r: RevisionPendiente) -> String {

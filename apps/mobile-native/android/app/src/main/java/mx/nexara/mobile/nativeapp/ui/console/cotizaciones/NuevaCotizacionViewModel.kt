@@ -14,11 +14,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
+import mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto
 import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.clients.ClientsRepository
+import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules
+import mx.nexara.mobile.nativeapp.ui.console.asistente.GrabadorVoz
+import retrofit2.HttpException
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida
@@ -59,20 +64,42 @@ data class NuevaCotizacionUiState(
     val errorActividades: String? = null,
     /** La actividad que se está iniciando (o -1 la que se crea). */
     val iniciando: Long? = null,
-    /** «Cotizar con IA»: la frase (escrita o dictada), si está pensando, y lo que resultó. */
-    val textoIa: String = "",
-    val pensandoIa: Boolean = false,
-    val resumenIa: String? = null,
-    val errorIa: String? = null,
-    /** El cliente que dijo y que se parece a alguno del padrón: se pregunta «¿Es …?» en vez de elegirlo solo. */
-    val clientesParecidosIa: List<Cliente> = emptyList(),
+    /** «Cotizar con IA»: lo que se dicta o escribe, y en qué va. */
+    val ia: CotizarIaState = CotizarIaState(),
 )
+
+enum class FaseIa { REPOSO, GRABANDO, TRANSCRIBIENDO, PENSANDO }
+
+data class CotizarIaState(
+    val texto: String = "",
+    val fase: FaseIa = FaseIa.REPOSO,
+    val msGrabados: Long = 0L,
+    val error: String? = null,
+    /** Lo que la API avisa de la propuesta («No encontré precio para…»). */
+    val avisos: List<String> = emptyList(),
+    /** «Ya cotizaste casi lo mismo…» y el id para abrirla. */
+    val parecida: String? = null,
+    val parecidaId: Long? = null,
+    /** El cliente dicho se parece a varios del padrón: cuál es. */
+    val confirmarCliente: NuevaCotizacionRules.ClienteIa.Confirmar? = null,
+    /** El cliente dicho no está en el padrón: se usa el nombre y se ofrece darlo de alta. */
+    val clienteNuevo: String? = null,
+    /** «Suele ir con esto»: se ofrece, no entra solo. */
+    val complementos: List<PartidaPropuestaDto> = emptyList(),
+    /** Cuántas partidas agregó la última propuesta (para el aviso «Se agregaron 4 partidas»). */
+    val agregadas: Int = 0,
+) {
+    val ocupada: Boolean get() = fase != FaseIa.REPOSO
+}
 
 class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CotizacionesRepository(app.applicationContext)
     private val clientesRepo = ClientsRepository(app.applicationContext)
     private val actividadesRepo = mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository(app.applicationContext)
     private val asistenteRepo = mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository(app.applicationContext)
+    private val grabador = GrabadorVoz(app.applicationContext)
+    private var jobIa: Job? = null
+    private var jobReloj: Job? = null
 
     private val _state = MutableStateFlow(NuevaCotizacionUiState())
     val state: StateFlow<NuevaCotizacionUiState> = _state
@@ -197,7 +224,12 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                 val lista = repo.clientes()
                 // El permiso solo decide si se ofrece «Nuevo cliente»: si no se puede leer, no se ofrece (el servidor sigue mandando).
                 val puede = runCatching { clientesRepo.permissions().puedeAgregar }.getOrDefault(false)
-                _state.update { it.copy(cargandoClientes = false, clientes = lista, puedeCrearCliente = puede) }
+                _state.update { st ->
+                    // Si la IA eligió al cliente antes de tener el padrón, se completa ahora con su razón social y correo.
+                    val actual = st.borrador.cliente
+                    val completo = actual?.id?.let { id -> lista.firstOrNull { it.id == id } }?.let(NuevaCotizacionRules::clienteDe)
+                    st.copy(cargandoClientes = false, clientes = lista, puedeCrearCliente = puede, borrador = if (completo != null) st.borrador.copy(cliente = completo) else st.borrador)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -206,7 +238,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun elegirCliente(c: Cliente) = _state.update { it.copy(borrador = it.borrador.copy(cliente = c), error = null) }
+    fun elegirCliente(c: Cliente) = _state.update { it.copy(borrador = it.borrador.copy(cliente = c), error = null, ia = it.ia.copy(confirmarCliente = null, clienteNuevo = null)) }
 
     /**
      * «Nuevo cliente»: lo da de alta en el padrón comercial (`POST ventas/clientes`, sector COMERCIAL, como el editor de la web) y lo deja elegido.
@@ -240,6 +272,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         creandoCliente = false,
                         borrador = it.borrador.copy(cliente = cliente),
+                        ia = it.ia.copy(clienteNuevo = null, confirmarCliente = null),
                         // El padrón en memoria ya no está al día: se vuelve a pedir la próxima vez que se abra la hoja.
                         clientes = null,
                         error = null,
@@ -287,65 +320,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(consultaPartida = "", sugerencias = emptyList(), buscandoPartidas = false, errorPartidas = null) }
     }
 
-    // ── Cotizar con IA ──────────────────────────────────────────────────────
-
-    fun cambiarTextoIa(texto: String) = _state.update { it.copy(textoIa = texto.take(NuevaCotizacionRules.MAX_TEXTO_IA), errorIa = null) }
-
-    /**
-     * Lo dicho se vuelve partidas del borrador (la misma lectura que la web: primero el código, la IA solo si hace falta). Nada se guarda: quien
-     * cotiza revisa lo marcado y guarda. El cliente se elige solo si es seguro; si se parece a alguno se pregunta; el proyecto solo si estaba vacío.
-     */
-    fun cotizarConIa() {
-        val texto = _state.value.textoIa.trim()
-        if (texto.length < 2 || _state.value.pensandoIa) return
-        _state.update { it.copy(pensandoIa = true, errorIa = null, resumenIa = null, clientesParecidosIa = emptyList()) }
-        viewModelScope.launch {
-            try {
-                val r = repo.interpretar(texto)
-                _state.update { s ->
-                    var partidas = s.borrador.partidas
-                    var agregadas = 0
-                    var porRevisar = 0
-                    r.partidas.forEach { p ->
-                        NuevaCotizacionRules.partidaDePropuesta(p, NuevaCotizacionRules.siguienteClave(partidas))?.let {
-                            partidas = partidas + it
-                            agregadas++
-                            if (it.revisar) porRevisar++
-                        }
-                    }
-                    val c = r.cliente
-                    val clienteSeguro = if (s.borrador.cliente == null && c?.seguridad == "alta" && c.salesClientId != null) {
-                        Cliente(id = c.salesClientId, nombre = c.nombre?.trim().orEmpty().ifEmpty { "Cliente" })
-                    } else null
-                    val parecidos = if (s.borrador.cliente == null && clienteSeguro == null && c?.seguridad == "media") {
-                        c.parecidos.take(3).map { Cliente(id = it.id, nombre = it.nombre?.trim().orEmpty()) }.filter { it.nombre.isNotEmpty() }
-                    } else emptyList()
-                    val avisoCliente = if (s.borrador.cliente == null && clienteSeguro == null && c?.seguridad == "nuevo" && !c.nombre.isNullOrBlank()) {
-                        " «${c.nombre.trim()}» no está en tu padrón: dalo de alta en Cliente."
-                    } else ""
-                    s.copy(
-                        pensandoIa = false,
-                        textoIa = if (agregadas > 0) "" else s.textoIa,
-                        resumenIa = NuevaCotizacionRules.resumenDeIa(agregadas, porRevisar) + avisoCliente,
-                        clientesParecidosIa = parecidos,
-                        borrador = s.borrador.copy(
-                            partidas = partidas,
-                            cliente = s.borrador.cliente ?: clienteSeguro,
-                            proyecto = s.borrador.proyecto.ifBlank { r.proyecto?.trim().orEmpty().take(160) },
-                        ),
-                        error = null,
-                    )
-                }
-                recalcular()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                _state.update { it.copy(pensandoIa = false, errorIa = e.toUserMessage("No se pudo armar la cotización; agrega las partidas a mano")) }
-            }
-        }
-    }
-
-    fun elegirClienteDeIa(c: Cliente) = _state.update { it.copy(borrador = it.borrador.copy(cliente = c), clientesParecidosIa = emptyList(), error = null) }
+    // ── Partidas ────────────────────────────────────────────────────────────
 
     fun agregarFrecuente(f: PartidaFrecuenteDto) = agregar { clave -> NuevaCotizacionRules.partidaDeFrecuente(f, clave) }
 
@@ -493,6 +468,174 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(guardando = false, errorRevision = e.toUserMessage("No se pudo pedir la revisión")) }
             }
         }
+    }
+
+    // ── Condiciones (margen, anticipo, vigencia, IVA) ─────────────────────────
+
+    /** Cada cambio pide otra vez los totales; null = volver al de la empresa. Ya guardada no se cambia. */
+    private fun conCondicion(cambio: (Borrador) -> Borrador) {
+        val s = _state.value
+        if (s.guardando || s.creadaId != null) return
+        _state.update { it.copy(borrador = cambio(it.borrador)) }
+        recalcular()
+    }
+
+    fun cambiarMargen(pct: Double?) = conCondicion { it.copy(margenPct = pct) }
+    fun cambiarAnticipo(pct: Int?) = conCondicion { it.copy(anticipoPct = pct) }
+    fun cambiarVigencia(dias: Long?) = conCondicion { it.copy(vigenciaDias = dias) }
+    fun cambiarIva(conIva: Boolean) = conCondicion { it.copy(conIva = conIva) }
+    fun restablecerCondiciones() = conCondicion { it.copy(margenPct = null, anticipoPct = null, vigenciaDias = null, conIva = null) }
+
+    // ── Cotizar con IA (dictar o escribir) ─────────────────────────────────
+
+    private fun ia(cambio: (CotizarIaState) -> CotizarIaState) = _state.update { it.copy(ia = cambio(it.ia)) }
+
+    fun escribirIa(texto: String) = ia { it.copy(texto = texto.take(6_000), error = null) }
+
+    fun microfonoNegado() = ia { it.copy(error = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes.") }
+
+    /** Toca el micrófono: empieza a grabar. Se detiene con otro toque o solo a los 2 minutos. */
+    fun empezarAGrabar() {
+        if (_state.value.ia.ocupada) return
+        if (!grabador.iniciar(alLlegarAlTope = { terminarDeGrabar() })) {
+            ia { it.copy(error = "No se pudo usar el micrófono. Ciérralo en otra app o escribe lo que necesitas.") }
+            return
+        }
+        ia { it.copy(fase = FaseIa.GRABANDO, msGrabados = 0L, error = null) }
+        jobReloj?.cancel()
+        jobReloj = viewModelScope.launch {
+            while (true) {
+                delay(250)
+                ia { it.copy(msGrabados = grabador.transcurridoMs()) }
+            }
+        }
+    }
+
+    /** Segundo toque: se sube, se transcribe y, si se entendió algo, se cotiza solo. */
+    fun terminarDeGrabar() {
+        if (_state.value.ia.fase != FaseIa.GRABANDO) return
+        val ms = grabador.transcurridoMs()
+        jobReloj?.cancel()
+        val archivo = grabador.detener()
+        if (archivo == null || !AsistenteIaRules.grabacionUtil(ms)) {
+            archivo?.delete()
+            ia { it.copy(fase = FaseIa.REPOSO, error = "Fue muy corto. Mantén el micrófono abierto mientras hablas.") }
+            return
+        }
+        ia { it.copy(fase = FaseIa.TRANSCRIBIENDO) }
+        jobIa = viewModelScope.launch {
+            try {
+                val dictado = asistenteRepo.transcribir(archivo)
+                if (dictado.isBlank()) {
+                    ia { it.copy(fase = FaseIa.REPOSO, error = "No se entendió el audio. Habla más cerca o escríbelo.") }
+                    return@launch
+                }
+                ia { it.copy(fase = FaseIa.REPOSO, texto = NuevaCotizacionRules.unirDictado(it.texto, dictado)) }
+                cotizarConIa()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                ia { it.copy(fase = FaseIa.REPOSO, error = mensajeIa(e, "No se pudo pasar el audio a texto")) }
+            }
+        }
+    }
+
+    fun cancelarGrabacion() {
+        jobReloj?.cancel()
+        grabador.cancelar()
+        ia { it.copy(fase = FaseIa.REPOSO, msGrabados = 0L) }
+    }
+
+    /**
+     * Manda lo dictado o escrito a `cotizaciones/interpretar` y aplica la propuesta al borrador: suma las partidas (marcadas «Revisa» si la IA no estaba segura o
+     * no trae precio), llena el proyecto si estaba vacío, toma el margen o el «sin IVA» dichos y resuelve el cliente. Nada se guarda hasta «Guardar».
+     */
+    fun cotizarConIa() {
+        val s = _state.value
+        if (s.ia.ocupada || s.guardando || s.creadaId != null) return
+        val texto = NuevaCotizacionRules.textoParaCotizar(s.ia.texto) ?: run {
+            ia { it.copy(error = "Dicta o escribe qué necesita el cliente (por ejemplo: 4 cámaras 4 MP y un NVR para Bodega Norte).") }
+            return
+        }
+        ia { it.copy(fase = FaseIa.PENSANDO, error = null) }
+        jobIa?.cancel()
+        jobIa = viewModelScope.launch {
+            try {
+                val r = repo.interpretar(texto, s.valores.moneda)
+                val antes = _state.value.borrador
+                val conPartidas = NuevaCotizacionRules.conPropuesta(antes, r)
+                val agregadas = conPartidas.partidas.size - antes.partidas.size
+                val clienteIa = NuevaCotizacionRules.clienteDePropuesta(r)
+                val borrador = when (clienteIa) {
+                    is NuevaCotizacionRules.ClienteIa.Elegido -> conPartidas.copy(cliente = enriquecido(clienteIa.cliente))
+                    is NuevaCotizacionRules.ClienteIa.Nuevo -> if (antes.cliente == null) conPartidas.copy(cliente = NuevaCotizacionRules.clienteSoloNombre(clienteIa.nombre)) else conPartidas
+                    else -> conPartidas
+                }
+                _state.update {
+                    it.copy(
+                        borrador = borrador,
+                        error = null,
+                        ia = it.ia.copy(
+                            fase = FaseIa.REPOSO,
+                            texto = if (agregadas > 0) "" else it.ia.texto,
+                            avisos = r.avisos.orEmpty().map(String::trim).filter(String::isNotEmpty).take(4),
+                            parecida = NuevaCotizacionRules.textoParecida(r),
+                            parecidaId = r.parecida?.id,
+                            confirmarCliente = clienteIa as? NuevaCotizacionRules.ClienteIa.Confirmar,
+                            clienteNuevo = (clienteIa as? NuevaCotizacionRules.ClienteIa.Nuevo)?.nombre?.takeIf { antes.cliente == null },
+                            complementos = NuevaCotizacionRules.complementosDe(r, borrador),
+                            agregadas = agregadas,
+                            error = if (agregadas == 0 && clienteIa == NuevaCotizacionRules.ClienteIa.SinCambio)
+                                "No encontré qué cotizar en eso. Di cantidades y equipos, por ejemplo: «6 cámaras bala 4 MP, 1 NVR de 8 canales y 300 m de cable»." else null,
+                        ),
+                    )
+                }
+                if (agregadas > 0) recalcular()
+                // Con el cliente elegido por la IA, el padrón se pide para completar su correo y razón social.
+                if (clienteIa is NuevaCotizacionRules.ClienteIa.Elegido && _state.value.clientes == null) cargarClientes()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                ia { it.copy(fase = FaseIa.REPOSO, error = mensajeIa(e, "No se pudo cotizar con IA")) }
+            }
+        }
+    }
+
+    /** El cliente del padrón completo (razón social, correo, teléfono) si ya está en memoria. */
+    private fun enriquecido(c: Cliente): Cliente {
+        val dto = c.id?.let { id -> _state.value.clientes?.firstOrNull { it.id == id } } ?: return c
+        return NuevaCotizacionRules.clienteDe(dto)
+    }
+
+    /** La persona eligió cuál de los parecidos es (o null = el nombre tal cual, sin dar de alta). */
+    fun confirmarClienteIa(c: Cliente?) {
+        val pregunta = _state.value.ia.confirmarCliente ?: return
+        val elegido = c?.let(::enriquecido) ?: NuevaCotizacionRules.clienteSoloNombre(pregunta.dicho)
+        _state.update { it.copy(borrador = it.borrador.copy(cliente = elegido), ia = it.ia.copy(confirmarCliente = null, clienteNuevo = if (c == null) pregunta.dicho else null)) }
+        if (c != null && _state.value.clientes == null) cargarClientes()
+    }
+
+    fun agregarComplemento(p: PartidaPropuestaDto) {
+        val clave = NuevaCotizacionRules.siguienteClave(_state.value.borrador.partidas)
+        val partida = NuevaCotizacionRules.partidaDePropuesta(p, clave) ?: return
+        _state.update { it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas + partida), ia = it.ia.copy(complementos = it.ia.complementos - p)) }
+        recalcular()
+    }
+
+    fun descartarAvisosIa() = ia { it.copy(avisos = emptyList(), parecida = null, parecidaId = null, complementos = emptyList(), clienteNuevo = null, agregadas = 0) }
+
+    private fun mensajeIa(e: Throwable, siNo: String): String = when {
+        e is HttpException && (e.code() == 403) -> "Tu rol no puede cotizar con IA. Agrega las partidas a mano."
+        e is HttpException && (e.code() == 503 || e.code() == 429) -> "La IA no está disponible en este momento. Agrega las partidas a mano o inténtalo en un rato."
+        e is java.net.SocketTimeoutException -> "La IA tardó demasiado. Inténtalo otra vez con menos cosas a la vez."
+        e is java.io.IOException -> "Sin conexión. Revisa la señal e inténtalo otra vez."
+        else -> e.toUserMessage(siNo)
+    }
+
+    override fun onCleared() {
+        jobReloj?.cancel()
+        grabador.cancelar()
+        super.onCleared()
     }
 
     /** Se queda con el borrador guardado sin pedir la revisión: abre la cotización tal cual. */

@@ -84,11 +84,15 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     private var jobOndas: Job? = null
     private var jobInterpretar: Job? = null
 
+    /** «Escribe el atajo»: la persona elegida; todo lo que se interprete sale a su nombre. Null en «Asignar con IA y por voz». */
+    private var personaFija: PersonaAsignableDto? = null
+
     /** Cada vez que se abre la hoja: estado limpio y se pregunta si la cuenta puede usarla. */
     fun abrir(textoInicial: String = "") {
         jobInterpretar?.cancel()
         detenerOndas()
         grabador.cancelar()
+        personaFija = null
         _state.value = AsistenteUiState(texto = textoInicial)
         viewModelScope.launch {
             val estado = runCatching { repo.estado() }.getOrNull()
@@ -194,6 +198,18 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
 
     // ── Interpretar ─────────────────────────────────────────────────────────
 
+    /**
+     * «Escribe el atajo» (20-12-2026): interpreta lo escrito para esa persona (`Que <nombre>: <texto>`, como la web) y deja
+     * cada propuesta a su nombre. No crea nada: crear sigue siendo [crear], con el toque de «Aplicar».
+     */
+    fun interpretarPara(persona: PersonaAsignableDto, texto: String) {
+        val frase = AtajoIaRules.textoParaPersona(persona.nombre, texto) ?: return
+        // Con la hora de entrada que ya trajo `users/assignable`, si esa lista ya llegó.
+        personaFija = _state.value.personas.firstOrNull { it.id == persona.id } ?: persona
+        _state.update { it.copy(texto = frase) }
+        interpretar()
+    }
+
     override fun interpretar() {
         val texto = AsistenteIaRules.textoParaInterpretar(_state.value.texto) ?: return
         if (_state.value.fase == FaseAsistente.PENSANDO) return
@@ -202,10 +218,18 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         jobInterpretar = viewModelScope.launch {
             try {
                 val r = withTimeout(ESPERA_TOTAL_MS) { repo.interpretar(texto) }
-                val propuestas = r.propuestas.orEmpty().mapIndexed { i, dto -> AsistenteIaRules.aPropuesta(dto, i) }
+                val fija = personaFija
+                val propuestas = r.propuestas.orEmpty().mapIndexed { i, dto ->
+                    AsistenteIaRules.aPropuesta(dto, i).let { p -> if (fija != null) AtajoIaRules.conPersona(p, fija) else p }
+                }
                 _state.update {
                     it.copy(
-                        personas = if (it.paraMi) listOfNotNull(r.yo) else it.personas,
+                        personas = when {
+                            it.paraMi -> listOfNotNull(r.yo)
+                            // Para crear hace falta su correo y su hora de entrada: la persona elegida siempre está en la lista.
+                            fija != null && it.personas.none { p -> p.id == fija.id } -> it.personas + fija
+                            else -> it.personas
+                        },
                         fase = if (propuestas.isEmpty()) FaseAsistente.REPOSO else FaseAsistente.PROPUESTAS,
                         propuestas = propuestas,
                         aclaracion = r.aclaracion?.takeIf { a -> a.isNotBlank() },

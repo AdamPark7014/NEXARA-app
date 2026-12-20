@@ -13,7 +13,7 @@ import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.PagosEmpleadosRepository
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
@@ -107,7 +107,7 @@ class PagosViewModel(app: Application) : AndroidViewModel(app) {
         desde: String,
         hasta: String,
         nota: String,
-        comprobante: GeoPhoto?,
+        comprobante: ComprobanteAdjunto?,
         onListo: () -> Unit,
     ) {
         val centavos = Dinero.parsearCentavos(importe)

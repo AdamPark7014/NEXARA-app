@@ -22,7 +22,30 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
     let cierre: String
     /// Dónde se hace (auditoría 19-12): `escritorio` (sin foto de entrada ni salida) o `campo`. API vieja: no viene.
     var lugar: String? = nil
+    /// El tipo pide «Sistema» (API 96ec38a97: proyectos levantamiento…retiro y servicios preventivo/correctivo/emergencia).
+    /// API vieja: no viene = `false`.
+    var pideSistema: Bool = false
     var id: String { clave }
+
+    private enum CodingKeys: String, CodingKey {
+        case clave, area, nombre, ayuda, coreKind, ticketType, ticketTypeCustom, titulo, pide, cierre, lugar, pideSistema
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        clave = try c.decode(String.self, forKey: .clave)
+        area = try c.decode(String.self, forKey: .area)
+        nombre = try c.decode(String.self, forKey: .nombre)
+        ayuda = try c.decode(String.self, forKey: .ayuda)
+        coreKind = try c.decode(String.self, forKey: .coreKind)
+        ticketType = try c.decode(String.self, forKey: .ticketType)
+        ticketTypeCustom = try c.decodeIfPresent(String.self, forKey: .ticketTypeCustom)
+        titulo = try c.decodeIfPresent(String.self, forKey: .titulo)
+        pide = try c.decode([String].self, forKey: .pide)
+        cierre = try c.decode(String.self, forKey: .cierre)
+        lugar = try c.decodeIfPresent(String.self, forKey: .lugar)
+        pideSistema = (try? c.decodeIfPresent(Bool.self, forKey: .pideSistema)) ?? false
+    }
 
     var kind: CoreActivityKind? { CoreActivityKind(rawValue: coreKind) }
     var pideProyecto: Bool { pide.contains("proyecto") }
@@ -42,9 +65,20 @@ struct TipoActividad: Decodable, Identifiable, Hashable {
     var resumenTexto: String { [cierreTexto, pideTexto].compactMap { $0 }.joined(separator: "\n") }
 }
 
+/// «Otro…» del campo Sistema tal como lo manda la API (`sistemaOtro`): el prefijo con que se guarda y los límites del texto.
+struct SistemaOtroCatalogo: Decodable, Hashable {
+    var prefijo: String?
+    var etiqueta: String?
+    var min: Int?
+    var max: Int?
+}
+
 struct CatalogoTipos: Decodable {
     let areas: [AreaActividad]
     let tipos: [TipoActividad]
+    /// Los ocho sistemas del catálogo (API 96ec38a97). API vieja: no viene y se usa el respaldo de `SistemasActividadRules`.
+    var sistemas: [String]? = nil
+    var sistemaOtro: SistemaOtroCatalogo? = nil
 }
 
 enum TiposActividadRules {

@@ -174,7 +174,7 @@ final class PagosEmpleadosRepository {
         desde: Date,
         hasta: Date,
         nota: String?,
-        comprobante: CapturedGeoPhoto?
+        comprobante: ComprobanteAdjunto?
     ) async throws {
         try await CoreRepository.requireOnline()
         var campos: [String: String] = [
@@ -189,8 +189,9 @@ final class PagosEmpleadosRepository {
         if let limpia, !limpia.isEmpty { campos["note"] = limpia }
 
         var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
+        // Foto de la cámara, imagen de la galería o el PDF del banco (20-12-2026): el API acepta PDF o imagen en `files`.
         if let comprobante {
-            archivos.append((field: "files", data: comprobante.jpeg, fileName: "comprobante.jpg", mimeType: "image/jpeg"))
+            archivos.append(comprobante.parte(campo: "files"))
         }
         let data = try await ApiClient.shared.uploadMultipartFiles(
             "employee-payments",

@@ -249,6 +249,15 @@ export class CreateActivityDto {
   @MaxLength(48)
   tipoClave?: string;
 
+  /**
+   * Sobre qué sistema se trabaja (Adam, 20-12-2026): uno de `sistemas` de `GET activities/tipos` o «Otro: <texto>»
+   * (3 a 60 caracteres). La API lo normaliza (`sistemas-actividad.ts`); `null` o vacío lo quita al editar.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80, { message: 'El sistema no puede pasar de 80 caracteres' })
+  sistema?: string | null;
+
   /** Encargo: ejecucion (la hace el responsable) | despacho (la reparte a su equipo) */
   @IsOptional()
   @IsString()

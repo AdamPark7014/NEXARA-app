@@ -7,6 +7,8 @@ import { ActivityToolsModule } from '../activities/tools/activity-tools.module.j
 import { ActivitySessionsModule } from '../activities/sessions/activity-sessions.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { MeController } from './me.controller.js';
+import { DecisionesController } from './decisiones.controller.js';
+import { DecisionesService } from './decisiones.service.js';
 import { MeService } from './me.service.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import { TeamBoardService } from './team-board.service.js';
@@ -32,9 +34,10 @@ import { ModulePolicyModule } from '../common/tenant/module-policy.module.js';
     NotificationsModule,
     ModulePolicyModule,
   ],
-  controllers: [MeController, DireccionController, QueSigueController],
+  controllers: [DecisionesController, MeController, DireccionController, QueSigueController],
   providers: [
     MeService,
+    DecisionesService,
     TeamBoardService,
     MyActivitiesService,
     KpisEquipoService,

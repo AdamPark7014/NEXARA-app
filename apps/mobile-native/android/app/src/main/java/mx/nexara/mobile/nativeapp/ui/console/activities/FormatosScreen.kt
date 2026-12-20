@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -131,12 +130,35 @@ object FormatosRules {
     fun faltante(responsableId: Long?, clienteId: Long?, renglones: List<RenglonEditable>): String? = when {
         renglones.isEmpty() -> "Deja al menos una actividad"
         renglones.any { it.titulo.isBlank() } -> "A una actividad le falta el título"
+        sistemaIncompleto(renglones) != null -> sistemaIncompleto(renglones)
         renglones.any { it.base.coreKind == "servicio" } && clienteId == null -> "Elige el cliente: lleva actividades de servicio"
         responsableId == null -> "Elige quién la lleva"
         else -> null
     }
 
+    /** «Otro…» de «Sistema» sin escribir en un renglón (20-12-2026): el aviso, o null si todo bien. Mismo texto que la web. */
+    fun sistemaIncompleto(renglones: List<RenglonEditable>): String? {
+        for (r in renglones) {
+            val motivo = SistemaActividadRules.validar(r.sistema) ?: continue
+            return "A «${r.titulo.trim().ifEmpty { "una actividad" }}»: ${motivo.replaceFirstChar { it.lowercase() }}"
+        }
+        return null
+    }
+
     fun etiqueta(n: Int): String = if (n == 1) "Asignar 1 actividad" else "Asignar $n actividades"
+
+    /** Lo que dice la lista de atajos: «Instalación de cámaras · 4 actividades». */
+    fun opcion(f: FormatoActividadDto): String {
+        val n = f.receta.renglones.size
+        return "${f.nombre} · $n ${if (n == 1) "actividad" else "actividades"}"
+    }
+
+    /** Cuántas veces se usó, debajo de la lista. */
+    fun usos(n: Int): String = when {
+        n <= 0 -> "Todavía no se usa."
+        n == 1 -> "Se usó 1 vez."
+        else -> "Se usó $n veces."
+    }
 }
 
 /** Un renglón en pantalla: lo que se edita al asignar no cambia el formato. */
@@ -145,6 +167,8 @@ data class RenglonEditable(
     val titulo: String,
     val minutos: Int,
     val minutosEditado: Boolean = false,
+    /** «Sistema» del renglón (20-12-2026): el del atajo o el que se cambió aquí; vacío = ninguno. «Otro: texto» si no es de la lista. */
+    val sistema: String = base.sistema.orEmpty(),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -157,6 +181,8 @@ fun FormatosScreen(
      * (tipo que puede recibir → proyecto, servicio o cliente según el tipo). El formato queda como atajo.
      */
     onAsignarA: ((Long) -> Unit)? = null,
+    /** «Asignar con IA» con lo escrito, para el atajo que necesita revisión; null si la cuenta no tiene el asistente. */
+    onAbrirEnAsistente: ((String) -> Unit)? = null,
     /** Solo para las capturas en la JVM: sin red. */
     formatosDePrueba: List<FormatoActividadDto>? = null,
 ) {
@@ -172,6 +198,8 @@ fun FormatosScreen(
     var personas by remember { mutableStateOf<List<VisibleUserDto>>(emptyList()) }
     var clientes by remember { mutableStateOf<List<SalesClientDto>>(emptyList()) }
     var clientesCargados by remember { mutableStateOf(false) }
+    /** El catálogo de tipos (20-12-2026): dice qué renglones preguntan «Sistema» y trae la lista de sistemas. */
+    var catalogo by remember { mutableStateOf<CatalogoTiposDto?>(null) }
 
     var elegido by remember { mutableStateOf<FormatoActividadDto?>(null) }
     var cantidad by remember { mutableIntStateOf(1) }
@@ -209,6 +237,7 @@ fun FormatosScreen(
             personas = withContext(Dispatchers.IO) { runCatching { consola.usersFetch() }.getOrDefault(emptyList()) }
             clientes = withContext(Dispatchers.IO) { runCatching { repo.salesClientsTodos() }.getOrDefault(emptyList()) }
             clientesCargados = true
+            catalogo = withContext(Dispatchers.IO) { runCatching { repo.tiposActividad() }.getOrNull() }
         } catch (e: Exception) {
             error = e.toUserMessage("No se pudieron cargar los formatos")
         }
@@ -223,6 +252,20 @@ fun FormatosScreen(
 
     val total = renglones.sumOf { it.minutos }
     val faltante = FormatosRules.faltante(responsable?.id, clienteServicioId, renglones)
+
+    /** Vuelve a dejar el atajo elegido listo para otra asignación (nueva clave: no se confunde con la anterior). */
+    fun asignarOtra() {
+        resultado = null
+        intento = false
+        clave = UUID.randomUUID().toString()
+        inicioMs = 0L
+        toques = 0
+        cliente = null
+        clienteServicioId = null
+        sucursal = ""
+        responsable = null
+        elegido?.let { elegir(it) }
+    }
 
     fun asignar() {
         val f = elegido ?: return
@@ -247,6 +290,8 @@ fun FormatosScreen(
                                     titulo = it.titulo.trim(),
                                     coreKind = it.base.coreKind,
                                     tipo = it.base.tipo,
+                                    tipoClave = it.base.tipoClave,
+                                    sistema = SistemaActividadRules.paraGuardar(it.sistema),
                                     minutos = it.minutos.coerceAtLeast(5),
                                     minutosBase = it.base.minutosBase,
                                     minutosPorUnidad = it.base.minutosPorUnidad,
@@ -324,28 +369,61 @@ fun FormatosScreen(
                     }
                 }
                 NxSectionTitle(
-                    title = "O usa un formato",
-                    subtitle = "Atajo: ya trae las actividades, sus pasos y su evidencia.",
+                    title = "O usa un atajo",
+                    subtitle = "Elígelo de la lista o escríbelo con tus palabras: ya trae las actividades, sus pasos y su evidencia.",
                 )
             } else {
                 NxSectionTitle(
                     title = "Asignar actividad",
-                    subtitle = "Elige un formato: ya trae las actividades, sus pasos y su evidencia.",
+                    subtitle = "Elige un atajo de la lista o escríbelo con tus palabras: ya trae las actividades, sus pasos y su evidencia.",
                 )
             }
             error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
             val lista = formatos
             if (lista == null && error == null) NxSkeletonList(itemCount = 2, itemHeight = 72.dp)
             if (lista != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    lista.forEach { f ->
-                        NxFilterChip(
-                            selected = f.id == elegido?.id,
-                            onClick = { elegir(f) },
-                            enabled = resultado == null,
-                            label = { Text(f.nombre) },
-                        )
+                // Lista desplegable en lugar de fichas (Adam, 20-12-2026): con cinco atajos o más, las fichas se hacían bolas.
+                // Uno por uno, como la web: la API aplica un atajo por vez.
+                PickerField(
+                    label = "Atajo",
+                    value = elegido?.let { FormatosRules.opcion(it) },
+                    placeholder = "Elige un atajo",
+                    options = lista,
+                    optionText = { FormatosRules.opcion(it) },
+                    allowClear = false,
+                    onPick = { f ->
+                        if (f != null) {
+                            // Elegir otro después de asignar es empezar otra asignación.
+                            if (resultado != null) asignarOtra()
+                            elegir(f)
+                        }
+                    },
+                )
+                elegido?.let { Text(FormatosRules.usos(it.usos), fontSize = 12.sp, color = c.muted) }
+                // «Quién» sirve al atajo de la lista y al escrito: va antes de los dos.
+                Etiqueta("Quién *")
+                Column {
+                    NxSecondaryButton(
+                        text = responsable?.nombre ?: "Elige a la persona",
+                        onClick = { abreQuien = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DropdownMenu(expanded = abreQuien, onDismissRequest = { abreQuien = false }) {
+                        personas.forEach { p ->
+                            DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
+                                responsable = p
+                                abreQuien = false
+                            })
+                        }
                     }
+                }
+                if (intento && responsable == null) Text("Elige quién la lleva", fontSize = 12.sp, color = c.dangerText)
+                if (formatosDePrueba == null) {
+                    AtajoEscrito(
+                        persona = responsable,
+                        onAbrirActividad = onOpenActivity,
+                        onAbrirEnAsistente = onAbrirEnAsistente,
+                    )
                 }
             }
             elegido?.let { f ->
@@ -405,23 +483,6 @@ fun FormatosScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Etiqueta("Quién *")
-                Column {
-                    NxSecondaryButton(
-                        text = responsable?.nombre ?: "Elige a la persona",
-                        onClick = { abreQuien = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DropdownMenu(expanded = abreQuien, onDismissRequest = { abreQuien = false }) {
-                        personas.forEach { p ->
-                            DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
-                                responsable = p
-                                abreQuien = false
-                            })
-                        }
-                    }
-                }
-                if (intento && responsable == null) Text("Elige quién la lleva", fontSize = 12.sp, color = c.dangerText)
                 Etiqueta("Cuándo")
                 val hoy = LocalDate.now(zona)
                 val manana = FormatosRules.siguienteDiaLaboral(hoy)
@@ -481,6 +542,15 @@ fun FormatosScreen(
                             }
                         }
                         Text(FormatosRules.evidencia(r.base), fontSize = 12.sp, color = c.brandText)
+                        // «Sistema» (20-12-2026): solo en los renglones cuyo tipo lo pregunta o que ya lo traen; se cambia aquí y «Otro…» se escribe.
+                        if (r.sistema.isNotEmpty() || catalogo?.tipos?.firstOrNull { it.clave == r.base.tipoClave }?.pideSistema == true) {
+                            SistemaCampo(
+                                value = r.sistema,
+                                onChange = { v -> renglones = renglones.mapIndexed { j, x -> if (j == i) x.copy(sistema = v) else x } },
+                                sistemas = catalogo?.sistemas,
+                                intentado = intento,
+                            )
+                        }
                     }
                 }
                 resultado?.let { res ->
@@ -516,21 +586,7 @@ fun FormatosScreen(
                         res.fallidas.forEach { x ->
                             Text("No se pudo crear: ${x.titulo} (${x.motivo})", fontSize = 13.sp, color = c.dangerText)
                         }
-                        NxSecondaryButton(
-                            text = "Asignar otra",
-                            onClick = {
-                                resultado = null
-                                intento = false
-                                clave = UUID.randomUUID().toString()
-                                inicioMs = 0L
-                                toques = 0
-                                cliente = null
-                                clienteServicioId = null
-                                sucursal = ""
-                                responsable = null
-                                elegido?.let { elegir(it) }
-                            },
-                        )
+                        NxSecondaryButton(text = "Asignar otra", onClick = { asignarOtra() })
                     }
                 }
             }

@@ -747,6 +747,14 @@ extension DemoStore {
             guard monto <= falta else { return porRolError(400, "Solo faltan \(Dinero.pesos(falta)) por pagar") }
             let llave = "\(lunesPago)#\(userId)"
             PagoSemanaEstado.shared.pagadoEnSesion[llave, default: 0] += monto
+            // Con el último pago de la semana el servidor emite solo el recibo y lo manda a firmar (`reciboId`).
+            if pagado + monto >= fila.final,
+               let reciboId = recibosDemoEmitirAlCompletar(
+                   semana: lunesPago, userId: userId,
+                   sueldoCentavos: fila.sugerido, ajusteCentavos: fila.ajuste, motivo: fila.motivoAjuste
+               ) {
+                return (200, dj(["ok": true, "reciboId": reciboId]))
+            }
             return (200, dj(["ok": true]))
         }
 

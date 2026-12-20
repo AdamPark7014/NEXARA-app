@@ -334,6 +334,64 @@ export class SolicitudAprobacionService {
     return updated;
   }
 
+  /**
+   * Regresar a pendiente un permiso o vacaciones ya decididos (Adam, 20-12-2026: corregir sin pedirle a sistemas).
+   * Dirección y RH siempre; quien lo decidió, dentro de 24 h. Nadie regresa lo suyo salvo dirección. Los cambios de
+   * puesto, jefe o sueldo no se regresan aquí: ya movieron el expediente, se corrigen con una solicitud nueva.
+   * Motivo obligatorio; antes y después en audit_logs (source 'correccion') y aviso a la persona.
+   */
+  async regresar(id: number, companyId: number, actorId: number, motivo: string) {
+    const texto = String(motivo ?? '').trim();
+    if (texto.length < 10) throw new BadRequestException('Escribe el motivo (al menos 10 caracteres).');
+    const actor = await this.prisma.user.findFirst({
+      where: { id: actorId, isActive: true, companyMemberships: { some: { companyId } } },
+      select: { id: true, roleKey: true },
+    });
+    if (!actor) throw new ForbiddenException('Tu usuario no pertenece a esta empresa.');
+    const actual = await this.prisma.solicitudAprobacionRh.findFirst({ where: { id, companyId } });
+    if (!actual) throw new NotFoundException('No encontramos esa solicitud.');
+    const no = motivoParaNoRegresarRh(actual, { id: actorId, roleKey: actor.roleKey }, new Date());
+    if (no) throw new ForbiddenException(no);
+
+    await this.prisma.$transaction(async (tx) => {
+      const cambio = await tx.solicitudAprobacionRh.updateMany({
+        where: { id, companyId, estado: actual.estado },
+        data: { estado: 'PENDIENTE', decididoPorId: null, decididoAt: null, motivoRechazo: null },
+      });
+      if (cambio.count !== 1) throw new BadRequestException('La solicitud ya cambió de estado. Actualiza la lista.');
+      if (actual.leaveRequestId) {
+        await tx.leaveRequest.updateMany({
+          where: { id: actual.leaveRequestId, companyId, userId: actual.userId, status: { in: ['APPROVED', 'REJECTED'] } },
+          data: { status: 'PENDING', approvedById: null, approvedAt: null, rejectionReason: null },
+        });
+      }
+      await tx.auditLog.create({
+        data: {
+          entityType: 'SolicitudAprobacionRh',
+          entityId: id,
+          action: 'decision_revertida',
+          previousData: JSON.parse(JSON.stringify(actual)),
+          changes: { motivo: texto, de: actual.estado, a: 'PENDIENTE' },
+          userId: actorId,
+          companyId,
+          source: 'correccion',
+        },
+      });
+    });
+
+    // A la persona y a quien le toca decidirla otra vez.
+    await this.avisar([...new Set([actual.userId, actual.solicitadoPorId, actual.aprobadorActualId])].filter((x): x is number => x != null && x !== actorId), {
+      type: AVISO_RH_PENDIENTE[actual.tipo],
+      title: 'Tu solicitud volvió a revisión',
+      message: texto,
+      triggerUserId: actorId,
+      relatedEntityId: id,
+      companyId,
+    }).catch(() => undefined);
+
+    return this.prisma.solicitudAprobacionRh.findFirst({ where: { id, companyId } });
+  }
+
   async listarPendientesPara(actorId: number, companyId: number) {
     const actor = await this.prisma.user.findUnique({
       where: { id: actorId, isActive: true, companyMemberships: { some: { companyId } } },
@@ -437,4 +495,26 @@ export class SolicitudAprobacionService {
       });
     }
   }
+}
+
+/** Plazo para que quien decidió un permiso lo regrese él mismo (igual que las evidencias). */
+export const PLAZO_REGRESAR_RH_MS = 24 * 60 * 60 * 1000;
+
+export function motivoParaNoRegresarRh(
+  s: { estado: string; tipo: string; userId: number; solicitadoPorId: number | null; decididoPorId: number | null; decididoAt: Date | null },
+  actor: { id: number; roleKey?: string | null },
+  ahora: Date,
+): string | null {
+  if (s.estado !== 'APROBADA' && s.estado !== 'RECHAZADA') return 'Solo se regresa una solicitud ya aprobada o rechazada.';
+  if (s.tipo !== 'VACACIONES' && s.tipo !== 'PERMISO') {
+    return 'Un cambio de puesto, jefe o sueldo ya decidido se corrige con una solicitud nueva.';
+  }
+  const direccion = actor.roleKey === ROLES.CEO || actor.roleKey === ROLES.SUPER_ADMIN;
+  if (!direccion && (s.userId === actor.id || s.solicitadoPorId === actor.id)) {
+    return 'Nadie regresa su propia solicitud: lo hace su jefe, RH o dirección.';
+  }
+  if (direccion || actor.roleKey === ROLES.RH) return null;
+  const aTiempo = s.decididoAt != null && ahora.getTime() - new Date(s.decididoAt).getTime() <= PLAZO_REGRESAR_RH_MS;
+  if (s.decididoPorId === actor.id && aTiempo) return null;
+  return 'Solo RH, dirección o quien la decidió (dentro de 24 horas) la regresan.';
 }

@@ -38,6 +38,9 @@ struct HojaDeGasto: View {
     /// Quien creó el gasto lo corrige o lo cancela desde su ficha (tanda 2, 20-12-2026).
     @State private var editando = false
     @State private var cancelando = false
+    /// «Marcar pagado» puede llevar el comprobante del pago (el PDF o la imagen de la transferencia): opcional.
+    @State private var comprobante: ComprobanteAdjunto?
+    @State private var camaraComprobante = false
 
     var body: some View {
         Group {
@@ -71,7 +74,7 @@ struct HojaDeGasto: View {
             return AccionDeHoja(etiqueta: "Aprobar", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.autorizar(id) })
         }
         if GastosRules.puedePagar(gasto) {
-            return AccionDeHoja(etiqueta: "Marcar pagado", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.marcarPagado(id) })
+            return AccionDeHoja(etiqueta: "Marcar pagado", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.marcarPagado(id, comprobante: comprobante) })
         }
         return nil
     }
@@ -92,6 +95,20 @@ struct HojaDeGasto: View {
             onAction: accion?.ejecutar
         ) {
             ficha(gasto)
+        }
+        .fullScreenCover(isPresented: $camaraComprobante) {
+            GeoPhotoCaptureView(
+                title: "Comprobante del pago",
+                confirmLabel: "Usar esta foto",
+                // El comprobante se fotografía donde sea: la ubicación no bloquea el pago.
+                requireLocation: false,
+                onConfirm: { foto in
+                    comprobante = ComprobanteReglas.desde(foto: foto)
+                    camaraComprobante = false
+                    return nil
+                },
+                onCancel: { camaraComprobante = false }
+            )
         }
         .sheet(isPresented: $editando) {
             if let id = gasto.idServidor {
@@ -273,6 +290,14 @@ struct HojaDeGasto: View {
                 Text("Al marcarlo, queda registrado en contabilidad con su folio.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
+                // Casi siempre el comprobante de la transferencia llega como PDF del banco, no como foto.
+                ComprobanteCampo(
+                    titulo: "Comprobante del pago (opcional)",
+                    pista: "El PDF o la imagen de la transferencia.",
+                    adjunto: $comprobante,
+                    habilitado: !modelo.enviando,
+                    onTomarFoto: { camaraComprobante = true }
+                )
             } else {
                 Text("Este gasto ya está cerrado; no queda nada por aprobar.")
                     .font(NxType.bodySmall)

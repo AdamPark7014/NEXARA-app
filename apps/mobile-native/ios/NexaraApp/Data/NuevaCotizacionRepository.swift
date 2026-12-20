@@ -126,10 +126,19 @@ struct PropuestaCotizarDto: Decodable {
     var proyecto: String?
     var partidas: [PartidaPropuestaDto] = []
     var avisos: [String] = []
+    /// «Suele ir con esto»: se ofrece, no entra solo.
+    var complementos: [PartidaPropuestaDto] = []
+    /// Una cotización que ya se hizo casi igual.
+    var parecida: CotizacionParecidaDto?
+    /// Margen o IVA dichos en la frase («con 30 de margen», «sin IVA»); `nil` si no se dijo.
+    var margen: Double?
+    var conIva: Bool?
 
-    private enum CodingKeys: String, CodingKey { case via, cliente, proyecto, partidas, avisos }
-    init(via: String? = nil, cliente: ClientePropuestoDto? = nil, proyecto: String? = nil, partidas: [PartidaPropuestaDto] = [], avisos: [String] = []) {
+    private enum CodingKeys: String, CodingKey { case via, cliente, proyecto, partidas, avisos, complementos, parecida, margen, conIva }
+    init(via: String? = nil, cliente: ClientePropuestoDto? = nil, proyecto: String? = nil, partidas: [PartidaPropuestaDto] = [], avisos: [String] = [],
+         complementos: [PartidaPropuestaDto] = [], parecida: CotizacionParecidaDto? = nil, margen: Double? = nil, conIva: Bool? = nil) {
         self.via = via; self.cliente = cliente; self.proyecto = proyecto; self.partidas = partidas; self.avisos = avisos
+        self.complementos = complementos; self.parecida = parecida; self.margen = margen; self.conIva = conIva
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -138,7 +147,21 @@ struct PropuestaCotizarDto: Decodable {
         proyecto = try? c.decode(String.self, forKey: .proyecto)
         partidas = (try? c.decode([PartidaPropuestaDto].self, forKey: .partidas)) ?? []
         avisos = (try? c.decode([String].self, forKey: .avisos)) ?? []
+        complementos = (try? c.decode([PartidaPropuestaDto].self, forKey: .complementos)) ?? []
+        parecida = try? c.decode(CotizacionParecidaDto.self, forKey: .parecida)
+        margen = try? c.decode(Double.self, forKey: .margen)
+        conIva = try? c.decode(Bool.self, forKey: .conIva)
     }
+}
+
+/// «Ya cotizaste casi lo mismo» (`parecida` de `cotizaciones/interpretar`).
+struct CotizacionParecidaDto: Decodable, Equatable {
+    var id: Int?
+    var folio: String?
+    var cliente: String?
+    var proyecto: String?
+    var enComun: Int?
+    var deLineas: Int?
 }
 
 struct ClientePropuestoDto: Decodable {
@@ -167,6 +190,13 @@ struct PartidaPropuestaDto: Decodable {
     var model: String?
     var unitCost: Double?
     var unitPrice: Double?
+}
+
+extension PartidaPropuestaDto: Hashable {
+    static func == (a: PartidaPropuestaDto, b: PartidaPropuestaDto) -> Bool {
+        a.pedido == b.pedido && a.name == b.name && a.brand == b.brand && a.model == b.model && a.unitPrice == b.unitPrice
+    }
+    func hash(into h: inout Hasher) { h.combine(pedido); h.combine(name); h.combine(brand); h.combine(model) }
 }
 
 struct PartidaFrecuenteDto: Decodable, Hashable {

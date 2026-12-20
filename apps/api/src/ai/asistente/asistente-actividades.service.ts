@@ -25,7 +25,11 @@ import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults
 import { ESTATUS_CERRADOS } from '../../activities/rellenar-tiempos.js';
 import { fechaLocalISO } from './asistente-actividades.js';
 import type { Ausencia, CargaDia } from './disponibilidad.js';
-import { ENTIDAD_PROPUESTA_IA, guardable, reporteAprendizaje, type ActividadCreada, type PropuestaGuardada, type ReporteAprendizaje } from './aprendizaje.js';
+import { ENTIDAD_PROPUESTA_IA, bloqueLecciones, correcciones, guardable, reporteAprendizaje, type ActividadCreada, type PropuestaGuardada, type ReporteAprendizaje } from './aprendizaje.js';
+
+/** Las lecciones se recalculan a lo más cada 6 h por empresa: el bloque queda igual entre llamadas y la caché sirve. */
+const VIGENCIA_LECCIONES_MS = 6 * 60 * 60_000;
+const DIAS_LECCIONES = 60;
 
 /** Actividades recientes de las que se toman los nombres ya usados («Toks») y quién hace qué. */
 const ACTIVIDADES_PARA_NOMBRES = 400;
@@ -73,6 +77,28 @@ export class AsistenteActividadesService {
     @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
+  private readonly leccionesPorEmpresa = new Map<number, { hasta: number; texto: string }>();
+
+  /** Lo que la empresa corrigió a las propuestas en los últimos 60 días, listo para el prompt. Nunca tumba la llamada. */
+  private async lecciones(tenantId: number): Promise<string> {
+    const guardado = this.leccionesPorEmpresa.get(tenantId);
+    if (guardado && guardado.hasta > Date.now()) return guardado.texto;
+    let texto = '';
+    try {
+      const { lotes, porUsuario } = await this.propuestasYCreadas(tenantId, DIAS_LECCIONES);
+      const lista = correcciones(lotes, porUsuario);
+      const ids = [...new Set(lista.map((c) => c.creada.responsableId).filter((x): x is number => x != null))];
+      const personas = ids.length
+        ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } })
+        : [];
+      texto = bloqueLecciones(lista, new Map(personas.map((p) => [p.id, p.nombre ?? ''] as [number, string]).filter(([, n]) => n)));
+    } catch {
+      texto = guardado?.texto ?? '';
+    }
+    this.leccionesPorEmpresa.set(tenantId, { hasta: Date.now() + VIGENCIA_LECCIONES_MS, texto });
+    return texto;
+  }
+
   /** Para su equipo, solo para sí (quien no tiene gente a cargo; fila 3.17) o nada (`quien-asigna.ts`). */
   alcance(user: Parameters<typeof alcanceDeAsignarConIa>[1]): Promise<AlcanceAsignarConIa> {
     return alcanceDeAsignarConIa(this.prisma, user);
@@ -104,7 +130,8 @@ export class AsistenteActividadesService {
     const catalogos = await this.catalogos(user, tenantId, soloParaMi);
     const yo = soloParaMi ? catalogos.personas[0] : null;
     const ahora = new Date();
-    const peticion = peticionAsistente(instruccion, catalogos, ahora, user?.nombre ?? null);
+    const lecciones = await this.lecciones(tenantId);
+    const peticion = peticionAsistente(instruccion, catalogos, ahora, user?.nombre ?? null, lecciones);
     const { datos: salida, uso } = await this.claude.json<SalidaIA>({
       ...peticion,
       proceso: 'asistente-actividades',
@@ -177,7 +204,14 @@ export class AsistenteActividadesService {
   async aprendizaje(companyId: number | null, dias = 30): Promise<ReporteAprendizaje & { dias: number }> {
     const tenantId = requireCompanyId(companyId);
     const d = Math.min(180, Math.max(1, Math.round(dias) || 30));
-    const desde = new Date(Date.now() - d * 86_400_000);
+    const { lotes, porUsuario } = await this.propuestasYCreadas(tenantId, d);
+    const r = reporteAprendizaje(lotes, porUsuario);
+    return { ...r, dias: d };
+  }
+
+  /** Propuestas guardadas y actividades creadas por las mismas personas en los últimos `dias` (para empatarlas). */
+  private async propuestasYCreadas(tenantId: number, dias: number) {
+    const desde = new Date(Date.now() - dias * 86_400_000);
     const lotes = await this.prisma.auditLog.findMany({
       where: { companyId: tenantId, entityType: ENTIDAD_PROPUESTA_IA, createdAt: { gte: desde } },
       select: { createdAt: true, userId: true, changes: true },
@@ -202,15 +236,14 @@ export class AsistenteActividadesService {
       lista.push({ ...guardable(f as unknown as Record<string, unknown>), id: f.id, creadaEn: f.fechaAsignacion });
       porUsuario.set(f.creadoPorId, lista);
     }
-    const r = reporteAprendizaje(
-      lotes.map((l) => ({
+    return {
+      porUsuario,
+      lotes: lotes.map((l) => ({
         en: l.createdAt,
         userId: l.userId,
         propuestas: ((l.changes as { propuestas?: PropuestaGuardada[] } | null)?.propuestas ?? []).filter((p) => p && typeof p.titulo === 'string'),
       })),
-      porUsuario,
-    );
-    return { ...r, dias: d };
+    };
   }
 
   /** Quien escribe, con la forma de una persona asignable (su horario decide la hora de inicio y el final del día). */

@@ -28,6 +28,7 @@ import { buildApiUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
 import { getHrSectionConfig } from "@/lib/section-views";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
 
 type HrEmpleado = {
@@ -532,6 +533,28 @@ export default function HrPage() {
     }
   };
 
+  const [pedirRegreso, setPedirRegreso] = useState<PedirTextoEstado | null>(null);
+  /** Regresar a pendiente un permiso ya decidido (20-12): RH, dirección o quien lo decidió en 24 h; la API lo revisa. */
+  const regresarLeave = (leave: LeaveRequest) => {
+    setActionErr(null);
+    setPedirRegreso({
+      titulo: "Regresar a pendiente",
+      etiqueta: "Motivo",
+      descripcion: `El permiso de ${leave.user?.nombre ?? "esta persona"} vuelve a esperar decisión y se le avisa. Queda en la bitácora con tu nombre.`,
+      confirmar: "Regresar a pendiente",
+      minimo: 10,
+      peligro: true,
+      fn: async (motivo) => {
+        if (!user?.token) return;
+        const updated = await apiFetch(`hr/leaves/${leave.id}/regresar`, user.token, {
+          method: "POST",
+          body: JSON.stringify({ motivo }),
+        });
+        setLeaves((prev) => prev.map((l) => (l.id === leave.id ? { ...l, ...updated } : l)));
+      },
+    });
+  };
+
   const rejectLeave = (leave: LeaveRequest) => {
     setConfirmState({
       title: "Rechazar permiso",
@@ -781,6 +804,9 @@ export default function HrPage() {
             <Button size="sm" variant="primary" loading={busyId === `leave-${l.id}`} onClick={() => void approveLeave(l)}>Aprobar</Button>
             <Button size="sm" variant="ghost" onClick={() => rejectLeave(l)}>Rechazar</Button>
           </>
+        )}
+        {(l.status === "APPROVED" || l.status === "REJECTED") && cfg.canEdit && (
+          <Button size="sm" variant="ghost" onClick={() => regresarLeave(l)}>Regresar</Button>
         )}
       </div>
     ) },
@@ -1364,6 +1390,7 @@ export default function HrPage() {
       </Modal>
 
       <ConfirmDialog state={confirmState} onClose={() => setConfirmState(null)} />
+      <PedirTexto estado={pedirRegreso} onCerrar={() => setPedirRegreso(null)} />
     </>
   );
 }

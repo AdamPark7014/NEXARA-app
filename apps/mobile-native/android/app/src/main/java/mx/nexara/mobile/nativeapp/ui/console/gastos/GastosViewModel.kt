@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.GastosRepository
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
@@ -186,11 +187,11 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Marca el pago; el servidor levanta el asiento contable y sella el folio. */
-    fun marcarPagado(id: Long) = ejecutar(
+    fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null) = ejecutar(
         hecho = "Gasto marcado como pagado",
         enCola = "Sin conexión: el pago quedó en la cola y se mandará al recuperar señal",
         fallo = "No se pudo marcar el gasto como pagado",
-    ) { repo.marcarPagado(id) }
+    ) { repo.marcarPagado(id, comprobante) }
 
     /**
      * Registra un gasto con la foto del ticket.

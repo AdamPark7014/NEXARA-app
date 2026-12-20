@@ -221,7 +221,8 @@ class OfflineHttpInterceptor(
         private fun esEdicionDeRegistro(ruta: String, method: String): Boolean =
             method.equals("PATCH", ignoreCase = true) && EDICION_DE_REGISTRO.containsMatchIn(ruta)
 
-        private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/")
+        // Borrar para siempre un artículo de almacén (solo nivel alto, 20-12-2026): no se deshace, y el API decide en el momento.
+        private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/", "/stock/products/")
 
         /**
          * Correcciones de asistencia de un jefe (poner una checada, cambiar su hora, quitar una entrada; Adam, 20-12-2026):
@@ -231,11 +232,26 @@ class OfflineHttpInterceptor(
          */
         private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada))/?$""")
 
+        /**
+         * Decidir lo de «Lo que me toca decidir» de la bandeja de Aprobaciones (Adam, 20-12-2026): autorizar o rechazar un gasto
+         * (`PATCH expenses/7/approve`), aprobar o rechazar un préstamo de vehículo (`PATCH vehicles/7/approve`) o una herramienta
+         * (`POST tool-requests/7/approve|reject`). El servidor todavía puede negarlo (otro ya lo decidió, el gasto pasó del tope,
+         * la herramienta ya no está) y mueve dinero y material: encolado, la pantalla diría «autorizado» de algo que no lo está.
+         * Sin señal falla a la vista, como las correcciones de asistencia. Solo la ruta del registro: `/expenses/7/pagado` y las
+         * demás siguen su propia regla.
+         */
+        private val DECISION_DE_BANDEJA = Regex(
+            """/(expenses|vehicles)/\d+/approve/?$|/tool-requests/\d+/(approve|reject)/?$""",
+        )
+
+        fun esDecisionDeBandeja(ruta: String): Boolean = DECISION_DE_BANDEJA.containsMatchIn(ruta)
+
         fun isQueueable(url: String, method: String = "POST"): Boolean {
             val ruta = url.substringBefore('?')
             if (NOT_QUEUEABLE.any { ruta.contains(it) }) return false
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
+            if (esDecisionDeBandeja(ruta)) return false
             if (esIniciarActividad(ruta)) return false
             if (esDecisionDeViatico(ruta)) return false
             if (esEntregaDeHerramienta(ruta)) return false

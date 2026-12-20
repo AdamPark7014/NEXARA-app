@@ -29,6 +29,8 @@ struct HerramientasView: View {
 
     /// La hoja abierta: pedir, dar de alta, reportar, revisar, entregar, recibir o pedir más plazo.
     @State private var hoja: HojaDeHerramientas?
+    /// La herramienta por confirmar en «Borrar para siempre» (solo nivel alto).
+    @State private var piezaPorBorrar: PiezaDeInventario?
 
     private var vistaSeleccionada: Binding<HerramientasReglas.Vista> {
         Binding(get: { vm.vista }, set: { vm.cambiarVista($0) })
@@ -128,6 +130,19 @@ struct HerramientasView: View {
             contenidoDeHoja(cual)
         }
         .task { await vm.arrancar() }
+        .alert(
+            "¿Borrar para siempre?",
+            isPresented: Binding(get: { piezaPorBorrar != nil }, set: { if !$0 { piezaPorBorrar = nil } }),
+            presenting: piezaPorBorrar
+        ) { pieza in
+            Button("Borrar", role: .destructive) {
+                piezaPorBorrar = nil
+                Task { await vm.borrar(pieza) }
+            }
+            Button("Cancelar", role: .cancel) { piezaPorBorrar = nil }
+        } message: { pieza in
+            Text("«\(HerramientasReglas.tituloPieza(pieza))» desaparece del inventario y de los kits. Los préstamos viejos se quedan sin herramienta. No se puede deshacer.")
+        }
     }
 
     private func abrirBotonPrincipal() {
@@ -298,7 +313,8 @@ struct HerramientasView: View {
                         pieza,
                         prestamos: vm.estado.empresa,
                         kits: vm.estado.kitsEmpresa
-                    )
+                    ),
+                    onBorrar: vm.puedeBorrar ? { piezaPorBorrar = pieza } : nil
                 )
             }
         }

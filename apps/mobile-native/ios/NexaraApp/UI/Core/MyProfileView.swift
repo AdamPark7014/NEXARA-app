@@ -55,6 +55,8 @@ struct MyProfileView: View {
     @State private var delegaciones: CuandoNoEsteEstado = .cargando
     /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
     @State private var pendientes = 0
+    /// Recibos de nómina que esta persona aún no firma. `nil` = no se sabe (cargando o sin señal).
+    @State private var recibosPorFirmar: Int?
 
     private let lockAvailable = AppLock.isAvailable
 
@@ -99,6 +101,7 @@ struct MyProfileView: View {
         .task { await cargarLoTuyo() }
         .task { await cargarFirma() }
         .task { await cargarDelegaciones() }
+        .task { await cargarRecibos() }
         .task { pendientes = OfflineMutationQueue.shared.pendingCount }
         .onReceive(
             NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
@@ -134,6 +137,10 @@ struct MyProfileView: View {
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
         // quién te cubre y la semana.
         cuerpoDelPerfil(user, direccion: direccion)
+        // Recibos de nómina firmados (20-12-2026): solo el personal con nómina; clientes y sucursales no tienen.
+        if !user.isClient && !user.isBranchUser {
+            miNomina
+        }
         ajustes
         bloquesDeAprobacion(user)
         if PerfilV2Rules.muestraSemana(
@@ -620,6 +627,14 @@ struct MyProfileView: View {
         editando = false
     }
 
+    // MARK: Mi nómina
+
+    private var miNomina: some View {
+        NxAgrupada(titulo: "Mi nómina") {
+            PerfilFilaRecibos(porFirmar: recibosPorFirmar)
+        }
+    }
+
     // MARK: Ajustes
 
     private var ajustes: some View {
@@ -770,6 +785,15 @@ struct MyProfileView: View {
         await cargarLoTuyo()
         await cargarFirma()
         await cargarDelegaciones()
+        await cargarRecibos()
+    }
+
+    /// Cuántos recibos faltan por firmar. Sin señal o sin acceso el renglón se queda sin número (no se inventa un cero).
+    private func cargarRecibos() async {
+        guard let user = session.currentUser, !user.isClient, !user.isBranchUser else { return }
+        if let r = try? await RecibosNominaRepository.shared.mios() {
+            recibosPorFirmar = r.pendientes
+        }
     }
 
     private func load(refresco: Bool = false) async {

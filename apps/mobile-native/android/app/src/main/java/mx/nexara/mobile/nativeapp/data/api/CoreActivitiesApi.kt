@@ -79,6 +79,8 @@ data class MyActivityItemDto(
     val prioridad: String? = null,
     val coreKind: String? = null,
     val ticketTypeCustom: String? = null,
+    /** «Sistema» del trabajo (20-12-2026); las filas viejas no lo traen. */
+    val sistema: String? = null,
     val assignmentCharge: String? = null,
     val fechaInicio: String? = null,
     val fechaMaxima: String? = null,
@@ -240,6 +242,8 @@ data class TeamBoardOpenActivityDto(
     val evidenceStatus: String? = null,
     val progressPct: Double? = null,
     val coreKind: String? = null,
+    /** «Sistema» del trabajo (20-12-2026); null si el tipo no lo pide. */
+    val sistema: String? = null,
     val assignmentCharge: String? = null,
     val fechaFinalizacion: String? = null,
     val indicaciones: String? = null,
@@ -827,6 +831,10 @@ data class RenglonFormatoDto(
     val titulo: String = "",
     val coreKind: String = "tarea",
     val tipo: String? = null,
+    /** El tipo del catálogo (Área → Tipo) con el que nace la actividad, p. ej. `proyectos.cableado` (20-12-2026). */
+    val tipoClave: String? = null,
+    /** El sistema del atajo (Cámaras… u «Otro: texto»); null si el atajo no lo fija. */
+    val sistema: String? = null,
     val minutosBase: Int = 60,
     val minutosPorUnidad: Int = 0,
     val fotos: Int = 4,
@@ -854,6 +862,9 @@ data class RenglonAplicarDto(
     val titulo: String,
     val coreKind: String,
     val tipo: String?,
+    /** Lo que el atajo traía (o lo que se cambió aquí): la API deja la actividad en ese tipo y sistema. */
+    val tipoClave: String? = null,
+    val sistema: String? = null,
     val minutos: Int,
     val minutosBase: Int,
     val minutosPorUnidad: Int,

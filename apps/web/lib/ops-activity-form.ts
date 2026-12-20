@@ -2,6 +2,7 @@
 import { aInputFecha } from "@/lib/proyecto-plan";
 import { estandarDeRegistro, payloadEstandar, type EstandarGuardado } from "@/lib/tiempo-estandar";
 import { MENSAJE_UN_SOLO_DIA, validarUnSoloDia } from "@/lib/actividad-un-solo-dia";
+import { sistemaParaGuardar } from "@/lib/sistemas-actividad";
 
 export type ActivityProjectMode = 'with_project' | 'without_project';
 
@@ -222,7 +223,12 @@ function horaLimite(form: ActivityFormState): string {
 export function buildActivityPayload(
   form: ActivityFormState,
   project: OperationalProjectOption | undefined,
-  options: { userId?: number; isEdit?: boolean },
+  options: {
+    userId?: number;
+    isEdit?: boolean;
+    /** «Sistema» de la actividad (20-12): el de la lista u «Otro: texto». Vacío al editar lo quita. */
+    sistema?: string | null;
+  },
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     titulo: form.titulo,
@@ -281,6 +287,12 @@ export function buildActivityPayload(
     payload.projectMilestoneId = Number(form.projectMilestoneId);
   } else if (options.isEdit) {
     payload.projectMilestoneId = null;
+  }
+
+  if (options.sistema !== undefined) {
+    const sistema = sistemaParaGuardar(options.sistema);
+    if (sistema) payload.sistema = sistema;
+    else if (options.isEdit) payload.sistema = null;
   }
 
   if (!options.isEdit) {

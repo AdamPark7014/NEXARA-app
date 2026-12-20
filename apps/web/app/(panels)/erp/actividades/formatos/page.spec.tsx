@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   listSalesClients: vi.fn(),
   provisionSalesServiceClient: vi.fn(),
   terminar: vi.fn(),
+  estadoAsistente: vi.fn(),
+  interpretar: vi.fn(),
   parametros: new URLSearchParams(),
 }));
 
@@ -31,6 +33,11 @@ vi.mock("@/lib/formatos-actividad", async (original) => ({
   crearFormato: api.crearFormato,
   editarFormato: api.editarFormato,
   archivarFormato: api.archivarFormato,
+}));
+vi.mock("@/lib/asistente-ia-api", async (original) => ({
+  ...(await original<typeof import("@/lib/asistente-ia-api")>()),
+  estadoAsistente: api.estadoAsistente,
+  interpretar: api.interpretar,
 }));
 vi.mock("@/lib/ops-activities-api", () => ({
   listAssignableUsers: api.listAssignableUsers,
@@ -92,6 +99,8 @@ const PREVENTIVO = {
 beforeEach(() => {
   for (const f of [api.aplicarFormato, api.borradorDesdeActividad, api.provisionSalesServiceClient, api.terminar]) f.mockReset();
   api.parametros = new URLSearchParams();
+  api.estadoAsistente.mockReset().mockResolvedValue({ disponible: false });
+  api.interpretar.mockReset();
   api.listarFormatos.mockReset().mockResolvedValue([CCTV, PREVENTIVO]);
   api.listAssignableUsers.mockReset().mockResolvedValue([
     { id: 10, nombre: "Ana Ruiz" },
@@ -104,17 +113,30 @@ beforeEach(() => {
 
 async function abrir() {
   render(<Page />);
-  await screen.findByRole("button", { name: /Instalación CCTV/ });
+  await screen.findByRole("combobox", { name: /Atajo/ });
   return userEvent.setup();
 }
 
 const minutosDe = (nombre: string) => screen.getByRole("spinbutton", { name: `Minutos de ${nombre}` });
 
 describe("Asignar con un formato", () => {
+  it("el campo «Escribe el atajo» solo sale si hay IA", async () => {
+    await abrir();
+    expect(screen.queryByRole("textbox", { name: "Escribe el atajo" })).toBeNull();
+    api.estadoAsistente.mockResolvedValue({ disponible: true });
+    render(<Page />);
+    expect(await screen.findByRole("textbox", { name: "Escribe el atajo" })).toBeTruthy();
+  });
+
   it("abre con el primero elegido y su cantidad", async () => {
     await abrir();
-    expect(screen.getByRole("button", { name: /Instalación CCTV/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /se usó 12 veces/ })).toBeTruthy();
+    const atajo = screen.getByRole("combobox", { name: /Atajo/ });
+    expect(atajo).toHaveValue("7");
+    expect(within(atajo).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Instalación CCTV · 2 actividades",
+      "Mantenimiento · 1 actividad",
+    ]);
+    expect(screen.getByText(/Se usó 12 veces/)).toBeTruthy();
     expect(minutosDe("Montaje")).toHaveValue(210);
     expect(screen.getByRole("button", { name: "Asignar 2 actividades" })).toBeTruthy();
     expect(screen.getByText(/Total 4 h 30 min · cabe en 1 jornada/)).toBeTruthy();
@@ -133,7 +155,7 @@ describe("Asignar con un formato", () => {
 
   it("sin unidad no pide cantidad", async () => {
     const u = await abrir();
-    await u.click(screen.getByRole("button", { name: /Mantenimiento/ }));
+    await u.selectOptions(screen.getByRole("combobox", { name: /Atajo/ }), "8");
     expect(screen.queryByRole("button", { name: /^Más / })).toBeNull();
     expect(screen.getByRole("button", { name: "Asignar 1 actividad" })).toBeTruthy();
   });

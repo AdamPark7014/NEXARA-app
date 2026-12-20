@@ -9,6 +9,9 @@ import mx.nexara.mobile.nativeapp.data.api.AprobacionesApi
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.DecisionRequestDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
+import mx.nexara.mobile.nativeapp.data.api.DecisionesDto
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
+import retrofit2.HttpException
 
 /**
  * Aprobaciones (workflow) de Core.
@@ -56,6 +59,45 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
                 comments = motivo?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
+    }
+
+    /**
+     * «Lo que me toca decidir» (`GET me/decisiones`). `null` = sin grupos y sin error: la API aún no trae la ruta (404) o esta
+     * persona no decide nada (403). Cualquier otro fallo se lanza, para que la bandeja lo enseñe con su Reintentar.
+     */
+    suspend fun decisiones(): DecisionesDto? = withContext(Dispatchers.IO) {
+        try {
+            api.decisiones()
+        } catch (e: HttpException) {
+            if (DecisionesRules.sinDecisiones(e.code())) null else throw e
+        }
+    }
+
+    /** Solo el número, para las cifras del módulo y del Inicio; `null` si no se pudo leer o no aplica (no se inventa un «0»). */
+    suspend fun totalDecisiones(): Int? =
+        runCatching { decisiones() }.getOrNull()?.let { DecisionesRules.total(DecisionesRules.grupos(it)) }
+
+    /**
+     * Aprobar o rechazar un elemento de «Lo que me toca decidir» con la ruta de siempre de su módulo (`DecisionesRules.peticion`).
+     * Sin cola offline, por la misma razón que [decidir]: sin red falla a la vista. Si el servidor dice que no (ya lo decidió otro,
+     * el tope, un permiso), lanza `HttpException` con su mensaje.
+     */
+    suspend fun decidirElemento(
+        clave: DecisionesRules.Clave,
+        id: Long,
+        aprobar: Boolean,
+        motivo: String? = null,
+    ) {
+        val peticion = DecisionesRules.peticion(clave, id, aprobar, motivo)
+            ?: throw IllegalArgumentException("Esto se decide abriéndolo.")
+        withContext(Dispatchers.IO) {
+            val respuesta = if (peticion.metodo == "PATCH") {
+                api.decidirConPatch(peticion.ruta, peticion.cuerpo)
+            } else {
+                api.decidirConPost(peticion.ruta, peticion.cuerpo)
+            }
+            respuesta.close()
+        }
     }
 
     private companion object {

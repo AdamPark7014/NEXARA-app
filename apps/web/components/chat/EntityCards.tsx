@@ -19,7 +19,7 @@ import {
 
 /*
  * Tarjetas de las ligas de un mensaje: actividad, evidencia, cotización, cliente, proyecto,
- * asistencia de una persona en un día, viático y factura. Un solo endpoint (`POST chat/ligas`) las
+ * asistencia de una persona en un día, viático, factura y recibo de nómina. Un solo endpoint (`POST chat/ligas`) las
  * arma con los permisos de quien las ve; sin acceso queda compacta con el título genérico.
  *
  * Las peticiones de todas las tarjetas que se pintan a la vez (una página de mensajes) se juntan en
@@ -40,6 +40,7 @@ export const MOSAICO_TIPO: Record<TipoLiga, { tinta: TintaModulo; glifo: ShellIc
   asistencia: { tinta: "asistencia", glifo: "clock" },
   viatico: { tinta: "viaticos", glifo: "wallet" },
   factura: { tinta: "contable", glifo: "receipt" },
+  recibo: { tinta: "nomina", glifo: "receipt" },
 };
 
 const resueltas = new Map<string, TarjetaLiga>();

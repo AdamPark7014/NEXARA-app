@@ -221,6 +221,27 @@ class DeepLinkParserTest {
         assertNull(module("/erp/asistencias/indicadores").entityId)
     }
 
+    /** Un recibo de nómina (aviso de «tu recibo está listo» o liga del chat) abre ESE recibo; sin id, la lista. */
+    @Test
+    fun losRecibosDeNominaAbrenSuDetalle() {
+        val uno = module("/erp/recibos-nomina/12")
+        assertEquals(PanelId.ERP, uno.panel)
+        assertEquals(CoreKeys.RECIBOS_NOMINA, uno.key)
+        assertEquals(12L, uno.entityId)
+        assertEquals("console/recibos/12", DeepLinkNavigation.consoleRoute(link(uno)))
+
+        val lista = module("/erp/recibos-nomina")
+        assertEquals(CoreKeys.RECIBOS_NOMINA, lista.key)
+        assertNull(lista.entityId)
+        assertEquals("console/recibos", DeepLinkNavigation.consoleRoute(link(lista)))
+
+        // Un id que no es un id no abre el recibo 0: cae en la lista.
+        assertNull(module("/erp/recibos-nomina/abc").entityId)
+        assertNull(module("/erp/recibos-nomina/0").entityId)
+        // Mayúsculas y barra final.
+        assertEquals(12L, module("/ERP/Recibos-Nomina/12/").entityId)
+    }
+
     /** Las rutas viejas de viáticos (`/ops` y `/finance`) abren la misma pantalla. */
     @Test
     fun lasRutasViejasDeViaticosAbrenElModulo() {

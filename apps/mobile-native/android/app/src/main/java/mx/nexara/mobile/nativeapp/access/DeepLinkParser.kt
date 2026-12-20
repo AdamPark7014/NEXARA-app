@@ -132,6 +132,9 @@ object DeepLinkParser {
     private val PROJECT_SEGMENTS = setOf("proyectos", "projects")
     private val APPROVAL_SEGMENTS = setOf("approvals", "aprobaciones")
 
+    /** Recibos de nómina: `/erp/recibos-nomina` (los míos) y `/erp/recibos-nomina/:id` (uno). */
+    private val RECIBO_SEGMENTS = setOf("recibos-nomina")
+
     /**
      * Viáticos. La web los tiene bajo `/erp/finance/viatics`, y los enlaces
      * viejos bajo `/ops/viatics` y `/ops/my-viatics`; las tres formas abren la
@@ -228,6 +231,8 @@ object DeepLinkParser {
             // El aviso «espera tu aprobación» abre Aprobaciones (antes caía en la casa de Core y había que buscarlo).
             first in APPROVAL_SEGMENTS -> module(CoreKeys.APROBACIONES, params = extra)
             first in PROFILE_SEGMENTS -> module(CoreKeys.MY_PROFILE, params = extra)
+            first in RECIBO_SEGMENTS ->
+                module(CoreKeys.RECIBOS_NOMINA, entityId = second?.toLongOrNull()?.takeIf { it > 0L }, params = extra)
             first in CLIENT_SEGMENTS -> module(
                 CoreKeys.CLIENTS,
                 entityId = second?.toLongOrNull()?.takeIf { it > 0L },

@@ -29,11 +29,23 @@ object PorRol {
     private fun tiene(user: SessionUser?, permiso: String): Boolean =
         user?.permissions.orEmpty().any { it.trim().equals(permiso, ignoreCase = true) }
 
-    /** Iván: aprueba préstamos, entrega, recibe y da de alta herramientas. */
-    fun administraHerramientas(user: SessionUser?): Boolean = !esDireccion(user) && tiene(user, TOOLS_MANAGE)
+    /**
+     * Nivel alto: Christian, Getzemani y Adam. Además de dar de alta con el escáner, son los únicos que borran
+     * para siempre un artículo o una herramienta (Adam, 20-12-2026). Iván solo registra entradas y salidas.
+     */
+    fun puedeBorrarDefinitivo(user: SessionUser?): Boolean =
+        user != null && PlatformAccounts.puedeBorrarDefinitivo(user.email)
 
-    /** Iván: escanea, da de alta artículos y registra entradas y salidas. */
-    fun operaAlmacen(user: SessionUser?): Boolean = !esDireccion(user) && tiene(user, STOCK_MANAGE)
+    /** Iván y el nivel alto: aprueban préstamos, entregan, reciben y dan de alta herramientas. */
+    fun administraHerramientas(user: SessionUser?): Boolean =
+        puedeBorrarDefinitivo(user) || (!esDireccion(user) && tiene(user, TOOLS_MANAGE))
+
+    /** Iván y el nivel alto: escanean, dan de alta artículos y registran entradas y salidas. */
+    fun operaAlmacen(user: SessionUser?): Boolean =
+        puedeBorrarDefinitivo(user) || (!esDireccion(user) && tiene(user, STOCK_MANAGE))
+
+    /** Dirección que solo consulta (el rol CEO de prueba, Claudia): el nivel alto ya opera. */
+    fun direccionQueConsulta(user: SessionUser?): Boolean = esDireccion(user) && !puedeBorrarDefinitivo(user)
 
     /**
      * Iván: además de sacar y regresar, da de alta unidades. `vehicles.inventory` no basta: también lo traen
@@ -52,13 +64,13 @@ object PorRol {
                 if (direccion) "Revisa propuestas, apruébalas y abre su PDF."
                 else "Propuestas: folio, PDF y marcar como enviada."
             CoreExtraModule.ALMACEN -> when {
-                direccion -> "Existencias, bajo mínimo y quién movió qué."
                 operaAlmacen(user) -> "Escanea, da de alta y registra entradas y salidas."
+                direccion -> "Existencias, bajo mínimo y quién movió qué."
                 else -> "Consulta qué hay y qué está por acabarse."
             }
             CoreExtraModule.HERRAMIENTAS -> when {
-                direccion -> "Préstamos de toda la empresa e inventario."
                 administraHerramientas(user) -> "Aprueba préstamos, entrega, recibe y da de alta."
+                direccion -> "Préstamos de toda la empresa e inventario."
                 else -> "Pide préstamo, revisa tu kit y reporta daños."
             }
             CoreExtraModule.VEHICULOS -> when {

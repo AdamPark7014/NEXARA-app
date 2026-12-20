@@ -22,10 +22,18 @@ export type TipoActividad = {
   cierre: string;
   /** De escritorio la evidencia es un archivo o una foto; de campo, fotos con ubicación. */
   lugar?: "escritorio" | "campo";
+  /** El tipo pregunta de qué «Sistema» es el trabajo (cámaras, control de acceso… u «Otro») — 20-12. */
+  pideSistema?: boolean;
 };
 
 export type AreaActividad = { clave: AreaClave; nombre: string; ayuda: string };
-export type CatalogoTipos = { areas: AreaActividad[]; tipos: TipoActividad[] };
+export type CatalogoTipos = {
+  areas: AreaActividad[];
+  tipos: TipoActividad[];
+  /** Los sistemas de la lista (20-12); una API vieja no los manda y la web usa los suyos. */
+  sistemas?: string[];
+  sistemaOtro?: { prefijo: string; etiqueta: string; min: number; max: number };
+};
 
 export async function obtenerTiposActividad(token: string): Promise<CatalogoTipos> {
   const res = await fetch(buildApiUrl("activities/tipos"), { headers: { Authorization: `Bearer ${token}` } });

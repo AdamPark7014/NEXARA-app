@@ -93,12 +93,15 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.NuevaReunionScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionesScreen
 import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
+import mx.nexara.mobile.nativeapp.ui.console.recibos.MisRecibosScreen
+import mx.nexara.mobile.nativeapp.ui.console.recibos.ReciboDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculosScreen
@@ -199,6 +202,15 @@ internal object ConsoleRoutes {
     const val Documentos = "console/documentos"
     const val ReunionDetalle = "console/reuniones/{id}"
 
+    /**
+     * «Nueva reunión» desde el teléfono. Sin «/» para no chocar con [ReunionDetalle] (`console/reuniones/{id}`), mismo motivo que
+     * [NuevaCotizacion].
+     */
+    const val NuevaReunion = "console/reuniones-nueva"
+
+    /** Marca en la lista de Reuniones: se creó o cambió una (o terminó una grabación) y toca releerla. */
+    const val REUNIONES_CHANGED_KEY = "reuniones_cambiaron"
+
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
 
     /** Almacén (`/erp/almacen`): existencias, bajo mínimo y movimientos; quien opera, además, el escáner. */
@@ -212,6 +224,17 @@ internal object ConsoleRoutes {
      * la lista, registrar en borrador y marcar pagado. Corregir y anular se quedan en la computadora.
      */
     const val PagosEmpleados = "console/pagos-empleados"
+
+    /**
+     * «Mis recibos de nómina» (`/erp/recibos-nomina`): los recibos propios, con su firma. Se llega desde Perfil o desde un aviso; no
+     * es un módulo de «Más» (lo tiene todo el personal).
+     */
+    const val Recibos = "console/recibos"
+
+    /** Un recibo de nómina (`/erp/recibos-nomina/:id`): el PDF, el desglose, los correos, la firma y, para dirección, reenviar y anular. */
+    const val ReciboDetalle = "console/recibos/{id}"
+
+    fun reciboDetalle(id: Long): String = "console/recibos/$id"
 
     /**
      * Gastos administrativos (`/erp/finance/expenses`) — registrar con la foto
@@ -311,9 +334,11 @@ internal object ConsoleRoutes {
         Clients, ClientDetail, NewClient -> ModulosRules.CLAVE_CLIENTES
         Cotizaciones, NuevaCotizacion, ArchivoCotizaciones, CotizacionDetalle -> CoreExtraModule.COTIZACIONES.key
         Viaticos, NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico -> CoreExtraModule.VIATICOS.key
+        // Los recibos llevan la tinta de Nómina (la de Pagos a empleados), aunque no sean un módulo de «Más».
+        Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
         Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
-        Reuniones, ReunionDetalle -> CoreExtraModule.REUNIONES.key
+        Reuniones, NuevaReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key
         else -> CoreExtraModule.entries.firstOrNull { forExtra(it) == ruta }?.key
     }
 
@@ -332,10 +357,10 @@ internal object ConsoleRoutes {
         ActivityDetail, ActivityHistorial, ProyectoHistorial, VehiculoHistorial,
         NewActivity, Formatos, BoardPerson,
         ClientDetail, NewClient,
-        ProyectoDetalle, ReunionDetalle, ArchivoProyectos,
+        ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, ArchivoCotizaciones,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
-        VehiculosRevision, MyProfile,
+        VehiculosRevision, MyProfile, Recibos, ReciboDetalle,
     )
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -705,6 +730,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Ventas -> "Ventas"
         ConsoleRoutes.Documentos -> "Documentos"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
+        ConsoleRoutes.NuevaReunion -> "Nueva reunión"
         ConsoleRoutes.Almacen -> "Almacén"
         ConsoleRoutes.Herramientas -> "Herramientas"
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
@@ -713,6 +739,8 @@ fun ConsoleNavHost(
         ConsoleRoutes.ArchivoCotizaciones -> "Archivo de cotizaciones"
         ConsoleRoutes.ArchivoProyectos -> "Archivo de proyectos"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
+        ConsoleRoutes.Recibos -> "Mis recibos de nómina"
+        ConsoleRoutes.ReciboDetalle -> "Recibo de nómina"
         ConsoleRoutes.Gastos -> "Gastos"
         ConsoleRoutes.Aprobaciones -> "Aprobaciones"
         ConsoleRoutes.Control -> "Centro de control"
@@ -988,6 +1016,8 @@ fun ConsoleNavHost(
                             launchSingleTop = true
                         }
                     },
+                    // «Escribe el atajo»: lo que necesita revisión se sigue en «Asignar con IA» con lo mismo escrito.
+                    onAbrirEnAsistente = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
                 )
             }
             nxComposable(ConsoleRoutes.NewActivity, style = NxNavAnimStyle.Modal) { entry ->
@@ -1111,6 +1141,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
+                    onOpenRecibos = { navController.navigate(ConsoleRoutes.Recibos) { launchSingleTop = true } },
                     onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) ({ navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }) else null,
                 )
             }
@@ -1183,9 +1214,34 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.Reuniones, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Reuniones, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.REUNIONES in extras) {
-                    ReunionesScreen(onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } })
+                    ReunionesScreen(
+                        onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } },
+                        // «Nueva reunión»: quien puede conducir convoca desde el teléfono (el FAB solo sale para esos roles).
+                        onNueva = { navController.navigate(ConsoleRoutes.NuevaReunion) { launchSingleTop = true } },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.NuevaReunion, style = NxNavAnimStyle.Modal) {
+                if (CoreExtraModule.REUNIONES in extras) {
+                    NuevaReunionScreen(
+                        onCreada = { id ->
+                            // La lista se relee y la reunión recién creada se abre en su ficha (sin dejar el formulario en la pila).
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                            navController.navigate("console/reuniones/$id") {
+                                popUpTo(ConsoleRoutes.NuevaReunion) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
                 }
             }
             nxComposable(ConsoleRoutes.Usuarios, style = NxNavAnimStyle.Push) {
@@ -1213,7 +1269,16 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
-                if (CoreExtraModule.REUNIONES in extras && id != null) ReunionDetalleScreen(reunionId = id)
+                if (CoreExtraModule.REUNIONES in extras && id != null) {
+                    ReunionDetalleScreen(
+                        reunionId = id,
+                        // Cerrar, cancelar, convocar gente o terminar una grabación cambian la lista: se vuelve a leer al regresar.
+                        onCambio = {
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                        },
+                    )
+                }
             }
             nxComposable(ConsoleRoutes.ProyectoDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
@@ -1321,8 +1386,19 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.PAGOS_EMPLEADOS in extras) {
                     PagosEmpleadosConSemana(
                         veLista = PagosRules.veListaDePagos(userAlDia?.permissions.orEmpty(), userAlDia?.isSuperAdmin == true),
+                        onVerRecibo = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
                     )
                 }
+            }
+            // Mis recibos de nómina: lo propio de cada persona. El API decide qué recibos son suyos (403 si no lo es).
+            nxComposable(ConsoleRoutes.Recibos, style = NxNavAnimStyle.Push) {
+                MisRecibosScreen(
+                    onAbrir = { id -> navController.navigate(ConsoleRoutes.reciboDetalle(id)) { launchSingleTop = true } },
+                )
+            }
+            nxComposable(ConsoleRoutes.ReciboDetalle, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                ReciboDetalleScreen(reciboId = id)
             }
             // Aprobaciones: aquí sí se decide. Comprueba el módulo igual que el
             // resto de «Más»; quién puede firmar **qué paso** lo decide el API
@@ -1337,6 +1413,12 @@ fun ConsoleNavHost(
                         onOpenActivity = openActivity,
                         onOpenViaticos = { navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } },
                         onOpenGastos = { navController.navigate(ConsoleRoutes.Gastos) { launchSingleTop = true } },
+                        // «Revisar» de las cotizaciones por revisar: solo si el rol abre Cotizaciones; si no, no sale el botón.
+                        onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
+                            { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                        } else {
+                            null
+                        },
                     )
                 }
             }

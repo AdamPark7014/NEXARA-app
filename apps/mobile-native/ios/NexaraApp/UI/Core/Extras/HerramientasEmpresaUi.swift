@@ -180,6 +180,8 @@ struct TarjetaPrestamoEmpresa: View {
 struct TarjetaInventario: View {
     let pieza: PiezaDeInventario
     let quien: String?
+    /// «Borrar para siempre»: solo nivel alto (Christian, Getzemani, Adam).
+    var onBorrar: (() -> Void)? = nil
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPieza(pieza)
@@ -206,9 +208,15 @@ struct TarjetaInventario: View {
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg)
                 }
+                if let onBorrar {
+                    Button("Borrar para siempre", role: .destructive, action: onBorrar)
+                        .font(NxType.bodySmall.weight(.semibold))
+                        .foregroundStyle(NxColors.dangerText)
+                        .frame(minHeight: 44)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: onBorrar == nil ? .combine : .contain)
     }
 }

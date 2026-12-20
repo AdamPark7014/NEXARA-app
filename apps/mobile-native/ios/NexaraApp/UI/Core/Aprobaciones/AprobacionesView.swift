@@ -38,14 +38,29 @@ final class AprobacionesModelo: ObservableObject {
     @Published private(set) var gastos = 0
     /// Va en camino un lote. Bloquea también las decisiones sueltas.
     @Published private(set) var aprobandoLote = false
+    /// «Lo que me toca decidir» (`me/decisiones`, 20-12-2026): gastos, préstamos de vehículo, herramienta y cotizaciones por
+    /// revisar, ya filtrados por el API según tu permiso y sin lo tuyo. Se decide ahí mismo (`decidirElemento`).
+    @Published private(set) var decisiones: [GrupoDecision] = []
+    /// La llave (`DecisionesRules.llave`) del elemento cuya decisión va en camino. Bloquea todo lo demás.
+    @Published private(set) var decidiendoDecision: String?
+    /// La bandeja se está volviendo a pedir justo después de una decisión: todavía no se decide otra cosa.
+    @Published private(set) var recargandoTrasDecision = false
+    /// El aviso breve de «Gasto autorizado.»; la pantalla lo enseña unos segundos y lo quita.
+    @Published var snackbar: String?
 
     private let repo = AprobacionesRepository.shared
     private var arrancado = false
 
+    /// Hay una decisión (de la lista de firmas, de «Lo que me toca decidir» o un lote) en camino: nada más se puede
+    /// decidir mientras tanto, así una recarga no reordena la lista bajo el dedo.
+    var ocupado: Bool { decidiendo != nil || aprobandoLote || decidiendoDecision != nil || recargandoTrasDecision }
+
     /// `hayDatos` es «hay filas»: una bandeja limpia cae en VACÍO y enseña la
     /// buena noticia, no una barra de filtros en ceros.
     var estadoPantalla: EstadoPantalla {
-        if BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos) { return .contenido }
+        if BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos, decisiones: decisiones.count) {
+            return .contenido
+        }
         if cargando { return .cargando }
         if let error, !error.isEmpty { return .error }
         return .vacio
@@ -95,8 +110,9 @@ final class AprobacionesModelo: ObservableObject {
             avisoRefresco = nil
         }
         do {
-            // A varios mandos el flujo de aprobaciones les contesta 403 y aun así tienen evidencias que
-            // revisar: la bandeja solo falla si no se pudo leer ninguna de las dos.
+            // A varios mandos el flujo de aprobaciones les contesta 403 y aun así tienen evidencias o decisiones que
+            // revisar: la bandeja solo falla si no se pudo leer ninguna.
+            async let porDecidir = cargarDecisiones()
             let revisiones = try? await CoreRepository.shared.revisionesPendientes()
             var firmas: [AprobacionesRules.Pendiente]?
             var fallaFirmas: Error?
@@ -105,9 +121,24 @@ final class AprobacionesModelo: ObservableObject {
             } catch let problema {
                 fallaFirmas = problema
             }
-            if revisiones == nil, let fallaFirmas { throw fallaFirmas }
+            let leidas = await porDecidir
+            if let fallaFirmas,
+               BandejaRules.fallaTodo(
+                   revisionesLeidas: revisiones != nil,
+                   firmasFallaron: true,
+                   decisionesLeidas: DecisionesRules.total(leidas ?? [])
+               ) {
+                throw fallaFirmas
+            }
+            // Si «Lo que me toca decidir» no se pudo leer (no es 403/404), se queda lo que ya se veía.
+            if let leidas { decisiones = leidas }
             viaticos = await contarViaticos()
-            gastos = await contarGastos()
+            // Los gastos por autorizar ya salen en su grupo de «Lo que me toca decidir»: no se cuentan dos veces.
+            if DecisionesRules.tieneGrupo(decisiones, .gastos) {
+                gastos = 0
+            } else {
+                gastos = await contarGastos()
+            }
             evidencias = BandejaRules.separar(revisiones ?? [])
             filas = firmas ?? []
             cargando = false
@@ -119,7 +150,7 @@ final class AprobacionesModelo: ObservableObject {
             let mensaje = problema.toUserMessage(fallback: "No se pudieron cargar las aprobaciones")
             cargando = false
             refrescando = false
-            if !BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos) {
+            if !BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos, decisiones: decisiones.count) {
                 error = mensaje
             } else {
                 avisoRefresco = mensaje
@@ -140,9 +171,56 @@ final class AprobacionesModelo: ObservableObject {
         return lista.filter(GastosRules.puedeAutorizar).count
     }
 
+    /// `me/decisiones`. Sin permiso (403) o sin la ruta (404) son «cero grupos» y no un fallo (`AprobacionesRepository`);
+    /// otro fallo (sin señal, 5xx) devuelve `nil` y la bandeja sigue con lo que ya tenía: es un extra, nunca tumba la pantalla.
+    private func cargarDecisiones() async -> [GrupoDecision]? {
+        try? await repo.decisiones()
+    }
+
+    /// Aprobar («Autorizar» en gastos) o rechazar (con motivo) un elemento de «Lo que me toca decidir», con la ruta de su
+    /// módulo. Devuelve `nil` si salió bien o el mensaje del servidor, tal cual, si no: quien llama decide dónde se ve (la
+    /// hoja de rechazo lo enseña dentro y conserva lo escrito; la fila, en la cinta). Una decisión a la vez (`ocupado`):
+    /// un doble toque no manda dos. Solo en línea: sin señal no se manda nada.
+    ///
+    /// Al salir bien, el elemento se quita al momento, se avisa con el snackbar y la bandeja se vuelve a pedir. Al fallar con
+    /// una regla del servidor (400/403/404/409/422: otro ya decidió, ya no te toca) también se recarga, para que la lista
+    /// quede como la tiene el servidor.
+    func decidirElemento(
+        _ grupo: GrupoDecision,
+        _ elemento: ElementoDecision,
+        aprobar: Bool,
+        motivo: String? = nil
+    ) async -> String? {
+        guard !ocupado else { return DecisionesRules.otraDecisionEnCamino }
+        if !aprobar, let falta = DecisionesRules.faltaMotivo(motivo) { return falta }
+        decidiendoDecision = DecisionesRules.llave(grupo.clave, elemento.id)
+        errorDecision = nil
+        avisoDecision = nil
+        do {
+            try await repo.decidirElemento(clave: grupo.clave, id: elemento.id, aprobar: aprobar, motivo: motivo)
+        } catch let problema {
+            decidiendoDecision = nil
+            let mensaje = problema.toUserMessage(fallback: "No se pudo registrar la decisión")
+            if AprobacionesRules.recargaTrasFallo(problema) { await cargar(refresco: true) }
+            return mensaje
+        }
+        // El servidor confirmó: el elemento se va ya y la hoja de rechazo se puede cerrar sin esperar la recarga. Mientras
+        // la lista se vuelve a pedir (`recargandoTrasDecision`) no se decide otra cosa, así una respuesta vieja no
+        // devuelve a la lista lo que acaba de decidirse.
+        decisiones = DecisionesRules.sinElemento(decisiones, clave: grupo.clave, id: elemento.id)
+        snackbar = DecisionesRules.mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        recargandoTrasDecision = true
+        decidiendoDecision = nil
+        Task {
+            await cargar(refresco: true)
+            recargandoTrasDecision = false
+        }
+        return nil
+    }
+
     /// Aprueba lo que te toca de un jalón; lo que no pasó se queda en la lista, con su motivo por separado.
     func aprobarLote(estrellas: Int, nota: String) {
-        guard !aprobandoLote, decidiendo == nil else { return }
+        guard !ocupado else { return }
         let items = BandejaRules.loteDe(evidencias)
         guard !items.isEmpty, BandejaRules.calificacionValida(estrellas), BandejaRules.notaValida(nota) else { return }
         aprobandoLote = true
@@ -165,7 +243,7 @@ final class AprobacionesModelo: ObservableObject {
     }
 
     private func decidir(_ aprobacionId: Int, aprobar: Bool, motivo: String?) {
-        guard decidiendo == nil else { return }
+        guard !ocupado else { return }
         if !aprobar && !AprobacionesRules.motivoValido(motivo) {
             errorDecision = "Escribe el motivo del rechazo."
             return
@@ -355,6 +433,9 @@ struct AprobacionesView: View {
     @State private var porAprobar: AprobacionesRules.Pendiente?
     /// Búsqueda del sistema (Ronda 3, 19-12-2026): bajo el título grande, escondida hasta jalar la lista.
     @State private var consulta = ""
+    /// Lo que el servidor contestó a un «Autorizar»/«Aprobar» que no pasó (otro ya decidió, ya no te toca, sin señal). Va en
+    /// una alerta y no en la cinta de arriba: la persona está leyendo más abajo y la cinta quedaría fuera de la pantalla.
+    @State private var falloAlDecidir: String?
 
     @MainActor private var hayLote: Bool { !BandejaRules.loteDe(modelo.evidencias).isEmpty }
 
@@ -397,6 +478,23 @@ struct AprobacionesView: View {
         .nxScreenBackground()
         .nxBuscar($consulta, prompt: "Buscar por solicitud, persona o folio", aplica: !modelo.filas.isEmpty)
         .task { await modelo.arrancar() }
+        // El aviso de «Gasto autorizado.» dura lo que el «Short» de Material (4 s) y se va solo; si llega otro, reinicia.
+        .task(id: modelo.snackbar) {
+            guard modelo.snackbar != nil else { return }
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if !Task.isCancelled { modelo.snackbar = nil }
+        }
+        .overlay(alignment: .bottom) {
+            ZStack {
+                if let texto = modelo.snackbar {
+                    FinanzasSnackbar(mensaje: texto)
+                        .padding(.bottom, NxSpacing.screenH)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityIdentifier("decision-snackbar")
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: modelo.snackbar)
+        }
         // La acción de la barra: aprobar de un jalón las evidencias que te tocan.
         .toolbar {
             if hayLote {
@@ -406,8 +504,8 @@ struct AprobacionesView: View {
                     } else {
                         Button(BandejaRules.textoBotonLote) { pidiendoLote = true }
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(modelo.decidiendo == nil ? NxColors.brandText : NxColors.muted)
-                            .disabled(modelo.decidiendo != nil)
+                            .foregroundStyle(!modelo.ocupado ? NxColors.brandText : NxColors.muted)
+                            .disabled(modelo.ocupado)
                     }
                 }
             }
@@ -437,6 +535,14 @@ struct AprobacionesView: View {
         } message: { fila in
             Text(fila.tituloCompleto)
         }
+        .alert(
+            "La decisión no se registró",
+            isPresented: Binding(get: { falloAlDecidir != nil }, set: { if !$0 { falloAlDecidir = nil } })
+        ) {
+            Button("Entendido", role: .cancel) { falloAlDecidir = nil }
+        } message: {
+            Text(falloAlDecidir ?? "")
+        }
         .navigationDestination(item: $abierta) { destino in
             AprobacionDetalleView(modelo: modelo, aprobacionId: destino.id)
                 .nxBrandNavBar(title: "Aprobación")
@@ -450,6 +556,18 @@ struct AprobacionesView: View {
         }
         // Con un filtro puesto solo se habla de aprobaciones; lo demás vuelve con «Todas».
         if todas.isEmpty || modelo.filtro == .todas {
+            // «Lo que me toca decidir»: se decide ahí mismo, antes de las evidencias (que se revisan en su pantalla).
+            if !modelo.decisiones.isEmpty {
+                SeccionDecisiones(
+                    grupos: modelo.decisiones,
+                    ocupado: modelo.ocupado,
+                    decidiendo: modelo.decidiendoDecision,
+                    onDecidir: { grupo, elemento, aprobar, motivo in
+                        await modelo.decidirElemento(grupo, elemento, aprobar: aprobar, motivo: motivo)
+                    },
+                    onFallo: { texto in falloAlDecidir = texto }
+                )
+            }
             if modelo.evidencias.total > 0 {
                 SeccionEvidencias(evidencias: modelo.evidencias)
             }
@@ -500,7 +618,7 @@ struct AprobacionesView: View {
                     FilaDeAprobacion(
                         fila: fila,
                         decidiendo: modelo.decidiendo == fila.aprobacionId,
-                        bloqueada: modelo.decidiendo != nil || modelo.aprobandoLote,
+                        bloqueada: modelo.ocupado,
                         onAbrir: {
                             NxHaptics.tick()
                             abierta = AprobacionDestino(id: fila.aprobacionId)

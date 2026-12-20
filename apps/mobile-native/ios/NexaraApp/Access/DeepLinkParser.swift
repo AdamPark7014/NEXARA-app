@@ -21,6 +21,9 @@ struct CoreLink: Equatable {
     /// Módulo del hub «Más» (Almacén, Vehículos…). Con él, `module` se queda en
     /// `.actividades`: el shell lo abre encima de la pestaña actual.
     var extra: CoreExtraModule? = nil
+    /// Recibo de nómina (`/erp/recibos-nomina/:id`). Va con `module: .perfil`: los recibos cuelgan de «Mi nómina» en el
+    /// Perfil. Sin id (`/erp/recibos-nomina`) abre la lista, con `tab: "recibos"`.
+    var reciboNominaId: Int? = nil
 
     /// `CORE_HOME_PATH` = `/erp/pizarra`.
     static let home = CoreLink(module: .actividades)
@@ -253,6 +256,13 @@ enum DeepLinkParser {
             return .core(extraLink(.aprobaciones))
         case "my-profile", "mi-perfil":
             return .core(CoreLink(module: .perfil))
+        case "recibos-nomina", "recibo-nomina":
+            // `/erp/recibos-nomina/:id` (el aviso «Tu recibo de nómina está listo» y la liga del chat) abre ese recibo;
+            // sin id, la lista de «Mis recibos de nómina».
+            if parts.count >= 2, let id = positiveInt(parts[1]) {
+                return .core(CoreLink(module: .perfil, tab: "recibos", reciboNominaId: id))
+            }
+            return .core(CoreLink(module: .perfil, tab: "recibos"))
         case "clientes":
             return .core(CoreLink(
                 module: .clientes,

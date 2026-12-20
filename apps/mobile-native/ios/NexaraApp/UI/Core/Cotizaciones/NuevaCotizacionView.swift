@@ -47,12 +47,27 @@ final class NuevaCotizacionModelo: ObservableObject {
     @Published var errorIa: String?
     /// El cliente dicho se parece a alguno del padrón: se pregunta «¿Es …?» en vez de elegirlo solo.
     @Published var clientesParecidosIa: [R.Cliente] = []
+    /// El cliente dicho no está en el padrón: se ofrece darlo de alta (un toque; nada se crea solo).
+    @Published var clienteNuevoIa: String?
+    /// «Suele ir con esto»: se ofrece, no entra solo.
+    @Published var complementosIa: [PartidaPropuestaDto] = []
+    /// «Ya cotizaste casi lo mismo…».
+    @Published var parecidaIa: String?
+    /// Lo que la API avisa de la propuesta («No encontré precio para…»).
+    @Published var avisosIa: [String] = []
+    /// Dictado con el micrófono de la app (el audio se pasa a texto en el servidor y no se guarda).
+    @Published var grabando = false
+    @Published var transcribiendo = false
+    @Published var msGrabados = 0
 
+    private let grabador = GrabadorVoz()
+    private var reloj: Task<Void, Never>?
     private var busqueda: Task<Void, Never>?
     private var calculo: Task<Void, Never>?
     private let repo = CotizacionesRepository.shared
 
-    var hayCambios: Bool { borrador.cliente != nil || !borrador.partidas.isEmpty }
+    var hayCambios: Bool { borrador.cliente != nil || !borrador.partidas.isEmpty || !textoIa.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var hayResultadoIa: Bool { resumenIa != nil || !clientesParecidosIa.isEmpty || clienteNuevoIa != nil || !complementosIa.isEmpty || parecidaIa != nil || !avisosIa.isEmpty }
 
     func cargarActividades() async {
         errorActividades = nil
@@ -184,6 +199,7 @@ final class NuevaCotizacionModelo: ObservableObject {
                     telefono: R.telefonoDeCliente(telefono)
                 )
                 clientes = nil
+                clienteNuevoIa = nil
                 error = nil
                 creandoCliente = false
                 listo()
@@ -291,6 +307,7 @@ final class NuevaCotizacionModelo: ObservableObject {
         let texto = textoIa.trimmingCharacters(in: .whitespacesAndNewlines)
         guard texto.count >= 2, !pensandoIa else { return }
         pensandoIa = true; errorIa = nil; resumenIa = nil; clientesParecidosIa = []
+        clienteNuevoIa = nil; complementosIa = []; parecidaIa = nil; avisosIa = []
         defer { pensandoIa = false }
         do {
             let r = try await repo.interpretar(String(texto.prefix(R.maxTextoIa)))
@@ -312,13 +329,18 @@ final class NuevaCotizacionModelo: ObservableObject {
                         let n = (p.nombre ?? "").trimmingCharacters(in: .whitespaces)
                         return n.isEmpty ? nil : R.Cliente(id: p.id, nombre: n)
                     }
-                } else if c.seguridad == "nuevo", !nombre.isEmpty {
-                    avisoCliente = " «\(nombre)» no está en tu padrón: dalo de alta en Cliente."
+                } else if c.seguridad == "nuevo", nombre.count >= 2 {
+                    // Se ofrece darlo de alta con un toque (Adam, 20-12-2026: la IA que crea, siempre con confirmación).
+                    clienteNuevoIa = nombre
                 }
             }
             if borrador.proyecto.trimmingCharacters(in: .whitespaces).isEmpty, let p = r.proyecto {
                 borrador.proyecto = String(p.trimmingCharacters(in: .whitespaces).prefix(160))
             }
+            borrador = R.conCondicionesDeFrase(borrador, r)
+            complementosIa = R.complementosDe(r, borrador)
+            parecidaIa = R.textoParecida(r)
+            avisosIa = Array(r.avisos.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.prefix(4))
             if agregadas > 0 { textoIa = "" }
             resumenIa = R.resumenDeIa(agregadas: agregadas, porRevisar: porRevisar) + avisoCliente
             error = nil
@@ -331,7 +353,101 @@ final class NuevaCotizacionModelo: ObservableObject {
     func elegirClienteDeIa(_ c: R.Cliente) {
         borrador.cliente = c
         clientesParecidosIa = []
+        clienteNuevoIa = nil
         error = nil
+    }
+
+    /// «Suele ir con esto» → se suma como partida (marcada para revisar si no es segura o no trae precio).
+    func agregarComplemento(_ p: PartidaPropuestaDto) {
+        guard let partida = R.partidaDePropuesta(p, clave: R.siguienteClave(borrador.partidas)) else { return }
+        borrador.partidas.append(partida)
+        complementosIa.removeAll { $0 == p }
+        recalcular()
+    }
+
+    func cerrarResultadoIa() {
+        resumenIa = nil; clientesParecidosIa = []; clienteNuevoIa = nil; complementosIa = []; parecidaIa = nil; avisosIa = []
+    }
+
+    // MARK: Dictar con el micrófono de la app
+
+    /// Primer toque: pide permiso si hace falta y empieza a grabar. Segundo toque: termina, pasa a texto y cotiza.
+    func tocarMicrofono() async {
+        if grabando { await terminarDeGrabar(); return }
+        guard !pensandoIa, !transcribiendo else { return }
+        switch GrabadorVoz.permiso() {
+        case .negado:
+            errorIa = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes."
+            return
+        case .noPreguntado:
+            guard await GrabadorVoz.pedirPermiso() else {
+                errorIa = "Sin permiso del micrófono. Escribe lo que necesitas o actívalo en Ajustes."
+                return
+            }
+        case .concedido:
+            break
+        }
+        guard grabador.iniciar() else {
+            errorIa = "No se pudo usar el micrófono. Escribe lo que necesitas."
+            return
+        }
+        errorIa = nil
+        msGrabados = 0
+        grabando = true
+        NxHaptics.tick()
+        reloj?.cancel()
+        reloj = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let self, self.grabando else { return }
+                self.msGrabados = self.grabador.transcurridoMs()
+                // Llegó al tope de dos minutos o el sistema la cortó (una llamada): se cotiza lo que haya.
+                if !self.grabador.sigueGrabando { await self.terminarDeGrabar(); return }
+            }
+        }
+    }
+
+    func terminarDeGrabar() async {
+        guard grabando else { return }
+        reloj?.cancel()
+        let ms = max(msGrabados, grabador.transcurridoMs())
+        grabando = false
+        guard let archivo = grabador.detener(), AsistenteIaRules.grabacionUtil(ms: ms) else {
+            errorIa = "Fue muy corto. Mantén el micrófono abierto mientras hablas."
+            return
+        }
+        transcribiendo = true
+        defer { transcribiendo = false }
+        do {
+            let dictado = try await AsistenteIaRepository.shared.transcribir(archivo: archivo)
+            guard !dictado.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                errorIa = "No se entendió el audio. Habla más cerca o escríbelo."
+                return
+            }
+            textoIa = R.unirDictado(textoIa, dictado)
+            transcribiendo = false
+            await cotizarConIa()
+        } catch {
+            errorIa = error.toUserMessage(fallback: "No se pudo pasar el audio a texto")
+        }
+    }
+
+    func cancelarGrabacion() {
+        reloj?.cancel()
+        grabador.cancelar()
+        grabando = false
+        msGrabados = 0
+    }
+
+    // MARK: Condiciones de esta cotización
+
+    func cambiarMargen(_ pct: Double?) { borrador.margenPct = pct; recalcular() }
+    func cambiarAnticipo(_ pct: Int?) { borrador.anticipoPct = pct; recalcular() }
+    func cambiarVigencia(_ dias: Int?) { borrador.vigenciaDias = dias; recalcular() }
+    func cambiarIva(_ conIva: Bool) { borrador.conIva = conIva == valores.conIva ? nil : conIva; recalcular() }
+    func restablecerCondiciones() {
+        borrador.margenPct = nil; borrador.anticipoPct = nil; borrador.vigenciaDias = nil; borrador.conIva = nil
+        recalcular()
     }
 
     func elegirModoMargen(_ modo: CotizacionMargenModo) {
@@ -416,10 +532,34 @@ struct NuevaCotizacionView: View {
     @State private var textoNombre = ""
     @State private var textoCantidad = ""
     @State private var precioMalo = false
+    @State private var altaInicial: String?
+    @State private var condicion: Condicion?
+    @State private var textoCondicion = ""
+    @State private var condicionMala = false
 
     private enum Hoja: String, Identifiable {
         case cliente, partida, revisor
         var id: String { rawValue }
+    }
+
+    /// Lo que se cambia solo para esta cotización (como Android).
+    private enum Condicion: String, Identifiable {
+        case margen, anticipo, vigencia
+        var id: String { rawValue }
+        var titulo: String {
+            switch self {
+            case .margen: return "Margen"
+            case .anticipo: return "Anticipo"
+            case .vigencia: return "Vigencia"
+            }
+        }
+        var ayuda: String {
+            switch self {
+            case .margen: return "En porcentaje, de −50 a 300. Solo para esta cotización."
+            case .anticipo: return "En porcentaje, de 0 a 100. Solo para esta cotización."
+            case .vigencia: return "En días, de 1 a 365. Solo para esta cotización."
+            }
+        }
     }
 
     var body: some View {
@@ -439,7 +579,7 @@ struct NuevaCotizacionView: View {
                     seccionCliente
                     NxOutlinedCampo(label: "Proyecto (opcional)", text: proyecto, fondoEtiqueta: NxColors.surface)
                     seccionPartidas
-                    seccionMargen
+                    seccionCondiciones
                     seccionRevision
                     if let error = m.error { NxErrorBlock(message: error) }
                     if m.creadaId != nil, let errorRevision = m.errorRevision { revisionFallida(errorRevision) }
@@ -476,6 +616,21 @@ struct NuevaCotizacionView: View {
             } message: {
                 Text("Cambia el nombre, la cantidad o el precio.")
             }
+            .alert(condicion?.titulo ?? "", isPresented: Binding(get: { condicion != nil }, set: { if !$0 { condicion = nil } })) {
+                TextField(condicion?.titulo ?? "", text: $textoCondicion).keyboardType(condicion == .margen ? .decimalPad : .numberPad)
+                Button("Listo") {
+                    if let c = condicion, !aplicarCondicion(c, textoCondicion) { condicionMala = true } else { NxHaptics.tick() }
+                    condicion = nil
+                }
+                Button("Cancelar", role: .cancel) { condicion = nil }
+            } message: {
+                Text(condicion?.ayuda ?? "")
+            }
+            .alert("No se cambió", isPresented: $condicionMala) {
+                Button("Entendido", role: .cancel) {}
+            } message: {
+                Text("Escribe solo el número, dentro del rango que se indica.")
+            }
             .alert("No se guardó el cambio", isPresented: $precioMalo) {
                 Button("Entendido", role: .cancel) {}
             } message: {
@@ -494,7 +649,7 @@ struct NuevaCotizacionView: View {
         .sheet(item: $hoja) { cual in
             switch cual {
             case .cliente:
-                NuevaCotizacionHojaCliente(m: m, onCerrar: { hoja = nil })
+                NuevaCotizacionHojaCliente(m: m, onCerrar: { hoja = nil; altaInicial = nil }, altaInicial: altaInicial)
             case .partida:
                 NuevaCotizacionHojaPartida(m: m, onCerrar: { hoja = nil })
             case .revisor:
@@ -530,42 +685,166 @@ struct NuevaCotizacionView: View {
         }
     }
 
-    /// «Cotizar con IA» en el teléfono: se escribe o se dicta (micrófono del teclado) lo que pide el cliente y salen las partidas,
-    /// el cliente y el proyecto. Misma lectura que la web; no guarda nada y lo dudoso queda marcado para revisar.
+    /// «Cotizar con IA» en el teléfono: se dicta con el micrófono de la app (o se escribe) lo que pide el cliente y salen las
+    /// partidas con los precios que la empresa ya usó, el cliente y el proyecto. Misma lectura que la web; no guarda nada: lo dudoso
+    /// queda marcado y quien cotiza confirma con un toque (Adam, 20-12-2026).
     private var seccionCotizarConIa: some View {
-        NxAgrupada(
-            titulo: "Dime qué cotizar",
-            pie: m.borrador.partidas.isEmpty ? "Escríbelo o díctalo con el micrófono del teclado. Revisas todo antes de guardar." : nil
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                NxOutlinedCampo(
-                    label: "Ej.: 8 cámaras domo y un NVR de 16 para Bodega Norte",
-                    text: Binding(get: { m.textoIa }, set: { m.textoIa = String($0.prefix(R.maxTextoIa)); m.errorIa = nil }),
-                    multiline: true,
-                    minLines: 2
-                )
-                .accessibilityIdentifier("nueva-cotizacion-ia-texto")
-                if let e = m.errorIa {
-                    Text(e).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+        let ocupada = m.pensandoIa || m.transcribiendo
+        return VStack(alignment: .leading, spacing: NxSpacing.s) {
+            NxAgrupada(
+                titulo: "Dime qué cotizar",
+                pie: m.borrador.partidas.isEmpty
+                    ? "Toma los precios de lo que tu empresa ya cotizó. Nada se guarda hasta que tú lo decidas."
+                    : "Lo que agregue se suma a las partidas que ya tienes."
+            ) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if m.grabando {
+                        grabandoIa
+                    } else {
+                        HStack(alignment: .top, spacing: 12) {
+                            NxOutlinedCampo(
+                                label: "Ej.: 6 cámaras bala 4 MP, NVR de 8 canales y 300 m de cable para Bodega Norte",
+                                text: Binding(get: { m.textoIa }, set: { m.textoIa = String($0.prefix(R.maxTextoIa)); m.errorIa = nil }),
+                                multiline: true,
+                                minLines: 2
+                            )
+                            .accessibilityIdentifier("nueva-cotizacion-ia-texto")
+                            Button {
+                                Task { await m.tocarMicrofono() }
+                            } label: {
+                                Image(systemName: "mic.fill")
+                                    .font(.system(size: 22, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 56, height: 56)
+                                    .background(Circle().fill(ocupada ? NxColors.muted : NxColors.brand))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(ocupada || m.creadaId != nil)
+                            .accessibilityLabel("Dictar lo que pide el cliente")
+                            .accessibilityIdentifier("nueva-cotizacion-ia-microfono")
+                        }
+                        NxPrimaryButton(
+                            m.transcribiendo ? "Pasando a texto…" : (m.pensandoIa ? "Buscando en tu catálogo…" : "Cotizar con IA"),
+                            systemImage: "sparkles",
+                            loading: ocupada,
+                            enabled: m.textoIa.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 && !ocupada && m.creadaId == nil
+                        ) {
+                            NxHaptics.tick()
+                            Task { await m.cotizarConIa() }
+                        }
+                    }
+                    if let e = m.errorIa {
+                        Text(e).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                NxPrimaryButton(
-                    m.pensandoIa ? "Armando…" : "Armar la cotización",
-                    systemImage: "sparkles",
-                    loading: m.pensandoIa,
-                    enabled: m.textoIa.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 && !m.pensandoIa
-                ) {
+                .padding(16)
+            }
+            if m.hayResultadoIa { resultadoIa }
+        }
+    }
+
+    /// Mientras se dicta: punto rojo, tiempo y las dos salidas (cancelar o terminar y cotizar).
+    private var grabandoIa: some View {
+        let segundos = m.msGrabados / 1000
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Circle().fill(NxColors.danger).frame(width: 12, height: 12)
+                Text("Escuchando… di cantidades, equipos y para quién es")
+                    .font(NxType.bodyMedium).foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(String(format: "%d:%02d", segundos / 60, segundos % 60))
+                    .font(NxType.titleSmall).monospacedDigit().foregroundStyle(NxColors.fg)
+            }
+            HStack(spacing: 12) {
+                NxSecondaryButton("Cancelar") { m.cancelarGrabacion() }
+                NxPrimaryButton("Terminar y cotizar", systemImage: "stop.fill") {
                     NxHaptics.tick()
-                    Task { await m.cotizarConIa() }
+                    Task { await m.terminarDeGrabar() }
                 }
+                .accessibilityIdentifier("nueva-cotizacion-ia-terminar")
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Lo que resultó: cuántas partidas entraron, el cliente que hay que confirmar o dar de alta, lo que suele ir con eso,
+    /// una cotización casi igual y los avisos. Todo es una propuesta: cada cosa entra con un toque.
+    private var resultadoIa: some View {
+        NxAgrupada {
+            VStack(alignment: .leading, spacing: 12) {
                 if let r = m.resumenIa {
-                    Text(r).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "sparkles").foregroundStyle(NxColors.brandText)
+                        Text(r).font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if !m.clientesParecidosIa.isEmpty {
                     Text("¿El cliente es alguno de estos?").font(NxType.titleSmall).foregroundStyle(NxColors.fg)
                     ForEach(Array(m.clientesParecidosIa.enumerated()), id: \.offset) { _, c in
                         NxSecondaryButton(c.nombre, fullWidth: true) { NxHaptics.tick(); m.elegirClienteDeIa(c) }
                     }
+                }
+                if let nuevo = m.clienteNuevoIa {
+                    HStack(alignment: .center, spacing: 12) {
+                        NuevaCotizacionMosaico(clave: ModulosRules.claveClientes, simbolo: "person.badge.plus")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("«\(nuevo)» no está en tu padrón").font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                            Text("Dalo de alta para poder enviarle la cotización").font(NxType.bodySmall).foregroundStyle(NxColors.fg2)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        if m.puedeCrearCliente || m.clientes == nil {
+                            Button("Dar de alta") {
+                                altaInicial = nuevo
+                                m.cargarClientes()
+                                hoja = .cliente
+                            }
+                            .font(NxType.labelLarge)
+                            .foregroundStyle(NxColors.brandText)
+                            .accessibilityIdentifier("nueva-cotizacion-ia-alta")
+                        }
+                    }
+                }
+                if !m.complementosIa.isEmpty {
+                    Text("Suele ir con esto").font(NxType.titleSmall).foregroundStyle(NxColors.fg2)
+                    ForEach(m.complementosIa, id: \.self) { c in
+                        Button { NxHaptics.tick(); m.agregarComplemento(c) } label: {
+                            HStack(spacing: 12) {
+                                NuevaCotizacionMosaico(clave: CoreExtraModule.cotizaciones.rawValue, simbolo: "plus")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.name ?? c.pedido ?? "").font(NxType.titleSmall).foregroundStyle(NxColors.fg).lineLimit(2)
+                                    if let marca = [c.brand, c.model].compactMap({ $0 }).joined(separator: " · ").nilSiVacio {
+                                        Text(marca).font(NxType.bodySmall).foregroundStyle(NxColors.fg2).lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                if let precio = c.unitPrice, precio > 0 {
+                                    Text(Dinero.pesos(Int((precio * 100).rounded()))).font(NxType.titleSmall).monospacedDigit().foregroundStyle(NxColors.fg)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Agregar como partida")
+                    }
+                }
+                if let parecida = m.parecidaIa {
+                    Label(parecida, systemImage: "clock.arrow.circlepath")
+                        .font(NxType.bodySmall).foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(m.avisosIa, id: \.self) { aviso in
+                    Text("• \(aviso)").font(NxType.bodySmall).foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Spacer()
+                    Button("Entendido") { m.cerrarResultadoIa() }
+                        .font(NxType.labelLarge)
+                        .foregroundStyle(NxColors.brandText)
                 }
             }
             .padding(16)
@@ -611,7 +890,7 @@ struct NuevaCotizacionView: View {
     }
 
     @ViewBuilder private var totales: some View {
-        if let filas = R.filasDeTotales(m.totales, m.valores) {
+        if let filas = R.filasDeTotales(m.totales, R.condiciones(m.borrador, m.valores)) {
             NxAgrupada(titulo: "Totales", pie: m.calculando ? "Calculando… · Montos en \(m.valores.moneda)" : "Montos en \(m.valores.moneda), calculados al momento") {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(filas) { f in
@@ -647,21 +926,90 @@ struct NuevaCotizacionView: View {
         }
     }
 
-    private var seccionMargen: some View {
-        let actual = R.modoDe(m.borrador, m.valores)
-        return NxFormGroup(
-            header: "Margen general",
-            footer: "Margen de \(R.porcentaje(m.valores.margenPct)) %. El total es el mismo en las dos opciones; cambia cómo se desglosa."
-        ) {
-            NxChoiceList(
-                opciones: CotizacionMargenModo.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta, detalle: $0.explicacion) },
-                seleccion: actual,
-                habilitado: !m.guardando && m.creadaId == nil
-            ) { modo in
-                NxHaptics.tick()
-                m.elegirModoMargen(modo)
+    /// Margen, anticipo, vigencia e IVA de esta cotización (la empresa pone los de siempre) y dónde se aplica el margen.
+    private var seccionCondiciones: some View {
+        let c = R.condiciones(m.borrador, m.valores)
+        let abierta = !m.guardando && m.creadaId == nil
+        let cambiadas = R.condicionesCambiadas(m.borrador, m.valores)
+        return VStack(alignment: .leading, spacing: NxSpacing.s) {
+            NxAgrupada(
+                titulo: "Condiciones",
+                pie: cambiadas ? "Cambiaste las condiciones solo para esta cotización." : "Las de tu empresa. Tócalas para cambiarlas solo aquí."
+            ) {
+                filaCondicion(.margen, valor: "\(R.porcentaje(c.margenPct)) %", habilitada: abierta)
+                NxAgrupadaDivisor()
+                filaCondicion(.anticipo, valor: "\(c.anticipoPct) %", habilitada: abierta)
+                NxAgrupadaDivisor()
+                filaCondicion(.vigencia, valor: R.textoDias(c.vigenciaDias), habilitada: abierta)
+                NxAgrupadaDivisor()
+                Toggle(isOn: Binding(get: { c.conIva }, set: { NxHaptics.tick(); m.cambiarIva($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Con IVA").font(NxType.bodyLarge).foregroundStyle(NxColors.fg)
+                        Text(c.conIva ? "Se suma el \(c.ivaPct) % al total" : "El total va sin IVA").font(NxType.bodySmall).foregroundStyle(NxColors.fg2)
+                    }
+                }
+                .tint(NxColors.brand)
+                .disabled(!abierta)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                if cambiadas {
+                    NxAgrupadaDivisor()
+                    Button("Volver a las de la empresa") { NxHaptics.tick(); m.restablecerCondiciones() }
+                        .font(NxType.labelLarge)
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .disabled(!abierta)
+                }
+            }
+            NxFormGroup(
+                header: "Dónde va el margen",
+                footer: "El total es el mismo en las dos opciones; cambia cómo se desglosa."
+            ) {
+                NxChoiceList(
+                    opciones: CotizacionMargenModo.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta, detalle: $0.explicacion) },
+                    seleccion: R.modoDe(m.borrador, m.valores),
+                    habilitado: abierta
+                ) { modo in
+                    NxHaptics.tick()
+                    m.elegirModoMargen(modo)
+                }
             }
         }
+    }
+
+    private func filaCondicion(_ cond: Condicion, valor: String, habilitada: Bool) -> some View {
+        let accion: (() -> Void)? = habilitada ? { abrirCondicion(cond) } : nil
+        return NxFila(titulo: cond.titulo, chevron: habilitada, onClick: accion) {
+            Text(valor).font(NxType.bodyLarge).monospacedDigit().foregroundStyle(NxColors.fg)
+        }
+        .accessibilityIdentifier("nueva-cotizacion-condicion-\(cond.rawValue)")
+    }
+
+    private func abrirCondicion(_ cond: Condicion) {
+        let c = R.condiciones(m.borrador, m.valores)
+        switch cond {
+        case .margen: textoCondicion = R.porcentaje(c.margenPct)
+        case .anticipo: textoCondicion = String(c.anticipoPct)
+        case .vigencia: textoCondicion = String(c.vigenciaDias)
+        }
+        condicion = cond
+    }
+
+    /// Guarda lo escrito si se entiende; igual al de la empresa, vuelve a «el de la empresa».
+    private func aplicarCondicion(_ cond: Condicion, _ texto: String) -> Bool {
+        switch cond {
+        case .margen:
+            guard let v = R.margenDe(texto) else { return false }
+            m.cambiarMargen(v == m.valores.margenPct ? nil : v)
+        case .anticipo:
+            guard let v = R.anticipoDe(texto) else { return false }
+            m.cambiarAnticipo(v == m.valores.anticipoPct ? nil : v)
+        case .vigencia:
+            guard let v = R.vigenciaDe(texto) else { return false }
+            m.cambiarVigencia(v == m.valores.vigenciaDias ? nil : v)
+        }
+        return true
     }
 
     private var seccionRevision: some View {
@@ -697,7 +1045,7 @@ struct NuevaCotizacionView: View {
     private var dock: some View {
         let faltante = R.faltante(m.borrador)
         let reintento = m.creadaId != nil
-        let total = R.filasDeTotales(m.totales, m.valores)?.first(where: \.destacada)?.centavos
+        let total = R.filasDeTotales(m.totales, R.condiciones(m.borrador, m.valores))?.first(where: \.destacada)?.centavos
         return VStack(spacing: 8) {
             if let total {
                 HStack(alignment: .firstTextBaseline) {
@@ -858,6 +1206,8 @@ private struct NuevaCotizacionHojaCliente: View {
     typealias R = NuevaCotizacionRules
     @ObservedObject var m: NuevaCotizacionModelo
     let onCerrar: () -> Void
+    /// «Dar de alta» desde la propuesta de la IA: abre «Nuevo cliente» con el nombre puesto.
+    var altaInicial: String? = nil
 
     @State private var consulta = ""
     @State private var nuevo = false
@@ -868,7 +1218,12 @@ private struct NuevaCotizacionHojaCliente: View {
     @State private var intentado = false
 
     var body: some View {
-        if nuevo { formularioNuevo } else { lista }
+        Group {
+            if nuevo { formularioNuevo } else { lista }
+        }
+        .onAppear {
+            if let a = altaInicial, !nuevo, nombre.isEmpty { nombre = a; intentado = false; nuevo = true }
+        }
     }
 
     private var lista: some View {
