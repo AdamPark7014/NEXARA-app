@@ -26,6 +26,20 @@ function raicesDeUploads(): string[] {
   return raices;
 }
 
+/** Ruta en disco de un `/activities/x.jpg`, o `null` si no se puede ubicar (nunca sale de la carpeta de uploads). */
+export function rutaEnDiscoDeUpload(url: string | null | undefined): string | null {
+  const limpio = (url || '').trim();
+  if (!limpio || limpio.startsWith('data:') || /^https?:\/\//i.test(limpio)) return null;
+  const relativa = limpio.replace(/^\/+/, '').replace(/^uploads\//, '').split('?')[0];
+  if (!relativa || relativa.includes('..')) return null;
+  for (const raiz of raicesDeUploads()) {
+    const completa = path.resolve(raiz, relativa);
+    if (!completa.startsWith(path.resolve(raiz))) continue;
+    return completa;
+  }
+  return null;
+}
+
 const FECHA_MX = new Intl.DateTimeFormat('es-MX', {
   dateStyle: 'medium',
   timeStyle: 'short',

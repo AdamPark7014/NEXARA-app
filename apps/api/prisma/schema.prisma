@@ -1782,6 +1782,11 @@ model ActivityEvidence {
   correctionSubmittedAt DateTime?
   /// Eficiencia de quien la realizó (1–5) en la última revisión.
   eficienciaScore       Int?
+  /// Revisión previa con IA (20-12-2026): lo que Haiku vio en las fotos de este envío (`{fotos:[{etiqueta,borrosa,
+  /// noCorresponde,nota}], at}`). Solo sugiere; la decisión es del jefe. Null = aún no se mira.
+  prerevision           Json?
+  /// Cuándo se miró; si el envío (o la corrección) es posterior, se vuelve a mirar.
+  prerevisionAt         DateTime?
 
   activity   Activity       @relation(fields: [activityId], references: [id], onDelete: Cascade)
   user       User           @relation("EvidenceOwner", fields: [userId], references: [id], onDelete: Cascade)

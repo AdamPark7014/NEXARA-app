@@ -1,3 +1,5 @@
+import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
+import { lecturaGuardada, prerevisar, type Prerevision } from '../ai/revision/prerevision-evidencia.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -180,6 +182,8 @@ export type RevisionPendienteItem = {
   jefe: string | null;
   /** Hasta 4 fotos (entrada, sitio, salida) para revisar el lote sin abrir cada una. */
   fotos: string[];
+  /** Revisión previa (20-12-2026): «Revísalo» o «Se ve bien», con sus motivos. La IA sugiere; decide el jefe. */
+  prerevision: Prerevision;
 };
 
 /** Hasta 4 fotos para ver de un vistazo: entrada, dos del sitio y salida. */
@@ -1231,6 +1235,7 @@ export class MyActivitiesService {
         entryPhotoUrl: true,
         evidencePhotos: true,
         exitPhotoUrl: true,
+        prerevision: true,
         user: { select: { id: true, nombre: true, avatarUrl: true, puesto: true } },
         activity: {
           select: {
@@ -1244,6 +1249,13 @@ export class MyActivitiesService {
             prioridad: true,
             responsableId: true,
             fechaAsignacion: true,
+            // Revisión previa (20-12-2026): fotos pedidas por campo y el límite de la actividad.
+            fechaInicio: true,
+            fechaMaxima: true,
+            fechaEntregaEsperada: true,
+            periodoInicio: true,
+            periodoFin: true,
+            evidenceFields: { select: { nombre: true, momentos: true, fotos: { select: { userId: true, momento: true } } }, orderBy: { orden: 'asc' } },
             assignees: { select: { userId: true, rol: true, asignadoAt: true, retiradoAt: true } },
             reassignments: { select: { deUsuarioId: true } },
           },
@@ -1293,6 +1305,21 @@ export class MyActivitiesService {
         escalada,
         jefe: jefeId != null ? (usuarioPorId.get(jefeId)?.nombre ?? null) : null,
         fotos: fotosParaLote(ev),
+        prerevision: prerevisar(
+          {
+            campos: (a.evidenceFields ?? []).map((c) => ({
+              nombre: c.nombre,
+              momentos: c.momentos,
+              subidos: c.fotos.filter((f) => f.userId === ev.userId).map((f) => f.momento),
+            })),
+            tieneEntrada: Boolean(ev.entryPhotoUrl),
+            tieneSalida: Boolean(ev.exitPhotoUrl),
+            fotosLibres: (ev.evidencePhotos ?? []).filter(Boolean).length,
+            enviadaAt,
+            limite: limiteDeEntrega(a),
+          },
+          lecturaGuardada(ev.prerevision),
+        ),
         paraTi: revisionParaTi({
           revisaTodo: todo,
           esJefeDirecto: jefeId === viewer.id,

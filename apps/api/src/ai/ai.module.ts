@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AiTriageService } from './ai-triage.service.js';
 import { RevisionActividadService } from './revision/revision-actividad.service.js';
+import { PrerevisionEvidenciaService } from './revision/prerevision-evidencia.service.js';
 import { AiController } from './ai.controller.js';
 import { ClaudeService } from './claude/claude.service.js';
 import { AsistenteActividadesService } from './asistente/asistente-actividades.service.js';
@@ -20,7 +21,7 @@ import { SaludIaService } from './salud/salud-ia.service.js';
   // NotificationsModule: la tarjeta de «la IA cayó / volvió» de GuardiaIaService. UsersModule ya lo importa, así que no
   // crea ciclo (NotificationsModule solo depende de PrismaModule, AuthModule y DevicesModule).
   imports: [PrismaModule, AuthModule, UsersModule, NotificationsModule],
-  providers: [AiTriageService, ClaudeService, AsistenteActividadesService, TranscriptorService, ComplejidadService, EstandarService, RevisionActividadService, GuardiaIaService, SaludIaService, RellenoComplejidadService, ReporteUsoIaService],
+  providers: [AiTriageService, ClaudeService, AsistenteActividadesService, TranscriptorService, ComplejidadService, EstandarService, RevisionActividadService, PrerevisionEvidenciaService, GuardiaIaService, SaludIaService, RellenoComplejidadService, ReporteUsoIaService],
   controllers: [AiController],
   exports: [AiTriageService, ClaudeService, TranscriptorService, ComplejidadService, EstandarService],
 })
