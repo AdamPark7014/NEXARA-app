@@ -334,6 +334,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '*/5 15-19 * * 1-6', zona: 'MX', grupo: 'actividades',
     que: 'Media hora antes de la salida de cada quien, cuenta (y, cuando se active, avisa una sola vez) a quien tiene actividades sin entregar que quedarían No cumplida.',
   },
+  'ia:prerevision-evidencia': {
+    cron: '*/10 * * * *', zona: 'MX', grupo: 'ia',
+    que: 'Cada 10 minutos mira una sola vez las evidencias entregadas sin revisar y deja la revisión previa («Revísalo» o «Se ve bien») para el jefe. Con evidencias.prerevision_ia en 0 solo aplica las reglas, sin IA.',
+  },
   'ia:reporte-uso': {
     cron: '15 8 * * *', zona: 'MX', grupo: 'ia',
     que: 'Cada mañana pide a la puerta de IA el resumen de ayer y avisa a dirección si hay uso raro (bucles, llaves rechazadas, presupuesto agotado).',
