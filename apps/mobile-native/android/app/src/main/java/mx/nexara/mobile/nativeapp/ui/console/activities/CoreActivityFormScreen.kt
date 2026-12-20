@@ -238,6 +238,11 @@ private fun AssignFlow(
     var tipoClaveGuardada by rememberSaveable(targetUserId) { mutableStateOf<String?>(null) }
     var tipoRestaurado by remember(targetUserId) { mutableStateOf(false) }
     LaunchedEffect(tipo) { if (tipo != null || tipoRestaurado) tipoClaveGuardada = tipo?.clave }
+    // Con el tipo elegido, área y tipo se recogen en una línea; «Cambiar» los vuelve a abrir (20-12: más directo, como la web).
+    var cambiandoTipo by remember(targetUserId) { mutableStateOf(false) }
+    // «Sistema» del trabajo (20-12-2026): uno de la lista u «Otro: texto». Opcional; solo lo preguntan algunos tipos.
+    var sistema by rememberSaveable(targetUserId) { mutableStateOf("") }
+    var sistemaIntentado by remember(targetUserId) { mutableStateOf(false) }
     // Equipos del tipo (b0a9aa3a7): cada unidad suma un punto con fotos.
     var equipos by remember(targetUserId) { mutableStateOf<List<EquipoElegido>>(emptyList()) }
     // Al autoasignarse también elige sus equipos (6d3c11ee0, igual que la web); los puntos con fotos solo quien asigna.
@@ -371,7 +376,20 @@ private fun AssignFlow(
     }
 
     // ── 1 · Tipo ────────────────────────────────────────────────────────────
-    if (conTipos) {
+    // «Sistema» (20-12-2026) es un paso más solo si el tipo lo pregunta; los pasos que siguen se recorren uno.
+    val verSistema = kind != null && SistemaActividadRules.pide(tipo)
+    val desfase = if (verSistema) 1 else 0
+    fun paso(n: Int): String = "${n + desfase}"
+    val tipoElegido = tipo
+    if (conTipos && tipoElegido != null && !cambiandoTipo) {
+        StepLabel("1 · Tipo")
+        TipoElegidoResumen(
+            area = permitidos.areas.firstOrNull { it.clave == tipoElegido.area }?.nombre.orEmpty(),
+            tipo = tipoElegido,
+            puedeCambiar = permitidos.tipos.size > 1,
+            onCambiar = { cambiandoTipo = true },
+        )
+    } else if (conTipos) {
         StepLabel(if (selfAssign) "1 · ¿De qué área es?" else "1 · Área")
         AreaTipoGrid(
             permitidos = permitidos,
@@ -379,9 +397,17 @@ private fun AssignFlow(
             tipo = tipo,
             onArea = { a ->
                 area = a
-                if (tipo?.area != a) tipo = null
+                if (tipo?.area != a) {
+                    tipo = null
+                    sistema = ""
+                }
             },
-            onTipo = { tipo = it },
+            onTipo = { elegido ->
+                tipo = elegido
+                cambiandoTipo = false
+                // Un tipo que no pregunta el sistema no arrastra el que se eligió con otro.
+                if (!SistemaActividadRules.pide(elegido)) sistema = ""
+            },
         )
     } else {
         StepLabel(if (selfAssign) "1 · ¿Qué tipo de actividad es?" else "1 · Tipo de actividad")
@@ -396,10 +422,31 @@ private fun AssignFlow(
         )
     }
 
+    // ── 2 · Sistema ─────────────────────────────────────────────────────────
+    if (verSistema) {
+        NxPanelShell {
+            StepLabel("${paso(1)} · Sistema (opcional)")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "¿De qué sistema es el trabajo? Si no está en la lista, elige «Otro…» y escríbelo.",
+                fontSize = 12.sp,
+                color = NxColors.Muted,
+                lineHeight = 16.sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            SistemaCampo(
+                value = sistema,
+                onChange = { sistema = it },
+                sistemas = catalogo?.sistemas,
+                intentado = sistemaIntentado,
+            )
+        }
+    }
+
     // ── 2 · Encargo ─────────────────────────────────────────────────────────
     if (kind != null && despachoOnly && !bridgeNeeded) {
         NxPanelShell {
-            StepLabel("2 · Encargo a $short")
+            StepLabel("${paso(2)} · Encargo a $short")
             Spacer(Modifier.height(6.dp))
             Text("Despacho a equipo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             Text(
@@ -431,7 +478,7 @@ private fun AssignFlow(
     }
     if (kind != null && ejecucionOnly && !bridgeNeeded) {
         NxPanelShell {
-            StepLabel("2 · Encargo a $short")
+            StepLabel("${paso(2)} · Encargo a $short")
             Spacer(Modifier.height(6.dp))
             Text("Ejecución directa", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             Text("Actividad personal suya: la hace él, sin despacho a equipo.", fontSize = 12.sp, color = NxColors.Muted)
@@ -447,7 +494,7 @@ private fun AssignFlow(
         }
     }
     if (kind != null && offerCharge && !bridgeNeeded) {
-        StepLabel("2 · Encargo a $short")
+        StepLabel("${paso(2)} · Encargo a $short")
         k.CHARGES.forEach { c ->
             ChoiceCard(
                 title = c.title,
@@ -481,7 +528,7 @@ private fun AssignFlow(
         if (!selfAssign && !despachoOnly && !ejecucionOnly && !despachoAMando) {
             NxPanelShell {
                 StepLabel(
-                    "${if (offerCharge) "3" else "2"} · Equipo " +
+                    "${paso(if (offerCharge) 3 else 2)} · Equipo " +
                         if (effectiveCharge == k.DESPACHO) "(ejecutor / apoyo)" else "extra (opcional)",
                 )
                 Spacer(Modifier.height(6.dp))
@@ -548,10 +595,10 @@ private fun AssignFlow(
 
         // ── Datos de la actividad ───────────────────────────────────────────
         val step = when {
-            selfAssign -> "2"
-            despachoOnly || ejecucionOnly -> "3"
-            offerCharge -> "4"
-            else -> "3"
+            selfAssign -> paso(2)
+            despachoOnly || ejecucionOnly -> paso(3)
+            offerCharge -> paso(4)
+            else -> paso(3)
         }
         val title = buildString {
             append("$step · ${meta.title}")
@@ -667,6 +714,8 @@ private fun AssignFlow(
                 autoasignacion = selfAssign || targetUserId == user.id,
                 horaEntrada = horaEntrada,
                 lugarTipo = tipo?.lugar,
+                sistema = if (verSistema) sistema else null,
+                onSistemaIncompleto = { sistemaIntentado = true },
             )
         }
     } else if (meta != null && !bridgeNeeded && offerCharge && charge == null) {
@@ -704,6 +753,13 @@ internal fun ActivityFormPanel(
     horaEntrada: String? = null,
     /** Dónde se hace el tipo: de escritorio no se piden 2–8 fotos (basta un archivo o una foto), igual que la web. */
     lugarTipo: String? = null,
+    /**
+     * «Sistema» que se eligió en su paso (20-12-2026): null = el tipo no lo pregunta. Aquí solo se valida («Otro…» sin
+     * texto no se guarda) y viaja en el alta.
+     */
+    sistema: String? = null,
+    /** El sistema «Otro…» quedó sin escribir al guardar: el paso de arriba lo marca. */
+    onSistemaIncompleto: () -> Unit = {},
 ) {
     val k = CoreActivityKinds
     val scope = rememberCoroutineScope()
@@ -837,6 +893,11 @@ internal fun ActivityFormPanel(
             error = it
             return
         }
+        SistemaActividadRules.validar(sistema)?.let {
+            error = it
+            onSistemaIncompleto()
+            return
+        }
         if (!madrugadaConfirmada) {
             val inicioPm = k.horaQuizaPm(current.hora, current.fecha)
             val entregaPm = k.horaQuizaPm(current.horaCompromiso, current.fecha)
@@ -851,7 +912,7 @@ internal fun ActivityFormPanel(
             error = "Elige de qué proyecto es. Una instalación no puede quedar sin proyecto."
             return
         }
-        val base: CreateActivityRequest = k.buildRequest(current, project?.client?.id, creadoPorId, autoasignacion = autoasignacion).let { body ->
+        val base: CreateActivityRequest = k.buildRequest(current, project?.client?.id, creadoPorId, autoasignacion = autoasignacion, sistema = sistema).let { body ->
             if (project != null) body.copy(projectId = project.id, clientId = project.client?.id) else body
         }.let { body ->
             // Traslado de oficina: sin proyecto ni cliente; la API lo rechaza si vienen juntos.
@@ -1031,7 +1092,7 @@ internal fun ActivityFormPanel(
                 if (tareaTipo == k.TAREA_OTRO) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = k.nombreOtroLibre(form.ticketTypeCustom),
+                        value = k.nombreOtroLibreCrudo(form.ticketTypeCustom),
                         onValueChange = { form = k.setNombreOtro(form, it.take(k.TAREA_OTRO_NOMBRE_MAX)) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1134,7 +1195,9 @@ internal fun ActivityFormPanel(
             val typeLabel = k.TICKET_TYPES.firstOrNull { it.first == form.ticketType }?.second ?: "Tipo"
             PickerField(
                 label = "Tipo",
-                value = if (form.ticketType == "OTRO" && form.ticketTypeCustom.isNotBlank()) {
+                value = if (form.ticketType == "OTRO" && k.nombreOtroLibre(form.ticketTypeCustom).isNotEmpty()) {
+                    "$typeLabel · ${k.nombreOtroLibre(form.ticketTypeCustom)}"
+                } else if (form.ticketType == "OTRO" && form.ticketTypeCustom.isNotBlank() && !k.esOtroLibre(form.ticketTypeCustom)) {
                     "$typeLabel · ${form.ticketTypeCustom}"
                 } else {
                     typeLabel
@@ -1147,7 +1210,7 @@ internal fun ActivityFormPanel(
                     opt?.let {
                         form = k.pickTicketType(form, it.first)
                         if (it.first == "OTRO") {
-                            otroInput = form.ticketTypeCustom
+                            otroInput = if (k.esOtroLibre(form.ticketTypeCustom)) k.nombreOtroLibre(form.ticketTypeCustom) else form.ticketTypeCustom
                             showOtroDialog = true
                         }
                     }
@@ -1301,23 +1364,28 @@ internal fun ActivityFormPanel(
     }
 
     if (showOtroDialog) {
+        // «Otro…» de «Tipo» (20-12-2026): el mismo patrón que «¿Qué tarea es?» y «Sistema»: se guarda `Otro: <texto>`, de 3 a 60 caracteres.
+        val errorOtro = k.validarNombreOtro(otroInput)
         AlertDialog(
             onDismissRequest = { showOtroDialog = false },
-            title = { Text("Tipo personalizado") },
+            title = { Text("Otro tipo") },
             text = {
                 OutlinedTextField(
                     value = otroInput,
-                    onValueChange = { otroInput = it },
+                    onValueChange = { otroInput = it.take(k.TAREA_OTRO_NOMBRE_MAX) },
+                    label = { Text("¿Qué tipo es?") },
                     placeholder = { Text("Ej: Auditoría de red…") },
                     singleLine = true,
+                    isError = otroInput.isNotBlank() && errorOtro != null,
+                    supportingText = { if (otroInput.isNotBlank() && errorOtro != null) Text(errorOtro) },
                 )
             },
             confirmButton = {
                 TextButton(
                     modifier = Modifier.heightIn(min = 48.dp),
-                    enabled = otroInput.isNotBlank(),
+                    enabled = errorOtro == null,
                     onClick = {
-                        form = form.copy(ticketTypeCustom = otroInput.trim())
+                        form = form.copy(ticketType = "OTRO", ticketTypeCustom = k.ticketTypeCustomDeOtro(otroInput))
                         showOtroDialog = false
                     },
                 ) { Text("Confirmar") }
@@ -1432,6 +1500,46 @@ private fun AreaTipoGrid(
     }
 }
 
+/**
+ * Con el tipo elegido, área y tipo caben en una tarjeta (20-12-2026: «campos de asignación más directos», como la web):
+ * qué es, con qué se da por terminada y lo que va a pedir el formulario. «Cambiar» vuelve a abrir la rejilla.
+ */
+@Composable
+private fun TipoElegidoResumen(
+    area: String,
+    tipo: TipoActividadDto,
+    puedeCambiar: Boolean,
+    onCambiar: () -> Unit,
+) {
+    NxCard(
+        modifier = Modifier.fillMaxWidth(),
+        color = NxColors.BrandSoft,
+        borderColor = NxColors.Brand,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (area.isBlank()) tipo.nombre else "$area · ${tipo.nombre}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = NxColors.Slate,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(TiposActividadRules.cierreTexto(tipo), fontSize = 12.sp, color = NxColors.Fg2, lineHeight = 16.sp)
+                TiposActividadRules.pideTexto(tipo)?.let {
+                    Text(it, fontSize = 12.sp, color = NxColors.Fg2, lineHeight = 16.sp)
+                }
+            }
+            if (puedeCambiar) {
+                TextButton(onClick = onCambiar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                    Text("Cambiar", color = NxColors.BrandDark)
+                }
+            }
+        }
+    }
+}
+
 private fun iconoDeArea(area: String): String = when (area) {
     "proyectos" -> CoreActivityKinds.PROYECTO
     "servicios" -> CoreActivityKinds.SERVICIO
@@ -1526,7 +1634,7 @@ private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
 }
 
 @Composable
-private fun <T> PickerField(
+internal fun <T> PickerField(
     label: String,
     value: String?,
     placeholder: String,
