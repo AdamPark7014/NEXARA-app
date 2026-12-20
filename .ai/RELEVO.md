@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 16:35 México / 22:35 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Correcciones del PLAN §3 en las apps. En main 8d0a7f6, SIN DESPLEGAR.**
+  - Adam 16:19 México: «va continua porfa».
+  - 563a172 viáticos: `GET viatics/:id` trae `puedeRegresar {regresar, reabrirPago, motivo}` (regla pura `puedeRegresarViatico` en `expenses/autorizacion-gasto.ts`, igual que `POST viatics/:id/revertir`). Android (`RegresarDecisionViatico.kt`) e iOS (`RegresarDecisionViatico.swift`): botón «Regresar la decisión» / «Reabrir el pago» en el detalle, hoja con motivo ≥ 10, solo en línea (`/revertir` en SOLO_EN_LINEA y en `isOnlineOnly`).
+  - 8d0a7f6 gastos: la lista de gastos marca `puedeRegresar` en autorizados, rechazados y pagados (`puedeRegresarGasto`); Android `GastosHojas/Screen/ViewModel` e iOS `GastosHojas/GastosView` con la misma hoja («El gasto…»).
+  - Pruebas: jest `src/expenses` 93 verdes, `src/viaticos` verdes, typecheck api verde, ios-static-check limpio. Android/iOS los compila el CI (revisar 8d0a7f6).
+  - Plataformas: API hecho; Web ya lo tenía (b2b3727); Android e iOS hecho (pendiente CI). RH «regresar permiso» en apps: NO APLICA aún, las apps no tienen permisos/vacaciones (es el pendiente «RH en apps» del PLAN, eje E).
+  - Siguiente paso exacto: CI verde de 8d0a7f6; luego PLAN §3 que falta: Viáticos «Cancelar el de otra persona» (dirección), Actividades «deshacer aprobación/devolución de evidencia» y «reactivar cancelada» en apps; desplegar ce787cd+ espera «sí, despliega avisos de gastos».
 - **20-12 16:15 México / 22:15 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Maqueta de la pre-revisión de evidencias con IA (PLAN.md ola 2), SIN código.**
   - Maqueta web (bandeja del jefe) y teléfono: https://claude.ai/artifact/E7157EbeEgDTA1pfz8yMt3 . «Revísalo primero / Se ven bien / Todas», «Aprobar las 9 que se ven bien», motivo por tarjeta. Regla (sin IA): fotos pedidas por campo, foto de salida, hora dentro de la actividad. IA (Haiku, foto chica): solo borrosa / no corresponde a lo pedido. La IA sugiere; decide el jefe. Evidencia visible solo a quien la mandó y sus jefes.
   - Espera el visto bueno de Adam (frase: «sí, construye la revisión previa»). No construir antes.
