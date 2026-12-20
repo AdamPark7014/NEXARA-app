@@ -230,6 +230,40 @@ export class AttendanceController {
     return this.attendanceService.deshacerSalidaDe(this.actor(req), id, body, companyId);
   }
 
+  /** Qué correcciones puede hacer quien pregunta: web y apps enseñan solo esos botones. */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_VIEW, PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE] })
+  @Get('correccion/permisos')
+  permisosCorreccion(@Req() req: any) {
+    return this.attendanceService.permisosCorreccion(this.actor(req));
+  }
+
+  /** Todo lo corregido en el día de una persona (horas, salidas deshechas, entradas quitadas, checadas puestas). */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_VIEW, PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE] })
+  @Get('correccion/bitacora')
+  bitacoraDia(
+    @Req() req: any,
+    @Query('userId') userId: string,
+    @Query('fecha') fecha: string,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.attendanceService.bitacoraDia(this.actor(req), { userId: Number(userId), fecha }, companyId);
+  }
+
+  /** Quitar una entrada mal puesta (y su salida si se confirma): dirección y RH, con motivo. */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE] })
+  @Post(':id/quitar-entrada')
+  quitarEntrada(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { motivo?: string; conSalida?: boolean },
+    @Req() req: any,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.attendanceService.quitarEntrada(this.actor(req), id, body, companyId);
+  }
+
   private actor(req: any) {
     const u = req?.user ?? {};
     return {

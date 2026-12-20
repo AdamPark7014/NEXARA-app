@@ -2,6 +2,7 @@ import { rechazoEntradaYaRegistrada, rechazoSalidaYaRegistrada, type RechazoChec
 import { ParametrosService } from '../parametros/parametros.service.js';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   ForbiddenException,
   Logger,
@@ -126,6 +127,9 @@ type RespuestaChecadaRepetida = {
   day: Prisma.AttendanceDayGetPayload<object> | null;
   repetida: true;
 };
+
+/** Hasta cuántos días atrás dirección y RH quitan una entrada (Adam, 20-12-2026). */
+export const DIAS_ATRAS_CORRECCION = 62;
 
 @Injectable()
 export class AttendanceService {
@@ -1578,6 +1582,184 @@ export class AttendanceService {
       tenantId,
       ahora,
     });
+  }
+
+  /**
+   * Qué correcciones de asistencia puede hacer quien pregunta (Adam, 20-12-2026: que los altos mandos lo arreglen
+   * desde web y teléfono sin pedirlo por código). Una sola lista en el servidor: web y apps solo la leen.
+   */
+  permisosCorreccion(actor: { id: number; email?: string | null; permissions?: string[]; roleKey?: string | null; isSuperAdmin?: boolean }) {
+    const perms = Array.isArray(actor?.permissions) ? actor.permissions : [];
+    const direccion = this.puedeCorregirChecadas(actor);
+    const registrar =
+      direccion ||
+      Boolean(actor?.isSuperAdmin) ||
+      [PERMISSIONS.ATTENDANCE_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.HR_MANAGE].some((p) => perms.includes(p));
+    return {
+      /** Poner una entrada o salida que faltó (a su equipo). */
+      registrar,
+      /** Deshacer una salida de hoy y dejar la jornada abierta (su jefe, dirección o RH). */
+      deshacerSalida: true,
+      /** Cambiar la hora de una checada de cualquier día. */
+      corregirHora: direccion,
+      /** Quitar una entrada mal puesta (con su salida si la tiene). */
+      quitarEntrada: direccion,
+      diasAtras: DIAS_ATRAS_CORRECCION,
+    };
+  }
+
+  /**
+   * Quitar una entrada que no debió existir (checó en su día de descanso, la registró otra persona por error…).
+   * Solo dirección y RH, con motivo. Si esa jornada ya tiene salida, se quita junto con ella solo si lo piden
+   * (`conSalida`), para que nadie borre una salida sin verla. La fila completa queda en la bitácora (`audit_logs`).
+   */
+  async quitarEntrada(
+    actor: { id: number; email?: string | null; permissions?: string[]; roleKey?: string | null; isSuperAdmin?: boolean },
+    attendanceId: number,
+    body: { motivo?: string; conSalida?: boolean },
+    companyId?: number | null,
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    if (!this.puedeCorregirChecadas(actor)) {
+      throw new ForbiddenException('Solo dirección y Recursos Humanos pueden quitar una entrada');
+    }
+    if (!motivoCorreccionValido(body?.motivo)) {
+      throw new BadRequestException('El motivo es obligatorio (al menos 10 caracteres)');
+    }
+    const entrada = await this.prisma.attendance.findFirst({
+      where: { id: attendanceId, ...companyWhere(tenantId) },
+      include: { correcciones: true },
+    });
+    if (!entrada || entrada.type !== 'entrada') throw new NotFoundException('Entrada no encontrada');
+    if (Number(entrada.userId) === Number(actor.id) && !actor.isSuperAdmin && !isCeoEquivalentEmail(actor.email)) {
+      throw new ForbiddenException('No puedes quitar tu propia entrada: pídeselo a dirección.');
+    }
+    if (Date.now() - entrada.timestamp.getTime() > DIAS_ATRAS_CORRECCION * 24 * 3_600_000) {
+      throw new BadRequestException(`Solo se quitan entradas de los últimos ${DIAS_ATRAS_CORRECCION} días`);
+    }
+    const salida = await this.salidaDeLaJornada(entrada.userId, entrada, tenantId);
+    if (salida && !body?.conSalida) {
+      throw new ConflictException(
+        `Esa jornada ya tiene salida a las ${horaAviso(salida.timestamp)}. Confirma que también se quite la salida.`,
+      );
+    }
+    const fecha = entrada.workDate instanceof Date ? entrada.workDate : workDateColumn(entrada.timestamp);
+    const motivo = String(body.motivo).trim();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.auditLog.create({
+        data: {
+          entityType: 'attendance',
+          entityId: entrada.id,
+          action: 'entrada_quitada',
+          previousData: JSON.parse(JSON.stringify({ entrada, salida: salida ?? null })),
+          changes: { motivo, conSalida: Boolean(salida), personaId: entrada.userId, fecha: workDateKey(entrada.timestamp) },
+          userId: actor.id,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      });
+      if (salida) await tx.attendance.delete({ where: { id: salida.id } });
+      await tx.attendance.delete({ where: { id: entrada.id } });
+      // Sin entrada no hay jornada: de aquí sale la nómina.
+      await tx.attendanceDay.deleteMany({ where: { companyId: tenantId, userId: entrada.userId, date: fecha } });
+    });
+
+    const persona = await this.prisma.user.findUnique({ where: { id: entrada.userId } });
+    this.emitAttendanceUpdate(tenantId, entrada.userId, 'salida', new Date(), persona);
+    await this.avisarChecadaMarcada({
+      userId: entrada.userId,
+      titulo: salida ? 'Jornada quitada' : 'Entrada quitada',
+      mensaje: `${salida ? 'Entrada y salida' : 'Entrada'} de ${horaAviso(entrada.timestamp)} · ${motivo.slice(0, 160)}`,
+      attendanceId: null,
+      avisarPersona: true,
+    });
+    return { message: salida ? 'Entrada y salida quitadas' : 'Entrada quitada', salidaQuitada: Boolean(salida) };
+  }
+
+  /**
+   * Todo lo que se corrigió en el día de una persona, en un solo lugar: horas cambiadas, salidas deshechas,
+   * entradas quitadas y checadas que puso otra persona. Para web y apps.
+   */
+  async bitacoraDia(
+    actor: { id: number; email?: string | null; permissions?: string[]; roleKey?: string | null; isSuperAdmin?: boolean },
+    params: { userId: number; fecha: string },
+    companyId?: number | null,
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    if (params.userId !== actor.id && !(await this.alcanzaAPersona(actor, params.userId, tenantId))) {
+      throw new ForbiddenException('Solo su jefe, dirección o Recursos Humanos pueden verlo');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(params.fecha ?? '')) throw new BadRequestException('La fecha no es válida');
+    const fecha = new Date(`${params.fecha}T00:00:00.000Z`);
+    const prisma = this.prisma as any;
+    const [checadas, deshechas, quitadas] = await Promise.all([
+      this.prisma.attendance.findMany({
+        where: { userId: params.userId, workDate: fecha, ...companyWhere(tenantId) },
+        select: {
+          id: true,
+          type: true,
+          timestamp: true,
+          registradaPorId: true,
+          motivoRegistro: true,
+          correcciones: { select: { antes: true, despues: true, motivo: true, porId: true, createdAt: true } },
+        },
+      }),
+      this.prisma.salidaDeshecha.findMany({
+        where: { userId: params.userId, workDate: fecha, ...companyWhere(tenantId) },
+        select: { salidaAt: true, motivo: true, porId: true, createdAt: true, noCumplidas: true },
+      }),
+      prisma.auditLog?.findMany
+        ? prisma.auditLog.findMany({
+            where: {
+              companyId: tenantId,
+              entityType: 'attendance',
+              action: 'entrada_quitada',
+              changes: { path: ['personaId'], equals: params.userId },
+            },
+            select: { changes: true, previousData: true, userId: true, createdAt: true },
+          })
+        : [],
+    ]);
+    type Evento = { tipo: string; at: Date; porId: number | null; texto: string; motivo: string | null };
+    const eventos: Evento[] = [];
+    for (const c of checadas) {
+      const nombre = c.type === 'entrada' ? 'Entrada' : 'Salida';
+      if (c.registradaPorId) {
+        eventos.push({ tipo: 'registrada', at: c.timestamp, porId: c.registradaPorId, texto: `${nombre} puesta a las ${horaAviso(c.timestamp)}`, motivo: c.motivoRegistro ?? null });
+      }
+      for (const k of c.correcciones ?? []) {
+        eventos.push({ tipo: 'hora', at: k.createdAt, porId: k.porId ?? null, texto: `${nombre} de ${horaAviso(k.antes)} a ${horaAviso(k.despues)}`, motivo: k.motivo });
+      }
+    }
+    for (const d of deshechas) {
+      const folios = (Array.isArray(d.noCumplidas) ? (d.noCumplidas as Array<{ folio?: string | null }>) : [])
+        .map((a) => a?.folio)
+        .filter((f): f is string => Boolean(f));
+      eventos.push({
+        tipo: 'salida_deshecha',
+        at: d.createdAt,
+        porId: d.porId,
+        texto: `Salida de ${horaAviso(d.salidaAt)} deshecha${folios.length ? ` · regresó de «No cumplida»: ${folios.join(', ')}` : ''}`,
+        motivo: d.motivo ?? null,
+      });
+    }
+    for (const q of quitadas as Array<{ changes: any; previousData: any; userId: number | null; createdAt: Date }>) {
+      if (q.changes?.fecha !== params.fecha) continue;
+      const hora = q.previousData?.entrada?.timestamp ? horaAviso(new Date(q.previousData.entrada.timestamp)) : '';
+      eventos.push({
+        tipo: 'entrada_quitada',
+        at: q.createdAt,
+        porId: q.userId,
+        texto: q.changes?.conSalida ? `Entrada de ${hora} y su salida quitadas` : `Entrada de ${hora} quitada`,
+        motivo: q.changes?.motivo ?? null,
+      });
+    }
+    eventos.sort((a, b) => a.at.getTime() - b.at.getTime());
+    const ids = [...new Set(eventos.map((e) => e.porId).filter((x): x is number => Boolean(x)))];
+    const nombres = ids.length
+      ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } })
+      : [];
+    return eventos.map((e) => ({ ...e, at: e.at.toISOString(), por: nombres.find((n) => n.id === e.porId)?.nombre ?? null }));
   }
 
   /** La bitácora de un día: lo que se deshizo, por quién y por qué. */

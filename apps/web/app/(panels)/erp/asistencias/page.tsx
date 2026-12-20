@@ -23,6 +23,7 @@ import {
   ButtonLink,
   Card,
   CardHead,
+  Checkbox,
   DataTable,
   DateInput,
   EmptyState,
@@ -52,7 +53,7 @@ import {
 import { KPIS_PATH } from "@/lib/kpis-equipo";
 import { useUser } from "@/components/UserContext";
 import { getSocketBaseUrl } from "@/lib/api-base";
-import SalidasDeshechas from "./SalidasDeshechas";
+import BitacoraDia from "./BitacoraDia";
 import { resolveAssetUrl } from "@/lib/evidence-display";
 import { attendanceMapUrl } from "@/lib/gps-map-links";
 import { getAttendanceSectionConfig } from "@/lib/user-access";
@@ -547,10 +548,34 @@ export default function ErpAsistenciasPage() {
   const [confirmFalta, setConfirmFalta] = useState<ConfirmState | null>(null);
 
   // Corregir la hora de una checada: dirección (CEO-equivalentes) y RH. La API lo vuelve a exigir.
-  const puedeCorregir =
+  // La lista vive en la API (`attendance/correccion/permisos`); el correo y el rol solo cubren mientras carga.
+  const puedeCorregirLocal =
     isCeoEquivalentEmail(user?.email) ||
     isDeveloperSuperAdminEmail(user?.email) ||
     ["rh", "rrhh", "recursos_humanos"].includes(String(user?.roleKey ?? "").toLowerCase());
+  const [permisosCorreccion, setPermisosCorreccion] = useState<{ corregirHora: boolean; quitarEntrada: boolean } | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let vigente = true;
+    erpFetch<{ corregirHora: boolean; quitarEntrada: boolean }>("attendance/correccion/permisos", token)
+      .then((r) => {
+        if (vigente && r) setPermisosCorreccion(r);
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [token]);
+  const puedeCorregir = permisosCorreccion ? permisosCorreccion.corregirHora : puedeCorregirLocal;
+  const puedeQuitarEntrada = permisosCorreccion ? permisosCorreccion.quitarEntrada : puedeCorregirLocal;
+  const [versionBitacora, setVersionBitacora] = useState(0);
+
+  // Quitar una entrada mal puesta (y su salida si la tiene): dirección y RH, con motivo. La API lo vuelve a exigir.
+  const [quitando, setQuitando] = useState<{ id: number; nombre: string; timestamp: string; salida: string | null } | null>(null);
+  const [motivoQuitar, setMotivoQuitar] = useState("");
+  const [conSalida, setConSalida] = useState(false);
+  const [guardandoQuitar, setGuardandoQuitar] = useState(false);
+  const [errorQuitar, setErrorQuitar] = useState<string | null>(null);
   const [corrigiendo, setCorrigiendo] = useState<{
     id: number;
     nombre: string;
@@ -593,6 +618,35 @@ export default function ErpAsistenciasPage() {
     setDeshaciendo({ id: checada.id, nombre, timestamp: checada.timestamp });
   };
 
+  const abrirQuitar = (checada: ChecadaValidable | undefined, nombre: string, salida: string | null) => {
+    if (!checada?.id || !checada.timestamp) return;
+    setDetalleId(null);
+    setErrorQuitar(null);
+    setMotivoQuitar("");
+    setConSalida(false);
+    setQuitando({ id: checada.id, nombre, timestamp: checada.timestamp, salida });
+  };
+
+  const guardarQuitar = async () => {
+    if (!quitando || motivoQuitar.trim().length < MOTIVO_CORRECCION_MINIMO) return;
+    if (quitando.salida && !conSalida) return;
+    setGuardandoQuitar(true);
+    setErrorQuitar(null);
+    try {
+      await erpFetch(`attendance/${quitando.id}/quitar-entrada`, token, {
+        method: "POST",
+        body: JSON.stringify({ motivo: motivoQuitar.trim(), conSalida: Boolean(quitando.salida) && conSalida }),
+      });
+      setQuitando(null);
+      setVersionBitacora((v) => v + 1);
+      await loadEquipo(true);
+    } catch (e) {
+      setErrorQuitar(formatApiError(e, "No se pudo quitar la entrada"));
+    } finally {
+      setGuardandoQuitar(false);
+    }
+  };
+
   const guardarDeshacer = async () => {
     if (!deshaciendo || motivoDeshacer.trim().length < MOTIVO_CORRECCION_MINIMO) return;
     setGuardandoDeshacer(true);
@@ -603,6 +657,7 @@ export default function ErpAsistenciasPage() {
         body: JSON.stringify({ motivo: motivoDeshacer.trim() }),
       });
       setDeshaciendo(null);
+      setVersionBitacora((v) => v + 1);
       await loadEquipo(true);
     } catch (e) {
       setErrorDeshacer(formatApiError(e));
@@ -626,6 +681,7 @@ export default function ErpAsistenciasPage() {
         body: JSON.stringify({ timestamp: nueva.toISOString(), motivo: motivoCorreccion.trim() }),
       });
       setCorrigiendo(null);
+      setVersionBitacora((v) => v + 1);
       await loadEquipo(true);
     } catch (e) {
       setErrorCorreccion(formatApiError(e, "No se pudo corregir la checada"));
@@ -1278,6 +1334,17 @@ export default function ErpAsistenciasPage() {
                           Corregir hora
                         </Button>
                       ) : null}
+                      {tipo === "entrada" && puedeQuitarEntrada && checada?.id && m.userId !== user?.id ? (
+                        <Button
+                          size="sm"
+                          variant="tertiary"
+                          onClick={() =>
+                            abrirQuitar(checada, m.nombre, checadaDelTipo(m.attendances, "salida")?.timestamp ?? null)
+                          }
+                        >
+                          Quitar entrada
+                        </Button>
+                      ) : null}
                       {tipo === "salida" && esHoy && checada?.id && m.userId !== user?.id ? (
                         <Button size="sm" variant="tertiary" onClick={() => abrirDeshacer(checada, m.nombre)}>
                           Deshacer salida
@@ -1292,7 +1359,7 @@ export default function ErpAsistenciasPage() {
               })}
             </div>
 
-            <SalidasDeshechas token={token} userId={m.userId} fecha={dateFilter} />
+            <BitacoraDia token={token} userId={m.userId} fecha={dateFilter} version={versionBitacora} />
 
             {/* KPI «cumplimiento con uniforme»: el jefe lo marca viendo la foto de entrada. */}
             {checadaEntrada?.id ? (
@@ -1558,6 +1625,60 @@ export default function ErpAsistenciasPage() {
         </div>
       </Modal>
 
+      <Modal
+        open={quitando != null}
+        onClose={() => !guardandoQuitar && setQuitando(null)}
+        title="Quitar la entrada"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setQuitando(null)} disabled={guardandoQuitar}>
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void guardarQuitar()}
+              disabled={motivoQuitar.trim().length < MOTIVO_CORRECCION_MINIMO || (Boolean(quitando?.salida) && !conSalida)}
+              loading={guardandoQuitar}
+            >
+              {quitando?.salida ? "Quitar entrada y salida" : "Quitar entrada"}
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.modalCuerpo}>
+          <p className={styles.modalTexto}>
+            {quitando?.nombre} · Entrada de las {quitando ? horaCorta(quitando.timestamp) : ""}. Ese día queda sin jornada y
+            deja de contar para la nómina. Queda tu nombre y tu motivo, y se avisa a la persona.
+          </p>
+          {quitando?.salida ? (
+            <Checkbox
+              checked={conSalida}
+              onChange={(e) => setConSalida(e.target.checked)}
+              label={`También quitar su salida de las ${horaCorta(quitando.salida)}`}
+              description="Una jornada no se queda con salida y sin entrada."
+            />
+          ) : null}
+          <Field
+            label="Motivo"
+            required
+            hint={`${motivoQuitar.trim().length}/${MOTIVO_CORRECCION_MINIMO} caracteres mínimo`}
+          >
+            <Textarea
+              value={motivoQuitar}
+              onChange={(e) => setMotivoQuitar(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="Ej. Checó en su día de descanso por error."
+            />
+          </Field>
+          {errorQuitar ? (
+            <Alert tone="danger" role="alert">
+              {errorQuitar}
+            </Alert>
+          ) : null}
+        </div>
+      </Modal>
+
       <ConfirmDialog state={confirmFalta} onClose={() => setConfirmFalta(null)} />
 
       {registrandoPara ? (
@@ -1566,7 +1687,10 @@ export default function ErpAsistenciasPage() {
           persona={registrandoPara}
           fecha={dateFilter}
           onClose={() => setRegistrandoPara(null)}
-          onRegistrada={() => void loadEquipo()}
+          onRegistrada={() => {
+            setVersionBitacora((v) => v + 1);
+            void loadEquipo();
+          }}
         />
       ) : null}
     </>

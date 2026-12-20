@@ -433,3 +433,31 @@
   line-height: 1.5;
   color: var(--ui-fg-2);
 }
+
+/* Cambios de este día (correcciones de dirección, RH y jefes; 20-12-2026). */
+.bitacora {
+  display: grid;
+  gap: var(--ui-s2);
+  padding: var(--ui-s3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-lg);
+}
+
+.bitacoraLista {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bitacoraLista li {
+  display: grid;
+  gap: 2px;
+  font-size: var(--ui-text-sm);
+}
+
+.bitacoraLista li span {
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
