@@ -40,6 +40,13 @@
   - Plan a 10: `C:\dev\datos\proyectos-claude\nexara\plan-a-10-2026-12-20\PLAN.md`. Sigue ola 1: bandeja única «Lo que me toca decidir», IA con contexto de empresa y aprendizaje de correcciones; luego viáticos/gastos/RH (lo pagado solo lo reabre Christian).
   - Plataformas: API y Web desplegadas. Android en main (29 pruebas verdes, sin publicar). iOS en main (la compila la CI, sin publicar).
 
+- **20-12 03:35 México / 09:35 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par»; Adam: «si tienes mi ok» a desplegar Sistema con respaldo y «de una vez todo» a subir todo main). DESPLEGADAS API y web 19cd90d05 con migraciones 20261220083000_recibos_nomina y 20261220183000_actividad_sistema (solo agregan).**
+  - Respaldo `/root/respaldos-predeploy/nexara-20261220-0319-antes-sistema-19cd90d05.dump` (183 MB). Script `/root/deploy-sistema.sh` (pull, respaldo, build api, `prisma migrate deploy`, relevo sin corte api y web); anteriores en `nexara-api:prev` y `nexara-web:prev`.
+  - Verificado: `version.json` → 19cd90d0; `/api/health/live` 200; MIGRADO; en 5 min solo avisos viejos (secciones SEO sin publicar). Disco 6.9 GB libres (91 %): urge limpiar.
+  - Sube: 96ec38a97 (sistema con «Otro», 5 tipos nuevos de Proyectos, atajos reales), b21cd18b6 y 19cd90d05 (recibos de nómina; correos en modo prueba por omisión), almacén/herramientas de su hilo.
+  - Apps: 7bb97b071 iOS sistema/atajos en main (lo compila la CI). Android sistema/atajos en curso. iOS 1.5.6 espera además que el hilo de cotizaciones confirme que su iOS compila (4b3788e17, 6bbf86e1d).
+  - Plataformas: API y Web desplegadas. Android en curso. iOS en main, sin publicar.
+
 - **20-12 03:00 México / 09:00 UTC (claude-code, laptop, hilo «Poner Android e iOS a la par») — iOS 1.5.5 (23) EN REVISIÓN de Apple con capturas nuevas; Android 1.5.5 (30) en revisión de Google. Reuniones completas en las dos apps, en main.**
   - Capturas App Store: run 50597108111 (`ios-screenshots.yml`, commit ec3ba08e3) → 8 en 6.9 (APP_IPHONE_67) y 8 en 6.5 (APP_IPHONE_65), subidas con `ARTA-app/scripts/asc_capturas.py` (`ASC_BUNDLE_ID=mx.nexara.mobile.NexaraApp ASC_TIPO_CAPTURA=…`); las viejas se borraron. Luego `asc_publicar.py enviar 1.5.5` → WAITING_FOR_REVIEW.
   - Capturas de Play: pendientes; el emulador lo usa Black Ticket.
