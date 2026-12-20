@@ -14,7 +14,7 @@ import {
   type PortalTicketClientAction,
 } from './portal-ticket-notify.js';
 import { fechaAviso, horaAviso, nombreCorto } from './notification-push-meta.js';
-import { CEO_EQUIVALENT_EMAILS, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
+import { CEO_EQUIVALENT_EMAILS, PLATFORM_OWNER_EMAIL, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { mensajeAsignacionParaAsignado, tituloAsignacion } from './avisos-inteligentes.js';
@@ -57,7 +57,7 @@ function minutosLargos(min: number): string {
 export class NotificationHierarchyService {
   private readonly logger = new Logger(NotificationHierarchyService.name);
   /** Correos con visión global (equivalente a “superadmin” de plataforma). */
-  private readonly platformSuperEmails = ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'];
+  private readonly platformSuperEmails: string[] = [...PLATFORM_SUPER_ADMIN_EMAILS];
 
   constructor(
     private readonly notificationsService: NotificationsService,
@@ -876,7 +876,7 @@ export class NotificationHierarchyService {
    * Revisores de evidencias: superadmins de plataforma, admins de consola, rol con acceso evidencias, y supervisores de depto.
    */
   private async getEvidenceReviewerUserIds(excludeUserId?: number): Promise<number[]> {
-    const protectedEmails = ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'];
+    const protectedEmails: string[] = [...PLATFORM_SUPER_ADMIN_EMAILS];
     const rows = await this.prisma.user.findMany({
       where: {
         ...(excludeUserId ? { id: { not: excludeUserId } } : {}),

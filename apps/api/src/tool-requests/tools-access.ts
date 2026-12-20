@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
 
 /**
  * Quién aprueba y administra herramientas, y quién puede pedir préstamo.
@@ -7,8 +8,8 @@ import { ForbiddenException } from '@nestjs/common';
  * todo tipo excepto CEO». Antes solo podían José Antonio y David, por correo.
  */
 export const TOOLS_MANAGE_EMAILS = [
-  'gerencia@nexara.com.mx', // Christian
-  'administracion.ventas@nexara.com.mx', // Iván Camargo
+  PLATFORM_OWNER_EMAIL, // Christian
+  ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, // Iván Camargo
 ] as const;
 
 type Solicitante = { roleKey?: string | null; isSuperAdmin?: boolean | null };

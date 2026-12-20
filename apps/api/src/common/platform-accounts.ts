@@ -3,6 +3,9 @@
 export const PLATFORM_OWNER_EMAIL = 'gerencia@nexara.com.mx';
 export const PLATFORM_DEVELOPER_EMAIL = 'developer@nexara.com.mx';
 
+/** Iván Camargo: administra herramientas y almacén por correo (sin cambiarle el rol). Una sola definición. */
+export const ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL = 'administracion.ventas@nexara.com.mx';
+
 export const PLATFORM_SUPER_ADMIN_EMAILS = [
   PLATFORM_OWNER_EMAIL,
   PLATFORM_DEVELOPER_EMAIL,

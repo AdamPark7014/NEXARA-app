@@ -1,4 +1,5 @@
 import { VisibilidadService } from '../../common/visibilidad/visibilidad.service.js';
+import { PLATFORM_SUPER_ADMIN_EMAILS } from '../../common/platform-accounts.js';
 import {
   Injectable,
   BadRequestException,
@@ -416,7 +417,7 @@ export class ActivityEvidenceService {
       const users = await this.prisma.user.findMany({
         where: {
           email: {
-            notIn: ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'],
+            notIn: [...PLATFORM_SUPER_ADMIN_EMAILS],
           },
         },
         select: { id: true },
@@ -427,7 +428,7 @@ export class ActivityEvidenceService {
       if (this.hasPermission(currentUser, PERMISSIONS.CONSOLE_ADMIN)) {
         const users = await this.prisma.user.findMany({
           where: {
-            email: { notIn: ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'] },
+            email: { notIn: [...PLATFORM_SUPER_ADMIN_EMAILS] },
           },
           select: { id: true },
         });

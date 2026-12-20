@@ -31,7 +31,7 @@ import {
   mensajeChecadaRepetida,
   type TipoChecada,
 } from './checada-ya-guardada.js';
-import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
+import { isCeoEquivalentEmail, sinChecador, PLATFORM_SUPER_ADMIN_EMAILS, PLATFORM_DEVELOPER_EMAIL } from '../common/platform-accounts.js';
 import { alcanzaA, esDeTodaLaEmpresa } from '../me/equipo-alcance.js';
 import { cerrarSesionesDeUsuario } from '../activities/sessions/activity-sessions.service.js';
 import { mensajeFrenoSalida, salidaConfirmada, VENTANA_CONFIRMAR_SALIDA_MS } from './freno-salida.js';
@@ -237,7 +237,7 @@ export class AttendanceService {
   private isSuperAdminEmail(email?: string | null) {
     if (!email) return false;
     const normalized = email.toLowerCase();
-    return ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'].includes(normalized) || isCeoEquivalentEmail(normalized);
+    return (PLATFORM_SUPER_ADMIN_EMAILS as readonly string[]).includes(normalized) || isCeoEquivalentEmail(normalized);
   }
 
   /**
@@ -2050,7 +2050,7 @@ export class AttendanceService {
     isSuperAdmin?: boolean;
   }): boolean {
     if (isCeoEquivalentEmail(actor?.email)) return true;
-    if (actor?.email && actor.email.toLowerCase() === 'developer@nexara.com.mx') return true;
+    if (actor?.email && actor.email.toLowerCase() === PLATFORM_DEVELOPER_EMAIL) return true;
     const roleKey = (actor?.roleKey || '').toLowerCase();
     return roleKey === 'rh' || roleKey === 'rrhh' || roleKey === 'recursos_humanos';
   }
@@ -2825,7 +2825,7 @@ export class AttendanceService {
           companyMemberships: { some: { companyId: tenantId } },
           OR: [
             // Superadmins
-            { email: { in: ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'] } },
+            { email: { in: [...PLATFORM_SUPER_ADMIN_EMAILS] } },
             // Admins de consola
             { role: { accesoConsoleAdmin: true } },
             // Admins del mismo departamento
@@ -2909,7 +2909,7 @@ export class AttendanceService {
     if (viewer.roleKey === 'rh') return true;
     if (viewer.permissions?.includes(PERMISSIONS.CONSOLE_ADMIN)) return true;
     const email = (viewer.email || '').toLowerCase();
-    return isCeoEquivalentEmail(email) || email === 'developer@nexara.com.mx';
+    return isCeoEquivalentEmail(email) || email === PLATFORM_DEVELOPER_EMAIL;
   }
 
   /** Viewer + descendientes por managerId dentro del tenant. */

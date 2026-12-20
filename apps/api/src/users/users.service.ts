@@ -13,7 +13,7 @@ import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js
 import { ultimosDiasLaborales, workClock, workDateKey } from '../common/time/workday.js';
 import { IntegraAcsFanoutService } from '../integra/integra-acs-fanout.service.js';
 import { CredentialVaultService } from '../credential-vault/credential-vault.service.js';
-import { NON_EMPLOYEE_EMAILS, isCeoEquivalentEmail, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL, sinActividades } from '../common/platform-accounts.js';
+import { NON_EMPLOYEE_EMAILS, isCeoEquivalentEmail, PLATFORM_DEVELOPER_EMAIL, STORE_REVIEWER_EMAIL, TESTER_CEO_EMAIL, sinActividades, PLATFORM_SUPER_ADMIN_EMAILS, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
 import { asignablesDe, esJefe } from '../me/equipo-alcance.js';
 import { horarioDePersona } from '../me/kpis-equipo.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
@@ -28,7 +28,7 @@ import {
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
-  private readonly superAdminEmails = ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'];
+  private readonly superAdminEmails: string[] = [...PLATFORM_SUPER_ADMIN_EMAILS];
   private readonly employeeNumberPrefix = 'NXR25SYS';
 
   private normalizeEmployeeNumber(value?: string | null) {
@@ -608,7 +608,7 @@ export class UsersService {
     }
 
     const ceoWhere: any = {
-      email: { equals: 'gerencia@nexara.com.mx', mode: 'insensitive' },
+      email: { equals: PLATFORM_OWNER_EMAIL, mode: 'insensitive' },
     };
     if (companyId != null && Number.isFinite(Number(companyId)) && Number(companyId) > 0) {
       ceoWhere.companyMemberships = { some: { companyId: Number(companyId) } };

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
-import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
+import { isCeoEquivalentEmail, PLATFORM_SUPER_ADMIN_EMAILS } from '../common/platform-accounts.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { DESTINOS_GASTO, ETIQUETA_DESTINO, limpiarDestino, type DestinoGasto } from '../viaticos/destino-gasto.js';
@@ -180,7 +180,7 @@ export interface ResolveKitEventDto {
 
 @Injectable()
 export class ToolRequestsService {
-  private readonly superAdminEmails = ['gerencia@nexara.com.mx', 'developer@nexara.com.mx'];
+  private readonly superAdminEmails: string[] = [...PLATFORM_SUPER_ADMIN_EMAILS];
 
   constructor(
     private prisma: PrismaService,

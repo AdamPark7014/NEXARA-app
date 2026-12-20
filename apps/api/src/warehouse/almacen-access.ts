@@ -1,3 +1,5 @@
+import { ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL } from '../common/platform-accounts.js';
+
 /**
  * Quién controla el almacén aunque su rol no lo traiga.
  *
@@ -9,7 +11,7 @@
  * Espejo en la web: `apps/web/lib/almacen-access.ts`. Esta es la autoridad.
  */
 export const ALMACEN_MANAGE_EMAILS = [
-  'administracion.ventas@nexara.com.mx', // Iván Camargo
+  ENCARGADO_HERRAMIENTAS_ALMACEN_EMAIL, // Iván Camargo
 ] as const;
 
 export function canManageAlmacen(email: string | null | undefined): boolean {
