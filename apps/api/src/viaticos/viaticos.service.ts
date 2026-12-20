@@ -70,6 +70,18 @@ export type ViaticCategory = (typeof VIATIC_CATEGORIES)[number];
 
 const CEO_NO_REQUEST = new Set<RoleKey>([ROLES.CEO, ROLES.SUPER_ADMIN]);
 
+/** Lo que recibe quien pidió el viático y quiere corregirlo o cancelarlo cuando alguien ya lo tocó. */
+const VIATICO_YA_REVISADO =
+  'Este viático ya avanzó (alguien lo autorizó, lo rechazó o lo pagó): ya no se puede corregir ni cancelar desde aquí.';
+
+/**
+ * El comprobante que acepta la corrección de quien pidió el viático: un archivo de la propia carpeta de viáticos que
+ * dejó la subida (`/uploads/viatics/<nombre>`), sin rutas relativas ni enlaces a otro sitio.
+ */
+const COMPROBANTE_PROPIO = /^\/uploads\/viatics\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/;
+export const comprobanteDeViaticoValido = (url: unknown): url is string =>
+  typeof url === 'string' && COMPROBANTE_PROPIO.test(url) && !url.includes('..');
+
 /** Otra petición ya dejó la solicitud de ese tramo: esta se deshace sin ruido. */
 class PasajeYaRegistrado extends Error {}
 
@@ -1141,7 +1153,14 @@ export class ViaticosService implements OnModuleInit {
     // aprobación/rechazo concurrente ya lo movió, esta actualización afecta 0
     // filas en vez de aplicarse igual sobre un estado obsoleto y duplicar el
     // avance del flujo (p. ej. dos clics rápidos en "Aprobar").
-    const claimWhere = { id, estatus: viatico.estatus, approvalStep: viatico.approvalStep };
+    // También contra el monto que se leyó: si quien lo pidió lo corrigió en este instante, no se autoriza una cifra
+    // que quien decide no vio.
+    const claimWhere = {
+      id,
+      estatus: viatico.estatus,
+      approvalStep: viatico.approvalStep,
+      montoSolicitado: viatico.montoSolicitado,
+    };
 
     if (action === 'reject') {
       const claim = await this.prisma['viatico'].updateMany({
@@ -1297,8 +1316,104 @@ export class ViaticosService implements OnModuleInit {
     return updated;
   }
 
+  /**
+   * Lo que quien pidió el viático puede corregir o retirar: su propia solicitud (no una asignación que le hizo otra
+   * persona), todavía pendiente, en el primer paso y sin una sola firma en el rastro. Si no, dice por qué.
+   */
+  private async viaticoPropioSinTocar(id: number, actorId: number | null | undefined, tenantId: number) {
+    const viatico = await this.prisma['viatico'].findFirst({
+      where: { id, deletedAt: null, ...companyWhere(tenantId) },
+    });
+    assertCompanyAccess(viatico, tenantId, 'Viático');
+    const yo = Number(actorId);
+    if (!Number.isInteger(yo) || yo <= 0 || Number(viatico.usuarioId) !== yo) {
+      throw new ForbiddenException('Solo quien pidió el viático lo puede corregir o cancelar');
+    }
+    if (viatico.origen !== 'SOLICITUD') {
+      throw new BadRequestException('Este viático te lo asignaron: pídele a quien lo asignó que lo cambie.');
+    }
+    const firmas = Array.isArray(viatico.approvalTrail) ? (viatico.approvalTrail as unknown[]).length : 0;
+    if (
+      viatico.estatus !== 'Pendiente' ||
+      Number(viatico.approvalStep ?? 0) > 0 ||
+      firmas > 0 ||
+      viatico.journalEntryId
+    ) {
+      throw new BadRequestException(VIATICO_YA_REVISADO);
+    }
+    return viatico;
+  }
+
+  /**
+   * Quien pidió el viático corrige categoría, motivo, monto, comprobante o reparto mientras nadie lo haya tocado. La
+   * escritura va condicionada a que siga «Pendiente», en el primer paso (sin una sola firma) y sin póliza: si alguien
+   * firmó entre la revisión y el guardado, el monto no se cambia (antes quedaba pisado).
+   */
+  async updatePropio(id: number, dto: any, actorId: number | null | undefined, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    const viatico = await this.viaticoPropioSinTocar(id, actorId, tenantId);
+    const permitido: Record<string, unknown> = {};
+    for (const key of ['categoria', 'motivo', 'montoSolicitado', 'ticketEvidenciaUrl', 'partes'] as const) {
+      if (dto?.[key] !== undefined) permitido[key] = dto[key];
+    }
+    if (Object.keys(permitido).length === 0) {
+      throw new BadRequestException('Indica qué corregir: categoría, motivo, monto, comprobante o reparto.');
+    }
+    const url = permitido['ticketEvidenciaUrl'];
+    if (url !== undefined && url !== viatico.ticketEvidenciaUrl && !comprobanteDeViaticoValido(url)) {
+      throw new BadRequestException('El comprobante debe ser un archivo subido desde la app o la web.');
+    }
+    return this.update(id, permitido, tenantId, actorId ?? null, { soloIntacto: true });
+  }
+
+  /**
+   * Quien pidió el viático lo retira mientras nadie lo haya tocado. Borrado lógico, nunca físico: queda con estado
+   * «Cancelado», en el historial del viático y en la auditoría. Ya no sale en listas, pendientes ni reportes.
+   */
+  async cancelarPropio(id: number, actorId: number | null | undefined, companyId?: number | null, motivo?: string) {
+    const tenantId = requireCompanyId(companyId);
+    const viatico = await this.viaticoPropioSinTocar(id, actorId, tenantId);
+    // Reclama el cambio solo si sigue igual de intacto: si alguien lo autorizó en este instante, no se pisa.
+    const claim = await this.prisma['viatico'].updateMany({
+      where: { id, deletedAt: null, estatus: 'Pendiente', approvalStep: 0, ...companyWhere(tenantId) },
+      data: { estatus: 'Cancelado', deletedAt: new Date() },
+    });
+    if (claim.count === 0) throw new BadRequestException(VIATICO_YA_REVISADO);
+    // Si un flujo de aprobación lo tenía abierto, se cierra para que no siga en la bandeja de quien iba a decidir.
+    // El viático ya quedó cancelado: si cerrar el flujo falla no se deshace, pero queda en el registro del servidor.
+    try {
+      await this.prisma.workflowApproval.updateMany({
+        where: { status: 'PENDING', instance: { entityType: 'VIATIC', entityId: id, isComplete: false, isCancelled: false, ...companyWhere(tenantId) } },
+        data: { status: 'REJECTED', comments: 'Cancelado por quien lo pidió', decidedAt: new Date() },
+      });
+      await this.prisma.workflowInstance.updateMany({
+        where: { entityType: 'VIATIC', entityId: id, isComplete: false, isCancelled: false, ...companyWhere(tenantId) },
+        data: { isComplete: true, isCancelled: true, completedAt: new Date() },
+      });
+    } catch (error) {
+      this.bitacora.error(
+        `Viático ${id} cancelado, pero no se pudo cerrar su flujo de aprobación: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    this.anotarCambio(id, viatico, { ...viatico, estatus: 'Cancelado' }, actorId, tenantId);
+    await this.audit
+      .log(
+        { entityType: 'Viatico', entityId: id, action: 'CANCEL', changes: { motivo: motivo?.trim() || null, por: 'quien lo pidió' } },
+        actorId ?? undefined,
+      )
+      .catch(() => undefined);
+    return { ok: true as const, id, estatus: 'Cancelado', cancelado: true as const };
+  }
+
   /** `actorId`: quién hizo el cambio (queda en el historial del viático). Sin él, el cambio se anota sin autor. */
-  async update(id: number, dto: any, companyId?: number | null, actorId?: number | null) {
+  async update(
+    id: number,
+    dto: any,
+    companyId?: number | null,
+    actorId?: number | null,
+    /** `soloIntacto`: quien edita es quien lo pidió; la escritura entra solo si nadie lo ha tocado (paso 0, sin póliza). */
+    opciones?: { soloIntacto?: boolean },
+  ) {
     const tenantId = requireCompanyId(companyId);
     const currentViatico = await this.prisma['viatico'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
@@ -1383,14 +1498,23 @@ export class ViaticosService implements OnModuleInit {
       }
     }
 
-    const actualizado = await this.prisma['viatico'].update({
-      where: { id },
-      data,
-      include: {
-        User: { select: { nombre: true, id: true, avatarUrl: true } },
-        Activity: { select: { anNumber: true } },
-      },
-    });
+    const incluir = {
+      User: { select: { nombre: true, id: true, avatarUrl: true } },
+      Activity: { select: { anNumber: true } },
+    };
+    let actualizado;
+    if (opciones?.soloIntacto) {
+      // Una sola operación condicionada: «Pendiente», primer paso y sin póliza. Una firma que entre justo ahora (paso
+      // 0→1) o una autorización final dejan 0 filas, y el monto no se cambia.
+      const claim = await this.prisma['viatico'].updateMany({
+        where: { id, deletedAt: null, estatus: 'Pendiente', approvalStep: 0, journalEntryId: null, ...companyWhere(tenantId) },
+        data,
+      });
+      if (claim.count === 0) throw new BadRequestException(VIATICO_YA_REVISADO);
+      actualizado = await this.prisma['viatico'].findFirst({ where: { id, ...companyWhere(tenantId) }, include: incluir });
+    } else {
+      actualizado = await this.prisma['viatico'].update({ where: { id }, data, include: incluir });
+    }
     this.anotarCambio(id, currentViatico, actualizado, actorId, tenantId);
 
     if (dto.partes !== undefined) {

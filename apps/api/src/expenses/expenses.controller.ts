@@ -215,9 +215,14 @@ export class ExpensesController {
     return this.expensesService.markPagado(+id, user?.id, companyId);
   }
 
+  /**
+   * Corregir un gasto. Contabilidad (`contabilidad.manage`) cambia cualquiera, como siempre. Quien lo pidió corrige el
+   * suyo —concepto, monto, categoría, fecha o comprobante— solo mientras siga pendiente y nadie lo haya tocado (el
+   * servicio lo revisa y contesta con el motivo).
+   */
   @Patch(':id')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_VIEW] })
   @UseInterceptors(FileInterceptor('ticketEvidencia', { dest: getUploadSubdir(__dirname, 'expenses') }))
   update(
     @CurrentUser() user: any,
@@ -226,37 +231,57 @@ export class ExpensesController {
     @Body() body: UpdateExpenseDto & Record<string, unknown>,
     @UploadedFile() file?: any,
   ) {
+    const gestor = Boolean(user?.isSuperAdmin || user?.permissions?.includes(PERMISSIONS.CONTABILIDAD_MANAGE));
     const ticketEvidenciaUrl = file
       ? `/uploads/expenses/${file.filename}`
       : body.ticketEvidenciaUrl
         ? String(body.ticketEvidenciaUrl)
         : undefined;
 
-    if (
+    const camposAdministrativos =
       body.concepto !== undefined ||
       body.monto !== undefined ||
       body.categoria !== undefined ||
-      ticketEvidenciaUrl !== undefined
-    ) {
-      return this.expensesService.updateAdministrative(
-        +id,
-        {
-          concepto: body.concepto ? String(body.concepto) : undefined,
-          monto: body.monto !== undefined ? Number(body.monto) : undefined,
-          categoria: body.categoria ? String(body.categoria) : undefined,
-          esRecurrente:
-            body.esRecurrente !== undefined
-              ? Boolean(body.esRecurrente === true || body.esRecurrente === 'true')
-              : undefined,
-          fecha: body.fecha ? String(body.fecha) : undefined,
-          ticketEvidenciaUrl,
-        },
-        companyId,
-        user?.id ?? null,
-      );
+      ticketEvidenciaUrl !== undefined;
+    // Quien lo pidió también puede corregir solo la fecha o si es recurrente; contabilidad conserva su camino de siempre.
+    const pidioAlgo = camposAdministrativos || body.fecha !== undefined || body.esRecurrente !== undefined;
+    if (camposAdministrativos || !gestor) {
+      if (!pidioAlgo) {
+        throw new BadRequestException('Indica qué corregir: concepto, monto, categoría, fecha o comprobante.');
+      }
+      const cambios = {
+        concepto: body.concepto ? String(body.concepto) : undefined,
+        monto: body.monto !== undefined ? Number(body.monto) : undefined,
+        categoria: body.categoria ? String(body.categoria) : undefined,
+        esRecurrente:
+          body.esRecurrente !== undefined
+            ? Boolean(body.esRecurrente === true || body.esRecurrente === 'true')
+            : undefined,
+        fecha: body.fecha ? String(body.fecha) : undefined,
+        ticketEvidenciaUrl,
+      };
+      return gestor
+        ? this.expensesService.updateAdministrative(+id, cambios, companyId, user?.id ?? null)
+        : this.expensesService.updatePropio(+id, cambios, user?.id, companyId);
     }
     const { estatusPago: _e, usuarioId: _u, ...safe } = body as UpdateExpenseDto & Record<string, unknown>;
     return this.expensesService.update(+id, safe as UpdateExpenseDto, companyId, user?.id ?? null);
+  }
+
+  /**
+   * Cancelar un gasto propio. Solo quien lo pidió, mientras siga pendiente y sin que nadie lo haya tocado. Borrado
+   * lógico con estado «Cancelado»; queda en el historial y en la auditoría.
+   */
+  @Post(':id/cancelar')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_VIEW] })
+  cancelar(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body?: { motivo?: string },
+  ) {
+    return this.expensesService.cancelarPropio(+id, user?.id, companyId, body?.motivo);
   }
 
   @Delete(':id')

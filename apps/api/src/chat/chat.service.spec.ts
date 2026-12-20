@@ -295,12 +295,102 @@ describe('ChatService.deleteMessage', () => {
     return { prisma, realtime, svc };
   }
 
-  it('responde 403 a cualquiera que no sea el usuario 1, sin tocar la base', async () => {
+  it('responde 403 a quien no es el CEO si el mensaje es de otra persona: no escribe ni avisa', async () => {
     const { prisma, realtime, svc } = makeSvc();
+    // El mensaje es del usuario 8; quien intenta borrarlo es el 2.
     await expect(svc.deleteMessage(44, 2, 3)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.chatMessage.findFirst).not.toHaveBeenCalled();
     expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+    expect(prisma.chatChannel.update).not.toHaveBeenCalled();
     expect(realtime.emitToCompany).not.toHaveBeenCalled();
+  });
+
+  describe('cada persona borra SUS mensajes (24 h)', () => {
+    const propio = (extra: Record<string, unknown> = {}) => ({
+      ...mensaje,
+      authorId: 8,
+      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+      asistente: false,
+      ...extra,
+    });
+
+    it('el autor borra el suyo dentro de las 24 h: borrado lógico, sin el CEO, y avisa a la empresa', async () => {
+      const { prisma, realtime, svc } = makeSvc(propio() as any);
+      const acceso = jest.spyOn(svc as any, 'assertChannelAccess').mockResolvedValue(undefined);
+      prisma.chatMessage.findFirst
+        .mockResolvedValueOnce(propio())
+        .mockResolvedValueOnce({ body: 'el anterior', createdAt: new Date('2026-09-28T14:00:00Z') });
+
+      const result = await svc.deleteMessage(44, 8, 3);
+
+      expect(acceso).toHaveBeenCalledWith(7, 8, { write: true }, 3);
+      expect(prisma.chatMessage.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 44 },
+          data: expect.objectContaining({ deletedById: 8, pinnedAt: null, pinnedById: null }),
+        }),
+      );
+      expect(prisma.chatMessage.update.mock.calls[0][0].data.deletedAt).toBeInstanceOf(Date);
+      expect(realtime.emitToCompany).toHaveBeenCalledWith(3, 'chat:message-deleted', expect.objectContaining({ id: 44, authorId: 8 }));
+      expect(JSON.stringify(result)).not.toContain('borra esto');
+    });
+
+    it('pasadas las 24 h ya no: 403 y no se escribe nada', async () => {
+      const viejo = propio({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+      const { prisma, realtime, svc } = makeSvc(viejo as any);
+      await expect(svc.deleteMessage(44, 8, 3)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+      expect(realtime.emitToCompany).not.toHaveBeenCalled();
+    });
+
+    it('una respuesta del asistente no se borra, aunque el mensaje figure a nombre de quien preguntó', async () => {
+      const { prisma, svc } = makeSvc(propio({ asistente: true }) as any);
+      await expect(svc.deleteMessage(44, 8, 3)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+    });
+
+    it('un mensaje que escribió el cliente del portal no lo borra el encargado de la cuenta, aunque figure a su nombre', async () => {
+      const { prisma, realtime, svc } = makeSvc(propio({ portalAutor: 'Plaza Dorada' }) as any);
+      const acceso = jest.spyOn(svc as any, 'assertChannelAccess').mockResolvedValue(undefined);
+      await expect(svc.deleteMessage(44, 8, 3)).rejects.toThrow('portal');
+      expect(acceso).not.toHaveBeenCalled();
+      expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+      expect(realtime.emitToCompany).not.toHaveBeenCalled();
+    });
+
+    it('el CEO sí puede quitar uno del portal (su permiso no cambia)', async () => {
+      const { prisma, svc } = makeSvc(propio({ authorId: 9, portalAutor: 'Plaza Dorada' }) as any);
+      prisma.chatMessage.findFirst
+        .mockResolvedValueOnce(propio({ authorId: 9, portalAutor: 'Plaza Dorada' }))
+        .mockResolvedValueOnce(null);
+      await svc.deleteMessage(44, 1, 3);
+      expect(prisma.chatMessage.update).toHaveBeenCalled();
+    });
+
+    it('si ya no es miembro del canal, la puerta del canal lo frena', async () => {
+      const { prisma, svc } = makeSvc(propio() as any);
+      jest.spyOn(svc as any, 'assertChannelAccess').mockRejectedValue(new ForbiddenException('Sin acceso'));
+      await expect(svc.deleteMessage(44, 8, 3)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+    });
+
+    it('el CEO sigue sin plazo ni ser el autor: borra el de otro de hace una semana', async () => {
+      const semana = propio({ authorId: 9, createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) });
+      const { prisma, svc } = makeSvc(semana as any);
+      const acceso = jest.spyOn(svc as any, 'assertChannelAccess');
+      prisma.chatMessage.findFirst.mockResolvedValueOnce(semana).mockResolvedValueOnce(null);
+      await svc.deleteMessage(44, 1, 3);
+      expect(prisma.chatMessage.update).toHaveBeenCalled();
+      expect(acceso).not.toHaveBeenCalled();
+    });
+
+    it('la empresa va en la búsqueda: no se borra un mensaje de otra empresa (404)', async () => {
+      const { prisma, svc } = makeSvc(null);
+      await expect(svc.deleteMessage(44, 8, 3)).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.chatMessage.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ id: 44, deletedAt: null, companyId: 3 }) }),
+      );
+      expect(prisma.chatMessage.update).not.toHaveBeenCalled();
+    });
   });
 
   it('el CEO borra un mensaje ajeno de su empresa, lo desfija y avisa a la empresa', async () => {

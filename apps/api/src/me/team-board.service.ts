@@ -158,6 +158,8 @@ export type TeamBoardUser = {
   email: string;
   avatarUrl: string | null;
   puesto: string | null;
+  /** Teléfono del perfil (`UserProfile.telefono`) para llamar o escribir; `null` si la persona no lo capturó. */
+  telefono: string | null;
   status: BoardUserStatus;
   currentActivity: TeamBoardActivity | null;
   openActivities: TeamBoardOpenActivity[];
@@ -320,6 +322,8 @@ type ScopedUser = {
   avatarUrl: string | null;
   puesto: string | null;
   managerId: number | null;
+  /** Solo para el teléfono de la tarjeta; no se usa para decidir alcance. */
+  perfil?: { telefono: string | null } | null;
 };
 
 /**
@@ -1020,6 +1024,7 @@ export class TeamBoardService {
         avatarUrl: true,
         puesto: true,
         managerId: true,
+        perfil: { select: { telefono: true } },
       },
       orderBy: { nombre: 'asc' },
     });
@@ -1625,6 +1630,7 @@ export class TeamBoardService {
         roleKey: u.roleKey ?? null,
         avatarUrl: u.avatarUrl,
         puesto: u.puesto,
+        telefono: u.perfil?.telefono?.trim() || null,
         status,
         currentActivity,
         openActivities,

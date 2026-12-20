@@ -1,6 +1,6 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { limpiarDestino } from '../viaticos/destino-gasto.js';
@@ -25,7 +25,7 @@ import {
   type TrailEntry,
 } from '../common/rbac/hierarchical-approval.js';
 import { ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
-import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
+import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
 import {
   mensajeErrores,
   revisarChecklist,
@@ -456,6 +456,75 @@ export class VehiclesService {
     return updated;
   }
 
+  /**
+   * Quien pidió el vehículo retira su solicitud mientras siga pendiente, en el primer paso y sin una sola firma. No
+   * se borra: queda con estado «Cancelado» y una marca `cancel` (quién, cuándo y por qué) en el rastro de la
+   * solicitud, y ya no cuenta como vehículo apartado ni como pendiente de nadie.
+   */
+  async cancelarPropio(id: number, actor: { id?: number | null; nombre?: string | null; roleKey?: string | null } | null | undefined, companyId?: number | null, motivo?: string) {
+    const tenantId = requireCompanyId(companyId);
+    const record = await this.findOne(id, tenantId);
+    const yo = Number(actor?.id);
+    if (!Number.isInteger(yo) || yo <= 0 || Number(record.solicitanteId) !== yo) {
+      throw new ForbiddenException('Solo quien pidió el vehículo puede cancelar su solicitud');
+    }
+    const firmas = Array.isArray(record.approvalTrail) ? (record.approvalTrail as unknown[]).length : 0;
+    if (record.estatusAprobacion !== 'Pendiente' || Number(record.approvalStep ?? 0) > 0 || firmas > 0) {
+      throw new BadRequestException(
+        'Esta solicitud ya avanzó (alguien la autorizó o la rechazó): ya no se puede cancelar desde aquí.',
+      );
+    }
+    const entrada: TrailEntry = {
+      role: this.resolveActorRole(actor) ?? 'solicitante',
+      userId: yo,
+      userName: actor?.nombre ?? undefined,
+      action: 'cancel',
+      at: new Date().toISOString(),
+      note: motivo?.trim() || undefined,
+    };
+    // Reclama el cambio solo si sigue intacta: si alguien la autorizó en este instante, no se pisa.
+    const claim = await this.prisma['vehicleControl'].updateMany({
+      where: { id, estatusAprobacion: 'Pendiente', approvalStep: 0, ...companyWhere(tenantId) },
+      data: { estatusAprobacion: 'Cancelado', approvalTrail: appendTrail(record.approvalTrail as TrailEntry[] | null, entrada) },
+    });
+    if (claim.count === 0) {
+      throw new BadRequestException('Esta solicitud ya avanzó (alguien la autorizó o la rechazó): ya no se puede cancelar desde aquí.');
+    }
+    return this.leerSolicitudResuelta(id, tenantId);
+  }
+
+  /**
+   * La solicitud tal como queda tras resolverse (autorizar, rechazar o cancelar), con del solicitante solo lo que
+   * las apps muestran: nombre y foto, no su fila de usuario completa.
+   */
+  private async leerSolicitudResuelta(id: number, companyId?: number | null) {
+    const fila = await this.prisma['vehicleControl'].findFirst({
+      where: { id, ...companyWhere(companyId ?? null) },
+      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
+    });
+    assertCompanyAccess(fila, companyId, 'Solicitud de vehículo');
+    return fila!;
+  }
+
+  /**
+   * Escribe la resolución solo si la solicitud sigue como la leímos: `Pendiente` y en el mismo paso. Si entre leer
+   * y escribir alguien la canceló (el solicitante), la rechazó o la autorizó, no se pisa: 409, y quien intentó
+   * resolverla ve el estado real al recargar. Antes el `update where {id}` dejaba que una autorización revirtiera
+   * una cancelación ya hecha.
+   */
+  private async resolverSiSigueIgual(id: number, paso: number, companyId: number | null | undefined, data: Record<string, unknown>) {
+    const reclamo = await this.prisma['vehicleControl'].updateMany({
+      where: { id, estatusAprobacion: 'Pendiente', approvalStep: paso, ...companyWhere(companyId ?? null) },
+      data,
+    });
+    if (reclamo.count === 0) {
+      throw new ConflictException(
+        'La solicitud cambió mientras la revisabas (alguien la canceló, la rechazó o la autorizó). Recarga para ver cómo quedó.',
+      );
+    }
+    return this.leerSolicitudResuelta(id, companyId);
+  }
+
   async approveOrReject(
     id: number,
     actor: any,
@@ -464,7 +533,7 @@ export class VehiclesService {
     companyId?: number | null,
   ) {
     const record = await this.findOne(id, companyId);
-    if (['Rechazado', 'Aprobado'].includes(record.estatusAprobacion)) {
+    if (['Rechazado', 'Aprobado', 'Cancelado'].includes(record.estatusAprobacion)) {
       throw new BadRequestException('Esta solicitud ya fue cerrada');
     }
 
@@ -493,11 +562,7 @@ export class VehiclesService {
     const trail = appendTrail(record.approvalTrail as TrailEntry[] | null, trailEntry);
 
     if (action === 'reject') {
-      const updated = await this.prisma['vehicleControl'].update({
-        where: { id },
-        data: { estatusAprobacion: 'Rechazado', approvalTrail: trail },
-        include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
-      });
+      const updated = await this.resolverSiSigueIgual(id, step, companyId, { estatusAprobacion: 'Rechazado', approvalTrail: trail });
       if (updated.solicitanteId) {
         await this.notificationHierarchy.notifyVehicleRejected(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo');
       }
@@ -508,18 +573,14 @@ export class VehiclesService {
     if (isTerminalApproved(nextStep, chain)) {
       const fechaInicioAprobada = body?.fechaInicioAprobada ? new Date(body.fechaInicioAprobada) : record.fechaInicioSolicitada;
       const fechaFinAprobada = body?.fechaFinAprobada ? new Date(body.fechaFinAprobada) : record.fechaFinSolicitada;
-      const updated = await this.prisma['vehicleControl'].update({
-        where: { id },
-        data: {
-          approvalStep: nextStep,
-          approvalTrail: trail,
-          estatusAprobacion: 'Aprobado',
-          fechaInicioAprobada,
-          fechaFinAprobada,
-          fechaInicio: fechaInicioAprobada,
-          fechaFin: fechaFinAprobada,
-        },
-        include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
+      const updated = await this.resolverSiSigueIgual(id, step, companyId, {
+        approvalStep: nextStep,
+        approvalTrail: trail,
+        estatusAprobacion: 'Aprobado',
+        fechaInicioAprobada,
+        fechaFinAprobada,
+        fechaInicio: fechaInicioAprobada,
+        fechaFin: fechaFinAprobada,
       });
       if (updated.solicitanteId) {
         await this.notificationHierarchy.notifyVehicleApproved(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo');
@@ -527,10 +588,10 @@ export class VehiclesService {
       return updated;
     }
 
-    const pendiente = await this.prisma['vehicleControl'].update({
-      where: { id },
-      data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Pendiente' },
-      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
+    const pendiente = await this.resolverSiSigueIgual(id, step, companyId, {
+      approvalStep: nextStep,
+      approvalTrail: trail,
+      estatusAprobacion: 'Pendiente',
     });
     // Paso intermedio (Liz → CEO): el siguiente aprobador se entera, con la nota de quien aprobó.
     const siguienteRol = stepRoleAt(chain, nextStep);

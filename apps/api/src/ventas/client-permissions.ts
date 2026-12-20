@@ -10,6 +10,9 @@
  * RFC opcionales; no depende del sector del padrón); al crear un proyecto desde una
  * actividad, da de alta un PROYECTO con solo el nombre (`altaProyecto`).
  * El operativo no edita el padrón. El encargado sí.
+ * Excepción acotada (20-12-2026): el vendedor corrige el CONTACTO —teléfono, correo y dirección— de los
+ * clientes de su cartera, y nada más (`canEditClientContact`). No edita razón social, RFC, datos fiscales,
+ * estado ni encargado, ni agrega clientes.
  * Desactivar y eliminar: solo Christian (y su equivalente de pruebas); la cuenta de
  * desarrollo conserva el acceso técnico total.
  */
@@ -46,11 +49,24 @@ export const CLIENT_OPERATIONAL_ROLE_KEYS: readonly string[] = [
   'cliente',
 ];
 
+/**
+ * Roles operativos que, sin editar el padrón, corrigen el contacto de los clientes de su cartera: el vendedor
+ * (la app le deja llamar, escribir o corregir el teléfono, el correo y la dirección de sus clientes en campo).
+ */
+export const CLIENT_CONTACT_EDIT_ROLE_KEYS: readonly string[] = ['vendedor'];
+
+/** Lo único que ese rol puede cambiar de un cliente (nombres de campo del `PATCH /ventas/clientes/:id`). */
+export const CLIENT_CONTACT_FIELDS = ['billingPhone', 'billingEmail', 'fiscalAddress'] as const;
+
 export const CLIENT_STATUS_ACTIVE = 'Activo';
 export const CLIENT_STATUS_INACTIVE = 'Inactivo';
 
 export const CLIENT_MANAGE_FORBIDDEN =
   'Solo coordinación, gerencia y la encargada comercial pueden agregar o editar clientes';
+export const CLIENT_CONTACT_ONLY_FORBIDDEN =
+  'Solo puedes corregir el teléfono, el correo y la dirección del cliente; lo demás lo edita coordinación o gerencia';
+export const CLIENT_CONTACT_OWNER_ONLY =
+  'Solo puedes corregir el contacto de los clientes de tu cartera; este tiene otro encargado';
 export const CLIENT_DELETE_FORBIDDEN = 'Solo Christian (Dirección General) puede eliminar clientes';
 export const CLIENT_DEACTIVATE_FORBIDDEN =
   'Solo Christian (Dirección General) puede desactivar o reactivar clientes';
@@ -64,6 +80,12 @@ export type ClientActor = {
 export type ClientPermissions = {
   puedeAgregar: boolean;
   puedeEditar: boolean;
+  /**
+   * Corregir solo el contacto (teléfono, correo y dirección) de los clientes de su cartera. Es verdadero para quien
+   * edita el padrón y para el vendedor; el vendedor tiene `puedeEditar` en falso: su pantalla de edición solo ofrece
+   * esos tres campos.
+   */
+  puedeEditarContacto: boolean;
   puedeDesactivar: boolean;
   puedeEliminar: boolean;
   /**
@@ -100,6 +122,12 @@ export function canManageClients(actor: ClientActor | null | undefined, hasDirec
   return hasDirectReports;
 }
 
+/** El vendedor: corrige el contacto de sus clientes aunque no edite el padrón. */
+export function canEditClientContact(actor: ClientActor | null | undefined): boolean {
+  const roleKey = String(actor?.roleKey || '').trim().toLowerCase();
+  return Boolean(roleKey) && CLIENT_CONTACT_EDIT_ROLE_KEYS.includes(roleKey);
+}
+
 /**
  * Alta rápida desde una actividad de servicio: solo operativos, y solo un cliente
  * corporativo con nombre y contacto. No abre el padrón ni la edición.
@@ -115,6 +143,7 @@ export function clientPermissions(actor: ClientActor | null | undefined, hasDire
   return {
     puedeAgregar: manage,
     puedeEditar: manage,
+    puedeEditarContacto: manage || canEditClientContact(actor),
     puedeDesactivar: owner,
     puedeEliminar: owner,
     puedeAltaRapidaCorporativa: canQuickCreateCorporateClient(actor),

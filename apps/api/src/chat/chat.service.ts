@@ -16,7 +16,7 @@ import * as path from 'path';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ModuleRef } from '@nestjs/core';
 import { ClaudeService } from '../ai/claude/claude.service.js';
-import { ESQUEMA_ICONO, SISTEMA_ICONO, iconoPorPalabras, iconoValido, type IconoCanal } from './icono-canal.js';
+import { ESQUEMA_ICONO, SISTEMA_ICONO, claveDeIcono, iconoSinRepetir, usuarioDeIcono, type IconoCanal, type IconoEnUso } from './icono-canal.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { nombreCorto } from '../notifications/notification-push-meta.js';
@@ -26,7 +26,7 @@ import { resolveUploadsDir } from '../common/uploads-path.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
 import { appUrls } from '../common/app-urls.js';
 import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
-import { citaDeRespuesta, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
+import { citaDeRespuesta, motivoParaNoEliminarPropio, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
 import { AUTOR_ASISTENTE, NOMBRE_ASISTENTE } from './asistente-autor.js';
 import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 import { revisarParaCliente } from './guardia-cliente.js';
@@ -129,7 +129,58 @@ export class ChatService {
         );
         this.defaultsRevisadosAt.set(`${m.companyId}:${m.userId}`, Date.now());
       }
+      // Ya con los canales por omisión en su lugar: íconos que faltan y repetidos, una sola vez por empresa.
+      await this.repararIconosUnaVez().catch((e) =>
+        this.logger.warn(`No se repararon los íconos de los canales: ${String(e?.message ?? e)}`),
+      );
     });
+  }
+
+  /** Marca de «ya se repararon los íconos repetidos de esta empresa» (una fila por empresa en `system_settings`). */
+  static readonly CLAVE_ICONOS_UNICOS = 'chat.iconos-unicos.v1';
+
+  /**
+   * Una sola vez por empresa tras desplegar (la primera pasada diaria que la ve sin la marca): llena los íconos que
+   * faltan y corrige los repetidos. La marca se reclama ANTES de trabajar, así dos instancias no lo hacen a la vez; si
+   * el trabajo falla, se quita para que la siguiente pasada lo reintente. Solo cambia `icono` e `iconoColor`.
+   */
+  async repararIconosUnaVez() {
+    const empresas = await this.prisma.chatChannel.findMany({
+      where: { isArchived: false, kind: { in: [ChatChannelKind.PUBLIC, ChatChannelKind.PRIVATE] } },
+      distinct: ['companyId'],
+      select: { companyId: true },
+    });
+    const resultado: Array<{ companyId: number } & Record<string, number>> = [];
+    for (const { companyId } of empresas) {
+      if (!companyId) continue;
+      try {
+        await this.prisma.systemSetting.create({
+          data: {
+            key: ChatService.CLAVE_ICONOS_UNICOS,
+            value: new Date().toISOString(),
+            category: 'chat',
+            label: 'Íconos distintos por canal: reparación única',
+            companyId,
+          },
+        });
+      } catch (error) {
+        // P2002: otra instancia ya la reclamó o ya corrió. Cualquier otra falla se anota y se reintenta mañana.
+        if ((error as { code?: string })?.code !== 'P2002') {
+          this.logger.warn(`Íconos de la empresa ${companyId}: no se pudo reclamar la marca (${String((error as Error)?.message ?? error)})`);
+        }
+        continue;
+      }
+      try {
+        const hechos = await this.ponerIconosFaltantes(companyId);
+        resultado.push({ companyId, ...hechos });
+      } catch (error) {
+        this.logger.warn(`Íconos de la empresa ${companyId}: ${String((error as Error)?.message ?? error)}`);
+        await this.prisma.systemSetting
+          .deleteMany({ where: { key: ChatService.CLAVE_ICONOS_UNICOS, companyId } })
+          .catch(() => undefined);
+      }
+    }
+    return resultado;
   }
 
   /**
@@ -763,34 +814,57 @@ export class ChatService {
     return this.getChannel(channel.id, userId, cid);
   }
 
-  /** Ícono del canal por su nombre: la IA (Haiku, barato) o, si no está, por palabras. */
-  async iconoParaNombre(nombre: string, descripcion: string | null, companyId: number): Promise<IconoCanal> {
+  /**
+   * Íconos que ya usan los demás canales y grupos activos de la empresa (públicos y privados, no archivados). Un
+   * canal con foto también cuenta: si le quitan la foto, vuelve a verse su ícono.
+   */
+  private async iconosEnUso(companyId: number, exceptoCanalId?: number): Promise<IconoEnUso[]> {
+    const filas = await this.prisma.chatChannel.findMany({
+      where: {
+        companyId,
+        isArchived: false,
+        kind: { in: [ChatChannelKind.PUBLIC, ChatChannelKind.PRIVATE] },
+        icono: { not: null },
+        ...(exceptoCanalId ? { id: { not: exceptoCanalId } } : {}),
+      },
+      select: { icono: true, iconoColor: true },
+      take: 2000,
+    });
+    return filas.filter((f) => f.icono).map((f) => ({ icono: f.icono as string, color: f.iconoColor }));
+  }
+
+  /**
+   * Ícono del canal por su nombre y descripción: la IA (Haiku, barato) o, si no está, por palabras. A la IA se le dicen
+   * los íconos que ya usan los demás canales; si aun así repite uno (se compara sin el selector de variación) o no
+   * contesta, el respaldo por palabras toma la primera alternativa libre y, al final, una bolsa de objetos.
+   */
+  async iconoParaNombre(nombre: string, descripcion: string | null, companyId: number, usados: IconoEnUso[] = []): Promise<IconoCanal> {
     let claude: ClaudeService | null = null;
     try {
       claude = this.moduleRef?.get(ClaudeService, { strict: false }) ?? null;
     } catch {
       claude = null;
     }
+    let datos: unknown = null;
     if (claude) {
       try {
-        const { datos } = await claude.json<unknown>({
+        const respuesta = await claude.json<unknown>({
           proceso: 'icono-canal-chat',
           companyId,
           sistema: SISTEMA_ICONO,
-          usuario: `Nombre: ${nombre}\nDescripción: ${descripcion ?? '—'}`,
+          usuario: usuarioDeIcono(nombre, descripcion, usados),
           esquema: ESQUEMA_ICONO,
           maxTokens: 60,
           esfuerzo: 'low',
           pensar: false,
           timeoutMs: 15_000,
         });
-        const v = iconoValido(datos);
-        if (v) return v;
+        datos = respuesta.datos;
       } catch {
         // Sin IA el canal igual queda con ícono.
       }
     }
-    return iconoPorPalabras(nombre);
+    return iconoSinRepetir(datos, nombre, usados);
   }
 
   async ponerIcono(channelId: number) {
@@ -799,13 +873,17 @@ export class ChatService {
       select: { id: true, name: true, description: true, companyId: true, kind: true },
     });
     if (!ch || ch.kind === ChatChannelKind.DIRECT || ch.kind === ChatChannelKind.DOCUMENT) return null;
-    const { icono, color } = await this.iconoParaNombre(ch.name, ch.description, ch.companyId);
+    const usados = await this.iconosEnUso(ch.companyId, ch.id);
+    const { icono, color } = await this.iconoParaNombre(ch.name, ch.description, ch.companyId, usados);
     await this.prisma.chatChannel.update({ where: { id: ch.id }, data: { icono, iconoColor: color } });
     this.realtime.emitToRoom(this.room(ch.id), 'chat:channel-updated', { id: ch.id, icono, iconoColor: color });
     return { icono, iconoColor: color };
   }
 
-  /** Canales y grupos sin ícono de la empresa (los que ya existían): uno por uno, sin tumbar si uno falla. */
+  /**
+   * Canales y grupos sin ícono de la empresa (los que ya existían): uno por uno, sin tumbar si uno falla, cada uno
+   * viendo los íconos que los anteriores acaban de tomar. Después corrige los que quedaron repetidos.
+   */
   async ponerIconosFaltantes(companyId: number | null) {
     const canales = await this.prisma.chatChannel.findMany({
       where: {
@@ -814,6 +892,7 @@ export class ChatService {
         isArchived: false,
         kind: { in: [ChatChannelKind.PUBLIC, ChatChannelKind.PRIVATE] },
       },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true },
       take: 200,
     });
@@ -821,7 +900,43 @@ export class ChatService {
     for (const c of canales) {
       if (await this.ponerIcono(c.id).catch(() => null)) hechos++;
     }
-    return { revisados: canales.length, conIcono: hechos };
+    const { repetidos, corregidos } = await this.repararIconosRepetidos(companyId);
+    return { revisados: canales.length, conIcono: hechos, repetidos, corregidos };
+  }
+
+  /**
+   * Por empresa, encuentra los canales activos con el mismo ícono: se queda el del canal más antiguo y los demás
+   * vuelven a elegir (viendo lo ya usado). No toca un canal con foto subida (la foto gana) ni nada que no sea
+   * `icono`/`iconoColor`. Sin IA, el respaldo por palabras hace lo mismo sin repetir.
+   */
+  async repararIconosRepetidos(companyId: number | null) {
+    const canales = await this.prisma.chatChannel.findMany({
+      where: {
+        ...(companyId ? { companyId } : {}),
+        isArchived: false,
+        kind: { in: [ChatChannelKind.PUBLIC, ChatChannelKind.PRIVATE] },
+        icono: { not: null },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, icono: true, companyId: true, fotoUrl: true },
+      take: 2000,
+    });
+    const vistos = new Set<string>();
+    const aCorregir: number[] = [];
+    for (const c of canales) {
+      const clave = `${c.companyId}:${claveDeIcono(c.icono ?? '')}`;
+      if (!vistos.has(clave)) {
+        vistos.add(clave);
+        continue;
+      }
+      if (c.fotoUrl) continue;
+      aCorregir.push(c.id);
+    }
+    let corregidos = 0;
+    for (const id of aCorregir) {
+      if (await this.ponerIcono(id).catch(() => null)) corregidos++;
+    }
+    return { repetidos: aCorregir.length, corregidos };
   }
 
   /** Foto del canal: la pone o la quita quien puede escribir en él. Solo una imagen subida al chat. */
@@ -1979,22 +2094,21 @@ export class ChatService {
   }
 
   /**
-   * Borrado lógico de cualquier mensaje de la empresa.
+   * Borrado lógico de un mensaje.
    *
-   * Solo Christian (usuario 1). Otro id recibe 403 aunque arme el DELETE a mano.
-   * No exige ser el autor ni miembro del canal: vale en canales y en DM de su
-   * empresa. El texto queda en la base (`deletedAt` + `deletedById`); las
-   * lecturas filtran `deletedAt: null`, así que desaparece de la lista, de los
-   * fijados, de la búsqueda y del contador de no leídos. Las respuestas que lo
-   * citaban reciben `replyTo` = «Mensaje eliminado», sin el cuerpo original.
-   * Se quita el pin en la misma escritura. El aviso en vivo es
-   * `chat:message-deleted` (el que ya escuchan web, iOS y Android) y también
+   * Christian (usuario 1) borra cualquier mensaje de la empresa: no exige ser el autor ni miembro del canal, vale en
+   * canales y en DM de su empresa. Cualquier otra persona borra SOLO los suyos, durante las primeras 24 horas, y
+   * siendo todavía miembro del canal (misma puerta que enviar y editar); las respuestas del asistente no se borran.
+   * Si no, 403.
+   *
+   * El texto queda en la base (`deletedAt` + `deletedById`); las lecturas filtran `deletedAt: null`, así que
+   * desaparece de la lista, de los fijados, de la búsqueda y del contador de no leídos. Las respuestas que lo
+   * citaban reciben `replyTo` = «Mensaje eliminado», sin el cuerpo original. Se quita el pin en la misma escritura.
+   * El aviso en vivo es `chat:message-deleted` (el que ya escuchan web, iOS y Android) y también
    * `chat:message:deleted`, a la sala de la empresa (una sola vez por socket).
    */
   async deleteMessage(messageId: number, userId: number, companyId?: number | null) {
-    if (!puedeEliminarMensajesDeChat(userId)) {
-      throw new ForbiddenException('Solo el CEO puede eliminar mensajes');
-    }
+    const esCeo = puedeEliminarMensajesDeChat(userId);
     const cid = requireCompanyId(companyId);
     const message = await this.prisma.chatMessage.findFirst({
       where: {
@@ -2005,6 +2119,11 @@ export class ChatService {
     });
     if (!message) throw new NotFoundException('Mensaje no encontrado');
     assertCompanyAccess(message, cid, 'Mensaje');
+    if (!esCeo) {
+      const motivo = motivoParaNoEliminarPropio(message, userId);
+      if (motivo) throw new ForbiddenException(motivo);
+      await this.assertChannelAccess(message.channelId, userId, { write: true }, cid);
+    }
 
     const now = new Date();
     const updated = await this.prisma.chatMessage.update({

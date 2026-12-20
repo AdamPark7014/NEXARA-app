@@ -355,16 +355,21 @@ export class ViaticosController {
     );
   }
 
+  /**
+   * Corregir un viático. Administración (`viatics.manage`) cambia cualquiera, como siempre. Quien lo pidió corrige el
+   * suyo —categoría, motivo, monto, comprobante o reparto— solo mientras siga pendiente y sin firmas (el servicio lo
+   * revisa y contesta con el motivo).
+   */
   @Patch(':id')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.VIATICS_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.VIATICS_CREATE] })
   @UseInterceptors(FileInterceptor('ticketEvidencia', { dest: getUploadSubdir(__dirname, 'viatics') }))
   update(
     @Param('id') id: string,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: UpdateViaticoDto,
     @UploadedFile() file?: any,
-    @CurrentUser() user?: { id?: number | null },
+    @CurrentUser() user?: { id?: number | null; isSuperAdmin?: boolean; permissions?: string[] },
   ) {
     const data: Record<string, unknown> = {};
     if (file) data.ticketEvidenciaUrl = `/uploads/viatics/${file.filename}`;
@@ -387,6 +392,25 @@ export class ViaticosController {
       data.vehicleId = body.vehicleId ? Number(body.vehicleId) : null;
     }
     if (body.partes !== undefined) data.partes = body.partes;
-    return this.viaticosService.update(+id, data, companyId, user?.id ?? null);
+    const gestor = Boolean(user?.isSuperAdmin || user?.permissions?.includes(PERMISSIONS.VIATICS_MANAGE));
+    return gestor
+      ? this.viaticosService.update(+id, data, companyId, user?.id ?? null)
+      : this.viaticosService.updatePropio(+id, data, user?.id, companyId);
+  }
+
+  /**
+   * Cancelar un viático propio. Solo quien lo pidió, mientras siga pendiente y sin firmas. Borrado lógico con estado
+   * «Cancelado»; queda en el historial y en la auditoría.
+   */
+  @Post(':id/cancelar')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.VIATICS_CREATE] })
+  cancelar(
+    @Param('id') id: string,
+    @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: { id?: number | null },
+    @Body() body?: { motivo?: string },
+  ) {
+    return this.viaticosService.cancelarPropio(+id, user?.id, companyId, body?.motivo);
   }
 }

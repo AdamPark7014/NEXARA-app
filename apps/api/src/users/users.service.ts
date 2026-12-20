@@ -1385,6 +1385,8 @@ export class UsersService {
       role: true,
       department: true,
       manager: { select: { id: true, nombre: true, avatarUrl: true } },
+      // Solo para exponer `telefono` (el del perfil); el perfil como tal no sale en la respuesta.
+      perfil: { select: { telefono: true } },
       _count: { select: { sessions: { where: { revokedAt: null, expiresAt: { gt: new Date() } } } } },
     };
 
@@ -1405,17 +1407,25 @@ export class UsersService {
       const paginated = buildPaginatedResponse(data, total, query);
       return {
         ...paginated,
-        data: (paginated.data || []).map((u: any) => ({
-          ...this.enrichIamUser(u),
-          activeSessions: u._count?.sessions ?? 0,
-        })),
+        data: (paginated.data || []).map((u: any) => this.filaIam(u)),
       };
     }
     const users = await this.prisma['user'].findMany({ where, include });
-    return users.map((u: any) => ({
-      ...this.enrichIamUser(u),
+    return users.map((u: any) => this.filaIam(u));
+  }
+
+  /**
+   * Una fila del listado de usuarios: el usuario enriquecido con riesgo y sesiones, más su `telefono` (el de su
+   * perfil, `UserProfile.telefono`; `null` si no lo capturó). El listado ya recorta quién ve a quién, así que el
+   * teléfono llega solo a quien ya puede ver a esa persona: sin permiso de directorio, la lista es solo la propia.
+   */
+  private filaIam(u: any) {
+    const { perfil, ...resto } = u;
+    return {
+      ...this.enrichIamUser(resto),
+      telefono: typeof perfil?.telefono === 'string' ? perfil.telefono.trim() || null : null,
       activeSessions: u._count?.sessions ?? 0,
-    }));
+    };
   }
 
   /** Dashboard IAM: KPIs, tendencias, rankings de riesgo. */

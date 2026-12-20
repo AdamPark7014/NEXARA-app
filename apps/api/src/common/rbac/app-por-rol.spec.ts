@@ -118,6 +118,10 @@ const DE_TODO_EL_PERSONAL = [
   'POST viatics',
   'PATCH viatics/1/comprobar',
   'PUT viatics/1/reparto',
+  // Quien pidió algo lo corrige o lo cancela mientras nadie lo toque (el servicio revisa que sea suyo y siga pendiente).
+  'PATCH viatics/1',
+  'POST viatics/1/cancelar',
+  'POST vehicles/1/cancelar',
 ];
 
 const LO_DE_ALMACEN = [
@@ -208,14 +212,14 @@ describe('la app, persona por persona, contra las guardas reales', () => {
     await revisar(
       usuario(email, rol),
       DE_TODO_EL_PERSONAL,
-      [...LO_DE_DINERO, ...LO_DE_ALMACEN, ...BORRAR, 'POST tool-requests/inventory', 'POST vehicles/inventory', 'POST viatics/assign', 'GET stock/levels'],
+      [...LO_DE_DINERO, ...LO_DE_ALMACEN, ...BORRAR, 'POST tool-requests/inventory', 'POST vehicles/inventory', 'POST viatics/assign', 'GET stock/levels', 'POST expenses/1/cancelar', 'PATCH expenses/1'],
     );
   });
 
   it('administración: lo de todos, consulta almacén y registra gastos', async () => {
     await revisar(
       usuario('daniela@example.com', 'administrativo'),
-      [...DE_TODO_EL_PERSONAL, 'GET stock/levels', 'GET expenses', 'POST expenses', 'GET workflow/my-pending', 'GET proyectos/1'],
+      [...DE_TODO_EL_PERSONAL, 'GET stock/levels', 'GET expenses', 'POST expenses', 'POST expenses/1/cancelar', 'PATCH expenses/1', 'GET workflow/my-pending', 'GET proyectos/1'],
       [...LO_DE_DINERO, ...LO_DE_ALMACEN, ...BORRAR, 'POST tool-requests/inventory', 'POST viatics/assign'],
     );
   });

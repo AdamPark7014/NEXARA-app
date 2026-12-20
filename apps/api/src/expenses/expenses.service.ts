@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, ForbiddenException, Optional } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -40,13 +40,28 @@ const STATUS = {
   APROBADO: 'Aprobado',
   PAGADO: 'Pagado',
   RECHAZADO: 'Rechazado',
+  /** Lo retiró quien lo pidió mientras nadie lo había tocado (borrado lógico: `deletedAt` + este estado). */
+  CANCELADO: 'Cancelado',
 } as const;
 
 /** Lo que recibe quien llegó segundo cuando dos peticiones tocan el mismo gasto a la vez. */
 const GASTO_YA_ACTUALIZADO = 'Este gasto ya fue actualizado por otra solicitud';
+/** Lo que recibe el dueño que quiere corregir o cancelar un gasto que ya no está pendiente. */
+const MENSAJE_YA_REVISADO =
+  'Este gasto ya no está pendiente: solo contabilidad puede cambiarlo. Pídele que lo rechace o lo corrija.';
+
+/**
+ * El comprobante que acepta la corrección del dueño: un archivo de la propia carpeta de gastos que dejó la subida
+ * (`/uploads/expenses/<nombre>`), sin rutas relativas ni enlaces a otro sitio. Cualquier otra cosa se rechaza.
+ */
+const COMPROBANTE_PROPIO = /^\/uploads\/expenses\/[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/;
+export const comprobanteDeGastoValido = (url: unknown): url is string =>
+  typeof url === 'string' && COMPROBANTE_PROPIO.test(url) && !url.includes('..');
 
 @Injectable()
 export class ExpensesService {
+  private readonly logger = new Logger(ExpensesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly domainEvents: DomainEventBusService,
@@ -278,7 +293,22 @@ export class ExpensesService {
       throw new BadRequestException('No se puede editar un gasto ya pagado');
     }
 
-    const data: Prisma.ExpenseUpdateInput = {};
+    const data = this.cambiosDelGasto(dto, existing);
+    const actualizado = await this.prisma.expense.update({
+      where: { id },
+      data,
+      include: { usuario: true, actividad: true, createdBy: true },
+    });
+    this.anotarCambio(id, existing, actualizado, actorId, tenantId);
+    return actualizado;
+  }
+
+  /** Lo que se escribe al corregir un gasto administrativo, ya validado contra el gasto como está guardado. */
+  private cambiosDelGasto(
+    dto: Parameters<ExpensesService['updateAdministrative']>[1],
+    existing: { estatusPago: string | null; montoSolicitado: Prisma.Decimal | null },
+  ): Prisma.ExpenseUpdateManyMutationInput {
+    const data: Prisma.ExpenseUpdateManyMutationInput = {};
     if (dto.concepto !== undefined) {
       data.concepto = dto.concepto.trim().slice(0, 255);
       data.razonGasto = dto.concepto.trim().slice(0, 255);
@@ -302,14 +332,116 @@ export class ExpensesService {
       data.fechaSolicitud = fechaGasto;
     }
     if (dto.ticketEvidenciaUrl !== undefined) data.ticketEvidenciaUrl = dto.ticketEvidenciaUrl;
+    return data;
+  }
 
-    const actualizado = await this.prisma.expense.update({
-      where: { id },
+  /**
+   * El gasto es de quien lo registró (`createdById`; al pedirlo uno mismo, es quien lo pide). Que el gasto «se le
+   * cargue» a alguien (`usuarioId`) no basta: si lo capturó otra persona, la que lo capturó decide si se corrige o
+   * se retira. Igual que en viáticos, donde solo la solicitud propia se cancela.
+   */
+  private esDeQuienLoPidio(gasto: { createdById: number | null }, actorId?: number | null) {
+    const id = Number(actorId);
+    if (!Number.isInteger(id) || id <= 0) return false;
+    return Number(gasto.createdById) === id;
+  }
+
+  /**
+   * Lo que el dueño puede corregir o cancelar: su propio gasto, todavía pendiente y sin que nadie lo haya tocado
+   * (ningún paso del flujo de aprobación decidió algo). Si no, dice por qué.
+   */
+  private async gastoPropioSinTocar(id: number, actorId: number | null | undefined, tenantId: number) {
+    const existing = await this.prisma.expense.findFirst({
+      where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(tenantId) },
+    });
+    assertCompanyAccess(existing, tenantId, 'Gasto');
+    if (!this.esDeQuienLoPidio(existing, actorId)) {
+      throw new ForbiddenException('Solo quien pidió el gasto lo puede corregir o cancelar');
+    }
+    if (existing.estatusPago !== STATUS.PENDIENTE) throw new BadRequestException(MENSAJE_YA_REVISADO);
+    const decisiones = await this.prisma.workflowApproval.count({
+      where: {
+        status: { in: ['APPROVED', 'REJECTED'] },
+        instance: { entityType: 'EXPENSE', entityId: id, ...companyWhere(tenantId) },
+      },
+    });
+    if (decisiones > 0) throw new BadRequestException(MENSAJE_YA_REVISADO);
+    return existing;
+  }
+
+  /**
+   * El dueño corrige monto, concepto, fecha o comprobante de su gasto mientras siga pendiente y sin tocar. La
+   * escritura es una sola operación condicionada a que el gasto siga «Pendiente» (y sin borrar): si contabilidad lo
+   * autorizó, rechazó o pagó entre leer y escribir, no se pisa. Y al autorizar se compara contra el monto visto, así
+   * que tampoco se autoriza una cifra que el dueño acaba de cambiar.
+   */
+  async updatePropio(
+    id: number,
+    dto: Parameters<ExpensesService['updateAdministrative']>[1],
+    actorId: number | null | undefined,
+    companyId?: number | null,
+  ) {
+    const tenantId = requireCompanyId(companyId);
+    const existing = await this.gastoPropioSinTocar(id, actorId, tenantId);
+    if (
+      dto.ticketEvidenciaUrl !== undefined &&
+      dto.ticketEvidenciaUrl !== existing.ticketEvidenciaUrl &&
+      !comprobanteDeGastoValido(dto.ticketEvidenciaUrl)
+    ) {
+      throw new BadRequestException('El comprobante debe ser un archivo subido desde la app o la web.');
+    }
+    const data = this.cambiosDelGasto(dto, existing);
+    const claim = await this.prisma.expense.updateMany({
+      where: { id, estatusPago: STATUS.PENDIENTE, deletedAt: null, isAdministrative: true, ...companyWhere(tenantId) },
       data,
+    });
+    if (claim.count === 0) throw new BadRequestException(MENSAJE_YA_REVISADO);
+    const actualizado = await this.prisma.expense.findFirst({
+      where: { id, ...companyWhere(tenantId) },
       include: { usuario: true, actividad: true, createdBy: true },
     });
     this.anotarCambio(id, existing, actualizado, actorId, tenantId);
     return actualizado;
+  }
+
+  /**
+   * El dueño retira su gasto mientras siga pendiente y sin tocar. Borrado lógico (`deletedAt`), nunca físico: la fila
+   * queda con estado «Cancelado», en el historial del gasto y en la auditoría. Si un flujo de aprobación lo tenía
+   * abierto (gastos de más de $5,000), se cierra para que no siga en la bandeja de quien iba a decidir.
+   */
+  async cancelarPropio(id: number, actorId: number | null | undefined, companyId?: number | null, motivo?: string) {
+    const tenantId = requireCompanyId(companyId);
+    const existing = await this.gastoPropioSinTocar(id, actorId, tenantId);
+    // Reclama el cambio condicionado a que siga pendiente: si contabilidad lo autorizó en este instante, esto no pisa.
+    const claim = await this.prisma.expense.updateMany({
+      where: { id, estatusPago: STATUS.PENDIENTE, deletedAt: null, ...companyWhere(tenantId) },
+      data: { estatusPago: STATUS.CANCELADO, deletedAt: new Date() },
+    });
+    if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    // El gasto ya quedó cancelado: si cerrar su flujo falla no se deshace, pero queda en el registro del servidor
+    // (antes se tragaba el error y la bandeja de quien iba a decidir seguía con un gasto que ya no existe).
+    try {
+      await this.prisma.workflowApproval.updateMany({
+        where: { status: 'PENDING', instance: { entityType: 'EXPENSE', entityId: id, isComplete: false, isCancelled: false, ...companyWhere(tenantId) } },
+        data: { status: 'REJECTED', comments: 'Cancelado por quien lo pidió', decidedAt: new Date() },
+      });
+      await this.prisma.workflowInstance.updateMany({
+        where: { entityType: 'EXPENSE', entityId: id, isComplete: false, isCancelled: false, ...companyWhere(tenantId) },
+        data: { isComplete: true, isCancelled: true, completedAt: new Date() },
+      });
+    } catch (error) {
+      this.logger.error(
+        `Gasto ${id} cancelado, pero no se pudo cerrar su flujo de aprobación: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    this.anotarCambio(id, existing, { ...existing, estatusPago: STATUS.CANCELADO }, actorId, tenantId);
+    await this.audit
+      .log(
+        { entityType: 'Expense', entityId: id, action: 'CANCEL', changes: { motivo: motivo?.trim() || null, por: 'quien lo pidió' } },
+        actorId ?? undefined,
+      )
+      .catch(() => undefined);
+    return { ok: true as const, id, estatusPago: STATUS.CANCELADO, cancelado: true as const };
   }
 
   async approveOrReject(
@@ -336,7 +468,14 @@ export class ExpensesService {
 
     // Reclama el cambio condicionado al estado ya leído: si otra petición se adelantó (dos toques rápidos en
     // «Autorizar»), esta afecta 0 filas y no deja un segundo cambio idéntico en el historial. Igual que en viáticos.
-    const claimWhere = { id, estatusPago: existing.estatusPago, ...companyWhere(companyId ?? null) };
+    // También contra el monto que se leyó: si el dueño lo corrigió en este instante, esto no autoriza una cifra que
+    // quien decide no vio (la autorización es por ese monto, FIN-08).
+    const claimWhere = {
+      id,
+      estatusPago: existing.estatusPago,
+      montoSolicitado: existing.montoSolicitado,
+      ...companyWhere(companyId ?? null),
+    };
     const include = { usuario: true, actividad: true, createdBy: true } as const;
 
     if (action === 'reject') {

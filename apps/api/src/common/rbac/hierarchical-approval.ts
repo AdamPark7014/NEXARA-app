@@ -15,8 +15,9 @@ export type TrailEntry = {
    * `comprobar` no avanza el flujo: es la entrega de tickets contra un anticipo
    * de viáticos, anotada en la misma cadena para que la historia del documento
    * se lea entera en un solo sitio. Solo `approve` hace avanzar el paso.
+   * `cancel` es quien pidió la solicitud retirándola antes de que alguien la tocara.
    */
-  action: 'approve' | 'reject' | 'comprobar';
+  action: 'approve' | 'reject' | 'comprobar' | 'cancel';
   at: string;
   note?: string;
 };

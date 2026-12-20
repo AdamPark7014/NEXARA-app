@@ -100,8 +100,8 @@ const VERBOS_DE_ESTADO: Partial<Record<ClaveTipo, Readonly<Record<string, string
   Cotizacion: { sent: 'envió', approved: 'aprobó', rejected: 'rechazó' },
   OperationalProject: { completed: 'completó', cancelled: 'canceló', onhold: 'pausó' },
   // Lo que pasa con un viático o un gasto: se autoriza, se rechaza o se paga. («Aprobado» llega como «Aprobado».)
-  Viatico: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó' },
-  Expense: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó' },
+  Viatico: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó', cancelado: 'canceló' },
+  Expense: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó', cancelado: 'canceló' },
 };
 
 /**

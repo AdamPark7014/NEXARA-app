@@ -16,11 +16,13 @@ import { ActivityToolsService } from '../activities/tools/activity-tools.service
 import { esNoCumplida } from '../activities/incumplimiento.js';
 import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helpers.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
 import { workDateColumn, workDayBounds, workDayStart } from '../common/time/workday.js';
 import { esCerradaParaLaCola, loQueSeMuestra } from './lo-que-se-muestra.js';
+import { anterioresEnRango, leerRangoAnteriores, type RangoAnteriores } from './anteriores-rango.js';
 import {
   cambiosAlIniciar,
   horasPlanValidas,
@@ -305,6 +307,20 @@ export type MyActivitiesResponse = {
   doneToday: MyActivityItem[];
   /** Se cerraron sin entregarse en los últimos 7 días: la persona las ve, no le desaparecen. */
   noCumplidas?: MyActivityItem[];
+  /** Solo con `?from=` o `?to=` («mis anteriores»): lo cerrado en ese rango, paginado. Las demás listas van vacías. */
+  anteriores?: MyActivitiesAnteriores;
+};
+
+export type MyActivitiesAnteriores = {
+  /** Rango aplicado, en días de la empresa (`AAAA-MM-DD`), ya con los valores por omisión. */
+  from: string;
+  to: string;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  /** Más reciente primero (por fecha de cierre; las «No cumplida» sin cierre, al final de su página). */
+  data: MyActivityItem[];
 };
 
 export type ReorderMyActivitiesDto = {
@@ -324,6 +340,81 @@ const nullsLast = (a: number | null | undefined, b: number | null | undefined) =
   if (b == null) return -1;
   return a - b;
 };
+
+/**
+ * Lo que se lee de cada asignación para armar una fila de «Mis actividades». Lo comparten la cola de hoy
+ * (`list`) y «mis anteriores» (`list` con `from`/`to`) para que las dos devuelvan exactamente la misma forma.
+ */
+const SELECT_ASIGNACION = {
+  rol: true,
+  asignadoAt: true,
+  indicaciones: true,
+  ordenEjecucion: true,
+  ordenJustificacion: true,
+  ordenActualizadoAt: true,
+  aceptadaAt: true,
+  rechazadaAt: true,
+  motivoRechazo: true,
+  inicioRealAt: true,
+  finRealAt: true,
+  horasPlan: true,
+  saltoPrioridad: true,
+  asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+  activity: {
+    select: {
+      id: true,
+      anNumber: true,
+      titulo: true,
+      descripcion: true,
+      estatus: true,
+      prioridad: true,
+      coreKind: true,
+      ticketTypeCustom: true,
+      assignmentCharge: true,
+      fechaInicio: true,
+      fechaMaxima: true,
+      fechaEntregaEsperada: true,
+      fechaAsignacion: true,
+      fechaFinalizacion: true,
+      periodoInicio: true,
+      periodoFin: true,
+      tiempoEstimadoMin: true,
+      tiempoEstandarMin: true,
+      estandarDesglose: true,
+      estandarCambiadoMotivo: true,
+      tiempoMaximoMin: true,
+      creadoPorId: true,
+      creador: { select: { id: true, nombre: true, avatarUrl: true } },
+      project: { select: { title: true } },
+      client: { select: { name: true } },
+      activityEvidences: { select: { userId: true, status: true } },
+      scheduleChanges: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: {
+          createdAt: true,
+          fechaAnterior: true,
+          fechaNueva: true,
+          motivo: true,
+          cambiadoPor: { select: { nombre: true, avatarUrl: true } },
+        },
+      },
+      assignees: {
+        where: { retiradoAt: null },
+        select: {
+          userId: true,
+          rol: true,
+          asignadoAt: true,
+          user: { select: { nombre: true, avatarUrl: true } },
+          asignadoPor: { select: { nombre: true, avatarUrl: true } },
+        },
+        orderBy: { asignadoAt: 'asc' },
+      },
+    },
+  },
+} satisfies Prisma.ActivityAssigneeSelect;
+
+type FilaAsignacion = Prisma.ActivityAssigneeGetPayload<{ select: typeof SELECT_ASIGNACION }>;
 
 @Injectable()
 export class MyActivitiesService {
@@ -1254,6 +1345,150 @@ export class MyActivitiesService {
     }
   }
 
+  /** Cada fila de la cola tal como la ve la persona: tiempos, semáforo, a quién se la pasó, sesión abierta. */
+  private armarItems(
+    rows: FilaAsignacion[],
+    viewer: MyActivitiesViewer,
+    ahora: Date,
+    sesiones: Awaited<ReturnType<typeof leerSesiones>>,
+  ): MyActivityItem[] {
+    return rows.map((row) => {
+      const a = row.activity;
+      const tiempos = tiemposDto(row, a, ahora, sesionesDe(sesiones, viewer.id, a.id));
+      const despachador = a.assignmentCharge === 'despacho' && String(row.rol) === 'LEAD';
+      const statusByUser = new Map(a.activityEvidences.map((e) => [e.userId, e.status]));
+      const pasadaA = a.assignees
+        .filter((m) => m.userId !== viewer.id && m.asignadoAt.getTime() > row.asignadoAt.getTime())
+        .map((m) => ({
+          nombre: m.user?.nombre ?? '—',
+          rol: String(m.rol),
+          at: m.asignadoAt,
+          por: m.asignadoPor?.nombre ?? null,
+          evidenceStatus: statusByUser.get(m.userId) ?? null,
+        }));
+      return {
+        id: a.id,
+        anNumber: a.anNumber,
+        titulo: a.titulo,
+        descripcion: a.descripcion,
+        estatus: a.estatus,
+        prioridad: tiempos.prioridad,
+        coreKind: a.coreKind,
+        ticketTypeCustom: a.ticketTypeCustom,
+        assignmentCharge: a.assignmentCharge,
+        fechaInicio: a.fechaInicio,
+        fechaMaxima: a.fechaMaxima,
+        fechaAsignacion: a.fechaAsignacion,
+        fechaFinalizacion: a.fechaFinalizacion,
+        tiempoEstimadoMin: a.tiempoEstimadoMin,
+        tiempoEstandarMin: a.tiempoEstandarMin ?? null,
+        estandarDesglose: Array.isArray(a.estandarDesglose) ? (a.estandarDesglose as Array<{ concepto: string; minutos: number }>) : null,
+        tiempoMaximoMin: a.tiempoMaximoMin,
+        rol: String(row.rol),
+        indicaciones: row.indicaciones,
+        asignadaPor: a.creador ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl } : null,
+        autoAsignada: a.creadoPorId === viewer.id,
+        proyecto: a.project?.title ?? null,
+        cliente: a.client?.name ?? null,
+        evidenceStatus: statusByUser.get(viewer.id) ?? null,
+        orden: row.ordenEjecucion,
+        ordenJustificacion: row.ordenJustificacion,
+        ordenActualizadoAt: row.ordenActualizadoAt,
+        despachador,
+        porRepartir: despachador && pasadaA.length === 0,
+        pasadaA,
+        ultimaReprogramacion: a.scheduleChanges[0]
+          ? {
+              at: a.scheduleChanges[0].createdAt,
+              por: a.scheduleChanges[0].cambiadoPor?.nombre ?? null,
+              de: a.scheduleChanges[0].fechaAnterior,
+              a: a.scheduleChanges[0].fechaNueva,
+              motivo: a.scheduleChanges[0].motivo,
+            }
+          : null,
+        aceptacion: tiempos.aceptacion,
+        motivoRechazo: tiempos.motivoRechazo,
+        semaforo: tiempos.semaforo,
+        minutosAtraso: tiempos.minutosAtraso,
+        minutosParaVencer: tiempos.minutosParaVencer,
+        motivoSemaforo: tiempos.motivoSemaforo,
+        minutosPlan: tiempos.minutosPlan,
+        minutosReales: tiempos.minutosReales,
+        excedida: tiempos.excedida,
+        inicioRealAt: tiempos.inicioRealAt,
+        finRealAt: tiempos.finRealAt,
+        // Quien la pasó a esta persona; si nadie consta, quien creó la actividad.
+        asignadoPor: row.asignadoPor
+          ? { id: row.asignadoPor.id, nombre: row.asignadoPor.nombre, avatarUrl: row.asignadoPor.avatarUrl }
+          : a.creador
+            ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl }
+            : null,
+        saltoPrioridad: tiempos.saltoPrioridad,
+        periodo: periodoDto(a, ahora, isClosed(a.estatus)),
+        enCurso: tiempos.enCurso,
+        enPausa: tiempos.enPausa,
+        pausaTipo: tiempos.pausaTipo,
+        pausadaAt: tiempos.pausadaAt,
+        pausadaPor: tiempos.pausadaPor,
+        motivoPausa: tiempos.motivoPausa,
+        sesionAbiertaDesde: tiempos.sesionAbiertaDesde,
+      };
+    });
+  }
+
+  /**
+   * «Mis anteriores»: lo que esta persona ya cerró dentro de un rango, paginado (límite 100). Es la misma fila, con los
+   * mismos campos, que la cola de hoy; solo cambia qué se pide. Solo lo asignado a la persona y a su empresa: no
+   * incluye las «huérfanas» (responsable sin fila de equipo), que son altas viejas de contratos e importaciones.
+   */
+  async listAnteriores(
+    viewer: MyActivitiesViewer,
+    companyId: number | null,
+    rango: RangoAnteriores = leerRangoAnteriores({}),
+  ): Promise<MyActivitiesResponse> {
+    this.assertNotCeo(viewer);
+    const ahora = new Date();
+    const where = {
+      userId: viewer.id,
+      retiradoAt: null,
+      ...companyWhere(companyId),
+      activity: anterioresEnRango(rango.desde, rango.hasta),
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.activityAssignee.count({ where }),
+      this.prisma.activityAssignee.findMany({
+        where,
+        select: SELECT_ASIGNACION,
+        orderBy: [{ activity: { fechaFinalizacion: { sort: 'desc', nulls: 'last' } } }, { asignadoAt: 'desc' }, { activityId: 'desc' }],
+        skip: (rango.page - 1) * rango.limit,
+        take: rango.limit,
+      }),
+    ]);
+    // Sesiones de trabajo de solo lectura: lo cerrado ya no tiene una abierta, pero la forma de la fila las lleva.
+    const sesiones = await leerSesiones(this.prisma, {
+      userIds: [viewer.id],
+      activityIds: rows.map((row) => row.activity.id),
+      companyId,
+    });
+    return {
+      canReorder: this.isAreaManager(viewer.email),
+      canSelfAssign: true,
+      open: [],
+      seguimiento: [],
+      doneToday: [],
+      noCumplidas: [],
+      anteriores: {
+        from: rango.from,
+        to: rango.to,
+        page: rango.page,
+        limit: rango.limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / rango.limit)),
+        data: this.armarItems(rows, viewer, ahora, sesiones),
+      },
+    };
+  }
+
   async list(viewer: MyActivitiesViewer, companyId: number | null): Promise<MyActivitiesResponse> {
     this.assertNotCeo(viewer);
     // Cola personal: todo lo que esta persona tiene asignado, también si se la
@@ -1276,74 +1511,7 @@ export class MyActivitiesService {
         ...tenant,
         activity: { deletedAt: null, ...visible },
       },
-      select: {
-        rol: true,
-        asignadoAt: true,
-        indicaciones: true,
-        ordenEjecucion: true,
-        ordenJustificacion: true,
-        ordenActualizadoAt: true,
-        aceptadaAt: true,
-        rechazadaAt: true,
-        motivoRechazo: true,
-        inicioRealAt: true,
-        finRealAt: true,
-        horasPlan: true,
-        saltoPrioridad: true,
-        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
-        activity: {
-          select: {
-            id: true,
-            anNumber: true,
-            titulo: true,
-            descripcion: true,
-            estatus: true,
-            prioridad: true,
-            coreKind: true,
-            ticketTypeCustom: true,
-            assignmentCharge: true,
-            fechaInicio: true,
-            fechaMaxima: true,
-            fechaEntregaEsperada: true,
-            fechaAsignacion: true,
-            fechaFinalizacion: true,
-            periodoInicio: true,
-            periodoFin: true,
-            tiempoEstimadoMin: true,
-            tiempoEstandarMin: true,
-            estandarDesglose: true,
-            estandarCambiadoMotivo: true,
-            tiempoMaximoMin: true,
-            creadoPorId: true,
-            creador: { select: { id: true, nombre: true, avatarUrl: true } },
-            project: { select: { title: true } },
-            client: { select: { name: true } },
-            activityEvidences: { select: { userId: true, status: true } },
-            scheduleChanges: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-              select: {
-                createdAt: true,
-                fechaAnterior: true,
-                fechaNueva: true,
-                motivo: true,
-                cambiadoPor: { select: { nombre: true, avatarUrl: true } },
-              },
-            },
-            assignees: {
-              where: { retiradoAt: null },
-              select: {
-                userId: true,
-                rol: true,
-                asignadoAt: true,
-                user: { select: { nombre: true, avatarUrl: true } },
-                asignadoPor: { select: { nombre: true, avatarUrl: true } },
-              },
-              orderBy: { asignadoAt: 'asc' },
-            },
-          },
-        },
-      },
+      select: SELECT_ASIGNACION,
       // Con el filtro de arriba casi nadie se acerca a 300; si alguien lo rebasa, se corta lo más viejo y no al azar.
       orderBy: { asignadoAt: 'desc' },
       take: 300,
@@ -1442,88 +1610,7 @@ export class MyActivitiesService {
       companyId,
     });
     const tSesiones = performance.now();
-    const items: MyActivityItem[] = rows.map((row) => {
-      const a = row.activity;
-      const tiempos = tiemposDto(row, a, ahora, sesionesDe(sesiones, viewer.id, a.id));
-      const despachador = a.assignmentCharge === 'despacho' && String(row.rol) === 'LEAD';
-      const statusByUser = new Map(a.activityEvidences.map((e) => [e.userId, e.status]));
-      const pasadaA = a.assignees
-        .filter((m) => m.userId !== viewer.id && m.asignadoAt.getTime() > row.asignadoAt.getTime())
-        .map((m) => ({
-          nombre: m.user?.nombre ?? '—',
-          rol: String(m.rol),
-          at: m.asignadoAt,
-          por: m.asignadoPor?.nombre ?? null,
-          evidenceStatus: statusByUser.get(m.userId) ?? null,
-        }));
-      return {
-        id: a.id,
-        anNumber: a.anNumber,
-        titulo: a.titulo,
-        descripcion: a.descripcion,
-        estatus: a.estatus,
-        prioridad: tiempos.prioridad,
-        coreKind: a.coreKind,
-        ticketTypeCustom: a.ticketTypeCustom,
-        assignmentCharge: a.assignmentCharge,
-        fechaInicio: a.fechaInicio,
-        fechaMaxima: a.fechaMaxima,
-        fechaAsignacion: a.fechaAsignacion,
-        fechaFinalizacion: a.fechaFinalizacion,
-        tiempoEstimadoMin: a.tiempoEstimadoMin,
-        tiempoEstandarMin: a.tiempoEstandarMin ?? null,
-        estandarDesglose: Array.isArray(a.estandarDesglose) ? (a.estandarDesglose as Array<{ concepto: string; minutos: number }>) : null,
-        tiempoMaximoMin: a.tiempoMaximoMin,
-        rol: String(row.rol),
-        indicaciones: row.indicaciones,
-        asignadaPor: a.creador ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl } : null,
-        autoAsignada: a.creadoPorId === viewer.id,
-        proyecto: a.project?.title ?? null,
-        cliente: a.client?.name ?? null,
-        evidenceStatus: statusByUser.get(viewer.id) ?? null,
-        orden: row.ordenEjecucion,
-        ordenJustificacion: row.ordenJustificacion,
-        ordenActualizadoAt: row.ordenActualizadoAt,
-        despachador,
-        porRepartir: despachador && pasadaA.length === 0,
-        pasadaA,
-        ultimaReprogramacion: a.scheduleChanges[0]
-          ? {
-              at: a.scheduleChanges[0].createdAt,
-              por: a.scheduleChanges[0].cambiadoPor?.nombre ?? null,
-              de: a.scheduleChanges[0].fechaAnterior,
-              a: a.scheduleChanges[0].fechaNueva,
-              motivo: a.scheduleChanges[0].motivo,
-            }
-          : null,
-        aceptacion: tiempos.aceptacion,
-        motivoRechazo: tiempos.motivoRechazo,
-        semaforo: tiempos.semaforo,
-        minutosAtraso: tiempos.minutosAtraso,
-        minutosParaVencer: tiempos.minutosParaVencer,
-        motivoSemaforo: tiempos.motivoSemaforo,
-        minutosPlan: tiempos.minutosPlan,
-        minutosReales: tiempos.minutosReales,
-        excedida: tiempos.excedida,
-        inicioRealAt: tiempos.inicioRealAt,
-        finRealAt: tiempos.finRealAt,
-        // Quien la pasó a esta persona; si nadie consta, quien creó la actividad.
-        asignadoPor: row.asignadoPor
-          ? { id: row.asignadoPor.id, nombre: row.asignadoPor.nombre, avatarUrl: row.asignadoPor.avatarUrl }
-          : a.creador
-            ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl }
-            : null,
-        saltoPrioridad: tiempos.saltoPrioridad,
-        periodo: periodoDto(a, ahora, isClosed(a.estatus)),
-        enCurso: tiempos.enCurso,
-        enPausa: tiempos.enPausa,
-        pausaTipo: tiempos.pausaTipo,
-        pausadaAt: tiempos.pausadaAt,
-        pausadaPor: tiempos.pausadaPor,
-        motivoPausa: tiempos.motivoPausa,
-        sesionAbiertaDesde: tiempos.sesionAbiertaDesde,
-      };
-    });
+    const items = this.armarItems(rows, viewer, ahora, sesiones);
 
     // Lo ya repartido sale de «Por hacer» y queda en seguimiento.
     const repartida = (item: MyActivityItem) => item.despachador && item.pasadaA.length > 0;

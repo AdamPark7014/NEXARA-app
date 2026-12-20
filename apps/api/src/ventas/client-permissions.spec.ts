@@ -77,6 +77,7 @@ describe('permisos de clientes (reglas puras)', () => {
     expect(clientPermissions(ADMINISTRATIVA, false)).toEqual({
       puedeAgregar: true,
       puedeEditar: true,
+      puedeEditarContacto: true,
       puedeDesactivar: false,
       puedeEliminar: false,
       puedeAltaRapidaCorporativa: false,
@@ -84,6 +85,7 @@ describe('permisos de clientes (reglas puras)', () => {
     expect(clientPermissions(CHRISTIAN, false)).toEqual({
       puedeAgregar: true,
       puedeEditar: true,
+      puedeEditarContacto: true,
       puedeDesactivar: true,
       puedeEliminar: true,
       puedeAltaRapidaCorporativa: false,
@@ -91,6 +93,7 @@ describe('permisos de clientes (reglas puras)', () => {
     expect(clientPermissions(TECNICO, true)).toEqual({
       puedeAgregar: false,
       puedeEditar: false,
+      puedeEditarContacto: false,
       puedeDesactivar: false,
       puedeEliminar: false,
       puedeAltaRapidaCorporativa: true,
@@ -285,6 +288,7 @@ describe('VentasService · eliminar y desactivar clientes', () => {
       puedeAltaRapida: true,
       puedeAgregar: true,
       puedeEditar: true,
+      puedeEditarContacto: true,
       puedeDesactivar: false,
       puedeEliminar: false,
       puedeAltaRapidaCorporativa: false,
@@ -293,6 +297,7 @@ describe('VentasService · eliminar y desactivar clientes', () => {
       puedeAltaRapida: false,
       puedeAgregar: false,
       puedeEditar: false,
+      puedeEditarContacto: false,
       puedeDesactivar: false,
       puedeEliminar: false,
       puedeAltaRapidaCorporativa: true,

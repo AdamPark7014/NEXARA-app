@@ -182,7 +182,7 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
   },
   'chat:reparar-canales': {
     cron: '20 4 * * *', zona: 'MX', grupo: 'chat',
-    que: 'Repara los canales de chat por omisión y las membresías que quedaron incompletas.',
+    que: 'Repara los canales de chat por omisión y las membresías que quedaron incompletas; una sola vez por empresa tras desplegar, deja un ícono distinto en cada canal.',
   },
 
   // ── Dinero, compras y almacén ────────────────────────────────────────────────────────────────

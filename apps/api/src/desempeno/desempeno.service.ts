@@ -30,7 +30,18 @@ const MAX_DIAS = 93;
 /** Solo las que ya se cerraron o esperan revisión cuentan: tienen su tiempo real completo. */
 const ESTATUS_MEDIBLES = ['Finalizada', 'No cumplida', 'Por Validar', 'Completada', 'Aprobada'];
 
-export type PersonaDesempeno = { id: number; nombre: string; puesto: string | null; avatarUrl: string | null };
+export type PersonaDesempeno = {
+  id: number;
+  nombre: string;
+  puesto: string | null;
+  avatarUrl: string | null;
+  /**
+   * Teléfono del perfil (`UserProfile.telefono`). Solo lo ve dirección o RH (`veTodo`) y la propia persona: el ranking
+   * lo ven también los compañeros de su rango, y un número de contacto no es parte de «cómo va cada quien».
+   * Para los demás va `null`.
+   */
+  telefono: string | null;
+};
 
 export type FilaDesempeno = { persona: PersonaDesempeno; lugar: number | null; resumen: ResumenPersona; soyYo: boolean };
 
@@ -57,6 +68,20 @@ export type DetalleResponse = {
 };
 
 type Rango = { desde: string; hasta: string };
+
+type PersonaCruda = { id: number; nombre: string; puesto: string | null; avatarUrl: string | null; perfil?: { telefono: string | null } | null };
+
+/** La persona tal como la ve quien mira: con teléfono solo si es dirección, RH o ella misma. */
+export function personaParaVer(viewer: Viewer, u: PersonaCruda): PersonaDesempeno {
+  const puede = veTodo(viewer) || u.id === viewer.id;
+  return {
+    id: u.id,
+    nombre: u.nombre,
+    puesto: u.puesto,
+    avatarUrl: u.avatarUrl,
+    telefono: puede ? u.perfil?.telefono?.trim() || null : null,
+  };
+}
 
 @Injectable()
 export class DesempenoService {
@@ -97,14 +122,14 @@ export class DesempenoService {
 
     const usuarios = await this.prisma.user.findMany({
       where: { isActive: true, companyMemberships: { some: { companyId } } },
-      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true },
+      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true, perfil: { select: { telefono: true } } },
     });
     const delGrupo = usuarios.filter((u) => seMide(u) && grupoDeRol(u.roleKey, reglas) === grupo);
     const porPersona = await this.medir(companyId, r, delGrupo.map((u) => u.id), reglas);
 
     const filas = ordenarRanking(
       delGrupo.map((u) => ({
-        persona: { id: u.id, nombre: u.nombre, puesto: u.puesto, avatarUrl: u.avatarUrl },
+        persona: personaParaVer(viewer, u),
         resumen: resumir(porPersona.get(u.id) ?? [], reglas),
       })),
       reglas,
@@ -128,7 +153,7 @@ export class DesempenoService {
     const r = this.rango(q.desde, q.hasta);
     const u = await this.prisma.user.findFirst({
       where: { id: userId, companyMemberships: { some: { companyId } } },
-      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true },
+      select: { id: true, nombre: true, email: true, roleKey: true, puesto: true, avatarUrl: true, perfil: { select: { telefono: true } } },
     });
     if (!u) throw new ForbiddenException('Esa persona no está en tu empresa.');
     const reglas = await this.reglas(companyId);
@@ -139,7 +164,7 @@ export class DesempenoService {
     acts.sort((a, b) => b.dia.localeCompare(a.dia) || b.id - a.id);
     return {
       ...r,
-      persona: { id: u.id, nombre: u.nombre, puesto: u.puesto, avatarUrl: u.avatarUrl },
+      persona: personaParaVer(viewer, u),
       resumen: resumir(acts, reglas),
       actividades: acts,
     };

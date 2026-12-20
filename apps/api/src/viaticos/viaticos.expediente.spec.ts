@@ -134,9 +134,10 @@ describe('viáticos · editar (PATCH /viatics/:id)', () => {
   it('el controlador pasa quién es el usuario de la sesión (y null si no hay)', async () => {
     const update = jest.fn().mockResolvedValue({});
     const controlador = new ViaticosController({ update } as never, {} as never);
-    await controlador.update('50', EMPRESA, { montoSolicitado: 1500 } as never, undefined, { id: 44 });
+    // Quien administra (`viatics.manage`) conserva su camino de siempre; quien solo pidió el viático va por `updatePropio`.
+    await controlador.update('50', EMPRESA, { montoSolicitado: 1500 } as never, undefined, { id: 44, permissions: ['viatics.manage'] });
     expect(update).toHaveBeenCalledWith(50, { montoSolicitado: 1500 }, EMPRESA, 44);
-    await controlador.update('50', EMPRESA, { categoria: 'CASETA' } as never, undefined, undefined);
+    await controlador.update('50', EMPRESA, { categoria: 'CASETA' } as never, undefined, { isSuperAdmin: true });
     expect(update).toHaveBeenLastCalledWith(50, { categoria: 'CASETA' }, EMPRESA, null);
   });
 });

@@ -112,3 +112,45 @@ describe('DesempenoService', () => {
     expect(servicio.rango('2026-12-14')).toEqual({ desde: '2026-12-14', hasta: '2026-12-20' });
   });
 });
+
+describe('DesempenoService · teléfono de la persona', () => {
+  const conTelefono = [
+    { ...persona(10, 'Ana', 'ing_campo'), perfil: { telefono: ' 222 111 0010 ' } },
+    { ...persona(11, 'Beto', 'ing_soporte'), perfil: { telefono: '222 111 0011' } },
+    { ...persona(13, 'Dani', 'ing_campo'), perfil: null },
+  ];
+  const telefonos = (r: { filas: Array<{ persona: { id: number; telefono: string | null } }> }) =>
+    Object.fromEntries(r.filas.map((f) => [f.persona.id, f.persona.telefono]));
+
+  it('pide el teléfono del perfil a la base (una consulta, no una por persona)', async () => {
+    const { servicio, prisma } = armar({ usuarios: conTelefono, asignaciones: [] });
+    await servicio.ranking({ id: 1, roleKey: 'ceo' }, EMPRESA, SEMANA);
+    expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+    expect((prisma.user.findMany.mock.calls[0] as unknown as [{ select: Record<string, unknown> }])[0].select['perfil']).toEqual({ select: { telefono: true } });
+  });
+
+  it('dirección y RH ven el teléfono de todos en el ranking (recortado), y null de quien no lo capturó', async () => {
+    for (const viewer of [{ id: 1, roleKey: 'ceo' }, { id: 2, roleKey: 'rh' }]) {
+      const { servicio } = armar({ usuarios: conTelefono, asignaciones: [] });
+      expect(telefonos(await servicio.ranking(viewer, EMPRESA, SEMANA))).toEqual({ 10: '222 111 0010', 11: '222 111 0011', 13: null });
+    }
+  });
+
+  it('un compañero del mismo rango ve el ranking pero solo el teléfono propio: el de los demás va null', async () => {
+    const { servicio } = armar({ usuarios: conTelefono, asignaciones: [] });
+    const r = await servicio.ranking({ id: 10, roleKey: 'ing_campo' }, EMPRESA, SEMANA);
+    expect(telefonos(r)).toEqual({ 10: '222 111 0010', 11: null, 13: null });
+    // Y el número de otros no viaja en ninguna parte de la respuesta.
+    expect(JSON.stringify(r)).not.toContain('0011');
+  });
+
+  it('el detalle de una persona: dirección lo ve; ella misma también; un compañero no', async () => {
+    const dir = armar({ usuarios: conTelefono, asignaciones: [] });
+    expect((await dir.servicio.detalle({ id: 1, roleKey: 'ceo' }, EMPRESA, 11, SEMANA)).persona.telefono).toBe('222 111 0011');
+    const yo = armar({ usuarios: conTelefono, asignaciones: [] });
+    expect((await yo.servicio.detalle({ id: 10, roleKey: 'ing_campo' }, EMPRESA, 10, SEMANA)).persona.telefono).toBe('222 111 0010');
+    const par = armar({ usuarios: conTelefono, asignaciones: [] });
+    expect((await par.servicio.detalle({ id: 10, roleKey: 'ing_campo' }, EMPRESA, 11, SEMANA)).persona.telefono).toBeNull();
+  });
+});
+

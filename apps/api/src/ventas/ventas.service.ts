@@ -45,7 +45,11 @@ import {
 } from './client-sectors.js';
 import {
   canDeleteOrDeactivateClient,
+  canEditClientContact,
   canManageClients,
+  CLIENT_CONTACT_FIELDS,
+  CLIENT_CONTACT_ONLY_FORBIDDEN,
+  CLIENT_CONTACT_OWNER_ONLY,
   CLIENT_DEACTIVATE_FORBIDDEN,
   CLIENT_DELETE_FORBIDDEN,
   CLIENT_MANAGE_FORBIDDEN,
@@ -958,9 +962,42 @@ export class VentasService {
     return { salesClient, linked: true, ...snapshot };
   }
 
+  /**
+   * Lo que el vendedor puede cambiar de un cliente: SOLO su contacto (teléfono, correo, dirección) y solo en los
+   * clientes de su cartera (los suyos o los que no tienen encargado, que ya ve). Una app que reenvía el formulario
+   * entero no tropieza: lo que viene igual que lo guardado se ignora; si algo más cambió de verdad, 403.
+   */
+  private soloContactoDelCliente(dto: UpdateSalesClientDto, existing: Record<string, any>, user?: any): UpdateSalesClientDto {
+    if (existing['ownerId'] && Number(existing['ownerId']) !== Number(user?.id)) {
+      throw new ForbiddenException(CLIENT_CONTACT_OWNER_ONLY);
+    }
+    const texto = (v: unknown) => String(v ?? '').trim();
+    const recibido = dto as Record<string, unknown>;
+    const ajenos = Object.keys(recibido).filter(
+      (campo) =>
+        recibido[campo] !== undefined &&
+        !(CLIENT_CONTACT_FIELDS as readonly string[]).includes(campo) &&
+        texto(recibido[campo]) !== texto(existing[campo]),
+    );
+    if (ajenos.length > 0) throw new ForbiddenException(CLIENT_CONTACT_ONLY_FORBIDDEN);
+    const contacto: Record<string, unknown> = {};
+    for (const campo of CLIENT_CONTACT_FIELDS) {
+      if (recibido[campo] !== undefined) contacto[campo] = recibido[campo];
+    }
+    if (Object.keys(contacto).length === 0) {
+      throw new BadRequestException('Indica qué corregir: teléfono, correo o dirección.');
+    }
+    return contacto as UpdateSalesClientDto;
+  }
+
   async updateClient(id: number, dto: UpdateSalesClientDto, user?: any, companyId?: number | null) {
-    await this.assertCanManageClients(user);
+    // Quien edita el padrón cambia cualquier campo. El vendedor, solo el contacto de su cartera (abajo).
+    const gestiona = await gestionaElPadron(this.prisma, user);
+    if (!gestiona && !canEditClientContact({ id: user?.id, email: user?.email, roleKey: user?.roleKey })) {
+      throw new ForbiddenException(CLIENT_MANAGE_FORBIDDEN);
+    }
     const existing = await this.getClient(id, user, companyId);
+    if (!gestiona) dto = this.soloContactoDelCliente(dto, existing, user);
     // Pasar a «Inactivo» (o sacarlo de ahí) por PATCH es desactivar/reactivar: misma regla.
     if (dto.status !== undefined && isInactiveClientStatus(dto.status) !== isInactiveClientStatus(existing.status)) {
       this.assertCanDeactivateClient(user);

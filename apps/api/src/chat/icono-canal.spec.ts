@@ -1,4 +1,4 @@
-import { iconoPorPalabras, iconoValido } from './icono-canal.js';
+import { BOLSA_DE_OBJETOS, iconoPorPalabras, iconoValido } from './icono-canal.js';
 
 describe('ícono del canal (Adam, 18-12-2026)', () => {
   it('sin IA elige por palabras del nombre', () => {
@@ -7,9 +7,10 @@ describe('ícono del canal (Adam, 18-12-2026)', () => {
     expect(iconoPorPalabras('Vehículos').icono).toBe('🚚');
   });
 
-  it('un nombre sin pistas siempre da el mismo color', () => {
+  it('un nombre sin pistas siempre da el mismo ícono y color, y ya no es el genérico 💬 para todos', () => {
     expect(iconoPorPalabras('Zeta')).toEqual(iconoPorPalabras('Zeta'));
-    expect(iconoPorPalabras('Zeta').icono).toBe('💬');
+    expect(BOLSA_DE_OBJETOS).toContain(iconoPorPalabras('Zeta').icono);
+    expect(iconoPorPalabras('Zeta').icono).not.toBe('💬');
   });
 
   it('de la IA solo acepta un emoji y un color de la paleta', () => {

@@ -2973,7 +2973,7 @@ export class AttendanceService {
     if (isSuperAdmin || isConsoleAdmin || canManageAttendance) {
       return this.prisma.user.findMany({
         where: membership,
-        include: { role: true, department: true },
+        include: { role: true, department: true, perfil: { select: { telefono: true } } },
         orderBy: { nombre: 'asc' },
       });
     }
@@ -2981,7 +2981,7 @@ export class AttendanceService {
     // Fallback: solo su propia información.
     return this.prisma.user.findMany({
       where: { id: currentUser.id, ...membership },
-      include: { role: true, department: true },
+      include: { role: true, department: true, perfil: { select: { telefono: true } } },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -3203,6 +3203,8 @@ export class AttendanceService {
           email: user.email,
           avatarUrl: user.avatarUrl,
           employeeNumber: user.employeeNumber || null,
+          /** Teléfono del perfil (`UserProfile.telefono`) para llamar o escribir desde la tarjeta; `null` si no lo capturó. */
+          telefono: user.perfil?.telefono?.trim() || null,
           department: user.department?.nombre,
           roleName: user.role.nombre,
           roleFlags: {

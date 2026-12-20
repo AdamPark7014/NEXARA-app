@@ -9,10 +9,16 @@ import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service
  */
 describe('solicitud de vehículo · aviso al siguiente aprobador', () => {
   function build(record: Record<string, unknown>) {
+    // La resolución se escribe condicionada al estado leído (`updateMany`) y se vuelve a leer: la fila de prueba la guarda.
+    const fila: Record<string, unknown> = { id: 9, companyId: 1, solicitanteId: 5, estatusAprobacion: 'Pendiente', approvalStep: 0, approvalTrail: [], nombreVehiculo: 'Nissan Frontier', ...record };
     const prisma: any = {
       vehicleControl: {
-        findFirst: jest.fn().mockResolvedValue({ id: 9, companyId: 1, estatusAprobacion: 'Pendiente', approvalStep: 0, approvalTrail: [], nombreVehiculo: 'Nissan Frontier', ...record }),
-        update: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: 9, solicitanteId: 5, ...data })),
+        findFirst: jest.fn().mockImplementation(() => Promise.resolve({ ...fila })),
+        updateMany: jest.fn().mockImplementation(({ where, data }: any) => {
+          if (where.estatusAprobacion !== fila['estatusAprobacion'] || where.approvalStep !== fila['approvalStep']) return Promise.resolve({ count: 0 });
+          Object.assign(fila, data);
+          return Promise.resolve({ count: 1 });
+        }),
       },
     };
     const hierarchy = {

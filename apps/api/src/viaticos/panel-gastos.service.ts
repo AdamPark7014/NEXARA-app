@@ -177,7 +177,7 @@ export class PanelGastosService {
         take: 60,
       }),
       this.prisma.vehicleControl.findFirst({
-        where: { companyId: cid, solicitanteId: usuarioId, entregaEstatus: { in: ['Pendiente', 'En uso'] }, estatusAprobacion: { not: 'Rechazado' } },
+        where: { companyId: cid, solicitanteId: usuarioId, entregaEstatus: { in: ['Pendiente', 'En uso'] }, estatusAprobacion: { notIn: ['Rechazado', 'Cancelado'] } },
         orderBy: { fechaSolicitud: 'desc' },
         select: { id: true, vehicleId: true, nombreVehiculo: true, placasVehiculo: true, estatusAprobacion: true, entregaEstatus: true, fechaFinAprobada: true },
       }),

@@ -20,6 +20,7 @@ import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 import { MeService } from './me.service.js';
+import { leerRangoAnteriores, pideAnteriores } from './anteriores-rango.js';
 import {
   MyActivitiesService,
   type DispatchMyActivityDto,
@@ -71,13 +72,31 @@ export class MeController {
     private readonly tiempos: TiemposActividadService,
   ) {}
 
-  /** Mis actividades: cola personal (todos menos el CEO). */
+  /**
+   * Mis actividades: cola personal (todos menos el CEO).
+   *
+   * Con `?from=AAAA-MM-DD` y/o `?to=AAAA-MM-DD` responde «mis anteriores»: lo ya cerrado en ese rango (días de la
+   * empresa), más reciente primero, paginado con `page` y `limit` (máximo 100; por omisión 20). Sin `from` ni `to`,
+   * la cola de siempre. Los parámetros se leen sueltos —no con un DTO— para que una app vieja que mande otros
+   * parámetros no reciba 400.
+   */
   @Get('activities')
-  activities(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+  activities(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
     if (!user?.id || user?.isClient || user?.isBranchUser) {
       throw new UnauthorizedException('Token de usuario inválido');
     }
-    return this.myActivities.list({ id: Number(user.id), email: user.email ?? null }, companyId);
+    const viewer = { id: Number(user.id), email: user.email ?? null };
+    if (pideAnteriores({ from, to })) {
+      return this.myActivities.listAnteriores(viewer, companyId, leerRangoAnteriores({ from, to, page, limit }));
+    }
+    return this.myActivities.list(viewer, companyId);
   }
 
   /** Actividades que le pedí a un compañero y las que me pidieron a mí. */

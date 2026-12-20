@@ -308,6 +308,8 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/tool-requests/inventory/search', methods: ['GET'], scope: 'read' },
   { path: '/api/vehicles', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/mis-vehiculos', methods: ['GET'], scope: 'read' },
+  // Quien pidió el vehículo lo cancela mientras nadie lo haya tocado (el servicio revisa que sea suyo y siga pendiente).
+  { path: '/api/vehicles/*/cancelar', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/*/start-use', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/*/end-use', methods: ['POST'], scope: 'write' },
   { path: '/api/vehicles/inventory/*/checkout', methods: ['POST'], scope: 'write' },
@@ -324,6 +326,9 @@ export const CORE_RECURSOS_URL_RULES: UrlRule[] = [
   { path: '/api/viatics', methods: ['GET', 'POST'], scope: 'write' },
   { path: '/api/viatics/*', methods: ['GET'], scope: 'read' },
   { path: '/api/viatics/*/comprobar', methods: ['PATCH'], scope: 'write' },
+  // Quien pidió el viático lo corrige o lo cancela mientras nadie lo haya tocado (el servicio revisa que sea suyo).
+  { path: '/api/viatics/*', methods: ['PATCH'], scope: 'write' },
+  { path: '/api/viatics/*/cancelar', methods: ['POST'], scope: 'write' },
   { path: '/api/viatics/*/reparto', methods: ['PUT'], scope: 'write' },
   // Viáticos y vehículos del personal (paquete G, 14-12-2026): lo suyo, rubros, destinos, préstamo y gasolina.
   { path: '/api/viatics/panel/mio', methods: ['GET'], scope: 'read' },

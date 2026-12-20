@@ -119,7 +119,7 @@ export class ChatController {
     return this.chat.getChannel(id, user.id, companyId);
   }
 
-  /** Dirección: íconos para todos los canales que no tienen (los de antes del 18-12-2026). */
+  /** Dirección: íconos para los canales que no tienen (los de antes del 18-12-2026) y un ícono distinto en los repetidos. */
   @Post('channels/iconos-faltantes')
   iconosFaltantes(
     @CurrentUser() user: { id: number; roleKey?: string | null; isSuperAdmin?: boolean },

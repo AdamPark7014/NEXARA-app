@@ -251,6 +251,22 @@ export class VehiclesController {
     return this.vehiclesService.approveOrReject(+id, user, action, body, companyId);
   }
 
+  /**
+   * Cancelar la solicitud propia de vehículo. Solo quien la pidió, mientras siga pendiente y sin firmas. No se borra:
+   * queda con estado «Cancelado» y una marca en el rastro de la solicitud.
+   */
+  @Post(':id/cancelar')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.VEHICLES_REQUEST] })
+  cancelar(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @Body() body: { motivo?: string } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.vehiclesService.cancelarPropio(+id, user, companyId, body?.motivo);
+  }
+
   @Post(':id/start-use')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_REQUEST] })

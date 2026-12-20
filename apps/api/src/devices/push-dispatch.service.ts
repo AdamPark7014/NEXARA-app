@@ -4,6 +4,18 @@ import * as webpush from 'web-push';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ApnsVoip, cuerpoVoip, tokenMuerto } from './apns-voip.js';
 
+/**
+ * Categoría APNs (`aps.category`) de los avisos de chat. Es el identificador con el que la app de iPhone registra las
+ * acciones de la notificación (responder, marcar como leído…). Solo cambia lo que el teléfono ofrece al mantener
+ * pulsado el aviso: el resto del mensaje viaja igual.
+ */
+export const CATEGORIA_APNS_CHAT = 'CHAT_MESSAGE';
+
+/** `aps.category` según el tipo de aviso; `undefined` si ese tipo no trae acciones propias. */
+export function categoriaApns(kind: string): string | undefined {
+  return kind === 'chat' ? CATEGORIA_APNS_CHAT : undefined;
+}
+
 export type PushPayload = {
   title: string;
   body: string;
@@ -331,6 +343,7 @@ export class PushDispatchService {
                   alert: { title: payload.title, body: payload.body },
                   sound: 'default',
                   'mutable-content': 1 as unknown as any,
+                  ...(categoriaApns(kind) ? { category: categoriaApns(kind) } : {}),
                 } as unknown as admin.messaging.Aps,
                 // Los campos de navegación/conversación viajan en `data` para que la extensión los lea.
                 data,

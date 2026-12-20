@@ -140,11 +140,13 @@ describe('gastos · editar', () => {
     const updateAdministrative = jest.fn().mockReturnValue({});
     const update = jest.fn().mockReturnValue({});
     const controlador = new ExpensesController({ updateAdministrative, update } as never);
-    controlador.update({ id: 44 }, '8', EMPRESA, { monto: 5200 } as never, undefined);
+    // Contabilidad (`contabilidad.manage`) conserva su camino de siempre; quien solo pidió el gasto va por `updatePropio`.
+    const gestor = { id: 44, permissions: ['contabilidad.manage'] };
+    controlador.update(gestor, '8', EMPRESA, { monto: 5200 } as never, undefined);
     expect(updateAdministrative).toHaveBeenCalledWith(8, expect.objectContaining({ monto: 5200 }), EMPRESA, 44);
-    controlador.update({ id: 44 }, '8', EMPRESA, { montoSolicitado: 5100 } as never, undefined);
+    controlador.update(gestor, '8', EMPRESA, { montoSolicitado: 5100 } as never, undefined);
     expect(update).toHaveBeenCalledWith(8, { montoSolicitado: 5100 }, EMPRESA, 44);
-    controlador.update(undefined, '8', EMPRESA, { monto: 5200 } as never, undefined);
+    controlador.update({ isSuperAdmin: true }, '8', EMPRESA, { monto: 5200 } as never, undefined);
     expect(updateAdministrative).toHaveBeenLastCalledWith(8, expect.anything(), EMPRESA, null);
   });
 });
