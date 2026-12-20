@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { ExpensesService } from './expenses.service.js';
-import { motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
+import { motivoParaNoAutorizar, quienRevierteDe, type QuienAutoriza } from './autorizacion-gasto.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 
 /** Dirección para el tope de $5,000: el CEO (por rol o correo) y super admin. Antes solo contaba super admin. */
@@ -202,6 +202,22 @@ export class ExpensesController {
     return this.expensesService.approveOrReject(+id, action, body.note, user?.id, companyId, {
       quienAutoriza: quienAutorizaDe(user),
     });
+  }
+
+  /**
+   * Regresar una decisión (Adam, 20-12-2026): autorizado o rechazado vuelve a pendiente; pagado vuelve a autorizado
+   * solo con el dueño, con contrapóliza. Motivo obligatorio. Las reglas viven en `motivoParaNoRevertir`.
+   */
+  @Post(':id/revertir')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  revertir(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body: { motivo?: string },
+  ) {
+    return this.expensesService.revertirDecision(+id, quienRevierteDe(user, [PERMISSIONS.CONTABILIDAD_MANAGE]), body?.motivo ?? '', companyId);
   }
 
   /**

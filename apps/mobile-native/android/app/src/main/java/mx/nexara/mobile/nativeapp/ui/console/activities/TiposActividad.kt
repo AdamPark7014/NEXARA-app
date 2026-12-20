@@ -23,11 +23,24 @@ data class TipoActividadDto(
     val cierre: String = "",
     /** Dónde se hace (auditoría 19-12): `escritorio` (sin foto de entrada ni salida) o `campo`. */
     val lugar: String = "campo",
+    /** ¿Pregunta «Sistema» (Cámaras, Control de acceso…)? (20-12-2026). Opcional al asignar; API vieja: no viene. */
+    val pideSistema: Boolean = false,
+)
+
+/** Cómo se escribe «Otro» en «Sistema» (`sistemaOtro` de `GET activities/tipos`): prefijo, etiqueta y largo del texto. */
+data class SistemaOtroDto(
+    val prefijo: String = SistemaActividadRules.OTRO_PREFIJO,
+    val etiqueta: String = SistemaActividadRules.OTRO_ETIQUETA,
+    val min: Int = SistemaActividadRules.OTRO_MIN,
+    val max: Int = SistemaActividadRules.OTRO_MAX,
 )
 
 data class CatalogoTiposDto(
     val areas: List<AreaActividadDto> = emptyList(),
     val tipos: List<TipoActividadDto> = emptyList(),
+    /** Los sistemas de la lista (20-12-2026); vacío en una API vieja: se usa [SistemaActividadRules.RESPALDO]. */
+    val sistemas: List<String> = emptyList(),
+    val sistemaOtro: SistemaOtroDto? = null,
 )
 
 object TiposActividadRules {

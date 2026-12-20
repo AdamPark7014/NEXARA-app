@@ -20,6 +20,7 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { quienRevierteDe } from '../expenses/autorizacion-gasto.js';
 import { ViaticosService } from './viaticos.service.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
@@ -396,6 +397,27 @@ export class ViaticosController {
     return gestor
       ? this.viaticosService.update(+id, data, companyId, user?.id ?? null)
       : this.viaticosService.updatePropio(+id, data, user?.id, companyId);
+  }
+
+  /**
+   * Regresar una decisión (Adam, 20-12-2026): autorizado o rechazado vuelve a pendiente; pagado vuelve a autorizado
+   * solo con el dueño, con contrapóliza y sin comprobantes. Motivo obligatorio.
+   */
+  @Post(':id/revertir')
+  @UseGuards(RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONTABILIDAD_MANAGE, PERMISSIONS.CONSOLE_ADMIN] })
+  revertir(
+    @Param('id') id: string,
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Body() body: { motivo?: string },
+  ) {
+    return this.viaticosService.revertirDecision(
+      +id,
+      quienRevierteDe(user, [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONTABILIDAD_MANAGE]),
+      body?.motivo ?? '',
+      companyId,
+    );
   }
 
   /**

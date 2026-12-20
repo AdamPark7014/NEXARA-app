@@ -280,10 +280,22 @@ final class GastosRepository {
     }
 
     /// `PATCH expenses/:id/pagado` — marca el pago y levanta la póliza contable.
-    /// El controlador no lee cuerpo. Mismo aviso de cola que `resolver`.
-    func marcarPagado(id: Int) async throws -> Bool {
+    /// Sin comprobante el controlador no lee cuerpo. Mismo aviso de cola que `resolver`.
+    ///
+    /// Con `comprobante` (20-12-2026: el PDF o la imagen de la transferencia, opcional) va como multipart en el campo
+    /// `comprobante`, con su tipo real; sin él, igual que siempre.
+    func marcarPagado(id: Int, comprobante: ComprobanteAdjunto? = nil) async throws -> Bool {
         struct Vacio: Encodable {}
-        let data = try await api.patchJSON("expenses/\(id)/pagado", body: Vacio())
+        guard let comprobante else {
+            let data = try await api.patchJSON("expenses/\(id)/pagado", body: Vacio())
+            return CoreRepository.isQueuedOffline(data)
+        }
+        let data = try await api.uploadMultipartFiles(
+            "expenses/\(id)/pagado",
+            method: "PATCH",
+            fields: [:],
+            files: [comprobante.parte(campo: "comprobante")]
+        )
         return CoreRepository.isQueuedOffline(data)
     }
 

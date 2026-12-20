@@ -1,3 +1,4 @@
+import { isCeoEquivalentEmail, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
 /**
  * Quién puede autorizar un gasto a mano (FIN-08 de la auditoría por perfiles, plan de finanzas
  * Ola A, aprobado por Adam el 04-12-2026).
@@ -30,4 +31,45 @@ export function motivoParaNoAutorizar(gasto: GastoPorAutorizar, actor: QuienAuto
     return `Los gastos de más de $${TOPE_GASTO_SIN_DIRECCION.toLocaleString('es-MX')} los autoriza dirección`;
   }
   return null;
+}
+
+/**
+ * Regresar una decisión de gasto (Adam, 20-12-2026: «solo el dueño puede reabrir algo ya pagado»).
+ * - Pagado → Autorizado: solo el dueño (Christian); la póliza del pago se revierte con contrapóliza.
+ * - Autorizado o Rechazado → Pendiente: contabilidad o dirección; nadie regresa un gasto suyo salvo dirección.
+ */
+export type QuienRevierte = QuienAutoriza & { esDueno: boolean; esContabilidad: boolean };
+
+export function motivoParaNoRevertir(
+  gasto: GastoPorAutorizar & { estatusPago?: string | null },
+  actor: QuienRevierte,
+  que: 'gasto' | 'viático' = 'gasto',
+): string | null {
+  const estado = gasto.estatusPago;
+  const un = que === 'gasto' ? 'un gasto' : 'un viático';
+  if (estado === 'Pagado') {
+    return actor.esDueno ? null : `${un[0].toUpperCase()}${un.slice(1)} ya pagado solo lo reabre el dueño`;
+  }
+  if (estado !== 'Aprobado' && estado !== 'Rechazado') {
+    return `Solo se regresa ${un} autorizado, rechazado o pagado`;
+  }
+  if (!actor.esDireccion && !actor.esContabilidad) return `Solo contabilidad o dirección regresan la decisión de ${un}`;
+  const id = Number(actor.id) || null;
+  if (!actor.esDireccion && id && (id === gasto.usuarioId || id === gasto.createdById)) {
+    return `Nadie regresa la decisión de ${un} suyo`;
+  }
+  return null;
+}
+
+/** Quién pide regresar la decisión, armado desde la sesión. `permisosContables`: los que cuentan como «contabilidad». */
+export function quienRevierteDe(user: any, permisosContables: string[]): QuienRevierte & { nombre?: string | null } {
+  const permisos: string[] = user?.permissions ?? [];
+  return {
+    id: user?.id,
+    nombre: user?.nombre ?? null,
+    esDireccion: Boolean(user?.isSuperAdmin || user?.roleKey === 'ceo' || isCeoEquivalentEmail(user?.email)),
+    // El dueño es Christian (gerencia@): Adam, 20-12-2026, «solo el dueño puede reabrir algo ya pagado».
+    esDueno: String(user?.email ?? '').trim().toLowerCase() === PLATFORM_OWNER_EMAIL,
+    esContabilidad: permisosContables.some((p) => permisos.includes(p)),
+  };
 }

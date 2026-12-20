@@ -16,6 +16,10 @@ private enum CoreShellOverlay: Identifiable {
     case clientes(id: Int?, sector: String?)
     /// Mi perfil dejó de ser pestaña (v2): su enlace se abre encima.
     case perfil
+    /// Un recibo de nómina (`/erp/recibos-nomina/:id`): el aviso y la liga del chat traen su id y abren ÉSE.
+    case reciboNomina(id: Int)
+    /// «Mis recibos de nómina» (`/erp/recibos-nomina` sin id).
+    case recibosNomina
 
     var id: String {
         switch self {
@@ -28,6 +32,8 @@ private enum CoreShellOverlay: Identifiable {
         case .proyecto(let id): return "proyecto-\(id)"
         case .clientes(let id, let sector): return "clientes-\(id ?? 0)-\(sector ?? "")"
         case .perfil: return "perfil"
+        case .reciboNomina(let id): return "recibo-nomina-\(id)"
+        case .recibosNomina: return "recibos-nomina"
         }
     }
 }
@@ -488,6 +494,24 @@ struct CoreShellView: View {
                     .navigationBarBackButtonHidden(true)
             }
             .environmentObject(session)
+        case .reciboNomina(let id):
+            NavigationStack {
+                ReciboNominaDetalleView(reciboId: id)
+                    .nxBrandNavBar(title: "Recibo de nómina")
+                    .toolbar { closeItem }
+                    // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                    .navigationBarBackButtonHidden(true)
+            }
+            .environmentObject(session)
+        case .recibosNomina:
+            NavigationStack {
+                RecibosNominaView()
+                    .nxBrandNavBar(title: "Mis recibos de nómina")
+                    .toolbar { closeItem }
+                    // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
+                    .navigationBarBackButtonHidden(true)
+            }
+            .environmentObject(session)
         }
     }
 
@@ -617,7 +641,14 @@ struct CoreShellView: View {
             // `/erp/clientes/:id` y `?sector=` abren la ficha o la pestaña.
             present(.clientes(id: link.entityId.map { Int($0) }, sector: link.vista))
         case .perfil:
-            present(.perfil)
+            // Los recibos de nómina cuelgan del Perfil: con id abre ESE recibo; sin él, la lista.
+            if let reciboId = link.reciboNominaId, reciboId > 0 {
+                present(.reciboNomina(id: reciboId))
+            } else if link.tab == "recibos" {
+                present(.recibosNomina)
+            } else {
+                present(.perfil)
+            }
         }
     }
 

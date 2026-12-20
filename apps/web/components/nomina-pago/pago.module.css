@@ -190,3 +190,34 @@
     display: none;
   }
 }
+
+/* Columna «Recibo» (20-12-2026): estado, liga al recibo y, si toca, «Emitir recibo». */
+.celdaRecibo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1-5) var(--ui-space-2);
+}
+
+.enlaceRecibo {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ui-control-h-sm, 28px);
+  color: var(--ui-brand-text);
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.enlaceRecibo:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: var(--ui-focus-offset);
+  border-radius: var(--ui-radius-sm);
+}
+
+@media (pointer: coarse) {
+  .enlaceRecibo {
+    min-block-size: 44px;
+  }
+}

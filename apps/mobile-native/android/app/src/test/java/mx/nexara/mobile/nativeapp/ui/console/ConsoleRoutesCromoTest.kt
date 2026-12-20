@@ -34,7 +34,17 @@ class ConsoleRoutesCromoTest {
             ConsoleRoutes.CotizacionDetalle, ConsoleRoutes.NuevaCotizacion, ConsoleRoutes.ArchivoCotizaciones,
             ConsoleRoutes.NuevoViatico, ConsoleRoutes.AsignarViatico, ConsoleRoutes.ViaticoDetalle, ConsoleRoutes.RepartoViatico,
             ConsoleRoutes.VehiculosRevision, ConsoleRoutes.MyProfile,
+            // «Mis recibos de nómina» cuelga de Perfil y cada recibo es una pantalla de una sola tarea (revisar y firmar).
+            ConsoleRoutes.Recibos, ConsoleRoutes.ReciboDetalle,
         ).forEach { assertFalse("$it NO debería llevar barra inferior", ConsoleRoutes.conBarraInferior(it)) }
+    }
+
+    @Test
+    fun `los recibos de nomina llevan la tinta de Nomina y su ruta de detalle lleva el id`() {
+        assertEquals(CoreExtraModule.PAGOS_EMPLEADOS.key, ConsoleRoutes.moduloDe(ConsoleRoutes.Recibos))
+        assertEquals(CoreExtraModule.PAGOS_EMPLEADOS.key, ConsoleRoutes.moduloDe(ConsoleRoutes.ReciboDetalle))
+        assertEquals("console/recibos/12", ConsoleRoutes.reciboDetalle(12))
+        assertFalse(ConsoleRoutes.esRaizDeModulo(ConsoleRoutes.Recibos))
     }
 
     @Test

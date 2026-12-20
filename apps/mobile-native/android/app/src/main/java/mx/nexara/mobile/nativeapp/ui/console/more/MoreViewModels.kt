@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MovimientoStockDto
+import mx.nexara.mobile.nativeapp.data.api.StockLevelDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
@@ -204,7 +205,36 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
 
     /** Se lee una vez: la sesión no cambia con la pantalla abierta, y el servidor decide de todos modos. */
     val perfil: AlmacenRules.Perfil = AuthRepository(app.applicationContext).loadSession().let { sesion ->
-        AlmacenRules.perfil(PorRol.esDireccion(sesion), PorRol.operaAlmacen(sesion))
+        AlmacenRules.perfil(PorRol.direccionQueConsulta(sesion), PorRol.operaAlmacen(sesion))
+    }
+
+    /** Christian, Getzemani y Adam: ven «Borrar para siempre». El servidor lo vuelve a revisar. */
+    val puedeBorrar: Boolean = PorRol.puedeBorrarDefinitivo(AuthRepository(app.applicationContext).loadSession())
+
+    /** El resultado de borrar (o su error), para la cinta de arriba. */
+    private val _aviso = MutableStateFlow<String?>(null)
+    val aviso: StateFlow<String?> = _aviso
+    private var borrando = false
+
+    fun descartarAvisoBorrado() { _aviso.value = null }
+
+    /** `DELETE stock/products/:id`: el artículo, sus existencias y sus movimientos dejan de existir. */
+    fun borrarArticulo(nivel: StockLevelDto) {
+        val productId = nivel.product?.id ?: return
+        if (borrando) return
+        borrando = true
+        viewModelScope.launch {
+            try {
+                val r = repo.borrarArticulo(productId)
+                _aviso.value = r.mensaje?.trim()?.ifEmpty { null } ?: "Artículo borrado."
+                refrescar()
+                if (_movimientos.value.hayDatos) cargarMovimientos()
+            } catch (e: Throwable) {
+                _aviso.value = e.toUserMessage("No se pudo borrar el artículo")
+            } finally {
+                borrando = false
+            }
+        }
     }
 
     override suspend fun cargar(): CoreExtrasRepository.Almacen {

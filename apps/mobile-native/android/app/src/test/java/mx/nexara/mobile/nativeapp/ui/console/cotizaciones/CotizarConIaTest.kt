@@ -3,7 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto
-import mx.nexara.mobile.nativeapp.data.api.PropuestaCotizarDto
+import mx.nexara.mobile.nativeapp.data.api.PropuestaCotizacionDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,9 +20,9 @@ class CotizarConIaTest {
             "partidas":[{"pedido":"8 cámaras domo","cantidad":8,"unidad":"PZA","fuente":"usada","seguridad":"alta","name":"Cámara domo 4 MP",
             "description":null,"brand":"Hikvision","model":"DS-2CD","unitCost":800.5,"unitPrice":1200,"grupo":null,"imagenUrl":null,"veces":3,
             "ultimaVez":null,"stock":null,"productCtId":null,"alternativas":[]}],"complementos":[],"parecida":null,"avisos":[],"margenPorOmision":30,"uso":null}"""
-        val r = moshi.adapter(PropuestaCotizarDto::class.java).fromJson(json)!!
+        val r = moshi.adapter(PropuestaCotizacionDto::class.java).fromJson(json)!!
         assertEquals(7L, r.cliente?.salesClientId)
-        val p = NuevaCotizacionRules.partidaDePropuesta(r.partidas.single(), 1)!!
+        val p = NuevaCotizacionRules.partidaDePropuesta(r.partidas!!.single(), 1)!!
         assertEquals("Cámara domo 4 MP", p.nombre)
         assertEquals(8, p.cantidad)
         assertEquals(120000L, p.precioCentavos)
@@ -31,7 +31,7 @@ class CotizarConIaTest {
     }
 
     @Test fun lo_dudoso_o_sin_precio_queda_para_revisar() {
-        val media = NuevaCotizacionRules.partidaDePropuesta(PartidaPropuestaDto(pedido = "cable", cantidad = 2.4, seguridad = "media", name = "Bobina UTP", unitPrice = 3000.0), 1)!!
+        val media = NuevaCotizacionRules.partidaDePropuesta(PartidaPropuestaDto(pedido = "cable", cantidad = 2.4, seguridad = "media", name = "Bobina UTP", unitPrice = "3000"), 1)!!
         assertTrue(media.revisar)
         assertEquals(3, media.cantidad)
         val libre = NuevaCotizacionRules.partidaDePropuesta(PartidaPropuestaDto(pedido = "mano de obra", seguridad = "ninguna"), 2)!!

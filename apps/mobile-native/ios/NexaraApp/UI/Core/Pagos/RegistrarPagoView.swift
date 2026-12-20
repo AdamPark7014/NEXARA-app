@@ -26,7 +26,7 @@ struct RegistrarPagoView: View {
     @State private var desde = NxClock.now
     @State private var hasta = NxClock.now
     @State private var nota = ""
-    @State private var comprobante: CapturedGeoPhoto?
+    @State private var comprobante: ComprobanteAdjunto?
     @State private var camara = false
     @State private var enviando = false
     @State private var error: String?
@@ -109,7 +109,7 @@ struct RegistrarPagoView: View {
                 // El comprobante se fotografía donde sea: la ubicación no bloquea el pago.
                 requireLocation: false,
                 onConfirm: { foto in
-                    comprobante = foto
+                    comprobante = ComprobanteReglas.desde(foto: foto)
                     camara = false
                     return nil
                 },
@@ -201,27 +201,15 @@ struct RegistrarPagoView: View {
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 
-    /// La foto del comprobante (opcional): la miniatura si ya hay y la fila que abre la cámara.
+    /// El comprobante (opcional): tomar la foto, elegir una de la galería o adjuntar el PDF o la imagen del banco.
     private var comprobanteDelPago: some View {
-        NxFormGroup(header: "Comprobante (opcional)", footer: "La foto de la transferencia o el recibo.") {
-            if let comprobante {
-                Image(uiImage: comprobante.image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 160)
-                    .clipped()
-                    .accessibilityLabel("Foto tomada: comprobante")
-                NxInsetDivider()
-            }
-            NxFormRow(comprobante == nil ? "Tomar foto" : "Tomar otra", onClick: { camara = true }) {
-                Image(systemName: "camera")
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(NxColors.brandText)
-                    .accessibilityHidden(true)
-            }
-            .disabled(enviando)
-        }
+        ComprobanteCampo(
+            titulo: "Comprobante (opcional)",
+            pista: "La foto o el PDF de la transferencia o el recibo.",
+            adjunto: $comprobante,
+            habilitado: !enviando,
+            onTomarFoto: { camara = true }
+        )
     }
 
     private func registrar() {

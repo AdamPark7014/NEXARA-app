@@ -15,7 +15,7 @@ import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId, requireCom
 import { ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { pdfFechaHora, pdfPeriodo, pdfZona } from '../common/pdf/nexara-pdf-theme.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
-import { motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
+import { motivoParaNoRevertir, type QuienRevierte, motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
 
 const ADMIN_EXPENSE_ACTIVITY_AN = 'SYS-ADMIN-GASTOS';
 
@@ -513,6 +513,71 @@ export class ExpensesService {
     return updated;
   }
 
+  /**
+   * Regresar una decisión (Adam, 20-12-2026). Pagado → Autorizado (solo el dueño; revierte la póliza del pago con su
+   * contrapóliza) y Autorizado/Rechazado → Pendiente. Pide motivo y deja el antes y el después en la bitácora.
+   */
+  async revertirDecision(id: number, actor: QuienRevierte, motivo: string, companyId?: number | null) {
+    const texto = String(motivo ?? '').trim();
+    if (texto.length < 10) throw new BadRequestException('Escribe el motivo (al menos 10 caracteres).');
+    const existing = await this.prisma.expense.findFirst({
+      where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
+    });
+    assertCompanyAccess(existing, companyId, 'Gasto');
+    const no = motivoParaNoRevertir(existing as any, actor);
+    if (no) throw new ForbiddenException(no);
+    const actorId = Number(actor.id);
+    const pagado = existing.estatusPago === STATUS.PAGADO;
+    const nuevo = pagado ? STATUS.APROBADO : STATUS.PENDIENTE;
+
+    // Primero se reclama el gasto (serializa contra «pagar» y contra un doble toque); luego la contrapóliza.
+    const claim = await this.prisma.expense.updateMany({
+      where: { id, estatusPago: existing.estatusPago, deletedAt: null, ...companyWhere(companyId ?? null) },
+      data: pagado
+        ? { estatusPago: nuevo, journalEntryId: null, contabilidadRef: null, comprobantePagoUrl: null }
+        : { estatusPago: nuevo, contabilidadRef: null },
+    });
+    if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    let reversaId: number | null = null;
+    if (pagado && existing.journalEntryId) {
+      try {
+        reversaId = (await this.accounting.reverseJournalEntry(existing.journalEntryId, actorId, companyId ?? existing.companyId)).id;
+      } catch (error) {
+        // Sin contrapóliza (periodo cerrado…) el gasto vuelve a como estaba: nada a medias.
+        await this.prisma.expense.updateMany({
+          where: { id, estatusPago: nuevo, journalEntryId: null },
+          data: {
+            estatusPago: existing.estatusPago,
+            journalEntryId: existing.journalEntryId,
+            contabilidadRef: existing.contabilidadRef,
+            comprobantePagoUrl: existing.comprobantePagoUrl,
+          },
+        });
+        throw error;
+      }
+    }
+    const updated = await this.prisma.expense.findFirst({
+      where: { id, ...companyWhere(companyId ?? null) },
+      include: { usuario: true, actividad: true, createdBy: true },
+    });
+    this.anotarCambio(id, existing, updated, actorId, companyId);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'Expense',
+          entityId: id,
+          action: pagado ? 'pago_revertido' : 'decision_revertida',
+          previousData: JSON.parse(JSON.stringify(existing)),
+          changes: { motivo: texto, de: existing.estatusPago, a: nuevo, contrapolizaId: reversaId, despues: JSON.parse(JSON.stringify(updated)) },
+          userId: actorId,
+          companyId: companyId ?? existing.companyId,
+          source: 'correccion',
+        },
+      })
+      .catch((e) => this.logger.error(`Bitácora de la corrección del gasto ${id} sin guardar: ${String(e)}`));
+    return updated;
+  }
+
   async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
@@ -556,6 +621,12 @@ export class ExpensesService {
       include: { usuario: true, actividad: true, createdBy: true, journalEntry: true },
     });
     if (claim.count === 0) {
+      // La póliza que esta petición acaba de levantar no puede quedar sobre un gasto que no se pagó con ella.
+      if (journalEntryId && journalEntryId !== existing.journalEntryId && actorId) {
+        await this.accounting
+          .reverseJournalEntry(journalEntryId, actorId, companyId ?? existing.companyId)
+          .catch((e) => this.logger.error(`Póliza ${journalEntryId} del gasto ${id} sin revertir: ${String(e)}`));
+      }
       // Pagar dos veces es lo mismo que pagar una: el que llegó segundo recibe el gasto ya pagado, sin repetir nada.
       if (updated?.estatusPago === STATUS.PAGADO) return updated;
       throw new BadRequestException(GASTO_YA_ACTUALIZADO);

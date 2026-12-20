@@ -57,6 +57,31 @@ const POR_TIPO: Record<string, CampoFormulario[]> = {
   'proyectos.documentacion': DOCUMENTO,
   'proyectos.preparacion': [c('materialListo', 'Qué equipo o material quedó listo', true, undefined, true), PENDIENTES],
   'proyectos.instalacion': [c('encargadoSitio', 'Encargado en sitio', false), QUE_SE_HIZO, PENDIENTES],
+  'proyectos.cableado': [
+    c('metrosYPuntos', 'Metros y puntos cableados', true, 'Cámara 1: 25 m de cable cat 6 al rack', true),
+    c('materialUsado', 'Material que se usó', false, 'Cable, tubería, conectores', true),
+    PENDIENTES,
+  ],
+  'proyectos.configuracion': [
+    c('queSeConfiguro', 'Qué se configuró', true, 'Grabador, cuentas, red y aplicación', true),
+    c('dondeQuedoRespaldo', 'Dónde quedó el respaldo de la configuración', false, 'Drive del proyecto'),
+    PENDIENTES,
+  ],
+  'proyectos.capacitacion': [
+    c('aQuienSeEnseno', 'A quién se capacitó', true, 'Nombres', true),
+    c('temasVistos', 'Qué se vio', true, 'Ver en vivo, buscar grabaciones, usar la app', true),
+    OBSERVACIONES,
+  ],
+  'proyectos.supervision': [
+    c('avanceObservado', 'Avance que se vio', true, 'Canalización lista en planta baja', true),
+    c('hallazgos', 'Hallazgos o correcciones', false, 'Nada', true),
+    c('encargadoSitio', 'Encargado en sitio', false),
+  ],
+  'proyectos.retiro': [
+    c('queSeRetiro', 'Qué equipo se retiró o movió', true, 'Cámara 3, de la entrada a la bodega', true),
+    c('aDondeSeLlevo', 'A dónde se llevó o dónde quedó', true),
+    c('estadoDelEquipo', 'Estado del equipo', false, 'Bueno, con falla…'),
+  ],
   'proyectos.pruebas': [c('resultadoPruebas', 'Resultado de las pruebas', true, 'Todas las cámaras graban y se ven en el NVR', true), PENDIENTES],
   'proyectos.cierre': [
     c('quienRecibio', 'Quién recibió', true),

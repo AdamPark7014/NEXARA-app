@@ -128,7 +128,13 @@ export async function approveExpense(
   });
 }
 
-export async function markExpensePagado(token: string, id: number) {
+/** Marca un gasto como pagado. Con `comprobante` (PDF o imagen de la transferencia, hasta 10 MB) va como multipart. */
+export async function markExpensePagado(token: string, id: number, comprobante?: File | null) {
+  if (comprobante) {
+    const form = new FormData();
+    form.append("comprobante", comprobante);
+    return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: form });
+  }
   return financeFetch(`expenses/${id}/pagado`, token, { method: "PATCH", body: "{}" });
 }
 
@@ -331,4 +337,16 @@ export async function createPrenominaBatch(
     method: "POST",
     body: JSON.stringify({ from, to, userIds }),
   });
+}
+
+/** Dueño de la empresa (Christian): el único que reabre lo ya pagado (Adam, 20-12-2026). La API lo vuelve a exigir. */
+export const CORREO_DUENO = "gerencia@nexara.com.mx";
+export const esDueno = (email?: string | null) => String(email ?? "").trim().toLowerCase() === CORREO_DUENO;
+
+/**
+ * Regresar una decisión: autorizado o rechazado → pendiente; pagado → autorizado (solo el dueño, con contrapóliza).
+ * `ruta` es `expenses` o `viatics`.
+ */
+export async function revertirDecision(ruta: "expenses" | "viatics", token: string, id: number, motivo: string) {
+  return financeFetch(`${ruta}/${id}/revertir`, token, { method: "POST", body: JSON.stringify({ motivo }) });
 }

@@ -67,6 +67,8 @@ import { sumarPendientes, type PasoEquipo } from "@/lib/asignar-equipo";
 import { cargaDelDia } from "@/lib/linea-del-dia";
 import a from "./asignar.module.css";
 import { formatoMinutos } from "@/lib/actividad-tiempos";
+import SistemaCampo from "@/components/ops/SistemaCampo";
+import { sistemaVisible, validarSistema } from "@/lib/sistemas-actividad";
 
 const OpsActivityForm = dynamic(() => import("@/components/ops/OpsActivityForm"), {
   ssr: false,
@@ -79,10 +81,11 @@ const CHARGE_HELP: Record<AssignmentCharge, string> = {
   despacho: "La reparte a su gente: queda a su cargo coordinar quién la hace.",
 };
 
-type PasoId = "tipo" | "encargo" | "tiempo" | "equipo" | "datos";
+type PasoId = "tipo" | "sistema" | "encargo" | "tiempo" | "equipo" | "datos";
 
 const ID_PASO: Record<PasoId, string> = {
   tipo: "asignar-tipo",
+  sistema: "asignar-sistema",
   encargo: "asignar-encargo",
   tiempo: "asignar-tiempo",
   equipo: "asignar-equipo",
@@ -189,6 +192,10 @@ export default function AsignarActividadPage() {
   const [catalogoListo, setCatalogoListo] = useState(false);
   const [area, setArea] = useState<AreaClave | null>(null);
   const [tipo, setTipo] = useState<TipoActividad | null>(null);
+  /** Con el tipo elegido, área y tipo se recogen en una línea; «Cambiar» los vuelve a abrir (20-12: más directo). */
+  const [cambiandoTipo, setCambiandoTipo] = useState(false);
+  /** «Sistema» del trabajo (20-12): uno de la lista u «Otro: texto». Opcional; solo lo piden algunos tipos. */
+  const [sistema, setSistema] = useState("");
   const [charge, setCharge] = useState<AssignmentCharge | null>(null);
   const [person, setPerson] = useState<TeamBoardUser | null>(null);
   const [roster, setRoster] = useState<TeamBoardUser[]>([]);
@@ -366,6 +373,11 @@ export default function AsignarActividadPage() {
     if (conTipos) setKind(tipo?.coreKind ?? null);
   }, [conTipos, tipo]);
 
+  // Un tipo que no pregunta el sistema no arrastra el que se eligió con otro.
+  useEffect(() => {
+    if (!tipo?.pideSistema) setSistema("");
+  }, [tipo]);
+
   useEffect(() => {
     const ok = new Set(teamForExtras.map((u) => u.id));
     setExtraIds((prev) => {
@@ -489,8 +501,11 @@ export default function AsignarActividadPage() {
   const despachoAMando =
     effectiveCharge === "despacho" && canOfferAssignmentCharge(person?.email);
   const verEquipo = verTiempo && planValido && !despachoOnly && !ejecucionOnly && !despachoAMando;
+  const verSistema = Boolean(kind) && Boolean(tipo?.pideSistema);
+  const errorSistema = verSistema ? validarSistema(sistema) : null;
   const pasos: PasoId[] = [
     "tipo",
+    ...(verSistema ? (["sistema"] as const) : []),
     ...(verEncargo ? (["encargo"] as const) : []),
     ...(verTiempo ? (["tiempo"] as const) : []),
     ...(verEquipo ? (["equipo"] as const) : []),
@@ -510,6 +525,18 @@ export default function AsignarActividadPage() {
       done: Boolean(kind),
       fieldId: ID_PASO.tipo,
     },
+    ...(verSistema
+      ? [
+          {
+            id: "sistema",
+            label: "Sistema",
+            hint: errorSistema ? "escribe cuál" : sistemaVisible(sistema) || "opcional",
+            done: !errorSistema,
+            error: Boolean(errorSistema),
+            fieldId: `${ID_PASO.sistema}-campo`,
+          },
+        ]
+      : []),
     ...(verEncargo
       ? [
           {
@@ -636,7 +663,19 @@ export default function AsignarActividadPage() {
                 <Skeleton height={112} radius={16} />
               </div>
             ) : null}
-            {conTipos ? (
+            {conTipos && tipo && !cambiandoTipo ? (
+              <div className={a.resumenPaso}>
+                <span className={a.resumenTexto}>
+                  <b>{nombreArea}</b> · {tipo.nombre}
+                  <span className={a.areaTipoCierre}>Se da por terminada con: {tipo.cierre.toLowerCase()}.</span>
+                </span>
+                {permitidos.tipos.length > 1 ? (
+                  <Button variant="tertiary" size="sm" className={c.tap} onClick={() => setCambiandoTipo(true)}>
+                    Cambiar
+                  </Button>
+                ) : null}
+              </div>
+            ) : conTipos ? (
               <div className={a.areaTipo}>
                 <div className={a.areas}>
                 <RejillaOpciones ariaLabel="Área" min={220} ayudaLegible>
@@ -663,7 +702,10 @@ export default function AsignarActividadPage() {
                         <OpcionTarjeta
                           key={t.clave}
                           selected={tipo?.clave === t.clave}
-                          onClick={() => setTipo(t)}
+                          onClick={() => {
+                            setTipo(t);
+                            setCambiandoTipo(false);
+                          }}
                           icon={<ActivityKindIcon kind={ACTIVITY_KINDS[t.coreKind].icon} variant="badge" size={32} />}
                           title={t.nombre}
                           help={t.ayuda}
@@ -692,6 +734,23 @@ export default function AsignarActividadPage() {
               </RejillaOpciones>
             )}
           </FormSection>
+
+          {verSistema ? (
+            <FormSection
+              id={ID_PASO.sistema}
+              step={paso("sistema")}
+              done={!errorSistema}
+              title="Sistema"
+              description="¿De qué sistema es el trabajo? Es opcional; si no está en la lista, elige «Otro…» y escríbelo."
+            >
+              <SistemaCampo
+                id={`${ID_PASO.sistema}-campo`}
+                value={sistema}
+                onChange={setSistema}
+                sistemas={catalogo?.sistemas}
+              />
+            </FormSection>
+          ) : null}
 
           {kind && despachoOnly && !bridgeNeeded ? (
             <FormSection
@@ -977,6 +1036,9 @@ export default function AsignarActividadPage() {
                     tipoClave={tipo?.clave}
                     tituloInicial={tipo?.titulo ?? undefined}
                     pideEquipos={Boolean(tipo?.pide.includes("equipos"))}
+                    pideSistema={Boolean(tipo?.pideSistema)}
+                    sistemas={catalogo?.sistemas}
+                    sistema={tipo?.pideSistema ? sistema : undefined}
                     lugarTipo={tipo?.lugar}
                     onPendientes={setPendientesForm}
                     assignmentCharge={effectiveCharge ?? undefined}

@@ -181,6 +181,35 @@ class NotificationDeepLinkResolverTest {
         }
     }
 
+    // ── Recibos de nómina (`avisar()` de recibos-nomina.service.ts) ─────────
+
+    /** El aviso trae `relatedUrl` `/erp/recibos-nomina/{id}`: abre ESE recibo, con o sin entityType. */
+    @Test
+    fun elAvisoDeUnReciboAbreElRecibo() {
+        val porUrl = NotificationDeepLinkResolver.resolve(
+            notification(entityType = "NominaRecibo", relatedEntityId = 12L, relatedUrl = "/erp/recibos-nomina/12", category = "nomina"),
+        ) as DeepLinkDestination.Module
+        assertEquals(PanelId.ERP, porUrl.panel)
+        assertEquals(CoreKeys.RECIBOS_NOMINA, porUrl.key)
+        assertEquals(12L, porUrl.entityId)
+        assertEquals("console/recibos/12", DeepLinkNavigation.consoleRoute(link(porUrl)))
+    }
+
+    /** Si el push llega sin URL, el tipo y el id alcanzan; la categoría «nomina» sola NO abre un recibo (la comparten otros avisos). */
+    @Test
+    fun elAvisoDeUnReciboSinUrlUsaSuTipoYNoLaCategoria() {
+        listOf("NominaRecibo", "nomina_recibo", "payroll_receipt").forEach { tipo ->
+            val dest = NotificationDeepLinkResolver.resolve(notification(entityType = tipo, relatedEntityId = 9L)) as DeepLinkDestination.Module
+            assertEquals("$tipo debe abrir el recibo", CoreKeys.RECIBOS_NOMINA, dest.key)
+            assertEquals(9L, dest.entityId)
+        }
+        val push = NotificationDeepLinkResolver.resolveFromPushData(
+            mapOf("entityType" to "NominaRecibo", "relatedEntityId" to "9", "category" to "nomina"),
+        ) as DeepLinkDestination.Module
+        assertEquals(9L, push.entityId)
+        assertNull(NotificationDeepLinkResolver.resolve(notification(category = "nomina")))
+    }
+
     // ── Módulos de «Más» que ya tienen pantalla ─────────────────────────────
 
     /**

@@ -46,6 +46,9 @@ enum DemoBackend {
             return "[]"
         case "notifications/count":
             return #"{"unreadCount":0}"#
+        case "me/decisiones":
+            // No va en `listasDeEstados`: en `NEXARA_DEMO_LENTO` la bandeja no debe esperar 40 s por un extra.
+            return #"{"grupos":[],"total":0}"#
         default:
             return nil
         }
@@ -116,6 +119,11 @@ extension DemoStore {
         if let director = routeInicioDirector(method: method, parts: parts, json: json) { return reply(director.payload, status: director.status) }
         // «Cuando no esté» y «Tus aprobaciones» del Perfil (`DemoFixtures+Delegaciones`): delegar y lo decidido por semana.
         if let delegaciones = routeDelegaciones(method: method, parts: parts, json: json) { return reply(delegaciones.payload, status: delegaciones.status) }
+        // «Lo que me toca decidir» de la bandeja de Aprobaciones (`DemoFixtures+Decisiones`): gastos, vehículos, herramienta
+        // y cotizaciones, armado con lo que ya tienen esas pantallas; decidir uno lo contestan ellas.
+        if let decisiones = routeDecisiones(method: method, parts: parts) { return reply(decisiones.payload, status: decisiones.status) }
+        // Recibos de nómina firmados (`DemoFixtures+Recibos`): los propios, el PDF, la firma y lo de dirección por semana.
+        if let recibos = routeRecibosNomina(method: method, parts: parts, query: query, json: json) { return recibos }
         switch head {
         case "me":
             return routeMe(method: method, parts: parts, query: query, json: json, now: now)
@@ -424,6 +432,10 @@ extension DemoStore {
     }
 
     private func createActivity(_ json: DemoJSON, selfAssign: Bool, now: Date) -> DemoReply {
+        // Sistema (API 96ec38a97): «Otro» sin texto es 400, como la API; el resto se guarda tal cual.
+        let sistemaTexto = ((json["sistema"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let sistema: String? = sistemaTexto.isEmpty ? nil : sistemaTexto
+        if let sistema, let aviso = SistemasActividadRules.validar(sistema) { return failure(400, aviso) }
         nextActivityId += 1
         let id = nextActivityId
         let owner = selfAssign ? DemoMode.meId : (json["responsableId"] as? Int ?? DemoMode.meId)
@@ -457,6 +469,7 @@ extension DemoStore {
             descripcion: ""
         )
         extraActivities.append(activity)
+        if let sistema { sistemaCreado[id] = sistema }
         let complejidad = DemoComplejidad(
             elegida: (fijo?["complejidad"] as? String) ?? (json["complejidad"] as? String),
             sugerida: fijo == nil ? json["complejidadSugerida"] as? String : nil

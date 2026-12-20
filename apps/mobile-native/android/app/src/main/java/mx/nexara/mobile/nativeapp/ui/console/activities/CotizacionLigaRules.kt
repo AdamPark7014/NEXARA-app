@@ -26,4 +26,23 @@ object CotizacionLigaRules {
             (c.clienteEmpresa?.takeIf { it.isNotBlank() } ?: c.clienteNombre?.takeIf { it.isNotBlank() }) ?: "Sin cliente",
             c.estadoEtiqueta?.takeIf { it.isNotBlank() },
         ).joinToString(" · ")
+
+    /** Lo que se ve al elegirla (Adam, 20-12: «en ligar cotización debes poder verla más»): renglones etiqueta → valor. */
+    fun detalle(c: CotizacionResumenDto): List<Pair<String, String>> = listOfNotNull(
+        "Cliente" to ((c.clienteEmpresa?.takeIf { it.isNotBlank() } ?: c.clienteNombre?.takeIf { it.isNotBlank() }) ?: "Sin cliente"),
+        c.projectName?.takeIf { it.isNotBlank() }?.let { "Proyecto" to it },
+        c.total?.takeIf { it.isNotBlank() }?.let { "Total" to mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.money(it, c.currency) },
+        c.estadoEtiqueta?.takeIf { it.isNotBlank() }?.let { "Estado" to it },
+        c.segmentoEtiqueta?.takeIf { it.isNotBlank() }?.let { "Tipo" to it },
+        dia(c.issueDate)?.let { "Fecha" to it },
+        dia(c.validUntil)?.let { "Vigente hasta" to it },
+    )
+
+    /** «COT-0012 · Bodega Norte · $12,300.00»: la lista enseña cuánto es para no confundir dos del mismo cliente. */
+    fun etiquetaLarga(c: CotizacionResumenDto): String =
+        listOfNotNull(etiqueta(c), c.total?.takeIf { it.isNotBlank() }?.let { mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.money(it, c.currency) }).joinToString(" · ")
+
+    private fun dia(iso: String?): String? = iso?.takeIf { it.length >= 10 }?.let {
+        runCatching { mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.fechaCorta(java.time.LocalDate.parse(it.take(10))) }.getOrNull()
+    }
 }

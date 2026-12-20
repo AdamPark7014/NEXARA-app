@@ -99,6 +99,17 @@ interface GastosApi {
     suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
 
     /**
+     * Lo mismo, con el comprobante del pago (campo `comprobante`: PDF o imagen, hasta 10 MB; el servidor revisa los bytes).
+     * Retrofit pide al menos una parte en un `@Multipart`, por eso son dos métodos: sin archivo va el de arriba.
+     */
+    @Multipart
+    @PATCH("expenses/{id}/pagado")
+    suspend fun marcarPagadoConComprobante(
+        @Path("id") id: Long,
+        @Part comprobante: MultipartBody.Part,
+    ): ResponseBody
+
+    /**
      * `POST expenses/:id/cancelar` — quien lo creó lo retira mientras siga pendiente y sin tocar. Borrado lógico («Cancelado»).
      * Nunca se encola sin señal (`OfflineHttpInterceptor.SOLO_EN_LINEA` incluye `/cancelar`).
      */

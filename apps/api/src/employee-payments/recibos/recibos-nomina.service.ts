@@ -26,6 +26,7 @@ import { domingoDe, fechaValida } from '../control-nomina.js';
 import { esContadoraNomina, esRhNomina } from '../nomina-alcance.js';
 import { NominaPagoService } from '../nomina-pago.service.js';
 import { generarReciboPdf, firmaCeo } from './recibo-pdf.js';
+import { pdfMoney } from '../../common/pdf/nexara-pdf-theme.js';
 import { ReciboBrevoClient, correoEmitido, correoFirmado } from './recibo-correo.js';
 import {
   ESTADO_CORREO,
@@ -42,6 +43,8 @@ import {
   puedeEmitirRecibos,
   siguienteConsecutivo,
   validarFirma,
+  textoConformidad,
+  periodoLargo,
   type DatosRecibo,
   type TipoCorreo,
 } from './recibo-reglas.js';
@@ -552,6 +555,15 @@ export class RecibosNominaService {
       total: Number(r.total),
       totalLetra: d.totalLetra,
       moneda: 'MXN',
+      empresa: d.empresa?.nombre ?? 'NEXARA',
+      // El mismo texto que lleva el PDF: las apps y la web lo muestran tal cual al firmar.
+      conformidad: textoConformidad({
+        nombre: d.nombre,
+        total: pdfMoney(Number(r.total)),
+        totalLetra: d.totalLetra,
+        periodo: periodoLargo(d.semana, d.fin),
+        empresa: d.empresa?.nombre ?? 'NEXARA',
+      }),
       renglones: d.renglones,
       pagos: d.pagos,
       emitidoAt: r.emitidoAt.toISOString(),

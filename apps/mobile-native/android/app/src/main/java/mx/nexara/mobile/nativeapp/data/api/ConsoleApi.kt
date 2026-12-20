@@ -62,6 +62,8 @@ data class ActivityDto(
     /** Encargo: ejecucion | despacho (en despacho el LEAD solo reparte). */
     val assignmentCharge: String? = null,
     val ticketTypeCustom: String? = null,
+    /** Sobre qué sistema se trabaja (Cámaras, Control de acceso… u «Otro: texto», 20-12-2026); null en lo anterior. */
+    val sistema: String? = null,
     /** Fotos de evidencia que pide la actividad (mínimo). */
     val evidencePhotoRequired: Int? = null,
     val assignees: List<ActivityAssigneeRefDto>? = null,
@@ -263,6 +265,8 @@ data class UpdateActivityRequest(
     val fechaInicio: String? = null,
     val fechaEntregaEsperada: String? = null,
     val fechaFinalizacion: String? = null,
+    /** «Sistema» (20-12-2026): la API valida 3–60 caracteres en «Otro: …»; null no se manda. */
+    val sistema: String? = null,
 )
 
 data class CreateActivityRequest(
@@ -301,6 +305,8 @@ data class CreateActivityRequest(
     val trasladoDe: String? = null,
     /** Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora. */
     val tipoClave: String? = null,
+    /** Sobre qué sistema se trabaja: uno de `sistemas` de `GET activities/tipos` u «Otro: texto» (20-12-2026). Solo los tipos con `pideSistema`. */
+    val sistema: String? = null,
     /** Cotización que respalda el trabajo (ff58df40a): la API valida que sea de la misma empresa. */
     val cotizacionId: Long? = null,
 )

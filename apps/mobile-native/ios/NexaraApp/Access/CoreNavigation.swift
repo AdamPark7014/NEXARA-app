@@ -257,7 +257,9 @@ enum RolDelMenu: Hashable {
     case direccion, administra, personal
 
     static func de(_ user: SessionUser?) -> RolDelMenu {
-        de(
+        // Nivel alto: opera Almacén y Herramientas (Adam, 20-12-2026).
+        if CoreOrg.puedeBorrarDefinitivo(user?.email) { return .administra }
+        return de(
             esDireccion: CoreOrg.esDireccion(email: user?.email, roleKey: user?.roleKey),
             permisos: user?.permissions ?? []
         )

@@ -217,6 +217,8 @@ fun ActivityInfoTab(
                         if (!a.branchAddress.isNullOrBlank()) ADetailRow("Dirección", a.branchAddress!!)
                         NxStatusLabels.priority(a.prioridad)?.let { ADetailRow("Prioridad", it) }
                         TipoLegible.de(a.ticketTypeCustom, a.ticketType)?.let { ADetailRow("Tipo", it) }
+                        // «Sistema» (20-12-2026): un «Otro: texto» se lee solo con el texto.
+                        SistemaActividadRules.visible(a.sistema).takeIf { it.isNotEmpty() }?.let { ADetailRow("Sistema", it) }
                         Complejidad.detalle(a.complejidad, a.complejidadSugerida)?.let { (nivel, ia) ->
                             ADetailRow("Complejidad", if (ia != null) "$nivel · $ia" else nivel)
                         }

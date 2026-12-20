@@ -33,3 +33,21 @@ describe("tipos de actividad por área", () => {
     expect(pideProyecto(null)).toBe(false);
   });
 });
+
+describe("sistema en el catálogo (20-12-2026)", () => {
+  it("el catálogo puede traer la lista de sistemas y un tipo que lo pide", () => {
+    const cat: CatalogoTipos = {
+      ...CAT,
+      sistemas: ["Cámaras (CCTV)", "Control de acceso"],
+      sistemaOtro: { prefijo: "Otro: ", etiqueta: "Otro…", min: 3, max: 60 },
+      tipos: CAT.tipos.map((t) => (t.clave === "proyectos.instalacion" ? { ...t, pideSistema: true } : t)),
+    };
+    expect(tiposPermitidos(cat, ["obra"]).tipos[0].pideSistema).toBe(true);
+    expect(cat.sistemas).toHaveLength(2);
+  });
+
+  it("una API vieja no manda nada y no pasa nada", () => {
+    expect(CAT.sistemas).toBeUndefined();
+    expect(CAT.tipos.every((t) => !t.pideSistema)).toBe(true);
+  });
+});

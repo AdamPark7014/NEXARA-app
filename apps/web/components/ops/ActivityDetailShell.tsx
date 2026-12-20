@@ -49,6 +49,7 @@ import TiempoDicho from "@/components/ops/TiempoDicho";
 import TiempoActividad from "./TiempoActividad";
 import { IcoCalendario, IcoCamara, IcoCliente, IcoSitio, RouteTabs, type RouteTab } from "./_piezas";
 import s from "./ActivityDetailShell.module.css";
+import { sistemaVisible } from "@/lib/sistemas-actividad";
 
 type Ctx = {
   id: number;
@@ -532,6 +533,8 @@ export default function ActivityDetailShell({
     ),
   );
   push("Tipo", activity.ticketTypeCustom || tipoLegible(activity.ticketType));
+  // «Sistema» (20-12): de qué sistema es el trabajo; un «Otro: texto» se lee solo con el texto.
+  push("Sistema", sistemaVisible(activity.sistema) || null);
   // Con tipo por área («Instalación») el tipo de trabajo viejo («Incidencia / servicio») contradice: se omite.
   if (!core || !activity.ticketType) push("Tipo de trabajo", workTypeLabel(activity.workType));
   push("Creador", activity.creador?.nombre);

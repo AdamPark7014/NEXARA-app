@@ -125,6 +125,14 @@ struct MovimientoPago: Decodable, Hashable {
 struct PagoRegistrado: Decodable {
     /// El pago quedó, pero falta algo (su póliza).
     var aviso: String?
+    /// Con este pago la persona completó su semana y el servidor le emitió su recibo de nómina para firma
+    /// (`RecibosNominaService`): el id del recibo. `nil` si todavía falta pagar o no se emitió.
+    var reciboId: Int?
+
+    init(aviso: String? = nil, reciboId: Int? = nil) {
+        self.aviso = aviso
+        self.reciboId = reciboId
+    }
 }
 
 struct PagoDetalle: Decodable {
@@ -164,12 +172,13 @@ final class PagoSemanalRepository {
         centavos: Int,
         forma: String,
         fecha: String,
-        comprobante: CapturedGeoPhoto?
-    ) async throws -> String? {
+        comprobante: ComprobanteAdjunto?
+    ) async throws -> PagoRegistrado {
         try await CoreRepository.requireOnline()
         var archivos: [(field: String, data: Data, fileName: String, mimeType: String)] = []
+        // Foto, imagen de la galería o el PDF de la transferencia (20-12-2026), con su tipo real.
         if let comprobante {
-            archivos.append((field: "comprobante", data: comprobante.jpeg, fileName: "comprobante.jpg", mimeType: "image/jpeg"))
+            archivos.append(comprobante.parte(campo: "comprobante"))
         }
         let data = try await ApiClient.shared.uploadMultipartFiles(
             base + "/registrar-pago",
@@ -183,6 +192,6 @@ final class PagoSemanalRepository {
             files: archivos
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
-        return (try? JSONDecoder().decode(PagoRegistrado.self, from: data))?.aviso
+        return (try? JSONDecoder().decode(PagoRegistrado.self, from: data)) ?? PagoRegistrado()
     }
 }

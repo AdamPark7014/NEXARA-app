@@ -295,6 +295,7 @@ internal fun LazyListScope.seccionInventario(
     kits: List<KitAsignacionDto>,
     consulta: String,
     onBuscar: (String) -> Unit,
+    onBorrar: ((KitPiezaDto) -> Unit)? = null,
 ) {
     if (total > 6) {
         item(key = "inventario-buscar") {
@@ -350,8 +351,36 @@ internal fun LazyListScope.seccionInventario(
                 HerramientasRules.etiquetaEstadoPieza(pieza.status),
                 HerramientasRules.tonoEstadoPieza(pieza.status).nx(),
             )
+            if (onBorrar != null && pieza.id != null) {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onBorrar(pieza) }) {
+                    Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
+}
+
+/** Confirmación de «Borrar para siempre» (solo nivel alto). */
+@Composable
+internal fun DialogoBorrarHerramienta(pieza: KitPiezaDto, onCerrar: () -> Unit, onBorrar: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text("¿Borrar para siempre?") },
+        text = {
+            Text(
+                "«${HerramientasRules.tituloPieza(pieza)}» desaparece del inventario y de los kits. " +
+                    "Los préstamos viejos se quedan sin herramienta. No se puede deshacer.",
+            )
+        },
+        confirmButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onBorrar) {
+                Text("Borrar", color = NxColors.DangerText, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onCerrar) { Text("Cancelar") }
+        },
+    )
 }
 
 /** Qué diálogo de almacén está abierto. */

@@ -11,11 +11,12 @@ import { financeFetch } from "@/lib/finance-api";
 import { rutaControlSemanal } from "@/lib/control-nomina-api";
 import { modulosOcultos } from "@/lib/use-hidden-modules";
 import { lunesDe, sumarDias } from "@/lib/control-nomina";
+import { ACCION_DECISION, type ClaveDecision, type ElementoDecision, type GrupoDecision } from "@/lib/decisiones";
 
 export type ElementoBandeja = { titulo: string; detalle?: string };
 
 export type GrupoBandeja = {
-  clave: "evidencias" | "viaticos" | "extras" | "descuentos" | "solicitudes" | "firmas" | "bajas" | "bajasRevisar" | "rhSolicitudes";
+  clave: "evidencias" | "viaticos" | "extras" | "descuentos" | "solicitudes" | "firmas" | "bajas" | "bajasRevisar" | "rhSolicitudes" | ClaveDecision;
   titulo: string;
   cantidad: number;
   /** Una frase con lo que importa: importe, horas, desde cuándo. */
@@ -25,7 +26,38 @@ export type GrupoBandeja = {
   ejemplos: ElementoBandeja[];
   /** Importe total en MXN cuando el grupo es de dinero (viáticos): así no sale «Sin importe» junto a «$950 pedidos». */
   importe?: number;
+  /** Grupos de `me/decisiones`: cada elemento se decide ahí mismo (aprobar o rechazar con motivo). */
+  decisiones?: ElementoDecision[];
 };
+
+const MXN0 = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+
+/** Los grupos de «Lo que me toca decidir» con la forma de la bandeja. */
+export function gruposDeDecision(decisiones: GrupoDecision[] | null | undefined): GrupoBandeja[] {
+  return (decisiones ?? [])
+    .filter((g) => g.cantidad > 0)
+    .map((g) => {
+      const quien = g.cantidad === 1 ? "Uno espera" : `${g.cantidad} esperan`;
+      const resumen =
+        g.clave === "gastos" && g.importe
+          ? `${quien} tu autorización · ${MXN0.format(g.importe)} en total.`
+          : g.clave === "cotizaciones"
+            ? `${g.cantidad === 1 ? "Te pidieron revisar una cotización" : `Te pidieron revisar ${g.cantidad} cotizaciones`} antes de enviarla.`
+            : `${quien} tu respuesta.`;
+      return {
+        clave: g.clave,
+        titulo: g.titulo,
+        cantidad: g.cantidad,
+        resumen,
+        accion: g.clave === "cotizaciones" ? "Ver cotizaciones" : "Ver todo",
+        href: g.href,
+        ejemplos: [],
+        importe: g.importe ?? undefined,
+        decisiones: g.elementos,
+      };
+    });
+}
+export { ACCION_DECISION };
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
@@ -205,15 +237,17 @@ export async function contarBandeja(
   quien: { roleKey?: string | null; isSuperAdmin?: boolean } = {},
 ): Promise<number> {
   const bajas = veBajas(quien.roleKey, quien.isSuperAdmin);
-  const [revisiones, solicitudes, viaticos, firmas, bajasPendientes, rhSolicitudes] = await Promise.all([
+  const [revisiones, solicitudes, viaticos, firmas, bajasPendientes, rhSolicitudes, decisiones] = await Promise.all([
     callado(erpFetch<{ pendientes?: Revision[] }>("me/revisiones", token)),
     callado(erpFetch<{ received?: Solicitud[] }>("me/activity-requests", token)),
     callado(financeFetch("viatics", token).then((r) => sinEnvoltura(r) as Viatico[])),
     callado(erpFetch<unknown[]>("workflow/my-pending", token)),
     bajas ? callado(erpFetch<unknown[]>("users/bajas?estado=PENDIENTE", token)) : Promise.resolve(null),
     callado(erpFetch<unknown[]>("hr/solicitudes-aprobacion/mis-pendientes", token)),
+    callado(erpFetch<{ grupos?: GrupoDecision[] }>("me/decisiones", token)),
   ]);
-  return armarBandeja({
+  const deDecision = gruposDeDecision(decisiones?.grupos).reduce((a, g) => a + g.cantidad, 0);
+  return deDecision + armarBandeja({
     revisiones,
     solicitudes,
     viaticos: Array.isArray(viaticos) ? viaticos : null,
@@ -234,7 +268,7 @@ export async function cargarBandeja(
   const bajas = veBajas(quien.roleKey, quien.isSuperAdmin);
   // La nómina de la semana solo a quien la API le deja Nómina en el menú: a los demás les respondía 403.
   const nomina = !(await modulosOcultos(token)).includes("employee-payments");
-  const [revisiones, solicitudes, viaticos, semana, firmas, bajasPendientes, bajasAprobadas, rhSolicitudes] = await Promise.all([
+  const [revisiones, solicitudes, viaticos, semana, firmas, bajasPendientes, bajasAprobadas, rhSolicitudes, decisiones] = await Promise.all([
     callado(erpFetch<{ pendientes?: Revision[] }>("me/revisiones", token)),
     callado(erpFetch<{ received?: Solicitud[] }>("me/activity-requests", token)),
     callado(financeFetch("viatics", token).then((r) => sinEnvoltura(r) as Viatico[])),
@@ -245,6 +279,7 @@ export async function cargarBandeja(
     bajas ? callado(erpFetch<unknown[]>("users/bajas?estado=PENDIENTE", token)) : Promise.resolve(null),
     bajas ? callado(erpFetch<unknown[]>("users/bajas?estado=APROBADA", token)) : Promise.resolve(null),
     callado(erpFetch<unknown[]>("hr/solicitudes-aprobacion/mis-pendientes", token)),
+    callado(erpFetch<{ grupos?: GrupoDecision[] }>("me/decisiones", token)),
   ]);
   const vobo = Array.isArray(bajasAprobadas)
     ? (bajasAprobadas as Array<{ modo?: string; decididoPorId?: number | null }>).filter(
@@ -252,7 +287,7 @@ export async function cargarBandeja(
         (x) => x.modo === "APLICADA_CON_VOBO" && x.decididoPorId == null,
       )
     : null;
-  return armarBandeja({
+  return [...gruposDeDecision(decisiones?.grupos), ...armarBandeja({
     revisiones,
     solicitudes,
     viaticos: Array.isArray(viaticos) ? viaticos : null,
@@ -261,5 +296,5 @@ export async function cargarBandeja(
     bajasPendientes: Array.isArray(bajasPendientes) ? (bajasPendientes as never[]) : null,
     bajasVoBo: vobo as never[],
     rhSolicitudes: Array.isArray(rhSolicitudes) ? (rhSolicitudes as never[]) : null,
-  });
+  })];
 }

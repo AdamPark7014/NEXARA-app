@@ -13,12 +13,15 @@ import Foundation
 //   asistencia   /erp/asistencias/indicadores/7?desde=2026-10-29&hasta=2026-10-29
 //   viático      /erp/finance/viatics?highlight=44
 //   factura      /erp/invoicing/9
+//   recibo       /erp/recibos-nomina/4                      (recibo de nómina; folio suelto RN-2026-00012)
 //
-// Los folios escritos sueltos (`AN-0031`, `NEX-…`, `NXR-…`) se piden como
+// Los folios escritos sueltos (`AN-0031`, `NEX-…`, `NXR-…`, `RN-2026-00012`) se piden como
 // `folio:AN-0031`. La tarjeta la arma el API con los permisos de quien la ve.
 
 enum ChatTipoLiga: String, CaseIterable {
     case actividad, evidencia, cotizacion, cliente, proyecto, asistencia, viatico, factura
+    /// Recibo de nómina (20-12-2026): solo lo ve quien lo firma o lo emite; para el resto, «Sin acceso».
+    case recibo
 
     var etiqueta: String {
         switch self {
@@ -30,12 +33,13 @@ enum ChatTipoLiga: String, CaseIterable {
         case .asistencia: return "Asistencia"
         case .viatico: return "Viático"
         case .factura: return "Factura"
+        case .recibo: return "Recibo de nómina"
         }
     }
 
     /// Comercial y dinero en verde de marca; operación en azul (igual que la web).
     var esDeMarca: Bool {
-        self == .cotizacion || self == .cliente || self == .viatico || self == .factura
+        self == .cotizacion || self == .cliente || self == .viatico || self == .factura || self == .recibo
     }
 
     /// Icono de la tarjeta y de la pestaña del selector.
@@ -49,6 +53,7 @@ enum ChatTipoLiga: String, CaseIterable {
         case .asistencia: return "person.crop.circle.badge.checkmark"
         case .viatico: return "airplane"
         case .factura: return "doc.plaintext"
+        case .recibo: return "banknote"
         }
     }
 
@@ -62,6 +67,7 @@ enum ChatTipoLiga: String, CaseIterable {
         case .asistencia: return "/erp/asistencias"
         case .viatico: return "/erp/finance/viatics"
         case .factura: return "/erp/invoicing"
+        case .recibo: return "/erp/recibos-nomina"
         }
     }
 }
@@ -148,6 +154,7 @@ enum ChatLigas {
         ChatPestanaLigar(kind: "EVIDENCE", etiqueta: "Evidencias", buscar: "Evidencia, actividad o comentario…"),
         ChatPestanaLigar(kind: "VIATIC", etiqueta: "Viáticos", buscar: "Motivo, categoría o persona…"),
         ChatPestanaLigar(kind: "INVOICE", etiqueta: "Facturas", buscar: "Folio o cliente…"),
+        ChatPestanaLigar(kind: "PAYROLL_RECEIPT", etiqueta: "Recibos", buscar: "Folio RN-… o persona…"),
     ]
 
     /// Tipo de liga de una pestaña (`USER` no es liga: es mencionar a alguien).
@@ -161,6 +168,7 @@ enum ChatLigas {
         case "ATTENDANCE": return .asistencia
         case "VIATIC": return .viatico
         case "INVOICE": return .factura
+        case "PAYROLL_RECEIPT": return .recibo
         default: return nil
         }
     }
@@ -233,6 +241,8 @@ enum ChatLigas {
             return entero(params["highlight"]).map { ChatLigaParseada(tipo: .viatico, id: $0) }
         case ("invoicing", 3):
             return entero(s[2]).map { ChatLigaParseada(tipo: .factura, id: $0) }
+        case ("recibos-nomina", 3):
+            return entero(s[2]).map { ChatLigaParseada(tipo: .recibo, id: $0) }
         default:
             return nil
         }
@@ -249,10 +259,13 @@ enum ChatLigas {
     private static let folioCotizacion = regex(
         "(?<![A-Za-z0-9-])(?:NEX-[A-Z]{2}\\d{8}-\\d{4,}(?:-[A-Z]{2}(?:\\.[A-Z]{2})*)?(?:-R\\d+)?|NXR-\\d{4}-\\d{3,})(?![\\dA-Za-z])"
     )
+    /// `RN-2026-00012` (año y consecutivo; el API lo normaliza a 5 dígitos).
+    private static let folioRecibo = regex("(?<![A-Za-z0-9-])RN-\\d{4}-\\d{1,6}(?![\\dA-Za-z])")
     /// Token de liga a una ruta interna (no `user:`).
     private static let tokenRuta = regex("\\[([^\\]\\n]+)\\]\\((/[^)\\s]*)\\)")
     private static let folioAlInicio = regex("^(AN-\\d{3,})", .caseInsensitive)
     private static let folioCotAlInicio = regex("^(NEX-\\S+|NXR-\\S+)", .caseInsensitive)
+    private static let folioReciboAlInicio = regex("^(RN-\\d{4}-\\d{1,6})", .caseInsensitive)
 
     private static func coincidencias(_ re: NSRegularExpression?, _ text: String) -> [NSTextCheckingResult] {
         guard let re else { return [] }
@@ -280,6 +293,9 @@ enum ChatLigas {
         for m in coincidencias(folioCotizacion, body) {
             hallados.append((.cotizacion, grupo(m, 0, body).uppercased(), m.range.location))
         }
+        for m in coincidencias(folioRecibo, body) {
+            hallados.append((.recibo, grupo(m, 0, body).uppercased(), m.range.location))
+        }
         hallados.sort { $0.pos < $1.pos }
         var vistos = Set<String>()
         var out: [ChatFolioDetectado] = []
@@ -304,9 +320,11 @@ enum ChatLigas {
             guard let tipo = parsearLiga(href)?.tipo, vistos.insert(href).inserted else { continue }
             let folio = coincidencias(folioAlInicio, etiqueta).first.map { grupo($0, 1, etiqueta).uppercased() }
             let folioCot = coincidencias(folioCotAlInicio, etiqueta).first.map { grupo($0, 1, etiqueta).uppercased() }
+            let folioRec = coincidencias(folioReciboAlInicio, etiqueta).first.map { grupo($0, 1, etiqueta).uppercased() }
             if let folio { cubiertos.insert(folio) }
             if let folioCot { cubiertos.insert(folioCot) }
-            out.append(ChatRefLiga(ref: href, tipo: tipo, folio: folio ?? folioCot))
+            if let folioRec { cubiertos.insert(folioRec) }
+            out.append(ChatRefLiga(ref: href, tipo: tipo, folio: folio ?? folioCot ?? folioRec))
         }
         for f in detectarFolios(body, max: 10) where f.id == nil && !cubiertos.contains(f.folio) {
             let ref = "folio:\(f.folio)"

@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
+import mx.nexara.mobile.nativeapp.data.api.KitPiezaDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
@@ -77,6 +78,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     var dialogoAlmacen by remember { mutableStateOf<DialogoDeAlmacen?>(null) }
     var pidiendo by remember { mutableStateOf(false) }
     var dandoDeAlta by remember { mutableStateOf(false) }
+    var porBorrar by remember { mutableStateOf<KitPiezaDto?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -252,6 +254,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         kits = state.kitsEmpresa,
                         consulta = consulta,
                         onBuscar = vm::buscar,
+                        onBorrar = if (vm.puedeBorrar) { pieza -> porBorrar = pieza } else null,
                     )
                 }
             }
@@ -304,6 +307,17 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                 vm.limpiarAccionError()
             },
             onConfirmar = { descripcion -> vm.reportarDanio(asignacion, descripcion) { reportando = null } },
+        )
+    }
+
+    porBorrar?.let { pieza ->
+        DialogoBorrarHerramienta(
+            pieza = pieza,
+            onCerrar = { porBorrar = null },
+            onBorrar = {
+                porBorrar = null
+                vm.borrarHerramienta(pieza)
+            },
         )
     }
 

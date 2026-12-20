@@ -87,6 +87,7 @@ import { ShellIcon } from "./ShellIcons";
 import ModuloTile from "@/components/ui/ModuloTile";
 import { tintaDeModulo } from "@/lib/tintas-modulo";
 import { useAlcanceAsignar } from "./useAsignarDisponible";
+import { useRecibosPendientes } from "@/lib/use-recibos-pendientes";
 import { pestañasInferiores } from "./barra-inferior";
 import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
 import { INICIO_DE_CUADROS, esInicioDeCuadros, regresoDeCuadros } from "@/lib/inicio-cuadros";
@@ -219,6 +220,9 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const asignarAlcance = useAlcanceAsignar(user?.token, panel === "erp");
   const asignarDisponible = asignarAlcance !== null;
   const asignarParaMi = asignarAlcance === "propio";
+  /** «Mis recibos de nómina» vive en el menú de la cuenta, con la cuenta de los que esperan su firma. */
+  const puedeRecibos = panel === "erp" && Boolean(user) && canUserAccessPath(user, "/erp/recibos-nomina");
+  const recibosPorFirmar = useRecibosPendientes(user?.token, puedeRecibos);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
   // El menú del servidor puede quitar o agregar módulos: el Inicio de cuadros espera a que llegue para no brincar.
@@ -1173,6 +1177,25 @@ export default function AppShell({ panel, children }: AppShellProps) {
                 </span>
                 {puedePerfiles ? "Perfiles" : "Mi perfil"}
               </Link>
+              {puedeRecibos ? (
+                <Link
+                  href="/erp/recibos-nomina"
+                  role="menuitem"
+                  onClick={() => setUserMenuOpen(false)}
+                  className={styles.userMenuItem}
+                  title="Tus recibos de pago para revisar y firmar"
+                >
+                  <span className={styles.userMenuItemIcon} aria-hidden="true">
+                    <ShellIcon name="receipt" size={18} />
+                  </span>
+                  Mis recibos de nómina
+                  {recibosPorFirmar > 0 ? (
+                    <span className={styles.navCount} data-tone="hot" aria-label={`${recibosPorFirmar} por firmar`}>
+                      {recibosPorFirmar}
+                    </span>
+                  ) : null}
+                </Link>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
@@ -1530,6 +1553,24 @@ export default function AppShell({ panel, children }: AppShellProps) {
                       </span>
                       {puedePerfiles ? "Perfiles" : "Mi perfil"}
                     </Link>
+                    {puedeRecibos ? (
+                      <Link
+                        href="/erp/recibos-nomina"
+                        role="menuitem"
+                        onClick={() => setCuentaOpen(false)}
+                        className={styles.userMenuItem}
+                      >
+                        <span className={styles.userMenuItemIcon} aria-hidden="true">
+                          <ShellIcon name="receipt" size={18} />
+                        </span>
+                        Mis recibos de nómina
+                        {recibosPorFirmar > 0 ? (
+                          <span className={styles.navCount} data-tone="hot" aria-label={`${recibosPorFirmar} por firmar`}>
+                            {recibosPorFirmar}
+                          </span>
+                        ) : null}
+                      </Link>
+                    ) : null}
                     <Link
                       href={buildFreshLoginUrl()}
                       role="menuitem"

@@ -53,6 +53,9 @@ struct PagoSemanalView: View {
     @State private var error: String?
     @State private var abierta: PagoFila?
     @State private var consulta = ""
+    /// Los recibos de nómina de la semana (dirección y contabilidad). `nil` = sin permiso, sin señal o aún no llegan: la
+    /// lista se pinta igual, sin la marca de recibo.
+    @State private var recibos: RecibosDeSemana?
 
     /// A partir de cuántas personas aparece la búsqueda.
     private static let umbralBusqueda = 6
@@ -83,7 +86,13 @@ struct PagoSemanalView: View {
         .refreshable { await cargar() }
         .task(id: lunes) { await cargar() }
         .sheet(item: $abierta) { fila in
-            DetallePagoView(lunes: lunes, fila: fila, onPagado: { Task { await cargar() } })
+            DetallePagoView(
+                lunes: lunes,
+                fila: fila,
+                reciboInicial: RecibosNominaRules.vigente(de: fila.userId, en: recibos?.items ?? []),
+                puedeEmitirRecibo: recibos?.puedeEmitir == true,
+                onPagado: { Task { await cargar() } }
+            )
         }
     }
 
@@ -185,6 +194,9 @@ struct PagoSemanalView: View {
         let debe = HorariosReglas.centavos(fila.saldo?.saldo) > 0
         let estado = PagosRules.estadoSemana(fila.estado)
         let importe = HorariosReglas.pesos(debe ? fila.saldo?.saldo : fila.saldo?.final)
+        // Recibo de nómina de la persona en la semana (el vigente: uno anulado no cuenta).
+        let recibo = RecibosNominaRules.vigente(de: fila.userId, en: recibos?.items ?? [])
+        let estadoRecibo = recibo.map { RecibosNominaRules.estado($0) }
         return Button { abierta = fila } label: {
             HStack(spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -192,8 +204,19 @@ struct PagoSemanalView: View {
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                    if estado.texto != repite {
-                        NxStatusChip(text: estado.texto, tone: estado.tono)
+                    if estado.texto != repite || estadoRecibo != nil {
+                        HStack(spacing: 6) {
+                            if estado.texto != repite {
+                                NxStatusChip(text: estado.texto, tone: estado.tono)
+                            }
+                            if let estadoRecibo {
+                                NxStatusChip(
+                                    text: "Recibo: \(estadoRecibo.etiqueta.lowercased())",
+                                    tone: estadoRecibo.tono,
+                                    systemImage: estadoRecibo.systemImage
+                                )
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -213,13 +236,17 @@ struct PagoSemanalView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
-        .accessibilityLabel("\(fila.nombre ?? ""), \(estado.texto), \(importe)")
+        .accessibilityLabel(
+            "\(fila.nombre ?? ""), \(estado.texto), \(importe)"
+                + (estadoRecibo.map { ", recibo \($0.etiqueta.lowercased())" } ?? "")
+        )
         .accessibilityHint("Ver cómo se calculó")
     }
 
     private func mover(_ dias: Int) {
         // Otra semana, otros montos: lo anterior no se queda en pantalla.
         datos = nil
+        recibos = nil
         error = nil
         lunes = HorariosReglas.sumar(lunes, dias)
     }
@@ -231,6 +258,11 @@ struct PagoSemanalView: View {
             guard semana == lunes else { return }
             datos = r
             error = nil
+            // Los recibos de la semana llegan aparte y sin estorbar: si no hay permiso o señal, la lista sigue igual.
+            if r.montosOcultos != true {
+                let lista = try? await RecibosNominaRepository.shared.deLaSemana(semana)
+                if semana == lunes { recibos = lista }
+            }
         } catch is CancellationError {
             return
         } catch {
@@ -287,6 +319,10 @@ private struct DatoDeCalculo: Identifiable {
 struct DetallePagoView: View {
     let lunes: String
     let fila: PagoFila
+    /// El recibo de nómina vigente de la persona en esa semana (si ya se emitió).
+    var reciboInicial: ReciboNomina? = nil
+    /// Solo el director general emite recibos (`RecibosDeSemana.puedeEmitir`).
+    var puedeEmitirRecibo: Bool = false
     let onPagado: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -295,11 +331,33 @@ struct DetallePagoView: View {
     @State private var vista = 0
     @State private var importe = ""
     @State private var forma = "transferencia"
-    @State private var comprobante: CapturedGeoPhoto?
+    @State private var comprobante: ComprobanteAdjunto?
     @State private var camara = false
     @State private var enviando = false
     @State private var error: String?
     @State private var aviso: String?
+    /// El recibo que se emitió desde esta hoja (o el que ya había).
+    @State private var reciboEmitido: ReciboNomina?
+    @State private var emitiendo = false
+    @State private var confirmandoEmision = false
+    @State private var verRecibo = false
+    @State private var errorDeRecibo: String?
+    /// «Recibo enviado para firma»: buena noticia, aparte del aviso de la póliza (que sí pide acción).
+    @State private var avisoDeRecibo: String?
+
+    private var reciboActual: ReciboNomina? {
+        if let reciboEmitido, RecibosNominaRules.estado(reciboEmitido) != .anulado { return reciboEmitido }
+        return reciboInicial.flatMap { RecibosNominaRules.estado($0) == .anulado ? nil : $0 }
+    }
+
+    /// «Emitir recibo»: solo el director general, con la semana de la persona ya pagada y sin recibo vigente.
+    private var puedeEmitirAhora: Bool {
+        RecibosNominaRules.puedeEmitir(
+            puedeEmitirRol: puedeEmitirRecibo,
+            estadoPago: fila.estado,
+            reciboVigente: reciboActual
+        )
+    }
 
     private var puede: Bool {
         datos?.puedeRegistrar == true && HorariosReglas.centavos(datos?.saldo?.saldo) > 0
@@ -347,7 +405,17 @@ struct DetallePagoView: View {
                             .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if registrando { formulario } else { calculo(datos) }
+                    if let avisoDeRecibo {
+                        Label(avisoDeRecibo, systemImage: "checkmark.circle.fill")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.successText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("pago-aviso-recibo")
+                    }
+                    if registrando { formulario } else {
+                        calculo(datos)
+                        seccionRecibo
+                    }
                 } else if let falla {
                     NxErrorBlock(message: falla, onRetry: { Task { await cargar() } })
                 } else {
@@ -362,12 +430,101 @@ struct DetallePagoView: View {
                 confirmLabel: "Usar esta foto",
                 requireLocation: false,
                 onConfirm: { foto in
-                    comprobante = foto
+                    comprobante = ComprobanteReglas.desde(foto: foto)
                     camara = false
                     return nil
                 },
                 onCancel: { camara = false }
             )
+        }
+        .sheet(isPresented: $verRecibo) {
+            if let recibo = reciboActual {
+                NavigationStack {
+                    ReciboNominaDetalleView(reciboId: recibo.id, onCambio: { onPagado() })
+                        .nxBrandNavBar(title: recibo.folio ?? "Recibo")
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Cerrar") { verRecibo = false }
+                            }
+                        }
+                }
+            }
+        }
+        .confirmationDialog(
+            "¿Emitir el recibo de \(fila.nombre ?? "la persona")?",
+            isPresented: $confirmandoEmision,
+            titleVisibility: .visible
+        ) {
+            Button("Emitir y enviar para firma") { emitirRecibo() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Le llega por correo y como aviso para que lo revise y lo firme con el dedo.")
+        }
+    }
+
+    /// El recibo de nómina de la semana: su estado y «Ver recibo»; «Emitir recibo» si ya se pagó toda y no hay uno vigente.
+    @ViewBuilder
+    private var seccionRecibo: some View {
+        if reciboActual != nil || puedeEmitirAhora {
+            VStack(alignment: .leading, spacing: NxSpacing.s) {
+                NxSectionHeader(title: "Recibo de nómina")
+                if let recibo = reciboActual {
+                    let estadoRecibo = RecibosNominaRules.estado(recibo)
+                    HStack(spacing: NxSpacing.s) {
+                        NxStatusChip(text: estadoRecibo.etiqueta, tone: estadoRecibo.tono, systemImage: estadoRecibo.systemImage)
+                        if let folio = recibo.folio, !folio.isEmpty {
+                            Text(folio)
+                                .font(NxType.bodySmall)
+                                .monospacedDigit()
+                                .foregroundStyle(NxColors.muted)
+                        }
+                    }
+                    NxSecondaryButton("Ver recibo", systemImage: "doc.text", fullWidth: true) { verRecibo = true }
+                        .accessibilityIdentifier("pago-ver-recibo")
+                }
+                if puedeEmitirAhora {
+                    Text("La semana ya está pagada. Emite el recibo para que \(fila.nombre ?? "la persona") lo firme.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    NxPrimaryButton(
+                        "Emitir recibo",
+                        systemImage: "doc.badge.plus",
+                        loading: emitiendo,
+                        enabled: !emitiendo,
+                        fullWidth: true
+                    ) { confirmandoEmision = true }
+                        .accessibilityIdentifier("pago-emitir-recibo")
+                }
+                if let errorDeRecibo {
+                    Text(errorDeRecibo)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func emitirRecibo() {
+        guard !emitiendo else { return }
+        emitiendo = true
+        errorDeRecibo = nil
+        let semana = lunes
+        let persona = fila.userId
+        Task { @MainActor in
+            do {
+                let nuevo = try await RecibosNominaRepository.shared.emitir(semana: semana, userId: persona)
+                emitiendo = false
+                reciboEmitido = nuevo
+                avisoDeRecibo = "Recibo enviado para firma."
+                NxHaptics.exito()
+                onPagado()
+            } catch {
+                emitiendo = false
+                errorDeRecibo = error.toUserMessage(fallback: "No se pudo emitir el recibo")
+                NxHaptics.rechazo()
+            }
         }
     }
 
@@ -428,12 +585,12 @@ struct DetallePagoView: View {
                 habilitado: !enviando
             ) { forma = $0 }
         }
-        FotoDeFormulario(
+        ComprobanteCampo(
             titulo: "Comprobante (opcional)",
-            pista: "La foto de la transferencia o el recibo.",
-            foto: comprobante,
+            pista: "La foto o el PDF de la transferencia o el recibo.",
+            adjunto: $comprobante,
             habilitado: !enviando,
-            onTomar: { camara = true }
+            onTomarFoto: { camara = true }
         )
         if let error {
             Text(error)
@@ -468,22 +625,31 @@ struct DetallePagoView: View {
         enviando = true
         error = nil
         let modo = forma
-        let foto = comprobante
+        let adjunto = comprobante
         Task { @MainActor in
             do {
-                let nota = try await PagoSemanalRepository.shared.registrar(
+                let hecho = try await PagoSemanalRepository.shared.registrar(
                     lunes: lunes,
                     userId: fila.userId,
                     centavos: centavos,
                     forma: modo,
                     fecha: AttendanceClock.dayString(NxClock.now),
-                    comprobante: foto
+                    comprobante: adjunto
                 )
                 enviando = false
                 onPagado()
-                // El pago sí quedó; si falta su póliza, se lee antes de cerrar.
-                if let nota {
+                // El pago sí quedó; si falta su póliza o se emitió el recibo, se lee antes de cerrar.
+                if let reciboId = hecho.reciboId {
+                    // Con este pago se completó la semana y el servidor emitió el recibo: se dice que ya va a firma y se
+                    // trae para poder abrirlo desde aquí.
+                    avisoDeRecibo = "Recibo enviado para firma."
+                    vista = 0
+                    reciboEmitido = try? await RecibosNominaRepository.shared.detalle(id: reciboId)
+                }
+                if let nota = hecho.aviso {
                     aviso = nota
+                }
+                if hecho.aviso != nil || hecho.reciboId != nil {
                     await cargar()
                 } else {
                     dismiss()

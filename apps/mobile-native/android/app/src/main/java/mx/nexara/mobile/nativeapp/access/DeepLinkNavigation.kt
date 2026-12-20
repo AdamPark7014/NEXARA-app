@@ -23,9 +23,12 @@ object DeepLinkNavigation {
                     else "console/activity/$id"
                 }
                 CoreKeys.CLIENTS -> "console/clients/$id"
+                CoreKeys.RECIBOS_NOMINA -> "console/recibos/$id"
                 else -> null
             }
         }
+        // Un aviso de recibo sin id abre la lista de «Mis recibos de nómina».
+        if (link.key == CoreKeys.RECIBOS_NOMINA) return "console/recibos"
         return null
     }
 

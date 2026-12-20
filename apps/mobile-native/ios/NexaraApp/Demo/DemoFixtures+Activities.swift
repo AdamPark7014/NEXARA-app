@@ -83,6 +83,16 @@ extension DemoStore {
         }
     }
 
+    /// Sistema de la actividad: el que se eligió al crearla o, en las del demo, el que le toca por lo que es.
+    func sistemaDemo(_ a: DemoActivity) -> String? {
+        if let creado = sistemaCreado[a.id] { return creado }
+        switch a.id {
+        case 5145, 5156: return "Red y cableado"
+        case 5146, 5148: return "Cámaras (CCTV)"
+        default: return nil
+        }
+    }
+
     func clientName(_ a: DemoActivity) -> String? {
         DemoData.client(serviceId: a.clientServiceId)?.name
     }
@@ -488,6 +498,7 @@ extension DemoStore {
             "aceptacion": "PENDIENTE",
         ])
         if let custom = ticketCustom(a) { json["ticketTypeCustom"] = custom }
+        if let sistema = sistemaDemo(a) { json["sistema"] = sistema }
         if let cliente = clientName(a) { json["cliente"] = cliente }
         if let proyecto = projectTitle(a) { json["proyecto"] = proyecto }
         if let started = startedAt[a.id] {
@@ -593,6 +604,7 @@ extension DemoStore {
             "assignees": assignees,
         ])
         if let custom = ticketCustom(a) { json["ticketTypeCustom"] = custom }
+        if let sistema = sistemaDemo(a) { json["sistema"] = sistema }
         if let comp = complejidadDemo(a) {
             if let elegida = comp.elegida { json["complejidad"] = elegida }
             if let sugerida = comp.sugerida { json["complejidadSugerida"] = sugerida }

@@ -83,6 +83,13 @@ enum FormatosRules {
     static func etiqueta(_ n: Int) -> String {
         n == 1 ? "Asignar 1 actividad" : "Asignar \(n) actividades"
     }
+
+    /// Cómo se lee un atajo en la lista desplegable: «Instalación de cámaras completa · 6 actividades».
+    static func textoOpcion(_ formato: FormatoActividad) -> String {
+        let n = formato.receta.renglones.count
+        guard n > 0 else { return formato.nombre }
+        return "\(formato.nombre) · \(n) \(n == 1 ? "actividad" : "actividades")"
+    }
 }
 
 /// Un renglón en pantalla: lo que se edita al asignar no cambia el formato.
@@ -97,6 +104,9 @@ struct RenglonEditable: Identifiable {
 /// «Asignar actividad» a partir de un formato: se elige el formato, cliente, quién y cuándo, y salen todas
 /// sus actividades de un toque, con cronómetro (`POST proceso-tiempos`). Espejo de `FormatosScreen.kt`.
 struct FormatosView: View {
+    /// «Escribe el atajo»: persona + una línea → «Entendí: …» → «Aplicar» (solo si la API da «Asignar con IA»).
+    @StateObject private var atajo = AtajoEscritoModelo()
+    @ObservedObject private var accesoIa = AsistenteIaAcceso.shared
     @State private var formatos: [FormatoActividad]?
     @State private var fallo: String?
     @State private var personas: [PersonaAsignable] = []
@@ -151,6 +161,19 @@ struct FormatosView: View {
             if inicio == nil { inicio = Date() }
         })
         .task { await cargar() }
+        .task {
+            await AsistenteIaAcceso.shared.refrescar()
+            await atajo.cargarPersonas()
+        }
+        // La persona del atajo escrito y el «Quién» del formato son la misma: se elige una sola vez.
+        .onChange(of: responsable?.id) { _, nuevo in
+            guard let nuevo, let quien = responsable, atajo.persona?.id != nuevo else { return }
+            atajo.elegirPersona(id: nuevo, nombre: quien.nombre)
+        }
+        .onChange(of: atajo.persona?.id) { _, nuevo in
+            guard let nuevo, responsable?.id != nuevo, let quien = personas.first(where: { $0.id == nuevo }) else { return }
+            responsable = quien
+        }
         .navigationDestination(item: $actividadAbierta) { id in
             ActivityCoreDetailView(activityId: id, initialTab: nil)
                 .nxBrandNavBar()
@@ -194,26 +217,62 @@ struct FormatosView: View {
                 .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .disabled(personas.isEmpty)
-        titulo("O usa un formato")
-        Text("Atajo: ya trae las actividades, sus pasos y su evidencia.")
+        if accesoIa.estado == .disponible {
+            AtajoEscritoCard(modelo: atajo) { persona in
+                asignarA = PersonaAsignable(id: persona.id, nombre: persona.nombre)
+            }
+        }
+        titulo("O elige un atajo")
+        Text("Un atajo ya trae las actividades, sus pasos y su evidencia.")
             .font(.system(size: 13))
             .foregroundStyle(NxColors.muted)
         if formatos == nil && fallo == nil {
             NxSkeletonList(itemCount: 2, itemHeight: 72)
         }
         if let lista = formatos {
-            CoreFlowLayout(spacing: 8) {
-                ForEach(lista) { formato in
-                    NxFilterPill(label: formato.nombre, selected: formato.id == elegido?.id) {
-                        elegir(formato)
-                    }
-                    .disabled(resultado != nil)
-                }
-            }
+            selectorFormato(lista)
         }
         if let formato = elegido {
             formulario(formato)
         }
+    }
+
+    /// Los atajos en una lista desplegable de una sola opción (la API aplica un formato por vez).
+    private func selectorFormato(_ lista: [FormatoActividad]) -> some View {
+        Menu {
+            ForEach(lista) { formato in
+                Button {
+                    elegir(formato)
+                } label: {
+                    if formato.id == elegido?.id {
+                        Label(FormatosRules.textoOpcion(formato), systemImage: "checkmark")
+                    } else {
+                        Text(FormatosRules.textoOpcion(formato))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(elegido?.nombre ?? "Elige un atajo")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .overlay(
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        }
+        .disabled(resultado != nil || lista.isEmpty)
+        .accessibilityLabel("Atajo")
     }
 
     @ViewBuilder
@@ -542,7 +601,9 @@ struct FormatosView: View {
                     fotos: r.base.fotos,
                     indicaciones: r.base.indicaciones,
                     puntos: r.base.puntos,
-                    herramientas: r.base.herramientas
+                    herramientas: r.base.herramientas,
+                    tipoClave: r.base.tipoClave,
+                    sistema: r.base.sistema
                 )
             }
         )

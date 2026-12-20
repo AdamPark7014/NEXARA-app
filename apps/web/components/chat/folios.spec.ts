@@ -24,6 +24,17 @@ describe("detectarFolios", () => {
     expect(detectarFolios("ver NXR-2026-763366")).toEqual([{ tipo: "cotizacion", folio: "NXR-2026-763366" }]);
   });
 
+  it("reconoce el folio de un recibo de nómina, suelto o dentro de una frase, sin confundirlo con otros", () => {
+    expect(detectarFolios("Ya firmé el RN-2026-00012, gracias")).toEqual([{ tipo: "recibo", folio: "RN-2026-00012" }]);
+    expect(detectarFolios("Folio RN-2026-7.")).toEqual([{ tipo: "recibo", folio: "RN-2026-7" }]);
+    // Pegado a otra palabra o con más letras no es un folio.
+    expect(detectarFolios("XRN-2026-00012 y RN-2026-00012A y RN-26-1")).toEqual([]);
+    expect(detectarFolios("AN-0031 con RN-2026-00012")).toEqual([
+      { tipo: "actividad", folio: "AN-0031" },
+      { tipo: "recibo", folio: "RN-2026-00012" },
+    ]);
+  });
+
   it("no confunde textos parecidos", () => {
     expect(detectarFolios("PLAN-0031 y XAN-0031 y AN-12 y AN-0031X")).toEqual([]);
   });

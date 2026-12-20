@@ -291,6 +291,8 @@ fun MyProfileScreen(
     onOpenAsistencia: (() -> Unit)? = null,
     onOpenViaticos: (() -> Unit)? = null,
     onOpenNomina: (() -> Unit)? = null,
+    /** «Mis recibos de nómina»: los recibos propios y su firma (todo el personal; null = no se ofrece). */
+    onOpenRecibos: (() -> Unit)? = null,
     /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
     onOpenAprobaciones: (() -> Unit)? = null,
 ) {
@@ -326,6 +328,18 @@ fun MyProfileScreen(
         )
     } else null
     val delegacionesEstado = delegacionesVm?.state?.collectAsState()?.value
+    // Contador de recibos por firmar: se relee cada vez que Perfil vuelve a verse (al regresar de firmar ya no debe decir «1»).
+    val recibosVm: mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaListaViewModel? =
+        if (onOpenRecibos != null) viewModel(key = "recibos-perfil") else null
+    val recibosEstado = recibosVm?.state?.collectAsState()?.value ?: mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosListaUi()
+    val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(ciclo, recibosVm) {
+        val observador = androidx.lifecycle.LifecycleEventObserver { _, evento ->
+            if (evento == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recibosVm?.cargar()
+        }
+        ciclo.lifecycle.addObserver(observador)
+        onDispose { ciclo.lifecycle.removeObserver(observador) }
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // «Mis datos» vive plegado: un muro de campos entre la foto y los ajustes era la pantalla de escritorio apilada.
@@ -374,9 +388,12 @@ fun MyProfileScreen(
             val oscuro = NxTheme.colors.isDark
             PerfilAccesos(
                 listOfNotNull(
-                    onOpenAsistencia?.let { PerfilAcceso("Mi asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), it) },
-                    onOpenViaticos?.let { PerfilAcceso("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), it) },
-                    onOpenNomina?.let { PerfilAcceso("Mis recibos de nómina", "Cada quincena", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), it) },
+                    onOpenAsistencia?.let { PerfilAcceso("Mi asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
+                    onOpenViaticos?.let { PerfilAcceso("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
+                    // Lo propio: cada semana pagada deja un recibo que la persona revisa y firma desde aquí.
+                    onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let { PerfilAcceso("Mis recibos de nómina", "Revisa y firma tu pago de cada semana", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), insignia = recibosEstado.pendientes, onClick = it) },
+                    // Lo del equipo (dirección y contabilidad): la semana por pagar y los recibos que se emiten.
+                    onOpenNomina?.let { PerfilAcceso("Nómina del equipo", "Pagos de la semana y recibos", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), onClick = it) },
                 ),
             )
         }

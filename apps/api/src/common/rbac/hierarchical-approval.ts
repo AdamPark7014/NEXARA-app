@@ -17,7 +17,7 @@ export type TrailEntry = {
    * se lea entera en un solo sitio. Solo `approve` hace avanzar el paso.
    * `cancel` es quien pidió la solicitud retirándola antes de que alguien la tocara.
    */
-  action: 'approve' | 'reject' | 'comprobar' | 'cancel';
+  action: 'approve' | 'reject' | 'comprobar' | 'cancel' | 'revert';
   at: string;
   note?: string;
 };

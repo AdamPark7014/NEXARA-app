@@ -277,7 +277,8 @@ struct CoreAssignActivityView: View {
                     submitLabel: "Asignar actividad",
                     onCreated: { id in await afterCreate(id) },
                     textoInicial: textoInicial,
-                    tipoModelo: tipo
+                    tipoModelo: tipo,
+                    catalogoTipos: catalogo
                 )
                 .id(formKey)
             } else if kind != nil && !bridgeNeeded && offerCharge && charge == nil {

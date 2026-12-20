@@ -61,9 +61,18 @@ object BandejaRules {
         else -> "Se aprobaron $aprobadas; $fallidas no se pudieron, revísalas una por una."
     }
 
-    /** Con algo de esto ya no es «no hay nada esperándote». */
-    fun hayAlgo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int): Boolean =
-        filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0
+    /** Con algo de esto ya no es «no hay nada esperándote». [decisiones] es lo de «Lo que me toca decidir» (`me/decisiones`). */
+    fun hayAlgo(filas: Int, evidencias: Evidencias, viaticos: Int, gastos: Int, decisiones: Int = 0): Boolean =
+        filas > 0 || evidencias.total > 0 || viaticos > 0 || gastos > 0 || decisiones > 0
+
+    /**
+     * El número de Aprobaciones (la cifra del módulo y el «te toca decidir» del Inicio): las firmas del flujo MÁS lo que espera en
+     * «Lo que me toca decidir» (`total` de `me/decisiones`), como el número del menú de la web (`contarBandeja`). Cada fuente puede
+     * faltar (`null`: falló o no es para esta persona): a varios mandos el flujo les contesta 403 y aun así tienen decisiones. Si no
+     * se pudo leer ninguna, `null` y la cifra no se enseña, para no decir «0» de algo que no se sabe.
+     */
+    fun contador(firmas: Int?, decisiones: Int?): Int? =
+        if (firmas == null && decisiones == null) null else (firmas ?: 0) + (decisiones ?: 0)
 
     fun textoCuenta(cuantos: Int, singular: String, plural: String): String =
         if (cuantos == 1) "1 $singular" else "$cuantos $plural"

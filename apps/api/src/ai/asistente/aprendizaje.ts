@@ -132,6 +132,68 @@ export function reporteAprendizaje(
   return r;
 }
 
+/** Una propuesta que alguien corrigió antes de crearla: lo propuesto, lo creado y qué cambió. */
+export type Correccion = { en: Date; propuesta: PropuestaGuardada; creada: ActividadCreada; campos: CampoComparado[] };
+
+/** Las propuestas corregidas, más recientes primero (las mismas reglas de empate que el reporte). */
+export function correcciones(
+  lotes: Array<{ en: Date; userId: number | null; propuestas: PropuestaGuardada[] }>,
+  creadasPorUsuario: Map<number, ActividadCreada[]>,
+): Correccion[] {
+  const usadas = new Set<number>();
+  const out: Correccion[] = [];
+  for (const lote of [...lotes].sort((a, b) => a.en.getTime() - b.en.getTime())) {
+    const creadas = (lote.userId != null && creadasPorUsuario.get(lote.userId)) || [];
+    for (const p of lote.propuestas) {
+      const a = empatar(p, lote.en, creadas, usadas);
+      if (!a) continue;
+      usadas.add(a.id);
+      const campos = camposCorregidos(p, a);
+      if (campos.length) out.push({ en: lote.en, propuesta: p, creada: a, campos });
+    }
+  }
+  return out.reverse();
+}
+
+/** Campos que sí enseñan algo al modelo (fecha y cliente dependen del día y del texto, no de un criterio). */
+const CAMPOS_QUE_ENSENAN: CampoComparado[] = ['tipo', 'subtipo', 'responsable', 'duracion', 'prioridad'];
+export const MAX_LECCIONES = 15;
+
+const tipoDe = (p: PropuestaGuardada) => (p.subtipo ? `${p.coreKind} / ${p.subtipo}` : p.coreKind);
+const horas = (min: number | null) => (min == null ? 'sin tiempo' : min % 60 === 0 ? `${min / 60} h` : `${min} min`);
+
+/**
+ * Las correcciones recientes convertidas en ejemplos para el prompt (20-12-2026): así el asistente aprende el
+ * criterio de la empresa (qué tipo, quién, cuánto tarda) sin reentrenar nada. Una lección por título parecido; solo
+ * los campos que enseñan; nombres de persona solo si se conocen. Puro: el servicio lo cachea por empresa.
+ */
+export function bloqueLecciones(lista: Correccion[], nombres: Map<number, string>, max = MAX_LECCIONES): string {
+  const lineas: string[] = [];
+  const vistos: string[] = [];
+  for (const c of lista) {
+    const campos = c.campos.filter((x) => CAMPOS_QUE_ENSENAN.includes(x));
+    if (!campos.length) continue;
+    if (vistos.some((t) => parecidoTitulo(t, c.creada.titulo) >= 0.6)) continue;
+    const cambios: string[] = [];
+    if (campos.includes('tipo') || campos.includes('subtipo')) cambios.push(`tipo ${tipoDe(c.propuesta)} → ${tipoDe(c.creada)}`);
+    if (campos.includes('responsable')) {
+      const quien = c.creada.responsableId != null ? nombres.get(c.creada.responsableId) : null;
+      if (quien) cambios.push(`responsable → ${quien}`);
+    }
+    if (campos.includes('duracion')) cambios.push(`duración ${horas(c.propuesta.tiempoEstimadoMin)} → ${horas(c.creada.tiempoEstimadoMin)}`);
+    if (campos.includes('prioridad') && c.creada.prioridad) cambios.push(`prioridad → ${c.creada.prioridad}`);
+    if (!cambios.length) continue;
+    vistos.push(c.creada.titulo);
+    lineas.push(`- «${c.creada.titulo.slice(0, 90)}»: ${cambios.join('; ')}`);
+    if (lineas.length >= max) break;
+  }
+  if (!lineas.length) return '';
+  return [
+    'Correcciones recientes de esta empresa a tus propuestas (lo que propusiste → lo que la persona dejó). Úsalas como criterio para casos parecidos; la instrucción de hoy manda si dice otra cosa:',
+    ...lineas,
+  ].join('\n');
+}
+
 /** Día `AAAA-MM-DD` en hora de México. */
 export function diaMexico(f: Date | string | null | undefined): string | null {
   if (!f) return null;

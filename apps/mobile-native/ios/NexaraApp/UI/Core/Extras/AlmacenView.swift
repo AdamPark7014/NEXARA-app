@@ -24,6 +24,10 @@ struct AlmacenView: View {
     @State private var movimientos = CoreExtrasEstado<[MovimientoDeAlmacen]>()
     @State private var vista: AlmacenReglas.Vista = .bajoMinimo
     @State private var consulta = ""
+    /// «Borrar para siempre» (solo nivel alto): la existencia por confirmar y el resultado.
+    @State private var porBorrar: StockNivel?
+    @State private var avisoBorrado: String?
+    @State private var borrando = false
 
     private var perfil: AlmacenReglas.Perfil { AlmacenReglas.perfil(de: session.currentUser) }
 
@@ -66,6 +70,9 @@ struct AlmacenView: View {
         Binding(get: { vista }, set: { cambiarVista($0) })
     }
 
+    /// Christian, Getzemani y Adam. El servidor lo vuelve a revisar.
+    private var puedeBorrar: Bool { CoreOrg.puedeBorrarDefinitivo(session.currentUser?.email) }
+
     private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
         AlmacenReglas.vistas(perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
     }
@@ -79,6 +86,10 @@ struct AlmacenView: View {
                     // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
                     if AlmacenReglas.muestraEscaner(perfil) {
                         EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
+                    }
+
+                    if let aviso = avisoBorrado {
+                        MoreAvisoDesactualizado(mensaje: aviso) { avisoBorrado = nil }
                     }
 
                     if vista == .movimientos {
@@ -115,6 +126,29 @@ struct AlmacenView: View {
         }
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
+        .alert(
+            "¿Borrar para siempre?",
+            isPresented: Binding(get: { porBorrar != nil }, set: { if !$0 { porBorrar = nil } }),
+            presenting: porBorrar
+        ) { nivel in
+            Button("Borrar", role: .destructive) { Task { await borrar(nivel) } }
+            Button("Cancelar", role: .cancel) { porBorrar = nil }
+        } message: { nivel in
+            Text("«\(nivel.titulo)» desaparece del almacén con sus existencias y todos sus movimientos. No se puede deshacer.")
+        }
+    }
+
+    private func borrar(_ nivel: StockNivel) async {
+        porBorrar = nil
+        guard let productId = nivel.product?.id, productId > 0, !borrando else { return }
+        borrando = true
+        defer { borrando = false }
+        do {
+            avisoBorrado = try await CoreExtrasRepository.shared.borrarArticulo(productId: productId)
+            await cargar()
+        } catch {
+            avisoBorrado = error.toUserMessage(fallback: "No se pudo borrar el artículo")
+        }
     }
 
     private func conteo(de opcion: AlmacenReglas.Vista) -> Int? {
@@ -146,7 +180,14 @@ struct AlmacenView: View {
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
-            NxAgrupadaLista(filas) { FilaDeExistencia(nivel: $0) }
+            // «Borrar para siempre» solo para nivel alto y solo en «Inventario», no en la lista de compras.
+            let conBorrar = puedeBorrar && vista == .todo
+            NxAgrupadaLista(filas) { nivel in
+                FilaDeExistencia(
+                    nivel: nivel,
+                    onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil
+                )
+            }
         }
     }
 
@@ -249,6 +290,7 @@ struct AlmacenView: View {
 /// solo color con su número.
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
+    var onBorrar: (() -> Void)? = nil
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
@@ -271,9 +313,15 @@ private struct FilaDeExistencia: View {
                     NxProgressBar(valor: progreso, tint: tono.solid)
                         .padding(.top, NxSpacing.xxs)
                 }
+                if let onBorrar {
+                    Button("Borrar para siempre", role: .destructive, action: onBorrar)
+                        .font(NxType.bodySmall.weight(.semibold))
+                        .foregroundStyle(NxColors.dangerText)
+                        .frame(minHeight: 44)
+                }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: onBorrar == nil ? .combine : .contain)
     }
 }
 

@@ -121,7 +121,7 @@ export function registrarPago(
   token: string,
   b: { semana: string; userId: number; monto: number; fecha: string; forma: FormaPagoNomina },
   comprobante?: File | null,
-): Promise<{ ok: boolean; id: number; pagoId: number | null; aviso: string | null }> {
+): Promise<{ ok: boolean; id: number; pagoId: number | null; aviso: string | null; /** Si con este pago la semana quedó completa, el recibo que se emitió y se mandó a firma. */ reciboId?: number | null }> {
   const form = new FormData();
   for (const [k, v] of Object.entries(b)) form.append(k, String(v));
   if (comprobante) form.append("comprobante", comprobante);

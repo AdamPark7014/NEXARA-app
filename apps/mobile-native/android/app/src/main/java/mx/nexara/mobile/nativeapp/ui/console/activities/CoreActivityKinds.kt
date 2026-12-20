@@ -473,6 +473,10 @@ object CoreActivityKinds {
         return m?.groupValues?.getOrNull(1)?.trim().orEmpty()
     }
 
+    /** Lo que se ve en el campo «¿Qué tarea es?» mientras se escribe: con los espacios del final, para poder teclear dos palabras. */
+    fun nombreOtroLibreCrudo(ticketTypeCustom: String?): String =
+        Regex("^\\s*otro\\s*:\\s*(.*)$", RegexOption.IGNORE_CASE).matchEntire(ticketTypeCustom.orEmpty())?.groupValues?.getOrNull(1).orEmpty()
+
     fun ticketTypeCustomDeOtro(nombre: String): String = "$TAREA_OTRO_PREFIX${nombre.trim()}"
 
     fun validarNombreOtro(nombre: String): String? {
@@ -514,10 +518,11 @@ object CoreActivityKinds {
     }
 
     fun setNombreOtro(form: FormState, nombre: String): FormState {
-        val v = nombre.trim()
+        // Sin recortar el final: el espacio que se acaba de teclear tiene que quedarse (se limpia al validar y al guardar).
+        val v = nombre.trimStart()
         return form.copy(
             ticketType = "OTRO",
-            ticketTypeCustom = if (v.isEmpty()) TAREA_OTRO_PREFIX.trimEnd() else ticketTypeCustomDeOtro(v),
+            ticketTypeCustom = if (v.isEmpty()) TAREA_OTRO_PREFIX.trimEnd() else "$TAREA_OTRO_PREFIX$v",
             workType = "ISSUE",
         )
     }
@@ -672,6 +677,9 @@ object CoreActivityKinds {
      * buildActivityPayload de la web para un alta (estatus Pendiente, creadoPorId).
      * [autoasignacion]: no se mandan tiempo, tope, complejidad ni entrega; la API los calcula del
      * título y el tipo (y los ignoraría de todos modos).
+     *
+     * [sistema] (20-12-2026): el que se eligió en el paso «Sistema» (de la lista u «Otro: texto»); solo lo manda el
+     * formulario cuando el tipo lo pregunta. La API acepta solo ese campo nuevo (forbidNonWhitelisted): vacío = no se manda.
      */
     fun buildRequest(
         form: FormState,
@@ -679,6 +687,7 @@ object CoreActivityKinds {
         creadoPorId: Long,
         zone: ZoneId = MEXICO,
         autoasignacion: Boolean = false,
+        sistema: String? = null,
     ): CreateActivityRequest {
         val withProject = form.projectMode == WITH_PROJECT
         val iso = scheduleIso(form.fecha, form.hora, zone)
@@ -710,6 +719,7 @@ object CoreActivityKinds {
             complejidad = if (propia) null else form.complejidad.ifEmpty { null },
             complejidadSugerida = if (propia) null else form.complejidadSugerida.ifEmpty { null },
             tipoClave = form.tipoClave.ifEmpty { null },
+            sistema = SistemaActividadRules.paraGuardar(sistema),
             branchName = form.branchName.trim().ifEmpty { null },
             branchNumber = form.branchNumber.trim().ifEmpty { null },
             branchCity = form.branchCity.trim().ifEmpty { null },
