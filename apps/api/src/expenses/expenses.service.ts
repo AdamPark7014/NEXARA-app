@@ -513,7 +513,7 @@ export class ExpensesService {
     return updated;
   }
 
-  async markPagado(id: number, actorId?: number, companyId?: number | null) {
+  async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
     });
@@ -548,6 +548,7 @@ export class ExpensesService {
         estatusPago: STATUS.PAGADO,
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `GAS-${id}-${workDateKey(new Date())}`,
+        ...(comprobantePagoUrl ? { comprobantePagoUrl } : {}),
       },
     });
     const updated = await this.prisma.expense.findFirst({

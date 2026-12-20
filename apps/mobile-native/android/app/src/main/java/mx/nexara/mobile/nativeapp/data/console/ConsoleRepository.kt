@@ -13,9 +13,15 @@ import mx.nexara.mobile.nativeapp.data.api.AttendanceJustificacionDto
 import mx.nexara.mobile.nativeapp.data.api.CancelActivityRequest
 import mx.nexara.mobile.nativeapp.data.api.DecirTiempoRequest
 import mx.nexara.mobile.nativeapp.data.api.ConsoleApi
+import mx.nexara.mobile.nativeapp.data.api.CorreccionBitacoraDto
+import mx.nexara.mobile.nativeapp.data.api.CorreccionPermisosDto
+import mx.nexara.mobile.nativeapp.data.api.CorregirChecadaRequest
+import mx.nexara.mobile.nativeapp.data.api.DeshacerSalidaDeRequest
 import mx.nexara.mobile.nativeapp.data.api.JustificarFaltaRequest
 import mx.nexara.mobile.nativeapp.data.api.NoCumplidaRequest
+import mx.nexara.mobile.nativeapp.data.api.QuitarEntradaRequest
 import mx.nexara.mobile.nativeapp.data.api.ReassignActivityRequest
+import mx.nexara.mobile.nativeapp.data.api.RegistroAsistidoRequest
 import mx.nexara.mobile.nativeapp.data.api.ReprogramarActividadRequest
 
 class ConsoleRepository(context: Context) {
@@ -316,6 +322,36 @@ class ConsoleRepository(context: Context) {
                 photoBase64 = photoBase64,
             )
         )
+
+    // ── Correcciones de asistencia (jefes, dirección y RH; Adam, 20-12-2026) ─────────────────
+    // Todo va solo en línea: `OfflineHttpInterceptor` no encola estas rutas.
+
+    /** Qué correcciones puede hacer quien pregunta; la app enseña solo esos botones. */
+    suspend fun correccionPermisos(): CorreccionPermisosDto = api.getCorreccionPermisos()
+
+    /** «Cambios de este día» de una persona (`fecha` = `AAAA-MM-DD`). */
+    suspend fun correccionBitacora(userId: Long, fecha: String): List<CorreccionBitacoraDto> =
+        api.getCorreccionBitacora(userId = userId, fecha = fecha)
+
+    /** Poner la entrada o salida que faltó; [timestampIso] en ISO-8601. */
+    suspend fun registrarChecadaAsistida(userId: Long, type: String, timestampIso: String, motivo: String) {
+        api.registroAsistido(RegistroAsistidoRequest(userId = userId, type = type, timestamp = timestampIso, motivo = motivo.trim())).close()
+    }
+
+    /** Cambiar la hora de una checada. */
+    suspend fun corregirChecada(attendanceId: Long, timestampIso: String, motivo: String) {
+        api.corregirChecada(attendanceId, CorregirChecadaRequest(timestamp = timestampIso, motivo = motivo.trim())).close()
+    }
+
+    /** Deshacer la salida de hoy de alguien de su equipo. */
+    suspend fun deshacerSalidaDe(attendanceId: Long, motivo: String) {
+        api.deshacerSalidaDe(attendanceId, DeshacerSalidaDeRequest(motivo.trim())).close()
+    }
+
+    /** Quitar una entrada mal puesta; [conSalida] solo tras confirmar que también se quita su salida. */
+    suspend fun quitarEntrada(attendanceId: Long, motivo: String, conSalida: Boolean) {
+        api.quitarEntrada(attendanceId, QuitarEntradaRequest(motivo = motivo.trim(), conSalida = conSalida.takeIf { it })).close()
+    }
 
     suspend fun riesgoSalida() = api.getRiesgoSalida()
 

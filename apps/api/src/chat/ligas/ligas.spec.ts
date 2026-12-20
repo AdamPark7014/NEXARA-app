@@ -17,7 +17,9 @@ describe('ligas del chat: ruta ↔ tipo', () => {
     });
     expect(parsearLiga(rutaDeLiga.viatico(44))).toEqual({ tipo: 'viatico', id: 44 });
     expect(parsearLiga(rutaDeLiga.factura(9))).toEqual({ tipo: 'factura', id: 9 });
-    expect(TIPOS_LIGA).toHaveLength(8);
+    expect(parsearLiga(rutaDeLiga.recibo(4))).toEqual({ tipo: 'recibo', id: 4 });
+    expect(tipoDeFolio('rn-2026-12')).toBe('recibo');
+    expect(TIPOS_LIGA).toHaveLength(9);
   });
 
   it('lo que no es una liga interna conocida no se resuelve', () => {

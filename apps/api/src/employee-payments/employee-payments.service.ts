@@ -912,6 +912,13 @@ export class EmployeePaymentsService {
         .catch(() => undefined);
       throw err;
     }
+    // Sus recibos de nómina dejan de valer (no se borran: quedan anulados con motivo).
+    await this.prisma.nominaRecibo
+      .updateMany({
+        where: { companyId: tenantId, employeePaymentId: existing.id, estado: { not: 'ANULADO' } },
+        data: { estado: 'ANULADO', anuladoAt: new Date(), anuladoPorId: actorId, motivoAnulacion: 'Se anuló el pago en la lista de pagos' },
+      })
+      .catch(() => undefined);
   }
 
   private async revertirPolizaDelPago(

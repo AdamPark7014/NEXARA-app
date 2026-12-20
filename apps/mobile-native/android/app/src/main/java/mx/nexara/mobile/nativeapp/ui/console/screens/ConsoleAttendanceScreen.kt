@@ -163,6 +163,9 @@ data class AttendancePersona(
     val trabajandoSinEntrada: Boolean = false,
     /** Para «Llamar» (tanda 2 de «funciones que faltan»); `null` si no tiene o no se puede ver. */
     val telefono: String? = null,
+    /** Id de la última entrada y salida del día: con ellos «Corregir» cambia la hora, quita o deshace (20-12-2026). */
+    val entradaId: Long? = null,
+    val salidaId: Long? = null,
 )
 
 data class AttendanceUiState(
@@ -274,6 +277,8 @@ internal fun mapPersonas(
             estado = estado,
             entradaIso = entrada?.timestamp,
             salidaIso = salida?.timestamp,
+            entradaId = entrada?.id,
+            salidaId = salida?.id,
             fotoEntrada = fotoEntrada,
             fotoSalida = fotoSalida,
             mapaEntrada = mapaUrl(
@@ -914,6 +919,16 @@ private fun EquipoTab(
     var justificando by remember { mutableStateOf<AttendancePersona?>(null) }
     /** Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista. */
     var expandida by rememberSaveable { mutableStateOf<Long?>(null) }
+    // «Corregir» (poner/cambiar/deshacer/quitar una checada): qué puede hacer quien mira lo dice la API; la hoja la abre cada fila.
+    val correcciones: CorreccionAsistenciaViewModel = viewModel()
+    val permisosCorreccion by correcciones.permisos.collectAsState()
+    val bitacorasDelDia by correcciones.bitacoras.collectAsState()
+    val versionCorreccion by correcciones.version.collectAsState()
+    var corrigiendoId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(state.personas) { correcciones.cargarPermisos() }
+    LaunchedEffect(expandida, state.fecha, versionCorreccion) {
+        expandida?.let { correcciones.cargarBitacora(it, state.fecha) }
+    }
     val hayJornadaAbierta = AttendanceUx.hayJornadaAbierta(state.personas, state.current?.isOpen == true)
     // Sin segundos en pantalla: basta un tic cada 30 s para que «2 h 30 min» no se quede viejo.
     LaunchedEffect(hayJornadaAbierta) {
@@ -1039,6 +1054,9 @@ private fun EquipoTab(
                         NxCard(contentPadding = PaddingValues(0.dp)) {
                             state.visibles.forEachIndexed { i, persona ->
                                 if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
+                                val hayCorreccion = CorreccionAsistenciaRules.opciones(
+                                    permisosCorreccion, persona, correcciones.yoId, correcciones.sobreMi, state.fecha, hoyIso(),
+                                ).isNotEmpty()
                                 PersonaRow(
                                     persona = persona,
                                     ahora = Instant.ofEpochMilli(ahoraMs),
@@ -1063,6 +1081,17 @@ private fun EquipoTab(
                                     } else {
                                         null
                                     },
+                                    onCorregir = if (hayCorreccion) ({ corrigiendoId = persona.userId }) else null,
+                                    bitacoraDia = if (expandida == persona.userId) {
+                                        {
+                                            CorreccionBitacoraDia(
+                                                estado = bitacorasDelDia[CorreccionAsistenciaViewModel.clave(persona.userId, state.fecha)],
+                                                onReintentar = { correcciones.cargarBitacora(persona.userId, state.fecha) },
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                                 )
                             }
                         }
@@ -1072,6 +1101,25 @@ private fun EquipoTab(
         }
 
         item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
+    }
+
+    corrigiendoId?.let { id ->
+        val persona = state.personas.firstOrNull { it.userId == id }
+        if (persona != null) {
+            CorreccionAsistenciaHoja(
+                persona = persona,
+                opciones = CorreccionAsistenciaRules.opciones(
+                    permisosCorreccion, persona, correcciones.yoId, correcciones.sobreMi, state.fecha, hoyIso(),
+                ),
+                fecha = state.fecha,
+                vm = correcciones,
+                onCerrar = { corrigiendoId = null },
+                onListo = {
+                    corrigiendoId = null
+                    vm.refresh(initial = false)
+                },
+            )
+        }
     }
 
     justificando?.let { persona ->
@@ -1450,6 +1498,10 @@ internal fun PersonaRow(
     onJustificar: (() -> Unit)? = null,
     /** Quien mira, para no ofrecerse «Escribir» a uno mismo. */
     yoId: Long? = null,
+    /** «Corregir» (poner, cambiar, deshacer o quitar una checada): solo si la API le da alguna opción a quien mira (20-12-2026). */
+    onCorregir: (() -> Unit)? = null,
+    /** «Cambios de este día» de la persona; solo se pasa con la fila abierta. */
+    bitacoraDia: (@Composable () -> Unit)? = null,
 ) {
     val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
     // «Sin entrada» hoy: preguntarle por qué desde la misma fila (abre su mensaje directo con el saludo ya escrito).
@@ -1547,6 +1599,8 @@ internal fun PersonaRow(
                     )
                 }
 
+                bitacoraDia?.invoke()
+
                 if (persona.fotoEntrada != null || persona.fotoSalida != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         persona.fotoEntrada?.let { FotoChecada("Entrada", it, NxGlyph.ENTRY.icon) }
@@ -1554,12 +1608,15 @@ internal fun PersonaRow(
                     }
                 }
 
-                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null) {
+                if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null || onCorregir != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         persona.mapaEntrada?.let { url -> AccionTexto("Mapa de entrada", NxColors.BrandDark) { onAbrir(url) } }
                         persona.mapaSalida?.let { url -> AccionTexto("Mapa de salida", NxColors.BrandDark) { onAbrir(url) } }
                         onJustificar?.let { justificar ->
                             AccionTexto("Justificar falta", AttendanceEstado.JUSTIFICADA.tono(), onClick = justificar)
+                        }
+                        onCorregir?.let { corregir ->
+                            AccionTexto("Corregir", NxColors.BrandDark, onClick = corregir)
                         }
                     }
                 }

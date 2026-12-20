@@ -417,6 +417,8 @@ data class AttendanceEventDto(
     val cierreAutomatico: Boolean? = null,
     val accuracyM: Double? = null,
     val correcciones: List<AttendanceCorreccionDto>? = null,
+    /** Id de la checada: con él se corrige, se deshace o se quita (la API del equipo lo manda; `history` propio, no siempre). */
+    val id: Long? = null,
 )
 
 /** Corrección de una checada (solo dirección y RH): antes → después, con motivo. */
@@ -488,6 +490,59 @@ data class JustificarFaltaRequest(
     /** AAAA-MM-DD */
     val fecha: String,
     val motivo: String,
+)
+
+/**
+ * `GET attendance/correccion/permisos`: qué correcciones de asistencia puede hacer quien pregunta. La lista vive
+ * en la API; la app solo enseña los botones que digan estos valores (todo opcional: una API vieja no lo manda).
+ */
+data class CorreccionPermisosDto(
+    /** Poner una entrada o salida que faltó (a su equipo). */
+    val registrar: Boolean? = null,
+    /** Deshacer la salida de hoy y dejar la jornada abierta. */
+    val deshacerSalida: Boolean? = null,
+    /** Cambiar la hora de una checada de cualquier día. */
+    val corregirHora: Boolean? = null,
+    /** Quitar una entrada mal puesta (con su salida si la tiene). */
+    val quitarEntrada: Boolean? = null,
+    /** Hasta cuántos días atrás se puede quitar una entrada. */
+    val diasAtras: Int? = null,
+)
+
+/** `POST attendance/registro-asistido`: un jefe pone la checada que faltó. `timestamp` en ISO-8601. */
+data class RegistroAsistidoRequest(
+    val userId: Long,
+    /** "entrada" | "salida" */
+    val type: String,
+    val timestamp: String,
+    val motivo: String,
+)
+
+/** `PATCH attendance/{id}/correccion`: la hora nueva de una checada, con motivo. */
+data class CorregirChecadaRequest(
+    val timestamp: String,
+    val motivo: String,
+)
+
+/** `POST attendance/{id}/deshacer-salida`. */
+data class DeshacerSalidaDeRequest(
+    val motivo: String,
+)
+
+/** `POST attendance/{id}/quitar-entrada`; `conSalida` solo tras confirmar que también se quita su salida. */
+data class QuitarEntradaRequest(
+    val motivo: String,
+    val conSalida: Boolean? = null,
+)
+
+/** Una línea de «Cambios de este día» (`GET attendance/correccion/bitacora`). */
+data class CorreccionBitacoraDto(
+    /** registrada | hora | salida_deshecha | entrada_quitada */
+    val tipo: String? = null,
+    val at: String? = null,
+    val por: String? = null,
+    val texto: String? = null,
+    val motivo: String? = null,
 )
 
 data class AttendanceCurrentDto(
@@ -692,6 +747,42 @@ interface ConsoleApi {
     /** Justificar la falta de un día sin checada. Solo Christian; no crea checadas. */
     @POST("attendance/justificaciones")
     suspend fun justificarFalta(@Body body: JustificarFaltaRequest): okhttp3.ResponseBody
+
+    /** Qué correcciones de asistencia puede hacer quien pregunta (web y apps enseñan solo esos botones). */
+    @GET("attendance/correccion/permisos")
+    suspend fun getCorreccionPermisos(): CorreccionPermisosDto
+
+    /** «Cambios de este día» de una persona: horas cambiadas, checadas puestas, salidas deshechas y entradas quitadas. */
+    @GET("attendance/correccion/bitacora")
+    suspend fun getCorreccionBitacora(
+        @Query("userId") userId: Long,
+        @Query("fecha") fecha: String,
+    ): List<CorreccionBitacoraDto>
+
+    /** Un jefe pone la entrada o salida que faltó. Solo en línea (ver `OfflineHttpInterceptor`). */
+    @POST("attendance/registro-asistido")
+    suspend fun registroAsistido(@Body body: RegistroAsistidoRequest): okhttp3.ResponseBody
+
+    /** Cambiar la hora de una checada (dirección y RH). Solo en línea. */
+    @retrofit2.http.PATCH("attendance/{id}/correccion")
+    suspend fun corregirChecada(
+        @retrofit2.http.Path("id") id: Long,
+        @Body body: CorregirChecadaRequest,
+    ): okhttp3.ResponseBody
+
+    /** Deshacer la salida de HOY de alguien de su equipo: su jornada vuelve a quedar abierta. Solo en línea. */
+    @POST("attendance/{id}/deshacer-salida")
+    suspend fun deshacerSalidaDe(
+        @retrofit2.http.Path("id") id: Long,
+        @Body body: DeshacerSalidaDeRequest,
+    ): okhttp3.ResponseBody
+
+    /** Quitar una entrada mal puesta; 409 si la jornada tiene salida y falta `conSalida`. Solo en línea. */
+    @POST("attendance/{id}/quitar-entrada")
+    suspend fun quitarEntrada(
+        @retrofit2.http.Path("id") id: Long,
+        @Body body: QuitarEntradaRequest,
+    ): okhttp3.ResponseBody
 
     @GET("attendance/salida/riesgo")
     suspend fun getRiesgoSalida(): RiesgoSalidaDto

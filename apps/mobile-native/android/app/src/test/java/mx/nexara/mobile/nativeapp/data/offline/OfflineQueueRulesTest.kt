@@ -28,6 +28,18 @@ class OfflineQueueRulesTest {
     }
 
     @Test
+    fun `corregir la asistencia de alguien solo en linea`() {
+        // Poner una checada, cambiar su hora, quitar una entrada o deshacer una salida: el servidor decide (equipo, día, salida).
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/registro-asistido", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/correccion", "PATCH"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/quitar-entrada", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("$base/attendance/41/deshacer-salida", "POST"))
+        // Lo que sí se encola de la asistencia no cambia: la checada propia y el estado de ubicación.
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/attendance", "POST"))
+        assertTrue(OfflineHttpInterceptor.isQueueable("$base/attendance/estado-ubicacion", "POST"))
+    }
+
+    @Test
     fun `el asistente y las tarjetas del chat solo en linea`() {
         // Encolada, la pregunta gastaría IA horas después y la respuesta no le llegaría a nadie.
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/chat/asistente", "POST"))

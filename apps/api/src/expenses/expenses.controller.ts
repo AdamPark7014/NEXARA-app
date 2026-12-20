@@ -204,15 +204,27 @@ export class ExpensesController {
     });
   }
 
+  /**
+   * Marcar pagado. Opcional: `comprobante` (multipart), el PDF o la imagen de la transferencia — casi siempre llega
+   * como archivo del banco, no como foto (Adam, 20-12-2026).
+   */
   @Patch(':id/pagado')
   @UseGuards(RbacGuard)
   @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @UseInterceptors(FileInterceptor('comprobante', { dest: getUploadSubdir(__dirname, 'expenses'), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
   markPagado(
     @Param('id') id: string,
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
+    @UploadedFile() file?: any,
   ) {
-    return this.expensesService.markPagado(+id, user?.id, companyId);
+    if (file) {
+      const nombre = String(file.originalname || '').toLowerCase();
+      const tipo = String(file.mimetype || '');
+      const valido = tipo === 'application/pdf' || tipo.startsWith('image/') || /\.(pdf|png|jpe?g|webp|heic)$/.test(nombre);
+      if (!valido) throw new BadRequestException('El comprobante debe ser PDF o imagen');
+    }
+    return this.expensesService.markPagado(+id, user?.id, companyId, file ? `/uploads/expenses/${file.filename}` : undefined);
   }
 
   /**

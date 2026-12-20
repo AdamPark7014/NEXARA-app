@@ -223,10 +223,19 @@ class OfflineHttpInterceptor(
 
         private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/")
 
+        /**
+         * Correcciones de asistencia de un jefe (poner una checada, cambiar su hora, quitar una entrada; Adam, 20-12-2026):
+         * el servidor decide si todavía se puede (el equipo, el día, que la jornada no tenga salida). Encoladas, la pantalla diría
+         * «hecho» de algo que el servidor puede rechazar horas después, con la nómina de por medio. «Deshacer la salida» ya va
+         * por `/deshacer`.
+         */
+        private val CORRECCION_DE_ASISTENCIA = Regex("""/attendance/(registro-asistido|\d+/(correccion|quitar-entrada))/?$""")
+
         fun isQueueable(url: String, method: String = "POST"): Boolean {
             val ruta = url.substringBefore('?')
             if (NOT_QUEUEABLE.any { ruta.contains(it) }) return false
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
+            if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (esIniciarActividad(ruta)) return false
             if (esDecisionDeViatico(ruta)) return false
             if (esEntregaDeHerramienta(ruta)) return false

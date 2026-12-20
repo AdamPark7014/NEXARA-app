@@ -527,6 +527,13 @@ export const OPS_OPERATIONAL_PROJECTS_URL_RULES: UrlRule[] = [
 
 /** APIs de sesión propias — todo rol autenticado (deny-by-default no las bloquea). */
 export const SHARED_SESSION_URL_RULES: UrlRule[] = [
+  // Mis recibos de nómina (docs/RECIBOS-NOMINA.md): cada quien ve y firma los suyos; dirección y contabilidad con
+  // montos abren los ajenos. Lo decide `RecibosNominaService`, no la matriz.
+  { path: '/erp/recibos-nomina', scope: 'read' },
+  { path: '/erp/recibos-nomina/**', scope: 'read' },
+  { path: '/api/me/recibos-nomina', methods: ['GET'], scope: 'read' },
+  { path: '/api/me/recibos-nomina/**', methods: ['GET'], scope: 'read' },
+  { path: '/api/me/recibos-nomina/*/firmar', methods: ['POST'], scope: 'write' },
   // Llamadas y videollamadas (16-12-2026): todo el personal llama y contesta, como el chat. Cada quien ve solo las
   // suyas; la config y las cuentas clave las cambia dirección (`esDireccion` en el servicio). `StaffOnlyGuard`
   // deja fuera al portal del cliente, que tiene sus propias rutas.
