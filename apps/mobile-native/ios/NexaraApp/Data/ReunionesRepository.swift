@@ -69,6 +69,8 @@ struct InvitadoExterno: Decodable, Hashable {
     var nombre: String?
     var empresa: String?
     var puesto: String?
+    /// Para mandarle la minuta (el servidor lo valida).
+    var correo: String? = nil
 }
 
 struct ReunionDetalle: Decodable, Hashable {
@@ -86,6 +88,10 @@ struct ReunionDetalle: Decodable, Hashable {
     /// Reunión con videollamada (llamadas, 16-12-2026): se entra desde aquí.
     var videollamada: Bool?
     var deQueEs: DeQueEsReunion? = nil
+    /// Minuta a mano de la persona que condujo (se guarda al cerrar la reunión).
+    var notas: String? = nil
+    /// Código de la sala; con él se arma el enlace que se comparte.
+    var salaCodigo: String? = nil
 }
 
 struct MisAcuerdos: Decodable, Hashable {
@@ -117,7 +123,12 @@ final class ReunionesRepository {
         return try ApiClient.decodeOne(try await api.patchJSON("reuniones/mis-acuerdos/\(id)", body: Cuerpo(estado: estado)))
     }
 
-    func acta(id: Int) async throws -> Data {
-        try await api.getBinary("reuniones/\(id)/pdf")
+    /// Con `asunto`, solo la parte de esa empresa o proyecto (una junta que tocó varios temas).
+    func acta(id: Int, asunto: String? = nil) async throws -> Data {
+        var consulta: [String: String] = [:]
+        if let asunto = asunto?.trimmingCharacters(in: .whitespacesAndNewlines), !asunto.isEmpty {
+            consulta["asunto"] = String(asunto.prefix(80))
+        }
+        return try await api.getBinary("reuniones/\(id)/pdf", query: consulta)
     }
 }

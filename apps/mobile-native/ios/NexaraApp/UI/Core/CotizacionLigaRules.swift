@@ -31,4 +31,23 @@ enum CotizacionLigaRules {
             lleno(c.estadoEtiqueta),
         ].compactMap { $0 }.joined(separator: " · ")
     }
+
+    /// Lo que se ve al elegirla (Adam, 20-12: «en ligar cotización debes poder verla más»). Espejo de `detalle` en Android.
+    static func detalle(_ c: CotizacionResumen) -> [(String, String)] {
+        func lleno(_ s: String?) -> String? { let t = (s ?? "").trimmingCharacters(in: .whitespaces); return t.isEmpty ? nil : t }
+        var filas: [(String, String)] = [("Cliente", lleno(c.clienteEmpresa) ?? lleno(c.clienteNombre) ?? "Sin cliente")]
+        if let p = lleno(c.projectName) { filas.append(("Proyecto", p)) }
+        if let t = lleno(c.total) { filas.append(("Total", PortalFormat.money(t, currency: c.currency))) }
+        if let e = lleno(c.estadoEtiqueta) { filas.append(("Estado", e)) }
+        if let g = lleno(c.segmentoEtiqueta) { filas.append(("Tipo", g)) }
+        if let d = NxFormat.parseISO(c.issueDate) { filas.append(("Fecha", NxFormat.shortDay(d))) }
+        if let d = NxFormat.parseISO(c.validUntil) { filas.append(("Vigente hasta", NxFormat.shortDay(d))) }
+        return filas
+    }
+
+    /// «COT-0012 · Bodega Norte · Enviada · $12,300.00»: el total distingue dos del mismo cliente.
+    static func etiquetaLarga(_ c: CotizacionResumen) -> String {
+        guard let t = c.total?.trimmingCharacters(in: .whitespaces), !t.isEmpty else { return etiqueta(c) }
+        return etiqueta(c) + " · " + PortalFormat.money(t, currency: c.currency)
+    }
 }

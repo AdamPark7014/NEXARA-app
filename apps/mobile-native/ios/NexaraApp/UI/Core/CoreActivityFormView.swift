@@ -494,7 +494,12 @@ struct CoreActivityFormView: View {
                     Picker("Cotización", selection: $cotizacionId) {
                         Text("Sin cotización").tag(Int?.none)
                         ForEach(Array(opcionesCotizacion.enumerated()), id: \.offset) { _, c in
-                            Text(CotizacionLigaRules.etiqueta(c)).tag(c.id)
+                            Text(CotizacionLigaRules.etiquetaLarga(c)).tag(c.id)
+                        }
+                    }
+                    if let elegida = opcionesCotizacion.first(where: { $0.id == cotizacionId }) {
+                        ForEach(Array(CotizacionLigaRules.detalle(elegida).enumerated()), id: \.offset) { _, fila in
+                            LabeledContent(fila.0, value: fila.1)
                         }
                     }
                 } header: {

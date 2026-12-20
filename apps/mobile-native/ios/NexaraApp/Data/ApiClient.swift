@@ -310,6 +310,16 @@ final class ApiClient {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
         }
+        // Reuniones (20-12-2026): convocar, cerrar, cancelar, pasar lista y registrar acuerdos necesitan la respuesta
+        // del servidor (a quién convoca, qué rol puede); encolados caerían horas después sobre una junta que ya cambió.
+        // «Mis acuerdos» (`reuniones/mis-acuerdos/…`) sigue en la cola: es avanzar lo propio con un toque.
+        if path == "reuniones" { return true }
+        if path.hasPrefix("reuniones/"), !path.hasPrefix("reuniones/mis-acuerdos") { return true }
+        // La grabación con IA: las partes de audio tienen su propia cola con archivos en disco (`MotorGrabacionReunion`),
+        // y concluir, regenerar o enviar la minuta necesitan la respuesta.
+        if path.hasPrefix("grabaciones-reuniones/") { return true }
+        // Prender o apagar la videollamada de una reunión y entrar a ella: valen en el momento.
+        if path.hasPrefix("llamadas/reuniones/"), path.hasSuffix("/videollamada") || path.hasSuffix("/entrar") { return true }
         return false
     }
 

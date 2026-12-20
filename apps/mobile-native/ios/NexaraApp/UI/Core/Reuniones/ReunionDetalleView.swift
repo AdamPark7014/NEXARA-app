@@ -2,14 +2,39 @@ import SwiftUI
 
 /// Una reunión: cuándo, quién estuvo (de la empresa y de fuera), la agenda, los acuerdos y su acta en PDF.
 /// Android `ReunionDetalleScreen`.
+///
+/// Quien conduce (los mismos roles que en la web: `ReunionesAccionesRules.puedeConducir`) además puede, según el estado
+/// de la reunión: grabarla (micrófono del teléfono, minuta con IA), iniciar o terminar la videollamada, pasar lista,
+/// registrar un acuerdo a mano, editarla, marcarla como realizada o cancelarla, y mover el estado de sus acuerdos.
+/// La API vuelve a revisar el rol en cada una; aquí solo se ofrece lo que sí puede hacer.
 struct ReunionDetalleView: View {
     let reunionId: Int
+    /// Avisa a la lista que algo cambió (se cerró, se canceló, hay minuta…) para que se recargue al volver.
+    var onCambio: (() -> Void)? = nil
+
+    private enum Hoja: String, Identifiable {
+        case editar, lista, acuerdo, cerrar
+        var id: String { rawValue }
+    }
+
     @State private var reunion: ReunionDetalle?
     @State private var cargando = true
     @State private var error: String?
     @State private var acta: Data?
     @State private var bajandoActa = false
     @State private var avisoActa: String?
+    @State private var minuta: GrabacionEstado?
+    @State private var hoja: Hoja?
+    @State private var grabando = false
+    @State private var confirmaCancelar = false
+    @State private var ocupado = false
+    @State private var guardandoAcuerdo: Int?
+    @State private var aviso: String?
+    @State private var enlace: String?
+    @ObservedObject private var red = NetworkMonitor.shared
+
+    private var puedeConducir: Bool { ReunionesAccionesRules.puedeConducir(SessionStore.shared.currentUser) }
+    private var enLinea: Bool { red.isOnline || DemoMode.isActive }
 
     var body: some View {
         ScrollView {
@@ -31,10 +56,80 @@ struct ReunionDetalleView: View {
         .navigationDestination(isPresented: Binding(get: { acta != nil }, set: { if !$0 { acta = nil } })) {
             if let acta { PDFViewerScreen(title: "Acta de la reunión", data: acta) }
         }
+        .sheet(item: $hoja) { h in hojaDe(h) }
+        .fullScreenCover(isPresented: $grabando) {
+            GrabarReunionView(origen: .existente(reunionId)) { _ in
+                grabando = false
+                onCambio?()
+                Task { await cargar() }
+            }
+        }
+        .confirmationDialog("¿Cancelar la reunión?", isPresented: $confirmaCancelar, titleVisibility: .visible) {
+            Button("Cancelar la reunión", role: .destructive) { Task { await cancelar() } }
+            Button("No, dejarla", role: .cancel) {}
+        } message: {
+            Text("Queda como cancelada y ya no se puede grabar ni editar.")
+        }
+        .nxAvisoCorto($aviso)
     }
+
+    // MARK: Contenido
 
     @ViewBuilder
     private func contenido(_ r: ReunionDetalle) -> some View {
+        encabezado(r)
+
+        let acciones = ReunionesAccionesRules.acciones(estado: r.estado, puedeConducir: puedeConducir)
+        let abierta = r.estado != "REALIZADA" && r.estado != "CANCELADA"
+
+        if acciones.grabar {
+            NxPrimaryButton(
+                minuta?.existe == true && minuta?.estado == "GRABANDO" ? "Retomar grabación" : "Grabar reunión",
+                systemImage: "mic.fill",
+                enabled: !ocupado
+            ) { grabando = true }
+            .accessibilityIdentifier("reunion-grabar")
+        }
+
+        videollamada(r, acciones: acciones, abierta: abierta)
+
+        if r.estado == "REALIZADA" {
+            Button { Task { await verActa() } } label: {
+                if bajandoActa { ProgressView().tint(.white) } else { Label("Ver el acta (PDF)", systemImage: "doc.richtext") }
+            }
+            .buttonStyle(NxPrimaryButtonStyle())
+            .disabled(bajandoActa)
+            .accessibilityIdentifier("reunion-acta")
+            if let avisoActa {
+                Text(avisoActa).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+            }
+        }
+
+        if puedeConducir { tarjetaDeMinuta(r) }
+        if puedeConducir, r.estado != "CANCELADA" { listaDeAcciones(r, acciones) }
+
+        if let agenda = r.agenda?.trimmingCharacters(in: .whitespacesAndNewlines), !agenda.isEmpty {
+            MoreCabecera(titulo: "Agenda")
+            Text(agenda)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .nxCard(padding: NxSpacing.screenH)
+        }
+        if let notas = r.notas?.trimmingCharacters(in: .whitespacesAndNewlines), !notas.isEmpty {
+            MoreCabecera(titulo: "Notas")
+            Text(notas)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .nxCard(padding: NxSpacing.screenH)
+        }
+
+        participantes(r)
+        acuerdos(r)
+    }
+
+    private func encabezado(_ r: ReunionDetalle) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             Text(ReunionesRules.titulo(tipo: r.tipo, titulo: r.titulo))
                 .font(NxType.titleMedium)
@@ -53,8 +148,14 @@ struct ReunionDetalleView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCard(padding: NxSpacing.screenH)
+    }
 
-        if r.videollamada == true, r.estado != "REALIZADA", r.estado != "CANCELADA" {
+    // MARK: Videollamada
+
+    @ViewBuilder
+    private func videollamada(_ r: ReunionDetalle, acciones: ReunionesAccionesRules.Acciones, abierta: Bool) -> some View {
+        let sala = enlace ?? ReunionesAccionesRules.enlaceDeSala(r.salaCodigo)
+        if r.videollamada == true, abierta {
             Button {
                 LlamadasCentro.shared.entrarReunion(Int64(r.id))
             } label: {
@@ -62,36 +163,232 @@ struct ReunionDetalleView: View {
             }
             .buttonStyle(NxPrimaryButtonStyle())
             .accessibilityIdentifier("reunion-videollamada")
-        }
-        if r.estado == "REALIZADA" {
-            Button { Task { await verActa() } } label: {
-                if bajandoActa { ProgressView().tint(.white) } else { Label("Ver el acta (PDF)", systemImage: "doc.richtext") }
+            if acciones.videollamada {
+                HStack(spacing: 10) {
+                    if let sala, let url = URL(string: sala) {
+                        ShareLink(item: url) {
+                            Label("Compartir enlace", systemImage: "square.and.arrow.up")
+                                .font(NxType.labelLarge)
+                                .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
+                        }
+                        .buttonStyle(NxSecondaryButtonStyle())
+                    }
+                    NxSecondaryButton("Terminar videollamada", systemImage: "video.slash", enabled: !ocupado && enLinea, fullWidth: true, tint: NxColors.dangerText) {
+                        Task { await cambiarVideollamada(r, activa: false) }
+                    }
+                }
             }
-            .buttonStyle(NxPrimaryButtonStyle())
-            .disabled(bajandoActa)
-            .accessibilityIdentifier("reunion-acta")
-            if let avisoActa {
-                Text(avisoActa).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+        } else if acciones.videollamada, abierta {
+            NxSecondaryButton("Iniciar videollamada", systemImage: "video.fill", loading: ocupado, enabled: !ocupado && enLinea, fullWidth: true) {
+                Task { await cambiarVideollamada(r, activa: true) }
+            }
+            .accessibilityIdentifier("reunion-iniciar-videollamada")
+            if !enLinea {
+                Text("Sin señal: conéctate para iniciar la videollamada.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.warningText)
             }
         }
+    }
 
-        if let agenda = r.agenda?.trimmingCharacters(in: .whitespacesAndNewlines), !agenda.isEmpty {
-            MoreCabecera(titulo: "Agenda")
-            Text(agenda)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
+    private func cambiarVideollamada(_ r: ReunionDetalle, activa: Bool) async {
+        guard !ocupado else { return }
+        ocupado = true
+        defer { ocupado = false }
+        do {
+            let v = try await ReunionesRepository.shared.videollamada(reunionId: r.id, activa: activa)
+            enlace = v.link ?? ReunionesAccionesRules.enlaceDeSala(v.salaCodigo) ?? enlace
+            NxHaptics.exito()
+            onCambio?()
+            await cargar()
+            if activa {
+                await MainActor.run { LlamadasCentro.shared.entrarReunion(Int64(r.id)) }
+            } else {
+                aviso = "Se terminó la videollamada."
+            }
+        } catch {
+            aviso = error.toUserMessage(fallback: activa ? "No se pudo iniciar la videollamada." : "No se pudo terminar la videollamada.")
+            NxHaptics.rechazo()
+        }
+    }
+
+    // MARK: Minuta
+
+    @ViewBuilder
+    private func tarjetaDeMinuta(_ r: ReunionDetalle) -> some View {
+        NavigationLink {
+            MinutaReunionView(reunionId: r.id, estadoInicial: minuta, embebida: false, onCambio: {
+                onCambio?()
+                Task { await cargarMinuta() }
+            })
+            .nxBrandNavBar(title: "Minuta")
+        } label: {
+            HStack(spacing: NxSpacing.s) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: 36, height: 36)
+                    .background(NxColors.brandSoft, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Minuta con IA").font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                    Text(textoDeMinuta).font(NxType.bodySmall).foregroundStyle(NxColors.muted).multilineTextAlignment(.leading)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .nxCard(padding: NxSpacing.screenH)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .nxCard(padding: NxSpacing.screenH)
         }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("reunion-minuta")
+    }
 
+    private var textoDeMinuta: String {
+        guard let m = minuta else { return "Ver la minuta, o grabar la reunión para generarla" }
+        if !m.disponible { return "No está disponible por ahora" }
+        if !m.existe { return "Todavía no hay minuta" }
+        switch m.estado {
+        case "LISTA": return m.acuerdosConfirmadosAt == nil ? "Lista. Revisa y asigna sus acuerdos." : "Lista, con acuerdos asignados"
+        case "CONCLUYENDO": return "Se está armando…"
+        case "ERROR": return "No se pudo armar. Toca para reintentar."
+        default: return "Hay una grabación abierta"
+        }
+    }
+
+    private func cargarMinuta() async {
+        guard puedeConducir else { return }
+        if let nueva = try? await ReunionesRepository.shared.grabacion(reunionId: reunionId) { minuta = nueva }
+    }
+
+    // MARK: Acciones de quien conduce
+
+    @ViewBuilder
+    private func listaDeAcciones(_ r: ReunionDetalle, _ a: ReunionesAccionesRules.Acciones) -> some View {
+        NxFormGroup(header: "Esta reunión") {
+            if a.pasarLista {
+                filaDeAccion("Pasar lista", "checklist") { hoja = .lista }
+            }
+            if a.registrarAcuerdo {
+                NxInsetDivider()
+                filaDeAccion("Registrar un acuerdo, lección o riesgo", "plus.bubble") { hoja = .acuerdo }
+            }
+            if a.editar {
+                NxInsetDivider()
+                filaDeAccion("Editar título, fecha, hora y agenda", "pencil") { hoja = .editar }
+            }
+            if a.cerrar {
+                NxInsetDivider()
+                filaDeAccion("Marcar como realizada", "checkmark.circle") { hoja = .cerrar }
+            }
+            if a.cancelar {
+                NxInsetDivider()
+                filaDeAccion("Cancelar la reunión", "xmark.circle", destructiva: true) { confirmaCancelar = true }
+            }
+        }
+        if !enLinea {
+            Text("Sin señal: estas acciones necesitan conexión.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.warningText)
+        }
+    }
+
+    private func filaDeAccion(_ titulo: String, _ icono: String, destructiva: Bool = false, _ accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            HStack(spacing: 12) {
+                Image(systemName: icono)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(destructiva ? NxColors.dangerText : NxColors.brandText)
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+                Text(titulo)
+                    .font(NxV2Type.cuerpo)
+                    .foregroundStyle(destructiva ? NxColors.dangerText : NxColors.fg)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(ocupado || !enLinea)
+        .opacity(enLinea ? 1 : 0.5)
+    }
+
+    private func cancelar() async {
+        guard !ocupado else { return }
+        ocupado = true
+        defer { ocupado = false }
+        do {
+            try await ReunionesRepository.shared.cambiar(reunionId: reunionId, ReunionCambioCuerpo(estado: "CANCELADA"))
+            NxHaptics.exito()
+            aviso = "Se canceló la reunión."
+            onCambio?()
+            await cargar()
+        } catch {
+            aviso = error.toUserMessage(fallback: "No se pudo cancelar la reunión.")
+            NxHaptics.rechazo()
+        }
+    }
+
+    @ViewBuilder
+    private func hojaDe(_ h: Hoja) -> some View {
+        switch h {
+        case .editar:
+            if let r = reunion {
+                ReunionFormularioHoja(modo: .editar(r), onCancelar: { hoja = nil }) { _, avisoExtra in
+                    hoja = nil
+                    aviso = avisoExtra ?? "Se guardó la reunión."
+                    onCambio?()
+                    Task { await cargar() }
+                }
+            }
+        case .lista:
+            if let r = reunion {
+                PasarListaHoja(reunion: r, onCancelar: { hoja = nil }) {
+                    hoja = nil
+                    aviso = "Se guardó la lista."
+                    onCambio?()
+                    Task { await cargar() }
+                }
+            }
+        case .acuerdo:
+            AcuerdoManualHoja(reunionId: reunionId, onCancelar: { hoja = nil }) {
+                hoja = nil
+                aviso = "Se registró."
+                onCambio?()
+                Task { await cargar() }
+            }
+        case .cerrar:
+            CerrarReunionHoja(reunionId: reunionId, notasIniciales: reunion?.notas, onCancelar: { hoja = nil }) {
+                hoja = nil
+                aviso = "La reunión quedó como realizada."
+                onCambio?()
+                Task { await cargar() }
+            }
+        }
+    }
+
+    // MARK: Personas y acuerdos
+
+    @ViewBuilder
+    private func participantes(_ r: ReunionDetalle) -> some View {
         let personas: [String] = (r.asistentes ?? []).compactMap { a in
             guard let n = a.user?.nombre else { return nil }
             return (a.asistio == false && r.estado == "REALIZADA") ? "\(n) (no asistió)" : n
         }
-        let externos: [String] = (r.invitadosExternos ?? []).compactMap { i in
+        let externos: [String] = (r.invitadosExternos ?? []).compactMap { i -> String? in
             guard let n = i.nombre else { return nil }
-            let empresa = i.empresa?.trimmingCharacters(in: .whitespaces) ?? ""
-            return empresa.isEmpty ? n : "\(n) · \(empresa)"
+            let datos = [i.empresa, i.puesto, i.correo].compactMap { $0?.trimmingCharacters(in: .whitespaces).nilSiVacio }
+            return datos.isEmpty ? n : "\(n) · \(datos.joined(separator: " · "))"
         }
         if !personas.isEmpty || !externos.isEmpty {
             MoreCabecera(titulo: "Participantes", trailing: "\(personas.count + externos.count)")
@@ -105,23 +402,60 @@ struct ReunionDetalleView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .nxCard(padding: NxSpacing.screenH)
         }
+    }
 
-        let acuerdos = ReunionesRules.ordenarAcuerdos(r.acuerdos ?? [])
-        if !acuerdos.isEmpty {
-            MoreCabecera(titulo: "Acuerdos", trailing: "\(acuerdos.count)")
-            ForEach(acuerdos) { TarjetaDeAcuerdo(acuerdo: $0, conResponsable: true) }
+    @ViewBuilder
+    private func acuerdos(_ r: ReunionDetalle) -> some View {
+        let lista = ReunionesRules.ordenarAcuerdos(r.acuerdos ?? [])
+        if !lista.isEmpty {
+            MoreCabecera(titulo: "Acuerdos", trailing: "\(lista.count)")
+            ForEach(lista) { a in
+                TarjetaDeAcuerdo(
+                    acuerdo: a,
+                    guardando: guardandoAcuerdo == a.id,
+                    ocupado: guardandoAcuerdo != nil || !enLinea,
+                    conResponsable: true,
+                    acciones: accionesDe(a),
+                    onAccion: { estado in Task { await cambiarAcuerdo(a, estado: estado) } }
+                )
+            }
         }
     }
 
+    /// Los botones de estado de un acuerdo: solo para quien conduce y mientras el acuerdo siga abierto.
+    private func accionesDe(_ a: AcuerdoReunion) -> [AccionDeAcuerdo] {
+        guard puedeConducir else { return [] }
+        return ReunionesAccionesRules.estadosParaCambiar(a).map { AccionDeAcuerdo(estado: $0.estado, boton: $0.boton) }
+    }
+
+    private func cambiarAcuerdo(_ a: AcuerdoReunion, estado: String) async {
+        guard guardandoAcuerdo == nil else { return }
+        guardandoAcuerdo = a.id
+        defer { guardandoAcuerdo = nil }
+        do {
+            try await ReunionesRepository.shared.cambiarAcuerdo(reunionId: reunionId, acuerdoId: a.id, estado: estado)
+            NxHaptics.exito()
+            onCambio?()
+            await cargar()
+        } catch {
+            aviso = error.toUserMessage(fallback: "No se pudo cambiar el acuerdo.")
+            NxHaptics.rechazo()
+        }
+    }
+
+    // MARK: Carga
+
     private func cargar() async {
-        cargando = true
+        if reunion == nil { cargando = true }
         do {
             reunion = try await ReunionesRepository.shared.reunion(id: reunionId)
             error = nil
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo abrir la reunión")
+            if reunion != nil { aviso = "No se pudo actualizar; ves lo último que cargó." }
         }
         cargando = false
+        await cargarMinuta()
     }
 
     private func verActa() async {

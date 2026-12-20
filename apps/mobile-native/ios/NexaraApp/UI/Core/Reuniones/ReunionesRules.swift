@@ -36,10 +36,34 @@ enum ReunionesRules {
         return solo.date(from: String(texto.prefix(10)))
     }
 
-    /// El día (año, mes, día) en México.
+    private static let zonaUTC = TimeZone(identifier: "UTC")!
+
+    /// Las fechas de una reunión y de un acuerdo son de solo día (`@db.Date`): la API las manda a medianoche UTC
+    /// («2026-12-15T00:00:00.000Z»). Contadas en México caerían un día antes; esas se leen en UTC. Una hora de verdad
+    /// (cualquier otra) sí se cuenta en México.
+    private static func esSoloDia(_ d: Date) -> Bool {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = zonaUTC
+        let c = utc.dateComponents([.hour, .minute, .second], from: d)
+        return c.hour == 0 && c.minute == 0 && c.second == 0
+    }
+
+    private static func calendarioDe(_ d: Date) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = esSoloDia(d) ? zonaUTC : zona
+        return c
+    }
+
+    /// El día (año, mes, día): el de la fecha si es de solo día, y en México si trae hora.
     static func dia(_ fecha: String?) -> DateComponents? {
         guard let d = instante(fecha) else { return nil }
-        return calendario.dateComponents([.year, .month, .day], from: d)
+        return calendarioDe(d).dateComponents([.year, .month, .day], from: d)
+    }
+
+    /// «2026-12-15» del día de una fecha de la API, o `nil` si no se entiende.
+    static func claveDeDia(_ fecha: String?) -> String? {
+        guard let c = dia(fecha), let y = c.year, let m = c.month, let d = c.day else { return nil }
+        return String(format: "%04d-%02d-%02d", y, m, d)
     }
 
     private static func clave(_ c: DateComponents?) -> Int {
@@ -52,7 +76,7 @@ enum ReunionesRules {
         guard let d = instante(fecha) else { return "Sin fecha" }
         let f = DateFormatter()
         f.locale = Locale(identifier: "es_MX")
-        f.timeZone = zona
+        f.timeZone = esSoloDia(d) ? zonaUTC : zona
         f.dateFormat = "EEE d MMM"
         let texto = f.string(from: d).replacingOccurrences(of: ".", with: "")
         let h = hora?.trimmingCharacters(in: .whitespaces) ?? ""
