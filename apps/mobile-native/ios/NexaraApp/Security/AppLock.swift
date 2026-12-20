@@ -93,6 +93,10 @@ struct AppLockGate<Content: View>: View {
     @State private var unlocking = false
     /// Cuándo pasó la app a segundo plano (solo con sesión y bloqueo activo); nil = está al frente.
     @State private var enFondoDesde: Date?
+    /// Se sube tras una ausencia larga (≥ 5 min) y rehace la pantalla de trabajo desde cero. En el iPhone de Adam
+    /// (1.5.4, 20-12) la app quedaba toda en negro después de Face ID: solo el fondo de la ventana, sin la vista de
+    /// SwiftUI encima. Rehacerla al volver garantiza que se vuelva a pintar.
+    @State private var generacion = 0
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -104,6 +108,7 @@ struct AppLockGate<Content: View>: View {
     var body: some View {
         ZStack {
             content
+                .id(generacion)
             if conSesion && (locked || cubierto) {
                 AppLockPantalla(bloqueada: locked, verificando: unlocking) {
                     Task { await unlock() }
@@ -126,6 +131,7 @@ struct AppLockGate<Content: View>: View {
                     enFondoDesde = nil
                     if conSesion, AppLock.shouldLock, AppLock.debeBloquear(enFondoDesde: desde) {
                         locked = true
+                        generacion &+= 1
                     }
                     cubierto = false
                 }
