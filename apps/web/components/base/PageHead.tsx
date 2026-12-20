@@ -163,30 +163,6 @@ export function Tabs<T extends string>({
   const masBoton = useRef<HTMLButtonElement>(null);
   const masMenu = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!masAbierto) return;
-    const r = masBoton.current?.getBoundingClientRect();
-    if (r) setMasPos({ top: r.bottom + 6, left: Math.min(r.left, window.innerWidth - 228) });
-    const fuera = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!masMenu.current?.contains(t) && !masBoton.current?.contains(t)) setMasAbierto(false);
-    };
-    const cerrar = () => setMasAbierto(false);
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMasAbierto(false);
-    };
-    document.addEventListener("mousedown", fuera);
-    document.addEventListener("keydown", tecla);
-    window.addEventListener("scroll", cerrar, true);
-    window.addEventListener("resize", cerrar);
-    return () => {
-      document.removeEventListener("mousedown", fuera);
-      document.removeEventListener("keydown", tecla);
-      window.removeEventListener("scroll", cerrar, true);
-      window.removeEventListener("resize", cerrar);
-    };
-  }, [masAbierto]);
-
   // Más de seis secciones no se leen de un vistazo: cinco a la vista y el resto en «Más»; la abierta siempre se ve.
   // En el teléfono caben menos: con más de cinco, cuatro a la vista y «Más».
   const [estrecho, setEstrecho] = useState(false);
@@ -198,6 +174,39 @@ export function Tabs<T extends string>({
     consulta.addEventListener("change", leer);
     return () => consulta.removeEventListener("change", leer);
   }, []);
+
+  // En el teléfono «Más» abre una fila de opciones EN LÍNEA, debajo de las pestañas y dentro del flujo: sin capa
+  // fija que flote sobre el contenido, tape botones o se quede colgada al desplazar (capataz «fijo-atrapado» y
+  // «boton-tapado» en Asistencias, 19-12). En pantallas anchas sigue siendo un menú flotante.
+  const enLinea = estrecho;
+
+  useEffect(() => {
+    if (!masAbierto) return;
+    if (!enLinea) {
+      const r = masBoton.current?.getBoundingClientRect();
+      if (r) setMasPos({ top: r.bottom + 6, left: Math.min(r.left, window.innerWidth - 228) });
+    }
+    const fuera = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!masMenu.current?.contains(t) && !masBoton.current?.contains(t)) setMasAbierto(false);
+    };
+    const cerrar = () => setMasAbierto(false);
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMasAbierto(false);
+    };
+    document.addEventListener("mousedown", fuera);
+    document.addEventListener("keydown", tecla);
+    // El menú flotante se desancla al desplazar; la fila en línea se desplaza con la página y no necesita cerrarse.
+    if (!enLinea) window.addEventListener("scroll", cerrar, true);
+    window.addEventListener("resize", cerrar);
+    return () => {
+      document.removeEventListener("mousedown", fuera);
+      document.removeEventListener("keydown", tecla);
+      if (!enLinea) window.removeEventListener("scroll", cerrar, true);
+      window.removeEventListener("resize", cerrar);
+    };
+  }, [masAbierto, enLinea]);
+
   const aLaVista = estrecho ? 4 : 5;
   const conMas = esTab && !todasVisibles && items.length > aLaVista + 1;
   const primeras = conMas ? items.slice(0, aLaVista) : items;
@@ -205,62 +214,71 @@ export function Tabs<T extends string>({
   const visibles = abiertaOculta ? [...primeras.slice(0, aLaVista - 1), abiertaOculta] : primeras;
   const resto = conMas ? items.filter((i) => !visibles.some((v) => v.id === i.id)) : [];
 
+  const opcionesMas = resto.map(({ id, label, icon: Icon, count }) => (
+    <button
+      key={id}
+      type="button"
+      role="menuitem"
+      className={s.tabsMenuItem}
+      onClick={() => {
+        setMasAbierto(false);
+        onChange(id);
+      }}
+    >
+      {Icon ? <Icon aria-hidden="true" /> : null}
+      {label}
+      {count != null ? <span className={s.count}>{count}</span> : null}
+    </button>
+  ));
+
   return (
-    <div className={s.tabs} role={esTab ? "tablist" : "group"} aria-label={ariaLabel} data-scroll-x>
-      {visibles.map(({ id, label, icon: Icon, count }) => {
-        const on = value === id;
-        return (
+    <>
+      <div className={s.tabs} role={esTab ? "tablist" : "group"} aria-label={ariaLabel} data-scroll-x>
+        {visibles.map(({ id, label, icon: Icon, count }) => {
+          const on = value === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={s.tab}
+              {...(esTab ? { role: "tab", "aria-selected": on } : { "aria-pressed": on })}
+              onClick={() => onChange(id)}
+            >
+              {Icon ? <Icon aria-hidden="true" /> : null}
+              {label}
+              {count != null ? <span className={s.count}>{count}</span> : null}
+            </button>
+          );
+        })}
+        {resto.length > 0 ? (
           <button
-            key={id}
+            ref={masBoton}
             type="button"
             className={s.tab}
-            {...(esTab ? { role: "tab", "aria-selected": on } : { "aria-pressed": on })}
-            onClick={() => onChange(id)}
+            // Dentro de un tablist todo hijo es pestaña (axe aria-required-children, capataz 19-12).
+            {...(esTab ? { role: "tab", "aria-selected": false } : {})}
+            aria-haspopup="menu"
+            aria-expanded={masAbierto}
+            onClick={() => setMasAbierto((v) => !v)}
           >
-            {Icon ? <Icon aria-hidden="true" /> : null}
-            {label}
-            {count != null ? <span className={s.count}>{count}</span> : null}
+            Más
+            <span className={s.count}>{resto.length}</span>
           </button>
-        );
-      })}
-      {resto.length > 0 ? (
-        <button
-          ref={masBoton}
-          type="button"
-          className={s.tab}
-          // Dentro de un tablist todo hijo es pestaña (axe aria-required-children, capataz 19-12).
-          {...(esTab ? { role: "tab", "aria-selected": false } : {})}
-          aria-haspopup="menu"
-          aria-expanded={masAbierto}
-          onClick={() => setMasAbierto((v) => !v)}
-        >
-          Más
-          <span className={s.count}>{resto.length}</span>
-        </button>
+        ) : null}
+        {masAbierto && masPos && !enLinea
+          ? createPortal(
+              <div ref={masMenu} role="menu" aria-label={`Más: ${ariaLabel}`} className={s.tabsMenu} style={masPos}>
+                {opcionesMas}
+              </div>,
+              document.body,
+            )
+          : null}
+      </div>
+      {masAbierto && enLinea && resto.length > 0 ? (
+        <div ref={masMenu} role="menu" aria-label={`Más: ${ariaLabel}`} className={s.tabsEnLinea}>
+          {opcionesMas}
+        </div>
       ) : null}
-      {masAbierto && masPos
-        ? createPortal(
-            <div ref={masMenu} role="menu" aria-label={`Más: ${ariaLabel}`} className={s.tabsMenu} style={masPos}>
-              {resto.map(({ id, label, icon: Icon, count }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="menuitem"
-                  className={s.tabsMenuItem}
-                  onClick={() => {
-                    setMasAbierto(false);
-                    onChange(id);
-                  }}
-                >
-                  {Icon ? <Icon aria-hidden="true" /> : null}
-                  {label}
-                  {count != null ? <span className={s.count}>{count}</span> : null}
-                </button>
-              ))}
-            </div>,
-            document.body,
-          )
-        : null}
-    </div>
+    </>
   );
 }

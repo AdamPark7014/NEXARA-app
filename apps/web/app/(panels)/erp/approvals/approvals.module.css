@@ -39,7 +39,7 @@
 }
 
 .chipCount {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 700;
   min-width: 20px;
   text-align: center;
@@ -64,8 +64,10 @@
 .card {
   background: var(--surface);
   border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 16px;
-  padding: 16px 20px;
+  border-radius: 14px;
+  /* El borde de 1 px cuenta: 15 + 1 = 16 y 19 + 1 = 20, para que el texto quede en la misma columna que las tarjetas
+     de la bandeja de arriba, que no llevan borde (capataz «desalineado», 68 contra 69 px). */
+  padding: 15px 19px;
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 20px;
@@ -120,8 +122,8 @@
 
 .cardAmount {
   margin-top: 4px;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: var(--ui-text-lg);
+  font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -135,7 +137,7 @@
 }
 
 .fieldLabel {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -180,13 +182,13 @@
 .chain {
   background: color-mix(in srgb, var(--surface-2) 50%, transparent);
   border: 1px solid var(--nx-panel-hairline, var(--border));
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 16px;
   min-width: 0;
 }
 
 .chainTitle {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -243,10 +245,10 @@
 }
 
 .stepNow {
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 700;
   padding: 0 8px; line-height: 16px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--state-warning-bg);
   color: var(--state-warning-text);
 }
@@ -263,7 +265,7 @@
 
 .skeletonCard {
   height: 196px;
-  border-radius: 16px;
+  border-radius: 14px;
   border: 1px solid var(--nx-panel-hairline, var(--border));
   background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
   background-size: 200% 100%;
@@ -401,7 +403,7 @@
   /* Cada solicitud, a un cuarto de pantalla (Adam, 19-12): arriba el título y el monto, abajo quién la pide y cuánto
      lleva esperando, una línea de detalle y la decisión. Sin etiquetas, sin «Solicita», sin la cadena. */
   /* Borde fino y sin sombra: las tarjetas de una lista no flotan (capataz: «sombra-radio-en-todo»). */
-  .card { padding: 12px 16px; gap: 0; border: 1px solid var(--ui-border, var(--border)); box-shadow: none; }
+  .card { padding: 11px 15px; gap: 0; border: 1px solid var(--ui-border, var(--border)); box-shadow: none; }
 
   .cardCuerpo {
     display: grid;
@@ -495,9 +497,14 @@
   .chip { transition: none; }
 }
 
+/* Las cifras del resumen en 22 (la escala de título), no en 28: con la escala de ERP de cinco tamaños (12·13·14·16·22). */
+.resumenFirmas [class*="statCompact"] [class*="statValue"] {
+  font-size: var(--ui-text-title);
+}
+
 .subtitulo {
   margin: 8px 0 12px;
-  font-size: 15px;
+  font-size: var(--ui-text-lg);
   font-weight: 600;
 }
 

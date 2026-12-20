@@ -293,6 +293,26 @@
   box-shadow: 0 16px 36px -14px rgb(16 40 32 / 35%);
 }
 
+/* «Más» en el teléfono: las opciones salen en línea, debajo de las pestañas, dentro del flujo (sin position:fixed). */
+.tabsEnLinea {
+  display: grid;
+  /* 10 px de aire bajo las pestañas: más cerca, el dedo toca la opción equivocada (capataz «objetivos-pegados»). */
+  margin: 10px 0 8px;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius, 10px);
+  background: var(--ui-surface, #fff);
+}
+
+.tabsEnLinea .tabsMenuItem {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.tab[aria-expanded="true"] {
+  color: var(--ui-fg);
+}
+
 .tabsMenuItem {
   display: flex;
   align-items: center;

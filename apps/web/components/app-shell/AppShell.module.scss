@@ -3283,12 +3283,17 @@
     height: 44px;
   }
 
-  /* El «+» es la única acción de color de la barra: círculo sólido de marca, sin degradado ni halo. */
-  .primaryAction {
+  /* El «+» es la única acción de color de la barra, pero TONAL (fondo suave y el «+» de marca), no un círculo sólido:
+     así el botón sólido de la pantalla (Entregar, Guardar, Nueva cotización…) es el único primario a la vista
+     (canon móvil: un solo primario por pantalla; capataz «canon-primarios» en Supervisión, 20-12). */
+  .primaryAction,
+  .primaryAction:hover,
+  .primaryAction:active {
     width: 44px;
     height: 44px;
     border-radius: 999px;
-    background: var(--ui-brand);
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand-text);
     box-shadow: none;
     filter: none;
   }
