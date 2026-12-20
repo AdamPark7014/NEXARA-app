@@ -72,6 +72,11 @@ final class ApiClient {
         _ = try await request(path, method: "DELETE")
     }
 
+    /// `DELETE` que sí necesita la respuesta (p. ej. el mensaje de «Borrar para siempre»).
+    func deleteData(_ path: String) async throws -> Data {
+        try await request(path, method: "DELETE")
+    }
+
     /// Multipart para hero slides (campos de texto + imagen opcional).
     func uploadMultipart(
         _ path: String,
@@ -310,6 +315,8 @@ final class ApiClient {
         // Pedir préstamo: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.
         if path == "tool-requests" { return true }
         if path.hasPrefix("tool-requests/inventory") { return true }
+        // Borrar un artículo para siempre (solo nivel alto): no se deshace, el API decide en el momento.
+        if path.hasPrefix("stock/products/"), Int(path.dropFirst("stock/products/".count)) != nil { return true }
         if path.hasPrefix("tool-requests/") {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")

@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -283,4 +284,11 @@ interface HerramientasApi {
         @Part panoramicPhoto: MultipartBody.Part,
         @Part serialPhoto: MultipartBody.Part,
     ): KitPiezaDto
+
+    /**
+     * `DELETE tool-requests/inventory/:id`: la herramienta desaparece de la base. Solo Christian, Getzemani y
+     * Adam (403 a los demás); 400 si está prestada o aprobada para entregarse.
+     */
+    @DELETE("tool-requests/inventory/{id}")
+    suspend fun borrarHerramienta(@Path("id") id: Long): ResponseBody
 }

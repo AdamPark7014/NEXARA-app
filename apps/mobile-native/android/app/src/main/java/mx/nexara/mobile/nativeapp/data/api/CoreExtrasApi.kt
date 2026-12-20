@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.data.api
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -90,7 +91,23 @@ interface CoreExtrasApi {
     /** Los últimos 500, del más reciente al más viejo, con quién los hizo. */
     @GET("stock/movements")
     suspend fun movimientosDeAlmacen(): List<MovimientoStockDto>
+
+    /**
+     * `DELETE stock/products/:id`: borra para siempre el artículo con sus existencias y movimientos. Solo
+     * Christian, Getzemani y Adam; a cualquier otro el servidor le responde 403.
+     */
+    @DELETE("stock/products/{id}")
+    suspend fun borrarArticulo(@Path("id") productId: Long): ArticuloBorradoDto
 }
+
+/** Respuesta de `DELETE stock/products/:id`. `quedaEnCatalogo`: lo usa una cotización u orden y se conservó. */
+data class ArticuloBorradoDto(
+    val ok: Boolean? = null,
+    val productId: Long? = null,
+    val movimientosBorrados: Int? = null,
+    val quedaEnCatalogo: Boolean? = null,
+    val mensaje: String? = null,
+)
 
 // ── KPIs del equipo ──────────────────────────────────────────────────────────
 

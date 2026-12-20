@@ -84,8 +84,11 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Se lee una vez: la sesión no cambia con la pantalla abierta, y el servidor decide de todos modos. */
     val perfil: HerramientasRules.Perfil = AuthRepository(app.applicationContext).loadSession().let { sesion ->
-        HerramientasRules.perfil(PorRol.esDireccion(sesion), PorRol.administraHerramientas(sesion))
+        HerramientasRules.perfil(PorRol.direccionQueConsulta(sesion), PorRol.administraHerramientas(sesion))
     }
+
+    /** Christian, Getzemani y Adam: ven «Borrar para siempre». El servidor lo vuelve a revisar. */
+    val puedeBorrar: Boolean = PorRol.puedeBorrarDefinitivo(AuthRepository(app.applicationContext).loadSession())
 
     private val _state = MutableStateFlow(HerramientasUiState())
     val state: StateFlow<HerramientasUiState> = _state
@@ -402,5 +405,14 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         repo.nuevaHerramienta(nombre, modelo, serie, panoramica, fotoSerie)
         "Herramienta dada de alta."
+    }
+
+    /** Solo nivel alto. Si falla (prestada, sin permiso), el aviso sale en la cinta. */
+    fun borrarHerramienta(pieza: KitPiezaDto) {
+        val id = pieza.id ?: return
+        accion(fallo = "No se pudo borrar la herramienta", enDialogo = false, onListo = {}) {
+            repo.borrarHerramienta(id)
+            "Herramienta borrada para siempre."
+        }
     }
 }

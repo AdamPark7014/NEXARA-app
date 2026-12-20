@@ -67,6 +67,31 @@ class PorRolTest {
     }
 
     @Test
+    fun `nivel alto opera almacen y herramientas y es el unico que borra para siempre`() {
+        val christian = persona(email = "gerencia@nexara.com.mx", roleKey = "ceo")
+        val getzy = persona(email = "Getzemani.DelValle@nexara.com.mx", roleKey = "ceo")
+        val adam = persona(email = "developer@nexara.com.mx", roleKey = null, isSuperAdmin = true)
+        val claudia = persona(email = "claudia.bernal@nexara.com.mx", roleKey = "ceo", permisos = listOf("stock.manage"))
+        listOf(christian, getzy, adam).forEach {
+            assertTrue(PorRol.puedeBorrarDefinitivo(it))
+            assertTrue(PorRol.operaAlmacen(it))
+            assertTrue(PorRol.administraHerramientas(it))
+            assertFalse(PorRol.direccionQueConsulta(it))
+        }
+        // Iván registra entradas y salidas, pero no borra; Claudia (tester) solo consulta.
+        assertFalse(PorRol.puedeBorrarDefinitivo(ivan))
+        assertFalse(PorRol.puedeBorrarDefinitivo(claudia))
+        assertFalse(PorRol.operaAlmacen(claudia))
+        assertTrue(PorRol.direccionQueConsulta(claudia))
+        assertFalse(PorRol.puedeBorrarDefinitivo(ceo))
+        assertFalse(PorRol.puedeBorrarDefinitivo(null))
+        assertEquals(
+            "Escanea, da de alta y registra entradas y salidas.",
+            PorRol.resumen(CoreExtraModule.ALMACEN, christian),
+        )
+    }
+
+    @Test
     fun `el permiso de vehiculos solo no da de alta unidades`() {
         // Así llegan hoy operaciones y arquitectura; a arquitectura el servidor le contesta 403.
         val operaciones = persona(permisos = listOf("vehicles.inventory", "tools.inventory"))

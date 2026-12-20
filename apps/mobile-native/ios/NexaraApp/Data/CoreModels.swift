@@ -485,6 +485,20 @@ enum CoreOrg {
         return ceoEquivalentEmails.contains(normalized(email))
     }
 
+    /// Getzemani Del Valle (Dirección General).
+    static let direccionGeneralEmail = "getzemani.delvalle@nexara.com.mx"
+
+    /// Borrar para siempre (que desaparezca de la base): solo Christian, Getzemani y Adam. Adam, 20-12-2026: «solo
+    /// nivel ceo getzy christian o adam deben poder eliminar stock». Claudia (tester) queda fuera a propósito. Ellos
+    /// también dan de alta con el escáner en Almacén y Herramientas. Espejo de `BORRADO_DEFINITIVO_EMAILS` del API
+    /// (`apps/api/src/common/borrado-definitivo.ts`) y de `PlatformAccounts.puedeBorrarDefinitivo` en Android.
+    static var borradoDefinitivoEmails: Set<String> { [ceoEmail, direccionGeneralEmail, developerEmail] }
+
+    static func puedeBorrarDefinitivo(_ email: String?) -> Bool {
+        if DemoMode.isActive { return false }
+        return borradoDefinitivoEmails.contains(normalized(email))
+    }
+
     /// Cuentas que nunca deben listarse como empleado (equipo/asignar/asistencia).
     static func isNonEmployee(_ email: String?) -> Bool {
         nonEmployeeEmails.contains(normalized(email))
