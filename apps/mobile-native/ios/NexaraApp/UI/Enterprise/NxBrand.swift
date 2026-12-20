@@ -95,6 +95,9 @@ enum NxColors {
     static let sunken = dyn(rgb(0xF5F6F8), rgb(0x0B0E13))
     /// Borde por omisión de tarjeta, campo y botón secundario.
     static let border = dyn(rgb(0x0F172A, alpha: 0.09), Color.white.opacity(0.08))
+    /// Filo de una TARJETA (Ola 1, 19-12-2026): nada en claro (blanco sobre el gris del fondo, como una lista agrupada de
+    /// iOS) y el mismo hilo de 8 % en oscuro, donde la tarjeta y el fondo son casi el mismo gris.
+    static let bordeDeTarjeta = dyn(Color.clear, Color.white.opacity(0.08))
     /// Separadores internos (entre filas, entre celdas).
     static let borderSubtle = dyn(rgb(0x0F172A, alpha: 0.06), Color.white.opacity(0.06))
     /// Divisor de sección, contorno de campos, chips y botones de contorno: 3:1 contra la superficie (WCAG 1.4.11).

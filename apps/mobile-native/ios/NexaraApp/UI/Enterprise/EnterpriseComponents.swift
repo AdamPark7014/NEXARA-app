@@ -92,7 +92,8 @@ struct NxSectionHeader<Trailing: View>: View {
                 // Revisión estricta 07-12: a 17 semibold pesaba igual que el título de una tarjeta; Title 3 en negrita
                 // separa las secciones de su contenido (y crece con el tamaño de letra del sistema).
                 Text(title)
-                    .font(.system(.title3, weight: .bold))
+                    // Ola 1: 17 en negrita (antes Title 3 = 20, un sexto tamaño fuera de la escala de cinco).
+                    .font(Font.system(.headline, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {
@@ -126,7 +127,7 @@ struct NxKpiCard: View {
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
             Text(kpi.value)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxType.cifra)
                 .foregroundStyle(NxColors.fg)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -138,7 +139,7 @@ struct NxKpiCard: View {
                     }
                     if let delta = kpi.delta, !delta.isEmpty {
                         Text(delta)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(NxType.chip)
                             .foregroundStyle(kpi.tone.fg)
                     }
                 }
@@ -271,7 +272,7 @@ struct NxStatusChip: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxType.chip)
                 .lineLimit(1)
         }
         .foregroundStyle(tone.fg)
@@ -326,51 +327,39 @@ struct NxEmptyState: View {
                 }
             }
         }
-        .padding(.top, 72)
-        .padding(.bottom, 36)
+        // Ola 1: 72 → 40 de aire arriba; el vacío no se empuja bajo el pliegue.
+        .padding(.top, 40)
+        .padding(.bottom, 32)
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
     }
 }
 
-/// El emblema de un estado vacío (revisión estricta 07-12: el círculo pálido de 56 pt se veía triste y siempre igual).
-/// Halo suave de marca, aro con degradado verde y el ícono grande; al aparecer crece un poco y el aro da media vuelta
-/// (nada si «Reducir movimiento» está activo).
+/// El emblema de un estado vacío. Ola 1 (19-12-2026): sin aro de degradado, sombra ni giro (eran adornos de «web»);
+/// un círculo suave del color del módulo con su ícono grande. Dentro de un módulo toma su tinta (`nxAcentoModulo`);
+/// fuera, el verde de marca. Al aparecer crece un poco (nada si «Reducir movimiento» está activo).
 struct NxEmptyEmblema: View {
     let systemImage: String
 
     @State private var visto = false
     @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+    @Environment(\.nxAcentoModulo) private var acento
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(NxColors.brandTint)
-                .frame(width: 112, height: 112)
-            Circle()
-                .fill(NxColors.card)
-                .frame(width: 80, height: 80)
-                .shadow(color: NxColors.brand.opacity(0.18), radius: 10, x: 0, y: 4)
-            Circle()
-                .strokeBorder(
-                    AngularGradient(
-                        colors: [NxSpectrum.teal, NxColors.brand, NxColors.brandDeep, NxSpectrum.teal],
-                        center: .center
-                    ),
-                    lineWidth: 2.5
-                )
-                .frame(width: 80, height: 80)
-                .rotationEffect(.degrees(visto || sinMovimiento ? 0 : -180))
+                .fill(acento?.opacity(0.14) ?? NxColors.brandTint)
+                .frame(width: 96, height: 96)
             Image(systemName: systemImage)
-                .font(.system(size: 32, weight: .medium))
+                .font(.system(size: 38, weight: .medium))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(NxColors.brandText)
+                .foregroundStyle(acento ?? NxColors.brandText)
         }
-        .scaleEffect(visto || sinMovimiento ? 1 : 0.9)
+        .scaleEffect(visto || sinMovimiento ? 1 : 0.92)
         .onAppear {
             guard !sinMovimiento else { return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { visto = true }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { visto = true }
         }
         .accessibilityHidden(true)
     }

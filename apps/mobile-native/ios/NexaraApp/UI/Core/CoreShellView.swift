@@ -86,15 +86,18 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
     }
 }
 
-/// Shell de NEXARA Core (rediseño v2), con el cromo de Android
-/// (`ConsoleNavHost`): barra superior clara con la campana en todas las pestañas
-/// menos Inicio (que pinta su cabecera) y barra inferior propia de 5 destinos con
-/// insignias. Después del login el personal cae en Inicio. Menú = módulos de
-/// Core de `GET me/navigation` filtrados por rol (ver `CoreNavigation`).
+/// Shell de NEXARA Core (rediseño v2): título grande nativo en cada pestaña raíz y
+/// barra inferior NATIVA de 5 destinos con insignias, con la pestaña activa en el verde
+/// de marca (`NxBarraInferior`, una constante reversible). Después del login el personal
+/// cae en Inicio. Menú = módulos de Core de `GET me/navigation` filtrados por rol (ver
+/// `CoreNavigation`).
 ///
-/// Por dentro sigue siendo un `TabView` (cada pestaña conserva su
-/// `NavigationStack` y su ciclo `onAppear`/`onDisappear`), pero con su barra
-/// nativa oculta: la que se ve es `NxBottomBar`.
+/// Es un `TabView` de verdad (Ola 1 del rediseño, 19-12-2026; antes escondía la barra del
+/// sistema y dibujaba una propia): cada pestaña conserva su `NavigationStack` y su ciclo
+/// `onAppear`/`onDisappear`. Lo que flota sobre la barra (aviso de demostración,
+/// mini-reproductor) va como `safeAreaInset` de la pestaña: ocupa su propio lugar y nunca tapa
+/// una fila. Las pantallas de detalle y los formularios esconden la barra inferior y eso que
+/// flota (`nxBrandNavBar` / `nxOcultaBarraInferior`).
 struct CoreShellView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.scenePhase) private var scenePhase
@@ -112,7 +115,7 @@ struct CoreShellView: View {
     @State private var chatNonce = 0
     /// Mensajes de chat sin leer (suma de `unreadCount` de los canales), para la insignia.
     @State private var chatUnread = 0
-    /// Con el teclado arriba la barra inferior se esconde (no sube pegada al teclado).
+    /// Con el teclado arriba lo que flota sobre la barra (mini-reproductor, aviso) se esconde: no sube pegado al teclado.
     @State private var tecladoVisible = false
     /// 409 JORNADA_NO_ABIERTA: barrera para ir a checar entrada.
     @State private var barreraJornada = false
@@ -126,8 +129,9 @@ struct CoreShellView: View {
         CoreShellTab.allCases.filter { tab in tab.module.map { modules.contains($0) } ?? true }
     }
 
-    /// Android `conBarraInferior`: fuera en el detalle de actividad (y con teclado).
-    private var muestraBarraInferior: Bool {
+    /// Android `conBarraInferior`: fuera en el detalle de actividad, en formularios (y con teclado). Rige lo que flota
+    /// sobre la barra; la barra nativa se esconde sola con `.toolbar(.hidden, for: .tabBar)` en cada pantalla apilada.
+    private var muestraFlotantes: Bool {
         !chrome.barraInferiorOculta && !tecladoVisible
     }
 
@@ -184,8 +188,15 @@ struct CoreShellView: View {
                 TabView(selection: $selected) {
                     ForEach(tabs, id: \.self) { tab in
                         tabRoot(tab)
-                            // La barra nativa no se ve: la de Android es `NxBottomBar`.
-                            .toolbar(.hidden, for: .tabBar)
+                            .safeAreaInset(edge: .bottom, spacing: 0) { flotantes(tab) }
+                            // Con riel o escritorio los destinos ya están a un lado o arriba: sin barra inferior.
+                            .toolbar(conMenuLateral ? Visibility.hidden : Visibility.automatic, for: .tabBar)
+                            // Barra inferior NATIVA. El ícono relleno de la activa lo pone el sistema; el verde, `NxBarraInferior`.
+                            .tabItem {
+                                Label(tab.title, systemImage: tab.systemImage)
+                                    .accessibilityIdentifier("tab-\(tab.rawValue)")
+                            }
+                            .badge(badgeCount(tab))
                             .tag(tab)
                     }
                 }
@@ -193,9 +204,6 @@ struct CoreShellView: View {
                 // En pantalla ancha el contenido no pasa de la columna de la web (tope como Android, 1000).
                 .frame(maxWidth: conMenuLateral ? NxColumna.anchoContenido : .infinity)
                 .frame(maxWidth: .infinity)
-                if muestraBarraInferior {
-                    barraInferior
-                }
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
@@ -256,37 +264,30 @@ struct CoreShellView: View {
         }
     }
 
-    /// Barra inferior (blanca, `NxBottomBar`) y, en modo demostración, su aviso justo
-    /// encima. El aviso no va arriba: ahí la barra superior llega hasta la hora sin nada
-    /// en medio.
-    private var barraInferior: some View {
-        VStack(spacing: 0) {
-            // Revisión a ojo 06-12: la cápsula, el mini-reproductor y la barra juntos se comían ~12 % de cada pantalla y
-            // la cápsula parecía tapar la última fila. Ahora el aviso de demostración solo va en Inicio (donde no hay
-            // mini-reproductor); en las demás pestañas se sale del demo con «Cerrar sesión» del perfil.
-            if DemoMode.isActive && !DemoMode.sinBanner && selected == .inicio {
-                DemoBanner()
-                    .padding(.bottom, NxSpacing.xs)
-            }
-            // Mini-reproductor (v2): la actividad en curso sobre la barra, solo en Módulos (capataz 13-12). En Inicio y
-            // Actividades la tarjeta ya está a la vista; en Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar.
-            MiniReproductorHost(
-                store: inicio,
-                esInicio: selected != .mas,
-                onAbrir: { id in present(.activity(id: id, tab: nil)) }
-            )
-            // Con riel los destinos ya están a la izquierda: abajo solo queda el mini-reproductor.
-            if !conMenuLateral {
-                NxBottomBar(
-                    items: destinos,
-                    selectedId: selected.rawValue,
-                    onSelect: { id in
-                        if let tab = CoreShellTab(rawValue: id) { selected = tab }
-                    }
-                )
+    /// Lo que va pegado sobre la barra inferior de UNA pestaña, dentro de su área segura (`safeAreaInset`): ocupa su lugar y
+    /// el contenido se detiene encima, así que nunca tapa la última fila (antes la cápsula «Demostración» se montaba sobre
+    /// ella). Nada en detalles, formularios ni con el teclado arriba.
+    @ViewBuilder
+    private func flotantes(_ tab: CoreShellTab) -> some View {
+        if muestraFlotantes {
+            VStack(spacing: 0) {
+                // Revisión a ojo 06-12: el aviso de demostración solo va en Inicio (donde no hay mini-reproductor); en las
+                // demás pestañas se sale del demo con «Cerrar sesión» del perfil.
+                if tab == .inicio && DemoMode.isActive && !DemoMode.sinBanner {
+                    DemoBanner()
+                        .padding(.bottom, NxSpacing.xs)
+                }
+                // Mini-reproductor (v2): la actividad en curso sobre la barra, solo en Módulos (capataz 13-12). En Inicio y
+                // Actividades la tarjeta ya está a la vista; en Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar.
+                if tab == .mas {
+                    MiniReproductorHost(
+                        store: inicio,
+                        esInicio: false,
+                        onAbrir: { id in present(.activity(id: id, tab: nil)) }
+                    )
+                }
             }
         }
-        .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
     }
 
     /// Todo Core es claro arriba: Inicio pinta su cabecera sobre el fondo y las demás
@@ -437,7 +438,7 @@ struct CoreShellView: View {
         case .proyecto(let id):
             NavigationStack {
                 ProyectosView(resaltarId: id)
-                    .nxBrandNavBar(title: CoreExtraModule.proyectos.title)
+                    .nxBrandNavBar(title: CoreExtraModule.proyectos.title, modulo: CoreExtraModule.proyectos.rawValue)
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)
@@ -445,7 +446,7 @@ struct CoreShellView: View {
         case .viatico(let id):
             NavigationStack {
                 ViaticosView(abrirId: id)
-                    .nxBrandNavBar(title: CoreExtraModule.viaticos.title)
+                    .nxBrandNavBar(title: CoreExtraModule.viaticos.title, modulo: CoreExtraModule.viaticos.rawValue)
                     .toolbar { closeItem }
                     // Raíz de cubierta: sin el «volver» del sistema (salía junto a la flecha propia).
                     .navigationBarBackButtonHidden(true)

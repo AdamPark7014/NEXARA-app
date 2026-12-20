@@ -5,9 +5,9 @@ import UIKit
 //
 // Barra superior de Core clara, sobre el fondo de la pantalla (Android `TopAppBar` con
 // `NxCoreTopAppBarColors`, canvas de las apps del 28-10); la verde con letras blancas queda
-// para el portal (`NxBrandTopAppBarColors`). Barra inferior propia, blanca (Android
-// `NxBottomTabBar`). Las usa `CoreShellView`; las pantallas solo aplican `.nxBrandNavBar(…)`
-// a lo que ellas mismas empujan o presentan.
+// para el portal (`NxBrandTopAppBarColors`). Barra inferior: desde la Ola 1 del rediseño (19-12-2026) es la NATIVA del
+// sistema (`TabView` de `CoreShellView`), con la pestaña activa en el verde de marca (`NxBarraInferior`); ya no hay barra
+// dibujada a mano. Las pantallas solo aplican `.nxBrandNavBar(…)` a lo que ellas mismas empujan o presentan.
 
 // MARK: - Entorno que pone el shell
 
@@ -87,6 +87,7 @@ enum NxBarraSuperior {
     /// primera barra. Si SwiftUI le pusiera encima el acento, la flecha saldría verde: se ve
     /// igual, solo cambia el tono.
     static func configurar() {
+        NxBarraInferior.configurar()
         UINavigationBar.appearance().tintColor = tinte
         // Maquetas 16-12: títulos en Inter Tight SemiBold con trazo apretado (grande 34 y de barra 17), crecen con
         // Dynamic Type. Sin el TTF se queda la del sistema.
@@ -100,6 +101,40 @@ enum NxBarraSuperior {
         if let chico = UIFont(name: NxFont.interTightSemiBold, size: 17) {
             barra.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: chico)]
         }
+    }
+}
+
+/// La barra inferior NATIVA del shell (Ola 1, 19-12-2026): fondo y filo del sistema (translúcida, se aclara sola al
+/// desplazar) y la pestaña activa en el verde de marca.
+enum NxBarraInferior {
+    /// PROPUESTA DE DISEÑO, REVERSIBLE CON UNA LÍNEA: el color de la pestaña activa. Es el verde de texto de marca
+    /// (`brandText`: #0B7A63 en claro, #4CC7AB en oscuro; 6.4:1 sobre blanco, AA con letra de 10 pt). Para volver a la tinta
+    /// neutra de antes, cambia el valor por `NxBarraSuperior.tinte`.
+    static let colorActiva: UIColor = NxColors.uiBrandText
+
+    /// El de las pestañas sin elegir: el gris secundario del sistema.
+    static let colorInactiva: UIColor = UIColor.secondaryLabel
+
+    /// Se llama desde `NxBarraSuperior.configurar()`, una vez al arrancar y antes de crear el `TabView`.
+    static func configurar() {
+        let apariencia = UITabBarAppearance()
+        apariencia.configureWithDefaultBackground()
+        let disposiciones: [UITabBarItemAppearance] = [
+            apariencia.stackedLayoutAppearance,
+            apariencia.inlineLayoutAppearance,
+            apariencia.compactInlineLayoutAppearance,
+        ]
+        for disposicion in disposiciones {
+            disposicion.selected.iconColor = colorActiva
+            disposicion.selected.titleTextAttributes = [.foregroundColor: colorActiva]
+            disposicion.normal.iconColor = colorInactiva
+            disposicion.normal.titleTextAttributes = [.foregroundColor: colorInactiva]
+        }
+        let barra = UITabBar.appearance()
+        barra.standardAppearance = apariencia
+        barra.scrollEdgeAppearance = apariencia
+        barra.tintColor = colorActiva
+        barra.unselectedItemTintColor = colorInactiva
     }
 }
 
@@ -117,20 +152,46 @@ private struct NxBrandNavBarModifier: ViewModifier {
     let title: String?
     let showsBell: Bool
     let estilo: NxNavBarEstilo
-    /// Clave del módulo (`ModulosRules`): su ícono en un cuadro de su color junto al título (capataz 13-12).
+    /// Clave del módulo (`ModulosRules`): su ícono en un cuadro de su color junto al título (capataz 13-12) y, desde la
+    /// Ola 1, su tinta en toda la pantalla (`nxAcentoModulo`).
     let modulo: String?
+    /// `true` = título GRANDE nativo (raíz de un módulo). También lo usan, sin pedirlo, los módulos de
+    /// `NxModuloCompacto.conTituloGrande`. `false` = barra compacta de pantallas de detalle y formularios.
+    let grande: Bool
     @Environment(\.nxOpenNotifications) private var openNotifications
+    @Environment(\.nxAcentoModulo) private var acentoHeredado
     @State private var hayOtraDentro = false
+
+    private var tintaModulo: NxTinta? {
+        guard let modulo, let datos = ModulosRules.porClave(modulo) else { return nil }
+        return ModulosRules.tinta(de: datos)
+    }
+
+    private var tituloGrande: Bool {
+        guard estilo == .core else { return false }
+        if grande { return true }
+        return modulo.map { NxModuloCompacto.usaTituloGrande($0) } ?? false
+    }
+
+    /// Una pantalla de detalle o formulario (apilada, no raíz de módulo) no lleva barra inferior: el contenido manda.
+    private var sinBarraInferior: Bool { estilo == .core && modulo == nil && !grande }
+
+    private var fondoBarra: Color {
+        if tituloGrande, let suave = tintaModulo?.suave { return suave }
+        return estilo.fondo
+    }
 
     private var muestraTitulo: Bool { title != nil && !hayOtraDentro }
     private var muestraCampana: Bool { showsBell && openNotifications != nil && !hayOtraDentro }
 
     func body(content: Content) -> some View {
         conTitulo(
-            content.onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
+            content
+                .onPreferenceChange(NxBrandNavBarInteriorKey.self) { hayOtraDentro = $0 }
+                .environment(\.nxAcentoModulo, tintaModulo?.relleno ?? acentoHeredado)
         )
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(estilo.fondo, for: .navigationBar)
+        .navigationBarTitleDisplayMode(tituloGrande ? .large : .inline)
+        .toolbarBackground(fondoBarra, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         // Core: la barra toma el tema de la app (clara de día, oscura de noche; la hora y la batería las pone
         // `NxStatusBar`). Portal: barra «oscura» para que la flecha y los botones salgan blancos.
@@ -138,7 +199,7 @@ private struct NxBrandNavBarModifier: ViewModifier {
         // Volver = solo la flecha, sin el nombre de la pantalla anterior (Android).
         .toolbarRole(.editor)
         .toolbar {
-            if muestraTitulo {
+            if muestraTitulo && !tituloGrande {
                 ToolbarItem(placement: .principal) {
                     NxBrandNavTitle(text: title ?? "", estilo: estilo, modulo: modulo)
                 }
@@ -151,15 +212,16 @@ private struct NxBrandNavBarModifier: ViewModifier {
         }
         // SISTEMA-APPS (03-12-2026): fuera la franja degradada bajo la barra. Un divisor neutro de
         // 1 px (`border`). Si otra pantalla de adentro aplica la barra, la pinta ella y aquí no se
-        // duplica.
+        // duplica. Con título grande el filo lo pone la propia barra.
         .safeAreaInset(edge: .top, spacing: 0) {
-            if estilo == .core && !hayOtraDentro {
+            if estilo == .core && !hayOtraDentro && !tituloGrande {
                 Rectangle()
                     .fill(NxColors.border)
                     .frame(height: 1)
                     .accessibilityHidden(true)
             }
         }
+        .modifier(NxOcultaBarraInferiorModifier(activo: sinBarraInferior))
         .preference(key: NxBrandNavBarInteriorKey.self, value: true)
     }
 
@@ -218,8 +280,17 @@ extension View {
     /// Regla: lo aplica QUIEN ABRE la pantalla (el shell a sus pestañas y
     /// cubiertas, el hub a sus módulos, cada pantalla a lo que empuja). Si dos lo
     /// aplican a la misma vista no pasa nada: se ve una sola campana.
-    func nxBrandNavBar(title: String? = nil, showsBell: Bool = false, estilo: NxNavBarEstilo = .core, modulo: String? = nil) -> some View {
-        modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo, modulo: modulo))
+    /// - `modulo`: clave del módulo (`ModulosRules`); da su tinta a la pantalla (chips, pestañas, avance, vacíos, barra).
+    /// - `grande`: título grande nativo para la raíz de un módulo (Ola 1, 19-12-2026). Sin él (y sin `modulo`) la pantalla
+    ///   es un detalle o un formulario: barra compacta y SIN barra inferior.
+    func nxBrandNavBar(
+        title: String? = nil,
+        showsBell: Bool = false,
+        estilo: NxNavBarEstilo = .core,
+        modulo: String? = nil,
+        grande: Bool = false
+    ) -> some View {
+        modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo, modulo: modulo, grande: grande))
     }
 
     /// Pestaña raíz con el título GRANDE del sistema (34, el mismo de Chat y Módulos con `NxPantallaGrande`):
@@ -239,17 +310,21 @@ extension View {
     /// Oculta la barra inferior del shell mientras esta pantalla está a la vista
     /// (Android `conBarraInferior = false`). Fuera del shell no hace nada.
     func nxOcultaBarraInferior() -> some View {
-        modifier(NxOcultaBarraInferiorModifier())
+        modifier(NxOcultaBarraInferiorModifier(activo: true))
     }
 }
 
+/// Esconde la barra inferior NATIVA mientras esta pantalla está apilada (`.toolbar(.hidden, for: .tabBar)`) y avisa al
+/// shell para que quite también lo que flota sobre ella (mini-reproductor, aviso de demostración).
 private struct NxOcultaBarraInferiorModifier: ViewModifier {
+    var activo: Bool
     @Environment(\.nxShellChrome) private var chrome
     @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
-            .onAppear { chrome?.ocultarBarraInferior(token) }
+            .toolbar(activo ? Visibility.hidden : Visibility.automatic, for: .tabBar)
+            .onAppear { if activo { chrome?.ocultarBarraInferior(token) } }
             .onDisappear { chrome?.mostrarBarraInferior(token) }
     }
 }
@@ -307,9 +382,9 @@ struct NxCountBadge: View {
     }
 }
 
-// MARK: - Barra inferior
+// MARK: - Destinos de la barra inferior y del riel
 
-/// Un destino de la barra inferior.
+/// Un destino de la barra inferior (nativa) y del riel de pantallas anchas (`NxBarraLateral`).
 struct NxBottomBarItem: Identifiable {
     /// Clave estable; el botón lleva `accessibilityIdentifier("tab-<id>")`.
     let id: String
@@ -324,87 +399,4 @@ struct NxBottomBarItem: Identifiable {
     var badgeNoun: String = "pendientes"
     /// Insignia gris pizarra en vez de roja: pendientes que no son mensajes sin leer.
     var badgeNeutra: Bool = false
-}
-
-/// Barra inferior de Core (Android `NxBottomTabBar`, canvas «App · Mi día» del 28-10):
-/// blanca, con una sombra suave hacia arriba, 80 de alto más el área segura. La activa va en
-/// el verde de marca #168570 (icono relleno y texto 12 SemiBold), sin pastilla; las demás,
-/// icono de contorno y texto 12 Medium #5B6272. Insignia roja con «99+» en la esquina del
-/// icono. Vibración ligera al cambiar de pestaña; tocar la activa no hace nada (como Android).
-struct NxBottomBar: View {
-    let items: [NxBottomBarItem]
-    let selectedId: String
-    let onSelect: (String) -> Void
-
-    static let height: CGFloat = 80
-
-    var body: some View {
-        HStack(alignment: .top, spacing: NxSpacing.xs) {
-            ForEach(items) { item in
-                NxBottomBarButton(item: item, selected: item.id == selectedId) {
-                    guard item.id != selectedId else { return }
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    onSelect(item.id)
-                }
-            }
-        }
-        .padding(.horizontal, NxSpacing.xs)
-        .frame(maxWidth: .infinity)
-        .frame(height: Self.height)
-        .background {
-            // Vidrio hasta el borde de abajo, con un filo de 1 px arriba (maquetas 16-12-2026: limpio, tipo Apple).
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .overlay(NxColors.card.opacity(0.72))
-                .overlay(alignment: .top) {
-                    Rectangle().fill(NxColors.border).frame(height: 1)
-                }
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .accessibilityElement(children: .contain)
-    }
-}
-
-private struct NxBottomBarButton: View {
-    let item: NxBottomBarItem
-    let selected: Bool
-    let action: () -> Void
-
-    private var etiquetaAccesible: String {
-        item.badge > 0 ? "\(item.title), \(item.badge) \(item.badgeNoun)" : item.title
-    }
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: selected ? item.selectedSystemImage : item.systemImage)
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
-                    .frame(width: 24, height: 24)
-                    .overlay(alignment: .topLeading) {
-                        if item.badge > 0 {
-                            NxCountBadge(count: item.badge, neutra: item.badgeNeutra, aro: NxColors.card)
-                                .fixedSize()
-                                .offset(x: 12, y: -4)
-                        }
-                    }
-                    .frame(width: 64, height: 32)
-                    // La pestaña activa: tinta sobre una pastilla suave (`sel`), sin verde.
-                    .background(selected ? NxColors.seleccion : Color.clear, in: Capsule())
-                Text(item.title)
-                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? NxColors.fg : NxColors.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .padding(.top, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.2), value: selected)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(etiquetaAccesible)
-        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
-        .accessibilityIdentifier("tab-\(item.id)")
-    }
 }

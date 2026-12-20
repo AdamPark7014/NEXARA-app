@@ -225,8 +225,8 @@ final class GastosModelo: ObservableObject {
 /// reportar siguen en la computadora, y la tarjeta informativa del pie lo dice sin
 /// echar a nadie al navegador.
 ///
-/// Orden (SISTEMA-APPS): primero los chips que filtran (con su recuento y nada más), luego el buscador si
-/// hay muchos, el encabezado con UNA línea de suma en MXN y las filas en UNA tarjeta, con el monto a la
+/// Orden (SISTEMA-APPS): primero los chips que filtran (con su recuento y nada más), el encabezado con UNA línea de
+/// suma en MXN y las filas en UNA tarjeta (el buscador es el del sistema, bajo el título), con el monto a la
 /// derecha (con centavos) y un chevron que dice que se pueden abrir. Se quitó la tira de cuatro cifras:
 /// repetía el recuento de los chips y del encabezado. El único botón primario es el «+» de la barra
 /// («Registrar gasto»). Dirección no lo tiene: abre en lo que falta aprobar (`GastosRules.filtroInicial`).
@@ -242,9 +242,6 @@ struct GastosView: View {
     @State private var porAprobar: Gasto?
     @State private var altaAbierta = false
     @State private var snackbar: String?
-
-    /// A partir de cuántos gastos vale la pena ofrecer el buscador.
-    private static let umbralBusqueda = 6
 
     var body: some View {
         let todos = modelo.todos
@@ -289,6 +286,9 @@ struct GastosView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await modelo.refrescar() }
+        // Ola 1 (19-12-2026): la búsqueda es la del sistema, bajo el título y escondida hasta que se jala la lista; antes una
+        // caja de 44 pt dentro del scroll (con más de 6 gastos) empujaba la primera fila.
+        .nxBuscar($modelo.consulta, prompt: "Buscar por concepto, persona o categoría")
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Con la lista vacía, el aviso ya lo ofrece.
@@ -342,11 +342,6 @@ struct GastosView: View {
             }
         }
         .nxSangradoHorizontal()
-
-        // Con pocos gastos, buscar es más trabajo que mirar.
-        if todos.count > Self.umbralBusqueda {
-            NxSearchField(text: $modelo.consulta, placeholder: "Buscar por concepto, persona o categoría")
-        }
 
         if visibles.isEmpty {
             vacioDeFiltro

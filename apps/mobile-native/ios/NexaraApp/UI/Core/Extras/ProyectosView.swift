@@ -92,14 +92,11 @@ struct ProyectosView: View {
                 }
 
                 if estado.hayDatos {
-                    if todos.count > 6 {
-                        NxSearchField(text: $consulta, placeholder: "Buscar por proyecto, cliente o responsable")
-                    }
                     if visibles.isEmpty {
                         vacio
                     } else {
-                        // Sin «· 4»: la cuenta ya la dice el chip del filtro.
-                        MoreCabecera(titulo: filtro.etiqueta)
+                        // Ola 1 (19-12-2026): sin encabezado que repita el chip del filtro elegido (ya dice «Vigentes» y su
+                        // cuenta) y sin buscador dentro del scroll (es el del sistema, bajo el título): la primera fila sube.
                         NxAgrupadaLista(visibles) { proyecto in
                             NavigationLink {
                                 ProyectoDetalleView(proyectoId: proyecto.id)
@@ -115,8 +112,10 @@ struct ProyectosView: View {
                 }
             }
             .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, NxSpacing.screenH)
+            .padding(.top, NxSpacing.xs)
+            .padding(.bottom, NxSpacing.screenH)
         }
+        .nxBuscar($consulta, prompt: "Buscar por proyecto, cliente o responsable")
         .nxScreenBackground()
         .refreshable { await cargar() }
         .task { if !estado.hayDatos { await cargar() } }

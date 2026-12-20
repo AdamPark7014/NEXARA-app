@@ -98,43 +98,48 @@ enum ViaticosBandeja {
     }
 }
 
-/// Las cuatro cifras arriba de «Del equipo».
+/// Las cifras de arriba de «Del equipo». Ola 1 (19-12-2026): UNA línea de texto con solo las que no son cero (antes cuatro
+/// cajas de 76 pt que empujaban la primera tarjeta bajo el pliegue, casi siempre con ceros).
 struct ViaticosBandejaCifras: View {
     let cifras: ViaticosBandeja.Cifras
 
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            celda("\(cifras.esperan)", "Esperan tu visto bueno", tono: cifras.esperan > 0 ? NxColors.warningText : NxColors.fg)
-            celda(Dinero.pesos(cifras.porComprobar), "Por comprobar")
-            celda(Dinero.pesos(cifras.comprobadoMes), cifras.mes.isEmpty ? "Comprobado" : "Comprobado en \(cifras.mes)")
-            celda(Dinero.pesos(cifras.pasajesHoy),
-                  cifras.trasladosHoy == 1 ? "Pasajes de 1 traslado hoy" : "Pasajes de \(cifras.trasladosHoy) traslados hoy")
+    private var lineas: [NxCifraEnLinea] {
+        var salida: [NxCifraEnLinea] = []
+        if cifras.esperan > 0 {
+            salida.append(NxCifraEnLinea(
+                id: "esperan",
+                valor: "\(cifras.esperan)",
+                etiqueta: cifras.esperan == 1 ? "espera tu visto bueno" : "esperan tu visto bueno",
+                pideAccion: true
+            ))
         }
-        .accessibilityIdentifier("viaticos-cifras")
+        if cifras.porComprobar > 0 {
+            salida.append(NxCifraEnLinea(id: "por-comprobar", valor: Dinero.pesos(cifras.porComprobar), etiqueta: "por comprobar"))
+        }
+        if cifras.comprobadoMes > 0 {
+            salida.append(NxCifraEnLinea(
+                id: "comprobado",
+                valor: Dinero.pesos(cifras.comprobadoMes),
+                etiqueta: cifras.mes.isEmpty ? "comprobado" : "comprobado en \(cifras.mes)"
+            ))
+        }
+        if cifras.pasajesHoy > 0 {
+            salida.append(NxCifraEnLinea(
+                id: "pasajes",
+                valor: Dinero.pesos(cifras.pasajesHoy),
+                etiqueta: cifras.trasladosHoy == 1 ? "de pasajes de 1 traslado hoy" : "de pasajes de \(cifras.trasladosHoy) traslados hoy"
+            ))
+        }
+        return salida
     }
 
-    private func celda(_ valor: String, _ etiqueta: String, tono: Color = NxColors.fg) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(valor)
-                .font(NxV2Type.cifra)
-                .monospacedDigit()
-                .foregroundStyle(tono)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(etiqueta)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.fg2)
-                .lineLimit(2)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous).strokeBorder(NxColors.border, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+    var body: some View {
+        NxCifrasEnLinea(cifras: lineas)
+            .accessibilityIdentifier("viaticos-cifras")
     }
 }
 
-/// Los chips de filtro rápido.
+/// Los chips de filtro rápido: los mismos `NxFilterPill` de toda la app (el elegido, en la tinta del módulo).
 struct ViaticosBandejaChips: View {
     let chips: [ViaticosBandeja.Chip]
     @Binding var filtro: ViaticosBandeja.Filtro
@@ -144,22 +149,14 @@ struct ViaticosBandejaChips: View {
             HStack(spacing: 8) {
                 ForEach(chips) { chip in
                     let f = chip.filtro
-                    let n = chip.cuenta
-                    let activo = f == filtro
-                    Button {
-                        NxHaptics.tick()
-                        filtro = f
-                    } label: {
-                        Text(f == .todas ? f.etiqueta : "\(f.etiqueta) · \(n)")
-                            .font(NxV2Type.secundarioFuerte)
-                            .foregroundStyle(activo ? NxColors.primarioTexto : NxColors.fg)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 36)
-                            .background(activo ? NxColors.primario : NxColors.seleccion, in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(activo ? .isSelected : [])
+                    NxFilterPill(
+                        label: f == .todas ? f.etiqueta : "\(f.etiqueta) · \(chip.cuenta)",
+                        selected: f == filtro,
+                        onClick: {
+                            NxHaptics.tick()
+                            filtro = f
+                        }
+                    )
                     .accessibilityIdentifier("viaticos-chip-\(f.rawValue)")
                 }
             }

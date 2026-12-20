@@ -58,7 +58,8 @@ enum NxSpacing {
 enum NxRadius {
     static let s: CGFloat = 8
     static let m: CGFloat = 12
-    /// Botón en el teléfono (maquetas 16-12-2026: `boton_telefono` 16).
+    /// UN solo radio para los tres niveles de botón (lleno, tintado, de texto) y para las acciones compactas de fila
+    /// (Ola 1, 19-12-2026). Maquetas 16-12-2026: `boton_telefono` 16; es el mismo de las tarjetas (`l`).
     static let boton: CGFloat = 16
     static let l: CGFloat = 16
     static let xl: CGFloat = 16
@@ -432,7 +433,7 @@ extension View {
 
 // MARK: - Botones
 
-/// Botón principal (SISTEMA-APPS): 50 de alto, radio 12, relleno `brand`, letra 15 SemiBold blanca.
+/// Botón de NIVEL 1 (principal): 54 de alto, radio `NxRadius.boton`, relleno de tinta, letra 15 SemiBold.
 /// Ancho completo salvo `fullWidth: false`. Deshabilitado LEGIBLE: relleno `border` y letra `fg3`
 /// (≈5:1, AA), no gris sobre gris. Una sola acción primaria visible por pantalla.
 struct NxPrimaryButtonStyle: ButtonStyle {
@@ -470,8 +471,8 @@ private struct NxPrimaryButtonBody: View {
     }
 }
 
-/// Botón secundario (SISTEMA-APPS): misma altura y radio que el principal, contorno `border-strong`
-/// y letra verde de texto (`brand-text`, AA). Destructivo: `tint: NxColors.dangerText`.
+/// Botón de NIVEL 2 (secundario): misma altura y radio (`NxRadius.boton`) que el principal, relleno suave del color de
+/// su letra (verde de texto `brand-text`, AA) y sin marco. Destructivo: `tint: NxColors.dangerText`. Nivel 3 = `NxTextButtonStyle`.
 struct NxSecondaryButtonStyle: ButtonStyle {
     var tint: Color = NxColors.brandText
     var fullWidth: Bool = true
@@ -500,7 +501,7 @@ private struct NxSecondaryButtonBody: View {
             // que el primario y se reconoce como botón sin marco.
             .background(
                 isEnabled ? tint.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken,
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
             )
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)

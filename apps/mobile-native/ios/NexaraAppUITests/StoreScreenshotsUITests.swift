@@ -269,8 +269,8 @@ final class StoreScreenshotsUITests: XCTestCase {
     }
 
     /// Por identificador (lo que pone la app) y, como plan B, por la etiqueta visible.
-    /// La barra inferior es propia (`NxBottomBar`, igual que Android): sus pestañas
-    /// son botones con `tab-<clave>`, no elementos de `app.tabBars`.
+    /// La barra inferior es la NATIVA del sistema desde la Ola 1 (19-12-2026): sus pestañas salen en `app.tabBars`
+    /// (el plan B por etiqueta); el identificador `tab-<clave>` queda para el riel de pantallas anchas.
     private func elementosDePestana(_ pestana: Pestana) -> [XCUIElement] {
         [
             app.buttons.matching(identifier: pestana.id).firstMatch,

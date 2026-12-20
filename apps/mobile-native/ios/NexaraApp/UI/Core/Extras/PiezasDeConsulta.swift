@@ -204,14 +204,15 @@ struct ChipDeFiltroMaterial: View {
 
 // MARK: - Botones de píldora (Material 3 `Button` / `OutlinedButton` / `TextButton`)
 
-/// Los botones de estas pantallas: radio 12 (SISTEMA-APPS: botones de radio 12; la píldora es solo de
-/// chips e insignias), letra 15 SemiBold y 40 de alto mínimo (o el que se pida).
-/// Deshabilitados: relleno al 12 % y letra al 38 % del texto principal.
+/// Los botones de estas pantallas, con los TRES niveles de la app (Ola 1, 19-12-2026) y un solo radio (`NxRadius.boton`;
+/// la píldora es solo de chips e insignias), letra 15 SemiBold y 40 de alto mínimo (o el que se pida):
+/// `lleno` = nivel 1, `contorno` = nivel 2 (hoy tintado, sin marco, como `NxSecondaryButton`), `texto` = nivel 3.
+/// Deshabilitados: relleno apagado y letra gris.
 struct BotonMaterialStyle: ButtonStyle {
     enum Tipo {
         /// `Button` con `containerColor`.
         case lleno(Color)
-        /// `OutlinedButton`: contorno #CBD5E1 y letra del color dado.
+        /// Nivel 2 (antes `OutlinedButton` con contorno): relleno suave del color dado y letra de ese color, sin marco.
         case contorno(Color)
         /// `TextButton`: solo la letra.
         case texto(Color)
@@ -246,18 +247,14 @@ private struct BotonMaterialCuerpo: View {
     private var relleno: Color {
         switch tipo {
         case .lleno(let c): return isEnabled ? c : NxColors.border
-        case .contorno(let c), .texto(let c): return configuration.isPressed ? c.opacity(0.08) : .clear
+        case .contorno(let c): return isEnabled ? c.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken
+        case .texto(let c): return configuration.isPressed ? c.opacity(0.08) : .clear
         }
     }
 
     private var horizontal: CGFloat {
         if case .texto = tipo { return 12 }
         return 24
-    }
-
-    private var conContorno: Bool {
-        if case .contorno = tipo { return true }
-        return false
     }
 
     var body: some View {
@@ -268,15 +265,9 @@ private struct BotonMaterialCuerpo: View {
             .padding(.horizontal, horizontal)
             .padding(.vertical, 8)
             .frame(maxWidth: llenaAncho ? .infinity : nil, minHeight: alto)
-            .background(relleno, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay {
-                if conContorno {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
-                }
-            }
+            .background(relleno, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
     }
 }
 

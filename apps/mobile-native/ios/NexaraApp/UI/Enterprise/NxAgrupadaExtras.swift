@@ -92,8 +92,9 @@ struct NxAccionesEnFila: View {
                     .foregroundStyle(a.habilitada ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
                     .padding(.horizontal, 16)
-                    .frame(height: NxMetrics.minTap)
-                    .background(a.habilitada ? NxColors.brandSoft : Color.clear, in: Capsule())
+                    .frame(minHeight: NxMetrics.minTap)
+                    // Ola 1: mismo radio que todos los botones (antes una píldora suelta).
+                    .background(a.habilitada ? NxColors.brandSoft : Color.clear, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())

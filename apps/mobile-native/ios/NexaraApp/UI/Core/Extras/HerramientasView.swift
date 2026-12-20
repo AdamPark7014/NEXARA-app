@@ -38,11 +38,17 @@ struct HerramientasView: View {
         HerramientasReglas.vistas(vm.perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            // Cabecera fija: solo las pestañas. Lo demás se desplaza con la lista.
-            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
+    /// La búsqueda del sistema dice qué busca según la vista; en «Mi kit» no hay qué buscar y no se ofrece.
+    private var promptDeBusqueda: String {
+        switch vm.vista {
+        case .inventario: return "Buscar por nombre, modelo, serie o código"
+        case .prestamos: return "Buscar por herramienta, modelo o serie"
+        default: return "Buscar por herramienta, serie o persona"
+        }
+    }
 
+    var body: some View {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     if HerramientasReglas.muestraEscaner(vm.perfil) {
@@ -93,6 +99,12 @@ struct HerramientasView: View {
             }
             .refreshable { await vm.refrescar() }
         }
+        // Ola 1 (19-12-2026): cabecera fija = solo las pestañas, FIJAS bajo la barra (no apiladas sobre el scroll) para que el
+        // título grande se encoja; lo demás se desplaza con la lista. La búsqueda es la del sistema, bajo el título.
+        .nxEncabezadoFijo {
+            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
+        }
+        .nxBuscar($vm.consulta, prompt: promptDeBusqueda, aplica: vm.vista != .kit)
         .nxScreenBackground()
         // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
         .nxAddButton(
@@ -201,10 +213,6 @@ struct HerramientasView: View {
         }
         .nxSangradoHorizontal()
 
-        if total > 6 {
-            NxSearchField(text: $vm.consulta, placeholder: "Buscar por herramienta, serie o persona")
-        }
-
         if prestamos.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 NxEmptyState(
@@ -258,12 +266,7 @@ struct HerramientasView: View {
     @ViewBuilder
     private var seccionInventario: some View {
         let piezas = vm.inventarioVisible
-        let total = vm.estado.inventario.count
         let consulta = vm.consulta
-
-        if total > 6 {
-            NxSearchField(text: $vm.consulta, placeholder: "Buscar por nombre, modelo, serie o código")
-        }
 
         if piezas.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -380,12 +383,6 @@ struct HerramientasView: View {
             }
         }
         .nxSangradoHorizontal()
-
-        // El buscador solo cuando hay lista que valga la pena filtrar: con tres
-        // renglones estorba más de lo que ayuda.
-        if total > 6 {
-            NxSearchField(text: $vm.consulta, placeholder: "Buscar por herramienta, modelo o serie")
-        }
 
         if prestamos.isEmpty {
             if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

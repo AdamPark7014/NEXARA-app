@@ -6,7 +6,8 @@ import SwiftUI
 // el reloj corriendo: el título (y el cliente), el cronómetro y «Pausar». Tocar la barra abre la actividad. El
 // cronómetro no lleva segundos (se refresca cada 20 s) ni se anuncia cada vez con VoiceOver.
 //
-// Cómo se conecta (el shell, `CoreShellView.barraInferior`): una sola línea ENCIMA de `NxBottomBar`:
+// Cómo se conecta (el shell, `CoreShellView.flotantes`, Ola 1 del 19-12-2026): como `safeAreaInset` inferior de la pestaña
+// Módulos, justo ENCIMA de la barra nativa (ocupa su lugar: no tapa filas) y nunca en detalles, formularios ni hojas:
 //
 //     MiniReproductorHost(
 //         store: inicio,                        // el `InicioStore` que ya vive en el shell
@@ -94,15 +95,15 @@ struct MiniReproductor: View {
                     NxHaptics.tick()
                     onPausar()
                 } label: {
-                    // Pastilla con ícono (antes texto suelto): se reconoce como botón sin leerla.
+                    // Botón con ícono, de nivel 2 (tintado) y el radio único de los botones (antes una píldora suelta).
                     Label("Pausar", systemImage: "pause.fill")
                         .labelStyle(.titleAndIcon)
                         .font(NxV2Type.notaFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(NxColors.brandSoft, in: Capsule())
+                        .frame(minHeight: 32)
+                        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
                         .padding(.trailing, 8)
                         .frame(minWidth: NxMetrics.minTap, minHeight: 48)
                         .contentShape(Rectangle())
@@ -113,15 +114,16 @@ struct MiniReproductor: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 52)
-        // Revisión estricta 07-12: antes era una franja plana pegada a la barra que parecía otra fila de la lista.
-        // Ahora flota como una cápsula de material (el «en curso» de Música o Mapas) con un filo de marca.
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // Ola 1 (19-12): ya no flota sobre la lista —va en su propio lugar sobre la barra—, así que sin material, sin sombra
+        // de 12 ni filo de marca: una tarjeta plana del radio único, con una sombra casi invisible que la separa del fondo.
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(NxColors.brand.opacity(0.35), lineWidth: 1)
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                .strokeBorder(NxColors.bordeDeTarjeta, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 4)
+        .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 1)
         .padding(.horizontal, 10)
+        .padding(.top, 6)
         .padding(.bottom, 6)
     }
 }

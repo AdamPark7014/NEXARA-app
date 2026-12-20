@@ -42,8 +42,8 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             listScreen
-                // Una sola cabecera: el título grande de `NxPantallaGrande`. La conversación apilada trae la suya.
-                .toolbar(.hidden, for: .navigationBar)
+                // Una sola cabecera: el título grande NATIVO que pone `NxPantallaGrande` (Ola 1, 19-12-2026: ya no se
+                // esconde la barra del sistema). La conversación apilada trae la suya.
                 .navigationDestination(isPresented: $showConversation) {
                     ChatDestino(store: store)
                 }

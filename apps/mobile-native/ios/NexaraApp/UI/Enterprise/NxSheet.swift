@@ -14,7 +14,8 @@ import SwiftUI
 
 /// Qué tan alta abre una hoja.
 enum NxSheetSize {
-    /// Contenido corto: abre a la mitad y se puede subir.
+    /// Contenido corto: abre al alto de su contenido (Ola 1, 19-12-2026: antes a la mitad, con la mitad de abajo vacía) y
+    /// se puede subir a pantalla completa. Si la hoja no lleva su propio scroll (`scrolls: false`), abre a la mitad.
     case corta
     /// Formulario o lista: la misma receta que `corta` (abre a la mitad y se sube con el dedo). Una hoja que abría a
     /// toda altura con tres renglones quedaba medio vacía (Gasolina, Adjuntar, Pasar a un compañero).
@@ -91,8 +92,11 @@ struct NxSheet<Content: View>: View {
     /// Barra (44), filo, indicador de arrastre y el margen de abajo del iPhone: lo que la hoja suma a su contenido.
     private static var marcoDeHoja: CGFloat { 104 }
 
+    /// `.ajustada` y `.corta` (con scroll propio de la hoja) abren al alto de su contenido; el resto, a su detent fijo.
+    private var midePorSuCuenta: Bool { size == .ajustada || (size == .corta && scrolls) }
+
     private var detentes: Set<PresentationDetent> {
-        guard size == .ajustada else { return size.detents }
+        guard midePorSuCuenta else { return size.detents }
         guard altoContenido > 0 else { return [.medium] }
         return [.height(altoContenido + Self.marcoDeHoja + (motivoVisible == nil ? 0 : 36)), .large]
     }
@@ -122,7 +126,7 @@ struct NxSheet<Content: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(NxSpacing.screenH)
                         .background {
-                            if size == .ajustada {
+                            if midePorSuCuenta {
                                 GeometryReader { g in
                                     Color.clear
                                         .onAppear { altoContenido = g.size.height }
@@ -170,7 +174,7 @@ struct NxSheet<Content: View>: View {
             HStack(spacing: 0) {
                 Button(action: onCancel) {
                     Text(cancelLabel)
-                        .font(.system(size: 17, weight: .regular))
+                        .font(Font.system(.body))
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .leading)
@@ -186,7 +190,7 @@ struct NxSheet<Content: View>: View {
                                 ProgressView().controlSize(.small).tint(NxColors.brand)
                             } else {
                                 Text(actionLabel)
-                                    .font(.system(size: 17, weight: .semibold))
+                                    .font(Font.system(.headline, weight: .semibold))
                                     .foregroundStyle(actionEnabled ? NxColors.brandText : NxColors.muted)
                                     .lineLimit(1)
                             }
@@ -201,7 +205,7 @@ struct NxSheet<Content: View>: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
         }
-        .frame(height: 52)
+        .frame(minHeight: 52)
     }
 }
 
@@ -297,7 +301,7 @@ struct NxChoiceList<ID: Hashable>: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(opcion.titulo)
-                        .font(.system(size: 15, weight: elegida ? .semibold : .regular))
+                        .font(Font.system(.subheadline, weight: elegida ? .semibold : .regular))
                         .foregroundStyle(elegida ? NxColors.brandText : NxColors.fg)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -457,9 +461,11 @@ struct NxPeriodNavigator: View {
 /// número al lado («33 %»). `valor` va de 0 a 1; `nil` = no se sabe (barra vacía, sin número).
 struct NxProgressBar: View {
     let valor: Double?
-    var tint: Color = NxColors.brand
+    /// `nil` = la tinta del módulo en curso (`nxAcentoModulo`) o, fuera de un módulo, el verde de marca.
+    var tint: Color? = nil
     var mostrarNumero: Bool = true
     var altura: CGFloat = 6
+    @Environment(\.nxAcentoModulo) private var acento
 
     private var acotado: Double { min(max(valor ?? 0, 0), 1) }
 
@@ -469,7 +475,7 @@ struct NxProgressBar: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(NxColors.border)
                     Capsule()
-                        .fill(tint)
+                        .fill(tint ?? acento ?? NxColors.brand)
                         .frame(width: geo.size.width * CGFloat(acotado))
                 }
             }

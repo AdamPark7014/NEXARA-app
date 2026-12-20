@@ -13,31 +13,37 @@ import UIKit
 
 // MARK: - Tipografía
 
-/// Escala tipográfica ÚNICA (SISTEMA-APPS): título de pantalla 22, sección 17, cuerpo 15,
-/// secundario 13, mínima 12 (Inicio puede usar 28 para su título). Tamaños FIJOS y la fuente del
-/// sistema: no sigue el Dynamic Type a propósito, para que Android y iOS midan lo mismo. Nada
-/// por debajo de 12 en texto; ≤ 7 tamaños por pantalla.
+/// Escala tipográfica ÚNICA (Ola 1 del rediseño, 19-12-2026): cinco tamaños — título 22, sección 17, cuerpo 15,
+/// secundario 13, mínima 12 — que ahora SIGUEN el Dynamic Type (antes eran fijos y la letra de «Ajustes → Pantalla y
+/// brillo → Tamaño del texto» no hacía nada en media app). Cada escalón es un estilo de texto del sistema, que a
+/// tamaño normal mide EXACTO lo mismo que antes (title2 22, headline 17, subheadline 15, footnote 13, caption 12):
+/// el diseño no se mueve, solo crece o encoge cuando la persona lo pide. `NxV2Type` (Inicio, listas agrupadas, título
+/// grande) usa los mismos escalones y la misma familia: ya no hay dos tipografías. Nada por debajo de 12.
 enum NxType {
-    /// 22 SemiBold: título de pantalla.
-    static let headlineSmall = Font.system(size: 22, weight: .semibold)
+    /// 22 SemiBold: título de pantalla (Inter Tight, como el título grande y las cifras de `NxV2Type`).
+    static let headlineSmall = NxFont.titulo(22, relativeTo: .title2)
     /// 22 SemiBold: título de pantalla (mismo que `headlineSmall`; un solo escalón).
-    static let titleLarge = Font.system(size: 22, weight: .semibold)
+    static let titleLarge = NxFont.titulo(22, relativeTo: .title2)
     /// 17 SemiBold: encabezado de sección.
-    static let titleMedium = Font.system(size: 17, weight: .semibold)
+    static let titleMedium = Font.system(.headline, weight: .semibold)
     /// 15 SemiBold: título de tarjeta y de fila.
-    static let titleSmall = Font.system(size: 15, weight: .semibold)
+    static let titleSmall = Font.system(.subheadline, weight: .semibold)
     /// 15 normal: cuerpo.
-    static let bodyLarge = Font.system(size: 15, weight: .regular)
+    static let bodyLarge = Font.system(.subheadline, weight: .regular)
     /// 15 normal: cuerpo.
-    static let bodyMedium = Font.system(size: 15, weight: .regular)
+    static let bodyMedium = Font.system(.subheadline, weight: .regular)
     /// 13 normal: secundario.
-    static let bodySmall = Font.system(size: 13, weight: .regular)
+    static let bodySmall = Font.system(.footnote, weight: .regular)
     /// 15 SemiBold (texto de botones).
-    static let labelLarge = Font.system(size: 15, weight: .semibold)
+    static let labelLarge = Font.system(.subheadline, weight: .semibold)
     /// 12 Medium: la mínima.
-    static let labelMedium = Font.system(size: 12, weight: .medium)
-    /// 12 Medium: la mínima (antes 11).
-    static let labelSmall = Font.system(size: 12, weight: .medium)
+    static let labelMedium = Font.system(.caption, weight: .medium)
+    /// 12 Medium: la mínima.
+    static let labelSmall = Font.system(.caption, weight: .medium)
+    /// 12 SemiBold: chips, insignias y estados.
+    static let chip = Font.system(.caption, weight: .semibold)
+    /// 22 Bold: la cifra de una tira o de una tarjeta de dato (usa `.monospacedDigit()` al pintarla).
+    static let cifra = Font.system(.title2, weight: .bold)
 }
 
 /// Letra de los títulos de Core (canvas «App · Mi día», 28-10; Android `InterTight` de
@@ -115,7 +121,9 @@ extension View {
 
 // MARK: - Superficies, sombras y fondo de pantalla
 
-/// El fondo de una tarjeta: superficie con borde de 1 px. Dentro de una lista agrupada (`\.nxEnLista`) no pinta nada:
+/// El fondo de una tarjeta: superficie blanca sobre el fondo gris, SIN borde de caja en claro (como una lista agrupada
+/// de iOS: el contraste del blanco sobre el gris ya la separa) y con el filo de 1 px solo en oscuro, donde dos grises casi
+/// iguales no se distinguen (`NxColors.bordeDeTarjeta`). Dentro de una lista agrupada (`\.nxEnLista`) no pinta nada:
 /// la superficie y los separadores son los del grupo.
 private struct NxCardSurfaceModifier: ViewModifier {
     let radius: CGFloat
@@ -129,7 +137,7 @@ private struct NxCardSurfaceModifier: ViewModifier {
                     .fill(fill)
                     .overlay(
                         RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(NxColors.border, lineWidth: 1)
+                            .strokeBorder(NxColors.bordeDeTarjeta, lineWidth: 1)
                     )
             }
         }
@@ -577,11 +585,11 @@ struct NxChip: View {
             }
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxType.chip)
                     .frame(width: 14, height: 14)
             }
             Text(text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(NxType.chip)
                 .lineLimit(1)
         }
         .foregroundStyle(color)
@@ -603,10 +611,12 @@ struct NxStatusDot: View {
 
     var body: some View {
         let tinta = color ?? NxColors.fg2
+        // Escala con el texto del sistema: `fontSize` solo elige el escalón (≤ 12 mínimo, el resto secundario).
+        let estilo: Font.TextStyle = fontSize <= 12 ? Font.TextStyle.caption : Font.TextStyle.footnote
         HStack(alignment: .center, spacing: 6) {
             Circle().fill(tinta).frame(width: 6, height: 6)
             Text(text)
-                .font(.system(size: fontSize, weight: fontWeight))
+                .font(Font.system(estilo, weight: fontWeight))
                 .foregroundStyle(tinta)
                 .lineLimit(maxLines)
         }
@@ -677,7 +687,7 @@ struct NxMetricStrip: View {
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
+                    .strokeBorder(NxColors.bordeDeTarjeta, lineWidth: 1)
             )
         }
     }
@@ -687,18 +697,18 @@ struct NxMetricStrip: View {
         let activa = seleccion != nil && seleccion == metric.clave
         let contenido = VStack(alignment: .leading, spacing: 1) {
             Text(metric.etiqueta)
-                .font(.system(size: 12, weight: .medium))
+                .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
             Text(metric.valor)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxType.cifra)
                 .monospacedDigit()
                 .foregroundStyle(metric.color ?? NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let pista = metric.pista, !pista.isEmpty {
                 Text(pista)
-                    .font(.system(size: 12))
+                    .font(Font.system(.caption))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(max(metric.pistaLineas, 1))
             }
@@ -769,11 +779,15 @@ struct NxFilterPill: View {
         self.onClick = onClick
     }
 
+    /// La tinta del módulo en que vive la pantalla (`nxAcentoModulo`): el chip activo la toma; fuera de un módulo, el verde.
+    @Environment(\.nxAcentoModulo) private var acento
+
     // Revisión a ojo 06-12: sin borde gris (piel de web). Sin elegir, el relleno gris del sistema; elegida, el tono
     // suave de marca con letra de marca. El oscuro sale solo (`tertiarySystemFill` se adapta).
     // Revisión estricta 07-12: el tono suave elegido casi no se distinguía del gris; elegida va en verde lleno con
-    // letra blanca (4.9:1), como el chip activo de cualquier app del sistema.
-    private var fondo: Color { selected ? NxColors.brand : Color(uiColor: .tertiarySystemFill) }
+    // letra blanca (4.9:1), como el chip activo de cualquier app del sistema. Ola 1 (19-12): dentro de un módulo va en SU
+    // tinta (identidad de módulo), no siempre en el verde.
+    private var fondo: Color { selected ? (acento ?? NxColors.brand) : Color(uiColor: .tertiarySystemFill) }
     private var tinta: Color { selected ? .white : NxColors.fg }
 
     var body: some View {
@@ -783,19 +797,19 @@ struct NxFilterPill: View {
                     Circle().fill(selected ? Color.white : color).frame(width: 8, height: 8)
                 }
                 Text(label)
-                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                    .font(Font.system(.footnote, weight: selected ? .semibold : .medium))
                     .foregroundStyle(tinta)
                     .lineLimit(1)
                 if let count {
                     Text(NxFormat.integer(count))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(Font.system(.footnote, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(tinta)
                         .lineLimit(1)
                 }
             }
             .padding(.horizontal, 14)
-            .frame(height: NxMetrics.chipHeight)
+            .frame(minHeight: NxMetrics.chipHeight)
             .background(fondo, in: Capsule())
             .animation(.snappy(duration: 0.2), value: selected)
             // Área táctil de 44 pt aunque la píldora se vea de 36.
@@ -844,7 +858,7 @@ struct NxSegmented: View {
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
-                        .font(.system(size: 13, weight: on ? .semibold : .medium))
+                        .font(Font.system(.footnote, weight: on ? .semibold : .medium))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -935,8 +949,10 @@ struct NxSearchField: View {
 
 // MARK: - Botones
 
-/// Botón principal: 50 de alto, radio 12, relleno `brand`, spinner o icono de 18 a la izquierda.
-/// Ancho completo por omisión. Una sola acción primaria visible por pantalla.
+/// Botón de NIVEL 1 (principal): 54 de alto, radio único `NxRadius.boton`, relleno de tinta, spinner o icono de 18 a la
+/// izquierda. Ancho completo por omisión. Una sola acción primaria visible por pantalla. Los tres niveles de botón de la
+/// app (Ola 1, 19-12-2026) comparten el radio: 1 = `NxPrimaryButton` (lleno), 2 = `NxSecondaryButton` (tintado),
+/// 3 = `NxTextButton` (solo texto). `NxPillButtonStyle` es el mismo par 1/2 en tamaño compacto (44) para filas y tarjetas.
 struct NxPrimaryButton: View {
     let title: String
     var systemImage: String?
@@ -976,8 +992,8 @@ struct NxPrimaryButton: View {
     }
 }
 
-/// Botón secundario: misma altura y radio, contorno `border-strong` y letra `brand-text`. Del ancho
-/// de su texto por omisión. Destructivo: `tint: NxColors.dangerText`.
+/// Botón de NIVEL 2 (secundario): misma altura y radio, relleno suave del color de su letra (`brand-text`) y sin marco.
+/// Del ancho de su texto por omisión. Destructivo: `tint: NxColors.dangerText`.
 struct NxSecondaryButton: View {
     let title: String
     var systemImage: String?
@@ -1042,9 +1058,9 @@ private struct NxButtonContent: View {
     }
 }
 
-/// Botón compacto (radio 12, 44 de alto, letra 15 SemiBold) para acciones de fila y de tarjeta:
-/// Aprobar / Rechazar, «Detalle»… SISTEMA-APPS: botones de radio 12, no píldoras (la píldora es solo
-/// para chips e insignias). El nombre se conserva por compatibilidad con las pantallas.
+/// Botón compacto (radio único `NxRadius.boton`, 44 de alto, letra 15 SemiBold) para acciones de fila y de tarjeta:
+/// Aprobar / Rechazar, «Detalle»… Mismos niveles que los botones grandes (lleno o tintado); la píldora es solo para chips
+/// e insignias. El nombre se conserva por compatibilidad con las pantallas.
 struct NxPillButtonStyle: ButtonStyle {
     var fill: Color
     var foreground: Color
@@ -1080,16 +1096,16 @@ private struct NxPillButtonBody: View {
                 tintado
                     ? (isEnabled ? foreground.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken)
                     : (isEnabled ? fill : (border == nil ? NxColors.border : Color.clear)),
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
             )
             .overlay {
                 if let border, !tintado {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
                         .strokeBorder(isEnabled ? border : NxColors.border, lineWidth: 1)
                 }
             }
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
     }
 }
 
@@ -1113,6 +1129,51 @@ struct NxDecisionButtons: View {
     }
 }
 
+/// Botón de NIVEL 3 (de texto): solo la letra en el verde de texto de marca, sin fondo ni marco, con 44 pt de toque.
+/// «Cancelar», «Ver todo», «Limpiar búsqueda»… Destructivo: `tint: NxColors.dangerText`.
+struct NxTextButtonStyle: ButtonStyle {
+    var tint: Color = NxColors.brandText
+
+    func makeBody(configuration: Configuration) -> some View {
+        NxTextButtonBody(configuration: configuration, tint: tint)
+    }
+}
+
+private struct NxTextButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let tint: Color
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        configuration.label
+            .font(NxType.labelLarge)
+            .lineLimit(1)
+            .foregroundStyle(isEnabled ? tint : NxColors.muted)
+            .padding(.horizontal, 12)
+            .frame(minHeight: NxMetrics.minTap)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Botón de nivel 3 listo para usar: `NxTextButton("Ver todo") { … }`.
+struct NxTextButton: View {
+    let title: String
+    var tint: Color
+    let action: () -> Void
+
+    init(_ title: String, tint: Color = NxColors.brandText, action: @escaping () -> Void) {
+        self.title = title
+        self.tint = tint
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title, action: action)
+            .buttonStyle(NxTextButtonStyle(tint: tint))
+    }
+}
+
 // MARK: - Pestañas subrayadas
 
 /// Una pestaña de `NxUnderlineTabs`.
@@ -1130,6 +1191,8 @@ struct NxUnderlineTabs<ID: Hashable>: View {
     let tabs: [NxUnderlineTab<ID>]
     @Binding var selection: ID
     var scrollable: Bool
+    /// Tinta del módulo (`nxAcentoModulo`): el subrayado de la pestaña activa la toma.
+    @Environment(\.nxAcentoModulo) private var acento
 
     init(tabs: [NxUnderlineTab<ID>], selection: Binding<ID>, scrollable: Bool = false) {
         self.tabs = tabs
@@ -1167,22 +1230,22 @@ struct NxUnderlineTabs<ID: Hashable>: View {
                 HStack(spacing: 6) {
                     if let systemImage = tab.systemImage {
                         Image(systemName: systemImage)
-                            .font(.system(size: 15, weight: .medium))
+                            .font(Font.system(.subheadline, weight: .medium))
                             .frame(width: 17, height: 17)
                             .accessibilityHidden(true)
                     }
                     Text(tab.title)
-                        .font(.system(size: 15, weight: on ? .semibold : .medium))
+                        .font(Font.system(.subheadline, weight: on ? .semibold : .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
-                .foregroundStyle(on ? NxColors.brandText : NxColors.fg2)
+                .foregroundStyle(on ? (acento ?? NxColors.brandText) : NxColors.fg2)
                 .padding(.top, 12)
                 .padding(.bottom, 10)
                 .frame(minHeight: NxMetrics.minTap)
                 // El subrayado es el único adorno: marca dónde estás sin dibujar una caja.
                 Rectangle()
-                    .fill(on ? NxColors.brand : Color.clear)
+                    .fill(on ? (acento ?? NxColors.brand) : Color.clear)
                     .frame(height: 2)
             }
             .contentShape(Rectangle())
@@ -1478,7 +1541,7 @@ struct MoreDatoCard: View {
                     .fill(dato.tono.solid)
                     .frame(width: 8, height: 8)
                 Text(dato.valor)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(NxType.cifra)
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
@@ -1528,14 +1591,16 @@ struct MoreBarra: View {
     let progreso: Double?
     let etiqueta: String
     var tono: NxTone = .brand
+    /// En un módulo, la barra «de marca» toma la tinta del módulo (Ola 1: identidad de módulo); los demás tonos no cambian.
+    @Environment(\.nxAcentoModulo) private var acento
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(tono.bg)
+                    Capsule().fill(tono == .brand ? (acento?.opacity(0.18) ?? tono.bg) : tono.bg)
                     Capsule()
-                        .fill(progreso == nil ? NxColors.muted : tono.solid)
+                        .fill(progreso == nil ? NxColors.muted : (tono == .brand ? (acento ?? tono.solid) : tono.solid))
                         .frame(width: geo.size.width * CGFloat(min(max(progreso ?? 0, 0), 1)))
                 }
             }
@@ -1562,7 +1627,7 @@ struct MoreAvisoDesactualizado: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Sigues viendo lo último que se pudo cargar")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(Font.system(.footnote, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 Text(mensaje)
                     .font(NxType.labelSmall)
@@ -1600,24 +1665,15 @@ struct MoreChipSemaforo: View {
 }
 
 
-/// Fondo de las pantallas: color de superficie más una retícula de 24 pt (maquetas 16-12,
-/// `grid`). Se dibuja en un solo `Canvas`, sin vistas por línea.
+/// Fondo de las pantallas: el gris de superficie, PLANO. Ola 1 (19-12-2026): se quitó la retícula de 24 pt de las
+/// maquetas 16-12 (la auditoría de iOS la marcó como «cuadrícula» que ensucia las listas y no se parece a ninguna app del
+/// sistema). Se conserva el nombre y el parámetro `paso` para quien aún lo construye; `NxColors.reticula` queda sin uso.
 struct NxFondoReticula: View {
     var paso: CGFloat = 24
 
     var body: some View {
-        ZStack {
-            NxColors.surface
-            Canvas { ctx, size in
-                var ruta = Path()
-                var x: CGFloat = 0
-                while x <= size.width { ruta.addRect(CGRect(x: x, y: 0, width: 1, height: size.height)); x += paso }
-                var y: CGFloat = 0
-                while y <= size.height { ruta.addRect(CGRect(x: 0, y: y, width: size.width, height: 1)); y += paso }
-                ctx.fill(ruta, with: .color(NxColors.reticula))
-            }
-        }
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        NxColors.surface
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }

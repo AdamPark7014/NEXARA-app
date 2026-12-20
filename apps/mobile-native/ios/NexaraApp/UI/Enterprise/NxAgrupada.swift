@@ -7,7 +7,7 @@ import UIKit
 //  - Tipografía del SISTEMA con Dynamic Type (SF Pro): cuerpo 17, secundario 15, mínimo 13.
 //  - Listas AGRUPADAS sin borde: superficie blanca sobre el fondo, separador fino con sangría 16, radio
 //    continuo 20. La tarjeta (con borde) queda solo para el protagonista de la pantalla.
-//  - Una sola cabecera por pestaña raíz: título grande que se encoge al desplazar.
+//  - Una sola cabecera por pestaña raíz: el título grande NATIVO de la barra de navegación (Ola 1, 19-12).
 //  - Gestos con su acción de VoiceOver equivalente, y háptico al terminar de registrar.
 
 // MARK: Tipografía por nivel (Dynamic Type)
@@ -54,8 +54,9 @@ enum NxHaptics {
 // MARK: Lista agrupada
 
 enum NxAgrupadaMedidas {
-    /// Radio continuo de la lista agrupada.
-    static let radio: CGFloat = 20
+    /// Radio continuo de la lista agrupada: el MISMO de toda tarjeta y botón (`NxRadius.l` = `NxRadius.boton` = 16; Ola 1,
+    /// «un solo radio de tarjeta»; antes 20).
+    static let radio: CGFloat = NxRadius.l
     /// Sangría del separador (alineado con el texto, después del margen).
     static let sangria: CGFloat = 16
 }
@@ -267,29 +268,22 @@ extension NxFila where Leading == EmptyView, Trailing == EmptyView {
     }
 }
 
-// MARK: Cabecera grande que se encoge
-
-private struct NxBordeDelTituloKey: PreferenceKey {
-    static let defaultValue: CGFloat = 100
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
+// MARK: Cabecera grande (la del sistema)
 
 enum NxPantallaGrandeMedidas {
+    /// Ya no se usa (la cabecera es la barra de navegación del sistema); se conserva el nombre para no romper referencias.
     static let margenSuperior: CGFloat = 41
 }
 
-/// Pantalla raíz con título grande (34) que se desplaza y, al salir de la vista, deja una barra compacta
-/// de 17 con el mismo texto. `accesorio` va a la derecha del título grande (avatar, botón).
+/// Pantalla raíz con título grande NATIVO (Ola 1 del rediseño, 19-12-2026): el título lo pone la barra de navegación del
+/// sistema (`nxRaizGrande`), con la misma tipografía, posición y colapso que Actividades y Asistencia; antes era un
+/// título dibujado a mano dentro del scroll, con la barra oculta, y se movía distinto en cada pestaña. `accesorio` va a la
+/// DERECHA en la barra (avatar, botón «nuevo»), no junto al título. Quien la usa ya no debe esconder la barra de navegación.
 struct NxPantallaGrande<Accesorio: View, Content: View>: View {
     let titulo: String
     let accesorio: Accesorio
     let content: Content
     var refrescar: (() async -> Void)?
-
-    @State private var colapsado = false
 
     init(
         titulo: String,
@@ -303,65 +297,28 @@ struct NxPantallaGrande<Accesorio: View, Content: View>: View {
         self.content = content()
     }
 
+    /// Sin accesorio (`EmptyView`) la barra no lleva botón a la derecha.
+    private var hayAccesorio: Bool { Accesorio.self != EmptyView.self }
+
     var body: some View {
-        ZStack(alignment: .top) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-                    HStack(alignment: .center, spacing: 12) {
-                        Text(titulo)
-                            .font(NxV2Type.pantalla)
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .accessibilityAddTraits(.isHeader)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        accesorio
-                    }
-                    .background(
-                        GeometryReader { geo in
-                            Color.clear.preference(
-                                key: NxBordeDelTituloKey.self,
-                                value: geo.frame(in: .named("nxPantallaGrande")).maxY
-                            )
-                        }
-                    )
-                    content
+        ScrollView {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                content
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.s)
+            .padding(.bottom, NxSpacing.sectionGap)
+        }
+        .modifier(NxRefrescarOpcional(accion: refrescar))
+        .nxScreenBackground()
+        .nxRaizGrande(titulo)
+        .toolbar {
+            if hayAccesorio {
+                ToolbarItem(placement: .topBarTrailing) {
+                    accesorio
                 }
-                .padding(.horizontal, NxSpacing.screenH)
-                // El título grande a la MISMA altura que el de las pestañas con barra nativa (Actividades, Asistencia):
-                // debajo del renglón de 44 pt de la barra, como en iOS (revisión a ojo 06-12: Chat y Módulos iban ~30 pt
-                // más arriba y el título brincaba al cambiar de pestaña).
-                .padding(.top, NxPantallaGrandeMedidas.margenSuperior)
-                .padding(.bottom, NxSpacing.sectionGap)
-            }
-            .coordinateSpace(name: "nxPantallaGrande")
-            .onPreferenceChange(NxBordeDelTituloKey.self) { borde in
-                let nuevo = borde < 6
-                if nuevo != colapsado { colapsado = nuevo }
-            }
-            .modifier(NxRefrescarOpcional(accion: refrescar))
-            // Bajo la hora y la batería no se ve lo que se desplaza (antes «Clientes · Proyectos» asomaba
-            // detrás de la barra de estado): una franja del fondo cubre siempre el área segura de arriba.
-            Color.clear
-                .frame(height: 0)
-                .background(NxColors.surface.ignoresSafeArea(edges: .top))
-                .accessibilityHidden(true)
-            if colapsado {
-                Text(titulo)
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(NxColors.surface.opacity(0.96).ignoresSafeArea(edges: .top))
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
-                    }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.15), value: colapsado)
-        .nxScreenBackground()
     }
 }
 

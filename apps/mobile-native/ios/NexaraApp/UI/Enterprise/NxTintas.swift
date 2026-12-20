@@ -4,15 +4,17 @@ import UIKit
 // MARK: - Tintas de la dirección v2 (Adam, 04-12-2026)
 //
 // Un tono por FAMILIA de módulos con variaciones pequeñas de tono, todas con la MISMA luminosidad
-// (OKLCH L≈0.56, C≈0.12): el mosaico no es un arcoíris y el glifo blanco se lee igual en todas.
+// (OKLCH L≈0.56, C≈0.19 desde la Ola 1 del 19-12): el mosaico no es un arcoíris y el glifo blanco se lee igual en todas.
 // Nada de olivo ni ocre: el naranja de «Recursos» queda en terracota (tono ≤ 56°). Es el mismo cálculo
 // que `NxTintas.kt` de Android; la conversión es pura y se prueba sin pantalla (`NxTintasTests`).
 
 enum NxOklch {
-    /// Luminosidad común de todas las tintas de módulo.
+    /// Luminosidad común de todas las tintas de módulo (0.56 = 4.6:1 con el glifo blanco; no se sube).
     static let lModulo: Double = 0.56
-    /// Croma común (en oscuro baja 15 %: `cromaOscuro`).
-    static let cModulo: Double = 0.14
+    /// Croma común (en oscuro baja 15 %: `cromaOscuro`). Ola 1 del rediseño (19-12-2026): 0.14 → 0.19 («los módulos se
+    /// ven excesivamente equis»: con 0.14 el mosaico y los chips salían casi grises). Android sigue en 0.14 hasta que
+    /// su hilo lo iguale (`NxTintasTest.kt`); el color que no cabe en sRGB baja su croma solo (`rgb`), la luminosidad no.
+    static let cModulo: Double = 0.19
     static let cromaOscuro: Double = 0.85
 
     struct Rgb: Equatable {
@@ -196,5 +198,21 @@ enum NxTintas {
         Color(uiColor: UIColor { rasgos in
             rasgos.userInterfaceStyle == .dark ? oscuro : claro
         })
+    }
+}
+
+// MARK: - Acento del módulo en curso (Ola 1, 19-12-2026)
+
+private struct NxAcentoModuloKey: EnvironmentKey {
+    static let defaultValue: Color? = nil
+}
+
+extension EnvironmentValues {
+    /// La tinta (relleno) del módulo en que vive la pantalla. La pone `nxBrandNavBar(…, modulo:)` y la leen el chip de
+    /// filtro elegido, la pestaña subrayada, las barras de avance y los estados vacíos: así un módulo se reconoce por su
+    /// color en toda la pantalla y no solo por el cuadrito del mosaico. `nil` (fuera de un módulo) = el verde de marca.
+    var nxAcentoModulo: Color? {
+        get { self[NxAcentoModuloKey.self] }
+        set { self[NxAcentoModuloKey.self] = newValue }
     }
 }

@@ -1148,7 +1148,10 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Módulos» en el demo")
             return
         }
-        let campo = app.descendants(matching: .any).matching(identifier: "modulos-buscar").firstMatch
+        // Ola 1 (19-12): la búsqueda de Módulos es `.searchable` (campo nativo del sistema) y ya no lleva el identificador
+        // propio `modulos-buscar`; se busca primero por él y, si no está, el campo de búsqueda de la pantalla.
+        let campoPropio = app.descendants(matching: .any).matching(identifier: "modulos-buscar").firstMatch
+        let campo = campoPropio.waitForExistence(timeout: 3) ? campoPropio : app.searchFields.firstMatch
         guard campo.waitForExistence(timeout: 6) else {
             adjuntarJerarquia("dbg-modulos-busqueda-sin-campo")
             XCTFail("No está el campo de búsqueda de Módulos")

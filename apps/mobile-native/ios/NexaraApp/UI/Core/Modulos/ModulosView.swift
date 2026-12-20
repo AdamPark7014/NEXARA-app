@@ -3,12 +3,12 @@ import UIKit
 
 // MARK: - «Módulos» (dirección v2, 04-12-2026)
 //
-// La lanzadera que reemplaza al hub «Más» (quinta pestaña). Va dentro del `NavigationStack` de la pestaña y pinta
-// su propia cabecera (título grande «Módulos» que se encoge, con tu foto a la derecha), así que NO lleva
-// `nxBrandNavBar` en el shell: oculta la barra del sistema como `ChatView`.
+// La lanzadera que reemplaza al hub «Más» (quinta pestaña). Va dentro del `NavigationStack` de la pestaña con el título
+// grande NATIVO «Módulos» (el mismo de las demás pestañas; tu foto a la derecha, en la barra), así que NO lleva
+// `nxBrandNavBar` en el shell. La búsqueda es la del sistema (`.searchable`), bajo el título.
 //
 // De arriba abajo:
-//  1. Búsqueda global (módulo, cliente, folio o persona). Con 2 letras o más consulta personas, clientes y
+//  1. Búsqueda global (módulo, cliente, folio o persona; campo del sistema). Con 2 letras o más consulta personas, clientes y
 //     cotizaciones; el resultado sale agrupado Módulos · Personas · Clientes · Cotizaciones (máx. 5 cada uno).
 //  2. Favoritos (hasta 4) con su dato vivo: «6 por aprobar», «$297,133 por cerrar». Se editan con «Editar».
 //  3. Las familias (Clientes y obra · Equipo · Recursos · Dinero · Plataforma) como mosaicos de color con glifo
@@ -110,7 +110,11 @@ struct ModulosView: View {
             accesorio: { avatarPerfil },
             content: { contenido }
         )
-        .toolbar(.hidden, for: .navigationBar)
+        .searchable(
+            text: $consulta,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Módulo, cliente, folio o persona"
+        )
         .navigationDestination(item: $destino) { abierto in
             vistaDestino(abierto)
         }
@@ -139,8 +143,6 @@ struct ModulosView: View {
 
     private var contenido: some View {
         VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
-            NxSearchField(text: $consulta, placeholder: "Módulo, cliente, folio o persona")
-                .accessibilityIdentifier("modulos-buscar")
             if enBusqueda {
                 resultados
             } else {
@@ -782,7 +784,8 @@ struct ModulosMosaico: View {
 
     var body: some View {
         Image(systemName: simbolo)
-            .font(.system(size: lado * 0.46, weight: .regular))
+            // Ola 1: glifo en `.medium` (antes `.regular`): sobre la tinta más viva se lee más firme.
+            .font(.system(size: lado * 0.46, weight: .medium))
             .foregroundStyle(Color.white)
             .frame(width: lado, height: lado)
             .background(tinta.relleno, in: RoundedRectangle(cornerRadius: lado * 0.22, style: .continuous))

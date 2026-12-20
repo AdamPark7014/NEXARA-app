@@ -98,11 +98,7 @@ struct ViaticosView: View {
     private var resueltos: [Viatico] { lista.filter { !$0.estaPendiente } }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if pestanas.count > 1 {
-                // Pestañas únicas (≤ 4 se reparten por igual). La cuenta va dentro del nombre: sin insignia suelta.
-                NxUnderlineTabs(tabs: pestanas, selection: $pestana)
-            }
+        Group {
             if enMesa {
                 MesaViaticosView(
                     onAbrirViatico: { destino = ViaticoDestino(id: $0) },
@@ -178,6 +174,13 @@ struct ViaticosView: View {
                 .padding(.bottom, NxSpacing.sectionGap)
             }
             .refreshable { await cargar() }
+            }
+        }
+        // Ola 1 (19-12-2026): las pestañas van FIJAS bajo la barra y no apiladas sobre el scroll: así el título grande del
+        // módulo se encoge con la lista. Pestañas únicas (≤ 4 se reparten por igual); la cuenta va dentro del nombre.
+        .nxEncabezadoFijo {
+            if pestanas.count > 1 {
+                NxUnderlineTabs(tabs: pestanas, selection: $pestana)
             }
         }
         .nxScreenBackground()
@@ -258,11 +261,12 @@ struct ViaticosView: View {
             base
             .overlay(alignment: .bottomTrailing) {
                 Button("Aprobar") { decision = viatico }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxType.labelLarge)
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 36)
-                    .background(NxColors.brandDeep, in: Capsule())
+                    // Ola 1: el mismo radio que todos los botones (antes una píldora suelta).
+                    .background(NxColors.brandDeep, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
                     .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
                     .buttonStyle(NxPressableStyle())
