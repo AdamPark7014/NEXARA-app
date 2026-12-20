@@ -1,5 +1,7 @@
-Pestaña Guardias en Asistencia: quién tiene guardia el fin de semana y quién llegó.
-Diseño más claro en el teléfono: barra inferior nativa, color por módulo y listas más compactas.
-Cotiza escribiendo o dictando lo que pide el cliente, y edita cada partida.
-Al asignar: sucursal en trabajos de campo y cotización ligada.
-Autorizar viáticos y gastos según quién decide, y aviso «Va tarde» en tickets.
+Nuevo Inicio «Obra» con mapa del lugar y accesos rápidos.
+Entra con huella o rostro.
+Recibos de nómina: velos y fírmalos en el teléfono.
+Aprobaciones: decide gastos, vehículos y herramienta de un toque, y reprograma varias actividades no cumplidas a la vez.
+Reuniones completas: convoca, graba y saca la minuta con IA.
+Cotiza por voz con IA.
+Perfil y Chat renovados; corrige la asistencia del equipo.
