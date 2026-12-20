@@ -126,6 +126,35 @@ final class RecibosNominaTests: XCTestCase {
         XCTAssertTrue(texto.hasSuffix("lo firmo de conformidad."))
     }
 
+    func testAlFirmarSeEnseñaElTextoDelServidorTalCual() {
+        var r = recibo(5, estado: "PENDIENTE_FIRMA")
+        r.empresa = "Nexara Sistemas SA de CV"
+        r.conformidad = "  Yo, Ana Pérez, recibí de Nexara Sistemas SA de CV la cantidad de $4,150.00 (X).  "
+        XCTAssertEqual(
+            RecibosNominaRules.textoConformidad(r),
+            "Yo, Ana Pérez, recibí de Nexara Sistemas SA de CV la cantidad de $4,150.00 (X)."
+        )
+        // Sin `conformidad` (API anterior) se arma igual, con la empresa del recibo si la trae.
+        r.conformidad = nil
+        XCTAssertTrue(RecibosNominaRules.textoConformidad(r).hasPrefix("Yo, Ana Pérez, recibí de Nexara Sistemas SA de CV la cantidad de "))
+        r.empresa = nil
+        XCTAssertTrue(RecibosNominaRules.textoConformidad(r).hasPrefix("Yo, Ana Pérez, recibí de NEXARA la cantidad de "))
+        r.conformidad = "   "
+        XCTAssertTrue(RecibosNominaRules.textoConformidad(r).hasPrefix("Yo, Ana Pérez, recibí de NEXARA la cantidad de "))
+    }
+
+    func testEmpresaYConformidadSonOpcionalesEnElDto() throws {
+        let sin = try JSONDecoder().decode(ReciboNomina.self, from: Data(#"{"id":1}"#.utf8))
+        XCTAssertNil(sin.empresa)
+        XCTAssertNil(sin.conformidad)
+        let con = try JSONDecoder().decode(
+            ReciboNomina.self,
+            from: Data(#"{"id":1,"empresa":"NEXARA","conformidad":"Yo, Ana, recibí…"}"#.utf8)
+        )
+        XCTAssertEqual(con.empresa, "NEXARA")
+        XCTAssertEqual(con.conformidad, "Yo, Ana, recibí…")
+    }
+
     private func pngDe(bytes: Int) -> Data {
         var datos = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
         datos.append(Data(repeating: 0x01, count: max(0, bytes - datos.count)))
@@ -239,6 +268,9 @@ final class RecibosNominaTests: XCTestCase {
         XCTAssertTrue(r.puedeFirmar)
         XCTAssertFalse(r.puedeAnular)
         XCTAssertEqual(RecibosNominaRules.periodo(r), "7 al 13 de diciembre de 2026")
+        // Un API anterior no manda ni empresa ni texto de conformidad: se arma en la app.
+        XCTAssertNil(r.empresa)
+        XCTAssertNil(r.conformidad)
     }
 
     func testUnCampoQueFaltaNoTumbaLaPantalla() throws {
@@ -460,6 +492,8 @@ final class RecibosNominaTests: XCTestCase {
         )
         XCTAssertTrue(detalle.puedeFirmar)
         XCTAssertTrue(detalle.correos.contains { RecibosNominaRules.esModoPrueba($0) })
+        XCTAssertTrue((detalle.conformidad ?? "").hasPrefix("Yo, "))
+        XCTAssertEqual(detalle.empresa, RecibosNominaRules.empresaPorOmision)
         let correoId = try XCTUnwrap(detalle.correos.first?.id)
 
         // El PDF es un PDF de verdad y el correo es HTML.

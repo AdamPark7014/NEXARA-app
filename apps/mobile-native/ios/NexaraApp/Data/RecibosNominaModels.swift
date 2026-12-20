@@ -162,6 +162,10 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
     var total: Double?
     var totalLetra: String?
     var moneda: String?
+    /// Nombre de la empresa que paga (comercial o razón social). Opcional: un API anterior al 20-12 no lo manda.
+    var empresa: String?
+    /// El texto de conformidad exacto que lleva el PDF; se enseña tal cual al firmar. Opcional por la misma razón.
+    var conformidad: String?
     var renglones: [ReciboRenglon]
     var pagos: [ReciboPago]
     var emitidoAt: String?
@@ -177,7 +181,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
     var puedeReenviar: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case id, folio, estado, userId, nombre, puesto, semana, fin, total, totalLetra, moneda, renglones, pagos
+        case id, folio, estado, userId, nombre, puesto, semana, fin, total, totalLetra, moneda, empresa, conformidad
+        case renglones, pagos
         case emitidoAt, emitidoPor, firmadoAt, firmaEmpleadoUrl, anuladoAt, motivoAnulacion, huella, correos
         case puedeFirmar, puedeAnular, puedeReenviar
     }
@@ -185,7 +190,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
     init(
         id: Int, folio: String? = nil, estado: String? = nil, userId: Int? = nil, nombre: String? = nil,
         puesto: String? = nil, semana: String? = nil, fin: String? = nil, total: Double? = nil,
-        totalLetra: String? = nil, moneda: String? = "MXN", renglones: [ReciboRenglon] = [], pagos: [ReciboPago] = [],
+        totalLetra: String? = nil, moneda: String? = "MXN", empresa: String? = nil, conformidad: String? = nil,
+        renglones: [ReciboRenglon] = [], pagos: [ReciboPago] = [],
         emitidoAt: String? = nil, emitidoPor: String? = nil, firmadoAt: String? = nil, firmaEmpleadoUrl: String? = nil,
         anuladoAt: String? = nil, motivoAnulacion: String? = nil, huella: String? = nil, correos: [ReciboCorreo] = [],
         puedeFirmar: Bool = false, puedeAnular: Bool = false, puedeReenviar: Bool = false
@@ -201,6 +207,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
         self.total = total
         self.totalLetra = totalLetra
         self.moneda = moneda
+        self.empresa = empresa
+        self.conformidad = conformidad
         self.renglones = renglones
         self.pagos = pagos
         self.emitidoAt = emitidoAt
@@ -229,6 +237,8 @@ struct ReciboNomina: Decodable, Hashable, Identifiable {
         total = ReciboLectura.numero(c, .total)
         totalLetra = ReciboLectura.texto(c, .totalLetra)
         moneda = ReciboLectura.texto(c, .moneda)
+        empresa = ReciboLectura.texto(c, .empresa)
+        conformidad = ReciboLectura.texto(c, .conformidad)
         renglones = (try? c.decodeIfPresent([ReciboRenglon].self, forKey: .renglones)) ?? []
         pagos = (try? c.decodeIfPresent([ReciboPago].self, forKey: .pagos)) ?? []
         emitidoAt = ReciboLectura.texto(c, .emitidoAt)
@@ -451,7 +461,7 @@ enum RecibosNominaRules {
 
     // MARK: Firma
 
-    /// La empresa no viaja en el recibo: el API usa el nombre comercial y, sin él, «NEXARA».
+    /// Si el recibo no trae `empresa` (API anterior al 20-12), el API usaba el nombre comercial y, sin él, «NEXARA».
     static let empresaPorOmision = "NEXARA"
 
     /// Mismo texto que el API (`textoConformidad`): lo que la persona declara al firmar.
@@ -464,13 +474,18 @@ enum RecibosNominaRules {
             + "de nómina del periodo \(periodo), con el detalle de este recibo. Estoy de acuerdo con el importe y lo firmo de conformidad."
     }
 
-    static func textoConformidad(_ recibo: ReciboNomina, empresa: String = empresaPorOmision) -> String {
-        textoConformidad(
+    /// Lo que se enseña al firmar. Manda el texto que trae el API (`conformidad`, el mismo del PDF); solo si el API es
+    /// anterior y no lo manda se arma aquí con la misma fórmula y la empresa del recibo (o «NEXARA»).
+    static func textoConformidad(_ recibo: ReciboNomina) -> String {
+        let delServidor = (recibo.conformidad ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !delServidor.isEmpty { return delServidor }
+        let empresa = (recibo.empresa ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return textoConformidad(
             nombre: (recibo.nombre ?? "").isEmpty ? "la persona del recibo" : (recibo.nombre ?? ""),
             total: dinero(recibo.total),
             totalLetra: recibo.totalLetra ?? "",
             periodo: periodo(recibo),
-            empresa: empresa
+            empresa: empresa.isEmpty ? empresaPorOmision : empresa
         )
     }
 

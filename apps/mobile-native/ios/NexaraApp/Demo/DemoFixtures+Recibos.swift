@@ -439,6 +439,15 @@ extension DemoStore {
         d["total"] = recibosPesos(f.totalCentavos)
         d["totalLetra"] = recibosLetra(centavos: f.totalCentavos)
         d["moneda"] = "MXN"
+        d["empresa"] = RecibosNominaRules.empresaPorOmision
+        // Como el API: el mismo texto que lleva el PDF; la app lo enseña tal cual al firmar.
+        d["conformidad"] = RecibosNominaRules.textoConformidad(
+            nombre: persona.nombre,
+            total: RecibosNominaRules.dinero(recibosPesos(f.totalCentavos)),
+            totalLetra: recibosLetra(centavos: f.totalCentavos),
+            periodo: RecibosNominaRules.periodoLargo(inicio: f.lunes, fin: recibosSumar(f.lunes, dias: 6)),
+            empresa: RecibosNominaRules.empresaPorOmision
+        )
         d["renglones"] = renglones
         d["pagos"] = [pago]
         d["emitidoAt"] = DemoClock.iso(f.emitidoAt)
