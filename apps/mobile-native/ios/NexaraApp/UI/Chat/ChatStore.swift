@@ -1268,6 +1268,19 @@ final class ChatStore: ObservableObject {
         }
     }
 
+    /// «Eliminar» un mensaje (solo el CEO; el API contesta 403 a los demás). Sale de la lista al volver el 200; el
+    /// aviso en vivo `chat:message-deleted` llega después y ya no encuentra nada que quitar.
+    func deleteMessage(_ msg: ChatMessageRow) async {
+        guard msg.id > 0 else { return }
+        channelActionError = nil
+        do {
+            try await ChatRepository.shared.deleteMessage(messageId: msg.id)
+            handleDeleted(id: msg.id, parentId: msg.parentId)
+        } catch {
+            channelActionError = error.toUserMessage(fallback: "No se pudo eliminar el mensaje")
+        }
+    }
+
     // MARK: Ficha, silencio y salida
 
     /// Falla en silencio a propósito: la ficha solo alimenta el menú y el subtítulo.

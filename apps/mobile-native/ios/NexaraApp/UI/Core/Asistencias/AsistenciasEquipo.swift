@@ -163,6 +163,16 @@ private struct PersonaRow: View {
     let onJustificar: (() -> Void)?
 
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var sesion = SessionStore.shared
+
+    /// «Escribir» a quien no checó (o a cualquiera del equipo): su mensaje directo, sin salir de Asistencia a buscarlo.
+    private var puedeEscribir: Bool {
+        ChatAtajos.puedeEscribir(
+            a: row.member.userId,
+            miId: sesion.currentUser.flatMap { Int($0.id) },
+            tieneChat: ChatAtajos.sesionTieneChat(sesion.currentUser)
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -332,6 +342,9 @@ private struct PersonaRow: View {
             }
             if let salida {
                 botonContorno("Mapa de salida") { openURL(salida) }
+            }
+            if puedeEscribir {
+                EscribirBoton(userId: row.member.userId, contorno: true)
             }
             if let onJustificar {
                 botonContorno("Justificar falta", action: onJustificar)

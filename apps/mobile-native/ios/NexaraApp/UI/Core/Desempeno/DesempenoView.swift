@@ -170,6 +170,8 @@ struct DesempenoView: View {
                         if i > 0 { NxAgrupadaDivisor() }
                         NavigationLink(value: fila.persona) { FilaRankingView(fila: fila) }
                             .buttonStyle(.plain)
+                            // Pulsación larga: escribirle sin abrir su desempeño.
+                            .escribirMenu(userId: fila.persona.id)
                     }
                 }
                 .nxCard(padding: 0)
@@ -369,6 +371,16 @@ struct DesempenoPersonaView: View {
     let rango: DesempenoRules.Rango
 
     @State private var estado = CoreExtrasEstado<DesempenoDetalle>()
+    @ObservedObject private var sesion = SessionStore.shared
+
+    /// «Escribir» a la persona del desempeño (no a uno mismo, y solo con el módulo Chat).
+    private var puedeEscribir: Bool {
+        ChatAtajos.puedeEscribir(
+            a: persona.id,
+            miId: sesion.currentUser.flatMap { Int($0.id) },
+            tieneChat: ChatAtajos.sesionTieneChat(sesion.currentUser)
+        )
+    }
 
     var body: some View {
         ScrollView {
@@ -380,6 +392,10 @@ struct DesempenoPersonaView: View {
                         Text([persona.puesto, DesempenoRules.etiqueta(periodo, rango)].compactMap { $0 }.joined(separator: " · "))
                             .font(NxV2Type.nota)
                             .foregroundStyle(NxColors.fg2)
+                        if puedeEscribir {
+                            EscribirBoton(userId: persona.id, contorno: true)
+                                .padding(.top, 6)
+                        }
                     }
                     Spacer(minLength: 0)
                     if let n = DesempenoRules.nivel(estado.datos?.resumen.nivel) { NxStatusChip(text: n.texto, tone: n.tono) }

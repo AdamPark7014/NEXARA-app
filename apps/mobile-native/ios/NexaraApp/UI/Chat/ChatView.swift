@@ -8,6 +8,10 @@ import SwiftUI
 struct ChatView: View {
     var initialChannelId: Int64? = nil
     var initialMessageId: Int64? = nil
+    /// Texto que queda escrito (sin enviar) al abrir la conversación de `initialChannelId` («Pedir más información»).
+    var initialDraft: String? = nil
+    /// Se avisa al usarlo, para que no se vuelva a escribir si la pestaña se reconstruye.
+    var onInitialDraftUsed: (() -> Void)? = nil
 
     @StateObject private var store = ChatStore()
     @Environment(\.scenePhase) private var scenePhase
@@ -281,6 +285,10 @@ struct ChatView: View {
         guard !didOpenInitial, let channelId = initialChannelId, channelId > 0 else { return }
         didOpenInitial = true
         await store.openFromLink(channelId: channelId, messageId: initialMessageId)
+        if let texto = initialDraft, !texto.isEmpty, store.selectedChannel?.id == channelId {
+            store.draftRestore = texto
+        }
+        onInitialDraftUsed?()
     }
 
     /// Sondeo de 3 s con una conversación abierta; 15 s de lista sin ella

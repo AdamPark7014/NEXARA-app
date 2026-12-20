@@ -486,6 +486,11 @@ struct CotizacionDetalleView: View {
             FichaGrupoDeDatos(titulo: "La cotización", datos: datos)
         }
 
+        // Hablar con el cliente sin salir de la ficha: solo lo que su teléfono, correo o dirección permiten.
+        if ContactoRules.hayAcciones(ContactoDatos(cotizacion: cotizacion)) {
+            ContactoBarra(datos: ContactoDatos(cotizacion: cotizacion), titulo: "Contactar al cliente")
+        }
+
         verElProyecto(cotizacion)
 
         terminos(cotizacion)

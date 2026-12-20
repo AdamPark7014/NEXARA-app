@@ -170,6 +170,10 @@ struct AprobacionDetalleView: View {
                     modelo.aprobar(fila.aprobacionId)
                 }
             }
+            // ¿Falta algo para decidir? Se le pregunta a quien lo pidió, con el folio ya escrito.
+            if PedirInformacionBoton.visible(fila, usuario: SessionStore.shared.currentUser) {
+                PedirInformacionBoton(fila: fila, enabled: !bloqueada)
+            }
             if let noPuede {
                 Text(noPuede)
                     .font(NxType.bodySmall)

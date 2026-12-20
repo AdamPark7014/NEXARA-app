@@ -383,6 +383,8 @@ struct ChatConversationView: View {
     @State private var confirmLeave = false
     @State private var reactors: ChatReactorsItem?
     @State private var scrollToTop = 0
+    /// «Eliminar» (solo el CEO): el mensaje que espera su confirmación.
+    @State private var porEliminar: ChatMessageRow?
     /// «Crear actividad desde este mensaje».
     @State private var crearOrigen: ChatActividadOrigen?
     /// Llamadas: «Llamar» y «Videollamada» como dos íconos a la vista junto a «Opciones» (Adam 18-12-2026: «falta el
@@ -432,6 +434,12 @@ struct ChatConversationView: View {
             }
             .onAppear {
                 grabador.alAlcanzarTope = { nota in store.enviarNota(nota) }
+                // Un borrador que ya estaba esperando (abrir el chat desde una aprobación): `onChange` no se dispara
+                // con un valor que ya estaba puesto al aparecer la pantalla.
+                if let texto = store.draftRestore {
+                    if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = texto }
+                    store.draftRestore = nil
+                }
             }
             .onDisappear { grabador.cancelar() }
     }
@@ -561,6 +569,7 @@ struct ChatConversationView: View {
             } message: {
                 Text("Dejarás de recibir sus mensajes y el canal desaparecerá de tu lista. Si es público podrás volver a entrar; si es privado, tendrán que invitarte.")
             }
+            .modifier(ChatEliminarAlerta(mensaje: $porEliminar) { msg in Task { await store.deleteMessage(msg) } })
     }
 
     // MARK: Barra superior
@@ -786,6 +795,12 @@ struct ChatConversationView: View {
 
     // MARK: Acciones
 
+    /// «Eliminar» solo para el CEO (`ChatAtajos.puedeEliminarMensajes`); nil esconde la opción del menú.
+    private var accionEliminar: ((ChatMessageRow) -> Void)? {
+        guard ChatAtajos.puedeEliminarMensajes(miId: store.currentUserId) else { return nil }
+        return { msg in porEliminar = msg }
+    }
+
     private var actions: ChatMessageActions {
         ChatMessageActions(
             onOpenThread: { store.openThread($0) },
@@ -795,7 +810,8 @@ struct ChatConversationView: View {
             onPin: { msg in Task { await store.pinMessage(msg.id) } },
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
             onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
-            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) }
+            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) },
+            onDelete: accionEliminar
         )
     }
 
@@ -1013,6 +1029,8 @@ struct ChatThreadSheet: View {
     @State private var showCamera = false
     @State private var reactors: ChatReactorsItem?
     @State private var crearOrigen: ChatActividadOrigen?
+    /// «Eliminar» (solo el CEO): el mensaje que espera su confirmación.
+    @State private var porEliminar: ChatMessageRow?
 
     private var busy: Bool { store.sending || store.uploading }
 
@@ -1066,6 +1084,7 @@ struct ChatThreadSheet: View {
         .sheet(item: $crearOrigen) { origen in
             ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
         }
+        .modifier(ChatEliminarAlerta(mensaje: $porEliminar) { msg in Task { await store.deleteMessage(msg) } })
         .sheet(item: editingBinding) { msg in
             ChatEditMessageSheet(
                 currentBody: msg.body,
@@ -1142,6 +1161,12 @@ struct ChatThreadSheet: View {
         }
     }
 
+    /// «Eliminar» solo para el CEO (`ChatAtajos.puedeEliminarMensajes`); nil esconde la opción del menú.
+    private var accionEliminar: ((ChatMessageRow) -> Void)? {
+        guard ChatAtajos.puedeEliminarMensajes(miId: store.currentUserId) else { return nil }
+        return { msg in porEliminar = msg }
+    }
+
     private var actions: ChatMessageActions {
         ChatMessageActions(
             onOpenThread: { _ in },
@@ -1151,7 +1176,8 @@ struct ChatThreadSheet: View {
             onPin: { msg in Task { await store.pinMessage(msg.id) } },
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
             onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
-            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) }
+            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) },
+            onDelete: accionEliminar
         )
     }
 

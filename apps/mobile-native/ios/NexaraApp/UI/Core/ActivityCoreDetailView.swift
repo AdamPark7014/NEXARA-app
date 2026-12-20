@@ -278,10 +278,31 @@ struct ActivityCoreDetailView: View {
         return partes.isEmpty ? text("branchAddress").trimmingCharacters(in: .whitespacesAndNewlines) : partes.joined(separator: " · ")
     }
 
+    /// «Cómo llegar»: las coordenadas de la sucursal si las hay; si no, se busca su dirección (o, sin dirección, el
+    /// nombre del cliente y la sucursal) en Apple Maps. nil solo si la actividad no dice dónde es.
     private var lugarMapa: URL? {
-        ActivityParse.mapsUrl(
+        if let coordenadas = ActivityParse.mapsUrl(
             lat: ActivityParse.double(raw["branchLatitude"]),
             lng: ActivityParse.double(raw["branchLongitude"])
+        ) {
+            return coordenadas
+        }
+        let lugar = ContactoRules.lugarParaMapa(
+            direccion: ActividadesTexto.limpio(text("branchAddress")) ?? ActividadesTexto.limpio(nested("client", "address")),
+            sucursal: text("branchName"),
+            ciudad: ActividadesTexto.limpio(text("branchCity")) ?? ActividadesTexto.limpio(nested("client", "city")),
+            estado: ActividadesTexto.limpio(text("branchState")) ?? ActividadesTexto.limpio(nested("client", "state")),
+            cliente: nested("client", "name")
+        )
+        return ContactoRules.urlMapa(lugar)
+    }
+
+    /// A quién llamar en el cliente de la actividad: su contacto (`client.contactPhone` / `contactEmail`), si los tiene.
+    private var contactoCliente: ContactoDatos {
+        ContactoDatos(
+            telefono: ActividadesTexto.limpio(nested("client", "contactPhone")),
+            correo: ActividadesTexto.limpio(nested("client", "contactEmail")),
+            direccion: nil
         )
     }
 
@@ -592,6 +613,10 @@ struct ActivityCoreDetailView: View {
                     DatosDeEquiposView(activityId: activityId, puedeLlenar: captura, recarga: recarga)
                     if !lugarTitulo.isEmpty {
                         NxAgrupada { ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa) }
+                        // Llamar o escribirle al contacto del cliente, si la actividad trae su teléfono o correo.
+                        if ContactoRules.hayAcciones(contactoCliente) {
+                            ContactoBarra(datos: contactoCliente)
+                        }
                     }
                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
                     if ActividadTiempoRules.visible(medidorTiempo) {

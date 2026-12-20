@@ -222,6 +222,8 @@ struct ProyectoDetalleView: View {
     @State private var flujo: FlujoProyectoApi?
     /// «Dinero del proyecto»: nil si la API no deja ver costos (403) o no respondió; entonces no sale.
     @State private var costos: CostosDelProyectoResumen?
+    /// Abre los documentos dentro de la app: el PDF en el visor y lo demás con Vista Rápida (nunca el navegador).
+    @StateObject private var visorDeDocumentos = ChatAttachmentViewer()
     private var reparto: RepartoDelPlan? { planeacion.reparto }
 
     /// Lo mismo que pide el servidor para cambiar el estado; si no tiene, ni se ofrece.
@@ -249,6 +251,8 @@ struct ProyectoDetalleView: View {
         }
         .refreshable { await cargar() }
         .nxScreenBackground()
+        // Visor de los documentos (PDF, imágenes…) y su aviso «Abriendo archivo…» / «No se pudo abrir».
+        .modifier(ChatAttachmentPresenter(viewer: visorDeDocumentos, uploading: false))
         .task { if proyecto == nil { await cargar() } }
         // Hoja única del sistema: «Volver» a la izquierda y la acción a la derecha (cancelar pide motivo).
         .sheet(item: $accionPedida) { accion in
@@ -405,8 +409,19 @@ struct ProyectoDetalleView: View {
         }
         Color.clear.frame(height: 0).id("documentos")
         if let documentos = p.documents, !documentos.isEmpty {
-            NxAgrupadaLista(documentos, titulo: "Documentos") { d in
-                Renglon(titulo: d.nombre ?? "", detalle: "Se abre desde la computadora")
+            NxAgrupadaLista(documentos, titulo: "Documentos", subtitulo: "Toca uno para abrirlo") { d in
+                if let ruta = ProyectoDocumentoRules.ruta(d) {
+                    Button {
+                        NxHaptics.tick()
+                        visorDeDocumentos.open(url: ruta, name: ProyectoDocumentoRules.nombre(d))
+                    } label: {
+                        Renglon(titulo: ProyectoDocumentoRules.nombre(d), detalle: ProyectoDocumentoRules.detalle(d), abre: true)
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityHint("Abre el documento")
+                } else {
+                    Renglon(titulo: ProyectoDocumentoRules.nombre(d), detalle: ProyectoDocumentoRules.detalle(d))
+                }
             }
         }
         Color.clear.frame(height: 0).id("actividades")
@@ -655,6 +670,8 @@ private struct Renglon: View {
     var detalle: String = ""
     var estado: String? = nil
     var tono: NxTone = .neutral
+    /// Con `abre` el renglón es un botón (documento): lleva su chevron, como los demás renglones tocables.
+    var abre: Bool = false
 
     var body: some View {
         MoreTarjeta {
@@ -673,6 +690,13 @@ private struct Renglon: View {
                 if let estado, !estado.isEmpty {
                     NxStatusChip(text: estado, tone: tono)
                         .fixedSize()
+                }
+                if abre {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .padding(.top, 3)
+                        .accessibilityHidden(true)
                 }
             }
         }

@@ -722,6 +722,9 @@ struct ProyectoDocumento: Decodable, Identifiable, Hashable {
     /// `ACTA`, `PLANO`…; con `createdAt` decide «Acta de entrega firmada» en «Para cerrar».
     var kind: String? = nil
     var createdAt: String? = nil
+    /// Dónde está el archivo (`fileUrl` del API) y de qué tipo es: con ellos el documento se abre en la app.
+    var fileUrl: String? = nil
+    var mimeType: String? = nil
 }
 
 struct ProyectoActividad: Decodable, Identifiable, Hashable {

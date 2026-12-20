@@ -515,7 +515,7 @@ struct ActivityHeaderV2: View {
 
 // MARK: - Sitio y datos
 
-/// Dónde es el trabajo (`ActivityPlaceCard`): cliente, sucursal y «Mapa» si hay coordenadas.
+/// Dónde es el trabajo (`ActivityPlaceCard`): cliente, sucursal y «Cómo llegar» si se sabe dónde es (coordenadas o dirección).
 struct ActivityPlaceCard: View {
     let titulo: String
     let detalle: String
@@ -551,7 +551,7 @@ struct ActivityPlaceCard: View {
                         Image(systemName: "map")
                             .font(.system(size: 15, weight: .semibold))
                             .frame(width: 18, height: 18)
-                        Text("Mapa").font(NxType.labelLarge)
+                        Text("Cómo llegar").font(NxType.labelLarge)
                     }
                     .foregroundStyle(NxColors.brandText)
                     .padding(.horizontal, 14)

@@ -112,6 +112,8 @@ struct CoreShellView: View {
     @State private var overlay: CoreShellOverlay?
     @State private var chatChannelId: Int64?
     @State private var chatMessageId: Int64?
+    /// Texto que se deja escrito al abrir la conversación («Pedir más información»); `ChatView` lo usa una vez.
+    @State private var chatBorrador: String?
     @State private var chatNonce = 0
     /// Mensajes de chat sin leer (suma de `unreadCount` de los canales), para la insignia.
     @State private var chatUnread = 0
@@ -359,8 +361,13 @@ struct CoreShellView: View {
             }
         case .chat:
             // `ChatView` trae su propio NavigationStack y pone su barra superior dentro.
-            ChatView(initialChannelId: chatChannelId, initialMessageId: chatMessageId)
-                .id(chatNonce)
+            ChatView(
+                initialChannelId: chatChannelId,
+                initialMessageId: chatMessageId,
+                initialDraft: chatBorrador,
+                onInitialDraftUsed: { chatBorrador = nil }
+            )
+            .id(chatNonce)
         case .actividades:
             NavigationStack {
                 ActividadesHomeView()
@@ -536,6 +543,7 @@ struct CoreShellView: View {
             }
             chatChannelId = canal.id
             chatMessageId = nil
+            chatBorrador = nil
             chatNonce += 1
             selected = .chat
         }
@@ -597,9 +605,13 @@ struct CoreShellView: View {
                 present(.comidas)
             }
         case .chat:
+            // Si hay una pantalla encima (una aprobación, la ficha de una persona), se cierra: si no, el chat se abre
+            // detrás de ella y no se ve.
+            overlay = nil
             selected = .chat
             chatChannelId = link.chatChannelId
             chatMessageId = link.chatMessageId
+            chatBorrador = link.chatBorrador
             chatNonce += 1
         case .clientes:
             // `/erp/clientes/:id` y `?sector=` abren la ficha o la pestaña.

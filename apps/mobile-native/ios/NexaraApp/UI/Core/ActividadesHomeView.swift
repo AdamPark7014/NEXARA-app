@@ -223,14 +223,18 @@ struct TeamBoardView: View {
     @State private var filtro: ActividadesAro?
     /// «Qué actividades ver» (reestructura 6.2 y 6.3).
     @State private var clase: ClaseDeActividad = .todas
+    /// Lo escrito en el buscador de personas (nombre, puesto o correo).
+    @State private var busqueda = ""
 
     private var estado: ActividadesPantalla {
         .de(cargando: loading, error: error, hayDatos: !users.isEmpty)
     }
 
     private var visibles: [TeamBoardUser] {
-        ActividadesEquipo.filtrar(ActividadesEquipo.filtrar(users, filtro), clase: clase)
+        ActividadesFiltro.buscar(ActividadesEquipo.filtrar(ActividadesEquipo.filtrar(users, filtro), clase: clase), busqueda)
     }
+
+    private var buscando: Bool { !ActividadesFiltro.palabras(busqueda).isEmpty }
 
     private var rangoIndice: Int { ActividadesRango.allCases.firstIndex(of: rango) ?? 0 }
 
@@ -311,6 +315,9 @@ struct TeamBoardView: View {
                     .accessibilityIdentifier("equipo-traslados")
                 }
             }
+            if ActividadesFiltro.muestraBuscador(total: users.count, consulta: busqueda) {
+                NxSearchField(text: $busqueda, placeholder: "Buscar persona")
+            }
             personas
         }
     }
@@ -319,13 +326,23 @@ struct TeamBoardView: View {
     @ViewBuilder
     private var personas: some View {
         if visibles.isEmpty {
-            NxEmptyState(
-                title: clase == .todas ? "Nadie en «\(filtro?.etiqueta ?? "")»" : "Nadie con actividades «\(clase.etiqueta.lowercased())»",
-                subtitle: clase == .todas ? "Nadie de tu equipo está en ese estado ahora." : "Nadie de tu equipo tiene abierta una actividad de ese tipo.",
-                systemImage: "person.2",
-                actionLabel: "Ver a todos",
-                onAction: { filtro = nil; clase = .todas }
-            )
+            if buscando {
+                NxEmptyState(
+                    title: "Sin resultados",
+                    subtitle: "Nadie de tu equipo coincide con lo que escribiste.",
+                    systemImage: "magnifyingglass",
+                    actionLabel: "Borrar búsqueda",
+                    onAction: { busqueda = "" }
+                )
+            } else {
+                NxEmptyState(
+                    title: clase == .todas ? "Nadie en «\(filtro?.etiqueta ?? "")»" : "Nadie con actividades «\(clase.etiqueta.lowercased())»",
+                    subtitle: clase == .todas ? "Nadie de tu equipo está en ese estado ahora." : "Nadie de tu equipo tiene abierta una actividad de ese tipo.",
+                    systemImage: "person.2",
+                    actionLabel: "Ver a todos",
+                    onAction: { filtro = nil; clase = .todas }
+                )
+            }
         } else {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // Sin la cuenta: «de 10 en el equipo» ya está en la tira de cifras.
@@ -348,6 +365,8 @@ struct TeamBoardView: View {
                         PersonBoardCard(user: user, meId: meId)
                     }
                     .buttonStyle(NxPressableStyle())
+                    // Pulsación larga: escribirle sin abrir su día.
+                    .escribirMenu(userId: user.id)
                 }
             }
         }
@@ -983,6 +1002,11 @@ struct TeamMemberDetailView: View {
                         .padding(.top, 8)
                     ActEstadoExtras(user: p)
                         .padding(.top, 6)
+                    // «Escribir»: abre su mensaje directo (un solo toque desde su día).
+                    if !isSelf && ChatAtajos.puedeEscribir(a: p.id, miId: myId, tieneChat: ChatAtajos.sesionTieneChat(session.currentUser)) {
+                        EscribirBoton(userId: p.id)
+                            .padding(.top, 8)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

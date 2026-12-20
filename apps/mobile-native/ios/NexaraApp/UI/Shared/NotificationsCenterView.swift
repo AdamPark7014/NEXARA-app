@@ -192,10 +192,28 @@ struct NotificationsCenterView: View {
                 NxAgrupada {
                     ForEach(lista.indices, id: \.self) { i in
                         if i > 0 { NxAgrupadaDivisor() }
-                        tarjeta(lista[i])
+                        filaDeslizable(lista[i])
                     }
                 }
             }
+        }
+    }
+
+    /// Deslizar a la izquierda elimina el aviso (tanda 1, 20-12-2026); la pulsación larga y VoiceOver siguen teniendo
+    /// «Eliminar». Con otra operación en curso (`saving`) la fila no se desliza, para no pedir dos veces.
+    @ViewBuilder
+    private func filaDeslizable(_ n: [String: Any]) -> some View {
+        let nid = id(n)
+        if nid > 0 && !saving {
+            NxSwipeFila(trailing: [
+                NxAccionDeslizar(id: "eliminar-\(nid)", titulo: "Eliminar", systemImage: "trash.fill", fondo: NxColors.danger) {
+                    Task { await eliminar(n) }
+                },
+            ]) {
+                tarjeta(n)
+            }
+        } else {
+            tarjeta(n)
         }
     }
 

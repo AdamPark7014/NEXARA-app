@@ -152,6 +152,16 @@ private struct TarjetaDeCuenta: View {
 struct UsuarioFichaView: View {
     let usuario: UsuarioCuenta
     @Environment(\.openURL) private var openURL
+    @ObservedObject private var sesion = SessionStore.shared
+
+    /// «Escribir»: el mensaje directo con esa persona (no a uno mismo, y solo con el módulo Chat).
+    private var puedeEscribir: Bool {
+        ChatAtajos.puedeEscribir(
+            a: usuario.id,
+            miId: sesion.currentUser.flatMap { Int($0.id) },
+            tieneChat: ChatAtajos.sesionTieneChat(sesion.currentUser)
+        )
+    }
 
     var body: some View {
         let ahora = Date()
@@ -177,6 +187,9 @@ struct UsuarioFichaView: View {
                     }
                     if let hasta = UsuariosRules.bloqueadaHasta(usuario, ahora: ahora) {
                         Text(hasta).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
+                    }
+                    if puedeEscribir {
+                        EscribirBoton(userId: usuario.id)
                     }
                 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Burbuja de mensaje y piezas de la conversación — paridad Android `ChatMessageCard`, `ReactionChips`,
 // `PinnedMessagesSection`, `ChatDateDivider`, `ChatUnreadDivider` y `ReactionsBottomSheetContent`
@@ -17,6 +18,8 @@ struct ChatMessageActions {
     var onShowReactors: (ChatMessageRow, String?) -> Void
     /// «Crear actividad desde este mensaje»; `nil` si la pantalla no lo ofrece.
     var onCrearActividad: ((ChatMessageRow) -> Void)? = nil
+    /// «Eliminar»; `nil` si quien mira no puede (solo el CEO, `ChatAtajos.puedeEliminarMensajes`). Pide confirmación aparte.
+    var onDelete: ((ChatMessageRow) -> Void)? = nil
 }
 
 /// Las tres reacciones del menú de mantener pulsado (dirección v2).
@@ -153,6 +156,11 @@ struct ChatMessageCard: View {
     }
     private var textoParaActividad: String {
         ChatV2Rules.textoParaActividad(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
+    }
+    /// Lo que «Copiar texto» deja en el portapapeles: el mensaje legible (menciones y ligas sin su marcado). nil si solo
+    /// trae un adjunto.
+    private var textoParaCopiar: String? {
+        ChatAtajos.textoParaCopiar(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
     }
     private var esNota: Bool {
         ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentName)
@@ -314,6 +322,12 @@ struct ChatMessageCard: View {
         if let crear = actions.onCrearActividad, !textoParaActividad.isEmpty {
             lista.append((titulo: "Crear actividad desde este mensaje", accion: { crear(msg) }))
         }
+        if let texto = textoParaCopiar {
+            lista.append((titulo: "Copiar texto", accion: { UIPasteboard.general.string = texto }))
+        }
+        if let borrar = actions.onDelete {
+            lista.append((titulo: "Eliminar", accion: { borrar(msg) }))
+        }
         if canThread && msg.replyCount > 0 {
             lista.append((titulo: "Ver hilo", accion: { actions.onOpenThread(msg) }))
         }
@@ -344,6 +358,14 @@ struct ChatMessageCard: View {
                 Label("Crear actividad desde este mensaje", systemImage: "sparkles")
             }
         }
+        if let texto = textoParaCopiar {
+            Button {
+                UIPasteboard.general.string = texto
+                NxHaptics.tick()
+            } label: {
+                Label("Copiar texto", systemImage: "doc.on.doc")
+            }
+        }
         if isOwn && !esNota {
             Button {
                 actions.onEdit(msg)
@@ -370,6 +392,13 @@ struct ChatMessageCard: View {
                 actions.onShowReactors(msg, nil)
             } label: {
                 Label("Ver reacciones", systemImage: "person.2")
+            }
+        }
+        if let borrar = actions.onDelete {
+            Button(role: .destructive) {
+                borrar(msg)
+            } label: {
+                Label("Eliminar", systemImage: "trash")
             }
         }
     }

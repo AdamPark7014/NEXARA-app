@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Lo que se confirma antes de tocar el estatus del cliente o de uno de sus
 /// proyectos. Textos de `ClientRules` de Android (= diálogo de `/erp/clientes/:id`).
@@ -76,6 +77,7 @@ struct ClienteDetailView: View {
 
     @EnvironmentObject var session: SessionStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var client: CoreSalesClient?
     @State private var projects: [CoreOperationalProject] = []
     @State private var permisos = CoreClientPermissions.ninguno
@@ -124,6 +126,10 @@ struct ClienteDetailView: View {
                                 .font(NxType.bodySmall)
                                 .foregroundStyle(NxColors.muted)
                         }
+                    }
+                    // Llamar, WhatsApp, correo y cómo llegar con los datos que ya trae la ficha (un toque, sin copiar números).
+                    if ContactoRules.hayAcciones(Self.contacto(client)) {
+                        ContactoBarra(datos: Self.contacto(client))
                     }
                     fiscal(client)
                     sectores(client)
@@ -217,29 +223,55 @@ struct ClienteDetailView: View {
             Spacer().frame(height: 6)
             dato("Razón social", client.legalName)
             dato("RFC", client.taxId)
-            dato("Dirección", client.fiscalAddress)
+            dato("Dirección", client.fiscalAddress, abre: ContactoRules.urlMapa(client.fiscalAddress))
             dato("Código postal", client.fiscalZipCode)
             dato("Régimen", Self.regimen(client.fiscalRegime))
-            dato("Correo", client.billingEmail)
-            dato("Teléfono", client.billingPhone)
+            dato("Correo", client.billingEmail, abre: ContactoRules.urlCorreo(client.billingEmail))
+            dato("Teléfono", client.billingPhone, abre: ContactoRules.urlLlamar(client.billingPhone))
         }
     }
 
-    /// `ClientFactRow`: etiqueta 12,5 a la izquierda, valor 14 SemiBold a la derecha.
-    private func dato(_ etiqueta: String, _ valor: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+    /// Lo que la ficha sabe para hablar con el cliente: el teléfono, el correo y la dirección de facturación.
+    static func contacto(_ client: CoreSalesClient) -> ContactoDatos {
+        ContactoDatos(telefono: client.billingPhone, correo: client.billingEmail, direccion: client.fiscalAddress)
+    }
+
+    /// `ClientFactRow`: etiqueta 12,5 a la izquierda, valor 14 SemiBold a la derecha. Con `abre` (teléfono, correo y
+    /// dirección) el renglón se toca y abre su app; con una pulsación larga cualquier dato se copia (RFC, razón social…).
+    @ViewBuilder
+    private func dato(_ etiqueta: String, _ valor: String?, abre: URL? = nil) -> some View {
+        let texto = Self.texto(valor)
+        let fila = HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(etiqueta)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
             Spacer(minLength: 0)
-            Text(Self.texto(valor) ?? "—")
+            Text(texto ?? "—")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
+                .foregroundStyle(abre != nil && texto != nil ? NxColors.brandText : NxColors.fg)
                 .multilineTextAlignment(.trailing)
-                .textSelection(.enabled)
         }
         .padding(.vertical, 3)
+        .frame(minHeight: abre != nil && texto != nil ? NxMetrics.minTap : 0)
+        .contentShape(Rectangle())
+        Group {
+            if let abre, texto != nil {
+                Button { openURL(abre) } label: { fila }
+                    .buttonStyle(.plain)
+            } else {
+                fila
+            }
+        }
         .accessibilityElement(children: .combine)
+        .contextMenu {
+            if let texto {
+                Button {
+                    UIPasteboard.general.string = texto
+                } label: {
+                    Label("Copiar", systemImage: "doc.on.doc")
+                }
+            }
+        }
     }
 
     // MARK: Sectores

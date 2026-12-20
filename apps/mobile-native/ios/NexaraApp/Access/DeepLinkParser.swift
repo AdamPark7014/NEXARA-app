@@ -13,6 +13,9 @@ struct CoreLink: Equatable {
     var vista: String? = nil
     var chatChannelId: Int64? = nil
     var chatMessageId: Int64? = nil
+    /// Texto que queda escrito (sin enviar) en la conversación que se abre: «Pedir más información» de una aprobación.
+    /// Solo lo pone la app al abrir un chat desde otra pantalla; los enlaces de fuera nunca lo traen.
+    var chatBorrador: String? = nil
     /// Cliente (`/erp/clientes/:id`).
     var entityId: Int64? = nil
     /// Módulo del hub «Más» (Almacén, Vehículos…). Con él, `module` se queda en

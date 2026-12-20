@@ -29,6 +29,10 @@ struct MisActividadesView: View {
     @State private var highlightId: Int?
     @State private var showDone = false
     @State private var showSelfAssign = false
+    /// Cifra tocada de la tira («Por atender», «Hechas hoy», «En seguimiento»): deja solo esa lista.
+    @State private var seleccion: String?
+    /// Lo escrito en el buscador (título, cliente, proyecto o folio).
+    @State private var busqueda = ""
     // Regla del 18-09: lo que te asignan no se acepta ni se rechaza, únicamente se inicia.
     @State private var iniciandoId: Int?
     @State private var iniciarError: String?
@@ -52,6 +56,26 @@ struct MisActividadesView: View {
         ActividadesUx.metricas(porHacer: open.count, urgentes: urgentes, hechasHoy: done.count, seguimiento: seguimiento.count)
     }
 
+    /// La cifra elegida, mientras siga en la tira.
+    private var seleccionVigente: String? {
+        ActividadesFiltro.seleccionVigente(seleccion, claves: metricas.map { $0.clave })
+    }
+    private var partes: ActividadesFiltro.Partes { ActividadesFiltro.partes(seleccion: seleccionVigente) }
+    private var buscando: Bool { !ActividadesFiltro.palabras(busqueda).isEmpty }
+    /// La cola con su lugar REAL (#3 sigue siendo #3 aunque la búsqueda esconda la #1 y la #2).
+    private var colaVisible: [(offset: Int, element: MyActivityItem)] {
+        Array(open.enumerated()).filter { ActividadesFiltro.coincide($0.element, busqueda) }
+    }
+    private var seguimientoVisible: [MyActivityItem] { ActividadesFiltro.buscar(seguimiento, busqueda) }
+    private var hechasVisibles: [MyActivityItem] { ActividadesFiltro.buscar(done, busqueda) }
+    private var sinCoincidencias: Bool {
+        var visibles = 0
+        if partes.cola { visibles += colaVisible.count }
+        if partes.seguimiento { visibles += seguimientoVisible.count }
+        if partes.hechas { visibles += hechasVisibles.count }
+        return visibles == 0
+    }
+
     var body: some View {
         ScrollView {
             // Los cumpleaños y aniversarios ya no van aquí arriba (empujaban todo hacia abajo al cargar): los pone
@@ -60,7 +84,17 @@ struct MisActividadesView: View {
                 encabezado
                 // Regla 7: sin nada que contar, la tira no se pinta.
                 if !metricas.isEmpty {
-                    NxMetricStrip(items: metricas)
+                    NxMetricStrip(
+                        items: metricas,
+                        seleccion: seleccionVigente,
+                        onSelect: { clave in
+                            NxHaptics.tick()
+                            withAnimation(.snappy) { seleccion = ActividadesFiltro.alternar(seleccionVigente, clave) }
+                        }
+                    )
+                }
+                if estado == .contenido && ActividadesFiltro.muestraBuscador(total: open.count + seguimiento.count + done.count, consulta: busqueda) {
+                    NxSearchField(text: $busqueda, placeholder: "Buscar por actividad, cliente o folio")
                 }
                 // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
                 // «vacía», así que el botón del estado vacío no sale. Este sí.
@@ -127,36 +161,72 @@ struct MisActividadesView: View {
                 onAction: accionVacia
             )
         case .contenido:
-            cola
-            if !seguimiento.isEmpty {
-                // Sin la cuenta: ya está en la tira de cifras («En seguimiento 1»).
-                NxDenseSectionHeader(
-                    title: "En seguimiento",
-                    hint: seguimiento.count == 1
-                        ? "Ya la repartiste: aquí ves a quién y cómo va quien la ejecuta."
-                        : "Ya las repartiste: aquí ves a quién y cómo van quienes las ejecutan."
-                )
-                .padding(.top, NxSpacing.listGap)
-                ForEach(seguimiento) { s in
-                    SeguimientoCard(
-                        s: s,
-                        onOpenHistory: { onOpenActivity(s.id, "historial") },
-                        onReprogramado: { Task { await load() } }
+            if sinCoincidencias {
+                vacioDelFiltro
+            } else {
+                if partes.cola {
+                    cola
+                }
+                if partes.seguimiento && !seguimientoVisible.isEmpty {
+                    // Sin la cuenta: ya está en la tira de cifras («En seguimiento 1»).
+                    NxDenseSectionHeader(
+                        title: "En seguimiento",
+                        hint: seguimiento.count == 1
+                            ? "Ya la repartiste: aquí ves a quién y cómo va quien la ejecuta."
+                            : "Ya las repartiste: aquí ves a quién y cómo van quienes las ejecutan."
                     )
+                    .padding(.top, partes.cola ? NxSpacing.listGap : 0)
+                    ForEach(seguimientoVisible) { s in
+                        SeguimientoCard(
+                            s: s,
+                            onOpenHistory: { onOpenActivity(s.id, "historial") },
+                            onReprogramado: { Task { await load() } }
+                        )
+                    }
+                }
+                if partes.hechas && !hechasVisibles.isEmpty {
+                    // Plegable solo cuando se ve todo; con la cifra «Hechas hoy» elegida o con una búsqueda, abierta.
+                    if seleccionVigente == nil && !buscando {
+                        NxDenseSectionHeader(title: "Hechas hoy") {
+                            Button(showDone ? "Ocultar" : "Ver") { showDone.toggle() }
+                                .font(NxType.labelLarge)
+                                .foregroundStyle(NxColors.brandText)
+                                .nxTapTarget()
+                        }
+                        .padding(.top, NxSpacing.listGap)
+                        if showDone {
+                            hechas
+                        }
+                    } else {
+                        NxDenseSectionHeader(title: "Hechas hoy")
+                            .padding(.top, partes.cola || partes.seguimiento ? NxSpacing.listGap : 0)
+                        hechas
+                    }
                 }
             }
-            if !done.isEmpty {
-                NxDenseSectionHeader(title: "Hechas hoy") {
-                    Button(showDone ? "Ocultar" : "Ver") { showDone.toggle() }
-                        .font(NxType.labelLarge)
-                        .foregroundStyle(NxColors.brandText)
-                        .nxTapTarget()
-                }
-                .padding(.top, NxSpacing.listGap)
-                if showDone {
-                    hechas
-                }
-            }
+        }
+    }
+
+    /// Nada que mostrar con la búsqueda o la cifra elegida: lo dice y deja un solo toque para volver a verlo todo.
+    @ViewBuilder
+    private var vacioDelFiltro: some View {
+        if buscando {
+            NxEmptyState(
+                title: "Sin resultados",
+                subtitle: "Ninguna actividad coincide con lo que escribiste.",
+                systemImage: "magnifyingglass",
+                actionLabel: "Borrar búsqueda",
+                onAction: { busqueda = "" }
+            )
+        } else {
+            let vacio = ActividadesFiltro.vacioDe(seleccion: seleccionVigente)
+            NxEmptyState(
+                title: vacio.titulo,
+                subtitle: vacio.detalle,
+                systemImage: "checklist",
+                actionLabel: "Ver todo",
+                onAction: { seleccion = nil }
+            )
         }
     }
 
@@ -199,13 +269,14 @@ struct MisActividadesView: View {
     }
 
     private var cola: some View {
-        ForEach(Array(open.enumerated()), id: \.element.id) { index, a in
+        ForEach(colaVisible, id: \.element.id) { index, a in
             OpenActivityCard(
                 a: a,
                 index: index,
                 total: open.count,
                 highlighted: highlightId == a.id,
-                canReorder: canReorder,
+                // Con una búsqueda la cola no es la completa: mover «una posición» sería mover contra lo escondido.
+                canReorder: canReorder && !buscando,
                 iniciando: iniciandoId == a.id,
                 iniciarError: iniciarErrorId == a.id ? iniciarError : nil,
                 onIniciar: { tab in Task { await iniciar(a, tab: tab) } },
@@ -223,7 +294,7 @@ struct MisActividadesView: View {
     /// Una sola superficie con filas separadas por una línea (el mismo sangrado de 16 en todas).
     private var hechas: some View {
         VStack(spacing: 0) {
-            ForEach(Array(done.enumerated()), id: \.element.id) { i, a in
+            ForEach(Array(hechasVisibles.enumerated()), id: \.element.id) { i, a in
                 if i > 0 { NxInsetDivider() }
                 Button { onOpenActivity(a.id, nil) } label: {
                     HStack(alignment: .center, spacing: 10) {
@@ -322,6 +393,8 @@ private struct OpenActivityCard: View {
     let onOpen: (String?) -> Void
     let onRepartir: () -> Void
     let onMove: (Int, Int) -> Void
+
+    @Environment(\.openURL) private var openURL
 
     private struct Alerta {
         let texto: String
@@ -429,6 +502,17 @@ private struct OpenActivityCard: View {
         // Quien no ve el menú «···» (VoiceOver) igual puede repartir una que le toca repartir.
         .accessibilityAction(named: Text("Repartir")) {
             if accion.kind == .repartir { onRepartir() }
+        }
+        // «Cómo llegar» con una pulsación larga: la lista solo trae el nombre del cliente o del proyecto (la dirección y
+        // las coordenadas vienen en el detalle), así que Maps busca por ese nombre, igual que el Inicio del técnico.
+        .contextMenu {
+            if let ruta = InicioTecnicoV2Rules.urlComoLlegar(lugar) {
+                Button {
+                    openURL(ruta)
+                } label: {
+                    Label("Cómo llegar", systemImage: "map")
+                }
+            }
         }
     }
 

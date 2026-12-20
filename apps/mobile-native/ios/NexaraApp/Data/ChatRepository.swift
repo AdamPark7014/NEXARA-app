@@ -269,6 +269,11 @@ final class ChatRepository {
         return ChatMessageRow(raw: ConsoleHelpers.decodeMap(data))
     }
 
+    /// DELETE `chat/messages/:id`: borra el mensaje (solo lo permite el API al CEO, usuario 1; a los demás les contesta 403).
+    func deleteMessage(messageId: Int64) async throws {
+        try await api.delete("chat/messages/\(messageId)")
+    }
+
     /// POST `chat/upload` (multipart). `duracionMs` viaja como campo de texto junto al archivo; la respuesta trae
     /// la que guardó el API (`nil` si no vino o el archivo no es audio).
     func uploadAttachment(
