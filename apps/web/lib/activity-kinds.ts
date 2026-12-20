@@ -280,6 +280,8 @@ const RECEIVE_BY_EMAIL: Record<string, ActivityKind[]> = {
   'erick.juarez@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   'ricardo.flores@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   'genaro.salazar@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
+  // Adam 20-12-2026: Oscar también, como el resto de la cuadrilla.
+  'oscar.munoz@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   // Comercial / admin
   [ORG_EMAILS.daniela]: ['tarea', 'comercial', 'administrativa'],
   [ORG_EMAILS.monica]: ['tarea', 'comercial', 'administrativa'],

@@ -510,6 +510,12 @@ enum CoreActivityRules {
         CoreOrg.joanEmail: [.tarea, .proyecto, .obra],
         CoreOrg.israelEmail: [.tarea, .proyecto, .obra],
         CoreOrg.juanEmail: [.tarea, .proyecto, .obra],
+        // Cuadrilla nueva de David (10-11) y Oscar (Adam, 20-12-2026). Espejo de la web y la API.
+        "salvador.hernandez@nexara.com.mx": [.tarea, .proyecto, .obra],
+        "erick.juarez@nexara.com.mx": [.tarea, .proyecto, .obra],
+        "ricardo.flores@nexara.com.mx": [.tarea, .proyecto, .obra],
+        "genaro.salazar@nexara.com.mx": [.tarea, .proyecto, .obra],
+        "oscar.munoz@nexara.com.mx": [.tarea, .proyecto, .obra],
         CoreOrg.carolinaEmail: [.tarea, .proyecto, .servicio],
         CoreOrg.alejandroEmail: [.tarea, .proyecto, .servicio],
         CoreOrg.robertoEmail: [.tarea, .proyecto, .servicio],

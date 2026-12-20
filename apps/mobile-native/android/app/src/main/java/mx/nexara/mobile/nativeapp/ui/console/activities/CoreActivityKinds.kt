@@ -208,6 +208,12 @@ object CoreActivityKinds {
         OrgEmails.JOAN to listOf(TAREA, PROYECTO, OBRA),
         OrgEmails.ISRAEL to listOf(TAREA, PROYECTO, OBRA),
         OrgEmails.JUAN to listOf(TAREA, PROYECTO, OBRA),
+        // Cuadrilla nueva de David (10-11) y Oscar (Adam, 20-12-2026). Espejo de la web y la API.
+        "salvador.hernandez@nexara.com.mx" to listOf(TAREA, PROYECTO, OBRA),
+        "erick.juarez@nexara.com.mx" to listOf(TAREA, PROYECTO, OBRA),
+        "ricardo.flores@nexara.com.mx" to listOf(TAREA, PROYECTO, OBRA),
+        "genaro.salazar@nexara.com.mx" to listOf(TAREA, PROYECTO, OBRA),
+        "oscar.munoz@nexara.com.mx" to listOf(TAREA, PROYECTO, OBRA),
         // Soporte de Antonio
         OrgEmails.CAROLINA to listOf(TAREA, PROYECTO, SERVICIO),
         OrgEmails.ALEJANDRO to listOf(TAREA, PROYECTO, SERVICIO),

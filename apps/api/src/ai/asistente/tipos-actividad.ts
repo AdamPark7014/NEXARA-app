@@ -53,6 +53,8 @@ const RECIBE_POR_CORREO: Record<string, readonly TipoActividad[]> = {
   'erick.juarez@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   'ricardo.flores@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   'genaro.salazar@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
+  // Adam 20-12-2026: Oscar también recibe obra y proyecto, como el resto de la cuadrilla de David.
+  'oscar.munoz@nexara.com.mx': ['tarea', 'proyecto', 'obra'],
   'soporte@nexara.com.mx': ['tarea', 'proyecto', 'servicio'],
   'alejandro.gonzalez@nexara.com.mx': ['tarea', 'proyecto', 'servicio'],
   'roberto.vivanco@nexara.com.mx': ['tarea', 'proyecto', 'servicio'],
