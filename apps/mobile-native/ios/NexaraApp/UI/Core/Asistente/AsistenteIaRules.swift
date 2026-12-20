@@ -68,6 +68,20 @@ struct AsistentePasoEquipo: Equatable {
     let indicaciones: String?
 }
 
+/// Una herramienta que pidió la IA, con cantidad: va al checklist de la OT (`PUT activities/:id/herramientas`).
+struct AsistenteHerramienta: Equatable, Hashable {
+    let descripcion: String
+    let cantidad: Int
+}
+
+/// Un punto de foto que propuso la IA (nombre × momentos): se guarda con `PUT activities/:id/evidencia-campos`.
+struct AsistenteCampoEvidencia: Equatable, Hashable {
+    let nombre: String
+    /// `ANTES` · `EN_PROGRESO` · `DESPUES`, en el orden del trabajo y sin repetidos.
+    let momentos: [String]
+    let notas: String?
+}
+
 /// La propuesta editable de una tarjeta: lo que entendió la IA con lo que la persona corrigió.
 struct AsistentePropuesta: Identifiable, Equatable {
     var indice: Int
@@ -110,6 +124,10 @@ struct AsistentePropuesta: Identifiable, Equatable {
     var faltantes: [String] = []
     var herramientas: [String] = []
     var ayudantes: [AsistenteReferencia] = []
+    /// Las herramientas con cantidad, para el checklist de la OT (`herramientas` es solo el texto de la tarjeta).
+    var herramientasRef: [AsistenteHerramienta] = []
+    /// Los puntos de foto que propuso la IA: se guardan en la OT al crearla (no al autoasignarse).
+    var camposEvidencia: [AsistenteCampoEvidencia] = []
     var cupo: Int?
     var payload: [String: AsistenteJson] = [:]
     var creacion: AsistenteCreacion = .pendiente
@@ -165,6 +183,11 @@ enum AsistenteIaRules {
 
     /// La API acepta hasta 2000 caracteres.
     static let maxTexto = 2000
+
+    /// Límites de `PUT activities/:id/evidencia-campos` (`evidence-fields.helpers.ts`).
+    static let maxCamposEvidencia = 40
+    static let maxNombreCampo = 120
+    static let maxNotasCampo = 500
 
     /// Cuánto hay que arrastrar el dedo desde el micrófono para bloquear (arriba) o cancelar (izquierda).
     static let umbralGesto = 72.0
@@ -299,7 +322,8 @@ enum AsistenteIaRules {
         propuesta.hora = horaValida(agenda?.hora)
         propuesta.horaDicha = agenda?.horaDicha == true
         propuesta.horaPorEntrada = agenda?.horaPorEntrada == true
-        propuesta.compromiso = horaValida(agenda?.compromiso)
+        // Como la web (`agendaFinal`) y Android: con varios días no hay hora compromiso (vence al fin del último).
+        propuesta.compromiso = variosDias(agenda) ? nil : horaValida(agenda?.compromiso)
         propuesta.duracionMin = duracion
         propuesta.duracionEstimada = dto.duracionOrigen == "estimada"
         propuesta.duracionOriginalMin = duracion
@@ -314,6 +338,8 @@ enum AsistenteIaRules {
         propuesta.avisos = (dto.avisos ?? []).map { limpio($0) }.filter { !$0.isEmpty }
         propuesta.faltantes = (dto.faltantes ?? []).map { limpio($0) }.filter { !$0.isEmpty }
         propuesta.herramientas = (dto.herramientas ?? []).compactMap { textoHerramienta($0) }
+        propuesta.herramientasRef = herramientasPedidas(dto.herramientas)
+        propuesta.camposEvidencia = camposDeEvidencia(dto.camposEvidencia)
         var acompanantes: [AsistenteReferencia] = []
         for referencia in dto.ayudantes ?? [] {
             if let id = positivo(referencia.id), let nombre = nombreDe(referencia) {
@@ -324,6 +350,43 @@ enum AsistenteIaRules {
         propuesta.cupo = minutosValidos(dto.cupo)
         propuesta.payload = payload
         return propuesta
+    }
+
+    /// ¿La agenda abarca más de un día (`hasta` después de `dia`)? Los dos son AAAA-MM-DD: el texto ordena como las fechas.
+    private static func variosDias(_ agenda: AsistenteAgendaDto?) -> Bool {
+        let dia = limpio(agenda?.dia)
+        let hasta = limpio(agenda?.hasta)
+        return !dia.isEmpty && !hasta.isEmpty && hasta > dia
+    }
+
+    /// Las herramientas que la IA pidió, sin renglones vacíos ni cantidades en cero (la cantidad que falta cuenta 1).
+    static func herramientasPedidas(_ dtos: [AsistenteHerramientaDto]?) -> [AsistenteHerramienta] {
+        (dtos ?? []).compactMap { dto -> AsistenteHerramienta? in
+            let descripcion = limpio(dto.descripcion)
+            let cantidad = dto.cantidad ?? 1
+            guard !descripcion.isEmpty, cantidad > 0 else { return nil }
+            return AsistenteHerramienta(descripcion: descripcion, cantidad: cantidad)
+        }
+    }
+
+    /// Los puntos de foto de la IA con los límites de la API (40 campos, nombre de 120 y notas de 500 caracteres): sin
+    /// nombre o sin momentos válidos se descartan, los momentos van en el orden del trabajo y un nombre repetido
+    /// (sin acentos ni mayúsculas) se queda una sola vez, como lo hace el servidor.
+    static func camposDeEvidencia(_ dtos: [AsistenteCampoEvidenciaDto]?) -> [AsistenteCampoEvidencia] {
+        var vistos = Set<String>()
+        var campos: [AsistenteCampoEvidencia] = []
+        for dto in dtos ?? [] {
+            let nombre = String(limpio(dto.nombre).prefix(maxNombreCampo)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let pedidos = Set((dto.momentos ?? []).compactMap { CoreEvidence.normMomento($0) })
+            let momentos = CoreEvidence.momentos.filter { pedidos.contains($0) }
+            guard !nombre.isEmpty, !momentos.isEmpty else { continue }
+            let clave = normalizar(nombre).split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            guard vistos.insert(clave).inserted else { continue }
+            let notas = String(limpio(dto.notas).prefix(maxNotasCampo))
+            campos.append(AsistenteCampoEvidencia(nombre: nombre, momentos: momentos, notas: notas.isEmpty ? nil : notas))
+            if campos.count >= maxCamposEvidencia { break }
+        }
+        return campos
     }
 
     private static func textoHerramienta(_ herramienta: AsistenteHerramientaDto) -> String? {
@@ -633,6 +696,40 @@ enum AsistenteIaRules {
             pasos.append(AsistentePasoEquipo(userId: ayudante.id, rol: "TECNICO", horasPlan: horas, indicaciones: nil))
         }
         return pasos
+    }
+
+    /// A quiénes les valen los kits de herramientas de esta OT: el responsable y quienes lo acompañan (como la web y Android).
+    static func usuariosDelKit(_ propuesta: AsistentePropuesta, payload: [String: AsistenteJson]) -> [Int] {
+        var candidatos: [Int] = []
+        if let responsable = payload["responsableId"]?.intValue ?? propuesta.responsableId { candidatos.append(responsable) }
+        candidatos.append(contentsOf: propuesta.ayudantes.map { $0.id })
+        var ids: [Int] = []
+        for id in candidatos where id > 0 && !ids.contains(id) {
+            ids.append(id)
+        }
+        return ids
+    }
+
+    /// Lo que se le dice a quien asigna cuando la actividad ya existe pero algo de lo que la IA propuso no se guardó
+    /// (puntos de foto, herramientas o equipo). nil = todo quedó. `equipo` es el motivo del fallo del equipo.
+    static func avisoPosterior(sinPuntos: Bool, sinHerramientas: Bool, equipo: String?) -> String? {
+        var frases: [String] = []
+        var faltan: [String] = []
+        if sinPuntos { faltan.append("los puntos de foto") }
+        if sinHerramientas { faltan.append("las herramientas") }
+        if !faltan.isEmpty {
+            let agregar = faltan == ["las herramientas"] ? "Agrégalas" : "Agrégalos"
+            frases.append("La actividad se creó, pero no se guardaron \(faltan.joined(separator: " ni ")). \(agregar) desde la actividad.")
+        }
+        if let equipo {
+            // Los motivos de la API suelen traer su propio punto final: se quita para no escribir «..».
+            var motivo = limpio(equipo)
+            while motivo.hasSuffix(".") { motivo.removeLast() }
+            let detalle = motivo.isEmpty ? "" : ": \(motivo)"
+            let inicio = frases.isEmpty ? "La actividad se creó, pero no se guardó el equipo" : "Tampoco se guardó el equipo"
+            frases.append("\(inicio)\(detalle). Ponlo desde la actividad.")
+        }
+        return frases.isEmpty ? nil : frases.joined(separator: " ")
     }
 
     // MARK: Voz

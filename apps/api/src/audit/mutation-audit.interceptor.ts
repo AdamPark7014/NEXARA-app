@@ -35,12 +35,42 @@ export function skipsMutationAudit(path: string): boolean {
  * Rutas donde la petición ES una conversación con el asistente. La fila se guarda (ruta, resultado y duración sirven
  * para soporte), pero sin el cuerpo: lo que alguien le pregunta en privado no se copia a una tabla que leen los
  * visores de auditoría, y «Borrar conversación» borra de verdad. La conversación vive en su propia tabla.
+ *
+ * También el cambio de contraseña propia (`POST me/contrasena`): sus campos `actual` y `nueva` no se llaman
+ * «password», así que la lista de llaves secretas no los tacharía y la contraseña quedaría escrita en la bitácora.
  */
-const RUTAS_SIN_CUERPO = new Set(['/api/chat/asistente', '/api/asistente-publico']);
+const RUTAS_SIN_CUERPO = new Set(['/api/chat/asistente', '/api/asistente-publico', '/api/me/contrasena']);
+
+/**
+ * Llaves que en una ruta concreta cargan una contraseña aunque su nombre no lo diga. Aun si la ruta se
+ * escapara de `RUTAS_SIN_CUERPO` (otra mayúscula, otro prefijo), esos valores salen como `[redacted]`.
+ */
+const LLAVES_SECRETAS_POR_RUTA: Record<string, readonly string[]> = {
+  '/api/me/contrasena': ['actual', 'nueva'],
+};
+
+/**
+ * La ruta como la entiende el servidor: Express enruta sin distinguir mayúsculas (`/api/Me/Contrasena` llega al mismo
+ * controlador), sin la diagonal final y con las letras codificadas (`%6E`) ya resueltas. Se compara siempre así.
+ */
+export function normalizarRutaParaBitacora(path: string): string {
+  let ruta = String(path ?? '').split('?')[0];
+  try {
+    ruta = decodeURIComponent(ruta);
+  } catch {
+    // Un `%` suelto no se puede decodificar: se compara tal cual.
+  }
+  return ruta.toLowerCase().replace(/\/+$/, '');
+}
 
 /** ¿De esta ruta se guarda la fila pero no lo que traía la petición? */
 export function omiteCuerpoEnBitacora(path: string): boolean {
-  return RUTAS_SIN_CUERPO.has(path.replace(/\/+$/, ''));
+  return RUTAS_SIN_CUERPO.has(normalizarRutaParaBitacora(path));
+}
+
+/** Las llaves que, en esta ruta, se tachan además de las que ya reconoce el nombre (`actual` y `nueva` del cambio de contraseña). */
+export function llavesSecretasDeLaRuta(path: string): readonly string[] {
+  return LLAVES_SECRETAS_POR_RUTA[normalizarRutaParaBitacora(path)] ?? [];
 }
 
 /**
@@ -181,7 +211,9 @@ export class MutationAuditInterceptor implements NestInterceptor {
             errorCode: input.errorCode,
             error: input.error,
             interno: input.interno,
-            requestSanitizado: omiteCuerpoEnBitacora(input.path) ? null : this.sanitizeBody(input.requestBody),
+            requestSanitizado: omiteCuerpoEnBitacora(input.path)
+              ? null
+              : this.sanitizeBody(input.requestBody, llavesSecretasDeLaRuta(input.path)),
           }),
           ipAddress: input.ipAddress,
           userAgent: input.userAgent,
@@ -223,8 +255,8 @@ export class MutationAuditInterceptor implements NestInterceptor {
     return null;
   }
 
-  private sanitizeBody(body: unknown): Record<string, unknown> | null {
-    return sanitizarCuerpoParaBitacora(body);
+  private sanitizeBody(body: unknown, llavesExtra: readonly string[] = []): Record<string, unknown> | null {
+    return sanitizarCuerpoParaBitacora(body, llavesExtra);
   }
 }
 
@@ -258,13 +290,16 @@ const LLAVES_ARCHIVO = new Set(['photourl', 'photobase64', 'fotobase64', 'foto']
  * coordenadas (`[ubicación]`) ni fotos o cualquier texto que empiece con `data:` (`[archivo]`).
  * Un texto de más de 200 caracteres se corta.
  */
-export function sanitizarCuerpoParaBitacora(body: unknown): Record<string, unknown> | null {
+export function sanitizarCuerpoParaBitacora(
+  body: unknown,
+  llavesExtra: readonly string[] = [],
+): Record<string, unknown> | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const src = body as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(src)) {
     const llave = k.toLowerCase();
-    if (LLAVES_TACHADAS.has(llave) || esLlaveSecreta(k)) {
+    if (LLAVES_TACHADAS.has(llave) || esLlaveSecreta(k) || llavesExtra.includes(llave)) {
       out[k] = '[redacted]';
       continue;
     }

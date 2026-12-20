@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 type Props = {
   file: File | null;
@@ -14,6 +14,7 @@ type Props = {
 export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", label, hint, required }: Props) {
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const idEtiqueta = useId();
 
   const pick = (f: File | null) => {
     if (!f) return;
@@ -30,7 +31,7 @@ export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", la
   return (
     <div>
       {label ? (
-        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>
+        <div id={idEtiqueta} style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>
           {label}{required ? " *" : ""}
         </div>
       ) : null}
@@ -44,7 +45,8 @@ export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", la
         // forma de adjuntar un comprobante en ninguna pantalla de finanzas.
         role="button"
         tabIndex={0}
-        aria-label={label ? `${label}. Elegir archivo` : "Elegir archivo"}
+        // El nombre accesible es el texto que se ve («Elige o arrastra el archivo»); la etiqueta del campo lo describe.
+        aria-describedby={label ? idEtiqueta : undefined}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -61,7 +63,7 @@ export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", la
           background: dragActive ? "var(--surface-2)" : "var(--surface)",
         }}
       >
-        <div style={{ fontSize: 13, fontWeight: 600 }}>Arrastra y suelta tu ticket aquí</div>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>Elige o arrastra el archivo</div>
         <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 4 }}>
           {hint ?? "PDF o imagen · clic para buscar archivo"}
         </div>

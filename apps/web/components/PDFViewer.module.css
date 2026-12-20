@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: white;
+  background: var(--ui-surface, #fff);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -21,7 +21,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--ui-border, #e0e0e0);
   flex-wrap: wrap;
   gap: 12px;
   flex-shrink: 0;
@@ -33,16 +33,26 @@
 }
 
 .fileName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--ui-fg, #333);
+  overflow-wrap: anywhere;
+}
+
+.fileIcon {
+  flex: none;
+  font-size: 20px;
+  color: var(--ui-fg-2, #4b5563);
 }
 
 .meta {
   margin: 4px 0 0 0;
   font-size: 12px;
-  color: #999;
+  color: var(--ui-fg-2, #5b6472);
 }
 
 .metaSep {
@@ -58,7 +68,7 @@
 
 .zoomGroup {
   display: inline-flex;
-  gap: 4px;
+  gap: 8px;
   align-items: center;
 }
 
@@ -68,13 +78,15 @@
 }
 
 .btn {
-  padding: 8px 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--ui-border-strong, #d5dae1);
+  border-radius: var(--ui-radius-sm, 8px);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+  gap: 6px;
+  min-height: 32px;
   white-space: nowrap;
   text-decoration: none;
   display: inline-flex;
@@ -85,8 +97,30 @@
 }
 
 .btn:hover:not(:disabled) {
-  border-color: #999;
-  background: #f5f5f5;
+  border-color: var(--ui-fg-3, #8a93a0);
+  background: var(--ui-hover, #f5f5f5);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible,
+.pagesHost:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid #168570);
+  outline-offset: 2px;
+}
+
+.btnIcon {
+  flex: none;
+  font-size: 18px;
+}
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 .btn:disabled {
@@ -106,15 +140,15 @@
 }
 
 .btnSecondary {
-  background: white;
-  color: #333;
-  border-color: #ddd;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-fg, #333);
+  border-color: var(--ui-border-strong, #d5dae1);
 }
 
 .viewer {
   flex: 1;
   min-height: 320px;
-  background: #f5f5f5;
+  background: var(--ui-surface-2, #f5f5f5);
   position: relative;
   min-width: 0;
   overflow: hidden;
@@ -236,7 +270,7 @@
 .noData {
   padding: 40px 20px;
   text-align: center;
-  color: #999;
+  color: var(--ui-fg-2, #5b6472);
   font-size: 16px;
 }
 
@@ -250,9 +284,20 @@
     width: 100%;
   }
 
-  .btn {
-    flex: 1;
-    min-width: 120px;
+  .zoomGroup {
+    flex: 1 1 100%;
+  }
+
+  .zoomGroup .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .actions > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
   }
 
   .viewerH400 {

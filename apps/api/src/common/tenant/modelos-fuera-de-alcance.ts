@@ -94,6 +94,8 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   AttendanceJustification: A_MANO('attendance-justifications.service.ts: alta valida a la persona como miembro y borrar busca antes con companyWhere. Las lecturas de kpis-equipo llevan el filtro de empresa.'),
   NominaPagoAjuste: A_MANO('employee-payments/nomina-pago.service.ts: todas las consultas llevan companyId y el comprobante se busca con companyId.'),
   NominaPagoRegistro: A_MANO('employee-payments/nomina-pago.service.ts y employee-payments.service.ts: todas con companyId.'),
+  NominaRecibo: A_MANO('employee-payments/recibos/recibos-nomina.service.ts, employee-payments.service.ts (anular) y chat/ligas/ligas.service.ts: todas las lecturas y escrituras con companyId; las de /me además con userId de la sesión.'),
+  NominaReciboCorreo: A_MANO('recibos-nomina.service.ts: se crea con la companyId del recibo y se lee por el recibo ya filtrado. El cron revisarPendientes recorre todas las empresas a propósito: solo consulta el estado en Brevo y actualiza por id.'),
 
   // ── Actividades y reuniones ─────────────────────────────────────────────────────────────────────────────────────
   ActivityPeerRequest: A_MANO('me/peer-requests.service.ts: toda consulta lleva companyId y cada update va después de un findFirst con companyId. Desde el 29-11-2026 (H4) el destinatario de create() también tiene que ser de la empresa (membresía): una persona ajena responde 404 sin dar su nombre ni su correo. Lo vigila me/peer-requests.empresa.spec.ts.'),

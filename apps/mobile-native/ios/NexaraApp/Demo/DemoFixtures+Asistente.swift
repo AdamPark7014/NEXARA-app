@@ -52,6 +52,58 @@ extension DemoStore {
         return nil
     }
 
+    // MARK: Lo que se guarda al crear
+
+    /// Lo que «Asignar con IA» y «Escribe el atajo» mandan DESPUÉS de crear: `POST activities/:id/team` (el responsable de
+    /// LEAD y cada ayudante de TECNICO), `PUT activities/:id/herramientas` y `PUT activities/:id/evidencia-campos`.
+    /// Contestan como la API (la forma de lo guardado) sin cambiar nada más del demo. `nil` = esa ruta no es de aquí.
+    func routeCompletarAsistente(method: String, accion: String, activityId: Int, json: DemoJSON) -> (payload: Any, status: Int)? {
+        switch (method, accion) {
+        case ("POST", "team"):
+            let userId = json["userId"] as? Int ?? 0
+            guard userId > 0 else { return (dj(["statusCode": 400, "message": "Falta la persona del equipo."]), 400) }
+            var miembro = dj([
+                "id": activityId * 1000 + userId,
+                "activityId": activityId,
+                "userId": userId,
+                "rol": (json["rol"] as? String) ?? "TECNICO",
+            ])
+            if let horas = json["horasPlan"] as? Double { miembro["horasPlan"] = horas }
+            if let notas = json["indicaciones"] as? String { miembro["indicaciones"] = notas }
+            return (miembro, 201)
+        case ("PUT", "herramientas"):
+            var requisitos: [DemoJSON] = []
+            for (posicion, fila) in ((json["requisitos"] as? [DemoJSON]) ?? []).enumerated() {
+                requisitos.append(dj([
+                    "id": activityId * 100 + posicion + 1,
+                    "descripcion": (fila["descripcion"] as? String) ?? "",
+                    "cantidad": (fila["cantidad"] as? Int) ?? 1,
+                    "orden": posicion,
+                ]))
+            }
+            return (dj(["requisitos": requisitos, "usePersonalKit": (json["usePersonalKit"] as? Bool) ?? false]), 200)
+        case ("PUT", "evidencia-campos"):
+            var campos: [DemoJSON] = []
+            for (posicion, fila) in ((json["campos"] as? [DemoJSON]) ?? []).enumerated() {
+                let momentos = (fila["momentos"] as? [String]) ?? []
+                var campo = dj([
+                    "id": activityId * 100 + posicion + 1,
+                    "nombre": (fila["nombre"] as? String) ?? "",
+                    "momentos": momentos,
+                    "orden": posicion,
+                    "fotos": DemoJSON(),
+                    "pendientes": momentos,
+                    "completo": false,
+                ])
+                if let notas = fila["notas"] as? String { campo["notas"] = notas } else { campo["notas"] = NSNull() }
+                campos.append(campo)
+            }
+            return (campos, 200)
+        default:
+            return nil
+        }
+    }
+
     // MARK: Interpretar
 
     /// Mañana (día de México) y las dos horas del dictado, a partir del reloj del demo.

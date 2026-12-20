@@ -136,6 +136,14 @@ struct AsistenteHerramientaDto: Decodable, Equatable {
     var cantidad: Int?
 }
 
+/// Un punto de foto que propone la IA («Cámara 1» × antes/después): se guarda en la OT al crearla.
+struct AsistenteCampoEvidenciaDto: Decodable, Equatable {
+    var nombre: String?
+    /// `ANTES` · `EN_PROGRESO` · `DESPUES`.
+    var momentos: [String]?
+    var notas: String?
+}
+
 struct AsistenteProyectoOpcionDto: Decodable, Equatable {
     var id: Int?
     var nombre: String?
@@ -181,6 +189,8 @@ struct AsistentePropuestaDto: Decodable, Equatable {
     var complejidad: String?
     var ayudantes: [AsistenteReferenciaDto]?
     var herramientas: [AsistenteHerramientaDto]?
+    /// Qué fotografiar por elemento (Cámara 1 × antes/después…): se guarda al crear, como en la web.
+    var camposEvidencia: [AsistenteCampoEvidenciaDto]?
     var cupo: Double?
     var notaResponsable: String?
     var notaCliente: String?
@@ -339,6 +349,88 @@ final class AsistenteIaRepository {
             "destino": AsistenteJson.string("COMERCIAL"),
             "clienteFinalId": AsistenteJson.int(clienteFinalId),
         ])
+    }
+
+    /// `PUT activities/:id/evidencia-campos`: los puntos de foto que propuso la IA (nombre × momentos y, si los hay, sus
+    /// notas). Mismo cuerpo que la web y Android; reemplaza la lista de la actividad (recién creada, vacía).
+    func definirCamposEvidencia(actividad: Int, campos: [AsistenteCampoEvidencia]) async throws {
+        struct Campo: Encodable {
+            let nombre: String
+            let momentos: [String]
+            let notas: String?
+        }
+        struct Cuerpo: Encodable {
+            let campos: [Campo]
+        }
+        let cuerpo = Cuerpo(campos: campos.map { Campo(nombre: $0.nombre, momentos: $0.momentos, notas: $0.notas) })
+        _ = try await api.putJSON("activities/\(actividad)/evidencia-campos", body: cuerpo)
+    }
+
+    /// `PUT activities/:id/herramientas`: lo que la OT pide llevar. `kit` = el responsable y su equipo (sus kits valen
+    /// para esta OT); el responsable no lleva kit personal por omisión (`usePersonalKit: false`, como la web).
+    func definirHerramientas(actividad: Int, herramientas: [AsistenteHerramienta], kit: [Int]) async throws {
+        struct Requisito: Encodable {
+            let descripcion: String
+            let cantidad: Int
+        }
+        struct Cuerpo: Encodable {
+            let requisitos: [Requisito]
+            let allowedKitUserIds: [Int]?
+            let usePersonalKit: Bool
+        }
+        let cuerpo = Cuerpo(
+            requisitos: herramientas.map { Requisito(descripcion: $0.descripcion, cantidad: $0.cantidad) },
+            allowedKitUserIds: kit.isEmpty ? nil : kit,
+            usePersonalKit: false
+        )
+        _ = try await api.putJSON("activities/\(actividad)/herramientas", body: cuerpo)
+    }
+
+    /// Lo que «Asignar con IA» deja en la actividad recién creada (no al autoasignarse): los puntos de foto, las
+    /// herramientas y el equipo (responsable de LEAD con su tiempo y cada ayudante de TECNICO), en el orden de la web.
+    /// La actividad ya existe: si algo falla no se deshace nada, se devuelve la frase para decirlo (nil = todo quedó).
+    func completarActividad(
+        _ actividad: Int,
+        propuesta: AsistentePropuesta,
+        cuerpo: [String: AsistenteJson],
+        destinoEmail: String?
+    ) async -> String? {
+        var sinPuntos = false
+        var sinHerramientas = false
+        var sinEquipo: String?
+        if !propuesta.camposEvidencia.isEmpty {
+            do {
+                try await definirCamposEvidencia(actividad: actividad, campos: propuesta.camposEvidencia)
+            } catch {
+                sinPuntos = true
+            }
+        }
+        if !propuesta.herramientasRef.isEmpty {
+            do {
+                try await definirHerramientas(
+                    actividad: actividad,
+                    herramientas: propuesta.herramientasRef,
+                    kit: AsistenteIaRules.usuariosDelKit(propuesta, payload: cuerpo)
+                )
+            } catch {
+                sinHerramientas = true
+            }
+        }
+        for paso in AsistenteIaRules.pasosEquipo(propuesta, payload: cuerpo, destinoEmail: destinoEmail) {
+            do {
+                try await CoreRepository.shared.addTeamMember(
+                    activityId: actividad,
+                    userId: paso.userId,
+                    rol: paso.rol,
+                    indicaciones: paso.indicaciones,
+                    horasPlan: paso.horasPlan
+                )
+            } catch {
+                sinEquipo = error.toUserMessage()
+                break
+            }
+        }
+        return AsistenteIaRules.avisoPosterior(sinPuntos: sinPuntos, sinHerramientas: sinHerramientas, equipo: sinEquipo)
     }
 
     // MARK: Privado

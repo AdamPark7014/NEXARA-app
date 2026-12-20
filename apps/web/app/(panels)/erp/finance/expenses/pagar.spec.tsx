@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 async function abrirHoja(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Marcar como pagado Renta oficina" }));
+  await user.click(await screen.findByRole("button", { name: "Marcar pagado: Renta oficina" }));
   return screen.findByRole("dialog", { name: "Marcar como pagado" });
 }
 

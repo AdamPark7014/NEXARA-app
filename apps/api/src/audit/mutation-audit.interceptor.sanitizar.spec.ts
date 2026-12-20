@@ -1,5 +1,11 @@
-import { lastValueFrom, of } from 'rxjs';
-import { MutationAuditInterceptor, omiteCuerpoEnBitacora, sanitizarCuerpoParaBitacora } from './mutation-audit.interceptor';
+import { lastValueFrom, of, throwError } from 'rxjs';
+import {
+  llavesSecretasDeLaRuta,
+  MutationAuditInterceptor,
+  normalizarRutaParaBitacora,
+  omiteCuerpoEnBitacora,
+  sanitizarCuerpoParaBitacora,
+} from './mutation-audit.interceptor';
 
 describe('bitácora de mutaciones · lo que queda de la petición (changes.request)', () => {
   it('las coordenadas no se guardan: la tabla de ubicaciones ya es su registro', () => {
@@ -184,6 +190,14 @@ describe('bitácora de mutaciones · la conversación con el asistente no se cop
     expect(omiteCuerpoEnBitacora('/api/asistente-publico')).toBe(true);
   });
 
+  it('el cambio de contraseña propia tampoco copia lo que traía (actual y nueva no son llaves «password»)', () => {
+    expect(omiteCuerpoEnBitacora('/api/me/contrasena')).toBe(true);
+    expect(omiteCuerpoEnBitacora('/api/me/contrasena/')).toBe(true);
+    // El resto de «me» sigue guardando su petición.
+    expect(omiteCuerpoEnBitacora('/api/me/avisos')).toBe(false);
+    expect(omiteCuerpoEnBitacora('/api/me/dispositivos/4')).toBe(false);
+  });
+
   it('lo demás del asistente y del resto de la plataforma sigue guardando su petición', () => {
     for (const ruta of [
       '/api/chat/asistente/conocimiento',
@@ -218,5 +232,116 @@ describe('bitácora de mutaciones · la conversación con el asistente no se cop
     expect(fila.changes).toMatchObject({ path: '/api/chat/asistente', method: 'POST', status: 'ok' });
     expect(fila.changes.request).toBeUndefined();
     expect(JSON.stringify(fila)).not.toContain('vacaciones');
+  });
+});
+
+describe('bitácora de mutaciones · el cambio de contraseña propia no deja la contraseña escrita', () => {
+  const contexto = () =>
+    ({
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'POST',
+          originalUrl: '/api/me/contrasena',
+          headers: {},
+          user: { id: 9 },
+          body: { actual: 'ViejaClave123', nueva: 'NuevaClave456' },
+        }),
+      }),
+    }) as any;
+
+  it('al cambiarla queda la fila (ruta, resultado, duración) sin «actual» ni «nueva»', async () => {
+    const log = jest.fn().mockResolvedValue(undefined);
+    const interceptor = new MutationAuditInterceptor({ log } as any);
+    await lastValueFrom(interceptor.intercept(contexto(), { handle: () => of({ ok: true, sesionesCerradas: 2 }) } as any));
+    await new Promise((listo) => setImmediate(listo));
+    const fila = log.mock.calls[0]![0];
+    expect(fila.action).toBe('POST_OK');
+    expect(fila.changes).toMatchObject({ path: '/api/me/contrasena', method: 'POST', status: 'ok' });
+    expect(fila.changes.request).toBeUndefined();
+    const texto = JSON.stringify(fila);
+    expect(texto).not.toContain('ViejaClave123');
+    expect(texto).not.toContain('NuevaClave456');
+  });
+
+  it('si la rechazan (contraseña actual incorrecta) tampoco se copia lo que escribió', async () => {
+    const log = jest.fn().mockResolvedValue(undefined);
+    const interceptor = new MutationAuditInterceptor({ log } as any);
+    const rechazo = new Error('La contraseña actual no es correcta.');
+    await expect(
+      lastValueFrom(interceptor.intercept(contexto(), { handle: () => throwError(() => rechazo) } as any)),
+    ).rejects.toBe(rechazo);
+    await new Promise((listo) => setImmediate(listo));
+    const fila = log.mock.calls[0]![0];
+    expect(fila.action).toBe('POST_FAIL');
+    expect(fila.changes.request).toBeUndefined();
+    const texto = JSON.stringify(fila);
+    expect(texto).not.toContain('ViejaClave123');
+    expect(texto).not.toContain('NuevaClave456');
+  });
+
+  it('Express enruta sin distinguir mayúsculas: /api/Me/Contrasena, /API/ME/CONTRASENA/, con query o con letras codificadas', () => {
+    for (const ruta of [
+      '/api/Me/Contrasena',
+      '/API/ME/CONTRASENA',
+      '/API/ME/CONTRASENA/',
+      '/api/me/contrasena//',
+      '/api/me/contrasena?x=1',
+      '/api/me/contrase%6Ea',
+      '/api/ME/Contrase%4Ea/',
+    ]) {
+      expect(`${ruta}: ${omiteCuerpoEnBitacora(ruta)}`).toBe(`${ruta}: true`);
+    }
+    // El asistente tampoco se escapa por las mayúsculas.
+    expect(omiteCuerpoEnBitacora('/api/Chat/Asistente')).toBe(true);
+    expect(omiteCuerpoEnBitacora('/API/ASISTENTE-PUBLICO/')).toBe(true);
+    // Lo parecido que no es esa ruta sigue guardando su petición.
+    expect(omiteCuerpoEnBitacora('/api/me/contrasena-olvidada')).toBe(false);
+    expect(omiteCuerpoEnBitacora('/api/me/contrasena/otra')).toBe(false);
+    expect(omiteCuerpoEnBitacora('/api/Me/Avisos')).toBe(false);
+  });
+
+  it('normalizarRutaParaBitacora no lanza con un % suelto ni con valores raros', () => {
+    expect(normalizarRutaParaBitacora('/api/Me/100%')).toBe('/api/me/100%');
+    expect(normalizarRutaParaBitacora('')).toBe('');
+    expect(normalizarRutaParaBitacora(undefined as any)).toBe('');
+  });
+
+  it('con mayúsculas en la ruta tampoco queda la contraseña escrita en la bitácora', async () => {
+    for (const url of ['/api/Me/Contrasena', '/API/ME/CONTRASENA/', '/api/me/Contrasena?de=prueba']) {
+      const log = jest.fn().mockResolvedValue(undefined);
+      const interceptor = new MutationAuditInterceptor({ log } as any);
+      const ctx = {
+        switchToHttp: () => ({
+          getRequest: () => ({
+            method: 'POST',
+            originalUrl: url,
+            headers: {},
+            user: { id: 9 },
+            body: { actual: 'ViejaClave123', nueva: 'NuevaClave456' },
+          }),
+        }),
+      } as any;
+      await lastValueFrom(interceptor.intercept(ctx, { handle: () => of({ ok: true }) } as any));
+      await new Promise((listo) => setImmediate(listo));
+      const fila = log.mock.calls[0]![0];
+      expect(fila.changes.request).toBeUndefined();
+      const texto = JSON.stringify(fila);
+      expect(`${url}: ${texto.includes('ViejaClave123')}`).toBe(`${url}: false`);
+      expect(`${url}: ${texto.includes('NuevaClave456')}`).toBe(`${url}: false`);
+    }
+  });
+
+  it('defensa en profundidad: en esa ruta «actual» y «nueva» salen tachadas aunque el cuerpo se llegara a guardar', () => {
+    const extra = llavesSecretasDeLaRuta('/API/Me/Contrasena/');
+    expect(extra).toEqual(['actual', 'nueva']);
+    expect(
+      sanitizarCuerpoParaBitacora({ actual: 'ViejaClave123', nueva: 'NuevaClave456', Actual: 'x', otro: 'visible' }, extra),
+    ).toEqual({ actual: '[redacted]', nueva: '[redacted]', Actual: '[redacted]', otro: 'visible' });
+  });
+
+  it('«actual» y «nueva» solo se tachan en esa ruta: en el resto de la plataforma son campos normales', () => {
+    expect(llavesSecretasDeLaRuta('/api/attendance')).toEqual([]);
+    expect(llavesSecretasDeLaRuta('/api/me/avisos')).toEqual([]);
+    expect(sanitizarCuerpoParaBitacora({ actual: 3, nueva: 'sí' })).toEqual({ actual: 3, nueva: 'sí' });
   });
 });

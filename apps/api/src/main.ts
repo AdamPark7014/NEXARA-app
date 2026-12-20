@@ -19,6 +19,7 @@ import {
   isHostAllowed,
   isMethodAllowed,
   isMutatingMethod,
+  esRutaDeAutenticacion,
   isOriginAllowed,
   isPathSuspicious,
   isRateLimitExemptPath,
@@ -416,7 +417,8 @@ async function bootstrap() {
       }
     }
 
-    const isAuthPath = /^\/api\/(auth|client-auth|branch-auth|portal)\b/i.test(pathname);
+    // `me/contrasena` cuenta aquí: pide la contraseña actual, así que adivinarla tiene el mismo tope que el login.
+    const isAuthPath = esRutaDeAutenticacion(pathname);
     const limiterResult = isAuthPath ? authLimiter(ip, rutaNormal) : globalLimiter(ip, rutaNormal);
 
     response.setHeader('X-RateLimit-Limit', `${isAuthPath ? readPositiveIntEnv('AUTH_RATE_LIMIT_MAX', 25) : globalRateLimitMax}`);
