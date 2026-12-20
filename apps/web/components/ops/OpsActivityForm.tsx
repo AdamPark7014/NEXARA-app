@@ -111,6 +111,8 @@ import { aInputFecha, hoyISO } from "@/lib/proyecto-plan";
 import { fechaCorta, periodoPorOmision, resumenDelRango } from "@/lib/actividad-periodo";
 import coreCss from "./OpsActivityFormCore.module.css";
 import ComplejidadCampo from "./ComplejidadCampo";
+import SistemaCampo from "./SistemaCampo";
+import { validarSistema } from "@/lib/sistemas-actividad";
 import TiempoEstandarCampo from "./TiempoEstandarCampo";
 import TiempoFijoCampo from "./TiempoFijoCampo";
 import type { SugerenciaComplejidad } from "@/lib/complejidad";
@@ -166,6 +168,15 @@ type Props = {
   tituloInicial?: string;
   /** El tipo lleva equipos (instalación, preventivo, levantamiento…): sale el buscador del catálogo. */
   pideEquipos?: boolean;
+  /**
+   * El tipo pregunta el «Sistema» (cámaras, control de acceso… u «Otro: texto», 20-12). Sin `sistema`, el formulario
+   * pinta su propio campo; con `sistema` (la página de Asignar lo pregunta en su propio paso) solo lo usa y lo valida.
+   */
+  pideSistema?: boolean;
+  /** La lista de sistemas que manda la API; sin ella, la de respaldo. */
+  sistemas?: readonly string[] | null;
+  /** El sistema que ya eligió la página que contiene al formulario. */
+  sistema?: string;
   /** Dónde se hace el tipo: de escritorio no se piden 2–8 fotos (basta un archivo o una foto). */
   lugarTipo?: "escritorio" | "campo";
   /**
@@ -217,6 +228,9 @@ export default function OpsActivityForm({
   tipoClave,
   tituloInicial,
   pideEquipos = false,
+  pideSistema = false,
+  sistemas,
+  sistema: sistemaDePagina,
   lugarTipo,
   onPendientes,
   assignmentCharge,
@@ -380,6 +394,11 @@ export default function OpsActivityForm({
         : "";
   const errorNombreOtro = tareaTipo === "otro" ? validarNombreOtro(nombreOtro) : null;
   const coincidenciaOtro = tareaTipo === "otro" ? subtipoExistentePorNombre(nombreOtro) : null;
+
+  // «Sistema» (20-12): el de la página que lo contiene (Asignar) o el propio del formulario.
+  const [sistemaPropio, setSistemaPropio] = useState("");
+  const sistemaElegido = sistemaDePagina !== undefined ? sistemaDePagina : sistemaPropio;
+  const errorSistema = pideSistema ? validarSistema(sistemaElegido) : null;
 
   const activeProjects = useMemo(() => {
     const active = projects.filter((p) => p.status !== "COMPLETED" && p.status !== "CANCELLED");
@@ -823,9 +842,14 @@ export default function OpsActivityForm({
       );
       return;
     }
+    if (errorSistema) {
+      setError(errorSistema);
+      return;
+    }
     const payload = buildActivityPayload(form, project, {
       userId: user.id,
       isEdit,
+      sistema: pideSistema ? sistemaElegido : undefined,
     });
     // Traslado sin proyecto en el formulario: el proyecto que propuso el título o el que la persona eligió, un
     // cliente de servicio o «De oficina» (Adam, 17-12-2026).
@@ -1143,6 +1167,9 @@ export default function OpsActivityForm({
   const pendientes: PendingItem[] = [
     { id: "titulo", label: isCore ? "Qué hay que hacer" : "Título", done: tituloOk, error: intentado && !tituloOk, fieldId: "oaf-titulo" },
   ];
+  if (pideSistema && sistemaDePagina === undefined && errorSistema) {
+    pendientes.push({ id: "sistema", label: "Sistema", done: false, error: true, fieldId: "oaf-sistema" });
+  }
   if (isTareaCore) {
     pendientes.push({ id: "tipo", label: "Tipo de tarea", done: tipoTareaOk, error: intentado && !tipoTareaOk, fieldId: "oaf-tipo-tarea" });
   }
@@ -1574,6 +1601,9 @@ export default function OpsActivityForm({
                   valid={intentado && tituloOk}
                 />
               </Field>
+              {pideSistema && sistemaDePagina === undefined ? (
+                <SistemaCampo id="oaf-sistema" value={sistemaPropio} onChange={setSistemaPropio} sistemas={sistemas} intentado={intentado} />
+              ) : null}
               {!isEdit && form.projectMode !== "with_project" && token && (!tipoClave || tipoClave === "proyectos.traslado") ? (
                 <TrasladoDestino
                   token={token}

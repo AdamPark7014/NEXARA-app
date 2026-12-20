@@ -11,6 +11,7 @@ import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import HowToRegOutlinedIcon from "@mui/icons-material/HowToRegOutlined";
 import FlightTakeoffOutlinedIcon from "@mui/icons-material/FlightTakeoffOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import InlineAlert from "@/components/ui/InlineAlert";
 import styles from "./chat-v2.module.css";
 import { Avatar, ReactorAvatar, type EstadoPunto } from "./ChatAtoms";
@@ -28,6 +29,7 @@ export const MENTION_KIND_ICON: Record<MentionEntity["kind"], SvgIconComponent> 
   ATTENDANCE: HowToRegOutlinedIcon,
   VIATIC: FlightTakeoffOutlinedIcon,
   INVOICE: ReceiptLongOutlinedIcon,
+  PAYROLL_RECEIPT: PaymentsOutlinedIcon,
 };
 
 function Modal({

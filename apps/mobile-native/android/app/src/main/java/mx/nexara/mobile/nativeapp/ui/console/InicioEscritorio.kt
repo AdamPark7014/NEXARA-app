@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.BandejaRules
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
@@ -605,8 +606,10 @@ private fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>): DatosDeInicio 
                 datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra), asistencia = InicioCifrasRules.deAsistencia(pizarra))
             }
             launch {
-                val r = runCatching { AprobacionesRepository(app).pendientes() }.getOrNull()
-                datos = datos.copy(decidir = r?.size)
+                // «Te toca decidir» cuenta las firmas del flujo y «Lo que me toca decidir» de la bandeja (`me/decisiones`).
+                val repo = AprobacionesRepository(app)
+                val firmas = runCatching { repo.pendientes() }.getOrNull()
+                datos = datos.copy(decidir = BandejaRules.contador(firmas?.size, repo.totalDecisiones()))
             }
         }
     }

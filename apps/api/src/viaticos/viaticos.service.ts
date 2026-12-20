@@ -28,6 +28,7 @@ import { ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 import { generateViaticsReportPdf } from './viatics-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { AccountingService } from '../accounting/accounting.service.js';
+import { motivoParaNoRevertir, type QuienRevierte } from '../expenses/autorizacion-gasto.js';
 import { AuditService } from '../audit/audit.service.js';
 import { assertCompanyAccess, resolveRequiredCompanyId, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
@@ -1249,6 +1250,90 @@ export class ViaticosService implements OnModuleInit {
     return avanzado;
   }
 
+  /**
+   * Regresar una decisión (Adam, 20-12-2026). Autorizado o rechazado vuelve a pendiente y empieza su cadena de firmas
+   * otra vez; pagado vuelve a autorizado solo con el dueño, revirtiendo la póliza del pago. Si ya tiene comprobantes
+   * no se reabre el pago: primero se resuelven los tickets. Motivo obligatorio y antes/después en la bitácora.
+   */
+  async revertirDecision(id: number, actor: QuienRevierte & { nombre?: string | null }, motivo: string, companyId?: number | null) {
+    const texto = String(motivo ?? '').trim();
+    if (texto.length < 10) throw new BadRequestException('Escribe el motivo (al menos 10 caracteres).');
+    const tenantId = requireCompanyId(companyId);
+    const viatico = await this.prisma['viatico'].findFirst({ where: { id, deletedAt: null, ...companyWhere(tenantId) } });
+    assertCompanyAccess(viatico, tenantId, 'Viático');
+    const no = motivoParaNoRevertir(
+      { estatusPago: viatico.estatus, usuarioId: viatico.usuarioId, createdById: viatico.asignadoPorId ?? null, montoSolicitado: viatico.montoSolicitado },
+      actor,
+      'viático',
+    );
+    if (no) throw new ForbiddenException(no);
+    const pagado = viatico.estatus === 'Pagado';
+    const actorId = Number(actor.id);
+    // Con comprobantes ya cargados (se pueden subir desde «Aprobado») no se reabre: primero se resuelven los tickets.
+    const tickets = await this.prisma.viaticoTicket.count({ where: { viaticoId: id } });
+    if (tickets > 0 && viatico.estatus !== 'Rechazado') {
+      throw new BadRequestException('Este viático ya tiene comprobantes: resuélvelos antes de regresar la decisión.');
+    }
+    const trail = appendTrail(viatico.approvalTrail as TrailEntry[] | null, {
+      role: 'correccion',
+      userId: actorId,
+      userName: actor.nombre ?? undefined,
+      action: 'revert',
+      at: new Date().toISOString(),
+      note: pagado ? `Pago reabierto: ${texto}` : `Regresado a pendiente: ${texto}`,
+    });
+    const data = pagado
+      ? { estatus: 'Aprobado', journalEntryId: null, pagadoAt: null, pagadoPorId: null, comprobantePagoUrl: null, contabilidadRef: null, approvalTrail: trail }
+      : { estatus: 'Pendiente', approvalStep: 0, montoAprobado: null, contabilidadRef: null, approvalTrail: trail };
+    // Primero se reclama el registro (lo que serializa contra «pagar» y contra un doble toque); luego la contrapóliza.
+    const claim = await this.prisma['viatico'].updateMany({
+      where: { id, estatus: viatico.estatus, deletedAt: null, ...companyWhere(tenantId) },
+      data,
+    });
+    if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    let reversaId: number | null = null;
+    if (pagado && viatico.journalEntryId) {
+      try {
+        reversaId = (await this.accounting.reverseJournalEntry(viatico.journalEntryId, actorId, tenantId)).id;
+      } catch (error) {
+        // Si la contrapóliza no se pudo (periodo cerrado…), el viático vuelve a como estaba: nada a medias.
+        await this.prisma['viatico'].updateMany({
+          where: { id, estatus: 'Aprobado', journalEntryId: null },
+          data: {
+            estatus: 'Pagado',
+            journalEntryId: viatico.journalEntryId,
+            pagadoAt: viatico.pagadoAt,
+            pagadoPorId: viatico.pagadoPorId,
+            comprobantePagoUrl: viatico.comprobantePagoUrl,
+            contabilidadRef: viatico.contabilidadRef,
+            approvalTrail: viatico.approvalTrail ?? undefined,
+          },
+        });
+        throw error;
+      }
+    }
+    const updated = await this.prisma['viatico'].findUnique({
+      where: { id },
+      include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
+    });
+    this.anotarCambio(id, viatico, updated, actorId, tenantId);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          entityType: 'Viatico',
+          entityId: id,
+          action: pagado ? 'pago_revertido' : 'decision_revertida',
+          previousData: JSON.parse(JSON.stringify(viatico)),
+          changes: { motivo: texto, de: viatico.estatus, a: data.estatus, contrapolizaId: reversaId, despues: JSON.parse(JSON.stringify(updated)) },
+          userId: actorId,
+          companyId: tenantId,
+          source: 'correccion',
+        },
+      })
+      .catch((e) => this.bitacora.error(`Bitácora de la corrección del viático ${id} sin guardar: ${String(e)}`));
+    return updated;
+  }
+
   async markPagado(id: number, actorId?: number, companyId?: number | null, comprobantePagoUrl?: string | null) {
     const viatico = await this.findOne(id, undefined, companyId);
     if (!viatico || viatico.estatus !== 'Aprobado') {
@@ -1290,7 +1375,16 @@ export class ViaticosService implements OnModuleInit {
         contabilidadRef: contabilidadRef || `VIAT-${id}-${workDateKey(new Date())}`,
       },
     });
-    if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    if (claim.count === 0) {
+      // Otra petición lo movió (p. ej. alguien regresó la decisión): la póliza que esta acaba de levantar no debe
+      // quedar contabilizada sobre un viático que no se pagó.
+      if (journalEntryId && journalEntryId !== viatico.journalEntryId && actorId) {
+        await this.accounting
+          .reverseJournalEntry(journalEntryId, actorId, companyId ?? viatico.companyId)
+          .catch((e) => this.bitacora.error(`Póliza ${journalEntryId} del viático ${id} sin revertir: ${String(e)}`));
+      }
+      throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    }
     const updated = await this.prisma['viatico'].findUnique({
       where: { id },
       include: { User: { select: { id: true, nombre: true, avatarUrl: true } }, journalEntry: true },
@@ -1332,7 +1426,10 @@ export class ViaticosService implements OnModuleInit {
     if (viatico.origen !== 'SOLICITUD') {
       throw new BadRequestException('Este viático te lo asignaron: pídele a quien lo asignó que lo cambie.');
     }
-    const firmas = Array.isArray(viatico.approvalTrail) ? (viatico.approvalTrail as unknown[]).length : 0;
+    // Una decisión regresada (acción «revert») borra las firmas anteriores: cuenta lo que vino después.
+    const rastro = Array.isArray(viatico.approvalTrail) ? (viatico.approvalTrail as Array<{ action?: string }>) : [];
+    const ultimoRegreso = rastro.map((x) => x?.action).lastIndexOf('revert');
+    const firmas = rastro.slice(ultimoRegreso + 1).length;
     if (
       viatico.estatus !== 'Pendiente' ||
       Number(viatico.approvalStep ?? 0) > 0 ||

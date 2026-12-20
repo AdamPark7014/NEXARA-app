@@ -101,6 +101,10 @@ enum NotificationDeepLinkResolver {
         case "ticket", "tickets", "service_sheet":
             // Solo el portal externo lo abre; en Core cae en Actividades.
             return .portal(key: "tickets", entityId: id)
+        case "nominarecibo", "nomina_recibo", "payroll_receipt", "recibo_nomina":
+            // «Tu recibo de nómina está listo» y «… firmó su recibo»: `relatedEntityId` es el recibo. Normalmente ya llegó por
+            // `relatedUrl` (`/erp/recibos-nomina/:id`); esto cubre un push sin URL. Sin id, la lista de «Mis recibos».
+            return recibo(id)
 
         // ── Módulos de «Más» que ya tienen pantalla ──────────────────────────
         // Antes caían en el `default` y de ahí a Actividades, que es el fallo
@@ -124,6 +128,14 @@ enum NotificationDeepLinkResolver {
         default:
             return nil
         }
+    }
+
+    /// Recibo de nómina (cuelga del Perfil): el detalle con id, la lista sin él.
+    private static func recibo(_ id: Int64?) -> DeepLinkDestination {
+        if let id, let reciboId = Int(exactly: id) {
+            return .core(CoreLink(module: .perfil, tab: "recibos", reciboNominaId: reciboId))
+        }
+        return .core(CoreLink(module: .perfil, tab: "recibos"))
     }
 
     /// Un módulo del hub «Más». `CoreShellView` lo abre encima de la pestaña

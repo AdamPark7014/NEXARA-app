@@ -1,7 +1,9 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -50,7 +52,69 @@ interface AprobacionesApi {
         @Path("id") aprobacionId: Long,
         @Body cuerpo: DecisionRequestDto,
     ): DecisionRespuestaDto
+
+    /**
+     * «Lo que me toca decidir» (`apps/api/src/me/decisiones.service.ts`, 20-12-2026): gastos, préstamos de vehículo, herramienta y
+     * cotizaciones por revisar que esperan a quien abre la bandeja. La API ya filtró por permiso y quitó lo propio. Una API vieja
+     * contesta 404 y quien no decide nada, 403: los dos se leen como «sin grupos» (ver `AprobacionesRepository.decisiones`).
+     */
+    @GET("me/decisiones")
+    suspend fun decisiones(): DecisionesDto
+
+    /**
+     * Decidir un elemento de «Lo que me toca decidir» con las rutas de siempre de su módulo (las mismas que la web,
+     * `rutaDecision` de `apps/web/lib/decisiones.ts`): `expenses/{id}/approve` y `vehicles/{id}/approve`. Las dos rutas y su cuerpo
+     * salen de `DecisionesRules.peticion`, que se prueba contra estas anotaciones. Nunca se encola sin señal (ver
+     * `OfflineHttpInterceptor.esDecisionDeBandeja`).
+     */
+    @PATCH("{ruta}")
+    suspend fun decidirConPatch(
+        @Path(value = "ruta", encoded = true) ruta: String,
+        @Body cuerpo: Map<String, String>,
+    ): ResponseBody
+
+    /** Lo mismo para las herramientas: `tool-requests/{id}/approve` (cuerpo `{}`) y `tool-requests/{id}/reject` (`{adminNotes}`). */
+    @POST("{ruta}")
+    suspend fun decidirConPost(
+        @Path(value = "ruta", encoded = true) ruta: String,
+        @Body cuerpo: Map<String, String>,
+    ): ResponseBody
 }
+
+/**
+ * `GET me/decisiones`. Todo anulable con valor por omisión (un campo que el servidor deje de mandar no tumba la pantalla) y los
+ * importes como `String?` (regla de este archivo: Moshi lee un número JSON como texto, nunca al revés).
+ */
+data class DecisionesDto(
+    val grupos: List<GrupoDecisionDto>? = null,
+    val total: Int? = null,
+)
+
+/** Un grupo: `clave` es `gastos`, `vehiculos`, `herramientas` o `cotizaciones`; otra clave (API más nueva) se ignora. */
+data class GrupoDecisionDto(
+    val clave: String? = null,
+    val titulo: String? = null,
+    /** Cuántos esperan; puede ser más que `elementos` (la API manda los 20 más viejos). */
+    val cantidad: Int? = null,
+    /** Suma en pesos; solo en gastos. */
+    val importe: String? = null,
+    val href: String? = null,
+    val elementos: List<ElementoDecisionDto>? = null,
+)
+
+/** Una solicitud por decidir. `aprobable` dice si se puede aprobar aquí mismo; si no, `motivoNo` explica por qué. */
+data class ElementoDecisionDto(
+    val id: Long? = null,
+    val titulo: String? = null,
+    val detalle: String? = null,
+    /** Quién lo pidió. */
+    val persona: String? = null,
+    val monto: String? = null,
+    val fecha: String? = null,
+    val href: String? = null,
+    val aprobable: Boolean? = null,
+    val motivoNo: String? = null,
+)
 
 /**
  * Cuerpo del `decide`.

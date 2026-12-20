@@ -88,4 +88,10 @@ object CoreKeys {
 
     /** La otra clave que manda `me/navigation` para lo mismo. */
     const val MIS_VIATICOS = "my-viatics"
+
+    /**
+     * Recibos de nómina (`/erp/recibos-nomina[/:id]`). Lo tiene todo el personal desde Perfil («Mis recibos de nómina»), no es un
+     * módulo de «Más»: la clave solo sirve para que un aviso o una liga del chat abra el recibo.
+     */
+    const val RECIBOS_NOMINA = "recibos-nomina"
 }

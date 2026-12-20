@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.HowToReg
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -110,6 +111,7 @@ private fun listaDeTipo(tipo: TipoLiga): String = when (tipo) {
     TipoLiga.ASISTENCIA -> "/erp/asistencias"
     TipoLiga.VIATICO -> "/erp/finance/viatics"
     TipoLiga.FACTURA -> "/erp/invoicing"
+    TipoLiga.RECIBO -> "/erp/recibos-nomina"
 }
 
 private fun iconoDeTipo(tipo: TipoLiga): ImageVector = when (tipo) {
@@ -121,6 +123,7 @@ private fun iconoDeTipo(tipo: TipoLiga): ImageVector = when (tipo) {
     TipoLiga.ASISTENCIA -> Icons.Outlined.HowToReg
     TipoLiga.VIATICO -> Icons.Outlined.FlightTakeoff
     TipoLiga.FACTURA -> Icons.AutoMirrored.Outlined.ReceiptLong
+    TipoLiga.RECIBO -> Icons.Outlined.Payments
 }
 
 private fun toneDe(tono: TonoEstado): NxTone = when (tono) {

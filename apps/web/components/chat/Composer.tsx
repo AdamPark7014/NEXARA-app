@@ -40,7 +40,7 @@ type Props = {
  * Redactor del canal y del hilo (dirección v2): caja blanca con el mensaje arriba y, abajo, adjuntar,
  * formato, mencionar, emoji, «Ligar a actividad», la pista de teclas y enviar. Enter envía,
  * Shift+Enter hace salto de línea. «Ligar» abre el selector de todo lo que se puede ligar
- * (actividades, cotizaciones, asistencia, clientes, proyectos, viáticos, facturas).
+ * (actividades, cotizaciones, asistencia, clientes, proyectos, viáticos, facturas, recibos de nómina).
  */
 export default function Composer({
   variant,
@@ -203,7 +203,7 @@ export default function Composer({
           <button
             type="button"
             className={styles.entityBtn}
-            title="Ligar una actividad, cotización, asistencia, cliente, proyecto, viático o factura"
+            title="Ligar una actividad, cotización, asistencia, cliente, proyecto, viático, factura o recibo de nómina"
             onClick={() => onOpenEntityPicker("ACTIVITY")}
           >
             <ChatIcon name="link" size={16} />

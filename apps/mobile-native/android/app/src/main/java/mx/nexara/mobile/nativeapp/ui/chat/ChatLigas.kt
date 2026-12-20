@@ -23,6 +23,7 @@ import java.text.Normalizer
  *   asistencia   /erp/asistencias/indicadores/7?desde=2026-10-29&hasta=2026-10-29   (persona y día)
  *   viático      /erp/finance/viatics?highlight=44
  *   factura      /erp/invoicing/9
+ *   recibo       /erp/recibos-nomina/12                    (folio RN-2026-00012; nómina: solo lo ve quien lo firma o lo emite)
  *
  * Los folios escritos sueltos (`AN-0031`, `NEX-…`, `NXR-…`) se piden como `folio:AN-0031`.
  * La tarjeta la arma el API (`POST chat/ligas`) con los permisos de quien la ve.
@@ -36,10 +37,11 @@ enum class TipoLiga(val clave: String, val etiqueta: String) {
     ASISTENCIA("asistencia", "Asistencia"),
     VIATICO("viatico", "Viático"),
     FACTURA("factura", "Factura"),
+    RECIBO("recibo", "Recibo de nómina"),
     ;
 
     /** Comercial y dinero en verde de marca; operación en azul (igual que la web). */
-    val esDeMarca: Boolean get() = this == COTIZACION || this == CLIENTE || this == VIATICO || this == FACTURA
+    val esDeMarca: Boolean get() = this == COTIZACION || this == CLIENTE || this == VIATICO || this == FACTURA || this == RECIBO
 
     companion object {
         fun deClave(clave: String?): TipoLiga? = entries.firstOrNull { it.clave == clave?.trim()?.lowercase() }
@@ -106,6 +108,7 @@ object ChatLigas {
         PestanaLigar("EVIDENCE", "Evidencias", "Evidencia, actividad o comentario…"),
         PestanaLigar("VIATIC", "Viáticos", "Motivo, categoría o persona…"),
         PestanaLigar("INVOICE", "Facturas", "Folio o cliente…"),
+        PestanaLigar("PAYROLL_RECEIPT", "Recibos", "Folio o persona…"),
     )
 
     /** Tipo de liga de una pestaña del selector (`USER` no es liga: es mencionar a alguien). */
@@ -118,6 +121,7 @@ object ChatLigas {
         "ATTENDANCE" -> TipoLiga.ASISTENCIA
         "VIATIC" -> TipoLiga.VIATICO
         "INVOICE" -> TipoLiga.FACTURA
+        "PAYROLL_RECEIPT" -> TipoLiga.RECIBO
         else -> null
     }
 
@@ -129,6 +133,7 @@ object ChatLigas {
     private val RE_PROYECTO = Regex("""^/erp/proyectos/(\d+)$""")
     private val RE_ASISTENCIA = Regex("""^/erp/asistencias/indicadores/(\d+)$""")
     private val RE_FACTURA = Regex("""^/erp/invoicing/(\d+)$""")
+    private val RE_RECIBO = Regex("""^/erp/recibos-nomina/(\d+)$""")
 
     private fun entero(v: String?): Long? = v?.toLongOrNull()?.takeIf { it > 0L }
 
@@ -176,6 +181,9 @@ object ChatLigas {
         RE_FACTURA.matchEntire(ruta)?.let { m ->
             return entero(m.groupValues[1])?.let { LigaParseada(TipoLiga.FACTURA, it) }
         }
+        RE_RECIBO.matchEntire(ruta)?.let { m ->
+            return entero(m.groupValues[1])?.let { LigaParseada(TipoLiga.RECIBO, it) }
+        }
         return null
     }
 
@@ -187,6 +195,8 @@ object ChatLigas {
     private val FOLIO_COTIZACION = Regex(
         """(?<![A-Za-z0-9-])(?:NEX-[A-Z]{2}\d{8}-\d{4,}(?:-[A-Z]{2}(?:\.[A-Z]{2})*)?(?:-R\d+)?|NXR-\d{4}-\d{3,})(?![\dA-Za-z])""",
     )
+    /** Folio de recibo de nómina escrito suelto: `RN-2026-00012` (año y consecutivo; el API lo normaliza a 5 dígitos). */
+    private val FOLIO_RECIBO = Regex("""(?<![A-Za-z0-9-])RN-\d{4}-\d{1,6}(?![\dA-Za-z])""")
 
     /**
      * Folios del mensaje en orden de aparición y sin repetir. Una pastilla de actividad gana sobre el
@@ -203,6 +213,7 @@ object ChatLigas {
         val hallados = buildList {
             FOLIO_ACTIVIDAD.findAll(texto).forEach { add(Triple(TipoLiga.ACTIVIDAD, it.value.uppercase(), it.range.first)) }
             FOLIO_COTIZACION.findAll(texto).forEach { add(Triple(TipoLiga.COTIZACION, it.value.uppercase(), it.range.first)) }
+            FOLIO_RECIBO.findAll(texto).forEach { add(Triple(TipoLiga.RECIBO, it.value.uppercase(), it.range.first)) }
         }.sortedBy { it.third }
 
         val vistos = mutableSetOf<String>()
@@ -220,6 +231,7 @@ object ChatLigas {
     private val TOKEN_RUTA = Regex("""\[([^\]\n]+)\]\((/[^)\s]*)\)""")
     private val FOLIO_AL_INICIO = Regex("""^(AN-\d{3,})""", RegexOption.IGNORE_CASE)
     private val FOLIO_COT_AL_INICIO = Regex("""^(NEX-\S+|NXR-\S+)""", RegexOption.IGNORE_CASE)
+    private val FOLIO_RN_AL_INICIO = Regex("""^(RN-\d{4}-\d{1,6})""", RegexOption.IGNORE_CASE)
 
     /**
      * Ligas del mensaje en orden, sin repetir y con tope: primero las pastillas (traen la ruta exacta)
@@ -238,9 +250,11 @@ object ChatLigas {
             if (!vistos.add(href)) return@forEach
             val folio = FOLIO_AL_INICIO.find(etiqueta)?.groupValues?.get(1)?.uppercase()
             val folioCot = FOLIO_COT_AL_INICIO.find(etiqueta)?.groupValues?.get(1)?.uppercase()
+            val folioRn = FOLIO_RN_AL_INICIO.find(etiqueta)?.groupValues?.get(1)?.uppercase()
             folio?.let(foliosCubiertos::add)
             folioCot?.let(foliosCubiertos::add)
-            out += RefLiga(href, tipo, folio ?: folioCot)
+            folioRn?.let(foliosCubiertos::add)
+            out += RefLiga(href, tipo, folio ?: folioCot ?: folioRn)
         }
         for (f in detectarFolios(texto, 10)) {
             if (f.id != null || f.folio in foliosCubiertos) continue
@@ -270,7 +284,7 @@ object ChatLigas {
         if (e.isBlank()) return TonoEstado.NEUTRO
         if (Regex("cancel|rechaz|vencid|perdid|no cumplid|incumplid").containsMatchIn(e)) return TonoEstado.ALERTA
         if (Regex("finaliz|complet|cerrad|aprob|firmad|ganad|aceptad").containsMatchIn(e)) return TonoEstado.FINALIZADA
-        if (Regex("valid|revis|pendiente de|espera").containsMatchIn(e)) return TonoEstado.VALIDACION
+        if (Regex("valid|revis|pendiente de|espera|por firmar").containsMatchIn(e)) return TonoEstado.VALIDACION
         if (Regex("proceso|curso|enviad|asignad|progreso").containsMatchIn(e)) return TonoEstado.PROCESO
         return TonoEstado.NEUTRO
     }
@@ -296,6 +310,7 @@ object ChatLigas {
      * pantalla. Nunca deja a nadie en Inicio sin explicación:
      *
      * - actividad, evidencia, cotización, cliente y viático abren su ficha;
+     * - recibo de nómina abre el recibo (su detalle en la app);
      * - proyecto abre Proyectos (la app no tiene ficha de proyecto);
      * - asistencia propia abre Asistencias; la de otra persona y las facturas, que la app no tiene,
      *   se abren en la web del panel con la misma ruta;

@@ -112,6 +112,8 @@ object AsistenteIaRules {
         val clienteComercial: ReferenciaDto? = null,
         /** Lo que pasó después de crear (no se pudo ligar al cliente comercial). */
         val avisoPosterior: String? = null,
+        /** Último día si la IA entendió varios (AAAA-MM-DD, `agenda.hasta`); null = un solo día. Solo lo lee «Escribe el atajo». */
+        val hasta: String? = null,
     ) {
         val yaCreada: Boolean get() = creacion is Creacion.Creada || creacion is Creacion.EnCola
     }
@@ -140,6 +142,7 @@ object AsistenteIaRules {
             proyectoNombre = dto.proyecto?.nombre?.takeIf { it.isNotBlank() },
             dia = agenda?.dia?.takeIf { it.length == 10 },
             hora = agenda?.hora?.takeIf { Regex("""\d{2}:\d{2}""").matches(it) },
+            hasta = agenda?.hasta?.takeIf { it.length == 10 },
             horaDicha = agenda?.horaDicha == true,
             // Como la web (`agendaFinal`): con varios días no hay hora compromiso.
             compromiso = agenda?.compromiso?.takeIf { c -> Regex("""\d{2}:\d{2}""").matches(c) && !(agenda.hasta != null && agenda.dia != null && agenda.hasta > agenda.dia) },

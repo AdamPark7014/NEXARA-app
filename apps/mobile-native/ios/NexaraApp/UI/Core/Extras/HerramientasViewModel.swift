@@ -39,6 +39,8 @@ struct HerramientasEstado {
 final class HerramientasViewModel: ObservableObject {
     /// Quién mira. Se fija al abrir: el menú ya se decidió con la misma sesión.
     let perfil: HerramientasReglas.Perfil = HerramientasReglas.perfil(de: SessionStore.shared.currentUser)
+    /// Christian, Getzemani y Adam ven «Borrar para siempre». El servidor lo vuelve a revisar.
+    let puedeBorrar: Bool = CoreOrg.puedeBorrarDefinitivo(SessionStore.shared.currentUser?.email)
 
     @Published private(set) var estado = HerramientasEstado()
     @Published var vista: HerramientasReglas.Vista = HerramientasReglas.vistaInicial(
@@ -372,6 +374,16 @@ final class HerramientasViewModel: ObservableObject {
             estado.accionError = error.toUserMessage(fallback: "No se pudo pedir la prórroga")
             return false
         }
+    }
+
+    /// Borra para siempre una herramienta (solo nivel alto). Si falla, el motivo sale en el aviso.
+    func borrar(_ pieza: PiezaDeInventario) async {
+        let id = pieza.id
+        _ = await ejecutar(
+            hecho: "Herramienta borrada para siempre.",
+            fallo: "No se pudo borrar la herramienta"
+        ) { try await HerramientasRepository.shared.borrarHerramienta(id: id) }
+        contarError()
     }
 
     // MARK: Aviso pasajero

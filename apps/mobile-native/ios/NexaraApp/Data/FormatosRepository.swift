@@ -57,9 +57,13 @@ struct RenglonFormato: Decodable, Hashable {
     let indicaciones: String?
     let puntos: [PuntoFormato]
     let herramientas: [HerramientaFormato]
+    /// Tipo del modelo único (`proyectos.cableado`…) y sistema del renglón (API 96ec38a97). API vieja: no vienen.
+    let tipoClave: String?
+    let sistema: String?
 
     private enum CodingKeys: String, CodingKey {
         case titulo, coreKind, tipo, minutosBase, minutosPorUnidad, fotos, indicaciones, puntos, herramientas
+        case tipoClave, sistema
     }
 
     init(from decoder: Decoder) throws {
@@ -73,6 +77,8 @@ struct RenglonFormato: Decodable, Hashable {
         indicaciones = c.tolerante(String.self, .indicaciones)
         puntos = c.tolerante([PuntoFormato].self, .puntos) ?? []
         herramientas = c.tolerante([HerramientaFormato].self, .herramientas) ?? []
+        tipoClave = c.tolerante(String.self, .tipoClave)
+        sistema = c.tolerante(String.self, .sistema)
     }
 }
 
@@ -129,6 +135,10 @@ struct RenglonAplicar: Encodable {
     let indicaciones: String?
     let puntos: [PuntoFormato]
     let herramientas: [HerramientaFormato]
+    /// Lo que el renglón trae del formato: la API los lee del renglón crudo; sin ellos se pierden al aplicar.
+    /// nil no se codifica.
+    var tipoClave: String? = nil
+    var sistema: String? = nil
 }
 
 /// `POST formatos-actividad/:id/aplicar`. La `clave` evita duplicar con dos toques.

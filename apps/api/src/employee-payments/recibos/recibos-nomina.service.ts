@@ -20,12 +20,14 @@ import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { resolveUploadsDir } from '../../common/uploads-path.js';
 import { isCeoEquivalentEmail } from '../../common/platform-accounts.js';
 import { PERMISSIONS } from '../../common/permissions.js';
-import { parseWorkDate, workDateColumn } from '../../common/time/workday.js';
+import { parseWorkDate, workDateColumn, WORKDAY_TIMEZONE } from '../../common/time/workday.js';
+import { runScheduledJob } from '../../common/cron/run-scheduled-job.js';
 import { importeConLetra } from '../../cotizaciones/importe-letra.js';
 import { domingoDe, fechaValida } from '../control-nomina.js';
 import { esContadoraNomina, esRhNomina } from '../nomina-alcance.js';
 import { NominaPagoService } from '../nomina-pago.service.js';
 import { generarReciboPdf, firmaCeo } from './recibo-pdf.js';
+import { pdfMoney } from '../../common/pdf/nexara-pdf-theme.js';
 import { ReciboBrevoClient, correoEmitido, correoFirmado } from './recibo-correo.js';
 import {
   ESTADO_CORREO,
@@ -42,6 +44,8 @@ import {
   puedeEmitirRecibos,
   siguienteConsecutivo,
   validarFirma,
+  textoConformidad,
+  periodoLargo,
   type DatosRecibo,
   type TipoCorreo,
 } from './recibo-reglas.js';
@@ -392,8 +396,12 @@ export class RecibosNominaService {
   }
 
   /** Cada hora: el estado de los correos de la última semana que aún no se sabe si llegaron. */
-  @Cron('17 * * * *')
+  @Cron('17 * * * *', { name: 'nomina-recibos-correos', timeZone: WORKDAY_TIMEZONE })
   async revisarPendientes() {
+    await runScheduledJob('nomina-recibos:correos', this.logger, () => this.revisarCorreosPendientes());
+  }
+
+  async revisarCorreosPendientes() {
     try {
       const desde = new Date(Date.now() - 7 * 86_400_000);
       const correos = await this.prisma.nominaReciboCorreo.findMany({
@@ -552,6 +560,15 @@ export class RecibosNominaService {
       total: Number(r.total),
       totalLetra: d.totalLetra,
       moneda: 'MXN',
+      empresa: d.empresa?.nombre ?? 'NEXARA',
+      // El mismo texto que lleva el PDF: las apps y la web lo muestran tal cual al firmar.
+      conformidad: textoConformidad({
+        nombre: d.nombre,
+        total: pdfMoney(Number(r.total)),
+        totalLetra: d.totalLetra,
+        periodo: periodoLargo(d.semana, d.fin),
+        empresa: d.empresa?.nombre ?? 'NEXARA',
+      }),
       renglones: d.renglones,
       pagos: d.pagos,
       emitidoAt: r.emitidoAt.toISOString(),

@@ -3,6 +3,9 @@ package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -11,6 +14,7 @@ import mx.nexara.mobile.nativeapp.data.api.AprobarLoteRequest
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.GastosRepository
+import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosRules
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
@@ -45,6 +49,16 @@ data class AprobacionesUiState(
     val gastos: Int = 0,
     /** Va en camino un lote. Bloquea también las decisiones sueltas. */
     val aprobandoLote: Boolean = false,
+    /** «Lo que me toca decidir» (`me/decisiones`): gastos, préstamos de vehículo, herramientas y cotizaciones por revisar. */
+    val decisiones: List<DecisionesRules.Grupo> = emptyList(),
+    /** Se pudo leer `me/decisiones`. Con una API vieja (404) o sin permiso (403) es `false` y no hay error: solo no hay grupos. */
+    val decisionesDisponibles: Boolean = false,
+    /** `me/decisiones` falló (red, servidor) mientras lo demás sí cargó: se dice en su sección, con Reintentar. */
+    val errorDecisiones: String? = null,
+    /** La `llave` del elemento cuya decisión va en camino. Bloquea los botones de todos (doble toque). */
+    val decidiendoElemento: String? = null,
+    /** El servidor confirmó una decisión de «Lo que me toca decidir»: la pantalla lo dice en un snackbar y lo limpia. */
+    val avisoElemento: String? = null,
 )
 
 /**
@@ -89,12 +103,64 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refrescar() = cargar(refresco = true)
 
-    fun reintentar() = cargar(refresco = _state.value.filas.isNotEmpty())
+    fun reintentar() = cargar(refresco = _state.value.let { it.filas.isNotEmpty() || it.decisiones.isNotEmpty() })
 
     fun descartarAvisoRefresco() = _state.update { it.copy(avisoRefresco = null) }
 
     fun descartarAvisoDecision() =
         _state.update { it.copy(avisoDecision = null, errorDecision = null) }
+
+    /** La pantalla ya mostró el snackbar de «Lo que me toca decidir»: no se repite al girar ni al volver. */
+    fun limpiarAvisoElemento() = _state.update { it.copy(avisoElemento = null) }
+
+    /**
+     * Aprobar o rechazar un elemento de «Lo que me toca decidir» (`DecisionesRules.peticion`): aprobar es un toque, rechazar trae su
+     * motivo (mínimo [DecisionesRules.MINIMO_MOTIVO] letras). Las mismas reglas que [decidir]:
+     *
+     * 1. **Una decisión a la vez** (también frente a las firmas del flujo y al lote): el segundo toque no hace nada.
+     * 2. **Solo en línea**: sin señal no se manda ni se encola (`OfflineHttpInterceptor.esDecisionDeBandeja`), se dice.
+     * 3. **El elemento sale cuando el servidor confirma**, no cuando se pulsa; y pase lo que pase se recarga.
+     */
+    fun decidirElemento(elemento: DecisionesRules.Elemento, aprobar: Boolean, motivo: String? = null) {
+        val actual = _state.value
+        if (actual.decidiendoElemento != null || actual.decidiendo != null || actual.aprobandoLote) return
+        if (!elemento.aprobable) return
+        if (!NetworkMonitor.isOnline.value) {
+            _state.update { it.copy(errorDecision = DecisionesRules.SIN_CONEXION, avisoDecision = null) }
+            return
+        }
+        if (!aprobar && !DecisionesRules.motivoValido(motivo)) {
+            _state.update { it.copy(errorDecision = DecisionesRules.MOTIVO_CORTO, avisoDecision = null) }
+            return
+        }
+        _state.update {
+            it.copy(decidiendoElemento = elemento.llave, errorDecision = null, avisoDecision = null, avisoElemento = null)
+        }
+        viewModelScope.launch {
+            try {
+                repo.decidirElemento(elemento.clave, elemento.id, aprobar, motivo)
+                _state.update {
+                    it.copy(
+                        decidiendoElemento = null,
+                        // El servidor confirmó: ahora sí sale de la lista, sin esperar la recarga.
+                        decisiones = DecisionesRules.sinElemento(it.decisiones, elemento.llave),
+                        avisoElemento = DecisionesRules.mensajeDecidido(elemento.clave, aprobar),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        decidiendoElemento = null,
+                        errorDecision = e.toUserMessage("No se pudo registrar tu decisión"),
+                    )
+                }
+            }
+            // Falle o no, se vuelve a pedir: si otro decidió mientras tanto, esa solicitud tiene que desaparecer.
+            cargar(refresco = true)
+        }
+    }
 
     /**
      * Alterna el filtro: volver a tocar la celda que ya filtra la quita. Con
@@ -116,36 +182,67 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
-                // A varios mandos el flujo de firmas les contesta 403 y aun así tienen evidencias que
-                // revisar: la bandeja solo falla si no se pudo leer ninguna de las dos.
-                val revisiones = runCatching { actividades.revisionesPendientes() }
-                val firmas = runCatching { repo.pendientes() }
-                revisiones.exceptionOrNull()?.takeIf { firmas.isFailure }?.let { throw firmas.exceptionOrNull() ?: it }
+                // Las tres fuentes se piden a la vez. A varios mandos el flujo de firmas les contesta 403 y aun así tienen
+                // evidencias y decisiones: la bandeja solo falla si no se pudo leer ninguna.
+                val (revisiones, firmas, decisiones) = coroutineScope {
+                    val r = async { runCatching { actividades.revisionesPendientes() } }
+                    val f = async { runCatching { repo.pendientes() } }
+                    val d = async { runCatching { repo.decisiones() } }
+                    Triple(r.await(), f.await(), d.await())
+                }
+                // `null` = API vieja (404) o sin permiso (403): sin grupos y sin error.
+                val dto = decisiones.getOrNull()
+                val decisionesLeidas = decisiones.isSuccess && dto != null
+                if (revisiones.isFailure && firmas.isFailure && !decisionesLeidas) {
+                    throw firmas.exceptionOrNull() ?: revisiones.exceptionOrNull() ?: decisiones.exceptionOrNull()
+                        ?: IllegalStateException("No se pudieron cargar las aprobaciones")
+                }
                 val viaticos = contar(viaticosRepo.administraViaticos()) {
                     val yo = viaticosRepo.miUsuarioId()
                     viaticosRepo.lista().count { v -> yo != null && v.usuarioId != null && v.usuarioId != yo && v.estaPendiente() }
                 }
-                val gastos = contar(gastosRepo.administraGastos()) {
-                    gastosRepo.lista().count(GastosRules::puedeAutorizar)
+                // Con la API nueva los gastos por autorizar salen en «Lo que me toca decidir», con su botón: la fila «Gastos»
+                // de «Otras aprobaciones» los contaría otra vez. Solo se pide con una API que no trae `me/decisiones`.
+                val gastos = if (decisionesLeidas) {
+                    0
+                } else {
+                    contar(gastosRepo.administraGastos()) { gastosRepo.lista().count(GastosRules::puedeAutorizar) }
+                }
+                val falloDecisiones = decisiones.exceptionOrNull()
+                // Si `me/decisiones` falló pero ya había una lista en pantalla, esa se queda (un fallo suelto no la borra).
+                val grupos = if (falloDecisiones != null) _state.value.decisiones else DecisionesRules.grupos(dto)
+                val filasNuevas = AprobacionesRules.ordenadas(firmas.getOrNull().orEmpty())
+                val evidencias = BandejaRules.separar(revisiones.getOrNull().orEmpty())
+                // Si `me/decisiones` falló y no hay NADA más que enseñar, «No hay nada esperándote» sería mentira: error con Reintentar.
+                if (falloDecisiones != null &&
+                    !BandejaRules.hayAlgo(filasNuevas.size, evidencias, viaticos, gastos, DecisionesRules.total(grupos))
+                ) {
+                    throw falloDecisiones
                 }
                 _state.update {
                     it.copy(
                         cargando = false,
                         refrescando = false,
-                        filas = AprobacionesRules.ordenadas(firmas.getOrNull().orEmpty()),
-                        evidencias = BandejaRules.separar(revisiones.getOrNull().orEmpty()),
+                        filas = filasNuevas,
+                        evidencias = evidencias,
                         viaticos = viaticos,
                         gastos = gastos,
+                        decisiones = grupos,
+                        decisionesDisponibles = decisionesLeidas,
+                        // Un fallo suelto no borra lo que ya se veía: se conserva la lista anterior y se avisa en su sección.
+                        errorDecisiones = falloDecisiones?.toUserMessage("No se pudo leer lo que te toca decidir"),
                         error = null,
                         avisoRefresco = null,
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 // El mensaje del servidor ya viene rescatado del cuerpo por
                 // `toUserMessage`: un 403 del guard RBAC dice qué permiso falta.
                 val mensaje = e.toUserMessage("No se pudieron cargar las aprobaciones")
                 _state.update {
-                    if (BandejaRules.hayAlgo(it.filas.size, it.evidencias, it.viaticos, it.gastos)) {
+                    if (BandejaRules.hayAlgo(it.filas.size, it.evidencias, it.viaticos, it.gastos, DecisionesRules.total(it.decisiones))) {
                         it.copy(cargando = false, refrescando = false, avisoRefresco = mensaje)
                     } else {
                         it.copy(cargando = false, refrescando = false, error = mensaje)
@@ -162,7 +259,7 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
     /** Aprueba lo que te toca de un jalón; lo que no pasó se queda en la lista, con su motivo por separado. */
     fun aprobarLote(estrellas: Int, nota: String) {
         val estado = _state.value
-        if (estado.aprobandoLote || estado.decidiendo != null) return
+        if (estado.aprobandoLote || estado.decidiendo != null || estado.decidiendoElemento != null) return
         val items = BandejaRules.loteDe(estado.evidencias)
         if (items.isEmpty() || !BandejaRules.calificacionValida(estrellas) || !BandejaRules.notaValida(nota)) return
         _state.update { it.copy(aprobandoLote = true, errorDecision = null, avisoDecision = null) }
@@ -185,7 +282,7 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun decidir(aprobacionId: Long, aprobar: Boolean, motivo: String?) {
-        if (_state.value.decidiendo != null) return
+        if (_state.value.decidiendo != null || _state.value.decidiendoElemento != null) return
         if (!aprobar && !AprobacionesRules.motivoValido(motivo)) {
             _state.update { it.copy(errorDecision = "Escribe el motivo del rechazo.") }
             return

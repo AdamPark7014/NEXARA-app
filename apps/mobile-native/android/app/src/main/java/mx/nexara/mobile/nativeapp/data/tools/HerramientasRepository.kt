@@ -223,4 +223,9 @@ class HerramientasRepository(context: Context) {
         panoramicPhoto = panoramica.parteJpeg("panoramicPhoto", "herramienta-panoramica.jpg"),
         serialPhoto = fotoSerie.parteJpeg("serialPhoto", "herramienta-serie.jpg"),
     )
+
+    /** Borrar para siempre: sin cola sin conexión, porque no se puede deshacer y el servidor debe decidir ya. */
+    suspend fun borrarHerramienta(id: Long) {
+        apiSinCola.borrarHerramienta(id).close()
+    }
 }

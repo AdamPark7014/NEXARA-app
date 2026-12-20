@@ -35,6 +35,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
 import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
@@ -72,6 +75,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
@@ -112,6 +117,8 @@ fun AprobacionesScreen(
     onOpenActivity: (Long, String?) -> Unit = { _, _ -> },
     onOpenViaticos: () -> Unit = {},
     onOpenGastos: () -> Unit = {},
+    /** Abre una cotización por revisar. `null` si el rol no tiene Cotizaciones: entonces «Revisar» no sale. */
+    onOpenCotizacion: ((Long) -> Unit)? = null,
     vm: AprobacionesViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -126,8 +133,22 @@ fun AprobacionesScreen(
     var revisando by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
     // Capataz 13-12: aprobar desde la fila con una sola confirmación que dice cuánto y qué.
     var porAprobar by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
+    // «Lo que me toca decidir»: a cuál se le pide el motivo del rechazo (la hoja sigue abierta hasta que el servidor confirma).
+    var rechazandoDecision by remember { mutableStateOf<DecisionesRules.Elemento?>(null) }
+    val enLinea by NetworkMonitor.isOnline.collectAsState()
+    val snackbar = rememberNxSnackbarHostState()
+    val alcance = rememberCoroutineScope()
 
     LaunchedEffect(Unit) { vm.arrancar() }
+
+    // El servidor confirmó una decisión: se cierra la hoja del motivo y se dice en un snackbar. El snackbar se lanza en un alcance
+    // aparte: al limpiar el aviso esta clave cambia, y un `showSnackbar` colgado de este efecto se cancelaría al instante.
+    LaunchedEffect(state.avisoElemento) {
+        val mensaje = state.avisoElemento ?: return@LaunchedEffect
+        rechazandoDecision = null
+        vm.limpiarAvisoElemento()
+        alcance.launch { snackbar.showSnackbar(mensaje) }
+    }
 
     // Buscar por folio, solicitante, tipo, proveedor o importe; se suma a la pastilla elegida. Al cerrar la lupa se vacía.
     var consulta by rememberSaveable { mutableStateOf("") }
@@ -146,7 +167,8 @@ fun AprobacionesScreen(
     val estado = nxEstadoPantalla(
         cargando = state.cargando,
         error = state.error,
-        hayDatos = BandejaRules.hayAlgo(todas.size, state.evidencias, state.viaticos, state.gastos),
+        hayDatos = BandejaRules.hayAlgo(todas.size, state.evidencias, state.viaticos, state.gastos, DecisionesRules.total(state.decisiones)) ||
+            state.errorDecisiones != null,
     )
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
@@ -199,6 +221,22 @@ fun AprobacionesScreen(
                 }
 
                 NxEstadoPantalla.CONTENIDO -> {
+                    // Lo que más le llega a los mandos y se decide de un toque va primero (como en la web).
+                    seccionDecisiones(
+                        grupos = state.decisiones,
+                        errorDeLectura = state.errorDecisiones,
+                        decidiendo = state.decidiendoElemento,
+                        hayDecisionEnCamino = state.decidiendoElemento != null || state.decidiendo != null || state.aprobandoLote,
+                        enLinea = enLinea,
+                        puedeAbrirCotizacion = onOpenCotizacion != null,
+                        onReintentar = vm::refrescar,
+                        onAprobar = { vm.decidirElemento(it, aprobar = true) },
+                        onRechazar = {
+                            vm.descartarAvisoDecision()
+                            rechazandoDecision = it
+                        },
+                        onRevisar = { onOpenCotizacion?.invoke(it.id) },
+                    )
                     if (todas.isNotEmpty()) {
                         // Regla 8: una sola fila de filtros, sin recuento (las cifras viven en la tira),
                         // dentro de la lista y llegando al borde.
@@ -334,6 +372,22 @@ fun AprobacionesScreen(
                 }
             }
         }
+        NxSnackbarHost(
+            snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+        )
+    }
+
+    // «Rechazar» de lo que me toca decidir: el motivo se pide en una hoja que sigue abierta hasta que el servidor confirma.
+    rechazandoDecision?.let { elemento ->
+        HojaDeRechazoDecision(
+            elemento = elemento,
+            enviando = state.decidiendoElemento == elemento.llave,
+            enLinea = enLinea,
+            error = state.errorDecision,
+            onConfirmar = { motivo -> vm.decidirElemento(elemento, aprobar = false, motivo = motivo) },
+            onCerrar = { rechazandoDecision = null },
+        )
     }
 
     porAprobar?.let { fila ->

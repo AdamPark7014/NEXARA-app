@@ -243,6 +243,27 @@ class CoreActivityKindsTest {
     }
 
     @Test
+    fun elNombreDeOtroAdmiteEspacioAlFinalParaEscribirDosPalabras() {
+        val abierto = k.pickTareaOtro(k.initialForm("tarea", 3L, null).copy(titulo = "Algo"))
+        // «Pintar» + espacio: el campo lo muestra tal cual, si no «Pintar rack» no se podría teclear.
+        val tecleando = k.setNombreOtro(abierto, "Pintar ")
+        assertEquals("Pintar ", k.nombreOtroLibreCrudo(tecleando.ticketTypeCustom))
+        // Lo que se valida y se guarda va sin el espacio sobrante.
+        assertEquals("Pintar", k.nombreOtroLibre(tecleando.ticketTypeCustom))
+        val listo = k.setNombreOtro(tecleando, "Pintar rack ")
+        assertEquals("Otro: Pintar rack", k.buildRequest(listo, null, 1L).ticketTypeCustom)
+    }
+
+    @Test
+    fun elSistemaViajaEnElAltaSoloSiSeEligio() {
+        val form = k.initialForm("tarea", 3L, null).copy(titulo = "Cablear", ticketType = "INSTALACION")
+        assertNull(k.buildRequest(form, null, 1L).sistema)
+        assertNull(k.buildRequest(form, null, 1L, sistema = "  ").sistema)
+        assertEquals("Red y cableado", k.buildRequest(form, null, 1L, sistema = " Red y cableado ").sistema)
+        assertEquals("Otro: Cercas eléctricas", k.buildRequest(form, null, 1L, sistema = "otro:  Cercas   eléctricas").sistema)
+    }
+
+    @Test
     fun oldFreeTextReadsAsOtroButCannotBeSaved() {
         val vieja = k.initialForm("tarea", 3L, null).copy(titulo = "Algo", ticketType = "OTRO", ticketTypeCustom = "Visita a proveedor")
         assertEquals(k.TAREA_OTRO, k.tareaTipo(vieja))

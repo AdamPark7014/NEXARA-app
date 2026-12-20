@@ -8,6 +8,7 @@ import mx.nexara.mobile.nativeapp.data.api.CancelarSolicitudBody
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.data.api.GastosApi
 import mx.nexara.mobile.nativeapp.data.api.ResolverGastoBody
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastoCambios
@@ -114,7 +115,12 @@ class GastosRepository(context: Context) {
         ).seEncolo()
 
     /** Marca el pago; el servidor levanta el asiento contable. Mismo aviso de cola. */
-    suspend fun marcarPagado(id: Long): Boolean = api.marcarPagado(id).seEncolo()
+    suspend fun marcarPagado(id: Long, comprobante: ComprobanteAdjunto? = null): Boolean {
+        if (comprobante == null) return api.marcarPagado(id).seEncolo()
+        // Un archivo no puede esperar en la cola sin conexión: se manda ahora o se avisa que no se pudo (y se conserva en pantalla).
+        apiSinCola.marcarPagadoConComprobante(id, comprobante.parte("comprobante")).close()
+        return false
+    }
 
     /** Retira un gasto que yo registré, mientras siga pendiente (`POST expenses/:id/cancelar`). El motivo es opcional. */
     suspend fun cancelar(id: Long, motivo: String?) {

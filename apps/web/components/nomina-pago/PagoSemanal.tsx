@@ -1,10 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, EmptyState, SkeletonRows, Stat, StatRow, StatusBadge } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
 import { ETIQUETA_ESTADO, descargarDispersion, formatoAjuste, formatoMonedaMx, semanaPago, type SemanaPago } from "@/lib/nomina-pago-api";
 import { toast } from "@/components/Toast";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import {
+  emitirRecibo,
+  estadoDeRecibo,
+  puedeEmitirA,
+  recibosDeSemana,
+  reciboPath,
+  reciboVigenteDe,
+  type RecibosDeSemana,
+} from "@/lib/recibos-nomina";
 import DetallePago from "./DetallePago";
 import s from "./pago.module.css";
 
@@ -15,12 +26,24 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
   const [datos, setDatos] = useState<SemanaPago | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<{ userId: number; nombre: string; vista: "calculo" | "registrar" } | null>(null);
+  /** Recibos de la semana; si el API no los da (sin permiso o sin red) la columna «Recibo» no se muestra. */
+  const [recibos, setRecibos] = useState<RecibosDeSemana | null>(null);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
   const pedido = useRef(0);
 
   const cargar = useCallback(async () => {
     if (!token) return;
     const id = ++pedido.current;
     setError(null);
+    // Los recibos son un adorno del pago: si fallan no estorban a la tabla.
+    void recibosDeSemana(token, semana).then(
+      (r) => {
+        if (id === pedido.current) setRecibos(r);
+      },
+      () => {
+        if (id === pedido.current) setRecibos(null);
+      },
+    );
     try {
       const r = await semanaPago(token, semana);
       if (id === pedido.current) setDatos(r);
@@ -28,6 +51,28 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
       if (id === pedido.current) setError(formatApiError(e, "No se pudieron cargar los pagos."));
     }
   }, [token, semana]);
+
+  const emitir = (userId: number, nombre: string) =>
+    setConfirmar({
+      title: "Emitir el recibo",
+      message: `¿Emitir el recibo de nómina de ${nombre}? Se le manda por correo para que lo revise y lo firme de conformidad.`,
+      confirmLabel: "Emitir recibo",
+      danger: false,
+      fn: async () => {
+        try {
+          const r = await emitirRecibo(token, { semana, userId });
+          toast.success({
+            title: "Recibo enviado para firma",
+            message: `${r.folio} de ${nombre}.`,
+            action: { label: "Ver recibo", onClick: () => window.location.assign(reciboPath(r.id)) },
+          });
+          void cargar();
+          onCambio?.();
+        } catch (e) {
+          toast.error(formatApiError(e, "No se pudo emitir el recibo."));
+        }
+      },
+    });
 
   useEffect(() => {
     setAbierto(null);
@@ -131,6 +176,7 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
                 Saldo
               </th>
               <th scope="col">Estado</th>
+              {recibos ? <th scope="col">Recibo</th> : null}
               <th scope="col">
                 <span className="ui-sr-only">Detalle</span>
               </th>
@@ -164,6 +210,7 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
                   <td data-l="Estado">
                     <StatusBadge label={e.texto} tone={e.tono} size="sm" />
                   </td>
+                  {recibos ? <CeldaRecibo recibos={recibos} fila={f} onEmitir={emitir} /> : null}
                   <td>
                     <Button
                       size="sm"
@@ -196,7 +243,7 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
               <td className={s.n} data-l="Saldo">
                 {formatoMonedaMx(t.saldo)}
               </td>
-              <td colSpan={2} />
+              <td colSpan={recibos ? 3 : 2} />
             </tr>
           </tfoot>
         </table>
@@ -216,6 +263,41 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
           }}
         />
       ) : null}
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </div>
+  );
+}
+
+/** El recibo de una persona en la semana: su estado, «Ver recibo» y, si ya cobró todo y no hay uno vigente, «Emitir recibo». */
+function CeldaRecibo({
+  recibos,
+  fila,
+  onEmitir,
+}: {
+  recibos: RecibosDeSemana;
+  fila: SemanaPago["filas"][number];
+  onEmitir: (userId: number, nombre: string) => void;
+}) {
+  const vigente = reciboVigenteDe(recibos.items, fila.userId);
+  const anulado = vigente ? null : (recibos.items.find((r) => r.userId === fila.userId && r.estado === "ANULADO") ?? null);
+  const estado = anulado ? { texto: "Anulado", tono: "neutral" as const } : estadoDeRecibo(vigente);
+  const ver = vigente ?? anulado;
+  const emitible = puedeEmitirA({ puedeEmitir: recibos.puedeEmitir, saldo: fila.saldo?.saldo, pagado: fila.saldo?.pagado, vigente });
+  return (
+    <td data-l="Recibo">
+      <span className={s.celdaRecibo}>
+        <StatusBadge label={estado.texto} tone={estado.tono} size="sm" />
+        {ver ? (
+          <Link className={s.enlaceRecibo} href={reciboPath(ver.id)} aria-label={`Ver recibo ${ver.folio} de ${fila.nombre}`}>
+            Ver recibo
+          </Link>
+        ) : null}
+        {emitible ? (
+          <Button size="sm" variant="secondary" aria-label={`Emitir recibo de ${fila.nombre}`} onClick={() => onEmitir(fila.userId, fila.nombre)}>
+            Emitir recibo
+          </Button>
+        ) : null}
+      </span>
+    </td>
   );
 }

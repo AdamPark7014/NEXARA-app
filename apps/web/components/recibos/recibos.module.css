@@ -1,0 +1,371 @@
+/* Recibos de nómina (20-12-2026): lista, detalle, firma de conformidad y correos. Solo tokens --ui-*; claro por omisión
+   y oscuro por los mismos tokens. El recuadro de firma es la única excepción: es papel y siempre es blanco. */
+
+.pagina {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.paginaAngosta {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+/* ───────────── lista ───────────── */
+
+.grupo {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin-block-end: var(--ui-space-5);
+}
+
+.grupoTitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: 0;
+  font-size: var(--ui-fs-label);
+  font-weight: var(--ui-fw-semibold);
+  letter-spacing: var(--ui-tracking-label);
+  color: var(--ui-fg-2);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-4);
+  padding: var(--ui-space-4) var(--ui-space-5);
+  border-block-start: 1px solid var(--ui-border-subtle);
+  color: var(--ui-fg);
+  text-decoration: none;
+  background: var(--ui-surface);
+  min-block-size: var(--ui-touch-min, 44px);
+}
+
+.lista > li:first-child .fila {
+  border-block-start: 0;
+}
+
+.fila:hover {
+  background: var(--ui-hover);
+}
+
+.fila:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: calc(var(--ui-focus-offset) * -1);
+}
+
+/* Lo que pide firma: fondo cálido y una barra a la izquierda, para que no se pierda entre los demás. */
+.fila[data-estado="PENDIENTE_FIRMA"] {
+  background: var(--ui-warning-bg);
+  box-shadow: inset 4px 0 0 var(--ui-warning);
+}
+
+.fila[data-estado="PENDIENTE_FIRMA"]:hover {
+  background: var(--ui-warning-bg);
+  filter: brightness(0.98);
+}
+
+.filaTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.folio {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg-2);
+  letter-spacing: 0.02em;
+}
+
+.semana {
+  font-weight: var(--ui-fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.filaMeta {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.filaFalta {
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-warning-text);
+}
+
+.filaDerecha {
+  display: grid;
+  justify-items: end;
+  gap: var(--ui-space-1);
+}
+
+.monto {
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-lg, 1.125rem);
+  font-weight: var(--ui-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ───────────── detalle ───────────── */
+
+.seccionAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.datos {
+  display: grid;
+  gap: var(--ui-space-3);
+  margin: 0;
+}
+
+.totalGrande {
+  display: grid;
+  gap: 2px;
+}
+
+.totalGrande strong {
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-fs-stat);
+  font-weight: var(--ui-fw-stat);
+  line-height: var(--ui-lh-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalLetra {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.constancia {
+  display: grid;
+  gap: var(--ui-space-1);
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+}
+
+.huella {
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-fs-caption);
+  letter-spacing: 0.04em;
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
+
+.anulado {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+
+/* ───────────── firma de conformidad ───────────── */
+
+.firmaCard {
+  display: grid;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-card-shadow);
+  scroll-margin-block-start: var(--ui-space-6);
+}
+
+.firmaTitulo {
+  margin: 0;
+  font-size: var(--ui-fs-section);
+  font-weight: var(--ui-fw-section);
+  line-height: var(--ui-lh-section);
+}
+
+.conformidad {
+  margin: 0;
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-2);
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-meta);
+  line-height: 1.5;
+}
+
+.firmaCaja {
+  display: grid;
+  gap: var(--ui-space-1-5);
+}
+
+/* Papel: blanco en claro y en oscuro, para que el trazo oscuro se vea siempre igual que se manda. */
+.firmaMarco {
+  position: relative;
+  border: 1.5px dashed var(--ui-border-strong);
+  border-radius: var(--ui-radius-md);
+  background: #fff;
+  overflow: hidden;
+}
+
+.firmaCaja[data-disabled="true"] .firmaMarco {
+  opacity: 0.6;
+}
+
+.firmaLienzo {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 5 / 2;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.firmaPista {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+  font-size: var(--ui-text-base, 1rem);
+  pointer-events: none;
+}
+
+.firmaLinea {
+  position: absolute;
+  inset-inline: 8%;
+  inset-block-end: 22%;
+  border-block-end: 1px solid #cbd5e1;
+  pointer-events: none;
+}
+
+.firmaPie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+}
+
+.firmaAyuda {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.firmaAviso {
+  margin: 0;
+  color: var(--ui-danger-text);
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+}
+
+.firmaNota {
+  margin: 0;
+  font-size: var(--ui-fs-caption);
+  color: var(--ui-fg-3);
+  line-height: 1.45;
+}
+
+/* ───────────── correos ───────────── */
+
+.correos {
+  display: grid;
+  gap: var(--ui-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.correo {
+  display: grid;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+/* Un correo de prueba no llegó a la persona: se nota a primera vista. */
+.correo[data-modo="prueba"] {
+  border-color: var(--ui-warning-border);
+  background: var(--ui-warning-bg);
+}
+
+.correoCabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-3);
+}
+
+.correoTitulo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.correoPara {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.correoEtiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1-5);
+}
+
+.correoAsunto {
+  margin: 0;
+  font-weight: var(--ui-fw-medium);
+  overflow-wrap: anywhere;
+}
+
+.correoTiempo {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.correoFalla {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-danger-text);
+}
+
+.correoAcciones {
+  display: flex;
+  gap: var(--ui-space-2);
+}
+
+.correoCuerpo {
+  min-width: 0;
+}
+
+.correoMarco {
+  display: block;
+  inline-size: 100%;
+  block-size: 560px;
+  max-block-size: 70vh;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .fila {
+    padding: var(--ui-space-3) var(--ui-space-4);
+  }
+
+  .correoMarco {
+    block-size: 480px;
+  }
+}

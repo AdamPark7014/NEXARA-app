@@ -126,17 +126,72 @@ interface CotizacionesApi {
     @POST("cotizaciones/vista-previa")
     suspend fun vistaPrevia(@Body body: VistaPreviaBody): VistaPreviaDto
 
-    /**
-     * «Cotizar con IA» (la misma de la web): de una frase o una lista dictada a una propuesta para revisar. No guarda nada.
-     * Primero lee el código; a Claude solo llega la frase y solo si el código no alcanzó (menos de un centavo).
-     */
-    @POST("cotizaciones/interpretar")
-    suspend fun interpretar(@Body body: InterpretarCotizacionBody): PropuestaCotizarDto
-
     /** Con qué abre una cotización nueva (API v2 §3.1): margen, anticipo, vigencia e IVA. La app los manda explícitos al guardar. */
     @GET("cotizaciones/valores-por-omision")
     suspend fun valoresPorOmision(): ValoresPorOmisionDto
+
+    /**
+     * «Cotizar con IA» (`POST cotizaciones/interpretar`): de una frase dictada o escrita a una PROPUESTA para revisar (cliente, proyecto y
+     * partidas con precio de lo ya cotizado o del mayorista). No guarda nada. Primero lee el código del servidor; la IA solo si no alcanzó.
+     */
+    @POST("cotizaciones/interpretar")
+    suspend fun interpretar(@Body body: InterpretarCotizacionBody): PropuestaCotizacionDto
 }
+
+data class InterpretarCotizacionBody(val texto: String, val moneda: String? = null)
+
+/** Respuesta de `cotizaciones/interpretar` (`RespuestaCotizar` de la API). Todo anulable: lo que falte se ignora. */
+data class PropuestaCotizacionDto(
+    /** `lista` · `codigo` · `ia`: quién la resolvió (las dos primeras no gastan IA). */
+    val via: String? = null,
+    val cliente: ClientePropuestoDto? = null,
+    val proyecto: String? = null,
+    /** Margen dicho en la frase («con 30 de margen»); null si no se dijo. */
+    val margen: Double? = null,
+    val conIva: Boolean? = null,
+    val partidas: List<PartidaPropuestaDto>? = null,
+    /** Lo que suele ir con esto: se ofrece, no entra solo. */
+    val complementos: List<PartidaPropuestaDto>? = null,
+    val parecida: CotizacionParecidaDto? = null,
+    val avisos: List<String>? = null,
+)
+
+data class ClientePropuestoDto(
+    val salesClientId: Long? = null,
+    val nombre: String? = null,
+    /** `alta` = es este · `media` = parece (se pregunta) · `nuevo` = no está en el padrón · `falta` = no lo dijeron. */
+    val seguridad: String? = null,
+    val parecidos: List<ClienteParecidoDto>? = null,
+)
+
+data class ClienteParecidoDto(val id: Long, val nombre: String? = null)
+
+data class PartidaPropuestaDto(
+    /** Lo que se pidió, para comparar con lo que se eligió. */
+    val pedido: String? = null,
+    val cantidad: Double? = null,
+    val unidad: String? = null,
+    /** `usada` · `paquete` · `formato` · `catalogo` · `libre`. */
+    val fuente: String? = null,
+    /** `alta` · `media` · `ninguna`. */
+    val seguridad: String? = null,
+    val name: String? = null,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unitCost: String? = null,
+    val unitPrice: String? = null,
+    val veces: Int? = null,
+)
+
+data class CotizacionParecidaDto(
+    val id: Long,
+    val folio: String? = null,
+    val cliente: String? = null,
+    val proyecto: String? = null,
+    val enComun: Int? = null,
+    val deLineas: Int? = null,
+)
 
 /**
  * `GET cotizaciones/valores-por-omision`: `{ marginPercent: 20, marginMode: "ANTES_IVA", depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: "MXN" }`.
@@ -224,42 +279,6 @@ data class CotizacionClienteDto(
  * Una partida que la empresa ya cotizó (`partidas-frecuentes`). Los importes viajan como número; se declaran `String?` y se leen con
  * `NuevaCotizacionRules.centavosDe` (sin pasar por `Double`). Lo demás que manda el servidor (imagen, grupo, costo de hoy en CT) no se declara.
  */
-data class InterpretarCotizacionBody(val texto: String, val moneda: String? = "MXN")
-
-data class PropuestaCotizarDto(
-    /** `lista` y `codigo` no gastan IA; `ia` sí. */
-    val via: String? = null,
-    val cliente: ClientePropuestoDto? = null,
-    val proyecto: String? = null,
-    val partidas: List<PartidaPropuestaDto> = emptyList(),
-    val avisos: List<String> = emptyList(),
-)
-
-data class ClientePropuestoDto(
-    val salesClientId: Long? = null,
-    val nombre: String? = null,
-    /** alta = es este · media = parece (se pregunta) · nuevo = no está · falta = no lo dijeron. */
-    val seguridad: String? = null,
-    val parecidos: List<ClienteParecidoDto> = emptyList(),
-)
-
-data class ClienteParecidoDto(val id: Long, val nombre: String? = null)
-
-data class PartidaPropuestaDto(
-    /** Lo que se pidió, para compararlo con lo que se eligió. */
-    val pedido: String? = null,
-    val cantidad: Double? = null,
-    val unidad: String? = null,
-    /** alta · media · ninguna: con menos de alta, quien cotiza la revisa. */
-    val seguridad: String? = null,
-    val name: String? = null,
-    val description: String? = null,
-    val brand: String? = null,
-    val model: String? = null,
-    val unitCost: Double? = null,
-    val unitPrice: Double? = null,
-)
-
 data class PartidaFrecuenteDto(
     val name: String? = null,
     val description: String? = null,

@@ -220,6 +220,8 @@ export type MyActivityItem = {
   prioridad: Prioridad;
   coreKind: string | null;
   ticketTypeCustom: string | null;
+  /** Sobre qué sistema se trabaja (Cámaras, Control de acceso…), si el tipo lo pide. */
+  sistema?: string | null;
   assignmentCharge: string | null;
   fechaInicio: Date | null;
   fechaMaxima: Date | null;
@@ -371,6 +373,7 @@ const SELECT_ASIGNACION = {
       prioridad: true,
       coreKind: true,
       ticketTypeCustom: true,
+      sistema: true,
       assignmentCharge: true,
       fechaInicio: true,
       fechaMaxima: true,
@@ -1408,6 +1411,7 @@ export class MyActivitiesService {
         prioridad: tiempos.prioridad,
         coreKind: a.coreKind,
         ticketTypeCustom: a.ticketTypeCustom,
+        sistema: a.sistema,
         assignmentCharge: a.assignmentCharge,
         fechaInicio: a.fechaInicio,
         fechaMaxima: a.fechaMaxima,
@@ -1572,6 +1576,7 @@ export class MyActivitiesService {
         prioridad: true,
         coreKind: true,
         ticketTypeCustom: true,
+        sistema: true,
         assignmentCharge: true,
         fechaInicio: true,
         fechaMaxima: true,

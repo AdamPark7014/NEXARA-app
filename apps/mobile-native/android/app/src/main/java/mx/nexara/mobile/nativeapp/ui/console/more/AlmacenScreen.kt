@@ -8,12 +8,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +65,32 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
     val vista by vm.vista.collectAsState()
     val consulta by vm.consulta.collectAsState()
     val movimientos by vm.movimientos.collectAsState()
+    val avisoBorrado by vm.aviso.collectAsState()
+    var porBorrar by remember { mutableStateOf<StockLevelDto?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
+
+    porBorrar?.let { nivel ->
+        AlertDialog(
+            onDismissRequest = { porBorrar = null },
+            title = { Text("¿Borrar para siempre?") },
+            text = {
+                Text(
+                    "«${AlmacenRules.titulo(nivel)}» desaparece del almacén con sus existencias y todos sus " +
+                        "movimientos. No se puede deshacer.",
+                )
+            },
+            confirmButton = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
+                    porBorrar = null
+                    vm.borrarArticulo(nivel)
+                }) { Text("Borrar", color = NxColors.DangerText, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { porBorrar = null }) { Text("Cancelar") }
+            },
+        )
+    }
 
     val perfil = vm.perfil
     val vistas = remember(perfil) { AlmacenRules.vistas(perfil) }
@@ -109,6 +139,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeAlmacen(onMovimiento = vm::refrescar) }
+            }
+
+            avisoBorrado?.let { aviso ->
+                item(key = "aviso-borrado") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAvisoBorrado) }
             }
 
             state.avisoRefresco?.let { aviso ->
@@ -226,7 +260,16 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                     }
                     items(visibles, key = { it.id ?: it.hashCode().toLong() }) { nivel ->
                         // En «Bajo mínimo» todas lo están: el chip solo distingue lo agotado.
-                        FilaDeExistencia(nivel, avisaBajoMinimo = vista != AlmacenRules.Vista.BAJO_MINIMO)
+                        FilaDeExistencia(
+                            nivel,
+                            avisaBajoMinimo = vista != AlmacenRules.Vista.BAJO_MINIMO,
+                            // Solo nivel alto y solo en «Inventario»: borrar no es la tarea de la lista de compras.
+                            onBorrar = if (vm.puedeBorrar && vista == AlmacenRules.Vista.TODO && nivel.product?.id != null) {
+                                { porBorrar = nivel }
+                            } else {
+                                null
+                            },
+                        )
                     }
                 }
             }
@@ -322,7 +365,11 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
  * mínimo, y el texto lo repite con palabras para quien no ve el color.
  */
 @Composable
-private fun FilaDeExistencia(nivel: StockLevelDto, avisaBajoMinimo: Boolean = true) {
+private fun FilaDeExistencia(
+    nivel: StockLevelDto,
+    avisaBajoMinimo: Boolean = true,
+    onBorrar: (() -> Unit)? = null,
+) {
     val agotado = AlmacenRules.agotado(nivel)
     val bajo = AlmacenRules.bajoMinimo(nivel)
     val tono = when {
@@ -378,5 +425,11 @@ private fun FilaDeExistencia(nivel: StockLevelDto, avisaBajoMinimo: Boolean = tr
 
         // Un solo indicador por existencia: «Bajo mínimo» ya lo dice la vista cuando todas lo están.
         if (agotado || avisaBajoMinimo) NxStatusChip(estado, tono)
+
+        if (onBorrar != null) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onBorrar) {
+                Text("Borrar para siempre", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }

@@ -30,12 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
-import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
+import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.AlturaToque
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.BotonDeHoja
-import mx.nexara.mobile.nativeapp.ui.console.herramientas.CampoDeFoto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignarViaticoRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -86,7 +85,7 @@ internal fun DialogoMarcarPagado(
 
 /**
  * «Registrar pago»: persona, importe, concepto, periodo, nota y comprobante en foto. Se crea en
- * borrador: el dinero sale hasta que alguien lo marca pagado. La foto es de la cámara en vivo.
+ * borrador: el dinero sale hasta que alguien lo marca pagado. El comprobante es una foto de la cámara o un archivo (PDF o imagen).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +100,7 @@ internal fun HojaRegistrarPago(
         desde: String,
         hasta: String,
         nota: String,
-        comprobante: GeoPhoto?,
+        comprobante: ComprobanteAdjunto?,
     ) -> Unit,
     onCerrar: () -> Unit,
 ) {
@@ -113,8 +112,7 @@ internal fun HojaRegistrarPago(
     var desde by remember { mutableStateOf("") }
     var hasta by remember { mutableStateOf("") }
     var nota by remember { mutableStateOf("") }
-    var comprobante by remember { mutableStateOf<GeoPhoto?>(null) }
-    var camaraAbierta by remember { mutableStateOf(false) }
+    var comprobante by remember { mutableStateOf<ComprobanteAdjunto?>(null) }
 
     val persona = personas.firstOrNull { it.first == personaId }
     val falta = PagosRules.faltaParaRegistrar(personaId, importe, concepto, desde, hasta)
@@ -184,11 +182,10 @@ internal fun HojaRegistrarPago(
                 minLines = 2,
                 imeAction = ImeAction.Done,
             )
-            CampoDeFoto(
-                titulo = "Comprobante (opcional)",
-                foto = comprobante,
+            CampoDeComprobante(
+                comprobante = comprobante,
                 enabled = !enviando,
-                onTomar = { camaraAbierta = true },
+                onCambio = { comprobante = it },
             )
 
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
@@ -215,19 +212,5 @@ internal fun HojaRegistrarPago(
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
             ) { Text("Cancelar") }
         }
-    }
-
-    if (camaraAbierta) {
-        LiveCameraCaptureDialog(
-            title = "Comprobante del pago",
-            requireLocation = false,
-            captureLocation = false,
-            subtitle = "Encuadra el comprobante completo y que se lea el importe.",
-            onCaptured = { foto ->
-                comprobante = foto
-                camaraAbierta = false
-            },
-            onDismiss = { camaraAbierta = false },
-        )
     }
 }

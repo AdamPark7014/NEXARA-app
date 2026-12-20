@@ -14,6 +14,8 @@ export type MyActivityItem = {
   prioridad: string | null;
   coreKind: string | null;
   ticketTypeCustom: string | null;
+  /** «Sistema» del trabajo (20-12); las filas viejas no lo traen. */
+  sistema?: string | null;
   assignmentCharge: string | null;
   fechaInicio: string | null;
   fechaMaxima: string | null;

@@ -4,6 +4,8 @@
  * herramientas. Las reglas y los permisos viven en la API (`formatos-actividad/receta-formato.ts`).
  */
 import { erpFetch } from "@/lib/erp-api";
+import { esOtroLibre, validarNombreOtro, nombreOtroLibre } from "@/lib/activity-kinds";
+import { validarSistema } from "@/lib/sistemas-actividad";
 
 export type TipoRenglon = "tarea" | "servicio" | "comercial";
 export type PuntoFormato = { nombre: string; momentos: string[] };
@@ -13,6 +15,10 @@ export type RenglonFormato = {
   titulo: string;
   coreKind: TipoRenglon;
   tipo: string | null;
+  /** El tipo del catálogo (Área → Tipo) en el que nace la actividad, p. ej. `proyectos.cableado` (20-12). */
+  tipoClave?: string | null;
+  /** El sistema (Cámaras, Control de acceso… u «Otro: texto»); vacío si el formato no lo fija. */
+  sistema?: string | null;
   minutosBase: number;
   minutosPorUnidad: number;
   fotos: number;
@@ -165,16 +171,36 @@ export function siguienteDiaLaboral(ahora: Date = new Date()): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * «Otro» escrito a medias en un renglón (20-12): una tarea «Otro…» sin nombre o un sistema «Otro…» sin texto.
+ * Devuelve el aviso o `null`.
+ */
+export function renglonConOtroIncompleto(
+  renglones: Array<Pick<RenglonFormato, "titulo" | "coreKind"> & Partial<Pick<RenglonFormato, "tipo" | "sistema">>>,
+): string | null {
+  for (const r of renglones) {
+    if (r.coreKind === "tarea" && esOtroLibre(r.tipo)) {
+      const motivo = validarNombreOtro(nombreOtroLibre(r.tipo));
+      if (motivo) return `A «${r.titulo.trim() || "una actividad"}» le falta escribir qué tarea es (Otro…)`;
+    }
+    const sistema = validarSistema(r.sistema);
+    if (sistema) return `A «${r.titulo.trim() || "una actividad"}»: ${sistema.charAt(0).toLowerCase()}${sistema.slice(1)}`;
+  }
+  return null;
+}
+
 /** Lo que falta para poder asignar, en palabras. Sin faltantes, `null`. */
 export function faltanteParaAsignar(datos: {
   responsableId: string;
   fecha: string;
   clienteId: number | null;
   proyectoId: number | null;
-  renglones: Array<Pick<RenglonFormato, "titulo" | "coreKind">>;
+  renglones: Array<Pick<RenglonFormato, "titulo" | "coreKind"> & Partial<Pick<RenglonFormato, "tipo" | "sistema">>>;
 }): string | null {
   if (!datos.renglones.length) return "Deja al menos una actividad";
   if (datos.renglones.some((r) => !r.titulo.trim())) return "A una actividad le falta el título";
+  const otro = renglonConOtroIncompleto(datos.renglones);
+  if (otro) return otro;
   if (datos.renglones.some((r) => r.coreKind === "servicio") && !datos.clienteId && !datos.proyectoId) {
     return "Elige el cliente: lleva actividades de servicio";
   }

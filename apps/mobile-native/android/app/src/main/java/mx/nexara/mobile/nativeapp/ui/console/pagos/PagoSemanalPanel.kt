@@ -59,24 +59,32 @@ import mx.nexara.mobile.nativeapp.data.api.PagoFilaDto
 import mx.nexara.mobile.nativeapp.data.api.PagoSemanaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.PagoSemanalRepository
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
-import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
+import mx.nexara.mobile.nativeapp.data.api.ReciboNominaDto
+import mx.nexara.mobile.nativeapp.data.console.RecibosNominaRepository
+import mx.nexara.mobile.nativeapp.ui.common.CampoDeComprobante
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
+import mx.nexara.mobile.nativeapp.ui.console.recibos.RecibosNominaRules
+import mx.nexara.mobile.nativeapp.ui.console.recibos.aNx
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.BotonDeHoja
-import mx.nexara.mobile.nativeapp.ui.console.herramientas.CampoDeFoto
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 
@@ -89,10 +97,26 @@ data class DetallePagoUi(
     val enviando: Boolean = false,
     val errorPago: String? = null,
     val aviso: String? = null,
+    /** Estado del pago de la semana de la persona (`pagado`, `parcial`…): «Emitir recibo» solo con la semana pagada. */
+    val estadoFila: String? = null,
+    val emitiendo: Boolean = false,
+    val errorRecibo: String? = null,
+)
+
+/**
+ * Los recibos de nómina de la semana por persona. Solo quien ve contabilidad los puede listar: sin permiso (403) o sin señal
+ * el panel sigue igual que antes, sin etiquetas de recibo ([cargado] = false).
+ */
+data class RecibosSemanaUi(
+    val cargado: Boolean = false,
+    val porPersona: Map<Long, ReciboNominaDto> = emptyMap(),
+    /** Solo el CEO emite, reenvía y anula. */
+    val puedeEmitir: Boolean = false,
 )
 
 class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = PagoSemanalRepository(app.applicationContext)
+    private val recibosRepo = RecibosNominaRepository(app.applicationContext)
 
     /** La semana que se paga es la pasada. */
     private val _lunes = MutableStateFlow(PagoSemanalRules.lunes(HorariosRules.hoy()).minusWeeks(1))
@@ -104,17 +128,73 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
     private val _detalle = MutableStateFlow<DetallePagoUi?>(null)
     val detalle: StateFlow<DetallePagoUi?> = _detalle
 
+    private val _recibos = MutableStateFlow(RecibosSemanaUi())
+    val recibos: StateFlow<RecibosSemanaUi> = _recibos
+
+    /** «Recibo enviado para firma»: se dice una vez, fuera de la hoja (que se cierra al registrar). */
+    private val _avisoRecibo = MutableStateFlow<String?>(null)
+    val avisoRecibo: StateFlow<String?> = _avisoRecibo
+
+    fun descartarAvisoRecibo() { _avisoRecibo.value = null }
+
     fun mover(semanas: Long) {
         val nuevo = _lunes.value.plusWeeks(semanas)
         if (nuevo.isAfter(HorariosRules.hoy())) return
         _lunes.value = nuevo
         // Otra semana, otros montos: lo anterior no se queda en pantalla.
         _state.value = CargaUiState()
+        _recibos.value = RecibosSemanaUi()
+        _avisoRecibo.value = null
         cargar()
+    }
+
+    /**
+     * Lee los recibos de la semana. Es un extra: si no hay permiso (RH sin contabilidad, 403) o falla la red, el panel sigue
+     * sin etiquetas de recibo, no con un error que tape los pagos.
+     */
+    fun cargarRecibos() {
+        val semana = _lunes.value
+        viewModelScope.launch {
+            try {
+                val r = recibosRepo.deLaSemana(semana.toString())
+                if (semana == _lunes.value) {
+                    _recibos.value = RecibosSemanaUi(
+                        cargado = true,
+                        porPersona = RecibosNominaRules.porPersona(r.items),
+                        puedeEmitir = r.puedeEmitir == true,
+                    )
+                }
+            } catch (_: Throwable) {
+                if (semana == _lunes.value) _recibos.value = RecibosSemanaUi()
+            }
+        }
+    }
+
+    /** Emite el recibo de una persona con la semana pagada completa (solo el CEO; el API revisa y contesta 409 si ya hay uno). */
+    fun emitirRecibo() {
+        val d = _detalle.value ?: return
+        if (d.emitiendo) return
+        val semana = _lunes.value
+        _detalle.update { it?.copy(emitiendo = true, errorRecibo = null) }
+        viewModelScope.launch {
+            try {
+                recibosRepo.emitir(semana.toString(), d.userId)
+                _detalle.update { if (it?.userId == d.userId) it.copy(emitiendo = false) else it }
+                _avisoRecibo.value = RecibosNominaRules.AVISO_RECIBO_ENVIADO
+                cargarRecibos()
+            } catch (e: Throwable) {
+                _detalle.update {
+                    if (it?.userId == d.userId) it.copy(emitiendo = false, errorRecibo = e.toUserMessage("No se pudo emitir el recibo")) else it
+                }
+                // Otro ya lo emitió, o la semana cambió: se vuelve a leer lo que hay.
+                cargarRecibos()
+            }
+        }
     }
 
     fun cargar() {
         val semana = _lunes.value
+        cargarRecibos()
         _state.update { it.copy(cargando = !it.hayDatos, refrescando = it.hayDatos, error = null) }
         viewModelScope.launch {
             try {
@@ -131,7 +211,7 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
 
     fun abrir(fila: PagoFilaDto) {
         val id = fila.userId ?: return
-        _detalle.value = DetallePagoUi(id, fila.nombre.orEmpty())
+        _detalle.value = DetallePagoUi(id, fila.nombre.orEmpty(), estadoFila = fila.estado)
         cargarDetalle()
     }
 
@@ -151,7 +231,7 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun registrar(importe: String, forma: String, comprobante: GeoPhoto?) {
+    fun registrar(importe: String, forma: String, comprobante: ComprobanteAdjunto?) {
         val d = _detalle.value ?: return
         val centavos = Dinero.parsearCentavos(importe) ?: return
         if (d.enviando) return
@@ -161,6 +241,8 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val r = repo.registrar(semana, d.userId, centavos, forma, HorariosRules.hoy().toString(), comprobante)
                 val aviso = r.aviso
+                // Si este pago terminó la semana, el API ya emitió el recibo: se dice antes de cerrar la hoja.
+                if (r.reciboId != null) _avisoRecibo.value = RecibosNominaRules.AVISO_RECIBO_ENVIADO
                 // El pago sí quedó; si falta su póliza, se lee antes de cerrar.
                 if (aviso == null) {
                     cerrar()
@@ -183,10 +265,10 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
  * la semana: la lista pediría `employee-payments` y el servidor contesta 403.
  */
 @Composable
-fun PagosEmpleadosConSemana(veLista: Boolean = true) {
+fun PagosEmpleadosConSemana(veLista: Boolean = true, onVerRecibo: (Long) -> Unit = {}) {
     var semana by rememberSaveable { mutableStateOf(true) }
     if (!veLista) {
-        PagoSemanalPanel(Modifier.fillMaxSize().background(NxColors.Surface))
+        PagoSemanalPanel(Modifier.fillMaxSize().background(NxColors.Surface), onVerRecibo = onVerRecibo)
         return
     }
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
@@ -196,17 +278,19 @@ fun PagosEmpleadosConSemana(veLista: Boolean = true) {
             selectedIndex = if (semana) 0 else 1,
             onSelect = { semana = it == 0 },
         )
-        if (semana) PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth()) else PagosEmpleadosScreen()
+        if (semana) PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth(), onVerRecibo = onVerRecibo) else PagosEmpleadosScreen()
     }
 }
 
 /** Pago de la semana: quién falta, cuánto y por qué. Solo dirección llega a este módulo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = viewModel()) {
+fun PagoSemanalPanel(modifier: Modifier = Modifier, onVerRecibo: (Long) -> Unit = {}, vm: PagoSemanalViewModel = viewModel()) {
     val lunes by vm.lunes.collectAsState()
     val state by vm.state.collectAsState()
     val detalle by vm.detalle.collectAsState()
+    val recibos by vm.recibos.collectAsState()
+    val avisoRecibo by vm.avisoRecibo.collectAsState()
     LaunchedEffect(Unit) { vm.cargar() }
 
     NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
@@ -225,6 +309,20 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
                     siguienteHabilitado = puedeAvanzar,
                     motivoSiguiente = "esta es la semana actual",
                 )
+            }
+            avisoRecibo?.let { aviso ->
+                item(key = "aviso-recibo") {
+                    NxAlertBanner(
+                        NxAlert(
+                            id = "pago-semanal-recibo",
+                            title = aviso,
+                            subtitle = "La persona lo firma desde su app.",
+                            tone = NxTone.Success,
+                            actionLabel = "Entendido",
+                            onAction = vm::descartarAvisoRecibo,
+                        ),
+                    )
+                }
             }
             val error = state.error
             val datos = state.datos
@@ -270,7 +368,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
                                 Superficie {
                                     lista.forEachIndexed { i, f ->
                                         if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
-                                        Fila(f) { vm.abrir(f) }
+                                        Fila(f, recibos.takeIf { it.cargado }?.let { RecibosNominaRules.etiquetaEnSemana(f.estado, it.porPersona[f.userId]) }) { vm.abrir(f) }
                                     }
                                 }
                             }
@@ -281,7 +379,7 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
         }
     }
 
-    detalle?.let { HojaDetallePago(it, vm) }
+    detalle?.let { HojaDetallePago(it, vm, recibos, onVerRecibo) }
 }
 
 @Composable
@@ -291,7 +389,7 @@ private fun Superficie(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Fila(f: PagoFilaDto, onTocar: () -> Unit) {
+private fun Fila(f: PagoFilaDto, etiquetaRecibo: String?, onTocar: () -> Unit) {
     val debe = PagoSemanalRules.centavos(f.saldo?.saldo) > 0
     Row(
         Modifier
@@ -308,7 +406,11 @@ private fun Fila(f: PagoFilaDto, onTocar: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = NxColors.Slate,
             )
-            Text(PagoSemanalRules.estado(f.estado), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            Text(
+                listOfNotNull(PagoSemanalRules.estado(f.estado), etiquetaRecibo).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+            )
         }
         NxDineroText(
             PagoSemanalRules.pesos(if (debe) f.saldo?.saldo else f.saldo?.final),
@@ -333,7 +435,7 @@ private fun Renglon(titulo: String, detalle: String?, monto: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
+private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos: RecibosSemanaUi, onVerRecibo: (Long) -> Unit) {
     var registrando by rememberSaveable(ui.userId) { mutableStateOf(false) }
     NxModalSheet(
         onDismissRequest = { if (!ui.enviando) vm.cerrar() },
@@ -370,6 +472,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
                     }
                     ui.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
                     if (puede && registrando) FormularioPago(d, ui, vm) else Calculo(d)
+                    BloqueRecibo(ui, vm, recibos, onVerRecibo)
                 }
             }
             TextButton(
@@ -377,6 +480,49 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
                 enabled = !ui.enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text("Cerrar") }
+        }
+    }
+}
+
+/**
+ * El recibo de nómina de la persona en esa semana: su estado, «Ver recibo» si ya hay uno y «Emitir recibo» solo si el CEO puede
+ * emitir, la semana quedó pagada y no hay un recibo vigente (con uno anulado sí se puede volver a emitir).
+ */
+@Composable
+private fun BloqueRecibo(ui: DetallePagoUi, vm: PagoSemanalViewModel, recibos: RecibosSemanaUi, onVerRecibo: (Long) -> Unit) {
+    if (!recibos.cargado) return
+    val recibo = recibos.porPersona[ui.userId]
+    val puedeEmitir = RecibosNominaRules.puedeEmitir(recibos.puedeEmitir, ui.estadoFila, recibo)
+    if (recibo == null && !puedeEmitir) return
+    HorizontalDivider(color = NxUi.Border)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "Recibo de nómina",
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                modifier = Modifier.weight(1f),
+            )
+            if (recibo != null) NxStatusChip(RecibosNominaRules.etiquetaEstado(recibo.estado), RecibosNominaRules.tonoEstado(recibo.estado).aNx())
+        }
+        recibo?.folio?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted) }
+        ui.errorRecibo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+        val reciboId = recibo?.id
+        if (reciboId != null) {
+            NxSecondaryButton(text = "Ver recibo", onClick = { onVerRecibo(reciboId) }, modifier = Modifier.fillMaxWidth())
+        }
+        if (puedeEmitir) {
+            BotonDeHoja(
+                texto = if (recibo != null) "Emitir otro recibo" else "Emitir recibo",
+                enviando = ui.emitiendo,
+                habilitado = !ui.emitiendo,
+                onClick = vm::emitirRecibo,
+            )
+            Text(
+                "Se manda al correo de la persona y a su app para que lo revise y lo firme.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+            )
         }
     }
 }
@@ -415,8 +561,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
         mutableStateOf(Dinero.formatear(PagoSemanalRules.centavos(d.saldo?.saldo)))
     }
     var forma by rememberSaveable(ui.userId) { mutableStateOf("transferencia") }
-    var comprobante by remember { mutableStateOf<GeoPhoto?>(null) }
-    var camara by remember { mutableStateOf(false) }
+    var comprobante by remember { mutableStateOf<ComprobanteAdjunto?>(null) }
     val falta = PagoSemanalRules.faltaParaPagar(importe, d.saldo?.saldo)
 
     CampoImporte(valor = importe, onValorChange = { importe = it }, label = "¿Cuánto?", enabled = !ui.enviando)
@@ -431,7 +576,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
             )
         }
     }
-    CampoDeFoto(titulo = "Comprobante (opcional)", foto = comprobante, enabled = !ui.enviando, onTomar = { camara = true })
+    CampoDeComprobante(comprobante = comprobante, enabled = !ui.enviando, onCambio = { comprobante = it })
     ui.errorPago?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     BotonDeHoja(
         texto = Dinero.parsearCentavos(importe)?.takeIf { it > 0 }?.let { "Registrar ${Dinero.pesos(it)}" } ?: "Registrar pago",
@@ -444,18 +589,4 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
         style = MaterialTheme.typography.bodySmall,
         color = if (falta != null) NxColors.WarningText else NxColors.Muted,
     )
-
-    if (camara) {
-        LiveCameraCaptureDialog(
-            title = "Comprobante del pago",
-            requireLocation = false,
-            captureLocation = false,
-            subtitle = "Encuadra el comprobante completo y que se lea el importe.",
-            onCaptured = {
-                comprobante = it
-                camara = false
-            },
-            onDismiss = { camara = false },
-        )
-    }
 }

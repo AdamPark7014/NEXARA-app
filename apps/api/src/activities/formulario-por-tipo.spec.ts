@@ -2,7 +2,7 @@ import { faltantesDelFormulario, formularioDeTipo } from './formulario-por-tipo'
 import { TIPOS_ACTIVIDAD } from './tipos-actividad';
 
 describe('formulario de evidencia por tipo (auditoría 19-12)', () => {
-  it('cada uno de los 28 tipos trae al menos un campo obligatorio', () => {
+  it('cada tipo del catálogo trae al menos un campo obligatorio', () => {
     for (const t of TIPOS_ACTIVIDAD) {
       expect(t.formulario.length).toBeGreaterThan(0);
       expect(t.formulario.some((c) => c.obligatorio)).toBe(true);

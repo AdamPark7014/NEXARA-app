@@ -102,10 +102,15 @@ struct AsistenteSelectorSheet: View {
     var textoVacio: String = "No hay nada que elegir."
     /// `nil`: el buscador sale solo con listas largas (más de 8).
     var conBusqueda: Bool? = nil
+    /// «Otro…» con texto libre (20-12): lo que ya estaba escrito (`Otro: <texto>` sin el prefijo) y qué hacer con lo que
+    /// se escriba. nil = la lista no ofrece «Otro…».
+    var otroInicial: String = ""
+    var onOtro: ((String) -> Void)? = nil
     let onElegir: (Int?) -> Void
     let onCancelar: () -> Void
 
     @State private var consulta = ""
+    @State private var textoOtro = ""
 
     private var mostrarBuscador: Bool { conBusqueda ?? (opciones.count > 8) }
 
@@ -132,10 +137,46 @@ struct AsistenteSelectorSheet: View {
             VStack(spacing: 0) {
                 if mostrarBuscador { buscador }
                 ScrollView {
-                    contenido
-                        .padding(NxSpacing.screenH)
+                    VStack(spacing: 20) {
+                        contenido
+                        if onOtro != nil { campoOtro }
+                    }
+                    .padding(NxSpacing.screenH)
                 }
                 .scrollDismissesKeyboard(.interactively)
+            }
+        }
+        .onAppear { if textoOtro.isEmpty { textoOtro = otroInicial } }
+    }
+
+    /// «¿No está en la lista?»: escribe cuál es (3 a 60 caracteres) y se guarda como `Otro: <texto>`.
+    private var campoOtro: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("¿No está en la lista?")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg2)
+            TextField("Otro…: escribe cuál es", text: $textoOtro)
+                .font(NxType.bodyLarge)
+                .foregroundStyle(NxColors.fg)
+                .tint(NxColors.brand)
+                .textInputAutocapitalization(.sentences)
+                .padding(.horizontal, 12)
+                .frame(minHeight: NxMetrics.minTap)
+                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                )
+                .accessibilityLabel("Otro: escribe cuál es")
+            if !textoOtro.isEmpty && !OtroLibreRules.valido(textoOtro) {
+                Text(OtroLibreRules.limpio(textoOtro).count > OtroLibreRules.max
+                     ? "Máximo \(OtroLibreRules.max) caracteres"
+                     : "Escribe al menos \(OtroLibreRules.min) caracteres")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(CorePalette.red)
+            }
+            NxSecondaryButton("Usar este", enabled: OtroLibreRules.valido(textoOtro), fullWidth: true) {
+                onOtro?(OtroLibreRules.limpio(textoOtro))
             }
         }
     }
@@ -743,6 +784,13 @@ struct AsistenteTarjeta: View {
                 titulo: "¿Qué tarea es?",
                 opciones: CoreTareaTipo.all.enumerated().map { AsistenteOpcion(id: $0.offset + 1, titulo: $0.element.label) },
                 seleccionado: CoreTareaTipo.all.firstIndex { $0.label == propuesta.subtipo }.map { $0 + 1 },
+                otroInicial: OtroLibreRules.nombre(propuesta.subtipo),
+                onOtro: { texto in
+                    if let otro = OtroLibreRules.armar(texto) {
+                        modelo.editar(propuesta.indice) { $0.subtipo = otro }
+                    }
+                    hojaAbierta = nil
+                },
                 onElegir: { id in
                     if let id, CoreTareaTipo.all.indices.contains(id - 1) {
                         let etiqueta = CoreTareaTipo.all[id - 1].label

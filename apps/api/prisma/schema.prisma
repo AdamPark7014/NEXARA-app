@@ -1322,6 +1322,9 @@ model Activity {
   /// Tipo del modelo único (Área → Tipo, 18-12-2026): `proyectos.levantamiento`, `servicios.preventivo`…
   /// Catálogo en `activities/tipos-actividad.ts`. Null en las de antes: se deduce con `tipoDeActividad`.
   tipoClave               String?                  @db.VarChar(48)
+  /// Sobre qué sistema se trabaja (Adam, 20-12-2026): «Cámaras (CCTV)», «Control de acceso»… o «Otro: <texto>».
+  /// Catálogo en `activities/sistemas-actividad.ts`. Null en las de antes y en los tipos que no lo piden.
+  sistema                 String?                  @db.VarChar(80)
   /// Una actividad comercial **es** una cotización: su evidencia son los anexos de la propuesta y su
   /// avance sigue el estado de la cotización (ENVIADA → Por Validar, APROBADA → Finalizada).
   cotizacionId            Int?

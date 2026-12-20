@@ -28,6 +28,8 @@ import mx.nexara.mobile.nativeapp.data.api.ReunionDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -42,17 +44,29 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 
 /**
  * Reuniones en el teléfono (Adam, 12-12-2026). Dos pestañas: las reuniones (próximas arriba, luego las pasadas) y
- * «Mis acuerdos», donde cada quien avanza lo que le tocó con un toque. Grabar y redactar el acta sigue en la web
- * (la islita de grabación); aquí se consulta, se baja el acta y se cumplen los acuerdos.
+ * «Mis acuerdos», donde cada quien avanza lo que le tocó con un toque. Quien conduce juntas (dirección, coordinación,
+ * RH, líder de diseño…) convoca con «Nueva reunión» y, desde la ficha, graba con el micrófono, pasa lista y manda la
+ * minuta, igual que en la web. El permiso de verdad lo decide el servidor.
  */
 @Composable
 fun ReunionesScreen(
     vm: ReunionesViewModel = viewModel(),
     onOpenReunion: (Long) -> Unit = {},
+    onNueva: (() -> Unit)? = null,
+    /** Una reunión creada o cambiada en otra pantalla: se vuelve a leer la lista al regresar. */
+    recargar: Boolean = false,
+    onRecargaConsumida: () -> Unit = {},
 ) {
     val state by vm.state.collectAsState()
     var pestana by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            vm.refrescar()
+            onRecargaConsumida()
+        }
+    }
+    val conFab = onNueva != null && vm.puedeConducir && pestana == 0
 
     val partes = remember(state.reuniones) { ReunionesRules.partir(state.reuniones.orEmpty(), NxReloj.hoyEn(java.time.ZoneId.of("America/Mexico_City"))) }
     val acuerdos = remember(state.acuerdos) { ReunionesRules.ordenarAcuerdos(state.acuerdos.orEmpty()) }
@@ -72,7 +86,7 @@ fun ReunionesScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (conFab) RellenoConFab else 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             state.aviso?.let { aviso -> item(key = "aviso") { MoreAvisoDesactualizado(aviso, onCerrar = vm::descartarAviso) } }
@@ -88,7 +102,7 @@ fun ReunionesScreen(
                     item(key = "vacio") {
                         NxEmptyState(
                             title = "Todavía no hay reuniones",
-                            subtitle = "Se programan y se graban desde la web; aquí ves las tuyas y su acta.",
+                            subtitle = if (vm.puedeConducir) "Convoca la primera con «Nueva reunión»: se puede grabar con el micrófono y sale la minuta." else "Aquí ves las reuniones a las que te convocan, su minuta y tus acuerdos.",
                             icon = IconosModulo.Reuniones,
                         )
                     }
@@ -121,6 +135,7 @@ fun ReunionesScreen(
                 }
             }
         }
+        if (conFab) MoreFab(text = "Nueva reunión", onClick = { onNueva?.invoke() })
     }
 }
 

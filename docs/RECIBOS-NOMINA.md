@@ -35,7 +35,7 @@ Recibo (`ReciboNominaDto`):
 ```
 { id, folio, estado: 'PENDIENTE_FIRMA'|'FIRMADO'|'ANULADO',
   userId, nombre, puesto, semana: 'AAAA-MM-DD' (lunes), fin: 'AAAA-MM-DD',
-  total: number, totalLetra: string, moneda: 'MXN',
+  total: number, totalLetra: string, moneda: 'MXN', empresa: string, conformidad: string, // texto exacto del PDF para la hoja de firma
   pagos: [{ fecha, monto, forma: 'transferencia'|'efectivo'|'otro'|'lista', conComprobante, registroId|null }],
   emitidoAt, emitidoPor: string, firmadoAt|null, firmaEmpleadoUrl|null (ruta del API, con sesión),
   anuladoAt|null, motivoAnulacion|null, huella: string (sha256 corto),

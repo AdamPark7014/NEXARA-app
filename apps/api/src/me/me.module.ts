@@ -7,6 +7,8 @@ import { ActivityToolsModule } from '../activities/tools/activity-tools.module.j
 import { ActivitySessionsModule } from '../activities/sessions/activity-sessions.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { MeController } from './me.controller.js';
+import { DecisionesController } from './decisiones.controller.js';
+import { DecisionesService } from './decisiones.service.js';
 import { MeService } from './me.service.js';
 import { MyActivitiesService } from './my-activities.service.js';
 import { TeamBoardService } from './team-board.service.js';
@@ -41,9 +43,10 @@ import { ContrasenaPropiaService } from './contrasena-propia.service.js';
     // Para olvidar lo que la bóveda del dueño tenía de una contraseña que la persona acaba de cambiar.
     CredentialVaultModule,
   ],
-  controllers: [MeController, DireccionController, QueSigueController, MiPerfilController],
+  controllers: [DecisionesController, MeController, DireccionController, QueSigueController, MiPerfilController],
   providers: [
     MeService,
+    DecisionesService,
     TeamBoardService,
     MyActivitiesService,
     KpisEquipoService,

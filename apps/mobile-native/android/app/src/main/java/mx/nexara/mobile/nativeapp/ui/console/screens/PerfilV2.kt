@@ -244,6 +244,8 @@ data class PerfilAcceso(
     val detalle: String?,
     val icono: androidx.compose.ui.graphics.vector.ImageVector,
     val tinta: mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta,
+    /** Contador de lo que espera algo de ti («2 por firmar»); `null` o 0 = nada que decir. */
+    val insignia: Int? = null,
     val onClick: () -> Unit,
 )
 
@@ -257,6 +259,15 @@ fun PerfilAccesos(accesos: List<PerfilAcceso>, modifier: Modifier = Modifier) {
                 principal = a.titulo,
                 secundario = a.detalle,
                 inicio = { mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico(a.tinta, a.icono, lado = 40.dp) },
+                fin = a.insignia?.takeIf { it > 0 }?.let { n ->
+                    {
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip(
+                            if (n == 1) "1 por firmar" else "$n por firmar",
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning,
+                        )
+                    }
+                },
+                flecha = true,
                 onClick = a.onClick,
                 separador = i < accesos.lastIndex,
                 maxLineasSecundario = 1,

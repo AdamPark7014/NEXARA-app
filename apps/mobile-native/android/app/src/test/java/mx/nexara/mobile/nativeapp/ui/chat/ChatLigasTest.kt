@@ -31,6 +31,39 @@ class ChatLigasTest {
         )
         assertEquals(LigaParseada(TipoLiga.VIATICO, 44), ChatLigas.parsearLiga("/erp/finance/viatics?highlight=44"))
         assertEquals(LigaParseada(TipoLiga.FACTURA, 9), ChatLigas.parsearLiga("/erp/invoicing/9"))
+        assertEquals(LigaParseada(TipoLiga.RECIBO, 12), ChatLigas.parsearLiga("/erp/recibos-nomina/12"))
+    }
+
+    @Test
+    fun `el recibo de nomina es una liga con su tipo, su etiqueta y color de dinero`() {
+        assertEquals("recibo", TipoLiga.RECIBO.clave)
+        assertEquals("Recibo de nómina", TipoLiga.RECIBO.etiqueta)
+        assertEquals(TipoLiga.RECIBO, TipoLiga.deClave("recibo"))
+        assertTrue(TipoLiga.RECIBO.esDeMarca)
+        assertNull(ChatLigas.parsearLiga("/erp/recibos-nomina"))
+        assertNull(ChatLigas.parsearLiga("/erp/recibos-nomina/0"))
+        assertNull(ChatLigas.parsearLiga("/erp/recibos-nomina/12/pdf"))
+    }
+
+    @Test
+    fun `el folio de un recibo suelto se pide por folio y se escribe en mayusculas`() {
+        val refs = ChatLigas.refsDelMensaje("Ya firmé el RN-2026-00012, falta RN-2026-7 y RN-2026-00012 otra vez")
+        assertEquals(
+            listOf(
+                RefLiga("folio:RN-2026-00012", TipoLiga.RECIBO, "RN-2026-00012"),
+                RefLiga("folio:RN-2026-7", TipoLiga.RECIBO, "RN-2026-7"),
+            ),
+            refs.filter { it.tipo == TipoLiga.RECIBO },
+        )
+        // Como los demás folios, solo en mayúsculas; y un folio pegado a otra cosa no cuenta.
+        assertTrue(ChatLigas.detectarFolios("rn-2026-00012").isEmpty())
+        assertTrue(ChatLigas.detectarFolios("XRN-2026-00012 y RN-2026-1234567").isEmpty())
+    }
+
+    @Test
+    fun `la pastilla de un recibo trae su folio y no se repite como folio suelto`() {
+        val refs = ChatLigas.refsDelMensaje("[RN-2026-00012 · Ana](/erp/recibos-nomina/12) RN-2026-00012")
+        assertEquals(listOf(RefLiga("/erp/recibos-nomina/12", TipoLiga.RECIBO, "RN-2026-00012")), refs)
     }
 
     @Test
@@ -96,6 +129,10 @@ class ChatLigasTest {
     fun `tono del chip segun el estado`() {
         assertEquals(TonoEstado.PROCESO, ChatLigas.tonoDeEstado("En Proceso"))
         assertEquals(TonoEstado.VALIDACION, ChatLigas.tonoDeEstado("Por Validar"))
+        // Recibo de nómina: «Por firmar» pide algo de ti (ámbar), «Firmado» ya está.
+        assertEquals(TonoEstado.VALIDACION, ChatLigas.tonoDeEstado("Por firmar"))
+        assertEquals(TonoEstado.FINALIZADA, ChatLigas.tonoDeEstado("Firmado"))
+        assertEquals(TonoEstado.NEUTRO, ChatLigas.tonoDeEstado("Anulado"))
         assertEquals(TonoEstado.FINALIZADA, ChatLigas.tonoDeEstado("Aprobada"))
         assertEquals(TonoEstado.ALERTA, ChatLigas.tonoDeEstado("No cumplida"))
         assertEquals(TonoEstado.NEUTRO, ChatLigas.tonoDeEstado("Borrador"))
@@ -111,13 +148,16 @@ class ChatLigasTest {
     // ── Selector «Ligar» ────────────────────────────────────────────────────
 
     @Test
-    fun `el selector tiene las nueve pestanas de la web`() {
+    fun `el selector tiene las diez pestanas de la web, con recibos al final`() {
         assertEquals(
-            listOf("ACTIVITY", "USER", "QUOTE", "ATTENDANCE", "CLIENT", "PROJECT", "EVIDENCE", "VIATIC", "INVOICE"),
+            listOf("ACTIVITY", "USER", "QUOTE", "ATTENDANCE", "CLIENT", "PROJECT", "EVIDENCE", "VIATIC", "INVOICE", "PAYROLL_RECEIPT"),
             ChatLigas.PESTANAS_LIGAR.map { it.kind },
         )
+        assertEquals("Recibos", ChatLigas.PESTANAS_LIGAR.last().etiqueta)
         assertNull(ChatLigas.tipoDeKind("USER"))
         assertEquals(TipoLiga.FACTURA, ChatLigas.tipoDeKind("INVOICE"))
+        assertEquals(TipoLiga.RECIBO, ChatLigas.tipoDeKind("PAYROLL_RECEIPT"))
+        assertEquals(TipoLiga.RECIBO, ChatLigas.tipoDeKind("payroll_receipt"))
     }
 
     @Test
@@ -168,6 +208,14 @@ class ChatLigasTest {
         app("/erp/proyectos/3").let {
             assertEquals(CoreKeys.PROYECTOS, it.key)
             assertEquals(3L, it.entityId)
+        }
+    }
+
+    @Test
+    fun `el recibo de nomina abre su detalle en la app`() {
+        app("/erp/recibos-nomina/12").let {
+            assertEquals(CoreKeys.RECIBOS_NOMINA, it.key)
+            assertEquals(12L, it.entityId)
         }
     }
 

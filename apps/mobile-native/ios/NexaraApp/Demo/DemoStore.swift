@@ -73,6 +73,8 @@ final class DemoStore: @unchecked Sendable {
     var nextActivityId = 5200
     /// Complejidad elegida y sugerida de las actividades creadas en esta sesión.
     var complejidadCreada: [Int: DemoComplejidad] = [:]
+    /// Sistema de las actividades creadas en esta sesión (`Cámaras (CCTV)` u `Otro: <texto>`).
+    var sistemaCreado: [Int: String] = [:]
     /// Formatos ya aplicados, por `clave`: dos toques no duplican (como la API).
     var formatoAplicaciones: [String: DemoJSON] = [:]
     /// Reloj por sesiones: pausas abiertas y desde cuándo corre cada reloj reanudado.
@@ -152,6 +154,7 @@ final class DemoStore: @unchecked Sendable {
         extraActivities = []
         nextActivityId = 5200
         complejidadCreada = [:]
+        sistemaCreado = [:]
         formatoAplicaciones = [:]
         pausas = [:]
         sesionDesde = [:]

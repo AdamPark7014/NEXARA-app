@@ -5,6 +5,7 @@ import mx.nexara.mobile.nativeapp.data.api.PersonaRevisionDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,5 +66,26 @@ class BandejaRulesTest {
         assertTrue(BandejaRules.hayAlgo(0, nada, 0, 2))
         assertTrue(BandejaRules.hayAlgo(1, nada, 0, 0))
         assertTrue(BandejaRules.hayAlgo(0, BandejaRules.separar(listOf(rev(1, paraTi = false))), 0, 0))
+    }
+
+    @Test
+    fun `lo de lo que me toca decidir tambien cuenta para no estar vacia`() {
+        val nada = BandejaRules.Evidencias()
+        assertFalse(BandejaRules.hayAlgo(0, nada, 0, 0, decisiones = 0))
+        assertTrue(BandejaRules.hayAlgo(0, nada, 0, 0, decisiones = 3))
+        // Sin el parametro nuevo se comporta como antes.
+        assertFalse(BandejaRules.hayAlgo(0, nada, 0, 0))
+    }
+
+    @Test
+    fun `el contador suma las firmas y lo que me toca decidir, y no inventa un cero`() {
+        assertEquals(7, BandejaRules.contador(firmas = 4, decisiones = 3))
+        // A varios mandos el flujo de firmas les contesta 403 y aun asi tienen decisiones.
+        assertEquals(3, BandejaRules.contador(firmas = null, decisiones = 3))
+        // API vieja: solo las firmas, como siempre.
+        assertEquals(4, BandejaRules.contador(firmas = 4, decisiones = null))
+        assertEquals(0, BandejaRules.contador(firmas = 0, decisiones = 0))
+        // Si no se pudo leer ninguna, no hay cifra (antes tampoco).
+        assertNull(BandejaRules.contador(firmas = null, decisiones = null))
     }
 }

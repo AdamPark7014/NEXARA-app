@@ -560,6 +560,16 @@ final class HerramientasRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
+    // MARK: Borrar para siempre
+
+    /// `DELETE tool-requests/inventory/:id`: la herramienta desaparece de la base. Solo Christian, Getzemani y
+    /// Adam (403 a los demás); 400 si está prestada o aprobada para entregarse.
+    func borrarHerramienta(id: Int) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await api.deleteData("tool-requests/inventory/\(id)")
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     // MARK: Prórroga
 
     /// Pide más plazo para un préstamo propio. Devuelve `true` cuando se quedó en la

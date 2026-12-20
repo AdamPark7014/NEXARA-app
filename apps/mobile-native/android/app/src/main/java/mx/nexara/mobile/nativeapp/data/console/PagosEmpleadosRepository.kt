@@ -7,9 +7,8 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.EmployeePaymentsApi
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
-import mx.nexara.mobile.nativeapp.data.api.parteJpeg
 import mx.nexara.mobile.nativeapp.data.api.textoMultipart
-import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
+import mx.nexara.mobile.nativeapp.ui.common.ComprobanteAdjunto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
@@ -53,7 +52,8 @@ class PagosEmpleadosRepository(context: Context) {
         desde: String,
         hasta: String,
         nota: String?,
-        comprobante: GeoPhoto?,
+        /** Foto, imagen o PDF del banco (≤ 10 MB); va en `files` con su mime real. */
+        comprobante: ComprobanteAdjunto?,
     ): PagoEmpleadoDto = withContext(Dispatchers.IO) {
         apiSinCola.registrar(
             userId = textoMultipart(personaId.toString()),
@@ -64,7 +64,7 @@ class PagosEmpleadosRepository(context: Context) {
             periodTo = textoMultipart(hasta),
             status = textoMultipart("Borrador"),
             note = nota?.trim()?.takeIf { it.isNotEmpty() }?.let(::textoMultipart),
-            files = comprobante?.parteJpeg("files", "comprobante-pago.jpg"),
+            files = comprobante?.parte("files"),
         )
     }
 

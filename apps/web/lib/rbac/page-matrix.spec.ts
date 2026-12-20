@@ -20,6 +20,16 @@ describe('canOpenPage · guardas de ruta por rol', () => {
     expect(canOpenPage(ROLES.CLIENTE, '/ops/activities')).toBe(false);
   });
 
+  it('todo el personal interno abre «Mis recibos de nómina» y su detalle; el cliente externo no', () => {
+    const internos = ALL_ROLES.filter((r) => r !== ROLES.CLIENTE);
+    for (const role of internos) {
+      expect(canOpenPage(role, '/erp/recibos-nomina'), `${role} lista`).toBe(true);
+      expect(canOpenPage(role, '/erp/recibos-nomina/12'), `${role} detalle`).toBe(true);
+    }
+    expect(canOpenPage(ROLES.CLIENTE, '/erp/recibos-nomina')).toBe(false);
+    expect(canOpenPage(ROLES.CLIENTE, '/erp/recibos-nomina/12')).toBe(false);
+  });
+
   it('el vendedor se queda en su panel y no llega a contabilidad', () => {
     expect(canOpenPage(ROLES.VENDEDOR, '/erp/accounting')).toBe(false);
     expect(canOpenPage(ROLES.VENDEDOR, '/erp/banking')).toBe(false);

@@ -1454,11 +1454,11 @@ function EmployeePaymentsContent() {
               onFile={(f) => {
                 if (f) setEvidenceFiles((prev) => [...prev, f]);
               }}
-              label={editing ? "Agregar comprobantes" : "Comprobantes"}
+              label="Adjuntar comprobante (PDF o imagen)"
               hint={
                 editing
-                  ? "Opcional · se anexan a los existentes"
-                  : "Opcional · PDF o imagen · puedes agregar varios"
+                  ? "Opcional · se anexan a los existentes · puedes agregar varios"
+                  : "Opcional · el PDF o la imagen de la transferencia · puedes agregar varios"
               }
             />
             {evidenceFiles.length > 0 && (

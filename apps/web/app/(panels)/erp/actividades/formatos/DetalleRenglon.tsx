@@ -3,7 +3,16 @@
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { Button, Checkbox, Field, FieldGrid, Input, Select, Textarea } from "@/components/base";
-import { TAREA_TIPOS } from "@/lib/activity-kinds";
+import SistemaCampo from "@/components/ops/SistemaCampo";
+import {
+  TAREA_OTRO_CHIP,
+  TAREA_OTRO_NOMBRE_MAX,
+  TAREA_TIPOS,
+  esOtroLibre,
+  nombreOtroLibre,
+  ticketTypeCustomDeOtro,
+  validarNombreOtro,
+} from "@/lib/activity-kinds";
 import type { RenglonFormato, TipoRenglon } from "@/lib/formatos-actividad";
 import s from "./formatos.module.css";
 
@@ -13,14 +22,20 @@ const MOMENTOS = [
   { id: "DESPUES", label: "Después" },
 ];
 
+/** Lo que vale la opción «Otro…» de la lista. */
+const OPCION_OTRO = "tarea:__otro__";
+
 /** Tipo y subtipo en una sola lista: un clic en vez de dos. */
 function valorDeTipo(r: Pick<RenglonFormato, "coreKind" | "tipo">): string {
-  return r.coreKind === "tarea" ? `tarea:${r.tipo ?? ""}` : r.coreKind;
+  if (r.coreKind !== "tarea") return r.coreKind;
+  return esOtroLibre(r.tipo) ? OPCION_OTRO : `tarea:${r.tipo ?? ""}`;
 }
 
-function tipoDeValor(valor: string): { coreKind: TipoRenglon; tipo: string | null } {
-  if (valor.startsWith("tarea:")) return { coreKind: "tarea", tipo: valor.slice(6) || null };
-  return { coreKind: valor as TipoRenglon, tipo: null };
+/** Cambiar el tipo manda sobre el del catálogo con que nació el renglón: se suelta `tipoClave`. */
+function tipoDeValor(valor: string): { coreKind: TipoRenglon; tipo: string | null; tipoClave: null } {
+  if (valor === OPCION_OTRO) return { coreKind: "tarea", tipo: ticketTypeCustomDeOtro(""), tipoClave: null };
+  if (valor.startsWith("tarea:")) return { coreKind: "tarea", tipo: valor.slice(6) || null, tipoClave: null };
+  return { coreKind: valor as TipoRenglon, tipo: null, tipoClave: null };
 }
 
 /**
@@ -39,7 +54,10 @@ export default function DetalleRenglon({
   /** En el formato se capturan los minutos fijos y por unidad; al asignar, el total va en el renglón. */
   minutos?: { unidad: string | null };
 }) {
-  const tipoGuardado = renglon.coreKind === "tarea" && renglon.tipo && !TAREA_TIPOS.some((t) => t.label === renglon.tipo);
+  const otroTarea = renglon.coreKind === "tarea" && esOtroLibre(renglon.tipo);
+  const tipoGuardado =
+    renglon.coreKind === "tarea" && renglon.tipo && !otroTarea && !TAREA_TIPOS.some((t) => t.label === renglon.tipo);
+  const errorOtroTarea = otroTarea ? validarNombreOtro(nombreOtroLibre(renglon.tipo)) : null;
 
   const cambiarPunto = (i: number, cambios: Partial<RenglonFormato["puntos"][number]>) =>
     onCambio({ puntos: renglon.puntos.map((p, j) => (j === i ? { ...p, ...cambios } : p)) });
@@ -59,11 +77,29 @@ export default function DetalleRenglon({
                 </option>
               ))}
               {tipoGuardado ? <option value={`tarea:${renglon.tipo}`}>{renglon.tipo}</option> : null}
+              <option value={OPCION_OTRO}>{TAREA_OTRO_CHIP}</option>
             </optgroup>
             <option value="servicio">Servicio a cliente</option>
             <option value="comercial">Comercial</option>
           </Select>
         </Field>
+        {otroTarea ? (
+          <Field label="¿Qué tarea es?" required error={nombreOtroLibre(renglon.tipo) ? errorOtroTarea : null} hint="Se guarda como Otro y el nombre queda en la ficha.">
+            <Input
+              id={`${id}-tipo-otro`}
+              aria-label="¿Qué tarea es?"
+              maxLength={TAREA_OTRO_NOMBRE_MAX}
+              placeholder="Ej. Pintar rack"
+              value={nombreOtroLibre(renglon.tipo)}
+              onChange={(e) => onCambio({ tipo: ticketTypeCustomDeOtro(e.target.value), tipoClave: null })}
+            />
+          </Field>
+        ) : null}
+        <SistemaCampo
+          id={`${id}-sistema`}
+          value={renglon.sistema ?? ""}
+          onChange={(valor) => onCambio({ sistema: valor || null })}
+        />
         <Field label="Fotos de evidencia por persona" hint="De 2 a 8">
           <Input
             id={`${id}-fotos`}

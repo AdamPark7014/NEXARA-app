@@ -219,6 +219,8 @@ export type TeamBoardHistoryItem = {
   coreKind: string | null;
   /** Subtipo de tarea (Levantamiento, Junta…) o texto libre de «Otro». */
   ticketTypeCustom: string | null;
+  /** Sobre qué sistema se trabaja (Cámaras, Control de acceso…), si el tipo lo pide. */
+  sistema?: string | null;
   assignmentCharge: string | null;
   fechaAsignacion: Date;
   fechaFinalizacion: Date | null;
@@ -758,6 +760,7 @@ export class TeamBoardService {
         prioridad: true,
         coreKind: true,
         ticketTypeCustom: true,
+        sistema: true,
         assignmentCharge: true,
         fechaAsignacion: true,
         fechaInicio: true,
@@ -832,6 +835,7 @@ export class TeamBoardService {
         estatus: a.estatus,
         coreKind: a.coreKind,
         ticketTypeCustom: a.ticketTypeCustom,
+        sistema: a.sistema,
         assignmentCharge: a.assignmentCharge,
         fechaAsignacion: a.fechaAsignacion,
         fechaFinalizacion: a.fechaFinalizacion,
