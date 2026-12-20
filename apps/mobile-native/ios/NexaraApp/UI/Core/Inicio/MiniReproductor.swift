@@ -195,6 +195,17 @@ struct MiniReproductorHost: View {
                     onAbrir: { onAbrir(actividad.id) },
                     onPausar: { pausando = actividad }
                 )
+                // Ronda 3 (19-12-2026): un `safeAreaInset` sin fondo deja pasar la lista por detrás (a ras de arriba el
+                // «Cuenta» de Módulos quedaba bajo la cápsula). La barra lleva su propio fondo opaco y un filo, como la
+                // barra de pestañas: la lista llega hasta aquí y se detiene.
+                .frame(maxWidth: .infinity)
+                .background(NxColors.surface)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(NxColors.border)
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
+                }
                 .transition(transicion)
             }
             // Ancla de la hoja: la hoja no depende de que la barra siga a la vista (al pausar, la actividad deja de

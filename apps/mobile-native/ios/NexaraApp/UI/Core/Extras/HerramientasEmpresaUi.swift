@@ -122,18 +122,21 @@ struct TarjetaPrestamoEmpresa: View {
 
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                // Ronda 3 (19-12-2026): pieza, quién y plazo en una línea cada uno (antes hasta 2 + 1 + 2: filas de 5 líneas con
+                // sus chips). VoiceOver sigue leyendo el texto completo (`.combine`).
                 Text(HerramientasReglas.tituloPrestamo(prestamo))
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                    .lineLimit(1)
                 Text(HerramientasReglas.nombreDe(prestamo))
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
                 if !renglones.isEmpty {
                     Text(renglones.joined(separator: " · "))
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
+                        .lineLimit(1)
                 }
                 HerrChips {
                     NxStatusChip(

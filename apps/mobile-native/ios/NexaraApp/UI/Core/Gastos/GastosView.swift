@@ -494,15 +494,17 @@ private struct FilaDeGasto: View {
                 }
                 HStack(alignment: .center, spacing: NxSpacing.s) {
                     VStack(alignment: .leading, spacing: 2) {
+                        // Ronda 3 (19-12-2026): la fila no pasa de tres líneas (antes concepto y contexto a dos cada uno, más la
+                        // alarma): con «Sin comprobante» el concepto se queda en una.
                         Text(concepto)
                             .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
-                            .lineLimit(2)
+                            .lineLimit(faltaTicket ? 1 : 2)
                             .multilineTextAlignment(.leading)
                         Text(GastosRules.contextoTexto(gasto))
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
-                            .lineLimit(2)
+                            .lineLimit(1)
                             .multilineTextAlignment(.leading)
                         if faltaTicket {
                             HStack(spacing: 4) {
@@ -519,10 +521,14 @@ private struct FilaDeGasto: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(monto)
-                            .font(.system(size: 15, weight: .bold).monospacedDigit())
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
+                        // Los centavos más chicos (`NxDinero`).
+                        NxDinero.texto(
+                            monto,
+                            fuente: .system(size: 15, weight: .bold),
+                            centavos: .system(size: 12, weight: .bold)
+                        )
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
                         Text(fecha)
                             .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)

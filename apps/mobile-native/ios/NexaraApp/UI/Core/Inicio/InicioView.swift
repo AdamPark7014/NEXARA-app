@@ -154,6 +154,8 @@ struct InicioView: View {
             if conAvisoDemo && DemoMode.isActive && !DemoMode.sinBanner {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
+                    // Ronda 3: fondo opaco de lado a lado; con la cápsula suelta la última fila pasaba por detrás de ella.
+                    .background(NxColors.surface)
             }
         }
         .background(NxFondoReticula().ignoresSafeArea())

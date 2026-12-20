@@ -36,6 +36,8 @@ struct ViaticosView: View {
     @State private var saldo: SaldoViaticos?
     /// Filtro rápido de «Del equipo» (maqueta tanda 4).
     @State private var filtroEquipo = ViaticosBandeja.Filtro.todas
+    /// Búsqueda del sistema (Ronda 3, 19-12-2026): bajo el título grande, escondida hasta jalar la lista.
+    @State private var consulta = ""
 
     /// `Int` no es `Identifiable`, y `navigationDestination(item:)` lo exige.
     private struct ViaticoDestino: Identifiable, Hashable {
@@ -84,14 +86,25 @@ struct ViaticosView: View {
     private var asignar: Bool { enEquipo && ViaticoSesion.administra }
 
     private var lista: [Viatico] {
-        enEquipo ? delEquipo.filter { ViaticosBandeja.pasa($0, filtroEquipo, puedeAprobar: ViaticoSesion.administra) } : mios
+        let base = enEquipo
+            ? delEquipo.filter { ViaticosBandeja.pasa($0, filtroEquipo, puedeAprobar: ViaticoSesion.administra) }
+            : mios
+        let q = textoBusqueda
+        guard !q.isEmpty else { return base }
+        return base.filter { viatico in
+            [viatico.titulo, ViaticoTextos.persona(viatico), ViaticoTextos.meta(viatico, mostrarPersona: true)]
+                .joined(separator: " ")
+                .localizedCaseInsensitiveContains(q)
+        }
     }
+
+    private var textoBusqueda: String { consulta.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var vacio: Bool { todos.isEmpty }
 
     /// Con la lista vacía el propio estado vacío ya ofrece «Pedir un viático»:
     /// dos primarios para la misma acción sobran (Android, regla 4).
-    private var vacioYaInvita: Bool { !cargando && lista.isEmpty && !enEquipo }
+    private var vacioYaInvita: Bool { !cargando && lista.isEmpty && !enEquipo && textoBusqueda.isEmpty }
 
     private var pendientes: [Viatico] { lista.filter(\.estaPendiente) }
 
@@ -149,7 +162,15 @@ struct ViaticosView: View {
                     }
 
                     if !cargando, lista.isEmpty {
-                        if enEquipo {
+                        if !textoBusqueda.isEmpty {
+                            NxEmptyState(
+                                title: "Sin coincidencias",
+                                subtitle: "Ningún viático coincide con «\(textoBusqueda)».",
+                                systemImage: "magnifyingglass",
+                                actionLabel: "Limpiar búsqueda",
+                                onAction: { consulta = "" }
+                            )
+                        } else if enEquipo {
                             // Sin acción aquí: asignar un viático es el «+» de la barra, no algo que
                             // «Nada por aprobar» deba ofrecer.
                             NxEmptyState(
@@ -184,6 +205,7 @@ struct ViaticosView: View {
             }
         }
         .nxScreenBackground()
+        .nxBuscar($consulta, prompt: "Buscar por concepto, persona o folio", aplica: !enMesa && !todos.isEmpty)
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
         // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
         .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !enMesa && !vacioYaInvita && (asignar || !soloEquipo)) {
@@ -349,10 +371,14 @@ private struct TarjetaViatico: View {
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(Dinero.pesos(viatico.vigenteCentavos))
-                            .font(.system(size: 15, weight: .bold).monospacedDigit())
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
+                        // Los centavos más chicos (`NxDinero`).
+                        NxDinero.texto(
+                            Dinero.pesos(viatico.vigenteCentavos),
+                            fuente: .system(size: 15, weight: .bold),
+                            centavos: .system(size: 12, weight: .bold)
+                        )
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
                         if viatico.fueRecortado {
                             // El jefe recortó la cifra: se dice, no se esconde.
                             Text("Solicitado \(Dinero.pesos(viatico.solicitadoCentavos))")

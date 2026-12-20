@@ -49,8 +49,16 @@ struct AprobacionHoja: View {
 
     private var motivoValido: Bool { AprobacionesRules.motivoValido(motivo) }
 
+    /// Lo que mide la barra fija de abajo: 12 de aire, «Aprobar» (56), 12 entre botones, «Rechazar» (56) y 8 de borde.
+    private static let altoBarraDeBotones: CGFloat = 12 + 56 + 12 + 56 + 8
+
     var body: some View {
-        NxSheet(title: "Aprobación", cancelLabel: "Cerrar", size: .ficha, dismissDisabled: enviando, onCancel: onCerrar) {
+        // Ronda 3 (19-12-2026): a la medida del contenido MÁS la barra de botones (`pieAlto`): a dos tercios fijos quedaba un
+        // hueco de ~100 pt entre «Espera» y «Aprobar». Con el panel del rechazo la barra se va y no suma.
+        NxSheet(
+            title: "Aprobación", cancelLabel: "Cerrar", size: .ajustada, dismissDisabled: enviando,
+            pieAlto: rechazando ? 0 : Self.altoBarraDeBotones, onCancel: onCerrar
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.l) {
                 encabezado
                 detalle
@@ -99,9 +107,12 @@ struct AprobacionHoja: View {
 
     private var encabezado: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(espera.importeTexto ?? "Importe sin dato")
-                .font(.system(.title, weight: .bold))
-                .monospacedDigit()
+            // Los centavos más chicos (`NxDinero`); «Importe sin dato» no trae centavos y se pinta igual.
+            NxDinero.texto(
+                espera.importeTexto ?? "Importe sin dato",
+                fuente: .system(.title, weight: .bold),
+                centavos: .system(.title3, weight: .bold)
+            )
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -269,7 +280,7 @@ struct AprobacionHoja: View {
 
 // MARK: - Botón de 56
 
-/// Los botones de la hoja miden 56 (se tocan con guantes y sin mirar). Radio 12 del sistema.
+/// Los botones de la hoja miden 56 (se tocan con guantes y sin mirar). El radio único de los botones (`NxRadius.boton`).
 private struct BotonDeHoja: View {
     enum Estilo {
         /// Relleno de marca: «Aprobar».
@@ -314,9 +325,9 @@ private struct BotonDeHoja: View {
             }
             .foregroundStyle(letra)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(relleno, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .background(relleno, in: RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.boton, style: .continuous)
                     .strokeBorder(estilo == .contornoRojo && !deshabilitado ? NxColors.borderStrong : Color.clear, lineWidth: 1)
             )
             .contentShape(Rectangle())

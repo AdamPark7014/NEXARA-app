@@ -72,7 +72,10 @@ struct PagoSemanalView: View {
                     NxSkeletonList(itemCount: 5, itemHeight: 64)
                 }
             }
-            .padding(NxSpacing.screenH)
+            // Ronda 3: el navegador de semana va pegado al segmentado de arriba (sin 16 pt de aire extra).
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.xs)
+            .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
         // Búsqueda del sistema bajo el título (con una plantilla chica no hace falta).

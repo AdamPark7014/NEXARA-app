@@ -71,10 +71,9 @@ struct AlmacenView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
-            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
-
+        // Ronda 3 (19-12-2026): receta de módulo compacto: título grande con la tinta del módulo y las pestañas FIJAS bajo la
+        // barra (`nxEncabezadoFijo`), no apiladas sobre el scroll (que dejaría el título grande sin encogerse).
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
@@ -109,6 +108,10 @@ struct AlmacenView: View {
             // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await cargar() }
+        }
+        // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
+        .nxEncabezadoFijo {
+            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
         }
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }

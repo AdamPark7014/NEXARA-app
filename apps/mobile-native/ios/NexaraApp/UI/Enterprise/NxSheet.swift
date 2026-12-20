@@ -56,6 +56,10 @@ struct NxSheet<Content: View>: View {
     let onCancel: () -> Void
     let onAction: (() -> Void)?
     let content: Content
+    /// Lo que la hoja suma ABAJO fuera del desplazamiento (una barra fija de botones puesta con `safeAreaInset`): se suma al
+    /// alto de las hojas que se miden a sí mismas (`.ajustada`, `.corta`). Sin esto abrían cortas y el contenido quedaba
+    /// bajo la barra o con un hueco hasta ella (Ronda 3, 19-12-2026: la hoja de aprobación).
+    var pieAlto: CGFloat
     /// Alto que mide el contenido (solo `.ajustada`).
     @State private var altoContenido: CGFloat = 0
 
@@ -70,6 +74,7 @@ struct NxSheet<Content: View>: View {
         scrolls: Bool = true,
         dismissDisabled: Bool = false,
         swipeDisabled: Bool = false,
+        pieAlto: CGFloat = 0,
         onCancel: @escaping () -> Void,
         onAction: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
@@ -84,6 +89,7 @@ struct NxSheet<Content: View>: View {
         self.scrolls = scrolls
         self.dismissDisabled = dismissDisabled
         self.swipeDisabled = swipeDisabled
+        self.pieAlto = pieAlto
         self.onCancel = onCancel
         self.onAction = onAction
         self.content = content()
@@ -98,7 +104,7 @@ struct NxSheet<Content: View>: View {
     private var detentes: Set<PresentationDetent> {
         guard midePorSuCuenta else { return size.detents }
         guard altoContenido > 0 else { return [.medium] }
-        return [.height(altoContenido + Self.marcoDeHoja + (motivoVisible == nil ? 0 : 36)), .large]
+        return [.height(altoContenido + Self.marcoDeHoja + pieAlto + (motivoVisible == nil ? 0 : 36)), .large]
     }
 
     private var motivoVisible: String? {
@@ -408,29 +414,58 @@ struct NxPeriodNavigator: View {
     let onAtras: () -> Void
     let onAdelante: () -> Void
 
+    /// Ronda 3 (19-12-2026): una sola fila de 40 pt (antes ~46 con el título y la semana en dos líneas grandes). Con
+    /// ancho de sobra el título y el subtítulo van en UNA línea («lun 23 nov – dom 29 nov · Semana pasada»); si no caben,
+    /// en dos líneas chicas dentro de los mismos 40 pt. Las flechas siguen tocándose en 44 (el área de toque sobresale).
+    private static let alto: CGFloat = 40
+
     var body: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 0) {
-                flecha("chevron.left", activa: puedeIrAtras, nombre: "Periodo anterior", motivo: motivoAtras, accion: onAtras)
-                VStack(spacing: 0) {
-                    Text(titulo)
-                        .font(NxType.titleMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    if let subtitulo, !subtitulo.isEmpty {
-                        Text(subtitulo)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
-                    }
-                }
+        HStack(spacing: 0) {
+            flecha("chevron.left", activa: puedeIrAtras, nombre: "Periodo anterior", motivo: motivoAtras, accion: onAtras)
+            centro
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
-                flecha("chevron.right", activa: puedeIrAdelante, nombre: "Periodo siguiente", motivo: motivoAdelante, accion: onAdelante)
-            }
+            flecha("chevron.right", activa: puedeIrAdelante, nombre: "Periodo siguiente", motivo: motivoAdelante, accion: onAdelante)
         }
         .frame(maxWidth: .infinity)
+        .frame(height: Self.alto)
+    }
+
+    private var haySubtitulo: Bool { !(subtitulo ?? "").isEmpty }
+
+    private var centro: some View {
+        ViewThatFits(in: .horizontal) {
+            // Una línea.
+            HStack(spacing: 6) {
+                Text(titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                if haySubtitulo {
+                    Text("·")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                    Text(subtitulo ?? "")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+            }
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            // Dos líneas chicas.
+            VStack(spacing: 0) {
+                Text(titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                if haySubtitulo {
+                    Text(subtitulo ?? "")
+                        .font(Font.system(.caption))
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                }
+            }
+        }
     }
 
     private func flecha(
@@ -446,8 +481,9 @@ struct NxPeriodNavigator: View {
             Image(systemName: icono)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(activa ? NxColors.brandText : NxColors.muted.opacity(0.35))
-                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                .contentShape(Rectangle())
+                .frame(width: NxMetrics.minTap, height: Self.alto)
+                // Toque de 44 × 44 aunque la fila mida 40.
+                .contentShape(Rectangle().inset(by: -2))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(nombre)

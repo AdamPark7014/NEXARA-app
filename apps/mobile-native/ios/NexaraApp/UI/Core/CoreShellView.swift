@@ -189,8 +189,12 @@ struct CoreShellView: View {
                     ForEach(tabs, id: \.self) { tab in
                         tabRoot(tab)
                             .safeAreaInset(edge: .bottom, spacing: 0) { flotantes(tab) }
-                            // Con riel o escritorio los destinos ya están a un lado o arriba: sin barra inferior.
-                            .toolbar(conMenuLateral ? Visibility.hidden : Visibility.automatic, for: .tabBar)
+                            // Con riel o escritorio los destinos ya están a un lado o arriba: sin barra inferior. Ronda 3
+                            // (19-12-2026): también se esconde por ESTADO cuando una pantalla apilada la pide (`chrome`).
+                            // Las capturas de CI mostraban la barra nativa bajo el detalle de actividad, el chat y la ficha
+                            // de cotización: el `.toolbar(.hidden, for: .tabBar)` de la pantalla de adentro no ganaba al
+                            // `.automatic` de aquí afuera. Ahora los dos dicen lo mismo y no hay a quién ganarle.
+                            .toolbar(conMenuLateral || chrome.barraInferiorOculta ? Visibility.hidden : Visibility.automatic, for: .tabBar)
                             // Barra inferior NATIVA. El ícono relleno de la activa lo pone el sistema; el verde, `NxBarraInferior`.
                             .tabItem {
                                 Label(tab.title, systemImage: tab.systemImage)

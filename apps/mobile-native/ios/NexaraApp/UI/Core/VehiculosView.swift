@@ -472,6 +472,9 @@ struct FilaDeVehiculo<Pie: View>: View {
     var conMosaico: Bool
     /// Medidor de combustible bajo los detalles; nil = no se sabe.
     var combustiblePct: Int?
+    /// Tope de líneas de CADA renglón de detalle; nil = sin tope (como antes). Ronda 3 (19-12-2026): las solicitudes por
+    /// aprobar lo ponen en 1 para que la fila no pase de cuatro líneas.
+    var lineasPorDetalle: Int?
     let pie: Pie
 
     init(
@@ -481,6 +484,7 @@ struct FilaDeVehiculo<Pie: View>: View {
         chipTono: NxTone = .neutral,
         conMosaico: Bool = false,
         combustiblePct: Int? = nil,
+        lineasPorDetalle: Int? = nil,
         @ViewBuilder pie: () -> Pie
     ) {
         self.titulo = titulo
@@ -489,6 +493,7 @@ struct FilaDeVehiculo<Pie: View>: View {
         self.chipTono = chipTono
         self.conMosaico = conMosaico
         self.combustiblePct = combustiblePct
+        self.lineasPorDetalle = lineasPorDetalle
         self.pie = pie()
     }
 
@@ -509,6 +514,7 @@ struct FilaDeVehiculo<Pie: View>: View {
                             .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.muted)
                             .multilineTextAlignment(.leading)
+                            .lineLimit(lineasPorDetalle)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let combustiblePct {

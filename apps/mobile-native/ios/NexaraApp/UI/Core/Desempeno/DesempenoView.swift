@@ -63,7 +63,8 @@ struct DesempenoView: View {
     }
 
     private var cabecera: some View {
-        VStack(spacing: NxSpacing.s) {
+        // Ronda 3: segmentado + navegador de periodo pegados (el navegador mide 40 y no suma una fila holgada).
+        VStack(spacing: NxSpacing.xs) {
             NxSegmented(
                 options: DesempenoRules.Periodo.allCases.map(\.etiqueta),
                 selectedIndex: DesempenoRules.Periodo.allCases.firstIndex(of: periodo) ?? 0

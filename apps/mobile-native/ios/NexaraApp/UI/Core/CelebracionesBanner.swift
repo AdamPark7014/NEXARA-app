@@ -49,6 +49,9 @@ struct CelebracionesBanner: View {
                 card(fecha: hoy.fecha)
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.vertical, 8)
+                    // Ronda 3: fondo opaco de lado a lado; sin él la lista se veía entre la tarjeta y los bordes.
+                    .frame(maxWidth: .infinity)
+                    .background(NxColors.surface)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

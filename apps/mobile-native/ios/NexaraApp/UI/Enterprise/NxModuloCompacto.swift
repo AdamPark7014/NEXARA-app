@@ -10,7 +10,8 @@ import SwiftUI
 //     ni apilada con otra.
 //  4. Cifras solo si no son cero, en UNA línea de texto (`NxCifrasEnLinea`), no cuatro cajas.
 //  5. La primera fila de la lista a la vista en un iPhone chico.
-// Aplicada a Viáticos, Gastos, Proyectos y Herramientas (Ola 1) y, en la Ola 2, a Cotizaciones, Vehículos, Nómina y Desempeño.
+// Aplicada a Viáticos, Gastos, Proyectos y Herramientas (Ola 1), a Cotizaciones, Vehículos, Nómina y Desempeño (Ola 2) y a
+// Almacén y Aprobaciones (Ronda 3).
 
 enum NxModuloCompacto {
     /// Claves (`CoreExtraModule.rawValue`) de los módulos cuya raíz ya sigue la receta y por eso abre con título grande.
@@ -26,6 +27,10 @@ enum NxModuloCompacto {
         CoreExtraModule.vehiculos.rawValue,
         CoreExtraModule.pagosEmpleados.rawValue,
         CoreExtraModule.kpisEquipo.rawValue,
+        // Ronda 3 (19-12-2026): sus pestañas ya van fijas (`nxEncabezadoFijo`) o no existen; el título deja de ser el compacto
+        // con ícono que ningún otro módulo usaba.
+        CoreExtraModule.almacen.rawValue,
+        CoreExtraModule.aprobaciones.rawValue,
     ]
 
     static func usaTituloGrande(_ clave: String) -> Bool { conTituloGrande.contains(clave) }

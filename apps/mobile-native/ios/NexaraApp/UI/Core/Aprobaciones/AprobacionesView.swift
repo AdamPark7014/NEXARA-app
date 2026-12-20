@@ -353,6 +353,8 @@ struct AprobacionesView: View {
     @State private var abierta: AprobacionDestino?
     /// Capataz 13-12: aprobar desde la fila, con una sola confirmación que dice cuánto y qué (antes: abrir, aprobar, confirmar).
     @State private var porAprobar: AprobacionesRules.Pendiente?
+    /// Búsqueda del sistema (Ronda 3, 19-12-2026): bajo el título grande, escondida hasta jalar la lista.
+    @State private var consulta = ""
 
     @MainActor private var hayLote: Bool { !BandejaRules.loteDe(modelo.evidencias).isEmpty }
 
@@ -393,6 +395,7 @@ struct AprobacionesView: View {
         }
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
+        .nxBuscar($consulta, prompt: "Buscar por solicitud, persona o folio", aplica: !modelo.filas.isEmpty)
         .task { await modelo.arrancar() }
         // La acción de la barra: aprobar de un jalón las evidencias que te tocan.
         .toolbar {
@@ -459,7 +462,8 @@ struct AprobacionesView: View {
     @ViewBuilder
     private func bandejaDeFirmas(_ todas: [AprobacionesRules.Pendiente]) -> some View {
         let filtro = modelo.filtro
-        let visibles = AprobacionesRules.aplicar(todas, filtro)
+        let texto = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
+        let visibles = AprobacionesRules.aplicar(todas, filtro).filter { Self.coincide($0, texto) }
         let conteos = AprobacionesRules.conteos(todas)
 
         // Chips que SOLO filtran (el recuento va sin paréntesis y sin repetirse en otro lado).
@@ -475,7 +479,15 @@ struct AprobacionesView: View {
         }
         .nxSangradoHorizontal()
 
-        if visibles.isEmpty {
+        if visibles.isEmpty && !texto.isEmpty {
+            NxEmptyState(
+                title: "Sin coincidencias",
+                subtitle: "Ninguna aprobación coincide con «\(texto)».",
+                systemImage: "magnifyingglass",
+                actionLabel: "Limpiar búsqueda",
+                onAction: { consulta = "" }
+            )
+        } else if visibles.isEmpty {
             vacioDelFiltro(filtro)
         } else {
             // Lista agrupada, sin borde: una fila por aprobación y toda la fila abre su detalle.
@@ -498,6 +510,15 @@ struct AprobacionesView: View {
                 }
             }
         }
+    }
+
+    /// ¿La fila contiene lo escrito en la búsqueda? Sin texto, todas. Mira lo que la fila dice: título, folio, concepto y quién la pide.
+    private static func coincide(_ fila: AprobacionesRules.Pendiente, _ texto: String) -> Bool {
+        guard !texto.isEmpty else { return true }
+        let pajar = [fila.tituloCompleto, fila.concepto, fila.solicitaYFolio]
+            .compactMap { $0 }
+            .joined(separator: " ")
+        return pajar.localizedCaseInsensitiveContains(texto)
     }
 
     @ViewBuilder
@@ -615,31 +636,34 @@ private struct FilaDeAprobacion: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Ronda 3 (19-12-2026): cada renglón en UNA línea (antes hasta 2 cada uno, filas de 5-6 líneas): título, concepto y
+            // quién la pide con su folio. El texto completo va en el detalle y en la etiqueta de VoiceOver.
             Text(fila.titulo)
                 .font(NxV2Type.cuerpoFuerte)
                 .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
+                .lineLimit(1)
                 .multilineTextAlignment(.leading)
             if let concepto = fila.concepto {
                 Text(concepto)
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .multilineTextAlignment(.leading)
             }
             if !fila.solicitaYFolio.isEmpty {
                 Text(fila.solicitaYFolio)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .multilineTextAlignment(.leading)
             }
-            // Delegación: a quién cubres y hasta cuándo, discreto (tono informativo, nunca de alarma).
+            // Delegación: a quién cubres y hasta cuándo, discreto (tono informativo, nunca de alarma). Rara vez sale; cuando
+            // sale es la cuarta (y última) línea de la fila.
             if let cubresA = fila.cubresA {
                 Text(cubresA)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
+                    .lineLimit(1)
                     .multilineTextAlignment(.leading)
             }
         }
@@ -649,12 +673,15 @@ private struct FilaDeAprobacion: View {
     @ViewBuilder
     private var monto: some View {
         if fila.traeImporte {
-            Text(fila.importe)
-                .font(Font.system(.title3, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            // Los centavos más chicos (`NxDinero`): en una lista el «.00» no compite con los pesos.
+            NxDinero.texto(
+                fila.importe,
+                fuente: Font.system(.title3, weight: .bold),
+                centavos: Font.system(.footnote, weight: .bold)
+            )
+            .foregroundStyle(NxColors.fg)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
         } else {
             Text(AprobacionesRules.sinImporte)
                 .font(NxV2Type.nota)

@@ -310,19 +310,20 @@ private struct FilaSolicitudVehiculo: View {
     let onRevisar: () -> Void
     let onAprobar: () -> Void
 
+    /// Ronda 3 (19-12-2026): la fila dice quién, cuándo y para qué actividad (una línea cada una; antes cuatro renglones
+    /// de hasta dos líneas, filas de 6). El motivo de uso completo está en la hoja «Revisar solicitud» (`datosDeRevision`).
     private var detalles: [String] {
         [
             FlotillaRules.quienPide(solicitud),
             FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
             solicitud.actividad?.titulo?.nilSiVacio,
-            solicitud.motivoUso?.nilSiVacio,
         ].compactMap { $0 }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onRevisar) {
-                FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles) { EmptyView() }
+                FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles, lineasPorDetalle: 1) { EmptyView() }
                     .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())
