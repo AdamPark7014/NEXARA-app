@@ -76,6 +76,9 @@ struct CoreActivityFormView: View {
     var proyectoInicial: Int? = nil
     /// Tipo del modelo único elegido antes (18-12-2026): fija ticketType, pide proyecto u horario y propone el título.
     var tipoModelo: TipoActividad? = nil
+    /// Catálogo de `GET activities/tipos` ya leído por quien abre el formulario: de ahí salen los ocho sistemas y el
+    /// «Otro…» del campo Sistema. nil = la lista de respaldo.
+    var catalogoTipos: CatalogoTipos? = nil
     /// Desde cuándo está abierto el formulario: el cronómetro de asignar.
     @State private var inicioFormulario = Date()
     @State private var textoInicialAplicado = false
@@ -92,6 +95,8 @@ struct CoreActivityFormView: View {
     @State private var tareaTipoId: String?
     /** Nombre libre cuando el subtipo es «Otro…» (se guarda como `Otro: <nombre>`). */
     @State private var tareaOtroNombre = ""
+    /// Sistema elegido (`SistemaCampoSection`): uno de los ocho o `Otro: <texto>`; vacío = sin sistema.
+    @State private var sistema = ""
     @State private var withSchedule = true
     @State private var fecha = CoreSchedule.defaultStart()
     /// La hora que se puso sola (la de la oficina o la entrada de quien ejecuta): si la de `fecha`
@@ -223,6 +228,17 @@ struct CoreActivityFormView: View {
     }
 
     private var esTareaOtro: Bool { tareaTipoId == "otro" }
+    /// El tipo elegido pide «Sistema» (API 96ec38a97). Sin tipo del modelo único no hay campo.
+    private var pideSistema: Bool { tipoModelo?.pideSistema == true }
+    /// Lo que falta del sistema (solo «Otro…» sin texto o fuera de 3–60); nil = bien o no aplica.
+    private var avisoSistema: String? {
+        guard pideSistema else { return nil }
+        return SistemasActividadRules.validar(
+            sistema,
+            minimo: SistemasActividadRules.minimo(catalogoTipos),
+            maximo: SistemasActividadRules.maximo(catalogoTipos)
+        )
+    }
 
     private func normalizarTextoTarea(_ valor: String) -> String {
         valor.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
@@ -353,6 +369,10 @@ struct CoreActivityFormView: View {
 
     var body: some View {
         Group {
+            if pideSistema {
+                // Justo después del tipo (web: paso «Sistema»): uno de los ocho o «Otro…» con texto.
+                SistemaCampoSection(sistema: $sistema, catalogo: catalogoTipos, intentado: intentado)
+            }
             Section {
                 LabeledContent("Folio sugerido", value: nextAn.isEmpty ? (loaded ? "Se asigna al guardar" : "Calculando…") : nextAn)
                 // La complejidad se dispara desde vistas sueltas, no desde el `Group`: un
@@ -1283,6 +1303,11 @@ struct CoreActivityFormView: View {
             custom = text
         }
 
+        if let aviso = avisoSistema {
+            error = aviso
+            return
+        }
+
         if !autoasignacion && !compromisoOk {
             error = "La hora de entrega tiene que ser después de la hora de inicio"
             return
@@ -1361,6 +1386,8 @@ struct CoreActivityFormView: View {
             estandarCambiadoMotivo: estandar?.motivo
         )
         body.tipoClave = tipoModelo?.clave
+        // Solo si el tipo lo pide y se eligió uno: la API rechaza «Otro» sin texto y el resto lo ignora.
+        body.sistema = pideSistema ? SistemasActividadRules.paraGuardar(sistema) : nil
         if pideSucursal {
             func limpio(_ s: String) -> String? { let t = coreClean(s); return t.isEmpty ? nil : t }
             body.branchName = limpio(branchName).map { String($0.prefix(160)) }
@@ -1610,7 +1637,8 @@ struct CoreSelfAssignSheet: View {
                             },
                             textoInicial: textoInicial,
                             proyectoInicial: proyectoInicial,
-                            tipoModelo: tipo
+                            tipoModelo: tipo,
+                            catalogoTipos: catalogo
                         )
                         .id(tipo?.clave ?? kind.rawValue)
                     } else {

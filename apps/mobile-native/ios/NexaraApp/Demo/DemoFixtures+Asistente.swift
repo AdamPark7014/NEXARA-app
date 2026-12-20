@@ -38,7 +38,10 @@ extension DemoStore {
                     "code": "IA_NO_DISPONIBLE",
                 ]))
             }
-            return (200, fxAsistenteInterpretar())
+            // «Escribe el atajo» de Atajos manda «Que <persona>: <texto>»; el «aclarar» de la tarjeta lleva « — ».
+            let texto = (json["texto"] as? String) ?? ""
+            let esAtajo = texto.hasPrefix("Que ") && !texto.contains(" — ")
+            return (200, esAtajo ? fxAsistenteAtajo(texto) : fxAsistenteInterpretar())
         }
         if method == "GET", grupo == "voz", accion == "estado" {
             return (200, dj(["disponible": true]))
@@ -100,6 +103,35 @@ extension DemoStore {
             "opciones": opciones,
             "uso": dj(["modelo": "demo", "tokensEntrada": 0, "tokensSalida": 0]),
         ])
+    }
+
+    /// «Escribe el atajo»: UNA propuesta (el servicio de la clínica) con el sistema que se lee en el texto y el tipo del
+    /// modelo único, como la API desde el 20-12-2026. La persona la fija la app con la que se eligió.
+    func fxAsistenteAtajo(_ texto: String) -> DemoJSON {
+        var respuesta = fxAsistenteInterpretar()
+        guard var primera = (respuesta["propuestas"] as? [DemoJSON])?.first else { return respuesta }
+        var payload = primera["payload"] as? DemoJSON ?? DemoJSON()
+        payload["sistema"] = Self.sistemaDelTexto(texto)
+        payload["tipoClave"] = "servicios.preventivo"
+        primera["payload"] = payload
+        respuesta["propuestas"] = [primera]
+        return respuesta
+    }
+
+    /// El sistema que nombra el texto (sin acentos ni mayúsculas); «Cámaras (CCTV)» si no nombra ninguno.
+    static func sistemaDelTexto(_ texto: String) -> String {
+        let t = texto.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        let claves: [(palabras: [String], sistema: String)] = [
+            (["acceso", "torniquete", "lector", "huella"], "Control de acceso"),
+            (["red", "cableado", "switch", "wifi"], "Red y cableado"),
+            (["alarma", "intrusion", "sensor"], "Alarma e intrusión"),
+            (["incendio", "humo"], "Detección de incendio"),
+            (["videoportero", "interfon"], "Videoportero e interfon"),
+            (["audio", "voceo", "bocina"], "Audio y voceo"),
+            (["ups", "energia", "regulador"], "Energía y UPS"),
+        ]
+        let hallado = claves.first { clave in clave.palabras.contains { t.contains($0) } }
+        return hallado?.sistema ?? "Cámaras (CCTV)"
     }
 
     /// Servicio preventivo en la clínica, mañana a las 10, dos horas (las dijo la persona).
