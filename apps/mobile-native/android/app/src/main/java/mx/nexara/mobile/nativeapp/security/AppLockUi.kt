@@ -1,17 +1,11 @@
 package mx.nexara.mobile.nativeapp.security
 
-import androidx.compose.foundation.Image
-import androidx.compose.runtime.ReadOnlyComposable
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,23 +14,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
-import mx.nexara.mobile.nativeapp.ui.enterprise.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,102 +37,184 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.nexara.mobile.nativeapp.R
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAcceso
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBaldosaLogo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnlaceAcceso
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlifoBiometrico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxAccesoCorto
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
+import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 private val Slate: Color
     @Composable @ReadOnlyComposable get() = NxColors.Slate
 private val Sub: Color
     @Composable @ReadOnlyComposable get() = NxColors.Muted
 
+/**
+ * Desbloqueo al volver (20-12-2026, maqueta `login.html`): la marca arriba, la cara de quien usa la app, «Hola de nuevo, Diego»,
+ * el glifo con su línea de escaneo, «Desbloquear con huella o rostro» (el aviso del sistema se pide solo al volver; el botón es
+ * por si se canceló), «Usar código del teléfono» (directo al PIN, patrón o contraseña) y «Cerrar sesión» (con confirmación).
+ * Sin [onUsarCodigo] o sin [onCerrarSesion] su botón no sale. [insetSuperior] solo se pasa a mano en las pruebas.
+ */
 @Composable
 fun AppLockScreen(
     isUnlocking: Boolean,
     onUnlock: () -> Unit,
     modifier: Modifier = Modifier,
+    nombre: String? = null,
+    correo: String? = null,
+    fotoUrl: String? = null,
+    onUsarCodigo: (() -> Unit)? = null,
+    onCerrarSesion: (() -> Unit)? = null,
+    insetSuperior: Dp = NxAcceso.insetSuperior(),
 ) {
-    // Mismo estilo que el login: un solo verde de marca, tarjeta plana, nada de azul propio.
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NxColors.Surface),
-        contentAlignment = Alignment.Center,
-    ) {
-        NxCard(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
-        ) {
+    val c = NxTheme.colors
+    val corto = nxAccesoCorto()
+    var confirmarSalida by remember { mutableStateOf(false) }
+    val persona = nombre?.takeIf { it.isNotBlank() } ?: correo
+
+    BoxWithConstraints(modifier.fillMaxSize().nxFondoProfundo()) {
+        val alto = maxHeight
+        val glifo = when {
+            corto -> 110.dp
+            alto < 640.dp -> 150.dp
+            alto < 740.dp -> 190.dp
+            else -> 224.dp
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = alto)
+                    .padding(horizontal = 24.dp)
+                    .padding(top = insetSuperior + 18.dp)
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .clip(NxShapes.Card)
-                        // Fondo marino del logotipo (token oscuro): el logo lleva «NEXARA» en blanco.
-                        .background(NxTokens.Dark.Bg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.logo_nexara),
-                        contentDescription = "NEXARA",
-                        modifier = Modifier.size(84.dp),
-                        contentScale = ContentScale.Fit,
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NxBaldosaLogo(36.dp, marino = true)
+                    Text(
+                        "NEXARA",
+                        fontFamily = InterTight,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 3.6.sp,
+                        color = c.fg,
                     )
                 }
 
-                Spacer(Modifier.height(20.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(NxColors.BrandSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = NxColors.BrandDark,
-                        modifier = Modifier.size(28.dp),
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 8.dp)) {
+                    if (persona != null) {
+                        Box(
+                            Modifier
+                                .size(82.dp)
+                                .border(2.dp, NxAcceso.g1(c.isDark).copy(alpha = 0.6f), CircleShape)
+                                .padding(5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { NxAvatar(nombre = persona, fotoUrl = fotoUrl, lado = 70.dp) }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    Text(
+                        ActivaBiometriaReglas.saludoDeDesbloqueo(nombre, correo),
+                        fontFamily = InterTight,
+                        fontSize = 32.sp,
+                        lineHeight = 34.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.8).sp,
+                        color = c.fg,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
                     )
+                    Text(
+                        "NEXARA está bloqueada. Confirma que eres tú para seguir donde ibas.",
+                        fontSize = 17.sp,
+                        lineHeight = 24.sp,
+                        color = c.fg2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    NxGlifoBiometrico(icono = Icons.Default.Fingerprint, tamano = glifo, escaneo = true)
                 }
 
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    "App bloqueada",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Slate,
-                )
-                Text(
-                    "Confirma tu identidad con huella, rostro o PIN del dispositivo para continuar.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NxColors.Fg2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-
-                Spacer(Modifier.height(24.dp))
-
-                NxPrimaryButton(
-                    text = "Desbloquear",
-                    onClick = onUnlock,
-                    enabled = !isUnlocking,
-                    loading = isUnlocking,
-                    icon = Icons.Default.Fingerprint,
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NxBotonMarca(
+                        text = "Desbloquear con huella o rostro",
+                        onClick = onUnlock,
+                        enabled = !isUnlocking,
+                        loading = isUnlocking,
+                        icon = Icons.Default.Fingerprint,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (onUsarCodigo != null) {
+                        NxSecundarioAcceso(texto = "Usar código del teléfono", habilitado = !isUnlocking, onClick = onUsarCodigo)
+                    }
+                    if (onCerrarSesion != null) {
+                        NxEnlaceAcceso(
+                            texto = "Cerrar sesión",
+                            onClick = { confirmarSalida = true },
+                            color = c.dangerText,
+                            enabled = !isUnlocking,
+                        )
+                    }
+                }
             }
         }
+    }
+
+    if (confirmarSalida && onCerrarSesion != null) {
+        AlertDialog(
+            onDismissRequest = { confirmarSalida = false },
+            title = { Text("¿Cerrar sesión?") },
+            text = { Text("Tendrás que volver a entrar con tu correo y contraseña.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmarSalida = false
+                    onCerrarSesion()
+                }) { Text("Cerrar sesión", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarSalida = false }) { Text("Cancelar") }
+            },
+        )
+    }
+}
+
+/** El secundario del desbloqueo («Usar código del teléfono»): relleno suave de tinta con filo, 52 dp. */
+@Composable
+private fun NxSecundarioAcceso(texto: String, habilitado: Boolean, onClick: () -> Unit) {
+    val c = NxTheme.colors
+    val forma = RoundedCornerShape(17.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(forma)
+            .background(c.fg.copy(alpha = 0.055f))
+            .border(1.dp, c.fg.copy(alpha = 0.08f), forma)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
     }
 }
 

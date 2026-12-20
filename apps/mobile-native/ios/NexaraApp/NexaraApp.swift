@@ -56,7 +56,7 @@ struct NexaraApp: App {
 /// Ruta raíz. Solo existe ERP (Core): el personal entra directo a Actividades y
 /// las cuentas de cliente o sucursal, directo al portal externo. No hay menú de paneles.
 final class AppState: ObservableObject {
-    enum Route: Equatable { case login, onboarding, core, portal }
+    enum Route: Equatable { case login, activaBiometria, onboarding, core, portal }
     @Published var route: Route
 
     init() {
@@ -83,6 +83,27 @@ final class AppState: ObservableObject {
         return home(for: user)
     }
 
+    /// Dónde sigue la persona justo después de iniciar sesión con éxito: «Activa Face ID» (paso 2 de 2) UNA sola vez si el
+    /// teléfono tiene biometría y aún no eligió; si no, a donde le toque (`landing`). Las condiciones son parámetros para
+    /// poder probar la decisión sin un teléfono.
+    static func rutaTrasEntrar(
+        user: SessionUser?,
+        biometriaDisponible: Bool = AppLock.hayBiometria,
+        yaSeOfrecio: Bool = AppLock.yaSeOfrecio,
+        yaEligio: Bool = AppLock.hayEleccionGuardada,
+        esMuestra: Bool = DemoMode.isActive
+    ) -> Route {
+        let destino = landing(for: user)
+        guard user != nil else { return destino }
+        let ofrecer = BiometriaOfertaReglas.debeOfrecer(
+            biometriaDisponible: biometriaDisponible,
+            yaSeOfrecio: yaSeOfrecio,
+            yaEligio: yaEligio,
+            esMuestra: esMuestra
+        )
+        return ofrecer ? .activaBiometria : destino
+    }
+
     /// Dónde vive esta cuenta una vez pasada la bienvenida.
     static func home(for user: SessionUser) -> Route {
         CoreNavigation.isExternal(user) ? .portal : .core
@@ -100,9 +121,15 @@ struct RootView: View {
                 switch app.route {
                 case .login:
                     LoginView(onLoggedIn: {
-                        app.route = AppState.landing(for: session.currentUser)
+                        app.route = AppState.rutaTrasEntrar(user: session.currentUser)
                     })
                     // iPad y horizontal (16-12-2026): columna centrada, sin estirarse de orilla a orilla.
+                    .nxColumnaLegible(NxColumna.anchoEntrar)
+                case .activaBiometria:
+                    // Paso 2 de 2, una sola vez (20-12-2026): al terminar sigue la bienvenida o la casa.
+                    ActivaFaceIDView(onTerminar: {
+                        app.route = AppState.landing(for: session.currentUser)
+                    })
                     .nxColumnaLegible(NxColumna.anchoEntrar)
                 case .onboarding:
                     OnboardingView(onFinish: {
@@ -141,7 +168,7 @@ struct RootView: View {
         .onChange(of: session.currentUser?.id) { _, newId in
             if newId == nil {
                 app.route = .login
-            } else if app.route != .login {
+            } else if app.route != .login, app.route != .activaBiometria {
                 app.route = AppState.landing(for: session.currentUser)
             }
         }
@@ -158,7 +185,9 @@ struct RootView: View {
 
     private func barraDeEstado(para ruta: AppState.Route) {
         switch ruta {
-        case .login, .onboarding: NxStatusBar.textoBlanco(false)
+        // El login lleva el panel de marca marino arriba: hora en blanco (en oscuro el sistema ya la pone clara).
+        case .login: NxStatusBar.textoBlanco(true)
+        case .activaBiometria, .onboarding: NxStatusBar.textoBlanco(false)
         case .portal: NxStatusBar.textoBlanco(true)
         case .core: break
         }

@@ -464,11 +464,13 @@ export function peticionAsistente(
   catalogos: CatalogosNexara,
   ahora: Date,
   autor: string | null,
+  /** Correcciones recientes de la empresa (`bloqueLecciones`): bloque estable, con su propia marca de caché. */
+  lecciones = '',
 ) {
   return {
-    // Solo el prompt fijo va en la caché; del catálogo va lo que se mencionó (resuelto en
-    // código), no la empresa entera.
-    sistema: [PROMPT_SISTEMA],
+    // Solo lo estable va en la caché (el prompt fijo y las lecciones de la empresa, que cambian pocas veces al día);
+    // del catálogo va lo que se mencionó (resuelto en código), no la empresa entera.
+    sistema: lecciones ? [PROMPT_SISTEMA, lecciones] : [PROMPT_SISTEMA],
     usuario: mensajeUsuario(instruccion, ahora, autor, bloqueCoincidencias(catalogoRelevante(instruccion, catalogos))),
     esquema: ESQUEMA_PLAN,
     modelo: CONFIG_ASISTENTE.modelo,

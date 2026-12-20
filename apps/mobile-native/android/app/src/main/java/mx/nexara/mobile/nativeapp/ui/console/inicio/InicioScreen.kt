@@ -308,6 +308,7 @@ fun InicioScreen(
                             onPersona = onOpenPersona,
                             onAsignarConIa = onAsignarConIa,
                             onDecidida = { vm.load(initial = false) },
+                            miId = state.miId,
                         )
                     }
                 }
@@ -351,6 +352,9 @@ fun InicioScreen(
                                 onTerminar = { onOpenActivity(actual.id, ActividadesUx.TAB_EVIDENCIAS) },
                                 vehiculo = state.vehiculoFuera?.takeIf { onRegistrarRegreso != null && InicioRules.regresoDeVehiculo(actual, it) }?.let { InicioRules.unidadTexto(it) },
                                 onRegresoVehiculo = onRegistrarRegreso,
+                                // A1 «Obra»: el mapa solo con coordenadas del lugar de ESTA actividad (el detalle trae `destino`); sin ellas, la tarjeta de siempre.
+                                destino = state.destinoAhora?.takeIf { it.actividadId == actual.id }?.punto,
+                                posicion = state.posicionPropia,
                             )
                         }
                         if (state.error != null) {
@@ -361,6 +365,12 @@ fun InicioScreen(
                         // Dirección v2: verbos que se repiten cada día, a un toque.
                         accesosPuestos = true
                         item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                        // «Tu lugar»: solo si la API dice que se mide a esta persona (si no, ni espacio).
+                        if (MiLugarRules.lectura(state.miLugar) != null) {
+                            item(key = "tu-lugar") {
+                                TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
+                            }
+                        }
                         if (siguientes.isNotEmpty()) {
                             item(key = "despues-titulo") {
                                 SectionTitle("Lo que sigue hoy", action = "Ver todas", onAction = onOpenActividades)
@@ -375,7 +385,14 @@ fun InicioScreen(
                         }
                     }
                 }
-                if (!state.isLoading && !accesosPuestos) item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                if (!state.isLoading && !accesosPuestos) {
+                    item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                    if (MiLugarRules.lectura(state.miLugar) != null) {
+                        item(key = "tu-lugar") {
+                            TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
+                        }
+                    }
+                }
                 // «Lo tuyo hoy» (6.6): el perfil único de instaladores y soporte, una sola llamada a `me/perfil`.
                 state.perfil?.takeIf { PerfilUnicoRules.mostrar(it) }?.let { perfil ->
                     item(key = "lo-tuyo") {

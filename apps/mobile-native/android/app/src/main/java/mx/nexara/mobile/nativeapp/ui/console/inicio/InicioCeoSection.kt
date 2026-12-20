@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -76,7 +77,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -105,6 +110,8 @@ internal fun InicioCeoContenido(
     onAsignarConIa: (() -> Unit)? = null,
     /** Una aprobación se decidió: Inicio recarga el tablero. */
     onDecidida: () -> Unit = {},
+    /** Quien consulta: no se pinta a sí mismo en el mapa del equipo. */
+    miId: Long? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -176,6 +183,10 @@ internal fun InicioCeoContenido(
         }
 
     }
+    // A1 «Obra»: el equipo en campo sobre un mapa real (`GET gps/team`). Sin ubicaciones (sin permiso, sin señal o nadie con jornada abierta) no sale.
+    val bloqueMapa: @Composable () -> Unit = {
+        EquipoEnCampoMapa(ubicaciones = ceo.ubicaciones, excepciones = equipo.excepciones, miId = miId, onPizarra = onPizarra)
+    }
     val bloqueCifras: @Composable () -> Unit = {
         // 2 · Dos cifras con comparación. Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
         Cifras(ceo, onPizarra, onDesempeno)
@@ -210,11 +221,11 @@ internal fun InicioCeoContenido(
     }
     if (horizontal) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueCifras(); bloqueEquipo() }
+            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueMapa(); bloqueCifras(); bloqueEquipo() }
             Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera() }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueCifras(); bloqueEspera(); bloqueEquipo() }
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueMapa(); bloqueCifras(); bloqueEspera(); bloqueEquipo() }
     }
 
     hoja?.let { e ->
@@ -500,5 +511,67 @@ internal object ParaAtender {
         "sin-nada" -> "sin actividad"
         "sin-entrada" -> "sin entrada hoy"
         else -> g.titulo.lowercase()
+    }
+}
+
+
+// ── Equipo en campo sobre un mapa (A1 «Obra») ───────────────────────────────
+
+/**
+ * El equipo en campo (Adam, 20-12: «me gusta mucho por el tema de la geolocalización del mapa embebido»): un mapa real de Google en modo
+ * lite con una cara por persona (sus iniciales; roja si lleva una actividad atrasada, ámbar si no tiene ninguna) y «6 en campo · 1
+ * atrasada». Toda la tarjeta abre la pizarra del equipo. Los datos son los de `GET gps/team` (solo dirección; el API niega al resto):
+ * la última posición de quien tiene la jornada abierta y dio su consentimiento. Sin ubicaciones válidas no se pinta nada.
+ */
+@Composable
+private fun EquipoEnCampoMapa(
+    ubicaciones: List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?,
+    excepciones: List<InicioV2Rules.Excepcion>,
+    miId: Long?,
+    onPizarra: () -> Unit,
+) {
+    val personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) }
+    if (personas.isEmpty()) return
+    val c = NxTheme.colors
+    val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones) }
+    val pines = remember(personas, atencion) {
+        personas.map { p ->
+            NxPinMapa(
+                punto = p.punto,
+                tipo = when (atencion[p.id]) {
+                    InicioMapaRules.Atencion.ATRASADA -> NxPinTipo.PERSONA_ATRASADA
+                    InicioMapaRules.Atencion.SIN_ACTIVIDAD -> NxPinTipo.PERSONA_SIN_ACTIVIDAD
+                    else -> NxPinTipo.PERSONA
+                },
+                titulo = p.nombre,
+                iniciales = InicioMapaRules.iniciales(p.nombre),
+            )
+        }
+    }
+    val atrasadas = personas.count { atencion[it.id] == InicioMapaRules.Atencion.ATRASADA }
+    val resumen = InicioMapaRules.resumenEquipo(personas.size, atrasadas)
+    // Tarjeta de vidrio: arriba el título y el resumen («6 en campo · 1 atrasada»), debajo el mapa de borde a borde y sin nada encima (todo el
+    // mapa es de los pines y el logo de Google queda a la vista). Toda la tarjeta abre la pizarra del equipo.
+    NxTarjetaVidrio(onClick = onPizarra, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp).semantics(mergeDescendants = true) {
+                contentDescription = InicioMapaRules.etiquetaMapaEquipo(personas.size)
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Equipo en campo", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (atrasadas > 0) c.danger else c.success))
+                    Text(resumen, style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+        }
+        NxMapaInicio(
+            pines = pines,
+            modifier = Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { },
+        )
     }
 }

@@ -20,6 +20,19 @@ extension DemoStore {
         switch sub {
         case "atencion":
             return ([DemoJSON](), 200)
+        case "mi-lugar":
+            // «Tu lugar» del Inicio (A1 «Obra», 20-12): coherente con el ranking de abajo (Luis Fernando, lugar 2 de 3, índice
+            // 101 = promedio del rango). La semana y el mes traen números distintos para que el selector se note.
+            let esMes = query["periodo"] == "mes"
+            return (dj([
+                "periodo": esMes ? "mes" : "semana", "desde": desde, "hasta": hasta,
+                "grupo": "campo", "tituloGrupo": "Campo y soporte",
+                "posicion": 2, "total": 3,
+                "indice": esMes ? 99 : 101, "nivel": "EN_TIEMPO",
+                "promedioGrupo": esMes ? 97 : 101, "mejorIndice": esMes ? 112 : 118,
+                "medidas": esMes ? 18 : 6, "minimoMedidas": 3,
+                "tendencia": dj(["indiceAnterior": esMes ? 100 : 97, "delta": esMes ? -1 : 4, "sentido": esMes ? "baja" : "sube"]),
+            ]), 200)
         case "persona":
             let id = parts.count > 2 ? Int(parts[2]) ?? 101 : 101
             let p = id == 108 ? persona(108, "Luis Fernando Torres", "Técnico") : persona(101, "Mariana López Herrera", "Técnica")

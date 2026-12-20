@@ -75,6 +75,11 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** «Otra» en el acceso rápido: deja el correo y la contraseña en blanco para escribir otra cuenta. */
+    fun useAnotherAccount() {
+        _state.update { it.copy(email = "", password = "", error = null, infoMessage = null) }
+    }
+
     fun submit(onLoggedIn: () -> Unit) {
         val snapshot = _state.value
         if (snapshot.isLoading || snapshot.isBiometricLoading) return

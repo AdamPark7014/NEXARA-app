@@ -1,21 +1,19 @@
 import LocalAuthentication
 import SwiftUI
 
-/// Inicio de sesión: UNA tarjeta con el logo (la marca, una sola vez), «Iniciar sesión», acceso
-/// rápido, correo y contraseña, «Recordarme», «Entrar» (el único botón primario), la huella o Face ID
-/// para elegir el perfil guardado y UNA «Política de privacidad»; fuera de la tarjeta, el modo
-/// demostración y, al pie, la versión.
+/// Inicio de sesión premium (20-12-2026, maqueta `pantallas-premium/login.html`, dirección A «Jornada»): el panel de marca
+/// marino arriba (baldosa del logo, «NEXARA», el lema) y, metida sobre él, la hoja del formulario con «Iniciar sesión», el
+/// acceso rápido (cada perfil guardado con su cara, más «Otra»), correo, contraseña, «Recordarme», «Entrar» (el único primario),
+/// «Usar Face ID o código» y la política de privacidad; fuera de la hoja, «Explorar con datos de muestra» y la versión.
 ///
-/// Como Android, no se pregunta «Usuario / Cliente / Sucursal»: se prueba
-/// primero la cuenta de personal y, si el servidor dice que ahí no existe
-/// (401 o 404), el portal de clientes y sucursales.
+/// Como Android, no se pregunta «Usuario / Cliente / Sucursal»: se prueba primero la cuenta de personal y, si el servidor dice
+/// que ahí no existe (401 o 404), el portal de clientes y sucursales.
 ///
-/// Lo único que Android no tiene: «Explorar con datos de muestra»
-/// (`demo-mode-button`). La revisión de Apple entra por ahí.
+/// Lo único que Android no tiene: «Explorar con datos de muestra» (`demo-mode-button`). La revisión de Apple entra por ahí.
 ///
-/// Todo sale de los tokens (`NxColors`) y de los componentes únicos: campos de radio 8 con borde
-/// `borderStrong`, `NxPrimaryButton` (deshabilitado legible, no gris sobre gris) y
-/// `NxSecondaryButton`. Sin degradados ni franjas de colores.
+/// Todo sale de los tokens (`NxColors`) y de los componentes del sistema (`NxBotonMarca`, `NxAvatar`, `NxBaldosaLogo`). Con
+/// letra de accesibilidad la pantalla se desplaza; el panel se reduce acostado. Los identificadores de pruebas de interfaz
+/// (`login_email`, `login_password`, `login_remember`, `login_submit`, `demo-mode-button`) no cambian.
 struct LoginView: View {
     let onLoggedIn: () -> Void
 
@@ -30,14 +28,10 @@ struct LoginView: View {
     @State private var quickProfiles = QuickProfileStore.load()
     @FocusState private var focus: Campo?
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var esquema
 
-    /// El iPhone usa Face ID (el tipo solo se sabe después de preguntar si se puede).
-    private let usaFaceID: Bool = {
-        let ctx = LAContext()
-        var err: NSError?
-        _ = ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err)
-        return ctx.biometryType == .faceID
-    }()
+    /// El método del teléfono (el tipo solo se sabe después de preguntar si se puede).
+    private let metodo: MetodoBiometrico = AppLock.metodo
 
     private enum Campo { case correo, contrasena }
 
@@ -54,22 +48,28 @@ struct LoginView: View {
 
     var body: some View {
         GeometryReader { geo in
+            let corto = geo.size.height < NxAcceso.altoCorto
+            let inset = geo.safeAreaInsets.top
             ScrollView {
                 VStack(spacing: 0) {
-                    Spacer().frame(height: NxSpacing.xxl)
-                    tarjeta
-                    demo
-                        .padding(.top, NxSpacing.sectionGap)
-                    // La versión, sin repetir la marca ni el aviso de privacidad (ya están arriba).
-                    Text(NxAppMeta.versionLabel)
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
-                        .padding(.top, NxSpacing.m)
-                    Spacer().frame(height: NxSpacing.xl)
+                    NxPanelMarca(insetSuperior: inset, corto: corto)
+                    VStack(spacing: 0) {
+                        hoja
+                        demo
+                            .padding(.top, NxSpacing.sectionGap)
+                        // La versión, sin repetir la marca ni el aviso de privacidad (ya están arriba).
+                        Text(NxAppMeta.versionLabel)
+                            .font(NxType.labelSmall)
+                            .foregroundStyle(NxColors.muted)
+                            .padding(.top, NxSpacing.m)
+                    }
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.bottom, NxSpacing.xl)
+                    .padding(.top, -NxAcceso.solapeHoja)
                 }
-                .padding(.horizontal, NxSpacing.screenH)
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height + inset, alignment: .top)
             }
+            .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
         }
         .background(NxColors.surface.ignoresSafeArea())
@@ -83,27 +83,21 @@ struct LoginView: View {
         }
     }
 
-    // MARK: Tarjeta
+    // MARK: Hoja del formulario
 
-    private var tarjeta: some View {
-        VStack(spacing: 0) {
-            // La marca, UNA vez: el logo ya lleva «NEXARA» en blanco, y sobre un fondo claro no se
-            // lee, así que va en su baldosa oscura. Nada de repetir el nombre en texto.
-            Image("LogoNexara")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 64, height: 64)
-                .frame(width: 80, height: 80)
-                .background(NxTokens.Dark.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-                .accessibilityLabel("NEXARA")
-
+    private var hoja: some View {
+        let forma = RoundedRectangle(cornerRadius: NxAcceso.radioHoja, style: .continuous)
+        return VStack(spacing: 0) {
             Text("Iniciar sesión")
-                .font(NxType.titleLarge)
+                .font(NxFont.titulo(30, relativeTo: .largeTitle))
+                .tracking(-0.6)
                 .foregroundStyle(NxColors.fg)
-                .padding(.top, NxSpacing.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
             Text("Entra con tu correo de empresa")
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.muted)
+                .font(NxV2Type.cuerpo)
+                .foregroundStyle(NxColors.fg2)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, NxSpacing.xs)
 
             if !quickProfiles.isEmpty {
@@ -112,7 +106,7 @@ struct LoginView: View {
             }
 
             etiquetaCampo("Correo de empresa")
-                .padding(.top, NxSpacing.xl)
+                .padding(.top, NxSpacing.l)
             campoCorreo
                 .padding(.top, 6)
 
@@ -122,9 +116,9 @@ struct LoginView: View {
                 .padding(.top, 6)
             // No hay autoservicio para restablecerla (el API solo la restablece un administrador):
             // se dice cómo salir del paso en vez de ofrecer un enlace que no existe.
-            Text("¿Olvidaste tu contraseña? Pídele a tu administrador que la restablezca.")
+            Text("¿Olvidaste tu contraseña? Pídele a tu administrador.")
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+                .foregroundStyle(NxColors.fg2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, NxSpacing.s)
@@ -161,60 +155,104 @@ struct LoginView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, NxSpacing.l)
         }
-        .padding(.horizontal, NxSpacing.xl)
-        .padding(.vertical, NxSpacing.xl)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 24)
         .frame(maxWidth: .infinity)
-        .nxCardSurface(radius: NxRadius.l, elevation: 1, fill: NxColors.card)
+        .background(NxColors.card, in: forma)
+        .overlay(forma.strokeBorder(NxColors.bordeDeTarjeta, lineWidth: 1))
+        .shadow(color: Color.black.opacity(esquema == .dark ? 0.35 : 0.10), radius: 18, x: 0, y: -4)
     }
 
     private func etiquetaCampo(_ texto: String) -> some View {
         Text(texto)
-            .font(.system(size: 13, weight: .semibold))
+            .font(NxV2Type.notaFuerte)
             .foregroundStyle(NxColors.fg2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Un perfil guardado = una cara y su primer nombre; toca para escribir su correo. «Otra» deja el formulario vacío.
     private var accesoRapido: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Acceso rápido")
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
+            Text("ACCESO RÁPIDO")
+                .font(NxV2Type.notaFuerte)
+                .tracking(0.6)
+                .foregroundStyle(NxColors.fg2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(quickProfiles) { profile in
+                        let elegido = email.trimmingCharacters(in: .whitespaces).lowercased() == profile.email.lowercased()
                         Button {
                             email = profile.email
                             errorMessage = nil
                             infoMessage = nil
+                            NxHaptics.tick()
                         } label: {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(profile.displayName)
-                                    .font(NxType.titleSmall)
-                                    .foregroundStyle(NxColors.fg)
-                                Text(profile.email)
-                                    .font(NxType.bodySmall)
-                                    .foregroundStyle(NxColors.muted)
-                            }
-                            .padding(.horizontal, NxSpacing.m)
-                            .padding(.vertical, NxSpacing.s)
-                            .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                            fichaPerfil(
+                                nombre: profile.displayName,
+                                texto: BiometriaOfertaReglas.primerNombre(profile.nombre, correo: profile.email),
+                                elegido: elegido
+                            )
                         }
                         .buttonStyle(NxPressableStyle())
+                        .accessibilityLabel("Entrar como \(profile.displayName)")
+                        .accessibilityAddTraits(elegido ? .isSelected : [])
                     }
+                    Button {
+                        email = ""
+                        password = ""
+                        errorMessage = nil
+                        infoMessage = nil
+                        focus = .correo
+                    } label: {
+                        fichaOtra
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityLabel("Entrar con otra cuenta")
                 }
             }
         }
     }
 
-    /// Campo: radio 8, superficie de tarjeta, contorno `borderStrong` (de marca y de 2 con foco),
-    /// 52 de alto y texto 15.
+    /// Píldora de 48 pt: la cara (34) y el primer nombre.
+    private func fichaPerfil(nombre: String, texto: String, elegido: Bool) -> some View {
+        HStack(spacing: 8) {
+            NxAvatar(nombre: nombre, url: nil, size: 34, estilo: .persona)
+            Text(texto)
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(1)
+        }
+        .padding(.leading, 7)
+        .padding(.trailing, 14)
+        .frame(minHeight: 48)
+        .background(elegido ? NxColors.brandSoft : NxColors.sunken, in: Capsule())
+        .overlay(Capsule().strokeBorder(elegido ? NxColors.brand : NxColors.border, lineWidth: elegido ? 2 : 1))
+        .contentShape(Capsule())
+    }
+
+    private var fichaOtra: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "plus")
+                .font(.system(.subheadline, weight: .semibold))
+                .accessibilityHidden(true)
+            Text("Otra")
+                .font(NxV2Type.secundarioFuerte)
+        }
+        .foregroundStyle(NxColors.fg2)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 48)
+        .overlay(Capsule().strokeBorder(NxColors.borderStrong, lineWidth: 1))
+        .contentShape(Capsule())
+    }
+
+    /// Campo: 60 pt, radio 18, superficie de tarjeta, contorno `borderStrong` (de marca y de 2 con foco).
     private func caja<Content: View>(enfocado: Bool, @ViewBuilder _ content: () -> Content) -> some View {
         content()
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(enfocado ? NxColors.brand : NxColors.borderStrong, lineWidth: enfocado ? 2 : 1)
             )
     }
@@ -233,7 +271,7 @@ struct LoginView: View {
                 .focused($focus, equals: .correo)
                 .onSubmit { focus = .contrasena }
                 .disabled(trabajando)
-                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.horizontal, 18)
                 .accessibilityLabel("Correo de empresa")
                 .accessibilityIdentifier("login_email")
         }
@@ -262,14 +300,14 @@ struct LoginView: View {
                     Task { await doLogin() }
                 }
                 .disabled(trabajando)
-                .padding(.leading, NxSpacing.screenH)
+                .padding(.leading, 18)
                 .accessibilityLabel("Contraseña")
                 .accessibilityIdentifier("login_password")
                 Button { showPassword.toggle() } label: {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
-                        .font(.system(size: 17))
-                        .foregroundStyle(NxColors.muted)
-                        .frame(width: 48, height: 48)
+                        .font(.system(.body))
+                        .foregroundStyle(NxColors.fg2)
+                        .frame(width: 52, height: 52)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -290,7 +328,7 @@ struct LoginView: View {
                      ? "Entrarás directo sin volver a escribir tu contraseña"
                      : "Se cerrará la sesión al cerrar la app")
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                    .foregroundStyle(NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -302,18 +340,17 @@ struct LoginView: View {
         .frame(minHeight: NxMetrics.minTap)
     }
 
-    /// El único primario. Sin correo y contraseña se ve apagado pero legible (`NxPrimaryButton`);
-    /// mientras entra dice «Entrando…».
+    /// El único primario. Sin correo y contraseña se ve apagado pero legible (`NxBotonMarca`); mientras entra dice «Entrando…».
     private var botonEntrar: some View {
-        NxPrimaryButton(isLoading ? "Entrando…" : "Entrar", enabled: canSubmit) {
+        NxBotonMarca(isLoading ? "Entrando…" : "Entrar", loading: isLoading, enabled: canSubmit) {
             Task { await doLogin() }
         }
         .accessibilityIdentifier("login_submit")
     }
 
-    /// Android: «Usar huella o PIN». En un iPhone con Face ID se dice Face ID.
+    /// Android: «Usar huella o código». En un iPhone con Face ID se dice Face ID.
     private var botonHuella: some View {
-        let faceId = usaFaceID
+        let faceId = metodo == .faceID
         return NxSecondaryButton(
             isBiometricLoading ? "Verificando…" : (faceId ? "Usar Face ID o código" : "Usar huella o código"),
             systemImage: faceId ? "faceid" : "touchid",
@@ -330,9 +367,9 @@ struct LoginView: View {
     private var avisoPrivacidad: some View {
         (Text("Al entrar, aceptas la ")
             .font(NxType.bodySmall)
-            .foregroundColor(NxColors.muted)
+            .foregroundColor(NxColors.fg2)
             + Text("Política de privacidad")
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(.footnote, weight: .semibold))
             .foregroundColor(NxColors.brandText)
             .underline())
             .onTapGesture { openURL(NxAppMeta.privacidadURL) }
@@ -358,7 +395,7 @@ struct LoginView: View {
 
             Text("Sin cuenta ni conexión. Los datos son ficticios.")
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+                .foregroundStyle(NxColors.fg2)
                 .multilineTextAlignment(.center)
         }
     }

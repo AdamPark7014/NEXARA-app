@@ -93,6 +93,23 @@ object DeviceLocation {
         return awaitTask { fused.lastLocation }?.toCoords()
     }
 
+    /**
+     * La última posición que el teléfono ya tiene, SIN encender el GPS ni pedir permiso (A1 «Obra» del Inicio: el punto de «tú estás
+     * aquí» en el mapa). `null` si no hay permiso, no hay lectura o falla. Quien la usa decide si es muy vieja ([DeviceCoords.fixAgeMs])
+     * o simulada ([DeviceCoords.mock]).
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun ultimaConocida(context: Context): DeviceCoords? {
+        if (!hasPermission(context)) return null
+        return try {
+            awaitTask { LocationServices.getFusedLocationProviderClient(context).lastLocation }?.toCoords()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Tope de la segunda lectura (GPS fino) de la checada. */
     private const val FINO_MAX_MS = 12_000L
 

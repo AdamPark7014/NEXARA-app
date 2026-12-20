@@ -22,6 +22,8 @@ struct InicioDirectorV2Contenido: View {
     let onOpenChat: ((Int) -> Void)?
 
     @StateObject private var modelo = InicioDirectorModelo()
+    /// A1 «Obra» (20-12): el mini mapa del equipo en campo (`GET gps/team`). Sin ubicaciones o sin permiso no sale.
+    @StateObject private var mapaEquipo = InicioMapaEquipoModelo()
     @State private var hoja: HojaAbierta?
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
     /// iPad o acostada: cifras y equipo a la izquierda (42 %), «Esperan tu aprobación» a la derecha, como Android.
@@ -56,6 +58,10 @@ struct InicioDirectorV2Contenido: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: refreshToken) {
             await modelo.cargar(semillaDe: store)
+        }
+        // Aparte del tablero: si el mapa falla o el rol no ve el GPS (403), lo demás sigue igual.
+        .task(id: refreshToken) {
+            await mapaEquipo.cargar(excluyendo: modelo.miUsuarioId)
         }
         .sheet(item: $hoja) { abierta in
             AprobacionHoja(
@@ -98,6 +104,7 @@ struct InicioDirectorV2Contenido: View {
         if dosColumnas {
             NxDosColumnas(fraccion: 0.42, espacio: 16) {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                    mapaDelEquipo
                     panelDelDia
                     seccionEquipo
                 }
@@ -106,11 +113,27 @@ struct InicioDirectorV2Contenido: View {
                 }
             }
         } else {
+            mapaDelEquipo
             panelDelDia
             seccionEsperas
             seccionEquipo
         }
         // Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
+    }
+
+    // MARK: 0 · El equipo en campo, en un mapa
+
+    /// Arriba de las cifras (aquí no hay «frase del día»: «Hoy en NEXARA» es lo primero). Tocarlo abre la pizarra del
+    /// equipo, como «Ver a todos». Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
+    @ViewBuilder
+    private var mapaDelEquipo: some View {
+        if !mapaEquipo.personas.isEmpty {
+            InicioMapaEquipo(
+                personas: mapaEquipo.personas,
+                atencion: InicioMapaReglas.atencion(modelo.equipoPorExcepcion?.excepciones ?? []),
+                onAbrir: onOpenActividades
+            )
+        }
     }
 
     // MARK: 1 · «Hoy en NEXARA»: el panel con las cifras del día y «Asignar»

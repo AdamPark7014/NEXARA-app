@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.api.AtencionPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.DesempenoApi
 import mx.nexara.mobile.nativeapp.data.api.DesempenoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.DesempenoRankingDto
+import mx.nexara.mobile.nativeapp.data.api.MiLugarDto
 
 /** Desempeño por rango (12.3): ranking, detalle de una persona y atención a solicitudes. */
 class DesempenoRepository(context: Context) {
@@ -27,4 +28,19 @@ class DesempenoRepository(context: Context) {
     /** Vacía si falla: la tarjeta no sale, como en la web. */
     suspend fun atencion(): List<AtencionPersonaDto> =
         withContext(Dispatchers.IO) { runCatching { api.atencion(30) }.getOrDefault(emptyList()) }
+
+    /**
+     * «Tu lugar» de Inicio (`periodo` = semana | mes). `null` si falla (sin señal, sesión vencida, API vieja): la tarjeta no sale en vez de
+     * romper Inicio. La cancelación del que llama se respeta.
+     */
+    suspend fun miLugar(periodo: String): MiLugarDto? =
+        withContext(Dispatchers.IO) {
+            try {
+                api.miLugar(periodo)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
 }

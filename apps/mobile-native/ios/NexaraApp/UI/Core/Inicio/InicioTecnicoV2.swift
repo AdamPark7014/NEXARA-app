@@ -71,6 +71,9 @@ struct InicioAhoraTarjeta: View {
     /// Una sola acción primaria llena por pantalla: si arriba hay un «Registrar entrada» pendiente, la de la tarjeta
     /// baja a contorno y la entrada manda.
     var principalDeLaPantalla: Bool = true
+    /// A1 «Obra» (20-12): dónde es la actividad (coordenadas del detalle). Con él, la tarjeta abre con una franja de mapa
+    /// real; sin él (sin coordenadas, sin red) queda como siempre, con el lugar en texto.
+    var destino: InicioMapaReglas.Destino? = nil
     let onPrimary: (InicioRules.Accion) -> Void
     let onPausar: () -> Void
     let onDetalle: () -> Void
@@ -93,6 +96,7 @@ struct InicioAhoraTarjeta: View {
             ocupado: ocupado,
             error: error,
             principalDeLaPantalla: principalDeLaPantalla,
+            destino: destino,
             onPrimary: onPrimary,
             onPausar: onPausar,
             onDetalle: onDetalle,
@@ -107,6 +111,7 @@ private struct InicioAhoraContenido: View {
     let ocupado: Bool
     let error: String?
     let principalDeLaPantalla: Bool
+    let destino: InicioMapaReglas.Destino?
     let onPrimary: (InicioRules.Accion) -> Void
     let onPausar: () -> Void
     let onDetalle: () -> Void
@@ -126,26 +131,24 @@ private struct InicioAhoraContenido: View {
     }
 
     var body: some View {
-        Group {
-            if dosColumnas {
-                // iPad o acostada (como Android): la información a la izquierda y las acciones en una columna fija de
-                // 240 a la derecha, alineadas abajo.
-                NxDosColumnas(derechaFija: 240, espacio: 16, abajo: true) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        informacion
-                        notaFila
-                    }
-                    botones
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    informacion
-                    botones
-                    notaFila
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            // A1 «Obra»: la franja de mapa va pegada a los bordes de la tarjeta; el resto lleva su relleno de 16.
+            if let destino {
+                InicioMapaAhora(
+                    destino: destino,
+                    lugar: lugar,
+                    estadoTexto: InicioTecnicoV2Rules.estadoAhora(item).texto,
+                    estadoTono: InicioTecnicoV2Rules.estadoAhora(item).tono,
+                    semaforoTexto: ActividadesSemaforo.luz(item.semaforo)?.etiqueta,
+                    semaforoColor: ActividadesSemaforo.luz(item.semaforo)?.color,
+                    onDetalle: onDetalle
+                )
             }
+            cuerpo
+                .padding(.horizontal, 16)
+                .padding(.top, destino == nil ? 16 : 12)
+                .padding(.bottom, 16)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Vidrio de la Fase 0 del Inicio premium (20-12).
         .nxVidrio()
@@ -154,9 +157,31 @@ private struct InicioAhoraContenido: View {
     }
 
     @ViewBuilder
+    private var cuerpo: some View {
+        if dosColumnas {
+            // iPad o acostada (como Android): la información a la izquierda y las acciones en una columna fija de
+            // 240 a la derecha, alineadas abajo.
+            NxDosColumnas(derechaFija: 240, espacio: 16, abajo: true) {
+                VStack(alignment: .leading, spacing: 12) {
+                    informacion
+                    notaFila
+                }
+                botones
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                informacion
+                botones
+                notaFila
+            }
+        }
+    }
+
+    @ViewBuilder
     private var informacion: some View {
         encabezado
-        if let lugar { lugarFila(lugar) }
+        // Con mapa, el lugar y «Cómo llegar» ya van dentro de la franja.
+        if destino == nil, let lugar { lugarFila(lugar) }
         anilloYDatos
         if let error {
             Text(error)
@@ -171,29 +196,41 @@ private struct InicioAhoraContenido: View {
     private var encabezado: some View {
         let estado = InicioTecnicoV2Rules.estadoAhora(item)
         let luz = ActividadesSemaforo.luz(item.semaforo)
+        let conMapa = destino != nil
         return Button(action: onDetalle) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 8) {
-                    NxStatusChip(text: estado.texto, tone: estado.tono)
-                    Spacer(minLength: 0)
-                    if let luz {
-                        Text(luz.etiqueta)
-                            .font(NxV2Type.notaFuerte)
-                            .foregroundStyle(luz.color)
-                            .lineLimit(1)
+                // Con mapa, el estado y el semáforo ya van en chips sobre la franja: aquí solo el título.
+                if !conMapa {
+                    HStack(alignment: .center, spacing: 8) {
+                        NxStatusChip(text: estado.texto, tone: estado.tono)
+                        Spacer(minLength: 0)
+                        if let luz {
+                            Text(luz.etiqueta)
+                                .font(NxV2Type.notaFuerte)
+                                .foregroundStyle(luz.color)
+                                .lineLimit(1)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
                     }
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
                 }
-                Text(InicioRules.titulo(item))
-                    .font(NxV2Type.titulo)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(InicioRules.titulo(item))
+                        .font(NxV2Type.titulo)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if conMapa {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -206,7 +243,8 @@ private struct InicioAhoraContenido: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: Text("Agregar nota")) { onNota() }
         .inicioAccionDeVoz("Pausar", activa: acciones.pausar) { onPausar() }
-        .inicioAccionDeVoz("Cómo llegar", activa: urlMapa != nil) {
+        // Con mapa, «Cómo llegar» es el botón de la franja (con las coordenadas, no por texto).
+        .inicioAccionDeVoz("Cómo llegar", activa: !conMapa && urlMapa != nil) {
             if let url = urlMapa { openURL(url) }
         }
         .accessibilityIdentifier("inicio-ahora-detalle")
@@ -293,6 +331,9 @@ private struct InicioAhoraContenido: View {
         let unidad = segundos == nil ? "programada" : partido.unidad
         let evidencia = InicioRules.avance(item)
         let apilar = tamanoLetra.isAccessibilitySize
+        // Compacto (20-12): el anillo bajó de 136 a 112 pt (104 si la tarjeta lleva mapa) para que los accesos rápidos
+        // queden a la vista sin bajar en 390×844.
+        let lado = destino == nil ? InicioMapaReglas.Medidas.anilloSinMapa : InicioMapaReglas.Medidas.anilloConMapa
         return Group {
             if apilar {
                 VStack(alignment: .center, spacing: 12) {
@@ -301,7 +342,7 @@ private struct InicioAhoraContenido: View {
                 }
             } else {
                 HStack(alignment: .center, spacing: 12) {
-                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: 136)
+                    anillo(cifra: partido.cifra, unidad: unidad, evidencia: evidencia, tamano: lado)
                     datos(evidencia: evidencia)
                 }
             }
@@ -682,8 +723,8 @@ private struct InicioAccesoMosaico: View {
     }
 }
 
-/// Los accesos del día como verbos: «Pedir material», «Pedir herramienta», «Registrar viático»… en 2×2 de 56 pt
-/// (desde la letra de accesibilidad, una lista). Solo los que el rol puede abrir; hasta 4; se editan con «Editar» y
+/// Los accesos del día como verbos: «Pedir material», «Pedir herramienta», «Registrar viático»… en una fila de 4
+/// mosaicos (desde la letra de accesibilidad, una lista). Solo los que el rol puede abrir; hasta 4; se editan con «Editar» y
 /// se guardan en el teléfono (`AccesosRapidosStore`).
 struct InicioAccesosRapidos: View {
     let extras: [CoreExtraModule]
@@ -699,14 +740,6 @@ struct InicioAccesosRapidos: View {
 
     private var accesos: [InicioTecnicoV2Rules.Acceso] {
         InicioTecnicoV2Rules.accesosEfectivos(guardados: store.claves, extras: extras)
-    }
-
-    /// De dos en dos para la cuadrícula.
-    private var filas: [[InicioTecnicoV2Rules.Acceso]] {
-        let todos = accesos
-        return stride(from: 0, to: todos.count, by: 2).map { inicio in
-            Array(todos[inicio..<min(inicio + 2, todos.count)])
-        }
     }
 
     var body: some View {
@@ -747,20 +780,20 @@ struct InicioAccesosRapidos: View {
         }
     }
 
+    /// A1 «Obra» (20-12): UNA fila de hasta 4 mosaicos, justo bajo «Ahora» y a la vista sin bajar en 390×844 (antes 2×2 de
+    /// ícono y verbo al lado, que ocupaba el doble). Cada uno: el ícono con la tinta de su módulo y la etiqueta corta
+    /// debajo, hasta dos líneas, todos del mismo alto. Con letra de accesibilidad es la lista de siempre.
     private var cuadricula: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
-                HStack(spacing: 10) {
-                    ForEach(fila) { acceso in
-                        celda(acceso)
-                    }
-                    if fila.count == 1 {
-                        Color.clear.frame(maxWidth: .infinity)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(accesos) { acceso in
+                celda(acceso)
+            }
+            // Con menos de 4 accesos, los vacíos mantienen el ancho de un mosaico (no se estiran).
+            ForEach(0..<max(0, 4 - accesos.count), id: \.self) { _ in
+                Color.clear.frame(maxWidth: .infinity)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func celda(_ acceso: InicioTecnicoV2Rules.Acceso) -> some View {
@@ -768,22 +801,20 @@ struct InicioAccesosRapidos: View {
             NxHaptics.tick()
             onAbrir(acceso)
         } label: {
-            // Ola 2 (19-12): el verbo en UNA línea («Pedir herramienta» se partía en dos). El mosaico baja a 32 y el
-            // margen a 10; si aun así no cupiera (iPhone chico, letra grande) la letra se encoge hasta 80 % antes de
-            // cortarse; con letra de accesibilidad la cuadrícula ya es una lista.
-            HStack(alignment: .center, spacing: 8) {
-                InicioAccesoMosaico(acceso: acceso, lado: 32)
+            VStack(alignment: .center, spacing: 6) {
+                InicioAccesoMosaico(acceso: acceso, lado: 30)
                 Text(acceso.etiqueta)
-                    .font(NxV2Type.secundarioFuerte)
+                    .font(NxV2Type.notaFuerte)
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.center)
+                    // Una etiqueta de una línea reserva las dos para que todos los mosaicos midan igual.
+                    .frame(maxWidth: .infinity, minHeight: 32, alignment: .top)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, maxHeight: .infinity, alignment: .top)
             .nxVidrio()
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }

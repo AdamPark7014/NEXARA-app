@@ -17,22 +17,28 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.FestivosMioDto
+import mx.nexara.mobile.nativeapp.data.api.GpsLocationDto
 import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
+import mx.nexara.mobile.nativeapp.data.api.MiLugarDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
+import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
 import mx.nexara.mobile.nativeapp.data.console.DineroInicioRules
+import mx.nexara.mobile.nativeapp.data.console.DesempenoRepository
 import mx.nexara.mobile.nativeapp.data.console.DineroRepository
 import mx.nexara.mobile.nativeapp.data.console.PagosEmpleadosRepository
 import mx.nexara.mobile.nativeapp.data.realtime.refreshOnModels
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
+import mx.nexara.mobile.nativeapp.util.DeviceLocation
 
 data class InicioUiState(
     val isLoading: Boolean = true,
@@ -58,11 +64,24 @@ data class InicioUiState(
     val vehiculoFuera: AsignacionActivaDto? = null,
     /** «Lo tuyo hoy» (6.6, `GET me/perfil`); null si falló, la API aún no lo tiene o no es de campo. */
     val perfil: mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto? = null,
+    /** Quien consulta (para no pintarse a sí mismo en el mapa del equipo). */
+    val miId: Long? = null,
+    /** A1 «Obra»: dónde es la actividad de «Ahora» (coordenadas del detalle); null = sin coordenadas, la tarjeta va sin mapa. */
+    val destinoAhora: DestinoAhora? = null,
+    /** Última posición propia que se puede enseñar (válida, real y de hace menos de 15 min); null = solo el pin del lugar. */
+    val posicionPropia: NxPuntoMapa? = null,
+    /** «Tu lugar» (`GET desempeno/mi-lugar`); null = la tarjeta no sale (no se mide, sin señal o API vieja). */
+    val miLugar: MiLugarDto? = null,
+    /** Periodo que pidió la persona en «Tu lugar»: semana | mes. */
+    val periodoLugar: String = MiLugarRules.SEMANA,
 ) {
     val actual: MyActivityItemDto? get() = InicioRules.actividadActual(open)
     val siguientes: List<MyActivityItemDto> get() = InicioRules.siguientes(open, actual)
     val pendientes: Int get() = InicioRules.pendientes(open)
 }
+
+/** El lugar con coordenadas de una actividad (`destino` del detalle) y a qué actividad pertenece. */
+data class DestinoAhora(val actividadId: Long, val punto: NxPuntoMapa, val direccion: String?)
 
 /**
  * Lo que ve dirección general en su inicio. Cada lista es null si su endpoint falló o el rol no
@@ -78,6 +97,8 @@ data class CeoInicio(
     val kpisAnterior: KpisEquipoDto? = null,
     /** Caja, por cobrar y por pagar (`GET accounting/dinero`); null sin permiso de contabilidad o si el endpoint falló. */
     val dinero: DineroInicioRules.Resumen? = null,
+    /** Última posición de cada persona con jornada abierta y ubicación consentida (`GET gps/team`); null si falló o no hay permiso. */
+    val ubicaciones: List<GpsLocationDto>? = null,
 )
 
 /**
@@ -93,11 +114,14 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     private val extrasRepo = CoreExtrasRepository(app.applicationContext)
     private val dineroRepo = DineroRepository(app.applicationContext)
     private val vehiculosRepo = VehiclesRepository(app.applicationContext)
+    private val consoleRepo by lazy { ConsoleRepository(app.applicationContext) }
+    private val desempenoRepo by lazy { DesempenoRepository(app.applicationContext) }
     private val _state = MutableStateFlow(
         authRepo.loadSession().let { session ->
             InicioUiState(
                 tieneActividades = CoreMenu.canOpen(session, CoreKeys.ACTIVITIES),
                 esDireccion = PlatformAccounts.esDireccion(session?.email, session?.roleKey),
+                miId = session?.id,
             )
         },
     )
@@ -130,6 +154,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
         }
         cargarVehiculo()
         cargarPerfil(enVivo)
+        cargarMiLugar(enVivo)
         viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) { repo.myActivities() }
@@ -142,6 +167,8 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                         hechasHoy = data.doneToday.orEmpty().size,
                     )
                 }
+                // Con la actividad de «Ahora» ya conocida se pide su lugar (coordenadas) para el mapa.
+                cargarDestinoDeAhora()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -182,6 +209,106 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ── A1 «Obra»: el mapa de «Ahora» ───────────────────────────────────────
+
+    /** Lo ya consultado por actividad: con coordenadas no se vuelve a pedir; sin ellas, hasta pasados 10 min (por si las agregan). */
+    private class DestinoConsultado(val destino: InicioMapaRules.Destino?, val alMs: Long)
+
+    private val destinosConsultados = HashMap<Long, DestinoConsultado>()
+    private val fallosDestino = HashMap<Long, Int>()
+    private var destinoEnVuelo: Long? = null
+
+    /**
+     * `GET me/activities` NO trae coordenadas: el lugar sale de `destino {direccion, lat, lng}` del DETALLE (`GET activities/:id`), y solo
+     * de la actividad de «Ahora» (una consulta, no una por tarjeta). Sin coordenadas válidas no hay mapa. Si la consulta falla se reintenta
+     * en la siguiente carga (hasta 3 veces por actividad): sin señal la tarjeta simplemente queda sin mapa.
+     */
+    private fun cargarDestinoDeAhora() {
+        val actual = _state.value.actual
+        if (actual == null) {
+            _state.update { if (it.destinoAhora == null) it else it.copy(destinoAhora = null) }
+            return
+        }
+        val id = actual.id
+        val ahora = System.currentTimeMillis()
+        val previo = destinosConsultados[id]
+        if (previo != null && (previo.destino != null || ahora - previo.alMs < 10 * 60_000)) {
+            aplicarDestino(id, previo.destino)
+            return
+        }
+        // Otra actividad de «Ahora»: la anterior ya no cuenta.
+        _state.update { if (it.destinoAhora != null && it.destinoAhora.actividadId != id) it.copy(destinoAhora = null) else it }
+        if (destinoEnVuelo == id || (fallosDestino[id] ?: 0) >= 3) return
+        destinoEnVuelo = id
+        viewModelScope.launch {
+            try {
+                val dto = withContext(Dispatchers.IO) { consoleRepo.activityById(id) }
+                val destino = InicioMapaRules.destinoDe(dto)
+                destinosConsultados[id] = DestinoConsultado(destino, System.currentTimeMillis())
+                aplicarDestino(id, destino)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                fallosDestino[id] = (fallosDestino[id] ?: 0) + 1
+            } finally {
+                if (destinoEnVuelo == id) destinoEnVuelo = null
+            }
+        }
+    }
+
+    private fun aplicarDestino(id: Long, destino: InicioMapaRules.Destino?) {
+        // Solo si esa sigue siendo la actividad de «Ahora» (pudo cambiar mientras se esperaba).
+        if (_state.value.actual?.id != id) return
+        _state.update { it.copy(destinoAhora = destino?.let { d -> DestinoAhora(id, d.punto, d.direccion) }) }
+        if (destino != null) cargarPosicion()
+    }
+
+    /** La posición propia cambia poco para un mapa de 96 dp: una lectura cada 60 s basta (y es la última conocida, sin encender el GPS). */
+    private var posicionMs = 0L
+
+    private fun cargarPosicion() {
+        val ahora = System.currentTimeMillis()
+        if (ahora - posicionMs < 60_000) return
+        posicionMs = ahora
+        viewModelScope.launch {
+            val c = withContext(Dispatchers.IO) { DeviceLocation.ultimaConocida(getApplication<Application>()) }
+            val p = InicioMapaRules.posicionPropia(c)
+            _state.update { if (it.posicionPropia == p) it else it.copy(posicionPropia = p) }
+        }
+    }
+
+    // ── «Tu lugar» ──────────────────────────────────────────────────────────
+
+    /** El lugar se mueve con las actividades medidas, pero no a cada aviso en vivo: uno cada 60 s. */
+    private var lugarCargadoMs = 0L
+
+    private fun cargarMiLugar(enVivo: Boolean, forzar: Boolean = false) {
+        val ahora = System.currentTimeMillis()
+        if (!forzar && enVivo && ahora - lugarCargadoMs < 60_000) return
+        lugarCargadoMs = ahora
+        val periodo = _state.value.periodoLugar
+        viewModelScope.launch {
+            val l = desempenoRepo.miLugar(periodo)
+            _state.update { st ->
+                when {
+                    // La persona ya pidió otro periodo: esta respuesta no cuenta.
+                    st.periodoLugar != periodo -> st
+                    l != null -> st.copy(miLugar = l)
+                    // Falló el otro periodo: se queda lo último que se supo y el selector vuelve a su periodo.
+                    st.miLugar != null && st.miLugar.periodo != null && st.miLugar.periodo != periodo -> st.copy(periodoLugar = st.miLugar.periodo)
+                    else -> st
+                }
+            }
+        }
+    }
+
+    /** «Semana | Mes» de la tarjeta «Tu lugar». */
+    fun cambiarPeriodoLugar(periodo: String) {
+        if (periodo == _state.value.periodoLugar) return
+        _state.update { it.copy(periodoLugar = periodo) }
+        cargarMiLugar(enVivo = false, forzar = true)
+    }
+
     /** Los festivos cambian poco: un aviso en vivo no los vuelve a pedir antes de 10 min. */
     private var festivosCargadoMs = 0L
 
@@ -199,7 +326,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     /** Última carga del tablero de dirección: los avisos en vivo no lo vuelven a pedir antes de 30 s. */
     private var ceoCargadoMs = 0L
 
-    /** El tablero de dirección: siete consultas a la vez, cada una se pinta al llegar. */
+    /** El tablero de dirección: ocho consultas a la vez, cada una se pinta al llegar. */
     private fun cargarCeo(initial: Boolean, enVivo: Boolean) {
         val ahora = System.currentTimeMillis()
         if (enVivo && _state.value.ceo != null && ahora - ceoCargadoMs < 30_000) return
@@ -224,6 +351,8 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                 parte({ extrasRepo.kpisEquipo(desdeAnt, hastaAnt) }) { copy(kpisAnterior = it) },
                 // Solo con permiso de contabilidad: sin él ni se pide (el servidor lo negaría) y la fila no sale.
                 parte({ if (dineroRepo.puedeVer()) DineroInicioRules.resumen(dineroRepo.resumen()) else null }) { copy(dinero = it) },
+                // El equipo en campo para el mini mapa (A1 «Obra»): solo dirección ve `gps/team`; si falla o niega, el mapa no sale.
+                parte({ consoleRepo.gpsTeam() }) { copy(ubicaciones = it) },
             )
             partes.forEach { it.await() }
             val ceo = _state.value.ceo ?: CeoInicio()
