@@ -428,7 +428,8 @@ enum CoreOrg {
 
     /// Christian y su equivalente de permisos (Claudia). Cualquier decisión de
     /// permisos que comparaba contra `ceoEmail` directo debe usar `isCeo(_:)`.
-    static let ceoEquivalentEmails: Set<String> = [ceoEmail, claudiaTesterEmail]
+    /// Getzemani (Dirección General) equivale al CEO, como en Android (`PlatformAccounts.CEO_EQUIVALENT_EMAILS`).
+    static let ceoEquivalentEmails: Set<String> = [ceoEmail, "getzemani.delvalle@nexara.com.mx", claudiaTesterEmail]
 
     /// Cuentas de plataforma / pruebas que NUNCA deben listarse como empleados
     /// (equipo, pizarra, pickers de "asignar a", listas de asistencia/comida).
@@ -442,7 +443,7 @@ enum CoreOrg {
         return normalized(email) == coordAdminExternaEmail
     }
 
-    static var nonEmployeeEmails: Set<String> { [ceoEmail, developerEmail, claudiaTesterEmail, playReviewEmail] }
+    static var nonEmployeeEmails: Set<String> { [ceoEmail, direccionGeneralEmail, developerEmail, claudiaTesterEmail, playReviewEmail] }
 
     /// A quién puede pasar cada encargado un despacho (espejo de `DISPATCH_POOLS`).
     static let dispatchPools: [String: [String]] = [

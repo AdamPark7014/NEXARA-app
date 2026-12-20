@@ -22,4 +22,10 @@ final class BorradoDefinitivoTests: XCTestCase {
         XCTAssertEqual(HerramientasReglas.perfil(esDireccion: false, permisos: ["tools.manage"]), .administra)
         XCTAssertEqual(HerramientasReglas.perfil(esDireccion: true, permisos: ["tools.manage"]), .direccion)
     }
+
+    func testGetzemaniEsDireccionYNoEmpleadaComoEnAndroid() {
+        XCTAssertTrue(CoreOrg.isCeo("getzemani.delvalle@nexara.com.mx"))
+        XCTAssertTrue(CoreOrg.esDireccion(email: "getzemani.delvalle@nexara.com.mx", roleKey: nil))
+        XCTAssertTrue(CoreOrg.isNonEmployee("getzemani.delvalle@nexara.com.mx"))
+    }
 }
