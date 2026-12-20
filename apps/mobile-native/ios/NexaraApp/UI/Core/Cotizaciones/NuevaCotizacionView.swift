@@ -692,7 +692,7 @@ struct NuevaCotizacionView: View {
         let ocupada = m.pensandoIa || m.transcribiendo
         return VStack(alignment: .leading, spacing: NxSpacing.s) {
             NxAgrupada(
-                titulo: "Cotizar con IA",
+                titulo: "Dime qué cotizar",
                 pie: m.borrador.partidas.isEmpty
                     ? "Toma los precios de lo que tu empresa ya cotizó. Nada se guarda hasta que tú lo decidas."
                     : "Lo que agregue se suma a las partidas que ya tienes."

@@ -96,7 +96,7 @@ internal fun SeccionCotizarIa(
     val grabando = ia.fase == FaseIa.GRABANDO
     val trabajando = ia.fase == FaseIa.TRANSCRIBIENDO || ia.fase == FaseIa.PENSANDO
     NxGrupo(
-        titulo = "Cotizar con IA",
+        titulo = "Dime qué cotizar",
         pie = if (hayPartidas) "Lo que agregue se suma a las partidas que ya tienes." else "Toma los precios de lo que tu empresa ya cotizó. Nada se guarda hasta que tú lo decidas.",
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
