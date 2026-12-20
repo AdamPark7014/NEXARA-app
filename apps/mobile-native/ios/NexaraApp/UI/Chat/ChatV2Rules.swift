@@ -183,7 +183,19 @@ enum ChatV2Rules {
     /// Lo que va en la segunda línea de la fila. Un adjunto de audio se dice «Nota de voz · 0:12» con su
     /// micrófono; cualquier otro adjunto, con su clip.
     static func vistaPrevia(_ crudo: String) -> VistaPrevia? {
-        guard let base = ChatMarkup.preview(crudo) else { return nil }
+        // Una ubicación compartida se lee «Ubicación compartida», sin la liga larga de Mapas, y un reenvío lleva «↪» en
+        // lugar de su primera línea (20-12-2026).
+        var visible = crudo
+        if let reenviado = ChatReenvio.leer(crudo), !reenviado.resto.isEmpty {
+            visible = "↪ " + reenviado.resto
+        } else if let delServidor = ChatReenvio.vistaPreviaDelServidor(crudo) {
+            // El servidor arma esta vista previa: quita «↪» y «📍», junta los saltos de línea y, en un canal, pone «<Nombre>: »
+            // delante (`chat.service.ts` `preview`): «Ana: Reenviado de Ana · #ops Hola». No se puede partir sin perder
+            // dónde acaba el canal: se deja entero con su «↪» después de los dos puntos.
+            visible = delServidor
+        }
+        if ChatUbicacion.leer(visible) != nil { visible = ChatUbicacion.paraVistaPrevia(visible) }
+        guard let base = ChatMarkup.preview(visible) else { return nil }
         if base.isAttachment {
             if esNotaDeVoz(nombre: base.text) { return .notaDeVoz(duracionMs: duracionDeNombre(base.text)) }
             return .adjunto(base.text)
@@ -376,7 +388,8 @@ enum ChatV2Rules {
     /// El texto con el que arranca «Crear actividad desde este mensaje»: legible, en un solo renglón y sin pasar
     /// de 300 caracteres. Vacío si el mensaje no tiene texto.
     static func textoParaActividad(cuerpo: String, nombreAdjunto: String = "") -> String {
-        let visible = textoVisible(cuerpo: cuerpo, nombreAdjunto: nombreAdjunto)
+        // Sin la línea «↪ Reenviado de…» de un mensaje reenviado (20-12-2026).
+        let visible = ChatReenvio.sinEncabezado(textoVisible(cuerpo: cuerpo, nombreAdjunto: nombreAdjunto))
         let plano = ChatMarkup.readable(visible)
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
@@ -420,15 +433,24 @@ enum ChatV2Rules {
     // MARK: Mosaicos del «+»
 
     enum Mosaico: String, CaseIterable, Identifiable {
-        case camara, fotos, archivo, cotizacion, actividad, evidencia
+        case camara, fotos, archivo, ubicacion, cotizacion, actividad, evidencia
 
         var id: String { rawValue }
+
+        /// Las ligas del sistema van en su propia sección de la hoja; el resto son cosas que se adjuntan.
+        var esLiga: Bool {
+            switch self {
+            case .cotizacion, .actividad, .evidencia: return true
+            case .camara, .fotos, .archivo, .ubicacion: return false
+            }
+        }
 
         var titulo: String {
             switch self {
             case .camara: return "Cámara"
             case .fotos: return "Fotos"
             case .archivo: return "Archivo"
+            case .ubicacion: return "Ubicación"
             case .cotizacion: return "Cotización"
             case .actividad: return "Actividad"
             case .evidencia: return "Evidencia"
@@ -440,6 +462,7 @@ enum ChatV2Rules {
             case .camara: return "camera"
             case .fotos: return "photo.on.rectangle"
             case .archivo: return "doc"
+            case .ubicacion: return "mappin.and.ellipse"
             case .cotizacion: return ChatTipoLiga.cotizacion.systemImage
             case .actividad: return ChatTipoLiga.actividad.systemImage
             case .evidencia: return "checkmark.seal"
@@ -452,6 +475,7 @@ enum ChatV2Rules {
             case .camara: return "Toma una foto y la manda"
             case .fotos: return "Elige una imagen de tu galería"
             case .archivo: return "Adjunta un PDF"
+            case .ubicacion: return "Comparte tu ubicación actual con un enlace a Mapas"
             case .cotizacion: return "Pon una cotización en el mensaje"
             case .actividad: return "Pon el folio de una actividad en el mensaje"
             case .evidencia: return "Pon una evidencia en el mensaje"
@@ -459,10 +483,14 @@ enum ChatV2Rules {
         }
     }
 
-    /// Ubicación no está: el chat no sabe mandar una ubicación (la API solo recibe texto y un archivo), y no se
-    /// inventa. Sin cámara (simulador) tampoco sale el mosaico de Cámara.
-    static func mosaicos(camaraDisponible: Bool) -> [Mosaico] {
-        Mosaico.allCases.filter { camaraDisponible || $0 != .camara }
+    /// Ubicación (20-12-2026) viaja como un mensaje de texto con un enlace de Mapas (`ChatUbicacion`): el API no recibe
+    /// nada más. Sin cámara (simulador) no sale el mosaico de Cámara; en un hilo no se ofrece Ubicación.
+    static func mosaicos(camaraDisponible: Bool, conUbicacion: Bool = true) -> [Mosaico] {
+        Mosaico.allCases.filter { mosaico in
+            if mosaico == .camara && !camaraDisponible { return false }
+            if mosaico == .ubicacion && !conUbicacion { return false }
+            return true
+        }
     }
 
     // MARK: Conexión

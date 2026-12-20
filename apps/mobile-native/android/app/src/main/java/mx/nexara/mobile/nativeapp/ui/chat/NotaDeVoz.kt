@@ -315,7 +315,7 @@ internal fun BotonNotaDeVoz(estado: NotaDeVozEstado, enabled: Boolean, modifier:
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(if (grabando) 56.dp else NxMedidas.Tactil).clip(CircleShape).background(if (grabando) c.danger else if (enabled) c.brand else NxColors.Sunken),
+            Modifier.size(if (grabando) 56.dp else 40.dp).clip(CircleShape).background(if (grabando) androidx.compose.ui.graphics.SolidColor(c.danger) else if (enabled) chatDegradadoMarca() else androidx.compose.ui.graphics.SolidColor(NxColors.Sunken), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Mic, contentDescription = null, tint = if (enabled) Color.White else NxColors.Muted, modifier = Modifier.size(22.dp))
@@ -383,7 +383,7 @@ internal fun BotonEnviarNota(estado: NotaDeVozEstado, modifier: Modifier = Modif
         modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(onClickLabel = "Enviar la nota de voz") { estado.terminar(enviar = true) },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(c.brand), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(chatDegradadoMarca(), CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar", tint = Color.White, modifier = Modifier.size(20.dp))
         }
     }

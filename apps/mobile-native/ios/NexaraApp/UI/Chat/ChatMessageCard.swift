@@ -21,9 +21,15 @@ struct ChatMessageActions {
     /// «Eliminar»; `nil` si la pantalla no lo ofrece. Cada burbuja lo muestra solo si `ChatAtajos.puedeEliminar` lo permite
     /// (el CEO cualquiera; los demás su mensaje en las primeras 24 h). Pide confirmación aparte.
     var onDelete: ((ChatMessageRow) -> Void)? = nil
+    /// «Reenviar» a otro chat (20-12-2026); `nil` si la pantalla no lo ofrece (el hilo no lo ofrece).
+    var onReenviar: ((ChatMessageRow) -> Void)? = nil
+    /// El menú premium (barra de reacciones, mensaje enfocado y acciones) al mantener pulsado. `nil`: el menú nativo de
+    /// siempre (`contextMenu`), que es el que usa el hilo.
+    var onMenu: ((ChatMessageRow) -> Void)? = nil
 }
 
-/// Las tres reacciones del menú de mantener pulsado (dirección v2).
+/// Las tres reacciones del menú NATIVO de mantener pulsado (el del hilo). El menú premium de la conversación usa las
+/// seis de la maqueta (`ChatMenuRules.reaccionesRapidas`).
 enum ChatQuickReactions {
     static let emojis = ["👍", "❤️", "🎉"]
 }
@@ -139,6 +145,11 @@ private struct ChatV2AccionesDeVoz: ViewModifier {
 
 struct ChatMessageCard: View {
     let msg: ChatMessageRow
+    /// El mensaje con su menú de mantener pulsado abierto (lo pone la conversación).
+    @Environment(\.chatMenuAbiertoId) private var menuAbiertoId
+    /// El manejador de ligas de la conversación (`ChatLinks.handle`); las ligas del texto lo llaman a través del filtro
+    /// del menú abierto.
+    @Environment(\.openURL) private var abrirLiga
     let currentUserId: Int64
     var pinned = false
     var compact = false
@@ -160,6 +171,14 @@ struct ChatMessageCard: View {
     }
     private var textoParaActividad: String {
         ChatV2Rules.textoParaActividad(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
+    }
+    /// «↪ Reenviado de Fernanda · #operaciones» al inicio del cuerpo (20-12-2026): se pinta como una línea aparte.
+    private var reenvio: (encabezado: ChatReenvio.Encabezado, resto: String)? { ChatReenvio.leer(textoVisible) }
+    private var cuerpoMostrado: String { reenvio?.resto ?? textoVisible }
+    /// Una ubicación compartida (enlace de Mapas con coordenadas) se pinta como tarjeta, no como un enlace suelto.
+    private var puntoUbicacion: ChatUbicacion.Punto? { ChatUbicacion.leer(cuerpoMostrado) }
+    private var textoBurbuja: String {
+        puntoUbicacion == nil ? cuerpoMostrado : ChatUbicacion.textoAparte(cuerpoMostrado)
     }
     /// Lo que «Copiar texto» deja en el portapapeles: el mensaje legible (menciones y ligas sin su marcado). nil si solo
     /// trae un adjunto.
@@ -214,15 +233,72 @@ struct ChatMessageCard: View {
         .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
     }
 
+    /// Mantener pulsado: el menú premium si la pantalla lo da (`onMenu`); si no, el menú nativo de siempre.
+    @ViewBuilder
     private var bubble: some View {
+        if let menu = actions.onMenu {
+            bubbleCuerpo
+                // El menú sale con el dedo todavía abajo: al soltar, el botón de adentro (adjunto, ubicación, cotización,
+                // reacción, hilo) no debe correr. Mientras el menú de este mensaje esté abierto, sus toques se ignoran.
+                .allowsHitTesting(!toquesBloqueados)
+                // Las ligas del texto (`openURL`) pasan por el mismo filtro; fuera del menú abren como siempre.
+                .environment(\.openURL, OpenURLAction { url in
+                    if toquesBloqueados { return .handled }
+                    abrirLiga(url)
+                    return .handled
+                })
+                .contentShape(bubbleShape)
+                // `simultaneousGesture`: un `onLongPressGesture` del contenedor pierde contra los botones de adentro
+                // (adjuntos, imágenes, tarjeta de ubicación y de cotización).
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                        NxHaptics.impacto()
+                        menu(msg)
+                    }
+                )
+                .accessibilityAction(named: "Más opciones") { menu(msg) }
+                .accessibilityIdentifier("chat-mensaje-\(msg.id)")
+        } else {
+            bubbleCuerpo
+                .contentShape(.contextMenuPreview, bubbleShape)
+                // Las acciones (reaccionar, responder, editar, fijar…) van al mantener pulsado, no en un ⋮ por burbuja.
+                .contextMenu { actionItems }
+                .accessibilityIdentifier("chat-mensaje-\(msg.id)")
+        }
+    }
+
+    /// Su menú de mantener pulsado está abierto (`ChatMenuGuarda`).
+    private var toquesBloqueados: Bool {
+        ChatMenuGuarda.bloquea(mensajeId: msg.id, menuAbiertoId: menuAbiertoId)
+    }
+
+    /// Los botones de la burbuja llaman a su acción solo si no los bloquea el menú (segunda barrera: la primera es
+    /// `allowsHitTesting`, que no se puede comprobar sin un iPhone).
+    private func siNoBloqueado(_ accion: () -> Void) {
+        if !toquesBloqueados { accion() }
+    }
+
+    /// Mi burbuja lleva un degradado suave del verde de marca (maqueta premium); la ajena, la tarjeta con su filo.
+    private var gradientePropio: LinearGradient {
+        LinearGradient(
+            colors: [ChatColores.burbujaPropia, Color(.sRGB, red: 0x0E / 255.0, green: 0x5E / 255.0, blue: 0x4E / 255.0, opacity: 1)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var bubbleCuerpo: some View {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if let cita {
                     citaView(cita)
                 }
-                if !textoVisible.isEmpty {
-                    Text(ChatMarkup.attributed(textoVisible, primary: primaryText, mention: accent))
+                if let reenviado = reenvio {
+                    ChatEncabezadoReenviado(encabezado: reenviado.encabezado, color: metaText)
+                }
+                if !textoBurbuja.isEmpty {
+                    Text(ChatMarkup.attributed(textoBurbuja, primary: primaryText, mention: accent))
                         .font(NxV2Type.cuerpo)
                         .tint(accent)
                         .fixedSize(horizontal: false, vertical: true)
@@ -230,10 +306,14 @@ struct ChatMessageCard: View {
             }
             .accessibilityElement(children: .combine)
             .modifier(ChatV2AccionesDeVoz(acciones: accionesDeVoz))
+            if let punto = puntoUbicacion {
+                ChatTarjetaUbicacion(punto: punto, propia: isOwn, bloqueada: toquesBloqueados)
+                    .padding(.top, 2)
+            }
             if !textoVisible.isEmpty {
                 // Tarjeta de cada liga bajo el texto, como la web (hasta tres por mensaje); la cotización es
                 // una tarjeta accionable.
-                ChatLigaCards(body: msg.body)
+                ChatLigaCards(body: msg.body, bloqueada: toquesBloqueados)
                     .padding(.top, 2)
             }
             attachment
@@ -244,13 +324,15 @@ struct ChatMessageCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(bubbleColor, in: bubbleShape)
+        .background {
+            if isOwn {
+                bubbleShape.fill(gradientePropio)
+            } else {
+                bubbleShape.fill(NxColors.card)
+            }
+        }
         // La ajena lleva un filo de 1 pt (como Android): blanca sobre el fondo gris claro se despegaba poco.
         .overlay { if !isOwn { bubbleShape.strokeBorder(NxColors.border, lineWidth: 1) } }
-        .contentShape(.contextMenuPreview, bubbleShape)
-        // Las acciones (reaccionar, responder, editar, fijar…) van al mantener pulsado, no en un ⋮ por burbuja.
-        .contextMenu { actionItems }
-        .accessibilityIdentifier("chat-mensaje-\(msg.id)")
     }
 
     // MARK: Cabecera y cita
@@ -320,7 +402,10 @@ struct ChatMessageCard: View {
         var lista: [(titulo: String, accion: () -> Void)] = [
             (titulo: "Responder", accion: { actions.onReply(msg) }),
         ]
-        for emoji in ChatQuickReactions.emojis {
+        if let reenviar = actions.onReenviar, ChatReenvio.puedeReenviar(msg) {
+            lista.append((titulo: "Reenviar", accion: { reenviar(msg) }))
+        }
+        for emoji in ChatMenuRules.reaccionesRapidas {
             lista.append((titulo: "Reaccionar \(emoji)", accion: { actions.onReact(msg, emoji) }))
         }
         if let crear = actions.onCrearActividad, !textoParaActividad.isEmpty {
@@ -354,6 +439,13 @@ struct ChatMessageCard: View {
             actions.onReply(msg)
         } label: {
             Label("Responder", systemImage: "arrowshape.turn.up.left")
+        }
+        if let reenviar = actions.onReenviar, ChatReenvio.puedeReenviar(msg) {
+            Button {
+                reenviar(msg)
+            } label: {
+                Label("Reenviar", systemImage: "arrowshape.turn.up.right")
+            }
         }
         if let crear = actions.onCrearActividad, !textoParaActividad.isEmpty {
             Button {
@@ -419,11 +511,12 @@ struct ChatMessageCard: View {
                     url: url,
                     nombre: msg.attachmentName.nilIfEmpty ?? url,
                     propia: isOwn,
-                    duracionMs: msg.duracionMs
+                    duracionMs: msg.duracionMs,
+                    bloqueada: toquesBloqueados
                 )
             } else if ChatMarkup.isImage(name: msg.attachmentName, url: url) {
                 Button {
-                    actions.onOpenAttachment(url, msg.attachmentName)
+                    siNoBloqueado { actions.onOpenAttachment(url, msg.attachmentName) }
                 } label: {
                     AuthenticatedImage(url: url, contentMode: .fit, background: Color.clear)
                         .frame(maxWidth: .infinity)
@@ -434,7 +527,7 @@ struct ChatMessageCard: View {
                 .accessibilityLabel(name)
             } else {
                 Button {
-                    actions.onOpenAttachment(url, msg.attachmentName)
+                    siNoBloqueado { actions.onOpenAttachment(url, msg.attachmentName) }
                 } label: {
                     attachmentLabel(name)
                         .frame(minHeight: NxMetrics.minTap, alignment: .leading)
@@ -479,7 +572,7 @@ struct ChatMessageCard: View {
             ? Color.white.opacity(mine ? 0.7 : 0)
             : (mine ? NxColors.brand : NxColors.border)
         return Button {
-            actions.onReact(msg, reaction.emoji)
+            siNoBloqueado { actions.onReact(msg, reaction.emoji) }
         } label: {
             HStack(spacing: 4) {
                 Text(reaction.emoji)
@@ -532,7 +625,7 @@ struct ChatMessageCard: View {
             }
             if showThreadHint && canThread && msg.replyCount > 0 {
                 Button {
-                    actions.onOpenThread(msg)
+                    siNoBloqueado { actions.onOpenThread(msg) }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrowshape.turn.up.left")

@@ -62,7 +62,8 @@ enum ChatAtajos {
     /// con sus saltos de línea y sus emojis (no usa `ChatMarkup.readable`, que los quita para las vistas previas); nil si no
     /// hay texto (solo adjunto o nota de voz).
     static func textoParaCopiar(cuerpo: String, nombreAdjunto: String = "") -> String? {
-        let visible = ChatV2Rules.textoVisible(cuerpo: cuerpo, nombreAdjunto: nombreAdjunto)
+        // Un mensaje reenviado se copia sin su línea «↪ Reenviado de…» (20-12-2026).
+        let visible = ChatReenvio.sinEncabezado(ChatV2Rules.textoVisible(cuerpo: cuerpo, nombreAdjunto: nombreAdjunto))
         var legible = ""
         for pieza in ChatMarkup.pieces(visible) {
             switch pieza {

@@ -56,7 +56,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>NEXARA usa tu ubicación solo mientras la app está abierta: la guarda con tu foto de entrada y salida y con la evidencia que subes desde sitio, y, con tu jornada abierta, comparte tu recorrido con tu encargado hasta que marcas tu salida.</string>
+    <string>NEXARA usa tu ubicación solo mientras la app está abierta: la guarda con tu foto de entrada y salida y con la evidencia que subes desde sitio, y, con tu jornada abierta, comparte tu recorrido con tu encargado hasta que marcas tu salida. También la usa cuando tú eliges «Ubicación» en un chat, para compartir tu punto actual con esa conversación.</string>
     <key>NSCameraUsageDescription</key>
     <string>NEXARA usa la cámara para tomar las fotos de evidencia de tu trabajo (entrada, salida y actividades) y adjuntarlas a tu jornada, para leer códigos de barras de productos y herramientas en el almacén, y para escanear los tickets de tus gastos.</string>
     <key>NSPhotoLibraryUsageDescription</key>

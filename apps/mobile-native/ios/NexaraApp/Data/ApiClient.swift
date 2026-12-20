@@ -306,6 +306,12 @@ final class ApiClient {
         // Firmar un recibo de nómina (20-12-2026): es un acuse con valor legal; encolada, la firma llegaría horas después, con
         // la persona sin saber si el servidor la aceptó (409 si ya se firmó o se anuló). Sale en el momento o se avisa.
         if path.hasPrefix("me/recibos-nomina"), path.hasSuffix("/firmar") { return true }
+        // Perfil (20-12-2026): la foto, la contraseña, los avisos y cerrar la sesión de un equipo salen en el momento o fallan;
+        // nunca a la cola. Encolada, una foto vieja pisaría una más nueva, y el cierre o la contraseña caerían horas después
+        // sin que nadie viera el rechazo (`uploadMultipart` y `deleteData` no traen `soloEnLinea`; por eso va por ruta).
+        if path == "me/foto" || path == "me/contrasena" || path == "me/avisos" || path.hasPrefix("me/dispositivos/") {
+            return true
+        }
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/marcar-enviada") || path.hasSuffix("/aprobar") {
             return true
         }

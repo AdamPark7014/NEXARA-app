@@ -18,6 +18,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDeslizable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
@@ -375,9 +377,13 @@ internal fun readableChatText(body: String): String = body
     .replace(Regex("""[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]\x{FE0F}?\s?"""), "")
     .trim()
 
-/** Texto del preview y si es un adjunto (para anteponerle el ícono de clip). */
-private fun formatLastMessagePreview(preview: String?): Pair<String, Boolean>? {
+/**
+ * Texto del preview y si es un adjunto (para anteponerle el ícono de clip). Una ubicación se lee «Ubicación compartida» y un reenvío
+ * «↪ …» (ver `ChatVistaPrevia`: el servidor ya le quitó los emojis y juntó los renglones).
+ */
+internal fun formatLastMessagePreview(preview: String?): Pair<String, Boolean>? {
     val raw = preview
+        ?.let(ChatVistaPrevia::preparar)
         ?.let(::readableChatText)
         ?.replace(Regex("\\s+"), " ")
         ?.trim()
@@ -427,6 +433,9 @@ data class ChatTypingUser(
     val nombre: String,
     val at: Long,
 )
+
+/** Un mensaje al que llevar la lista en cuanto la conversación [channelId] termine de cargar. */
+data class ChatSalto(val channelId: Long, val messageId: Long)
 
 data class ChatUiState(
     val loading: Boolean = true,
@@ -504,6 +513,18 @@ data class ChatUiState(
     val asistenteAbierto: Boolean = false,
     /** Canales donde el asistente está contestando una mención (uno por cada pregunta en el aire). */
     val asistenteContestando: List<Long> = emptyList(),
+    // ── Chat premium (20-12-2026, `ChatPremiumReglas.kt`) ───────────────────
+    /** Mensaje que se está reenviando: la hoja «Reenviar a…» está abierta con él. */
+    val reenviarMsg: ChatMessageDto? = null,
+    /** Conversación a la que ya se está mandando el reenvío (su fila muestra el avance). */
+    val reenviandoA: Long? = null,
+    val reenviarError: String? = null,
+    /** Un aviso corto de lo que acaba de pasar («Reenviado a general»); la pantalla lo enseña una vez y lo consume. */
+    val aviso: String? = null,
+    /** Se está leyendo la ubicación para compartirla. */
+    val obteniendoUbicacion: Boolean = false,
+    /** Abrir un canal y llevar la lista a este mensaje (un resultado de búsqueda de otra conversación). */
+    val salto: ChatSalto? = null,
 ) {
     /** El canal abierto es la sala de un cliente y ya trajo sus carriles. */
     val esSala: Boolean get() = carriles.isNotEmpty() && ChatSala.esSala(channelSlug)
@@ -1140,7 +1161,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun enviarPeseAlGuardia() {
         val p = _state.value.guardiaPendiente ?: return
         _state.update { it.copy(guardiaPendiente = null) }
-        send(p.texto, p.parentId, confirmado = true)
+        // `parentId == null`: lo que quedó en espera salía como mensaje suelto (p. ej. la ubicación); no se vuelve respuesta al confirmar.
+        send(p.texto, p.parentId, confirmado = true, sinRespuesta = p.parentId == null)
     }
 
     fun pollNewMessages(channelId: Long? = _state.value.selectedChannel?.id) {
@@ -1238,6 +1260,74 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearJumpTarget() = _state.update { it.copy(jumpTargetId = null) }
 
+    /**
+     * Lleva la lista a un mensaje del canal abierto: si ya está cargado, solo se marca como destino; si no, se pide la ventana
+     * centrada en él. Lo usan la franja de «Fijado», los resultados de búsqueda y el salto tras abrir otra conversación.
+     */
+    fun irAlMensaje(channelId: Long, messageId: Long) {
+        _state.update { it.copy(salto = null) }
+        if (_state.value.messages.any { it.id == messageId }) {
+            _state.update { it.copy(jumpTargetId = messageId) }
+        } else {
+            jumpToMessage(channelId, messageId)
+        }
+    }
+
+    // ── Chat premium (20-12-2026): reenviar, compartir ubicación y avisos ─────
+
+    fun abrirReenviar(msg: ChatMessageDto) = _state.update { it.copy(reenviarMsg = msg, reenviandoA = null, reenviarError = null) }
+
+    fun cerrarReenviar() = _state.update { it.copy(reenviarMsg = null, reenviandoA = null, reenviarError = null) }
+
+    /**
+     * Reenviar un mensaje a otra conversación. El API no tiene «reenviar»: se manda un mensaje NUEVO ahí (`POST chat/channels/:id/messages`)
+     * con una línea de origen («↪ Reenviado de Mariana · operaciones») y el texto original; si traía un adjunto se reusa el que ya está
+     * subido (la misma `attachmentUrl`: el archivo se comparte, no se copia). Ver `ChatReenvio`.
+     */
+    fun reenviarA(destino: ChatChannelDto) {
+        val msg = _state.value.reenviarMsg ?: return
+        if (_state.value.reenviandoA != null) return
+        val origen = _state.value.selectedChannel
+        val cuerpo = ChatReenvio.cuerpo(msg, origen?.let { "${chatPrefijoCanal(it.kind)}${it.name}" })
+        viewModelScope.launch {
+            _state.update { it.copy(reenviandoA = destino.id, reenviarError = null) }
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    repo.send(
+                        destino.id,
+                        cuerpo,
+                        null,
+                        msg.attachmentUrl?.takeIf { it.isNotBlank() },
+                        msg.attachmentName?.takeIf { it.isNotBlank() },
+                        msg.duracionMs,
+                    )
+                }
+            }.onSuccess {
+                _state.update { it.copy(reenviarMsg = null, reenviandoA = null, reenviarError = null, aviso = "${ChatReenvio.CONFIRMACION} a ${chatPrefijoCanal(destino.kind)}${destino.name}") }
+                refreshChannels()
+            }.onFailure { e ->
+                _state.update { it.copy(reenviandoA = null, reenviarError = e.toUserMessage("No se pudo reenviar el mensaje")) }
+            }
+        }
+    }
+
+    fun ubicacionObteniendo(si: Boolean) = _state.update { it.copy(obteniendoUbicacion = si) }
+
+    /** Manda la ubicación como un mensaje con la liga de Maps; coordenadas sin sentido no salen. */
+    fun compartirUbicacion(lat: Double, lng: Double) {
+        val cuerpo = ChatUbicacion.cuerpo(lat, lng)
+        _state.update { it.copy(obteniendoUbicacion = false) }
+        if (cuerpo == null) {
+            _state.update { it.copy(aviso = ChatUbicacion.SIN_SENAL) }
+            return
+        }
+        send(cuerpo, sinRespuesta = true)
+    }
+
+    fun avisar(texto: String?) = _state.update { it.copy(aviso = texto) }
+
+    fun consumirAviso() = _state.update { it.copy(aviso = null) }
+
     fun clearChannel() {
         _state.value.selectedChannel?.id?.let { RealtimeBus.leaveChatChannel(it) }
         _state.update {
@@ -1261,6 +1351,10 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 searchInChannel = false,
                 searchResults = if (it.searchInChannel) emptyList() else it.searchResults,
                 jumpTargetId = null,
+                salto = null,
+                reenviarMsg = null,
+                reenviandoA = null,
+                reenviarError = null,
             )
         }
     }
@@ -1612,12 +1706,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         attachmentUrl: String? = null,
         attachmentName: String? = null,
         confirmado: Boolean = false,
+        // Un mensaje suelto (la ubicación) nunca se manda como respuesta: ni al hilo abierto ni al «Respondiendo a…» que hubiera.
+        sinRespuesta: Boolean = false,
     ) {
         val ch = _state.value.selectedChannel ?: return
         if (text.isBlank() && attachmentUrl.isNullOrBlank()) return
         // En la sala, una respuesta hereda el carril de su padre en la API; un mensaje nuevo va al carril elegido.
         val carril = _state.value.carrilDeEnvio
-        val effectiveParentId = parentId
+        val effectiveParentId = if (sinRespuesta) null else parentId
             ?: _state.value.threadRoot?.id
             ?: _state.value.replyTo?.id
         val destino = ChatAsistente.destino(
@@ -1666,7 +1762,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             sending = false,
                             messages = messages,
                             threadReplies = threadReplies,
-                            replyTo = null,
+                            // La respuesta que se estaba redactando sigue abierta si lo que salió fue un mensaje suelto.
+                            replyTo = if (sinRespuesta) s.replyTo else null,
                         )
                     }
                     refreshMessages(ch.id)
@@ -1868,9 +1965,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
      * primero: sin eso el toque no hacía nada y parecía una pantalla rota.
      */
     fun openSearchHit(hit: ChatSearchHitDto) {
+        // El mensaje al que se va: una respuesta de hilo vive bajo su mensaje de arriba, que es el que está en la lista.
+        val destino = hit.parentId ?: hit.id
+        // Ya estoy en esa conversación: la búsqueda se cierra y la lista salta al mensaje (antes solo se cerraba).
+        if (_state.value.selectedChannel?.id == hit.channelId) {
+            _state.update { it.copy(showSearch = false) }
+            irAlMensaje(hit.channelId, destino)
+            return
+        }
         val existing = _state.value.channels.firstOrNull { it.id == hit.channelId }
         if (existing != null) {
-            _state.update { it.copy(showSearch = false) }
+            _state.update { it.copy(showSearch = false, salto = ChatSalto(existing.id, destino)) }
             selectChannel(existing)
             return
         }
@@ -1880,7 +1985,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { s -> s.copy(channels = sortChannels(list, s.favoriteChannelIds)) }
                     val found = _state.value.channels.firstOrNull { it.id == hit.channelId }
                     if (found != null) {
-                        _state.update { it.copy(showSearch = false) }
+                        _state.update { it.copy(showSearch = false, salto = ChatSalto(found.id, destino)) }
                         selectChannel(found)
                     } else {
                         _state.update {
@@ -1949,22 +2054,6 @@ private fun openChatAttachment(
     }
 }
 
-@Composable
-private fun ChatTypingIndicator(names: List<String>) {
-    if (names.isEmpty()) return
-    val label = when (names.size) {
-        1 -> "${names.first()} está escribiendo"
-        2 -> "${names[0]} y ${names[1]} están escribiendo"
-        else -> "${names.take(2).joinToString(", ")} y otros están escribiendo"
-    }
-    Text(
-        text = "$label…",
-        style = MaterialTheme.typography.labelSmall,
-        color = NxColors.Muted,
-        modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
@@ -2009,7 +2098,14 @@ fun ChatScreen(
     val draftMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
     val threadMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
 
-    val enConversacion = state.selectedChannel != null || state.asistenteAbierto
+    // Lista de conversaciones: búsqueda local y un filtro a la vez.
+    var listQuery by rememberSaveable { mutableStateOf("") }
+    var listFilter by rememberSaveable { mutableStateOf(ChatListFilter.TODOS) }
+    /** true tras pedir «Buscar en mensajes»: abre la pantalla de búsqueda con los resultados de `chat/search`. */
+    var buscandoEnMensajes by rememberSaveable { mutableStateOf(false) }
+    // La búsqueda en los mensajes ocupa la pantalla entera (como una conversación): el anfitrión esconde su barra.
+    val busquedaAbierta = buscandoEnMensajes && listQuery.trim().length >= 2 && state.selectedChannel == null && !state.asistenteAbierto
+    val enConversacion = state.selectedChannel != null || state.asistenteAbierto || busquedaAbierta
     LaunchedEffect(enConversacion) { onConversacion(enConversacion) }
     DisposableEffect(Unit) { onDispose { onConversacion(false) } }
 
@@ -2052,11 +2148,7 @@ fun ChatScreen(
     var openingAttachment by remember { mutableStateOf(false) }
     var attachMenuExpanded by remember { mutableStateOf(false) }
 
-    // Lista de conversaciones: búsqueda local, un filtro a la vez y la hoja «Nueva conversación».
-    var listQuery by rememberSaveable { mutableStateOf("") }
-    var listFilter by rememberSaveable { mutableStateOf(ChatListFilter.TODOS) }
-    /** true tras pedir «Buscar en mensajes»: muestra resultados de `chat/search` arriba de la lista. */
-    var buscandoEnMensajes by rememberSaveable { mutableStateOf(false) }
+    // La hoja «Nueva conversación».
     var showNewConversation by remember { mutableStateOf(false) }
     /** El mensaje que se va a eliminar (pide confirmación); `pedirEliminar` solo lo llega a ofrecer el menú de quien puede. */
     var mensajePorEliminar by remember { mutableStateOf<ChatMessageDto?>(null) }
@@ -2219,6 +2311,44 @@ fun ChatScreen(
         ) { uri -> if (uri != null) vm.ponerFotoCanal(uri) }
         val camaraFotoCanal = mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture { media -> vm.ponerFotoCanal(media.uri) }
         val canInviteMembers = channel.kind.uppercase() != "DIRECT"
+        // ── Chat premium (20-12-2026): fijados, adjuntar, reenviar y ubicación ──
+        val fijados = remember(state.pinnedMessages) { ChatFijados.ordenar(state.pinnedMessages) }
+        var fijadoIdx by remember(channel.id) { mutableIntStateOf(0) }
+        var verFijados by remember(channel.id) { mutableStateOf(false) }
+        var verAdjuntar by remember(channel.id) { mutableStateOf(false) }
+        var reenviarConsulta by remember(state.reenviarMsg?.id) { mutableStateOf("") }
+        val asegurarUbicacion = mx.nexara.mobile.nativeapp.ui.common.rememberAsegurarUbicacion()
+        val camaraAdjuntar = mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture { media -> onAttachmentPicked(media.uri) }
+        val compartirUbicacion: () -> Unit = {
+            asegurarUbicacion {
+                if (!mx.nexara.mobile.nativeapp.util.DeviceLocation.hasPermission(ctx)) {
+                    vm.avisar(ChatUbicacion.falla(tienePermiso = false))
+                } else {
+                    vm.ubicacionObteniendo(true)
+                    scope.launch {
+                        val coords = mx.nexara.mobile.nativeapp.util.DeviceLocation.current(ctx, highAccuracy = true)
+                        if (coords == null) {
+                            vm.ubicacionObteniendo(false)
+                            vm.avisar(ChatUbicacion.falla(tienePermiso = true))
+                        } else {
+                            vm.compartirUbicacion(coords.lat, coords.lng)
+                        }
+                    }
+                }
+            }
+        }
+        // Un aviso corto de lo que acaba de pasar («Reenviado a …», «Sin permiso de ubicación»).
+        LaunchedEffect(state.aviso) {
+            val aviso = state.aviso ?: return@LaunchedEffect
+            android.widget.Toast.makeText(ctx, aviso, android.widget.Toast.LENGTH_SHORT).show()
+            vm.consumirAviso()
+        }
+        // Un resultado de búsqueda de OTRA conversación: ya abierta y con sus mensajes, la lista salta a él.
+        LaunchedEffect(state.salto, state.selectedChannel?.id, state.messages, state.refreshingMessages) {
+            val destino = state.salto ?: return@LaunchedEffect
+            if (state.selectedChannel?.id != destino.channelId || state.messages.isEmpty() || state.refreshingMessages) return@LaunchedEffect
+            vm.irAlMensaje(destino.channelId, destino.messageId)
+        }
         val messageListItems = remember(state.messages, state.unreadBoundaryAt, state.currentUserId, state.carrilActivo, state.esSala) {
             val visibles = if (state.esSala) ChatSala.filtrar(state.messages, state.carrilActivo) else state.messages
             buildChatListItems(visibles, state.currentUserId, state.unreadBoundaryAt)
@@ -2242,7 +2372,9 @@ fun ChatScreen(
 
         // Salto a un mensaje concreto (`?channel&msg`): los encabezados
         // condicionales del LazyColumn desplazan el índice de la lista.
-        LaunchedEffect(state.jumpTargetId, messageListItems) {
+        LaunchedEffect(state.jumpTargetId, messageListItems, state.showSearch) {
+            // Con la búsqueda abierta la lista no está en pantalla: el salto espera a que se cierre.
+            if (state.showSearch) return@LaunchedEffect
             val target = state.jumpTargetId ?: return@LaunchedEffect
             val index = messageListItems.indexOfFirst {
                 it is ChatListItem.Message && it.msg.id == target
@@ -2251,79 +2383,79 @@ fun ChatScreen(
             val leading = listOf(
                 state.channelActionError != null,
                 state.messagesError != null,
-                state.pinnedMessages.isNotEmpty(),
             ).count { it }
             listState.animateScrollToItem(index + leading)
             prevMessageCount.intValue = state.messages.size
             vm.clearJumpTarget()
         }
 
+        // Búsqueda dentro del chat: pantalla propia con filtros por tipo y por persona (la lista y el redactor esperan debajo).
+        if (state.showSearch) {
+            BackHandler(onBack = { vm.toggleSearch() })
+            Box(Modifier.fillMaxSize().nxFondoProfundo()) {
+                ChatBuscarPantalla(
+                    state = state,
+                    vm = vm,
+                    enCanal = state.searchInChannel,
+                    nombreCanal = "${chatPrefijoCanal(channel.kind)}${channel.name}",
+                    onVolver = { vm.toggleSearch() },
+                )
+            }
+            return
+        }
+
         Scaffold(
-            containerColor = NxColors.Surface,
+            modifier = Modifier.nxFondoProfundo(),
+            containerColor = Color.Transparent,
             topBar = {
                 Column {
-                TopAppBar(
-                    colors = NxCoreTopAppBarColors(),
-                    title = {
-                        ChatCabeceraTitulo(
-                            channel,
-                            ChatFormato.subtituloCabecera(
-                                kind = channel.kind,
-                                topic = channel.topic,
-                                miembros = channel.memberCount,
-                                silenciado = state.isMuted,
-                                soloLectura = state.channelDetail?.readOnly == true,
-                            ),
+                ChatCabeceraConversacion(
+                    canal = channel,
+                    subtitulo = if (state.typingUsers.isNotEmpty()) {
+                        val nombres = state.typingUsers.values.map { it.nombre }
+                        when (nombres.size) {
+                            1 -> "${nombres.first()} escribe…"
+                            2 -> "${nombres[0]} y ${nombres[1]} escriben…"
+                            else -> "${nombres.take(2).joinToString(", ")} y otros escriben…"
+                        }
+                    } else {
+                        ChatFormato.subtituloCabecera(
+                            kind = channel.kind,
+                            topic = channel.topic,
+                            miembros = channel.memberCount,
+                            silenciado = state.isMuted,
+                            soloLectura = state.channelDetail?.readOnly == true,
                         )
                     },
-                    navigationIcon = {
-                        IconButton(onClick = { vm.clearChannel() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver")
-                        }
-                    },
-                    actions = {
-                        if (llamadasEncendidas && aQuienLlamar.isNotEmpty()) {
-                            // Llamar y videollamada a la vista, como en la web (Adam 18-12-2026: «falta el icono
-                            // de llamada o videollamada en el chat»).
-                            IconButton(onClick = {
-                                ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = false))
-                            }) {
-                                Icon(Icons.Default.Call, "Llamar")
-                            }
-                            IconButton(onClick = {
-                                ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
-                            }) {
-                                Icon(Icons.Default.Videocam, "Videollamada")
-                            }
-                        }
-                        if (state.pinnedMessages.isNotEmpty()) {
-                            IconButton(onClick = {
-                                scope.launch {
-                                    listState.animateScrollToItem(0)
-                                }
-                            }) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge(containerColor = NxColors.Brand, contentColor = Color.White) {
-                                            Text("${state.pinnedMessages.size}")
-                                        }
-                                    },
-                                ) {
-                                    Icon(Icons.Default.PushPin, "Fijados")
-                                }
-                            }
-                        }
-                        IconButton(onClick = { vm.toggleSearch() }) {
-                            Icon(Icons.Default.Search, "Buscar mensajes")
-                        }
-                        Box {
-                            IconButton(onClick = { channelMenuExpanded = true }) {
-                                Icon(Icons.Default.MoreVert, "Opciones del canal")
-                            }
+                    escribiendo = state.typingUsers.isNotEmpty(),
+                    onVolver = { vm.clearChannel() },
+                ) {
+                    if (llamadasEncendidas && aQuienLlamar.isNotEmpty()) {
+                        // Llamar y videollamada a la vista, como en la web (Adam 18-12-2026: «falta el icono
+                        // de llamada o videollamada en el chat»); la búsqueda se va al menú ⋮.
+                        ChatBotonCircular(Icons.Default.Call, "Llamar", {
+                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = false))
+                        })
+                        ChatBotonCircular(Icons.Default.Videocam, "Videollamada", {
+                            ctx.startActivity(mx.nexara.mobile.nativeapp.llamadas.LlamadaActivity.llamar(ctx, aQuienLlamar, video = true))
+                        })
+                    } else {
+                        ChatBotonCircular(Icons.Default.Search, "Buscar en el chat", { vm.toggleSearch() })
+                    }
+                    Box {
+                        ChatBotonCircular(Icons.Default.MoreVert, "Opciones del canal", { channelMenuExpanded = true })
                             DropdownMenu(
                                 expanded = channelMenuExpanded,
                                 onDismissRequest = { channelMenuExpanded = false },
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text("Buscar en el chat") },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    onClick = {
+                                        channelMenuExpanded = false
+                                        vm.toggleSearch()
+                                    },
+                                )
                                 // «Actualizar» vive aquí (y en el gesto de jalar): como ícono suelto le quitaba el ancho al título y partía «Canal público · 9 miembros».
                                 DropdownMenuItem(
                                     text = { Text("Actualizar") },
@@ -2421,10 +2553,19 @@ fun ChatScreen(
                                     )
                                 }
                             }
-                        }
+                    }
+                }
+                // «Fijado · 1 de 2»: el mensaje fijado a la vista, sin buscarlo al inicio de la lista.
+                ChatFranjaFijado(
+                    fijados = fijados,
+                    indice = fijadoIdx,
+                    onIr = {
+                        val i = ChatFijados.indiceValido(fijadoIdx, fijados.size)
+                        fijados.getOrNull(i)?.let { vm.irAlMensaje(channel.id, it.parentId ?: it.id) }
+                        fijadoIdx = ChatFijados.siguiente(i, fijados.size)
                     },
+                    onVerTodos = { verFijados = true },
                 )
-                HorizontalDivider(color = NxColors.Border)
                 if (state.esSala) {
                     ChatSalaBarra(state.carriles, state.carrilActivo) { vm.cambiarCarril(it) }
                 }
@@ -2432,7 +2573,6 @@ fun ChatScreen(
             },
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
-                    ChatTypingIndicator(state.typingUsers.values.map { it.nombre })
                     if (channel.id in state.asistenteContestando) AsistenteContestando()
                     // Lo que el asistente le contestó en privado a esta persona en ESTE canal (vacío = no se pinta).
                     val turnosDelCanal = state.asistenteTurnos.filter { it.canalId == null || it.canalId == channel.id }
@@ -2451,7 +2591,7 @@ fun ChatScreen(
                     state.replyTo?.let { reply ->
                         ReplyPreviewBar(
                             author = reply.author?.nombre ?: "Usuario",
-                            body = reply.body,
+                            body = ChatFijados.resumen(reply),
                             onDismiss = { vm.setReplyTo(null) },
                         )
                     }
@@ -2479,7 +2619,7 @@ fun ChatScreen(
                             vm.openEntityPicker("EVIDENCE")
                         },
                         attachMenuExpanded = attachMenuExpanded,
-                        onAttachClick = { attachMenuExpanded = true },
+                        onAttachClick = { verAdjuntar = true },
                         onAttachMenuDismiss = { attachMenuExpanded = false },
                         onPickImage = {
                             attachMenuExpanded = false
@@ -2496,22 +2636,17 @@ fun ChatScreen(
                         sending = state.sending,
                         uploading = state.uploading,
                         nota = notaDeVoz,
+                        adjuntarEnHoja = true,
+                        onPickMention = {
+                            entityMentionTarget = EntityMentionTarget.Main
+                            vm.openEntityPicker("USER")
+                        },
+                        onPickCamera = camaraAdjuntar,
                     )
                 }
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-            if (state.showSearch) {
-                ChatSearchPanel(
-                    state = state,
-                    showScopeToggle = true,
-                    onQueryChange = { vm.setSearchQuery(it) },
-                    onSearch = { vm.runSearch() },
-                    onScopeChange = { vm.setSearchInChannel(it) },
-                    onClose = { vm.toggleSearch() },
-                    onOpenHit = { vm.openSearchHit(it) },
-                )
-            }
             NxPullToRefreshBox(
                 isRefreshing = state.refreshingMessages,
                 onRefresh = { vm.refreshMessages(channel.id) },
@@ -2519,7 +2654,7 @@ fun ChatScreen(
             ) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -2529,23 +2664,6 @@ fun ChatScreen(
                     state.messagesError?.let { err ->
                         item(key = "messages-error") {
                             NxErrorBlock(err) { vm.refreshMessages(channel.id) }
-                        }
-                    }
-                    if (state.pinnedMessages.isNotEmpty()) {
-                        item(key = "pins-section") {
-                            PinnedMessagesSection(
-                                messages = state.pinnedMessages,
-                                currentUserId = state.currentUserId,
-                                onOpenThread = { vm.openThread(it) },
-                                onReply = { vm.replyToMessage(it) },
-                                onReact = { m, emoji -> vm.react(m.id, emoji) },
-                                onEdit = { vm.setEditingMessage(it) },
-                                onPin = { vm.pinMessage(it.id) },
-                                onOpenAttachment = openAttachment,
-                                onOpenEntityLink = openEntityLink,
-                                tarjetas = state.ligaTarjetas,
-                                onEliminar = pedirEliminar,
-                            )
                         }
                     }
                     items(
@@ -2567,7 +2685,7 @@ fun ChatScreen(
                                     NxAccionDeslizable("Responder", Icons.AutoMirrored.Filled.Reply, NxColors.Brand, { vm.replyToMessage(item.msg) }),
                                 ),
                                 completarConGesto = true,
-                                fondoContenido = NxColors.Surface,
+                                fondoContenido = Color.Transparent,
                             ) {
                                 ChatMessageCard(
                                     item.msg,
@@ -2582,6 +2700,7 @@ fun ChatScreen(
                                     tarjetas = state.ligaTarjetas,
                                     onCrearActividad = onCrearActividad,
                                     onEliminar = pedirEliminar,
+                                    onReenviar = { vm.abrirReenviar(it) },
                                 )
                             }
                         }
@@ -2598,6 +2717,67 @@ fun ChatScreen(
                     NxLoadingBlock(
                         if (state.uploading) "Subiendo adjunto…" else "Abriendo archivo…",
                     )
+                }
+            }
+
+            // Todos los mensajes fijados del chat (la franja de arriba lleva a uno; «Ver todos» los abre juntos).
+            if (verFijados && fijados.isNotEmpty()) {
+                NxSheet(
+                    onDismiss = { verFijados = false },
+                    titulo = "Mensajes fijados",
+                    subtitulo = if (fijados.size == 1) "1 mensaje" else "${fijados.size} mensajes",
+                    abrirCompleta = true,
+                ) {
+                    PinnedMessagesSection(
+                        messages = fijados,
+                        currentUserId = state.currentUserId,
+                        onOpenThread = { verFijados = false; vm.openThread(it) },
+                        onReply = { verFijados = false; vm.replyToMessage(it) },
+                        onReact = { m, emoji -> vm.react(m.id, emoji) },
+                        onEdit = { verFijados = false; vm.setEditingMessage(it) },
+                        onPin = { vm.pinMessage(it.id) },
+                        onOpenAttachment = openAttachment,
+                        onOpenEntityLink = openEntityLink,
+                        tarjetas = state.ligaTarjetas,
+                        onEliminar = pedirEliminar,
+                    )
+                }
+            }
+            // Adjuntar: cámara, fotos, archivo y ubicación; y las ligas del sistema.
+            if (verAdjuntar) {
+                NxSheet(onDismiss = { verAdjuntar = false }, titulo = "Adjuntar") {
+                    ChatAdjuntarContenido(
+                        onCamara = { verAdjuntar = false; camaraAdjuntar() },
+                        onFotos = { verAdjuntar = false; imagePicker.launch("image/*") },
+                        onArchivo = { verAdjuntar = false; pdfPicker.launch("*/*") },
+                        onUbicacion = { verAdjuntar = false; compartirUbicacion() },
+                        onCotizacion = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("QUOTE") },
+                        onActividad = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("ACTIVITY") },
+                        onEvidencia = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("EVIDENCE") },
+                        onMasLigas = { verAdjuntar = false; entityMentionTarget = EntityMentionTarget.Main; vm.openEntityPicker("PROJECT") },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+            // Reenviar: elegir a qué conversación se manda (un mensaje nuevo con su origen; ver `ChatReenvio`).
+            state.reenviarMsg?.let { reenviar ->
+                NxSheet(
+                    onDismiss = { vm.cerrarReenviar() },
+                    titulo = "Reenviar a…",
+                    abrirCompleta = true,
+                ) {
+                    ChatReenviarContenido(
+                        msg = reenviar,
+                        destinos = remember(state.channels, reenviarConsulta, channel.id) {
+                            ChatReenvio.destinos(state.channels, reenviarConsulta, channel.id)
+                        },
+                        consulta = reenviarConsulta,
+                        onConsulta = { reenviarConsulta = it },
+                        enviandoA = state.reenviandoA,
+                        error = state.reenviarError,
+                        onElegir = { vm.reenviarA(it) },
+                    )
+                    Spacer(Modifier.height(12.dp))
                 }
             }
 
@@ -2764,14 +2944,33 @@ fun ChatScreen(
         }
     }
 
-    // Nueva conversación en la cabecera (no flotando sobre la lista).
+    // Chat premium (20-12-2026): la búsqueda en los mensajes es una pantalla propia, con filtros por tipo y por persona.
+    if (busquedaAbierta) {
+        BackHandler(onBack = { buscandoEnMensajes = false })
+        Box(Modifier.fillMaxSize().nxFondoProfundo()) {
+            ChatBuscarPantalla(
+                state = state,
+                vm = vm,
+                enCanal = false,
+                nombreCanal = null,
+                onVolver = { buscandoEnMensajes = false },
+                onConsulta = { listQuery = it },
+            )
+        }
+        return
+    }
+
+    // Nueva conversación en la cabecera (no flotando sobre la lista), y el asistente a un toque si la persona lo tiene.
     NxCabeceraAcciones {
-        NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = { showNewConversation = true })
+        if (state.asistenteEstado?.privado == true) {
+            ChatPildoraAsistente(onClick = { vm.abrirAsistente() })
+        }
+        ChatBotonMarca(Icons.Filled.Add, "Nueva conversación", onClick = { showNewConversation = true })
     }
     // La búsqueda queda oculta bajo el título y se revela al jalar la lista hacia abajo.
     val listaState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = 1)
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+    Column(Modifier.fillMaxSize().nxFondoProfundo()) {
         when {
             state.loading -> NxSkeletonList(
                 modifier = Modifier
@@ -2798,6 +2997,15 @@ fun ChatScreen(
                 ) {
                     // Búsqueda y filtros viajan CON la lista (la cabecera fija es solo la barra de título).
                     item(key = "buscar") {
+                      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.channels.isNotEmpty()) {
+                            Text(
+                                if (state.channels.size == 1) "1 conversación" else "${state.channels.size} conversaciones",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NxTheme.colors.muted,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
                         // Búsqueda: filtra la lista al escribir; «Buscar» en el teclado busca dentro de los mensajes.
                         ChatSearchField(
                             value = listQuery,
@@ -2813,6 +3021,7 @@ fun ChatScreen(
                             onSearch = { lanzarBusquedaEnMensajes() },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                      }
                     }
                     item(key = "filtros") {
                         ChatFilterRow(
@@ -2835,27 +3044,9 @@ fun ChatScreen(
                         }
                     }
                     if (listQuery.trim().length >= 2) {
+                        // La búsqueda en los mensajes se abre en su propia pantalla (arriba, `busquedaAbierta`).
                         item(key = "search-messages") {
-                            if (buscandoEnMensajes) {
-                                ChatSearchResults(
-                                    state = state,
-                                    onOpenHit = { vm.openSearchHit(it) },
-                                    onClose = { buscandoEnMensajes = false },
-                                )
-                            } else {
-                                TextButton(
-                                    onClick = lanzarBusquedaEnMensajes,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
-                                ) {
-                                    Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        "Buscar «${listQuery.trim()}» en los mensajes",
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
+                            ChatBotonBuscarEnMensajes(listQuery.trim(), onClick = lanzarBusquedaEnMensajes)
                         }
                     }
                     state.error?.let { err ->
@@ -2872,7 +3063,7 @@ fun ChatScreen(
                     val filaAsistente = ChatAsistente.filaFijada(state.asistenteEstado, listQuery, listFilter == ChatListFilter.TODOS)
                     if (filaAsistente) {
                         item(key = "asistente") {
-                            NxGrupo { FilaAsistente(onClick = { vm.abrirAsistente() }) }
+                            NxGrupo(vidrio = true) { FilaAsistente(onClick = { vm.abrirAsistente() }) }
                         }
                     }
                     when {
@@ -2899,29 +3090,36 @@ fun ChatScreen(
                             )
                         }
                     }
-                    if (canalesVisibles.isNotEmpty()) item(key = "canales") {
-                        // Lista agrupada sin borde: una superficie, filas con separador fino.
-                        NxGrupo {
-                            canalesVisibles.forEachIndexed { i, ch ->
-                                androidx.compose.runtime.key(ch.id) {
-                                    FilaCanal(
-                                        ch = ch,
-                                        esFavorito = ch.id in state.favoriteChannelIds,
-                                        separador = i < canalesVisibles.lastIndex,
-                                        onToggleFavorite = { vm.toggleFavorite(ch.id) },
-                                        onMarcarLeido = { vm.marcarLeido(ch.id) },
-                                        onSilenciar = {
-                                            vm.alternarSilencio(ch) { mensaje, volver ->
-                                                mx.nexara.mobile.nativeapp.data.deshacer.Deshacer.ofrecerLocal(
-                                                    mensaje = mensaje,
-                                                    detalle = null,
-                                                    alDeshacer = volver,
-                                                    alVencer = {},
-                                                )
-                                            }
-                                        },
-                                        onClick = { vm.selectChannel(ch) },
-                                    )
+                    // Chat premium: «Fijados» (los que la persona fijó) y «Recientes»; con nada fijado, un solo grupo sin título.
+                    val fijadosLista = canalesVisibles.filter { it.id in state.favoriteChannelIds }
+                    val recientesLista = canalesVisibles.filter { it.id !in state.favoriteChannelIds }
+                    val seccionar = fijadosLista.isNotEmpty() && recientesLista.isNotEmpty()
+                    val grupos = if (seccionar) listOf("Fijados" to fijadosLista, "Recientes" to recientesLista) else listOf(null to canalesVisibles)
+                    grupos.forEach { (titulo, lista) ->
+                        if (lista.isNotEmpty()) item(key = "canales-${titulo ?: "todos"}") {
+                            // Lista agrupada en vidrio: una superficie, filas con separador fino.
+                            NxGrupo(titulo = titulo, vidrio = true) {
+                                lista.forEachIndexed { i, ch ->
+                                    androidx.compose.runtime.key(ch.id) {
+                                        FilaCanal(
+                                            ch = ch,
+                                            esFavorito = ch.id in state.favoriteChannelIds,
+                                            separador = i < lista.lastIndex,
+                                            onToggleFavorite = { vm.toggleFavorite(ch.id) },
+                                            onMarcarLeido = { vm.marcarLeido(ch.id) },
+                                            onSilenciar = {
+                                                vm.alternarSilencio(ch) { mensaje, volver ->
+                                                    mx.nexara.mobile.nativeapp.data.deshacer.Deshacer.ofrecerLocal(
+                                                        mensaje = mensaje,
+                                                        detalle = null,
+                                                        alDeshacer = volver,
+                                                        alVencer = {},
+                                                    )
+                                                }
+                                            },
+                                            onClick = { vm.selectChannel(ch) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -3267,28 +3465,9 @@ internal fun AvatarCanal(ch: ChatChannelDto, lado: androidx.compose.ui.unit.Dp) 
     if (ch.kind.equals("DIRECT", ignoreCase = true)) {
         NxAvatar(ch.name, lado = lado, semilla = ch.id.toString(), fotoUrl = ch.peer?.avatarUrl?.let { toAbsoluteAssetUrl(it) })
     } else {
-        // Foto del canal primero; luego el ícono que eligió la IA sobre su color; si no, iniciales (Adam, 18-12-2026).
-        val colorIcono = ChatIconoCanal.colorArgb(ch.iconoColor)?.let { Color(it) }
-        val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
-        Box(
-            Modifier.size(lado).clip(RoundedCornerShape(lado * 0.29f)).background(if (!ch.icono.isNullOrBlank() && colorIcono != null) colorIcono else tinta),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!ch.fotoUrl.isNullOrBlank()) {
-                mx.nexara.mobile.nativeapp.ui.common.AvatarFoto(url = ch.fotoUrl, modifier = Modifier.size(lado))
-            } else if (!ch.icono.isNullOrBlank()) {
-                Text(ch.icono, fontSize = (lado.value * 0.5f).sp)
-            } else if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
-                Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(lado * 0.46f))
-            } else {
-                Text(
-                    ch.name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifBlank { "#" },
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = (lado.value * 0.34f).sp,
-                )
-            }
-        }
+        // Chat premium (20-12-2026): foto del canal; si no, el emoji que le eligió la IA sobre su color; si no, el glifo de su tipo
+        // (llave, candado, megáfono, #) sobre un degradado. Ver `ChatBaldosaCanal` (`ChatPremium.kt`).
+        ChatBaldosaCanal(ch, lado)
     }
 }
 
@@ -3364,7 +3543,8 @@ internal fun FilaCanal(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AvatarCanal(ch, lado = 48.dp)
+                // 52 dp: la baldosa de glifo de la maqueta (foto o ícono propio de cada conversación).
+                AvatarCanal(ch, lado = 52.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // El nombre y su alfiler ocupan TODO el ancho que deja la hora: así la hora cae siempre en el
@@ -3402,7 +3582,7 @@ internal fun FilaCanal(
                         )
                         if (hasUnread) {
                             Box(
-                                Modifier.clip(NxShapes.Pill).background(c.brand).defaultMinSize(minWidth = 22.dp).padding(horizontal = 7.dp, vertical = 2.dp),
+                                Modifier.clip(NxShapes.Pill).background(chatDegradadoMarca(), NxShapes.Pill).defaultMinSize(minWidth = 22.dp).padding(horizontal = 7.dp, vertical = 2.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -3415,7 +3595,7 @@ internal fun FilaCanal(
                     }
                 }
             }
-            if (separador) androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 76.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            if (separador) androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 80.dp), color = c.borderSubtle, thickness = 0.5.dp)
         }
     }
 }
@@ -3481,9 +3661,9 @@ private fun ChatUnreadDivider() {
     }
 }
 
-/** Campo de búsqueda de la lista de conversaciones: el de la app (borde 8, 48 dp) con «Buscar» en el teclado. */
+/** Campo de búsqueda de la lista de conversaciones: píldora de vidrio de 48 dp con «Buscar» en el teclado (chat premium, 20-12-2026). */
 @Composable
-private fun ChatSearchField(
+internal fun ChatSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -3491,33 +3671,39 @@ private fun ChatSearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(placeholder, color = NxColors.Muted) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = NxColors.Muted) },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda", tint = NxColors.Muted)
+    val c = NxTheme.colors
+    Row(
+        modifier
+            .heightIn(min = NxMedidas.Tactil)
+            .nxVidrio(NxShapes.Pill)
+            .padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Default.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.fg),
+            cursorBrush = SolidColor(c.brand),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            modifier = Modifier.weight(1f).semantics { contentDescription = placeholder },
+            decorationBox = { campo ->
+                Box(Modifier.heightIn(min = NxMedidas.Tactil), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    campo()
                 }
-            }
-        },
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium,
-        shape = NxShapes.Field,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = NxColors.Brand,
-            unfocusedBorderColor = NxColors.BorderStrong,
-            focusedContainerColor = NxColors.Card,
-            unfocusedContainerColor = NxColors.Card,
-            cursorColor = NxColors.Brand,
-            focusedLeadingIconColor = NxColors.BrandDark,
-        ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        modifier = modifier.heightIn(min = NxMedidas.Tactil),
-    )
+            },
+        )
+        if (value.isNotEmpty()) {
+            Box(
+                Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Limpiar búsqueda", onClick = onClear),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.Close, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp)) }
+        }
+    }
 }
 
 /**
@@ -3580,83 +3766,103 @@ internal fun ChatComposeBar(
     uploading: Boolean,
     /** Nota de voz (mantener el micrófono); `null` = el compositor no la ofrece. */
     nota: NotaDeVozEstado? = null,
+    /** Chat premium: con hoja «Adjuntar» propia (`ChatAdjuntarContenido`) el «+» solo la abre; sin ella queda el desplegable de siempre. */
+    adjuntarEnHoja: Boolean = false,
+    /** «@» dentro del campo: abre a quién mencionar. `null` = no se ofrece. */
+    onPickMention: (() -> Unit)? = null,
+    /** Cámara dentro del campo (con el campo vacío). `null` = no se ofrece. */
+    onPickCamera: (() -> Unit)? = null,
 ) {
+    val c = NxTheme.colors
     val canSend = draft.isNotBlank() && !sending && !uploading
     val canAttach = !sending && !uploading
-    // La tarjeta de la app: borde de 1 px, sin sombra.
-    Surface(
-        modifier = Modifier
+    // La maqueta: «+» redondo de vidrio, campo en píldora de vidrio con @ y cámara, y el micrófono (o enviar) con el degradado de marca.
+    Column(
+        Modifier
             .fillMaxWidth()
-            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
-        shape = NxShapes.Card,
-        color = NxColors.Card,
-        border = BorderStroke(1.dp, NxColors.BorderStrong),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Column {
         nota?.aviso?.let { aviso ->
             Text(
                 aviso,
                 style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                color = c.muted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
             )
         }
         Row(
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (nota != null && nota.grabando) {
                 // Grabando: la barra de la nota sustituye al campo; el micrófono se queda donde está el dedo.
                 BarraGrabandoNota(nota, Modifier.weight(1f))
             } else {
-            Box {
-                IconButton(
-                    onClick = onAttachClick,
-                    enabled = canAttach,
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Adjuntar o ligar",
-                        tint = NxColors.Fg2,
-                    )
-                }
-                ChatAdjuntarMenu(
-                    expanded = attachMenuExpanded,
-                    onDismiss = onAttachMenuDismiss,
-                    onPickImage = onPickImage,
-                    onPickPdf = onPickPdf,
-                    onPickActivity = onPickActivity,
-                    onPickEvidence = onPickEvidence,
-                )
-            }
-            BasicTextField(
-                value = draft,
-                onValueChange = onDraftChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp, max = 120.dp)
-                    .padding(vertical = 8.dp),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = NxColors.Slate),
-                cursorBrush = SolidColor(NxColors.Brand),
-                maxLines = 4,
-                decorationBox = { inner ->
-                    if (draft.isEmpty()) {
-                        Text(
-                            placeholder,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = NxColors.Muted,
+                Box {
+                    ChatBotonCircular(Icons.Default.Add, "Adjuntar o ligar", onAttachClick, enabled = canAttach)
+                    if (!adjuntarEnHoja) {
+                        ChatAdjuntarMenu(
+                            expanded = attachMenuExpanded,
+                            onDismiss = onAttachMenuDismiss,
+                            onPickImage = onPickImage,
+                            onPickPdf = onPickPdf,
+                            onPickActivity = onPickActivity,
+                            onPickEvidence = onPickEvidence,
                         )
                     }
-                    inner()
-                },
-            )
+                }
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = NxMedidas.Tactil)
+                        .nxVidrio(RoundedCornerShape(24.dp))
+                        .padding(start = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 40.dp, max = 120.dp)
+                            .padding(vertical = 8.dp),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.fg),
+                        cursorBrush = SolidColor(c.brand),
+                        maxLines = 4,
+                        decorationBox = { inner ->
+                            Box(Modifier.heightIn(min = 32.dp), contentAlignment = Alignment.CenterStart) {
+                                if (draft.isEmpty()) {
+                                    Text(
+                                        placeholder,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = c.muted,
+                                    )
+                                }
+                                inner()
+                            }
+                        },
+                    )
+                    if (onPickMention != null) {
+                        Box(
+                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Mencionar a alguien", onClick = onPickMention),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Default.AlternateEmail, contentDescription = "Mencionar a alguien", tint = c.muted, modifier = Modifier.size(22.dp)) }
+                    }
+                    if (onPickCamera != null && draft.isBlank()) {
+                        Box(
+                            Modifier.size(NxMedidas.Tactil).clip(CircleShape).clickable(enabled = canAttach, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Tomar una foto", onClick = onPickCamera),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Default.PhotoCamera, contentDescription = "Tomar una foto", tint = c.muted, modifier = Modifier.size(22.dp)) }
+                    }
+                    if (onPickMention == null && onPickCamera == null) Spacer(Modifier.width(12.dp))
+                }
             }
             when {
                 nota != null && nota.fase == FaseNota.BLOQUEADA -> BotonEnviarNota(nota)
                 // Sin texto escrito, el botón de la derecha es el micrófono (como WhatsApp); con texto, enviar.
                 nota != null && draft.isBlank() -> BotonNotaDeVoz(nota, enabled = canAttach)
                 else ->
-            // Enviar: 40 dp visibles dentro de 48 dp tocables.
+            // Enviar: 40 dp visibles dentro de 48 dp tocables, con el degradado de marca.
             Box(
                 modifier = Modifier
                     .size(NxMedidas.Tactil)
@@ -3668,19 +3874,18 @@ internal fun ChatComposeBar(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (canSend) NxColors.Brand else NxColors.Sunken),
+                        .then(if (canSend) Modifier.background(chatDegradadoMarca(), CircleShape) else Modifier.background(c.sunken, CircleShape)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Enviar",
-                        tint = if (canSend) Color.White else NxColors.Muted,
+                        tint = if (canSend) Color.White else c.muted,
                         modifier = Modifier.size(20.dp),
                     )
                 }
             }
             }
-        }
         }
     }
 }
@@ -3844,8 +4049,6 @@ private fun ThreadSheetContent(
     }
 }
 
-private val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "🎉")
-
 @Composable
 private fun PinnedMessagesSection(
     messages: List<ChatMessageDto>,
@@ -3966,10 +4169,11 @@ internal fun ChatMessageCard(
     onCrearActividad: ((String) -> Unit)? = null,
     /** «Eliminar» (con su confirmación, la pone quien llama); null = esta cuenta no puede y el menú no lo ofrece. */
     onEliminar: ((ChatMessageDto) -> Unit)? = null,
+    /** «Reenviar» (abre la hoja de destinos); null = el menú no lo ofrece. */
+    onReenviar: ((ChatMessageDto) -> Unit)? = null,
 ) {
     val contexto = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
-    var showReactionPicker by remember { mutableStateOf(false) }
     var reactorsSheetOpen by remember { mutableStateOf(false) }
     var reactorsSheetEmoji by remember { mutableStateOf(ALL_REACTIONS_TAB) }
     val canThread = msg.parentId == null
@@ -4006,16 +4210,14 @@ internal fun ChatMessageCard(
             modifier = Modifier
                 .widthIn(max = if (compact) 240.dp else 300.dp)
                 .clip(bubbleShape)
-                .background(bubbleColor)
+                // Chat premium: lo mío con el degradado de marca; lo de los demás, la tarjeta con borde.
+                .then(if (isOwn) Modifier.background(chatDegradadoMarca(), bubbleShape) else Modifier.background(bubbleColor))
                 .then(if (isOwn) Modifier else Modifier.border(1.dp, NxColors.Border, bubbleShape))
                 // Las acciones del mensaje (responder, reaccionar, fijar…) salen al mantener pulsado:
                 // sin un ⋮ en cada burbuja.
                 .combinedClickable(
                     onClick = {},
-                    onLongClick = {
-                        menuExpanded = true
-                        showReactionPicker = false
-                    },
+                    onLongClick = { menuExpanded = true },
                     onLongClickLabel = "Más acciones del mensaje",
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -4061,16 +4263,30 @@ internal fun ChatMessageCard(
             // El cuerpo «Archivo: nota-de-voz-….m4a» es el que guarda la API cuando solo se manda el adjunto: no se repite arriba del reproductor.
             val cuerpoVisible = CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName)
             if (cuerpoVisible != null) {
-                ChatMessageBodyText(
-                    body = cuerpoVisible,
-                    primaryColor = primaryTextColor,
-                    linkColor = if (isOwn) Color.White else NxColors.BrandDark,
-                    mentionColor = if (isOwn) Color.White else NxColors.BrandDark,
-                    onOpenEntityLink = onOpenEntityLink,
-                )
+                // Chat premium: un mensaje reenviado lleva su origen arriba y una ubicación compartida se lee como tarjeta de mapa.
+                val reenviado = ChatReenvio.partir(cuerpoVisible)
+                val punto = ChatUbicacion.detectar(reenviado.resto)
+                if (reenviado.origen.isNotEmpty()) ChatEtiquetaReenviado(reenviado.origen, metaTextColor)
+                if (punto != null) {
+                    val enlaceMapa = ChatUbicacion.enlaceDe(reenviado.resto)
+                    ChatTarjetaUbicacion(
+                        punto = punto,
+                        propio = isOwn,
+                        nota = ChatUbicacion.notaAdicional(reenviado.resto),
+                        onAbrir = { enlaceMapa?.let { openExternalUrl(contexto, it) } },
+                    )
+                } else if (reenviado.resto.isNotBlank()) {
+                    ChatMessageBodyText(
+                        body = reenviado.resto,
+                        primaryColor = primaryTextColor,
+                        linkColor = if (isOwn) Color.White else NxColors.BrandDark,
+                        mentionColor = if (isOwn) Color.White else NxColors.BrandDark,
+                        onOpenEntityLink = onOpenEntityLink,
+                    )
+                }
                 // Tarjeta de cada liga bajo el texto, como la web (hasta tres por mensaje).
                 ChatLigaCards(
-                    body = msg.body,
+                    body = reenviado.resto,
                     tarjetas = tarjetas,
                     onOpen = onOpenEntityLink,
                     modifier = Modifier.padding(top = 2.dp),
@@ -4117,16 +4333,6 @@ internal fun ChatMessageCard(
                         reactorsSheetEmoji = emoji ?: ALL_REACTIONS_TAB
                         reactorsSheetOpen = true
                     },
-                )
-            }
-            if (showReactionPicker) {
-                QuickReactionPicker(
-                    emojis = QUICK_REACTIONS,
-                    onPick = { emoji ->
-                        onReact(msg, emoji)
-                        showReactionPicker = false
-                    },
-                    onDismiss = { showReactionPicker = false },
                 )
             }
             // Respuesta del asistente en el grupo: quién la pidió y que la ve todo el grupo (como la web).
@@ -4181,49 +4387,39 @@ internal fun ChatMessageCard(
                 }
             }
         }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                messageActionItems(
+            // Chat premium: el menú del mensaje es la pantalla atenuada de la maqueta (reacciones, el mensaje y las acciones).
+            if (menuExpanded) {
+                val textoCopiar = ChatMensajeRules.textoParaCopiar(msg)
+                val acciones = ChatMenuMensaje.acciones(
                     msg = msg,
-                    isOwn = isOwn,
-                    canThread = canThread,
-                    onReact = {
+                    esPropio = isOwn,
+                    puedeCopiar = textoCopiar != null,
+                    puedeCrearActividad = onCrearActividad != null,
+                    puedeEliminar = onEliminar != null && ChatMensajeRules.puedeEliminar(currentUserId, msg),
+                ).filter { it != AccionMensaje.REENVIAR || onReenviar != null }
+                ChatMenuMensajeDialogo(
+                    msg = msg,
+                    acciones = acciones,
+                    misReacciones = msg.reactions.filter { currentUserId in it.userIds }.map { it.emoji }.toSet(),
+                    propio = isOwn,
+                    onReaccionar = { emoji ->
                         menuExpanded = false
-                        showReactionPicker = true
+                        onReact(msg, emoji)
                     },
-                    onReply = {
+                    onAccion = { accion ->
                         menuExpanded = false
-                        onReply(msg)
-                    },
-                    onEdit = {
-                        menuExpanded = false
-                        onEdit(msg)
-                    },
-                    onPin = {
-                        menuExpanded = false
-                        onPin(msg)
-                    },
-                    onOpenThread = {
-                        menuExpanded = false
-                        onOpenThread(msg)
-                    },
-                    onCrearActividad = onCrearActividad?.let { crear ->
-                        {
-                            menuExpanded = false
-                            crear(readableChatText(msg.body))
+                        when (accion) {
+                            AccionMensaje.RESPONDER -> onReply(msg)
+                            AccionMensaje.REENVIAR -> onReenviar?.invoke(msg)
+                            AccionMensaje.COPIAR -> textoCopiar?.let { copiarAlPortapapeles(contexto, "Mensaje", it) }
+                            AccionMensaje.FIJAR, AccionMensaje.DESFIJAR -> onPin(msg)
+                            AccionMensaje.VER_HILO -> onOpenThread(msg)
+                            AccionMensaje.CREAR_ACTIVIDAD -> onCrearActividad?.invoke(readableChatText(ChatReenvio.sinEncabezado(msg.body)))
+                            AccionMensaje.EDITAR -> onEdit(msg)
+                            AccionMensaje.ELIMINAR -> onEliminar?.invoke(msg)
                         }
                     },
-                    onCopiar = ChatMensajeRules.textoParaCopiar(msg)?.let { texto ->
-                        {
-                            menuExpanded = false
-                            copiarAlPortapapeles(contexto, "Mensaje", texto)
-                        }
-                    },
-                    onEliminar = onEliminar?.takeIf { ChatMensajeRules.puedeEliminar(currentUserId, msg) }?.let { eliminar ->
-                        {
-                            menuExpanded = false
-                            eliminar(msg)
-                        }
-                    },
+                    onCerrar = { menuExpanded = false },
                 )
             }
         }
@@ -4240,72 +4436,6 @@ internal fun ChatMessageCard(
                 initialEmoji = reactorsSheetEmoji,
             )
         }
-    }
-}
-
-@Composable
-private fun messageActionItems(
-    msg: ChatMessageDto,
-    isOwn: Boolean,
-    canThread: Boolean,
-    onReact: () -> Unit,
-    onReply: () -> Unit,
-    onEdit: () -> Unit,
-    onPin: () -> Unit,
-    onOpenThread: () -> Unit,
-    onCrearActividad: (() -> Unit)? = null,
-    onCopiar: (() -> Unit)? = null,
-    onEliminar: (() -> Unit)? = null,
-) {
-    DropdownMenuItem(
-        text = { Text("Reaccionar") },
-        onClick = onReact,
-    )
-    DropdownMenuItem(
-        text = { Text("Responder") },
-        onClick = onReply,
-        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
-    )
-    if (isOwn) {
-        DropdownMenuItem(
-            text = { Text("Editar") },
-            onClick = onEdit,
-            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-        )
-    }
-    if (canThread) {
-        DropdownMenuItem(
-            text = { Text(if (msg.pinnedAt != null) "Desfijar" else "Fijar") },
-            onClick = onPin,
-            leadingIcon = { Icon(Icons.Default.PushPin, contentDescription = null) },
-        )
-    }
-    if (canThread && msg.replyCount > 0) {
-        DropdownMenuItem(
-            text = { Text("Ver hilo (${msg.replyCount})") },
-            onClick = onOpenThread,
-        )
-    }
-    if (onCopiar != null) {
-        DropdownMenuItem(
-            text = { Text(ChatMensajeRules.COPIAR) },
-            onClick = onCopiar,
-            leadingIcon = { Icon(Icons.Outlined.ContentCopy, contentDescription = null) },
-        )
-    }
-    if (onCrearActividad != null && msg.body.isNotBlank()) {
-        DropdownMenuItem(
-            text = { Text("Crear actividad desde este mensaje") },
-            onClick = onCrearActividad,
-            leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
-        )
-    }
-    if (onEliminar != null) {
-        DropdownMenuItem(
-            text = { Text(ChatMensajeRules.ELIMINAR, color = NxColors.DangerText) },
-            onClick = onEliminar,
-            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = NxColors.DangerText) },
-        )
     }
 }
 
@@ -4507,41 +4637,6 @@ private fun ReactionsBottomSheetContent(
 }
 
 @Composable
-private fun QuickReactionPicker(
-    emojis: List<String>,
-    onPick: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(NxShapes.Field)
-            .background(NxColors.Sunken)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-            emojis.forEach { emoji ->
-                // Cada emoji es un objetivo de 48 dp.
-                Box(
-                    modifier = Modifier
-                        .size(NxMedidas.Tactil)
-                        .clip(CircleShape)
-                        .clickable { onPick(emoji) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(emoji, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-        IconButton(onClick = onDismiss) {
-            Icon(Icons.Default.Close, "Cerrar", tint = NxColors.Fg2)
-        }
-    }
-}
-
-@Composable
 internal fun ChatMessageBodyText(
     body: String,
     primaryColor: Color,
@@ -4718,200 +4813,36 @@ private fun MentionsPanel(
 }
 
 /**
- * Panel de búsqueda de mensajes (`GET chat/search`).
- *
- * La web lo tenía y el móvil no: sin él, encontrar «la dirección que me pasó
- * Karla la semana pasada» obliga a desplazar el canal a mano con el teléfono
- * en la mano y la camioneta parada.
- *
- * El servidor devuelve como mucho 30 resultados y exige dos caracteres; ambas
- * cosas se dicen en pantalla en vez de dejar una lista muda.
- */
-@Composable
-private fun ChatSearchPanel(
-    state: ChatUiState,
-    showScopeToggle: Boolean,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    onScopeChange: (Boolean) -> Unit,
-    onClose: () -> Unit,
-    onOpenHit: (ChatSearchHitDto) -> Unit,
-) {
-    NxCard(
-        Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
-        contentPadding = PaddingValues(12.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Buscar en el chat", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Cerrar búsqueda") }
-            }
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = onQueryChange,
-                placeholder = { Text("Palabra o frase…") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                trailingIcon = {
-                    IconButton(onClick = onSearch, enabled = !state.searchLoading) {
-                        Icon(Icons.Default.Search, "Buscar")
-                    }
-                },
-            )
-            if (showScopeToggle && state.selectedChannel != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    NxFilterChip(
-                        selected = state.searchInChannel,
-                        onClick = { onScopeChange(true) },
-                        label = { Text("Este canal") },
-                    )
-                    NxFilterChip(
-                        selected = !state.searchInChannel,
-                        onClick = { onScopeChange(false) },
-                        label = { Text("Todos") },
-                    )
-                }
-            }
-            SearchHitsBody(state = state, onOpenHit = onOpenHit)
-        }
-    }
-}
-
-/** Resultados de `chat/search` lanzados desde la lista de conversaciones. */
-@Composable
-private fun ChatSearchResults(
-    state: ChatUiState,
-    onOpenHit: (ChatSearchHitDto) -> Unit,
-    onClose: () -> Unit,
-) {
-    NxCard(contentPadding = PaddingValues(12.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("En los mensajes", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, modifier = Modifier.weight(1f))
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Cerrar resultados") }
-            }
-            SearchHitsBody(state = state, onOpenHit = onOpenHit)
-        }
-    }
-}
-
-@Composable
-private fun SearchHitsBody(
-    state: ChatUiState,
-    onOpenHit: (ChatSearchHitDto) -> Unit,
-) {
-    state.searchError?.let { err ->
-        Text(err, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
-    }
-    when {
-        state.searchLoading -> NxLoadingBlock("Buscando…")
-        state.searchQuery.trim().length < 2 -> Text(
-            "Escribe al menos dos letras para buscar.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        state.searchResults.isEmpty() -> Text(
-            "Sin coincidencias.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        else -> {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                items(state.searchResults, key = { "hit-${it.id}" }) { hit ->
-                    NxCard(
-                        onClick = { onOpenHit(hit) },
-                        contentPadding = PaddingValues(10.dp),
-                    ) {
-                        Column {
-                            Row(Modifier.fillMaxWidth()) {
-                                Text(
-                                    hit.author?.nombre?.takeIf { it.isNotBlank() } ?: "Usuario",
-                                    fontWeight = FontWeight.SemiBold,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    formatChannelTime(hit.createdAt),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NxColors.Muted,
-                                )
-                            }
-                            hit.channel?.let { ch ->
-                                NxIconText(
-                                    text = "${channelPrefix(ch.kind)}${ch.name}",
-                                    icon = channelIcon(ch.kind),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NxColors.BrandDark,
-                                )
-                            }
-                            Text(
-                                hit.body.ifBlank { hit.attachmentName ?: "(adjunto)" },
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
-            if (state.searchResults.size >= 30) {
-                Text(
-                    "Se muestran los 30 mensajes más recientes; afina la búsqueda para ver otros.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-/**
- * Filtros de la lista en una sola fila deslizable. «Menciones» abre el
+ * Filtros de la lista en una sola fila deslizable, en píldoras (el elegido con el degradado de marca). «Menciones» abre el
  * directorio de personas y entidades que antes era el ícono «@».
  */
 @Composable
-private fun ChatFilterRow(
+internal fun ChatFilterRow(
     selected: ChatListFilter,
     counts: Map<ChatListFilter, Int>,
     mentionsOpen: Boolean,
     onSelect: (ChatListFilter) -> Unit,
     onToggleMentions: () -> Unit,
 ) {
-    // El mismo carrusel de chips de toda la app: el primero en el margen de 16 y un degradado al borde
-    // que avisa que hay más a la derecha.
-    NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+    // Sangra hasta el borde de la pantalla (el primero queda al margen de 16): se ve que se desliza sin pintar un velo sobre el fondo con profundidad.
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipCarousel(
+        sangrado = NxMedidas.MargenLateral,
+        fade = Color.Transparent,
+    ) {
         ChatListFilter.entries.forEach { filter ->
             val n = counts[filter] ?: 0
             // «Supervisión» solo sale a quien tiene algo que supervisar.
             if (filter == ChatListFilter.SUPERVISION && n == 0 && selected != filter) return@forEach
-            NxFilterPill(
-                label = filter.label,
-                // «Todos 10»; los demás solo traen número si hay algo que contar.
-                count = if (filter == ChatListFilter.TODOS) n else n.takeIf { it > 0 },
-                selected = selected == filter,
+            ChatPildora(
+                texto = filter.label,
+                seleccionado = selected == filter,
                 // Tocar el filtro activo vuelve a «Todos».
                 onClick = { onSelect(if (selected == filter && filter != ChatListFilter.TODOS) ChatListFilter.TODOS else filter) },
+                // «Todos 10»; los demás solo traen número si hay algo que contar.
+                conteo = n,
             )
         }
-        NxFilterChip(
-            selected = mentionsOpen,
-            onClick = onToggleMentions,
-            label = { Text("Menciones", maxLines = 1) },
-            leadingIcon = {
-                Icon(
-                    Icons.Default.AlternateEmail,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            },
-        )
+        ChatPildora(texto = "@ Menciones", seleccionado = mentionsOpen, onClick = onToggleMentions)
     }
 }
 

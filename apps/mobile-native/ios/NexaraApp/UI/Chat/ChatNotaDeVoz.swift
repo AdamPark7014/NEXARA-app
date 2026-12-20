@@ -553,6 +553,8 @@ struct ChatNotaDeVozReproductor: View {
     let propia: Bool
     /// `duracionMs` del mensaje (lo que guardó el API). Si es `nil` (notas de antes) se lee del nombre del archivo.
     var duracionMs: Int? = nil
+    /// El menú de mantener pulsado del mensaje está abierto: reproducir y velocidad ignoran el toque (`ChatMenuGuarda`).
+    var bloqueada: Bool = false
 
     @StateObject private var repro = ChatNotaReproductor()
 
@@ -595,6 +597,7 @@ struct ChatNotaDeVozReproductor: View {
     var body: some View {
         HStack(spacing: 8) {
             Button {
+                if bloqueada { return }
                 repro.alternar(url: url, nombre: nombre)
             } label: {
                 ZStack {
@@ -635,6 +638,7 @@ struct ChatNotaDeVozReproductor: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
+                if bloqueada { return }
                 repro.cambiarVelocidad()
             } label: {
                 Text(ChatV2Rules.textoDeVelocidad(repro.velocidad))

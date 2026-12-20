@@ -3,8 +3,10 @@ import SwiftUI
 /// Mi perfil v2 (dirección v2, punto 6) — misma información que `MyProfileScreen` de Android (que a su vez
 /// sigue a `/erp/my-profile`), ordenada para leerse en el teléfono:
 ///
-/// 1. Cabecera: TU foto grande (iniciales de respaldo), tu nombre, tu puesto y tu equipo. Sin banda, sin
-///    chip de puesto ni etiquetas «Dirección» / «Puebla».
+/// 1. Tarjeta de la persona (premium, 20-12): TU foto con el anillo de «Perfil completo» (cámbiala con la cámara o la
+///    galería), nombre, puesto, equipo y dos chips («En jornada · 08:52», «N.º 0142»). Sin banda ni etiquetas
+///    «Dirección» / «Puebla». Después «Lo tuyo hoy» (quien es de campo), «Mis números» del mes y «Mis accesos»
+///    (horas, viáticos, recibos de nómina y mis datos).
 /// 2. «Tus aprobaciones» (lo que decidiste esta semana y la anterior: `workflow/mi-firma`) y «Cuando no esté»
 ///    (delegar tus aprobaciones: `workflow/delegaciones/*`), solo para quien aprueba; sin dato o sin permiso no se
 ///    pintan ni se inventan. Después, «Tu semana» en barras L–V de 40 pt (quien checa).
@@ -14,21 +16,22 @@ import SwiftUI
 ///    «12 abr 1988», nunca «1988-04-12».
 /// 5. Edición (`PATCH users/profile/me`, la misma de siempre): los mismos campos con contorno, y abajo, fija, la
 ///    barra «Cancelar» / «Guardar cambios» (el único primario de la pantalla mientras editas).
-/// 6. Ajustes (bloqueo de app, cambios por enviar), «Tamaño de letra» con vista previa, «Lo que puedes hacer»,
-///    Cerrar sesión con confirmación y, al pie, la versión y el aviso de privacidad.
+/// 6. «Preferencias» (Avisos y No molestar, Seguridad con contraseña y dispositivos, Apariencia con tema y tamaño de
+///    letra, Ayuda y soporte, Privacidad y datos con los cambios por enviar), «Lo que puedes hacer», Cerrar sesión con
+///    confirmación, «Eliminar mi cuenta» (Apple lo exige) y, al pie, la versión y el aviso de privacidad. Cada una
+///    de esas pantallas vive en `UI/Core/Perfil/PerfilPremium*.swift`.
 ///
 /// Listas agrupadas sin borde (`NxAgrupada`) y tipografía de sistema con Dynamic Type (`NxV2Type`).
 /// La barra con «Mi perfil» la pone quien abre la pantalla (hub «Más» o la cubierta del shell).
 ///
-/// No está: el tema claro/oscuro (la app fuerza el tema claro: `UIUserInterfaceStyle` en Info.plist).
+/// El tema claro/oscuro y el tamaño de letra se eligen en «Apariencia». «Bloquear después de» no existe en iOS: el
+/// bloqueo pide Face ID a los 5 min fuera de la app (`AppLock.gracia` es fija).
 struct MyProfileView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
-    @State private var appLockEnabled = AppLock.isEnabled
     @State private var confirmLogout = false
-    @State private var lecturaIaPermitida = false
     @State private var confirmDeleteAccount = false
 
     @State private var profile: MyProfileSnapshot?
@@ -58,10 +61,16 @@ struct MyProfileView: View {
     /// Recibos de nómina que esta persona aún no firma. `nil` = no se sabe (cargando o sin señal).
     @State private var recibosPorFirmar: Int?
 
-    private let lockAvailable = AppLock.isAvailable
+    /// A dónde lleva el scroll el mosaico que se tocó en «Mis accesos» (el `ScrollViewReader` lo atiende y lo borra).
+    @State private var destinoDeScroll: String?
+    /// Se sube al jalar para actualizar: «Mis números» vuelve a pedir su mes.
+    @State private var recargaNumeros = 0
 
     /// Ancla de la primera sección editable, para llevarte ahí al tocar «Completar perfil».
     private static let anclaDatos = "perfil-datos"
+    /// El renglón «Mis datos» (siempre está, plegado o no) y «Tu semana», para los mosaicos de «Mis accesos».
+    private static let anclaMisDatos = "perfil-mis-datos"
+    private static let anclaSemana = "perfil-semana"
 
     /// Hay algo distinto a lo guardado. Sin perfil cargado no hay nada que guardar.
     private var hayCambios: Bool {
@@ -90,6 +99,11 @@ struct MyProfileView: View {
                 guard ahora else { return }
                 withAnimation { proxy.scrollTo(Self.anclaDatos, anchor: .top) }
             }
+            .onChange(of: destinoDeScroll) { _, destino in
+                guard let destino else { return }
+                withAnimation { proxy.scrollTo(destino, anchor: .top) }
+                destinoDeScroll = nil
+            }
         }
         .nxScreenBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -109,7 +123,6 @@ struct MyProfileView: View {
         ) { _ in
             pendientes = OfflineMutationQueue.shared.pendingCount
         }
-        .onAppear { lecturaIaPermitida = PermisoLecturaIa.concedido }
         .alert("¿Cerrar sesión?", isPresented: $confirmLogout) {
             Button("Cancelar", role: .cancel) {}
             Button("Cerrar sesión", role: .destructive) { AuthRepository.shared.logout() }
@@ -129,19 +142,20 @@ struct MyProfileView: View {
     @ViewBuilder
     private func contenido(_ user: SessionUser) -> some View {
         let direccion = Self.cuentaDireccion(user)
-        hero(user)
+        let personal = !user.isClient && !user.isBranchUser
+        hero(user, direccion: direccion)
         PerfilUnicoView(estado: loTuyo, onReintentar: {
             loTuyo = .cargando
             Task { await cargarLoTuyo() }
         })
+        // «Mis números» del mes (`GET me/resumen-mes`): la tarjeta se esconde sola si la cuenta no se mide.
+        if personal {
+            PerfilPremiumNumeros(recarga: recargaNumeros)
+        }
+        PerfilPremiumAccesos(accesos: accesos(user, direccion: direccion))
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
         // quién te cubre y la semana.
         cuerpoDelPerfil(user, direccion: direccion)
-        // Recibos de nómina firmados (20-12-2026): solo el personal con nómina; clientes y sucursales no tienen.
-        if !user.isClient && !user.isBranchUser {
-            miNomina
-        }
-        ajustes
         bloquesDeAprobacion(user)
         if PerfilV2Rules.muestraSemana(
             cuentaDireccion: direccion,
@@ -155,9 +169,9 @@ struct MyProfileView: View {
                     Task { await cargarSemana() }
                 }
             )
+            .id(Self.anclaSemana)
         }
-        PerfilTamanoDeLetraView()
-        PerfilTemaView()
+        PerfilPremiumPreferencias(cuentaDePersonal: personal, pendientesPorEnviar: pendientes)
         if !user.permissions.isEmpty {
             MyProfilePermisosSection(
                 permisos: user.permissions,
@@ -166,6 +180,91 @@ struct MyProfileView: View {
         }
         accionesDeCuenta
         NxAppMetaFooter(mostrarSoporte: false)
+    }
+
+    // MARK: Mis accesos
+
+    /// Los mosaicos de «Mis accesos»: solo los que esta cuenta tiene (quien no checa no ve «Asistencia y horas»; las
+    /// cuentas de portal no tienen viáticos ni recibos).
+    private func accesos(_ user: SessionUser, direccion: Bool) -> [PerfilAccesoDato] {
+        var lista: [PerfilAccesoDato] = []
+        let personal = !user.isClient && !user.isBranchUser
+        if Self.checa(user),
+           PerfilV2Rules.muestraSemana(cuentaDireccion: direccion, esCliente: user.isClient, esSucursal: user.isBranchUser) {
+            lista.append(
+                PerfilAccesoDato(
+                    id: "asistencia",
+                    titulo: "Asistencia y horas",
+                    subtitulo: subtituloDeLaSemana,
+                    simbolo: "clock.fill",
+                    tinta: PerfilTintas.asistencia,
+                    destino: .accion({ destinoDeScroll = Self.anclaSemana }),
+                    identificador: "perfil-acceso-asistencia"
+                )
+            )
+        }
+        // Viáticos solo si el menú de esta cuenta trae el módulo (`CoreNavigation.extraModules`): el mosaico no promete una
+        // pantalla a la que el rol no entra.
+        if personal, CoreNavigation.canOpenExtra(user, .viaticos) {
+            lista.append(
+                PerfilAccesoDato(
+                    id: "viaticos",
+                    titulo: "Mis viáticos",
+                    subtitulo: "Pide y comprueba tus gastos",
+                    simbolo: "creditcard.fill",
+                    tinta: PerfilTintas.viaticos,
+                    destino: .viaticos,
+                    identificador: "perfil-acceso-viaticos"
+                )
+            )
+        }
+        if personal {
+            lista.append(
+                PerfilAccesoDato(
+                    id: "recibos",
+                    titulo: "Mis recibos de nómina",
+                    subtitulo: subtituloDeRecibos,
+                    simbolo: "doc.text.fill",
+                    tinta: PerfilTintas.nomina,
+                    insignia: recibosPorFirmar,
+                    destino: .recibos,
+                    identificador: "perfil-recibos-nomina"
+                )
+            )
+        }
+        lista.append(
+            PerfilAccesoDato(
+                id: "datos",
+                titulo: "Mis datos",
+                subtitulo: subtituloDeMisDatos(direccion: direccion),
+                simbolo: "person.text.rectangle.fill",
+                tinta: PerfilTintas.datos,
+                destino: .accion({
+                    datosAbiertos = true
+                    destinoDeScroll = Self.anclaMisDatos
+                }),
+                identificador: "perfil-acceso-datos"
+            )
+        )
+        return lista
+    }
+
+    private var subtituloDeLaSemana: String {
+        if case .listo(let dias) = semana { return PerfilV2Rules.textoTotal(PerfilV2Rules.totalMinutos(dias)) }
+        return "Tu semana, día por día"
+    }
+
+    private var subtituloDeRecibos: String {
+        guard let n = recibosPorFirmar else { return "Tus pagos de nómina, firmados" }
+        if n == 0 { return "Estás al corriente" }
+        return n == 1 ? "1 recibo por firmar" : "\(n) recibos por firmar"
+    }
+
+    private func subtituloDeMisDatos(direccion: Bool) -> String {
+        guard !direccion, profile != nil, !loading, error == nil else { return "Contacto, datos personales y trabajo" }
+        let faltan = Self.camposFaltantes(form).count
+        if faltan == 0 { return "Todo al día" }
+        return faltan == 1 ? "Te falta 1 dato" : "Te faltan \(faltan) datos"
     }
 
     /// «Tus aprobaciones» y «Cuando no esté». Cada uno decide solo si se dibuja con el estado de su carga; las cuentas
@@ -285,7 +384,7 @@ struct MyProfileView: View {
 
     // MARK: Cabecera
 
-    private func hero(_ user: SessionUser) -> some View {
+    private func hero(_ user: SessionUser, direccion: Bool) -> some View {
         let nombre = user.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
         let puesto = Self.rolLegible(
             esSuperAdmin: user.isSuperAdmin,
@@ -294,11 +393,27 @@ struct MyProfileView: View {
             puestoPerfil: profile?.roleName,
             rolSesion: user.role
         )
-        return PerfilHeroView(
+        let personal = !user.isClient && !user.isBranchUser
+        // El anillo de «Perfil completo» solo existe para quien lleva expediente y ya cargó; sin dato no se inventa un cero.
+        let completo: Int? = (!direccion && personal && profile != nil && !loading && error == nil) ? form.completeness : nil
+        return PerfilPremiumCabecera(
             nombre: nombre,
             fotoUrl: user.avatarUrl,
             puesto: puesto,
-            equipo: PerfilV2Rules.equipo(departamento: departamento(user), puesto: puesto)
+            equipo: PerfilV2Rules.equipo(departamento: departamento(user), puesto: puesto),
+            completo: completo,
+            chipJornada: Self.checa(user) ? chipDeJornada : nil,
+            chipNumero: direccion ? nil : PerfilPremiumRules.chipNumeroEmpleado(numeroDeEmpleado),
+            puedeCambiarFoto: personal
+        )
+    }
+
+    /// «En jornada · 08:52» / «Jornada cerrada · 18:01»; sin entrada de hoy no se dice nada.
+    private var chipDeJornada: String? {
+        guard let hybrid, !hybrid.erpCheckIn.isEmpty else { return nil }
+        return PerfilPremiumRules.chipJornada(
+            entrada: NxHoraMexico.hhmm(hybrid.erpCheckIn),
+            salida: NxHoraMexico.hhmm(hybrid.erpCheckOut)
         )
     }
 
@@ -397,6 +512,7 @@ struct MyProfileView: View {
             )
             .accessibilityValue(abiertos ? "Abierto" : "Cerrado")
         }
+        .id(Self.anclaMisDatos)
         if abiertos {
             seccionContacto(user, editarAqui: direccion)
             if !direccion { seccionDatosPersonales }
@@ -627,81 +743,6 @@ struct MyProfileView: View {
         editando = false
     }
 
-    // MARK: Mi nómina
-
-    private var miNomina: some View {
-        NxAgrupada(titulo: "Mi nómina") {
-            PerfilFilaRecibos(porFirmar: recibosPorFirmar)
-        }
-    }
-
-    // MARK: Ajustes
-
-    private var ajustes: some View {
-        NxAgrupada(titulo: "Ajustes") {
-            filaBloqueo
-            NxAgrupadaDivisor()
-            filaCambiosPorEnviar
-            if lecturaIaPermitida {
-                NxAgrupadaDivisor()
-                filaLecturaIa
-            }
-        }
-    }
-
-    private var filaBloqueo: some View {
-        NxFila(
-            titulo: "Bloqueo de app",
-            subtitulo: lockAvailable ? "Pide Face ID, huella o código al volver a la app" : "No disponible en este dispositivo",
-            trailing: {
-                Toggle("Bloqueo de app", isOn: $appLockEnabled)
-                    .labelsHidden()
-                    .tint(NxColors.brand)
-                    .disabled(!lockAvailable)
-                    .onChange(of: appLockEnabled) { _, newValue in
-                        AppLock.isEnabled = newValue
-                        NxHaptics.tick()
-                    }
-            }
-        )
-    }
-
-    private var filaCambiosPorEnviar: some View {
-        NavigationLink {
-            OfflineQueueView()
-                .nxBrandNavBar(title: "Cambios por enviar")
-        } label: {
-            NxFila(
-                titulo: "Cambios por enviar",
-                subtitulo: PerfilV2Rules.textoCola(pendientes: pendientes),
-                chevron: true
-            )
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(NxPressableStyle())
-    }
-
-    /// Quien dio permiso de leer sus fotos con IA lo retira aquí (`PermisoLecturaIa`).
-    private var filaLecturaIa: some View {
-        NxFila(
-            titulo: "Lectura de fotos con IA",
-            subtitulo: "Está permitida en esta app",
-            trailing: {
-                Button {
-                    PermisoLecturaIa.quitar()
-                    lecturaIaPermitida = false
-                    NxHaptics.tick()
-                } label: {
-                    Text("Quitar permiso")
-                        .font(NxV2Type.secundarioFuerte)
-                        .foregroundStyle(NxColors.brandText)
-                        .nxTapTarget()
-                }
-                .buttonStyle(.plain)
-            }
-        )
-    }
-
     // MARK: Cerrar sesión y eliminar cuenta
 
     private var accionesDeCuenta: some View {
@@ -786,6 +827,7 @@ struct MyProfileView: View {
         await cargarFirma()
         await cargarDelegaciones()
         await cargarRecibos()
+        recargaNumeros += 1
     }
 
     /// Cuántos recibos faltan por firmar. Sin señal o sin acceso el renglón se queda sin número (no se inventa un cero).

@@ -111,10 +111,11 @@ struct ChatView: View {
 
     private var listScreen: some View {
         ZStack(alignment: .bottom) {
-            NxPantallaGrande(
+            // Chat premium (20-12-2026): el mismo título grande nativo, sobre el fondo de Inicio premium.
+            ChatPantallaPremium(
                 titulo: "Chat",
                 refrescar: { await store.refreshChannels() },
-                accesorio: { nuevaConversacion },
+                accesorio: { accesoriosCabecera },
                 content: { contenidoLista }
             )
             if let aviso = store.avisoLista {
@@ -132,25 +133,19 @@ struct ChatView: View {
         .accessibilityIdentifier("chat-lista")
     }
 
-    /// «Nueva conversación»: el botón de la maqueta, en la cabecera (ya no hay botón flotante ni «+» de la barra).
-    private var nuevaConversacion: some View {
-        Button {
-            showNewConversation = true
-        } label: {
-            Image(systemName: "square.and.pencil")
-                .font(.system(size: 20, weight: .regular))
-                .foregroundStyle(NxColors.brandText)
-                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                .background(NxColors.brandSoft, in: Circle())
-                .contentShape(Rectangle())
+    /// A la derecha de la cabecera: «Asistente» (solo con el chat privado encendido) y «Nueva conversación».
+    private var accesoriosCabecera: some View {
+        HStack(spacing: 4) {
+            if store.asistenteEstado?.privado == true {
+                ChatPildoraAsistente { store.abrirChatPrivado() }
+            }
+            ChatBotonNuevo { showNewConversation = true }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Nueva conversación")
-        .accessibilityIdentifier("chat-nueva-conversacion")
     }
 
     private var contenidoLista: some View {
         VStack(alignment: .leading, spacing: 12) {
+            ChatConteoConversaciones(total: store.channels.count)
             ChatV2FranjaConexion(horaDeActualizacion: store.ultimaActualizacion)
             NxSearchField(text: $listQuery, placeholder: "Buscar conversación o mensaje")
                 .onSubmit { launchMessageSearch() }
@@ -229,7 +224,7 @@ struct ChatView: View {
             }
         }
         if filaAsistente {
-            NxAgrupada { ChatFilaAsistente { store.abrirChatPrivado() } }
+            NxAgrupada(vidrio: true) { ChatFilaAsistente { store.abrirChatPrivado() } }
         }
         if store.channels.isEmpty && store.error == nil {
             NxEmptyState(
@@ -255,18 +250,33 @@ struct ChatView: View {
             )
         }
         if !visibleChannels.isEmpty {
-            NxAgrupada {
-                ForEach(Array(visibleChannels.enumerated()), id: \.element.id) { indice, canal in
-                    if indice > 0 { ChatV2Divisor() }
-                    ChatV2FilaCanal(
-                        canal: canal,
-                        esFavorito: store.favoriteIds.contains(canal.id),
-                        onAbrir: { store.selectChannel(canal) },
-                        onFijar: { store.toggleFavorite(canal.id) },
-                        onLeido: { store.marcarLeido(canal.id) },
-                        onSilenciar: { store.alternarSilencio(canal.id) }
-                    )
+            // «Fijados» (los que fijó la persona) y «Recientes», como en la maqueta; sin fijados, la lista sola.
+            let grupos = ChatListaSecciones.dividir(visibleChannels, favoritos: store.favoriteIds)
+            if !grupos.fijados.isEmpty {
+                ChatSeccionTitulo(texto: "Fijados", systemImage: "pin.fill")
+                grupoDeCanales(grupos.fijados)
+                if !grupos.recientes.isEmpty {
+                    ChatSeccionTitulo(texto: "Recientes")
                 }
+            }
+            if !grupos.recientes.isEmpty {
+                grupoDeCanales(grupos.recientes)
+            }
+        }
+    }
+
+    private func grupoDeCanales(_ canales: [ChatChannelRow]) -> some View {
+        NxAgrupada(vidrio: true) {
+            ForEach(Array(canales.enumerated()), id: \.element.id) { indice, canal in
+                if indice > 0 { ChatV2Divisor() }
+                ChatV2FilaCanal(
+                    canal: canal,
+                    esFavorito: store.favoriteIds.contains(canal.id),
+                    onAbrir: { store.selectChannel(canal) },
+                    onFijar: { store.toggleFavorite(canal.id) },
+                    onLeido: { store.marcarLeido(canal.id) },
+                    onSilenciar: { store.alternarSilencio(canal.id) }
+                )
             }
         }
     }

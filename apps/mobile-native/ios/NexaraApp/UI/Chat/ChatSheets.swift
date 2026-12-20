@@ -158,66 +158,48 @@ struct ChatNewConversationSheet: View {
 
 // MARK: - Adjuntar o ligar
 
-/// Hoja del «+» del redactor (dirección v2): mosaicos de 72 pt con lo que el chat ya sabe mandar o ligar:
-/// Cámara, Fotos, Archivo (PDF), Cotización, Actividad y Evidencia. No hay «Ubicación»: la API del chat solo
-/// recibe texto y un archivo, y no se inventa. El mosaico elegido cierra la hoja y la pantalla ejecuta la acción
-/// cuando la hoja terminó de cerrarse.
+/// Hoja del «+» del redactor (maqueta premium, 20-12-2026): «ADJUNTAR» (Cámara, Fotos, Archivo y Ubicación) y «LIGAS DEL
+/// SISTEMA» (Cotización, Actividad y Evidencia), en mosaicos de 72 pt con su color. Ubicación va como un mensaje de texto
+/// con un enlace de Mapas (`ChatUbicacion`): el API del chat solo recibe texto y un archivo. El mosaico elegido cierra la
+/// hoja y la pantalla ejecuta la acción cuando la hoja terminó de cerrarse.
 struct ChatAttachSheet: View {
     let mosaicos: [ChatV2Rules.Mosaico]
     let onElegir: (ChatV2Rules.Mosaico) -> Void
 
     @Environment(\.dismiss) private var dismiss
 
-    /// Renglones parejos: hasta 4 en uno; con 5 o 6, dos renglones de 3 (el segundo centrado).
-    private var filasDeMosaicos: [[ChatV2Rules.Mosaico]] {
-        let todos = Array(mosaicos)
-        let porFila = todos.count <= 4 ? max(todos.count, 1) : 3
-        return stride(from: 0, to: todos.count, by: porFila).map { Array(todos[$0..<min($0 + porFila, todos.count)]) }
-    }
+    private var adjuntar: [ChatV2Rules.Mosaico] { mosaicos.filter { !$0.esLiga } }
+    private var ligas: [ChatV2Rules.Mosaico] { mosaicos.filter { $0.esLiga } }
 
-    private func botonDeMosaico(_ mosaico: ChatV2Rules.Mosaico) -> some View {
-        Button {
-            NxHaptics.tick()
-            onElegir(mosaico)
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: mosaico.systemImage)
-                    .font(.system(size: 28, weight: .regular))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(width: ChatV2Rules.ladoMosaico, height: ChatV2Rules.ladoMosaico)
-                    .background(
-                        NxColors.brandSoft,
-                        in: RoundedRectangle(cornerRadius: ChatV2Rules.radioBurbuja, style: .continuous)
-                    )
-                Text(mosaico.titulo)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+    /// Cuatro columnas parejas: los renglones con menos mosaicos quedan alineados a la izquierda.
+    private func rejilla(_ lista: [ChatV2Rules.Mosaico]) -> some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4),
+            alignment: .center,
+            spacing: 14
+        ) {
+            ForEach(lista) { mosaico in
+                ChatMosaicoAdjuntar(mosaico: mosaico) { onElegir(mosaico) }
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(NxPressableStyle())
-        .accessibilityLabel(mosaico.titulo)
-        .accessibilityHint(mosaico.ayuda)
-        .accessibilityIdentifier("chat-adjuntar-\(mosaico.rawValue)")
     }
 
     var body: some View {
         NxSheet(title: "Adjuntar o ligar", cancelLabel: "Cerrar", size: .ajustada, onCancel: { dismiss() }) {
-            // Revisión a ojo 06-12: en una rejilla de 4, «Evidencia» quedaba sola en su renglón. Ahora los renglones se
-            // reparten parejos (5 → 3 + 2) y cada uno va centrado.
-            VStack(spacing: 16) {
-                ForEach(Array(filasDeMosaicos.enumerated()), id: \.offset) { _, fila in
-                    HStack(alignment: .top, spacing: 12) {
-                        ForEach(fila) { mosaico in
-                            botonDeMosaico(mosaico)
-                                .frame(width: 84)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 14) {
+                if !adjuntar.isEmpty {
+                    ChatSeccionTitulo(texto: "Adjuntar")
+                    rejilla(adjuntar)
                 }
+                if !ligas.isEmpty {
+                    ChatSeccionTitulo(texto: "Ligas del sistema")
+                    rejilla(ligas)
+                }
+                Text("Nota de voz: mantén presionado el micrófono.")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
             }
         }
     }
@@ -538,6 +520,18 @@ struct ChatSearchHitsBody: View {
     @ObservedObject var store: ChatStore
     /// Dentro del panel de la conversación la lista se acota en alto.
     var maxHeight: CGFloat?
+    /// Filtros por tipo y por persona (20-12-2026). `GET chat/search` no filtra por tipo y sus resultados solo traen el
+    /// nombre del adjunto: se aplican AQUÍ, sobre lo que ya llegó (30 como máximo). Ver `ChatBusquedaFiltro`.
+    @State private var filtro: ChatBusquedaFiltro = .todo
+    @State private var autor: String?
+
+    private var filtrados: [ChatSearchHit] {
+        ChatBusquedaFiltro.filtrar(store.searchResults, filtro: filtro, autor: autor)
+    }
+
+    private var nombreDelCanal: String? {
+        store.searchInChannel ? store.selectedChannel.map(ChatChannelKind.title) : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -547,6 +541,11 @@ struct ChatSearchHitsBody: View {
                     .foregroundStyle(NxColors.dangerText)
             }
             content
+        }
+        // Otra búsqueda, otros resultados: el filtro y la persona elegidos ya no aplican.
+        .onChange(of: store.searchResults) { _, _ in
+            filtro = .todo
+            autor = nil
         }
     }
 
@@ -564,13 +563,23 @@ struct ChatSearchHitsBody: View {
         } else if store.searchResults.isEmpty {
             note("Sin coincidencias.")
         } else {
-            if let maxHeight {
+            ChatBusquedaFiltrosFila(resultados: store.searchResults, filtro: $filtro, autor: $autor)
+            Text(ChatBusquedaFiltro.titular(total: filtrados.count, canal: nombreDelCanal))
+                .font(NxV2Type.notaFuerte)
+                .foregroundStyle(NxColors.fg2)
+            if filtrados.isEmpty {
+                note("Ningún resultado es de este tipo. Prueba con otro filtro.")
+            } else if let maxHeight {
                 ScrollView { hits }
                     .frame(maxHeight: maxHeight)
             } else {
                 hits
             }
-            if store.searchResults.count >= 30 {
+            if let aviso = ChatBusquedaFiltro.avisoDeLimite(total: store.searchResults.count, filtro: filtro, autor: autor) {
+                Text(aviso)
+                    .font(NxType.labelSmall)
+                    .foregroundStyle(NxColors.muted)
+            } else if store.searchResults.count >= 30 {
                 Text("Se muestran los 30 mensajes más recientes; afina la búsqueda para ver otros.")
                     .font(NxType.labelSmall)
                     .foregroundStyle(NxColors.muted)
@@ -586,7 +595,7 @@ struct ChatSearchHitsBody: View {
 
     private var hits: some View {
         LazyVStack(spacing: 4) {
-            ForEach(store.searchResults) { hit in
+            ForEach(filtrados) { hit in
                 Button {
                     Task { await store.openSearchHit(hit) }
                 } label: {

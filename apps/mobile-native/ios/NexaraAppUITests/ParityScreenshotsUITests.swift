@@ -16,6 +16,7 @@ import XCTest
 ///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
 ///   85-87 acciones de la ficha de cotización · 88-91 «Nueva cotización» · 100 en adelante: las pantallas v2 en oscuro (`NEXARA_DEMO_TEMA=oscuro`).
 ///   200 en adelante: recibos de nómina (Mi perfil, detalle, firma, «Semana» de dirección).
+///   300 en adelante: el Perfil premium (tarjeta, Mis números, Mis accesos, Avisos, Seguridad, Dispositivos, Apariencia, Ayuda, Privacidad).
 /// El iPhone es solo vertical (Info.plist): no hay capturas horizontales.
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
@@ -1221,6 +1222,57 @@ final class ParityScreenshotsUITests: XCTestCase {
         cerrarRecorrido()
     }
 
+    /// Chat premium (maqueta aprobada 19-12-2026): la lista con «Fijados» y «Recientes», el menú de mantener pulsado un
+    /// mensaje (reacciones y acciones), la hoja «Reenviar» y la hoja «Adjuntar o ligar» con «Ubicación». Capturas 190 a 194.
+    func testChatPremium() throws {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-chat", "Chat") else {
+            adjuntarJerarquia("dbg-chat-premium-sin-shell")
+            XCTFail("No se llegó a «Chat» en el demo")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 189
+        capturar("chat-premium-lista")
+        let fila = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", "chat-fila-", "chat-fila-asistente")).firstMatch
+        guard tocarSiExiste([fila], timeout: 8) else {
+            adjuntarJerarquia("dbg-chat-premium-sin-fila")
+            XCTFail("No hay conversaciones en la lista de Chat")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        capturar("chat-premium-conversacion")
+        // Mantener pulsado un mensaje: la barra de reacciones y las acciones.
+        let mensaje = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-mensaje-")).firstMatch
+        if buscar([mensaje], timeout: 6) != nil {
+            mensaje.press(forDuration: 0.8)
+            Thread.sleep(forTimeInterval: 0.8)
+            capturar("chat-premium-menu")
+            let reenviar = app.descendants(matching: .any).matching(identifier: "chat-menu-reenviar").firstMatch
+            if tocarSiExiste([reenviar], timeout: 4) {
+                Thread.sleep(forTimeInterval: 1)
+                capturar("chat-premium-reenviar")
+                let cerrar = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Cerrar", "Cancelar")).firstMatch
+                _ = tocarSiExiste([cerrar], timeout: 3)
+            } else {
+                omitir("chat-premium-reenviar: el menú no ofreció «Reenviar»")
+            }
+        } else {
+            omitir("chat-premium-menu: no hay mensajes en la conversación")
+        }
+        let mas = app.descendants(matching: .any).matching(identifier: "chat-mas").firstMatch
+        if tocarSiExiste([mas], timeout: 4) {
+            Thread.sleep(forTimeInterval: 0.8)
+            capturar("chat-premium-adjuntar")
+        } else {
+            omitir("chat-premium-adjuntar: no hay botón «+»")
+        }
+        cerrarRecorrido()
+    }
+
     // MARK: - Acciones de la ficha de cotización (05-12)
     //   81 «Otras acciones» · 85-87 hojas «Pasar a un compañero» (sin elegir y elegido) y «Descartar»
 
@@ -1663,5 +1715,129 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("recibos-emitir: no se encontró a Luis Fernando Torres en «Semana»")
         }
         cerrarRecorrido()
+    }
+
+    // MARK: - Perfil premium (capturas 300 en adelante)
+
+    /// El Perfil premium (20-12): la tarjeta con la foto y sus chips, «Mis números» del mes, «Mis accesos», y cada pantalla de
+    /// «Preferencias»: Avisos (con la hoja de la hora de «No molestar»), Seguridad (con «Cambiar contraseña» y su error junto al
+    /// campo, y «Dispositivos con sesión» con la confirmación de cerrar), Apariencia, Ayuda y Privacidad. Con un rol de campo
+    /// (`personal`): dirección no se mide y no trae «Mis números». Capturas 300 en adelante. Sin Mac no se corrió: es tolerante.
+    func testPerfilPremium() throws {
+        guard abrirModulo("perfil", "Mi perfil", rol: "personal") else { return }
+        numero = 299
+        capturar("perfil-premium-arriba")
+        if tocarSiExiste([identificador("perfil-cambiar-foto")], timeout: 4, pausa: 1.0) {
+            capturar("perfil-foto-opciones")
+            _ = tocarSiExiste([app.buttons["Cancelar"]], timeout: 3)
+        } else {
+            omitir("perfil-foto-opciones: no se encontró el botón de la cámara")
+        }
+        deslizarYCapturar("perfil-premium-abajo")
+
+        // Avisos y «No molestar».
+        if abrirPreferencia("perfil-pref-avisos") {
+            capturar("perfil-avisos")
+            if tocarSiExiste([identificador("perfil-no-molestar-desde")], timeout: 4, pausa: 1.2) {
+                capturar("perfil-avisos-hora")
+                _ = tocarSiExiste([app.buttons["Cancelar"]], timeout: 3)
+            } else {
+                omitir("perfil-avisos-hora: la demo no trajo avisos")
+            }
+            volverAtras()
+        } else {
+            omitir("perfil-avisos: no se abrió «Avisos»")
+        }
+
+        // Seguridad: contraseña y dispositivos.
+        if abrirPreferencia("perfil-pref-seguridad") {
+            capturar("perfil-seguridad")
+            if tocarSiExiste([identificador("perfil-cambiar-contrasena")], timeout: 4, pausa: 1.2) {
+                capturar("perfil-contrasena-hoja")
+                escribirContrasena("perfil-contrasena-actual", "incorrecta1")
+                escribirContrasena("perfil-contrasena-nueva", "Nueva2026x")
+                escribirContrasena("perfil-contrasena-confirmar", "Nueva2026x")
+                capturar("perfil-contrasena-llena")
+                if tocarSiExiste(textoTocable("Cambiar"), timeout: 3, pausa: 1.5) {
+                    capturar("perfil-contrasena-error-actual")
+                } else {
+                    omitir("perfil-contrasena-error-actual: no se pudo tocar «Cambiar»")
+                }
+                _ = tocarSiExiste(textoTocable("Cancelar"), timeout: 3)
+            } else {
+                omitir("perfil-contrasena-hoja: no se abrió «Cambiar contraseña»")
+            }
+            if tocarSiExiste([identificador("perfil-dispositivos")], timeout: 4, pausa: 1.5) {
+                capturar("perfil-dispositivos")
+                if tocarSiExiste([identificador("perfil-dispositivo-cerrar-7002")], timeout: 4, pausa: 1.0) {
+                    capturar("perfil-dispositivo-confirmar")
+                    _ = tocarSiExiste([app.buttons["Cancelar"]], timeout: 3)
+                } else {
+                    omitir("perfil-dispositivo-confirmar: no hay un equipo que cerrar")
+                }
+                volverAtras()
+            } else {
+                omitir("perfil-dispositivos: no se abrió «Dispositivos con sesión»")
+            }
+            volverAtras()
+        } else {
+            omitir("perfil-seguridad: no se abrió «Seguridad»")
+        }
+
+        // Apariencia, Ayuda y Privacidad.
+        for (id, nombre) in [
+            ("perfil-pref-apariencia", "perfil-apariencia"),
+            ("perfil-pref-ayuda", "perfil-ayuda"),
+            ("perfil-pref-privacidad", "perfil-privacidad"),
+        ] {
+            if abrirPreferencia(id) {
+                capturar(nombre)
+                volverAtras()
+            } else {
+                omitir("\(nombre): no se abrió desde «Preferencias»")
+            }
+        }
+        cerrarRecorrido()
+    }
+
+    private func identificador(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Baja por «Mi perfil» hasta que la fila de «Preferencias» se pueda tocar y la abre.
+    private func abrirPreferencia(_ id: String) -> Bool {
+        let fila = identificador(id)
+        var vueltas = 0
+        while !(fila.exists && fila.isHittable), vueltas < 8 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+            vueltas += 1
+        }
+        guard fila.exists, fila.isHittable else { return false }
+        tocar(fila)
+        Thread.sleep(forTimeInterval: 1.2)
+        return true
+    }
+
+    private func escribirContrasena(_ id: String, _ texto: String) {
+        let campo = app.secureTextFields.matching(identifier: id).firstMatch
+        guard campo.waitForExistence(timeout: 3) else {
+            omitir("\(id): no apareció el campo de contraseña")
+            return
+        }
+        tocar(campo)
+        campo.typeText(texto)
+    }
+
+    /// «Atrás» de la barra de navegación; si la barra no lo tiene a la mano, el deslizamiento desde el borde izquierdo.
+    private func volverAtras() {
+        let atras = app.navigationBars.buttons.firstMatch
+        if atras.exists, atras.isHittable {
+            atras.tap()
+        } else {
+            let inicio = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+            inicio.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        }
+        Thread.sleep(forTimeInterval: 0.8)
     }
 }

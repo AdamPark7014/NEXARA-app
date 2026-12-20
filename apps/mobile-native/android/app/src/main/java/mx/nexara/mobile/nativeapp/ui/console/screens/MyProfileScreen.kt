@@ -86,6 +86,40 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.runtime.mutableLongStateOf
+import mx.nexara.mobile.nativeapp.data.SessionRevision
+import mx.nexara.mobile.nativeapp.ui.console.perfil.CargaPerfil
+import mx.nexara.mobile.nativeapp.ui.console.perfil.FotoPerfilEstado
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilAccesosPremium
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilAvisosContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilAyudaContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilChipUi
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilContrasenaContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilDispositivosContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilHeroPremium
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilHoja
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilNumerosPremium
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilPrefUi
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilPremiumRules
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilPremiumViewModel
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilPreferenciasPremium
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilPrivacidadContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilSeguridadContenido
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilSoporte
+import mx.nexara.mobile.nativeapp.ui.console.perfil.PerfilTileUi
+import mx.nexara.mobile.nativeapp.ui.console.perfil.rememberPerfilFotoAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEnlaceAcceso
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxFondoProfundo
+import mx.nexara.mobile.nativeapp.ui.theme.NxPreferencias
 
 /**
  * Pantalla nativa para "Mi perfil" — sesión local + datos editables vía API.
@@ -299,7 +333,9 @@ fun MyProfileScreen(
     val context = LocalContext.current
     var lecturaIaPermitida by remember(context) { mutableStateOf(PermisoLecturaIa.estaConcedido(context)) }
     val authRepo = remember(context) { AuthRepository(context) }
-    val user = authRepo.loadSession()
+    // La sesión se relee cuando cambia (foto nueva, módulos…): guardarla sube `SessionRevision`.
+    val revisionSesion by SessionRevision.valor.collectAsState()
+    val user = remember(revisionSesion) { authRepo.loadSession() }
     val vm: MyProfileViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -308,9 +344,27 @@ fun MyProfileScreen(
         },
     )
     val profileState by vm.state.collectAsState()
+    // Foto, números del mes, avisos, dispositivos y contraseña: sus llamadas viven en su propio ViewModel.
+    val perfilVm: PerfilPremiumViewModel = viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                PerfilPremiumViewModel(context.applicationContext as android.app.Application) as T
+        },
+    )
+    val perfil by perfilVm.estado.collectAsState()
+    val fotoAcciones = rememberPerfilFotoAcciones(onFoto = perfilVm::subirFoto, onDenegado = perfilVm::fotoDenegada)
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val isSuperAdmin = user?.isSuperAdmin == true
     var appLockEnabled by remember { mutableStateOf(AppLock.isEnabled(context)) }
+    var appLockTimeout by remember { mutableStateOf(AppLock.getTimeout(context)) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var confirmEliminarCuenta by remember { mutableStateOf(false) }
+    var selectorFoto by remember { mutableStateOf(false) }
+    // Las páginas de «Preferencias» son hojas a casi pantalla completa; Seguridad abre otras dos encima (contraseña, dispositivos).
+    var pagina by rememberSaveable { mutableStateOf<String?>(null) }
+    var subpagina by rememberSaveable { mutableStateOf<String?>(null) }
+    var mensajeSoporte by remember { mutableStateOf<String?>(null) }
     val lockAvailable = remember(context) { AppLock.canAuthenticate(context) }
     val Brand = NxColors.Brand
     val Slate = NxColors.Slate
@@ -344,28 +398,34 @@ fun MyProfileScreen(
     val scope = rememberCoroutineScope()
     // «Mis datos» vive plegado: un muro de campos entre la foto y los ajustes era la pantalla de escritorio apilada.
     var datosAbiertos by rememberSaveable { mutableStateOf(false) }
+    // Posición de cada bloque en la lista (se llena al armarla): «Completar mis datos» y el mosaico «Mis datos» llevan ahí.
+    val indices = remember { HashMap<String, Int>() }
+    // Cuenta bloqueada por demasiados intentos de contraseña: el botón se reactiva solo cuando pasa el tiempo.
+    var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
+    LaunchedEffect(perfil.contrasena.bloqueadaHastaMs) {
+        val hasta = perfil.contrasena.bloqueadaHastaMs ?: return@LaunchedEffect
+        while (NxReloj.ahoraMs() < hasta) {
+            ahoraMs = NxReloj.ahoraMs()
+            kotlinx.coroutines.delay(1_000)
+        }
+        ahoraMs = NxReloj.ahoraMs()
+    }
+    val oscuro = NxTheme.colors.isDark
+    val hoyMx = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
+        modifier = Modifier.fillMaxSize().nxFondoProfundo().padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
         if (user == null) {
             item { Text("No hay sesión activa.", color = Sub) }
             return@LazyColumn
         }
-
-        // ── Foto grande, nombre, puesto y equipo (dirección v2): sin tarjeta, sin banda ni insignias ──
-        item {
-            val (puesto, equipo) = PerfilV2Rules.puestoYEquipo(
-                when {
-                    isSuperAdmin -> "Administrador"
-                    user.isClient -> "Portal de clientes"
-                    user.isBranchUser -> "Portal de sucursal"
-                    else -> user.role
-                },
-                user.department,
-            )
-            PerfilHero(nombre = user.nombre, fotoUrl = user.avatarUrl?.let { toAbsoluteAssetUrl(it) }, puesto = puesto, equipo = equipo)
+        var posicion = 0
+        fun bloque(clave: String, contenido: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit) {
+            indices[clave] = posicion++
+            item(key = clave, content = contenido)
         }
 
         // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
@@ -377,50 +437,121 @@ fun MyProfileScreen(
         val puedeDelegar = delegacionesVm != null && delegacionesEstado != null && !delegacionesEstado.noAplica &&
             (sinChecador || !delegacionesEstado.cargando)
         val conFirma = sinChecador || puedeDelegar
-        // Posición del bloque «Mis datos» (hero + accesos + resumen; la semana y la firma van después), para llevar ahí a «Completar».
         // Las externas (Tere, Liz) tampoco checan (Adam, 17-12-2026): sin su semana de checadas.
         val conSemana = !sinChecador && !PlatformAccounts.esExterna(user.email, user.roleKey) && !user.isClient && !user.isBranchUser
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
-        val indiceDatos = 2 + (if (conResumen) 1 else 0)
+        val irADatos: () -> Unit = {
+            datosAbiertos = true
+            scope.launch { indices["datos"]?.let { listState.animateScrollToItem(it) } }
+        }
 
-        // ── Mis accesos: asistencia y horas, viáticos y gastos, recibos de nómina (cada uno con la tinta de su módulo) ──
-        item(key = "accesos") {
-            val oscuro = NxTheme.colors.isDark
-            PerfilAccesos(
+        // ── Foto con su anillo de perfil completo, nombre, puesto, equipo y chips de jornada y número ──
+        bloque("hero") {
+            val (puesto, equipo) = PerfilV2Rules.puestoYEquipo(
+                when {
+                    isSuperAdmin -> "Administrador"
+                    user.isClient -> "Portal de clientes"
+                    user.isBranchUser -> "Portal de sucursal"
+                    else -> user.role
+                },
+                user.department,
+            )
+            val checa = !sinChecador && !PlatformAccounts.esExterna(user.email, user.roleKey)
+            val entrada = hhmmMexico(profileState.hybrid?.erp?.checkIn)
+            val salida = hhmmMexico(profileState.hybrid?.erp?.checkOut)
+            val jornada = if (checa) PerfilPremiumRules.chipJornada(entrada, salida) else null
+            val chips = listOfNotNull(
+                jornada?.let { PerfilChipUi(it, if (salida == null) NxTone.Success else NxTone.Neutral, punto = true) },
+                if (cuentaDireccion) null else PerfilPremiumRules.chipNumeroEmpleado(profileState.acsEmployeeNumber)?.let { PerfilChipUi(it) },
+            )
+            PerfilHeroPremium(
+                nombre = user.nombre,
+                fotoUrl = user.avatarUrl?.let { toAbsoluteAssetUrl(it) },
+                puesto = puesto,
+                equipo = equipo,
+                fraccionPerfil = if (conResumen) PerfilPremiumRules.fraccionPerfil(profileState.completeness) else null,
+                chips = chips,
+                subiendoFoto = perfil.foto is FotoPerfilEstado.Subiendo,
+                errorFoto = (perfil.foto as? FotoPerfilEstado.Error)?.mensaje,
+                // El portal de clientes y de sucursal no abre «me/foto» (401): sin botón de cámara.
+                onCambiarFoto = if (perfil.aplica) ({ selectorFoto = true }) else null,
+                onDescartarErrorFoto = perfilVm::descartarErrorFoto,
+            )
+        }
+
+        // ── Mis números del mes (quien no se mide, no ve la tarjeta) ──
+        if (perfil.numeros !is CargaPerfil.NoAplica) {
+            bloque("numeros") {
+                PerfilNumerosPremium(
+                    etiquetaMes = PerfilPremiumRules.etiquetaMes(perfil.mes, perfil.hoy),
+                    carga = perfil.numeros,
+                    puedeAtras = PerfilPremiumRules.mesAnterior(perfil.mes) != null,
+                    puedeAdelante = PerfilPremiumRules.mesSiguiente(perfil.mes, perfil.hoy) != null,
+                    onAnterior = perfilVm::mesAnterior,
+                    onSiguiente = perfilVm::mesSiguiente,
+                    onReintentar = { perfilVm.cargarNumeros() },
+                )
+            }
+        }
+
+        // ── Mis accesos: asistencia y horas, viáticos, recibos de nómina y datos (cada uno con la tinta de su módulo) ──
+        bloque("accesos") {
+            val faltan = profileState.camposQueFaltan
+            PerfilAccesosPremium(
                 listOfNotNull(
-                    onOpenAsistencia?.let { PerfilAcceso("Mi asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
-                    onOpenViaticos?.let { PerfilAcceso("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
+                    onOpenAsistencia?.let { PerfilTileUi("Asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), onClick = it) },
+                    onOpenViaticos?.let { PerfilTileUi("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), onClick = it) },
                     // Lo propio: cada semana pagada deja un recibo que la persona revisa y firma desde aquí.
-                    onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let { PerfilAcceso("Mis recibos de nómina", "Revisa y firma tu pago de cada semana", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), insignia = recibosEstado.pendientes, onClick = it) },
+                    onOpenRecibos?.takeIf { !user.isClient && !user.isBranchUser }?.let {
+                        PerfilTileUi(
+                            "Recibos de nómina",
+                            if (recibosEstado.pendientes > 0) "${recibosEstado.pendientes} por firmar" else "Revisa y firma tu pago de cada semana",
+                            mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina,
+                            mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro),
+                            insignia = recibosEstado.pendientes,
+                            onClick = it,
+                        )
+                    },
                     // Lo del equipo (dirección y contabilidad): la semana por pagar y los recibos que se emiten.
-                    onOpenNomina?.let { PerfilAcceso("Nómina del equipo", "Pagos de la semana y recibos", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), onClick = it) },
+                    onOpenNomina?.let { PerfilTileUi("Nómina del equipo", "Pagos de la semana y recibos", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), onClick = it) },
+                    PerfilTileUi(
+                        titulo = if (cuentaDireccion) "Contacto" else "Mis datos",
+                        subtitulo = when {
+                            profileState.loading -> "Cargando…"
+                            cuentaDireccion -> "Teléfono y contacto de emergencia"
+                            faltan.isEmpty() -> "Perfil completo"
+                            else -> "Faltan ${faltan.size}"
+                        },
+                        icono = Icons.Outlined.Badge,
+                        tinta = mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro),
+                        insignia = if (cuentaDireccion || profileState.loading) 0 else faltan.size,
+                        onClick = irADatos,
+                    ),
                 ),
             )
         }
 
         // ── Completitud, identidad ACS y asistencia de hoy ────────────────
-        if (!profileState.loading && profileState.error == null && !cuentaDireccion) {
-            item {
+        if (conResumen) {
+            bloque("trabajo") {
                 ProfileCoreSummary(
                     state = profileState,
                     checa = !PlatformAccounts.esExterna(user.email, user.roleKey),
                     brand = Brand,
                     sub = Sub,
                     slate = Slate,
-                    onCompletar = {
-                        datosAbiertos = true
-                        scope.launch { listState.animateScrollToItem(indiceDatos) }
-                    },
+                    conCabecera = false,
+                    onCompletar = irADatos,
                 )
             }
         }
 
         // ── Mis datos: una fila que despliega Contacto · Domicilio · Documentos (ya no un muro de campos) ──
-        item(key = "datos") {
+        bloque("datos") {
             val abiertos = datosAbiertos || profileState.error != null
             val faltan = profileState.camposQueFaltan
             Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                NxGrupo {
+                NxGrupo(vidrio = true) {
                     NxFila(
                         principal = if (cuentaDireccion) "Contacto" else "Mis datos personales",
                         secundario = when {
@@ -443,71 +574,70 @@ fun MyProfileScreen(
                     )
                 }
                 AnimatedVisibility(visible = abiertos) {
-            NxCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NxSectionTitle(
-                        title = if (cuentaDireccion) "Contacto" else "Datos personales",
-                        subtitle = if (cuentaDireccion) null else "Tus datos de contacto, domicilio y documentos.",
-                    )
-                    if (profileState.loading) {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = NxColors.Brand)
-                    } else {
-                        profileState.error?.let { err ->
-                            Text(err, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { vm.load() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
-                        }
-                        ProfileField("Teléfono", profileState.telefono) { vm.setField("telefono", it) }
-                        ProfileField("Contacto de emergencia", profileState.contactoEmergenciaNombre) {
-                            vm.setField("contactoEmergenciaNombre", it)
-                        }
-                        ProfileField("Teléfono de emergencia", profileState.contactoEmergenciaTelefono) {
-                            vm.setField("contactoEmergenciaTelefono", it)
-                        }
-                        if (!cuentaDireccion) {
-                            NxSectionTitle(title = "Domicilio", modifier = Modifier.padding(top = 8.dp))
-                            ProfileField("Dirección", profileState.direccion) { vm.setField("direccion", it) }
-                            ProfileField("Colonia", profileState.colonia) { vm.setField("colonia", it) }
-                            ProfileField("Ciudad", profileState.ciudad) { vm.setField("ciudad", it) }
-                            ProfileField("Estado", profileState.estado) { vm.setField("estado", it) }
-                            ProfileField("Código postal", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
-                            ProfileField("País", profileState.pais) { vm.setField("pais", it) }
+                    NxCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            NxSectionTitle(
+                                title = if (cuentaDireccion) "Contacto" else "Datos personales",
+                                subtitle = if (cuentaDireccion) null else "Tus datos de contacto, domicilio y documentos.",
+                            )
+                            if (profileState.loading) {
+                                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = NxColors.Brand)
+                            } else {
+                                profileState.error?.let { err ->
+                                    Text(err, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick = { vm.load() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                                }
+                                ProfileField("Teléfono", profileState.telefono) { vm.setField("telefono", it) }
+                                ProfileField("Contacto de emergencia", profileState.contactoEmergenciaNombre) {
+                                    vm.setField("contactoEmergenciaNombre", it)
+                                }
+                                ProfileField("Teléfono de emergencia", profileState.contactoEmergenciaTelefono) {
+                                    vm.setField("contactoEmergenciaTelefono", it)
+                                }
+                                if (!cuentaDireccion) {
+                                    NxSectionTitle(title = "Domicilio", modifier = Modifier.padding(top = 8.dp))
+                                    ProfileField("Dirección", profileState.direccion) { vm.setField("direccion", it) }
+                                    ProfileField("Colonia", profileState.colonia) { vm.setField("colonia", it) }
+                                    ProfileField("Ciudad", profileState.ciudad) { vm.setField("ciudad", it) }
+                                    ProfileField("Estado", profileState.estado) { vm.setField("estado", it) }
+                                    ProfileField("Código postal", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
+                                    ProfileField("País", profileState.pais) { vm.setField("pais", it) }
 
-                            NxSectionTitle(title = "Documentos", modifier = Modifier.padding(top = 8.dp))
-                            DatePickerField(
-                                label = "Fecha de nacimiento",
-                                value = profileState.fechaNacimiento,
-                                onValueChange = { vm.setField("fechaNacimiento", it) },
-                            )
-                            ProfileField("CURP", profileState.curp) { vm.setField("curp", it) }
-                            ProfileField("RFC", profileState.rfc) { vm.setField("rfc", it) }
-                            ProfileField("Número de INE", profileState.ineNumero) { vm.setField("ineNumero", it) }
-                            ProfileField("NSS", profileState.nss) { vm.setField("nss", it) }
+                                    NxSectionTitle(title = "Documentos", modifier = Modifier.padding(top = 8.dp))
+                                    DatePickerField(
+                                        label = "Fecha de nacimiento",
+                                        value = profileState.fechaNacimiento,
+                                        onValueChange = { vm.setField("fechaNacimiento", it) },
+                                    )
+                                    ProfileField("CURP", profileState.curp) { vm.setField("curp", it) }
+                                    ProfileField("RFC", profileState.rfc) { vm.setField("rfc", it) }
+                                    ProfileField("Número de INE", profileState.ineNumero) { vm.setField("ineNumero", it) }
+                                    ProfileField("NSS", profileState.nss) { vm.setField("nss", it) }
+                                }
+                                profileState.profileStatus?.takeIf { it.isNotBlank() }?.let { st ->
+                                    ProfileInfoRow("Estatus del perfil", NxStatusLabels.label(st), Brand, Sub)
+                                }
+                                if (!profileState.saveMessage.isNullOrBlank()) {
+                                    Text(
+                                        profileState.saveMessage!!,
+                                        color = if (profileState.saveSuccess) NxColors.SuccessText else NxColors.DangerText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                NxPrimaryButton(
+                                    text = "Guardar perfil",
+                                    onClick = { vm.save() },
+                                    enabled = !profileState.loading,
+                                    loading = profileState.saving,
+                                )
+                            }
                         }
-                        profileState.profileStatus?.takeIf { it.isNotBlank() }?.let { st ->
-                            ProfileInfoRow("Estatus del perfil", NxStatusLabels.label(st), Brand, Sub)
-                        }
-                        if (!profileState.saveMessage.isNullOrBlank()) {
-                            Text(
-                                profileState.saveMessage!!,
-                                color = if (profileState.saveSuccess) NxColors.SuccessText else NxColors.DangerText,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        NxPrimaryButton(
-                            text = "Guardar perfil",
-                            onClick = { vm.save() },
-                            enabled = !profileState.loading,
-                            loading = profileState.saving,
-                        )
                     }
-                }
-            }
-        
                 }
             }
         }
 
-        item {
+        bloque("departamento-correo") {
             NxCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (user.department.isNotBlank()) ProfileInfoRow("Departamento", user.department, Brand, Sub)
@@ -516,23 +646,20 @@ fun MyProfileScreen(
             }
         }
 
-        item(key = "ajustes") { PerfilAjustes() }
-
         // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (accesos, datos y ajustes); después la semana,
         // cómo apruebas y quién te cubre.
         // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
         if (conSemana) {
-            item(key = "semana") {
-                val hoy = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+            bloque("semana") {
                 val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
                     value = runCatching {
-                        val lunes = PerfilV2Rules.lunesDe(hoy)
+                        val lunes = PerfilV2Rules.lunesDe(hoyMx)
                         val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
                         (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
                     }.getOrNull()
                 }
                 if (dias != null) {
-                    val semana = PerfilV2Rules.semana(dias, hoy)
+                    val semana = PerfilV2Rules.semana(dias, hoyMx)
                     Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                         PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
                         PerfilSemana(semana)
@@ -541,7 +668,7 @@ fun MyProfileScreen(
             }
         }
         if (conFirma) {
-            item(key = "firma") {
+            bloque("firma") {
                 // Lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`): también entra lo aprobado en la computadora.
                 val firmaVm: MiFirmaViewModel = viewModel(
                     key = "mi-firma-${user.id}",
@@ -565,69 +692,12 @@ fun MyProfileScreen(
             }
         }
         if (puedeDelegar && delegacionesVm != null) {
-            item(key = "cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
-        }
-
-
-        item {
-            NxCard(contentPadding = PaddingValues(0.dp)) {
-                Row(
-                    Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Bloqueo de app", fontWeight = FontWeight.SemiBold, color = Slate)
-                        Text(
-                            if (lockAvailable) {
-                                "Biometría o PIN al volver a la app"
-                            } else {
-                                "No disponible en este dispositivo"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Sub,
-                        )
-                    }
-                    Switch(
-                        checked = appLockEnabled,
-                        enabled = lockAvailable,
-                        onCheckedChange = { on ->
-                            appLockEnabled = on
-                            AppLock.setEnabled(context, on)
-                        },
-                    )
-                }
-            }
-        }
-
-        if (onOpenOfflineQueue != null) {
-            item {
-                NxCard(onClick = onOpenOfflineQueue, contentPadding = PaddingValues(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Cambios pendientes", style = MaterialTheme.typography.titleSmall, color = Slate)
-                            Text(
-                                "Ver y sincronizar lo que falta por enviar",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Sub,
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = NxColors.Muted,
-                        )
-                    }
-                }
-            }
+            bloque("cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
         }
 
         // ── Lo que puedes hacer (permisos traducidos) ────────────────────
         if (user.permissions.isNotEmpty()) {
-            item {
+            bloque("permisos") {
                 PermisosAmigables(
                     permisos = user.permissions,
                     accesoTotal = user.isSuperAdmin || PlatformAccounts.isCeoEquivalentEmail(user.email),
@@ -638,21 +708,35 @@ fun MyProfileScreen(
             }
         }
 
-        if (lecturaIaPermitida) {
-            item {
-                NxSecondaryButton(
-                    text = "Dejar de leer mis fotos con IA",
-                    onClick = {
-                        PermisoLecturaIa.quitar(context)
-                        lecturaIaPermitida = false
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+        // ── Preferencias: Avisos · Seguridad · Apariencia · Cambios pendientes · Ayuda · Privacidad ──
+        bloque("preferencias") {
+            val tema by NxPreferencias.tema.collectAsState()
+            val escala by NxPreferencias.escala.collectAsState()
+            fun tinta(f: NxFamiliaModulo, variacion: Double = 0.0) = NxTintas.deModulo(f, variacion, oscuro)
+            val filas = buildList {
+                if (perfil.aplica) {
+                    add(PerfilPrefUi("Avisos", PerfilPremiumRules.resumenAvisos((perfil.avisos as? CargaPerfil.Listo)?.datos), Icons.Outlined.Notifications, tinta(NxFamiliaModulo.RECURSOS)) { pagina = "avisos" })
+                }
+                add(
+                    PerfilPrefUi(
+                        "Seguridad",
+                        PerfilPremiumRules.resumenSeguridad(appLockEnabled && lockAvailable, lockAvailable, PerfilPremiumRules.cuandoPide(appLockTimeout.label)),
+                        Icons.Outlined.Shield,
+                        tinta(NxFamiliaModulo.EQUIPO),
+                    ) { pagina = "seguridad" },
                 )
+                add(PerfilPrefUi("Apariencia", "${tema.etiqueta} · letra ${NxPreferencias.ETIQUETAS_ESCALA[PerfilV2Rules.pasoDeEscala(escala)].lowercase()}", Icons.Outlined.Palette, tinta(NxFamiliaModulo.DINERO)) { pagina = "apariencia" })
+                if (onOpenOfflineQueue != null) {
+                    add(PerfilPrefUi("Cambios pendientes", "Ver y sincronizar lo que falta por enviar", Icons.Outlined.CloudSync, tinta(NxFamiliaModulo.PLATAFORMA), onOpenOfflineQueue))
+                }
+                add(PerfilPrefUi("Ayuda y soporte", "Escríbenos si algo no funciona", Icons.AutoMirrored.Outlined.HelpOutline, tinta(NxFamiliaModulo.CLIENTES_OBRA)) { pagina = "ayuda" })
+                add(PerfilPrefUi("Privacidad y datos", "Aviso de privacidad y lectura de fotos con IA", Icons.Outlined.PrivacyTip, tinta(NxFamiliaModulo.PLATAFORMA, 14.0)) { pagina = "privacidad" })
             }
+            PerfilPreferenciasPremium(filas)
         }
 
         if (onLogout != null) {
-            item {
+            bloque("cerrar-sesion") {
                 NxSecondaryButton(
                     text = "Cerrar sesión",
                     onClick = { confirmLogout = true },
@@ -662,13 +746,172 @@ fun MyProfileScreen(
             }
         }
 
-        item {
+        // Apple lo exige (5.1.1(v)): la baja se pide desde la app y se gestiona en la web, porque las cuentas las crea la organización.
+        bloque("eliminar-cuenta") {
+            NxEnlaceAcceso(
+                texto = "Eliminar mi cuenta",
+                onClick = { confirmEliminarCuenta = true },
+                color = NxTheme.colors.fg2,
+            )
+        }
+
+        bloque("pie") {
             NxAppMetaFooter(
                 onOpenPrivacy = { openExternalUrl(context, NexaraAppMeta.PRIVACY_URL) },
             )
         }
 
         item { Spacer(Modifier.height(24.dp)) }
+    }
+
+    // ── Elegir de dónde viene la foto ──
+    if (selectorFoto) {
+        NxSheet(onDismiss = { selectorFoto = false }, titulo = "Foto de perfil", subtitulo = "Se ve en tu perfil, en el chat y en tus actividades") {
+            NxGrupo {
+                NxFila(
+                    principal = "Tomar una foto",
+                    secundario = "Con la cámara del teléfono",
+                    inicio = { NxMosaico(NxTintas.deModulo(NxFamiliaModulo.EQUIPO, 0.0, oscuro), Icons.Outlined.PhotoCamera, lado = 40.dp) },
+                    onClick = {
+                        selectorFoto = false
+                        fotoAcciones.tomarFoto()
+                    },
+                )
+                NxFila(
+                    principal = "Elegir de la galería",
+                    secundario = "JPG, PNG o WebP; se ajusta sola",
+                    inicio = { NxMosaico(NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, 0.0, oscuro), Icons.Outlined.PhotoLibrary, lado = 40.dp) },
+                    onClick = {
+                        selectorFoto = false
+                        fotoAcciones.elegirDeGaleria()
+                    },
+                    separador = false,
+                )
+            }
+        }
+    }
+
+    // ── Páginas de Preferencias ──
+    val ahora = remember(pagina, subpagina, perfil.dispositivos) { NxReloj.ahora() }
+    when (pagina) {
+        "avisos" -> PerfilHoja(onDismiss = { pagina = null }, titulo = "Avisos") {
+            PerfilAvisosContenido(
+                avisos = perfil.avisos,
+                enVuelo = perfil.avisosEnVuelo,
+                error = perfil.avisosError,
+                onCategoria = perfilVm::cambiarAviso,
+                onSilencioActivo = { perfilVm.cambiarNoMolestar(activo = it) },
+                onDesde = { perfilVm.cambiarNoMolestar(desde = it) },
+                onHasta = { perfilVm.cambiarNoMolestar(hasta = it) },
+                onReintentar = perfilVm::cargarAvisos,
+                onDescartarError = perfilVm::descartarErrorAvisos,
+            )
+        }
+        "seguridad" -> PerfilHoja(onDismiss = { pagina = null }, titulo = "Seguridad") {
+            PerfilSeguridadContenido(
+                bloqueoActivo = appLockEnabled,
+                disponible = lockAvailable,
+                timeout = appLockTimeout,
+                modelo = PerfilPremiumRules.nombreTelefono(android.os.Build.MANUFACTURER, android.os.Build.MODEL),
+                conCuenta = perfil.aplica,
+                resumenContrasena = "Al cambiarla se cierran tus otras sesiones",
+                resumenDispositivos = PerfilPremiumRules.resumenDispositivos((perfil.dispositivos as? CargaPerfil.Listo)?.datos),
+                onBloqueo = { on ->
+                    appLockEnabled = on
+                    AppLock.setEnabled(context, on)
+                },
+                onTimeout = { t ->
+                    appLockTimeout = t
+                    AppLock.setTimeout(context, t)
+                },
+                onContrasena = { subpagina = "contrasena" },
+                onDispositivos = { subpagina = "dispositivos" },
+                tintaContrasena = NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 14.0, oscuro),
+                tintaDispositivos = NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, -8.0, oscuro),
+            )
+        }
+        "apariencia" -> PerfilHoja(onDismiss = { pagina = null }, titulo = "Apariencia", subtitulo = "Se aplica a toda la aplicación.") {
+            PerfilAjustes()
+        }
+        "ayuda" -> PerfilHoja(onDismiss = { pagina = null; mensajeSoporte = null }, titulo = "Ayuda y soporte") {
+            val datos = PerfilPremiumRules.datosParaSoporte(
+                NexaraAppMeta.versionLabel(),
+                PerfilPremiumRules.nombreTelefono(android.os.Build.MANUFACTURER, android.os.Build.MODEL),
+                android.os.Build.VERSION.RELEASE,
+                user?.email,
+            )
+            PerfilAyudaContenido(
+                correo = PerfilSoporte.CORREO,
+                web = "nexara.com.mx/contacto",
+                version = NexaraAppMeta.versionLabel(),
+                mensaje = mensajeSoporte,
+                onCorreo = {
+                    if (!PerfilSoporte.abrirCorreo(context, datos)) {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(PerfilSoporte.CORREO))
+                        mensajeSoporte = "Este teléfono no tiene una app de correo. Copiamos la dirección: ${PerfilSoporte.CORREO}."
+                    }
+                },
+                onWeb = { openExternalUrl(context, NexaraAppMeta.SUPPORT_URL) },
+                onCopiarDatos = {
+                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(datos))
+                    mensajeSoporte = "Copiado. Pégalo en tu mensaje a soporte."
+                },
+                tintaCorreo = NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, 0.0, oscuro),
+                tintaWeb = NxTintas.deModulo(NxFamiliaModulo.EQUIPO, 0.0, oscuro),
+                tintaCopiar = NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 0.0, oscuro),
+            )
+        }
+        "privacidad" -> PerfilHoja(onDismiss = { pagina = null }, titulo = "Privacidad y datos") {
+            PerfilPrivacidadContenido(
+                lecturaIaPermitida = lecturaIaPermitida,
+                onQuitarLecturaIa = {
+                    PermisoLecturaIa.quitar(context)
+                    lecturaIaPermitida = false
+                },
+                onAvisoPrivacidad = { openExternalUrl(context, NexaraAppMeta.PRIVACY_URL) },
+                tintaAviso = NxTintas.deModulo(NxFamiliaModulo.PLATAFORMA, 0.0, oscuro),
+                tintaIa = NxTintas.deModulo(NxFamiliaModulo.DINERO, 0.0, oscuro),
+            )
+        }
+    }
+    when (subpagina) {
+        "contrasena" -> PerfilHoja(
+            onDismiss = {
+                subpagina = null
+                perfilVm.limpiarContrasena()
+            },
+            titulo = "Cambiar contraseña",
+            padre = "Seguridad",
+        ) {
+            PerfilContrasenaContenido(
+                ui = perfil.contrasena,
+                ahoraMs = ahoraMs,
+                onEnviar = perfilVm::cambiarContrasena,
+                onListo = {
+                    subpagina = null
+                    perfilVm.limpiarContrasena()
+                },
+            )
+        }
+        "dispositivos" -> PerfilHoja(
+            onDismiss = {
+                subpagina = null
+                perfilVm.descartarCierreMensaje()
+            },
+            titulo = "Dispositivos con sesión",
+            padre = "Seguridad",
+        ) {
+            PerfilDispositivosContenido(
+                dispositivos = perfil.dispositivos,
+                cerrando = perfil.cerrando,
+                avisosPendientes = perfil.avisosPendientes,
+                mensaje = perfil.cierreMensaje,
+                ahora = ahora,
+                onCerrar = perfilVm::cerrarDispositivo,
+                onReintentar = perfilVm::cargarDispositivos,
+                onDescartarMensaje = perfilVm::descartarCierreMensaje,
+            )
+        }
     }
 
     if (confirmLogout && onLogout != null) {
@@ -684,6 +927,24 @@ fun MyProfileScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmLogout = false }) { Text("Cancelar") }
+            },
+        )
+    }
+    if (confirmEliminarCuenta) {
+        AlertDialog(
+            onDismissRequest = { confirmEliminarCuenta = false },
+            title = { Text("¿Eliminar tu cuenta?") },
+            text = {
+                Text("La solicitud de eliminación de tu cuenta y tus datos se gestiona desde la web de NEXARA. Se abrirá en tu navegador para que la completes ahí.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmEliminarCuenta = false
+                    openExternalUrl(context, PerfilSoporte.ELIMINAR_CUENTA_URL)
+                }) { Text("Continuar en la web", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmEliminarCuenta = false }) { Text("Cancelar") }
             },
         )
     }
@@ -710,6 +971,8 @@ private fun ProfileCoreSummary(
     brand: Color,
     sub: Color,
     slate: Color,
+    /** `false` cuando el anillo del perfil y el mosaico «Mis datos» ya dicen el porcentaje: aquí queda solo lo que falta. */
+    conCabecera: Boolean = true,
     onCompletar: () -> Unit = {},
 ) {
     val pct = state.completeness
@@ -720,19 +983,21 @@ private fun ProfileCoreSummary(
     }
     NxCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Perfil completo", style = MaterialTheme.typography.titleMedium, color = slate)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    NxFormatoCampo.porcentaje(pct),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = pctColor,
-                )
-                LinearProgressIndicator(
-                    progress = { pct / 100f },
-                    modifier = Modifier.weight(1f).height(8.dp).clip(NxShapes.Pill),
-                    color = pctColor,
-                    trackColor = NxColors.Border,
-                )
+            if (conCabecera) {
+                Text("Perfil completo", style = MaterialTheme.typography.titleMedium, color = slate)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        NxFormatoCampo.porcentaje(pct),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = pctColor,
+                    )
+                    LinearProgressIndicator(
+                        progress = { pct / 100f },
+                        modifier = Modifier.weight(1f).height(8.dp).clip(NxShapes.Pill),
+                        color = pctColor,
+                        trackColor = NxColors.Border,
+                    )
+                }
             }
             // Qué falta y cómo completarlo: el porcentaje solo no dice qué hacer.
             val faltan = state.camposQueFaltan

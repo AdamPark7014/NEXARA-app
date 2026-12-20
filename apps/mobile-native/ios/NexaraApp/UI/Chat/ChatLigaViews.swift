@@ -69,10 +69,13 @@ struct ChatCotizacionSheet: View {
 /// pastillas `[…](/erp/…)` y folios escritos sueltos. Sin dato todavía, «Cargando…».
 struct ChatLigaCards: View {
     let body_: String
+    /// El menú de mantener pulsado de su mensaje está abierto: los toques de las tarjetas se ignoran (`ChatMenuGuarda`).
+    let bloqueada: Bool
     @Environment(\.chatLigaTarjetas) private var tarjetas
 
-    init(body: String) {
+    init(body: String, bloqueada: Bool = false) {
         body_ = body
+        self.bloqueada = bloqueada
     }
 
     var body: some View {
@@ -80,7 +83,7 @@ struct ChatLigaCards: View {
         if !refs.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(refs) { ref in
-                    ChatLigaCard(ref: ref, tarjeta: tarjetas[ref.ref])
+                    ChatLigaCard(ref: ref, tarjeta: tarjetas[ref.ref], bloqueada: bloqueada)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,6 +94,7 @@ struct ChatLigaCards: View {
 private struct ChatLigaCard: View {
     let ref: ChatRefLiga
     let tarjeta: ChatTarjetaLiga?
+    var bloqueada: Bool = false
 
     /// Después de aprobar se vuelve a pedir esta tarjeta para que diga «Aprobada» (lo pone la conversación).
     @Environment(\.chatRecargarLiga) private var recargarLiga
@@ -151,6 +155,7 @@ private struct ChatLigaCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
+                if bloqueada { return }
                 ChatLinks.open(href)
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
@@ -279,12 +284,14 @@ private struct ChatLigaCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 NxSecondaryButton("Revisar", fullWidth: true) {
+                    if bloqueada { return }
                     NxHaptics.tick()
                     ChatLinks.open(href)
                 }
                 .accessibilityIdentifier("chat-cotizacion-revisar")
                 if pideAprobar {
                     NxPrimaryButton("Aprobar", loading: enviando, fullWidth: true) {
+                        if bloqueada { return }
                         if ChatV2Rules.aprobacionPorHoja(monto: tarjeta?.monto) {
                             NxHaptics.tick()
                             ChatLinks.open(href)

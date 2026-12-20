@@ -274,11 +274,8 @@ struct ChatComposeBar: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: NxMetrics.minTap)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
+            // Campo de vidrio (maqueta premium): material + velo de tarjeta + filo.
+            .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 22, style: .continuous)) }
             .accessibilityLabel(placeholder)
             .accessibilityIdentifier("chat-campo-mensaje")
     }
@@ -294,7 +291,16 @@ struct ChatComposeBar: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(canSend ? Color.white : NxColors.muted)
                     .frame(width: 40, height: 40)
-                    .background(canSend ? NxColors.brand : NxColors.sunken, in: Circle())
+                    .background(
+                        canSend
+                            ? AnyShapeStyle(LinearGradient(
+                                colors: [NxColors.rgb(NxProfundidad.botonArriba), NxColors.rgb(NxProfundidad.botonAbajo)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ))
+                            : AnyShapeStyle(NxColors.sunken),
+                        in: Circle()
+                    )
                     .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
@@ -390,6 +396,14 @@ struct ChatConversationView: View {
     /// Llamadas: «Llamar» y «Videollamada» como dos íconos a la vista junto a «Opciones» (Adam 18-12-2026: «falta el
     /// icono de llamada o videollamada en el chat»), solo con el módulo encendido.
     @State private var llamadasActivas = false
+    /// Chat premium (20-12-2026): el mensaje del menú de mantener pulsado, el que se reenvía, qué fijado enseña la franja
+    /// y la alerta de «Compartir ubicación».
+    @State private var menuMensaje: ChatMessageRow?
+    @State private var reenviarOrigen: ChatMessageRow?
+    @State private var indiceFijado = 0
+    @State private var alertaUbicacion: ChatUbicacionAlerta?
+    @State private var leyendoUbicacion = false
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
     private var channel: ChatChannelRow? { store.selectedChannel }
     private var title: String { channel.map(ChatChannelKind.title) ?? "" }
@@ -456,6 +470,8 @@ struct ChatConversationView: View {
             if store.showSearch {
                 ChatSearchPanel(store: store)
             }
+            // «Fijado · 1 de N»: el mensaje fijado a la vista; un toque va a él y pasa al siguiente.
+            ChatFranjaFijado(fijados: fijadosOrdenados, indice: indiceFijado, onTocar: tocarFijado)
             ChatMessageList(
                 store: store,
                 scrollToTop: scrollToTop,
@@ -463,14 +479,45 @@ struct ChatConversationView: View {
             )
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .background(NxColors.surface.ignoresSafeArea())
+        .overlay(alignment: .top) { avisoLeyendoUbicacion }
+        .overlay { menuOverlay }
+        // Las burbujas ignoran sus botones mientras su menú está abierto (el dedo de la pulsación larga sigue abajo).
+        .environment(\.chatMenuAbiertoId, menuMensaje?.id)
+        .animation(sinMovimiento ? nil : .easeOut(duration: 0.15), value: menuMensaje?.id)
+        .onChange(of: store.pinnedMessages.count) { _, total in
+            indiceFijado = ChatFijadoRules.indiceValido(indiceFijado, total: total)
+        }
+        .onChange(of: store.selectedChannel?.id) { _, _ in
+            indiceFijado = 0
+            menuMensaje = nil
+        }
+        .alert(
+            alertaUbicacion?.titulo ?? "",
+            isPresented: ubicacionAlertaBinding,
+            presenting: alertaUbicacion
+        ) { alerta in
+            switch alerta {
+            case .confirmar(let punto):
+                Button("Enviar") { Task { await store.compartirUbicacion(punto) } }
+                Button("Cancelar", role: .cancel) {}
+            case .aviso:
+                Button("Abrir Ajustes") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                Button("Cerrar", role: .cancel) {}
+            }
+        } message: { alerta in
+            Text(alerta.mensaje(canal: title))
+        }
+        .background(NxFondoProfundo().ignoresSafeArea())
         .navigationTitle(title)
         .nxBrandNavBar(showsBell: false)
         // Título centrado: a la izquierda la flecha de volver; a la derecha llamar y videollamada (si el módulo
         // está prendido) y UN menú «Opciones» con la búsqueda y los fijados (ronda 2, T4).
         .toolbar {
             ToolbarItem(placement: .principal) { header }
-            ToolbarItem(placement: .topBarTrailing) { trailingButtons }
+            // Con el menú del mensaje abierto, llamar y «Opciones» no responden (Atrás sí: el sistema no deja apagarlo).
+            ToolbarItem(placement: .topBarTrailing) { trailingButtons.disabled(menuMensaje != nil) }
         }
         .task { llamadasActivas = await LlamadasRepository.shared.activo() }
         // La conversación es una pantalla de detalle: la barra de pestañas se va mientras está a la vista.
@@ -502,6 +549,9 @@ struct ChatConversationView: View {
             }
             .sheet(item: $crearOrigen) { origen in
                 ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
+            }
+            .sheet(item: $reenviarOrigen) { origen in
+                ChatReenviarSheet(store: store, mensaje: origen, onCerrar: { reenviarOrigen = nil })
             }
             .sheet(isPresented: inviteBinding) {
                 ChatColleaguesSheet(
@@ -575,30 +625,49 @@ struct ChatConversationView: View {
     // MARK: Barra superior
 
     private var header: some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 4) {
-                if let icon = channel.flatMap({ ChatChannelKind.systemImage($0.kind) }) {
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
-                        .accessibilityHidden(true)
+        // Maqueta premium: el glifo del canal (o la cara de la persona) junto al nombre, y «Fernanda escribe…» en lugar
+        // del subtítulo mientras alguien escribe.
+        let escribiendo = store.typingLabel
+        let segundaLinea = escribiendo.isEmpty ? subtitle : escribiendo
+        return HStack(spacing: 8) {
+            glifoDelCanal
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    if let icon = channel.flatMap({ ChatChannelKind.systemImage($0.kind) }) {
+                        Image(systemName: icon)
+                            .font(.system(size: 13, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    Text(title)
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                Text(title)
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                if !segundaLinea.isEmpty {
+                    Text(segundaLinea)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(escribiendo.isEmpty ? NxColors.muted : NxColors.brandText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
         }
         .foregroundStyle(NxColors.fg)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var glifoDelCanal: some View {
+        if let canal = channel {
+            if canal.isDirect {
+                NxAvatar(nombre: canal.name, url: canal.peerAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
+            } else {
+                ChatCuadroCanal(canal: canal, lado: 30)
+            }
+        }
     }
 
     /// A la derecha: llamar y videollamada a la vista (como en la web) y «Opciones» con buscar, fijados y lo del canal.
@@ -735,15 +804,7 @@ struct ChatConversationView: View {
 
     private var bottomBar: some View {
         VStack(spacing: 0) {
-            let typing = store.typingLabel
-            if !typing.isEmpty {
-                Text(typing)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-            }
+            // «X está escribiendo…» ya no va aquí: se lee en la cabecera, bajo el nombre del canal (maqueta premium).
             // El asistente está contestando una mención hecha en este canal (grupos encendidos).
             if let canal = store.selectedChannel?.id, store.asistenteContestando.contains(canal) {
                 ChatAsistenteContestando()
@@ -787,10 +848,124 @@ struct ChatConversationView: View {
         case .camara: showCamera = true
         case .fotos: showPhotos = true
         case .archivo: showPdf = true
+        case .ubicacion: pedirUbicacion()
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
         }
+    }
+
+    // MARK: Chat premium: fijados, menú del mensaje y ubicación (20-12-2026)
+
+    private var fijadosOrdenados: [ChatMessageRow] { ChatFijadoRules.ordenar(store.pinnedMessages) }
+
+    /// Un toque en la franja: va al mensaje fijado que se ve (aunque no esté cargado) y deja listo el siguiente.
+    private func tocarFijado() {
+        let lista = fijadosOrdenados
+        guard !lista.isEmpty, let canal = store.selectedChannel else { return }
+        let actual = ChatFijadoRules.indiceValido(indiceFijado, total: lista.count)
+        let objetivo = lista[actual]
+        indiceFijado = ChatFijadoRules.siguiente(actual, total: lista.count)
+        NxHaptics.tick()
+        if store.messages.contains(where: { $0.id == objetivo.id }) {
+            store.jumpTargetId = objetivo.id
+        } else {
+            Task { await store.jumpToMessage(channelId: canal.id, messageId: objetivo.id) }
+        }
+    }
+
+    @ViewBuilder
+    private var menuOverlay: some View {
+        if let msg = menuMensaje {
+            ChatMenuMensaje(
+                mensaje: msg,
+                esPropio: !msg.asistente && msg.authorId == store.currentUserId,
+                acciones: ChatMenuRules.acciones(
+                    para: msg,
+                    miId: store.currentUserId,
+                    conActividad: true,
+                    conEliminar: true,
+                    conReenviar: true
+                ),
+                onReaccion: { emoji in
+                    menuMensaje = nil
+                    Task { await store.react(msg.id, emoji: emoji) }
+                },
+                onAccion: { accion in
+                    menuMensaje = nil
+                    ejecutar(accion, en: msg)
+                },
+                onCerrar: { menuMensaje = nil }
+            )
+            .transition(.opacity)
+        }
+    }
+
+    private func ejecutar(_ accion: ChatMenuRules.Accion, en msg: ChatMessageRow) {
+        switch accion {
+        case .responder:
+            store.replyToMessage(msg)
+        case .reenviar:
+            reenviarOrigen = msg
+        case .copiar:
+            if let texto = ChatAtajos.textoParaCopiar(cuerpo: msg.body, nombreAdjunto: msg.attachmentName) {
+                UIPasteboard.general.string = texto
+                NxHaptics.tick()
+            }
+        case .fijar, .desfijar:
+            Task { await store.pinMessage(msg.id) }
+        case .verHilo:
+            store.openThread(msg)
+        case .crearActividad:
+            crearOrigen = ChatActividadOrigen(mensaje: msg)
+        case .editar:
+            store.setEditingMessage(msg)
+        case .verReacciones:
+            reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: nil)
+        case .eliminar:
+            porEliminar = msg
+        }
+    }
+
+    /// «Leyendo tu ubicación…»: la lectura puede tardar hasta 20 s y sin aviso parecía que el toque no hizo nada.
+    @ViewBuilder
+    private var avisoLeyendoUbicacion: some View {
+        if leyendoUbicacion {
+            HStack(spacing: 8) {
+                ProgressView().tint(NxColors.brand)
+                Text("Leyendo tu ubicación…")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.fg)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: NxMetrics.minTap)
+            .background { NxVidrioFondo(forma: Capsule()) }
+            .padding(.top, 8)
+            .transition(.opacity)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Leyendo tu ubicación")
+            .accessibilityIdentifier("chat-leyendo-ubicacion")
+        }
+    }
+
+    /// «Ubicación» del «+»: pide el permiso si hace falta, lee el punto y pregunta antes de mandarlo.
+    private func pedirUbicacion() {
+        if leyendoUbicacion || store.sending { return }
+        leyendoUbicacion = true
+        UIAccessibility.post(notification: .announcement, argument: "Leyendo tu ubicación")
+        Task {
+            let lectura = await ChatUbicacionLector.leer()
+            leyendoUbicacion = false
+            if let punto = lectura.punto {
+                alertaUbicacion = .confirmar(punto)
+            } else {
+                alertaUbicacion = .aviso(lectura.aviso ?? "No se pudo leer tu ubicación. Vuelve a intentar.")
+            }
+        }
+    }
+
+    private var ubicacionAlertaBinding: Binding<Bool> {
+        Binding(get: { alertaUbicacion != nil }, set: { if !$0 { alertaUbicacion = nil } })
     }
 
     // MARK: Acciones
@@ -811,7 +986,12 @@ struct ChatConversationView: View {
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
             onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
             onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) },
-            onDelete: accionEliminar
+            onDelete: accionEliminar,
+            onReenviar: { msg in reenviarOrigen = msg },
+            onMenu: { msg in
+                cerrarTeclado()
+                menuMensaje = msg
+            }
         )
     }
 
@@ -1034,8 +1214,9 @@ struct ChatThreadSheet: View {
 
     private var busy: Bool { store.sending || store.uploading }
 
+    /// En el hilo no se ofrece «Ubicación»: se comparte en la conversación, no en una respuesta.
     private var mosaicos: [ChatV2Rules.Mosaico] {
-        ChatV2Rules.mosaicos(camaraDisponible: UIImagePickerController.isSourceTypeAvailable(.camera))
+        ChatV2Rules.mosaicos(camaraDisponible: UIImagePickerController.isSourceTypeAvailable(.camera), conUbicacion: false)
     }
 
     private func elegir(_ mosaico: ChatV2Rules.Mosaico) {
@@ -1043,6 +1224,7 @@ struct ChatThreadSheet: View {
         case .camara: showCamera = true
         case .fotos: showPhotos = true
         case .archivo: showPdf = true
+        case .ubicacion: break
         case .cotizacion: store.openEntityPicker(kind: "QUOTE")
         case .actividad: store.openEntityPicker(kind: "ACTIVITY")
         case .evidencia: store.openEntityPicker(kind: "EVIDENCE")

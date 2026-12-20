@@ -48,10 +48,11 @@ object ChatMensajeRules {
     /**
      * El texto del mensaje tal como se lee en la burbuja, para pegarlo en otra parte: la mención `[@Ana](user:2)` pasa a «@Ana» y la liga
      * `[AN-0042](/erp/actividades/42)` a su etiqueta. A diferencia de [readableChatText] NO quita los emojis (es lo que escribió la persona).
-     * `null` cuando no hay nada que copiar (solo un adjunto, una nota de voz).
+     * `null` cuando no hay nada que copiar (solo un adjunto, una nota de voz). De un mensaje reenviado se copia lo que dice, sin su línea
+     * «↪ Reenviado de…».
      */
     fun textoParaCopiar(msg: ChatMessageDto): String? {
-        val visible = CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName) ?: return null
+        val visible = CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName)?.let(ChatReenvio::sinEncabezado) ?: return null
         return visible.replace(MENCION, "@$1").replace(LIGA, "$1").trim().takeIf { it.isNotEmpty() }
     }
 }

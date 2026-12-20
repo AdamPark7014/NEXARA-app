@@ -124,6 +124,8 @@ extension DemoStore {
         if let decisiones = routeDecisiones(method: method, parts: parts) { return reply(decisiones.payload, status: decisiones.status) }
         // Recibos de nómina firmados (`DemoFixtures+Recibos`): los propios, el PDF, la firma y lo de dirección por semana.
         if let recibos = routeRecibosNomina(method: method, parts: parts, query: query, json: json) { return recibos }
+        // El Perfil premium (`DemoFixtures+MiPerfil`): Mis números, Avisos, Dispositivos con sesión, foto y contraseña.
+        if let miPerfil = routeMiPerfil(method: method, parts: parts, query: query, json: json) { return miPerfil }
         switch head {
         case "me":
             return routeMe(method: method, parts: parts, query: query, json: json, now: now)
