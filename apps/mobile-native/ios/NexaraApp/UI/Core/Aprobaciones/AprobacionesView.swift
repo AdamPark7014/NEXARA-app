@@ -47,6 +47,10 @@ final class AprobacionesModelo: ObservableObject {
     @Published private(set) var recargandoTrasDecision = false
     /// El aviso breve de «Gasto autorizado.»; la pantalla lo enseña unos segundos y lo quita.
     @Published var snackbar: String?
+    /// «No cumplidas por reprogramar» (plan a 10, ola 2): vacía si no hay, sin permiso o la API es vieja.
+    @Published private(set) var noCumplidas: [NoCumplidasRules.Item] = []
+    @Published private(set) var elegidasNoCumplidas: Set<Int> = []
+    @Published private(set) var reprogramandoLote = false
 
     private let repo = AprobacionesRepository.shared
     private var arrancado = false
@@ -58,7 +62,8 @@ final class AprobacionesModelo: ObservableObject {
     /// `hayDatos` es «hay filas»: una bandeja limpia cae en VACÍO y enseña la
     /// buena noticia, no una barra de filtros en ceros.
     var estadoPantalla: EstadoPantalla {
-        if BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos, decisiones: decisiones.count) {
+        if BandejaRules.hayAlgo(filas: filas.count, evidencias: evidencias, viaticos: viaticos, gastos: gastos, decisiones: decisiones.count)
+            || !noCumplidas.isEmpty {
             return .contenido
         }
         if cargando { return .cargando }
@@ -69,10 +74,55 @@ final class AprobacionesModelo: ObservableObject {
     func arrancar() async {
         guard !arrancado else { return }
         arrancado = true
+        async let lista: Void = cargarNoCumplidas()
         await cargar(refresco: false)
+        await lista
     }
 
-    func refrescar() async { await cargar(refresco: true) }
+    func refrescar() async {
+        async let lista: Void = cargarNoCumplidas()
+        await cargar(refresco: true)
+        await lista
+    }
+
+    /// Lee «No cumplidas por reprogramar» aparte de la bandeja: si falla, esa sección simplemente no sale.
+    func cargarNoCumplidas() async {
+        guard let dtos = try? await repo.noCumplidasPorReprogramar() else { return }
+        let items = NoCumplidasRules.items(dtos)
+        noCumplidas = items
+        elegidasNoCumplidas = elegidasNoCumplidas.filter { id in items.contains { $0.id == id } }
+    }
+
+    func alternarNoCumplida(_ id: Int) {
+        guard !reprogramandoLote else { return }
+        if elegidasNoCumplidas.contains(id) { elegidasNoCumplidas.remove(id) } else { elegidasNoCumplidas.insert(id) }
+    }
+
+    func alternarTodasNoCumplidas() {
+        guard !reprogramandoLote else { return }
+        let todas = Set(noCumplidas.map(\.id))
+        elegidasNoCumplidas = elegidasNoCumplidas.isSuperset(of: todas) ? [] : todas
+    }
+
+    /// Reprograma las elegidas. `nil` si el servidor contestó (aunque alguna fallara: lo dice el snackbar y esas quedan
+    /// elegidas) o el mensaje del error si no se pudo mandar.
+    func reprogramarNoCumplidas(motivo: String) async -> String? {
+        guard !reprogramandoLote, !elegidasNoCumplidas.isEmpty else { return nil }
+        guard NoCumplidasRules.motivoValido(motivo) else {
+            return "Escribe el motivo (mínimo \(NoCumplidasRules.minimoMotivo) letras)."
+        }
+        reprogramandoLote = true
+        defer { reprogramandoLote = false }
+        do {
+            let r = try await repo.reprogramarNoCumplidas(ids: elegidasNoCumplidas.sorted(), motivo: motivo)
+            snackbar = NoCumplidasRules.mensajeResultado(r, items: noCumplidas)
+            elegidasNoCumplidas = NoCumplidasRules.fallidas(r)
+            await cargarNoCumplidas()
+            return nil
+        } catch {
+            return error.toUserMessage(fallback: "No se pudo reprogramar")
+        }
+    }
 
     func reintentar() {
         let refresco = !filas.isEmpty
@@ -567,6 +617,9 @@ struct AprobacionesView: View {
                     },
                     onFallo: { texto in falloAlDecidir = texto }
                 )
+            }
+            if !modelo.noCumplidas.isEmpty {
+                SeccionNoCumplidas(modelo: modelo)
             }
             if modelo.evidencias.total > 0 {
                 SeccionEvidencias(evidencias: modelo.evidencias)
