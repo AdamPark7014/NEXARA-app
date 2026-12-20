@@ -270,6 +270,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '0 6 * * *', zona: 'MX', grupo: 'contabilidad',
     que: 'Pone en cola la descarga diaria de comprobantes del buzón del SAT.',
   },
+  'nomina-recibos:correos': {
+    cron: '17 * * * *', zona: 'MX', grupo: 'contabilidad',
+    que: 'Pregunta a Brevo si llegaron, se abrieron o rebotaron los correos de recibos de nómina de la última semana.',
+  },
   'buzon-sat:69b': {
     cron: '0 7 * * 1', zona: 'MX', grupo: 'contabilidad',
     que: 'Actualiza la lista 69-B del SAT (contribuyentes con operaciones presuntamente inexistentes).',
