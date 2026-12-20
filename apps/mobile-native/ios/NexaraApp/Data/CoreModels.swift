@@ -428,7 +428,8 @@ enum CoreOrg {
 
     /// Christian y su equivalente de permisos (Claudia). Cualquier decisión de
     /// permisos que comparaba contra `ceoEmail` directo debe usar `isCeo(_:)`.
-    static let ceoEquivalentEmails: Set<String> = [ceoEmail, claudiaTesterEmail]
+    /// Getzemani (Dirección General) equivale al CEO, como en Android (`PlatformAccounts.CEO_EQUIVALENT_EMAILS`).
+    static let ceoEquivalentEmails: Set<String> = [ceoEmail, "getzemani.delvalle@nexara.com.mx", claudiaTesterEmail]
 
     /// Cuentas de plataforma / pruebas que NUNCA deben listarse como empleados
     /// (equipo, pizarra, pickers de "asignar a", listas de asistencia/comida).
@@ -442,7 +443,7 @@ enum CoreOrg {
         return normalized(email) == coordAdminExternaEmail
     }
 
-    static var nonEmployeeEmails: Set<String> { [ceoEmail, developerEmail, claudiaTesterEmail, playReviewEmail] }
+    static var nonEmployeeEmails: Set<String> { [ceoEmail, direccionGeneralEmail, developerEmail, claudiaTesterEmail, playReviewEmail] }
 
     /// A quién puede pasar cada encargado un despacho (espejo de `DISPATCH_POOLS`).
     static let dispatchPools: [String: [String]] = [
@@ -483,6 +484,20 @@ enum CoreOrg {
         // Con `NEXARA_DEMO_ROL` se ve como ese rol, y entonces `esDireccion` también da falso.
         if DemoMode.isActive { return DemoMode.rol == nil }
         return ceoEquivalentEmails.contains(normalized(email))
+    }
+
+    /// Getzemani Del Valle (Dirección General).
+    static let direccionGeneralEmail = "getzemani.delvalle@nexara.com.mx"
+
+    /// Borrar para siempre (que desaparezca de la base): solo Christian, Getzemani y Adam. Adam, 20-12-2026: «solo
+    /// nivel ceo getzy christian o adam deben poder eliminar stock». Claudia (tester) queda fuera a propósito. Ellos
+    /// también dan de alta con el escáner en Almacén y Herramientas. Espejo de `BORRADO_DEFINITIVO_EMAILS` del API
+    /// (`apps/api/src/common/borrado-definitivo.ts`) y de `PlatformAccounts.puedeBorrarDefinitivo` en Android.
+    static var borradoDefinitivoEmails: Set<String> { [ceoEmail, direccionGeneralEmail, developerEmail] }
+
+    static func puedeBorrarDefinitivo(_ email: String?) -> Bool {
+        if DemoMode.isActive { return false }
+        return borradoDefinitivoEmails.contains(normalized(email))
     }
 
     /// Cuentas que nunca deben listarse como empleado (equipo/asignar/asistencia).

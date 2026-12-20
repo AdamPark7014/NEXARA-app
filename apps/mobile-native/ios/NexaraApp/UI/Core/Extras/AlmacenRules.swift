@@ -38,7 +38,9 @@ enum AlmacenReglas {
     }
 
     static func perfil(de usuario: SessionUser?) -> Perfil {
-        perfil(
+        // Nivel alto (Christian, Getzemani, Adam): da de alta con el escáner y registra movimientos, como Iván.
+        if CoreOrg.puedeBorrarDefinitivo(usuario?.email) { return .opera }
+        return perfil(
             esDireccion: CoreOrg.esDireccion(email: usuario?.email, roleKey: usuario?.roleKey),
             permisos: usuario?.permissions ?? []
         )

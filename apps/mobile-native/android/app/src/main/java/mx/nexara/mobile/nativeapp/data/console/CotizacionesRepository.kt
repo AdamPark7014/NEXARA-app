@@ -1,16 +1,20 @@
 package mx.nexara.mobile.nativeapp.data.console
 
 import android.content.Context
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.InterpretarCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
 import mx.nexara.mobile.nativeapp.data.api.PedirRevisionBody
+import mx.nexara.mobile.nativeapp.data.api.PropuestaCotizacionDto
 import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
@@ -35,10 +39,28 @@ class CotizacionesRepository internal constructor(
     private val api: CotizacionesApi,
     /** Sin cola: el servidor decide según el estado de ese momento, y encolado daría por hecho algo que puede rechazar. */
     private val apiSinCola: CotizacionesApi,
+    /** «Cotizar con IA» puede tardar (busca en el catálogo y, si hace falta, pregunta a la IA): espera hasta un minuto. */
+    private val apiIa: CotizacionesApi = apiSinCola,
 ) {
-    constructor(context: Context) : this(construir(context, conCola = true), construir(context, conCola = false))
+    constructor(context: Context) : this(construir(context, conCola = true), construir(context, conCola = false), construirIa(context))
 
     private companion object {
+        const val ESPERA_IA_SEGUNDOS = 60L
+
+        fun construirIa(context: Context): CotizacionesApi {
+            val authRepo = AuthRepository(context)
+            val base = ApiClient.authed(
+                tokenProvider = { authRepo.token() },
+                companyIdProvider = { authRepo.companyId() },
+                withOffline = false,
+            )
+            val cliente = (base.callFactory() as OkHttpClient).newBuilder()
+                .readTimeout(ESPERA_IA_SEGUNDOS, TimeUnit.SECONDS)
+                .writeTimeout(ESPERA_IA_SEGUNDOS, TimeUnit.SECONDS)
+                .build()
+            return base.newBuilder().client(cliente).build().create(CotizacionesApi::class.java)
+        }
+
         fun construir(context: Context, conCola: Boolean): CotizacionesApi {
             val authRepo = AuthRepository(context)
             return ApiClient.authed(
@@ -126,10 +148,6 @@ class CotizacionesRepository internal constructor(
     suspend fun partidasFrecuentes(q: String): List<PartidaFrecuenteDto> =
         withContext(Dispatchers.IO) { apiSinCola.partidasFrecuentes(q, "MXN") }
 
-    /** «Cotizar con IA»: lo que entendió de la frase, sin guardar nada. */
-    suspend fun interpretar(texto: String): mx.nexara.mobile.nativeapp.data.api.PropuestaCotizarDto =
-        withContext(Dispatchers.IO) { apiSinCola.interpretar(mx.nexara.mobile.nativeapp.data.api.InterpretarCotizacionBody(texto.trim())) }
-
     suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
 
     suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
@@ -142,6 +160,10 @@ class CotizacionesRepository internal constructor(
 
     /** Subtotal, IVA, margen, total y anticipo calculados por el servidor SIN guardar (`POST cotizaciones/vista-previa`). */
     suspend fun vistaPrevia(cuerpo: VistaPreviaBody): VistaPreviaDto = withContext(Dispatchers.IO) { apiSinCola.vistaPrevia(cuerpo) }
+
+    /** «Cotizar con IA»: propuesta para revisar, sin guardar (`POST cotizaciones/interpretar`). Sin cola: sin red no hay qué proponer. */
+    suspend fun interpretar(texto: String, moneda: String? = null): PropuestaCotizacionDto =
+        withContext(Dispatchers.IO) { apiIa.interpretar(InterpretarCotizacionBody(texto.trim(), moneda)) }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
         apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()

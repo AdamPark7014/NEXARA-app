@@ -20,6 +20,8 @@ export type ActivityDetail = {
   prioridad?: string | null;
   ticketType?: string | null;
   ticketTypeCustom?: string | null;
+  /** «Sistema» del trabajo (cámaras, control de acceso… u «Otro: texto», 20-12). */
+  sistema?: string | null;
   workType?: string | null;
   /** Tipo Core (tarea|proyecto|obra|servicio|comercial). */
   coreKind?: string | null;

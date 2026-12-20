@@ -72,6 +72,11 @@ final class ApiClient {
         _ = try await request(path, method: "DELETE")
     }
 
+    /// `DELETE` que sí necesita la respuesta (p. ej. el mensaje de «Borrar para siempre»).
+    func deleteData(_ path: String) async throws -> Data {
+        try await request(path, method: "DELETE")
+    }
+
     /// Multipart para hero slides (campos de texto + imagen opcional).
     func uploadMultipart(
         _ path: String,
@@ -289,6 +294,10 @@ final class ApiClient {
         if path.hasPrefix("cotizaciones/"), Int(path.dropFirst("cotizaciones/".count)) != nil { return true }
         // «Nueva cotización»: el folio sale del servidor (sin él no hay qué enseñar), la vista previa de totales solo sirve
         // mientras se arma y pedir revisión necesita la respuesta. Paridad con `apiSinCola` de Android.
+        if path == "cotizaciones" || path == "cotizaciones/vista-previa" || path == "cotizaciones/interpretar" { return true }
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/pedir-revision") { return true }
+        // «Nueva cotización»: el folio sale del servidor (sin él no hay qué enseñar), la vista previa de totales solo sirve
+        // mientras se arma y pedir revisión necesita la respuesta. Paridad con `apiSinCola` de Android.
         if path == "cotizaciones" || path == "cotizaciones/vista-previa" { return true }
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/pedir-revision") { return true }
         // «Cuando no esté»: delegar o cancelar la delegación de aprobaciones solo vale con el servidor enterado
@@ -309,6 +318,8 @@ final class ApiClient {
         // Pedir préstamo: el servidor revisa si la pieza sigue libre. Encolado se enteraría tarde.
         if path == "tool-requests" { return true }
         if path.hasPrefix("tool-requests/inventory") { return true }
+        // Borrar un artículo para siempre (solo nivel alto): no se deshace, el API decide en el momento.
+        if path.hasPrefix("stock/products/"), Int(path.dropFirst("stock/products/".count)) != nil { return true }
         if path.hasPrefix("tool-requests/") {
             return path.hasSuffix("/deliver") || path.hasSuffix("/return")
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
@@ -327,7 +338,8 @@ final class ApiClient {
     }
 
     private static func esConsultaDeVoz(path: String) -> Bool {
-        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir"
+        // «Cotizar con IA» busca en el catálogo y, si hace falta, pregunta a la IA: espera lo mismo que el dictado.
+        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" || path == "cotizaciones/interpretar"
     }
 
     /// Ruta de la petición sin el prefijo del API (`/api`), en minúsculas y sin barras en los bordes.

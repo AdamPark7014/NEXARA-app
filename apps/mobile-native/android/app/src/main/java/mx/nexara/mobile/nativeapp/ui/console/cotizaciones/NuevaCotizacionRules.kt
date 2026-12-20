@@ -6,6 +6,8 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionPartidaBody
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
+import mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto
+import mx.nexara.mobile.nativeapp.data.api.PropuestaCotizacionDto
 import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
 import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
@@ -114,9 +116,10 @@ object NuevaCotizacionRules {
         val costoCentavos: Long? = null,
         /** En cuántas cotizaciones salió (de las frecuentes); solo para ordenar y rotular. */
         val veces: Int? = null,
-        /** «Cotizar con IA»: lo que se pidió con palabras, y si la partida elegida hay que revisarla (no es seguro que sea eso o no trae precio). */
-        val pedido: String? = null,
+        /** La propuso la IA sin estar segura o sin precio: se marca «Revisa» hasta que alguien la toque. */
         val revisar: Boolean = false,
+        /** Lo que se pidió con palabras cuando la propuso la IA («4 cámaras para el patio»), para comparar. */
+        val pedido: String? = null,
     ) {
         val importeCentavos: Long get() = precioCentavos * cantidad
     }
@@ -131,6 +134,11 @@ object NuevaCotizacionRules {
         val modoMargen: MargenModo? = null,
         /** La actividad iniciada de la que sale (Adam, 18-12-2026); sin ella no se abre el formulario. */
         val activityId: Long? = null,
+        /** Condiciones que quien cotiza cambió; null = las de [Valores] (las de la empresa). */
+        val margenPct: Double? = null,
+        val anticipoPct: Int? = null,
+        val vigenciaDias: Long? = null,
+        val conIva: Boolean? = null,
     )
 
     /** El título de la actividad que se crea para cotizar: «Cotización …» (como la web). */
@@ -150,6 +158,30 @@ object NuevaCotizacionRules {
         "activityType" to "INTERNAL",
         "fechaInicio" to ahoraIso,
     )
+
+    /** Las condiciones que rigen este borrador: lo que se cambió aquí y, lo demás, lo de la empresa. Es lo que viaja al guardar y a la vista previa. */
+    fun condiciones(b: Borrador, v: Valores = Valores.RESPALDO): Valores = v.copy(
+        margenPct = b.margenPct ?: v.margenPct,
+        anticipoPct = b.anticipoPct ?: v.anticipoPct,
+        vigenciaDias = b.vigenciaDias ?: v.vigenciaDias,
+        conIva = b.conIva ?: v.conIva,
+    )
+
+    /** ¿Alguna condición difiere de la de la empresa? (para decir «cambiaste las condiciones» y ofrecer volver). */
+    fun condicionesCambiadas(b: Borrador, v: Valores = Valores.RESPALDO): Boolean = condiciones(b, v) != v
+
+    /** Margen escrito: de −50 a 300 % (lo de afuera suele ser un dedazo); null si no se entiende. */
+    fun margenDe(texto: String): Double? =
+        texto.trim().replace(',', '.').removeSuffix("%").trim().toDoubleOrNull()?.takeIf { it.isFinite() && it in -50.0..300.0 }?.let { Math.round(it * 100) / 100.0 }
+
+    /** Anticipo escrito: entero de 0 a 100; null si no se entiende. */
+    fun anticipoDe(texto: String): Int? = texto.trim().removeSuffix("%").trim().toIntOrNull()?.takeIf { it in 0..100 }
+
+    /** Vigencia escrita: días enteros de 1 a 365; null si no se entiende. */
+    fun vigenciaDe(texto: String): Long? = texto.trim().toLongOrNull()?.takeIf { it in 1L..365L }
+
+    /** «15 días» · «1 día». */
+    fun textoDias(n: Long): String = if (n == 1L) "1 día" else "$n días"
 
     /** El modo del margen que rige para este borrador: lo que eligió quien cotiza, si no lo que sugiere la API y, si tampoco, antes del IVA (como nace una cotización nueva). */
     fun modoDe(b: Borrador, valores: Valores = Valores.RESPALDO): MargenModo = b.modoMargen ?: valores.modoMargen ?: MargenModo.NUEVA
@@ -226,26 +258,6 @@ object NuevaCotizacionRules {
         veces = f.veces,
     )
 
-    /** Una partida que propuso «Cotizar con IA». Null si no trae nombre ni lo pedido. Cantidad entera hacia arriba (mínimo 1). */
-    fun partidaDePropuesta(p: mx.nexara.mobile.nativeapp.data.api.PartidaPropuestaDto, clave: Long): Partida? {
-        val pedido = p.pedido?.trim()?.takeIf { it.isNotEmpty() }
-        val nombre = p.name?.trim()?.takeIf { it.isNotEmpty() } ?: pedido ?: return null
-        val precio = p.unitPrice?.let { centavosDe(it.toBigDecimal().toPlainString()) } ?: 0L
-        return Partida(
-            clave = clave,
-            nombre = nombre.take(200),
-            descripcion = p.description?.trim()?.takeIf { it.isNotEmpty() },
-            marca = p.brand?.trim()?.takeIf { it.isNotEmpty() },
-            modelo = p.model?.trim()?.takeIf { it.isNotEmpty() },
-            unidad = p.unidad?.trim()?.takeIf { it.isNotEmpty() } ?: UNIDAD,
-            cantidad = kotlin.math.ceil(p.cantidad ?: 1.0).toInt().coerceAtLeast(1),
-            precioCentavos = precio,
-            costoCentavos = p.unitCost?.let { centavosDe(it.toBigDecimal().toPlainString()) },
-            pedido = pedido,
-            revisar = p.seguridad != "alta" || precio == 0L,
-        )
-    }
-
     /** «Agregué 5 partidas; revisa 2.» */
     fun resumenDeIa(agregadas: Int, porRevisar: Int): String = when {
         agregadas == 0 -> "No encontré partidas en lo que escribiste. Prueba con cantidades y productos, por ejemplo «8 cámaras domo y un NVR de 16»."
@@ -264,6 +276,19 @@ object NuevaCotizacionRules {
 
     fun conCantidad(ps: List<Partida>, clave: Long, cantidad: Int): List<Partida> =
         ps.map { if (it.clave == clave) it.copy(cantidad = cantidad.coerceIn(1, MAX_CANTIDAD)) else it }
+
+    /**
+     * Cambia concepto, cantidad y precio de una partida que ya está (tocarla en la lista). Null si algo no se entiende (mismas reglas que a mano); la
+     * marca, el modelo, la unidad y el costo se conservan. Al editarla ya la revisó alguien: deja de marcarse «Revisa».
+     */
+    fun conEdicion(ps: List<Partida>, clave: Long, nombre: String, cantidad: String, precio: String): List<Partida>? {
+        val nueva = partidaManual(clave, nombre, cantidad, precio) ?: return null
+        if (ps.none { it.clave == clave }) return null
+        return ps.map { if (it.clave == clave) it.copy(nombre = nueva.nombre, cantidad = nueva.cantidad, precioCentavos = nueva.precioCentavos, revisar = false) else it }
+    }
+
+    /** Cuántas partidas faltan de revisar (las que la IA no supo con certeza o dejó sin precio). */
+    fun porRevisar(ps: List<Partida>): Int = ps.count { it.revisar }
 
     fun sinPartida(ps: List<Partida>, clave: Long): List<Partida> = ps.filterNot { it.clave == clave }
 
@@ -292,6 +317,7 @@ object NuevaCotizacionRules {
         b.cliente == null -> "Elige el cliente"
         b.partidas.isEmpty() -> "Agrega al menos una partida"
         b.partidas.any { it.nombre.isBlank() } -> "Hay una partida sin nombre"
+        b.partidas.any { it.revisar && it.precioCentavos <= 0L } -> "Hay una partida sin precio: tócala para ponérselo"
         else -> null
     }
 
@@ -317,8 +343,9 @@ object NuevaCotizacionRules {
     }
 
     /** El cuerpo de `POST cotizaciones` con los valores por omisión de la API ([valores]). [hoy] en hora de México. */
-    fun cuerpo(b: Borrador, hoy: LocalDate, valores: Valores = Valores.RESPALDO): CrearCotizacionBody {
+    fun cuerpo(b: Borrador, hoy: LocalDate, empresa: Valores = Valores.RESPALDO): CrearCotizacionBody {
         val c = requireNotNull(b.cliente) { "Falta el cliente" }
+        val valores = condiciones(b, empresa)
         return CrearCotizacionBody(
             segmento = SEGMENTO,
             salesClientId = c.id,
@@ -345,11 +372,107 @@ object NuevaCotizacionRules {
     /** El `marginMode` que viaja: lo elegido o lo que sugirió la API; null (no viaja) si ninguno dijo nada, y entonces la API usa antes del IVA y una API vieja ni se entera. */
     private fun modoParaApi(b: Borrador, valores: Valores): String? = (b.modoMargen ?: valores.modoMargen)?.clave
 
+    // ── Cotizar con IA ──────────────────────────────────────────────────────
+
+    /** Lo dictado o escrito, listo para mandar: sin espacios de sobra, de 3 a 6,000 letras (lo que acepta la API). Null = todavía no hay qué cotizar. */
+    fun textoParaCotizar(texto: String): String? = texto.trim().replace(Regex("[ \\t]+"), " ").takeIf { it.length >= 3 }?.take(6_000)
+
+    /** Lo dictado se suma a lo ya escrito (no lo reemplaza), separado por un espacio. */
+    fun unirDictado(escrito: String, dictado: String): String =
+        listOf(escrito.trim(), dictado.trim()).filter { it.isNotEmpty() }.joinToString(" ").take(6_000)
+
+    /** Una partida propuesta por la IA, lista para el borrador. Null si no trae nombre. La cantidad se redondea hacia arriba (no se cotiza media cámara). */
+    fun partidaDePropuesta(p: PartidaPropuestaDto, clave: Long): Partida? {
+        val nombre = (p.name ?: p.pedido)?.trim()?.replace(Regex("\\s+"), " ")?.takeIf { it.isNotEmpty() } ?: return null
+        val cantidad = p.cantidad?.takeIf { it.isFinite() && it > 0 }?.let { Math.ceil(it).toInt() }?.coerceIn(1, MAX_CANTIDAD) ?: 1
+        val precio = centavosDe(p.unitPrice)?.takeIf { it > 0L } ?: 0L
+        return Partida(
+            clave = clave,
+            nombre = nombre.take(200),
+            descripcion = p.description?.trim()?.takeIf { it.isNotEmpty() },
+            marca = p.brand?.trim()?.takeIf { it.isNotEmpty() },
+            modelo = p.model?.trim()?.takeIf { it.isNotEmpty() },
+            unidad = p.unidad?.trim()?.takeIf { it.isNotEmpty() }?.replaceFirstChar { it.uppercase() } ?: UNIDAD,
+            cantidad = cantidad,
+            precioCentavos = precio,
+            costoCentavos = centavosDe(p.unitCost),
+            veces = p.veces,
+            revisar = precio <= 0L || p.seguridad?.trim()?.lowercase() != "alta",
+            pedido = p.pedido?.trim()?.takeIf { it.isNotEmpty() && !normalizar(it).equals(normalizar(nombre)) },
+        )
+    }
+
+    /** Qué hacer con el cliente que entendió la IA. */
+    sealed interface ClienteIa {
+        /** No lo dijeron: se queda el que ya estaba. */
+        data object SinCambio : ClienteIa
+        /** Es este, del padrón. */
+        data class Elegido(val cliente: Cliente) : ClienteIa
+        /** Se parece a uno o varios del padrón: se pregunta cuál (o el nombre tal cual). */
+        data class Confirmar(val dicho: String, val opciones: List<Cliente>) : ClienteIa
+        /** No está en el padrón: se usa el nombre y se ofrece darlo de alta. */
+        data class Nuevo(val nombre: String) : ClienteIa
+    }
+
+    fun clienteDePropuesta(dto: PropuestaCotizacionDto): ClienteIa {
+        val c = dto.cliente ?: return ClienteIa.SinCambio
+        val nombre = c.nombre?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
+        val parecidos = c.parecidos.orEmpty().mapNotNull { p -> p.nombre?.trim()?.takeIf { it.isNotEmpty() }?.let { Cliente(id = p.id, nombre = it) } }
+        return when (c.seguridad?.trim()?.lowercase()) {
+            "alta" -> if (c.salesClientId != null && nombre.isNotEmpty()) ClienteIa.Elegido(Cliente(id = c.salesClientId, nombre = nombre))
+                else if (nombre.length >= 2) ClienteIa.Nuevo(nombre) else ClienteIa.SinCambio
+            "media" -> {
+                val opciones = (listOfNotNull(c.salesClientId?.let { id -> nombre.takeIf { it.isNotEmpty() }?.let { Cliente(id = id, nombre = it) } }) + parecidos)
+                    .distinctBy { it.id }.take(4)
+                when {
+                    opciones.isNotEmpty() -> ClienteIa.Confirmar(nombre, opciones)
+                    nombre.length >= 2 -> ClienteIa.Nuevo(nombre)
+                    else -> ClienteIa.SinCambio
+                }
+            }
+            "nuevo" -> if (nombre.length >= 2) ClienteIa.Nuevo(nombre) else ClienteIa.SinCambio
+            else -> ClienteIa.SinCambio
+        }
+    }
+
+    /**
+     * Aplica la propuesta al borrador: las partidas se SUMAN a las que ya había (no se pierde nada de lo capturado), el proyecto solo se llena si estaba
+     * vacío y el margen o el IVA dichos en la frase («con 30 de margen», «sin IVA») quedan como condiciones. El cliente lo resuelve [clienteDePropuesta].
+     */
+    fun conPropuesta(b: Borrador, dto: PropuestaCotizacionDto): Borrador {
+        var clave = siguienteClave(b.partidas)
+        val nuevas = dto.partidas.orEmpty().mapNotNull { p -> partidaDePropuesta(p, clave)?.also { clave++ } }
+        val proyecto = b.proyecto.ifBlank { dto.proyecto?.trim().orEmpty().take(160) }
+        val margen = dto.margen?.takeIf { it.isFinite() && it in -50.0..300.0 }
+        return b.copy(
+            partidas = b.partidas + nuevas,
+            proyecto = proyecto,
+            margenPct = margen ?: b.margenPct,
+            conIva = if (dto.conIva == false) false else b.conIva,
+        )
+    }
+
+    /** Los complementos que se ofrecen («suele ir con esto»), sin los que ya están en el borrador por nombre. */
+    fun complementosDe(dto: PropuestaCotizacionDto, b: Borrador): List<PartidaPropuestaDto> {
+        val ya = b.partidas.map { normalizar(it.nombre) }.toSet()
+        return dto.complementos.orEmpty().filter { c -> (c.name ?: c.pedido)?.let { normalizar(it) !in ya && it.isNotBlank() } == true }.take(6)
+    }
+
+    /** «Ya cotizaste casi lo mismo»: COT-… a Cliente (7 de 9 partidas). Null si la API no encontró una parecida. */
+    fun textoParecida(dto: PropuestaCotizacionDto): String? {
+        val p = dto.parecida ?: return null
+        val folio = p.folio?.trim()?.takeIf { it.isNotEmpty() } ?: "una cotización"
+        val de = listOfNotNull(p.cliente?.trim()?.takeIf { it.isNotEmpty() }?.let { "para $it" }, p.proyecto?.trim()?.takeIf { it.isNotEmpty() }?.let { "($it)" }).joinToString(" ")
+        val cuantas = if (p.enComun != null && p.deLineas != null) " · ${p.enComun} de ${p.deLineas} partidas iguales" else ""
+        return "Ya cotizaste casi lo mismo: $folio $de$cuantas".replace(Regex("\\s+"), " ").trim()
+    }
+
     // ── Totales en vivo ─────────────────────────────────────────────────────
 
     /** El cuerpo de `POST cotizaciones/vista-previa` para lo que hay en el borrador; null sin partidas (no hay nada que calcular). */
-    fun cuerpoVistaPrevia(b: Borrador, valores: Valores = Valores.RESPALDO): VistaPreviaBody? {
+    fun cuerpoVistaPrevia(b: Borrador, empresa: Valores = Valores.RESPALDO): VistaPreviaBody? {
         if (b.partidas.isEmpty()) return null
+        val valores = condiciones(b, empresa)
         return VistaPreviaBody(
             items = partidasDeApi(b.partidas, valores).map { VistaPreviaPartidaBody(it.qty, it.unitPrice, it.unitCost, it.discount, it.tax) },
             marginPercent = valores.margenPct,

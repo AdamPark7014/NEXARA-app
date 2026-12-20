@@ -1110,6 +1110,18 @@ final class CoreExtrasRepository {
         let data = try await api.get("stock/movements")
         return try ApiClient.decodeList(data)
     }
+
+    /// `DELETE stock/products/:id`: borra para siempre el artículo con sus existencias y movimientos. Solo
+    /// Christian, Getzemani y Adam (403 a los demás). Devuelve el mensaje del servidor para enseñarlo tal cual.
+    func borrarArticulo(productId: Int) async throws -> String {
+        try await CoreRepository.requireOnline()
+        let data = try await api.deleteData("stock/products/\(productId)")
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        struct Respuesta: Decodable { let mensaje: String? }
+        let mensaje = (try? JSONDecoder().decode(Respuesta.self, from: data))?.mensaje?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (mensaje?.isEmpty == false ? mensaje : nil) ?? "Artículo borrado."
+    }
 }
 
 // MARK: - Formato compartido

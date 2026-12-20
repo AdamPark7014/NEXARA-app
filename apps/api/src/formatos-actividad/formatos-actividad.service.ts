@@ -7,6 +7,7 @@ import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js
 import { ActivityEvidenceFieldsService } from '../activities/evidence/activity-evidence-fields.service.js';
 import { puedeGestionarActividades } from '../activities/puede-gestionar.js';
 import { TiemposActividadService } from '../activities/tiempos-actividad.service.js';
+import { tipoPorClave } from '../activities/tipos-actividad.js';
 import { ActivityToolsService } from '../activities/tools/activity-tools.service.js';
 import { appUrls } from '../common/app-urls.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -15,6 +16,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import {
+  esSemillaVieja,
   formatosIniciales,
   normalizarReceta,
   normalizarRenglon,
@@ -42,6 +44,12 @@ export type AplicarFormato = {
 
 const MENSAJE_SIN_PERMISO = 'Los formatos son de quien asigna actividades a otras personas';
 
+/** El `ticketType` de un renglón de servicio: el de su tipo (preventivo, correctivo, emergencia); sin tipo, correctivo. */
+function ticketTypeDeServicio(tipoClave: string | null | undefined): 'PREVENTIVO' | 'CORRECTIVO' | 'EMERGENCIA' {
+  const t = tipoPorClave(tipoClave)?.ticketType;
+  return t === 'PREVENTIVO' || t === 'EMERGENCIA' ? t : 'CORRECTIVO';
+}
+
 @Injectable()
 export class FormatosActividadService {
   private readonly logger = new Logger(FormatosActividadService.name);
@@ -61,11 +69,15 @@ export class FormatosActividadService {
     if (!puedeGestionarActividades(actor as never)) throw new ForbiddenException(MENSAJE_SIN_PERMISO);
   }
 
-  /** La primera vez que una empresa entra al catálogo le deja tres para empezar. No pisa nada. */
+  /**
+   * Deja los cinco atajos con los que arranca una empresa (20-12-2026). Por nombre: el que ya existe (aunque esté
+   * archivado) no se vuelve a crear, así que correrlo dos veces no duplica nada y nunca pisa uno editado.
+   */
   private async sembrar(companyId: number, actorId: number) {
-    const hay = await this.prisma.formatoActividad.count({ where: { companyId } });
-    if (hay) return;
+    const existentes = await this.prisma.formatoActividad.findMany({ where: { companyId }, select: { nombre: true } });
+    const tiene = new Set(existentes.map((e) => (e.nombre ?? '').trim().toLowerCase()));
     for (const f of formatosIniciales()) {
+      if (tiene.has(f.nombre.toLowerCase())) continue;
       await this.prisma.formatoActividad.create({
         data: {
           companyId,
@@ -78,14 +90,25 @@ export class FormatosActividadService {
     }
   }
 
+  /**
+   * El catálogo de atajos. Las tres semillas de antes que nadie tocó no se enseñan (no se borran: siguen en la base);
+   * si con eso la empresa se queda sin ninguno, se le dejan los cinco nuevos, una sola vez.
+   */
   async listar(actor: ActorFormato, companyId?: number | null) {
     this.exigir(actor);
     const tenantId = requireCompanyId(companyId);
-    await this.sembrar(tenantId, actor.id);
-    const filas = await this.prisma.formatoActividad.findMany({
-      where: { companyId: tenantId, archivadoAt: null },
-      orderBy: [{ usos: 'desc' }, { nombre: 'asc' }],
-    });
+    const visibles = async () => {
+      const filas = await this.prisma.formatoActividad.findMany({
+        where: { companyId: tenantId, archivadoAt: null },
+        orderBy: [{ usos: 'desc' }, { nombre: 'asc' }],
+      });
+      return filas.filter((f) => !esSemillaVieja(f as never));
+    };
+    let filas = await visibles();
+    if (!filas.length) {
+      await this.sembrar(tenantId, actor.id);
+      filas = await visibles();
+    }
     return filas.map((f) => ({ ...f, receta: normalizarReceta(f.receta) }));
   }
 
@@ -151,6 +174,8 @@ export class FormatosActividadService {
         titulo: true,
         coreKind: true,
         ticketTypeCustom: true,
+        tipoClave: true,
+        sistema: true,
         tiempoEstimadoMin: true,
         evidencePhotoRequired: true,
         indicaciones: true,
@@ -269,15 +294,19 @@ export class FormatosActividadService {
           {
             titulo: r.titulo,
             indicaciones: r.indicaciones ?? undefined,
-            prioridad: 'MEDIA',
+            // Una emergencia no es de prioridad media.
+            prioridad: r.tipoClave === 'servicios.emergencia' ? 'ALTA' : 'MEDIA',
             estatus: 'Pendiente',
             // Los mismos valores que manda el formulario de alta para cada tipo (`buildActivityPayload`).
             activityType: dto.projectId ? 'CLIENT' : 'INTERNAL',
-            ticketType: r.coreKind === 'servicio' ? 'CORRECTIVO' : 'OTRO',
+            ticketType: r.coreKind === 'servicio' ? ticketTypeDeServicio(r.tipoClave) : 'OTRO',
             ticketTypeCustom:
               r.coreKind === 'comercial' ? 'COMERCIAL' : r.coreKind === 'tarea' ? (r.tipo ?? 'Otra tarea') : undefined,
             workType: 'ISSUE',
             coreKind: r.coreKind,
+            // El tipo y el sistema del atajo (20-12): la actividad nace en su tipo; si no cabe donde vive, la API lo deduce.
+            ...(r.tipoClave ? { tipoClave: r.tipoClave } : {}),
+            ...(r.sistema ? { sistema: r.sistema } : {}),
             assignmentCharge: 'ejecucion',
             clientId: clientId ?? undefined,
             projectId: dto.projectId ?? undefined,

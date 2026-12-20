@@ -93,6 +93,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
+import mx.nexara.mobile.nativeapp.ui.console.reuniones.NuevaReunionScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionesScreen
 import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
@@ -200,6 +201,15 @@ internal object ConsoleRoutes {
     const val Ventas = "console/ventas"
     const val Documentos = "console/documentos"
     const val ReunionDetalle = "console/reuniones/{id}"
+
+    /**
+     * «Nueva reunión» desde el teléfono. Sin «/» para no chocar con [ReunionDetalle] (`console/reuniones/{id}`), mismo motivo que
+     * [NuevaCotizacion].
+     */
+    const val NuevaReunion = "console/reuniones-nueva"
+
+    /** Marca en la lista de Reuniones: se creó o cambió una (o terminó una grabación) y toca releerla. */
+    const val REUNIONES_CHANGED_KEY = "reuniones_cambiaron"
 
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
 
@@ -328,7 +338,7 @@ internal object ConsoleRoutes {
         Recibos, ReciboDetalle -> CoreExtraModule.PAGOS_EMPLEADOS.key
         Proyectos, ArchivoProyectos, ProyectoDetalle, ProyectoHistorial -> CoreExtraModule.PROYECTOS.key
         Vehiculos, VehiculosRevision, VehiculoHistorial -> CoreExtraModule.VEHICULOS.key
-        Reuniones, ReunionDetalle -> CoreExtraModule.REUNIONES.key
+        Reuniones, NuevaReunion, ReunionDetalle -> CoreExtraModule.REUNIONES.key
         else -> CoreExtraModule.entries.firstOrNull { forExtra(it) == ruta }?.key
     }
 
@@ -347,7 +357,7 @@ internal object ConsoleRoutes {
         ActivityDetail, ActivityHistorial, ProyectoHistorial, VehiculoHistorial,
         NewActivity, Formatos, BoardPerson,
         ClientDetail, NewClient,
-        ProyectoDetalle, ReunionDetalle, ArchivoProyectos,
+        ProyectoDetalle, ReunionDetalle, NuevaReunion, ArchivoProyectos,
         CotizacionDetalle, NuevaCotizacion, ArchivoCotizaciones,
         NuevoViatico, AsignarViatico, ViaticoDetalle, RepartoViatico,
         VehiculosRevision, MyProfile, Recibos, ReciboDetalle,
@@ -720,6 +730,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Ventas -> "Ventas"
         ConsoleRoutes.Documentos -> "Documentos"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
+        ConsoleRoutes.NuevaReunion -> "Nueva reunión"
         ConsoleRoutes.Almacen -> "Almacén"
         ConsoleRoutes.Herramientas -> "Herramientas"
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
@@ -1201,9 +1212,34 @@ fun ConsoleNavHost(
                     )
                 }
             }
-            nxComposable(ConsoleRoutes.Reuniones, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Reuniones, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.REUNIONES_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.REUNIONES in extras) {
-                    ReunionesScreen(onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } })
+                    ReunionesScreen(
+                        onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } },
+                        // «Nueva reunión»: quien puede conducir convoca desde el teléfono (el FAB solo sale para esos roles).
+                        onNueva = { navController.navigate(ConsoleRoutes.NuevaReunion) { launchSingleTop = true } },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.REUNIONES_CHANGED_KEY] = false },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.NuevaReunion, style = NxNavAnimStyle.Modal) {
+                if (CoreExtraModule.REUNIONES in extras) {
+                    NuevaReunionScreen(
+                        onCreada = { id ->
+                            // La lista se relee y la reunión recién creada se abre en su ficha (sin dejar el formulario en la pila).
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                            navController.navigate("console/reuniones/$id") {
+                                popUpTo(ConsoleRoutes.NuevaReunion) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onSalir = { navController.popBackStack() },
+                    )
                 }
             }
             nxComposable(ConsoleRoutes.Usuarios, style = NxNavAnimStyle.Push) {
@@ -1231,7 +1267,16 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
-                if (CoreExtraModule.REUNIONES in extras && id != null) ReunionDetalleScreen(reunionId = id)
+                if (CoreExtraModule.REUNIONES in extras && id != null) {
+                    ReunionDetalleScreen(
+                        reunionId = id,
+                        // Cerrar, cancelar, convocar gente o terminar una grabación cambian la lista: se vuelve a leer al regresar.
+                        onCambio = {
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Reuniones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.REUNIONES_CHANGED_KEY, true)
+                        },
+                    )
+                }
             }
             nxComposable(ConsoleRoutes.ProyectoDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()

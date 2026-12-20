@@ -1099,9 +1099,23 @@ internal fun ActivityFormPanel(
                 value = opcionesCotizacion.firstOrNull { it.id == form.cotizacionId }?.let(CotizacionLigaRules::etiqueta),
                 placeholder = "Sin cotización",
                 options = opcionesCotizacion,
-                optionText = CotizacionLigaRules::etiqueta,
+                optionText = CotizacionLigaRules::etiquetaLarga,
                 onPick = { c -> form = form.copy(cotizacionId = c?.id) },
             )
+            opcionesCotizacion.firstOrNull { it.id == form.cotizacionId }?.let { elegida ->
+                Spacer(Modifier.height(6.dp))
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for ((etiqueta, valor) in CotizacionLigaRules.detalle(elegida)) {
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(104.dp))
+                            Text(valor, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
         }
         if (pideSucursal) {
             Gap()

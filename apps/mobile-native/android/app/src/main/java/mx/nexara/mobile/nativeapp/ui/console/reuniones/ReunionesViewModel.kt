@@ -3,14 +3,12 @@ package mx.nexara.mobile.nativeapp.ui.console.reuniones
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.AcuerdoDto
-import mx.nexara.mobile.nativeapp.data.api.ReunionDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.ReunionDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ReunionesRepository
@@ -32,6 +30,9 @@ data class ReunionesUiState(
 
 class ReunionesViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ReunionesRepository(app.applicationContext)
+
+    /** ¿Se enseña «Nueva reunión»? Solo esconde el botón: el servidor decide de verdad (403). */
+    val puedeConducir: Boolean = puedeConducirDeSesion(app.applicationContext)
     private val _state = MutableStateFlow(ReunionesUiState())
     val state: StateFlow<ReunionesUiState> = _state
     private var arrancado = false
@@ -87,50 +88,8 @@ class ReunionesViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-data class ReunionDetalleUiState(
-    val cargando: Boolean = true,
-    val reunion: ReunionDetalleDto? = null,
-    val error: String? = null,
-    val bajandoActa: Boolean = false,
-    val acta: File? = null,
-    val avisoActa: String? = null,
-)
-
-class ReunionDetalleViewModel(app: Application) : AndroidViewModel(app) {
-    private val repo = ReunionesRepository(app.applicationContext)
-    private val _state = MutableStateFlow(ReunionDetalleUiState())
-    val state: StateFlow<ReunionDetalleUiState> = _state
-    private var id: Long? = null
-
-    fun cargar(reunionId: Long) {
-        if (id == reunionId && _state.value.reunion != null) return
-        id = reunionId
-        _state.update { it.copy(cargando = true, error = null) }
-        viewModelScope.launch {
-            try {
-                val r = repo.reunion(reunionId)
-                _state.update { it.copy(cargando = false, reunion = r) }
-            } catch (e: Throwable) {
-                _state.update { it.copy(cargando = false, error = e.toUserMessage("No se pudo abrir la reunión")) }
-            }
-        }
-    }
-
-    fun reintentar() { id?.let { val r = it; id = null; cargar(r) } }
-
-    fun verActa() {
-        val r = id ?: return
-        if (_state.value.bajandoActa) return
-        _state.update { it.copy(bajandoActa = true, avisoActa = null) }
-        viewModelScope.launch {
-            try {
-                val f = repo.acta(r)
-                _state.update { it.copy(bajandoActa = false, acta = f) }
-            } catch (e: Throwable) {
-                _state.update { it.copy(bajandoActa = false, avisoActa = e.toUserMessage("No se pudo bajar el acta")) }
-            }
-        }
-    }
-
-    fun cerrarActa() = _state.update { it.copy(acta = null) }
+/** Quién conduce juntas, según la sesión del teléfono (`canLeadMeetings` de la web). */
+internal fun puedeConducirDeSesion(context: android.content.Context): Boolean {
+    val u = mx.nexara.mobile.nativeapp.data.AuthRepository(context).loadSession() ?: return false
+    return ConvocarRules.puedeConducir(u.roleKey, u.orgRoleKey, u.role, u.isSuperAdmin)
 }

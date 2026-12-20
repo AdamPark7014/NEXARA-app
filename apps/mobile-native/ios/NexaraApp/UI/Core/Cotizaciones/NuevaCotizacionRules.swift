@@ -115,7 +115,55 @@ enum NuevaCotizacionRules {
         var modoMargen: CotizacionMargenModo? = nil
         /// La actividad iniciada de la que sale (Adam, 18-12-2026); sin ella no se abre el formulario.
         var activityId: Int? = nil
+        /// Condiciones que quien cotiza cambió solo para esta cotización; `nil` = las de la empresa ([Valores]).
+        var margenPct: Double? = nil
+        var anticipoPct: Int? = nil
+        var vigenciaDias: Int? = nil
+        var conIva: Bool? = nil
     }
+
+    // MARK: Condiciones de esta cotización
+
+    /// Las condiciones que rigen el borrador: lo cambiado aquí y, lo demás, lo de la empresa. Es lo que viaja al guardar
+    /// y a la vista previa (igual que Android).
+    static func condiciones(_ b: Borrador, _ v: Valores = .respaldo) -> Valores {
+        var c = v
+        if let m = b.margenPct { c.margenPct = m }
+        if let a = b.anticipoPct { c.anticipoPct = a }
+        if let d = b.vigenciaDias { c.vigenciaDias = d }
+        if let i = b.conIva { c.conIva = i }
+        return c
+    }
+
+    /// ¿Alguna condición difiere de la de la empresa? (para ofrecer «Volver a las de la empresa»).
+    static func condicionesCambiadas(_ b: Borrador, _ v: Valores = .respaldo) -> Bool { condiciones(b, v) != v }
+
+    private static func numero(_ texto: String) -> Double? {
+        var t = texto.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        if t.hasSuffix("%") { t.removeLast() }
+        guard let d = Double(t.trimmingCharacters(in: .whitespaces)), d.isFinite else { return nil }
+        return d
+    }
+
+    /// Margen escrito: de −50 a 300 % (lo de afuera suele ser un dedazo); `nil` si no se entiende.
+    static func margenDe(_ texto: String) -> Double? {
+        guard let d = numero(texto), d >= -50, d <= 300 else { return nil }
+        return (d * 100).rounded() / 100
+    }
+
+    /// Anticipo escrito: entero de 0 a 100 %.
+    static func anticipoDe(_ texto: String) -> Int? {
+        guard let d = numero(texto), d == d.rounded(), d >= 0, d <= 100 else { return nil }
+        return Int(d)
+    }
+
+    /// Vigencia escrita: de 1 a 365 días.
+    static func vigenciaDe(_ texto: String) -> Int? {
+        guard let d = numero(texto), d == d.rounded(), d >= 1, d <= 365 else { return nil }
+        return Int(d)
+    }
+
+    static func textoDias(_ n: Int) -> String { n == 1 ? "1 día" : "\(n) días" }
 
     /// El título de la actividad que se crea para cotizar: «Cotización …» (como la web y Android).
     static func tituloActividad(_ texto: String) -> String {
@@ -306,6 +354,43 @@ enum NuevaCotizacionRules {
         )
     }
 
+    /// Lo dictado se suma a lo ya escrito (no lo reemplaza).
+    static func unirDictado(_ escrito: String, _ dictado: String) -> String {
+        let partes = [escrito, dictado].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return String(partes.joined(separator: " ").prefix(maxTextoIa))
+    }
+
+    /// El margen o el IVA dichos en la frase («con 30 de margen», «sin IVA») quedan como condiciones de esta cotización.
+    static func conCondicionesDeFrase(_ b: Borrador, _ dto: PropuestaCotizarDto) -> Borrador {
+        var r = b
+        if let m = dto.margen, m.isFinite, m >= -50, m <= 300 { r.margenPct = m }
+        if dto.conIva == false { r.conIva = false }
+        return r
+    }
+
+    /// «Suele ir con esto»: lo que la API ofrece como complemento, sin lo que ya está en el borrador.
+    static func complementosDe(_ dto: PropuestaCotizarDto, _ b: Borrador) -> [PartidaPropuestaDto] {
+        let ya = Set(b.partidas.map { normalizar($0.nombre) })
+        return Array(dto.complementos.filter { c in
+            guard let n = (c.name ?? c.pedido)?.trimmingCharacters(in: .whitespacesAndNewlines), !n.isEmpty else { return false }
+            return !ya.contains(normalizar(n))
+        }.prefix(6))
+    }
+
+    /// «Ya cotizaste casi lo mismo: NEX-0412 para Parque Industrial · 5 de 6 partidas iguales». `nil` sin parecida.
+    static func textoParecida(_ dto: PropuestaCotizarDto) -> String? {
+        guard let p = dto.parecida else { return nil }
+        func limpio(_ s: String?) -> String? {
+            let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
+        let folio = limpio(p.folio) ?? "una cotización"
+        let de = [limpio(p.cliente).map { "para \($0)" }, limpio(p.proyecto).map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")
+        var texto = "Ya cotizaste casi lo mismo: \(folio)" + (de.isEmpty ? "" : " \(de)")
+        if let comun = p.enComun, let de = p.deLineas { texto += " · \(comun) de \(de) partidas iguales" }
+        return texto
+    }
+
     /// «Agregué 5 partidas; revisa 2.» (igual que Android).
     static func resumenDeIa(agregadas: Int, porRevisar: Int) -> String {
         if agregadas == 0 { return "No encontré partidas en lo que escribiste. Prueba con cantidades y productos, por ejemplo «8 cámaras domo y un NVR de 16»." }
@@ -320,6 +405,8 @@ enum NuevaCotizacionRules {
         if b.cliente == nil { return "Elige el cliente" }
         if b.partidas.isEmpty { return "Agrega al menos una partida" }
         if b.partidas.contains(where: { $0.nombre.trimmingCharacters(in: .whitespaces).isEmpty }) { return "Hay una partida sin nombre" }
+        // Lo que la IA dejó sin precio no se guarda en cero por descuido (igual que Android).
+        if b.partidas.contains(where: { $0.revisar && $0.precioCentavos <= 0 }) { return "Hay una partida sin precio: tócala para ponérselo" }
         return nil
     }
 
@@ -351,8 +438,9 @@ enum NuevaCotizacionRules {
     }
 
     /// El cuerpo de `POST cotizaciones`; `nil` sin cliente.
-    static func cuerpo(_ b: Borrador, ahora: Date = Date(), valores: Valores = .respaldo) -> CrearCotizacionCuerpo? {
+    static func cuerpo(_ b: Borrador, ahora: Date = Date(), valores empresa: Valores = .respaldo) -> CrearCotizacionCuerpo? {
         guard let c = b.cliente else { return nil }
+        let valores = condiciones(b, empresa)
         let proyecto = b.proyecto.trimmingCharacters(in: .whitespacesAndNewlines)
         return CrearCotizacionCuerpo(
             segmento: segmento,
@@ -379,8 +467,9 @@ enum NuevaCotizacionRules {
     // MARK: Totales en vivo
 
     /// El cuerpo de la vista previa; `nil` sin partidas.
-    static func cuerpoVistaPrevia(_ b: Borrador, _ valores: Valores = .respaldo) -> VistaPreviaCuerpo? {
+    static func cuerpoVistaPrevia(_ b: Borrador, _ empresa: Valores = .respaldo) -> VistaPreviaCuerpo? {
         guard !b.partidas.isEmpty else { return nil }
+        let valores = condiciones(b, empresa)
         return VistaPreviaCuerpo(
             items: partidasDeApi(b.partidas, valores).map {
                 VistaPreviaPartidaCuerpo(qty: $0.qty, unitPrice: $0.unitPrice, unitCost: $0.unitCost, discount: $0.discount, tax: $0.tax)

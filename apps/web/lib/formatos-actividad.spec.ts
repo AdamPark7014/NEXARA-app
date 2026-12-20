@@ -3,6 +3,7 @@ import {
   FORMATOS_VISIBLES_DESDE,
   ajustarCantidad,
   faltanteParaAsignar,
+  renglonConOtroIncompleto,
   formatosVisibles,
   hoyMx,
   jornadasDe,
@@ -98,5 +99,28 @@ describe("acceso", () => {
     expect(puedeVerFormatos("ing_soporte", { permissions: ["activities.manage"] })).toBe(true);
     expect(puedeVerFormatos("ing_soporte", { permissions: ["activities.view"] })).toBe(false);
     expect(puedeVerFormatos(null)).toBe(false);
+  });
+});
+
+describe("«Otro» a medias en un renglón (20-12-2026)", () => {
+  const r = (extra: Record<string, unknown>) => ({ titulo: "Pintar", coreKind: "tarea" as const, ...extra });
+
+  it("una tarea «Otro…» sin nombre o con menos de 3 letras no pasa; con nombre sí", () => {
+    expect(renglonConOtroIncompleto([r({ tipo: "Otro: " })])).toContain("qué tarea es");
+    expect(renglonConOtroIncompleto([r({ tipo: "Otro: ab" })])).toContain("qué tarea es");
+    expect(renglonConOtroIncompleto([r({ tipo: "Otro: Pintar rack" })])).toBeNull();
+    expect(renglonConOtroIncompleto([r({ tipo: "Instalación" })])).toBeNull();
+  });
+
+  it("un sistema «Otro…» sin texto no pasa; uno de la lista o vacío sí", () => {
+    expect(renglonConOtroIncompleto([r({ sistema: "Otro: " })])).toContain("escribe qué sistema es");
+    expect(renglonConOtroIncompleto([r({ sistema: "Otro: Cercas" })])).toBeNull();
+    expect(renglonConOtroIncompleto([r({ sistema: "Control de acceso" })])).toBeNull();
+    expect(renglonConOtroIncompleto([r({ sistema: null })])).toBeNull();
+  });
+
+  it("asignar lo avisa antes de mandar nada", () => {
+    const base = { responsableId: "9", fecha: "2026-11-10", clienteId: null, proyectoId: null };
+    expect(faltanteParaAsignar({ ...base, renglones: [r({ sistema: "Otro: " })] })).toContain("sistema");
   });
 });

@@ -1,4 +1,4 @@
-/* «Asignar con un formato»: lista de formatos a la izquierda, lo que se asigna a la derecha (tokens --ui-*). */
+/* «Asignar con un formato»: el atajo (desplegable) a la izquierda, lo que se asigna a la derecha (tokens --ui-*). */
 
 .acciones {
   display: flex;
@@ -69,44 +69,6 @@
   margin: 0;
   font-size: var(--ui-fs-meta);
   line-height: var(--ui-lh-meta);
-  color: var(--ui-fg-3);
-}
-
-.lista {
-  display: grid;
-  gap: var(--ui-s2);
-}
-
-.formato {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: var(--ui-s3);
-  text-align: left;
-  font: inherit;
-  color: var(--ui-fg);
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  cursor: pointer;
-}
-
-.formato:hover {
-  border-color: var(--ui-border-strong);
-}
-
-.formato[aria-pressed="true"] {
-  background: var(--ui-brand-soft);
-  border-color: var(--ui-brand-text);
-}
-
-.formato b {
-  font-size: var(--ui-text-sm);
-  font-weight: 600;
-}
-
-.formato small {
-  font-size: var(--ui-fs-meta);
   color: var(--ui-fg-3);
 }
 
@@ -371,4 +333,101 @@
 .confirmar {
   font-size: var(--ui-fs-meta);
   color: var(--ui-fg-2);
+}
+
+/* «Escribe el atajo»: arriba de todo, una sola línea hasta que hay algo que entender. */
+.atajo {
+  display: grid;
+  gap: var(--ui-s3);
+  margin-bottom: var(--ui-s4);
+  padding: var(--ui-s4);
+  min-width: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+}
+
+.atajoReserva {
+  min-height: 96px;
+  margin-bottom: var(--ui-s4);
+}
+
+.atajoCabeza {
+  display: grid;
+  gap: 2px;
+}
+
+.atajoCabeza .titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.atajoFila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-s2);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .atajoFila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.entendi {
+  display: grid;
+  gap: var(--ui-s3);
+}
+
+.entendidas {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entendida {
+  padding: var(--ui-s3);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg);
+  background: var(--ui-surface-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+
+.entendida[data-estado="lista"] {
+  border-color: var(--ui-brand-text);
+}
+
+.entendida[data-estado="creada"] {
+  background: var(--ui-brand-soft);
+}
+
+.entendidaTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.entendidaTexto small {
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
+}
+
+.entendidaTexto a {
+  color: var(--ui-fg);
+}
+
+.entendidaTexto .faltaRevisar {
+  color: var(--ui-warning-text);
+}
+
+.atajoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s3);
 }

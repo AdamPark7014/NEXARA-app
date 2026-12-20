@@ -1,4 +1,5 @@
 import { formularioDeTipo, type CampoFormulario } from './formulario-por-tipo.js';
+import { SISTEMA_OTRO_CATALOGO, SISTEMAS } from './sistemas-actividad.js';
 /**
  * Modelo único de actividades (Adam, 18-12-2026): toda actividad es Área → Tipo → Equipos.
  * «Estandarizar un modelo de actividades… contemplando los 4 parámetros que tenemos y sus subdivisiones como
@@ -38,6 +39,11 @@ export type TipoActividad = {
   lugar: LugarTipo;
   /** Campos del paso «Formulario» de la evidencia (`formulario-por-tipo.ts`). */
   formulario: CampoFormulario[];
+  /**
+   * ¿Pide «Sistema» (Cámaras, Control de acceso…)? (Adam, 20-12-2026). Se contesta con un valor de `sistemas` o
+   * «Otro: <texto>»; se guarda en `Activity.sistema`. Opcional: el tipo se puede asignar sin decirlo.
+   */
+  pideSistema: boolean;
 };
 
 export type LugarTipo = 'escritorio' | 'campo';
@@ -50,7 +56,7 @@ export const NOMBRE_AREA: Record<AreaClave, string> = {
 };
 
 export const AYUDA_AREA: Record<AreaClave, string> = {
-  proyectos: 'Obra de un proyecto: levantamiento, planos, instalación y entrega.',
+  proyectos: 'Obra de un proyecto: levantamiento, planos, cableado, instalación, configuración y entrega.',
   servicios: 'Clientes de servicio: preventivos, correctivos y emergencias.',
   comercial: 'Clientes finales: suministro, cotizaciones y entregas.',
   operativo: 'Interno, sin cliente: oficina, compras, trámites y traslados.',
@@ -66,10 +72,20 @@ const DE_ESCRITORIO = new Set([
   'comercial.cotizacion', 'comercial.seguimiento',
   'operativo.oficina', 'operativo.compra', 'operativo.tramite', 'operativo.capacitacion', 'operativo.soporte',
 ]);
-const t = (x: Omit<TipoActividad, 'lugar' | 'formulario'>): TipoActividad => ({
+/**
+ * Los tipos que dicen sobre qué sistema se trabaja (Adam, 20-12-2026): el levantamiento, el cableado, la instalación,
+ * la configuración, las pruebas y la capacitación de un proyecto; el retiro de equipo; y los tres servicios en sitio.
+ */
+const PIDE_SISTEMA = new Set([
+  'proyectos.levantamiento', 'proyectos.cableado', 'proyectos.instalacion', 'proyectos.configuracion',
+  'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro',
+  'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia',
+]);
+const t = (x: Omit<TipoActividad, 'lugar' | 'formulario' | 'pideSistema'>): TipoActividad => ({
   ...x,
   lugar: DE_ESCRITORIO.has(x.clave) ? 'escritorio' : 'campo',
   formulario: formularioDeTipo(x.clave),
+  pideSistema: PIDE_SISTEMA.has(x.clave),
 });
 
 export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
@@ -78,8 +94,13 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'proyectos.cotizacion', area: 'proyectos', nombre: 'Cotización', ayuda: 'Armar y enviar la cotización del proyecto.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['proyecto'], cierre: 'La cotización enviada' }),
   t({ clave: 'proyectos.planos', area: 'proyectos', nombre: 'Planos', ayuda: 'Plano, rutas de cableado y memoria técnica.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Diseño, CAD y memoria técnica', titulo: 'Planos: ', pide: ['proyecto'], cierre: 'El plano o la memoria en archivo' }),
   t({ clave: 'proyectos.preparacion', area: 'proyectos', nombre: 'Preparación y material', ayuda: 'Preparar equipo, recoger o llevar material del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Preparación de equipo', titulo: null, pide: ['proyecto'], cierre: 'Fotos del equipo o material listo' }),
-  t({ clave: 'proyectos.instalacion', area: 'proyectos', nombre: 'Instalación', ayuda: 'Instalar, cablear o canalizar en sitio lo del proyecto.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: null, pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo' }),
+  t({ clave: 'proyectos.cableado', area: 'proyectos', nombre: 'Cableado y canalización', ayuda: 'Tender cable, tubería y registros antes de montar los equipos.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: 'Cableado y canalización: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos de la ruta y de cada punto rematado' }),
+  t({ clave: 'proyectos.instalacion', area: 'proyectos', nombre: 'Instalación', ayuda: 'Montar y dejar instalados los equipos del proyecto.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: null, pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo' }),
+  t({ clave: 'proyectos.configuracion', area: 'proyectos', nombre: 'Configuración y programación', ayuda: 'Programar grabadores, controladores, red y aplicaciones de lo instalado.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Configuración y soporte remoto', titulo: 'Configuración: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Captura de lo configurado' }),
   t({ clave: 'proyectos.pruebas', area: 'proyectos', nombre: 'Pruebas y puesta en marcha', ayuda: 'Probar y configurar lo instalado.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: 'Pruebas y puesta en marcha: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Prueba de cada equipo funcionando' }),
+  t({ clave: 'proyectos.capacitacion', area: 'proyectos', nombre: 'Capacitación al cliente', ayuda: 'Enseñarle al cliente a usar lo que se instaló.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Capacitación', titulo: 'Capacitación al cliente: ', pide: ['proyecto', 'horario'], cierre: 'Lista de quién se capacitó y foto de la sesión' }),
+  t({ clave: 'proyectos.supervision', area: 'proyectos', nombre: 'Supervisión de obra', ayuda: 'Ir a revisar el avance y la calidad de lo que hace otro equipo.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Supervisión de obra', titulo: 'Supervisión de obra: ', pide: ['proyecto', 'horario'], cierre: 'Fotos del avance y lo que se encontró' }),
+  t({ clave: 'proyectos.retiro', area: 'proyectos', nombre: 'Retiro o reubicación de equipo', ayuda: 'Desmontar equipo y llevarlo a otro punto o devolverlo.', coreKind: 'obra', ticketType: 'INSTALACION', ticketTypeCustom: null, titulo: 'Retiro o reubicación: ', pide: ['proyecto', 'horario', 'equipos'], cierre: 'Fotos antes y después de cada equipo movido' }),
   t({ clave: 'proyectos.cierre', area: 'proyectos', nombre: 'Cierre y entrega', ayuda: 'Entregar al cliente, capacitar y firmar el acta.', coreKind: 'proyecto', ticketType: 'OTRO', ticketTypeCustom: 'Cierre y entrega', titulo: 'Cierre y entrega: ', pide: ['proyecto'], cierre: 'Acta de entrega firmada' }),
   t({ clave: 'proyectos.documentacion', area: 'proyectos', nombre: 'Reporte o presupuesto', ayuda: 'Reporte, presupuesto o catálogo de conceptos del proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['proyecto'], cierre: 'El archivo del reporte o presupuesto' }),
   t({ clave: 'proyectos.traslado', area: 'proyectos', nombre: 'Traslado', ayuda: 'Llevar gente, equipo o material al proyecto.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['proyecto', 'horario'], cierre: 'Salida y llegada registradas' }),
@@ -117,6 +138,9 @@ export function catalogoDeTipos() {
   return {
     areas: AREAS.map((a) => ({ clave: a, nombre: NOMBRE_AREA[a], ayuda: AYUDA_AREA[a] })),
     tipos: TIPOS_ACTIVIDAD,
+    /** Sistemas que se pueden elegir en los tipos con `pideSistema`; además, «Otro» con texto (`sistemaOtro`). */
+    sistemas: [...SISTEMAS],
+    sistemaOtro: SISTEMA_OTRO_CATALOGO,
   };
 }
 
@@ -165,7 +189,7 @@ export function areaDeActividad(a: DatosParaTipo): AreaClave {
 type Trabajo =
   | 'traslado' | 'cotizacion' | 'levantamiento' | 'planos' | 'cierre' | 'pruebas' | 'instalacion' | 'preparacion'
   | 'almacen' | 'preventivo' | 'correctivo' | 'documentacion' | 'oficina' | 'compra' | 'tramite' | 'capacitacion'
-  | 'soporte' | 'seguimiento' | 'entrega' | 'visita';
+  | 'soporte' | 'seguimiento' | 'entrega' | 'visita' | 'cableado' | 'supervision' | 'retiro';
 
 const POR_SUBTIPO: Array<[RegExp, Trabajo]> = [
   [/traslad/, 'traslado'],
@@ -173,7 +197,10 @@ const POR_SUBTIPO: Array<[RegExp, Trabajo]> = [
   [/^levant/, 'levantamiento'],
   [/^diseno|^dibujo|^plano|cad\b/, 'planos'],
   [/^cierre/, 'cierre'],
-  [/^instala|^cablead|canaliz|tuberia|^migraci|^adecuaci|^montaj|^trabajo en (obra|campo|sitio)|^colocaci/, 'instalacion'],
+  [/^supervis/, 'supervision'],
+  [/^retiro|^reubica|^desmont|^desinstal/, 'retiro'],
+  [/^cablead|canaliz|tuberia/, 'cableado'],
+  [/^instala|^migraci|^adecuaci|^montaj|^trabajo en (obra|campo|sitio)|^colocaci/, 'instalacion'],
   [/^preparaci/, 'preparacion'],
   [/^recolec|^bodega|almacen|^acomodo/, 'almacen'],
   [/^entrega/, 'entrega'],
@@ -195,8 +222,12 @@ const POR_TITULO: Array<[RegExp, Trabajo]> = [
   [/levantamiento/, 'levantamiento'],
   [/^planos?\b|\bplanos?\b|\bdwg\b|autocad|memoria tecnica/, 'planos'],
   [/acta de entrega|^cierre\b/, 'cierre'],
+  [/supervis|inspeccion de obra|avance de obra/, 'supervision'],
+  [/retiro de|reubic|desmont|desinstal/, 'retiro'],
   [/prueba|puesta en marcha/, 'pruebas'],
-  [/instala|cablead|canaliz|tuberi|charola|\bnodos?\b|ponch|rematad|faceplate|montaj|\bpintad|\bpintura|\bpintar|migracion de site|adecuaci/, 'instalacion'],
+  [/^instala|montaj/, 'instalacion'],
+  [/cablead|canaliz|tuberi|charola|\bnodos?\b|ponch|rematad|faceplate/, 'cableado'],
+  [/instala|\bpintad|\bpintura|\bpintar|migracion de site|adecuaci/, 'instalacion'],
   [/recolec|acomodo|\bbodega\b|almacen|insumos|recoger/, 'almacen'],
   [/mantenimiento|sensores de humo/, 'preventivo'],
   [/limpieza|reparaci|excavaci|descarga de/, 'instalacion'],
@@ -239,9 +270,10 @@ const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
   proyectos: {
     traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'levantamiento', planos: 'planos', cierre: 'cierre',
     pruebas: 'pruebas', instalacion: 'instalacion', preparacion: 'preparacion', almacen: 'preparacion',
-    entrega: 'preparacion', preventivo: 'instalacion', correctivo: 'instalacion', soporte: 'pruebas',
+    entrega: 'preparacion', preventivo: 'instalacion', correctivo: 'instalacion', soporte: 'configuracion',
     documentacion: 'documentacion', oficina: 'documentacion', compra: 'preparacion', tramite: 'documentacion',
-    capacitacion: 'documentacion', seguimiento: 'documentacion', visita: 'levantamiento',
+    capacitacion: 'capacitacion', seguimiento: 'documentacion', visita: 'levantamiento',
+    cableado: 'cableado', supervision: 'supervision', retiro: 'retiro',
   },
   servicios: {
     traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'correctivo', planos: 'documentacion',
@@ -249,6 +281,7 @@ const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
     almacen: 'correctivo', entrega: 'correctivo', preventivo: 'preventivo', correctivo: 'correctivo',
     soporte: 'correctivo', documentacion: 'documentacion', oficina: 'documentacion', compra: 'documentacion',
     tramite: 'documentacion', capacitacion: 'documentacion', seguimiento: 'documentacion', visita: 'correctivo',
+    cableado: 'correctivo', supervision: 'correctivo', retiro: 'correctivo',
   },
   comercial: {
     traslado: 'traslado', cotizacion: 'cotizacion', levantamiento: 'visita', planos: 'cotizacion', cierre: 'entrega',
@@ -256,12 +289,14 @@ const TIPO_POR_AREA: Record<AreaClave, Record<Trabajo, string>> = {
     preventivo: 'visita', correctivo: 'visita', soporte: 'seguimiento', documentacion: 'seguimiento',
     oficina: 'seguimiento', compra: 'cotizacion', tramite: 'seguimiento', capacitacion: 'seguimiento',
     seguimiento: 'seguimiento', visita: 'visita',
+    cableado: 'entrega', supervision: 'visita', retiro: 'visita',
   },
   operativo: {
     traslado: 'traslado', cotizacion: 'oficina', levantamiento: 'sitio', planos: 'oficina', cierre: 'oficina',
     pruebas: 'sitio', instalacion: 'sitio', preparacion: 'almacen', almacen: 'almacen', entrega: 'almacen',
     preventivo: 'sitio', correctivo: 'sitio', soporte: 'soporte', documentacion: 'oficina', oficina: 'oficina',
     compra: 'compra', tramite: 'tramite', capacitacion: 'capacitacion', seguimiento: 'oficina', visita: 'traslado',
+    cableado: 'sitio', supervision: 'sitio', retiro: 'sitio',
   },
 };
 

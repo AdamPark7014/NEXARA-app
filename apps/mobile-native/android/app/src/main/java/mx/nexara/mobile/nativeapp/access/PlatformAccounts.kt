@@ -34,6 +34,15 @@ object PlatformAccounts {
     fun isDeveloperEmail(email: String?): Boolean = norm(email) == DEVELOPER_EMAIL
 
     /**
+     * Borrar para siempre (que desaparezca de la base): solo Christian, Getzemani y Adam. Adam, 20-12-2026: «solo
+     * nivel ceo getzy christian o adam deben poder eliminar stock». Claudia (tester) queda fuera a propósito.
+     * Espejo de `BORRADO_DEFINITIVO_EMAILS` en `apps/api/src/common/borrado-definitivo.ts`; quien decide es el API.
+     */
+    private val BORRADO_DEFINITIVO_EMAILS = setOf(CEO_EMAIL, DIRECCION_GENERAL_EMAIL, DEVELOPER_EMAIL)
+
+    fun puedeBorrarDefinitivo(email: String?): Boolean = norm(email) in BORRADO_DEFINITIVO_EMAILS
+
+    /**
      * Cuentas de plataforma / pruebas que NUNCA deben listarse como empleados
      * (equipo, pizarra, pickers de "asignar a", listas de asistencia/comida).
      */

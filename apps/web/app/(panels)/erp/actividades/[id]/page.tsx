@@ -34,6 +34,8 @@ import { formatApiError } from "@/lib/erp-api";
 import { puedeBorrarDefinitivo } from "@/lib/borrado-definitivo";
 import { puedeEditarActividad } from "@/lib/actividad-edicion";
 import { obtenerTiposActividad, type CatalogoTipos } from "@/lib/tipos-actividad";
+import SistemaCampo from "@/components/ops/SistemaCampo";
+import { sistemaParaGuardar, validarSistema } from "@/lib/sistemas-actividad";
 import { deleteActivity } from "@/lib/ops-activities-api";
 import { evidenceStepsForKind, textosDeInicioYCierre } from "@/lib/evidence-flow-helpers";
 import { resolveAssetUrl } from "@/lib/evidence-display";
@@ -110,6 +112,8 @@ type EditForm = {
   fechaFinalizacion: string;
   /** Tipo de los 28 (19-12, F6): se puede corregir al editar; vacío = el que tiene. */
   tipoClave: string;
+  /** «Sistema» del trabajo (20-12): el de la lista u «Otro: texto»; vacío = ninguno. */
+  sistema: string;
 };
 
 function hora(iso?: string | null): string | null {
@@ -144,8 +148,14 @@ export default function ActivityDetailPage() {
     fechaEntregaEsperada: "",
     fechaFinalizacion: "",
     tipoClave: "",
+    sistema: "",
   });
   const [catalogo, setCatalogo] = useState<CatalogoTipos | null>(null);
+  // «Sistema» (20-12): se pregunta al editar si el tipo lo pide o si la actividad ya trae uno.
+  const pideSistemaAlEditar =
+    Boolean(form.sistema) ||
+    Boolean(activity?.sistema) ||
+    Boolean(catalogo?.tipos.find((t) => t.clave === form.tipoClave)?.pideSistema);
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   // Otra persona guardó la actividad mientras se editaba: lo escrito se queda y se avisa (edición simultánea).
@@ -180,6 +190,7 @@ export default function ActivityDetailPage() {
       // En la hora de quien edita: recortar el instante del API metía la hora universal.
       ...fechasParaEditar(activity),
       tipoClave: (activity as { tipoClave?: string | null }).tipoClave ?? "",
+      sistema: activity.sistema ?? "",
     });
     if (!catalogo && token) obtenerTiposActividad(token).then(setCatalogo).catch(() => setCatalogo(null));
     setSaveErr(null);
@@ -210,6 +221,11 @@ export default function ActivityDetailPage() {
   /** `versionForzada` es solo de «Guardar de todos modos»: la versión nueva (o `null`) en lugar de la que se cargó. */
   const saveEdit = useCallback(async (versionForzada?: string | null) => {
     if (!token || !id) return;
+    const errorSistema = validarSistema(form.sistema);
+    if (errorSistema) {
+      setSaveErr(errorSistema);
+      return;
+    }
     setSaving(true);
     setSaveErr(null);
     setMissingEvidence(null);
@@ -228,6 +244,9 @@ export default function ActivityDetailPage() {
       // El tipo solo va si se cambió: la API recalcula clase, subtipo y lo que pide la evidencia.
       const tipoAntes = (activity as { tipoClave?: string | null } | null)?.tipoClave ?? "";
       if (form.tipoClave && form.tipoClave !== tipoAntes) payload.tipoClave = form.tipoClave;
+      // El sistema solo va si se cambió; vacío lo quita.
+      const sistemaNuevo = sistemaParaGuardar(form.sistema) ?? null;
+      if (sistemaNuevo !== (activity?.sistema ?? null)) payload.sistema = sistemaNuevo;
       // Con la versión que se cargó, la API avisa si alguien más cambió la actividad mientras se editaba.
       const cuerpo = conVersion(payload, elegirVersion(versionDe(activity), versionForzada));
       await apiFetch(`activities/${id}`, token, { method: "PATCH", body: JSON.stringify(cuerpo) });
@@ -566,6 +585,15 @@ export default function ActivityDetailPage() {
                     ))}
                   </Select>
                 </Field>
+              ) : null}
+              {pideSistemaAlEditar ? (
+                <SistemaCampo
+                  id="editar-sistema"
+                  value={form.sistema}
+                  onChange={(v) => setForm((f) => ({ ...f, sistema: v }))}
+                  sistemas={catalogo?.sistemas}
+                  intentado={Boolean(saveErr)}
+                />
               ) : null}
               <Field label="Estado" required>
                 <Select value={form.estatus} onChange={(e) => setForm((f) => ({ ...f, estatus: e.target.value }))}>

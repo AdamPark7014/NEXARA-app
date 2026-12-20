@@ -221,7 +221,8 @@ class OfflineHttpInterceptor(
         private fun esEdicionDeRegistro(ruta: String, method: String): Boolean =
             method.equals("PATCH", ignoreCase = true) && EDICION_DE_REGISTRO.containsMatchIn(ruta)
 
-        private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/")
+        // Borrar para siempre un artículo de almacén (solo nivel alto, 20-12-2026): no se deshace, y el API decide en el momento.
+        private val BORRADO_SOLO_EN_LINEA = listOf("/ventas/clientes/", "/operational-projects/", "/stock/products/")
 
         /**
          * Correcciones de asistencia de un jefe (poner una checada, cambiar su hora, quitar una entrada; Adam, 20-12-2026):

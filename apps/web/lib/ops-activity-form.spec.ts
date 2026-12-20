@@ -284,3 +284,19 @@ describe("hora en 24 h y «¿Quisiste decir p. m.?» (18-11-2026)", () => {
     expect(horaQuizaPm("02:00", "2026-11-18", new Date(2026, 10, 18, 1, 30))).toBeNull();
   });
 });
+
+describe('«Sistema» de la actividad (20-12-2026)', () => {
+  const base = { ...EMPTY_ACTIVITY_FORM, titulo: 'Cámaras', projectId: '11', responsableId: '8' };
+
+  it('viaja con la actividad: el de la lista tal cual y «Otro» limpio', () => {
+    expect(buildActivityPayload(base, project, { userId: 3, sistema: 'Control de acceso' }).sistema).toBe('Control de acceso');
+    expect(buildActivityPayload(base, project, { userId: 3, sistema: 'Otro:  Cercas   eléctricas ' }).sistema).toBe('Otro: Cercas eléctricas');
+  });
+
+  it('sin sistema, al crear no manda la llave; al editar, vacío lo quita', () => {
+    expect('sistema' in buildActivityPayload(base, project, { userId: 3 })).toBe(false);
+    expect('sistema' in buildActivityPayload(base, project, { userId: 3, sistema: '' })).toBe(false);
+    expect(buildActivityPayload(base, project, { isEdit: true, sistema: '' }).sistema).toBeNull();
+    expect('sistema' in buildActivityPayload(base, project, { isEdit: true })).toBe(false);
+  });
+});

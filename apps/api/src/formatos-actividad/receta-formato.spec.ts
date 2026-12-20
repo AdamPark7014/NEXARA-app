@@ -1,7 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import { JORNADA_OFICINA } from '../activities/tiempo-entrega.js';
 import { completarTiempos } from '../activities/tiempo-entrega.js';
+import { SUBTIPOS_TAREA } from '../ai/asistente/tipos-actividad.js';
+import { tipoPorClave } from '../activities/tipos-actividad.js';
+import { SISTEMAS } from '../activities/sistemas-actividad.js';
 import {
+  OLD_SEEDS,
+  esSemillaVieja,
   formatosIniciales,
   minutosDeRenglon,
   normalizarReceta,
@@ -104,6 +109,8 @@ describe('recetaDesdeActividad', () => {
           titulo: 'Cableado sucursal Centro',
           coreKind: 'tarea',
           tipo: 'Cableado y canalización',
+          tipoClave: null,
+          sistema: null,
           minutosBase: 180,
           minutosPorUnidad: 0,
           fotos: 6,
@@ -116,15 +123,138 @@ describe('recetaDesdeActividad', () => {
   });
 });
 
-describe('formatosIniciales', () => {
+describe('formatosIniciales (Adam, 20-12-2026: «los atajos tienen que estar mucho mejor hechos»)', () => {
+  it('son cinco, con sus nombres', () => {
+    expect(formatosIniciales().map((f) => f.nombre)).toEqual([
+      'Instalación de cámaras completa',
+      'Levantamiento y cotización',
+      'Preventivo de póliza',
+      'Correctivo urgente',
+      'Entrega e instalación de suministro',
+    ]);
+  });
+
   it('son válidos y pasan la limpieza sin cambiar', () => {
     for (const f of formatosIniciales()) expect(normalizarReceta(f.receta)).toEqual(f.receta);
   });
 
-  it('sus minutos son los de la tabla aprobada', () => {
+  it('cada renglón trae un tipo del catálogo y un subtipo que el catálogo conoce', () => {
+    for (const f of formatosIniciales()) {
+      for (const r of f.receta.renglones) {
+        expect(tipoPorClave(r.tipoClave)).not.toBeNull();
+        if (r.coreKind === 'tarea') {
+          const conocido = (SUBTIPOS_TAREA as readonly string[]).includes(r.tipo ?? '') || /^Otro: .{3,60}$/.test(r.tipo ?? '');
+          expect({ f: f.nombre, r: r.titulo, tipo: r.tipo, conocido }).toMatchObject({ conocido: true });
+        }
+        if (r.sistema) expect(SISTEMAS).toContain(r.sistema);
+      }
+    }
+  });
+
+  it('la instalación de cámaras va de levantamiento a entrega, en ese orden y con su sistema', () => {
     const [cctv] = formatosIniciales();
-    const montaje = cctv.receta.renglones.find((r) => r.titulo === 'Montaje de cámaras')!;
-    expect(minutosDeRenglon(montaje, 4)).toBe(30 + 45 * 4);
+    expect(cctv.receta.renglones.map((r) => r.tipoClave)).toEqual([
+      'proyectos.levantamiento',
+      'proyectos.cableado',
+      'proyectos.instalacion',
+      'proyectos.configuracion',
+      'proyectos.pruebas',
+      'proyectos.cierre',
+    ]);
+    expect(new Set(cctv.receta.renglones.map((r) => r.sistema))).toEqual(new Set(['Cámaras (CCTV)']));
+    expect(cctv.receta.unidad).toBe('Cámaras');
+  });
+
+  it('sus minutos son los de la tabla aprobada', () => {
+    const [cctv, levantamiento, preventivo, correctivo, suministro] = formatosIniciales();
+    const min = (f: typeof cctv, titulo: string, n: number) => minutosDeRenglon(f.receta.renglones.find((r) => r.titulo === titulo)!, n);
+    // Instalación 30 + 45 por dispositivo; cableado 45 por nodo; configuración 15 + 10 por equipo.
+    expect(min(cctv, 'Instalación de cámaras', 4)).toBe(30 + 45 * 4);
+    expect(min(cctv, 'Canalización y cableado', 4)).toBe(45 * 4);
+    expect(min(cctv, 'Configuración de NVR y aplicación', 4)).toBe(15 + 10 * 4);
+    // Levantamiento: 30 por área.
+    expect(min(levantamiento, 'Levantamiento en sitio', 3)).toBe(30 * 3);
+    // Preventivo: 20 + 15 por equipo. Reporte: 20.
+    expect(min(preventivo, 'Mantenimiento preventivo de equipos', 6)).toBe(20 + 15 * 6);
+    expect(min(preventivo, 'Reporte de la visita al cliente', 6)).toBe(20);
+    // Correctivo de complejidad estándar: 120.
+    expect(min(correctivo, 'Diagnóstico y reparación', 1)).toBe(120);
+    // Entrega: 15 en el lugar; instalación 30 + 45 por equipo.
+    expect(min(suministro, 'Entrega al cliente', 4)).toBe(15);
+    expect(min(suministro, 'Instalación del equipo', 4)).toBe(30 + 45 * 4);
+  });
+
+  it('el correctivo urgente es una emergencia de servicio y el preventivo, un preventivo', () => {
+    const [, , preventivo, correctivo] = formatosIniciales();
+    expect(correctivo.receta.renglones[0]).toMatchObject({ coreKind: 'servicio', tipoClave: 'servicios.emergencia' });
+    expect(preventivo.receta.renglones[0]).toMatchObject({ coreKind: 'servicio', tipoClave: 'servicios.preventivo' });
+  });
+});
+
+describe('las tres semillas de antes (esSemillaVieja)', () => {
+  const fila = (i: number, cambios: Record<string, unknown> = {}) => {
+    const s = OLD_SEEDS[i];
+    // Tal como las dejó `sembrar` antes: la receta cruda, sin los campos nuevos.
+    return { nombre: s.nombre, descripcion: s.descripcion, receta: JSON.parse(JSON.stringify(s.receta)), usos: 0, ...cambios };
+  };
+
+  it('se llamaban así', () => {
+    expect(OLD_SEEDS.map((s) => s.nombre)).toEqual(['Instalación CCTV', 'Sucursal de restaurante', 'Mantenimiento preventivo']);
+  });
+
+  it('una copia intacta se reconoce, aunque la receta guardada no traiga tipoClave ni sistema', () => {
+    for (let i = 0; i < 3; i++) expect(esSemillaVieja(fila(i))).toBe(true);
+    const cruda = fila(0);
+    for (const r of cruda.receta.renglones) {
+      delete r.tipoClave;
+      delete r.sistema;
+    }
+    expect(esSemillaVieja(cruda)).toBe(true);
+  });
+
+  it('una que se usó, se renombró, se describió distinto o se editó no se esconde', () => {
+    expect(esSemillaVieja(fila(0, { usos: 1 }))).toBe(false);
+    expect(esSemillaVieja(fila(0, { nombre: 'Instalación CCTV Toks' }))).toBe(false);
+    expect(esSemillaVieja(fila(0, { descripcion: 'Otra cosa' }))).toBe(false);
+    const editada = fila(1);
+    editada.receta.renglones[0].minutosBase += 5;
+    expect(esSemillaVieja(editada)).toBe(false);
+    const sinUnRenglon = fila(2);
+    sinUnRenglon.receta.renglones.pop();
+    expect(esSemillaVieja(sinUnRenglon)).toBe(false);
+  });
+
+  it('una receta rota no tumba el catálogo: no es semilla', () => {
+    expect(esSemillaVieja(fila(0, { receta: { renglones: [] } }))).toBe(false);
+    expect(esSemillaVieja(fila(0, { receta: null }))).toBe(false);
+  });
+
+  it('los formatos nuevos no se confunden con las viejas', () => {
+    for (const f of formatosIniciales()) expect(esSemillaVieja({ ...f, usos: 0 })).toBe(false);
+  });
+});
+
+describe('renglón con tipo y sistema', () => {
+  it('se queda con un tipo del catálogo y un sistema válido; lo demás se quita', () => {
+    const r = normalizarRenglon({ titulo: 'x', tipoClave: 'proyectos.cableado', sistema: 'camaras (cctv)' })!;
+    expect(r).toMatchObject({ tipoClave: 'proyectos.cableado', sistema: 'Cámaras (CCTV)' });
+    const raro = normalizarRenglon({ titulo: 'x', tipoClave: 'proyectos.inventado', sistema: 'Otro: ab' })!;
+    expect(raro).toMatchObject({ tipoClave: null, sistema: null });
+    expect(normalizarRenglon({ titulo: 'x', sistema: 'Otro: Cercas eléctricas' })!.sistema).toBe('Otro: Cercas eléctricas');
+  });
+
+  it('guardar una actividad como atajo conserva su tipo y su sistema', () => {
+    const r = recetaDesdeActividad({
+      titulo: 'Retiro de cámaras',
+      coreKind: 'obra',
+      ticketTypeCustom: null,
+      tipoClave: 'proyectos.retiro',
+      sistema: 'Cámaras (CCTV)',
+      tiempoEstimadoMin: 120,
+      evidencePhotoRequired: 4,
+      indicaciones: null,
+    });
+    expect(r.renglones[0]).toMatchObject({ tipoClave: 'proyectos.retiro', sistema: 'Cámaras (CCTV)' });
   });
 });
 

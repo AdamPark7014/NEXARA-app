@@ -10,6 +10,7 @@ import {
   archivarFormato,
   crearFormato,
   editarFormato,
+  renglonConOtroIncompleto,
   renglonVacio,
   type BorradorFormato,
   type RecetaFormato,
@@ -61,6 +62,8 @@ export default function EditorFormato({
   const guardar = async () => {
     if (nombre.trim().length < 2) return setError("Ponle nombre al formato");
     if (receta.renglones.some((r) => !r.titulo.trim())) return setError("A una actividad le falta el título");
+    const otroIncompleto = renglonConOtroIncompleto(receta.renglones);
+    if (otroIncompleto) return setError(otroIncompleto);
     setGuardando(true);
     setError(null);
     try {
