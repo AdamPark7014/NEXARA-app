@@ -101,6 +101,7 @@ fun ViaticoDetalleScreen(
     var decidiendo by remember { mutableStateOf(false) }
     var confirmandoPago by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf(false) }
+    var regresando by remember { mutableStateOf(false) }
     var cancelando by remember { mutableStateOf(false) }
 
     LaunchedEffect(viaticoId) { vm.cargar(viaticoId) }
@@ -179,6 +180,13 @@ fun ViaticoDetalleScreen(
                     onDecidir = { decidiendo = true },
                     onPagar = { confirmandoPago = true },
                 )
+                if (state.puedeRegresar) {
+                    MoreBotonContorno(
+                        onClick = { regresando = true },
+                        enabled = !state.enviando,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = AlturaToque),
+                    ) { Text(RegresarDecisionRules.boton(state.regresarEsReabrirPago)) }
+                }
             }
 
             if (state.puedeCancelarOEditar) {
@@ -222,6 +230,19 @@ fun ViaticoDetalleScreen(
             },
             onAprobar = { centavos, nota -> vm.aprobar(centavos, nota) { decidiendo = false } },
             onRechazar = { nota -> vm.rechazar(nota) { decidiendo = false } },
+        )
+    }
+
+    if (regresando && viatico != null) {
+        HojaRegresarDecision(
+            reabrirPago = state.regresarEsReabrirPago,
+            enviando = state.enviando,
+            error = state.accionError,
+            onCerrar = {
+                regresando = false
+                vm.limpiarAccionError()
+            },
+            onConfirmar = { motivo -> vm.regresarDecision(motivo) { regresando = false } },
         )
     }
 

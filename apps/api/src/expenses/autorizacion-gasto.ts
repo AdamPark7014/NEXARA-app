@@ -73,3 +73,27 @@ export function quienRevierteDe(user: any, permisosContables: string[]): QuienRe
     esContabilidad: permisosContables.some((p) => permisos.includes(p)),
   };
 }
+
+/**
+ * Si quien mira puede regresar la decisión de este viático ahora, con las mismas reglas que `POST viatics/:id/revertir`,
+ * para que web y apps solo enseñen «Regresar» o «Reabrir pago» a quien el servidor se lo va a aceptar.
+ * `tickets`: comprobantes ya cargados; con ellos solo se regresa un rechazado.
+ */
+export function puedeRegresarViatico(
+  viatico: { estatus?: string | null; usuarioId: number | null; asignadoPorId?: number | null; montoSolicitado: unknown },
+  user: any,
+  tickets: number,
+): { regresar: boolean; reabrirPago: boolean; motivo: string | null } {
+  const permisos: string[] = user?.permissions ?? [];
+  const actor = quienRevierteDe(user, ['viatics.manage', 'contabilidad.manage']);
+  const entra = actor.esDireccion || ['viatics.manage', 'contabilidad.manage', 'console.admin'].some((p) => permisos.includes(p));
+  const no = !entra
+    ? 'No tienes permiso para regresar decisiones de viáticos'
+    : motivoParaNoRevertir(
+        { estatusPago: viatico.estatus, usuarioId: viatico.usuarioId, createdById: viatico.asignadoPorId ?? null, montoSolicitado: viatico.montoSolicitado },
+        actor,
+        'viático',
+      ) ??
+      (tickets > 0 && viatico.estatus !== 'Rechazado' ? 'Este viático ya tiene comprobantes: resuélvelos antes de regresar la decisión.' : null);
+  return { regresar: no === null, reabrirPago: no === null && viatico.estatus === 'Pagado', motivo: no };
+}

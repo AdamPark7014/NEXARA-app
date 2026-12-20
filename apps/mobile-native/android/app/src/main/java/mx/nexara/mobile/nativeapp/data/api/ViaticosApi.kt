@@ -106,6 +106,8 @@ data class ViaticoDto(
     val asignadoPorId: Long? = null,
     /** Solo en `GET viatics` (39e719eab): lo que quien mira puede hacer con este viático. Manda sobre la regla local. */
     val puedeDecidir: DecisionViaticoDto? = null,
+    /** Solo en `GET viatics/:id` (20-12-2026): si quien mira puede regresar la decisión. Sin el dato, no se enseña. */
+    val puedeRegresar: RegresarViaticoDto? = null,
 ) {
     /** Lo entregado: lo autorizado si ya lo hay; si no, lo solicitado. */
     fun montoVigente(): Double = montoAprobado ?: montoSolicitado ?: 0.0
@@ -120,6 +122,15 @@ data class ViaticoDto(
     /** Pendiente de autorización: el único estado en el que el jefe decide. */
     fun estaPendiente(): Boolean = estatus.equals("Pendiente", ignoreCase = true)
 }
+
+data class RegresarViaticoDto(
+    val regresar: Boolean = false,
+    val reabrirPago: Boolean = false,
+    val motivo: String? = null,
+)
+
+/** Cuerpo de `POST viatics/:id/revertir`: el motivo, de al menos 10 letras. */
+data class RevertirViaticoBody(val motivo: String)
 
 data class DecisionViaticoDto(
     val aprobar: Boolean = false,
@@ -347,6 +358,10 @@ interface ViaticosApi {
         @Path("id") id: Long,
         @Part comprobante: MultipartBody.Part,
     ): ResponseBody
+
+    /** `POST viatics/:id/revertir` — regresa la decisión (o reabre el pago, solo el dueño). Solo en línea. */
+    @POST("viatics/{id}/revertir")
+    suspend fun revertir(@Path("id") id: Long, @Body body: RevertirViaticoBody): ResponseBody
 
     /** `POST viatics/:id/cancelar` — nunca se encola sin señal (ver `OfflineHttpInterceptor.SOLO_EN_LINEA`). */
     @POST("viatics/{id}/cancelar")

@@ -343,6 +343,8 @@ final class ApiClient {
         if path.hasSuffix("/cancelar"), path.hasPrefix("expenses/") || path.hasPrefix("viatics/") || path.hasPrefix("vehicles/") {
             return true
         }
+        // Regresar la decisión de un gasto o viático (20-12-2026): la API puede negarlo (lo pagado, solo el dueño).
+        if path.hasSuffix("/revertir"), path.hasPrefix("expenses/") || path.hasPrefix("viatics/") { return true }
         if path.hasPrefix("expenses/"), Int(path.dropFirst("expenses/".count)) != nil { return true }
         if path.hasPrefix("viatics/"), Int(path.dropFirst("viatics/".count)) != nil { return true }
         // Decidir una solicitud y dar de alta una unidad necesitan saber si el servidor los aceptó. Es también lo que usa

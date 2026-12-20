@@ -257,6 +257,11 @@ class ViaticosRepository(context: Context) {
     }
 
     /** Retira mi solicitud pendiente (`POST viatics/:id/cancelar`). El motivo es opcional. */
+    /** Regresa la decisión de un viático (`POST viatics/:id/revertir`). Sin cola: la API puede negarlo. */
+    suspend fun revertir(id: Long, motivo: String) {
+        apiSinCola.revertir(id, RevertirViaticoBody(motivo = motivo.trim())).close()
+    }
+
     suspend fun cancelar(id: Long, motivo: String?) {
         apiSinCola.cancelar(id, CancelarSolicitudBody(motivo = motivo?.trim()?.takeIf { it.isNotEmpty() })).close()
     }

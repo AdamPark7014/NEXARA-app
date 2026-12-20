@@ -29,6 +29,7 @@ struct ViaticoDetalleView: View {
     /// Quien pidió el viático lo corrige o lo cancela mientras nadie lo haya firmado (tanda 2, 20-12-2026).
     @State private var editando = false
     @State private var cancelando = false
+    @State private var regresando = false
 
     private var miId: Int? { ViaticoSesion.miId }
     private var administra: Bool { ViaticoSesion.administra }
@@ -185,6 +186,20 @@ struct ViaticoDetalleView: View {
                     onCerrar: { editando = false }
                 )
             }
+        }
+        .sheet(isPresented: $regresando) {
+            let reabrir = RegresarDecisionRules.esReabrirPago(viatico)
+            HojaRegresarDecision(
+                reabrirPago: reabrir,
+                onConfirmar: { motivo in
+                    try await ViaticosRepository.shared.revertir(id: viaticoId, motivo: motivo)
+                },
+                onListo: {
+                    regresando = false
+                    avisar(RegresarDecisionRules.aviso(reabrirPago: reabrir))
+                },
+                onCerrar: { regresando = false }
+            )
         }
         .sheet(isPresented: $cancelando) {
             if let viatico {
@@ -382,6 +397,17 @@ struct ViaticoDetalleView: View {
                     }
                 }
             }
+        }
+        // Corrección de quien decide (20-12-2026): regresar la decisión o reabrir el pago, si la API dice que sí.
+        if RegresarDecisionRules.puede(viatico) {
+            NxSecondaryButton(
+                RegresarDecisionRules.boton(reabrirPago: RegresarDecisionRules.esReabrirPago(viatico)),
+                enabled: !enviando,
+                fullWidth: true
+            ) {
+                regresando = true
+            }
+            .accessibilityIdentifier("viatico-regresar")
         }
         // Lo que se hace con un viático propio antes de que lo firmen: corregirlo o retirarlo.
         if puedeCorregir {

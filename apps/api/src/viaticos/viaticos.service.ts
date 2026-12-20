@@ -28,7 +28,7 @@ import { ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
 import { generateViaticsReportPdf } from './viatics-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { AccountingService } from '../accounting/accounting.service.js';
-import { motivoParaNoRevertir, type QuienRevierte } from '../expenses/autorizacion-gasto.js';
+import { motivoParaNoRevertir, puedeRegresarViatico, type QuienRevierte } from '../expenses/autorizacion-gasto.js';
 import { AuditService } from '../audit/audit.service.js';
 import { assertCompanyAccess, resolveRequiredCompanyId, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
@@ -1034,6 +1034,7 @@ export class ViaticosService implements OnModuleInit {
           },
           orderBy: { id: 'asc' },
         },
+        _count: { select: { tickets: true } },
       },
     });
     if (!row && currentUser) {
@@ -1041,7 +1042,14 @@ export class ViaticosService implements OnModuleInit {
       if (exists) throw new ForbiddenException('No tienes acceso a este viático');
     }
     if (row) assertCompanyAccess(row, companyId, 'Viático');
-    return row ? { ...montosEnNumero(row), liquidacion: resumenLiquidacion(row) } : row;
+    if (!row) return row;
+    const { _count, ...resto } = row as any;
+    return {
+      ...montosEnNumero(resto),
+      liquidacion: resumenLiquidacion(resto),
+      // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
+      ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
+    };
   }
 
   /** La cadena de firmas que aplica a este viático (la misma para decidir y para enseñar el botón). */

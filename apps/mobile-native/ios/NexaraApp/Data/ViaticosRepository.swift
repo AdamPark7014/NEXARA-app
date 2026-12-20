@@ -154,6 +154,28 @@ struct DecisionViatico: Decodable, Hashable {
     var motivo: String?
 }
 
+/// Solo en `GET viatics/:id` (20-12-2026): si quien mira puede regresar la decisión, y si eso reabre un pago.
+struct RegresarViatico: Decodable, Hashable {
+    var regresar: Bool = false
+    var reabrirPago: Bool = false
+    var motivo: String?
+
+    private enum CodingKeys: String, CodingKey { case regresar, reabrirPago, motivo }
+
+    init(regresar: Bool = false, reabrirPago: Bool = false, motivo: String? = nil) {
+        self.regresar = regresar
+        self.reabrirPago = reabrirPago
+        self.motivo = motivo
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        regresar = (try? c.decode(Bool.self, forKey: .regresar)) ?? false
+        reabrirPago = (try? c.decode(Bool.self, forKey: .reabrirPago)) ?? false
+        motivo = try? c.decode(String.self, forKey: .motivo)
+    }
+}
+
 struct Viatico: Decodable, Identifiable, Hashable {
     var id: Int = 0
     var usuarioId: Int?
@@ -185,6 +207,8 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var asignadoPorId: Int?
     /// Solo en `GET viatics` (39e719eab): lo que quien mira puede hacer con este viático. Manda sobre la regla local.
     var puedeDecidir: DecisionViatico?
+    /// Solo en el detalle: si quien mira puede regresar la decisión. Sin el dato, el botón no aparece.
+    var puedeRegresar: RegresarViatico?
 
     private enum CodingKeys: String, CodingKey {
         case id, usuarioId, estatus, categoria, motivo
@@ -192,7 +216,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         case fechaSolicitud, fechaComprobacion, ticketEvidenciaUrl, comprobante, contabilidadRef
         case approvalStep, approvalTrail
         case actividadId, actividad, usuario, repartos, liquidacion, topePorUnidad, origen, asignadoPorId
-        case puedeDecidir
+        case puedeDecidir, puedeRegresar
     }
 
     init(from decoder: Decoder) throws {
@@ -223,6 +247,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         origen = try? c.decode(String.self, forKey: .origen)
         asignadoPorId = try? c.decode(Int.self, forKey: .asignadoPorId)
         puedeDecidir = try? c.decode(DecisionViatico.self, forKey: .puedeDecidir)
+        puedeRegresar = try? c.decode(RegresarViatico.self, forKey: .puedeRegresar)
     }
 
     /// «Tope · $600.00 por noche» (hospedaje) o «… por día», como la web; nil sin tope o con una API anterior.
@@ -531,6 +556,18 @@ final class ViaticosRepository {
             montoAprobado: (centavos.map { $0 > 0 } ?? false) ? Dinero.aApi(centavos!) : nil
         )
         let data = try await api.patchJSON("viatics/\(id)/approve", body: body)
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// `POST viatics/:id/revertir` (20-12-2026) — regresa la decisión (o reabre el pago, solo el dueño) con motivo de
+    /// al menos 10 letras. Solo con señal: el servidor puede negarlo y encolado nadie se enteraría.
+    func revertir(id: Int, motivo: String) async throws {
+        struct Body: Encodable { let motivo: String }
+        try await CoreRepository.requireOnline()
+        let data = try await api.postJSON(
+            "viatics/\(id)/revertir",
+            body: Body(motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines))
+        )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 

@@ -141,6 +141,8 @@ class OfflineHttpInterceptor(
             "/desactivar", "/reactivar", "/cancelar", "/reasignar", "/justificaciones",
             // Reprogramar en lote: la respuesta dice cuáles no se pudieron; encolado, la pantalla no sabría.
             "/no-cumplidas/reprogramar-lote",
+            // Regresar una decisión de viático o gasto: la API puede negarlo (lo pagado, solo el dueño).
+            "/revertir",
             // «Deshacer» vale segundos (y el de la salida, 10 minutos): encolado, caería cuando ya no
             // aplica. `/deshacer` cubre los dos.
             "/deshacer",

@@ -98,6 +98,13 @@ data class ViaticoDetalleUiState(
                 ViaticoFirmaRules.loAsigneYo(rol, v.origen, v.asignadoPorId, miUsuarioId)
         }
 
+    /** Regresar la decisión o reabrir el pago: lo decide la API (`puedeRegresar`), la app no recalcula la regla. */
+    val puedeRegresar: Boolean
+        get() = RegresarDecisionRules.puede(viatico)
+
+    val regresarEsReabrirPago: Boolean
+        get() = RegresarDecisionRules.esReabrirPago(viatico?.puedeRegresar)
+
     /** Pagar es de contabilidad, no de quien solo administra viáticos (VI-07): `contabilidad.manage` y ya aprobado. */
     val puedePagar: Boolean
         get() {
@@ -248,6 +255,19 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
             },
             exito = { "Viático rechazado" },
             fallback = "No se pudo rechazar",
+            onListo = onListo,
+        )
+    }
+
+    fun regresarDecision(motivo: String, onListo: () -> Unit) {
+        val reabrirPago = _state.value.regresarEsReabrirPago
+        ejecutar(
+            accion = {
+                repo.revertir(viaticoId, motivo)
+                false
+            },
+            exito = { RegresarDecisionRules.aviso(reabrirPago) },
+            fallback = "No se pudo regresar la decisión",
             onListo = onListo,
         )
     }
