@@ -746,6 +746,17 @@ internal fun ActivityFormPanel(
         }
     }
 
+    // Sucursal y cotización (ff58df40a, igual que la web): la sucursal en trabajos de campo sin proyecto; la cotización se liga si hay dónde.
+    val pideSucursal = k.pideSucursal(lugarTipo, form)
+    val context = LocalContext.current
+    var cotizacionesLigables by remember { mutableStateOf<List<mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto>?>(null) }
+    LaunchedEffect(Unit) {
+        // Sin permiso de cotizaciones la lista llega vacía y el campo no se enseña.
+        cotizacionesLigables = withContext(Dispatchers.IO) {
+            runCatching { mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository(context.applicationContext).lista() }.getOrDefault(emptyList())
+        }
+    }
+
     val isTarea = meta.id == k.TAREA
     // Área Operativo = interno, sin cliente (Adam, 18-12-2026), igual que la web.
     val needsClientPicker = !form.tipoClave.startsWith("operativo.") && (meta.id == k.SERVICIO || meta.id == k.COMERCIAL)
@@ -1057,6 +1068,33 @@ internal fun ActivityFormPanel(
             if (form.ticketType in listOf("CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO")) {
                 TextButton(onClick = { sinProyectoExplicito = true; form = form.copy(projectId = null) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("No es de un proyecto") }
             }
+        }
+
+        val nombreCliente = selectedProject?.client?.let { it.name ?: it.nombre ?: it.razonSocial }
+            ?: sectorClients.firstOrNull { it.serviceClientId == form.clientId }?.name
+        val opcionesCotizacion = CotizacionLigaRules.opciones(cotizacionesLigables.orEmpty(), nombreCliente, form.cotizacionId)
+        val hayDonde = form.projectMode == k.WITH_PROJECT || needsClientPicker || pideSucursal
+        if (hayDonde && opcionesCotizacion.isNotEmpty()) {
+            Gap()
+            PickerField(
+                label = "Cotización (opcional)",
+                value = opcionesCotizacion.firstOrNull { it.id == form.cotizacionId }?.let(CotizacionLigaRules::etiqueta),
+                placeholder = "Sin cotización",
+                options = opcionesCotizacion,
+                optionText = CotizacionLigaRules::etiqueta,
+                onPick = { c -> form = form.copy(cotizacionId = c?.id) },
+            )
+        }
+        if (pideSucursal) {
+            Gap()
+            Text("¿A qué sucursal va?", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+            OutlinedTextField(value = form.branchName, onValueChange = { form = form.copy(branchName = it.take(120)) }, label = { Text("Sucursal") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = form.branchNumber, onValueChange = { form = form.copy(branchNumber = it.take(20)) }, label = { Text("Número") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = form.branchCity, onValueChange = { form = form.copy(branchCity = it.take(80)) }, label = { Text("Ciudad") }, singleLine = true, modifier = Modifier.weight(1.4f))
+            }
+            OutlinedTextField(value = form.branchState, onValueChange = { form = form.copy(branchState = it.take(80)) }, label = { Text("Estado") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = form.branchAddress, onValueChange = { form = form.copy(branchAddress = it.take(240)) }, label = { Text("Dirección") }, singleLine = false, modifier = Modifier.fillMaxWidth())
         }
 
         if (meta.ticketType == null) {

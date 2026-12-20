@@ -425,7 +425,19 @@ object CoreActivityKinds {
         val assignmentCharge: String = "",
         /** Tipo del modelo único elegido antes del formulario; vacío = flujo de antes. */
         val tipoClave: String = "",
+        /** A qué sucursal va un trabajo de campo sin proyecto (ff58df40a, igual que la web). */
+        val branchName: String = "",
+        val branchNumber: String = "",
+        val branchCity: String = "",
+        val branchState: String = "",
+        val branchAddress: String = "",
+        /** Cotización que respalda el trabajo; null = ninguna. */
+        val cotizacionId: Long? = null,
     )
+
+    /** Trabajo de campo sin proyecto, salvo traslados: dice a qué sucursal va (ff58df40a, `pideSucursal` de la web). */
+    fun pideSucursal(lugarTipo: String?, form: FormState): Boolean =
+        lugarTipo == "campo" && form.projectMode != WITH_PROJECT && !form.tipoClave.endsWith(".traslado")
 
     /** Formulario recién montado para un tipo (forcedProjectMode + forcedTicketType de la web). */
     fun initialForm(kind: String, responsableId: Long?, assignmentCharge: String?): FormState {
@@ -698,6 +710,12 @@ object CoreActivityKinds {
             complejidad = if (propia) null else form.complejidad.ifEmpty { null },
             complejidadSugerida = if (propia) null else form.complejidadSugerida.ifEmpty { null },
             tipoClave = form.tipoClave.ifEmpty { null },
+            branchName = form.branchName.trim().ifEmpty { null },
+            branchNumber = form.branchNumber.trim().ifEmpty { null },
+            branchCity = form.branchCity.trim().ifEmpty { null },
+            branchState = form.branchState.trim().ifEmpty { null },
+            branchAddress = form.branchAddress.trim().ifEmpty { null },
+            cotizacionId = form.cotizacionId,
         )
     }
 

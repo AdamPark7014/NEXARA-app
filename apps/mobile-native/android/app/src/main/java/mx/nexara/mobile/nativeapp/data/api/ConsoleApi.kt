@@ -301,6 +301,8 @@ data class CreateActivityRequest(
     val trasladoDe: String? = null,
     /** Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora. */
     val tipoClave: String? = null,
+    /** Cotización que respalda el trabajo (ff58df40a): la API valida que sea de la misma empresa. */
+    val cotizacionId: Long? = null,
 )
 
 data class ExecuteActivityRequest(

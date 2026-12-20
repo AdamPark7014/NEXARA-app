@@ -58,6 +58,14 @@ struct CoreActivityCreateBody: Encodable {
     var trasladoDe: String? = nil
     /// Tipo del modelo único (`proyectos.levantamiento`…, 18-12-2026); la API vieja lo ignora.
     var tipoClave: String? = nil
+    /// A qué sucursal va un trabajo de campo sin proyecto (ff58df40a); los nil no se codifican.
+    var branchName: String? = nil
+    var branchNumber: String? = nil
+    var branchCity: String? = nil
+    var branchState: String? = nil
+    var branchAddress: String? = nil
+    /// Cotización que respalda el trabajo; la API valida que sea de la misma empresa.
+    var cotizacionId: Int? = nil
 }
 
 /// La tabla del tiempo estándar ya leída (una vez por arranque de la app).

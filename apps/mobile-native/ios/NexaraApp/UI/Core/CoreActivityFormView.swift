@@ -133,6 +133,14 @@ struct CoreActivityFormView: View {
     /// Clientes de servicio (`ventas/clientes?sector=CORPORATIVO`) para el selector del traslado.
     @State private var trasladoServicios: [CoreSectorClientOption] = []
     @State private var sectorClients: [CoreSectorClientOption] = []
+    /// Sucursal y cotización ligada (ff58df40a, igual que la web).
+    @State private var branchName = ""
+    @State private var branchNumber = ""
+    @State private var branchCity = ""
+    @State private var branchState = ""
+    @State private var branchAddress = ""
+    @State private var cotizacionId: Int?
+    @State private var cotizacionesLigables: [CotizacionResumen]?
     @State private var loaded = false
     @State private var saving = false
     @State private var error: String?
@@ -168,6 +176,14 @@ struct CoreActivityFormView: View {
     }
     private var tipoTicketCustom: String? { tipoModelo != nil ? tipoModelo?.ticketTypeCustom : kind.ticketTypeCustom }
     private var conProyecto: Bool { kind.withProject || tipoModelo?.pideProyecto == true }
+    /// Trabajo de campo sin proyecto, salvo traslados: dice a qué sucursal va (`pideSucursal` de la web).
+    private var pideSucursal: Bool {
+        CotizacionLigaRules.pideSucursal(lugar: tipoModelo?.lugar, conProyecto: conProyecto, tipoClave: tipoModelo?.clave)
+    }
+    private var opcionesCotizacion: [CotizacionResumen] {
+        let cliente = selectedProject?.clientName ?? sectorClients.first(where: { $0.serviceClientId == clientId })?.name
+        return CotizacionLigaRules.opciones(cotizacionesLigables ?? [], cliente: cliente, elegida: cotizacionId)
+    }
     private var pideHorario: Bool { kind.requiresSchedule || tipoModelo?.pideHorario == true }
     private var esTareaSinTipo: Bool { kind == .tarea && tipoModelo == nil }
     private var scheduled: Bool { pideHorario || withSchedule }
@@ -473,6 +489,30 @@ struct CoreActivityFormView: View {
                 }
             }
 
+            if (conProyecto || needsClientPicker || pideSucursal) && !opcionesCotizacion.isEmpty {
+                Section {
+                    Picker("Cotización", selection: $cotizacionId) {
+                        Text("Sin cotización").tag(Int?.none)
+                        ForEach(Array(opcionesCotizacion.enumerated()), id: \.offset) { _, c in
+                            Text(CotizacionLigaRules.etiqueta(c)).tag(c.id)
+                        }
+                    }
+                } header: {
+                    Text("Cotización (opcional)")
+                } footer: {
+                    Text("Liga el trabajo a lo que se le vendió al cliente.")
+                }
+            }
+            if pideSucursal {
+                Section("¿A qué sucursal va?") {
+                    TextField("Sucursal", text: $branchName)
+                    TextField("Número de sucursal", text: $branchNumber)
+                    TextField("Ciudad", text: $branchCity)
+                    TextField("Estado", text: $branchState)
+                    TextField("Dirección", text: $branchAddress, axis: .vertical).lineLimit(1...3)
+                }
+            }
+
             // El tipo de trabajo y la complejidad (que pregunta por ese tipo) van juntos.
             Group {
                 if tipoTicketType == nil {
@@ -659,6 +699,8 @@ struct CoreActivityFormView: View {
             }
         }
         .task(id: kind) { await loadMeta() }
+        // Sin permiso de cotizaciones la lista queda vacía y el campo no se enseña.
+        .task { if cotizacionesLigables == nil { cotizacionesLigables = (try? await CotizacionesRepository.shared.lista()) ?? [] } }
         .task(id: responsableId) { await aplicarHoraEntrada() }
         .onAppear {
             if let proyectoInicial, projectId == nil { projectId = proyectoInicial }
@@ -1314,6 +1356,15 @@ struct CoreActivityFormView: View {
             estandarCambiadoMotivo: estandar?.motivo
         )
         body.tipoClave = tipoModelo?.clave
+        if pideSucursal {
+            func limpio(_ s: String) -> String? { let t = coreClean(s); return t.isEmpty ? nil : t }
+            body.branchName = limpio(branchName)
+            body.branchNumber = limpio(branchNumber)
+            body.branchCity = limpio(branchCity)
+            body.branchState = limpio(branchState)
+            body.branchAddress = limpio(branchAddress)
+        }
+        body.cotizacionId = cotizacionId
         // Traslado de oficina: sin proyecto ni cliente (la API rechaza si vienen juntos).
         if trasladoDeOficina, !conProyecto {
             body.projectId = nil
