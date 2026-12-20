@@ -8,6 +8,7 @@ import Foundation
 /// |----------|----------------------------------------|
 /// | Bandeja  | `GET workflow/my-pending`              |
 /// | Decidir  | `POST workflow/approvals/{id}/decide`  |
+/// | Lo que me toca decidir | `GET me/decisiones` y la ruta de cada módulo (`DecisionesRules.ruta`) |
 ///
 /// **Permisos.** Los dos piden `workflow.view`, `workflow.manage` o
 /// `console.admin`. `decide` además comprueba que quien aprueba sea el aprobador
@@ -322,6 +323,160 @@ struct DecisionRespuesta: Decodable, Hashable {
     }
 }
 
+// MARK: - Lo que me toca decidir (`GET me/decisiones`)
+
+/// Los cuatro grupos que junta `apps/api/src/me/decisiones.service.ts`. Un grupo con otra clave (de una API más nueva) se
+/// ignora en vez de tumbar la bandeja.
+enum ClaveDecision: String, Hashable, CaseIterable {
+    case gastos, vehiculos, herramientas, cotizaciones
+
+    /// El título si el servidor no lo manda.
+    var tituloPorOmision: String {
+        switch self {
+        case .gastos: return "Gastos por autorizar"
+        case .vehiculos: return "Préstamos de vehículo"
+        case .herramientas: return "Herramienta por aprobar"
+        case .cotizaciones: return "Cotizaciones por revisar"
+        }
+    }
+}
+
+/// Uno de los elementos de un grupo: lo necesario para decidir de un toque. Todo tolerante: un campo raro no tumba la fila,
+/// salvo el `id` (sin él no hay a qué ruta decidir). `aprobable` ausente cuenta como «no se aprueba aquí».
+struct ElementoDecision: Decodable, Hashable, Identifiable {
+    var id: Int = 0
+    var titulo: String = ""
+    var detalle: String = ""
+    /// Quién lo pidió.
+    var persona: String?
+    /// Importe en centavos de pesos (el API manda un número); `nil` si el elemento no trae dinero.
+    var montoCentavos: Int?
+    var fecha: String?
+    var href: String = ""
+    /// Se puede decidir aquí mismo. Si no, `motivoNo` dice por qué.
+    var aprobable: Bool = false
+    var motivoNo: String?
+
+    init(
+        id: Int = 0,
+        titulo: String = "",
+        detalle: String = "",
+        persona: String? = nil,
+        montoCentavos: Int? = nil,
+        fecha: String? = nil,
+        href: String = "",
+        aprobable: Bool = false,
+        motivoNo: String? = nil
+    ) {
+        self.id = id
+        self.titulo = titulo
+        self.detalle = detalle
+        self.persona = persona
+        self.montoCentavos = montoCentavos
+        self.fecha = fecha
+        self.href = href
+        self.aprobable = aprobable
+        self.motivoNo = motivoNo
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, titulo, detalle, persona, monto, fecha, href, aprobable, motivoNo
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        guard let id = c.wfEntero(.id) else {
+            throw DecodingError.dataCorruptedError(forKey: .id, in: c, debugDescription: "El elemento no trae id")
+        }
+        self.id = id
+        titulo = (try? c.decode(String.self, forKey: .titulo)) ?? ""
+        detalle = (try? c.decode(String.self, forKey: .detalle)) ?? ""
+        persona = try? c.decode(String.self, forKey: .persona)
+        montoCentavos = DineroApi.centavos(c.wfTexto(.monto))
+        fecha = try? c.decode(String.self, forKey: .fecha)
+        href = (try? c.decode(String.self, forKey: .href)) ?? ""
+        aprobable = (try? c.decode(Bool.self, forKey: .aprobable)) ?? false
+        motivoNo = try? c.decode(String.self, forKey: .motivoNo)
+    }
+}
+
+/// Un grupo de «Lo que me toca decidir»: gastos, préstamos de vehículo, herramienta o cotizaciones por revisar.
+/// `cantidad` puede ser mayor que `elementos.count`: el API manda como máximo 20 por grupo.
+struct GrupoDecision: Decodable, Hashable, Identifiable {
+    var clave: ClaveDecision
+    var titulo: String
+    var cantidad: Int
+    /// Suma en centavos (solo los gastos la traen).
+    var importeCentavos: Int?
+    var href: String
+    var elementos: [ElementoDecision]
+
+    var id: String { clave.rawValue }
+
+    init(
+        clave: ClaveDecision,
+        titulo: String? = nil,
+        cantidad: Int? = nil,
+        importeCentavos: Int? = nil,
+        href: String = "",
+        elementos: [ElementoDecision] = []
+    ) {
+        self.clave = clave
+        self.titulo = titulo ?? clave.tituloPorOmision
+        self.cantidad = cantidad ?? elementos.count
+        self.importeCentavos = importeCentavos
+        self.href = href
+        self.elementos = elementos
+    }
+
+    private enum CodingKeys: String, CodingKey { case clave, titulo, cantidad, importe, href, elementos }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        guard let texto = try? c.decode(String.self, forKey: .clave), let clave = ClaveDecision(rawValue: texto) else {
+            throw DecodingError.dataCorruptedError(forKey: .clave, in: c, debugDescription: "Grupo de decisión desconocido")
+        }
+        self.clave = clave
+        let crudos = (try? c.decode([DecisionTolerante<ElementoDecision>].self, forKey: .elementos)) ?? []
+        elementos = crudos.compactMap(\.valor)
+        let titulo = (try? c.decode(String.self, forKey: .titulo))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.titulo = titulo.isEmpty ? clave.tituloPorOmision : titulo
+        cantidad = c.wfEntero(.cantidad) ?? elementos.count
+        importeCentavos = DineroApi.centavos(c.wfTexto(.importe))
+        href = (try? c.decode(String.self, forKey: .href)) ?? ""
+    }
+}
+
+/// `GET me/decisiones` → `{ grupos, total }`. Los grupos o elementos que no se entienden se descartan uno por uno.
+struct DecisionesRespuesta: Decodable, Hashable {
+    var grupos: [GrupoDecision] = []
+    var total: Int = 0
+
+    init(grupos: [GrupoDecision] = [], total: Int? = nil) {
+        self.grupos = grupos
+        self.total = total ?? grupos.reduce(0) { $0 + $1.cantidad }
+    }
+
+    private enum CodingKeys: String, CodingKey { case grupos, total }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let crudos = (try? c.decode([DecisionTolerante<GrupoDecision>].self, forKey: .grupos)) ?? []
+        // Un grupo sin nada que decidir no se pinta.
+        grupos = crudos.compactMap(\.valor).filter { $0.cantidad > 0 && !$0.elementos.isEmpty }
+        total = c.wfEntero(.total) ?? grupos.reduce(0) { $0 + $1.cantidad }
+    }
+}
+
+/// Decodifica un elemento de una lista sin tumbar la lista entera si ese elemento no se entiende.
+private struct DecisionTolerante<T: Decodable>: Decodable {
+    let valor: T?
+
+    init(from decoder: Decoder) throws {
+        valor = try? T(from: decoder)
+    }
+}
+
 fileprivate extension KeyedDecodingContainer {
     /// Importe como texto, llegue como número JSON o como cadena.
     func wfTexto(_ key: Key) -> String? {
@@ -391,6 +546,51 @@ final class AprobacionesRepository {
             // El servidor confirmó con 2xx aunque el cuerpo no se entienda: la
             // decisión sí quedó; se cuenta como «Aprobada./Rechazada.» sin más.
             return DecisionRespuesta(decided: true)
+        }
+    }
+
+    // MARK: Lo que me toca decidir
+
+    /// `GET me/decisiones`: gastos, préstamos de vehículo, herramienta y cotizaciones por revisar que esperan a esta
+    /// persona. El API ya filtró por permiso y quitó lo propio. Un 403 (sin permiso para nada de esto) o un 404 (API
+    /// anterior) es «no hay grupos», no un error: la bandeja sigue con lo demás.
+    func decisiones() async throws -> [GrupoDecision] {
+        let data: Data
+        do {
+            data = try await api.get("me/decisiones")
+        } catch let error as ApiError {
+            if case .http(let codigo, _) = error, DecisionesRules.sinGrupos(codigoHttp: codigo) { return [] }
+            throw error
+        }
+        do {
+            return try JSONDecoder().decode(DecisionesRespuesta.self, from: data).grupos
+        } catch {
+            throw ApiError.decoding(error)
+        }
+    }
+
+    /// Aprobar o rechazar un elemento de «Lo que me toca decidir» con la ruta de su módulo (`DecisionesRules.ruta`, la
+    /// misma de la web). **Solo en línea**: sin señal falla a la vista (`requireOnline`) y la petición nunca entra a la
+    /// cola (`soloEnLinea`, además de `ApiClient.isOnlineOnly` para vehículos y herramientas): una decisión que llega
+    /// horas después puede caer sobre algo que otro ya decidió. Rechazar exige motivo de `DecisionesRules.motivoMinimo`
+    /// letras. Los 400/403/404/409 del servidor suben con su mensaje en español; quien llama lo enseña tal cual.
+    func decidirElemento(clave: ClaveDecision, id: Int, aprobar: Bool, motivo: String?) async throws {
+        if !aprobar && !DecisionesRules.motivoValido(motivo) {
+            throw CoreError.message(DecisionesRules.faltaMotivoTexto)
+        }
+        guard let ruta = DecisionesRules.ruta(clave: clave, id: id, aprobar: aprobar, motivo: motivo) else {
+            throw CoreError.message(DecisionesRules.seDecideAbriendola)
+        }
+        try await CoreRepository.requireOnline()
+        let data: Data
+        switch ruta.metodo {
+        case .patch:
+            data = try await api.patchJSON(ruta.ruta, body: ruta.cuerpo, soloEnLinea: true)
+        case .post:
+            data = try await api.postJSON(ruta.ruta, body: ruta.cuerpo, soloEnLinea: true)
+        }
+        if CoreRepository.isQueuedOffline(data) {
+            throw CoreError.message(DecisionesRules.sinSenalAlDecidir)
         }
     }
 }
