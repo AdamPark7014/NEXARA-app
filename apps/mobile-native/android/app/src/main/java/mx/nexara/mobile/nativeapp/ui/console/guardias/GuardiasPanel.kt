@@ -191,7 +191,8 @@ fun GuardiasPanel(modifier: Modifier = Modifier, vm: GuardiasViewModel = viewMod
                         color = NxUi.Fg2,
                     )
                     if (puede) {
-                        NxPrimaryButton(
+                        // A1 «Obra»: el principal de la pantalla lleva el degradado de marca, como en Inicio.
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca(
                             text = "Programar guardia",
                             onClick = {
                                 vm.limpiar()
@@ -286,7 +287,8 @@ private fun FinDeSemana(
                 { NxStatusChip(texto, tone = if (GuardiasRules.faltaron(delFin) > 0) NxTone.Danger else NxTone.Brand) }
             },
         )
-        NxCard(contentPadding = PaddingValues(0.dp)) {
+        // Vidrio sobre el fondo profundo de Asistencia: el fin de semana se lee como una tarjeta del Inicio.
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio(contentPadding = PaddingValues(0.dp)) {
             val dias = fin.dias.filter { !fin.pasado || !porDia[it].isNullOrEmpty() }
             dias.forEachIndexed { i, d ->
                 if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)

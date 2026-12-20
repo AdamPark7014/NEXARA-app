@@ -19,6 +19,9 @@ data class ActivityShortDto(
 data class ActivityClientDto(
     val id: Long? = null,
     val name: String? = null,
+    /** El API manda el cliente completo en el detalle; con estos dos la ficha ofrece «Llamar» y «WhatsApp» al contacto en sitio. */
+    val contactPhone: String? = null,
+    val contactEmail: String? = null,
 )
 
 data class ActivityEvidenceSummaryDto(

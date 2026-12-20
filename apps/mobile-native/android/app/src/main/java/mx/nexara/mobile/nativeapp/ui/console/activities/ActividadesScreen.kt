@@ -140,6 +140,14 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import java.io.IOException
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
+import mx.nexara.mobile.nativeapp.util.DeviceLocation
 
 private const val ACTIVIDADES_PREFS = "nexara_actividades"
 private const val VISTA_KEY = "vista"
@@ -995,6 +1003,18 @@ private fun MisActividadesContent(
     var iniciandoId by remember { mutableStateOf<Long?>(null) }
     var iniciarError by remember { mutableStateOf<String?>(null) }
     var iniciarErrorId by remember { mutableStateOf<Long?>(null) }
+    // A1 «Obra»: filtros, «Ruta del día» y el mapa de la actividad de ahora. `GET me/activities` no trae coordenadas: el lugar sale del
+    // detalle (`destino`), de la actividad de ahora al abrir la lista y de las primeras de la cola solo al abrir la ruta.
+    var filtros by remember { mutableStateOf(ActividadesPremiumRules.Filtros()) }
+    var filtrosAbiertos by remember { mutableStateOf(false) }
+    var rutaAbierta by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val destinos = remember {
+        val repoConsola = ConsoleRepository(contexto.applicationContext)
+        ActividadesDestinos(consulta = { id -> withContext(Dispatchers.IO) { InicioMapaRules.destinoDe(repoConsola.activityById(id)) } })
+    }
+    var versionDestinos by remember { mutableIntStateOf(0) }
+    var posicion by remember { mutableStateOf<NxPuntoMapa?>(null) }
 
     LaunchedEffect(Unit) {
         Deshacer.deshechos.collect { if (it.tipo == Deshacer.TIPO_ACTIVIDAD) reload++ }
@@ -1026,13 +1046,23 @@ private fun MisActividadesContent(
     val seleccionVigente = seleccion?.takeIf { s -> metricas.any { it.clave == s } }
     val secciones = ActividadesUx.seccionesVisibles(seleccionVigente)
     val buscandoAbierto = buscando || consulta.isNotEmpty()
-    val abiertasVista = ActividadesUx.buscarMias(open, consulta)
-    val seguimientoVista = ActividadesUx.buscarMias(seguimiento, consulta)
-    val hechasVista = ActividadesUx.buscarMias(done, consulta)
+    val hoy = NxReloj.hoyEn(NxFormat.ZONA_MEXICO)
+    val abiertasVista = ActividadesPremiumRules.aplicar(ActividadesUx.buscarMias(open, consulta), filtros, hoy)
+    val seguimientoVista = ActividadesPremiumRules.aplicar(ActividadesUx.buscarMias(seguimiento, consulta), filtros, hoy)
+    val hechasVista = ActividadesPremiumRules.aplicar(ActividadesUx.buscarMias(done, consulta), filtros, hoy)
+    // La actividad de ahora (la misma que el Inicio): el reloj corriendo, si no la pausada, si no la empezada, si no la #1.
+    val ahoraActividad = InicioRules.actividadActual(open)?.takeIf { p -> abiertasVista.any { it.id == p.id } }
+    val idAhora = ahoraActividad?.id
+    LaunchedEffect(idAhora, reload) {
+        if (idAhora != null && destinos.asegurar(listOf(idAhora))) versionDestinos++
+        val c = withContext(Dispatchers.IO) { DeviceLocation.ultimaConocida(contexto.applicationContext) }
+        posicion = InicioMapaRules.posicionPropia(c)
+    }
+    val destinoAhora = remember(idAhora, versionDestinos) { idAhora?.let { destinos.destino(it) } }
     val nadaQueMostrar = (!secciones.porHacer || abiertasVista.isEmpty()) &&
         (!secciones.seguimiento || seguimientoVista.isEmpty()) &&
         (!secciones.hechasHoy || hechasVista.isEmpty())
-    val soltarFiltros = { seleccion = null; consulta = ""; buscando = false }
+    val soltarFiltros = { seleccion = null; consulta = ""; buscando = false; filtros = ActividadesPremiumRules.Filtros() }
 
     NxPullToRefreshBox(
         isRefreshing = refreshing,
@@ -1076,18 +1106,30 @@ private fun MisActividadesContent(
                             )
                         }
                     }
-                    if (hayAlgo) {
-                        NxLupa(
-                            abierta = buscandoAbierto,
-                            conTexto = consulta.isNotEmpty(),
-                            onClick = { if (buscandoAbierto) { consulta = ""; buscando = false } else buscando = true },
-                        )
-                    }
                 }
             }
 
-            if (hayAlgo && buscandoAbierto) {
-                item { NxCampoBusqueda(consulta = consulta, onConsulta = { consulta = it }, placeholder = "Buscar por título, folio o cliente") }
+            // A1 «Obra»: el buscador siempre a la vista, con «Filtros» (insignia con los puestos) y «Ruta del día».
+            if (hayAlgo) {
+                item {
+                    ActividadesBuscador(
+                        consulta = consulta,
+                        onConsulta = { consulta = it },
+                        filtros = filtros,
+                        onFiltros = { filtrosAbiertos = true },
+                        onRuta = if (open.isNotEmpty()) ({ rutaAbierta = true }) else null,
+                    )
+                }
+                if (!filtros.vacio) {
+                    item {
+                        ChipsDeFiltros(
+                            filtros = filtros,
+                            resumen = ActividadesPremiumRules.resumenFiltrado(abiertasVista.size, open.size),
+                            onQuitar = { filtros = ActividadesPremiumRules.quitar(filtros, it) },
+                            onLimpiar = { filtros = ActividadesPremiumRules.Filtros() },
+                        )
+                    }
+                }
             }
 
             // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
@@ -1131,8 +1173,12 @@ private fun MisActividadesContent(
                     if (nadaQueMostrar) {
                         item {
                             NxEmptyState(
-                                title = if (consulta.isNotBlank()) BuscarRules.sinResultados(consulta) else ActividadesUx.tituloVacio(seleccionVigente),
-                                subtitle = if (consulta.isNotBlank()) "Prueba con otra palabra o suelta el filtro." else "Toca la cifra otra vez para ver todo.",
+                                title = when {
+                                    consulta.isNotBlank() -> BuscarRules.sinResultados(consulta)
+                                    !filtros.vacio -> ActividadesPremiumRules.TITULO_SIN_COINCIDENCIAS
+                                    else -> ActividadesUx.tituloVacio(seleccionVigente)
+                                },
+                                subtitle = if (consulta.isNotBlank() || !filtros.vacio) "Prueba con otra palabra o suelta el filtro." else "Toca la cifra otra vez para ver todo.",
                                 actionLabel = "Ver todo",
                                 onAction = soltarFiltros,
                                 icon = NxGlyph.APPROVED.icon,
@@ -1158,13 +1204,21 @@ private fun MisActividadesContent(
                     }
 
                     // El lugar de cada una es el de la cola completa (no el de la lista filtrada): la #1 sigue siendo la #1.
-                    itemsIndexed(if (secciones.porHacer) abiertasVista else emptyList(), key = { _, a -> "open-${a.id}" }) { _, a ->
+                    // La actividad de ahora va primero, como protagonista; el resto, en el orden de la cola.
+                    val colaMostrada = if (!secciones.porHacer) emptyList() else {
+                        ahoraActividad?.let { p -> listOf(p) + abiertasVista.filter { it.id != p.id } } ?: abiertasVista
+                    }
+                    itemsIndexed(colaMostrada, key = { _, a -> "open-${a.id}" }) { _, a ->
                         val index = open.indexOfFirst { it.id == a.id }.coerceAtLeast(0)
                         OpenActivityCard(
                             a = a,
                             index = index,
                             total = open.size,
                             highlighted = highlightId == a.id,
+                            esProtagonista = a.id == idAhora,
+                            destino = if (a.id == idAhora) destinoAhora?.punto else null,
+                            direccion = if (a.id == idAhora) destinoAhora?.direccion else null,
+                            posicion = if (a.id == idAhora) posicion else null,
                             canReorder = canReorder,
                             iniciando = iniciandoId == a.id,
                             iniciarError = iniciarError?.takeIf { iniciarErrorId == a.id },
@@ -1282,6 +1336,24 @@ private fun MisActividadesContent(
         }
     }
 
+    if (filtrosAbiertos) {
+        ActividadesFiltrosHoja(
+            filtros = filtros,
+            onFiltros = { filtros = it },
+            cola = ActividadesUx.buscarMias(open + seguimiento + done, consulta),
+            onCerrar = { filtrosAbiertos = false },
+        )
+    }
+    if (rutaAbierta) {
+        RutaDelDiaPantalla(
+            open = open,
+            destinos = destinos,
+            posicion = posicion,
+            onCerrar = { rutaAbierta = false },
+            onAbrir = { id -> rutaAbierta = false; onOpenActivity(id, null) },
+        )
+    }
+
     pendingMove?.let { move ->
         ReorderDialog(
             move = move,
@@ -1327,6 +1399,11 @@ internal fun OpenActivityCard(
     iniciarError: String? = null,
     /** «Iniciar actividad»: guarda la hora real y abre la pestaña indicada. */
     onIniciar: (String?) -> Unit = {},
+    /** A1 «Obra»: la actividad de ahora se pinta como protagonista (mapa del lugar, anillo, un botón de marca). */
+    esProtagonista: Boolean = false,
+    destino: NxPuntoMapa? = null,
+    direccion: String? = null,
+    posicion: NxPuntoMapa? = null,
 ) {
     val first = index == 0
     val estatus = CoreActivityRules.estatusUi(a.estatus)
@@ -1361,6 +1438,30 @@ internal fun OpenActivityCard(
             accion.marcaInicio -> onIniciar(accion.tab)
             else -> onOpen(accion.tab)
         }
+    }
+    if (esProtagonista) {
+        ProtagonistaActividad(
+            a = a,
+            accion = accion,
+            onAccion = alPulsar,
+            onAbrir = { onOpen(null) },
+            iniciando = iniciando,
+            iniciarError = iniciarError,
+            destino = destino,
+            direccion = direccion,
+            posicion = posicion,
+            destacada = highlighted,
+            control = if (canReorder && total > 1) ({
+                ControlDeOrden(
+                    lugar = index + 1,
+                    total = total,
+                    onSubir = if (index > 0) ({ onMove(index, index - 1) }) else null,
+                    onBajar = if (index < total - 1) ({ onMove(index, index + 1) }) else null,
+                    onPrimero = if (index > 1) ({ onMove(index, 0) }) else null,
+                )
+            }) else null,
+        )
+        return
     }
     NxCard(
         onClick = { onOpen(null) },

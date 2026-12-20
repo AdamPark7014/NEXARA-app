@@ -13,6 +13,8 @@ enum ActividadesRuta: Hashable {
     case traslados
     /// Lo que ya cerré en los últimos 30 días (tanda 2 de «funciones que faltan», 20-12-2026).
     case anteriores
+    /// El mapa del día con mis actividades abiertas que tienen lugar (Actividades «Obra», 21-12-2026).
+    case rutaDelDia
 
     @MainActor @ViewBuilder
     func destino(myId: Int?) -> some View {
@@ -32,6 +34,9 @@ enum ActividadesRuta: Hashable {
         case .anteriores:
             AnterioresActividadesView(myId: myId)
                 .nxBrandNavBar(title: "Anteriores")
+        case .rutaDelDia:
+            ActividadesRutaDelDiaView()
+                .nxBrandNavBar(title: ActividadesPremiumReglas.tituloRuta)
         }
     }
 }
@@ -152,7 +157,8 @@ struct ActividadesHomeView: View {
             MisActividadesView(
                 onOpenActivity: { id, tab in ruta = .actividad(id: id, tab: tab) },
                 onOpenPerson: { id in ruta = .persona(id: id, nombre: nombre(de: id)) },
-                onOpenAnteriores: { ruta = .anteriores }
+                onOpenAnteriores: { ruta = .anteriores },
+                onOpenRuta: { ruta = .rutaDelDia }
             )
         } else {
             TeamBoardView(

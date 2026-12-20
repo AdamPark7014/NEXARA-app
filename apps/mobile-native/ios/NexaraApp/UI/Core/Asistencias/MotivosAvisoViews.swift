@@ -41,9 +41,9 @@ struct MotivoAvisoFranja: View {
                         .foregroundStyle(NxColors.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // Nivel 3 (solo texto): el botón de la tarjeta es «Cerrar mi jornada»; dejar un motivo es la salida honesta,
-                // no una segunda acción grande (Ola 2, 19-12-2026).
-                NxTextButton(MotivosAvisoRules.boton(aviso)) {
+                // Nivel 3 (renglón de vidrio con flecha): el botón de la tarjeta es «Cerrar mi jornada» / «Registrar
+                // entrada»; dejar un motivo es la salida honesta, no una segunda acción grande (Asistencia «Obra», 20-12-2026).
+                Button {
                     error = nil
                     abierta = true
                     if catalogo.isEmpty {
@@ -53,7 +53,26 @@ struct MotivoAvisoFranja: View {
                             }
                         }
                     }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(MotivosAvisoRules.boton(aviso))
+                            .font(NxV2Type.secundarioFuerte)
+                            .foregroundStyle(NxColors.brandText)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+                    .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                 }
+                .buttonStyle(.plain)
             }
         }
         .task(id: aviso) {

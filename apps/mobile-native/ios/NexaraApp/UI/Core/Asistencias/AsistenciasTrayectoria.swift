@@ -30,7 +30,7 @@ struct AsistenciasTrayectoriaSection: View {
                     // Recorrido del día dentro de la app (web accd032). En la demostración no hay losetas de mapa.
                     let personas = MapaEquipoRules.personas(vm.teamGps)
                     if !DemoMode.isActive && !personas.isEmpty {
-                        MapaEquipoView(personas: personas, fecha: vm.dateString)
+                        MapaEquipoView(personas: personas, fecha: vm.dateString, altura: 380)
                     }
                     equipo
                 }
@@ -115,6 +115,7 @@ private struct GpsEquipoRow: View {
 
     private func contenido(conMapa: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
+            NxAvatar(nombre: punto.nombre, url: punto.avatarUrl, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(punto.nombre.isEmpty ? "Usuario #\(punto.usuarioId)" : punto.nombre)
                     .font(NxType.titleSmall)
@@ -139,17 +140,15 @@ private struct GpsEquipoRow: View {
         .contentShape(Rectangle())
     }
 
-    /// «Actualizó hace 5 min · en movimiento (28 km/h)» o «… · sin moverse». Sin coordenadas.
+    /// «Hace 5 min · en movimiento (28 km/h)» o «Hace 5 min · sin moverse». Sin coordenadas.
     private var detalle: String {
-        var partes: [String] = []
-        if let cuando = AttendanceClock.parse(punto.updatedAt) {
-            partes.append("Actualizó \(AttendanceClock.haceCuanto(cuando))")
+        if let texto = AsistenciaPremiumReglas.gpsDetalle(
+            cuando: AttendanceClock.parse(punto.updatedAt),
+            velocidadKmh: punto.speedKmh
+        ) {
+            return texto
         }
-        if let kmh = punto.speedKmh, kmh.isFinite {
-            partes.append(kmh >= 5 ? "en movimiento (\(Int(kmh.rounded())) km/h)" : "sin moverse")
-        }
-        if partes.isEmpty { return url == nil ? "Sin ubicación" : "Ubicación compartida" }
-        return partes.joined(separator: " · ")
+        return url == nil ? "Sin ubicación" : "Ubicación compartida"
     }
 }
 
@@ -180,7 +179,8 @@ private struct TrajectoryMap: View {
                 Marker("Fin", coordinate: last).tint(NxColors.danger)
             }
         }
-        .frame(height: 220)
+        // Un mapa grande para el recorrido (Asistencia «Obra», 20-12-2026): antes 220.
+        .frame(height: 300)
         .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
@@ -260,7 +260,7 @@ private struct TrazoDelRecorrido: View {
 
 /// Fondo de mapa DIBUJADO (manzanas, avenida, parque y río) para el recorrido del demo: sin red ni teselas, así la
 /// captura nunca sale con un lienzo en blanco. Solo se usa con el demo activo; la app real pinta el mapa de MapKit.
-private struct FondoDeMapaDemo: View {
+struct FondoDeMapaDemo: View {
     @Environment(\.colorScheme) private var esquema
 
     var body: some View {

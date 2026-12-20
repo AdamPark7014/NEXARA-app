@@ -282,6 +282,14 @@ fun ActivityDetailScreen(
         }
     }
 
+    // A1 «Obra»: la posición de la persona (la última que el teléfono ya tiene, sin encender el GPS) para el mapa del lugar y los pasos para el anillo.
+    var posicionPropia by remember { mutableStateOf<mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa?>(null) }
+    LaunchedEffect(activity.id) {
+        val coords = withContext(Dispatchers.IO) { mx.nexara.mobile.nativeapp.util.DeviceLocation.ultimaConocida(context.applicationContext) }
+        posicionPropia = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules.posicionPropia(coords)
+    }
+    val pasosFicha = ActivityDockRules.pasos(flow, detail.coreKind, photoRequired)
+
     val dockDetalle = ActivityDockRules.principal(
         puedeIniciar = puedeIniciar,
         sesion = sesion,
@@ -518,13 +526,17 @@ fun ActivityDetailScreen(
                             onSave = { saveActivityEdits() },
                             topContent = {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    ActivityPlaceCard(detail = detail, onOpenMap = { url -> openExternalUrl(context, url) })
+                                    ActivityPlaceCard(detail = detail, onOpenMap = { url -> openExternalUrl(context, url) }, posicion = posicionPropia)
                                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
                                     ActividadTiempoCard(
                                         detail = detail,
                                         miFila = miFila,
                                         soyQuienEjecuta = user?.id != null && (detail.responsable?.id ?: detail.responsableId) == user.id,
                                         onDecirTiempo = { minutos -> withContext(Dispatchers.IO) { repo.decirTiempo(detail.id, minutos) } },
+                                        avanceEvidencia = pasosFicha.takeIf { captura && it.isNotEmpty() }
+                                            ?.let { l -> l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }.toFloat() / l.size },
+                                        pasosTexto = pasosFicha.takeIf { captura && it.isNotEmpty() }
+                                            ?.let { l -> "${l.count { it.estado == ActivityDockRules.PasoEstado.HECHO }}/${l.size}" },
                                     )
                                     ActivityFactsStrip(detail = detail, sesion = sesion)
                                     // Trayecto (29-10): ida al sitio y regreso a la oficina, medidos aparte del reloj.

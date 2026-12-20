@@ -306,6 +306,19 @@ struct ActivityCoreDetailView: View {
         )
     }
 
+    /// Dónde es la actividad: el `destino {lat, lng}` que trae el detalle (nunca la captura de nadie). nil sin coordenadas:
+    /// entonces la ficha no pone mapa.
+    private var destinoActividad: InicioMapaReglas.Destino? { InicioMapaReglas.destino(desde: raw) }
+
+    /// El estado y el semáforo del mapa de la ficha (los mismos de la cabecera).
+    private var estadoFicha: (label: String, color: Color) {
+        ActivityDetailRules.estado(estatus: estatus, sesion: sesion)
+    }
+
+    private var luzFicha: (etiqueta: String, color: Color)? {
+        ActivityDetailRules.luzRelevante(text("semaforo")) ? ActivityDetailRules.luz(text("semaforo")) : nil
+    }
+
     /// «Entregar a más tardar» de la actividad («17:00»), o nil si su límite es el fin del día.
     private var horaCompromiso: String? {
         CoreActivityRules.horaCompromisoDe(
@@ -606,16 +619,40 @@ struct ActivityCoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    // Arriba de todo (Actividades «Obra», 21-12): el mapa del lugar si el detalle trae coordenadas y los
+                    // anillos de tiempo y evidencia. Solo presentación: los datos y las acciones son los de siempre.
+                    // Sin mapa, sin tiempo que contar y sin captura propia no hay nada que dibujar: no sale (nada de «0 min»).
+                    if destinoActividad != nil || ActividadTiempoRules.visible(medidorTiempo) || captura {
+                        ActividadFichaHero(
+                            destino: destinoActividad,
+                            lugar: lugarTitulo.isEmpty ? nil : lugarTitulo,
+                            estadoTexto: estadoFicha.label,
+                            estadoTono: ActivityDetailRules.estadoTono(estadoFicha.label),
+                            semaforoTexto: luzFicha?.etiqueta,
+                            semaforoColor: luzFicha?.color,
+                            medidor: medidorTiempo,
+                            pasos: captura
+                                ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas)
+                                : []
+                        )
+                    }
                     // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
                     // administrativa. Solo sale a quien la API deja ligar.
                     LigarActividadCard(actividadId: activityId) { texto in afterSuperiorAction(texto) }
                     // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
                     DatosDeEquiposView(activityId: activityId, puedeLlenar: captura, recarga: recarga)
                     if !lugarTitulo.isEmpty {
-                        NxAgrupada { ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa) }
-                        // Llamar o escribirle al contacto del cliente, si la actividad trae su teléfono o correo.
+                        // Con mapa arriba, «Cómo llegar» ya va dentro del mapa: aquí queda solo el nombre y la dirección.
+                        NxAgrupada {
+                            ActivityPlaceCard(
+                                titulo: lugarTitulo,
+                                detalle: lugarDetalle,
+                                mapsURL: destinoActividad == nil ? lugarMapa : nil
+                            )
+                        }
+                        // Llamar o escribirle al contacto del cliente en sitio, si la actividad trae su teléfono o correo.
                         if ContactoRules.hayAcciones(contactoCliente) {
-                            ContactoBarra(datos: contactoCliente)
+                            ContactoBarra(datos: contactoCliente, titulo: "Contacto en sitio")
                         }
                     }
                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
@@ -1089,6 +1126,7 @@ struct ActivityCoreDetailView: View {
     /// Guarda la hora real de inicio; lo siguiente es la foto de entrada.
     @MainActor
     private func iniciar() async {
+        guard !iniciando else { return }
         iniciando = true
         dockError = nil
         defer { iniciando = false }
@@ -1107,6 +1145,7 @@ struct ActivityCoreDetailView: View {
 
     @MainActor
     private func reanudar() async {
+        guard !reanudando else { return }
         reanudando = true
         dockError = nil
         defer { reanudando = false }

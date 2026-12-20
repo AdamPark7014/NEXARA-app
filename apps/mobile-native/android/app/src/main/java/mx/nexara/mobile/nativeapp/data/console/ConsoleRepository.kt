@@ -278,6 +278,9 @@ class ConsoleRepository(context: Context) {
     /** Checadas propias del día (`yyyy-MM-dd`); null = hoy. */
     suspend fun attendanceHistory(date: String? = null) = api.getAttendanceHistory(date = date)
 
+    /** Mi semana (`attendance/range`, sin jerarquía): los días y minutos de quien pregunta, para la gráfica de «Tu semana». */
+    suspend fun attendanceRangeMia(from: String, to: String) = api.getAttendanceRange(from = from, to = to)
+
     /** Faltas justificadas propias en el rango (`attendance/range`, sin jerarquía). */
     suspend fun myAttendanceJustifications(from: String, to: String): List<AttendanceJustificacionDto> =
         api.getAttendanceRange(from = from, to = to).justificaciones.orEmpty()

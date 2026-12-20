@@ -86,6 +86,9 @@ final class AttendanceVM: ObservableObject {
     /// 422 del servidor: la checada no se registró. Va en un aviso, no como una
     /// línea más, porque es lo único que importa en ese momento (igual que Android).
     @Published var checkInBloqueo: String?
+    /// «entrada» o «salida» que quedó en la cola del teléfono por falta de señal (`queued`): mientras la cola no se vacíe y el
+    /// día no la refleje, el botón de esa checada se apaga para no encolar una segunda (Asistencia «Obra», 20-12-2026).
+    @Published private(set) var checadaEnCola: String?
 
     // Trayectoria
     @Published var teamGps: [GpsTeamLocation] = []
@@ -241,6 +244,10 @@ final class AttendanceVM: ObservableObject {
     var canMarkEntry: Bool { isToday && !hasEntryToday && !isOpen }
     var canMarkExit: Bool { isToday && isOpen }
 
+    /// La entrada / salida ya se mandó y espera señal: hasta que el día la muestre no se ofrece otra.
+    var entradaEnCola: Bool { checadaEnCola == "entrada" && !hasEntryToday }
+    var salidaEnCola: Bool { checadaEnCola == "salida" && isOpen }
+
     /// Mi falta justificada, solo si ese día no hay jornada ni entrada.
     var miFalta: AttendanceJustification? {
         (!isOpen && !hasEntryToday) ? miJustificacion : nil
@@ -392,6 +399,10 @@ final class AttendanceVM: ObservableObject {
         } else {
             miJustificacion = nil
         }
+        // La cola del teléfono ya se vació (se mandó, o se descartó): el botón vuelve a lo que diga el día.
+        if checadaEnCola != nil && OfflineMutationQueue.shared.pendingCount == 0 {
+            checadaEnCola = nil
+        }
     }
 
     /// `POST attendance/justificaciones` del día que se ve y recarga del equipo.
@@ -484,6 +495,7 @@ final class AttendanceVM: ObservableObject {
             // con la checada: se recuerda para avisar «ENCENDIDA» cuando se arregle.
             EstadoUbicacionMonitor.shared.checadaRegistrada(falla: coords == nil ? falla : nil)
             if (result.raw["queued"] as? Bool) == true {
+                checadaEnCola = type
                 checkInNotice = TerminarJornadaRules.mensajeChecada(type, queued: true, message: result.message)
             } else {
                 let base = TerminarJornadaRules.mensajeChecada(type, queued: false, message: result.message)
@@ -626,7 +638,9 @@ struct AttendanceView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .nxScreenBackground()
+        // El fondo del Inicio nuevo (superficie con dos halos suaves): Asistencia habla el mismo lenguaje.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(NxFondoProfundo().ignoresSafeArea())
         .onAppear {
             applyInitialTab()
             consumirPestanaPedida()
@@ -693,7 +707,8 @@ struct AttendanceView: View {
         } message: { mensaje in
             Text(mensaje + "\n\n" + ChecadaRechazo.ayuda(mensaje))
         }
-        .terminarJornadaHoja(
+        // «Tu salida»: el mapa con tu punto, entrada / salida / trabajadas y lo que se detiene si sigues.
+        .asistenciaTuSalidaHoja(
             isPresented: $preguntandoSalida,
             vm: vm,
             onTerminarActividad: onTerminarActividad,
@@ -701,6 +716,15 @@ struct AttendanceView: View {
         )
         // «Listo: entrada de … puesta a las 08:05.» tras corregir la asistencia de alguien del equipo.
         .avisoSnackbar($vm.avisoCorreccion)
+    }
+
+    /// La salida pregunta antes qué se detiene («Tu salida»); la entrada va directo a la foto.
+    private func pedirMarca(_ tipo: String) {
+        if tipo == "salida" {
+            preguntandoSalida = true
+        } else {
+            marcar(tipo)
+        }
     }
 
     /// Antes de la foto de la checada: permiso y ubicación encendida (ver `AvisoUbicacionChecada`).
@@ -734,14 +758,7 @@ struct AttendanceView: View {
                     selectorDia
                     AsistenciasEquipoTab(
                         vm: vm,
-                        onMark: { tipo in
-                            // La salida pregunta antes qué se detiene; la entrada va directo a la foto.
-                            if tipo == "salida" {
-                                preguntandoSalida = true
-                            } else {
-                                marcar(tipo)
-                            }
-                        },
+                        onMark: pedirMarca,
                         onPhoto: { photo = $0 }
                     )
                 }
