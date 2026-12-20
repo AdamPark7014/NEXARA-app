@@ -104,7 +104,9 @@ export default function ReciboNominaPage() {
   }
   if (!recibo) {
     return (
-      <div className={s.paginaAngosta}>
+      // Del mismo ancho que la ficha ya abierta (no el angosto del aviso de error): si no, al llegar el recibo todo el
+      // contenido se corría de lado y el capataz lo medía como un salto de 0.09 en tablet horizontal.
+      <div className={s.pagina}>
         <SkeletonRows rows={6} label="Abriendo el recibo" />
       </div>
     );

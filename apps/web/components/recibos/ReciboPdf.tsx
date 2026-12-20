@@ -14,12 +14,7 @@ import s from "./recibos.module.css";
 
 const PDFViewer = dynamic(() => import("@/components/PDFViewer"), {
   ssr: false,
-  // Mientras baja el código del visor ocupa lo mismo que el visor: la firma de abajo no brinca al llegar.
-  loading: () => (
-    <div className={s.reservaVisor}>
-      <SkeletonRows rows={6} label="Cargando el visor" />
-    </div>
-  ),
+  loading: () => <SkeletonRows rows={6} label="Cargando el visor" />,
 });
 
 /** Ancho a partir del cual el recibo se lee dentro de la página; debajo se abre en una hoja a pantalla completa. */
@@ -100,7 +95,15 @@ export default function ReciboPdf({ reciboId, folio, token, version }: { reciboI
   }
 
   const datos = estado.datos;
-  if (!telefono) return <PDFViewer pdfUrl={ruta} pdfData={datos} fileName={nombre} height="720px" />;
+  // El visor crece hasta la hoja entera (carta, 792 pt): sin reservar su alto, la firma de abajo subía y bajaba
+  // mientras bajaba el código, mientras pdf.js abría el archivo y cuando pintaba la página (CLS 0.2–0.3 en tablet).
+  if (!telefono) {
+    return (
+      <div className={s.reservaVisor}>
+        <PDFViewer pdfUrl={ruta} pdfData={datos} fileName={nombre} height="720px" />
+      </div>
+    );
+  }
 
   const descargar = () => {
     void triggerBlobDownload(new Blob([new Uint8Array(datos)], { type: "application/pdf" }), nombre, { mimeType: "application/pdf" });

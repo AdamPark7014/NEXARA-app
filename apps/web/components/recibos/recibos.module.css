@@ -390,19 +390,35 @@
 
 /* Mientras baja el PDF, el esqueleto ocupa lo mismo que el visor (y en el teléfono lo que la tarjeta del documento),
    para que la firma y los correos no brinquen al llegar. */
+/* Cabecera del visor (74) + espacio (16) + una hoja carta a 100 % con su margen (816). */
 .reservaVisor {
-  min-block-size: 800px;
+  min-block-size: 906px;
+}
+
+/* En laptop la columna del recibo es angosta y la cabecera del visor ocupa dos renglones (121 en vez de 74). */
+@media (min-width: 1024px) {
+  .reservaVisor {
+    min-block-size: 953px;
+  }
+}
+
+/* Con el dedo los botones del visor miden 44 px y su cabecera crece (+3 px en tablet vertical, +9 en la horizontal). */
+@media (pointer: coarse) {
+  .reservaVisor {
+    min-block-size: 909px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 1024px) {
+  .reservaVisor {
+    min-block-size: 962px;
+  }
 }
 
 .reservaDocumento {
   min-block-size: 140px;
 }
 
-@media (max-width: 640px) {
-  .reservaVisor {
-    min-block-size: 140px;
-  }
-}
 
 /* Teléfono: el PDF es una tarjeta del documento; el visor se abre en una hoja a pantalla completa. */
 .documento {
