@@ -1537,8 +1537,7 @@
   }
 
   .vertientes[data-n] .vertiente::before {
-    display: block;
-    inset: 0 12px auto;
+    display: none;
   }
 
   .vertientes[data-n] .vertienteCabeza {
@@ -1697,5 +1696,91 @@
   .iconoColor > svg {
     width: 35px;
     height: 35px;
+  }
+}
+
+/* ── Parte de arriba como la maqueta de vertientes (Adam 21-12: «la distribución de arriba no me encanta») ──
+   Escritorio: menos aire arriba, el saludo y lo que te espera en un renglón centrado, y cuadros de vertiente limpios
+   (sin hilo de color ni círculo de flecha; el ícono en su cuadro tenue del color de la vertiente). */
+@media (min-width: 1101px) {
+  .pagina {
+    padding-top: 4px;
+  }
+
+  .cabeza {
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .frase {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  .vertiente::before {
+    display: none;
+  }
+
+  .vertiente {
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+
+  .vertiente:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.05), 0 12px 28px -14px rgba(16, 24, 40, 0.3);
+  }
+
+  .vertientes[data-n] .flecha {
+    display: none;
+  }
+
+  .vertientes[data-n] .vertienteCabeza {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .vertientes[data-n] .iconoVertiente {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--m-x, var(--ui-brand)) 11%, var(--ui-surface));
+  }
+
+  .vertientes[data-n] .iconoVertiente > svg {
+    width: 38px;
+    height: 38px;
+  }
+
+  .vertientes[data-n] .vertienteNombre {
+    font-size: 17px;
+  }
+
+  .vertientes[data-n] .vertienteResumen {
+    margin-top: 6px;
+    color: var(--m-x, var(--ui-fg));
+  }
+
+  .vertientes[data-n] .vertienteResumen[data-vacio] {
+    color: var(--ui-fg-3);
+    font-weight: 500;
+  }
+}
+
+/* Sin el hilo de color descentrado arriba de cada vertiente en ningún ancho; en teléfono el ícono va en su cuadro tenue. */
+.vertiente::before {
+  display: none;
+}
+
+@media (max-width: 519px) {
+  .vertientes[data-n] .iconoVertiente {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--m-x, var(--ui-brand)) 11%, var(--ui-surface));
+  }
+
+  .vertientes[data-n] .iconoVertiente > svg {
+    width: 34px;
+    height: 34px;
   }
 }

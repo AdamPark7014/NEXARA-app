@@ -368,36 +368,8 @@ export default function InicioDeCuadros() {
       {/* Un solo hueco del alto aproximado de lo que viene, en lugar de que cada bloque brinque al llegar. */}
       {cargando ? <div className={`ui-skeleton ${styles.esqueleto}`} aria-hidden="true" /> : null}
 
-      {/* Maqueta «Dirección · Te toca decidir»: se decide aquí mismo, sin pasar por Aprobaciones. */}
-      {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
-
-      {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
-      {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} /> : null}
-
-      {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
-
-      {pasos.length ? (
-        <section className={styles.siguiente} aria-label="Tu siguiente paso">
-          <h2 className={styles.siguienteTitulo}>Tu siguiente paso</h2>
-          <ul className={styles.siguienteLista}>
-            {pasos.map((p) => (
-              <li key={p.clave}>
-                <Link href={p.url!} className={styles.paso}>
-                  <ModuloTile tinta={p.tinta} glifo={p.glifo} size={40} />
-                  <span className={styles.pasoTexto}>
-                    <strong>{p.titulo}</strong>
-                    <span>{p.detalle}</span>
-                  </span>
-                  <span className={styles.chipFlecha} data-siempre aria-hidden="true">
-                    <ShellIcon name="right" size={18} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
+      {/* Maqueta de vertientes (otra cuenta, 12-12; Adam 21-12: «la distribución de arriba no me encanta»): saludo y enseguida
+          las vertientes; lo que te toca decidir y tu actividad van después. */}
       {vertientes.length > 0 ? (
         <ul className={styles.vertientes} aria-label="Vertientes" data-n={vertientes.length} data-listo={listo ? "true" : undefined}>
           {vertientes.map((v) => {
@@ -473,6 +445,36 @@ export default function InicioDeCuadros() {
             );
           })}
         </ul>
+      ) : null}
+
+      {/* Maqueta «Dirección · Te toca decidir»: se decide aquí mismo, sin pasar por Aprobaciones. */}
+      {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
+
+      {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
+      {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} /> : null}
+
+      {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
+
+      {pasos.length ? (
+        <section className={styles.siguiente} aria-label="Tu siguiente paso">
+          <h2 className={styles.siguienteTitulo}>Tu siguiente paso</h2>
+          <ul className={styles.siguienteLista}>
+            {pasos.map((p) => (
+              <li key={p.clave}>
+                <Link href={p.url!} className={styles.paso}>
+                  <ModuloTile tinta={p.tinta} glifo={p.glifo} size={40} />
+                  <span className={styles.pasoTexto}>
+                    <strong>{p.titulo}</strong>
+                    <span>{p.detalle}</span>
+                  </span>
+                  <span className={styles.chipFlecha} data-siempre aria-hidden="true">
+                    <ShellIcon name="right" size={18} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {vertientes.length > 0 ? (
