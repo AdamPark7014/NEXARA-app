@@ -60,9 +60,16 @@ object NxIconoColor {
         "tab-asistencia" to "asistencia", "tab-modulos" to "modulos",
     )
 
-    fun tiene(clave: String?): Boolean = clave != null && DE_CLAVE.containsKey(clave.lowercase())
+    /** Los dibujos por su nombre (filas de lista de la maqueta 21-12: «actividades», «desempeno», «pagos»…). */
+    val NOMBRES: Set<String> = setOf(
+        "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
+        "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
+        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial",
+    )
 
-    internal fun dibujo(clave: String): String? = DE_CLAVE[clave.lowercase()]
+    fun tiene(clave: String?): Boolean = clave != null && dibujo(clave) != null
+
+    internal fun dibujo(clave: String): String? = DE_CLAVE[clave.lowercase()] ?: clave.lowercase().takeIf { it in NOMBRES }
 
     internal fun DrawScope.pintar(nombre: String) {
         val u = size.minDimension / 32f

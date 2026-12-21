@@ -1,6 +1,15 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.fillMaxSize
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSeccionMaqueta
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxMapaCentroVacio
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCentroPuebla
 import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -200,7 +209,7 @@ internal fun InicioCeoContenido(
         // 3 · Esperan tu aprobación.
         if (esperas.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSectionTitle(title = "Esperan tu aprobación")
+                NxSectionTitle(title = "Te toca decidir")
                 NxGrupo {
                     esperas.forEachIndexed { i, e ->
                         FilaEspera(
@@ -217,15 +226,24 @@ internal fun InicioCeoContenido(
     }
     val bloqueEquipo: @Composable () -> Unit = {
         // 4 · Equipo por excepción.
-        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, onPersona, onPizarra)
+        if (equipo.total > 0) EquipoExcepcionSeccion(equipo, onPersona, onPizarra, cifras = { CifrasFilas(ceo) })
+    }
+    // Maqueta aprobada 21-12 («Exacto de eso hablo»): «Cómo va cada puesto», el ranking de la semana por rango.
+    val bloqueRanking: @Composable () -> Unit = {
+        InicioRankingPuestos(recarga = ceo.hashCode(), onAbrir = onDesempeno, onPersona = onPersona)
     }
     if (horizontal) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueMapa(); bloqueCifras(); bloqueEquipo() }
-            Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera() }
+            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueEquipo() }
+            Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera(); bloqueRanking() }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueMapa(); bloqueCifras(); bloqueEspera(); bloqueEquipo() }
+        // Como la maqueta y iOS: mapa de todos, lo que le toca decidir, cómo va cada puesto y el equipo de hoy. La frase del día y las
+        // dos celdas de cifras salieron (Adam no quería «Hoy en NEXARA»); las cifras van como filas del equipo.
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueEspera(); bloqueRanking(); bloqueEquipo() }
+    }
+    error?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { contentDescription = it })
     }
 
     hoja?.let { e ->
@@ -422,18 +440,26 @@ private fun FilaEspera(
 // ── Equipo por excepción ────────────────────────────────────────────────────
 
 @Composable
-private fun EquipoExcepcionSeccion(e: InicioV2Rules.EquipoExcepcion, onPersona: (Long) -> Unit, onPizarra: () -> Unit) {
+private fun EquipoExcepcionSeccion(
+    e: InicioV2Rules.EquipoExcepcion,
+    onPersona: (Long) -> Unit,
+    onPizarra: () -> Unit,
+    cifras: (@Composable () -> Unit)? = null,
+) {
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            NxSectionTitle(title = "Equipo", subtitle = InicioV2Rules.encabezadoEquipo(e), modifier = Modifier.weight(1f))
+            NxSectionTitle(title = "Hoy en el equipo", subtitle = InicioV2Rules.encabezadoEquipo(e), modifier = Modifier.weight(1f))
             TextButton(onClick = onPizarra, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                 Text("Ver a todos", color = c.brandText, style = MaterialTheme.typography.labelLarge)
             }
         }
+        cifras?.invoke()
         if (e.excepciones.isNotEmpty()) {
             NxGrupo(vidrio = true) {
-                e.excepciones.forEachIndexed { i, x ->
+                // A lo más 4 filas (Adam 21-12: 17 filas «Sin entrada» era ruido); el resto, en «Ver a todos».
+                val visibles = e.excepciones.take(4)
+                visibles.forEachIndexed { i, x ->
                     NxFila(
                         principal = InicioV2Rules.nombreCorto(x.persona.nombre),
                         secundario = InicioV2Rules.detalleExcepcion(x.motivo, x.detalle),
@@ -446,14 +472,55 @@ private fun EquipoExcepcionSeccion(e: InicioV2Rules.EquipoExcepcion, onPersona: 
                                 semilla = x.persona.id.toString(),
                             )
                         },
-                        separador = i < e.excepciones.lastIndex,
+                        separador = i < visibles.lastIndex || e.excepciones.size > visibles.size,
                         onClick = { onPersona(x.persona.id) },
                         maxLineasSecundario = 2,
+                    )
+                }
+                if (e.excepciones.size > visibles.size) {
+                    val resto = e.excepciones.size - visibles.size
+                    NxFilaMaqueta(
+                        titulo = if (resto == 1) "1 persona más necesita atención" else "$resto personas más necesitan atención",
+                        modifier = Modifier.clickable(onClick = onPizarra),
+                        izquierda = { NxIconoTintado("usuarios") },
+                        derecha = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
                     )
                 }
             }
         }
         if (e.vanBien.isNotEmpty()) VanBien(e.vanBien, onPizarra)
+    }
+}
+
+/** «Índice del equipo» y «En jornada» como filas del grupo «Hoy en el equipo» (antes, dos celdas grandes). */
+@Composable
+private fun CifrasFilas(ceo: CeoInicio) {
+    val c = NxTheme.colors
+    val desempeno = InicioCeoRules.desempeno(ceo.kpis)
+    val anterior = InicioCeoRules.desempeno(ceo.kpisAnterior)
+    val equipo = InicioCeoRules.equipoHoy(ceo.equipo.orEmpty())
+    val indice = desempeno?.indicePct
+    if (indice == null && equipo == null) return
+    val delta = InicioV2Rules.comparar(indice, anterior?.indicePct)
+    NxGrupo(vidrio = true) {
+        if (equipo != null) {
+            NxFilaMaqueta(
+                titulo = "En jornada",
+                subtitulo = "de ${equipo.total} del equipo",
+                izquierda = { NxIconoTintado("asistencia") },
+                derecha = { NxValorFila("${equipo.enJornada}", nota = "de ${equipo.total}") },
+            )
+        }
+        if (indice != null) {
+            if (equipo != null) HorizontalDivider(Modifier.padding(start = 16.dp), color = c.borderSubtle, thickness = 0.5.dp)
+            NxFilaMaqueta(
+                titulo = "Índice del equipo",
+                subtitulo = delta?.texto ?: (if (desempeno.provisional) "de 100 · pocas entregas" else "de 100 · 7 días"),
+                colorSubtitulo = when (delta?.sube) { true -> c.successText; false -> c.dangerText; null -> c.muted },
+                izquierda = { NxIconoTintado("desempeno") },
+                derecha = { NxValorFila("$indice", nota = "de 100") },
+            )
+        }
     }
 }
 
@@ -530,8 +597,9 @@ private fun EquipoEnCampoMapa(
     miId: Long?,
     onPizarra: () -> Unit,
 ) {
+    // Sin `gps/team` (sin permiso o sin respuesta) no sale; con la lista vacía (domingo, nadie en campo) sale centrado en Puebla.
+    if (ubicaciones == null) return
     val personas = remember(ubicaciones, miId) { InicioMapaRules.equipoEnCampo(ubicaciones, miId) }
-    if (personas.isEmpty()) return
     val c = NxTheme.colors
     val atencion = remember(excepciones) { InicioMapaRules.atencion(excepciones) }
     val pines = remember(personas, atencion) {
@@ -548,30 +616,43 @@ private fun EquipoEnCampoMapa(
             )
         }
     }
-    val atrasadas = personas.count { atencion[it.id] == InicioMapaRules.Atencion.ATRASADA }
-    val resumen = InicioMapaRules.resumenEquipo(personas.size, atrasadas)
-    // Tarjeta de vidrio: arriba el título y el resumen («6 en campo · 1 atrasada»), debajo el mapa de borde a borde y sin nada encima (todo el
-    // mapa es de los pines y el logo de Google queda a la vista). Toda la tarjeta abre la pizarra del equipo.
-    NxTarjetaVidrio(onClick = onPizarra, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp).semantics(mergeDescendants = true) {
-                contentDescription = InicioMapaRules.etiquetaMapaEquipo(personas.size)
-            },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Equipo en campo", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (atrasadas > 0) c.danger else c.success))
-                    Text(resumen, style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val leyenda = remember(personas, atencion) { InicioMapaRules.leyenda(personas, atencion) }
+    // Como la maqueta: título de sección con «Ver a todos», el mapa de borde a borde con su chip arriba y la leyenda abajo.
+    NxSeccionMaqueta(titulo = "Tu equipo en el mapa", accion = "Ver a todos", onAccion = onPizarra) {
+        NxTarjetaVidrio(onClick = onPizarra, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+            Box(
+                Modifier.fillMaxWidth().height(178.dp).semantics(mergeDescendants = true) {
+                    contentDescription = InicioMapaRules.etiquetaMapaEquipo(personas.size)
+                },
+            ) {
+                CompositionLocalProvider(LocalNxMapaCentroVacio provides NxCentroPuebla) {
+                    NxMapaInicio(pines = pines, modifier = Modifier.fillMaxSize().clearAndSetSemantics { })
+                }
+                Row(
+                    Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (personas.isEmpty()) c.muted else c.success))
+                    Text(InicioMapaRules.chipMapa(personas.size, "todos"), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
                 }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+            if (leyenda.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    leyenda.forEach { l ->
+                        val color = when (l.clave) { "tarde" -> c.danger; "sin" -> c.warning; else -> c.success }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
+                            Text("${l.cantidad} ${l.texto}", style = MaterialTheme.typography.labelLarge, color = c.fg2, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
-        NxMapaInicio(
-            pines = pines,
-            modifier = Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { },
-        )
     }
 }

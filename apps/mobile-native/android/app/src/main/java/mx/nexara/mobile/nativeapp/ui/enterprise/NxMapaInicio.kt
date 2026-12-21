@@ -134,12 +134,22 @@ fun NxMapaInicio(pines: List<NxPinMapa>, modifier: Modifier = Modifier, relleno:
     LocalNxMapaInicio.current(pines, modifier, relleno)
 }
 
+/**
+ * Dónde se centra el mapa cuando no hay ningún pin (Inicio de dirección, maqueta 21-12: el mapa sale aunque nadie esté en
+ * campo). null = sin pines no se pinta nada, como siempre.
+ */
+val LocalNxMapaCentroVacio = staticCompositionLocalOf<NxPuntoMapa?> { null }
+
+/** Puebla: el centro del mapa del equipo cuando nadie está en campo (igual que iOS). */
+val NxCentroPuebla = NxPuntoMapa(19.0414, -98.2063)
+
 @Composable
 internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: PaddingValues) {
-    if (pines.isEmpty()) return
+    val centroVacio = LocalNxMapaCentroVacio.current
+    if (pines.isEmpty() && centroVacio == null) return
     val oscuro = NxTheme.colors.isDark
     val estilo = remember(oscuro) { MapStyleOptions(if (oscuro) NxMapaEstilos.OSCURO else NxMapaEstilos.CLARO) }
-    val puntos = remember(pines) { pines.map { it.punto } }
+    val puntos = remember(pines, centroVacio) { pines.map { it.punto }.ifEmpty { listOfNotNull(centroVacio) } }
     val latLngs = remember(puntos) { puntos.map { LatLng(it.lat, it.lng) } }
     val propiedades = remember(estilo) { MapProperties(mapStyleOptions = estilo) }
     val interfaz = remember {
@@ -162,7 +172,9 @@ internal fun NxMapaGoogle(pines: List<NxPinMapa>, modifier: Modifier, relleno: P
         val libreAlto = maxHeight.value - relleno.calculateTopPadding().value - relleno.calculateBottomPadding().value
         // Lo que miden los pines (mitad del círculo de una persona o del punto propio; el alfiler del lugar crece hacia arriba).
         val margen = if (pines.any { it.tipo != NxPinTipo.LUGAR && it.tipo != NxPinTipo.PROPIA }) 16f else 8f
-        val zoom = remember(puntos, libreAncho, libreAlto, margen) { NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen) }
+        val zoom = remember(puntos, libreAncho, libreAlto, margen, pines.isEmpty()) {
+            if (pines.isEmpty()) 11.5f else NxMapaMedidas.zoomPara(puntos, libreAncho, libreAlto, margen)
+        }
         val centro = remember(puntos) { NxMapaMedidas.centro(puntos).let { LatLng(it.lat, it.lng) } }
         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(centro, zoom) }
         var cargado by remember { mutableStateOf(false) }

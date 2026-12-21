@@ -174,7 +174,32 @@ object InicioMapaRules {
     /** «3 en campo». */
     fun enCampoTexto(cantidad: Int) = "$cantidad en campo"
 
-    /** TalkBack del mini mapa de dirección. */
+    /** El chip del mapa: «13 en campo · todos», «8 en campo · tu equipo» o «Nadie en campo ahora» (igual que iOS). */
+    fun chipMapa(cantidad: Int, alcance: String?): String {
+        if (cantidad <= 0) return "Nadie en campo ahora"
+        if (alcance.isNullOrBlank()) return enCampoTexto(cantidad)
+        return "${enCampoTexto(cantidad)} · $alcance"
+    }
+
+    data class Leyenda(val clave: String, val cantidad: Int, val texto: String)
+
+    /** La leyenda de abajo del mapa: cuántos van bien, atrasados y sin actividad (solo lo que hay). */
+    fun leyenda(personas: List<Persona>, atencion: Map<Long, Atencion>): List<Leyenda> {
+        var bien = 0
+        var tarde = 0
+        var sin = 0
+        for (p in personas) when (atencion[p.id]) {
+            Atencion.ATRASADA -> tarde++
+            Atencion.SIN_ACTIVIDAD -> sin++
+            else -> bien++
+        }
+        return buildList {
+            if (bien > 0) add(Leyenda("bien", bien, "en sitio"))
+            if (tarde > 0) add(Leyenda("tarde", tarde, if (tarde == 1) "atrasado" else "atrasados"))
+            if (sin > 0) add(Leyenda("sin", sin, "sin actividad"))
+        }
+    }
+
     fun etiquetaMapaEquipo(cantidad: Int) = "Mapa del equipo: ${enCampoTexto(cantidad)}. Toca para ver a todos."
 
     /** TalkBack de «Cómo llegar»: con el nombre del lugar si lo hay. */

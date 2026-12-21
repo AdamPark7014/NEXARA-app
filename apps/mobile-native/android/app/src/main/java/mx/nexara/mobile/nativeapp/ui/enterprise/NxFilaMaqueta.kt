@@ -1,0 +1,120 @@
+package mx.nexara.mobile.nativeapp.ui.enterprise
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// El «lenguaje de lista» de la maqueta aprobada (Adam, 21-12-2026: «Exacto de eso hablo»). Espejo de `NxFilaMaqueta.swift`:
+// listas agrupadas; cada fila con su dibujo de color en un cuadro TINTADO (o la foto de la persona), título, una línea abajo y la
+// cifra a la derecha. Espaciado compacto.
+
+object NxIconoTinte {
+    fun color(clave: String): Color {
+        val nombre = NxIconoColor.dibujo(clave) ?: clave
+        return when (nombre) {
+            "barras", "asistencia", "maleta", "cotizaciones", "chat", "herramientas", "comercial" -> Color(59, 125, 216).copy(alpha = 0.11f)
+            "servicios", "reuniones" -> Color(124, 98, 201).copy(alpha = 0.12f)
+            "operativo", "vehiculo" -> Color(240, 138, 60).copy(alpha = 0.13f)
+            "aprobaciones", "actividades", "inicio", "usuarios", "tarjeta" -> Color(43, 179, 160).copy(alpha = 0.13f)
+            "desempeno", "almacen" -> Color(245, 185, 66).copy(alpha = 0.17f)
+            "incidencias" -> Color(229, 72, 58).copy(alpha = 0.11f)
+            "factura" -> Color(201, 80, 122).copy(alpha = 0.12f)
+            "pagos" -> Color(63, 174, 107).copy(alpha = 0.12f)
+            else -> Color(107, 118, 134).copy(alpha = 0.10f)
+        }
+    }
+}
+
+/** El dibujo de color sobre su cuadro tintado (36 dp en filas). */
+@Composable
+fun NxIconoTintado(clave: String, lado: Dp = 36.dp) {
+    Box(
+        Modifier.size(lado).background(NxIconoTinte.color(clave), RoundedCornerShape(lado * 0.31f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        NxIconoColorDibujo(clave, lado * 0.62f)
+    }
+}
+
+/** La cifra de la derecha: valor y, si hay, una nota chica abajo («de 19», «índice»). */
+@Composable
+fun NxValorFila(valor: String, nota: String? = null, color: Color = NxTheme.colors.fg) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(valor, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = color, maxLines = 1)
+        if (!nota.isNullOrBlank()) Text(nota, fontSize = 11.sp, color = NxTheme.colors.muted, maxLines = 1)
+    }
+}
+
+/** Una fila de lista: [izquierda] (dibujo tintado o foto), título, línea de abajo y lo de la derecha. */
+@Composable
+fun NxFilaMaqueta(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    subtitulo: String? = null,
+    colorSubtitulo: Color = NxTheme.colors.muted,
+    izquierda: (@Composable () -> Unit)? = null,
+    derecha: (@Composable () -> Unit)? = null,
+) {
+    val c = NxTheme.colors
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        izquierda?.invoke()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitulo.isNullOrBlank()) {
+                Text(subtitulo, fontSize = 13.sp, color = colorSubtitulo, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        derecha?.invoke()
+    }
+}
+
+/** Encabezado de sección de la maqueta: título y «Ver …» en el color de marca. */
+@Composable
+fun NxSeccionMaqueta(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    accion: String? = null,
+    onAccion: (() -> Unit)? = null,
+    contenido: @Composable () -> Unit,
+) {
+    val c = NxTheme.colors
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                color = c.fg,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (accion != null && onAccion != null) {
+                TextButton(onClick = onAccion) { Text(accion, color = c.brandText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+            }
+        }
+        contenido()
+    }
+}
