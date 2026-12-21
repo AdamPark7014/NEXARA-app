@@ -1385,3 +1385,190 @@
     justify-content: center;
   }
 }
+
+/* Escritorio, como la maqueta aprobada «Tres vertientes, un menú de cuadros» (12-12): cada vertiente es un cuadro
+   limpio (ícono, nombre, frase y una línea de cifras) que abre su pantalla, y abajo TODOS los módulos en una sola
+   cuadrícula pareja, sin familias, para que todo quepa en la pantalla (Adam 21-12: «no se ven todos los módulos»).
+   Los atajos siguen dentro de cada vertiente y en el teléfono. */
+@media (min-width: 1101px) {
+  .vertientes[data-n] .cifras,
+  .vertientes[data-n] .nadaAbierto,
+  .vertientes[data-n] .atajos {
+    display: none;
+  }
+
+  .vertientes[data-n] {
+    margin-bottom: 24px;
+  }
+
+  .vertientes[data-n] .vertiente {
+    padding: 18px 16px 18px 18px;
+    border-radius: 18px;
+  }
+
+  .vertientes[data-n] .vertienteCabeza {
+    align-items: center;
+    gap: 14px;
+  }
+
+  .vertientes[data-n] .vertienteIcono :global(.nx-tile) {
+    --sz: 48px;
+    border-radius: 13px;
+  }
+
+  .vertientes[data-n] .vertienteIcono :global(.nx-tile) > svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .vertientes[data-n] .vertienteNombre {
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+
+  .vertientes[data-n] .vertienteResumen {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-fg);
+  }
+
+  .vertientes[data-n] .vertienteResumen[data-vacio] {
+    font-weight: 500;
+    color: var(--ui-fg-3);
+  }
+
+  .vertientes[data-n] .vertienteFrase {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .seccion {
+    align-items: center;
+  }
+
+  .seccion .busqueda {
+    max-width: 300px;
+    margin: 0;
+  }
+
+  .seccion h2 {
+    font-family: var(--ui-font-mono, ui-monospace, monospace);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ui-fg-3);
+  }
+
+  .modulos[data-familias] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+    gap: 6px 8px;
+  }
+
+  .modulos[data-familias] .familia,
+  .modulos[data-familias] .cuadros {
+    display: contents;
+  }
+
+  .modulos[data-familias] .familiaTitulo {
+    display: none;
+  }
+
+  .modulos[data-familias] .cuadro {
+    gap: 10px;
+    min-height: 0;
+    padding: 12px 4px;
+    background: none;
+    box-shadow: none;
+  }
+
+  .modulos[data-familias] .cuadro:hover {
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  }
+
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) {
+    --sz: 56px;
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 20px -10px rgba(16, 24, 40, 0.35);
+  }
+
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) > svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .modulos[data-familias] .cuadroNombre {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+/* Teléfono como la maqueta aprobada «En el teléfono» (12-12): las vertientes como cuadros juntos en un renglón
+   (ícono, nombre y su cifra), no una lista larga; así los módulos quedan a la vista sin bajar tanto. */
+@media (max-width: 519px) {
+  .vertientes[data-n] {
+    display: grid;
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+    gap: 8px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .vertientes[data-n="2"] { --n: 2; }
+  .vertientes[data-n="4"] { --n: 4; }
+
+  .vertientes[data-n] > li + li {
+    border-top: 0;
+  }
+
+  .vertientes[data-n] .vertiente {
+    border-radius: 16px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+    overflow: hidden;
+  }
+
+  .vertientes[data-n] .vertiente::before {
+    display: block;
+    inset: 0 12px auto;
+  }
+
+  .vertientes[data-n] .vertienteCabeza {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 0;
+    padding: 14px 4px 12px;
+    text-align: center;
+  }
+
+  .vertientes[data-n] .vertienteTexto {
+    align-items: center;
+  }
+
+  .vertientes[data-n] .vertienteNombre {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .vertientes[data-n] .vertienteFrase {
+    display: none;
+  }
+
+  .vertientes[data-n] .vertienteResumen {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .vertientes[data-n] .flecha {
+    display: none;
+  }
+}

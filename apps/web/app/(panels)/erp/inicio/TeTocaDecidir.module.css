@@ -188,3 +188,62 @@
     flex: 0 0 360px;
   }
 }
+
+/* Escritorio ancho (Adam 21-12: «no se ven todos los módulos»; regla del 20-12: que quepa todo en la pantalla). Una sola
+   franja de ~76 px: el rótulo y cuántas esperan a la izquierda, la decisión principal con sus botones a la derecha. Las
+   siguientes se ven en Aprobaciones (el enlace dice cuántas son). */
+@media (min-width: 1101px) {
+  .decidir {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 8px;
+    margin: 0 0 16px;
+    padding: 8px 10px 8px 20px;
+    border-radius: 18px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+  }
+
+  .decidir > :not(.cabeza):not(.principal) {
+    grid-column: 1 / -1;
+  }
+
+  .cabeza {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-right: 16px;
+    border-right: 1px solid var(--ui-border);
+  }
+
+  .principal {
+    padding: 6px 0 6px 12px;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .botones {
+    flex: 0 0 320px;
+  }
+
+  .botones > * {
+    min-height: 44px;
+  }
+
+  .renglones {
+    display: none;
+  }
+}
+
+/* Teléfono: solo la decisión principal; las demás están a un toque en «N pendientes» (antes empujaban todo abajo). */
+@media (max-width: 519px) {
+  .decidir {
+    margin-bottom: 16px;
+  }
+
+  .renglones {
+    display: none;
+  }
+}

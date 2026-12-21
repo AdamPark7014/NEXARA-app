@@ -296,6 +296,19 @@ export default function InicioDeCuadros() {
   // Las filas de «hoy» salen todas juntas cuando llegan las cifras: una a una empujaban el esqueleto de abajo (CLS 0.17).
   const hayChips = chips.length > 0 && !cargando;
 
+  const buscador = (
+    <input
+      type="search"
+      className={styles.busqueda}
+      value={busca}
+      onChange={(e) => setBusca(e.target.value)}
+      placeholder="Buscar módulo"
+      aria-label="Buscar módulo"
+      autoComplete="off"
+      enterKeyHint="search"
+    />
+  );
+
   return (
     <div className={styles.pagina} data-cargando={cargando ? "" : undefined}>
       <header className={styles.cabeza} data-chips={hayChips ? "" : undefined}>
@@ -451,6 +464,7 @@ export default function InicioDeCuadros() {
       {vertientes.length > 0 ? (
         <div className={styles.seccion}>
           <h2>Módulos</h2>
+          {conBuscador ? buscador : null}
         </div>
       ) : null}
 
@@ -460,18 +474,7 @@ export default function InicioDeCuadros() {
         data-familias={grupos.length > 1 ? grupos.length : undefined}
         data-listo={ancho > 0 && listo ? "true" : undefined}
       >
-        {conBuscador ? (
-          <input
-            type="search"
-            className={styles.busqueda}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar módulo"
-            aria-label="Buscar módulo"
-            autoComplete="off"
-            enterKeyHint="search"
-          />
-        ) : null}
+        {conBuscador && vertientes.length === 0 ? buscador : null}
         {grupos.length === 0 && busca ? <p className={styles.sinModulos}>Ningún módulo se llama así.</p> : null}
         {grupos.map((g) => (
           <section key={g.titulo} className={styles.familia} aria-label={grupos.length > 1 ? g.titulo : "Módulos"}>
