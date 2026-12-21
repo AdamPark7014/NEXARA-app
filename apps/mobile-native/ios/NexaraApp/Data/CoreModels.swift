@@ -981,7 +981,8 @@ struct TeamEvidenceData: Decodable, Hashable {
     func stepTime(_ step: String) -> String? {
         switch step {
         case CoreEvidence.entryPhoto:
-            return hasEntry ? (entryPhotoUploadedAt ?? "") : nil
+            // De escritorio empieza y termina con un botón, sin foto: queda la hora.
+            return hasEntry || coreHasText(entryPhotoUploadedAt) ? (entryPhotoUploadedAt ?? "") : nil
         case CoreEvidence.evidencePhotos:
             return photos.isEmpty ? nil : (evidencePhotosUploadedAt ?? "")
         case CoreEvidence.serviceSheetPdf:
@@ -989,7 +990,7 @@ struct TeamEvidenceData: Decodable, Hashable {
         case CoreEvidence.serviceSheetData:
             return serviceSheetCompletedAt
         case CoreEvidence.exitPhoto:
-            return hasExit ? (exitPhotoUploadedAt ?? "") : nil
+            return hasExit || coreHasText(exitPhotoUploadedAt) ? (exitPhotoUploadedAt ?? "") : nil
         default:
             return nil
         }
@@ -1276,13 +1277,15 @@ struct EvidenceFlowState: Decodable, Hashable {
         return []
     }
 
+    /// Entrada y salida: con foto, o con su hora (trabajo de escritorio, que empieza y termina con un botón).
+    /// Solo sirve para pintar el paso; la geocerca sigue la foto.
     func isDone(_ step: String) -> Bool {
         switch step {
-        case CoreEvidence.entryPhoto: return coreHasText(entryPhotoUrl)
+        case CoreEvidence.entryPhoto: return coreHasText(entryPhotoUrl) || coreHasText(entryPhotoUploadedAt)
         case CoreEvidence.evidencePhotos: return !photoList.isEmpty
         case CoreEvidence.serviceSheetPdf: return coreHasText(serviceSheetPdfUrl)
         case CoreEvidence.serviceSheetData: return serviceSheetCompletedAt != nil || serviceSheetData != nil
-        case CoreEvidence.exitPhoto: return coreHasText(exitPhotoUrl)
+        case CoreEvidence.exitPhoto: return coreHasText(exitPhotoUrl) || coreHasText(exitPhotoUploadedAt)
         default: return false
         }
     }

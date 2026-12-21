@@ -69,6 +69,14 @@ export function resolveAssetUrl(url?: string | null): string {
   return `${base}${normalizedPath}`;
 }
 
+/**
+ * ¿Ya se hizo la entrada o la salida? Con foto, o con su hora: el trabajo de escritorio empieza y termina
+ * con un botón, sin foto.
+ */
+export function pasoDeFotoHecho(url?: string | null, hora?: string | null): boolean {
+  return Boolean(url) || Boolean(hora);
+}
+
 export function countEvidenceFiles(ev?: ActivityEvidenceDetail | null): number {
   if (!ev) return 0;
   let count = 0;
@@ -153,7 +161,7 @@ export function evidenceStepStatuses(ev: ActivityEvidenceDetail): EvidenceStepSt
 
     const done =
       step === "ENTRY_PHOTO"
-        ? Boolean(ev.entryPhotoUrl)
+        ? pasoDeFotoHecho(ev.entryPhotoUrl, ev.entryPhotoUploadedAt)
         : step === "EVIDENCE_PHOTOS"
           ? (ev.evidencePhotos?.length ?? 0) > 0
           : step === "SERVICE_SHEET_PDF"
@@ -161,7 +169,7 @@ export function evidenceStepStatuses(ev: ActivityEvidenceDetail): EvidenceStepSt
             : step === "SERVICE_SHEET_DATA"
               ? Boolean(ev.serviceSheetData)
               : step === "EXIT_PHOTO"
-                ? Boolean(ev.exitPhotoUrl)
+                ? pasoDeFotoHecho(ev.exitPhotoUrl, ev.exitPhotoUploadedAt)
                 : false;
 
     return { step, label: evidenceStepLabel(step), done, at };

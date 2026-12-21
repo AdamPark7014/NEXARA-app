@@ -136,11 +136,11 @@ object ActivityDockRules {
         val fotos = flow?.evidencePhotos.orEmpty().size
         return steps.map { s ->
             val done = when (s) {
-                CoreActivityRules.STEP_ENTRY -> !flow?.entryPhotoUrl.isNullOrBlank()
+                CoreActivityRules.STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)
                 CoreActivityRules.STEP_PHOTOS -> !flow?.evidencePhotos.isNullOrEmpty() || (campos.isNotEmpty() && CoreActivityRules.camposListos(campos))
                 CoreActivityRules.STEP_PDF -> !flow?.serviceSheetPdfUrl.isNullOrBlank()
                 CoreActivityRules.STEP_DATA -> flow?.serviceSheetData != null
-                else -> !flow?.exitPhotoUrl.isNullOrBlank()
+                else -> CoreActivityRules.pasoDeFotoHecho(flow?.exitPhotoUrl, flow?.exitPhotoUploadedAt)
             }
             val estado = when {
                 locked -> PasoEstado.HECHO

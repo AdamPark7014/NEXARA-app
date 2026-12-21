@@ -633,6 +633,8 @@ data class EvidenceFlowDto(
     val entryPhotoUrl: String? = null,
     val entryLatitude: Any? = null,
     val entryLongitude: Any? = null,
+    /** Hora de inicio. Llega sin foto cuando es trabajo de escritorio empezado con el botón. */
+    val entryPhotoUploadedAt: String? = null,
     val evidencePhotos: List<String>? = null,
     val evidencePhotosGeo: Any? = null,
     val serviceSheetPdfUrl: String? = null,
@@ -640,6 +642,8 @@ data class EvidenceFlowDto(
     val exitPhotoUrl: String? = null,
     val exitLatitude: Any? = null,
     val exitLongitude: Any? = null,
+    /** Hora de cierre; igual que la entrada, puede llegar sin foto. */
+    val exitPhotoUploadedAt: String? = null,
     val completedAt: String? = null,
     val activity: EvidenceFlowActivityDto? = null,
     val assigneeIndicaciones: String? = null,

@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 16:40 México / 22:40 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). La entrada y la salida sin foto se ven hechas en web, Android e iOS. En main, SIN DESPLEGAR.**
+  - Con el OK de Adam (22:33 UTC). El trabajo de escritorio empieza y termina con un botón: el paso se pinta hecho por su foto o por su hora (`pasoDeFotoHecho` en web y Android; `isDone` y `stepTime` en iOS). Cierra el punto (1) de «Notado» de la entrada de abajo.
+  - Solo cambia lo que se pinta: el seguimiento por GPS de Android y la tarjeta de geocerca de las apps siguen dependiendo de la foto. En la web, el detalle dice «sin foto» en vez de dejar el hueco como obligatorio.
+  - Pruebas: tipos de web y 4,338 pruebas de web en verde. Android e iOS: pruebas nuevas escritas; no se corrieron en la nube (sin SDK ni Xcode), las corre el CI de este commit.
+  - Siguiente paso exacto: publicar API y web (sin migración) y revisar el CI de Android e iOS. Las apps lo llevan en la versión posterior a la 1.5.7; publicarla la decide Adam.
+  - Plataformas: Web, Android e iOS hecho en código. API no aplica (ya mandaba la hora).
+
 - **21-12 16:30 México / 22:30 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). El trabajo de escritorio empezado sin foto ya puede subir evidencia por campos. En main, SIN DESPLEGAR.**
   - Problema: desde 598f7359 (19-12) el trabajo de escritorio empieza con un botón y `entryPhotoUrl` queda en null, pero `ActivityEvidenceFieldsService.guardarFoto` seguía exigiendo esa foto: 400 «Primero toma la foto de entrada (Paso 1)…», sin forma de regresar al Paso 1. Pasa al empezar sin campos y agregar puntos después. Visto en el código y en capturas de una actividad real; no se revisó su fila en producción.
   - Ahora: cuenta como empezada si hay foto, o si hay hora de inicio (`entryPhotoUploadedAt`) y ya pasó del Paso 1. Solo `saveEntryPhoto` escribe esa hora sin foto, y solo en tipos de escritorio: en campo la foto sigue obligatoria. Si le regresaron el Paso 1, la vuelve a pedir.

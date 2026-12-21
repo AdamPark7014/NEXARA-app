@@ -191,6 +191,18 @@ final class ActivityDetailRulesTests: XCTestCase {
         XCTAssertEqual(ActivityDockRules.hechos(pasos), 0)
     }
 
+    /// De escritorio se empieza con un botón, sin foto: la entrada cuenta como hecha por su hora.
+    func testEscritorioSinFoto_entradaHechaPorSuHora() throws {
+        let json = #"{"status":"EVIDENCE_PHOTOS","entryPhotoUrl":null,"entryPhotoUploadedAt":"2026-12-21T18:14:00.000Z"}"#
+        let flow = try JSONDecoder().decode(EvidenceFlowState.self, from: Data(json.utf8))
+        XCTAssertTrue(flow.isDone(CoreEvidence.entryPhoto))
+        XCTAssertFalse(flow.isDone(CoreEvidence.exitPhoto))
+        let ev = try JSONDecoder().decode(TeamEvidenceData.self, from: Data(json.utf8))
+        XCTAssertEqual(ev.stepTime(CoreEvidence.entryPhoto), "2026-12-21T18:14:00.000Z")
+        XCTAssertNil(ev.stepTime(CoreEvidence.exitPhoto))
+        XCTAssertFalse(ev.hasEntry)
+    }
+
     func testPaso_indicadorPorEstado() {
         func paso(_ estado: ActivityDockRules.PasoEstado, corregir: Bool = false) -> ActivityDockRules.Paso {
             ActivityDockRules.Paso(step: "x", label: "X", estado: estado, detalle: "", porCorregir: corregir)

@@ -189,7 +189,7 @@ enum ActivityDockRules {
             let done: Bool
             switch s {
             case CoreEvidence.entryPhoto:
-                done = hasText(flow?.entryPhotoUrl)
+                done = flow?.isDone(CoreEvidence.entryPhoto) ?? false
             case CoreEvidence.evidencePhotos:
                 done = !(flow?.photoList.isEmpty ?? true) || (!campos.isEmpty && CoreEvidence.camposDone(campos))
             case CoreEvidence.serviceSheetPdf:
@@ -197,7 +197,7 @@ enum ActivityDockRules {
             case CoreEvidence.serviceSheetData:
                 done = flow?.serviceSheetData != nil
             default:
-                done = hasText(flow?.exitPhotoUrl)
+                done = flow?.isDone(CoreEvidence.exitPhoto) ?? false
             }
             let anterior = indiceActual.map { indice < $0 } ?? false
             let estado: PasoEstado

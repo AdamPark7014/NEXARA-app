@@ -37,7 +37,7 @@ import { useUser } from "@/components/UserContext";
 import { useCronometroProceso } from "@/lib/cronometro-proceso";
 import { formatoDistancia, revisarSalidaDeZona, type GeocercaAlerta } from "@/lib/activity-geofence";
 import { formatApiError } from "@/lib/erp-api";
-import { flattenServiceSheetFields, mapsUrl, resolveAssetUrl } from "@/lib/evidence-display";
+import { flattenServiceSheetFields, mapsUrl, pasoDeFotoHecho, resolveAssetUrl } from "@/lib/evidence-display";
 import { digitalFormLabels, evidenceStepsForKind, textosDeInicioYCierre } from "@/lib/evidence-flow-helpers";
 import {
   fetchTeamEvidence,
@@ -111,7 +111,7 @@ function corto(nombre?: string | null): string {
 function horaPaso(ev: TeamEvidenceSnapshot, step: string): string | null {
   switch (step) {
     case "ENTRY_PHOTO":
-      return ev.entryPhotoUrl ? ev.entryPhotoUploadedAt ?? "" : null;
+      return pasoDeFotoHecho(ev.entryPhotoUrl, ev.entryPhotoUploadedAt) ? ev.entryPhotoUploadedAt ?? "" : null;
     case "EVIDENCE_PHOTOS":
       return ev.evidencePhotos?.length ? ev.evidencePhotosUploadedAt ?? "" : null;
     case "SERVICE_SHEET_PDF":
@@ -119,7 +119,7 @@ function horaPaso(ev: TeamEvidenceSnapshot, step: string): string | null {
     case "SERVICE_SHEET_DATA":
       return ev.serviceSheetCompletedAt ?? null;
     case "EXIT_PHOTO":
-      return ev.exitPhotoUrl ? ev.exitPhotoUploadedAt ?? "" : null;
+      return pasoDeFotoHecho(ev.exitPhotoUrl, ev.exitPhotoUploadedAt) ? ev.exitPhotoUploadedAt ?? "" : null;
     default:
       return null;
   }

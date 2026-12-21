@@ -38,7 +38,7 @@ import SistemaCampo from "@/components/ops/SistemaCampo";
 import { sistemaParaGuardar, validarSistema } from "@/lib/sistemas-actividad";
 import { deleteActivity } from "@/lib/ops-activities-api";
 import { evidenceStepsForKind, textosDeInicioYCierre } from "@/lib/evidence-flow-helpers";
-import { resolveAssetUrl } from "@/lib/evidence-display";
+import { pasoDeFotoHecho, resolveAssetUrl } from "@/lib/evidence-display";
 import PrioritySemaforo from "@/components/ops/PrioritySemaforo";
 import { SesionPropia } from "@/components/pizarra/SesionActividad";
 import { normalizarPrioridad } from "@/lib/actividad-tiempos";
@@ -311,11 +311,11 @@ export default function ActivityDetailPage() {
     fotos.push({ url: ev.exitPhotoUrl, titulo: textos.cierre.nombre, at: ev.exitPhotoUploadedAt, lat: num(ev.exitLatitude), lng: num(ev.exitLongitude) });
   }
   const hecho: Record<string, boolean> = {
-    ENTRY_PHOTO: Boolean(ev?.entryPhotoUrl),
+    ENTRY_PHOTO: pasoDeFotoHecho(ev?.entryPhotoUrl, ev?.entryPhotoUploadedAt),
     EVIDENCE_PHOTOS: (ev?.evidencePhotos?.length ?? 0) > 0,
     SERVICE_SHEET_PDF: Boolean(ev?.serviceSheetPdfUrl),
     SERVICE_SHEET_DATA: Boolean(ev?.serviceSheetData),
-    EXIT_PHOTO: Boolean(ev?.exitPhotoUrl),
+    EXIT_PHOTO: pasoDeFotoHecho(ev?.exitPhotoUrl, ev?.exitPhotoUploadedAt),
   };
   const pasosHechos = pasos.filter((p) => hecho[p]).length;
   const faltan = pasos.length - pasosHechos;
@@ -338,7 +338,12 @@ export default function ActivityDetailPage() {
       const entrada = paso === "ENTRY_PHOTO";
       const url = entrada ? ev?.entryPhotoUrl : ev?.exitPhotoUrl;
       const nombre = entrada ? textos.inicio.nombre : textos.cierre.nombre;
-      if (!url) return [<EvidenceSlot key={paso} label={nombre} required />];
+      if (!url) {
+        // De escritorio empieza y termina con un botón: el paso está hecho y no hay foto que esperar.
+        if (!hecho[paso]) return [<EvidenceSlot key={paso} label={nombre} required />];
+        const corto = entrada ? textos.inicio.corto : textos.cierre.corto;
+        return [<EvidenceSlot key={paso} label={`${pie(corto, entrada ? ev?.entryPhotoUploadedAt : ev?.exitPhotoUploadedAt)} · sin foto`} badge={null} />];
+      }
       const gps = entrada ? ev?.entryLatitude != null && ev?.entryLongitude != null : ev?.exitLatitude != null && ev?.exitLongitude != null;
       return [
         <ProtectedEvidencePhoto

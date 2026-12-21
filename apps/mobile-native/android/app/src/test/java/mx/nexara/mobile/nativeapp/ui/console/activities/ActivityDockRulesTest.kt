@@ -111,6 +111,15 @@ class ActivityDockRulesTest {
     }
 
     @Test
+    fun escritorioEmpezadoSinFotoCuentaLaEntradaComoHecha() {
+        val flow = EvidenceFlowDto(status = "EVIDENCE_PHOTOS", entryPhotoUrl = null, entryPhotoUploadedAt = "2026-12-21T18:14:00Z")
+        val pasos = ActivityDockRules.pasos(flow, "tarea", 4)
+        assertEquals(PasoEstado.HECHO, pasos[0].estado)
+        assertEquals(PasoEstado.ACTUAL, pasos[1].estado)
+        assertEquals(1, ActivityDockRules.hechos(pasos))
+    }
+
+    @Test
     fun sinFlujoTodoPendienteSalvoElPrimero() {
         val pasos = ActivityDockRules.pasos(null, "servicio", 4)
         assertEquals(5, pasos.size)

@@ -253,6 +253,7 @@ fun EvidenceCaptureFlow(
     // Geocerca (radio alrededor del punto de inicio): la tarjeta la carga y aquí se usa para la foto de salida.
     var geocerca by remember(activity.id) { mutableStateOf<GeocercaDto?>(null) }
     LaunchedEffect(activity.id, flow?.status) {
+        // Con la foto, no con la hora: el trabajo de escritorio empieza sin foto y no lleva seguimiento por GPS.
         val enCurso = !flow?.entryPhotoUrl.isNullOrBlank() && step != STEP_COMPLETED && !locked
         // Si la app se reinició con la actividad a medias, el seguimiento vuelve solo.
         if (enCurso && JornadaGps.actividadActual(context) != activity.id) {
@@ -1499,11 +1500,11 @@ private fun PrimaryAction(label: String, enabled: Boolean, icon: ImageVector? = 
 private fun StepProgress(steps: List<String>, flow: EvidenceFlowDto?, current: String) {
     val hechos = steps.count { s ->
         when (s) {
-            STEP_ENTRY -> !flow?.entryPhotoUrl.isNullOrBlank()
+            STEP_ENTRY -> CoreActivityRules.pasoDeFotoHecho(flow?.entryPhotoUrl, flow?.entryPhotoUploadedAt)
             STEP_PHOTOS -> !flow?.evidencePhotos.isNullOrEmpty()
             STEP_PDF -> !flow?.serviceSheetPdfUrl.isNullOrBlank()
             STEP_DATA -> flow?.serviceSheetData != null
-            else -> !flow?.exitPhotoUrl.isNullOrBlank()
+            else -> CoreActivityRules.pasoDeFotoHecho(flow?.exitPhotoUrl, flow?.exitPhotoUploadedAt)
         }
     }
     val indice = steps.indexOf(current).coerceAtLeast(0)

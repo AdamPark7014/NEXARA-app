@@ -770,13 +770,19 @@ object CoreActivityRules {
         )
     }
 
+    /**
+     * ¿Ya se hizo la entrada o la salida? Con foto, o con su hora: el trabajo de escritorio empieza y
+     * termina con un botón, sin foto. Solo sirve para pintar el paso; el GPS y la geocerca siguen la foto.
+     */
+    fun pasoDeFotoHecho(url: String?, hora: String?): Boolean = !url.isNullOrBlank() || !hora.isNullOrBlank()
+
     /** Hora en que se completó cada paso; null si falta, "" si se hizo sin hora. */
     fun horaPaso(ev: TeamEvidenceDto, step: String): String? = when (step) {
-        STEP_ENTRY -> if (!ev.entryPhotoUrl.isNullOrBlank()) ev.entryPhotoUploadedAt ?: "" else null
+        STEP_ENTRY -> if (pasoDeFotoHecho(ev.entryPhotoUrl, ev.entryPhotoUploadedAt)) ev.entryPhotoUploadedAt ?: "" else null
         STEP_PHOTOS -> if (!ev.evidencePhotos.isNullOrEmpty()) ev.evidencePhotosUploadedAt ?: "" else null
         STEP_PDF -> if (!ev.serviceSheetPdfUrl.isNullOrBlank()) ev.serviceSheetUploadedAt ?: "" else null
         STEP_DATA -> ev.serviceSheetCompletedAt
-        STEP_EXIT -> if (!ev.exitPhotoUrl.isNullOrBlank()) ev.exitPhotoUploadedAt ?: "" else null
+        STEP_EXIT -> if (pasoDeFotoHecho(ev.exitPhotoUrl, ev.exitPhotoUploadedAt)) ev.exitPhotoUploadedAt ?: "" else null
         else -> null
     }
 

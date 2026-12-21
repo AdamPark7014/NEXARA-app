@@ -444,7 +444,8 @@ struct EvidenceCaptureFlowView: View {
                 ForEach(Array(steps.enumerated()), id: \.element) { index, step in
                     NxAgrupada { stepCard(step, number: index + 1) }
                 }
-                if flow?.isDone(CoreEvidence.entryPhoto) == true {
+                // Con la foto, no con la hora: sin foto de entrada no hay zona que medir.
+                if noVacio(flow?.entryPhotoUrl) != nil {
                     ActivityGeofenceCard(activityId: activityId, refreshToken: geofenceRefresh)
                 }
                 if let message {

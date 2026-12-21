@@ -884,4 +884,15 @@ class CoreActivityRulesTest {
         assertFalse(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = true, tieneEquipo = false, cargandoPizarra = false))
         assertFalse(CoreActivityRules.comoDireccion(esDireccion = false, sinActividades = false, tieneEquipo = true, cargandoPizarra = false))
     }
+
+    @Test
+    fun horaPasoCuentaEntradaYSalidaDeEscritorioSinFoto() {
+        val ev = TeamEvidenceDto(entryPhotoUploadedAt = "2026-12-21T18:14:00Z", exitPhotoUploadedAt = "2026-12-21T22:00:00Z")
+        assertEquals("2026-12-21T18:14:00Z", CoreActivityRules.horaPaso(ev, CoreActivityRules.STEP_ENTRY))
+        assertEquals("2026-12-21T22:00:00Z", CoreActivityRules.horaPaso(ev, CoreActivityRules.STEP_EXIT))
+        assertNull(CoreActivityRules.horaPaso(TeamEvidenceDto(), CoreActivityRules.STEP_ENTRY))
+        assertEquals("", CoreActivityRules.horaPaso(TeamEvidenceDto(entryPhotoUrl = "u"), CoreActivityRules.STEP_ENTRY))
+        // Sin foto no hay miniatura que abrir.
+        assertNull(CoreActivityRules.fotosDe(ev, "Persona").entrada)
+    }
 }

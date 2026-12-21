@@ -2043,7 +2043,7 @@ const ActivityEvidenceFlow = () => {
           {visibleSteps.map((stepKey, index) => {
             const completed =
               stepKey === 'ENTRY_PHOTO'
-                ? Boolean(flowData.entryPhotoUrl)
+                ? actividadIniciada
                 : stepKey === 'EVIDENCE_PHOTOS'
                   ? porCampos
                     ? camposFaltan === 0 && camposProgreso.requeridas > 0
@@ -2052,7 +2052,7 @@ const ActivityEvidenceFlow = () => {
                     ? Boolean(flowData.serviceSheetPdfUrl)
                     : stepKey === 'SERVICE_SHEET_DATA'
                       ? Boolean(flowData.serviceSheetData)
-                      : Boolean(flowData.exitPhotoUrl);
+                      : Boolean(flowData.exitPhotoUrl) || flowData.step === 'COMPLETED';
             return (
               <React.Fragment key={stepKey}>
                 {index > 0 ? <li aria-hidden="true" className={styles.progressDivider} /> : null}
