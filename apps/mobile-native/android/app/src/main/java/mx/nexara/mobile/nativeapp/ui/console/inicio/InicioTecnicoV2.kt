@@ -211,113 +211,76 @@ internal fun AhoraTarjeta(
         else -> NxTone.Success
     }
     val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable). Con mapa, el estado y el semáforo
-            // van como chips sobre el mapa.
-            if (!conMapa) Row(
+            // Maqueta v4 (21-12, igual que Actividades): icono de color, línea de estado, título y cliente; debajo la evidencia con su
+            // barra. Sin anillo. El mapa (la franja de arriba) se queda: es el mapa del día del técnico.
+            val linea = mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.lineaAhora(a, segundos)
+            val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
+            Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                NxStatusChip(estado, tono)
-                Spacer(Modifier.weight(1f))
-                // El semáforo con su color (verde, ámbar, rojo): se lee de un vistazo, no como un gris más.
-                luz?.let {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(tonoLuz.punto()))
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = tonoLuz.texto())
-                }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Abrir la actividad", tint = c.muted, modifier = Modifier.size(20.dp))
-            }
-            Text(
-                InicioRules.titulo(a),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = c.fg,
-                maxLines = if (conMapa) 2 else 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onDetalle),
-            )
-            if (lugar != null && !conMapa) {
-                // Compacta (36 dp): «Cómo llegar» conserva su zona táctil de 44 dp saliéndose del renglón.
-                Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
-                    Text(lugar, style = MaterialTheme.typography.bodyLarge, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(
-                        Modifier
-                            .requiredHeight(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClickLabel = "Cómo llegar a $lugar", role = Role.Button) { abrirMapa(context, lugar) }
-                            .padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(Icons.Outlined.Navigation, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
-                        Text("Cómo llegar", color = c.brandText, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            // A1 «Obra» (Adam, 20-12): el anillo grande con brillo. Exterior = el tiempo contra el plan; interior = la evidencia. La cifra
-            // va adentro y, al lado, TIEMPO (plan y entrega) y EVIDENCIA (pasos y el que sigue). Sin porcentaje (Ola 2, 19-12: la cifra
-            // y el plan ya lo dicen). Con letra grande el anillo y los datos se apilan.
-            val tiempoTexto = segundos?.let { InicioRules.tiempoCorrido(it) }
-            val (cifra, unidad) = tiempoTexto?.let { NxAnilloMedidas.partirTiempo(it) }
-                ?: ((InicioRules.horaDe(a.fechaInicio) ?: "—") to "programada")
-            val plan = InicioRules.pieBanda(a)
-            val evidenciaPasos = InicioRules.avance(a)
-            val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }
-            val apilarAnillo = LocalDensity.current.fontScale >= 1.3f
-            // Compacto (Adam, 20-12: «debería tener accesos rápidos»): el anillo baja de 136 a 96 para que los accesos
-            // queden a la vista en un teléfono de 390×844; con letra grande se apila y vuelve a crecer.
-            val ladoAnillo = if (apilarAnillo) 148.dp else 96.dp
-            val anillo: @Composable () -> Unit = {
-                NxAnilloBrillo(
-                    avanceTiempo = avance,
-                    avanceEvidencia = evidenciaPasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else null },
-                    excedida = a.excedida == true,
-                    tamano = ladoAnillo,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(
+                    mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesPremiumRules.dibujo(a),
+                    lado = 48.dp,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(colorLinea))
                         Text(
-                            cifra,
-                            // La cifra mide una cuarta parte del anillo (una quinta si es «1:05»): cabe dentro del anillo interior.
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontFeatureSettings = "tnum",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = (ladoAnillo.value * if (cifra.length > 3) 0.2f else 0.25f).sp,
-                                lineHeight = (ladoAnillo.value * if (cifra.length > 3) 0.24f else 0.3f).sp,
-                            ),
-                            color = c.fg,
+                            linea,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                            color = colorLinea,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (unidad.isNotEmpty()) Text(unidad, style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1)
+                    }
+                    Text(
+                        InicioRules.titulo(a),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = c.fg,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
+                    if (secundaria.isNotEmpty()) {
+                        Text(secundaria, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (lugar != null && !conMapa) {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = "Cómo llegar a $lugar", role = Role.Button) { abrirMapa(context, lugar) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a $lugar", tint = c.brandText, modifier = Modifier.size(20.dp))
                     }
                 }
             }
-            val datos: @Composable (Modifier) -> Unit = { m ->
-                Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DatoDelAnillo("TIEMPO", plan ?: if (segundos == null) "Programada para hoy" else "Sin plan", NxAnilloMedidas.Teal)
-                    evidenciaPasos?.let { (hechos, total) ->
-                        DatoDelAnillo("EVIDENCIA", "$hechos de $total pasos", NxAnilloMedidas.Cielo, sigue?.let { "Sigue: $it" })
-                    }
-                }
-            }
-            val lectura = (segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada") + (pie?.let { ". $it" } ?: "")
-            if (apilarAnillo) {
+            val evidenciaPasos = InicioRules.avance(a)
+            if (evidenciaPasos != null && evidenciaPasos.second > 0) {
+                val (hechos, total) = evidenciaPasos
+                val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }?.let { "Sigue: $it" }
                 Column(
-                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lectura },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Modifier.clearAndSetSemantics { contentDescription = listOfNotNull("Evidencia: $hechos de $total pasos", sigue).joinToString(", ") },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    anillo()
-                    datos(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(
-                    // Sin anunciar cada segundo: la lectura cambia por minuto.
-                    Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lectura },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    anillo()
-                    datos(Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Evidencia: $hechos de $total pasos", style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1)
+                        Spacer(Modifier.weight(1f))
+                        sigue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth((hechos.toFloat() / total).coerceIn(0.03f, 1f))
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(mx.nexara.mobile.nativeapp.ui.enterprise.NxColors.Brand),
+                        )
+                    }
                 }
             }
     }
