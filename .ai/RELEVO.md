@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 18:40 México / 00:40 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). DESPLEGADO: prod = 920834b (avisos de gastos + revisión previa de evidencia, migraciones 20261220213500 y 20261220230500). Arreglo v2 de la revisión previa en main a640063, SIN DESPLEGAR. Apps 1.5.6 mandadas a publicar.**
+  - Adam: «Si tienes mi ok» (chat del proyecto 17:59 México) y «Ok» en el hilo. Laptop RC: respaldo 191 MB en /root/respaldos-predeploy/, :prev etiquetado, API y web sanas; log en `C:\dev\temporal\despliegue-1221\log.md`.
+  - Problema en prod: la IA (v1) marcó «Revísalo» las 16 evidencias que miró: juzgaba la selfie de salida como foto del trabajo y tachaba capturas del trabajo de oficina. a640063 (v2): sin foto de salida, prompt con trabajo de oficina y tipo de actividad, fotos libres solo «borrosa», lecturas con v=2 (las v1 se vuelven a mirar solas al desplegar). jest 832 verdes.
+  - c6941cf: fila `ia:prerevision-evidencia` en `common/cron/tareas-catalogo.ts` (la guardiana fallaba). 810702a: novedades de Play 1.5.6.
+  - Disco del servidor 93 %, 5.4 GB libres (por debajo del umbral de 6 GB): hay que liberar antes del próximo despliegue. `/api/health` sigue en 503 por el disco.
+  - Apps: Adam «Publica la 1.5.6» (18:10 México). Lanzados android-play.yml (1.5.6, 31, production) e ios-testflight.yml (1.5.6, build 25) desde main a640063. Falta: `ios-revision.yml` preparar 1.5.6 25 + enviar cuando la build salga procesada.
+  - Siguiente paso exacto: (1) seguir los dos runs de publicación y mandar iOS a revisión; (2) con el OK escrito de Adam, liberar disco y desplegar a640063 (solo API, sin migraciones); (3) revisar ~5 casos de la revisión previa con Adam.
+
 - **20-12 17:05 México / 23:05 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). REVISIÓN PREVIA DE EVIDENCIA CON IA construida en las 4 plataformas. En main 50b0a1f, SIN DESPLEGAR.**
   - Adam 16:41 México, sobre la maqueta (https://claude.ai/artifact/E7157EbeEgDTA1pfz8yMt3): «si obvio perfeccionalo por favor».
   - d319a46 API: `GET me/revisiones` trae `prerevision {estado revisalo|bien, motivos, fuente, iaPendiente}` por evidencia. Regla pura `ai/revision/prerevision-evidencia.ts` (fotos pedidas por campo de esa persona, entrada/salida, sin fotos, entregada después del límite +15 min). IA: `PrerevisionEvidenciaService`, cron cada 10 min, Haiku con hasta 4 fotos a 512 px, solo borrosa / no corresponde; guarda en `activity_evidences.prerevision` y `prerevisionAt` (otra vez si se corrige). Parámetro `evidencias.prerevision_ia` (1/0). **MIGRACIÓN 20261220230500_prerevision_evidencia** (2 columnas). `rutaEnDiscoDeUpload` exportada del servicio del ZIP.
