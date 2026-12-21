@@ -548,7 +548,10 @@ enum CoreActivityRules {
 
     static func kindsForCreator(_ user: SessionUser?) -> [CoreActivityKind] {
         if isCeoOrSuperAdmin(user) { return all }
-        return createByEmail[CoreOrg.normalized(user?.email)] ?? [.tarea]
+        if let propio = createByEmail[CoreOrg.normalized(user?.email)] { return propio }
+        // Cualquier arquitecto asigna obra (Jorge Leonardo, 10-11), igual que la web. Sin comercial.
+        if user?.roleKey == "arquitecto" { return [.tarea, .proyecto, .obra] }
+        return [.tarea]
     }
 
     static func kindsForTarget(email: String?) -> [CoreActivityKind] {
@@ -562,6 +565,10 @@ enum CoreActivityRules {
     static func kindsForAssignment(creator: SessionUser?, targetEmail: String?) -> [CoreActivityKind] {
         let create = kindsForCreator(creator)
         guard let targetEmail, !CoreOrg.normalized(targetEmail).isEmpty else {
+            return create.isEmpty ? [.tarea] : create
+        }
+        // Auto-asignarse: lo que la persona puede crear (Adam, 21-12-2026, Arq. Leonardo sin levantamiento ni planos).
+        if !CoreOrg.normalized(creator?.email).isEmpty && CoreOrg.normalized(creator?.email) == CoreOrg.normalized(targetEmail) {
             return create.isEmpty ? [.tarea] : create
         }
         let receive = Set(kindsForTarget(email: targetEmail))

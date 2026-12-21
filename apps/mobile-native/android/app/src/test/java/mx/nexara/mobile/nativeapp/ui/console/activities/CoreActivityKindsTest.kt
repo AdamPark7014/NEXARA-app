@@ -466,4 +466,13 @@ class CoreActivityKindsTest {
         // La pregunta se escribe siempre en 24 h («13:00»): lo que devuelve es «HH:mm», sin «p. m.».
         assertEquals(false, k.horaQuizaPm("01:00", "2026-11-18", mediodia)!!.contains("m."))
     }
+
+    @Test
+    fun arquitectoAlAutoAsignarseVeProyectoYObra() {
+        val jorge = "jorge.placido@nexara.com.mx"
+        assertEquals(
+            listOf(CoreActivityKinds.TAREA, CoreActivityKinds.PROYECTO, CoreActivityKinds.OBRA),
+            CoreActivityKinds.kindsForAssignment(jorge, jorge, "arquitecto", false),
+        )
+    }
 }

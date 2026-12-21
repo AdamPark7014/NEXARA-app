@@ -266,7 +266,10 @@ object CoreActivityKinds {
 
     fun kindsForCreator(roleKey: String?, email: String?, isSuperAdmin: Boolean): List<String> {
         if (isSuperAdmin || roleKey == RoleKeys.CEO || roleKey == RoleKeys.SUPER_ADMIN) return ALL
-        return CREATE_BY_EMAIL[norm(email)] ?: listOf(TAREA)
+        CREATE_BY_EMAIL[norm(email)]?.let { return it }
+        // Cualquier arquitecto asigna obra (Jorge Leonardo, 10-11), igual que la web. Sin comercial.
+        if (roleKey == "arquitecto") return listOf(TAREA, PROYECTO, OBRA)
+        return listOf(TAREA)
     }
 
     fun kindsForTarget(email: String?): List<String> {
@@ -284,6 +287,10 @@ object CoreActivityKinds {
     ): List<String> {
         val create = kindsForCreator(roleKey, creatorEmail, isSuperAdmin)
         if (targetEmail.isNullOrEmpty()) return if (create.isEmpty()) listOf(TAREA) else create
+        // Auto-asignarse: lo que la persona puede crear (Adam, 21-12-2026, Arq. Leonardo sin levantamiento ni planos).
+        if (norm(creatorEmail).isNotEmpty() && norm(creatorEmail) == norm(targetEmail)) {
+            return if (create.isEmpty()) listOf(TAREA) else create
+        }
         val receive = kindsForTarget(targetEmail).toSet()
         val visibles = ALL.filter { it in create && it in receive }
         if (visibles.isEmpty() && norm(creatorEmail).isNotEmpty() && norm(creatorEmail) == norm(targetEmail)) {

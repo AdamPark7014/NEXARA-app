@@ -557,6 +557,11 @@ export function kindsForAssignment(opts: {
     isSuperAdmin: opts.isSuperAdmin,
   });
   if (!opts.targetEmail) return create.length ? create : ['tarea'];
+  // Auto-asignarse: lo que la persona puede crear, aunque nadie más se lo pueda asignar (Adam, 21-12-2026:
+  // el Arq. Leonardo no encontraba levantamiento ni planos al asignarse una actividad de proyecto).
+  if (norm(opts.creatorEmail) && norm(opts.creatorEmail) === norm(opts.targetEmail)) {
+    return create.length ? create : ['tarea'];
+  }
   // El arquitecto también deja obra a la gente de sistemas de José Antonio (Adam, 10-11); el servidor
   // decide a quién llega (`arquitectoAlcanzaA`), aquí solo se suma el tipo.
   const recibe = kindsForTarget(opts.targetEmail);
