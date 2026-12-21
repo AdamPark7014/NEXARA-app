@@ -214,48 +214,32 @@ internal fun LineaDelDia(entradaIso: String?, salidaIso: String?, ahora: Instant
 /** «Tu semana»: una columna por día con lo trabajado; hoy resaltado, lo que viene sin barra. */
 @Composable
 internal fun HistorialSemanaCard(dias: List<AsistenciaPremiumRules.DiaSemana>, modifier: Modifier = Modifier) {
+    // Maqueta v4 (21-12, igual que iOS): «Esta semana» como lista con dibujo de color, título, línea y la cifra a la derecha.
     val c = NxTheme.colors
-    val tope = maxOf(AsistenciaPremiumRules.META_DIA_MIN, dias.maxOfOrNull { it.minutos } ?: 0)
-    NxTarjetaVidrio(modifier = modifier, contentPadding = PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tu semana", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = c.fg, modifier = Modifier.weight(1f))
-                Text(
-                    AsistenciaPremiumRules.resumenSemana(dias),
-                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                    color = c.fg2,
-                    maxLines = 1,
+    val total = AsistenciaPremiumRules.totalSemana(dias)
+    val (conJornada, transcurridos) = AsistenciaPremiumRules.diasConJornada(dias)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Esta semana", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = c.fg, modifier = Modifier.padding(horizontal = 4.dp))
+        NxTarjetaVidrio(contentPadding = PaddingValues(0.dp)) {
+            Column(Modifier.clearAndSetSemantics { contentDescription = AsistenciaPremiumRules.etiquetaSemana(dias) }) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                    titulo = "Horas trabajadas",
+                    subtitulo = "De ${AsistenciaPremiumRules.META_SEMANA_MIN / 60} h de la semana",
+                    izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("asistencia") },
+                    derecha = { mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila(AsistenciaPremiumRules.horasDecimal(total)) },
                 )
-            }
-            Row(
-                Modifier.fillMaxWidth().height(92.dp).clearAndSetSemantics { contentDescription = AsistenciaPremiumRules.etiquetaSemana(dias) },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                dias.forEach { d ->
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        val fraccion = if (d.futuro) 0f else (d.minutos.toFloat() / tope).coerceIn(0f, 1f)
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.fillMaxHeight().width(14.dp).clip(RoundedCornerShape(7.dp)).background(c.border.copy(alpha = if (d.futuro) 0.45f else 1f)))
-                            if (fraccion > 0f) {
-                                Box(
-                                    Modifier
-                                        .fillMaxHeight(fraccion.coerceAtLeast(0.08f))
-                                        .width(14.dp)
-                                        .clip(RoundedCornerShape(7.dp))
-                                        .background(if (d.esHoy) c.brand else NxAnilloMedidas.Teal.copy(alpha = 0.75f)),
-                                )
-                            }
-                        }
-                        Text(
-                            d.inicial,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal),
-                            color = if (d.esHoy) c.brandText else c.muted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 4.dp),
+                androidx.compose.material3.HorizontalDivider(color = c.borderSubtle)
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                    titulo = "Días con jornada",
+                    subtitulo = if (transcurridos == 1) "De 1 día que va" else "De $transcurridos días que van",
+                    izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("desempeno") },
+                    derecha = {
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila(
+                            "$conJornada de $transcurridos",
+                            color = if (transcurridos > 0 && conJornada == transcurridos) c.brandText else c.fg,
                         )
-                    }
-                }
+                    },
+                )
             }
         }
     }

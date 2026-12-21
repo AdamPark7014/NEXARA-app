@@ -181,4 +181,21 @@ class AsistenciaPremiumRulesTest {
         assertEquals(19.04, r.first().lat, 0.0)
         assertEquals(19.05, r.last().lat, 0.0)
     }
+
+    @Test
+    fun estaSemanaEnLista() {
+        val lunes = java.time.LocalDate.of(2026, 12, 14)
+        val dias = (0..6).map { i ->
+            AsistenciaPremiumRules.DiaSemana(
+                fecha = lunes.plusDays(i.toLong()),
+                minutos = if (i < 3) 480 else 0,
+                abierto = i == 3,
+                esHoy = i == 3,
+                futuro = i > 3,
+            )
+        }
+        assertEquals(4 to 4, AsistenciaPremiumRules.diasConJornada(dias))
+        assertEquals("24 h", AsistenciaPremiumRules.horasDecimal(1440))
+        assertEquals("37.2 h", AsistenciaPremiumRules.horasDecimal(2232))
+    }
 }

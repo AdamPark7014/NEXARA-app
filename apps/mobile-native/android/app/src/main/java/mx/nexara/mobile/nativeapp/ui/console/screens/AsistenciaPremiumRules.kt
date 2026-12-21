@@ -119,6 +119,18 @@ object AsistenciaPremiumRules {
     /** «27 h 40 min de 40 h». */
     fun resumenSemana(dias: List<DiaSemana>): String = "${minutosTexto(totalSemana(dias))} de ${META_SEMANA_MIN / 60} h"
 
+    /** «37.2 h»: horas con un decimal (maqueta v4, igual que iOS `horasDecimal`). */
+    fun horasDecimal(minutos: Int): String {
+        val h = minutos.coerceAtLeast(0) / 60.0
+        return if (h == Math.floor(h)) "${h.toInt()} h" else String.format(java.util.Locale.US, "%.1f h", h)
+    }
+
+    /** Días hábiles (lunes a viernes) que ya pasaron, contando hoy, y en cuántos hubo jornada. */
+    fun diasConJornada(dias: List<DiaSemana>): Pair<Int, Int> {
+        val pasados = dias.filter { !it.futuro && it.fecha.dayOfWeek.value <= 5 }
+        return pasados.count { it.minutos > 0 || it.abierto } to pasados.size
+    }
+
     /** TalkBack de la gráfica de la semana. */
     fun etiquetaSemana(dias: List<DiaSemana>): String =
         "Tu semana: " + dias.filter { !it.futuro }.joinToString(", ") { "${it.nombre} ${minutosTexto(it.minutos)}" } + ". " + resumenSemana(dias)
