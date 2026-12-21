@@ -25,16 +25,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,29 +59,30 @@ import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioMapaRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.comoLlegar
+import mx.nexara.mobile.nativeapp.ui.console.inicio.estadoAhora as estadoAhoraInicio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloBrillo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPinTipo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPuntoMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTextButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.texto
-import mx.nexara.mobile.nativeapp.ui.console.inicio.estadoAhora as estadoAhoraInicio
 
 /*
  * «Mis actividades» A1 «Obra» (Adam, 20-12-2026: «los módulos a la altura del Inicio nuevo, mejorados por dentro»). Las piezas de la lista:
@@ -305,83 +309,124 @@ internal fun ProtagonistaActividad(
     posicion: NxPuntoMapa? = null,
     destacada: Boolean = false,
     control: (@Composable () -> Unit)? = null,
+    /** Tras pausar desde la tarjeta: la lista vuelve a cargar. */
+    onPausado: () -> Unit = {},
 ) {
+    // Maqueta v4 (Adam 21-12 05:44 «Exacto de eso hablo»; igual que iOS): tarjeta compacta, sin anillo ni franja de mapa. Icono de color,
+    // línea de estado, título, cliente · folio; la evidencia con su barra; la acción verde y, si corre, «Pausar».
     val context = LocalContext.current
     val c = NxTheme.colors
     val lugar = InicioRules.lugar(a)
-    val (estado, tono) = estadoDeCola(a)
-    val urgente = CoreActivityRules.isUrgent(a.prioridad)
     val cargadoMs = remember(a) { NxReloj.ahoraMs() }
     var ahoraMs by remember(a) { mutableLongStateOf(NxReloj.ahoraMs()) }
     LaunchedEffect(a, a.enCurso) {
         while (a.enCurso == true) {
-            delay(1_000)
+            delay(20_000)
             ahoraMs = NxReloj.ahoraMs()
         }
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
-    val avance = InicioRules.avancePlan(a, segundos)
     val pasos = InicioRules.avance(a)
-    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.replaceFirstChar { it.uppercaseChar() }
-    val plan = InicioRules.pieBanda(a)
-    val tipoYCuando = listOfNotNull(
-        CoreActivityRules.kindLabel(a.coreKind, a.ticketTypeCustom),
-        urgente.takeIf { it }?.let { "Urgente" },
-        a.fechaInicio?.let { CoreActivityRules.formatWhen(it) },
-    ).joinToString(" · ")
-    NxTarjetaVidrio(
-        modifier = modifier,
-        contentPadding = PaddingValues(0.dp),
-    ) {
-        if (destino != null) {
-            FranjaMapaActividad(
-                destino = destino,
-                posicion = posicion,
-                lugar = lugar,
-                estado = estado,
-                tono = tono,
-                onAbrir = onAbrir,
-                onComoLlegar = { comoLlegar(context, destino, lugar) },
-            )
-        }
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f).clickable(role = Role.Button, onClick = onAbrir), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (destino == null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NxStatusChip(estado, tono)
+    val sigue = InicioRules.pasosQueFaltan(a).firstOrNull()?.let { "Sigue: $it" }
+    val evidencia = ActividadesPremiumRules.evidenciaLinea(a)
+    val linea = ActividadesPremiumRules.lineaAhora(a, segundos)
+    val colorLinea = if (a.enPausa == true) c.warningText else c.brandText
+    var pidiendoPausa by remember(a.id) { mutableStateOf(false) }
+    val secundaria = listOfNotNull(lugar, a.anNumber?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    NxTarjetaVidrio(modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.weight(1f).clickable(role = Role.Button, onClick = onAbrir),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(ActividadesPremiumRules.dibujo(a), lado = 48.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(colorLinea))
+                            Text(
+                                linea,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                                color = colorLinea,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             if (destacada) Text("Recién movida", style = MaterialTheme.typography.labelMedium, color = c.brandText)
                         }
+                        Text(
+                            a.titulo.orEmpty(),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = c.fg,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (secundaria.isNotEmpty()) {
+                            Text(secundaria, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Text(
-                        a.titulo.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = c.fg,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        listOfNotNull(lugar, tipoYCuando.ifEmpty { null }).joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.fg2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
-                control?.invoke() ?: Spacer(Modifier.width(12.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    control?.invoke()
+                    if (destino != null) {
+                        IconButton(onClick = { comoLlegar(context, destino, lugar) }) {
+                            Icon(Icons.Outlined.Navigation, contentDescription = "Cómo llegar a ${lugar ?: "la actividad"}", tint = c.brandText)
+                        }
+                    }
+                }
             }
-            AnilloConDatos(a, segundos, avance, pasos, sigue, plan, Modifier.padding(end = 12.dp))
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (evidencia != null) {
+                Column(
+                    Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(evidencia, sigue).joinToString(", ") },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(evidencia, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.weight(1f))
+                        sigue?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    val avance = pasos?.let { (hechos, total) -> if (total > 0) hechos.toFloat() / total else 0f } ?: 0f
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.sunken)) {
+                        Box(Modifier.fillMaxWidth(avance.coerceIn(0.03f, 1f)).fillMaxHeight().clip(CircleShape).background(NxColors.Brand))
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 NxBotonMarca(
                     text = accion.label,
                     onClick = onAccion,
                     loading = iniciando,
                     icon = if (accion.marcaInicio) Icons.Outlined.PlayArrow else null,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.weight(1f),
                 )
-                iniciarError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.dangerText) }
+                if (ActividadesPremiumRules.pausaEnTarjeta(a)) {
+                    OutlinedButton(
+                        onClick = { pidiendoPausa = true },
+                        modifier = Modifier.heightIn(min = 54.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, c.border),
+                    ) {
+                        Icon(Icons.Outlined.Pause, contentDescription = null, tint = c.fg, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Pausar", color = c.fg, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
             }
+            InicioRules.motivoNoTerminar(a)?.takeIf { InicioRules.terminarAparte(a) }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2)
+            }
+            iniciarError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.dangerText) }
         }
+    }
+    if (pidiendoPausa) {
+        PausarPropiaDialog(
+            activityId = a.id,
+            onDismiss = { pidiendoPausa = false },
+            onDone = {
+                pidiendoPausa = false
+                onPausado()
+            },
+        )
     }
 }
 

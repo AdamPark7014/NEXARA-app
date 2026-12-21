@@ -30,6 +30,35 @@ object ActividadesPremiumRules {
         }
     }
 
+    // ── Tarjeta «Ahora» compacta (maqueta v4, 21-12; igual que iOS) ──
+
+    /** La línea verde arriba del título: «Ahora · 37 min · en tiempo», «En pausa · …», «Pendiente · 10:30». */
+    fun lineaAhora(a: MyActivityItemDto, segundos: Long?): String {
+        val partes = mutableListOf<String>()
+        partes += when {
+            a.enPausa == true -> "En pausa"
+            a.enCurso == true -> "Ahora"
+            else -> mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.estado(a).label
+        }
+        if (segundos != null) {
+            partes += mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.tiempoCorrido(segundos)
+        } else {
+            mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.horaDe(a.fechaInicio)?.let { partes += it }
+        }
+        ActivitySemaforo.luz(a.semaforo)?.let { luz -> partes += luz.etiqueta.replaceFirstChar { it.lowercaseChar() } }
+        return partes.joinToString(" · ")
+    }
+
+    /** «Evidencia: 1 de 5 pasos»; null si todavía no hay pasos. */
+    fun evidenciaLinea(a: MyActivityItemDto): String? =
+        mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.avance(a)
+            ?.takeIf { it.second > 0 }
+            ?.let { (hechos, total) -> "Evidencia: ${hechos.coerceIn(0, total)} de $total pasos" }
+
+    /** «Pausar» en la tarjeta: solo mi reloj corriendo, no el repartidor, no cerrada (igual que la ficha). */
+    fun pausaEnTarjeta(a: MyActivityItemDto): Boolean =
+        a.enCurso == true && a.enPausa != true && a.despachador != true && !SesionActividadRules.cerrada(a.estatus)
+
 
     // ── Filtros ─────────────────────────────────────────────────────────────
 

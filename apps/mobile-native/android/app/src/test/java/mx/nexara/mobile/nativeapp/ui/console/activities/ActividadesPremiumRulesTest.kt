@@ -229,4 +229,21 @@ class ActividadesPremiumRulesTest {
         assertEquals("servicios", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 3, titulo = "NVR", cliente = "Hotel Casa Azul")))
         assertEquals("actividades", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 4, titulo = "Inventario")))
     }
+
+    @Test
+    fun lineaAhoraCorriendoDiceAhoraTiempoYSemaforo() {
+        val a = MyActivityItemDto(id = 1, titulo = "Cableado", enCurso = true, semaforo = "verde")
+        val linea = ActividadesPremiumRules.lineaAhora(a, 37L * 60)
+        assertTrue(linea, linea.startsWith("Ahora · "))
+        assertTrue(linea, linea.contains("37"))
+        assertTrue(linea, linea.endsWith(" · en tiempo"))
+    }
+
+    @Test
+    fun pausaEnTarjetaSoloConMiRelojCorriendo() {
+        assertTrue(ActividadesPremiumRules.pausaEnTarjeta(MyActivityItemDto(id = 1, enCurso = true, estatus = "En Proceso")))
+        assertFalse(ActividadesPremiumRules.pausaEnTarjeta(MyActivityItemDto(id = 2, enCurso = false)))
+        assertFalse(ActividadesPremiumRules.pausaEnTarjeta(MyActivityItemDto(id = 3, enCurso = true, despachador = true)))
+        assertFalse(ActividadesPremiumRules.pausaEnTarjeta(MyActivityItemDto(id = 4, enCurso = true, enPausa = true)))
+    }
 }

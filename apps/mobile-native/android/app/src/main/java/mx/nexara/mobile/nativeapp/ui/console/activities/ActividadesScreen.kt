@@ -1221,6 +1221,7 @@ private fun MisActividadesContent(
                             destino = if (a.id == idAhora) destinoAhora?.punto else null,
                             direccion = if (a.id == idAhora) destinoAhora?.direccion else null,
                             posicion = if (a.id == idAhora) posicion else null,
+                            onPausado = { reload++ },
                             canReorder = canReorder,
                             iniciando = iniciandoId == a.id,
                             iniciarError = iniciarError?.takeIf { iniciarErrorId == a.id },
@@ -1406,6 +1407,7 @@ internal fun OpenActivityCard(
     destino: NxPuntoMapa? = null,
     direccion: String? = null,
     posicion: NxPuntoMapa? = null,
+    onPausado: () -> Unit = {},
 ) {
     val first = index == 0
     val estatus = CoreActivityRules.estatusUi(a.estatus)
@@ -1453,6 +1455,7 @@ internal fun OpenActivityCard(
             direccion = direccion,
             posicion = posicion,
             destacada = highlighted,
+            onPausado = onPausado,
             control = if (canReorder && total > 1) ({
                 ControlDeOrden(
                     lugar = index + 1,

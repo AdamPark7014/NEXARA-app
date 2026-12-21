@@ -284,38 +284,33 @@ fun NxSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = NxShapes.Button
+    // Línea aprobada 21-12 («Exacto de eso hablo», igual que iOS): chips como los de Chat, el elegido en tinta.
+    val c = NxTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(NxColors.Card)
-            .border(1.dp, NxColors.BorderStrong, shape)
-            .padding(2.dp)
+            .horizontalScroll(androidx.compose.foundation.rememberScrollState())
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selectedIndex
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (on) NxTheme.acentoSuave else Color.Transparent)
-                    .then(if (on) Modifier.border(1.dp, NxTheme.acento, RoundedCornerShape(10.dp)) else Modifier)
+                    .heightIn(min = 40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (on) c.fg else c.card)
+                    .border(1.dp, if (on) Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
                     .selectable(selected = on, role = Role.Tab) { onSelect(i) }
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    // Con 4 o más opciones no caben a 15: baja a 13 (escala del sistema).
-                    style = if (options.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (on) NxTheme.acentoTexto else NxColors.Fg2,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (on) c.surface else c.fg,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
