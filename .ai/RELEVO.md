@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 16:30 México / 22:30 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). El trabajo de escritorio empezado sin foto ya puede subir evidencia por campos. En main, SIN DESPLEGAR.**
+  - Problema: desde 598f7359 (19-12) el trabajo de escritorio empieza con un botón y `entryPhotoUrl` queda en null, pero `ActivityEvidenceFieldsService.guardarFoto` seguía exigiendo esa foto: 400 «Primero toma la foto de entrada (Paso 1)…», sin forma de regresar al Paso 1. Pasa al empezar sin campos y agregar puntos después. Visto en el código y en capturas de una actividad real; no se revisó su fila en producción.
+  - Ahora: cuenta como empezada si hay foto, o si hay hora de inicio (`entryPhotoUploadedAt`) y ya pasó del Paso 1. Solo `saveEntryPhoto` escribe esa hora sin foto, y solo en tipos de escritorio: en campo la foto sigue obligatoria. Si le regresaron el Paso 1, la vuelve a pedir.
+  - Pasos siguientes revisados en el código, con campos: cerrar evidencias, formulario, salida, revisión y corrección no exigen la foto de entrada; la geocerca de salida no bloquea si no hay punto de inicio.
+  - Pruebas: suite completa de la API, 12,242 en verde (256 omitidas por configuración); 2 nuevas en `activity-evidence-fields-paso1.spec.ts` y la del caso falla sin el arreglo. Web 4,336 en verde. Tipos de API y web en verde.
+  - Notado, no tocado: (1) web, Android e iOS pintan la entrada como «Pendiente» si no hay foto, aunque ya empezó; (2) con campos, web y apps tratan el trabajo de escritorio como de campo y piden foto y GPS en la entrada y la salida (`deEscritorio && !porCampos`); (3) la revisión previa marca «Falta la foto de entrada» en escritorio (`prerevision-evidencia.ts`); (4) si a un trabajo de escritorio sin campos le devuelven las evidencias, `resubmitStep` exige el mínimo de fotos aunque el primer envío acepta un archivo.
+  - Siguiente paso exacto: desplegar solo la API (sin migración ni cambios de web) y confirmar que en la actividad afectada ya se puede adjuntar.
+  - Plataformas: API hecho. Web, Android e iOS no aplica (usan la misma ruta; no cambia ninguna pantalla).
+
 - **21-12 16:20 México / 22:20 UTC (claude-code, nube, hilo «Publicar la 1.5.7 de Nexara en las tiendas»). 1.5.7 ENVIADA EN LAS DOS TIENDAS. NO volver a compilar ni a enviar.**
   - Adam: «Te falta desplegar la app móvil» (18:19 UTC, proyecto Nexara) y «faltó publicar las aplicaciones» (21:37 UTC, chat principal). Con eso terminó la pausa de la 1.5.7.
   - Android 1.5.7 (32): run 50867858922 desde 10dd0c1, aceptada en `production` a las 18:29 UTC. El estado de la revisión de Google solo se ve en Play Console.

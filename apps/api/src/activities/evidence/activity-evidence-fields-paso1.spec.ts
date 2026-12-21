@@ -6,14 +6,14 @@ import { ActivityEvidenceFieldsService } from './activity-evidence-fields.servic
  * apareciera hecho el Paso 1 (foto de entrada): el flujo va por pasos, nadie debería poder
  * documentar un campo sin haber tomado antes su foto de entrada.
  */
-function build(opts: { entryPhotoUrl?: string | null; campo?: Record<string, unknown> | null }) {
+function build(opts: { entryPhotoUrl?: string | null; evidencia?: Record<string, unknown>; campo?: Record<string, unknown> | null }) {
   const upsert = jest.fn().mockResolvedValue({});
   const prisma = {
     activity: {
       findFirst: jest.fn().mockResolvedValue({ id: 31, companyId: 1, estatus: 'En Proceso', titulo: 'Levantamiento', anNumber: 'AN-0031' }),
     },
     activityEvidence: {
-      findFirst: jest.fn().mockResolvedValue(opts.entryPhotoUrl === undefined ? null : { entryPhotoUrl: opts.entryPhotoUrl }),
+      findFirst: jest.fn().mockResolvedValue(opts.entryPhotoUrl === undefined ? null : { entryPhotoUrl: opts.entryPhotoUrl, ...opts.evidencia }),
     },
     activityEvidenceField: {
       findFirst: jest.fn().mockResolvedValue(
@@ -55,5 +55,23 @@ describe('Evidencia por campos: nadie documenta sin haber tomado antes la foto d
     const { service, upsert } = build({ entryPhotoUrl: '/activities/entrada.jpg' });
     await service.guardarFoto(foto);
     expect(upsert).toHaveBeenCalled();
+  });
+
+  it('de escritorio, empezada con el botón y sin foto, guarda la foto del campo', async () => {
+    const { service, upsert } = build({
+      entryPhotoUrl: null,
+      evidencia: { entryPhotoUploadedAt: new Date('2026-12-21T18:14:00Z'), status: 'EVIDENCE_PHOTOS' },
+    });
+    await service.guardarFoto(foto);
+    expect(upsert).toHaveBeenCalled();
+  });
+
+  it('si le regresaron el Paso 1, vuelve a pedir la foto de entrada', async () => {
+    const { service, upsert } = build({
+      entryPhotoUrl: null,
+      evidencia: { entryPhotoUploadedAt: new Date('2026-12-21T18:14:00Z'), status: 'ENTRY_PHOTO' },
+    });
+    await expect(service.guardarFoto(foto)).rejects.toThrow('Primero toma la foto de entrada');
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

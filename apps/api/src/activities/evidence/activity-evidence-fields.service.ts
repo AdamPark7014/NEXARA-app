@@ -274,9 +274,13 @@ export class ActivityEvidenceFieldsService {
     // ese where no es el de la llave única.
     const miEvidencia = await this.prisma.activityEvidence.findFirst({
       where: { activityId: params.activityId, userId: params.userId, ...companyWhere(activity.companyId) },
-      select: { entryPhotoUrl: true, status: true, reviewStatus: true },
+      select: { entryPhotoUrl: true, entryPhotoUploadedAt: true, status: true, reviewStatus: true },
     });
-    if (!miEvidencia?.entryPhotoUrl) {
+    // El trabajo de escritorio empieza con un botón, sin foto: queda la hora de inicio y el paso ya avanzado.
+    const empezoSinFoto = Boolean(
+      miEvidencia?.entryPhotoUploadedAt && miEvidencia.status && miEvidencia.status !== 'ENTRY_PHOTO',
+    );
+    if (!miEvidencia?.entryPhotoUrl && !empezoSinFoto) {
       throw new BadRequestException(
         'Primero toma la foto de entrada (Paso 1) antes de subir evidencia por campos.',
       );
