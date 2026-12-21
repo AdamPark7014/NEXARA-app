@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 19:40 México / 01:40 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Revisión previa v2 DESPLEGADA (a640063); apps 1.5.6 en revisión; 16 retratos con fondo parejo en prod.**
+  - Revisión previa v2 en prod: re-miró las 16 y ya no marca falsas alarmas. Falta probar con una actividad que pida fotos concretas.
+  - Disco: 7 respaldos del 20-12 pasados a `C:\dev\respaldos\nexara\` (SHA-256 iguales) y borrados del servidor; quedan los dos más recientes, el diario del 19-12 y el del 14-12. 91 %, 6.6 GB libres. Adam debe ampliar el disco de 75 GB.
+  - Apps: Android 1.5.6 (31) en revisión de Play (run 50700739984). iOS 1.5.6 build 26 (soloIphone; la 25 falló por capturas de iPad) WAITING_FOR_REVIEW.
+  - Retratos (Adam: tarjeta «Sí, como en la muestra» + «Si cambia en producción las 16 fotos de perfil»): 16 avatarUrl → `<id>-fondo-claro-20261221.jpg` en la carpeta de avatares; respaldo `/root/respaldos-predeploy/avatares-antes-20261221.csv`. Erick y Lizeth siguen con foto de checada (sin foto, la plataforma pone la siguiente checada): esperan foto oficial. Muestra en `C:\dev\temporal\retratos-1221\muestra\`.
+  - En main SIN desplegar: 9d73a3a (pasada 1 a 10: cifras de Actividades, tarjetas, comprobante de Viáticos), fa2be4a (esquinas negras de retratos en Safari iPhone, no confirmado).
+  - Siguiente paso exacto: pasada 1 a 10 en Android e iOS con capturas (Adam: «busca llegar a 10… en las 3 y en todas sus funcionalidades»); luego desplegar 9d73a3a+fa2be4a con su OK.
+
 - **20-12 18:40 México / 00:40 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). DESPLEGADO: prod = 920834b (avisos de gastos + revisión previa de evidencia, migraciones 20261220213500 y 20261220230500). Arreglo v2 de la revisión previa en main a640063, SIN DESPLEGAR. Apps 1.5.6 mandadas a publicar.**
   - Adam: «Si tienes mi ok» (chat del proyecto 17:59 México) y «Ok» en el hilo. Laptop RC: respaldo 191 MB en /root/respaldos-predeploy/, :prev etiquetado, API y web sanas; log en `C:\dev\temporal\despliegue-1221\log.md`.
   - Problema en prod: la IA (v1) marcó «Revísalo» las 16 evidencias que miró: juzgaba la selfie de salida como foto del trabajo y tachaba capturas del trabajo de oficina. a640063 (v2): sin foto de salida, prompt con trabajo de oficina y tipo de actividad, fotos libres solo «borrosa», lecturas con v=2 (las v1 se vuelven a mirar solas al desplegar). jest 832 verdes.
