@@ -27,6 +27,7 @@ import { listMyPendingApprovals } from "@/lib/workflow-api";
 import { canUserAccessPath } from "@/lib/user-access";
 import { miLugarApi, type MiLugar } from "@/lib/inicio-lugar";
 import type { Periodo } from "@/lib/desempeno-ranking";
+import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
 import AhoraTuActividad from "./AhoraTuActividad";
 import TeTocaDecidir from "./TeTocaDecidir";
 import TuLugar from "./TuLugar";
@@ -409,7 +410,13 @@ export default function InicioDeCuadros() {
                 <section className={styles.vertiente} data-m={v.tinta} aria-labelledby={tituloId}>
                   <Link href={v.url} className={styles.vertienteCabeza}>
                     <span className={styles.vertienteIcono}>
-                      <ModuloTile tinta={v.tinta} glifo={v.glifo} size={44} />
+                      {tieneIconoColor(v.clave) ? (
+                        <span className={styles.iconoVertiente}>
+                          <IconoColor clave={v.clave} size={40} />
+                        </span>
+                      ) : (
+                        <ModuloTile tinta={v.tinta} glifo={v.glifo} size={44} />
+                      )}
                     </span>
                     <span className={styles.vertienteTexto}>
                       <span id={tituloId} className={styles.vertienteNombre}>{v.nombre}</span>
@@ -491,7 +498,13 @@ export default function InicioDeCuadros() {
                 <li key={m.id}>
                   <Link href={m.url} className={styles.cuadro}>
                     <span className={styles.cuadroIcono}>
-                      <ModuloTile moduleId={m.id} size={44} />
+                      {tieneIconoColor(m.id) ? (
+                        <span className={styles.iconoColor}>
+                          <IconoColor clave={m.id} size={34} />
+                        </span>
+                      ) : (
+                        <ModuloTile moduleId={m.id} size={44} />
+                      )}
                     </span>
                     {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
                     <span className={styles.cuadroNombre}>{m.label}</span>
