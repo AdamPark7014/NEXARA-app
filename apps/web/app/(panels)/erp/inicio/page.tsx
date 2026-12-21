@@ -27,6 +27,7 @@ import { listMyPendingApprovals } from "@/lib/workflow-api";
 import { canUserAccessPath } from "@/lib/user-access";
 import { miLugarApi, type MiLugar } from "@/lib/inicio-lugar";
 import type { Periodo } from "@/lib/desempeno-ranking";
+import TeTocaDecidir from "./TeTocaDecidir";
 import TuLugar from "./TuLugar";
 import styles from "./inicio.module.css";
 
@@ -222,6 +223,8 @@ export default function InicioDeCuadros() {
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
   const { cifras, cargadas } = useCifras(token, vertientes, user, listo);
+  // Lo que «Te toca decidir» encontró (gastos, vehículos, herramienta, cotizaciones); el saludo cuenta lo mayor.
+  const [decisiones, setDecisiones] = useState<number | null>(null);
   const { lugar, setPeriodo, listo: lugarListo } = useMiLugar(token, listo);
   const cargando = !(listo && cargadas && lugarListo);
   // La hora es del navegador: se lee ya montado para que el servidor y el cliente pinten lo mismo.
@@ -303,7 +306,7 @@ export default function InicioDeCuadros() {
             {nombre ? `, ${nombre}.` : "."}
           </h1>
           <p className={styles.frase}>
-            {fraseDelDia(cifras.decidir, {
+            {fraseDelDia(decisiones ? Math.max(decisiones, cifras.decidir ?? 0) : cifras.decidir, {
               enRiesgo: vertientes.some((v) => v.clave === "proyectos") ? cifras.proyectos?.enRiesgo : undefined,
               vanTarde: vertientes.some((v) => v.clave === "operativo") ? cifras.operativo?.vanTarde : undefined,
             })}
@@ -346,6 +349,9 @@ export default function InicioDeCuadros() {
 
       {/* Un solo hueco del alto aproximado de lo que viene, en lugar de que cada bloque brinque al llegar. */}
       {cargando ? <div className={`ui-skeleton ${styles.esqueleto}`} aria-hidden="true" /> : null}
+
+      {/* Maqueta «Dirección · Te toca decidir»: se decide aquí mismo, sin pasar por Aprobaciones. */}
+      {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
 
       {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
 
