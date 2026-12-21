@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 00:10 México / 06:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Línea v4 aprobada («Exacto de eso hablo», 05:44 UTC): Inicio por perfil + «Asignar con IA». En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
+  - Adam (05:33–05:44 UTC): maquetas «del alto de un teléfono»; en cada Inicio cómo va frente a los de su puesto; CEO con mucho más; mapa embebido (CEO y Tere todos, cada quien lo suyo); «Asignar con IA» futurista en app y web; finanzas del Inicio «no se ve muy bien»; «que la web vaya por el mismo camino».
+  - iOS 3654b8b (Inicio dirección: mapa siempre, «Te toca decidir», «Cómo va cada puesto», «Hoy en el equipo»; sin «Hoy en NEXARA»), 2fa26b2 (Asignar con IA). Web f57de13 (Asignar con IA). Android 9674ebc (Inicio dirección igual que iOS). f2dacd0 (las tres): «Tu lugar» como la maqueta, mapa del equipo para supervisión («tu equipo») y Tere («todos») y en web el mapa MapLibre + ranking de dirección.
+  - Reglas que se respetan: «Tu lugar» sin nombres de otros (API); sin dinero en el Inicio (regla del 11-12).
+  - CI de 9674ebc: Android falló por OutOfMemory del runner (no código). Maquetas: /mnt/project-files/a-10/apps/maqueta-inicio-direccion/alto-telefono/.
+  - Siguiente paso exacto: ver CI y capturas iOS de f2dacd0, enseñar capturas reales de cada perfil a Adam; luego Actividades, Asistencia, Chat, Módulos y Perfil en el lenguaje de lista en las tres.
+
 - **20-12 20:33 México / 02:33 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Inicio web como la maqueta de vertientes de la otra cuenta + íconos rellenos a color en web, Android e iOS. En main, SIN DESPLEGAR.**
   - Adam (21-12): «no se den todos los módulos», «en la app se ve todo híper básico… ya teníamos diseños muy fuertes», «debiste ver sus maquetas», luego «Se ve mucho mejor… trata de que apps lleguen a algo así muy premium» y «revisa que cada módulo internamente vaya por ahí». Base: maqueta Ultra «reestructura por vertientes» https://claude.ai/artifact/3rB3EW5xgLQsCr9h9e5PoQ.
   - Web: 18d648b (todo cabe a 1440×900: franja de decisiones, 4 vertientes, módulos en rejilla plana), 2ed213b («Ahora» con tu actividad y paso de evidencia), 9467f9a (cuadro blanco + frase corta por módulo), fbb9164 (`components/ui/IconoColor.tsx`, íconos rellenos a color).
