@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 15:55 México / 21:55 UTC (claude-code, nube, tarea «Mandar las cotizaciones de Nexara por Brevo»). El correo de las cotizaciones sale por Brevo. En main, SIN DESPLEGAR.**
+  - Problema: «Enviar por correo» nunca había funcionado (brecha 2 de `docs/modulos-auditoria/ventas-proyectos.md`: 6 intentos, 6 fallas) y `sendEmail` se tragaba la causa. Iba por SMTP; por qué fallaba el SMTP sigue sin saberse.
+  - Ahora: `common/email/brevo-envio.ts` (API de Brevo, siempre por IPv4 porque la IPv6 del servidor da 401; no lanza, dice el motivo; tope de 20 MB) y `CotizacionesService.sendEmail` lo usa con el mismo asunto, HTML, texto, PDF y copias. El cliente le responde a quien la envió, si su correo es del dominio del remitente. La causa queda en el log (`[SERVICIO] Brevo respondió 401 …`, sin la llave ni correos) y en pantalla se dice qué hacer. Sigue saliendo ANTES de marcarla enviada: si falla, queda en borrador.
+  - Usa `BREVO_API_KEY` y `BREVO_SENDER_EMAIL` (vacía = ventas@nexara.com.mx), que el compose ya pasa a la API. Las `SMTP_*` ya no se usan en cotizaciones.
+  - Pruebas: suite completa de la API, 12,240 en verde (nuevas: `brevo-envio.spec.ts`, `enviar-por-correo.spec.ts`, con Brevo simulado); web 4,336 en verde; tipos de API y web en verde. No se mandó ningún correo real.
+  - No tocado y sigue por SMTP: formulario de contacto (también esconde la causa), noticias, accesos y encuesta del portal de servicio, y `EmailService` (minutas, caja fuerte, invitación a llamada, avisos automáticos). No se comprobó si fallan.
+  - Siguiente paso exacto (Adam dijo que sí a publicar, 21:43 UTC): desde la laptop, leer versión y migraciones reales de producción, comprobar que Brevo conteste 200 por IPv4 dentro de `nexara-api`, respaldo, desplegar solo la API y mandar una prueba al buzón de Adam. Nunca con una cotización real: enviarla la bloquea.
+  - Plataformas: API hecho. Web no aplica (ya enseña el mensaje de la API). Android e iOS no aplica (no envían cotizaciones por correo).
+
 - **21-12 06:10 México / 12:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Línea v4: Android y web. En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
   - 6134c5b Android Asistencia «Esta semana» como lista (horas, días con jornada). 08a373f Android Módulos: cifra grande (primera que no vale cero) en las tarjetas de área, de las mismas llamadas que el Inicio de escritorio (`cifrasDeInicio(conDecidir = false)`).
   - Web: 3891a83 tarjeta «Ahora» compacta arriba de Mis actividades (`lib/actividad-ahora.ts`, `components/pizarra/AhoraTarjeta.tsx`, usa SesionPropia para Pausar/Reanudar). b982301 Asistencia › Mi jornada con listas «Hoy» y «Esta semana» (`lib/mi-semana-asistencia.ts` sobre `GET attendance/range`; si falla no pinta nada).

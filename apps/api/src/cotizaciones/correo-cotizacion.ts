@@ -10,6 +10,7 @@ import {
   recuadro,
   saludo,
 } from '../common/email/correo-nexara.js';
+import type { MotivoDeFalla } from '../common/email/brevo-envio.js';
 
 export interface DatosDelCorreoDeCotizacion {
   cliente?: string | null;
@@ -61,3 +62,36 @@ export function correoDeCotizacion(datos: DatosDelCorreoDeCotizacion): { subject
     text,
   };
 }
+
+/** De quién sale la cotización. El dominio tiene que estar autenticado en Brevo. */
+export function remitenteDeCotizacion(): { email: string; name: string } {
+  return { email: (process.env['BREVO_SENDER_EMAIL'] || '').trim() || 'ventas@nexara.com.mx', name: 'NEXARA' };
+}
+
+/**
+ * A quién le llega la respuesta del cliente: a quien la envió, no a un buzón que nadie atiende. Solo con correo de la
+ * empresa (el mismo dominio del que sale): una cuenta interna sin buzón o un correo personal no se le dan al cliente.
+ */
+export function responderAQuienEnvia(
+  persona: { email?: string | null; nombre?: string | null } | null | undefined,
+  remitente: string,
+): { email: string; name?: string } | null {
+  const email = String(persona?.email ?? '').trim();
+  const dominio = remitente.split('@')[1]?.toLowerCase();
+  if (!dominio || !/^[^\s<>"@,;]+@[^\s<>"@,;]+$/.test(email) || email.split('@')[1].toLowerCase() !== dominio) return null;
+  const nombre = String(persona?.nombre ?? '').trim();
+  return nombre ? { email, name: nombre } : { email };
+}
+
+/** Lo que lee quien cotiza cuando el correo no sale: qué pasó, cómo quedó la cotización y qué puede hacer. */
+export const MENSAJE_SI_NO_SALE: Record<MotivoDeFalla, string> = {
+  SIN_CONFIGURAR:
+    'El correo de la plataforma no está configurado. La cotización sigue en borrador: avisa a soporte o manda el PDF por fuera y marca «¿Ya la enviaste?».',
+  DIRECCION: 'El correo del cliente o el de una copia no es válido. Corrígelo y vuelve a enviar; la cotización sigue en borrador.',
+  TAMANO:
+    'El PDF pesa demasiado para mandarlo por correo. La cotización sigue en borrador: quita anexos o mándalo por fuera y marca «¿Ya la enviaste?».',
+  SIN_RESPUESTA:
+    'El servicio de correo no contestó y no sabemos si salió. La cotización sigue en borrador: pregunta al cliente si le llegó antes de volver a enviarla.',
+  SERVICIO:
+    'El correo no salió por una falla del servicio de correo. La cotización sigue en borrador: intenta más tarde o manda el PDF por fuera y marca «¿Ya la enviaste?».',
+};

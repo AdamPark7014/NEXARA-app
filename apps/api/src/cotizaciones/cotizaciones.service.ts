@@ -7,9 +7,10 @@ import {
   HttpStatus,
   Inject,
   Injectable,
-  InternalServerErrorException,
+  Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -52,7 +53,6 @@ import { VentasService } from '../ventas/ventas.service.js';
 import { resolveRequiredCompanyId, companyWhere, assertCompanyAccess } from '../common/tenant/tenant-scope.js';
 import { appUrls } from '../common/app-urls.js';
 import { randomBytes } from 'crypto';
-import nodemailer from 'nodemailer';
 import fs from 'fs/promises';
 import path from 'path';
 import {
@@ -122,8 +122,8 @@ import {
   partidasDePaquete,
 } from './paquetes.js';
 import { getUploadSubdir } from '../common/upload-paths.js';
-import { remitenteConNombre } from '../common/email/correo-nexara.js';
-import { correoDeCotizacion } from './correo-cotizacion.js';
+import { enviarPorBrevo } from '../common/email/brevo-envio.js';
+import { MENSAJE_SI_NO_SALE, correoDeCotizacion, remitenteDeCotizacion, responderAQuienEnvia } from './correo-cotizacion.js';
 import { ROLES_QUE_COTIZAN, ROLE_LABELS, type RoleKey } from '../common/rbac/roles.v2.js';
 import {
   MENSAJE_PROBLEMA,
@@ -155,6 +155,8 @@ const TOPE_LISTA_CORE = 200;
 
 @Injectable()
 export class CotizacionesService {
+  private readonly logger = new Logger(CotizacionesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly domainEvents: DomainEventBusService,
@@ -1590,12 +1592,12 @@ export class CotizacionesService {
     /**
      * El correo va **antes** de marcarla enviada.
      *
-     * Antes se guardaba `SENT` y después se intentaba mandar el correo: si el SMTP fallaba, la
+     * Antes se guardaba `SENT` y después se intentaba mandar el correo: si el envío fallaba, la
      * cotización quedaba bloqueada como enviada y el cliente nunca la recibió. Ahora, si el correo
      * no sale, el estado no se toca y se puede reintentar.
      */
     const pdf = await this.buildPdf({ ...quote, quoteNumber: folio, revision, status: CotizacionStatus.SENT });
-    await this.sendEmail({ ...quote, quoteNumber: folio }, email, dto.message, pdf, token, copias);
+    await this.sendEmail({ ...quote, quoteNumber: folio }, email, dto.message, pdf, token, copias, senderId);
 
     const updated = await this.db.cotizacion.update({
       where: { id },
@@ -2591,22 +2593,15 @@ export class CotizacionesService {
     );
   }
 
-  private buildTransporter() {
-    const host = process.env['SMTP_HOST'];
-    const port = Number(process.env['SMTP_PORT'] || 587);
-    const user = process.env['SMTP_VENTAS_USER'] || process.env['SMTP_USER'];
-    const pass = process.env['SMTP_VENTAS_PASS'] || process.env['SMTP_PASS'];
-
-    if (!host || !user || !pass) {
-      throw new InternalServerErrorException('SMTP no configurado');
+  /** Quien la envía, para que el cliente le conteste a esa persona. Si no se puede leer, el correo sale igual. */
+  private async quienEnvia(senderId?: number): Promise<{ email: string; nombre: string } | null> {
+    if (!senderId) return null;
+    try {
+      return await this.db.user.findUnique({ where: { id: senderId }, select: { email: true, nombre: true } });
+    } catch (error) {
+      this.logger.warn(`No se pudo leer a quién responder (usuario ${senderId}): ${(error as Error)?.name ?? 'Error'}`);
+      return null;
     }
-
-    return nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-    });
   }
 
   private async sendEmail(
@@ -2616,9 +2611,8 @@ export class CotizacionesService {
     pdf: Buffer,
     token: string,
     cc: string[] = [],
+    senderId?: number,
   ) {
-    const transporter = this.buildTransporter();
-    const from = process.env['SMTP_VENTAS_USER'] || process.env['SMTP_FROM'] || 'ventas@nexara.com.mx';
     const baseUrl = process.env['PUBLIC_WEB_URL'] || 'http://localhost:3000';
     const signUrl = `${baseUrl.replace(/\/+$/, '')}/cotizaciones/firmar/${token}`;
 
@@ -2630,23 +2624,27 @@ export class CotizacionesService {
       ligaParaFirmar: signUrl,
     });
 
-    try {
-      await transporter.sendMail({
-        from: remitenteConNombre(from),
-        to: email,
-        ...(cc.length ? { cc } : {}),
-        subject: correo.subject,
-        html: correo.html,
-        text: correo.text,
-        attachments: [
-          {
-            filename: `cotizacion-${quote.quoteNumber}.pdf`,
-            content: pdf,
-          },
-        ],
-      });
-    } catch {
-      throw new InternalServerErrorException('No se pudo enviar el correo');
+    const remitente = remitenteDeCotizacion();
+    const envio = await enviarPorBrevo({
+      remitente,
+      para: email,
+      copias: cc,
+      responderA: responderAQuienEnvia(await this.quienEnvia(senderId), remitente.email),
+      asunto: correo.subject,
+      html: correo.html,
+      texto: correo.text,
+      adjuntos: [{ nombre: `cotizacion-${quote.quoteNumber}.pdf`, contenido: pdf }],
+      etiqueta: 'cotizacion',
+    });
+
+    if (envio.ok) {
+      this.logger.log(`Cotización ${quote.id} entregada a Brevo (${envio.messageId ?? 'sin messageId'})`);
+      return;
     }
+    // La causa se queda aquí; a la persona se le dice qué hacer. Antes se perdía y nadie supo por qué fallaba.
+    this.logger.error(`Cotización ${quote.id}: el correo no salió [${envio.motivo}] ${envio.detalle}`);
+    const mensaje = MENSAJE_SI_NO_SALE[envio.motivo];
+    if (envio.motivo === 'DIRECCION' || envio.motivo === 'TAMANO') throw new BadRequestException(mensaje);
+    throw new ServiceUnavailableException(mensaje);
   }
 }
