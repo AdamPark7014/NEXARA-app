@@ -730,14 +730,8 @@ internal fun JornadaTarjeta(
                 Text(detalle, fontSize = 13.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             when (jornada) {
-                InicioRules.Jornada.SIN_ENTRADA -> JornadaBoton(
-                    text = "Entrada",
-                    icon = Icons.AutoMirrored.Outlined.Login,
-                    primario = true,
-                    loading = loading,
-                    enabled = entradaHabilitada,
-                    onClick = onEntrada,
-                )
+                // Sin entrada, el botón va abajo a todo lo ancho (maqueta de teléfono: la acción grande y verde).
+                InicioRules.Jornada.SIN_ENTRADA -> Unit
                 InicioRules.Jornada.EN_JORNADA -> JornadaBoton(
                     text = "Registrar salida",
                     icon = null,
@@ -752,6 +746,17 @@ internal fun JornadaTarjeta(
                     onClick = onVerJornada,
                 )
             }
+        }
+        if (jornada == InicioRules.Jornada.SIN_ENTRADA) {
+            // Adam 21-12 («la distribución de arriba no me encanta»): como la maqueta, la entrada es LA acción grande de la mañana.
+            NxBotonMarca(
+                text = "Registrar entrada",
+                onClick = onEntrada,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                enabled = entradaHabilitada,
+                loading = loading,
+                icon = Icons.AutoMirrored.Outlined.Login,
+            )
         }
         if (minutosDeshacer != null) {
             HorizontalDivider(color = c.borderSubtle)
