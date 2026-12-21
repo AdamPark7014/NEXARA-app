@@ -1371,35 +1371,15 @@ private fun MiJornadaCard(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                abierta -> colores.successSoft
-                                completada -> colores.infoSoft
-                                else -> colores.sunken
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        when {
-                            abierta -> NxGlyph.APPROVED.icon
-                            completada -> NxGlyph.DONE.icon
-                            else -> Icons.Outlined.Schedule
-                        },
-                        contentDescription = null,
-                        tint = when {
-                            abierta -> colores.successText
-                            completada -> colores.infoText
-                            else -> colores.fg2
-                        },
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
+                // Maqueta aprobada 21-12 (igual que iOS): el dibujo de Asistencia en su cuadro tintado.
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado("asistencia", lado = 46.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (abierta) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(colores.success))
+                            Text("En jornada", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colores.successText)
+                        }
+                    }
                     Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                     Text(
                         detalle,
