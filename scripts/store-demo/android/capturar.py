@@ -116,11 +116,18 @@ def main():
 
     entrar("direccion")
     capturar("inicio-direccion")
-    if tocar(r"^Asignar$", 4):
+    if tocar(r"^Asignar con IA$", 5):
         capturar("asignar-ia-entrada")
-        sh("input keyevent 4")
-        time.sleep(1)
-        sh("input keyevent 4")
+        if tocar(r"^Ej\.:", 2):
+            sh("input text 'Revision%sde%scamaras%smanana%sa%slas%s10%scon%sDiego'")
+            time.sleep(1)
+            sh("input keyevent 111")
+            time.sleep(1)
+            if tocar(r"^Pedir propuesta$", 6):
+                capturar("asignar-ia")
+        sh(f"am force-stop {APP}")
+        sh(f"am start -W -n {ACTIVIDAD}")
+        time.sleep(8)
     for nombre, liga in (("equipo", "nexara://erp/pizarra"), ("asistencia-equipo", "nexara://erp/asistencias"), ("cotizaciones", "nexara://erp/cotizaciones"),
                          ("aprobaciones", "nexara://erp/aprobaciones"), ("vehiculos", "nexara://erp/vehiculos"), ("proyectos", "nexara://erp/proyectos"),
                          ("chat", "nexara://erp/chat")):
