@@ -182,7 +182,7 @@ private struct InicioAhoraContenido: View {
         encabezado
         // Con mapa, el lugar y «Cómo llegar» ya van dentro de la franja.
         if destino == nil, let lugar { lugarFila(lugar) }
-        anilloYDatos
+        evidenciaBarra
         if let error {
             Text(error)
                 .font(NxV2Type.secundario)
@@ -194,43 +194,42 @@ private struct InicioAhoraContenido: View {
     // MARK: Cabecera: estado, semáforo y título (toda la fila abre la actividad)
 
     private var encabezado: some View {
-        let estado = InicioTecnicoV2Rules.estadoAhora(item)
-        let luz = ActividadesSemaforo.luz(item.semaforo)
         let conMapa = destino != nil
+        // Maqueta v4 (21-12, igual que Actividades): icono de color, «Ahora · 37 min · en tiempo», título y cliente · folio.
+        let verde = item.enPausa == true ? NxColors.warningText : NxColors.brandText
         return Button(action: onDetalle) {
-            VStack(alignment: .leading, spacing: 8) {
-                // Con mapa, el estado y el semáforo ya van en chips sobre la franja: aquí solo el título.
-                if !conMapa {
-                    HStack(alignment: .center, spacing: 8) {
-                        NxStatusChip(text: estado.texto, tone: estado.tono)
-                        Spacer(minLength: 0)
-                        if let luz {
-                            Text(luz.etiqueta)
-                                .font(NxV2Type.notaFuerte)
-                                .foregroundStyle(luz.color)
-                                .lineLimit(1)
-                        }
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
+            HStack(alignment: .top, spacing: 12) {
+                NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(item), lado: 48)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Circle().fill(verde).frame(width: 7, height: 7)
+                        Text(ActividadesPremiumReglas.lineaAhora(item, segundos: segundos))
+                            .font(NxV2Type.notaFuerte)
+                            .monospacedDigit()
+                            .foregroundStyle(verde)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(InicioRules.titulo(item))
                         .font(NxV2Type.titulo)
                         .foregroundStyle(NxColors.fg)
-                        .lineLimit(3)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if conMapa {
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
+                    let secundaria = ActividadesPremiumReglas.clienteYFolio(item)
+                    if !secundaria.isEmpty {
+                        Text(secundaria)
+                            .font(NxV2Type.secundario)
                             .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
+                            .lineLimit(1)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -317,6 +316,39 @@ private struct InicioAhoraContenido: View {
             .accessibilityLabel("Cómo llegar a \(lugar)")
             .accessibilityHint("Abre Mapas")
             .accessibilityIdentifier("inicio-ahora-como-llegar")
+        }
+    }
+
+    // MARK: Evidencia (maqueta v4)
+
+    @ViewBuilder
+    private var evidenciaBarra: some View {
+        if let linea = ActividadesPremiumReglas.evidenciaLinea(item) {
+            let sigue = ActividadesPremiumReglas.sigueTexto(item)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(linea)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let sigue {
+                        Text(sigue)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.fg2)
+                            .lineLimit(1)
+                    }
+                }
+                GeometryReader { geo in
+                    let avance = ActividadesPremiumReglas.avanceEvidencia(item) ?? 0
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(NxColors.sunken)
+                        Capsule().fill(NxColors.brand).frame(width: max(8, geo.size.width * avance))
+                    }
+                }
+                .frame(height: 6)
+            }
+            .accessibilityHidden(true)
         }
     }
 
