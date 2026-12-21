@@ -1,0 +1,16 @@
+chat-conversacion: ['Cotización NEX-VM75100126-0010, No se pudo cargar. Toca para abrir.', 'No se pudo cargar']
+    131 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+     21 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+      8 direccion	VACIO	GET	/api/chat/asistente/estado
+      4 direccion	VACIO	GET	/api/attendance/estado-jornada
+      3 tecnico	VACIO	GET	/api/me/perfil
+      2 tecnico	VACIO	GET	/api/attendance/motivos-aviso/mios
+      1 tecnico	VACIO	GET	/api/chat/asistente/estado
+      1 tecnico	VACIO	GET	/api/attendance/estado-jornada
+      1 direccion	VACIO	GET	/api/attendance/motivos-aviso/por-decidir
+      1 direccion	VACIO	GET	/api/activities/no-cumplidas/por-reprogramar?dias=14
+      1 direccion	SIN DATOS	POST	/api/chat/ligas
+      1 direccion	SIN DATOS	POST	/api/chat/channels/201/reads
+      1 direccion	SIN DATOS	POST	/api/chat/channels/201/delivered
+      1 direccion	SIN DATOS	PATCH	/api/chat/channels/201/read
+      1 direccion	SIN DATOS	GET	/api/vehicles/captura-guiada
