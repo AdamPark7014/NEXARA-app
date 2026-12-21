@@ -147,3 +147,37 @@ export function regresoDeCuadros(
     .sort((a, b) => b.url.length - a.url.length)[0];
   return padre ? { href: padre.url, label: padre.label, alInicio: false } : inicio;
 }
+
+/**
+ * Frase corta bajo cada módulo en Inicio, como la maqueta aprobada «menú de cuadros» (12-12): «Qué hace cada quien»,
+ * «Entradas y salidas»… Lo que no esté aquí va solo con su nombre.
+ */
+export const FRASE_DE_MODULO: Readonly<Record<string, string>> = {
+  executive: "Cifras de la empresa",
+  dashboard: "Cifras de la empresa",
+  pizarra: "Qué hace cada quien",
+  "mis-actividades": "Lo tuyo de hoy",
+  attendance: "Entradas y salidas",
+  asistencias: "Entradas y salidas",
+  "kpis-equipo": "Rendimiento por rango",
+  "erp-ventas": "CRM de vendedores",
+  "erp-cotizaciones": "Borradores y envíos",
+  "erp-documentos": "Con portada Nexara",
+  "erp-videovigilancia": "Cámaras y planos",
+  "erp-vehiculos": "Estado y préstamos",
+  "erp-herramientas": "Almacén y kits",
+  "erp-almacen": "Inventario y salidas",
+  reuniones: "Internas y con clientes",
+  "gestion-viaticos": "Gastos de campo",
+  "viatics-admin": "Gastos de campo",
+  "expenses-admin": "Gastos de campo",
+  "employee-payments": "Pagos al personal",
+  invoicing: "Emitidas y por emitir",
+  users: "Perfiles y permisos",
+  hr: "Perfiles y permisos",
+  "erp-organigrama": "Quién reporta a quién",
+  orgchart: "Quién reporta a quién",
+  approvals: "Lo que esperas decidir",
+  chat: "Equipo y clientes",
+  settings: "Parámetros",
+};

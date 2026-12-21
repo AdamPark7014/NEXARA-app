@@ -1572,3 +1572,63 @@
     display: none;
   }
 }
+
+/* Mosaicos como la maqueta del menú de cuadros: cuadro blanco con sombra suave y el glifo en el color del módulo,
+   nombre y una frase corta. La frase solo donde cabe (escritorio). */
+.cuadroFrase {
+  display: none;
+}
+
+.modulos .cuadroIcono :global(.nx-tile) {
+  background: var(--ui-surface);
+  color: var(--t, var(--ui-brand));
+  box-shadow:
+    0 0 0 1px var(--ui-border-subtle, rgba(16, 24, 40, 0.06)),
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 10px 22px -12px rgba(16, 24, 40, 0.28);
+}
+
+:global(body.dark) .modulos .cuadroIcono :global(.nx-tile) {
+  background: var(--ui-surface-2, #1b2230);
+  color: color-mix(in oklab, var(--tt, var(--t)) 80%, #fff);
+}
+
+.vertienteIcono :global(.nx-tile) {
+  background: color-mix(in oklab, var(--t) 12%, var(--ui-surface));
+  color: var(--t);
+  box-shadow: none;
+}
+
+@media (min-width: 1101px) {
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) {
+    --sz: 60px;
+    border-radius: 18px;
+  }
+
+  .modulos[data-familias] .cuadroIcono :global(.nx-tile) > svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .modulos[data-familias] .cuadro {
+    gap: 6px;
+  }
+
+  .modulos[data-familias] .cuadroIcono {
+    margin-bottom: 4px;
+  }
+
+  .cuadroFrase {
+    display: block;
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--ui-fg-3);
+  }
+}
+
+/* Íconos a dos tonos, como la maqueta: el trazo en el color del módulo y su relleno suave del mismo color. */
+.modulos .cuadroIcono :global(.nx-tile) > svg :is(path, rect, circle, ellipse, polygon),
+.vertienteIcono :global(.nx-tile) > svg :is(path, rect, circle, ellipse, polygon) {
+  fill: color-mix(in oklab, currentColor 22%, transparent);
+  stroke-width: 2;
+}

@@ -6,7 +6,7 @@ import ModuloTile from "@/components/ui/ModuloTile";
 import { ShellIcon } from "@/components/app-shell/ShellIcons";
 import { useMenuDeCuadros } from "@/components/app-shell/menu-context";
 import { useUser } from "@/components/UserContext";
-import { MODULOS_CON_BUSCADOR, agruparCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente } from "@/lib/inicio-cuadros";
+import { MODULOS_CON_BUSCADOR, agruparCuadros, cuadrosDeModulos, cuadrosDeVertiente, saludo, type CuadroDeVertiente, FRASE_DE_MODULO } from "@/lib/inicio-cuadros";
 import { atajosDeVertiente } from "@/lib/inicio-atajos";
 import { ROLES_DE_OBRA } from "@/lib/direccion-api";
 import { resolveV2RoleKey } from "@/lib/rbac/role-mapping";
@@ -31,6 +31,9 @@ import AhoraTuActividad from "./AhoraTuActividad";
 import TeTocaDecidir from "./TeTocaDecidir";
 import TuLugar from "./TuLugar";
 import styles from "./inicio.module.css";
+
+/** Dirección no documenta actividades (maqueta «Quién ve qué», 12-12): su Inicio no lleva «Ahora». */
+const DIRECCION_SIN_ACTIVIDADES: readonly string[] = ["ceo", "super_admin"];
 
 /**
  * Inicio de cuadros (fila 1.3, maqueta «Inicio» aprobada por Adam el 16-12-2026): cuatro cuadros grandes (las cuatro áreas, 18-12-2026) con sus tres
@@ -368,7 +371,7 @@ export default function InicioDeCuadros() {
       {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
 
       {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
-      {!cargando ? <AhoraTuActividad token={token} /> : null}
+      {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} /> : null}
 
       {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
 
@@ -492,6 +495,7 @@ export default function InicioDeCuadros() {
                     </span>
                     {m.cuenta ? <span className={styles.cuenta}>{m.cuenta}</span> : null}
                     <span className={styles.cuadroNombre}>{m.label}</span>
+                    {FRASE_DE_MODULO[m.id] ? <span className={styles.cuadroFrase}>{FRASE_DE_MODULO[m.id]}</span> : null}
                   </Link>
                 </li>
               ))}
