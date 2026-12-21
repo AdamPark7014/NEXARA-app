@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import EditorCotizacion from "../_editor/EditorCotizacion";
 import EmpezarDesdeActividad from "./EmpezarDesdeActividad";
 
@@ -8,22 +9,24 @@ import EmpezarDesdeActividad from "./EmpezarDesdeActividad";
  * Nueva cotización: el mismo editor, en blanco o desde una plantilla de la empresa (arriba se
  * ofrecen; `?plantilla=` la aplica directo). Se guarda sola en cuanto tiene cliente (ahí se emite el
  * folio). Siempre llega con `?activityId=`: sin él, primero se elige o se crea la actividad y se inicia.
+ *
+ * Los parámetros se leen de la dirección en cada cambio (21-12-2026): «Cotizar» en la lista de actividades
+ * navega a esta misma página con `?activityId=` y antes no pasaba nada hasta recargar (David).
  */
-export default function NuevaCotizacionPage() {
-  const [origen, setOrigen] = useState<{ activityId: number | null; plantillaId: number | null; resto: URLSearchParams } | null>(null);
-
-  // El editor arranca con los parámetros ya leídos: la plantilla y la actividad se aplican al montar.
-  useEffect(() => {
-    const qs = new URLSearchParams(window.location.search);
-    setOrigen({
-      activityId: Number(qs.get("activityId")) || null,
-      plantillaId: Number(qs.get("plantilla")) || null,
-      resto: qs,
-    });
-  }, []);
-
-  if (!origen) return null;
+function NuevaCotizacion() {
+  const qs = useSearchParams();
+  const activityId = Number(qs.get("activityId")) || null;
+  const plantillaId = Number(qs.get("plantilla")) || null;
   // Para cotizar se inicia primero la actividad de la cotización (Adam, 18-12-2026).
-  if (!origen.activityId) return <EmpezarDesdeActividad resto={origen.resto} />;
-  return <EditorCotizacion inicial={null} activityId={origen.activityId} plantillaId={origen.plantillaId} />;
+  if (!activityId) return <EmpezarDesdeActividad resto={new URLSearchParams(qs.toString())} />;
+  // La llave vuelve a montar el editor si cambia la actividad o la plantilla.
+  return <EditorCotizacion key={`${activityId}-${plantillaId ?? ""}`} inicial={null} activityId={activityId} plantillaId={plantillaId} />;
+}
+
+export default function NuevaCotizacionPage() {
+  return (
+    <Suspense fallback={null}>
+      <NuevaCotizacion />
+    </Suspense>
+  );
 }
