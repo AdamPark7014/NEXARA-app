@@ -2,20 +2,20 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
-- **21-12 16:40 México / 22:40 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). La entrada y la salida sin foto se ven hechas en web, Android e iOS. En main, SIN DESPLEGAR.**
+- **21-12 16:40 México / 22:40 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). La entrada y la salida sin foto se ven hechas en web, Android e iOS. DESPLEGADA la web (740cfbb8).**
   - Con el OK de Adam (22:33 UTC). El trabajo de escritorio empieza y termina con un botón: el paso se pinta hecho por su foto o por su hora (`pasoDeFotoHecho` en web y Android; `isDone` y `stepTime` en iOS). Cierra el punto (1) de «Notado» de la entrada de abajo.
   - Solo cambia lo que se pinta: el seguimiento por GPS de Android y la tarjeta de geocerca de las apps siguen dependiendo de la foto. En la web, el detalle dice «sin foto» en vez de dejar el hueco como obligatorio.
-  - Pruebas: tipos de web y 4,338 pruebas de web en verde. Android e iOS: pruebas nuevas escritas; no se corrieron en la nube (sin SDK ni Xcode), las corre el CI de este commit.
-  - Siguiente paso exacto: publicar API y web (sin migración) y revisar el CI de Android e iOS. Las apps lo llevan en la versión posterior a la 1.5.7; publicarla la decide Adam.
+  - Pruebas: tipos de web y 4,338 pruebas de web en verde. CI de 740cfbb8 (run 50915756086): Android en verde; iOS 1,664 pruebas con una sola falla, `testDescripcionCorta`, que ya venía fallando; «Tests · API» se cerró por memoria (límite de 2 GB de Node: a ese paso le falta el `NODE_OPTIONS` que sí tienen los de tipos), sin ninguna prueba en rojo, y por eso «Tests · Web» no corrió allá. La API es la misma que pasó completa en fa5ae274.
+  - Producción en 740cfbb8 desde las 22:50 UTC del 21-12, según la salida del servidor que pegó Adam. Siguiente paso exacto: que la persona afectada confirme que ya puede adjuntar. Las apps lo llevan en la versión posterior a la 1.5.7; publicarla la decide Adam.
   - Plataformas: Web, Android e iOS hecho en código. API no aplica (ya mandaba la hora).
 
-- **21-12 16:30 México / 22:30 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). El trabajo de escritorio empezado sin foto ya puede subir evidencia por campos. En main, SIN DESPLEGAR.**
+- **21-12 16:30 México / 22:30 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). El trabajo de escritorio empezado sin foto ya puede subir evidencia por campos. DESPLEGADO (fa5ae274).**
   - Problema: desde 598f7359 (19-12) el trabajo de escritorio empieza con un botón y `entryPhotoUrl` queda en null, pero `ActivityEvidenceFieldsService.guardarFoto` seguía exigiendo esa foto: 400 «Primero toma la foto de entrada (Paso 1)…», sin forma de regresar al Paso 1. Pasa al empezar sin campos y agregar puntos después. Visto en el código y en capturas de una actividad real; no se revisó su fila en producción.
   - Ahora: cuenta como empezada si hay foto, o si hay hora de inicio (`entryPhotoUploadedAt`) y ya pasó del Paso 1. Solo `saveEntryPhoto` escribe esa hora sin foto, y solo en tipos de escritorio: en campo la foto sigue obligatoria. Si le regresaron el Paso 1, la vuelve a pedir.
   - Pasos siguientes revisados en el código, con campos: cerrar evidencias, formulario, salida, revisión y corrección no exigen la foto de entrada; la geocerca de salida no bloquea si no hay punto de inicio.
   - Pruebas: suite completa de la API, 12,242 en verde (256 omitidas por configuración); 2 nuevas en `activity-evidence-fields-paso1.spec.ts` y la del caso falla sin el arreglo. Web 4,336 en verde. Tipos de API y web en verde.
   - Notado, no tocado: (1) web, Android e iOS pintan la entrada como «Pendiente» si no hay foto, aunque ya empezó; (2) con campos, web y apps tratan el trabajo de escritorio como de campo y piden foto y GPS en la entrada y la salida (`deEscritorio && !porCampos`); (3) la revisión previa marca «Falta la foto de entrada» en escritorio (`prerevision-evidencia.ts`); (4) si a un trabajo de escritorio sin campos le devuelven las evidencias, `resubmitStep` exige el mínimo de fotos aunque el primer envío acepta un archivo.
-  - Siguiente paso exacto: desplegar solo la API (sin migración ni cambios de web) y confirmar que en la actividad afectada ya se puede adjuntar.
+  - Siguiente paso exacto: confirmar que en la actividad afectada ya se puede adjuntar.
   - Plataformas: API hecho. Web, Android e iOS no aplica (usan la misma ruta; no cambia ninguna pantalla).
 
 - **21-12 16:20 México / 22:20 UTC (claude-code, nube, hilo «Publicar la 1.5.7 de Nexara en las tiendas»). 1.5.7 ENVIADA EN LAS DOS TIENDAS. NO volver a compilar ni a enviar.**
