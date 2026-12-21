@@ -56,6 +56,9 @@ data class ViaticoLiquidacionDto(
     val comprobado: Double? = null,
     val saldo: Double? = null,
     val estado: String? = null,
+    /** Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). Null con una API vieja. */
+    val enRevision: Double? = null,
+    val ticketsEnRevision: Int? = null,
 )
 
 data class ViaticoProyectoRefDto(

@@ -76,9 +76,12 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     var comprobado: Double?
     var saldo: Double?
     var estadoRaw: String = ""
+    /// Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). 0 con una API vieja.
+    var enRevision: Double = 0
+    var ticketsEnRevision: Int = 0
 
     private enum CodingKeys: String, CodingKey {
-        case entregado, comprobado, saldo
+        case entregado, comprobado, saldo, enRevision, ticketsEnRevision
         case estadoRaw = "estado"
     }
 
@@ -88,7 +91,24 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         comprobado = c.dineroFlexible(.comprobado)
         saldo = c.dineroFlexible(.saldo)
         estadoRaw = (try? c.decode(String.self, forKey: .estadoRaw)) ?? ""
+        enRevision = c.dineroFlexible(.enRevision) ?? 0
+        ticketsEnRevision = (try? c.decode(Int.self, forKey: .ticketsEnRevision)) ?? 0
     }
+
+    /// Lo que aún falta sin contar los tickets en revisión, en centavos (Android `faltaYEnRevision`).
+    /// Antonio (21-12-2026) subió sus tickets y el saldo no bajaba: bajan hasta que la gestora los aprueba.
+    var faltaCentavos: Int {
+        switch estado {
+        case .sinComprobar: return Dinero.deApi(entregado)
+        case .porDevolver: return abs(saldoCentavos ?? 0)
+        default: return 0
+        }
+    }
+
+    var enRevisionCentavos: Int { max(0, Dinero.deApi(enRevision)) }
+
+    /// Hay tickets subidos que esperan revisión y todavía falta comprobar algo.
+    private var hayRevisionPendiente: Bool { faltaCentavos > 0 && enRevisionCentavos > 0 }
 
     var estado: Estado? { Estado(rawValue: estadoRaw.uppercased()) }
 
@@ -98,6 +118,11 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     var resumenCorto: String? {
         guard let estado else { return nil }
         let saldo = abs(saldoCentavos ?? 0)
+        if hayRevisionPendiente {
+            return enRevisionCentavos >= faltaCentavos
+                ? "Tickets en revisión"
+                : "Falta comprobar \(Dinero.pesos(faltaCentavos - enRevisionCentavos))"
+        }
         switch estado {
         case .sinComprobar: return "Falta comprobar"
         case .cuadrado: return "Cuadrado"
@@ -110,6 +135,15 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     var explicacion: String? {
         guard let estado else { return nil }
         let saldo = abs(saldoCentavos ?? 0)
+        if hayRevisionPendiente {
+            let n = ticketsEnRevision
+            let cuales = n == 1 ? "1 ticket" : (n > 1 ? "\(n) tickets" : "Tus tickets")
+            let espera = n == 1 ? "espera" : "esperan"
+            let inicio = "\(cuales) por \(Dinero.pesos(enRevisionCentavos)) \(espera) la revisión de administración. "
+            return enRevisionCentavos >= faltaCentavos
+                ? inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben."
+                : inicio + "Aun con ellos faltarían \(Dinero.pesos(faltaCentavos - enRevisionCentavos)) por comprobar: sube los que te falten con «Comprobar con tickets»."
+        }
         switch estado {
         case .sinComprobar: return "Todavía no subes tickets contra este anticipo."
         case .cuadrado: return "Los tickets cuadran con lo entregado y no hay nada pendiente."
@@ -119,6 +153,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     }
 
     var tono: NxTone {
+        if hayRevisionPendiente { return enRevisionCentavos >= faltaCentavos ? .info : .warning }
         switch estado {
         case .cuadrado: return .success
         case .porDevolver: return .info

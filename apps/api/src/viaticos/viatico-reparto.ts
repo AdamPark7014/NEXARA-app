@@ -141,13 +141,38 @@ export type ResumenLiquidacion = {
   saldo: number | null;
   /** CUADRADO | POR_DEVOLVER (sobró dinero) | POR_REEMBOLSAR (gastó de más) | SIN_COMPROBAR */
   estado: 'SIN_COMPROBAR' | 'CUADRADO' | 'POR_DEVOLVER' | 'POR_REEMBOLSAR';
+  /**
+   * Tickets ya subidos que esperan la revisión de la gestora. No cuentan en `comprobado` (ese es el costo firme), pero
+   * quien los subió necesita verlos: sin esto el saldo «no bajaba» y parecía que los tickets se habían perdido
+   * (Antonio, 21-12-2026). Siempre presente (0 si no hay).
+   */
+  enRevision: number;
+  /** Cuántos tickets esperan revisión. */
+  ticketsEnRevision: number;
 };
+
+/** Suma (en pesos, al centavo) y cuenta de los tickets que esperan la revisión de la gestora. */
+export function ticketsEnRevision(tickets: ReadonlyArray<{ estado?: unknown; monto: unknown }> | null | undefined) {
+  let cent = 0;
+  let cuantos = 0;
+  for (const t of tickets ?? []) {
+    if (t.estado != null && String(t.estado).toUpperCase() !== 'PENDIENTE') continue;
+    const c = aCentavos(t.monto);
+    if (!Number.isFinite(c) || c <= 0) continue;
+    cent += c;
+    cuantos++;
+  }
+  return { enRevision: cent / 100, ticketsEnRevision: cuantos };
+}
 
 export function resumenLiquidacion(viatico: {
   montoSolicitado?: unknown;
   montoAprobado?: unknown;
   montoComprobado?: unknown;
+  /** Los tickets del viático (bastan estado y monto); solo cuentan los PENDIENTE. */
+  tickets?: ReadonlyArray<{ estado?: unknown; monto: unknown }> | null;
 }): ResumenLiquidacion {
+  const revision = ticketsEnRevision(viatico.tickets);
   const aprobadoCent = aCentavos(viatico.montoAprobado);
   const solicitadoCent = aCentavos(viatico.montoSolicitado);
   const entregadoCent =
@@ -163,6 +188,7 @@ export function resumenLiquidacion(viatico: {
       comprobado: null,
       saldo: null,
       estado: 'SIN_COMPROBAR',
+      ...revision,
     };
   }
 
@@ -173,6 +199,7 @@ export function resumenLiquidacion(viatico: {
     comprobado: (Number.isFinite(comprobadoCent) ? comprobadoCent : 0) / 100,
     saldo: saldoCent / 100,
     estado: saldoCent === 0 ? 'CUADRADO' : saldoCent > 0 ? 'POR_DEVOLVER' : 'POR_REEMBOLSAR',
+    ...revision,
   };
 }
 

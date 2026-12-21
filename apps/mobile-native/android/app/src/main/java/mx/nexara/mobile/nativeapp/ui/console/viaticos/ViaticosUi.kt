@@ -186,10 +186,33 @@ fun etiquetaCategoria(categoria: String?): String {
         ?: clave.lowercase().replaceFirstChar { it.uppercase() }.ifBlank { "Viático" }
 }
 
+/**
+ * Lo que aún falta comprobar sin contar los tickets en revisión (centavos), y cuánto hay en revisión.
+ * Antonio (21-12-2026) subió sus tickets y el saldo no bajaba: bajan hasta que la gestora los aprueba, así que lo
+ * subido se enseña aparte para que no parezca un adeudo.
+ */
+internal fun faltaYEnRevision(liquidacion: ViaticoLiquidacionDto): Pair<Long, Long> {
+    val estado = liquidacion.estado?.trim()?.uppercase()
+    val falta = when (estado) {
+        "SIN_COMPROBAR" -> Dinero.deApi(liquidacion.entregado)
+        "POR_DEVOLVER" -> abs(Dinero.deApi(liquidacion.saldo))
+        else -> 0L
+    }
+    return falta to Dinero.deApi(liquidacion.enRevision).coerceAtLeast(0L)
+}
+
 /** Qué falta por hacer con este viático, en una línea. */
 fun resumenLiquidacion(liquidacion: ViaticoLiquidacionDto?): Pair<String, NxTone>? {
     val estado = liquidacion?.estado?.trim()?.uppercase() ?: return null
     val saldo = Dinero.deApi(liquidacion.saldo)
+    val (falta, enRevision) = faltaYEnRevision(liquidacion)
+    if (falta > 0 && enRevision > 0) {
+        return if (enRevision >= falta) {
+            "Tickets en revisión" to NxTone.Info
+        } else {
+            "Falta comprobar ${Dinero.pesos(falta - enRevision)}" to NxTone.Warning
+        }
+    }
     return when (estado) {
         "SIN_COMPROBAR" -> "Falta comprobar" to NxTone.Warning
         "CUADRADO" -> "Cuadrado" to NxTone.Success
@@ -203,6 +226,18 @@ fun resumenLiquidacion(liquidacion: ViaticoLiquidacionDto?): Pair<String, NxTone
 fun explicacionLiquidacion(liquidacion: ViaticoLiquidacionDto?): String? {
     val estado = liquidacion?.estado?.trim()?.uppercase() ?: return null
     val saldo = abs(Dinero.deApi(liquidacion.saldo))
+    val (falta, enRevision) = faltaYEnRevision(liquidacion)
+    if (falta > 0 && enRevision > 0) {
+        val n = liquidacion.ticketsEnRevision ?: 0
+        val cuales = if (n == 1) "1 ticket" else if (n > 1) "$n tickets" else "Tus tickets"
+        val espera = if (n == 1) "espera" else "esperan"
+        val inicio = "$cuales por ${Dinero.pesos(enRevision)} $espera la revisión de administración. "
+        return if (enRevision >= falta) {
+            inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben."
+        } else {
+            inicio + "Aun con ellos faltarían ${Dinero.pesos(falta - enRevision)} por comprobar: sube los que te falten con «Comprobar con tickets»."
+        }
+    }
     return when (estado) {
         "SIN_COMPROBAR" -> "Todavía no subes tickets contra este anticipo."
         "CUADRADO" -> "Los tickets cuadran con lo entregado y no hay nada pendiente."

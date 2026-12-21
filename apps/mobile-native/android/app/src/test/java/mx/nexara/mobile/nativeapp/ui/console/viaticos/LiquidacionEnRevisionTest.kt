@@ -1,0 +1,30 @@
+package mx.nexara.mobile.nativeapp.ui.console.viaticos
+
+import mx.nexara.mobile.nativeapp.data.api.ViaticoLiquidacionDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Antonio (21-12-2026): los tickets subidos que esperan a la gestora no son adeudo. Espejo de `LiquidacionEnRevisionTests.swift`. */
+class LiquidacionEnRevisionTest {
+    private fun liq(saldo: Double?, estado: String, enRevision: Double?, n: Int? = null) =
+        ViaticoLiquidacionDto(entregado = 1000.0, comprobado = 500.0, saldo = saldo, estado = estado, enRevision = enRevision, ticketsEnRevision = n)
+
+    @Test
+    fun loEnRevisionQueCubreElSaldoNoSeVeComoAdeudo() {
+        val l = liq(500.0, "POR_DEVOLVER", 500.0, 2)
+        assertEquals("Tickets en revisión" to NxTone.Info, resumenLiquidacion(l))
+        assertTrue(explicacionLiquidacion(l)!!.startsWith("2 tickets por \$500.00 esperan la revisión"))
+    }
+
+    @Test
+    fun siNoAlcanzaDiceCuantoFaltaDespuesDeLaRevision() {
+        assertEquals("Falta comprobar \$300.00" to NxTone.Warning, resumenLiquidacion(liq(500.0, "POR_DEVOLVER", 200.0, 1)))
+    }
+
+    @Test
+    fun conApiViejaSinCampoSigueIgual() {
+        assertEquals("Falta comprobar \$500.00" to NxTone.Warning, resumenLiquidacion(liq(500.0, "POR_DEVOLVER", null)))
+    }
+}

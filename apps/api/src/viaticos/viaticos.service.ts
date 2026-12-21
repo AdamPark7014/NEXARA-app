@@ -920,14 +920,16 @@ export class ViaticosService implements OnModuleInit {
         select: { id: true, actividadId: true, monto: true, nota: true },
         orderBy: { id: 'asc' as const },
       },
+      // Los tickets que esperan a la gestora, para que el saldo diga «en revisión» en vez de parecer que no se subieron.
+      tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
     };
     const where = this.buildListWhere(currentUser, companyId);
 
-    const mapRow = (row: any) => ({
+    const mapRow = ({ tickets, ...row }: any) => ({
       ...montosEnNumero(row),
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion(row),
+      liquidacion: resumenLiquidacion({ ...row, tickets }),
       /** Tope por día (comida) o por noche (hotel), para que quien autoriza recorte sin hacer cuentas. */
       topePorUnidad: topeDeViatico(row.categoria),
     });
@@ -984,14 +986,15 @@ export class ViaticosService implements OnModuleInit {
           select: { id: true, actividadId: true, monto: true, nota: true },
           orderBy: { id: 'asc' },
         },
+      tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
       },
       orderBy: { fechaSolicitud: 'desc' },
     });
-    return data.map((row: any) => ({
+    return data.map(({ tickets, ...row }: any) => ({
       ...row,
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion(row),
+      liquidacion: resumenLiquidacion({ ...row, tickets }),
       /** Lo que carga ESTA actividad: su parte del reparto, o el total si no hay reparto. */
       montoEnEstaActividad:
         row.repartos?.length > 0
@@ -1005,13 +1008,13 @@ export class ViaticosService implements OnModuleInit {
     const tenantId = requireCompanyId(companyId);
     const data = await this.prisma['viatico'].findMany({
       where: { usuarioId: { in: userIds }, deletedAt: null, ...companyWhere(tenantId) },
-      include: { Activity: true, User: true },
+      include: { Activity: true, User: true, tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } } },
     });
-    return data.map((row: any) => ({
+    return data.map(({ tickets, ...row }: any) => ({
       ...row,
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion(row),
+      liquidacion: resumenLiquidacion({ ...row, tickets }),
     }));
   }
 
@@ -1035,6 +1038,7 @@ export class ViaticosService implements OnModuleInit {
           orderBy: { id: 'asc' },
         },
         _count: { select: { tickets: true } },
+        tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
       },
     });
     if (!row && currentUser) {
@@ -1043,10 +1047,10 @@ export class ViaticosService implements OnModuleInit {
     }
     if (row) assertCompanyAccess(row, companyId, 'Viático');
     if (!row) return row;
-    const { _count, ...resto } = row as any;
+    const { _count, tickets, ...resto } = row as any;
     return {
       ...montosEnNumero(resto),
-      liquidacion: resumenLiquidacion(resto),
+      liquidacion: resumenLiquidacion({ ...resto, tickets }),
       // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
       ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
     };

@@ -353,14 +353,27 @@ export function SelectorMultiple<T extends { id: number }>({
 export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiquidacion }) {
   if (!liquidacion) return null;
   const { entregado, comprobado, saldo, estado } = liquidacion;
+  const enRevision = liquidacion.enRevision ?? 0;
+  const ticketsEnRevision = liquidacion.ticketsEnRevision ?? 0;
+  // Lo que falta sin contar lo que ya se subió y espera a la gestora: si eso lo cubre, no es un adeudo.
+  const faltaSinRevision = estado === "SIN_COMPROBAR" ? entregado : estado === "POR_DEVOLVER" ? (saldo ?? 0) : 0;
+  const enRevisionTexto =
+    enRevision > 0
+      ? `${ticketsEnRevision === 1 ? "1 ticket" : `${ticketsEnRevision} tickets`} por ${dinero(centavos(enRevision))} ` +
+        `${ticketsEnRevision === 1 ? "espera" : "esperan"} la revisión de administración. `
+      : "";
   const texto =
-    estado === "SIN_COMPROBAR"
-      ? "Todavía nadie entregó tickets contra este anticipo."
-      : estado === "CUADRADO"
-        ? "Cuadrado: lo comprobado es exactamente lo entregado."
-        : estado === "POR_DEVOLVER"
-          ? `Sobraron ${dinero(centavos(saldo ?? 0))}: quedan por devolver a la empresa.`
-          : `Faltaron ${dinero(centavos(Math.abs(saldo ?? 0)))}: la empresa debe ese reembolso.`;
+    enRevision > 0 && faltaSinRevision > 0
+      ? enRevision >= faltaSinRevision
+        ? `${enRevisionTexto}Con ${ticketsEnRevision === 1 ? "él" : "ellos"} el anticipo queda comprobado; el saldo se actualiza en cuanto se aprueben.`
+        : `${enRevisionTexto}Aun con ${ticketsEnRevision === 1 ? "él" : "ellos"} faltarían ${dinero(centavos(faltaSinRevision - enRevision))} por comprobar.`
+      : estado === "SIN_COMPROBAR"
+        ? "Todavía nadie entregó tickets contra este anticipo."
+        : estado === "CUADRADO"
+          ? "Cuadrado: lo comprobado es exactamente lo entregado."
+          : estado === "POR_DEVOLVER"
+            ? `Sobraron ${dinero(centavos(saldo ?? 0))}: quedan por devolver a la empresa.`
+            : `Faltaron ${dinero(centavos(Math.abs(saldo ?? 0)))}: la empresa debe ese reembolso.`;
   return (
     <div>
       <span className={s.etiqueta}>Anticipo</span>
@@ -377,12 +390,23 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
             Saldo <strong><Money value={Math.abs(saldo)} /></strong>
           </span>
         )}
+        {enRevision > 0 && (
+          <span>
+            En revisión <strong><Money value={enRevision} /></strong>
+          </span>
+        )}
       </div>
       <div className={s.nota}>
         <Alert
           dense
           icon={null}
-          tone={estado === "CUADRADO" ? "success" : estado === "SIN_COMPROBAR" ? "neutral" : "warning"}
+          tone={
+            estado === "CUADRADO"
+              ? "success"
+              : estado === "SIN_COMPROBAR" || (faltaSinRevision > 0 && enRevision >= faltaSinRevision)
+                ? "neutral"
+                : "warning"
+          }
         >
           {texto}
         </Alert>

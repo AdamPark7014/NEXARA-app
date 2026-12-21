@@ -488,7 +488,8 @@ private fun BloqueImportes(viatico: ViaticoDto) {
             explicacionLiquidacion(liquidacion)?.let { texto ->
                 Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
-            if (comprobado == null) {
+            // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
+            if (comprobado == null && Dinero.deApi(liquidacion?.enRevision) <= 0L) {
                 Text(
                     "Falta subir tickets por ${Dinero.pesos(abs(aprobado ?: solicitado))}.",
                     style = MaterialTheme.typography.bodySmall,

@@ -297,7 +297,8 @@ struct ViaticoDetalleView: View {
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if comprobado == nil {
+                // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
+                if comprobado == nil, (viatico.liquidacion?.enRevisionCentavos ?? 0) == 0 {
                     Text("Falta subir tickets por \(Dinero.pesos(abs(aprobado ?? solicitado))).")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)

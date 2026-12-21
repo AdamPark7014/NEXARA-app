@@ -34,6 +34,9 @@ export type ViaticoLiquidacion = {
   comprobado: number | null;
   saldo: number | null;
   estado: "SIN_COMPROBAR" | "CUADRADO" | "POR_DEVOLVER" | "POR_REEMBOLSAR";
+  /** Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). Ausente en APIs viejas. */
+  enRevision?: number;
+  ticketsEnRevision?: number;
 };
 
 export type ViaticoCreateFields = {

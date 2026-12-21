@@ -360,7 +360,34 @@ describe('cierre del anticipo — entregado, comprobado y saldo', () => {
       comprobado: null,
       saldo: null,
       estado: 'SIN_COMPROBAR',
+      enRevision: 0,
+      ticketsEnRevision: 0,
     });
+  });
+
+  it('los tickets que esperan a la gestora se ven aparte y no bajan el saldo todavía (caso Antonio, 21-12-2026)', () => {
+    // Le entregaron 1,000; la gestora ya aprobó 500; subió caseta de regreso y gasolina, aún sin revisar.
+    const r = resumenLiquidacion({
+      montoSolicitado: 1000,
+      montoAprobado: 1000,
+      montoComprobado: 500,
+      tickets: [
+        { estado: 'PENDIENTE', monto: 180.5 },
+        { estado: 'PENDIENTE', monto: 319.5 },
+        { estado: 'APROBADO', monto: 500 },
+        { estado: 'RECHAZADO', monto: 99 },
+      ],
+    });
+    expect(r.saldo).toBe(500);
+    expect(r.estado).toBe('POR_DEVOLVER');
+    expect(r.enRevision).toBe(500);
+    expect(r.ticketsEnRevision).toBe(2);
+  });
+
+  it('si la consulta ya filtró los pendientes (sin estado), todos cuentan como en revisión', () => {
+    const r = resumenLiquidacion({ montoSolicitado: 300, tickets: [{ monto: 100.1 }, { monto: 0.2 }] });
+    expect(r.enRevision).toBe(100.3);
+    expect(r.ticketsEnRevision).toBe(2);
   });
 
   it('sobró dinero: la persona lo tiene que devolver', () => {
