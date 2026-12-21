@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +64,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBotonMarca
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipMapa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMapaModuloSpec
@@ -400,16 +400,12 @@ internal fun ProtagonistaActividad(
                     modifier = Modifier.weight(1f),
                 )
                 if (ActividadesPremiumRules.pausaEnTarjeta(a)) {
-                    OutlinedButton(
+                    NxSecondaryButton(
+                        text = "Pausar",
                         onClick = { pidiendoPausa = true },
-                        modifier = Modifier.heightIn(min = 54.dp),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, c.border),
-                    ) {
-                        Icon(Icons.Outlined.Pause, contentDescription = null, tint = c.fg, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Pausar", color = c.fg, style = MaterialTheme.typography.titleSmall)
-                    }
+                        icon = Icons.Outlined.Pause,
+                        contentColor = c.fg,
+                    )
                 }
             }
             InicioRules.motivoNoTerminar(a)?.takeIf { InicioRules.terminarAparte(a) }?.let {
