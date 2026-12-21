@@ -29,13 +29,13 @@ FUENTE_SUBTITULO = str(FUENTES / "inter_tight_semibold.ttf")
 
 # (archivo crudo, titular, bajada) en el orden en que salen en la tienda.
 CAPTURAS = [
-    ("inicio-direccion.png", "Tu operación en una pantalla", "Dónde está tu equipo y qué te toca decidir"),
+    ("inicio-direccion.png", "Tu operación en una pantalla", "Lo que te toca decidir, sin buscarlo"),
     ("asignar-ia.png", "Asigna con inteligencia artificial", "Dilo o escríbelo y se arma la actividad"),
     ("inicio-tecnico.png", "Cada quien sabe qué sigue", "Jornada, meta de hoy y actividad en curso"),
-    ("equipo.png", "Tu equipo, al momento", "Quién está activo, atrasado o ya terminó"),
-    ("asistencia.png", "Asistencia desde el teléfono", "Entradas, comidas y salidas del día"),
-    ("chat-conversacion.png", "Coordina el trabajo en campo", "Mensajes, notas de voz y aprobaciones"),
-    ("cotizaciones.png", "Cotizaciones a la mano", "Cuánto está por cerrar y qué vence"),
+    ("equipo.png", "Tu equipo, al momento", "Quién está trabajando, atrasado o libre"),
+    ("chat-conversacion.png", "Coordina el trabajo en campo", "Mensajes, notas de voz y cotizaciones"),
+    ("aprobaciones.png", "Autoriza desde donde estés", "Gastos, vehículos y cotizaciones"),
+    ("asistencia-equipo.png", "Asistencia del equipo", "Quién ya entró y quién falta"),
     ("modulos.png", "Toda la empresa en una app", "Proyectos, almacén, vehículos, nómina y más"),
 ]
 

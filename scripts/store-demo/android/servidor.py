@@ -48,6 +48,26 @@ def con_retratos(x):
     return x
 
 
+def ligas(rol, cuerpo):
+    """`POST chat/ligas`: la tarjeta de una cotización, con lo mismo que dice su ficha (como `fxChatLigas` en iOS)."""
+    salida = {}
+    for ref in json.loads(cuerpo or b"{}").get("refs", []):
+        m = re.search(r"/cotizaciones/(\d+)", ref)
+        ficha = m and rol["mapa"].get(("GET", f"cotizaciones/core/{m[1]}"))
+        if not ficha:
+            continue
+        d = json.loads(ficha[1])
+        meses = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+        f = re.match(r"\d{4}-(\d\d)-(\d\d)", d.get("issueDate") or "")
+        detalle = [d.get("clienteEmpresa") or d.get("clienteNombre"), f"{int(f[2])} {meses[int(f[1]) - 1]}" if f else None]
+        salida[ref] = {
+            "ref": ref, "tipo": "cotizacion", "acceso": True, "folio": d.get("folio"), "titulo": d.get("projectName") or "Cotización",
+            "estado": d.get("estadoEtiqueta"), "detalle": [x for x in detalle if x], "href": ref,
+            "monto": {"total": float(d.get("total") or 0), "moneda": d.get("currency") or "MXN"},
+        }
+    return salida
+
+
 class Api(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -68,8 +88,7 @@ class Api(BaseHTTPRequestHandler):
 
     def atender(self):
         largo = int(self.headers.get("Content-Length") or 0)
-        if largo:
-            self.rfile.read(largo)
+        cuerpo = self.rfile.read(largo) if largo else b""
         ruta, _, consulta = self.path.partition("?")
         if ruta.startswith("/__rol/"):
             estado["rol"] = ruta.split("/")[2]
@@ -87,6 +106,8 @@ class Api(BaseHTTPRequestHandler):
             return self.json({"access_token": "demo", "expiresAt": VENCE, "user": usuario})
         if clave.startswith("auth/session"):
             return self.json({"access_token": "demo", "expiresAt": VENCE})
+        if clave == "chat/ligas":
+            return self.json(ligas(rol, cuerpo))
         r = rol["mapa"].get((self.command, f"{clave}?{consulta}")) or rol["mapa"].get((self.command, clave))
         if r is None:
             self.anotar("SIN DATOS")

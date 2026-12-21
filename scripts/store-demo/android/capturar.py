@@ -38,11 +38,10 @@ def reloj():
 
 
 def barra():
-    sh("settings put global sysui_demo_allowed 1")
-    demo = "am broadcast -a com.android.systemui.demo -e command"
-    for orden in ("enter", "clock -e hhmm 0941", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
-                  "network -e mobile hide", "notifications -e visible false", "status -e volume hide -e bluetooth hide -e location hide"):
-        sh(f"{demo} {orden}")
+    """La barra de estado de verdad, limpia: batería llena y sin íconos de avisos."""
+    for orden in ("dumpsys battery unplug", "dumpsys battery set level 100", "cmd statusbar send-disable-flag notification-icons",
+                  "cmd notification set_dnd off"):
+        sh(orden)
 
 
 def pantalla():
@@ -67,6 +66,11 @@ def tocar(patron, espera=2.5):
     sh(f"input tap {x} {y}")
     time.sleep(espera)
     return True
+
+
+def en_puebla():
+    """El teléfono está junto a la obra ficticia (`DemoImages.coords`): sin esto el mapa se aleja hasta caber California."""
+    adb("emu", "geo", "fix", "-98.1995", "19.0421")
 
 
 def ir(liga, espera=5):
@@ -95,6 +99,7 @@ def entrar(rol, oscuro=False):
     sh(f"cmd uimode night {'yes' if oscuro else 'no'}")
     reloj()
     barra()
+    en_puebla()
     ir("nexara://debug/screenshot-prep", 4)
     sh(f"am start -W -a android.intent.action.VIEW -d nexara://debug/auto-login -n {ACTIVIDAD} "
        "--es nexara_screenshot_email demo@aurora.example --es nexara_screenshot_password demo")
@@ -110,6 +115,7 @@ def main():
     adb("wait-for-device")
     for orden in ("wm size 1080x1920", "wm density 400", "settings put global auto_time 0", "settings put global auto_time_zone 0",
                   "setprop persist.sys.timezone America/Mexico_City", "settings put global window_animation_scale 0",
+                  "settings put global captive_portal_mode 0", "settings put secure location_mode 3",
                   "settings put global transition_animation_scale 0", "settings put secure immersive_mode_confirmations confirmed",
                   "cmd overlay enable com.android.internal.systemui.navbar.gestural"):
         sh(orden)
@@ -119,12 +125,14 @@ def main():
     if tocar(r"^Asignar con IA$", 5):
         capturar("asignar-ia-entrada")
         if tocar(r"^Ej\.:", 2):
-            sh("input text 'Revision%sde%scamaras%smanana%sa%slas%s10%scon%sDiego'")
+            # Sin acentos ni eñes: `input text` no los escribe.
+            sh("input text 'Asigna%sa%sDiego%sel%scableado%sdel%ssite%sde%sHotel%sCasa%sAzul%spara%sel%slunes%sa%slas%s10'")
             time.sleep(1)
             sh("input keyevent 111")
-            time.sleep(1)
+            time.sleep(2)
+            capturar("asignar-ia")
             if tocar(r"^Pedir propuesta$", 6):
-                capturar("asignar-ia")
+                capturar("asignar-ia-propuesta")
         sh(f"am force-stop {APP}")
         sh(f"am start -W -n {ACTIVIDAD}")
         time.sleep(8)
