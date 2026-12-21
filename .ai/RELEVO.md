@@ -2,6 +2,10 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 05:50 México / 11:50 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Más línea v4. En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
+  - adfc4c5 (Android «Pausar» con NxSecondaryButton: NxModuloReglasTest prohíbe botones de Material), 24176f0 + 6d9a17d (Perfil: cabecera horizontal, «Lo mío» en lista, cifras planas, íconos tintados), 7c55298 + 6d9a17d (Módulos: tarjetas de áreas arriba, «Todos» en tarjeta), bce884c + a02061d (Inicio del técnico: tarjeta «Ahora» compacta, se queda la franja de mapa). CI de 6d9a17d en verde; capturas iOS en docs/ios-paridad (14-mas, 16-mi-perfil, 04-actividades) y en /mnt/project-files/a-10/apps/capturas-reales-1221/*-v4.png.
+  - Pendiente: Android «Esta semana» en Asistencia; cifras de áreas en Módulos Android; Chat y web por el mismo camino; capturas por perfil antes de la 1.5.7.
+
 - **21-12 03:30 México / 09:30 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Línea v4 en Actividades y Asistencia (Adam 07:42 UTC: «continúa implementando ya en código»). En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
   - 0f3993d (Asignar con IA vuelve al Inicio de dirección; «Tu lugar» en dos líneas), 070c5a1 (Actividades con chips de cifras e íconos de color; pestañas internas como chips), db80680 / 6c3f327 (franja «En jornada»).
   - d50f025 Android + fd09908 iOS: tarjeta «Ahora» compacta como la maqueta (icono, «Ahora · 37 min · en tiempo», barra de evidencia, acción verde + «Pausar» con motivo opcional que recarga la lista; sin anillo ni franja de mapa; «Cómo llegar» como botón). NxSegmented = chips en las dos.
