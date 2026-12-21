@@ -16,6 +16,20 @@ import java.util.Locale
  * NO trae coordenadas; solo el detalle (`destino`), por eso la «Ruta del día» los pide al abrirse ([ActividadesDestinos]).
  */
 object ActividadesPremiumRules {
+    /**
+     * El dibujo de color de una fila (maqueta 21-12, igual que iOS): traslado → operativo, con proyecto → barras,
+     * con cliente → servicios; lo demás → actividades.
+     */
+    fun dibujo(a: mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto): String {
+        val titulo = a.titulo.orEmpty().lowercase()
+        return when {
+            "traslado" in titulo -> "operativo"
+            !a.proyecto.isNullOrBlank() -> "barras"
+            !a.cliente.isNullOrBlank() -> "servicios"
+            else -> "actividades"
+        }
+    }
+
 
     // ── Filtros ─────────────────────────────────────────────────────────────
 

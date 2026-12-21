@@ -10,6 +10,16 @@ import Foundation
 // Nada de esto cambia datos ni acciones: la lista sigue saliendo de `GET me/activities`, el lugar de `GET activities/:id`
 // (`destino {direccion, lat, lng}`) y la acción principal de `ActividadesUx.primaryAction`.
 enum ActividadesPremiumReglas {
+    /// El dibujo de color de una fila (maqueta 21-12, igual que Android): traslado → operativo, con proyecto → barras,
+    /// con cliente → servicios; lo demás → actividades.
+    static func dibujo(_ a: MyActivityItem) -> String {
+        let titulo = (a.titulo ?? "").lowercased()
+        if titulo.contains("traslado") { return "operativo" }
+        if let p = a.proyecto, !p.trimmingCharacters(in: .whitespaces).isEmpty { return "barras" }
+        if let c = a.cliente, !c.trimmingCharacters(in: .whitespaces).isEmpty { return "servicios" }
+        return "actividades"
+    }
+
 
     // MARK: Filtros (hoja «Filtros»)
 

@@ -16,59 +16,54 @@ struct ActividadesCifras: View {
 
     var body: some View {
         if !items.isEmpty {
-            // Con letra de accesibilidad las fichas se apilan: ninguna se corta.
+            // Maqueta aprobada 21-12: chips como los de Chat («Por atender 4», «Hechas hoy 1»…); el elegido en tinta.
+            // Con letra de accesibilidad se acomodan en varias filas en vez de salirse.
             if tamanoLetra.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    ForEach(items) { ficha($0) }
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(items) { chip($0) }
                 }
             } else {
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(items) { ficha($0) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(items) { chip($0) }
+                    }
+                    .padding(.vertical, 2)
                 }
+                .scrollClipDisabled()
             }
         }
     }
 
-    private func ficha(_ metrica: NxMetric) -> some View {
+    private func chip(_ metrica: NxMetric) -> some View {
         let activa = seleccion != nil && seleccion == metrica.clave
-        let forma = RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         let pista = metrica.pista ?? ""
+        let urgente = pista.contains("urgente")
         return Button {
             NxHaptics.tick()
             onSelect(metrica.clave)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
                 Text(metrica.etiqueta)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(activa ? NxColors.brandText : NxColors.fg2)
+                    .font(NxType.labelLarge)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
                 Text(metrica.valor)
-                    .font(NxV2Type.cifra)
+                    .font(NxType.labelLarge.weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(metrica.color ?? NxColors.fg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if !pista.isEmpty {
-                    Text(pista)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(activa ? NxColors.surface.opacity(0.75) : NxColors.muted)
+                if urgente {
+                    Circle()
+                        .fill(NxColors.danger)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
-            .background {
-                if activa {
-                    forma.fill(NxColors.brandSoft)
-                        .overlay(forma.strokeBorder(NxColors.brand, lineWidth: 1.5))
-                } else {
-                    NxVidrioFondo(forma: forma)
-                }
-            }
-            .contentShape(forma)
+            .foregroundStyle(activa ? NxColors.surface : NxColors.fg)
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(activa ? NxColors.fg : NxColors.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(activa ? Color.clear : NxColors.borderSubtle, lineWidth: 1))
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Capsule())
         }
         .buttonStyle(NxPressableStyle())
         .accessibilityElement(children: .ignore)

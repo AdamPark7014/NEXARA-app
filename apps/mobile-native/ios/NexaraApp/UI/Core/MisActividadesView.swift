@@ -444,14 +444,20 @@ struct MisActividadesView: View {
                 if i > 0 { NxInsetDivider() }
                 Button { onOpenActivity(a.id, nil) } label: {
                     HStack(alignment: .center, spacing: 10) {
-                        ActLineaIcono(
-                            systemName: "checkmark.circle",
-                            text: a.titulo ?? "",
-                            color: NxColors.fg,
-                            fontSize: 13,
-                            lineLimit: 1,
-                            iconColor: NxColors.successText
-                        )
+                        NxIconoTintado(clave: "aprobaciones")
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(a.titulo ?? "")
+                                .font(NxV2Type.cuerpoFuerte)
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                            let secundaria = ActividadesPremiumReglas.clienteYFolio(a)
+                            if !secundaria.isEmpty {
+                                Text(secundaria)
+                                    .font(NxV2Type.nota)
+                                    .foregroundStyle(NxColors.muted)
+                                    .lineLimit(1)
+                            }
+                        }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // El estado con el vocabulario único si no hay hora de cierre.
                         Text(a.fechaFinalizacion != nil
@@ -465,8 +471,9 @@ struct MisActividadesView: View {
                             .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .frame(minHeight: NxMetrics.minTap)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 60)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -633,11 +640,18 @@ private struct ColaFila: View {
 
     private var contenido: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(index + 1)")
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.brandText)
-                .frame(minWidth: 28, minHeight: 28)
-                .background(NxColors.brandSoft, in: Capsule())
+            // El dibujo de su vertiente (maqueta 21-12) con su lugar real en la cola en una placa chica.
+            NxIconoTintado(clave: ActividadesPremiumReglas.dibujo(a), lado: 44)
+                .overlay(alignment: .bottomTrailing) {
+                    Text("\(index + 1)")
+                        .font(.system(size: 11, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.fg2)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(NxColors.card, in: Capsule())
+                        .overlay(Capsule().strokeBorder(NxColors.borderSubtle, lineWidth: 1))
+                        .offset(x: 5, y: 5)
+                }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.titulo ?? "")

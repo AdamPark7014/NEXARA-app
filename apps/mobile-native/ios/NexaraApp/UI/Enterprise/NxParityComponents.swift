@@ -1199,55 +1199,48 @@ struct NxUnderlineTabs<ID: Hashable>: View {
         self.scrollable = scrollable
     }
 
-    private var repartidas: Bool { tabs.count <= 4 }
-
     var body: some View {
-        VStack(spacing: 0) {
-            if repartidas {
-                HStack(spacing: 0) {
-                    ForEach(tabs) { tab in pestana(tab).frame(maxWidth: .infinity) }
+        // Línea aprobada 21-12 («Exacto de eso hablo»): las pestañas internas son chips como los de Chat, el elegido en
+        // tinta. Se deslizan si no caben; `scrollable` se conserva por compatibilidad.
+        ScrollViewReader { lector in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(tabs) { tab in pestana(tab).id(tab.id) }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 0) {
-                        ForEach(tabs) { tab in pestana(tab).padding(.horizontal, 12) }
-                    }
-                    .padding(.horizontal, 4)
-                }
+                .padding(.vertical, 6)
             }
-            Rectangle().fill(NxColors.border).frame(height: 1)
+            .onAppear { lector.scrollTo(selection, anchor: .center) }
+            .onChange(of: selection) { _, nueva in
+                withAnimation(.snappy) { lector.scrollTo(nueva, anchor: .center) }
+            }
         }
     }
 
     private func pestana(_ tab: NxUnderlineTab<ID>) -> some View {
         let on = tab.id == selection
         return Button {
+            NxHaptics.tick()
             selection = tab.id
         } label: {
-            VStack(spacing: 0) {
-                HStack(spacing: 6) {
-                    if let systemImage = tab.systemImage {
-                        Image(systemName: systemImage)
-                            .font(Font.system(.subheadline, weight: .medium))
-                            .frame(width: 17, height: 17)
-                            .accessibilityHidden(true)
-                    }
-                    Text(tab.title)
-                        .font(Font.system(.subheadline, weight: on ? .semibold : .medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+            HStack(spacing: 6) {
+                if let systemImage = tab.systemImage {
+                    Image(systemName: systemImage)
+                        .font(Font.system(.subheadline, weight: .medium))
+                        .frame(width: 17, height: 17)
+                        .accessibilityHidden(true)
                 }
-                .foregroundStyle(on ? (acento ?? NxColors.brandText) : NxColors.fg2)
-                .padding(.top, 12)
-                .padding(.bottom, 10)
-                .frame(minHeight: NxMetrics.minTap)
-                // El subrayado es el único adorno: marca dónde estás sin dibujar una caja.
-                Rectangle()
-                    .fill(on ? (acento ?? NxColors.brand) : Color.clear)
-                    .frame(height: 2)
+                Text(tab.title)
+                    .font(Font.system(.subheadline, weight: .semibold))
+                    .lineLimit(1)
             }
-            .contentShape(Rectangle())
+            .foregroundStyle(on ? NxColors.surface : NxColors.fg)
+            .padding(.horizontal, 16)
+            .frame(height: 38)
+            .background(on ? NxColors.fg : NxColors.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.borderSubtle, lineWidth: 1))
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])

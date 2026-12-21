@@ -1,6 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,5 +122,43 @@ fun NxSeccionMaqueta(
             }
         }
         contenido()
+    }
+}
+
+/**
+ * Las cifras que filtran, como chips de la maqueta 21-12 (igual que iOS `ActividadesCifras`): «Por atender 4», «Hechas hoy 1»;
+ * el elegido en tinta. Un punto rojo si la pista habla de urgentes. Tocar el elegido otra vez lo suelta (lo decide quien llama).
+ */
+@Composable
+fun NxChipsCifras(items: List<NxMetric>, seleccion: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    val c = NxTheme.colors
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.forEach { m ->
+            val activa = seleccion != null && seleccion == m.clave
+            val urgente = m.pista?.contains("urgente") == true
+            val descripcion = listOfNotNull(m.etiqueta, m.valor, m.pista).joinToString(", ")
+            androidx.compose.foundation.layout.Row(
+                Modifier
+                    .heightIn(min = 40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (activa) c.fg else c.card)
+                    .border(1.dp, if (activa) Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onSelect(m.clave) }
+                    .semantics(mergeDescendants = true) { contentDescription = descripcion; selected = activa }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(m.etiqueta, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (activa) c.surface else c.fg, maxLines = 1)
+                Text(m.valor, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (activa) c.surface.copy(alpha = 0.75f) else c.muted, maxLines = 1)
+                if (urgente) {
+                    androidx.compose.foundation.layout.Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.danger))
+                }
+            }
+        }
     }
 }

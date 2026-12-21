@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -88,48 +89,39 @@ fun NxTabs(
     /** Recuento opcional de cada pestaña, pegado a la etiqueta («Préstamos 3»). */
     conteos: List<Int?> = emptyList(),
 ) {
-    val desliza = options.size > 4
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .then(if (desliza) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = NxMedidas.MargenLateral)
-                .selectableGroup(),
-        ) {
-            options.forEachIndexed { i, label ->
-                val on = i == selectedIndex
-                val texto = conteos.getOrNull(i)?.let { "$label $it" } ?: label
-                Column(
-                    modifier = Modifier
-                        .then(if (desliza) Modifier.width(IntrinsicSize.Max).widthIn(min = 72.dp) else Modifier.weight(1f))
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil - 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            texto,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (on) NxTheme.acentoTexto else NxColors.Fg2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = if (desliza) 12.dp else 4.dp),
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .background(if (on) NxTheme.acento else androidx.compose.ui.graphics.Color.Transparent),
-                    )
-                }
+    // Línea aprobada 21-12 («Exacto de eso hablo», igual que iOS `NxUnderlineTabs`): chips como los de Chat, el elegido
+    // en tinta; se deslizan si no caben.
+    val c = NxTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = NxMedidas.MargenLateral, vertical = 6.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selectedIndex
+            val texto = conteos.getOrNull(i)?.let { "$label $it" } ?: label
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (on) c.fg else c.card)
+                    .border(1.dp, if (on) androidx.compose.ui.graphics.Color.Transparent else c.borderSubtle, androidx.compose.foundation.shape.CircleShape)
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    texto,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (on) c.surface else c.fg,
+                    maxLines = 1,
+                )
             }
         }
-        HorizontalDivider(color = NxColors.Border)
     }
 }
 

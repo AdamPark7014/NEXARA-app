@@ -221,4 +221,12 @@ class ActividadesPremiumRulesTest {
         d.asegurar(listOf(1L))
         assertEquals("el «Reintentar» de la persona vuelve a preguntar", antes + 1, llamadas)
     }
+
+    @Test
+    fun dibujoDeLaFilaSegunVertiente() {
+        assertEquals("operativo", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 1, titulo = "Traslado a bodega", proyecto = "IPADE")))
+        assertEquals("barras", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 2, titulo = "Cableado", proyecto = "IPADE")))
+        assertEquals("servicios", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 3, titulo = "NVR", cliente = "Hotel Casa Azul")))
+        assertEquals("actividades", ActividadesPremiumRules.dibujo(MyActivityItemDto(id = 4, titulo = "Inventario")))
+    }
 }

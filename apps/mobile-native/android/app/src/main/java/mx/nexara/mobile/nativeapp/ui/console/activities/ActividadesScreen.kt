@@ -113,6 +113,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIcons
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLupa
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCampoBusqueda
 import mx.nexara.mobile.nativeapp.ui.console.util.BuscarRules
@@ -1135,7 +1136,8 @@ private fun MisActividadesContent(
             // Cada cifra abre su lista (tocar la elegida otra vez la suelta).
             if (metricas.isNotEmpty()) {
                 item {
-                    NxMetricStrip(
+                    // Maqueta 21-12: chips como Chat, igual que iOS.
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxChipsCifras(
                         items = metricas,
                         seleccion = seleccionVigente,
                         onSelect = { seleccion = ActividadesUx.alternarSeleccion(seleccionVigente, it) },
@@ -1470,18 +1472,26 @@ internal fun OpenActivityCard(
         contentPadding = PaddingValues(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(if (first) NxColors.Brand else NxColors.BrandSoft),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "${index + 1}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (first) Color.White else NxColors.BrandDark,
-                )
+            // Maqueta 21-12 (igual que iOS): el dibujo de su vertiente con su lugar real en una placa chica.
+            Box {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(ActividadesPremiumRules.dibujo(a), lado = 44.dp)
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 5.dp, y = 5.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(if (first) NxColors.Brand else NxTheme.colors.card)
+                        .border(1.dp, NxTheme.colors.borderSubtle, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${index + 1}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (first) Color.White else NxTheme.colors.fg2,
+                    )
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)

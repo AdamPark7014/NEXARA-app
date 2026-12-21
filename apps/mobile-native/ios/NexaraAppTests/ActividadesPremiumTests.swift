@@ -608,4 +608,11 @@ final class ActividadesPremiumTests: XCTestCase {
         let sinPasos = ActividadFichaReglas.voz(medidor: medidor(plan: nil, real: nil), pasos: [])
         XCTAssertFalse(sinPasos.contains("Evidencia"))
     }
+
+    func testDibujoDeLaFilaSegunVertiente() throws {
+        XCTAssertEqual(Reglas.dibujo(try actividad(1, ["titulo": "Traslado a bodega", "proyecto": "IPADE"])), "operativo")
+        XCTAssertEqual(Reglas.dibujo(try actividad(2, ["titulo": "Cableado", "proyecto": "IPADE"])), "barras")
+        XCTAssertEqual(Reglas.dibujo(try actividad(3, ["titulo": "NVR", "cliente": "Hotel Casa Azul"])), "servicios")
+        XCTAssertEqual(Reglas.dibujo(try actividad(4, ["titulo": "Inventario"])), "actividades")
+    }
 }
