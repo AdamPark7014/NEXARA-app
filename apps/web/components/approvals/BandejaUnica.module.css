@@ -1,6 +1,6 @@
 .rejilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 16px;
   margin: 0 0 16px;
 }
@@ -212,4 +212,30 @@
   .sinPendientesTel {
     display: none;
   }
+}
+
+/* Revisión 21-12 (Adam: «hay cosas aún feas»): los botones no llevan el borde gris del navegador, la acción que aprueba va
+   llena y quién/cuánto ocupa todo el renglón en vez de partirse en tres líneas angostas. */
+.boton {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ejemplos li div > .boton:first-child:not(:only-child) {
+  background: var(--ui-brand);
+  color: #fff;
+}
+
+.ejemplos li div > .boton:first-child:not(:only-child):hover {
+  background: var(--ui-brand-press, var(--ui-brand));
+}
+
+.ejemplos li[style*="grid"] > small {
+  max-width: none;
 }

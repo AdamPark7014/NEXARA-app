@@ -5,8 +5,7 @@
   align-content: start;
   gap: var(--ui-s3);
   min-width: 0;
-  max-width: 1280px;
-  margin-inline: auto;
+  /* Mismo borde izquierdo que los demás módulos (revisión 21-12: esta pantalla iba centrada a 1280 y se veía corrida). */
   width: 100%;
   color: var(--ui-fg);
 }
