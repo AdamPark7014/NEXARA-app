@@ -260,6 +260,14 @@ button.cifra:focus-visible,
   border-radius: 0;
   background: #fff;
   color: #4b5563;
+  /* Safari en iPhone pintaba esquinas negras en algunos retratos (Adam, 21-12): recorte en su propia capa. */
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  transform: translateZ(0);
+}
+
+.marco .foto img {
+  border-radius: 0;
 }
 
 .persona[data-estado="atrasado"] .marco {
