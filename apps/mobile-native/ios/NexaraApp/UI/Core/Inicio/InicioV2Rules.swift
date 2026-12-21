@@ -342,8 +342,16 @@ enum InicioV2Rules {
 
     /// Solo quien necesita algo (atrasada, sin actividad, sin entrada); el resto se cuenta aparte con caras. Quien
     /// ya salió de su jornada no pide nada ni cuenta entre los que van bien.
-    static func equipoPorExcepcion(_ users: [TeamBoardUser], ahora: Date = NxClock.now) -> EquipoExcepcion {
-        let atencion = ActividadesEquipo.atencion(users, ahora: NxClock.resolve(ahora))
+    /// En día de descanso (domingo en México) nadie checa: «Sin entrada» no es una excepción y esas personas no se
+    /// listan ni cuentan entre los que van bien (Adam 21-12: el domingo salían 17 «Sin entrada»).
+    static func equipoPorExcepcion(
+        _ users: [TeamBoardUser],
+        ahora: Date = NxClock.now,
+        descanso: Bool? = nil
+    ) -> EquipoExcepcion {
+        let momento = NxClock.resolve(ahora)
+        let esDescanso = descanso ?? esDiaDeDescanso(momento)
+        let atencion = ActividadesEquipo.atencion(users, ahora: momento)
         var excepciones: [Excepcion] = []
         for x in atencion.atrasados {
             excepciones.append(Excepcion(persona: x.persona, motivo: .atrasada, detalle: x.detalle))
@@ -355,15 +363,37 @@ enum InicioV2Rules {
                 detalle: detalleSinNada(minutos: x.minutosSinNada, entrada: x.entrada)
             ))
         }
-        for x in atencion.sinEntrada {
-            excepciones.append(Excepcion(persona: x.persona, motivo: .sinEntrada, detalle: nil))
+        if !esDescanso {
+            for x in atencion.sinEntrada {
+                excepciones.append(Excepcion(persona: x.persona, motivo: .sinEntrada, detalle: nil))
+            }
         }
-        let ids = Set(excepciones.map { $0.persona.id })
+        var ids = Set(excepciones.map { $0.persona.id })
+        if esDescanso { ids.formUnion(atencion.sinEntrada.map { $0.persona.id }) }
         let vanBien = users.filter { usuario in
             !ids.contains(usuario.id) && ActividadesEquipo.motivoSinActividad(usuario) != .yaSalio
         }
         return EquipoExcepcion(excepciones: excepciones, vanBien: vanBien, total: users.count)
     }
+
+    /// Domingo en la Ciudad de México.
+    static func esDiaDeDescanso(_ ahora: Date) -> Bool {
+        var calendario = Calendar(identifier: .gregorian)
+        calendario.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        return calendario.component(.weekday, from: ahora) == 1
+    }
+
+    /// Las filas de una por persona: atrasadas y sin actividad. Quien no ha checado va junto en una fila de caras.
+    static func filasIndividuales(_ equipo: EquipoExcepcion) -> [Excepcion] {
+        equipo.excepciones.filter { $0.motivo != .sinEntrada }
+    }
+
+    static func sinEntrada(_ equipo: EquipoExcepcion) -> [TeamBoardUser] {
+        equipo.excepciones.filter { $0.motivo == .sinEntrada }.map(\.persona)
+    }
+
+    /// «3 sin entrada» / «1 sin entrada».
+    static func textoSinEntrada(_ cuantos: Int) -> String { "\(cuantos) sin entrada" }
 
     /// Lo que cuenta de alguien sin actividad: cuánto lleva así («1 h 20 min») o, sin ese dato, su entrada.
     static func detalleSinNada(minutos: Int?, entrada: String?) -> String? {

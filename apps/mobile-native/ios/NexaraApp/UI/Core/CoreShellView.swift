@@ -82,6 +82,17 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
     /// Icono relleno (activa): Android `Icons.Filled.*`.
     var selectedSystemImage: String { systemImage + ".fill" }
 
+    /// Dibujo de color de la barra de abajo (`NxIconoColor`, 21-12): el mismo estilo que los módulos.
+    var dibujo: String {
+        switch self {
+        case .inicio: return "tab-inicio"
+        case .actividades: return "tab-actividades"
+        case .chat: return "tab-chat"
+        case .asistencias: return "tab-asistencia"
+        case .mas: return "tab-modulos"
+        }
+    }
+
     /// Módulo de Core que la pestaña necesita; `nil` = la tiene todo el personal.
     var module: CoreModule? {
         switch self {
@@ -206,8 +217,17 @@ struct CoreShellView: View {
                             .toolbar(conMenuLateral || chrome.barraInferiorOculta ? Visibility.hidden : Visibility.automatic, for: .tabBar)
                             // Barra inferior NATIVA. El ícono relleno de la activa lo pone el sistema; el verde, `NxBarraInferior`.
                             .tabItem {
-                                Label(tab.title, systemImage: tab.systemImage)
-                                    .accessibilityIdentifier("tab-\(tab.rawValue)")
+                                Label {
+                                    Text(tab.title)
+                                } icon: {
+                                    // El dibujo de color va «original» (sin el tinte de la barra); sin él, el símbolo de siempre.
+                                    if let imagen = NxIconoColor.imagenDePestana(tab.dibujo) {
+                                        Image(uiImage: imagen)
+                                    } else {
+                                        Image(systemName: tab.systemImage)
+                                    }
+                                }
+                                .accessibilityIdentifier("tab-\(tab.rawValue)")
                             }
                             .badge(badgeCount(tab))
                             .tag(tab)
@@ -342,6 +362,8 @@ struct CoreShellView: View {
             onOpenDesempeno: abrirExtra(.kpisEquipo),
             onOpenPersona: { present(.person(userId: $0)) },
             onOpenExtra: { modulo in abrirExtra(modulo)?() },
+            tieneClientes: modules.contains(.clientes),
+            conVertientes: !esEscritorio,
             onOpenChat: { userId in abrirChatDirecto(userId: userId) },
             conAvisoDemo: !esEscritorio
         )

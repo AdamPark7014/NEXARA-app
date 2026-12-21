@@ -838,7 +838,12 @@ private struct SeccionEquipo: View {
             // Vidrio de la Fase 0 del Inicio premium (20-12). «Esperan tu aprobación» sigue lisa: sus filas se deslizan y
             // la acción de debajo no debe verse a través del vidrio.
             NxAgrupada(vidrio: true) {
-                ForEach(Array(equipo.excepciones.enumerated()), id: \.element.id) { indice, excepcion in
+                // Una fila por quien va atrasado o sin nada (máximo 4; el resto, en «Ver a todos»). Quien no ha checado
+                // va junto en una fila de caras (Adam 21-12: 17 filas «Sin entrada» con su botón «Chat» era ruido).
+                let filas = InicioV2Rules.filasIndividuales(equipo)
+                let visibles = Array(filas.prefix(4))
+                let sinEntrada = InicioV2Rules.sinEntrada(equipo)
+                ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, excepcion in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaExcepcion(
                         excepcion: excepcion,
@@ -846,8 +851,26 @@ private struct SeccionEquipo: View {
                         onChat: accionDeChat(excepcion.persona.id)
                     )
                 }
+                if filas.count > visibles.count {
+                    NxAgrupadaDivisor()
+                    FilaCaras(
+                        personas: Array(filas.dropFirst(visibles.count).map(\.persona)),
+                        texto: "\(filas.count - visibles.count) más necesitan atención",
+                        identificador: "inicio-director-equipo-mas",
+                        onTocar: onVerTodos
+                    )
+                }
+                if !sinEntrada.isEmpty {
+                    if !visibles.isEmpty { NxAgrupadaDivisor() }
+                    FilaCaras(
+                        personas: sinEntrada,
+                        texto: InicioV2Rules.textoSinEntrada(sinEntrada.count),
+                        identificador: "inicio-director-equipo-sin-entrada",
+                        onTocar: onVerTodos
+                    )
+                }
                 if !equipo.vanBien.isEmpty {
-                    if !equipo.excepciones.isEmpty { NxAgrupadaDivisor() }
+                    if !visibles.isEmpty || !sinEntrada.isEmpty { NxAgrupadaDivisor() }
                     FilaVanBien(personas: equipo.vanBien, onTocar: onVerTodos)
                 }
             }
@@ -891,7 +914,7 @@ private struct FilaExcepcion: View {
     private var motivo: String { InicioV2Rules.detalleExcepcion(excepcion.motivo, excepcion.detalle) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .center, spacing: 8) {
             Button(action: onPersona) {
                 HStack(alignment: .center, spacing: 12) {
                     NxAvatar(
@@ -913,10 +936,6 @@ private struct FilaExcepcion: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -926,34 +945,84 @@ private struct FilaExcepcion: View {
             .accessibilityLabel("\(nombre), \(motivo)")
             .accessibilityHint("Abre su ficha")
             .accessibilityAddTraits(.isButton)
+            // El chat es un ícono redondo a la derecha (antes, una cápsula «Chat» de 44 pt bajo cada persona).
             if let onChat {
-                acciones(onChat: onChat)
+                Button {
+                    NxHaptics.tick()
+                    onChat()
+                } label: {
+                    Image(systemName: "bubble.left.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(width: 38, height: 38)
+                        .background(NxColors.brandText.opacity(0.12), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Escribirle a \(nombre)")
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-director-excepcion-\(excepcion.persona.id)")
     }
+}
 
-    private func acciones(onChat: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                NxHaptics.tick()
-                onChat()
-            } label: {
-                Label("Chat", systemImage: "bubble.left")
-                    .font(NxV2Type.secundarioFuerte)
-                    .foregroundStyle(NxColors.brandText)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Capsule().strokeBorder(NxColors.borderStrong, lineWidth: 1))
-                    .contentShape(Capsule())
+/// Varias personas en una fila: caras de 28 encimadas y una línea («5 sin entrada»). Tocar abre la pizarra.
+private struct FilaCaras: View {
+    let personas: [TeamBoardUser]
+    let texto: String
+    let identificador: String
+    let onTocar: () -> Void
+
+    private var visibles: [TeamBoardUser] { Array(personas.prefix(6)) }
+
+    var body: some View {
+        Button(action: onTocar) {
+            HStack(alignment: .center, spacing: 12) {
+                HStack(spacing: -6) {
+                    ForEach(visibles) { persona in
+                        NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 28, estilo: .persona, borde: NxColors.card)
+                    }
+                    if personas.count > visibles.count {
+                        Text("+\(personas.count - visibles.count)")
+                            .font(NxV2Type.notaFuerte)
+                            .foregroundStyle(NxColors.fg2)
+                            .frame(width: 28, height: 28)
+                            .background(NxColors.sunken, in: Circle())
+                            .overlay(Circle().strokeBorder(NxColors.card, lineWidth: 2))
+                    }
+                }
+                .accessibilityHidden(true)
+                Text(texto)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Escribirle a \(nombre)")
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.leading, tamano.isAccessibilitySize ? 0 : lado + 12)
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(texto)
+        .accessibilityHint("Abre el equipo del día")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(identificador)
     }
 }
 

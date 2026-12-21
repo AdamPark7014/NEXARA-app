@@ -52,9 +52,12 @@ object NxIconoColor {
         "cotizaciones" to "cotizaciones", "documentos" to "documentos", "ventas" to "ventas",
         "servicios" to "servicios", "operativo" to "operativo", "comercial" to "comercial",
         "almacen" to "almacen", "herramientas" to "herramientas", "vehiculos" to "vehiculo",
-        "reuniones" to "reuniones", "gastos" to "tarjeta", "viaticos" to "tarjeta", "pagos_empleados" to "pagos",
+        "reuniones" to "reuniones", "gastos" to "tarjeta", "viaticos" to "maleta", "pagos_empleados" to "pagos",
         "aprobaciones" to "aprobaciones", "usuarios" to "usuarios", "actividades" to "actividades",
         "asistencia" to "asistencia", "chat" to "chat",
+        // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
+        "tab-inicio" to "inicio", "tab-actividades" to "actividades", "tab-chat" to "chat",
+        "tab-asistencia" to "asistencia", "tab-modulos" to "modulos",
     )
 
     fun tiene(clave: String?): Boolean = clave != null && DE_CLAVE.containsKey(clave.lowercase())
@@ -89,6 +92,9 @@ object NxIconoColor {
             "cotizaciones" -> { r(5f, 3f, 16f, 21f, azulCl, 3f); r(10f, 8f, 17f, 21f, azul, 3f); r(13.5f, 13f, 10f, 2.2f, Color.White, 1.1f); r(13.5f, 17.5f, 10f, 2.2f, Color.White, 1.1f, 0.8f); r(13.5f, 22f, 6f, 2.2f, amarillo, 1.1f) }
             "documentos" -> { r(3f, 5.5f, 11f, 6f, naranja, 2f); r(3f, 8f, 26f, 19f, naranja, 3f); r(7f, 10f, 18f, 8f, Color.White, 1.5f); r(3f, 13f, 26f, 15f, amarillo, 3f) }
             "planos" -> { r(4f, 24f, 12f, 3.5f, gris, 1.75f); r(8.5f, 15f, 3f, 10f, gris, 1.5f); r(4f, 7f, 20f, 10f, azul, 3.5f); r(23f, 8.5f, 5f, 7f, tinta, 2f); c(9f, 12f, 1.8f, rojo) }
+            "maleta" -> { r(11.5f, 3.5f, 9f, 8f, tinta, 3f); r(14f, 6f, 4f, 4f, Color.White, 1f); r(3f, 9f, 26f, 19f, azul, 4f); r(8.5f, 9f, 3f, 19f, azulCl, 0f); r(20.5f, 9f, 3f, 19f, azulCl, 0f); r(3f, 16f, 26f, 2.4f, tinta, 0f, 0.25f) }
+            "inicio" -> { r(6f, 13f, 20f, 16f, tealCl, 3f); p(teal, 16f to 3f, 29.5f to 14.5f, 2.5f to 14.5f); r(13f, 19f, 6f, 10f, tealOsc, 2f) }
+            "modulos" -> { r(3f, 3f, 12f, 12f, azul, 3.5f); r(17f, 3f, 12f, 12f, naranja, 6f); r(3f, 17f, 12f, 12f, amarillo, 3.5f); r(17f, 17f, 12f, 12f, teal, 3.5f) }
             "tarjeta" -> { r(5f, 5f, 20f, 9f, tealCl, 2.5f); r(3f, 9f, 26f, 19f, teal, 4f); r(19f, 15f, 10f, 7f, tealOsc, 3f); c(23f, 18.5f, 1.5f, Color.White) }
             "pagos" -> { r(6f, 5f, 23f, 15f, verdeCl, 3f); r(3f, 11f, 23f, 15f, verde, 3f); c(14.5f, 18.5f, 3.6f, Color.White); c(7f, 15f, 1.3f, Color.White, 0.7f); c(22f, 22f, 1.3f, Color.White, 0.7f) }
             "factura" -> { p(rosa, 7f to 3f, 25f to 3f, 25f to 28f, 22f to 26f, 19f to 28f, 16f to 26f, 13f to 28f, 10f to 26f, 7f to 28f); r(11f, 8.5f, 10f, 2.2f, Color.White, 1.1f); r(11f, 13.5f, 10f, 2.2f, Color.White, 1.1f, 0.8f); r(11f, 18.5f, 6f, 2.2f, amarillo, 1.1f) }

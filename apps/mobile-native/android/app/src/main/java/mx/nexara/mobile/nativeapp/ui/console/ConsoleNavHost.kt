@@ -451,6 +451,8 @@ private data class ShellTab(
     val label: String,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
+    /** Dibujo de color de la pestaña (`NxIconoColor`, «tab-…»). */
+    val dibujo: String? = null,
 )
 
 /**
@@ -460,17 +462,17 @@ private data class ShellTab(
  * ser pestaña: viven en «Más» (sus rutas y deep links no cambian).
  */
 private fun shellTabsFor(modules: List<CoreModule>): List<ShellTab> = buildList {
-    add(ShellTab(ConsoleRoutes.Inicio, "Inicio", Icons.Outlined.Home, Icons.Filled.Home))
+    add(ShellTab(ConsoleRoutes.Inicio, "Inicio", Icons.Outlined.Home, Icons.Filled.Home, "tab-inicio"))
     if (CoreModule.ACTIVIDADES in modules) {
-        add(ShellTab(ConsoleRoutes.Activities, "Actividades", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment))
+        add(ShellTab(ConsoleRoutes.Activities, "Actividades", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment, "tab-actividades"))
     }
     if (CoreModule.CHAT in modules) {
-        add(ShellTab(ConsoleRoutes.Chat, "Chat", Icons.Outlined.Forum, Icons.Filled.Forum))
+        add(ShellTab(ConsoleRoutes.Chat, "Chat", Icons.Outlined.Forum, Icons.Filled.Forum, "tab-chat"))
     }
     if (CoreModule.ASISTENCIAS in modules) {
-        add(ShellTab(ConsoleRoutes.Attendance, "Asistencia", Icons.Outlined.Schedule, Icons.Filled.Schedule))
+        add(ShellTab(ConsoleRoutes.Attendance, "Asistencia", Icons.Outlined.Schedule, Icons.Filled.Schedule, "tab-asistencia"))
     }
-    add(ShellTab(ConsoleRoutes.More, "Módulos", Icons.Outlined.GridView, Icons.Filled.GridView))
+    add(ShellTab(ConsoleRoutes.More, "Módulos", Icons.Outlined.GridView, Icons.Filled.GridView, "tab-modulos"))
 }
 
 /** La web consulta el contador de la campana cada 45 s (AppShell.tsx). */
@@ -797,6 +799,7 @@ fun ConsoleNavHost(
                 else -> null
             },
             badgeNeutro = tab.route == ConsoleRoutes.Activities,
+            dibujo = tab.dibujo,
         )
     }
     // La cabecera grande (título de 34 que se encoge, campana y avatar a la derecha) es de las pestañas raíz (la campana va en todas, como en Inicio). El detalle sigue con la barra de siempre y su flecha de volver.

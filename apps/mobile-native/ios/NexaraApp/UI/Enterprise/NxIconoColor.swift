@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Íconos rellenos a color de la maqueta aprobada «Tres vertientes, un menú de cuadros» (12-12-2026), los mismos
 /// dibujos que la web (`components/ui/IconoColor.tsx`) y Android (`NxIconoColor.kt`): formas sólidas de dos o tres
@@ -27,8 +28,11 @@ enum NxIconoColor {
         "erp-cotizaciones": "cotizaciones", "erp-documentos": "documentos", "erp-ventas": "ventas",
         "erp-servicios": "servicios", "servicios": "servicios", "erp-operativo": "operativo", "operativo": "operativo",
         "comercial": "comercial", "erp-almacen": "almacen", "erp-herramientas": "herramientas",
-        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "viatics": "tarjeta",
+        "erp-vehiculos": "vehiculo", "reuniones": "reuniones", "erp-gastos": "tarjeta", "viatics": "maleta",
         "erp-pagos-empleados": "pagos", "erp-aprobaciones": "aprobaciones", "users": "usuarios",
+        // Pestañas de la barra de abajo (21-12): el mismo estilo de color que los módulos.
+        "tab-inicio": "inicio", "tab-actividades": "actividades", "tab-chat": "chat",
+        "tab-asistencia": "asistencia", "tab-modulos": "modulos",
     ]
 
     static func tiene(_ clave: String?) -> Bool { clave.map { deClave[$0] != nil } ?? false }
@@ -76,6 +80,12 @@ enum NxIconoColor {
             r(3, 5.5, 11, 6, naranja, 2); r(3, 8, 26, 19, naranja, 3); r(7, 10, 18, 8, .white, 1.5); r(3, 13, 26, 15, amarillo, 3)
         case "planos":
             r(4, 24, 12, 3.5, gris, 1.75); r(8.5, 15, 3, 10, gris, 1.5); r(4, 7, 20, 10, azul, 3.5); r(23, 8.5, 5, 7, tinta, 2); c(9, 12, 1.8, rojo)
+        case "maleta":
+            r(11.5, 3.5, 9, 8, tinta, 3); r(14, 6, 4, 4, .white, 1); r(3, 9, 26, 19, azul, 4); r(8.5, 9, 3, 19, azulCl, 0); r(20.5, 9, 3, 19, azulCl, 0); r(3, 16, 26, 2.4, tinta, 0, 0.25)
+        case "inicio":
+            r(6, 13, 20, 16, tealCl, 3); p(teal, [(16, 3), (29.5, 14.5), (2.5, 14.5)]); r(13, 19, 6, 10, tealOsc, 2)
+        case "modulos":
+            r(3, 3, 12, 12, azul, 3.5); r(17, 3, 12, 12, naranja, 6); r(3, 17, 12, 12, amarillo, 3.5); r(17, 17, 12, 12, teal, 3.5)
         case "tarjeta":
             r(5, 5, 20, 9, tealCl, 2.5); r(3, 9, 26, 19, teal, 4); r(19, 15, 10, 7, tealOsc, 3); c(23, 18.5, 1.5, .white)
         case "pagos":
@@ -113,6 +123,23 @@ enum NxIconoColor {
 }
 
 /// El dibujo solo, de `lado` puntos.
+extension NxIconoColor {
+    @MainActor private static var cachePestanas: [String: UIImage] = [:]
+
+    /// El dibujo como imagen de 26 pt para la barra de abajo nativa (`tabItem` solo acepta imágenes). Va con
+    /// `.alwaysOriginal` para que la barra no lo pinte de un solo color.
+    @MainActor
+    static func imagenDePestana(_ clave: String) -> UIImage? {
+        if let guardada = cachePestanas[clave] { return guardada }
+        guard tiene(clave) else { return nil }
+        let renderer = ImageRenderer(content: NxIconoColorDibujo(clave: clave, lado: 26))
+        renderer.scale = UIScreen.main.scale
+        guard let imagen = renderer.uiImage?.withRenderingMode(.alwaysOriginal) else { return nil }
+        cachePestanas[clave] = imagen
+        return imagen
+    }
+}
+
 struct NxIconoColorDibujo: View {
     let clave: String
     var lado: CGFloat = 32

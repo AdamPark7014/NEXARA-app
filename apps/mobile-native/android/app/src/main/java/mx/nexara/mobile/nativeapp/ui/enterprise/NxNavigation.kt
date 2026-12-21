@@ -49,6 +49,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
@@ -299,7 +302,6 @@ fun NxBottomTabBar(
                         }
                     },
                     icon = {
-                        val glyph = if (selected) nxIconoRelleno(tab) else nxIconoContorno(tab)
                         val badge = tab.badge
                         if (badge != null && badge > 0) {
                             BadgedBox(
@@ -307,10 +309,10 @@ fun NxBottomTabBar(
                                     NxInsigniaPestana(badge, tab.badgeNeutro)
                                 },
                             ) {
-                                Icon(glyph, contentDescription = "${tab.label}, $badge pendientes")
+                                NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes")
                             }
                         } else {
-                            Icon(glyph, contentDescription = tab.label)
+                            NxIconoDePestana(tab, selected, tab.label)
                         }
                     },
                     label = {
@@ -368,7 +370,26 @@ data class NxBottomTab(
     val badge: Int? = null,
     /** El conteo es de pendientes, no de no leídos: insignia neutra en vez de roja. */
     val badgeNeutro: Boolean = false,
+    /** Dibujo de color de [NxIconoColor] (p. ej. «tab-inicio»): si lo hay, va en vez del ícono de Material (21-12). */
+    val dibujo: String? = null,
 )
+
+/** El ícono de la pestaña: el dibujo de color si lo trae (mismo estilo que los módulos), o el de Material. */
+@Composable
+private fun NxIconoDePestana(tab: NxBottomTab, selected: Boolean, descripcion: String) {
+    val dibujo = tab.dibujo
+    if (dibujo != null && NxIconoColor.tiene(dibujo)) {
+        NxIconoColorDibujo(
+            dibujo,
+            26.dp,
+            Modifier
+                .graphicsLayer { alpha = if (selected) 1f else 0.9f }
+                .semantics { contentDescription = descripcion },
+        )
+    } else {
+        Icon(if (selected) nxIconoRelleno(tab) else nxIconoContorno(tab), contentDescription = descripcion)
+    }
+}
 
 /**
  * Riel de navegación para el teléfono horizontal: las mismas pestañas, a la izquierda y en columna, para no gastar
@@ -390,14 +411,13 @@ fun NxRailTabs(
                 selected = selected,
                 onClick = { if (!selected) onTabSelected(tab.route) },
                 icon = {
-                    val glyph = if (selected) nxIconoRelleno(tab) else nxIconoContorno(tab)
                     val badge = tab.badge
                     if (badge != null && badge > 0) {
                         BadgedBox(badge = {
                             NxInsigniaPestana(badge, tab.badgeNeutro)
-                        }) { Icon(glyph, contentDescription = "${tab.label}, $badge pendientes") }
+                        }) { NxIconoDePestana(tab, selected, "${tab.label}, $badge pendientes") }
                     } else {
-                        Icon(glyph, contentDescription = tab.label)
+                        NxIconoDePestana(tab, selected, tab.label)
                     }
                 },
                 label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },

@@ -367,6 +367,36 @@ final class InicioDirectorV2Tests: XCTestCase {
         XCTAssertEqual(InicioV2Rules.encabezadoEquipo(ninguna), "Todo el equipo va bien")
     }
 
+    func testEnDiaDeDescansoNadieSaleSinEntrada() throws {
+        let usuarios = try decodificar([TeamBoardUser].self, """
+        [
+          {"id":1,"nombre":"Javier Morales Ortega","status":"atrasado","currentLateMinutes":45,"currentLateReason":"tope",
+           "entradaHoyAt":"2026-12-04T14:55:00Z","salidaHoyAt":null},
+          {"id":3,"nombre":"Ricardo Hernández Vega","status":"sin_actividad","entradaHoyAt":null,"salidaHoyAt":null},
+          {"id":4,"nombre":"Mariana López Herrera","status":"activo","entradaHoyAt":"2026-12-04T14:47:00Z","salidaHoyAt":null}
+        ]
+        """)
+        let laboral = InicioV2Rules.equipoPorExcepcion(usuarios, ahora: ahora, descanso: false)
+        XCTAssertEqual(InicioV2Rules.filasIndividuales(laboral).map { $0.persona.id }, [1])
+        XCTAssertEqual(InicioV2Rules.sinEntrada(laboral).map(\.id), [3])
+        XCTAssertEqual(InicioV2Rules.textoSinEntrada(1), "1 sin entrada")
+
+        let domingo = InicioV2Rules.equipoPorExcepcion(usuarios, ahora: ahora, descanso: true)
+        XCTAssertEqual(domingo.excepciones.map { $0.persona.id }, [1])
+        XCTAssertTrue(InicioV2Rules.sinEntrada(domingo).isEmpty)
+        XCTAssertEqual(domingo.vanBien.map(\.id), [4])
+
+        // 20-12-2026 23:03 en México fue domingo; el viernes 4 no.
+        XCTAssertTrue(InicioV2Rules.esDiaDeDescanso(ISO8601DateFormatter().date(from: "2026-12-21T05:03:00Z")!))
+        XCTAssertFalse(InicioV2Rules.esDiaDeDescanso(ahora))
+    }
+
+    func testLasVertientesDelInicioSonTresSinComercial() {
+        XCTAssertEqual(InicioVertientesRules.cifra("0 en obra · 2 por cerrar"), "2 por cerrar")
+        XCTAssertNil(InicioVertientesRules.cifra("0 en obra"))
+        XCTAssertEqual(InicioVertientesRules.frase(.operativo), "Actividades y traslados")
+    }
+
     func testElMotivoDelEquipoSeDiceUnaSolaVez() {
         let atrasada = InicioV2Rules.MotivoExcepcion.atrasada
         XCTAssertEqual(InicioV2Rules.detalleExcepcion(atrasada, "Atrasada · 45 min"), "Atrasada · 45 min")

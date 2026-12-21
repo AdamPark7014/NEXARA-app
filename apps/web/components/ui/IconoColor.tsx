@@ -105,6 +105,17 @@ const DIBUJOS: Record<string, ReactNode> = {
       <circle cx="23" cy="18.5" r="1.5" fill="#fff" />
     </>
   ),
+  // Viáticos: maleta de viaje.
+  maleta: (
+    <>
+      <rect x="11.5" y="3.5" width="9" height="8" rx="3" fill={C.tinta} />
+      <rect x="14" y="6" width="4" height="4" rx="1" fill="#fff" />
+      <rect x="3" y="9" width="26" height="19" rx="4" fill={C.azul} />
+      <rect x="8.5" y="9" width="3" height="19" fill={C.azulCl} />
+      <rect x="20.5" y="9" width="3" height="19" fill={C.azulCl} />
+      <rect x="3" y="16" width="26" height="2.4" fill={C.tinta} opacity={0.25} />
+    </>
+  ),
   // Nómina y pagos: billetes.
   pagos: (
     <>
@@ -269,8 +280,8 @@ const DE_MODULO: Record<string, string> = {
   "erp-cotizaciones": "cotizaciones",
   "erp-documentos": "documentos",
   "erp-videovigilancia": "planos",
-  "gestion-viaticos": "tarjeta",
-  "viatics-admin": "tarjeta",
+  "gestion-viaticos": "maleta",
+  "viatics-admin": "maleta",
   "expenses-admin": "tarjeta",
   "employee-payments": "pagos",
   invoicing: "factura",

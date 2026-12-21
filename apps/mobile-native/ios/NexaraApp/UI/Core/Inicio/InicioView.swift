@@ -30,6 +30,10 @@ struct InicioView: View {
     /// Un acceso rápido abre su módulo. nil = Inicio lo empuja en su propia pila (`CoreExtraDestination`); el shell
     /// puede pasar aquí su cubierta (`{ módulo in abrirExtra(módulo)?() }`) para abrirlo como cualquier enlace.
     var onOpenExtra: ((CoreExtraModule) -> Void)? = nil
+    /// Lleva Clientes (cuenta para las vertientes de arriba, como en Módulos).
+    var tieneClientes: Bool = false
+    /// En escritorio los cuadros grandes ya van arriba del «Resumen»: ahí no se repiten.
+    var conVertientes: Bool = true
     /// Dirección: abre el chat directo con una persona del equipo (nil = no se pinta «Chat»).
     var onOpenChat: ((Int) -> Void)? = nil
     /// La cápsula «Demostración · datos ficticios» va DENTRO de esta pantalla (inset inferior del `ScrollView`): un inset
@@ -105,6 +109,19 @@ struct InicioView: View {
                     onOpenNotifications: onOpenNotifications,
                     onAbrirPerfil: { perfilAbierto = true }
                 )
+                // Las 3 vertientes bajo el saludo, como la web y la maqueta (21-12). Solo quien lleva Proyectos o Clientes.
+                if conVertientes {
+                InicioVertientes(
+                    extras: extras,
+                    tieneClientes: tieneClientes,
+                    tieneActividades: tieneActividades,
+                    refreshToken: refreshToken,
+                    onAbrir: { modulo in
+                        if let onOpenExtra { onOpenExtra(modulo) } else { extraAbierto = modulo }
+                    },
+                    onActividades: onOpenActividades
+                )
+                }
                 if !esDireccion, let franja = textoFranja {
                     InicioTecnicoFranja(texto: franja, sinConexion: !red.isOnline)
                 }
