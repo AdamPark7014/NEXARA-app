@@ -316,6 +316,7 @@ struct InicioView: View {
                     Task { await store.load(enabled: true) }
                 }
             } else if let actual = store.actual {
+                InicioMetaDeHoy(hechas: store.hechasHoy, total: store.hechasHoy + store.open.count)
                 InicioAhoraTarjeta(
                     item: actual,
                     cargado: store.cargadoEnReloj,
@@ -349,6 +350,9 @@ struct InicioView: View {
                     InicioVerTodasRow(onClick: onOpenActividades)
                 }
             } else {
+                if store.hechasHoy > 0 {
+                    InicioMetaDeHoy(hechas: store.hechasHoy, total: store.hechasHoy + store.open.count)
+                }
                 InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)

@@ -316,6 +316,12 @@ fun InicioScreen(
                 // Los accesos rápidos van justo bajo «Ahora» (sobre el pliegue: pedir material es un toque, no
                 // un desplazamiento); solo si no hay actividad de ahora caen al final, como antes.
                 var accesosPuestos = false
+                // «Tu meta de hoy» de la maqueta de teléfono (otra cuenta, 12-12; Adam 21-12: «que apps lleguen a algo así muy premium»):
+                // cuántas de hoy van terminadas, con su barra. Solo si hoy hay algo que medir.
+                val totalHoy = state.hechasHoy + state.open.size
+                if (!state.isLoading && totalHoy > 0) {
+                    item(key = "meta-hoy") { MetaDeHoyTarjeta(hechas = state.hechasHoy, total = totalHoy) }
+                }
                 when {
                     state.isLoading -> item(key = "cargando") {
                         mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 3, bloqueAlto = 240.dp)
@@ -1152,6 +1158,28 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
             }
             if (onVerEquipo != null) {
                 NxBotonMarca(text = "Ver al equipo", onClick = onVerEquipo)
+            }
+        }
+    }
+}
+
+/** «Tu meta de hoy · 2 de 5 actividades» con una barra de avance verde. */
+@Composable
+internal fun MetaDeHoyTarjeta(hechas: Int, total: Int) {
+    val c = NxTheme.colors
+    val avance = if (total > 0) (hechas.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val texto = if (hechas >= total) "¡Terminaste las $total de hoy!" else "$hechas de $total actividades"
+    NxTarjetaVidrio {
+        Column(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Tu meta de hoy: $texto" },
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Tu meta de hoy", style = MaterialTheme.typography.labelLarge, color = c.fg2, modifier = Modifier.weight(1f))
+                Text(texto, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg)
+            }
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(c.successSoft)) {
+                Box(Modifier.fillMaxWidth(avance).height(10.dp).clip(CircleShape).background(c.success))
             }
         }
     }

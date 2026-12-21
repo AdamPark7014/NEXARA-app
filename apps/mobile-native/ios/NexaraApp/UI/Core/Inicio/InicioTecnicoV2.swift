@@ -921,6 +921,43 @@ private struct InicioAccesosEditor: View {
     }
 }
 
+// MARK: - Tu meta de hoy
+
+/// «Tu meta de hoy · 2 de 5 actividades» con una barra verde (maqueta de teléfono de la otra cuenta, 12-12; Adam 21-12:
+/// «que apps lleguen a algo así muy premium»). Igual que Android (`MetaDeHoyTarjeta`).
+struct InicioMetaDeHoy: View {
+    let hechas: Int
+    let total: Int
+
+    var body: some View {
+        let avance = total > 0 ? min(1, max(0, Double(hechas) / Double(total))) : 0
+        let texto = hechas >= total ? "¡Terminaste las \(total) de hoy!" : "\(hechas) de \(total) actividades"
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Tu meta de hoy")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.fg2)
+                Spacer(minLength: 8)
+                Text(texto)
+                    .font(NxV2Type.secundarioFuerte.monospacedDigit())
+                    .foregroundStyle(NxColors.fg)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(NxColors.success.opacity(0.18))
+                    Capsule().fill(NxColors.success).frame(width: geo.size.width * avance)
+                }
+            }
+            .frame(height: 10)
+        }
+        .padding(16)
+        .nxVidrio()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Tu meta de hoy: \(texto)")
+        .accessibilityIdentifier("inicio-meta-hoy")
+    }
+}
+
 // MARK: - Estados
 
 /// Sin actividades: ícono propio (un calendario, no la bandeja de todas), título, una frase y, si se puede, un
