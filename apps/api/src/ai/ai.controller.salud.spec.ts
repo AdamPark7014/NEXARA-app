@@ -15,6 +15,7 @@ import { ROLES } from '../common/rbac/roles.v2';
 import { checkUrlAccess } from '../common/rbac/url-matrix';
 import { AiController } from './ai.controller';
 import { SaludIaService } from './salud/salud-ia.service';
+import { EvidenciaSugeridaService } from './evidencia/evidencia-sugerida.service';
 
 /**
  * `GET /ai/salud` es de dirección y desarrollo. `console.admin` solo no basta: lo tienen otros roles (jefes de área).
@@ -102,6 +103,7 @@ describe('AiController: GET /ai/salud', () => {
         { provide: RellenoComplejidadService, ...sinUso },
         { provide: EstandarService, ...sinUso },
         { provide: RevisionActividadService, ...sinUso },
+        { provide: EvidenciaSugeridaService, ...sinUso },
       ],
     })
       .overrideGuard(RbacGuard)
