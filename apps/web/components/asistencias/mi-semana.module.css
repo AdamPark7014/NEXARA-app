@@ -1,0 +1,68 @@
+/* Listas «Hoy» / «Esta semana» (maqueta v4): icono de color en su cuadro, nombre y valor a la derecha. */
+.par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--ui-s4, 16px);
+  min-width: 0;
+}
+
+.seccion {
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0 0 6px 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 16px;
+  background: var(--ui-surface, var(--ui-bg));
+  overflow: hidden;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-s3, 12px);
+  min-height: 52px;
+  padding: 8px 14px;
+}
+
+.fila + .fila {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ui-brand) 10%, transparent);
+}
+
+.nombre {
+  min-width: 0;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.valor {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.valor[data-tenue] {
+  font-weight: 500;
+  color: var(--ui-text-muted);
+}

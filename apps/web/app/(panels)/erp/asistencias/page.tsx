@@ -9,6 +9,7 @@ import { personasEnMapa } from "@/lib/recorridos-equipo";
 import SessionImage from "@/components/SessionImage";
 import ComidasPanel from "@/components/asistencias/ComidasPanel";
 import ChecarEnWeb from "@/components/asistencias/ChecarEnWeb";
+import MiSemanaAsistencia from "@/components/asistencias/MiSemanaAsistencia";
 import { MotivoDelDia, MotivosEquipo } from "@/components/asistencias/MotivosAviso";
 import { duracionCorta, horaCorta, transcurrido } from "@/components/asistencias/formato";
 import rec from "@/components/asistencias/recorrido.module.css";
@@ -985,6 +986,8 @@ export default function ErpAsistenciasPage() {
       <div className={styles.cardBody}>
         {/* Solo con la excepción temporal que abre dirección aparece el formulario; si no, «usa la app». */}
         <ChecarEnWeb token={token} />
+        {/* «Hoy» y «Esta semana» en lista, como «Mi día» de las apps (maqueta v4). */}
+        <MiSemanaAsistencia token={token} />
         {/* Los avisos insistentes solo paran al checar, al iniciar una actividad o con un motivo válido. */}
         <MotivoDelDia token={token} />
       </div>
