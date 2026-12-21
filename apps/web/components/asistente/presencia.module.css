@@ -119,6 +119,41 @@
   filter: drop-shadow(0 calc(var(--talla) * 0.02) calc(var(--talla) * 0.04) rgb(0 0 0 / 0.55));
 }
 
+/* Tema claro (Adam 21-12: «no mucho neón», «hay cosas aún feas»): perla blanca con el arco de color solo en la orilla, sin
+   halo encendido. El oscuro se queda como estaba. */
+:global(body.light) .orbe::before {
+  animation: none;
+  opacity: 0.16;
+  filter: blur(calc(var(--talla) * 0.12));
+}
+
+:global(body.light) .esfera {
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(16 24 40 / 0.08),
+    0 calc(var(--talla) * 0.06) calc(var(--talla) * 0.22) rgb(16 24 40 / 0.18);
+}
+
+:global(body.light) .luz {
+  inset: -4%;
+  filter: blur(calc(var(--talla) * 0.03));
+  opacity: 0.85;
+}
+
+:global(body.light) .luz2 {
+  display: none;
+}
+
+:global(body.light) .nucleo {
+  inset: 7%;
+  background: radial-gradient(circle at 50% 34%, #ffffff 0%, #f6f8fb 70%, #eef1f6 100%);
+  box-shadow: inset 0 0 0 1px rgb(16 24 40 / 0.05);
+}
+
+:global(body.light) .marca {
+  filter: none;
+}
+
 /* Atento: se acerca y se enciende un poco, aunque no haya movimiento. */
 .orbe[data-estado="atento"]::before,
 .orbe[data-estado="pensando"]::before,
