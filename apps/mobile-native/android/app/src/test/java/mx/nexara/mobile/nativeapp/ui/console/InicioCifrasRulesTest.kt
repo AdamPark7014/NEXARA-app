@@ -109,4 +109,16 @@ class InicioCifrasRulesTest {
         assertEquals("Una decisión te espera. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(1))
         assertEquals("3 decisiones te esperan. Lo demás va en orden.", InicioCifrasRules.fraseDelDia(3))
     }
+
+    @Test
+    fun cifraPrincipalEsLaPrimeraQueNoValeCero() {
+        val cifras = listOf(
+            InicioCifrasRules.Cifra(0, "en obra"),
+            InicioCifrasRules.Cifra(2, "por cerrar"),
+            InicioCifrasRules.Cifra(1, "en riesgo", InicioCifrasRules.Tono.PELIGRO),
+        )
+        assertEquals("por cerrar", InicioCifrasRules.principal(cifras)?.etiqueta)
+        assertNull(InicioCifrasRules.principal(listOf(InicioCifrasRules.Cifra(0, "tareas"))))
+        assertNull(InicioCifrasRules.principal(null))
+    }
 }

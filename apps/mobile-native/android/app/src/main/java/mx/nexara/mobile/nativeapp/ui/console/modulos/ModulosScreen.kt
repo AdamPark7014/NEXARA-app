@@ -262,16 +262,23 @@ internal fun ModulosContenido(
             } else {
                 if (hayVertientes) {
                     item(key = "areas") {
+                        // La cifra grande de cada área: las mismas llamadas que el Inicio; sin datos, su frase.
+                        val datos = mx.nexara.mobile.nativeapp.ui.console.cifrasDeInicio(vertientes.map { it.vertiente }.toSet(), conDecidir = false)
+                        val cifraDe = { c: ModulosRules.CuadroVertiente ->
+                            mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.principal(
+                                mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.cifrasDe(c.vertiente, datos.proyectos, datos.servicios, datos.operativo, datos.resumen),
+                            )
+                        }
                         // Maqueta v4 (21-12, igual que iOS): las áreas como tarjetas de vidrio con su dibujo, nombre y frase.
                         if (vertientes.size <= 3) {
                             Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 vertientes.forEach { c ->
-                                    TarjetaArea(c, onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                                    TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight())
                                 }
                             }
                         } else {
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                vertientes.forEach { c -> TarjetaArea(c, onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(124.dp)) }
+                                vertientes.forEach { c -> TarjetaArea(c, cifraDe(c), onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(124.dp)) }
                             }
                         }
                     }
@@ -627,7 +634,12 @@ private fun FilaModulo(
 
 /** Una tarjeta de área (maqueta v4): dibujo de color, nombre y lo que se hace ahí. */
 @Composable
-private fun TarjetaArea(cuadro: ModulosRules.CuadroVertiente, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TarjetaArea(
+    cuadro: ModulosRules.CuadroVertiente,
+    cifra: mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Cifra?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = NxTheme.colors
     Column(
         modifier
@@ -635,13 +647,26 @@ private fun TarjetaArea(cuadro: ModulosRules.CuadroVertiente, onClick: () -> Uni
             .clip(NxFormaGrupo)
             .background(c.card)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "${cuadro.vertiente.titulo}, ${cuadro.vertiente.frase}" }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${cuadro.vertiente.titulo}, " + (cifra?.let { "${it.valor} ${it.etiqueta}" } ?: cuadro.vertiente.frase)
+            }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(cuadro.vertiente.name.lowercase(), lado = 40.dp)
         Spacer(Modifier.height(4.dp))
         Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
-        Text(cuadro.vertiente.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)
+        if (cifra != null) {
+            // Maqueta v4 (igual que iOS): la primera cifra que no vale cero, grande y en el color del área.
+            val tinta = when (cifra.tono) {
+                mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Tono.PELIGRO -> c.danger
+                mx.nexara.mobile.nativeapp.ui.console.InicioCifrasRules.Tono.ALERTA -> c.warning
+                else -> c.brand
+            }
+            Text(cifra.valor.toString(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = tinta, maxLines = 1)
+            Text(cifra.etiqueta, fontSize = 13.sp, color = c.muted, maxLines = 1)
+        } else {
+            Text(cuadro.vertiente.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)
+        }
     }
 }

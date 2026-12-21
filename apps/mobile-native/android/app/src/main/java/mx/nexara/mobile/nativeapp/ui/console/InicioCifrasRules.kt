@@ -98,6 +98,9 @@ object InicioCifrasRules {
         }
     }
 
+    /** La cifra grande de una tarjeta de área en Módulos (maqueta v4, igual que iOS): la primera que no vale cero. */
+    fun principal(cifras: List<Cifra>?): Cifra? = cifras?.firstOrNull { it.valor > 0 }
+
     /** La frase bajo el saludo, igual que la web; vacía mientras no se sabe. */
     fun fraseDelDia(decidir: Int?): String = when (decidir) {
         null -> ""

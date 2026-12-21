@@ -583,7 +583,7 @@ internal data class DatosDeInicio(
 
 /** Como `useCifras` de la web: solo pide lo de los cuadros que la persona ve, más sus decisiones pendientes. */
 @Composable
-private fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>): DatosDeInicio {
+internal fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>, conDecidir: Boolean = true): DatosDeInicio {
     if (LocalInspectionMode.current) return DatosDeInicio()
     val app = LocalContext.current.applicationContext
     var datos by remember { mutableStateOf(DatosDeInicio()) }
@@ -605,7 +605,7 @@ private fun cifrasDeInicio(cuadros: Set<ModulosRules.Vertiente>): DatosDeInicio 
                 val pizarra = runCatching { CoreActivitiesRepository(app).board() }.getOrNull()
                 datos = datos.copy(operativo = InicioCifrasRules.deOperativo(pizarra), asistencia = InicioCifrasRules.deAsistencia(pizarra))
             }
-            launch {
+            if (conDecidir) launch {
                 // «Te toca decidir» cuenta las firmas del flujo y «Lo que me toca decidir» de la bandeja (`me/decisiones`).
                 val repo = AprobacionesRepository(app)
                 val firmas = runCatching { repo.pendientes() }.getOrNull()
