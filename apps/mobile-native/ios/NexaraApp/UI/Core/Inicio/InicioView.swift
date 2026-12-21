@@ -356,6 +356,7 @@ struct InicioView: View {
                 }
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
+                mapaDelEquipo
                 let siguientes = store.siguientes
                 if !siguientes.isEmpty {
                     InicioSiguientesLista(
@@ -373,6 +374,7 @@ struct InicioView: View {
                 InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
                 InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 InicioTuLugar(refreshToken: refreshToken, onAbrir: onOpenDesempeno)
+                mapaDelEquipo
             }
             // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
@@ -385,7 +387,20 @@ struct InicioView: View {
         } else if !tieneAsistencia {
             // Sin Actividades ni Asistencia: Inicio no se queda en blanco.
             InicioTecnicoVacio(hechasHoy: 0, onVerTodas: nil)
+            mapaDelEquipo
         }
+    }
+
+    /// Supervisión y RH: su equipo (o todos) en el mapa, igual que dirección. Al técnico el API le contesta 403 y no sale:
+    /// su mapa es el de la tarjeta «Ahora».
+    private var mapaDelEquipo: some View {
+        let u = session.currentUser
+        return InicioMapaDelEquipo(
+            refreshToken: refreshToken,
+            miUsuarioId: u.flatMap { Int($0.id) },
+            alcance: CoreOrg.esExterna(email: u?.email, roleKey: u?.roleKey) ? "todos" : "tu equipo",
+            onAbrir: onOpenActividades
+        )
     }
 
     // MARK: Acciones

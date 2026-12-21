@@ -1,6 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import androidx.compose.foundation.Canvas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.MiLugarDto
-import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
-import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
-import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTarjetaVidrio
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -64,66 +60,88 @@ fun TuLugarTarjeta(
     val c = NxTheme.colors
     // Mientras llega el otro periodo, lo que se ve es el anterior: se atenúa para que no parezca el nuevo.
     val vigente = (lugar?.periodo ?: MiLugarRules.SEMANA) == periodo
+    // Maqueta aprobada 21-12: trofeo, «3.º de 9 en Campo y soporte» grande, chip de tendencia, tres cifras y la frase con
+    // «Semana | Mes». Sin nombres de nadie más (la API nunca los manda).
     NxTarjetaVidrio(
         modifier = modifier,
         onClick = onAbrir,
-        contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(Modifier.alpha(if (vigente) 1f else 0.55f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = lectura.lectura; heading() },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    NxMosaico(ModulosRules.tintaDe(CoreExtraModule.KPIS_EQUIPO.key, c.isDark), IconosModulo.Desempeno, lado = 40.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text("Tu lugar", style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1)
-                        Text(
-                            lectura.principal,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                            color = c.fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+        Column(Modifier.alpha(if (vigente) 1f else 0.55f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = lectura.lectura; heading() },
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                NxIconoTintado("desempeno", lado = 46.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if ((lugar?.periodo ?: MiLugarRules.SEMANA) == MiLugarRules.MES) "Tu lugar este mes" else "Tu lugar esta semana",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.muted,
+                        maxLines = 1,
+                    )
+                    val posicion = lugar?.posicion
+                    if (lectura.conLugar && lugar != null && posicion != null) {
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                MiLugarRules.ordinal(posicion),
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = 32.sp, fontFeatureSettings = "tnum"),
+                                color = c.fg,
+                                maxLines = 1,
+                            )
+                            Text(
+                                MiLugarRules.deCuantos(lugar),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = c.fg2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(bottom = 5.dp),
+                            )
+                        }
+                    } else {
+                        Text(lectura.principal, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = c.fg2, maxLines = 1)
                     }
                 }
-                SelectorPeriodo(periodo = periodo, onPeriodo = onPeriodo)
-                if (onAbrir != null) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Abrir Desempeño", tint = c.muted)
+                lectura.tendencia?.takeIf { it.sentido != MiLugarRules.Sentido.IGUAL }?.let { t ->
+                    val color = if (t.sentido == MiLugarRules.Sentido.SUBE) c.successText else c.dangerText
+                    Text(
+                        t.texto,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = color,
+                        maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
                 }
             }
-            Column(Modifier.clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // «Campo y soporte · esta semana»: contra quién se compara y qué periodo se ve.
-                Text(lectura.subtitulo, style = MaterialTheme.typography.labelMedium, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (lectura.conLugar) {
-                    // Índice contra el promedio de su rango en su propia línea (con la tendencia al lado se cortaba «Promedio»; el mejor
-                    // índice sigue en [MiLugarRules] y en la lectura de TalkBack: aquí no cabe sin apretar).
-                    Text(
-                        lectura.cifras.take(2).joinToString("  ·  ") { "${it.etiqueta} ${it.valor}" },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = c.fg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    lectura.tendencia?.let { t ->
-                        Text(
-                            t.texto,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = when (t.sentido) {
-                                MiLugarRules.Sentido.SUBE -> c.successText
-                                MiLugarRules.Sentido.BAJA -> c.dangerText
-                                MiLugarRules.Sentido.IGUAL -> c.fg2
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            if (lectura.conLugar && lectura.cifras.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    lectura.cifras.take(3).forEach { cifra ->
+                        Column(
+                            Modifier.weight(1f).border(1.dp, c.borderSubtle, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                        ) {
+                            Text(
+                                cifra.valor,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                                color = if (cifra.destaca) c.brandText else c.fg,
+                                maxLines = 1,
+                            )
+                            Text(cifra.etiqueta.lowercase(), style = MaterialTheme.typography.labelMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    lectura.barra?.let { BarraDeLugar(it) }
-                    lectura.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                } else {
-                    lectura.motivo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val frase = if (lectura.conLugar) lectura.mensaje else lectura.motivo
+                Text(
+                    frase.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.fg2,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).clearAndSetSemantics { },
+                )
+                SelectorPeriodo(periodo = periodo, onPeriodo = onPeriodo)
             }
         }
     }
@@ -159,26 +177,6 @@ private fun SelectorPeriodo(periodo: String, onPeriodo: (String) -> Unit) {
                     maxLines = 1,
                 )
             }
-        }
-    }
-}
-
-/** Una barra delgada con su índice (verde) y una marca en el promedio de su rango; el índice 100 cae a la mitad (igual que la web). */
-@Composable
-private fun BarraDeLugar(barra: MiLugarRules.Barra) {
-    val c = NxTheme.colors
-    val pista = c.border
-    val relleno = c.brand
-    val marca = c.fg2
-    Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-        val alto = 6.dp.toPx()
-        val y = (size.height - alto) / 2f
-        val radio = CornerRadius(alto / 2f)
-        drawRoundRect(pista, topLeft = Offset(0f, y), size = Size(size.width, alto), cornerRadius = radio)
-        drawRoundRect(relleno, topLeft = Offset(0f, y), size = Size(size.width * barra.indice.coerceIn(0f, 1f), alto), cornerRadius = radio)
-        barra.promedio?.let { p ->
-            val x = size.width * p.coerceIn(0f, 1f)
-            drawLine(marca, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
         }
     }
 }

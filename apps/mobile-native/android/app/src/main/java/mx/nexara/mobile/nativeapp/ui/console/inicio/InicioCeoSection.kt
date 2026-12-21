@@ -591,11 +591,12 @@ internal object ParaAtender {
  * la última posición de quien tiene la jornada abierta y dio su consentimiento. Sin ubicaciones válidas no se pinta nada.
  */
 @Composable
-private fun EquipoEnCampoMapa(
+internal fun EquipoEnCampoMapa(
     ubicaciones: List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?,
     excepciones: List<InicioV2Rules.Excepcion>,
     miId: Long?,
     onPizarra: () -> Unit,
+    alcance: String = "todos",
 ) {
     // Sin `gps/team` (sin permiso o sin respuesta) no sale; con la lista vacía (domingo, nadie en campo) sale centrado en Puebla.
     if (ubicaciones == null) return
@@ -635,7 +636,7 @@ private fun EquipoEnCampoMapa(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (personas.isEmpty()) c.muted else c.success))
-                    Text(InicioMapaRules.chipMapa(personas.size, "todos"), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
+                    Text(InicioMapaRules.chipMapa(personas.size, alcance), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = c.fg, maxLines = 1)
                 }
             }
             if (leyenda.isNotEmpty()) {
@@ -655,4 +656,25 @@ private fun EquipoEnCampoMapa(
             }
         }
     }
+}
+
+/**
+ * «Tu equipo en el mapa» para quien no es dirección (maqueta 21-12, igual que iOS `InicioMapaDelEquipo`): supervisión ve a su
+ * equipo y Tere a todos. Lo pide aquí mismo (`gps/team`); a un técnico el API le contesta 403 y no sale (su mapa es el de «Ahora»).
+ */
+@Composable
+internal fun InicioMapaDelEquipo(miId: Long?, alcance: String, onAbrir: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember(context) { mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context.applicationContext) }
+    var ubicaciones by remember { mutableStateOf<List<mx.nexara.mobile.nativeapp.data.api.GpsLocationDto>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        ubicaciones = try {
+            repo.gpsTeam()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
+    EquipoEnCampoMapa(ubicaciones = ubicaciones, excepciones = emptyList(), miId = miId, onPizarra = onAbrir, alcance = alcance)
 }

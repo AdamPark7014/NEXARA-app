@@ -471,3 +471,30 @@ final class InicioMapaEquipoModelo: ObservableObject {
         }
     }
 }
+
+/// «Tu equipo en el mapa» para quien no es dirección (maqueta 21-12): supervisión ve a su equipo, Tere a todos. Solo sale si
+/// el rol lee `gps/team` (el API decide a quién trae); un 403 lo quita sin ruido. Con nadie en campo sale centrado en Puebla.
+struct InicioMapaDelEquipo: View {
+    let refreshToken: Int
+    let miUsuarioId: Int?
+    /// «todos» (RH) o «tu equipo» (supervisión).
+    let alcance: String
+    let onAbrir: () -> Void
+
+    @StateObject private var modelo = InicioMapaEquipoModelo()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: 0)
+                .accessibilityHidden(true)
+                .task(id: refreshToken) { await modelo.cargar(excluyendo: miUsuarioId) }
+            if modelo.permitido {
+                NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver a todos", identificador: "inicio-mapa-equipo",
+                                 onAccion: onAbrir) {
+                    InicioMapaEquipo(personas: modelo.personas, atencion: [:], alcance: alcance, onAbrir: onAbrir)
+                }
+            }
+        }
+    }
+}

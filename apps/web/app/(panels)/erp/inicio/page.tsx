@@ -31,6 +31,8 @@ import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
 import AhoraTuActividad from "./AhoraTuActividad";
 import TeTocaDecidir from "./TeTocaDecidir";
 import TuLugar from "./TuLugar";
+import EquipoEnInicio from "./EquipoEnInicio";
+import { esExterna, isCeoEquivalentEmail } from "@/lib/platform-accounts";
 import styles from "./inicio.module.css";
 
 /** Dirección no documenta actividades (maqueta «Quién ve qué», 12-12): su Inicio no lleva «Ahora». */
@@ -454,6 +456,17 @@ export default function InicioDeCuadros() {
       {!cargando && !DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "") ? <AhoraTuActividad token={token} /> : null}
 
       {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
+
+      {/* Maqueta 21-12: el equipo en el mapa (dirección y Tere todos, supervisión su equipo) y, para dirección, cómo va cada puesto. */}
+      {!cargando && token ? (
+        <EquipoEnInicio
+          token={token}
+          miId={user?.id ?? null}
+          alcance={isCeoEquivalentEmail(user?.email) || esExterna(user) ? "todos" : "tu equipo"}
+          conRanking={DIRECCION_SIN_ACTIVIDADES.includes(resolveV2RoleKey(user) ?? "")}
+          verTodosHref={isCeoEquivalentEmail(user?.email) ? "/erp/asistencias?tab=trayectoria" : "/erp/asistencias?tab=equipo"}
+        />
+      ) : null}
 
       {pasos.length ? (
         <section className={styles.siguiente} aria-label="Tu siguiente paso">

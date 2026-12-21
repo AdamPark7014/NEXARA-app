@@ -377,6 +377,11 @@ fun InicioScreen(
                                 TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
                             }
                         }
+                        if (!state.esDireccion) {
+                            item(key = "mapa-equipo") {
+                                InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades)
+                            }
+                        }
                         if (siguientes.isNotEmpty()) {
                             item(key = "despues-titulo") {
                                 SectionTitle("Lo que sigue hoy", action = "Ver todas", onAction = onOpenActividades)
@@ -396,6 +401,11 @@ fun InicioScreen(
                     if (MiLugarRules.lectura(state.miLugar) != null) {
                         item(key = "tu-lugar") {
                             TuLugarTarjeta(lugar = state.miLugar, periodo = state.periodoLugar, onPeriodo = vm::cambiarPeriodoLugar, onAbrir = onOpenDesempeno)
+                        }
+                    }
+                    if (!state.esDireccion) {
+                        item(key = "mapa-equipo") {
+                            InicioMapaDelEquipo(miId = state.miId, alcance = if (state.esExterna) "todos" else "tu equipo", onAbrir = onOpenActividades)
                         }
                     }
                 }

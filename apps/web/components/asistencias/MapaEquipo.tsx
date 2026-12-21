@@ -67,6 +67,7 @@ export default function MapaEquipo({
   ruta,
   foco,
   altura = 440,
+  avisoVacio = "Nadie de este día tiene ubicación para mostrar.",
 }: {
   personas: PersonaEnMapa[];
   elegido: number | null;
@@ -76,6 +77,8 @@ export default function MapaEquipo({
   /** Punto al que acercar el mapa (un renglón del recorrido). */
   foco: (PuntoMapa & { n: number }) | null;
   altura?: number;
+  /** Lo que dice el mapa sin nadie con punto; null = nada (Inicio ya lo dice en su chip). */
+  avisoVacio?: string | null;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -225,9 +228,7 @@ export default function MapaEquipo({
       />
       {estado === "cargando" ? <div className={s.aviso}>Cargando mapa…</div> : null}
       {estado === "fallo" ? <div className={s.aviso}>No se pudo dibujar el mapa. Revisa la conexión y vuelve a abrir la pestaña.</div> : null}
-      {estado === "listo" && conPunto.length === 0 ? (
-        <div className={s.aviso}>Nadie de este día tiene ubicación para mostrar.</div>
-      ) : null}
+      {estado === "listo" && conPunto.length === 0 && avisoVacio ? <div className={s.aviso}>{avisoVacio}</div> : null}
     </div>
   );
 }

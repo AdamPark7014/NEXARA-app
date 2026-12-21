@@ -83,52 +83,49 @@ struct InicioTuLugar: View {
         }
     }
 
-    // MARK: Tarjeta
+    // MARK: Tarjeta (maqueta aprobada 21-12: trofeo, «3.º de 9 en Campo y soporte» grande, chip de tendencia, tres cifras)
 
     private func tarjeta(_ actual: MiLugar, _ lectura: MiLugarReglas.Lectura) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            encabezado(titulo: actual.tituloGrupo)
+        VStack(alignment: .leading, spacing: 12) {
             cuerpo(actual, lectura)
+            HStack(spacing: 8) {
+                if let mensaje = lectura.mensaje ?? lectura.motivo, !mensaje.isEmpty {
+                    Text(mensaje)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Spacer(minLength: 0)
+                }
+                selector
+            }
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxVidrio()
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 0.5))
         .opacity(modelo.enTransicion ? 0.6 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-tu-lugar")
     }
 
-    /// «Tu lugar» + el rango («Campo y soporte») y el selector Semana | Mes.
-    private func encabezado(titulo: String?) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Tu lugar")
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                if let titulo, !titulo.isEmpty {
-                    Text(titulo)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            NxSegmented(
-                options: DesempenoRules.Periodo.allCases.map { $0.etiqueta },
-                selectedIndex: DesempenoRules.Periodo.allCases.firstIndex(of: modelo.periodo) ?? 0,
-                fullWidth: false
-            ) { indice in
-                let todos = DesempenoRules.Periodo.allCases
-                guard todos.indices.contains(indice), todos[indice] != modelo.periodo else { return }
-                NxHaptics.tick()
-                modelo.periodo = todos[indice]
-            }
-            .accessibilityIdentifier("inicio-tu-lugar-periodo")
+    /// Semana | Mes, chico, abajo a la derecha.
+    private var selector: some View {
+        NxSegmented(
+            options: DesempenoRules.Periodo.allCases.map { $0.etiqueta },
+            selectedIndex: DesempenoRules.Periodo.allCases.firstIndex(of: modelo.periodo) ?? 0,
+            fullWidth: false
+        ) { indice in
+            let todos = DesempenoRules.Periodo.allCases
+            guard todos.indices.contains(indice), todos[indice] != modelo.periodo else { return }
+            NxHaptics.tick()
+            modelo.periodo = todos[indice]
         }
+        .accessibilityIdentifier("inicio-tu-lugar-periodo")
     }
 
-    /// Lo que se lee (y, si el rol tiene Desempeño, se toca): la posición, la tendencia, la frase, la barra y las cifras.
+    /// Lo que se lee (y, si el rol tiene Desempeño, se toca): trofeo, posición, tendencia y las tres cifras.
     @ViewBuilder
     private func cuerpo(_ actual: MiLugar, _ lectura: MiLugarReglas.Lectura) -> some View {
         let periodo = DesempenoRules.Periodo(rawValue: actual.periodo) ?? .semana
@@ -138,7 +135,7 @@ struct InicioTuLugar: View {
                 NxHaptics.tick()
                 onAbrir()
             } label: {
-                contenido(lectura, conFlecha: true)
+                contenido(actual, lectura, periodo: periodo)
                     .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())
@@ -148,67 +145,67 @@ struct InicioTuLugar: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("inicio-tu-lugar-abrir")
         } else {
-            contenido(lectura, conFlecha: false)
+            contenido(actual, lectura, periodo: periodo)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(voz)
         }
     }
 
-    private func contenido(_ lectura: MiLugarReglas.Lectura, conFlecha: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(lectura.principal)
-                    .font(NxV2Type.cifra)
-                    .monospacedDigit()
-                    .foregroundStyle(lectura.conLugar ? NxColors.fg : NxColors.fg2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                if let tendencia = lectura.tendencia {
+    private func contenido(_ actual: MiLugar, _ lectura: MiLugarReglas.Lectura, periodo: DesempenoRules.Periodo) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                NxIconoTintado(clave: "desempeno", lado: 46)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(periodo == .mes ? "Tu lugar este mes" : "Tu lugar esta semana")
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(lectura.conLugar ? (actual.posicion.map(MiLugarReglas.ordinal) ?? lectura.principal) : lectura.principal)
+                            .font(.system(size: lectura.conLugar ? 34 : 22, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(lectura.conLugar ? NxColors.fg : NxColors.fg2)
+                            .lineLimit(1)
+                        if lectura.conLugar {
+                            Text(MiLugarReglas.deCuantos(actual))
+                                .font(NxV2Type.cuerpoFuerte)
+                                .foregroundStyle(NxColors.fg2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                if let tendencia = lectura.tendencia, tendencia.sentido != .igual {
                     Text(tendencia.texto)
                         .font(NxV2Type.notaFuerte)
                         .foregroundStyle(color(tendencia.sentido))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(color(tendencia.sentido).opacity(0.12), in: Capsule())
                 }
-                Spacer(minLength: 0)
-                if conFlecha {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                }
-            }
-            if let mensaje = lectura.mensaje {
-                Text(mensaje)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-            }
-            if let motivo = lectura.motivo, !motivo.isEmpty {
-                Text(motivo)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-            }
-            if let barra = lectura.barra {
-                barraDeLugar(barra)
             }
             if !lectura.cifras.isEmpty {
-                HStack(alignment: .top, spacing: 16) {
+                HStack(spacing: 8) {
                     ForEach(lectura.cifras, id: \.etiqueta) { cifra in
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(cifra.etiqueta)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(cifra.valor)")
+                                .font(.system(size: 19, weight: .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(cifra.destaca ? NxColors.brandText : NxColors.fg)
+                            Text(cifra.etiqueta.lowercased())
                                 .font(NxV2Type.nota)
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(1)
-                            Text("\(cifra.valor)")
-                                .font(NxV2Type.cuerpoFuerte)
-                                .monospacedDigit()
-                                .foregroundStyle(cifra.destaca ? NxColors.brandText : NxColors.fg)
+                                .minimumScaleFactor(0.8)
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 1))
                     }
-                    Spacer(minLength: 0)
                 }
             }
         }
@@ -221,40 +218,5 @@ struct InicioTuLugar: View {
         case .baja: return NxColors.warningText
         case .igual: return NxColors.muted
         }
-    }
-
-    // MARK: Barra
-
-    /// Dónde cae tu índice (relleno de marca), el promedio (marca oscura) y el mejor (marca clara). Los anchos ya vienen
-    /// calculados (`MiLugarReglas.ancho`: 100 de índice cae a la mitad).
-    private func barraDeLugar(_ barra: MiLugarReglas.Barra) -> some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(NxColors.sunken)
-                    .frame(height: 6)
-                Capsule()
-                    .fill(NxColors.brand)
-                    .frame(width: max(6, ancho * CGFloat(barra.indice) / 100), height: 6)
-                if let mejor = barra.mejor {
-                    marca(NxColors.muted)
-                        .offset(x: max(0, min(ancho - 2, ancho * CGFloat(mejor) / 100 - 1)))
-                }
-                if let promedio = barra.promedio {
-                    marca(NxColors.fg)
-                        .offset(x: max(0, min(ancho - 2, ancho * CGFloat(promedio) / 100 - 1)))
-                }
-            }
-            .frame(maxHeight: .infinity, alignment: .center)
-        }
-        .frame(height: 12)
-        .accessibilityHidden(true)
-    }
-
-    private func marca(_ color: Color) -> some View {
-        RoundedRectangle(cornerRadius: 1, style: .continuous)
-            .fill(color)
-            .frame(width: 2, height: 12)
     }
 }

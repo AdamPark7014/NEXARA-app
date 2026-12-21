@@ -66,6 +66,8 @@ data class InicioUiState(
     val perfil: mx.nexara.mobile.nativeapp.data.api.PerfilUnicoDto? = null,
     /** Quien consulta (para no pintarse a sí mismo en el mapa del equipo). */
     val miId: Long? = null,
+    /** Tere y Liz: su mapa del equipo dice «todos» (el API decide a quién trae). */
+    val esExterna: Boolean = false,
     /** A1 «Obra»: dónde es la actividad de «Ahora» (coordenadas del detalle); null = sin coordenadas, la tarjeta va sin mapa. */
     val destinoAhora: DestinoAhora? = null,
     /** Última posición propia que se puede enseñar (válida, real y de hace menos de 15 min); null = solo el pin del lugar. */
@@ -122,6 +124,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                 tieneActividades = CoreMenu.canOpen(session, CoreKeys.ACTIVITIES),
                 esDireccion = PlatformAccounts.esDireccion(session?.email, session?.roleKey),
                 miId = session?.id,
+                esExterna = PlatformAccounts.esExterna(session?.email, session?.roleKey),
             )
         },
     )

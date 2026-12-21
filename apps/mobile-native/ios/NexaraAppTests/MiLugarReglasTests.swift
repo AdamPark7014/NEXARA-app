@@ -221,4 +221,9 @@ final class MiLugarReglasTests: XCTestCase {
         XCTAssertNil(l.grupo)
         XCTAssertNil(MiLugarReglas.lectura(l))
     }
+
+    func testDeCuantosConYSinRango() {
+        XCTAssertEqual(MiLugarReglas.deCuantos(MiLugar(grupo: "campo", tituloGrupo: "Campo y soporte", total: 9)), "de 9 en Campo y soporte")
+        XCTAssertEqual(MiLugarReglas.deCuantos(MiLugar(grupo: "campo", total: 4)), "de 4")
+    }
 }

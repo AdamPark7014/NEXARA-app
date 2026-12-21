@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personasEnMapa, sinPuntosRepetidos, type FilaRecorrido, type UbicacionViva } from "./recorridos-equipo";
+import { chipMapa, personasDeUbicaciones, personasEnMapa, sinPuntosRepetidos, type FilaRecorrido, type UbicacionViva } from "./recorridos-equipo";
 
 const fila = (over: Partial<FilaRecorrido>): FilaRecorrido => ({
   userId: 1,
@@ -93,5 +93,27 @@ describe("sinPuntosRepetidos", () => {
       { lat: 2, lng: 2 },
       { lat: 1, lng: 1 },
     ]);
+  });
+});
+
+describe("personasDeUbicaciones (mapa del equipo en Inicio)", () => {
+  it("deja a cada quien una vez, sin mí ni puntos vacíos, en orden alfabético", () => {
+    const vivos: UbicacionViva[] = [
+      { usuarioId: 2, latitud: "19.05", longitud: -98.2, ultimaActualizacion: "2026-12-21T10:00:00Z", usuario: { nombre: "Zoe" } },
+      { usuarioId: 2, latitud: 19.06, longitud: -98.21, ultimaActualizacion: "2026-12-21T11:00:00Z", usuario: { nombre: "Zoe" } },
+      { usuarioId: 3, latitud: 0, longitud: 0, usuario: { nombre: "Cero" } },
+      { usuarioId: 1, latitud: 19, longitud: -98, usuario: { nombre: "Yo" } },
+      { usuarioId: 4, latitud: 19.1, longitud: -98.3, usuario: { nombre: "Ana", avatarUrl: "/a.jpg" } },
+    ];
+    const p = personasDeUbicaciones(vivos, 1);
+    expect(p.map((x) => x.nombre)).toEqual(["Ana", "Zoe"]);
+    expect(p[1].lat).toBe(19.06);
+    expect(p[0].avatarUrl).toBe("/a.jpg");
+  });
+
+  it("el chip dice cuántos y de quién", () => {
+    expect(chipMapa(0, "todos")).toBe("Nadie en campo ahora");
+    expect(chipMapa(13, "todos")).toBe("13 en campo · todos");
+    expect(chipMapa(2, null)).toBe("2 en campo");
   });
 });

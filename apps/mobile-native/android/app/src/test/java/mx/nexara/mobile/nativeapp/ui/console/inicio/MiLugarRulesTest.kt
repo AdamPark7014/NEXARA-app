@@ -152,4 +152,10 @@ class MiLugarRulesTest {
         assertEquals("92", MiLugarRules.numero(92.0))
         assertEquals("92.5", MiLugarRules.numero(92.5))
     }
+
+    @Test
+    fun deCuantosConYSinRango() {
+        assertEquals("de 9 en Campo y soporte", MiLugarRules.deCuantos(MiLugarDto(grupo = "campo", tituloGrupo = "Campo y soporte", total = 9)))
+        assertEquals("de 4", MiLugarRules.deCuantos(MiLugarDto(grupo = "campo", total = 4)))
+    }
 }
