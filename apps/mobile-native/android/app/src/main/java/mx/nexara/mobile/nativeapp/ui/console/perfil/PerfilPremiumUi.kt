@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -363,7 +364,12 @@ fun PerfilNumerosPremium(
                             .fillMaxWidth()
                             .semantics(mergeDescendants = true) { contentDescription = PerfilPremiumRules.descripcionNumeros(numeros) },
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) { numeros.forEach { n -> NumeroColumna(n, Modifier.weight(1f)) } }
+                    ) {
+                        numeros.forEachIndexed { i, n ->
+                            if (i > 0) Box(Modifier.padding(vertical = 4.dp).width(1.dp).height(56.dp).background(c.borderSubtle))
+                            NumeroColumna(n, Modifier.weight(1f))
+                        }
+                    }
                     PerfilPremiumRules.detalleActividades(carga.datos)?.let { detalle ->
                         Text(
                             detalle,
@@ -397,24 +403,20 @@ private fun SelectorMesBoton(icono: ImageVector, descripcion: String, habilitado
 
 @Composable
 private fun NumeroColumna(n: PerfilPremiumRules.NumeroMes, modifier: Modifier = Modifier) {
+    // Maqueta v4 (21-12, igual que iOS): la cifra plana y grande, sin anillo.
     val c = NxTheme.colors
-    val (desde, hasta) = colorDeNumero(n.clave, c.brand)
-    // El anillo crece con la letra: con la letra muy grande la cifra («100%») no debe tocar el aro.
-    val tamanoAnillo = 76.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    Column(modifier.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PerfilAnillo(n.fraccion, tamano = tamanoAnillo, grosor = 7.dp, desde = desde, hasta = hasta) {
-            Text(
-                n.valor,
-                fontFamily = InterTight,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = c.fg,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-        Text(n.titulo, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = c.fg, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(n.pie, fontSize = 12.sp, lineHeight = 16.sp, color = c.fg2, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    Column(modifier.padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            if (n.clave == "horas") "${n.valor} h" else n.valor,
+            fontFamily = InterTight,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (n.clave == "puntualidad") c.brandText else c.fg,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(n.titulo.lowercase(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(n.pie, fontSize = 12.sp, lineHeight = 16.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -430,39 +432,53 @@ data class PerfilTileUi(
     val onClick: () -> Unit,
 )
 
-/** «Mis accesos»: mosaicos de vidrio de dos en dos, cada uno con la tinta de su módulo (si queda uno suelto, ocupa su mitad). */
-@Composable
-fun PerfilAccesosPremium(tiles: List<PerfilTileUi>, modifier: Modifier = Modifier) {
-    if (tiles.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PerfilTituloSeccion("Mis accesos")
-        tiles.chunked(2).forEach { par ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                par.forEach { t -> Tile(t, Modifier.weight(1f).fillMaxHeight()) }
-                if (par.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+/** El dibujo de color de cada acceso (maqueta v4, igual que iOS). */
+internal fun dibujoDeAcceso(titulo: String): String {
+    val t = titulo.lowercase()
+    return when {
+        "asistencia" in t -> "asistencia"
+        "viático" in t || "viatico" in t -> "maleta"
+        "nómina" in t || "nomina" in t || "recibo" in t -> "pagos"
+        else -> "usuarios"
     }
 }
 
+/** «Lo mío» (maqueta v4, 21-12; igual que iOS): lista agrupada con el dibujo de color, título, una línea, insignia y flecha. */
 @Composable
-private fun Tile(t: PerfilTileUi, modifier: Modifier) {
-    val descripcion = buildString {
-        append(t.titulo)
-        t.subtitulo?.let { append(". ").append(it) }
-        if (t.insignia > 0) append(". ").append(t.insignia).append(if (t.insignia == 1) " pendiente" else " pendientes")
-    }
-    NxTarjetaVidrio(
-        modifier = modifier.heightIn(min = 112.dp).semantics(mergeDescendants = true) { contentDescription = descripcion },
-        onClick = t.onClick,
-        contentPadding = PaddingValues(14.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-            NxMosaico(t.tinta, t.icono, lado = 44.dp)
-            if (t.insignia > 0) InsigniaDeTile(t.insignia)
+fun PerfilAccesosPremium(tiles: List<PerfilTileUi>, modifier: Modifier = Modifier) {
+    if (tiles.isEmpty()) return
+    val c = NxTheme.colors
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PerfilTituloSeccion("Lo mío")
+        NxGrupo(vidrio = true) {
+            tiles.forEachIndexed { i, t ->
+                val descripcion = buildString {
+                    append(t.titulo)
+                    t.subtitulo?.let { append(". ").append(it) }
+                    if (t.insignia > 0) append(". ").append(t.insignia).append(if (t.insignia == 1) " pendiente" else " pendientes")
+                }
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = c.borderSubtle)
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                    titulo = t.titulo,
+                    subtitulo = t.subtitulo,
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = t.onClick)
+                        .semantics(mergeDescendants = true) { contentDescription = descripcion },
+                    izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(dibujoDeAcceso(t.titulo)) },
+                    derecha = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (t.insignia > 0) InsigniaDeTile(t.insignia)
+                            Icon(
+                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = c.muted,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    },
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        TextoDeTile(t)
     }
 }
 
@@ -506,11 +522,22 @@ fun PerfilPreferenciasPremium(filas: List<PerfilPrefUi>, modifier: Modifier = Mo
                 NxFila(
                     principal = f.titulo,
                     secundario = f.subtitulo,
-                    inicio = { NxMosaico(f.tinta, f.icono, lado = 40.dp) },
+                    inicio = { PerfilIconoSuave(f.tinta, f.icono) },
                     onClick = f.onClick,
                     separador = i != filas.lastIndex,
                 )
             }
         }
+    }
+}
+
+/** El glifo en su color sobre un cuadro tintado claro (maqueta v4), en vez del mosaico lleno. */
+@Composable
+internal fun PerfilIconoSuave(tinta: NxTinta, icono: ImageVector, lado: androidx.compose.ui.unit.Dp = 40.dp) {
+    Box(
+        Modifier.size(lado).clip(androidx.compose.foundation.shape.RoundedCornerShape(lado * 0.3f)).background(tinta.relleno.copy(alpha = 0.13f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icono, contentDescription = null, tint = tinta.relleno, modifier = Modifier.size(lado * 0.5f))
     }
 }
