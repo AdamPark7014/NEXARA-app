@@ -1,8 +1,6 @@
-Nuevo Inicio «Obra» con mapa del lugar y accesos rápidos.
-Entra con huella o rostro.
-Recibos de nómina: velos y fírmalos en el teléfono.
-Aprobaciones: decide gastos, vehículos y herramienta de un toque, y reprograma varias actividades no cumplidas a la vez.
-Reuniones completas: convoca, graba y saca la minuta con IA.
-Cotiza por voz con IA.
-Perfil y Chat renovados; corrige la asistencia del equipo.
+Íconos de color nuevos en todos los módulos.
+«Tu meta de hoy»: ve cuántas actividades llevas y cuántas te faltan.
+Botón grande para registrar tu entrada.
+Barra de abajo más clara.
+Nuevos íconos de Asistencia e Incidencias.
 Evidencias con revisión previa; regresa decisiones de gastos.
