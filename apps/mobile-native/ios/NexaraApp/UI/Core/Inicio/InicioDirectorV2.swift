@@ -104,6 +104,7 @@ struct InicioDirectorV2Contenido: View {
         if dosColumnas {
             NxDosColumnas(fraccion: 0.42, espacio: 16) {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                    filaAsignar
                     mapaDelEquipo
                     seccionEquipo
                 }
@@ -115,12 +116,40 @@ struct InicioDirectorV2Contenido: View {
         } else {
             // Maqueta aprobada 21-12 («Exacto de eso hablo»): mapa de todos, lo que le toca decidir, cómo va cada puesto
             // y el equipo de hoy. «Hoy en NEXARA» salió: a Adam no le gustó; sus cifras van como filas del equipo.
+            filaAsignar
             mapaDelEquipo
             seccionEsperas
             rankingPuestos
             seccionEquipo
         }
         // Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
+    }
+
+    // MARK: Asignar con IA (vivía en «Hoy en NEXARA»; dirección no puede quedarse sin él)
+
+    /// Una fila de la lista con Nexi: «Asignar con IA» y el botón de siempre (`asistente-boton`). Sin IA disponible, el
+    /// botón se esconde solo y la fila no estorba: se ve el texto con la acción de abrir Actividades.
+    private var filaAsignar: some View {
+        HStack(spacing: 12) {
+            NxIconoTintado(clave: "actividades")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Asignar con IA")
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                Text("Dilo o escríbelo y se arma la actividad")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            AsignarConIaBoton(onCreada: { Task { await modelo.recargar() } })
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 0.5))
     }
 
     // MARK: 0 · El equipo en campo, en un mapa

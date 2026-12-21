@@ -185,12 +185,6 @@ enum MiLugarReglas {
         let barra: Barra?
     }
 
-    /// «de 9 en Campo y soporte» (o «de 9» sin rango).
-    static func deCuantos(_ l: MiLugar) -> String {
-        guard let titulo = l.tituloGrupo, !titulo.isEmpty else { return "de \(l.total)" }
-        return "de \(l.total) en \(titulo)"
-    }
-
     /// «3.º».
     static func ordinal(_ n: Int) -> String { "\(n).º" }
 

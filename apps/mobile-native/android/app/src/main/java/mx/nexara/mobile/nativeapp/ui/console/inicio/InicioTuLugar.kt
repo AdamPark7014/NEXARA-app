@@ -91,13 +91,16 @@ fun TuLugarTarjeta(
                                 maxLines = 1,
                             )
                             Text(
-                                MiLugarRules.deCuantos(lugar),
+                                "de ${lugar.total}",
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = c.fg2,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(bottom = 5.dp),
                             )
+                        }
+                        lugar.tituloGrupo?.takeIf { it.isNotBlank() }?.let { rango ->
+                            Text("en $rango", style = MaterialTheme.typography.labelMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     } else {
                         Text(lectura.principal, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = c.fg2, maxLines = 1)

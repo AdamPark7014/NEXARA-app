@@ -39,12 +39,6 @@ object MiLugarRules {
         val lectura: String,
     )
 
-    /** «de 9 en Campo y soporte» (o «de 9» sin rango), igual que iOS. */
-    fun deCuantos(l: mx.nexara.mobile.nativeapp.data.api.MiLugarDto): String {
-        val titulo = l.tituloGrupo
-        return if (titulo.isNullOrBlank()) "de ${l.total}" else "de ${l.total} en $titulo"
-    }
-
     /** «3.º». */
     fun ordinal(n: Int) = "$n.º"
 

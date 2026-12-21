@@ -167,12 +167,18 @@ struct InicioTuLugar: View {
                             .foregroundStyle(lectura.conLugar ? NxColors.fg : NxColors.fg2)
                             .lineLimit(1)
                         if lectura.conLugar {
-                            Text(MiLugarReglas.deCuantos(actual))
+                            Text("de \(actual.total)")
                                 .font(NxV2Type.cuerpoFuerte)
                                 .foregroundStyle(NxColors.fg2)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.75)
                         }
+                    }
+                    if lectura.conLugar, let rango = actual.tituloGrupo, !rango.isEmpty {
+                        Text("en \(rango)")
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 Spacer(minLength: 0)

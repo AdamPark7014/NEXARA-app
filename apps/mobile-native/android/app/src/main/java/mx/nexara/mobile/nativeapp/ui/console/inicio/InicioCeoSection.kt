@@ -165,6 +165,19 @@ internal fun InicioCeoContenido(
     // Cada bloque aparte: en vertical van uno bajo otro; con el teléfono acostado se reparten en dos columnas
     // (lo que resume el día a la izquierda, lo que hay que decidir a la derecha) para que no se pierda bajo el pliegue.
     val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxDosColumnas()
+    // «Asignar con IA» vivía en la frase del día (que ya no se pinta): dirección no puede quedarse sin él. Fila de lista como iOS.
+    val bloqueAsignar: @Composable () -> Unit = {
+        if (onAsignarConIa != null) {
+            NxTarjetaVidrio(onClick = onAsignarConIa, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                NxFilaMaqueta(
+                    titulo = "Asignar con IA",
+                    subtitulo = "Dilo o escríbelo y se arma la actividad",
+                    izquierda = { NxIconoTintado("actividades") },
+                    derecha = { Text("Asignar", color = c.brandText, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)) },
+                )
+            }
+        }
+    }
     val bloqueFrase: @Composable () -> Unit = {
         // 1 · La frase del día.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,13 +247,13 @@ internal fun InicioCeoContenido(
     }
     if (horizontal) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueEquipo() }
+            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueAsignar(); bloqueMapa(); bloqueEquipo() }
             Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera(); bloqueRanking() }
         }
     } else {
         // Como la maqueta y iOS: mapa de todos, lo que le toca decidir, cómo va cada puesto y el equipo de hoy. La frase del día y las
         // dos celdas de cifras salieron (Adam no quería «Hoy en NEXARA»); las cifras van como filas del equipo.
-        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueMapa(); bloqueEspera(); bloqueRanking(); bloqueEquipo() }
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueAsignar(); bloqueMapa(); bloqueEspera(); bloqueRanking(); bloqueEquipo() }
     }
     error?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { contentDescription = it })
