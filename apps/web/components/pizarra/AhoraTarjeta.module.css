@@ -1,0 +1,91 @@
+/* Tarjeta «Ahora» v4: compacta, sin anillo; mismo lenguaje de lista que las apps. */
+.tarjeta {
+  display: grid;
+  gap: var(--ui-s3, 12px);
+  min-width: 0;
+  padding: var(--ui-s4, 16px);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 20px;
+  background: var(--ui-surface, var(--ui-bg));
+  box-shadow: var(--ui-card-shadow, var(--ui-elev-1));
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-s3, 12px);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ui-success, #16a34a) 12%, transparent);
+}
+
+.tarjeta[data-en-pausa] .icono {
+  background: color-mix(in srgb, var(--ui-warning, #d97706) 14%, transparent);
+}
+
+.texto {
+  min-width: 0;
+}
+
+.linea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ui-success-text, var(--ui-success, #15803d));
+}
+
+.tarjeta[data-en-pausa] .linea {
+  color: var(--ui-warning-text, var(--ui-warning, #b45309));
+}
+
+.punto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.titulo {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ui-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ui-s2, 8px);
+}
+
+.principal {
+  flex: 1 1 200px;
+  justify-content: center;
+}
+
+.sesion {
+  flex: 1 1 200px;
+  min-width: 0;
+}

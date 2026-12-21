@@ -71,6 +71,8 @@ import {
 } from "@/lib/my-activities-api";
 import c from "./comun.module.css";
 import QueSigue from "./QueSigue";
+import AhoraTarjeta from "./AhoraTarjeta";
+import { actividadAhora } from "@/lib/actividad-ahora";
 import { QUE_SIGUE_VISIBLE } from "@/lib/que-sigue-api";
 import TuDesempeno from "@/components/kpis/TuDesempeno";
 import m from "./MisActividadesView.module.css";
@@ -169,6 +171,7 @@ export default function MisActividadesPage() {
   const porVencer = open.filter((a) => a.semaforo === "amarillo").length;
   const enTiempo = open.length - atrasadas - porVencer;
   // Solo cuando no trae nada corriendo: con el reloj andando, estorba.
+  const ahoraActividad = actividadAhora(open);
   const verQueSigue = (QUE_SIGUE_VISIBLE || muestra) && data != null && !open.some((a) => a.enCurso);
 
   const askMove = (from: number, to: number) => {
@@ -343,6 +346,11 @@ export default function MisActividadesPage() {
         </Alert>
       ) : !loading && open.length > 1 && !data?.canReorder ? (
         <p className={c.pista}>El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.</p>
+      ) : null}
+
+      {/* «Ahora» compacta (maqueta v4): lo que corre o quedó en pausa, con sus acciones a la mano. */}
+      {ahoraActividad ? (
+        <AhoraTarjeta actividad={ahoraActividad} token={token ?? null} miId={myId} onCambio={() => void load()} />
       ) : null}
 
       {verQueSigue && token ? <QueSigue token={token} onCambio={() => void load()} /> : null}
