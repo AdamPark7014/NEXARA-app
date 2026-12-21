@@ -23,7 +23,8 @@
   - Android 1.5.7 (32): run 50867858922 desde 10dd0c1, aceptada en `production` a las 18:29 UTC. El estado de la revisión de Google solo se ve en Play Console.
   - iOS 1.5.7 (26): build del run 50867863448 (VALID). La 1.5.6 ya estaba READY_FOR_SALE, así que se creó versión nueva (no `reemplazar`): preparar 50906219656, capturas 50911668006, enviar 50911972413 → WAITING_FOR_REVIEW. Sale sola al aprobarse.
   - Capturas de App Store nuevas (8 en 6.9" y 8 en 6.5", run 50905947286, commit 31a7aa34), como pidió Adam el 21-12 07:13 UTC. Para eso se agregó `accion=capturas` a `ios-revision.yml` (049bc3a7): va después de `preparar` y antes de `enviar`.
-  - Pendiente: capturas de Google Play (siguen las del diseño de octubre; hay que tomarlas en emulador con `scripts/store-demo` y datos al día).
+  - Capturas de Google Play renovadas a las 17:35 México / 23:35 UTC (Adam: «Sácalas y súbelas»): 8 láminas de la app real en emulador con datos ficticios, enviadas a revisión de Google (run 50925952448; las anteriores, en su artefacto `capturas-anteriores`, 90 días). La versión 1.5.7 (32) no se tocó.
+  - Cómo repetirlas sin laptop: `android-capturas.yml` (vuelca el demo de iOS con `DemoVolcadoTests`, abre la app contra `scripts/store-demo/android/servidor.py`, y con `guardar` deja las láminas en `play-assets/screenshots/phone`; hoja de revisión en `docs/play-capturas/revision.jpg`) y luego `android-ficha.yml` con `accion=subir`. `accion=ver` dice qué hay en cada canal.
   - Pendiente: en el CI de 10dd0c1 falla `EvidenciaIARulesTests.testDescripcionCorta` de iOS (1 de 1,662). «Curso de cinco horas» tiene 20 letras y 4 palabras justas, y la regla solo rechaza menos de eso; el dato de la prueba no cuadra con la regla. No se tocó.
 
 - **21-12 15:55 México / 21:55 UTC (claude-code, nube, tarea «Mandar las cotizaciones de Nexara por Brevo»). El correo de las cotizaciones sale por Brevo. En main, SIN DESPLEGAR.**
