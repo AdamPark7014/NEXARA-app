@@ -1363,7 +1363,8 @@ private fun MiJornadaCard(
 
     NxTarjetaVidrio(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (esHoy && ubicacion != null && (puedeEntrada || puedeSalida || abierta)) {
+            // Maqueta v4 (21-12, igual que iOS): en jornada la tarjeta va compacta, sin mapa ni anillo; el mapa queda para marcar la entrada.
+            if (esHoy && ubicacion != null && puedeEntrada) {
                 MapaDeMiJornada(
                     ubicacion = ubicacion,
                     gpsActivo = state.gpsActivo,
@@ -1380,17 +1381,27 @@ private fun MiJornadaCard(
                             Text("En jornada", style = MaterialTheme.typography.labelMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = colores.successText)
                         }
                     }
-                    Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                    Text(
-                        detalle,
-                        style = MaterialTheme.typography.bodySmall.cifras(),
-                        color = NxColors.Fg2,
-                    )
+                    if (abierta) {
+                        val min = (transcurridoMs(inicioIso, null, ahoraMs) / 60_000L).toInt()
+                        Text(
+                            "Desde las ${fmtHora(inicioIso)} · " + if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold).cifras(),
+                            color = colores.fg,
+                        )
+                        if (state.gpsActivo) Text("GPS activo durante tu jornada", style = MaterialTheme.typography.bodySmall, color = colores.muted)
+                    } else {
+                        Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                        Text(
+                            detalle,
+                            style = MaterialTheme.typography.bodySmall.cifras(),
+                            color = NxColors.Fg2,
+                        )
+                    }
                 }
-                if (hayEntrada && esHoy && (abierta || completada)) AnilloDeJornada(minutos = minutosHoy, abierta = abierta)
+                if (hayEntrada && esHoy && completada) AnilloDeJornada(minutos = minutosHoy, abierta = false)
             }
-            if (hayEntrada && esHoy) {
-                LineaDelDia(entradaIso = inicioIso, salidaIso = salidaIso.takeIf { completada }, ahora = ahora)
+            if (hayEntrada && esHoy && completada) {
+                LineaDelDia(entradaIso = inicioIso, salidaIso = salidaIso, ahora = ahora)
             }
 
             miFalta?.let { FaltaJustificadaNota(it) }
@@ -1453,25 +1464,19 @@ private fun MiJornadaCard(
             if (state.misChecadas.isNotEmpty()) {
                 HorizontalDivider(color = NxUi.BorderSubtle)
                 state.misChecadas.sortedBy { it.timestamp }.forEach { ev ->
+                    val esEntrada = ev.type.equals("entrada", true)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            NxIconText(
-                                text = if (ev.type.equals("entrada", true)) "Entrada" else "Salida",
-                                icon = if (ev.type.equals("entrada", true)) NxGlyph.ENTRY.icon else NxGlyph.EXIT.icon,
-                                fontSize = 13.sp,
-                                color = NxUi.Fg2,
-                                iconSize = 16.dp,
-                            )
-                            Text(
-                                fmtHora(ev.timestamp),
-                                style = MaterialTheme.typography.bodySmall.cifras(),
-                                color = NxColors.Slate,
-                            )
-                        }
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxFilaMaqueta(
+                            titulo = if (esEntrada) "Entrada" else "Salida",
+                            subtitulo = "Registrada a las ${fmtHora(ev.timestamp)}",
+                            izquierda = { mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(if (esEntrada) "asistencia" else "operativo") },
+                            derecha = {
+                                mx.nexara.mobile.nativeapp.ui.enterprise.NxValorFila(
+                                    fmtHora(ev.timestamp),
+                                    color = if (esEntrada) colores.brandText else colores.fg,
+                                )
+                            },
+                        )
                         val avisos = AttendanceBadges.de(ev)
                         if (avisos.isNotEmpty()) AvisosChecada(avisos)
                         ev.correcciones.orEmpty().forEach { c ->
