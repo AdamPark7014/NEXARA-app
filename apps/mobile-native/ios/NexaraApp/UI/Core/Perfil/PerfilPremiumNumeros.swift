@@ -181,13 +181,15 @@ struct PerfilPremiumNumeros: View {
                     }
                 }
             } else {
-                HStack(alignment: .top, spacing: NxSpacing.s) {
-                    ForEach(numeros) { numero in
-                        VStack(spacing: 6) {
-                            PerfilMiniAnillo(numero: numero)
-                            textos(numero, centrado: true)
+                // Maqueta v4 (21-12): tres cifras planas, grandes y separadas por una línea fina; sin anillos.
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(numeros.enumerated()), id: \.element.id) { i, numero in
+                        if i > 0 {
+                            Rectangle().fill(NxColors.borderSubtle).frame(width: 1).padding(.vertical, 2)
                         }
-                        .frame(maxWidth: .infinity)
+                        cifraPlana(numero)
+                            .padding(.horizontal, i == 0 ? 0 : 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -205,6 +207,26 @@ struct PerfilPremiumNumeros: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lectura)
         .accessibilityIdentifier("perfil-mis-numeros")
+    }
+
+    private func cifraPlana(_ numero: PerfilPremiumRules.NumeroMes) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(numero.clave == "horas" ? "\(numero.valor) h" : numero.valor)
+                .font(NxFont.titulo(26, relativeTo: .title2))
+                .monospacedDigit()
+                .foregroundStyle(numero.clave == "puntualidad" ? NxColors.brandText : NxColors.fg)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(numero.titulo.lowercased())
+                .font(NxV2Type.notaFuerte)
+                .foregroundStyle(NxColors.fg2)
+                .lineLimit(1)
+            Text(numero.pie)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func textos(_ numero: PerfilPremiumRules.NumeroMes, centrado: Bool) -> some View {

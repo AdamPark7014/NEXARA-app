@@ -179,41 +179,25 @@ struct PerfilPremiumCabecera: View {
     @State private var sinPermisoCamara = false
     @Environment(\.openURL) private var openURL
 
+    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
+
+    /// Maqueta v4 (21-12): la foto a la izquierda y el nombre, puesto y chips a la derecha; con letra de accesibilidad, apilado.
     var body: some View {
-        VStack(spacing: NxSpacing.s) {
-            fotoConAnillo
-                .padding(.top, NxSpacing.xs)
-            VStack(spacing: 4) {
-                Text(nombre.isEmpty ? "Usuario" : nombre)
-                    .font(NxV2Type.titulo)
-                    .foregroundStyle(NxColors.fg)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(puesto)
-                    .font(NxV2Type.seccion)
-                    .foregroundStyle(NxColors.fg2)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let equipo, !equipo.isEmpty {
-                    Text(equipo)
-                        .font(NxV2Type.secundario)
-                        .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if tamanoDeLetra.isAccessibilitySize {
+                VStack(spacing: NxSpacing.s) {
+                    fotoConAnillo.padding(.top, NxSpacing.xs)
+                    textos(alineacion: .center)
+                    mensajeFoto
                 }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(PerfilV2Rules.descripcionHero(nombre: nombre, puesto: puesto, equipo: equipo))
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("perfil-hero")
-            chips
-            if let mensaje = foto.mensaje {
-                Text(mensaje)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(foto.esError ? NxColors.dangerText : NxColors.successText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("perfil-foto-mensaje")
+            } else {
+                VStack(alignment: .leading, spacing: NxSpacing.s) {
+                    HStack(alignment: .center, spacing: 16) {
+                        fotoConAnillo
+                        textos(alineacion: .leading)
+                    }
+                    mensajeFoto
+                }
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
@@ -250,14 +234,56 @@ struct PerfilPremiumCabecera: View {
         }
     }
 
+    private func textos(alineacion: HorizontalAlignment) -> some View {
+        let texto: TextAlignment = alineacion == .center ? .center : .leading
+        return VStack(alignment: alineacion, spacing: 6) {
+            VStack(alignment: alineacion, spacing: 2) {
+                Text(nombre.isEmpty ? "Usuario" : nombre)
+                    .font(NxV2Type.titulo)
+                    .foregroundStyle(NxColors.fg)
+                    .multilineTextAlignment(texto)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(puesto)
+                    .font(NxV2Type.cuerpo)
+                    .foregroundStyle(NxColors.fg2)
+                    .multilineTextAlignment(texto)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let equipo, !equipo.isEmpty {
+                    Text(equipo)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(texto)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(PerfilV2Rules.descripcionHero(nombre: nombre, puesto: puesto, equipo: equipo))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("perfil-hero")
+            chips
+        }
+        .frame(maxWidth: .infinity, alignment: alineacion == .center ? .center : .leading)
+    }
+
+    @ViewBuilder
+    private var mensajeFoto: some View {
+        if let mensaje = foto.mensaje {
+            Text(mensaje)
+                .font(NxV2Type.nota)
+                .foregroundStyle(foto.esError ? NxColors.dangerText : NxColors.successText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("perfil-foto-mensaje")
+        }
+    }
+
     // MARK: Foto
 
     private var fotoConAnillo: some View {
         ZStack {
             if let completo {
-                PerfilAnilloFoto(fraccion: PerfilPremiumRules.fraccionPerfil(completo), lado: 112)
+                PerfilAnilloFoto(fraccion: PerfilPremiumRules.fraccionPerfil(completo), lado: 100)
             }
-            NxAvatar(nombre: nombre, url: fotoUrl, size: 90, estilo: .persona)
+            NxAvatar(nombre: nombre, url: fotoUrl, size: 82, estilo: .persona)
                 .overlay {
                     if foto.subiendo {
                         ZStack {
@@ -268,7 +294,7 @@ struct PerfilPremiumCabecera: View {
                     }
                 }
         }
-        .frame(width: 112, height: 112)
+        .frame(width: 100, height: 100)
         .overlay(alignment: .bottom) {
             if let completo {
                 Text(NxFormat.percent(completo))
@@ -284,7 +310,7 @@ struct PerfilPremiumCabecera: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if puedeCambiarFoto { botonCamara.offset(x: 12, y: 8) }
+            if puedeCambiarFoto { botonCamara.offset(x: 6, y: 8) }
         }
         .padding(.bottom, completo == nil ? 0 : 6)
     }
@@ -326,7 +352,7 @@ struct PerfilPremiumCabecera: View {
             if jornada != nil || numero != nil {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: NxSpacing.s) { chipsContenido(jornada: jornada, numero: numero) }
-                    VStack(spacing: NxSpacing.xs) { chipsContenido(jornada: jornada, numero: numero) }
+                    VStack(alignment: .leading, spacing: NxSpacing.xs) { chipsContenido(jornada: jornada, numero: numero) }
                 }
             }
         }

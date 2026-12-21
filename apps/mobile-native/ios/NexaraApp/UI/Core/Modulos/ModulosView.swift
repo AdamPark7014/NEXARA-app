@@ -219,16 +219,91 @@ struct ModulosView: View {
 
     /// Las áreas primero y luego los módulos por familia (el color de cada familia los agrupa a la vista). Los favoritos
     /// SÍ están: la fila de abajo les suma su dato vivo, no los reemplaza.
+    /// Maqueta v4 (21-12): las áreas van arriba como tarjetas con su cifra; la rejilla de «Todos» lleva solo los módulos.
     private var celdasDeRejilla: [CeldaRejilla] {
         let abajo = ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes)
         let ordenados = ModulosRules.porFamilia(abajo).flatMap { $0.modulos }
-        return vertientes.map { CeldaRejilla.area($0) } + ordenados.map { CeldaRejilla.modulo($0) }
+        return ordenados.map { CeldaRejilla.modulo($0) }
+    }
+
+    /// El color de la cifra de cada área (el mismo del dibujo).
+    private func colorDeArea(_ v: ModulosRules.Vertiente) -> Color {
+        switch v {
+        case .proyectos, .comercial: return Color(red: 59 / 255, green: 125 / 255, blue: 216 / 255)
+        case .servicios: return Color(red: 124 / 255, green: 98 / 255, blue: 201 / 255)
+        case .operativo: return Color(red: 230 / 255, green: 120 / 255, blue: 40 / 255)
+        }
+    }
+
+    /// Una tarjeta de área: dibujo, nombre, la cifra principal grande y su etiqueta («4 · en obra»). Sin cifra, la frase.
+    private func tarjetaArea(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
+        let partes = modelo.cifrasVertientes[cuadro.vertiente].map { CifrasDeVertientes.sinCeros($0.linea) } ?? []
+        let primera = partes.first
+        let corte = primera?.firstIndex(of: " ")
+        let valor = corte.map { String(primera![..<$0]) }
+        let etiqueta = corte.map { String(primera![primera!.index(after: $0)...]) } ?? cuadro.vertiente.frase
+        let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return Button {
+            abrirArea(cuadro)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                NxIconoTintado(clave: cuadro.vertiente.rawValue, lado: 40)
+                    .padding(.bottom, 6)
+                Text(cuadro.vertiente.titulo)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if let valor {
+                    Text(valor)
+                        .font(NxFont.titulo(28, relativeTo: .title2))
+                        .monospacedDigit()
+                        .foregroundStyle(colorDeArea(cuadro.vertiente))
+                        .lineLimit(1)
+                }
+                Text(etiqueta)
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(valor == nil ? 3 : 1)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            .nxVidrio()
+            .contentShape(forma)
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(editando)
+        .opacity(editando ? 0.4 : 1)
+        .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(primera ?? cuadro.vertiente.frase)")
+        .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
+    }
+
+    @ViewBuilder
+    private var filaDeAreas: some View {
+        if !vertientes.isEmpty {
+            if vertientes.count <= 3 {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(vertientes) { tarjetaArea($0) }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(vertientes) { tarjetaArea($0).frame(width: 118) }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
     }
 
     private var rejilla: some View {
         let columnas = ModulosRules.columnasMosaico
         let filas = ModulosRules.partir(celdasDeRejilla, de: columnas)
         return VStack(alignment: .leading, spacing: 16) {
+            filaDeAreas
             // Editando favoritos las estrellas están en la rejilla: la instrucción va junto a ellas.
             if editando {
                 Text(ModulosRules.textoDeEdicion(cantidad: favoritos.count))
@@ -237,6 +312,11 @@ struct ModulosView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
             }
+            Text("Todos")
+                .font(NxFont.titulo(19, relativeTo: .title3))
+                .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 4)
             VStack(spacing: 10) {
                 ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
                     HStack(alignment: .top, spacing: 8) {
@@ -249,9 +329,9 @@ struct ModulosView: View {
                     }
                 }
             }
-            // Solo lo que no vale cero; sin cifras (o todo en cero) no dibuja nada ni deja hueco.
-            NxCifrasEnLinea(cifras: cifrasDeAreas)
-                .padding(.horizontal, 4)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 6)
+            .nxVidrio()
         }
     }
 

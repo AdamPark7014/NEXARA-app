@@ -16,11 +16,12 @@ struct PerfilIconoTinta: View {
     var lado: CGFloat = 34
 
     var body: some View {
+        // Maqueta v4 (21-12): el glifo en su color sobre un cuadro tintado claro, como las filas de Módulos e Inicio.
         ZStack {
-            RoundedRectangle(cornerRadius: lado * 0.28, style: .continuous).fill(tinta.relleno)
+            RoundedRectangle(cornerRadius: lado * 0.3, style: .continuous).fill(tinta.relleno.opacity(0.13))
             Image(systemName: simbolo)
-                .font(.system(size: lado * 0.48, weight: .semibold))
-                .foregroundStyle(Color.white)
+                .font(.system(size: lado * 0.46, weight: .semibold))
+                .foregroundStyle(tinta.relleno)
         }
         .frame(width: lado, height: lado)
         .accessibilityHidden(true)
@@ -108,47 +109,69 @@ struct PerfilAccesoTile: View {
     }
 }
 
+/// «Lo mío» (maqueta v4, 21-12): una lista agrupada con el dibujo de color de cada cosa, título, una línea y la flecha.
 struct PerfilPremiumAccesos: View {
     let accesos: [PerfilAccesoDato]
 
-    @Environment(\.dynamicTypeSize) private var tamanoDeLetra
-
-    private var columnas: [GridItem] {
-        if tamanoDeLetra.isAccessibilitySize { return [GridItem(.flexible())] }
-        return [GridItem(.flexible(), spacing: NxSpacing.listGap), GridItem(.flexible())]
-    }
-
     var body: some View {
         if !accesos.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Mis accesos")
-                    .font(Font.system(.headline, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: columnas, spacing: NxSpacing.listGap) {
-                    ForEach(accesos) { acceso in
-                        mosaico(acceso)
+            NxSeccionMaqueta("Lo mío", identificador: "perfil-lo-mio") {
+                NxAgrupada(vidrio: true) {
+                    ForEach(Array(accesos.enumerated()), id: \.element.id) { i, acceso in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        fila(acceso)
                     }
                 }
             }
         }
     }
 
+    /// El dibujo de color de cada acceso (el mismo juego que Módulos).
+    static func dibujo(_ id: String) -> String {
+        switch id {
+        case "asistencia": return "asistencia"
+        case "viaticos": return "maleta"
+        case "recibos": return "pagos"
+        default: return "usuarios"
+        }
+    }
+
+    private func renglon(_ acceso: PerfilAccesoDato) -> some View {
+        NxFilaMaqueta(.dibujo(Self.dibujo(acceso.id)), titulo: acceso.titulo, subtitulo: acceso.subtitulo) {
+            HStack(spacing: 8) {
+                if let n = acceso.insignia, n > 0 {
+                    Text("\(n)")
+                        .font(NxV2Type.notaFuerte)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.white)
+                        .frame(minWidth: 22, minHeight: 22)
+                        .background(Circle().fill(NxColors.danger))
+                }
+                NxChevronMaqueta()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([acceso.titulo, acceso.subtitulo, acceso.insignia.flatMap { $0 > 0 ? "\($0) pendientes" : nil }]
+            .compactMap { $0 }.joined(separator: ". "))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(acceso.identificador)
+    }
+
     @ViewBuilder
-    private func mosaico(_ acceso: PerfilAccesoDato) -> some View {
+    private func fila(_ acceso: PerfilAccesoDato) -> some View {
         switch acceso.destino {
         case .recibos:
             NavigationLink {
                 RecibosNominaView().nxBrandNavBar(title: "Mis recibos de nómina")
             } label: {
-                PerfilAccesoTile(dato: acceso)
+                renglon(acceso)
             }
             .buttonStyle(NxPressableStyle())
         case .viaticos:
             NavigationLink {
                 ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title, modulo: CoreExtraModule.viaticos.rawValue)
             } label: {
-                PerfilAccesoTile(dato: acceso)
+                renglon(acceso)
             }
             .buttonStyle(NxPressableStyle())
         case .accion(let hacer):
@@ -156,7 +179,7 @@ struct PerfilPremiumAccesos: View {
                 NxHaptics.tick()
                 hacer()
             } label: {
-                PerfilAccesoTile(dato: acceso)
+                renglon(acceso)
             }
             .buttonStyle(NxPressableStyle())
         }
