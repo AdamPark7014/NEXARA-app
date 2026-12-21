@@ -31,10 +31,12 @@ def sh(orden):
 
 
 def reloj():
-    """Siempre las 09:41 del día del volcado: la jornada ficticia cuenta desde ahí."""
+    """Siempre las 09:41 de México del día del volcado (15:41 UTC): la jornada ficticia cuenta desde ahí."""
     ahora = json.loads(next(DATOS.glob("*/indice.json")).read_text(encoding="utf-8"))["ahora"]
     a, m, d = ahora[:10].split("-")
-    sh(f"date {m}{d}0941{a}.05")
+    sh(f"date -u {m}{d}1541{a}.05")
+    # La barra de estado no se entera del cambio de hora ni de zona si nadie le avisa.
+    sh("am broadcast -a android.intent.action.TIME_SET")
 
 
 def barra():
@@ -68,11 +70,6 @@ def tocar(patron, espera=2.5):
     return True
 
 
-def en_puebla():
-    """El teléfono está junto a la obra ficticia (`DemoImages.coords`): sin esto el mapa se aleja hasta caber California."""
-    adb("emu", "geo", "fix", "-98.1995", "19.0421")
-
-
 def ir(liga, espera=5):
     sh(f"am start -W -a android.intent.action.VIEW -d '{liga}' -n {ACTIVIDAD}")
     time.sleep(espera)
@@ -94,12 +91,12 @@ def capturar(nombre):
 def entrar(rol, oscuro=False):
     urllib.request.urlopen(f"http://127.0.0.1:4000/__rol/{rol}").read()
     sh(f"pm clear {APP}")
-    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"):
+    # Sin permiso de ubicación: el emulador dice estar en California y el mapa se alejaba hasta caber con Puebla.
+    for p in ("CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"):
         sh(f"pm grant {APP} android.permission.{p}")
     sh(f"cmd uimode night {'yes' if oscuro else 'no'}")
     reloj()
     barra()
-    en_puebla()
     ir("nexara://debug/screenshot-prep", 4)
     sh(f"am start -W -a android.intent.action.VIEW -d nexara://debug/auto-login -n {ACTIVIDAD} "
        "--es nexara_screenshot_email demo@aurora.example --es nexara_screenshot_password demo")
@@ -114,8 +111,8 @@ def main():
     adb("root")
     adb("wait-for-device")
     for orden in ("wm size 1080x1920", "wm density 400", "settings put global auto_time 0", "settings put global auto_time_zone 0",
-                  "setprop persist.sys.timezone America/Mexico_City", "settings put global window_animation_scale 0",
-                  "settings put global captive_portal_mode 0", "settings put secure location_mode 3",
+                  "cmd alarm set-timezone America/Mexico_City", "settings put secure icon_blacklist mobile", "svc wifi enable", "settings put global window_animation_scale 0",
+                  "settings put global captive_portal_mode 0",
                   "settings put global transition_animation_scale 0", "settings put secure immersive_mode_confirmations confirmed",
                   "cmd overlay enable com.android.internal.systemui.navbar.gestural"):
         sh(orden)
