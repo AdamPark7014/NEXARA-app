@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -261,24 +262,17 @@ internal fun ModulosContenido(
             } else {
                 if (hayVertientes) {
                     item(key = "areas") {
-                        // Las cuatro áreas en UNA fila, sobre una superficie propia: son «dónde trabajo» y los módulos de abajo «qué uso».
-                        Row(
-                            Modifier.fillMaxWidth().clip(NxFormaGrupo).background(NxColors.Card).padding(horizontal = 8.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            vertientes.forEach { c ->
-                                CeldaMosaico(
-                                    etiqueta = c.vertiente.titulo,
-                                    tinta = ModulosRules.tintaDeVertiente(c, oscuro),
-                                    icono = c.icono(),
-                                    descripcion = "${c.vertiente.titulo}, ${c.vertiente.frase}",
-                                    estrella = null,
-                                    onClick = { onAbrirVertiente(c) },
-                                    modifier = Modifier.weight(1f),
-                                    clave = c.vertiente.name,
-                                )
+                        // Maqueta v4 (21-12, igual que iOS): las áreas como tarjetas de vidrio con su dibujo, nombre y frase.
+                        if (vertientes.size <= 3) {
+                            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                vertientes.forEach { c ->
+                                    TarjetaArea(c, onClick = { onAbrirVertiente(c) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                                }
                             }
-                            repeat((4 - vertientes.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                        } else {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                vertientes.forEach { c -> TarjetaArea(c, onClick = { onAbrirVertiente(c) }, modifier = Modifier.width(124.dp)) }
+                            }
                         }
                     }
                 }
@@ -286,7 +280,12 @@ internal fun ModulosContenido(
                     // UNA cuadrícula de 4 columnas con todos los módulos (el color de cada mosaico ya dice la familia).
                     item(key = "todos") {
                         val planos = familias.flatMap { it.second }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        Column {
+                        NxSectionTitle(title = "Todos", modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.clip(NxFormaGrupo).background(NxColors.Card).padding(horizontal = 6.dp, vertical = 12.dp),
+                        ) {
                             planos.chunked(4).forEach { fila ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                                     fila.forEach { m ->
@@ -304,6 +303,7 @@ internal fun ModulosContenido(
                                     repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -623,4 +623,25 @@ private fun FilaModulo(
         separador = separador,
         onClick = onClick,
     )
+}
+
+/** Una tarjeta de área (maqueta v4): dibujo de color, nombre y lo que se hace ahí. */
+@Composable
+private fun TarjetaArea(cuadro: ModulosRules.CuadroVertiente, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    Column(
+        modifier
+            .heightIn(min = 128.dp)
+            .clip(NxFormaGrupo)
+            .background(c.card)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${cuadro.vertiente.titulo}, ${cuadro.vertiente.frase}" }
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoTintado(cuadro.vertiente.name.lowercase(), lado = 40.dp)
+        Spacer(Modifier.height(4.dp))
+        Text(cuadro.vertiente.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1)
+        Text(cuadro.vertiente.frase, fontSize = 13.sp, lineHeight = 17.sp, color = c.muted, maxLines = 3)
+    }
 }
