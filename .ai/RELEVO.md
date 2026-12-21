@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 16:20 México / 22:20 UTC (claude-code, nube, hilo «Publicar la 1.5.7 de Nexara en las tiendas»). 1.5.7 ENVIADA EN LAS DOS TIENDAS. NO volver a compilar ni a enviar.**
+  - Adam: «Te falta desplegar la app móvil» (18:19 UTC, proyecto Nexara) y «faltó publicar las aplicaciones» (21:37 UTC, chat principal). Con eso terminó la pausa de la 1.5.7.
+  - Android 1.5.7 (32): run 50867858922 desde 10dd0c1, aceptada en `production` a las 18:29 UTC. El estado de la revisión de Google solo se ve en Play Console.
+  - iOS 1.5.7 (26): build del run 50867863448 (VALID). La 1.5.6 ya estaba READY_FOR_SALE, así que se creó versión nueva (no `reemplazar`): preparar 50906219656, capturas 50911668006, enviar 50911972413 → WAITING_FOR_REVIEW. Sale sola al aprobarse.
+  - Capturas de App Store nuevas (8 en 6.9" y 8 en 6.5", run 50905947286, commit 31a7aa34), como pidió Adam el 21-12 07:13 UTC. Para eso se agregó `accion=capturas` a `ios-revision.yml` (049bc3a7): va después de `preparar` y antes de `enviar`.
+  - Pendiente: capturas de Google Play (siguen las del diseño de octubre; hay que tomarlas en emulador con `scripts/store-demo` y datos al día).
+  - Pendiente: en el CI de 10dd0c1 falla `EvidenciaIARulesTests.testDescripcionCorta` de iOS (1 de 1,662). «Curso de cinco horas» tiene 20 letras y 4 palabras justas, y la regla solo rechaza menos de eso; el dato de la prueba no cuadra con la regla. No se tocó.
+
 - **21-12 15:55 México / 21:55 UTC (claude-code, nube, tarea «Mandar las cotizaciones de Nexara por Brevo»). El correo de las cotizaciones sale por Brevo. En main, SIN DESPLEGAR.**
   - Problema: «Enviar por correo» nunca había funcionado (brecha 2 de `docs/modulos-auditoria/ventas-proyectos.md`: 6 intentos, 6 fallas) y `sendEmail` se tragaba la causa. Iba por SMTP; por qué fallaba el SMTP sigue sin saberse.
   - Ahora: `common/email/brevo-envio.ts` (API de Brevo, siempre por IPv4 porque la IPv6 del servidor da 401; no lanza, dice el motivo; tope de 20 MB) y `CotizacionesService.sendEmail` lo usa con el mismo asunto, HTML, texto, PDF y copias. El cliente le responde a quien la envió, si su correo es del dominio del remitente. La causa queda en el log (`[SERVICIO] Brevo respondió 401 …`, sin la llave ni correos) y en pantalla se dice qué hacer. Sigue saliendo ANTES de marcarla enviada: si falla, queda en borrador.
