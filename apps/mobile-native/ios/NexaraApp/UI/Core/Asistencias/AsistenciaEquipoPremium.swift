@@ -275,11 +275,36 @@ struct AsistenciaMiDiaFranja: View {
 
     private var franja: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // Maqueta aprobada 21-12: el dibujo de Asistencia, el estado en verde y la hora grande; el cierre en rojo.
+            HStack(alignment: .center, spacing: 12) {
+                NxIconoTintado(clave: "asistencia", lado: 46)
+                VStack(alignment: .leading, spacing: 2) {
+                    if vm.canMarkEntry {
+                        Text("Aún no registras tu entrada")
+                            .font(NxV2Type.cuerpoFuerte)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        HStack(spacing: 6) {
+                            Circle().fill(NxColors.success).frame(width: 7, height: 7).accessibilityHidden(true)
+                            Text("En jornada")
+                                .font(NxV2Type.notaFuerte)
+                                .foregroundStyle(NxColors.successText)
+                        }
+                        TimelineView(.periodic(from: .now, by: 30)) { context in
+                            Text(AsistenciaFranjaTexto.desde(inicioIso: vm.inicioIso, ahora: NxClock.resolve(context.date)))
+                                .font(.system(size: 19, weight: .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
             if vm.canMarkEntry {
-                Text("Aún no registras tu entrada")
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
                 NxBotonMarca(
                     vm.checkInLoading ? "Registrando…" : "Registrar entrada",
                     systemImage: AsisIcono.entrada,
@@ -290,16 +315,12 @@ struct AsistenciaMiDiaFranja: View {
                     onMark("entrada")
                 }
             } else {
-                Text("En jornada desde las \(AttendanceClock.shortTime(vm.inicioIso))")
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
                 NxSecondaryButton(
                     vm.checkInLoading ? "Registrando…" : "Cerrar mi jornada",
                     loading: vm.checkInLoading,
                     enabled: vm.canMarkExit && !vm.salidaEnCola,
                     fullWidth: true,
-                    tint: NxColors.fg
+                    tint: NxColors.dangerText
                 ) {
                     onMark("salida")
                 }
@@ -315,6 +336,18 @@ struct AsistenciaMiDiaFranja: View {
         }
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxVidrio()
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NxColors.borderSubtle, lineWidth: 0.5))
+    }
+}
+
+/// «Desde las 08:52 · 4 h 12 min» (maqueta 21-12; igual que Android `AsistenciaFranjaTexto`).
+enum AsistenciaFranjaTexto {
+    static func desde(inicioIso: String?, ahora: Date) -> String {
+        let hora = AttendanceClock.shortTime(inicioIso)
+        guard let inicio = AttendanceClock.parse(inicioIso) else { return "Desde las \(hora)" }
+        let minutos = max(0, Int(ahora.timeIntervalSince(inicio) / 60))
+        let lapso = minutos >= 60 ? "\(minutos / 60) h \(minutos % 60) min" : "\(minutos) min"
+        return "Desde las \(hora) · \(lapso)"
     }
 }
