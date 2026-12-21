@@ -6,7 +6,7 @@ import { ClaudeService } from '../claude/claude.service.js';
 import { ParametrosService } from '../../parametros/parametros.service.js';
 import { runScheduledJob } from '../../common/cron/run-scheduled-job.js';
 import { rutaEnDiscoDeUpload } from '../../activities/evidence/activity-evidence-zip.service.js';
-import { ANCHO_FOTO_IA, fotosParaIa, limpiarLecturaIa, peticionPrerevision } from './prerevision-evidencia.js';
+import { ANCHO_FOTO_IA, fotosParaIa, lecturaGuardada, limpiarLecturaIa, peticionPrerevision } from './prerevision-evidencia.js';
 
 /** Cuántos envíos mira cada vuelta: con 10 cada 10 minutos alcanza de sobra para ~100 evidencias al día. */
 export const POR_VUELTA = 10;
@@ -68,18 +68,19 @@ export class PrerevisionEvidenciaService {
         completedAt: true,
         correctionSubmittedAt: true,
         prerevisionAt: true,
+        prerevision: true,
         evidencePhotos: true,
-        exitPhotoUrl: true,
-        activity: { select: { titulo: true } },
+        activity: { select: { titulo: true, tipoClave: true, coreKind: true } },
       },
       orderBy: { completedAt: 'desc' },
       take: 200,
     });
-    // Sin mirar, o con un envío (corrección) posterior a la última mirada.
+    // Sin mirar, mirada con otra versión del prompt, o con un envío (corrección) posterior a la última mirada.
     const pendientes = candidatas
       .filter((e) => {
         const enviada = e.correctionSubmittedAt ?? e.completedAt;
-        return !e.prerevisionAt || (enviada != null && enviada > e.prerevisionAt);
+        if (!e.prerevisionAt || !lecturaGuardada(e.prerevision)) return true;
+        return enviada != null && enviada > e.prerevisionAt;
       })
       .slice(0, POR_VUELTA);
     let miradas = 0;
@@ -100,7 +101,14 @@ export class PrerevisionEvidenciaService {
   }
 
   private async mirar(
-    ev: { id: number; userId: number; companyId: number; activityId: number; evidencePhotos: string[]; exitPhotoUrl: string | null; activity: { titulo: string } },
+    ev: {
+      id: number;
+      userId: number;
+      companyId: number;
+      activityId: number;
+      evidencePhotos: string[];
+      activity: { titulo: string; tipoClave: string | null; coreKind: string | null };
+    },
     ahora: Date,
   ): Promise<void> {
     const campos = await this.prisma.activityEvidenceField.findMany({
@@ -111,7 +119,6 @@ export class PrerevisionEvidenciaService {
     const elegidas = fotosParaIa(
       campos.map((c) => ({ nombre: c.nombre, fotos: c.fotos.map((f) => ({ momento: f.momento, url: f.photoUrl })) })),
       (ev.evidencePhotos ?? []).filter(Boolean),
-      ev.exitPhotoUrl,
     );
     const imagenes: Array<{ mediaType: 'image/jpeg'; base64: string }> = [];
     const etiquetas: string[] = [];
@@ -129,7 +136,7 @@ export class PrerevisionEvidenciaService {
               proceso: 'prerevision-evidencia',
               companyId: ev.companyId,
               imagenes,
-              ...peticionPrerevision(ev.activity.titulo ?? '', etiquetas),
+              ...peticionPrerevision(ev.activity.titulo ?? '', etiquetas, ev.activity.tipoClave ?? ev.activity.coreKind),
             })
           ).datos,
           etiquetas,

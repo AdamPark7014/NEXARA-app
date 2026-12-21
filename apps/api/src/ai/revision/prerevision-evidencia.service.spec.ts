@@ -12,7 +12,7 @@ function armar(opts: { disponible?: boolean; candidatas?: any[]; parametro?: num
 
 const ev = (extra: Record<string, unknown> = {}) => ({
   id: 1, userId: 3, companyId: 2, activityId: 9, completedAt: new Date('2026-12-21T18:00:00Z'), correctionSubmittedAt: null,
-  prerevisionAt: null, evidencePhotos: [], exitPhotoUrl: null, activity: { titulo: 'Revisar NVR' }, ...extra,
+  prerevisionAt: null, prerevision: null, evidencePhotos: [], activity: { titulo: 'Revisar NVR', tipoClave: null, coreKind: null }, ...extra,
 });
 
 describe('PrerevisionEvidenciaService', () => {
@@ -32,11 +32,19 @@ describe('PrerevisionEvidenciaService', () => {
   });
 
   it('lo ya visto no se vuelve a mirar, salvo una corrección posterior', async () => {
-    const vista = ev({ prerevisionAt: new Date('2026-12-21T19:00:00Z') });
-    const corregida = ev({ id: 2, prerevisionAt: new Date('2026-12-21T19:00:00Z'), correctionSubmittedAt: new Date('2026-12-21T19:30:00Z') });
+    const leida = { fotos: [], at: '2026-12-21T19:00:00Z', v: 2 };
+    const vista = ev({ prerevisionAt: new Date('2026-12-21T19:00:00Z'), prerevision: leida });
+    const corregida = ev({ id: 2, prerevisionAt: new Date('2026-12-21T19:00:00Z'), prerevision: leida, correctionSubmittedAt: new Date('2026-12-21T19:30:00Z') });
     const { s, prisma } = armar({ candidatas: [vista, corregida] });
     expect((await s.correr(ahora)).miradas).toBe(1);
     expect(prisma.activityEvidence.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 2 } }));
+  });
+
+  it('lo mirado con una versión vieja del prompt se vuelve a mirar', async () => {
+    const vieja = ev({ prerevisionAt: new Date('2026-12-21T19:00:00Z'), prerevision: { fotos: [], at: '2026-12-21T19:00:00Z' } });
+    const { s, prisma } = armar({ candidatas: [vieja] });
+    expect((await s.correr(ahora)).miradas).toBe(1);
+    expect(prisma.activityEvidence.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 1 } }));
   });
 
   it('con el parámetro en 0 no hace nada', async () => {

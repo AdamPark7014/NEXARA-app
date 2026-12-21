@@ -70,20 +70,31 @@ describe('prerevisar (revisión previa de evidencia)', () => {
     expect(limpia.iaPendiente).toBe(false);
   });
 
+  it('una foto libre nunca sale «no corresponde», y sin falla no se guarda nota', () => {
+    const ia = limpiarLecturaIa(
+      { fotos: [{ borrosa: false, noCorresponde: true, nota: 'Es una captura de pantalla' }, { borrosa: false, noCorresponde: false, nota: 'Se ve bien' }] },
+      ['Foto del trabajo 1', 'Rack · Después'],
+    );
+    expect(ia.fotos.map((f) => [f.noCorresponde, f.nota])).toEqual([[false, ''], [false, '']]);
+    expect(ia.v).toBe(2);
+  });
+
   it('lo guardado raro vale como sin lectura', () => {
     expect(lecturaGuardada(null)).toBeNull();
     expect(lecturaGuardada({ fotos: 'x' })).toBeNull();
-    expect(lecturaGuardada({ fotos: [{ etiqueta: 'A', borrosa: true }], at: '2026-12-21' })?.fotos[0]).toEqual({ etiqueta: 'A', borrosa: true, noCorresponde: false, nota: '' });
+    expect(lecturaGuardada({ fotos: [{ etiqueta: 'A', borrosa: true }], at: '2026-12-21', v: 2 })?.fotos[0]).toEqual({ etiqueta: 'A', borrosa: true, noCorresponde: false, nota: '' });
+    // La v1 (con la selfie de salida y sin trabajo de oficina) no cuenta: se vuelve a mirar.
+    expect(lecturaGuardada({ fotos: [{ etiqueta: 'A', borrosa: true }], at: '2026-12-21' })).toBeNull();
   });
 
-  it('a la IA van máximo 4 fotos, la salida al final', () => {
+  it('a la IA van máximo 4 fotos del trabajo, nunca la selfie de salida', () => {
     const f = fotosParaIa(
       [{ nombre: 'C1', fotos: [{ momento: 'ANTES', url: '/a1' }, { momento: 'DESPUES', url: '/a2' }] }, { nombre: 'C2', fotos: [{ momento: 'ANTES', url: '/b1' }, { momento: 'DESPUES', url: '/b2' }] }],
       ['/l1'],
-      '/salida',
     );
     expect(f).toHaveLength(MAX_FOTOS_IA);
-    expect(f[3]).toEqual({ etiqueta: 'Salida (al terminar)', url: '/salida' });
+    expect(f.map((x) => x.url)).toEqual(['/a1', '/a2', '/b1', '/b2']);
+    expect(fotosParaIa([], ['/l1'])).toEqual([{ etiqueta: 'Foto del trabajo 1', url: '/l1' }]);
     expect(fotosFaltantes([{ nombre: 'X', momentos: ['EN_PROGRESO'], subidos: [] }])).toEqual(['X · en progreso']);
   });
 });

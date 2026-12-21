@@ -28,7 +28,7 @@ export type HechosPrerevision = {
 /** Lo que la IA dijo de cada foto que miró (guardado en `activity_evidence.prerevision`). */
 export type FotoLeida = { etiqueta: string; borrosa: boolean; noCorresponde: boolean; nota: string };
 
-export type LecturaIa = { fotos: FotoLeida[]; at: string };
+export type LecturaIa = { fotos: FotoLeida[]; at: string; v?: number };
 
 export type Prerevision = {
   estado: 'revisalo' | 'bien';
@@ -113,14 +113,25 @@ export const CONFIG_PRERREVISION = {
   reintentos: 0,
 };
 
-export const PROMPT_PRERREVISION = `Revisas fotos de evidencia de técnicos de NEXARA (empresa mexicana de seguridad electrónica: CCTV, control de acceso, redes, cableado, mantenimiento). Cada foto llega con su etiqueta: lo que se pidió fotografiar y el momento (antes, durante, después).
+/**
+ * Versión de la lectura guardada. Al cambiar el prompt o las fotos que se mandan, se sube: las lecturas de otra
+ * versión cuentan como «sin lectura» y la tarea las vuelve a mirar.
+ * v2 (21-12-2026): sin la foto de salida (es la selfie de asistencia) y con el trabajo de oficina en el prompt; la v1
+ * marcó «Revísalo» las 16 primeras de producción.
+ */
+export const VERSION_PRERREVISION = 2;
 
-Para cada foto, en el mismo orden, di solo dos cosas:
-- borrosa: true si está tan movida, desenfocada u oscura que no se distingue el trabajo. Una foto algo imperfecta pero legible NO es borrosa.
-- noCorresponde: true solo si claramente muestra otra cosa que lo pedido (por ejemplo, se pidió el rack y se ve un techo o un piso; una captura de pantalla cuando se pidió el equipo). Si hay duda, false.
+/** Las fotos libres no tienen un «qué se pidió»: solo pueden salir borrosas. */
+const ES_FOTO_LIBRE = /^Foto del trabajo \d+$/;
+
+export const PROMPT_PRERREVISION = `Revisas fotos de evidencia del personal de NEXARA (empresa mexicana de seguridad electrónica: CCTV, control de acceso, redes, cableado, mantenimiento). Hay trabajo de campo (instalar, revisar, mantener equipo en sitio) y trabajo de oficina (supervisión, compras, cotizaciones, facturas, videollamadas, reportes). Cada foto llega con su etiqueta: lo que se pidió fotografiar y el momento (antes, en progreso, después), o «Foto del trabajo N» si es una foto libre.
+
+Para cada foto, en el mismo orden, di solo tres cosas:
+- borrosa: true solo si está tan movida, desenfocada u oscura que no se distingue nada. Una foto algo imperfecta pero legible NO es borrosa. Una captura de pantalla nítida nunca es borrosa.
+- noCorresponde: true solo si la etiqueta pide algo concreto y la foto claramente muestra otra cosa (se pidió el rack y se ve un techo o un piso). En trabajo de oficina, capturas de pantalla, documentos, sistemas, correos, hojas de cálculo y videollamadas SÍ son evidencia válida. Una persona en la foto no la hace inválida. Con «Foto del trabajo N» siempre false. Si hay cualquier duda, false.
 - nota: si alguna de las dos es true, una frase de máximo 90 caracteres que diga qué se ve («La foto muestra un techo, no el rack»). Si no, cadena vacía.
 
-No califiques la calidad del trabajo ni inventes datos: solo si la foto sirve como evidencia de lo pedido.`;
+No califiques la calidad del trabajo ni inventes datos: solo si la foto sirve como evidencia de lo pedido. Lo normal es que todo esté bien.`;
 
 export const ESQUEMA_PRERREVISION: Record<string, unknown> = {
   type: 'object',
@@ -143,11 +154,12 @@ export const ESQUEMA_PRERREVISION: Record<string, unknown> = {
   },
 };
 
-export function peticionPrerevision(titulo: string, etiquetas: string[]) {
+export function peticionPrerevision(titulo: string, etiquetas: string[], tipo?: string | null) {
   const lista = etiquetas.map((e, i) => `${i + 1}. ${e}`).join('\n');
+  const linea = tipo ? `\nTipo de actividad: ${tipo.trim().slice(0, 60)}` : '';
   return {
     sistema: [PROMPT_PRERREVISION],
-    usuario: `Actividad: ${titulo.trim().slice(0, 160)}\nFotos, en orden:\n${lista}`,
+    usuario: `Actividad: ${titulo.trim().slice(0, 160)}${linea}\nFotos, en orden:\n${lista}`,
     esquema: ESQUEMA_PRERREVISION,
     modelo: CONFIG_PRERREVISION.modelo,
     esfuerzo: CONFIG_PRERREVISION.esfuerzo,
@@ -166,19 +178,21 @@ export function limpiarLecturaIa(datos: unknown, etiquetas: string[], ahora: Dat
     return {
       etiqueta,
       borrosa: f.borrosa === true,
-      noCorresponde: f.noCorresponde === true,
+      noCorresponde: f.noCorresponde === true && !ES_FOTO_LIBRE.test(etiqueta),
       nota: String(f.nota ?? '').replace(/\s+/g, ' ').trim().slice(0, 120),
     };
   });
-  return { fotos, at: ahora.toISOString() };
+  for (const f of fotos) if (!f.borrosa && !f.noCorresponde) f.nota = '';
+  return { fotos, at: ahora.toISOString(), v: VERSION_PRERREVISION };
 }
 
 /** Lee lo guardado en la columna; algo que no tenga la forma esperada vale como «sin lectura». */
 export function lecturaGuardada(valor: unknown): LecturaIa | null {
-  const v = valor as { fotos?: unknown; at?: unknown } | null;
-  if (!v || !Array.isArray(v.fotos) || typeof v.at !== 'string') return null;
+  const v = valor as { fotos?: unknown; at?: unknown; v?: unknown } | null;
+  if (!v || !Array.isArray(v.fotos) || typeof v.at !== 'string' || v.v !== VERSION_PRERREVISION) return null;
   return {
     at: v.at,
+    v: VERSION_PRERREVISION,
     fotos: v.fotos.map((f: any) => ({
       etiqueta: String(f?.etiqueta ?? ''),
       borrosa: f?.borrosa === true,
@@ -189,18 +203,16 @@ export function lecturaGuardada(valor: unknown): LecturaIa | null {
 }
 
 /**
- * Qué fotos ve la IA, con su etiqueta: primero las de los campos (de esta persona), luego las libres, y la de
- * salida si queda lugar. Máximo [MAX_FOTOS_IA].
+ * Qué fotos ve la IA, con su etiqueta: primero las de los campos (de esta persona), luego las libres. Máximo
+ * [MAX_FOTOS_IA]. Las fotos de entrada y salida no van: son la selfie de asistencia, no el trabajo (la regla ya
+ * revisa que existan).
  */
 export function fotosParaIa(
   campos: Array<{ nombre: string; fotos: Array<{ momento: string; url: string }> }>,
   libres: string[],
-  salida: string | null,
 ): Array<{ etiqueta: string; url: string }> {
   const lista: Array<{ etiqueta: string; url: string }> = [];
   for (const c of campos) for (const f of c.fotos) lista.push({ etiqueta: etiquetaDe(c.nombre, f.momento), url: f.url });
   libres.forEach((url, i) => lista.push({ etiqueta: `Foto del trabajo ${i + 1}`, url }));
-  const elegidas = lista.filter((x) => x.url).slice(0, salida ? MAX_FOTOS_IA - 1 : MAX_FOTOS_IA);
-  if (salida) elegidas.push({ etiqueta: 'Salida (al terminar)', url: salida });
-  return elegidas;
+  return lista.filter((x) => x.url).slice(0, MAX_FOTOS_IA);
 }
