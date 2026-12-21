@@ -272,7 +272,11 @@ struct ModulosView: View {
             abrirArea(cuadro)
         } label: {
             VStack(spacing: 6) {
-                ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 52)
+                if NxIconoColor.tiene(cuadro.vertiente.rawValue) {
+                    NxIconoColorCuadro(clave: cuadro.vertiente.rawValue, lado: 56)
+                } else {
+                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 52)
+                }
                 Text(cuadro.vertiente.titulo)
                     .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.fg)
@@ -349,7 +353,11 @@ struct ModulosView: View {
             abrirArea(cuadro)
         } label: {
             HStack(spacing: 16) {
-                ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 48)
+                if NxIconoColor.tiene(cuadro.vertiente.rawValue) {
+                    NxIconoColorCuadro(clave: cuadro.vertiente.rawValue, lado: 52)
+                } else {
+                    ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 48)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(cuadro.vertiente.titulo)
                         .font(NxV2Type.cuerpoFuerte)
@@ -548,7 +556,11 @@ struct ModulosView: View {
         } label: {
             VStack(spacing: 6) {
                 ZStack(alignment: .topTrailing) {
-                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 52)
+                    if NxIconoColor.tiene(modulo.extra?.rawValue) {
+                        NxIconoColorCuadro(clave: modulo.extra?.rawValue ?? "", lado: 56)
+                    } else {
+                        ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 52)
+                    }
                     if editando {
                         estrella(activa: esFavorito, lado: 24)
                             .offset(x: 8, y: -8)

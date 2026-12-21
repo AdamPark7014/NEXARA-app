@@ -275,6 +275,7 @@ internal fun ModulosContenido(
                                     estrella = null,
                                     onClick = { onAbrirVertiente(c) },
                                     modifier = Modifier.weight(1f),
+                                    clave = c.vertiente.name,
                                 )
                             }
                             repeat((4 - vertientes.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
@@ -297,6 +298,7 @@ internal fun ModulosContenido(
                                             estrella = if (editando) m.clave in clavesFavoritas else null,
                                             onClick = { if (editando) alternar(m) else abrir(m) },
                                             modifier = Modifier.weight(1f),
+                                            clave = m.extra?.name,
                                         )
                                     }
                                     repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
@@ -470,7 +472,7 @@ private fun FilaVertiente(cuadro: ModulosRules.CuadroVertiente, tinta: NxTinta, 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
+        if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(cuadro.vertiente.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(cuadro.vertiente.name, lado = 52.dp) else NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(v.titulo, style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(v.frase, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -550,6 +552,8 @@ private fun CeldaMosaico(
     estrella: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Clave del dibujo a color de la maqueta (`NxIconoColor`); sin dibujo, el mosaico de siempre. */
+    clave: String? = null,
 ) {
     val fuente = remember { MutableInteractionSource() }
     Column(
@@ -563,7 +567,11 @@ private fun CeldaMosaico(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(contentAlignment = Alignment.TopEnd) {
-            NxMosaico(tinta, icono, lado = 48.dp)
+            if (clave != null && mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(clave)) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(clave, lado = 52.dp)
+            } else {
+                NxMosaico(tinta, icono, lado = 48.dp)
+            }
             if (estrella != null) {
                 Box(
                     Modifier.offset(x = 8.dp, y = (-8).dp).size(24.dp).clip(CircleShape).background(NxColors.Card),

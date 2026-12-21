@@ -411,7 +411,7 @@ private fun CuadroGrande(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            NxMosaico(tinta, cuadro.icono(), lado = 64.dp)
+            if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(cuadro.vertiente.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorDibujo(cuadro.vertiente.name, lado = 64.dp) else NxMosaico(tinta, cuadro.icono(), lado = 64.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(v.titulo, fontFamily = InterTight, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(v.frase, fontSize = 14.sp, color = c.fg2, maxLines = 2, overflow = TextOverflow.Ellipsis)

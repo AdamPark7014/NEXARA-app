@@ -734,7 +734,7 @@ fun AccesosRapidos(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     ) {
-                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 34.dp)
+                        if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 40.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 34.dp)
                         Text(
                             acceso.etiqueta,
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
@@ -754,7 +754,7 @@ fun AccesosRapidos(
                 accesos.forEachIndexed { i, acceso ->
                     NxFila(
                         principal = acceso.etiqueta,
-                        inicio = { NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp) },
+                        inicio = { if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 40.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp) },
                         onClick = { haptics.tick(); onAbrir(acceso) },
                         separador = i < accesos.lastIndex,
                     )
@@ -792,7 +792,7 @@ fun AccesosRapidos(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
+                    if (mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColor.tiene(acceso.modulo.name)) mx.nexara.mobile.nativeapp.ui.enterprise.NxIconoColorCuadro(acceso.modulo.name, lado = 46.dp) else NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
                     Text(acceso.etiqueta, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
                     Checkbox(checked = marcado, onCheckedChange = null)
                 }

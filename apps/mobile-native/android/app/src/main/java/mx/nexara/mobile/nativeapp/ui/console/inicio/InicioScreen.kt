@@ -1160,31 +1160,35 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
 @Composable
 internal fun TodoAlDiaCard(hechasHoy: Int, onVerTodas: (() -> Unit)?) {
     val c = NxTheme.colors
+    // Un renglón, no una tarjeta grande y vacía (Adam 21-12: las apps «híper básicas»; maqueta: lo de hoy, compacto).
     NxTarjetaVidrio {
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                modifier = Modifier.size(52.dp).background(c.successSoft, CircleShape),
+                modifier = Modifier.size(44.dp).background(c.successSoft, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.successText, modifier = Modifier.size(26.dp))
+                Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.successText, modifier = Modifier.size(24.dp))
             }
-            Text("Todo al día", style = MaterialTheme.typography.titleMedium, color = c.fg)
-            Text(
-                when {
-                    hechasHoy == 1 -> "Terminaste 1 actividad hoy. Cuando te asignen algo aparecerá aquí."
-                    hechasHoy > 1 -> "Terminaste $hechasHoy actividades hoy. Cuando te asignen algo aparecerá aquí."
-                    else -> "Cuando te asignen algo aparecerá aquí."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = c.fg2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Todo al día", style = MaterialTheme.typography.titleMedium, color = c.fg)
+                Text(
+                    when {
+                        hechasHoy == 1 -> "Terminaste 1 actividad hoy."
+                        hechasHoy > 1 -> "Terminaste $hechasHoy actividades hoy."
+                        else -> "Lo que te asignen aparece aquí."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.fg2,
+                )
+            }
             if (onVerTodas != null) {
-                VerTodasRow(onClick = onVerTodas)
+                TextButton(onClick = onVerTodas) {
+                    Text("Ver todas", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
