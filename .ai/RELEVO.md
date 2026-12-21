@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 03:30 México / 09:30 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Línea v4 en Actividades y Asistencia (Adam 07:42 UTC: «continúa implementando ya en código»). En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
+  - 0f3993d (Asignar con IA vuelve al Inicio de dirección; «Tu lugar» en dos líneas), 070c5a1 (Actividades con chips de cifras e íconos de color; pestañas internas como chips), db80680 / 6c3f327 (franja «En jornada»).
+  - d50f025 Android + fd09908 iOS: tarjeta «Ahora» compacta como la maqueta (icono, «Ahora · 37 min · en tiempo», barra de evidencia, acción verde + «Pausar» con motivo opcional que recarga la lista; sin anillo ni franja de mapa; «Cómo llegar» como botón). NxSegmented = chips en las dos.
+  - fd09908 iOS Asistencia › Mi día: tarjeta «En jornada» compacta, listas «Hoy» (entrada, comida, salida, ubicación con Actualizar) y «Esta semana» (horas, días con jornada, entrada promedio, Historial). Sin «Accesos rápidos» (están en los chips). a7b93c4 Android: misma tarjeta compacta y checadas como filas; Android no tiene aún «Esta semana» en Asistencia (pendiente).
+  - Siguiente paso exacto: revisar CI y capturas iOS de fd09908; enseñar a Adam capturas reales por perfil; luego Chat, Módulos y Perfil en lenguaje de lista (apps y web) y la web de Actividades/Asistencia.
+
 - **21-12 00:10 México / 06:10 UTC (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Línea v4 aprobada («Exacto de eso hablo», 05:44 UTC): Inicio por perfil + «Asignar con IA». En main, SIN DESPLEGAR; 1.5.7 PAUSADA.**
   - Adam (05:33–05:44 UTC): maquetas «del alto de un teléfono»; en cada Inicio cómo va frente a los de su puesto; CEO con mucho más; mapa embebido (CEO y Tere todos, cada quien lo suyo); «Asignar con IA» futurista en app y web; finanzas del Inicio «no se ve muy bien»; «que la web vaya por el mismo camino».
   - iOS 3654b8b (Inicio dirección: mapa siempre, «Te toca decidir», «Cómo va cada puesto», «Hoy en el equipo»; sin «Hoy en NEXARA»), 2fa26b2 (Asignar con IA). Web f57de13 (Asignar con IA). Android 9674ebc (Inicio dirección igual que iOS). f2dacd0 (las tres): «Tu lugar» como la maqueta, mapa del equipo para supervisión («tu equipo») y Tere («todos») y en web el mapa MapLibre + ranking de dirección.
