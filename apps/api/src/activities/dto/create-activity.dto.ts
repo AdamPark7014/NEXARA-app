@@ -19,6 +19,14 @@ import { COMPLEJIDADES, type Complejidad } from '../../ai/complejidad/tiempos-ti
 
 /** Los topes de largo son los de cada columna (`@db.VarChar` en schema.prisma). */
 export class CreateActivityDto {
+  /**
+   * Qué fotos pide la actividad, por campo y momento (`ActivityEvidenceField`). Lo propone la IA con el título y la
+   * descripción y quien crea lo revisa antes de guardar (Adam, 21-12-2026). Se limpia con `normalizarCampos`.
+   */
+  @IsOptional()
+  @IsArray()
+  camposEvidencia?: Array<{ nombre?: string; momentos?: string[]; notas?: string }>;
+
   @IsOptional()
   @IsString()
   @MaxLength(20, { message: 'El folio no puede pasar de 20 caracteres' })

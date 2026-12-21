@@ -24,6 +24,8 @@ import { TranscriptorService } from './voz/transcriptor.service.js';
 import { extensionAudio } from './voz/transcriptor.js';
 import { ComplejidadService } from './complejidad/complejidad.service.js';
 import { SugerirComplejidadDto } from './complejidad/sugerir-complejidad.dto.js';
+import { EvidenciaSugeridaService } from './evidencia/evidencia-sugerida.service.js';
+import { SugerirEvidenciaDto } from './evidencia/sugerir-evidencia.dto.js';
 import { RellenoComplejidadDto, RellenoComplejidadService } from './complejidad/relleno-complejidad.service.js';
 import { EstandarService } from './estandar/estandar.service.js';
 import { RutaEstandarDto } from './estandar/ruta.dto.js';
@@ -47,6 +49,7 @@ export class AiController {
     private readonly revision: RevisionActividadService,
     private readonly saludIa: SaludIaService,
     private readonly relleno: RellenoComplejidadService,
+    private readonly evidencia: EvidenciaSugeridaService,
   ) {}
 
   /**
@@ -162,6 +165,16 @@ export class AiController {
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
   sugerirComplejidad(@Body() body: SugerirComplejidadDto, @CurrentCompanyId() companyId: number | null) {
     return this.complejidad.sugerir(companyId, body);
+  }
+
+  /**
+   * Evidencia a la medida al crear una actividad (Adam, 21-12-2026): si la descripción alcanza (y qué falta) y qué
+   * foto se pide en cada momento. No guarda nada: el formulario la manda con la actividad (`camposEvidencia`).
+   */
+  @Post('evidencia/sugerir')
+  @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
+  sugerirEvidencia(@Body() body: SugerirEvidenciaDto, @CurrentCompanyId() companyId: number | null) {
+    return this.evidencia.sugerir(companyId, body);
   }
 
   /** Tabla del tiempo estándar por tipo de trabajo (tarifas aprobadas, §8 de la especificación). */

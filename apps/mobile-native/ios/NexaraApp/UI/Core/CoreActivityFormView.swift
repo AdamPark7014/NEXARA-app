@@ -116,6 +116,12 @@ struct CoreActivityFormView: View {
     @State private var sugerencia: CoreSugerenciaComplejidad?
     @State private var pensandoSugerencia = false
     @State private var sugerenciaTarea: Task<Void, Never>?
+    /// Evidencia a la medida (IA, 21-12-2026): nombre de cada foto y lo que le falta a la descripción.
+    @State private var evidenciaIA: CoreEvidenciaSugerida?
+    @State private var revisandoEvidencia = false
+    @State private var evidenciaTarea: Task<Void, Never>?
+    /// Tipo + título + descripción de la última pregunta a la IA (una vez por combinación).
+    @State private var evidenciaPara = ""
     /// Combinación tipo + título + indicaciones para la que se programó la última espera.
     @State private var sugerenciaPara = ""
     /// Última combinación que ya se le preguntó a la IA (una sola vez por combinación).
@@ -691,14 +697,22 @@ struct CoreActivityFormView: View {
 
             Section {
                 TextField(
-                    autoasignacion ? "Notas: lo que no quieres olvidar (acceso, material, contacto…)" : "Indicaciones generales (para todo el equipo)",
+                    "Qué vas a hacer, dónde y cuánto. Ej.: «Curso de cámaras IP de 5 horas en IPADE, 12 personas»",
                     text: $indicaciones, axis: .vertical
                 )
                     .lineLimit(2...6)
                     .onChange(of: indicaciones) { _, _ in refrescarComplejidad() }
+                if intentado, EvidenciaIARules.descripcionCorta(indicaciones) {
+                    Text("Describe la actividad con al menos 4 palabras.")
+                        .font(.footnote)
+                        .foregroundStyle(NxColors.dangerText)
+                }
+                evidenciaIAPanel
                 if evidenciaFija == nil {
                     Stepper(autoasignacion ? "Fotos de evidencia: \(fotos)" : "Fotos de evidencia por persona: \(fotos)", value: $fotos, in: 2...8)
                 }
+            } header: {
+                Text("Descripción *")
             } footer: {
                 Text(evidenciaFija ?? (autoasignacion ? "Subes entre 2 y 8 fotos al terminar." : "Cada persona que la ejecute sube entre 2 y 8 fotos."))
             }
@@ -1090,6 +1104,7 @@ struct CoreActivityFormView: View {
     ///
     /// Si la API falla, ni pista ni sugerencia, y ningún error visible.
     private func refrescarComplejidad() {
+        refrescarEvidencia()
         let claveTiempos = tiemposKey
         if claveTiempos != tiemposDe {
             tiemposDe = claveTiempos
@@ -1252,6 +1267,76 @@ struct CoreActivityFormView: View {
         return "\(horas) h \(minutos) min"
     }
 
+    /// Pide a la IA la evidencia a la medida ~1,2 s después del último cambio, una vez por combinación. Sin
+    /// descripción suficiente no pregunta (el aviso lo da la regla local). Si falla, no se muestra nada.
+    private func refrescarEvidencia() {
+        let tituloLimpio = coreClean(titulo)
+        let descripcion = coreClean(indicaciones)
+        let pregunta = "\(tipoModelo?.clave ?? "")|\(tituloLimpio)|\(descripcion)"
+        guard pregunta != evidenciaPara else { return }
+        evidenciaTarea?.cancel()
+        evidenciaTarea = nil
+        revisandoEvidencia = false
+        evidenciaPara = pregunta
+        guard tituloLimpio.count >= 3, !EvidenciaIARules.descripcionCorta(descripcion) else {
+            evidenciaIA = nil
+            return
+        }
+        let clave = tipoModelo?.clave
+        evidenciaTarea = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: EvidenciaIARules.esperaNanos)
+            guard !Task.isCancelled else { return }
+            revisandoEvidencia = true
+            let resultado = try? await CoreRepository.shared.sugerirEvidencia(
+                tipoClave: clave, titulo: tituloLimpio, descripcion: descripcion
+            )
+            guard !Task.isCancelled, evidenciaPara == pregunta else { return }
+            revisandoEvidencia = false
+            evidenciaIA = resultado
+        }
+    }
+
+    /// Lo que falta en la descripción y las fotos con nombre que pedirá la actividad.
+    @ViewBuilder
+    private var evidenciaIAPanel: some View {
+        if revisandoEvidencia && evidenciaIA == nil {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Revisando la descripción…").font(.footnote).foregroundStyle(NxColors.muted)
+            }
+        } else if let ev = evidenciaIA {
+            VStack(alignment: .leading, spacing: 8) {
+                if !ev.suficiente && !ev.faltan.isEmpty {
+                    Label("Le falta detalle a la descripción", systemImage: "exclamationmark.bubble")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(NxColors.dangerText)
+                    ForEach(ev.faltan, id: \.self) { f in
+                        Text("• " + f).font(.footnote)
+                    }
+                }
+                if !ev.campos.isEmpty {
+                    Label("Fotos que se pedirán", systemImage: "camera.viewfinder")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(NxColors.brand)
+                    ForEach(ev.campos, id: \.self) { c in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.nombre).font(.footnote.weight(.semibold))
+                            Text(c.momentos.map(EvidenciaIARules.etiquetaMomento).joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(NxColors.muted)
+                        }
+                    }
+                }
+                if let archivo = ev.archivo {
+                    Label("Adjuntar: \(archivo)", systemImage: "paperclip")
+                        .font(.footnote)
+                        .foregroundStyle(NxColors.muted)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
     private func submit() async {
         guard !saving else { return }
         error = nil
@@ -1305,6 +1390,12 @@ struct CoreActivityFormView: View {
 
         if let aviso = avisoSistema {
             error = aviso
+            return
+        }
+
+        // Descripción obligatoria y con el detalle que pidió la IA (21-12-2026, igual que web y Android).
+        if let motivo = EvidenciaIARules.motivoDeBloqueo(coreClean(indicaciones), evidenciaIA) {
+            error = motivo
             return
         }
 
@@ -1397,6 +1488,10 @@ struct CoreActivityFormView: View {
             body.branchAddress = limpio(branchAddress).map { String($0.prefix(220)) }
         }
         body.cotizacionId = cotizacionId
+        // Las fotos con nombre que propuso la IA (o su regla de respaldo), igual que Android.
+        if let ev = evidenciaIA, !ev.campos.isEmpty {
+            body.camposEvidencia = ev.campos
+        }
         // Traslado de oficina: sin proyecto ni cliente (la API rechaza si vienen juntos).
         if trasladoDeOficina, !conProyecto {
             body.projectId = nil

@@ -111,6 +111,8 @@ import { aInputFecha, hoyISO } from "@/lib/proyecto-plan";
 import { fechaCorta, periodoPorOmision, resumenDelRango } from "@/lib/actividad-periodo";
 import coreCss from "./OpsActivityFormCore.module.css";
 import ComplejidadCampo from "./ComplejidadCampo";
+import EvidenciaConIA from "./EvidenciaConIA";
+import { aBorradores, descripcionCorta, motivoDeBloqueo, sugerirEvidencia, type EvidenciaSugerida } from "@/lib/evidencia-ia";
 import SistemaCampo from "./SistemaCampo";
 import { validarSistema } from "@/lib/sistemas-actividad";
 import TiempoEstandarCampo from "./TiempoEstandarCampo";
@@ -347,6 +349,51 @@ export default function OpsActivityForm({
     await definirCamposEvidencia(token, id, camposFinales);
   };
   const [camposIntentado, setCamposIntentado] = useState(false);
+  // Evidencia a la medida con IA (Adam, 21-12-2026): la descripción es obligatoria y la IA nombra cada foto.
+  const [evidenciaIA, setEvidenciaIA] = useState<EvidenciaSugerida | null>(null);
+  const [revisandoIA, setRevisandoIA] = useState(false);
+  /** Los últimos campos que puso la IA: si la persona no los ha tocado, una nueva lectura los reemplaza. */
+  const camposDeIARef = useRef<string>("");
+  const leerEvidenciaIA = tone === "core" && !isEdit && Boolean(token);
+  useEffect(() => {
+    if (!leerEvidenciaIA) return;
+    const titulo = form.titulo.trim();
+    const descripcion = form.indicaciones.trim();
+    if (titulo.length < 4 || descripcionCorta(descripcion)) {
+      setEvidenciaIA(null);
+      return;
+    }
+    let vigente = true;
+    // Espera a que deje de escribir: una lectura por descripción, no una por tecla.
+    const t = window.setTimeout(() => {
+      setRevisandoIA(true);
+      sugerirEvidencia(token, { tipoClave: tipoClave ?? null, titulo, descripcion })
+        .then((r) => {
+          if (!vigente) return;
+          setEvidenciaIA(r);
+          if (puedeDefinirCampos && r.campos.length) {
+            setCampos((prev) => {
+              const tocados = prev.length > 0 && JSON.stringify(prev.map((c) => [c.nombre, c.momentos, c.notas])) !== camposDeIARef.current;
+              if (tocados) return prev;
+              const nuevos = aBorradores(r.campos);
+              camposDeIARef.current = JSON.stringify(nuevos.map((c) => [c.nombre, c.momentos, c.notas]));
+              return nuevos;
+            });
+          }
+        })
+        .catch(() => {
+          // Sin respuesta no se frena a nadie: solo cuenta que haya descripción.
+          if (vigente) setEvidenciaIA(null);
+        })
+        .finally(() => {
+          if (vigente) setRevisandoIA(false);
+        });
+    }, 1200);
+    return () => {
+      vigente = false;
+      window.clearTimeout(t);
+    };
+  }, [leerEvidenciaIA, token, tipoClave, form.titulo, form.indicaciones, puedeDefinirCampos]);
   /** La actividad ya se creó pero el PUT de campos falló: no se vuelve a crear, se reintenta. */
   const [camposPendiente, setCamposPendiente] = useState<{ id: number; error: string } | null>(null);
   const erroresCampos = useMemo(() => validarCampos(campos), [campos]);
@@ -846,11 +893,20 @@ export default function OpsActivityForm({
       setError(errorSistema);
       return;
     }
+    if (tone === "core" && !isEdit) {
+      const bloqueo = motivoDeBloqueo(form.indicaciones, evidenciaIA);
+      if (bloqueo) {
+        setError(bloqueo);
+        return;
+      }
+    }
     const payload = buildActivityPayload(form, project, {
       userId: user.id,
       isEdit,
       sistema: pideSistema ? sistemaElegido : undefined,
     });
+    // Quien no define campos (auto-asignarse) igual se lleva la evidencia a la medida: la API la guarda al crear.
+    if (!isEdit && !puedeDefinirCampos && evidenciaIA?.campos.length) payload.camposEvidencia = evidenciaIA.campos;
     // Traslado sin proyecto en el formulario: el proyecto que propuso el título o el que la persona eligió, un
     // cliente de servicio o «De oficina» (Adam, 17-12-2026).
     const trasladoDestino = !isEdit && form.projectMode !== "with_project" && (!tipoClave || tipoClave === "proyectos.traslado") && pareceTraslado(form.titulo)
@@ -1643,11 +1699,22 @@ export default function OpsActivityForm({
                   </Select>
                 </Field>
               )}
-              <Field label={isCore && !selfAssign ? "Indicaciones para todos" : selfAssign ? "Notas" : "Indicaciones"} optional fullWidth>
+              <Field
+                label={isCore && !isEdit ? "Descripción" : isCore && !selfAssign ? "Indicaciones para todos" : selfAssign ? "Notas" : "Indicaciones"}
+                optional={!(isCore && !isEdit)}
+                fullWidth
+                error={isCore && !isEdit && intentado && descripcionCorta(form.indicaciones) ? "Describe qué, dónde y cuánto (piezas, horas o entregable)." : undefined}
+              >
                 {isCore ? (
                   <Textarea
                     rows={3}
-                    placeholder={selfAssign ? "Lo que no quieres olvidar: acceso, material, contacto…" : "Qué deben saber todos los que la hagan: acceso, material, contacto…"}
+                    placeholder={
+                      !isEdit
+                        ? "Qué se va a hacer, dónde y cuánto. Ej.: «Curso de Hikvision de 5 horas para 6 técnicos en la oficina de Puebla»."
+                        : selfAssign
+                          ? "Lo que no quieres olvidar: acceso, material, contacto…"
+                          : "Qué deben saber todos los que la hagan: acceso, material, contacto…"
+                    }
                     value={form.indicaciones}
                     onChange={(e) => setForm({ ...form, indicaciones: e.target.value })}
                   />
@@ -2227,6 +2294,14 @@ export default function OpsActivityForm({
             }
           >
             <div className={s.cuerpo}>
+              {isCore && !isEdit ? (
+                <EvidenciaConIA
+                  descripcion={form.indicaciones}
+                  sugerida={evidenciaIA}
+                  revisando={revisandoIA}
+                  mostrarCampos={!puedeDefinirCampos}
+                />
+              ) : null}
               {isCore && (lugarTipo === "escritorio" || tipoClave?.endsWith(".traslado")) ? (
                 <p className={s.etiqueta}>
                   {lugarTipo === "escritorio"

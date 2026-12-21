@@ -610,7 +610,8 @@ private fun AssignFlow(
             }
         }
         val submit: suspend (AltaCore) -> Unit = { alta ->
-            val body: CreateActivityRequest = alta.body
+            // Con equipos, sus puntos de foto mandan (la API reemplaza la lista): la evidencia de la IA no viaja.
+            val body: CreateActivityRequest = if (!selfAssign && pideEquipos && equipos.isNotEmpty()) alta.body.copy(camposEvidencia = null) else alta.body
             val id = withContext(Dispatchers.IO) {
                 if (selfAssign) repo.selfAssign(body) else repo.createActivity(body, alta.estandar)
             }
@@ -859,6 +860,28 @@ internal fun ActivityFormPanel(
     // Traslado (Adam, 16-12-2026): de qué proyecto es. La API lo propone del título; aquí se enseña y se cambia.
     var trasladoRespuesta by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.PropuestaDeTrasladoDto?>(null) }
     var trasladoTocado by remember { mutableStateOf(false) }
+    // Evidencia a la medida con IA (Adam, 21-12-2026): la descripción es obligatoria y la IA nombra cada foto.
+    var evidenciaIA by remember { mutableStateOf<mx.nexara.mobile.nativeapp.data.api.EvidenciaSugeridaDto?>(null) }
+    var revisandoIA by remember { mutableStateOf(false) }
+    LaunchedEffect(form.titulo, form.indicaciones, form.tipoClave) {
+        val titulo = form.titulo.trim()
+        val descripcion = form.indicaciones.trim()
+        if (titulo.length < 4 || EvidenciaIARules.descripcionCorta(descripcion)) {
+            evidenciaIA = null
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(EvidenciaIARules.ESPERA_MS)
+        revisandoIA = true
+        val r = withContext(Dispatchers.IO) {
+            runCatching {
+                repo.sugerirEvidencia(
+                    mx.nexara.mobile.nativeapp.data.api.SugerirEvidenciaRequest(form.tipoClave.takeIf { it.isNotBlank() }, titulo, descripcion),
+                )
+            }.getOrNull()
+        }
+        evidenciaIA = r
+        revisandoIA = false
+    }
     var trasladoTodos by remember { mutableStateOf(false) }
     var trasladoServicios by remember { mutableStateOf<List<TrasladoDestinoRules.ClienteServicio>?>(null) }
     val esTraslado = TrasladoDestinoRules.pareceTraslado(form.titulo)
@@ -898,6 +921,10 @@ internal fun ActivityFormPanel(
             onSistemaIncompleto()
             return
         }
+        EvidenciaIARules.motivoDeBloqueo(current.indicaciones, evidenciaIA)?.let {
+            error = it
+            return
+        }
         if (!madrugadaConfirmada) {
             val inicioPm = k.horaQuizaPm(current.hora, current.fecha)
             val entregaPm = k.horaQuizaPm(current.horaCompromiso, current.fecha)
@@ -913,6 +940,8 @@ internal fun ActivityFormPanel(
             return
         }
         val base: CreateActivityRequest = k.buildRequest(current, project?.client?.id, creadoPorId, autoasignacion = autoasignacion, sistema = sistema).let { body ->
+            body.copy(camposEvidencia = evidenciaIA?.campos?.takeIf { it.isNotEmpty() })
+        }.let { body ->
             if (project != null) body.copy(projectId = project.id, clientId = project.client?.id) else body
         }.let { body ->
             // Traslado de oficina: sin proyecto ni cliente; la API lo rechaza si vienen juntos.
@@ -1320,11 +1349,13 @@ internal fun ActivityFormPanel(
         OutlinedTextField(
             value = form.indicaciones,
             onValueChange = { form = form.copy(indicaciones = it) },
-            label = { Text(if (autoasignacion) "Notas (opcional)" else "Indicaciones generales (para todo el equipo)") },
-            placeholder = { Text(if (autoasignacion) "Lo que no quieres olvidar: acceso, material, contacto…" else "Qué deben saber todos los que la hagan: acceso, material, contacto…") },
+            label = { Text("Descripción") },
+            placeholder = { Text("Qué se va a hacer, dónde y cuánto. Ej.: «Curso de Hikvision de 5 horas para 6 técnicos en la oficina»") },
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
+        Gap()
+        EvidenciaIAPanel(form.indicaciones, evidenciaIA, revisandoIA)
         Gap()
         val evidenciaFija = when {
             lugarTipo == "escritorio" -> "Evidencia: basta el archivo de lo que hizo (PDF, Excel, Word) o una foto."
@@ -1398,6 +1429,55 @@ internal fun ActivityFormPanel(
 }
 
 // ── Piezas ──────────────────────────────────────────────────────────────────
+
+/** Lo que la IA leyó en la descripción: qué falta o cada foto con su nombre (igual que la web, `EvidenciaConIA`). */
+@Composable
+private fun EvidenciaIAPanel(
+    descripcion: String,
+    sugerida: mx.nexara.mobile.nativeapp.data.api.EvidenciaSugeridaDto?,
+    revisando: Boolean,
+) {
+    val c = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors
+    when {
+        EvidenciaIARules.descripcionCorta(descripcion) ->
+            Text("Escribe la descripción (qué, dónde y cuánto) y la IA arma las fotos que se pedirán.", fontSize = 13.sp, color = c.muted)
+        sugerida == null ->
+            if (revisando) Text("Leyendo la descripción…", fontSize = 13.sp, color = c.muted)
+        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!sugerida.suficiente && sugerida.faltan.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.warning.copy(alpha = 0.12f)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Falta detalle para armar la evidencia", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+                    sugerida.faltan.forEach { Text("• $it", fontSize = 13.sp, color = c.fg) }
+                    Text("Agrégalo a la descripción y se vuelve a revisar sola.", fontSize = 12.sp, color = c.muted)
+                }
+            } else {
+                Text(
+                    (if (sugerida.origen == "ia") "La IA armó la evidencia a la medida" else "Evidencia según el tipo de actividad") + if (revisando) " · revisando…" else "",
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.brand,
+                )
+            }
+            if (sugerida.campos.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.card)) {
+                    sugerida.campos.forEachIndexed { i, campo ->
+                        if (i > 0) androidx.compose.material3.HorizontalDivider(color = c.border)
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text(campo.nombre, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+                            val detalle = listOfNotNull(
+                                campo.momentos.joinToString(" · ") { EvidenciaIARules.etiquetaMomento(it) }.takeIf { it.isNotBlank() },
+                                campo.notas?.takeIf { it.isNotBlank() },
+                            ).joinToString(" — ")
+                            if (detalle.isNotBlank()) Text(detalle, fontSize = 12.sp, color = c.muted)
+                        }
+                    }
+                }
+            }
+            sugerida.archivo?.takeIf { it.isNotBlank() }?.let { Text("Adjuntar: $it", fontSize = 13.sp, color = c.muted) }
+        }
+    }
+}
 
 @Composable
 private fun Gap() {

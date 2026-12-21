@@ -1,3 +1,4 @@
+import { normalizarCampos } from './evidence/evidence-fields.helpers.js';
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { tipoParaGuardar, tipoTrasMover } from './tipos-actividad.js';
 import { leerSistema } from './sistemas-actividad.js';
@@ -434,6 +435,7 @@ export class ActivitiesService {
       assignmentCharge: _charge,
       periodoInicio,
       periodoFin,
+      camposEvidencia,
       ...rest
     } = createActivityDto as CreateActivityDto & {
       evidencePhotoRequired?: number;
@@ -529,6 +531,23 @@ export class ActivitiesService {
           status: 'ENTRY_PHOTO',
         },
         update: {},
+      });
+    }
+
+    // Evidencia por campos (Adam, 21-12-2026): lo que la IA propuso a partir del título y la descripción, ya revisado
+    // por quien crea la actividad («Foto de inicio del curso», «Primeras 2 horas»…). Sin campos, flujo de fotos libres.
+    const campos = normalizarCampos(camposEvidencia);
+    if (campos.length) {
+      await db.activityEvidenceField.createMany({
+        data: campos.map((c) => ({
+          activityId: activity.id,
+          companyId: resolvedCompanyId,
+          nombre: c.nombre,
+          momentos: c.momentos,
+          notas: c.notas,
+          orden: c.orden,
+        })),
+        skipDuplicates: true,
       });
     }
 

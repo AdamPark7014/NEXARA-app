@@ -1,0 +1,68 @@
+.pista,
+.lista,
+.archivo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ui-text-muted);
+}
+
+.lista {
+  color: var(--ui-brand-text, var(--ui-brand));
+  font-weight: 600;
+}
+
+.caja {
+  display: grid;
+  gap: var(--ui-s3, 12px);
+  min-width: 0;
+}
+
+.preguntas {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+}
+
+.campos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--ui-s3, 12px);
+  padding: 10px 14px;
+}
+
+.campo + .campo {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.notas {
+  grid-column: 1;
+  font-size: 0.8125rem;
+  color: var(--ui-text-muted);
+}
+
+.momentos {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: center;
+  justify-content: flex-end;
+}

@@ -285,6 +285,8 @@ final class ApiClient {
         // La sugerencia de complejidad solo sirve mientras se llena el formulario: reenviada
         // después nadie la lee y gasta una llamada a la IA.
         if path == "ai/complejidad/sugerir" { return true }
+        // Igual la evidencia sugerida (21-12-2026): solo sirve con el formulario abierto.
+        if path == "ai/evidencia/sugerir" { return true }
         // Asignar con IA y por voz (v2): interpretar y transcribir son consultas del momento (el audio no se guarda en
         // el teléfono para reenviarlo horas después). Paridad con `SOLO_EN_LINEA` de Android.
         if path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" { return true }

@@ -1272,6 +1272,28 @@ data class TiemposTipicosDto(
     val porComplejidad: Map<String, TipicoDto>? = null,
 )
 
+/** `POST ai/evidencia/sugerir` (Adam, 21-12-2026): evidencia a la medida con la descripción. Igual que la web. */
+data class SugerirEvidenciaRequest(
+    val tipoClave: String? = null,
+    val titulo: String,
+    val descripcion: String,
+)
+
+data class CampoSugeridoDto(
+    val nombre: String = "",
+    val momentos: List<String> = emptyList(),
+    val notas: String? = null,
+)
+
+data class EvidenciaSugeridaDto(
+    val suficiente: Boolean = false,
+    val faltan: List<String> = emptyList(),
+    val campos: List<CampoSugeridoDto> = emptyList(),
+    val archivo: String? = null,
+    /** `ia` o `regla` (sin IA o descripción corta). */
+    val origen: String? = null,
+)
+
 /** `POST ai/complejidad/sugerir`. */
 data class SugerirComplejidadRequest(
     val coreKind: String,
@@ -1385,6 +1407,10 @@ interface CoreActivitiesApi {
         @retrofit2.http.Query("coreKind") coreKind: String,
         @retrofit2.http.Query("tipo") tipo: String?,
     ): TiemposTipicosDto
+
+    /** Evidencia a la medida al crear (Haiku por la puerta). No guarda nada: viaja en `camposEvidencia` al crear. */
+    @POST("ai/evidencia/sugerir")
+    suspend fun sugerirEvidencia(@Body body: SugerirEvidenciaRequest): EvidenciaSugeridaDto
 
     /** Sugerencia de complejidad al asignar (Haiku por la puerta). No guarda nada. */
     @POST("ai/complejidad/sugerir")

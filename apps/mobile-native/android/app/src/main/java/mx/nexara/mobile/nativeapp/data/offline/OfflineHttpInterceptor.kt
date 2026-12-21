@@ -160,6 +160,8 @@ class OfflineHttpInterceptor(
             // La sugerencia de complejidad solo sirve mientras se llena el formulario: reenviada
             // después nadie la lee y gasta una llamada a la IA.
             "/ai/complejidad/sugerir",
+            // Igual la evidencia a la medida: solo sirve mientras se llena el alta.
+            "/ai/evidencia/sugerir",
             // El trayecto toma la hora del servidor: encolado, la ida empezaría cuando vuelva la señal.
             "/trayectos",
             // Vista previa del tiempo de una autoasignación: solo sirve mientras se llena el alta.

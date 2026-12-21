@@ -69,6 +69,25 @@ struct CoreActivityCreateBody: Encodable {
     var branchAddress: String? = nil
     /// Cotización que respalda el trabajo; la API valida que sea de la misma empresa.
     var cotizacionId: Int? = nil
+    /// Fotos con nombre que propuso la IA (21-12-2026): la API las guarda como campos de evidencia al crear.
+    var camposEvidencia: [CoreCampoSugerido]? = nil
+}
+
+/// Un campo de evidencia con nombre («Inicio del curso») y en qué momentos se pide la foto.
+struct CoreCampoSugerido: Codable, Equatable, Hashable {
+    var nombre: String
+    var momentos: [String]
+    var notas: String?
+}
+
+/// Lo que responde `POST ai/evidencia/sugerir`.
+struct CoreEvidenciaSugerida: Equatable {
+    var suficiente: Bool
+    var faltan: [String]
+    var campos: [CoreCampoSugerido]
+    var archivo: String?
+    /// `ia` o `regla` (sin IA o descripción corta).
+    var origen: String?
 }
 
 /// La tabla del tiempo estándar ya leída (una vez por arranque de la app).
@@ -231,6 +250,38 @@ extension CoreRepository {
             cantidad: cantidad,
             destino: destino.isEmpty ? nil : destino,
             porTrabajos: CorePorTrabajos.de(row["porTrabajos"])
+        )
+    }
+
+    /// `POST ai/evidencia/sugerir`: la evidencia a la medida (nombre de cada foto y qué falta en la descripción).
+    /// nil sin conexión: nunca frena el formulario más allá del largo mínimo de la descripción.
+    func sugerirEvidencia(tipoClave: String?, titulo: String, descripcion: String) async throws -> CoreEvidenciaSugerida? {
+        struct Body: Encodable {
+            let tipoClave: String?
+            let titulo: String
+            let descripcion: String
+        }
+        let data = try await ApiClient.shared.postJSON(
+            "ai/evidencia/sugerir",
+            body: Body(tipoClave: (tipoClave ?? "").isEmpty ? nil : tipoClave, titulo: titulo, descripcion: descripcion)
+        )
+        if CoreRepository.isQueuedOffline(data) { return nil }
+        let map = ConsoleHelpers.decodeMap(data)
+        guard !map.isEmpty else { return nil }
+        let campos: [CoreCampoSugerido] = ((map["campos"] as? [[String: Any]]) ?? []).compactMap { row in
+            let nombre = ActivityParse.str(row["nombre"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !nombre.isEmpty else { return nil }
+            let momentos = (row["momentos"] as? [Any])?.map { ActivityParse.str($0) }.filter { !$0.isEmpty } ?? []
+            let notas = ActivityParse.str(row["notas"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            return CoreCampoSugerido(nombre: nombre, momentos: momentos, notas: notas.isEmpty ? nil : notas)
+        }
+        let archivo = ActivityParse.str(map["archivo"]).trimmingCharacters(in: .whitespacesAndNewlines)
+        return CoreEvidenciaSugerida(
+            suficiente: (map["suficiente"] as? Bool) ?? false,
+            faltan: ((map["faltan"] as? [Any]) ?? []).map { ActivityParse.str($0) }.filter { !$0.isEmpty },
+            campos: campos,
+            archivo: archivo.isEmpty ? nil : archivo,
+            origen: map["origen"] as? String
         )
     }
 

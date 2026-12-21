@@ -210,6 +210,10 @@ class CoreActivitiesRepository(context: Context) {
     suspend fun tiemposTipicos(coreKind: String, tipo: String?): TiemposTipicosDto =
         api.tiemposTipicos(coreKind, tipo?.takeIf { it.isNotBlank() })
 
+    /** Evidencia a la medida (21-12-2026); la API responde siempre (por regla si la IA no está). */
+    suspend fun sugerirEvidencia(body: mx.nexara.mobile.nativeapp.data.api.SugerirEvidenciaRequest): mx.nexara.mobile.nativeapp.data.api.EvidenciaSugeridaDto =
+        api.sugerirEvidencia(body)
+
     /** Null si la IA no respondió (6 s sin reintento en la API) o el nivel no es uno de los cuatro. */
     suspend fun sugerirComplejidad(body: SugerirComplejidadRequest): SugerenciaComplejidadDto? =
         api.sugerirComplejidad(body).sugerencia?.takeIf { Complejidad.esComplejidad(it.complejidad) }
