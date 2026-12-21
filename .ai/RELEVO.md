@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **20-12 20:33 México / 02:33 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Inicio web como la maqueta de vertientes de la otra cuenta + íconos rellenos a color en web, Android e iOS. En main, SIN DESPLEGAR.**
+  - Adam (21-12): «no se den todos los módulos», «en la app se ve todo híper básico… ya teníamos diseños muy fuertes», «debiste ver sus maquetas», luego «Se ve mucho mejor… trata de que apps lleguen a algo así muy premium» y «revisa que cada módulo internamente vaya por ahí». Base: maqueta Ultra «reestructura por vertientes» https://claude.ai/artifact/3rB3EW5xgLQsCr9h9e5PoQ.
+  - Web: 18d648b (todo cabe a 1440×900: franja de decisiones, 4 vertientes, módulos en rejilla plana), 2ed213b («Ahora» con tu actividad y paso de evidencia), 9467f9a (cuadro blanco + frase corta por módulo), fbb9164 (`components/ui/IconoColor.tsx`, íconos rellenos a color).
+  - Apps: 5c01d6b, `NxIconoColor.kt` y `NxIconoColor.swift` (mismos dibujos) en Inicio, Módulos y accesos rápidos; Android «Todo al día» vacío pasa a renglón compacto.
+  - En main sin desplegar: 9d73a3a, fa2be4a, 18d648b, 2ed213b, 9467f9a, fbb9164 (web). Disco del servidor 91 %.
+  - Siguiente paso exacto: ver CI de 5c01d6b; Inicio de teléfono como la maqueta («Tu meta de hoy», acción verde grande); revisar módulo por módulo contra su maqueta; desplegar web con el OK escrito de Adam.
+
 - **20-12 19:40 México / 01:40 UTC 21-12 (claude-code, nube, hilo «Retomar donde quedó la otra sesión»). Revisión previa v2 DESPLEGADA (a640063); apps 1.5.6 en revisión; 16 retratos con fondo parejo en prod.**
   - Revisión previa v2 en prod: re-miró las 16 y ya no marca falsas alarmas. Falta probar con una actividad que pida fotos concretas.
   - Disco: 7 respaldos del 20-12 pasados a `C:\dev\respaldos\nexara\` (SHA-256 iguales) y borrados del servidor; quedan los dos más recientes, el diario del 19-12 y el del 14-12. 91 %, 6.6 GB libres. Adam debe ampliar el disco de 75 GB.
