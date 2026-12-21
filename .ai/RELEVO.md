@@ -2592,6 +2592,12 @@
   - Espera de Adam: llave nueva de Anthropic (la IA de producción sigue en 401 desde el 21-11), OK para la ola 1, OK para la muestra del inicio en 3D y las 10 ideas de ChatGPT (no están en la PC).
   - Paridad: Web, API, Android e iOS no aplican (no hubo cambio de producto).
 
+## 21-12-2026 11:45 México (17:45 UTC) · hilo nube «Retomar donde quedó la otra sesión»
+
+- Adam: «despliega main 9e7c07b» (escrito en el hilo). En curso por el brazo de la laptop: limpieza del servidor (versiones viejas de imágenes y respaldos .dump viejos; se quedan el respaldo de hoy y :prev) y despliegue de 9e7c07b con la migración 20261221173000_documento_cotizacion.
+- En main: 6c31e5d (arreglo «Cotizar» desde la lista: nueva/page.tsx lee useSearchParams), b7afab6 (sección protegida «Cotizaciones» en el proyecto, ProjectDocumentKind COTIZACION), 72a36f0 (evidencia a la medida con IA: POST ai/evidencia/sugerir, descripción obligatoria, web/Android/iOS), 9e7c07b (Servicios: tipos servicios.mantenimiento y servicios.inventario; fotos y datos por equipo con diagnóstico; API mantenimiento-por-equipo.ts).
+- SIGUIENTE PASO LITERAL: 1) confirmar que producción corre 9e7c07b (/api/health/live 200, /erp/cotizaciones/nueva). 2) Cambiar en producción las fotos de perfil de Jorge Leonardo Plácido Torres, Oscar Muñoz Olvera, Genaro Aldair Salazar Espinosa, Salvador Hernández Páramo, Erick Ernesto Juárez Muñoz y Ricardo (Adam las autorizó; archivos en la carpeta del proyecto de Claude fotos-perfil-1221/, no en el repo). 3) 1.5.7 de las apps sigue en pausa hasta capturas por perfil.
+
 ## 2026-12-17 21:30 México · 2026-12-18 03:30 UTC — Android ronda 13: paridad con los 87 (hilo «Llevar la app Android a 10», nube)
 
 - Adam (tarjeta «Sí, súbelo a main», 03:28 UTC). Compilado y probado en la laptop (clon r13, 1,927 pruebas, 0 fallas).
