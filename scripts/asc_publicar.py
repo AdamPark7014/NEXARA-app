@@ -5,8 +5,10 @@ Uso (py -3.12):
   scripts/asc_publicar.py estado                       versiones y su estado
   scripts/asc_publicar.py builds                       últimos builds subidos
   scripts/asc_publicar.py preparar 1.4.1 17 "Novedades"  crea la versión, liga el build, pone novedades
+  scripts/asc_publicar.py capturas 1.4.1 [carpeta]     cambia sus capturas por las de docs/store/ios-screenshots
   scripts/asc_publicar.py enviar 1.4.1                 la manda a revisión (sale sola al aprobarse)
 
+Las capturas solo se pueden cambiar entre `preparar` y `enviar`; las de la versión publicada no se tocan.
 La versión nueva hereda ficha, capturas y datos de revisión de la anterior. Antes de enviar,
 revisar la lista de `docs/store/IOS-RESPUESTA-APPLE.md`.
 
@@ -18,9 +20,11 @@ la API tardó ~30 min en abrirse (14-11-2026).
 from __future__ import annotations
 
 import glob
+import hashlib
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -95,6 +99,76 @@ def preparar(version: str, build: str, novedades: str) -> None:
     print("versión", version, "lista con build", build, "y novedades en", [l["attributes"]["locale"] for l in locs])
 
 
+# Carpeta de `ios-screenshots.yml` -> tipo de captura de App Store Connect y medidas que acepta.
+CAPTURAS = {
+    "iphone-69": ("APP_IPHONE_67", {(1320, 2868), (1290, 2796), (1260, 2736)}),
+    "iphone-65": ("APP_IPHONE_65", {(1284, 2778), (1242, 2688)}),
+}
+RAIZ_CAPTURAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "store", "ios-screenshots")
+
+
+def leer_capturas(raiz: str) -> dict[str, list[tuple[str, bytes]]]:
+    """PNG por tipo, ya revisados (1 a 10 por tamaño, medida exacta, sin alfa). Falla antes de tocar la tienda."""
+    out: dict[str, list[tuple[str, bytes]]] = {}
+    for slug, (tipo, medidas) in CAPTURAS.items():
+        rutas = sorted(glob.glob(os.path.join(raiz, slug, "*.png")))
+        if not 1 <= len(rutas) <= 10:
+            raise SystemExit(f"{slug}: se esperaban de 1 a 10 capturas y hay {len(rutas)}")
+        out[tipo] = []
+        for ruta in rutas:
+            with open(ruta, "rb") as fh:
+                png = fh.read()
+            medida = (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big"))
+            if png[:8] != b"\x89PNG\r\n\x1a\n" or medida not in medidas or png[25] in (4, 6):
+                raise SystemExit(f"{ruta}: no es un PNG sin alfa de {sorted(medidas)} (mide {medida})")
+            out[tipo].append((os.path.basename(ruta), png))
+    return out
+
+
+def subir_captura(set_id: str, nombre: str, png: bytes) -> str:
+    d = call("POST", "/v1/appScreenshots", {"data": {"type": "appScreenshots",
+        "attributes": {"fileName": nombre, "fileSize": len(png)},
+        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": set_id}}}}})["data"]
+    for op in d["attributes"]["uploadOperations"]:
+        req = urllib.request.Request(op["url"], data=png[op["offset"]:op["offset"] + op["length"]], method=op["method"])
+        for h in op["requestHeaders"]:
+            req.add_header(h["name"], h["value"])
+        with urllib.request.urlopen(req, timeout=120):
+            pass
+    call("PATCH", f"/v1/appScreenshots/{d['id']}", {"data": {"type": "appScreenshots", "id": d["id"],
+        "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(png).hexdigest()}}})
+    return d["id"]
+
+
+def capturas(version: str, raiz: str = RAIZ_CAPTURAS) -> None:
+    nuevas = leer_capturas(raiz)
+    vid, st = {vs: (v, s) for v, vs, s in versiones()}[version]
+    if st != "PREPARE_FOR_SUBMISSION":
+        raise SystemExit(f"{version} está {st}: las capturas solo se cambian en PREPARE_FOR_SUBMISSION")
+    for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]:
+        sets = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in call(
+            "GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets?limit=50")["data"]}
+        print(loc["attributes"]["locale"], "tamaños que ya tenía:", sorted(sets))
+        for tipo, lista in nuevas.items():
+            sid = sets.get(tipo) or call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets",
+                "attributes": {"screenshotDisplayType": tipo}, "relationships": {"appStoreVersionLocalization": {
+                    "data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+            for vieja in call("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots?limit=50")["data"]:
+                call("DELETE", f"/v1/appScreenshots/{vieja['id']}")
+            ids = [subir_captura(sid, nombre, png) for nombre, png in lista]
+            call("PATCH", f"/v1/appScreenshotSets/{sid}/relationships/appScreenshots",
+                 {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+            for _ in range(36):
+                estados = [c["attributes"]["assetDeliveryState"]["state"] for c in call(
+                    "GET", f"/v1/appScreenshotSets/{sid}/appScreenshots?limit=50")["data"]]
+                if "FAILED" in estados or (len(estados) == len(ids) and set(estados) == {"COMPLETE"}):
+                    break
+                time.sleep(5)
+            if len(estados) != len(ids) or set(estados) != {"COMPLETE"}:
+                raise SystemExit(f"{tipo}: Apple no terminó de procesar las capturas: {estados}")
+            print(tipo, f"{len(ids)} capturas nuevas, COMPLETE")
+
+
 def enviar(version: str) -> None:
     vid = {vs: v for v, vs, _ in versiones()}[version]
     sub = call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions",
@@ -115,7 +189,6 @@ def reemplazar(anterior: str, version: str, build: str, novedades: str) -> None:
     """Saca `anterior` de la revisión (si sigue esperando), la renombra a `version`, le liga el build y la reenvía.
 
     Apple deja una sola versión en revisión a la vez: así una corrección urgente toma el lugar de la que esperaba."""
-    import time
     b = [x for x in builds() if x[1] == version and x[2] == build]
     if not b or b[0][3] != "VALID":
         raise SystemExit(f"build {version} ({build}) aún no está VALID: {b}")
@@ -159,6 +232,8 @@ if __name__ == "__main__":
             print(v, f"({n})", st, up)
     elif cmd == "preparar":
         preparar(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif cmd == "capturas":
+        capturas(*sys.argv[2:4])
     elif cmd == "enviar":
         enviar(sys.argv[2])
     elif cmd == "reemplazar":
