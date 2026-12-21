@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { seccionDeProyecto } from './documento-de-proyecto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { getUploadSubdir } from '../../common/upload-paths.js';
@@ -171,6 +172,32 @@ export class ActivityAttachmentsService {
     };
   }
 
+  /**
+   * Un plano (o reporte, o acta) adjunto a una actividad de un proyecto queda también en la sección de ese proyecto
+   * (Adam, 21-12-2026). Solo personal; si falla, el adjunto sigue en la actividad.
+   */
+  private async copiarAlProyecto(activityId: number, filas: Fila[]): Promise<void> {
+    if (!filas.length) return;
+    const a = await this.prisma.activity.findUnique({
+      where: { id: activityId },
+      select: { tipoClave: true, coreKind: true, ticketType: true, ticketTypeCustom: true, titulo: true, projectId: true, clientId: true },
+    });
+    if (!a?.projectId) return;
+    const kind = seccionDeProyecto(a);
+    if (!kind) return;
+    await this.prisma.projectDocument.createMany({
+      data: filas.map((f) => ({
+        projectId: a.projectId as number,
+        kind,
+        nombre: f.nombre.slice(0, 220),
+        fileUrl: f.fileUrl,
+        mimeType: f.mimeType,
+        fileSizeBytes: f.sizeBytes,
+        uploadedById: f.userId,
+      })),
+    });
+  }
+
   async listar(activityId: number, actor: Actor, companyId: number | null): Promise<AdjuntoDto[]> {
     const act = await this.actividad(activityId, companyId);
     const filas = await this.prisma.activityAttachment.findMany({
@@ -209,6 +236,7 @@ export class ActivityAttachmentsService {
       });
       creados.push(fila);
     }
+    await this.copiarAlProyecto(activityId, creados).catch(() => undefined);
     return creados.map((f) => this.dto(f, actor, act));
   }
 
@@ -222,6 +250,12 @@ export class ActivityAttachmentsService {
       fila.userId === actor.id || act.responsableId === actor.id || act.creadoPorId === actor.id || this.esGestor(actor);
     if (!puede) throw new ForbiddenException('No puedes quitar este archivo');
     await this.prisma.activityAttachment.update({ where: { id: fila.id }, data: { deletedAt: new Date() } });
+    // Si se había copiado a la sección del proyecto, sale de ahí también.
+    try {
+      await this.prisma.projectDocument.deleteMany({ where: { fileUrl: fila.fileUrl } });
+    } catch {
+      // El adjunto ya salió de la actividad; la copia del proyecto se puede quitar a mano.
+    }
     return { ok: true };
   }
 
