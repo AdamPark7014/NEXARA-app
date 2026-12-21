@@ -343,6 +343,39 @@ enum ActividadesPremiumReglas {
         return min(1, max(0, Double(avance.hechos) / Double(avance.total)))
     }
 
+    // MARK: Tarjeta «Ahora» compacta (maqueta v4, 21-12)
+
+    /// La línea verde de arriba del título: «Ahora · 37 min · en tiempo», «En pausa · 37 min», «Pendiente · 10:30».
+    static func lineaAhora(_ a: MyActivityItem, segundos: Int?) -> String {
+        var partes: [String] = []
+        if a.enPausa == true {
+            partes.append("En pausa")
+        } else if a.enCurso == true {
+            partes.append("Ahora")
+        } else {
+            partes.append(InicioRules.estado(a).label)
+        }
+        if let segundos {
+            partes.append(InicioTecnicoV2Rules.tiempoPrincipal(a, segundos: segundos))
+        } else if let hora = InicioRules.horaDe(a.fechaInicio) {
+            partes.append(hora)
+        }
+        if let luz = ActividadesSemaforo.luz(a.semaforo) {
+            partes.append(luz.etiqueta.prefix(1).lowercased() + luz.etiqueta.dropFirst())
+        }
+        return partes.joined(separator: " · ")
+    }
+
+    /// «Evidencia: 1 de 5 pasos»; sin pasos todavía, nil (la tarjeta no pinta barra).
+    static func evidenciaLinea(_ a: MyActivityItem) -> String? {
+        evidenciaTexto(a).map { "Evidencia: \($0)" }
+    }
+
+    /// «Pausar» en la tarjeta: solo mi reloj corriendo, no el repartidor, no cerrada (igual que la ficha).
+    static func pausaEnTarjeta(_ a: MyActivityItem) -> Bool {
+        a.enCurso == true && a.enPausa != true && a.despachador != true && !SesionActividad.cerrada(a.estatus)
+    }
+
     /// «En cola · 3»: lo que sigue después de la protagonista.
     static func tituloCola(_ cantidad: Int) -> String { "En cola · \(cantidad)" }
 

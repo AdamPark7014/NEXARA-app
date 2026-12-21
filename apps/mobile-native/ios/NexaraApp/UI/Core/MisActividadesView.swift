@@ -396,7 +396,8 @@ struct MisActividadesView: View {
                 onAbrir: { tab in onOpenActivity(p.id, tab) },
                 onIniciar: { tab in Task { await iniciar(p, tab: tab) } },
                 onRepartir: { if let myId { onOpenPerson(myId) } },
-                onMove: { from, to in pedirMover(p, from: from, to: to) }
+                onMove: { from, to in pedirMover(p, from: from, to: to) },
+                onPausado: { Task { await load() } }
             )
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)

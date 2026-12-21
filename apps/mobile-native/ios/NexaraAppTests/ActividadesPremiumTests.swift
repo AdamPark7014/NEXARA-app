@@ -615,4 +615,26 @@ final class ActividadesPremiumTests: XCTestCase {
         XCTAssertEqual(Reglas.dibujo(try actividad(3, ["titulo": "NVR", "cliente": "Hotel Casa Azul"])), "servicios")
         XCTAssertEqual(Reglas.dibujo(try actividad(4, ["titulo": "Inventario"])), "actividades")
     }
+
+    // MARK: Tarjeta «Ahora» compacta (maqueta v4)
+
+    func testLineaAhoraCorriendoDiceAhoraTiempoYSemaforo() throws {
+        let a = try actividad(1, ["titulo": "Cableado", "enCurso": true, "semaforo": "verde"])
+        let linea = Reglas.lineaAhora(a, segundos: 37 * 60)
+        XCTAssertTrue(linea.hasPrefix("Ahora · "), linea)
+        XCTAssertTrue(linea.contains("37"), linea)
+        XCTAssertTrue(linea.hasSuffix(" · en tiempo"), linea)
+    }
+
+    func testLineaAhoraEnPausa() throws {
+        let a = try actividad(1, ["titulo": "Cableado", "enPausa": true])
+        XCTAssertTrue(Reglas.lineaAhora(a, segundos: nil).hasPrefix("En pausa"))
+    }
+
+    func testPausaEnTarjetaSoloConMiRelojCorriendo() throws {
+        XCTAssertTrue(Reglas.pausaEnTarjeta(try actividad(1, ["enCurso": true, "estatus": "En proceso"])))
+        XCTAssertFalse(Reglas.pausaEnTarjeta(try actividad(2, ["enCurso": false])))
+        XCTAssertFalse(Reglas.pausaEnTarjeta(try actividad(3, ["enCurso": true, "despachador": true])))
+        XCTAssertFalse(Reglas.pausaEnTarjeta(try actividad(4, ["enCurso": true, "enPausa": true])))
+    }
 }

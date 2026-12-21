@@ -630,4 +630,80 @@ enum AsistenciaPremiumReglas {
         }
         return resultado
     }
+
+    // MARK: Listas «Hoy» y «Esta semana» (maqueta v4, 21-12)
+
+    struct FilaLista: Equatable, Identifiable {
+        enum Tono: Equatable { case marca, normal, apagado }
+        let id: String
+        let dibujo: String
+        let titulo: String
+        let subtitulo: String
+        let valor: String
+        let tono: Tono
+    }
+
+    /// Entrada, Comida y Salida de hoy, con la hora a la derecha. Solo lo que ya trae la asistencia: nada se inventa.
+    static func filasHoy(entrada: Date?, comida: Comida?, salida: Date?, ahora: Date) -> [FilaLista] {
+        var filas: [FilaLista] = []
+        if let entrada {
+            filas.append(FilaLista(id: "entrada", dibujo: "asistencia", titulo: "Entrada",
+                                   subtitulo: "Registrada a las \(AttendanceClock.shortTime(entrada))",
+                                   valor: AttendanceClock.shortTime(entrada), tono: .marca))
+        } else {
+            filas.append(FilaLista(id: "entrada", dibujo: "asistencia", titulo: "Entrada",
+                                   subtitulo: "Aún sin registrar", valor: "—", tono: .apagado))
+        }
+        if let comida {
+            if let hasta = comida.hasta {
+                let minutos = max(0, Int(hasta.timeIntervalSince(comida.desde) / 60))
+                filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+                                       subtitulo: "De \(AttendanceClock.shortTime(comida.desde)) a \(AttendanceClock.shortTime(hasta))",
+                                       valor: "\(minutos) min", tono: .normal))
+            } else {
+                let minutos = max(0, Int(ahora.timeIntervalSince(comida.desde) / 60))
+                filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+                                       subtitulo: "En comida desde las \(AttendanceClock.shortTime(comida.desde)) · \(minutos) min",
+                                       valor: AttendanceClock.shortTime(comida.desde), tono: .marca))
+            }
+        } else {
+            filas.append(FilaLista(id: "comida", dibujo: "pagos", titulo: "Comida",
+                                   subtitulo: "Sin registrar todavía", valor: "—", tono: .apagado))
+        }
+        if let salida {
+            filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
+                                   subtitulo: "Registrada a las \(AttendanceClock.shortTime(salida))",
+                                   valor: AttendanceClock.shortTime(salida), tono: .normal))
+        } else {
+            filas.append(FilaLista(id: "salida", dibujo: "operativo", titulo: "Salida",
+                                   subtitulo: entrada == nil ? "Después de tu entrada" : "Al cerrar tu jornada",
+                                   valor: "—", tono: .apagado))
+        }
+        return filas
+    }
+
+    /// «37.2 h»: horas con un decimal (como la maqueta).
+    static func horasDecimal(_ minutos: Int) -> String {
+        let horas = Double(max(0, minutos)) / 60
+        if horas == horas.rounded() { return "\(Int(horas)) h" }
+        return String(format: "%.1f h", horas)
+    }
+
+    /// Horas, días con jornada y entrada media de la semana.
+    static func filasSemana(_ r: ResumenSemana) -> [FilaLista] {
+        var filas: [FilaLista] = [
+            FilaLista(id: "horas", dibujo: "asistencia", titulo: "Horas trabajadas",
+                      subtitulo: "De \(horasDecimal(r.metaMinutos)) de la semana",
+                      valor: horasDecimal(r.minutos), tono: .normal),
+            FilaLista(id: "dias", dibujo: "desempeno", titulo: "Días con jornada",
+                      subtitulo: r.diasTranscurridos == 1 ? "De 1 día que va" : "De \(r.diasTranscurridos) días que van",
+                      valor: "\(r.diasConJornada) de \(r.diasTranscurridos)",
+                      tono: r.diasTranscurridos > 0 && r.diasConJornada == r.diasTranscurridos ? .marca : .normal),
+        ]
+        if let media = r.entradaMedia {
+            filas.append(FilaLista(id: "media", dibujo: "actividades", titulo: "Entrada promedio",
+                                   subtitulo: "Tu hora media de llegada", valor: media, tono: .normal))
+        }
+        return filas
+    }
 }

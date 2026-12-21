@@ -848,46 +848,39 @@ struct NxSegmented: View {
     }
 
     var body: some View {
-        // Revisión a ojo 06-12: el segmentado era a la medida (borde y relleno de marca). Ahora se ve como el
-        // `UISegmentedControl` de iOS: carril gris del sistema y el segmento elegido en blanco (gris elevado en
-        // oscuro) con sombra suave; la letra no cambia de color, solo de peso. Mismo API y 36 pt visibles con
-        // área táctil de 44.
-        HStack(spacing: 0) {
+        // Línea aprobada 21-12 («Exacto de eso hablo»): el segmentado gris pasa a chips como los de Chat, el elegido en
+        // tinta. Mismo API; con `fullWidth` la fila ocupa el ancho alineada a la izquierda (y se desliza si no cabe).
+        Group {
+            if fullWidth {
+                ScrollView(.horizontal, showsIndicators: false) { chips }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                chips
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: selectedIndex)
+    }
+
+    private var chips: some View {
+        HStack(spacing: 8) {
             ForEach(Array(options.enumerated()), id: \.offset) { i, label in
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
-                        .font(Font.system(.footnote, weight: on ? .semibold : .medium))
-                        .foregroundStyle(NxColors.fg)
+                        .font(Font.system(.subheadline, weight: .semibold))
+                        .foregroundStyle(on ? NxColors.surface : NxColors.fg)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    // En oscuro, el gris del segmento nativo (#636366): negro sobre el riel parecía roto.
-                                    .fill(Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray2 : .systemBackground }))
-                                    .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                            .strokeBorder(Color.black.opacity(0.04), lineWidth: 0.5)
-                                    )
-                            }
-                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(on ? NxColors.fg : NxColors.card, in: Capsule())
+                        .overlay(Capsule().strokeBorder(on ? Color.clear : NxColors.borderSubtle, lineWidth: 1))
                         .frame(minHeight: NxMetrics.minTap)
-                        .contentShape(Rectangle())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
             }
         }
-        .padding(.horizontal, 2)
-        .frame(height: 36)
-        .frame(maxWidth: fullWidth ? .infinity : nil)
-        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .frame(minHeight: NxMetrics.minTap)
-        .animation(.snappy(duration: 0.2), value: selectedIndex)
     }
 }
 

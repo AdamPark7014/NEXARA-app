@@ -490,4 +490,30 @@ final class AsistenciaPremiumTests: XCTestCase {
         XCTAssertEqual(Reglas.EstadoDia.sinRegistro.etiqueta, "Sin registro")
         XCTAssertEqual(Reglas.EstadoDia.porVenir.etiqueta, "Por venir")
     }
+
+    // MARK: Listas «Hoy» y «Esta semana» (maqueta v4)
+
+    func testFilasHoySinNadaDicenQueFaltaSinInventarHoras() {
+        let filas = Reglas.filasHoy(entrada: nil, comida: nil, salida: nil, ahora: Date())
+        XCTAssertEqual(filas.map(\.id), ["entrada", "comida", "salida"])
+        XCTAssertEqual(filas.map(\.valor), ["—", "—", "—"])
+        XCTAssertTrue(filas.allSatisfy { $0.tono == .apagado })
+    }
+
+    func testFilasHoyConComidaTerminadaDanSusMinutos() {
+        let entrada = Date(timeIntervalSince1970: 1_000_000)
+        let comida = Reglas.Comida(desde: entrada.addingTimeInterval(4 * 3600), hasta: entrada.addingTimeInterval(4 * 3600 + 30 * 60))
+        let filas = Reglas.filasHoy(entrada: entrada, comida: comida, salida: nil, ahora: entrada.addingTimeInterval(6 * 3600))
+        XCTAssertEqual(filas[0].tono, .marca)
+        XCTAssertEqual(filas[1].valor, "30 min")
+        XCTAssertEqual(filas[2].subtitulo, "Al cerrar tu jornada")
+    }
+
+    func testFilasSemana() {
+        let r = Reglas.ResumenSemana(minutos: 2232, metaMinutos: 2400, diasConJornada: 4, diasTranscurridos: 4, entradaMedia: "08:54")
+        let filas = Reglas.filasSemana(r)
+        XCTAssertEqual(filas.map(\.valor), ["37.2 h", "4 de 4", "08:54"])
+        XCTAssertEqual(filas[1].tono, .marca)
+        XCTAssertEqual(Reglas.horasDecimal(2400), "40 h")
+    }
 }
