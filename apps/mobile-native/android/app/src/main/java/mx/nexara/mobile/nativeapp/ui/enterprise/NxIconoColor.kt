@@ -84,7 +84,7 @@ object NxIconoColor {
         when (nombre) {
             "barras" -> { r(4f, 15f, 6.5f, 13f, amarillo, 2f); r(12.75f, 9f, 6.5f, 19f, azul, 2f); r(21.5f, 4f, 6.5f, 24f, naranja, 2f) }
             "actividades" -> { r(5f, 5f, 22f, 24f, tealCl, 4f); r(11f, 2.5f, 10f, 5.5f, teal, 2f); c(10.5f, 13f, 2f, teal); r(14f, 11.9f, 9f, 2.2f, tealOsc, 1.1f); c(10.5f, 18.5f, 2f, teal); r(14f, 17.4f, 9f, 2.2f, tealOsc, 1.1f); c(10.5f, 24f, 2f, naranja); r(14f, 22.9f, 6f, 2.2f, tealOsc, 1.1f) }
-            "asistencia" -> { r(13.5f, 2f, 5f, 4f, morado, 1.5f); c(16f, 17.5f, 12f, morado); c(16f, 17.5f, 9f, moradoCl); l(morado, 2.6f, 16f to 12f, 16f to 17.5f, 20f to 20f) }
+            "asistencia" -> { r(5f, 4f, 22f, 25f, azul, 4f); r(12.5f, 2f, 7f, 4.5f, tinta, 2f); c(16f, 12.5f, 4f, Color.White); r(10f, 18.5f, 12f, 5f, Color.White, 2.5f); c(24f, 24f, 6f, verde); l(Color.White, 2.2f, 21.2f to 24.2f, 23.3f to 26.2f, 26.8f to 22.4f) }
             "desempeno" -> { l(naranja, 2.4f, 8.5f to 7.5f, 5.5f to 7.5f, 5.5f to 10.5f, 6.5f to 13.5f, 10.5f to 15.5f); l(naranja, 2.4f, 23.5f to 7.5f, 26.5f to 7.5f, 26.5f to 10.5f, 25.5f to 13.5f, 21.5f to 15.5f); r(8.5f, 4f, 15f, 9f, amarillo, 1.5f); c(16f, 13f, 7.5f, amarillo); r(14.5f, 19f, 3f, 5f, naranja, 0f); r(9.5f, 23.5f, 13f, 4.5f, cafe, 2f) }
             "cotizaciones" -> { r(5f, 3f, 16f, 21f, azulCl, 3f); r(10f, 8f, 17f, 21f, azul, 3f); r(13.5f, 13f, 10f, 2.2f, Color.White, 1.1f); r(13.5f, 17.5f, 10f, 2.2f, Color.White, 1.1f, 0.8f); r(13.5f, 22f, 6f, 2.2f, amarillo, 1.1f) }
             "documentos" -> { r(3f, 5.5f, 11f, 6f, naranja, 2f); r(3f, 8f, 26f, 19f, naranja, 3f); r(7f, 10f, 18f, 8f, Color.White, 1.5f); r(3f, 13f, 26f, 15f, amarillo, 3f) }
@@ -97,6 +97,7 @@ object NxIconoColor {
             "reuniones" -> { r(4f, 6f, 24f, 22f, moradoCl, 5f); r(4f, 6f, 24f, 7.5f, morado, 3.5f); r(9f, 3f, 2.8f, 6f, tinta, 1.4f); r(20.2f, 3f, 2.8f, 6f, tinta, 1.4f); r(9f, 17f, 5f, 4.5f, Color.White, 1.2f); r(17f, 17f, 5f, 4.5f, naranja, 1.2f) }
             "ventas" -> { c(14f, 18f, 11f, rojo); c(14f, 18f, 7.5f, Color.White); c(14f, 18f, 4f, rojo); l(azul, 2.6f, 14f to 18f, 26f to 6f); l(azul, 2.6f, 22.5f to 4.5f, 27f to 5f, 27.5f to 9.5f) }
             "usuarios" -> { c(21.5f, 9.5f, 4.5f, azulCl); r(14f, 16f, 15f, 11f, azulCl, 5.5f); c(12f, 11f, 5f, tinta); r(3f, 18f, 18f, 10f, teal, 5f) }
+            "incidencias" -> { p(rojo, 16f to 2.5f, 27.5f to 6.5f, 27.5f to 14.5f, 25.5f to 20.5f, 21f to 25.5f, 16f to 29f, 11f to 25.5f, 6.5f to 20.5f, 4.5f to 14.5f, 4.5f to 6.5f); p(naranja, 16f to 2.5f, 27.5f to 6.5f, 27.5f to 14.5f, 25.5f to 20.5f, 21f to 25.5f, 16f to 29f); r(14.5f, 9f, 3f, 10f, Color.White, 1.5f); c(16f, 22.5f, 1.9f, Color.White) }
             "almacen" -> { p(amarillo, 16f to 3f, 28f to 9f, 16f to 15f, 4f to 9f); p(naranja, 4f to 9f, 16f to 15f, 16f to 29f, 4f to 23f); p(cafe, 16f to 15f, 28f to 9f, 28f to 23f, 16f to 29f) }
             "aprobaciones" -> { c(16f, 16f, 12f, teal); l(Color.White, 3f, 10.5f to 16.5f, 14.3f to 20.3f, 21.8f to 12.3f) }
             "chat" -> { r(5f, 3f, 22f, 18f, azul, 4f); p(azul, 9f to 19f, 15f to 19f, 9f to 26f); c(11f, 12f, 1.8f, Color.White); c(16f, 12f, 1.8f, Color.White); c(21f, 12f, 1.8f, Color.White) }

@@ -24,13 +24,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Schedule
@@ -462,10 +462,10 @@ private data class ShellTab(
 private fun shellTabsFor(modules: List<CoreModule>): List<ShellTab> = buildList {
     add(ShellTab(ConsoleRoutes.Inicio, "Inicio", Icons.Outlined.Home, Icons.Filled.Home))
     if (CoreModule.ACTIVIDADES in modules) {
-        add(ShellTab(ConsoleRoutes.Activities, "Actividades", Icons.Outlined.CheckBox, Icons.Filled.CheckBox))
+        add(ShellTab(ConsoleRoutes.Activities, "Actividades", Icons.AutoMirrored.Outlined.Assignment, Icons.AutoMirrored.Filled.Assignment))
     }
     if (CoreModule.CHAT in modules) {
-        add(ShellTab(ConsoleRoutes.Chat, "Chat", Icons.AutoMirrored.Outlined.Chat, Icons.AutoMirrored.Filled.Chat))
+        add(ShellTab(ConsoleRoutes.Chat, "Chat", Icons.Outlined.Forum, Icons.Filled.Forum))
     }
     if (CoreModule.ASISTENCIAS in modules) {
         add(ShellTab(ConsoleRoutes.Attendance, "Asistencia", Icons.Outlined.Schedule, Icons.Filled.Schedule))

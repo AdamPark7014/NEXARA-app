@@ -47,13 +47,15 @@ const DIBUJOS: Record<string, ReactNode> = {
       <rect x="14" y="22.9" width="6" height="2.2" rx="1.1" fill={C.tealOsc} />
     </>
   ),
-  // Asistencia: cronómetro.
+  // Asistencia: gafete con la palomita de entrada.
   asistencia: (
     <>
-      <rect x="13.5" y="2" width="5" height="4" rx="1.5" fill={C.morado} />
-      <circle cx="16" cy="17.5" r="12" fill={C.morado} />
-      <circle cx="16" cy="17.5" r="9" fill={C.moradoCl} />
-      <path d="M16 12v5.5l4 2.5" stroke={C.morado} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="5" y="4" width="22" height="25" rx="4" fill={C.azul} />
+      <rect x="12.5" y="2" width="7" height="4.5" rx="2" fill={C.tinta} />
+      <circle cx="16" cy="12.5" r="4" fill="#fff" />
+      <rect x="10" y="18.5" width="12" height="5" rx="2.5" fill="#fff" />
+      <circle cx="24" cy="24" r="6" fill={C.verde} />
+      <path d="M21.2 24.2l2.1 2 3.5-3.8" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   // Desempeño: trofeo.
@@ -176,11 +178,13 @@ const DIBUJOS: Record<string, ReactNode> = {
       <rect x="3" y="18" width="18" height="10" rx="5" fill={C.teal} />
     </>
   ),
+  // Incidencias y sanciones: escudo con su signo de alerta.
   incidencias: (
     <>
-      <path d="M16 4l13 23H3z" fill={C.rojo} strokeLinejoin="round" />
-      <rect x="14.6" y="12" width="2.8" height="8" rx="1.4" fill="#fff" />
-      <circle cx="16" cy="23.3" r="1.6" fill="#fff" />
+      <path d="M16 2.5l11.5 4v8l-2 6-4.5 5-5 3.5-5-3.5-4.5-5-2-6v-8z" fill={C.rojo} />
+      <path d="M16 2.5l11.5 4v8l-2 6-4.5 5-5 3.5z" fill={C.naranja} />
+      <rect x="14.5" y="9" width="3" height="10" rx="1.5" fill="#fff" />
+      <circle cx="16" cy="22.5" r="1.9" fill="#fff" />
     </>
   ),
   organigrama: (

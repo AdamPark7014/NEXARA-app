@@ -70,9 +70,10 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
     /// Icono de contorno (inactiva): Android `Icons.Outlined.*`.
     var systemImage: String {
         switch self {
+        // Adam 21-12: más claros y con relleno al elegirse (los de antes se leían como casillas y globos sueltos).
         case .inicio: return "house"
-        case .actividades: return "checkmark.square"
-        case .chat: return "text.bubble"
+        case .actividades: return "list.bullet.clipboard"
+        case .chat: return "bubble.left.and.bubble.right"
         case .asistencias: return "clock"
         case .mas: return "square.grid.2x2"
         }

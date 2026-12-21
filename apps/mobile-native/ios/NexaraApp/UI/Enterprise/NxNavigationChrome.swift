@@ -112,8 +112,14 @@ enum NxBarraInferior {
     /// neutra de antes, cambia el valor por `NxBarraSuperior.tinte`.
     static let colorActiva: UIColor = NxColors.uiBrandText
 
-    /// El de las pestañas sin elegir: el gris secundario del sistema.
-    static let colorInactiva: UIColor = UIColor.secondaryLabel
+    /// El de las pestañas sin elegir. Adam 21-12 («los íconos de hasta abajo no se ven totalmente bien»): el gris
+    /// secundario del sistema (60 % de opacidad) los dejaba deslavados; ahora es el gris de texto secundario de la marca,
+    /// sólido (#4B5568 en claro, #A3ACBA en oscuro).
+    static let colorInactiva = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xA3 / 255, green: 0xAC / 255, blue: 0xBA / 255, alpha: 1)
+            : UIColor(red: 0x4B / 255, green: 0x55 / 255, blue: 0x68 / 255, alpha: 1)
+    }
 
     /// Se llama desde `NxBarraSuperior.configurar()`, una vez al arrancar y antes de crear el `TabView`.
     static func configurar() {
