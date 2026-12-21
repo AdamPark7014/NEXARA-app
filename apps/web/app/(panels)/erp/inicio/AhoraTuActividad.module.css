@@ -1,0 +1,213 @@
+/* «Ahora» (maqueta aprobada «En el teléfono», 12-12: «Tu meta de hoy» y la acción grande en verde). */
+
+.ahora {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.cabeza,
+.despuesCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.etiqueta {
+  margin: 0;
+  font-family: var(--ui-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ui-fg-3);
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ui-surface-2, rgba(16, 24, 40, 0.05));
+  color: var(--ui-fg-2, var(--ui-fg));
+}
+
+.estado[data-tono="corre"] { background: var(--ui-success-soft, #e7f5f1); color: var(--ui-success-text, #12715e); }
+.estado[data-tono="pausa"],
+.estado[data-tono="amarillo"] { background: var(--ui-warning-soft, #fff4e5); color: var(--ui-warning-text, #b45309); }
+.estado[data-tono="rojo"] { background: var(--ui-danger-soft, #fdecec); color: var(--ui-danger-text, #dc2626); }
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+}
+
+.titulo {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.datos {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+.falta {
+  margin: 6px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-warning-text, #b45309);
+}
+
+.falta[data-lista] {
+  color: var(--ui-success-text, #12715e);
+}
+
+.botones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.principal,
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.principal {
+  color: #fff;
+  background: var(--ui-brand, #1f9e84);
+  box-shadow: 0 10px 24px -14px var(--ui-brand, #1f9e84);
+}
+
+.secundario {
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-border-strong, var(--ui-border));
+}
+
+.despues {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.todas {
+  font-size: 13px;
+  color: var(--ui-fg-3);
+  text-decoration: none;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: 0 0 0 1px var(--ui-border);
+  overflow: hidden;
+}
+
+.lista li + li {
+  border-top: 1px solid var(--ui-border-subtle, var(--ui-border));
+}
+
+.renglon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.renglon:hover { background: var(--ui-hover); }
+
+.punto {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-fg-4, #c3cad5);
+}
+
+.punto[data-tono="corre"] { background: var(--ui-success, #16a34a); }
+.punto[data-tono="pausa"],
+.punto[data-tono="amarillo"] { background: var(--ui-warning, #f59e0b); }
+.punto[data-tono="rojo"] { background: var(--ui-danger, #dc2626); }
+
+.renglonTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.renglonTexto strong {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.renglonTexto span {
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+.flecha {
+  font-size: 22px;
+  color: var(--ui-fg-3);
+}
+
+.titulo:focus-visible,
+.principal:focus-visible,
+.secundario:focus-visible,
+.renglon:focus-visible,
+.todas:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid #1f9e84);
+  outline-offset: 2px;
+}
+
+/* Escritorio: la tarjeta y lo que sigue lado a lado, para no empujar los módulos fuera de la pantalla. */
+@media (min-width: 1101px) {
+  .ahora {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas: "cabeza cabeza" "tarjeta despues";
+    gap: 10px 16px;
+  }
+  .cabeza { grid-area: cabeza; }
+  .tarjeta { grid-area: tarjeta; }
+  .despues { grid-area: despues; margin-top: 0; }
+}

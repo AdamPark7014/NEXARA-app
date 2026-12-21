@@ -27,6 +27,7 @@ import { listMyPendingApprovals } from "@/lib/workflow-api";
 import { canUserAccessPath } from "@/lib/user-access";
 import { miLugarApi, type MiLugar } from "@/lib/inicio-lugar";
 import type { Periodo } from "@/lib/desempeno-ranking";
+import AhoraTuActividad from "./AhoraTuActividad";
 import TeTocaDecidir from "./TeTocaDecidir";
 import TuLugar from "./TuLugar";
 import styles from "./inicio.module.css";
@@ -365,6 +366,9 @@ export default function InicioDeCuadros() {
 
       {/* Maqueta «Dirección · Te toca decidir»: se decide aquí mismo, sin pasar por Aprobaciones. */}
       {!cargando ? <TeTocaDecidir token={token} onCantidad={setDecisiones} /> : null}
+
+      {/* Maqueta «En el teléfono»: la actividad de ahora con su botón grande de evidencia, a un toque. */}
+      {!cargando ? <AhoraTuActividad token={token} /> : null}
 
       {lugar ? <TuLugar lugar={lugar} onPeriodo={setPeriodo} /> : null}
 
