@@ -5,6 +5,7 @@ import { usePathnameSeguro } from "@/components/ui/usePathnameSeguro";
 import { isValidElement, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import ModuloTile from "@/components/ui/ModuloTile";
+import IconoColor, { tieneIconoColor } from "@/components/ui/IconoColor";
 import { moduloDeRuta } from "@/lib/modulo-de-ruta";
 import s from "./base.module.css";
 
@@ -103,7 +104,14 @@ export function PageHead({
           <div className={s.headTitleRow}>
             {moduloId && variant !== "hero" ? (
               <span className={s.headTile}>
-                <ModuloTile moduleId={moduloId} size={28} />
+                {/* El mismo ícono relleno a color del cuadro de Inicio (maqueta de vertientes, 21-12): se reconoce el módulo al entrar. */}
+                {tieneIconoColor(moduloId) ? (
+                  <span className={s.headIconoColor}>
+                    <IconoColor clave={moduloId} size={24} />
+                  </span>
+                ) : (
+                  <ModuloTile moduleId={moduloId} size={28} />
+                )}
               </span>
             ) : icon ? (
               <span className={s.headIcon} aria-hidden="true">

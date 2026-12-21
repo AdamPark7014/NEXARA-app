@@ -225,7 +225,9 @@ const DE_MODULO: Record<string, string> = {
   approvals: "aprobaciones",
   chat: "chat",
   servicios: "servicios",
+  "erp-servicios": "servicios",
   operativo: "operativo",
+  "erp-operativo": "operativo",
   comercial: "comercial",
 };
 

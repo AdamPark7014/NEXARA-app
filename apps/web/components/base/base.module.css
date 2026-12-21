@@ -708,6 +708,16 @@
   flex: 0 0 auto;
 }
 
+.headIconoColor {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 10px rgb(15 23 42 / 0.06);
+}
+
 .btnPrimary {
   border: 0;
   border-radius: 10px;
