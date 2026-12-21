@@ -5,3 +5,4 @@ Aprobaciones: decide gastos, vehículos y herramienta de un toque, y reprograma 
 Reuniones completas: convoca, graba y saca la minuta con IA.
 Cotiza por voz con IA.
 Perfil y Chat renovados; corrige la asistencia del equipo.
+Evidencias con revisión previa; regresa decisiones de gastos.
