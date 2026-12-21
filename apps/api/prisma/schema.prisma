@@ -234,6 +234,7 @@ enum ProjectDocumentKind {
   PLANO
   ACTA
   CONTRATO
+  COTIZACION
   MINUTA
   REPORTE
   OTRO

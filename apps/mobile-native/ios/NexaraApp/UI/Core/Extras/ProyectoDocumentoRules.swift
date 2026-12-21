@@ -25,6 +25,7 @@ enum ProyectoDocumentoRules {
         case "PLANO": return "Plano"
         case "ACTA": return "Acta"
         case "CONTRATO": return "Contrato"
+        case "COTIZACION": return "Cotización"
         case "MINUTA": return "Minuta"
         case "REPORTE": return "Reporte"
         default: return nil

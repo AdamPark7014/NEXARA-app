@@ -133,8 +133,8 @@ export function limpiarEntradaSinPrecios(cuerpo: unknown, nivel = 0): void {
   }
 }
 
-/** Tipos de documento de proyecto que llevan precios (contrato): solo con «Ver precios». */
-export const DOCUMENTOS_CON_PRECIOS: readonly string[] = ['CONTRATO'];
+/** Tipos de documento de proyecto que llevan precios (contrato, cotización): solo con «Ver precios». */
+export const DOCUMENTOS_CON_PRECIOS: readonly string[] = ['CONTRATO', 'COTIZACION'];
 
 /**
  * Quita de las listas de documentos (`documents`/`documentos`) los contratos. Devuelve copia; los

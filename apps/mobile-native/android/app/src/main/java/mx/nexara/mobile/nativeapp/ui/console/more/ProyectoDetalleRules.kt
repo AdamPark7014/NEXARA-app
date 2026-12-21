@@ -81,6 +81,7 @@ object ProyectoDetalleRules {
                 "PLANO" -> "Plano"
                 "ACTA" -> "Acta"
                 "CONTRATO" -> "Contrato"
+                "COTIZACION" -> "Cotización"
                 "MINUTA" -> "Minuta"
                 "REPORTE" -> "Reporte"
                 else -> "Archivo"

@@ -113,12 +113,13 @@ export const ROL_EQUIPO_LABEL: Record<RolEquipo, string> = {
   APOYO: "Apoyo",
 };
 
-export const TIPOS_DOCUMENTO = ["PLANO", "ACTA", "CONTRATO", "MINUTA", "REPORTE", "OTRO"] as const;
+export const TIPOS_DOCUMENTO = ["PLANO", "ACTA", "CONTRATO", "COTIZACION", "MINUTA", "REPORTE", "OTRO"] as const;
 export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
 export const TIPO_DOCUMENTO_LABEL: Record<TipoDocumento, string> = {
   PLANO: "Plano",
   ACTA: "Acta",
   CONTRATO: "Contrato",
+  COTIZACION: "Cotización",
   MINUTA: "Minuta",
   REPORTE: "Reporte",
   OTRO: "Otro",
