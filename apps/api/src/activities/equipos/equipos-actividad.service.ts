@@ -10,6 +10,7 @@ import {
   sinAcentos,
   valoresValidos,
 } from './familias-equipo.js';
+import { camposDeEquipo, camposDeEvidenciaPorEquipo, esPorEquipo, type EquipoParaCampos } from './mantenimiento-por-equipo.js';
 
 export type EquipoDelCatalogo = {
   /** `base-3` o `emp-12`. */
@@ -92,10 +93,10 @@ export class EquiposActividadService {
     const tenantId = requireCompanyId(companyId);
     const a = await this.prisma.activity.findFirst({
       where: { id: activityId, ...companyWhere(tenantId) },
-      select: { id: true, companyId: true, responsableId: true },
+      select: { id: true, companyId: true, responsableId: true, tipoClave: true },
     });
     assertCompanyAccess(a, tenantId, 'Actividad');
-    return a!;
+    return a! as { id: number; companyId: number; responsableId: number | null; tipoClave?: string | null };
   }
 
   /** Equipos de la actividad con los campos que pide su familia. */
@@ -108,7 +109,8 @@ export class EquiposActividadService {
       familia: f.familia,
       nombre: f.nombre,
       cantidad: f.cantidad,
-      campos: (familiaEquipo(f.familia) ?? familiaEquipo('otros')!).campos,
+      // Mantenimiento e inventario (21-12-2026) suman marca, modelo, estado y lo que se le hizo.
+      campos: camposDeEquipo(f.familia, a.tipoClave),
       valores: Array.isArray(f.valores) ? f.valores : [],
     }));
   }
@@ -154,8 +156,46 @@ export class EquiposActividadService {
           data: { companyId: a.companyId, activityId: a.id, ...it, orden, valores: valores as any },
         });
       }
+      if (esPorEquipo(a.tipoClave)) await this.camposPorEquipo(tx, a, previos, items);
     });
     return this.deActividad(a.id, a.companyId);
+  }
+
+  /**
+   * Mantenimiento e inventario (Adam, 21-12-2026): cada unidad pide sus fotos con nombre. Se quitan los campos que
+   * generó la lista anterior y aún no tienen fotos, y se crean los de la lista nueva (los que ya existen se quedan).
+   */
+  private async camposPorEquipo(
+    tx: any,
+    a: { id: number; companyId: number; tipoClave?: string | null },
+    previos: EquipoParaCampos[],
+    nuevos: EquipoParaCampos[],
+  ) {
+    const antes = camposDeEvidenciaPorEquipo(previos, a.tipoClave).map((c) => c.nombre);
+    const despues = camposDeEvidenciaPorEquipo(nuevos, a.tipoClave);
+    if (antes.length) {
+      await tx.activityEvidenceField.deleteMany({
+        where: { activityId: a.id, companyId: a.companyId, nombre: { in: antes }, fotos: { none: {} } },
+      });
+    }
+    if (!despues.length) return;
+    const ultimo = await tx.activityEvidenceField.findFirst({
+      where: { activityId: a.id, companyId: a.companyId },
+      orderBy: { orden: 'desc' },
+      select: { orden: true },
+    });
+    const desde = ultimo ? Number(ultimo.orden) + 1 : 0;
+    await tx.activityEvidenceField.createMany({
+      data: despues.map((c, i) => ({
+        activityId: a.id,
+        companyId: a.companyId,
+        nombre: c.nombre,
+        momentos: c.momentos,
+        notas: c.notas,
+        orden: desde + i,
+      })),
+      skipDuplicates: true,
+    });
   }
 
   /**
@@ -179,7 +219,8 @@ export class EquiposActividadService {
     const fila = await this.equiposRepo.findFirst({ where: { id: filaId, activityId: a.id, companyId: a.companyId } });
     if (!fila) throw new NotFoundException('Ese equipo no está en la actividad.');
     if (!Array.isArray(valores)) throw new BadRequestException('Manda una entrada por unidad.');
-    const limpios = valores.slice(0, fila.cantidad).map((v) => valoresValidos(fila.familia, v));
+    const campos = camposDeEquipo(fila.familia, a.tipoClave);
+    const limpios = valores.slice(0, fila.cantidad).map((v) => valoresValidos(fila.familia, v, campos));
     await this.equiposRepo.update({ where: { id: fila.id }, data: { valores: limpios as any } });
     return { id: fila.id, valores: limpios };
   }

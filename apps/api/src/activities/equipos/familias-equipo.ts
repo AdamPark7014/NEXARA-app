@@ -90,11 +90,11 @@ export function coincide(q: string, campos: Array<string | null | undefined>): b
 }
 
 /** Valores que el técnico llena: solo los campos de la familia, recortados; números como número. */
-export function valoresValidos(familia: string, crudo: unknown): Record<string, string | number> {
+export function valoresValidos(familia: string, crudo: unknown, campos?: CampoEquipo[]): Record<string, string | number> {
   const f = familiaEquipo(familia) ?? familiaEquipo('otros')!;
   const o = (crudo && typeof crudo === 'object' ? crudo : {}) as Record<string, unknown>;
   const out: Record<string, string | number> = {};
-  for (const c of f.campos) {
+  for (const c of campos ?? f.campos) {
     const v = o[c.clave];
     if (v == null || v === '') continue;
     if (c.tipo === 'numero') {

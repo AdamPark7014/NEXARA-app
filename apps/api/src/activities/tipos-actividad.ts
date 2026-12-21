@@ -80,6 +80,7 @@ const PIDE_SISTEMA = new Set([
   'proyectos.levantamiento', 'proyectos.cableado', 'proyectos.instalacion', 'proyectos.configuracion',
   'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro',
   'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia',
+  'servicios.mantenimiento', 'servicios.inventario',
 ]);
 const t = (x: Omit<TipoActividad, 'lugar' | 'formulario' | 'pideSistema'>): TipoActividad => ({
   ...x,
@@ -108,6 +109,10 @@ export const TIPOS_ACTIVIDAD: readonly TipoActividad[] = [
   t({ clave: 'servicios.preventivo', area: 'servicios', nombre: 'Preventivo', ayuda: 'Mantenimiento programado de la póliza.', coreKind: 'servicio', ticketType: 'PREVENTIVO', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
   t({ clave: 'servicios.correctivo', area: 'servicios', nombre: 'Correctivo', ayuda: 'Algo falla y hay que repararlo.', coreKind: 'servicio', ticketType: 'CORRECTIVO', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
   t({ clave: 'servicios.emergencia', area: 'servicios', nombre: 'Emergencia', ayuda: 'Atención urgente, el mismo día.', coreKind: 'servicio', ticketType: 'EMERGENCIA', ticketTypeCustom: null, titulo: null, pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Hoja de servicio firmada' }),
+  // Adam 21-12-2026: «un campo que diga mantenimiento… cuántos equipos y qué tipo… y se les generan los campos para
+  // todos. Lo mismo con inventarios… inventarían todo y al mismo tiempo generan mantenimiento de cada uno».
+  t({ clave: 'servicios.mantenimiento', area: 'servicios', nombre: 'Mantenimiento de equipos', ayuda: 'Di cuántos equipos y de qué tipo: cada uno pide sus fotos y su revisión.', coreKind: 'servicio', ticketType: 'PREVENTIVO', ticketTypeCustom: 'Mantenimiento de equipos', titulo: 'Mantenimiento: ', pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Fotos antes y después y la revisión de cada equipo' }),
+  t({ clave: 'servicios.inventario', area: 'servicios', nombre: 'Inventario y mantenimiento', ayuda: 'Levantar el inventario del cliente (marca, modelo, serie) y dar mantenimiento a cada equipo.', coreKind: 'servicio', ticketType: 'PREVENTIVO', ticketTypeCustom: 'Inventario y mantenimiento', titulo: 'Inventario y mantenimiento: ', pide: ['clienteServicio', 'horario', 'equipos'], cierre: 'Inventario completo y mantenimiento de cada equipo' }),
   t({ clave: 'servicios.cotizacion', area: 'servicios', nombre: 'Cotización', ayuda: 'Cotizar a un cliente de servicio.', coreKind: 'comercial', ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', titulo: 'Cotización: ', pide: ['clienteServicio'], cierre: 'La cotización enviada' }),
   t({ clave: 'servicios.documentacion', area: 'servicios', nombre: 'Reporte del servicio', ayuda: 'Reporte, inventario o archivos del cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Reporte / documentación', titulo: null, pide: ['clienteServicio'], cierre: 'El archivo del reporte' }),
   t({ clave: 'servicios.traslado', area: 'servicios', nombre: 'Traslado', ayuda: 'Ir con un cliente de servicio.', coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: 'Otro: Traslado', titulo: 'Traslado a ', pide: ['clienteServicio', 'horario'], cierre: 'Salida y llegada registradas' }),

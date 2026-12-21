@@ -124,7 +124,7 @@ describe('«Sistema» en el catálogo (Adam, 20-12-2026)', () => {
       [
         'proyectos.levantamiento', 'proyectos.cableado', 'proyectos.instalacion', 'proyectos.configuracion',
         'proyectos.pruebas', 'proyectos.capacitacion', 'proyectos.retiro',
-        'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia',
+        'servicios.preventivo', 'servicios.correctivo', 'servicios.emergencia', 'servicios.mantenimiento', 'servicios.inventario',
       ].sort(),
     );
   });

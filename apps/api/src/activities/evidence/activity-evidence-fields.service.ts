@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { esCerrada } from '../actividad-tiempos.js';
+import { esPorEquipo, unirConCamposPorEquipo } from '../equipos/mantenimiento-por-equipo.js';
 import {
   MOMENTOS,
   normalizarCampos,
@@ -57,7 +58,7 @@ export class ActivityEvidenceFieldsService {
     const tenantId = requireCompanyId(companyId);
     const activity = await this.prisma.activity.findFirst({
       where: { id: activityId, ...companyWhere(tenantId) },
-      select: { id: true, companyId: true, estatus: true, titulo: true, anNumber: true, responsableId: true },
+      select: { id: true, companyId: true, estatus: true, titulo: true, anNumber: true, responsableId: true, tipoClave: true },
     });
     assertCompanyAccess(activity, tenantId, 'Actividad');
     return activity!;
@@ -107,7 +108,16 @@ export class ActivityEvidenceFieldsService {
    */
   async definirCampos(activityId: number, entrada: unknown, companyId?: number | null) {
     const activity = await this.cargarActividad(activityId, companyId);
-    const campos = normalizarCampos(entrada);
+    let campos = normalizarCampos(entrada);
+    // Mantenimiento e inventario (21-12-2026): los puntos de cada equipo los pone la API, con lo que se revisa.
+    if (esPorEquipo((activity as { tipoClave?: string | null }).tipoClave)) {
+      const equipos = await (this.prisma as any).actividadEquipo.findMany({
+        where: { activityId, companyId: activity.companyId },
+        orderBy: [{ orden: 'asc' }, { id: 'asc' }],
+        select: { nombre: true, familia: true, cantidad: true },
+      });
+      campos = unirConCamposPorEquipo(campos, equipos, (activity as { tipoClave?: string | null }).tipoClave) as typeof campos;
+    }
 
     const existentes = await this.prisma.activityEvidenceField.findMany({
       where: { activityId, ...companyWhere(activity.companyId) },
