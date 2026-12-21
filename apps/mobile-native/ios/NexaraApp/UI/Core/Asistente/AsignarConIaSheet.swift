@@ -281,14 +281,11 @@ struct AsignarConIaSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(modelo.paraMi
-                        ? "Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado."
-                        : "Dilo o escríbelo. La IA arma la actividad y tú la revisas antes de asignar.")
-                        .font(NxType.bodyMedium)
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // Maqueta aprobada 21-12: Nexi, «¿Qué hay que hacer?» y, vacío, ejemplos reales que se tocan.
+                    heroe
                     if modelo.explicandoMicrofono { explicacionMicrofono }
                     campoTexto
+                    if modelo.texto.isEmpty && !modelo.grabandoOTrabajando { ejemplos }
                     estadoDeTrabajo
                     if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
                     if let aviso = modelo.aviso {
@@ -305,12 +302,78 @@ struct AsignarConIaSheet: View {
         }
     }
 
+    private var heroe: some View {
+        VStack(spacing: 6) {
+            PresenciaAsistente(estado: modelo.grabandoOTrabajando ? .atento : .reposo, talla: 56)
+                .padding(.bottom, 4)
+            Text(modelo.paraMi ? "¿Qué vas a hacer?" : "¿Qué hay que hacer?")
+                .font(NxFont.titulo(25, relativeTo: .title2))
+                .foregroundStyle(NxColors.fg)
+                .multilineTextAlignment(.center)
+            Text(modelo.paraMi
+                ? "Dilo como lo dirías en voz alta. Nexi arma cada actividad y tú la revisas antes de crearla."
+                : "Dilo como se lo dirías a tu equipo. Nexi arma cada actividad y tú la revisas antes de asignarla.")
+                .font(.system(size: 14))
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
+    }
+
+    private var ejemplos: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Así se le habla", systemImage: "sparkles")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .padding(.horizontal, 2)
+            ForEach(AsistenteIaRules.ejemplosDeMaqueta(paraMi: modelo.paraMi)) { ejemplo in
+                Button {
+                    NxHaptics.tick()
+                    modelo.escribir(ejemplo.texto)
+                } label: {
+                    HStack(alignment: .top, spacing: 12) {
+                        NxIconoTintado(clave: ejemplo.icono)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(ejemplo.texto)
+                                .font(.system(size: 14))
+                                .foregroundStyle(NxColors.fg)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: 5) {
+                                ForEach(ejemplo.etiquetas, id: \.self) { etiqueta in
+                                    Text(etiqueta)
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(NxColors.fg2)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(NxColors.surface, in: Capsule())
+                                        .overlay(Capsule().stroke(NxColors.borderSubtle, lineWidth: 1))
+                                }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(12)
+                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(NxColors.borderSubtle, lineWidth: 1))
+                    .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .accessibilityLabel("Ejemplo: \(ejemplo.texto)")
+                .accessibilityHint("Lo pone en el campo para que lo ajustes")
+            }
+        }
+    }
+
     private var campoTexto: some View {
         // El ejemplo va en `prompt` para pintarlo con la tinta secundaria (el gris del sistema medía 1.7:1).
         TextField(
             "Qué hay que asignar",
             text: Binding(get: { modelo.texto }, set: { modelo.escribir($0) }),
-            prompt: Text("Ej.: \(AsistenteIaRules.ejemplos[0])").foregroundStyle(NxColors.muted),
+            prompt: Text(modelo.paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…").foregroundStyle(NxColors.muted),
             axis: .vertical
         )
         .lineLimit(4...8)
@@ -320,12 +383,20 @@ struct AsignarConIaSheet: View {
         .focused($enfocado)
         .disabled(modelo.grabandoOTrabajando)
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                .strokeBorder(enfocado ? NxColors.brand : NxColors.borderStrong, lineWidth: enfocado ? 2 : 1)
+            // Borde de color de la maqueta (teal → azul → morado); más grueso con el foco.
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color(red: 0.17, green: 0.70, blue: 0.63), Color(red: 0.23, green: 0.49, blue: 0.85).opacity(0.7), Color(red: 0.49, green: 0.38, blue: 0.79).opacity(0.7)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ),
+                    lineWidth: enfocado ? 2 : 1.2
+                )
         )
+        .shadow(color: Color.black.opacity(0.06), radius: 14, x: 0, y: 8)
         .accessibilityLabel("Qué hay que asignar")
         .accessibilityIdentifier("asistente-texto")
     }
