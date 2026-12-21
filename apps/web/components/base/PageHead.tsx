@@ -107,7 +107,7 @@ export function PageHead({
                 {/* El mismo ícono relleno a color del cuadro de Inicio (maqueta de vertientes, 21-12): se reconoce el módulo al entrar. */}
                 {tieneIconoColor(moduloId) ? (
                   <span className={s.headIconoColor}>
-                    <IconoColor clave={moduloId} size={24} />
+                    <IconoColor clave={moduloId} size={28} />
                   </span>
                 ) : (
                   <ModuloTile moduleId={moduloId} size={28} />
