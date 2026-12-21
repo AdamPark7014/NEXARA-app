@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Cambia las capturas de teléfono de la ficha de Google Play con la API (sin abrir Play Console).
+
+    python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --ver
+    python subir-ficha-play.py --paquete mx.nexara.mobile.nativeapp --capturas <carpeta con nexara-01.png…> --respaldo <carpeta>
+
+Solo toca `phoneScreenshots`: ni textos, ni ícono, ni gráfico destacado, ni la versión en revisión. Guarda antes las que
+había. Usa la misma llave que `subir-play.py` (PLAY_JSON), que nunca va al repo.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import sys
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("subir_play", AQUI / "subir-play.py")
+play = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(play)
+TIPO = "phoneScreenshots"
+
+
+def leer(carpeta: Path) -> list[tuple[str, bytes]]:
+    """De 2 a 8 PNG sin alfa, entre 320 y 3840 px y con proporción de hasta 2:1. Falla antes de tocar la ficha."""
+    rutas = sorted(carpeta.glob("*.png"))
+    if not 2 <= len(rutas) <= 8:
+        sys.exit(f"Se esperaban de 2 a 8 capturas y hay {len(rutas)} en {carpeta}")
+    out = []
+    for r in rutas:
+        b = r.read_bytes()
+        an, al = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+        if b[:8] != b"\x89PNG\r\n\x1a\n" or b[25] in (4, 6) or min(an, al) < 320 or max(an, al) > min(3840, 2 * min(an, al)) or len(b) > 8_000_000:
+            sys.exit(f"{r.name}: Google no la acepta ({an}x{al}, {len(b)} bytes; PNG sin alfa, hasta 2:1 y 8 MB)")
+        out.append((r.name, b))
+    return out
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--paquete", required=True)
+    p.add_argument("--capturas", type=Path)
+    p.add_argument("--respaldo", type=Path, help="Carpeta donde se guardan las capturas que se quitan")
+    p.add_argument("--ver", action="store_true", help="Solo muestra canales, idiomas y capturas")
+    p.add_argument("--llave", type=Path, default=play.llave_por_omision())
+    a = p.parse_args()
+    nuevas = [] if a.ver else leer(a.capturas or sys.exit("Falta --capturas"))
+
+    cred = play.service_account.Credentials.from_service_account_file(str(a.llave), scopes=[play.SCOPE])
+    s = play.AuthorizedSession(cred)
+    base = f"{play.API}/{a.paquete}/edits"
+    edit = play.revisar(s.post(base, json={}), "abrir la edición")["id"]
+
+    for t in play.revisar(s.get(f"{base}/{edit}/tracks"), "leer los canales").get("tracks", []):
+        for rel in t.get("releases", []):
+            print(f"canal {t['track']}: {rel.get('status', '')} {rel.get('name', '')} códigos {','.join(rel.get('versionCodes', []))}")
+    omision = play.revisar(s.get(f"{base}/{edit}/details"), "leer la ficha").get("defaultLanguage")
+    idiomas = [f["language"] for f in play.revisar(s.get(f"{base}/{edit}/listings"), "leer los idiomas").get("listings", [])]
+    print("idiomas:", idiomas, "· principal:", omision)
+
+    def imagenes(idioma: str) -> list[dict]:
+        return play.revisar(s.get(f"{base}/{edit}/listings/{idioma}/{TIPO}"), "leer las capturas").get("images", [])
+
+    tocar = [i for i in idiomas if imagenes(i)] or [omision]
+    for idioma in tocar:
+        print(f"{idioma}: {len(imagenes(idioma))} capturas de teléfono")
+    if a.ver:
+        s.delete(f"{base}/{edit}")
+        return
+
+    for idioma in tocar:
+        if a.respaldo:
+            destino = a.respaldo / idioma
+            destino.mkdir(parents=True, exist_ok=True)
+            for n, img in enumerate(imagenes(idioma), start=1):
+                r = play.requests.get(img["url"] + "=s0", timeout=60)
+                r.raise_for_status()
+                (destino / f"{n:02d}.png").write_bytes(r.content)
+        play.revisar(s.delete(f"{base}/{edit}/listings/{idioma}/{TIPO}"), "quitar las capturas anteriores")
+        for nombre, png in nuevas:
+            r = s.post(f"{play.UPLOAD}/{a.paquete}/edits/{edit}/listings/{idioma}/{TIPO}", params={"uploadType": "media"},
+                       data=png, headers={"Content-Type": "image/png"}, timeout=300)
+            img = play.revisar(r, f"subir {nombre}")["image"]
+            if img.get("sha256") and img["sha256"] != hashlib.sha256(png).hexdigest():
+                sys.exit(f"{nombre}: Google recibió otra cosa (sha256 distinto). No se confirmó nada.")
+        if len(imagenes(idioma)) != len(nuevas):
+            sys.exit(f"{idioma}: quedaron {len(imagenes(idioma))} capturas y se subieron {len(nuevas)}. No se confirmó nada.")
+        print(f"{idioma}: {len(nuevas)} capturas nuevas")
+
+    r = s.post(f"{base}/{edit}:commit")
+    if r.status_code >= 300 and "changesNotSentForReview" in r.text:
+        play.revisar(s.post(f"{base}/{edit}:commit", params={"changesNotSentForReview": "true"}), "confirmar la edición")
+        print("Guardadas, pero Play pide enviarlas a mano: Play Console > Resumen de publicación > Enviar cambios a revisión.")
+        return
+    play.revisar(r, "confirmar la edición")
+    print("Listo: las capturas nuevas se enviaron a revisión de Google Play.")
+
+
+if __name__ == "__main__":
+    main()

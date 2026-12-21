@@ -1,0 +1,55 @@
+name: Android · ficha de Google Play
+
+# Capturas de teléfono de la ficha de Google Play (`apps/mobile-native/play-assets/screenshots/phone`).
+#   accion=ver     canales, idiomas y cuántas capturas hay (no cambia nada)
+#   accion=subir   guarda las actuales como artefacto y las cambia por las del repo; Google las revisa
+# No compila ni sube la app: eso es `android-play.yml`. Publicar pide el OK de Adam (AGENTS.md, «Paridad móvil»).
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        type: choice
+        options: [ver, subir]
+        default: ver
+
+concurrency:
+  group: android-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ficha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PAQUETE: mx.nexara.mobile.nativeapp
+      ACCION: ${{ inputs.accion }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ficha
+        env:
+          PJ: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          [ -n "$PJ" ] || { echo "::error::Falta el secreto PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
+          (umask 177; printf '%s' "$PJ" > "$RUNNER_TEMP/play.json")
+          export PLAY_JSON="$RUNNER_TEMP/play.json"
+          trap 'rm -f "$PLAY_JSON"' EXIT
+          pip install --quiet google-auth requests
+          cd apps/mobile-native
+          if [ "$ACCION" = subir ]; then
+            python android/scripts/subir-ficha-play.py --paquete "$PAQUETE" --capturas play-assets/screenshots/phone --respaldo "$RUNNER_TEMP/anteriores"
+          fi
+          python android/scripts/subir-ficha-play.py --paquete "$PAQUETE" --ver
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.accion == 'subir'
+        with:
+          name: capturas-anteriores
+          path: ${{ runner.temp }}/anteriores
+          if-no-files-found: ignore
+          retention-days: 90
