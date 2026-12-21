@@ -52,6 +52,7 @@ export default function HoyDelEquipo({
   persona,
   onPersona,
   enCursoHref,
+  porRevisar: porRevisarBandeja,
 }: {
   users: readonly TeamBoardUser[];
   renglones: readonly RenglonActividad[];
@@ -61,11 +62,13 @@ export default function HoyDelEquipo({
   onPersona: (id: number | null) => void;
   /** «Qué hace cada quien» (`/erp/actividades/ahora`), solo para quien la API le contesta. */
   enCursoHref?: string;
+  /** Lo mismo que cuenta la pestaña «Por revisar» (la bandeja); sin ella, lo que trae el tablero por persona. */
+  porRevisar?: number;
 }) {
   const conteo = useMemo(() => contarPorVer(renglones), [renglones]);
   const enCurso = renglones.filter((r) => r.estado === "En curso").length;
   const tarde = renglones.filter((r) => r.tono === "bad").length;
-  const porRevisar = users.reduce((n, u) => n + (u.enEsperaAprobacion ?? 0), 0);
+  const porRevisar = porRevisarBandeja ?? users.reduce((n, u) => n + (u.enEsperaAprobacion ?? 0), 0);
   const sabeDeQue = renglones.some((r) => r.deQueEs || r.vertiente);
 
   return (

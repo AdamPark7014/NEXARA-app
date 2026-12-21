@@ -82,6 +82,11 @@
   color: var(--ui-fg-3);
 }
 
+/* El comprobante va en su propio renglón: antes, al partirse la línea, quedaba «· Sin comprobante» con el punto suelto. */
+.comprobante {
+  flex-basis: 100%;
+}
+
 .metaAviso {
   color: var(--ui-danger-text);
 }

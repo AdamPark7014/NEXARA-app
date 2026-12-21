@@ -32,6 +32,12 @@ describe("Hoy del equipo: cifras, de qué son y el equipo con sus fotos", () => 
     expect(within(cifras).getByText("van tarde").previousSibling).toHaveTextContent("1");
   });
 
+  it("«por revisar» dice lo mismo que la pestaña cuando la bandeja ya cargó", () => {
+    render(<HoyDelEquipo users={USERS} renglones={RENGLONES} ver="todas" onVer={vi.fn()} persona={null} onPersona={vi.fn()} porRevisar={1} />);
+    const cifras = screen.getByRole("group", { name: "Actividades de hoy en cifras" });
+    expect(within(cifras).getByRole("link", { name: /1\s*por revisar/ })).toBeInTheDocument();
+  });
+
   it("«en curso» lleva a «Qué hace cada quien» solo si le dan la dirección (dirección, Luis y Tere)", () => {
     const { rerender } = render(<HoyDelEquipo users={USERS} renglones={RENGLONES} ver="todas" onVer={vi.fn()} persona={null} onPersona={vi.fn()} />);
     const cifras = () => screen.getByRole("group", { name: "Actividades de hoy en cifras" });

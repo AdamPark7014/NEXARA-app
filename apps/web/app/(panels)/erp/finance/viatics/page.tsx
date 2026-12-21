@@ -1316,8 +1316,7 @@ export default function ViaticosPage() {
               ) : null}
               <span>{meta.join(" · ")}</span>
               {href ? (
-                <span>
-                  ·{" "}
+                <span className={s.comprobante}>
                   <a
                     href={href}
                     target="_blank"
@@ -1329,7 +1328,7 @@ export default function ViaticosPage() {
                   </a>
                 </span>
               ) : (
-                <span className={s.metaAviso}>· Sin comprobante</span>
+                <span className={`${s.comprobante} ${s.metaAviso}`}>Sin comprobante</span>
               )}
             </div>
             {narrow ? accionesDe(v, true) : null}
@@ -1624,7 +1623,7 @@ export default function ViaticosPage() {
           aria-label="Buscar por concepto, solicitante, folio o ref…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Buscar por concepto, solicitante, folio o ref…"
+          placeholder="Buscar viático o persona"
         />
       }
       chips={

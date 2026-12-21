@@ -24,6 +24,8 @@
   align-items: center;
   padding: 16px;
   border: 0;
+  /* Sin el radio que el botón trae por omisión: con él, la raya entre cifras y el fondo al pasar salían curvos. */
+  border-radius: 0;
   background: none;
   font: inherit;
   text-align: left;
@@ -135,6 +137,8 @@ button.cifra:focus-visible,
   grid-template-rows: auto auto;
   column-gap: 12px;
   align-items: center;
+  /* Todo arriba: así la cifra y el nombre quedan a la misma altura en las cinco tarjetas aunque la frase ocupe dos renglones. */
+  align-content: start;
   padding: 16px 16px;
   border: 1px solid var(--ui-border);
   border-radius: 14px;

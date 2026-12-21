@@ -710,6 +710,7 @@ export default function PizarraPage() {
                 onVer={setVerHoy}
                 persona={personaHoy}
                 onPersona={setPersonaHoy}
+                porRevisar={revisiones ? porRevisar : undefined}
                 enCursoHref={veQueHaceCadaQuien(user) ? "/erp/actividades/ahora" : undefined}
               />
             ) : null}
