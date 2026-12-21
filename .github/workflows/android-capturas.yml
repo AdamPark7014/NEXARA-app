@@ -5,6 +5,8 @@ name: Android · capturas de Google Play
 #   datos     vuelca el demo de iOS a JSON (`DemoVolcadoTests`), con dirección y con técnico
 #   capturas  arma la app, la recorre (`scripts/store-demo/android/capturar.py`) y sube los PNG crudos como artefacto
 # Con `datos_run` se reutiliza el volcado de una corrida anterior y se ahorra el trabajo de macOS.
+# Una hoja de revisión y los avisos quedan en docs/play-capturas; con `guardar`, las láminas con marco van a
+# apps/mobile-native/play-assets/screenshots/phone (commit del bot, como las capturas de iOS).
 # No sube nada a Google Play: eso lo hace `android-ficha.yml`.
 
 on:
@@ -14,13 +16,17 @@ on:
         description: "Id de una corrida anterior con el artefacto «demo-datos» (vacío = volcarlo ahora)"
         required: false
         default: ""
+      guardar:
+        description: "Guardar en el repo las láminas con marco, listas para la ficha"
+        type: boolean
+        default: false
 
 concurrency:
   group: android-capturas
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -164,3 +170,24 @@ jobs:
           name: play-capturas-crudas
           path: build/capturas
           retention-days: 14
+
+      - name: Láminas, hoja de revisión y commit
+        env:
+          GUARDAR: ${{ inputs.guardar }}
+        run: |
+          set -euo pipefail
+          pip install --quiet pillow
+          mkdir -p docs/play-capturas
+          python3 scripts/store-demo/android/hoja.py build/capturas docs/play-capturas/revision.jpg
+          cat build/capturas/problemas.txt build/capturas/sin-datos.txt build/capturas/logcat.txt > docs/play-capturas/avisos.txt || true
+          git add docs/play-capturas
+          if [ "$GUARDAR" = true ]; then
+            python3 scripts/store-demo/enmarcar-capturas.py --entrada build/capturas --salida apps/mobile-native/play-assets/screenshots/phone
+            git add apps/mobile-native/play-assets/screenshots/phone
+          fi
+          git diff --cached --quiet && { echo "Nada que guardar."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "chore(android): capturas de Google Play [skip ci]"
+          for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::No se pudo guardar en main"; exit 1

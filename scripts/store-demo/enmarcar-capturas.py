@@ -1,9 +1,9 @@
 """Capturas de Google Play con marco: fondo teal NEXARA, titular y la pantalla en un teléfono.
 
-Entrada: capturas crudas del emulador (1080x1920) tomadas con datos ficticios
-(ver `generar-fixtures.py`). Salida: PNG 1080x1920 (9:16) listos para la ficha.
+Entrada: capturas crudas del emulador (1080x1920) tomadas con datos ficticios, las del artefacto
+«play-capturas-crudas» de `android-capturas.yml`. Salida: PNG 1080x1920 (9:16) listos para la ficha.
 
-    python scripts/store-demo/enmarcar-capturas.py --entrada <carpeta con s1.png…> \
+    python scripts/store-demo/enmarcar-capturas.py --entrada <carpeta con inicio-direccion.png…> \
         --salida apps/mobile-native/play-assets/screenshots/phone
 """
 
@@ -22,19 +22,21 @@ TEXTO = (255, 255, 255)
 SUBTEXTO = (207, 236, 228)
 BISEL = (15, 23, 42)
 
-FUENTE_TITULO = "C:/Windows/Fonts/segoeuib.ttf"
-FUENTE_SUBTITULO = "C:/Windows/Fonts/segoeui.ttf"
+# La misma letra de los títulos de la app (Inter Tight, licencia OFL): así sale igual en Windows, Linux y Mac.
+FUENTES = Path(__file__).resolve().parents[2] / "apps/mobile-native/android/app/src/main/res/font"
+FUENTE_TITULO = str(FUENTES / "inter_tight_bold.ttf")
+FUENTE_SUBTITULO = str(FUENTES / "inter_tight_semibold.ttf")
 
 # (archivo crudo, titular, bajada) en el orden en que salen en la tienda.
 CAPTURAS = [
-    ("s1.png", "Tu día en una sola pantalla", "Checa tu entrada y sigue la actividad en curso"),
-    ("s3.png", "Tu equipo en tiempo real", "Quién está activo, atrasado o ya terminó"),
-    ("s2.png", "Sabes por dónde empezar", "Tu cola ordenada por prioridad y fecha"),
-    ("s4.png", "Asistencia con foto y GPS", "Entradas y salidas del equipo al momento"),
-    ("s6.png", "Coordina el trabajo en campo", "Chat del equipo con reacciones y menciones"),
-    ("s5.png", "Canales y mensajes directos", "Todo el equipo conectado en un solo lugar"),
-    ("s8.png", "Avisos que importan", "Entradas, avances y revisiones al instante"),
-    ("s7.png", "Toda la operación a la mano", "Cotizaciones, proyectos, almacén y más"),
+    ("inicio-direccion.png", "Tu operación en una pantalla", "Dónde está tu equipo y qué te toca decidir"),
+    ("asignar-ia.png", "Asigna con inteligencia artificial", "Dilo o escríbelo y se arma la actividad"),
+    ("inicio-tecnico.png", "Cada quien sabe qué sigue", "Jornada, meta de hoy y actividad en curso"),
+    ("equipo.png", "Tu equipo, al momento", "Quién está activo, atrasado o ya terminó"),
+    ("asistencia.png", "Asistencia desde el teléfono", "Entradas, comidas y salidas del día"),
+    ("chat-conversacion.png", "Coordina el trabajo en campo", "Mensajes, notas de voz y aprobaciones"),
+    ("cotizaciones.png", "Cotizaciones a la mano", "Cuánto está por cerrar y qué vence"),
+    ("modulos.png", "Toda la empresa en una app", "Proyectos, almacén, vehículos, nómina y más"),
 ]
 
 
