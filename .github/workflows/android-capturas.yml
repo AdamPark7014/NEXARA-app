@@ -1,0 +1,166 @@
+name: Android · capturas de Google Play
+
+# Capturas de la ficha de Google Play sin laptop ni cuentas: la app Android REAL (debug) en un emulador, contra una API
+# ficticia que contesta con el mismo demo de las capturas de App Store. Nada de datos de empleados ni de clientes.
+#   datos     vuelca el demo de iOS a JSON (`DemoVolcadoTests`), con dirección y con técnico
+#   capturas  arma la app, la recorre (`scripts/store-demo/android/capturar.py`) y sube los PNG crudos como artefacto
+# Con `datos_run` se reutiliza el volcado de una corrida anterior y se ahorra el trabajo de macOS.
+# No sube nada a Google Play: eso lo hace `android-ficha.yml`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      datos_run:
+        description: "Id de una corrida anterior con el artefacto «demo-datos» (vacío = volcarlo ahora)"
+        required: false
+        default: ""
+
+concurrency:
+  group: android-capturas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  datos:
+    if: inputs.datos_run == ''
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      IOS_DIR: ${{ github.workspace }}/apps/mobile-native/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Proyecto y simulador
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate --spec project-tests.yml
+          UDID="$(python3 scripts/elegir-simulador.py NEXARA-volcado)"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Compilar
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project NexaraApp.xcodeproj -scheme NexaraAppPruebas -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+            | grep -E "error:|warning: unre|BUILD|\*\*" || true
+          test -n "$(find "$RUNNER_TEMP/dd/Build/Products" -name '*.xctestrun')"
+
+      - name: Volcar el demo
+        working-directory: apps/mobile-native/ios
+        env:
+          TEST_RUNNER_VOLCADO_RUTAS: ${{ github.workspace }}/scripts/store-demo/android/rutas.txt
+          TEST_RUNNER_NEXARA_DEMO: "1"
+          TEST_RUNNER_NEXARA_DEMO_RELOJ: fijo
+          TEST_RUNNER_TZ: America/Mexico_City
+        run: |
+          set -euo pipefail
+          export TEST_RUNNER_NEXARA_DEMO_DIA="$(TZ=America/Mexico_City date +%F)"
+          volcar() {
+            TEST_RUNNER_VOLCADO_DIR="$GITHUB_WORKSPACE/build/demo-datos/$1" xcodebuild test-without-building \
+              -project NexaraApp.xcodeproj -scheme NexaraAppPruebas -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+              -only-testing:NexaraAppTests/DemoVolcadoTests | tail -25
+            test -s "$GITHUB_WORKSPACE/build/demo-datos/$1/indice.json"
+          }
+          TEST_RUNNER_NEXARA_DEMO_CEO=1 volcar direccion
+          TEST_RUNNER_NEXARA_DEMO_ROL=personal volcar tecnico
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-datos
+          path: build/demo-datos
+          retention-days: 14
+
+  capturas:
+    needs: datos
+    if: always() && (needs.datos.result == 'success' || needs.datos.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-datos
+          path: build/demo-datos
+          run-id: ${{ inputs.datos_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: SDK y emulador
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          BIN="$SDK/cmdline-tools/latest/bin"
+          ( yes | "$BIN/sdkmanager" --licenses ) > /dev/null 2>&1 || true
+          "$BIN/sdkmanager" "platform-tools" "emulator" "platforms;android-36" "build-tools;36.0.0" "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          echo no | "$BIN/avdmanager" create avd -n capturas -k "system-images;android-35;google_apis;x86_64" -d pixel_6 --force
+          printf 'hw.keyboard=yes\nhw.ramSize=4096\n' >> "$HOME/.android/avd/capturas.avd/config.ini"
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          nohup "$SDK/emulator/emulator" -avd capturas -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulador.log" 2>&1 &
+
+      # La llave de Maps está atada a la firma de la app: el debug se firma con la llave de subida solo para que pinte los mapas.
+      # Este APK no sale del runner.
+      - name: Compilar la app (debug) contra la API ficticia
+        working-directory: apps/mobile-native/android
+        env:
+          MK: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -PDEV_API_BASE_URL=http://10.0.2.2:4000/api "-PGOOGLE_MAPS_API_KEY=$MK" --no-daemon --console=plain -q
+          umask 177
+          printf '%s' "$KS" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/subida.jks"
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          "$SDK/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/subida.jks" --ks-key-alias "$KA" \
+            --ks-pass env:KSP --key-pass env:KP --out "$RUNNER_TEMP/capturas.apk" app/build/outputs/apk/debug/app-debug.apk
+          rm -f "$RUNNER_TEMP/subida.jks"
+
+      - name: Recorrer la app
+        run: |
+          set -euo pipefail
+          adb wait-for-device
+          for _ in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          adb root; adb wait-for-device
+          adb shell 'setprop persist.sys.locale es-MX; setprop ctl.restart zygote'
+          sleep 25
+          for _ in $(seq 60); do adb shell pm path android > /dev/null 2>&1 && break; sleep 3; done
+          sleep 15
+          adb install -r "$RUNNER_TEMP/capturas.apk"
+          python3 scripts/store-demo/android/servidor.py build/demo-datos > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          sleep 2; cat "$RUNNER_TEMP/servidor.log"
+          python3 scripts/store-demo/android/capturar.py build/demo-datos build/capturas
+          sort build/demo-datos/pedidos.log | uniq -c | grep -v "	ok	" | sort -rn > build/capturas/sin-datos.txt || true
+          adb logcat -d -s Google\ Maps\ Android\ API:* GoogleApiManager:* AndroidRuntime:E | sed -E 's/AIza[0-9A-Za-z_-]+/[llave]/g' | tail -80 > build/capturas/logcat.txt || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-capturas-crudas
+          path: build/capturas
+          retention-days: 14

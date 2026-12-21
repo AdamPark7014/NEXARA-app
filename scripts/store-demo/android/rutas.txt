@@ -1,0 +1,143 @@
+# Lo que la app Android pide (GET) en las pantallas de las capturas. `{id}` se llena con los ids que salgan de la ruta tras «<-».
+# Lo lee `DemoVolcadoTests` (iOS), que contesta cada una con el demo de iOS (`DemoBackend`) y la guarda como JSON.
+auth/profile
+company/mine
+me/navigation
+me/activities
+me/activities/{id}/evidencias <- me/activities
+me/activities/{id}/herramientas <- me/activities
+me/activities/{id}/trayectos <- me/activities
+me/avisos
+me/board
+me/board/asignadas-por-mi
+me/board/traslados
+me/board/{id} <- me/board
+me/board/{id}/history <- me/board
+me/celebraciones/hoy
+me/decisiones
+me/dispositivos
+me/kpis/equipo
+me/pendientes
+me/perfil
+me/que-sigue
+me/recibos-nomina
+me/resumen-mes
+me/revisiones
+accounting/dinero
+activities
+activities/tipos
+activities/no-cumplidas/por-reprogramar
+activities/{id} <- me/activities
+activities/{id}/acciones <- me/activities
+activities/{id}/adjuntos <- me/activities
+activities/{id}/equipos <- me/activities
+activities/{id}/team <- me/activities
+activities/{id}/timeline <- me/activities
+activities/{id}/incidencias <- me/activities
+activities/{id}/ligar <- me/activities
+activity-evidence/{id} <- me/activities
+activity-feed
+ai/asistente/estado
+ai/voz/estado
+ai/complejidad/tiempos
+ai/estandar/tabla
+attendance/current
+attendance/estado-jornada
+attendance/hierarchy/range
+attendance/history
+attendance/horarios
+attendance/horarios/mio
+attendance/hybrid
+attendance/motivos-aviso/catalogo
+attendance/motivos-aviso/mios
+attendance/motivos-aviso/por-decidir
+attendance/correccion/permisos
+attendance/range
+attendance/salida/riesgo
+chat/asistente/estado
+chat/asistente/conversacion
+chat/channels
+chat/channels/{id} <- chat/channels
+chat/channels/{id}/audiencias <- chat/channels
+chat/channels/{id}/messages <- chat/channels
+chat/channels/{id}/pins <- chat/channels
+chat/colleagues
+chat/colleagues?todos=1
+chat/mentions
+chat/mesa-clientes
+chat/mesa-clientes/personal
+control/resumen
+cotizaciones/archivo
+cotizaciones/core
+cotizaciones/core/{id} <- cotizaciones/core
+cotizaciones/para-cotizar
+cotizaciones/revisores
+crm/embudo
+crm/prospectos
+crm/resumen
+desempeno
+desempeno/atencion
+desempeno/mi-lugar
+documentos
+documentos/opciones
+employee-payments
+equipos-catalogo
+expenses
+festivos/mio
+formatos-actividad
+gps/me
+gps/team
+guardias
+integra/identity/me
+llamadas/activas
+llamadas/colegas
+llamadas/estado
+lunch-breaks/equipo
+lunch-breaks/mi-dia
+notifications
+notifications/count/unread
+operational-projects
+operativo/actividades
+operativo/clientes
+operativo/prospectos
+operativo/resumen
+proyectos
+proyectos/clientes/situacion
+proyectos/{id} <- proyectos
+proyectos/{id}/planeacion <- proyectos
+reuniones
+reuniones/mis-acuerdos
+servicios/opciones
+servicios/panel
+servicios/tickets
+stock/alerts/low-stock
+stock/levels
+stock/movements
+tool-requests/destinos
+tool-requests/inventory
+tool-requests/kits/my
+tool-requests/mis-actividades
+tool-requests/my-requests
+tool-requests/renewals/pending
+users
+users/assignable
+users/profile/me
+vehicles
+vehicles/danos
+vehicles/ficha/flotilla
+vehicles/ficha/{id} <- vehicles/ficha/flotilla
+vehicles/flotilla
+vehicles/incidencias
+vehicles/mis-vehiculos
+ventas/clientes
+ventas/clientes/permisos
+viatics
+viatics/panel/destinos
+viatics/panel/mio
+viatics/panel/rubros
+warehouse
+workflow/delegaciones/candidatos
+workflow/delegaciones/mias
+workflow/mi-firma
+workflow/my-pending
+POST ai/asistente/interpretar {"texto":"Revisión de cámaras en Clínica Santa Elena"}

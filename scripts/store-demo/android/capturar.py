@@ -1,0 +1,154 @@
+"""Recorre la app Android real en un emulador y guarda las capturas crudas para Google Play (1080x1920).
+
+Necesita `servidor.py` corriendo en el puerto 4000 de esta máquina, la app debug instalada y un emulador con root
+(imagen google_apis). Con cada captura deja la jerarquía de la pantalla (`.xml`) para revisar textos.
+    python capturar.py <carpeta de datos> <salida>
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+DATOS, SALIDA = Path(sys.argv[1]), Path(sys.argv[2])
+SALIDA.mkdir(parents=True, exist_ok=True)
+APP = "mx.nexara.mobile.nativeapp"
+ACTIVIDAD = f"{APP}/.MainActivity"
+# Una captura con un error dentro no se sube a la tienda.
+MALO = re.compile(r"HTTP \d{3}|Sin permiso|Sesi[oó]n expirada|Error del servidor|Sin conexi[oó]n|No se pud|Reintentar|no existe|isn't responding", re.I)
+problemas = []
+
+
+def adb(*a, binario=False):
+    r = subprocess.run(["adb", *a], capture_output=True, timeout=90)
+    return r.stdout if binario else (r.stdout + r.stderr).decode("utf-8", "replace")
+
+
+def sh(orden):
+    return adb("shell", orden)
+
+
+def reloj():
+    """Siempre las 09:41 del día del volcado: la jornada ficticia cuenta desde ahí."""
+    ahora = json.loads(next(DATOS.glob("*/indice.json")).read_text(encoding="utf-8"))["ahora"]
+    a, m, d = ahora[:10].split("-")
+    sh(f"date {m}{d}0941{a}.05")
+
+
+def barra():
+    sh("settings put global sysui_demo_allowed 1")
+    demo = "am broadcast -a com.android.systemui.demo -e command"
+    for orden in ("enter", "clock -e hhmm 0941", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
+                  "network -e mobile hide", "notifications -e visible false", "status -e volume hide -e bluetooth hide -e location hide"):
+        sh(f"{demo} {orden}")
+
+
+def pantalla():
+    sh("uiautomator dump /sdcard/v.xml")
+    return adb("exec-out", "cat", "/sdcard/v.xml")
+
+
+def tocar(patron, espera=2.5):
+    """Toca el elemento más chico cuyo texto o descripción cumple el patrón."""
+    vistos = []
+    for nodo in re.findall(r"<node [^>]*>", pantalla()):
+        textos = re.findall(r'(?:text|content-desc)="([^"]*)"', nodo)
+        caja = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', nodo)
+        if caja and any(t and re.search(patron, t) for t in textos):
+            x1, y1, x2, y2 = map(int, caja.groups())
+            if x2 > x1 and y2 > y1:
+                vistos.append(((x2 - x1) * (y2 - y1), (x1 + x2) // 2, (y1 + y2) // 2))
+    if not vistos:
+        problemas.append(f"no encontré «{patron}»")
+        return False
+    _, x, y = min(vistos)
+    sh(f"input tap {x} {y}")
+    time.sleep(espera)
+    return True
+
+
+def ir(liga, espera=5):
+    sh(f"am start -W -a android.intent.action.VIEW -d '{liga}' -n {ACTIVIDAD}")
+    time.sleep(espera)
+
+
+def capturar(nombre):
+    reloj()
+    barra()
+    time.sleep(1.5)
+    xml = pantalla()
+    (SALIDA / f"{nombre}.xml").write_text(xml, encoding="utf-8")
+    (SALIDA / f"{nombre}.png").write_bytes(adb("exec-out", "screencap", "-p", binario=True))
+    malos = sorted({t for t in re.findall(r'(?:text|content-desc)="([^"]+)"', xml) if MALO.search(t)})
+    if malos:
+        problemas.append(f"{nombre}: {malos}")
+    print(nombre, "REVISAR " + str(malos) if malos else "ok", flush=True)
+
+
+def entrar(rol, oscuro=False):
+    urllib.request.urlopen(f"http://127.0.0.1:4000/__rol/{rol}").read()
+    sh(f"pm clear {APP}")
+    for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"):
+        sh(f"pm grant {APP} android.permission.{p}")
+    sh(f"cmd uimode night {'yes' if oscuro else 'no'}")
+    reloj()
+    barra()
+    ir("nexara://debug/screenshot-prep", 4)
+    sh(f"am start -W -a android.intent.action.VIEW -d nexara://debug/auto-login -n {ACTIVIDAD} "
+       "--es nexara_screenshot_email demo@aurora.example --es nexara_screenshot_password demo")
+    time.sleep(14)
+    # Desde cero, con la sesión ya guardada.
+    sh(f"am force-stop {APP}")
+    sh(f"am start -W -n {ACTIVIDAD}")
+    time.sleep(12)
+
+
+def main():
+    adb("root")
+    adb("wait-for-device")
+    for orden in ("wm size 1080x1920", "wm density 400", "settings put global auto_time 0", "settings put global auto_time_zone 0",
+                  "setprop persist.sys.timezone America/Mexico_City", "settings put global window_animation_scale 0",
+                  "settings put global transition_animation_scale 0", "settings put secure immersive_mode_confirmations confirmed",
+                  "cmd overlay enable com.android.internal.systemui.navbar.gestural"):
+        sh(orden)
+
+    entrar("direccion")
+    capturar("inicio-direccion")
+    if tocar(r"^Asignar$", 4):
+        capturar("asignar-ia-entrada")
+        sh("input keyevent 4")
+        time.sleep(1)
+        sh("input keyevent 4")
+    for nombre, liga in (("equipo", "nexara://erp/pizarra"), ("asistencia-equipo", "nexara://erp/asistencias"), ("cotizaciones", "nexara://erp/cotizaciones"),
+                         ("aprobaciones", "nexara://erp/aprobaciones"), ("vehiculos", "nexara://erp/vehiculos"), ("proyectos", "nexara://erp/proyectos"),
+                         ("chat", "nexara://erp/chat")):
+        ir(liga, 7)
+        capturar(nombre)
+    canales = json.loads(next(r for r in [(DATOS / "direccion" / x["archivo"]).read_text(encoding="utf-8")
+                                          for x in json.loads((DATOS / "direccion/indice.json").read_text(encoding="utf-8"))["respuestas"]
+                                          if x["ruta"] == "chat/channels"]))
+    lista = canales if isinstance(canales, list) else next(v for v in canales.values() if isinstance(v, list))
+    canal = next((c for c in lista if "operaciones" in str(c.get("name") or c.get("nombre")).lower()), lista[0])
+    ir(f"nexara://erp/chat/{canal['id']}", 7)
+    capturar("chat-conversacion")
+    entrar("direccion")
+    if tocar(r"^M[oó]dulos$", 4):
+        capturar("modulos")
+
+    entrar("tecnico")
+    capturar("inicio-tecnico")
+    ir("nexara://erp/mis-actividades", 7)
+    capturar("mis-actividades")
+    ir("nexara://erp/asistencias", 7)
+    capturar("asistencia")
+
+    entrar("direccion", oscuro=True)
+    capturar("inicio-direccion-oscuro")
+
+    (SALIDA / "problemas.txt").write_text("\n".join(problemas) + "\n", encoding="utf-8")
+    print("\nProblemas:", *problemas or ["ninguno"], sep="\n- ")
+
+
+main()
