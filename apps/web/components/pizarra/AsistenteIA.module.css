@@ -455,3 +455,134 @@ textarea.instruccion {
   width: 4.5rem;
   max-width: 4.5rem;
 }
+
+/* ── Maqueta aprobada 21-12 («Exacto de eso hablo»): Nexi arriba, campo con borde de color y ejemplos reales. ── */
+.heroIa {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: var(--ui-s2) var(--ui-s4) var(--ui-s1);
+}
+
+.heroTitulo {
+  margin: 6px 0 0;
+  font-family: var(--ui-font-display, inherit);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ui-fg);
+}
+
+.heroTexto {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ui-fg-muted);
+}
+
+.campo textarea.instruccion {
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--ui-surface), var(--ui-surface)) padding-box,
+    linear-gradient(120deg, rgba(43, 179, 160, 0.6), rgba(59, 125, 216, 0.4), rgba(124, 98, 201, 0.4)) border-box;
+  box-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.18);
+}
+
+.ejemplos {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ejemplosTitulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--ui-s2) 2px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-fg-muted);
+}
+
+.ejemplo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 16px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03), 0 8px 24px -14px rgba(15, 23, 42, 0.14);
+  transition: transform 0.15s var(--ui-ease-out, ease-out), border-color 0.15s;
+}
+
+.ejemplo:hover {
+  border-color: color-mix(in srgb, var(--ui-brand) 40%, var(--ui-border));
+}
+
+.ejemplo:active {
+  transform: scale(0.99);
+}
+
+.ejemplo:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+.ejemploIcono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(59, 125, 216, 0.1);
+}
+
+.ejemploIcono[data-tinte="servicios"] {
+  background: rgba(124, 98, 201, 0.12);
+}
+
+.ejemploCuerpo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ejemploTexto {
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--ui-fg);
+}
+
+.ejemploEtiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ejemploEtiquetas span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ui-fg-muted);
+  background: var(--ui-surface-2, rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.esto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -94,6 +94,8 @@ import { expandirPropuestasMultiDia } from "@/lib/asistente-desglose-dias";
 import { forcesDespachoOnly } from "@/lib/activity-kinds";
 import { etiquetaProyecto, proyectosPorCliente } from "@/lib/proyecto-etiqueta";
 import type { ActivityKind } from "@/lib/activity-kinds";
+import Presencia from "@/components/asistente/Presencia";
+import IconoColor from "@/components/ui/IconoColor";
 import c from "./comun.module.css";
 import s from "./AsistenteIA.module.css";
 
@@ -124,6 +126,20 @@ type EtapaPropuesta = {
  * IA supuso lleva un punto ámbar. `obligado` = falta para confirmar: se queda abierto hasta llenarse.
  */
 /** La tarjeta de siempre en la pizarra; dentro del cajón de la barra superior, sin marco (el cajón ya lo es). */
+/**
+ * Ejemplos del cajón vacío (maqueta aprobada 21-12): casos reales de Nexara, dichos como se le habla al equipo, con lo
+ * que la IA sacará de cada uno. Tocar uno lo pone en el campo para editarlo; nada se manda solo.
+ */
+const EJEMPLOS_EQUIPO: Array<{ icono: string; texto: string; etiquetas: string[] }> = [
+  { icono: "proyectos", texto: "Josué instala 6 cámaras en el lobby de IPADE Santa Fe mañana de 9 a 2, con foto antes y después de cada una.", etiquetas: ["Proyecto", "6 piezas", "5 h"] },
+  { icono: "servicios", texto: "Iván da mantenimiento preventivo al NVR de Hotel Casa Azul el jueves a las 10.", etiquetas: ["Servicio", "Preventivo", "2 h"] },
+  { icono: "erp-cotizaciones", texto: "Daniela envía la cotización de Bodegas VDM el viernes antes de la 1, con el PDF adjunto.", etiquetas: ["Administrativa", "PDF"] },
+];
+const EJEMPLOS_PROPIOS: Array<{ icono: string; texto: string; etiquetas: string[] }> = [
+  { icono: "proyectos", texto: "Mañana de 9 a 2 instalo las 6 cámaras del lobby de IPADE Santa Fe, con foto antes y después.", etiquetas: ["Proyecto", "6 piezas", "5 h"] },
+  { icono: "erp-cotizaciones", texto: "El viernes antes de la 1 envío la cotización de Bodegas VDM con el PDF adjunto.", etiquetas: ["Administrativa", "PDF"] },
+];
+
 function Envoltura({ enPanel, paraMi, children }: { enPanel: boolean; paraMi: boolean; children: ReactNode }) {
   const nombre = paraMi ? "Asignarme con IA" : "Asignar con IA";
   if (enPanel) {
@@ -829,6 +845,18 @@ function Contenido({
         )}
         {paraMi ? <p className={c.tenue}>Solo para ti: di qué vas a hacer, dónde y cuándo. Lo de otra persona lo asigna su encargado.</p> : null}
 
+        {enPanel && !enUso && !propuestas.length ? (
+          <div className={s.heroIa}>
+            <Presencia talla={56} estado={escuchando ? "atento" : "reposo"} />
+            <h3 className={s.heroTitulo}>{paraMi ? "¿Qué vas a hacer?" : "¿Qué hay que hacer?"}</h3>
+            <p className={s.heroTexto}>
+              {paraMi
+                ? "Dilo como lo dirías en voz alta. Nexi arma cada actividad y tú la revisas antes de crearla."
+                : "Dilo como se lo dirías a tu equipo. Nexi arma cada actividad y tú la revisas antes de asignarla."}
+            </p>
+          </div>
+        ) : null}
+
         <div className={s.entrada}>
           {dictado.soportado ? (
             <div className={s.micro} data-activo={escuchando ? "true" : undefined}>
@@ -855,11 +883,7 @@ function Contenido({
               readOnly={dictado.estado !== "inactivo"}
               data-vivo={escuchando ? "true" : undefined}
               className={s.instruccion}
-              placeholder={
-                paraMi
-                  ? "Ej.: mañana a las 9 voy a Tox a revisar las cámaras de la entrada; y el viernes entrego el reporte de Banorte"
-                  : "Ej.: que Antonio vaya mañana a las 3 a Tox a revisar las cámaras, le lleva 2 horas; y que Carolina mande la cotización de Banorte para el viernes"
-              }
+              placeholder={paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
               aria-label="Instrucción para la IA"
               onChange={(e) => {
                 cronometro.arrancar();
@@ -876,6 +900,37 @@ function Contenido({
             </div>
           </div>
         </div>
+
+        {!enUso && !propuestas.length ? (
+          <div className={s.ejemplos}>
+            <p className={s.ejemplosTitulo}>
+              <AutoAwesomeOutlinedIcon fontSize="inherit" aria-hidden /> Así se le habla
+            </p>
+            {(paraMi ? EJEMPLOS_PROPIOS : EJEMPLOS_EQUIPO).map((ej) => (
+              <button
+                key={ej.texto}
+                type="button"
+                className={s.ejemplo}
+                onClick={() => {
+                  cronometro.arrancar();
+                  setTexto(ej.texto);
+                }}
+              >
+                <span className={s.ejemploIcono} data-tinte={ej.icono} aria-hidden="true">
+                  <IconoColor clave={ej.icono} size={22} />
+                </span>
+                <span className={s.ejemploCuerpo}>
+                  <span className={s.ejemploTexto}>{ej.texto}</span>
+                  <span className={s.ejemploEtiquetas}>
+                    {ej.etiquetas.map((e) => (
+                      <span key={e}>{e}</span>
+                    ))}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         {enUso ? (
         <div className={c.fila}>
@@ -933,6 +988,7 @@ function Contenido({
 
         {propuestas.length ? (
           <h3 className={s.esto}>
+            <Presencia talla={28} quieta />
             Esto entendí{propuestas.length > 1 ? ` · ${propuestas.length} actividades` : ""}
             {listoEnMs != null ? <span className={c.tenue}> · listo en {(listoEnMs / 1000).toFixed(1)} s</span> : null}
           </h3>

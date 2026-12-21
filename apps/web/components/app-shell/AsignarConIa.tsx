@@ -9,7 +9,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import AsistenteIA from "@/components/pizarra/AsistenteIA";
-import ModuloTile from "@/components/ui/ModuloTile";
 import { lockScroll } from "@/components/ui/useScrollLock";
 import { ShellIcon } from "./ShellIcons";
 import styles from "./AsignarConIa.module.scss";
@@ -74,7 +73,6 @@ export default function AsignarConIa({
     <div className={styles.velo} role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <aside ref={panel} className={styles.cajon} role="dialog" aria-modal="true" aria-labelledby="asignar-ia-titulo">
         <header className={styles.cabeza}>
-          <ModuloTile tinta="inicio" glifo="sparkle" size={32} />
           <div className={styles.titulos}>
             <h2 id="asignar-ia-titulo" className={styles.titulo}>
               {paraMi ? "Asignarme con IA" : "Asignar con IA"}
