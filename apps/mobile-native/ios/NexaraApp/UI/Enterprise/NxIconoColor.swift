@@ -35,8 +35,15 @@ enum NxIconoColor {
         "tab-asistencia": "asistencia", "tab-modulos": "modulos",
     ]
 
-    static func tiene(_ clave: String?) -> Bool { clave.map { deClave[$0] != nil } ?? false }
-    static func dibujo(_ clave: String) -> String? { deClave[clave] }
+    /// Los dibujos por su nombre (filas de lista de la maqueta 21-12: «actividades», «desempeno», «pagos»…).
+    static let nombres: Set<String> = [
+        "barras", "actividades", "asistencia", "desempeno", "cotizaciones", "documentos", "planos", "maleta", "inicio",
+        "modulos", "tarjeta", "pagos", "factura", "vehiculo", "herramientas", "reuniones", "ventas", "usuarios",
+        "incidencias", "almacen", "aprobaciones", "chat", "servicios", "operativo", "comercial",
+    ]
+
+    static func tiene(_ clave: String?) -> Bool { clave.map { dibujo($0) != nil } ?? false }
+    static func dibujo(_ clave: String) -> String? { deClave[clave] ?? (nombres.contains(clave) ? clave : nil) }
 
     static func pintar(_ nombre: String, en ctx: inout GraphicsContext, tam: CGSize) {
         let u = min(tam.width, tam.height) / 32

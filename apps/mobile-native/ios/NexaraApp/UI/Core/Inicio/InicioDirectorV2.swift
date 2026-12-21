@@ -105,17 +105,19 @@ struct InicioDirectorV2Contenido: View {
             NxDosColumnas(fraccion: 0.42, espacio: 16) {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                     mapaDelEquipo
-                    panelDelDia
                     seccionEquipo
                 }
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                     seccionEsperas
+                    rankingPuestos
                 }
             }
         } else {
+            // Maqueta aprobada 21-12 («Exacto de eso hablo»): mapa de todos, lo que le toca decidir, cómo va cada puesto
+            // y el equipo de hoy. «Hoy en NEXARA» salió: a Adam no le gustó; sus cifras van como filas del equipo.
             mapaDelEquipo
-            panelDelDia
             seccionEsperas
+            rankingPuestos
             seccionEquipo
         }
         // Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
@@ -127,16 +129,26 @@ struct InicioDirectorV2Contenido: View {
     /// equipo, como «Ver a todos». Los pines en rojo o ámbar salen del equipo por excepción que ya se calculó.
     @ViewBuilder
     private var mapaDelEquipo: some View {
-        if !mapaEquipo.personas.isEmpty {
-            InicioMapaEquipo(
-                personas: mapaEquipo.personas,
-                atencion: InicioMapaReglas.atencion(modelo.equipoPorExcepcion?.excepciones ?? []),
-                onAbrir: onOpenActividades
-            )
+        if mapaEquipo.permitido {
+            NxSeccionMaqueta("Tu equipo en el mapa", accion: "Ver a todos", identificador: "inicio-director-mapa",
+                             onAccion: onOpenActividades) {
+                InicioMapaEquipo(
+                    personas: mapaEquipo.personas,
+                    atencion: InicioMapaReglas.atencion(modelo.equipoPorExcepcion?.excepciones ?? []),
+                    alcance: "todos",
+                    onAbrir: onOpenActividades
+                )
+            }
         }
     }
 
-    // MARK: 1 · «Hoy en NEXARA»: el panel con las cifras del día y «Asignar»
+    // MARK: 0.5 · Cómo va cada puesto
+
+    private var rankingPuestos: some View {
+        InicioRankingPuestos(refreshToken: refreshToken, onAbrir: onOpenDesempeno, onPersona: onOpenPersona)
+    }
+
+    // MARK: 1 · «Hoy en NEXARA» (ya no se pinta en el teléfono ni en la tableta; queda por si vuelve): el panel con las cifras del día y «Asignar»
 
     @ViewBuilder
     private var panelDelDia: some View {
@@ -168,7 +180,7 @@ struct InicioDirectorV2Contenido: View {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
-                    title: "Esperan tu aprobación",
+                    title: "Te toca decidir",
                     subtitle: nil
                 ) {
                     if let onOpenAprobaciones {
@@ -250,6 +262,7 @@ struct InicioDirectorV2Contenido: View {
         if let equipo = modelo.equipoPorExcepcion {
             SeccionEquipo(
                 equipo: equipo,
+                cifras: modelo.cifrasDelDia.filter { $0.clave == "a-tiempo" || $0.clave == "indice" },
                 onPersona: onOpenPersona,
                 onVerTodos: onOpenActividades,
                 onChat: onOpenChat
@@ -815,6 +828,8 @@ private struct LineaDeConfirmacion: View {
 /// «2 necesitan atención» con su cara, su motivo y sus botones; los que van bien, juntos y chicos; «Ver a todos».
 private struct SeccionEquipo: View {
     let equipo: InicioV2Rules.EquipoExcepcion
+    /// «Actividades a tiempo» e «Índice del equipo» como filas arriba del grupo (antes, en «Hoy en NEXARA»).
+    var cifras: [InicioV2Rules.Cifra] = []
     let onPersona: (Int) -> Void
     let onVerTodos: () -> Void
     let onChat: ((Int) -> Void)?
@@ -822,7 +837,7 @@ private struct SeccionEquipo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                NxSectionHeader(title: "Equipo", subtitle: InicioV2Rules.encabezadoEquipo(equipo))
+                NxSectionHeader(title: "Hoy en el equipo", subtitle: InicioV2Rules.encabezadoEquipo(equipo))
                 Button(action: onVerTodos) {
                     Text("Ver a todos")
                         .font(NxV2Type.secundarioFuerte)
@@ -843,6 +858,18 @@ private struct SeccionEquipo: View {
                 let filas = InicioV2Rules.filasIndividuales(equipo)
                 let visibles = Array(filas.prefix(4))
                 let sinEntrada = InicioV2Rules.sinEntrada(equipo)
+                ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    NxFilaMaqueta(
+                        .dibujo(cifra.clave == "indice" ? "desempeno" : "actividades"),
+                        titulo: cifra.etiqueta,
+                        subtitulo: cifra.pie
+                    ) {
+                        NxValorFila(valor: cifra.valor, color: cifra.clave == "a-tiempo" ? NxColors.successText : NxColors.fg)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if !cifras.isEmpty && (!visibles.isEmpty || !equipo.vanBien.isEmpty || !sinEntrada.isEmpty) { NxAgrupadaDivisor() }
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, excepcion in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaExcepcion(

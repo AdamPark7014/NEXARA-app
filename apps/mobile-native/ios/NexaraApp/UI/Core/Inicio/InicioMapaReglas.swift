@@ -24,7 +24,7 @@ enum InicioMapaReglas {
         static let anilloConMapa: CGFloat = 104
         static let anilloSinMapa: CGFloat = 112
         /// Alto del mini mapa del equipo en el Inicio de dirección.
-        static let altoMapaEquipo: CGFloat = 150
+        static let altoMapaEquipo: CGFloat = 178
         /// Con solo el lugar (sin posición propia) el mapa abarca ~700 m.
         static let metrosSoloLugar: Double = 700
         /// Con el equipo el mapa nunca abarca menos que esto (zoom mínimo de calle).
@@ -163,6 +163,33 @@ enum InicioMapaReglas {
 
     /// «3 en campo».
     static func enCampoTexto(_ cantidad: Int) -> String { "\(cantidad) en campo" }
+
+    /// Sin nadie en campo (domingo, de noche) el mapa igual sale, centrado en Puebla (maqueta 21-12: el mapa siempre va).
+    static let encuadrePorOmision = Encuadre(centroLat: 19.0414, centroLng: -98.2063, deltaLat: 0.09, deltaLng: 0.09)
+
+    /// El chip del mapa: «13 en campo · todos», «8 en campo · tu equipo» o «Nadie en campo ahora».
+    static func chipMapa(_ cantidad: Int, alcance: String?) -> String {
+        guard cantidad > 0 else { return "Nadie en campo ahora" }
+        guard let alcance, !alcance.isEmpty else { return enCampoTexto(cantidad) }
+        return "\(enCampoTexto(cantidad)) · \(alcance)"
+    }
+
+    /// La leyenda de abajo del mapa: cuántos van bien, atrasados y sin actividad (solo lo que hay).
+    static func leyenda(_ personas: [MapaEquipoRules.Persona], atencion: [Int: Atencion]) -> [(clave: String, cantidad: Int, texto: String)] {
+        var bien = 0, tarde = 0, sin = 0
+        for p in personas {
+            switch atencion[p.id] {
+            case .atrasada: tarde += 1
+            case .sinActividad: sin += 1
+            case .normal, .none: bien += 1
+            }
+        }
+        var salida: [(clave: String, cantidad: Int, texto: String)] = []
+        if bien > 0 { salida.append(("bien", bien, "en sitio")) }
+        if tarde > 0 { salida.append(("tarde", tarde, tarde == 1 ? "atrasado" : "atrasados")) }
+        if sin > 0 { salida.append(("sin", sin, "sin actividad")) }
+        return salida
+    }
 
     /// VoiceOver del mini mapa de dirección.
     static func etiquetaMapaEquipo(_ cantidad: Int) -> String {

@@ -1,0 +1,191 @@
+import SwiftUI
+
+// MARK: - El «lenguaje de lista» de la maqueta aprobada (Adam, 21-12-2026: «Exacto de eso hablo»)
+//
+// Toda la app habla igual: listas agrupadas; cada fila con su dibujo de color en un cuadro TINTADO (o la foto de la
+// persona), título y una línea abajo, y la cifra a la derecha. Espaciado compacto: nada de tarjetas grandotas.
+
+/// El tinte suave del cuadro de cada dibujo (el mismo de la maqueta y de `NxFilaMaqueta.kt`).
+enum NxIconoTinte {
+    static func color(_ clave: String) -> Color {
+        let nombre = NxIconoColor.dibujo(clave) ?? clave
+        let (r, g, b, a): (Double, Double, Double, Double)
+        switch nombre {
+        case "barras", "asistencia", "maleta", "cotizaciones", "chat", "herramientas", "comercial": (r, g, b, a) = (59, 125, 216, 0.11)
+        case "servicios", "reuniones": (r, g, b, a) = (124, 98, 201, 0.12)
+        case "operativo", "vehiculo": (r, g, b, a) = (240, 138, 60, 0.13)
+        case "aprobaciones", "actividades", "inicio", "usuarios", "tarjeta": (r, g, b, a) = (43, 179, 160, 0.13)
+        case "desempeno", "almacen": (r, g, b, a) = (245, 185, 66, 0.17)
+        case "incidencias": (r, g, b, a) = (229, 72, 58, 0.11)
+        case "factura": (r, g, b, a) = (201, 80, 122, 0.12)
+        case "pagos": (r, g, b, a) = (63, 174, 107, 0.12)
+        default: (r, g, b, a) = (107, 118, 134, 0.10)
+        }
+        return Color(red: r / 255, green: g / 255, blue: b / 255).opacity(a)
+    }
+}
+
+/// El dibujo de color sobre su cuadro tintado (36 pt en filas, 44 en cabeceras).
+struct NxIconoTintado: View {
+    let clave: String
+    var lado: CGFloat = 36
+
+    var body: some View {
+        NxIconoColorDibujo(clave: clave, lado: lado * 0.62)
+            .frame(width: lado, height: lado)
+            .background(NxIconoTinte.color(clave), in: RoundedRectangle(cornerRadius: lado * 0.31, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// La cifra de la derecha de una fila: valor grande y, si hay, una nota chica abajo («de 19», «pts»).
+struct NxValorFila: View {
+    let valor: String
+    var nota: String? = nil
+    var color: Color = NxColors.fg
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(valor)
+                .font(NxFont.titulo(16, relativeTo: .body))
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .lineLimit(1)
+            if let nota, !nota.isEmpty {
+                Text(nota)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// Una fila de lista: dibujo tintado o foto, título, línea de abajo y lo de la derecha.
+struct NxFilaMaqueta<Derecha: View>: View {
+    enum Izquierda {
+        case dibujo(String)
+        case persona(nombre: String, url: String?, punto: Color?)
+        case ninguna
+    }
+
+    let izquierda: Izquierda
+    let titulo: String
+    var subtitulo: String? = nil
+    var colorSubtitulo: Color = NxColors.muted
+    let derecha: Derecha
+
+    init(
+        _ izquierda: Izquierda,
+        titulo: String,
+        subtitulo: String? = nil,
+        colorSubtitulo: Color = NxColors.muted,
+        @ViewBuilder derecha: () -> Derecha
+    ) {
+        self.izquierda = izquierda
+        self.titulo = titulo
+        self.subtitulo = subtitulo
+        self.colorSubtitulo = colorSubtitulo
+        self.derecha = derecha()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            switch izquierda {
+            case .dibujo(let clave):
+                NxIconoTintado(clave: clave)
+            case .persona(let nombre, let url, let punto):
+                NxAvatar(nombre: nombre, url: url, size: 36, estilo: .persona, punto: punto)
+            case .ninguna:
+                EmptyView()
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titulo)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                if let subtitulo, !subtitulo.isEmpty {
+                    Text(subtitulo)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(colorSubtitulo)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            derecha
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
+extension NxFilaMaqueta where Derecha == NxChevronMaqueta {
+    init(_ izquierda: Izquierda, titulo: String, subtitulo: String? = nil, colorSubtitulo: Color = NxColors.muted) {
+        self.init(izquierda, titulo: titulo, subtitulo: subtitulo, colorSubtitulo: colorSubtitulo) { NxChevronMaqueta() }
+    }
+}
+
+struct NxChevronMaqueta: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(NxColors.muted.opacity(0.7))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Encabezado de sección de la maqueta: título a la izquierda y «Ver …» en el color de marca a la derecha.
+struct NxSeccionMaqueta<Contenido: View>: View {
+    let titulo: String
+    var accion: String? = nil
+    var onAccion: (() -> Void)? = nil
+    var identificador: String? = nil
+    let contenido: Contenido
+
+    init(
+        _ titulo: String,
+        accion: String? = nil,
+        identificador: String? = nil,
+        onAccion: (() -> Void)? = nil,
+        @ViewBuilder contenido: () -> Contenido
+    ) {
+        self.titulo = titulo
+        self.accion = accion
+        self.identificador = identificador
+        self.onAccion = onAccion
+        self.contenido = contenido()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(titulo)
+                    .font(NxFont.titulo(19, relativeTo: .title3))
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if let accion, let onAccion {
+                    Button {
+                        NxHaptics.tick()
+                        onAccion()
+                    } label: {
+                        Text(accion)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.brandText)
+                            .frame(minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(identificador.map { "\($0)-ver" } ?? "")
+                }
+            }
+            .padding(.horizontal, 4)
+            contenido
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identificador ?? "")
+    }
+}

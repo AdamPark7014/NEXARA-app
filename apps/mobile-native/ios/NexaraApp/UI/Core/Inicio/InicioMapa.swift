@@ -320,6 +320,8 @@ struct InicioMapaAhora: View {
 struct InicioMapaEquipo: View {
     let personas: [MapaEquipoRules.Persona]
     let atencion: [Int: InicioMapaReglas.Atencion]
+    /// «todos» (dirección, RH) o «tu equipo» (supervisión): va en el chip de arriba.
+    var alcance: String? = nil
     let onAbrir: () -> Void
 
     @State private var camara: MapCameraPosition
@@ -328,15 +330,22 @@ struct InicioMapaEquipo: View {
     init(
         personas: [MapaEquipoRules.Persona],
         atencion: [Int: InicioMapaReglas.Atencion],
+        alcance: String? = nil,
         onAbrir: @escaping () -> Void
     ) {
         self.personas = personas
         self.atencion = atencion
+        self.alcance = alcance
         self.onAbrir = onAbrir
-        if let encuadre = InicioMapaReglas.encuadreEquipo(personas) {
-            _camara = State(initialValue: .region(encuadre.region))
-        } else {
-            _camara = State(initialValue: .automatic)
+        let encuadre = InicioMapaReglas.encuadreEquipo(personas) ?? InicioMapaReglas.encuadrePorOmision
+        _camara = State(initialValue: .region(encuadre.region))
+    }
+
+    private func colorDeLeyenda(_ clave: String) -> Color {
+        switch clave {
+        case "tarde": return NxColors.danger
+        case "sin": return NxColors.warning
+        default: return NxColors.success
         }
     }
 
@@ -355,6 +364,7 @@ struct InicioMapaEquipo: View {
             NxHaptics.tick()
             onAbrir()
         } label: {
+            VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
                 Map(position: $camara, interactionModes: []) {
                     ForEach(personas) { persona in
@@ -375,16 +385,43 @@ struct InicioMapaEquipo: View {
                 InicioMapaChip {
                     HStack(spacing: 6) {
                         Circle().fill(NxColors.success).frame(width: 8, height: 8)
-                        Text(InicioMapaReglas.enCampoTexto(personas.count))
+                        Text(InicioMapaReglas.chipMapa(personas.count, alcance: alcance))
                             .font(NxV2Type.notaFuerte)
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                     }
                 }
                 .padding(10)
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.fg)
+                    .frame(width: 30, height: 30)
+                    .background { NxVidrioFondo(forma: RoundedRectangle(cornerRadius: 10, style: .continuous)) }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
+                    .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
             .frame(height: InicioMapaReglas.Medidas.altoMapaEquipo)
+            .clipped()
+            let leyenda = InicioMapaReglas.leyenda(personas, atencion: atencion)
+            if !leyenda.isEmpty {
+                HStack(spacing: 14) {
+                    ForEach(leyenda, id: \.clave) { item in
+                        HStack(spacing: 6) {
+                            Circle().fill(colorDeLeyenda(item.clave)).frame(width: 8, height: 8)
+                            Text("\(item.cantidad)").font(.system(size: 12, weight: .bold)).foregroundStyle(NxColors.fg)
+                            Text(item.texto).font(.system(size: 12, weight: .medium)).foregroundStyle(NxColors.muted)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .background(NxColors.card)
+            }
+            }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
@@ -418,14 +455,18 @@ struct InicioMapaEquipo: View {
 @MainActor
 final class InicioMapaEquipoModelo: ObservableObject {
     @Published private(set) var personas: [MapaEquipoRules.Persona] = []
+    /// El rol ve el GPS del equipo y ya contestó: el mapa sale aunque nadie esté en campo. Un 403 lo quita.
+    @Published private(set) var permitido = false
 
     func cargar(excluyendo yo: Int?) async {
         do {
             let filas = try await AsistenciasRepository.shared.gpsTeam()
             personas = InicioMapaReglas.equipoEnCampo(filas, excluyendo: yo)
+            permitido = true
         } catch {
             if let api = error as? ApiError, case .http(403, _) = api {
                 personas = []
+                permitido = false
             }
         }
     }
