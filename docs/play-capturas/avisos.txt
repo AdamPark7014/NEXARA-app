@@ -1,6 +1,6 @@
 
-    148 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
-     30 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
+    146 direccion	fuera	GET	/socket.io/?EIO=4&transport=websocket
+     23 tecnico	fuera	GET	/socket.io/?EIO=4&transport=websocket
       8 direccion	VACIO	GET	/api/chat/asistente/estado
       4 direccion	VACIO	GET	/api/attendance/estado-jornada
       3 tecnico	VACIO	GET	/api/me/perfil
