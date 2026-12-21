@@ -9,7 +9,20 @@ import { formatApiError } from "@/lib/erp-api";
 import { cifrasDeOperativo } from "@/lib/inicio-cifras";
 import { fetchTeamBoard, type TeamBoardResponse } from "@/lib/team-board-api";
 import type { DeQueEsActividad } from "@/lib/team-board-api";
+import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
+import IconoColor from "@/components/ui/IconoColor";
 import s from "./ActividadesHoy.module.css";
+
+/** El ícono a color de cada «de qué son» (los mismos de Inicio). */
+const ICONO_DE: Record<DeQueEsActividad, string> = {
+  PROYECTO: "proyectos",
+  SERVICIO: "servicios",
+  COMERCIAL: "comercial",
+  TRASLADO: "operativo",
+  TAREA: "pizarra",
+};
 
 const TIPOS: ReadonlyArray<{
   de: DeQueEsActividad;
@@ -81,14 +94,23 @@ export default function ActividadesHoy() {
       <div className={s.cifras} role="group" aria-label="Actividades de hoy en cifras">
         {/* Cada cifra abre su lista ya filtrada en la pizarra del equipo (capataz 19-12). */}
         <Link className={s.cifra} href="/erp/pizarra?vista=equipo">
+          <span className={s.icono} data-tinta="naranja" aria-hidden="true">
+            <TaskAltOutlinedIcon fontSize="inherit" />
+          </span>
           <span className={s.valor}>{cifras.actividades}</span>
           <span className={s.texto}>actividades abiertas</span>
         </Link>
         <Link className={s.cifra} href="/erp/pizarra?vista=revision" data-tono={cifras.porRevisar > 0 ? "aviso" : undefined}>
+          <span className={s.icono} data-tinta="ambar" aria-hidden="true">
+            <VisibilityOutlinedIcon fontSize="inherit" />
+          </span>
           <span className={s.valor}>{cifras.porRevisar}</span>
           <span className={s.texto}>por revisar</span>
         </Link>
         <Link className={s.cifra} href="/erp/pizarra?vista=equipo&ver=tarde" data-tono={cifras.vanTarde > 0 ? "peligro" : undefined}>
+          <span className={s.icono} data-tinta="rojo" aria-hidden="true">
+            <WarningAmberOutlinedIcon fontSize="inherit" />
+          </span>
           <span className={s.valor}>{cifras.vanTarde}</span>
           <span className={s.texto}>van tarde</span>
         </Link>
@@ -107,6 +129,9 @@ export default function ActividadesHoy() {
             return (
               <li key={t.de}>
                 <Link className={s.tipo} href={`/erp/pizarra?vista=equipo&de=${t.de}`} data-de={t.de}>
+                  <span className={s.tipoIcono}>
+                    <IconoColor clave={ICONO_DE[t.de]} size={30} />
+                  </span>
                   <span className={s.tipoCifra}>{n}</span>
                   <span className={s.tipoNombre}>{t.nombre}</span>
                   <span className={s.tipoFrase}>{n === 0 && t.vacio ? t.vacio : t.frase}</span>

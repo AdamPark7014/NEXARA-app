@@ -221,3 +221,115 @@ a.cifra:focus-visible,
     grid-template-columns: 1fr;
   }
 }
+
+/* Las cifras con el mismo dibujo que Actividades › Hoy (revisión 21-12, esquemática: un solo estilo de cifras): una tira
+   blanca con rayas entre cifras y el ícono de color a la izquierda. */
+.cifras {
+  gap: 0;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+  overflow: hidden;
+}
+
+.cifra {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.cifra + .cifra {
+  box-shadow: inset 1px 0 0 var(--ui-border);
+}
+
+.icono {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 22px;
+  color: #fff;
+  background: var(--tinta, var(--ui-brand));
+}
+
+.icono[data-tinta="naranja"] {
+  --tinta: var(--ui-accent-orange, #ee8a2a);
+}
+
+.icono[data-tinta="ambar"] {
+  --tinta: #e0a526;
+}
+
+.icono[data-tinta="rojo"] {
+  --tinta: #e0533d;
+}
+
+.cifra .valor {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@media (max-width: 519px) {
+  .cifra {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .icono {
+    grid-row: auto;
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+}
+
+/* «De qué son» con el ícono a color de Inicio en lugar de la orilla de color (revisión 21-12). */
+.tipo {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1), 0 0 0 1px var(--ui-border);
+}
+
+.tipoIcono {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tinta, var(--ui-brand)) 11%, var(--ui-surface));
+}
+
+.tipo .tipoCifra {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.tipo .tipoNombre {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.tipo .tipoFrase {
+  grid-column: 2;
+  grid-row: 2;
+}
