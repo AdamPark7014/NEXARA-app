@@ -142,7 +142,7 @@ export const REGLAS_VIGILANTE_2: readonly ReglaVigilante[] = [
   {
     id: 'R31a', area: 'dinero', tipo: null, importante: true, arregloSeguro: false,
     debe: "Un mismo ticket no se sube dos veces en el mismo viático.",
-    sql: `SELECT t.id, t."companyId" FROM viatico_tickets t WHERE t.estado <> 'RECHAZADO' AND EXISTS (SELECT 1 FROM viatico_tickets o WHERE o."viaticoId" = t."viaticoId" AND o.id < t.id AND o.estado <> 'RECHAZADO' AND o.monto = t.monto AND ((btrim(coalesce(t."folioTicket", '')) <> '' AND lower(btrim(o."folioTicket")) = lower(btrim(t."folioTicket"))) OR (o."fechaHora" = t."fechaHora" AND o."rfcEmisor" IS NOT DISTINCT FROM t."rfcEmisor")))`,
+    sql: `SELECT t.id, t."companyId" FROM viatico_tickets t WHERE t.estado NOT IN ('RECHAZADO','RESPALDO','RETIRADO') AND EXISTS (SELECT 1 FROM viatico_tickets o WHERE o."viaticoId" = t."viaticoId" AND o.id < t.id AND o.estado NOT IN ('RECHAZADO','RESPALDO','RETIRADO') AND o.monto = t.monto AND ((btrim(coalesce(t."folioTicket", '')) <> '' AND lower(btrim(o."folioTicket")) = lower(btrim(t."folioTicket"))) OR (o."fechaHora" = t."fechaHora" AND o."rfcEmisor" IS NOT DISTINCT FROM t."rfcEmisor")))`,
   },
   {
     id: 'R31b', area: 'dinero', tipo: "Viatico", importante: false, arregloSeguro: false,

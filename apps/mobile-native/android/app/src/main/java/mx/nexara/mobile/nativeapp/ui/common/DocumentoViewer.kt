@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -166,6 +172,8 @@ private fun AccionDeDocumento(
 
 /** Lado mayor con el que se pinta una foto: una de 48 MP a tamaño real tumbaría la app. */
 private const val LADO_MAXIMO_IMAGEN = 2048
+private const val ACERCAMIENTO_MAXIMO = 5f
+private const val ACERCAMIENTO_DOBLE_TOQUE = 2.5f
 
 private fun decodificarReducida(archivo: File, ladoMaximo: Int): android.graphics.Bitmap? = runCatching {
     val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -191,12 +199,40 @@ private fun ImagenDeArchivo(archivo: File) {
     } else if (bmp == null) {
         SinVistaPrevia(archivo, onAbrir = { abrirArchivoCon(context, archivo, mimeDeArchivo(archivo.name)) })
     } else {
-        Image(
-            bitmap = bmp.asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
-        )
+        // Pellizcar acerca y arrastrar mueve; doble toque alterna. El importe de un ticket largo no se lee a pantalla completa.
+        var escala by remember(archivo.absolutePath) { mutableStateOf(1f) }
+        var mover by remember(archivo.absolutePath) { mutableStateOf(Offset.Zero) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .pointerInput(archivo.absolutePath) {
+                    detectTransformGestures { _, arrastre, acercar, _ ->
+                        escala = (escala * acercar).coerceIn(1f, ACERCAMIENTO_MAXIMO)
+                        val tope = Offset(size.width * (escala - 1f) / 2f, size.height * (escala - 1f) / 2f)
+                        val nuevo = mover + arrastre
+                        mover = Offset(nuevo.x.coerceIn(-tope.x, tope.x), nuevo.y.coerceIn(-tope.y, tope.y))
+                    }
+                }
+                .pointerInput(archivo.absolutePath) {
+                    detectTapGestures(onDoubleTap = {
+                        escala = if (escala > 1f) 1f else ACERCAMIENTO_DOBLE_TOQUE
+                        mover = Offset.Zero
+                    })
+                },
+        ) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "Documento. Pellizca para acercar.",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = escala
+                    scaleY = escala
+                    translationX = mover.x
+                    translationY = mover.y
+                },
+            )
+        }
     }
 }
 

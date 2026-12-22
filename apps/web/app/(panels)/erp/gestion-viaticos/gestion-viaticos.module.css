@@ -550,3 +550,19 @@
     height: 44px;
   }
 }
+
+/* Dos tickets por el mismo importe: hay que decir si es el mismo gasto antes de aprobar. */
+.pregunta {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--ui-s2);
+  padding: var(--ui-s3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-2);
+  font-size: var(--ui-fs-label);
+}
+
+.renglonCorto:has(> .pregunta) {
+  flex-wrap: wrap;
+}

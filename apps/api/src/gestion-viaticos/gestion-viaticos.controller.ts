@@ -72,7 +72,10 @@ export class GestionViaticosController {
       fotoUrl = `${fotoUrl}.pdf`;
     }
     try {
-      return await this.service.crearTicket(user, companyId, body, fotoUrl, foto);
+      const r = await this.service.crearTicket(user, companyId, body, fotoUrl, foto);
+      // La misma foto ya estaba guardada: esta copia sobra.
+      if (r.yaEstaba && r.fotoUrl !== fotoUrl && ruta) await unlink(ruta).catch(() => undefined);
+      return r;
     } catch (e) {
       if (ruta) await unlink(ruta).catch(() => undefined);
       throw e;
@@ -104,11 +107,37 @@ export class GestionViaticosController {
     @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { accion?: 'aprobar' | 'rechazar'; motivo?: string },
+    @Body() body: { accion?: 'aprobar' | 'rechazar'; motivo?: string; distinto?: boolean },
   ) {
     if (!body || !['aprobar', 'rechazar'].includes(body.accion ?? '')) throw new BadRequestException('Elige aprobar o rechazar.');
     const accion = body.accion!;
-    return this.service.revisarTicket(user, companyId, id, { accion, motivo: body?.motivo });
+    return this.service.revisarTicket(user, companyId, id, { accion, motivo: body?.motivo, distinto: body?.distinto === true });
+  }
+
+  /** Corregir el importe de un ticket sin revisar (quien gastó o quien lo revisa). Contesta la comprobación al día. */
+  @Post('tickets/:id/corregir')
+  corregir(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number,
+    @Body() body: { monto?: unknown }) {
+    return this.service.corregirTicket(user, companyId, id, body ?? {});
+  }
+
+  /** Quien gastó quita un ticket sin revisar que subió de más. */
+  @Post('tickets/:id/quitar')
+  quitar(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.quitarTicket(user, companyId, id);
+  }
+
+  /** «Es el mismo gasto»: este papel queda como respaldo de `otroId` y no suma. */
+  @Post('tickets/:id/mismo-gasto')
+  mismoGasto(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number,
+    @Body() body: { otroId?: unknown }) {
+    return this.service.mismoGasto(user, companyId, id, body ?? {});
+  }
+
+  /** «Es otro gasto»: el respaldo vuelve a contar como ticket y pasa a revisión. */
+  @Post('tickets/:id/otro-gasto')
+  otroGasto(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.otroGasto(user, companyId, id);
   }
 
   @Post('tickets/:id/facturar')

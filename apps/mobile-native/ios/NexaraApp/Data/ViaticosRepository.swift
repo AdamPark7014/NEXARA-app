@@ -140,8 +140,13 @@ struct ViaticoLiquidacion: Decodable, Hashable {
             let cuales = n == 1 ? "1 ticket" : (n > 1 ? "\(n) tickets" : "Tus tickets")
             let espera = n == 1 ? "espera" : "esperan"
             let inicio = "\(cuales) por \(Dinero.pesos(enRevisionCentavos)) \(espera) la revisión de administración. "
+            // Lo que pasa de lo entregado se dice aquí: antes solo lo veía quien subía los tickets.
+            let deMas = enRevisionCentavos - faltaCentavos
+            let aviso = deMas <= 0
+                ? ""
+                : " Suman \(Dinero.pesos(deMas)) más que lo entregado" + (n > 1 ? ": revisa que ninguno esté repetido." : ".")
             return enRevisionCentavos >= faltaCentavos
-                ? inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben."
+                ? inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben." + aviso
                 : inicio + "Aun con ellos faltarían \(Dinero.pesos(faltaCentavos - enRevisionCentavos)) por comprobar: sube los que te falten con «Comprobar con tickets»."
         }
         switch estado {
@@ -448,16 +453,18 @@ final class ViaticosRepository {
 
     /// `POST gestion-viaticos/tickets/:id/revisar` — la gestora aprueba (pasa a la contadora) o rechaza un ticket.
     /// Exige señal, como autorizar: es una decisión que el servidor todavía puede rechazar.
-    func revisarTicket(id: Int, aprobar: Bool, motivo: String?) async throws {
+    /// `distinto`: «son dos gastos», se aprueba aunque haya otro ticket aprobado por el mismo importe.
+    func revisarTicket(id: Int, aprobar: Bool, motivo: String?, distinto: Bool = false) async throws {
         struct Cuerpo: Encodable {
             let accion: String
             let motivo: String?
+            let distinto: Bool?
         }
         try await CoreRepository.requireOnline()
         let limpio = motivo?.trimmingCharacters(in: .whitespacesAndNewlines)
         let data = try await api.postJSON(
             "gestion-viaticos/tickets/\(id)/revisar",
-            body: Cuerpo(accion: aprobar ? "aprobar" : "rechazar", motivo: (limpio?.isEmpty ?? true) ? nil : limpio)
+            body: Cuerpo(accion: aprobar ? "aprobar" : "rechazar", motivo: (limpio?.isEmpty ?? true) ? nil : limpio, distinto: distinto ? true : nil)
         )
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
@@ -686,11 +693,15 @@ struct FilaMesa: Decodable, Identifiable, Hashable {
     var venceHoy: Bool = false
     var monto: Double?
     var puedeRevisar: Bool = false
+    /// Los papeles del ticket (voucher, nota, PDF): se abren desde la mesa.
+    var archivos: [String] = []
+    /// El viático del ticket, para abrirlo.
+    var viaticoId: Int?
 
     var id: String { clave }
 
     private enum CodingKeys: String, CodingKey {
-        case clave, urgencia, titulo, resumen, accion, entidadId, venceHoy, monto, puedeRevisar
+        case clave, urgencia, titulo, resumen, accion, entidadId, venceHoy, monto, puedeRevisar, archivos, viaticoId
     }
 
     init(clave: String, urgencia: String, entidadId: Int, accion: String = "", venceHoy: Bool = false, puedeRevisar: Bool = false) {
@@ -713,6 +724,8 @@ struct FilaMesa: Decodable, Identifiable, Hashable {
         venceHoy = (try? c.decode(Bool.self, forKey: .venceHoy)) ?? false
         monto = c.dineroFlexible(.monto)
         puedeRevisar = (try? c.decode(Bool.self, forKey: .puedeRevisar)) ?? false
+        archivos = ((try? c.decode([String].self, forKey: .archivos)) ?? []).filter { !$0.isEmpty }
+        viaticoId = try? c.decode(Int.self, forKey: .viaticoId)
     }
 }
 

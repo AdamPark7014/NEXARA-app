@@ -73,10 +73,18 @@ enum MesaViaticosRules {
         accion(fila) == .revisarTicket ? "Ticket rechazado." : "Viático rechazado."
     }
 
-    /// Las filas de un viático (`via:` y `comp:`) lo abren; las de ticket traen el id del ticket, no el del viático.
-    static func abreViatico(_ fila: FilaMesa) -> Bool {
-        fila.entidadId > 0 && (fila.clave.hasPrefix("via:") || fila.clave.hasPrefix("comp:"))
+    /// Las filas de un viático (`via:` y `comp:`) lo abren; las de ticket traen el id del ticket: abren el viático que la
+    /// API diga en `viaticoId`.
+    static func abreViatico(_ fila: FilaMesa) -> Bool { viaticoDe(fila) != nil }
+
+    static func viaticoDe(_ fila: FilaMesa) -> Int? {
+        var candidato: Int?
+        if fila.clave.hasPrefix("via:") || fila.clave.hasPrefix("comp:") { candidato = fila.entidadId }
+        if fila.clave.hasPrefix("ticket_") { candidato = fila.viaticoId }
+        return candidato.flatMap { $0 > 0 ? $0 : nil }
     }
+
+    static func textoPapeles(_ cuantos: Int) -> String { cuantos == 1 ? "Ver ticket" : "Ver los \(cuantos) papeles" }
 
     static let limite = "Asignar anticipos y registrar facturas (XML y PDF) se hace desde la computadora."
 }
@@ -93,6 +101,10 @@ struct MesaViaticosView: View {
     @State private var vista = MesaViaticosRules.Vista.bandeja
     @State private var ocupada: String?
     @State private var rechazando: FilaMesa?
+    @State private var viendoPapeles: FilaMesa?
+    /// Al aprobar un ticket del mismo importe que otro ya aprobado: ¿es el mismo gasto o son dos?
+    @State private var preguntaDe: FilaMesa?
+    @State private var textoPregunta = ""
 
     private var pastillas: some View {
         FilaDePastillasDeConsulta(
@@ -153,6 +165,21 @@ struct MesaViaticosView: View {
         }
         .refreshable { await cargar() }
         .task { await cargar() }
+        .sheet(item: $viendoPapeles) { fila in
+            VisorDeComprobantes(archivos: fila.archivos, titulo: fila.titulo.isEmpty ? "Ticket" : fila.titulo)
+        }
+        .confirmationDialog(
+            "¿Es el mismo gasto?",
+            isPresented: Binding(get: { preguntaDe != nil }, set: { if !$0 { preguntaDe = nil } }),
+            titleVisibility: .visible,
+            presenting: preguntaDe
+        ) { fila in
+            Button("Es el mismo gasto") { Task { await juntar(fila) } }
+            Button("Son dos gastos: aprobar") { Task { await resolver(fila, aprobar: true, motivo: nil, distinto: true) } }
+            Button("Cancelar", role: .cancel) { preguntaDe = nil }
+        } message: { _ in
+            Text(textoPregunta)
+        }
         .sheet(item: $rechazando) { fila in
             HojaRechazoMesa(fila: fila, onCancelar: { rechazando = nil }) { motivo in
                 rechazando = nil
@@ -186,8 +213,14 @@ struct MesaViaticosView: View {
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
             }
-            if MesaViaticosRules.abreViatico(fila) {
-                Button("Abrir viático") { onAbrirViatico(fila.entidadId) }
+            if !fila.archivos.isEmpty {
+                Button(MesaViaticosRules.textoPapeles(fila.archivos.count)) { viendoPapeles = fila }
+                    .font(NxType.bodySmall.weight(.semibold))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(minHeight: 44)
+            }
+            if let viaticoId = MesaViaticosRules.viaticoDe(fila) {
+                Button("Abrir viático") { onAbrirViatico(viaticoId) }
                     .font(NxType.bodySmall.weight(.semibold))
                     .foregroundStyle(NxColors.brandText)
                     .frame(minHeight: 44)
@@ -224,7 +257,22 @@ struct MesaViaticosView: View {
         }
     }
 
-    private func resolver(_ fila: FilaMesa, aprobar: Bool, motivo: String?) async {
+    /// El ticket de la fila queda como respaldo del otro y no se suma.
+    private func juntar(_ fila: FilaMesa) async {
+        guard ocupada == nil else { return }
+        ocupada = fila.clave
+        defer { ocupada = nil }
+        do {
+            let cambio = CambioDeTicket.mismoGasto(id: fila.entidadId, otroId: nil)
+            _ = try await ComprobacionTicketsRepository.shared.cambiar(cambio)
+            mensaje = cambio.hecho
+            await cargar()
+        } catch {
+            mensaje = error.toUserMessage(fallback: "No se pudo guardar")
+        }
+    }
+
+    private func resolver(_ fila: FilaMesa, aprobar: Bool, motivo: String?, distinto: Bool = false) async {
         guard ocupada == nil else { return }
         ocupada = fila.clave
         defer { ocupada = nil }
@@ -237,7 +285,7 @@ struct MesaViaticosView: View {
                     try await ViaticosRepository.shared.rechazar(id: fila.entidadId, nota: motivo)
                 }
             case .revisarTicket:
-                try await ViaticosRepository.shared.revisarTicket(id: fila.entidadId, aprobar: aprobar, motivo: motivo)
+                try await ViaticosRepository.shared.revisarTicket(id: fila.entidadId, aprobar: aprobar, motivo: motivo, distinto: distinto)
             case .ninguna:
                 return
             }
@@ -245,7 +293,14 @@ struct MesaViaticosView: View {
             filas.removeAll { $0.clave == fila.clave }
             await cargar()
         } catch {
-            mensaje = error.toUserMessage(fallback: "No se pudo guardar")
+            let texto = error.toUserMessage(fallback: "No se pudo guardar")
+            if ComprobacionTicketsReglas.preguntaMismoGasto(error) {
+                // Ya hay otro ticket aprobado por lo mismo: se pregunta antes de contar dos veces.
+                textoPregunta = texto
+                preguntaDe = fila
+            } else {
+                mensaje = texto
+            }
         }
     }
 }

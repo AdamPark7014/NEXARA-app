@@ -50,5 +50,16 @@ class MesaViaticosRulesTest {
         // El ticket trae el id del ticket, no el del viático: no abre nada.
         assertFalse(MesaViaticosRules.abreViatico(ticket))
         assertFalse(MesaViaticosRules.abreViatico(multa))
+        // Con el viático que dice la API, sí lo abre (y nunca el id del ticket).
+        assertEquals(9L, MesaViaticosRules.viaticoDe(ticket.copy(viaticoId = 9)))
+    }
+
+    @Test
+    fun theTicketPapersOpenFromTheCard() {
+        assertTrue(MesaViaticosRules.papeles(ticket).isEmpty())
+        val conPapeles = ticket.copy(archivos = listOf("/uploads/viatico-tickets/a.jpg", "", "/uploads/viatico-tickets/b.pdf"))
+        assertEquals(2, MesaViaticosRules.papeles(conPapeles).size)
+        assertEquals("Ver ticket", MesaViaticosRules.textoPapeles(1))
+        assertEquals("Ver los 2 papeles", MesaViaticosRules.textoPapeles(2))
     }
 }

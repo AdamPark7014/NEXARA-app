@@ -14,8 +14,11 @@ import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.SaldoViaticosDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import mx.nexara.mobile.nativeapp.data.api.errorDeApi
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRepository
+import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 
@@ -54,6 +57,8 @@ data class ViaticosUiState(
     val mesaError: String? = null,
     /** La fila que se está aprobando o rechazando: sus botones se apagan (doble toque). */
     val mesaOcupada: String? = null,
+    /** Al aprobar un ticket del mismo importe que otro ya aprobado: ¿es el mismo gasto o son dos? */
+    val mesaPregunta: PreguntaMismoGasto? = null,
     /** «Tu saldo de viáticos» (7.3). `null` mientras no llega o si la API aún no lo manda: no se inventan ceros. */
     val saldo: SaldoViaticosDto? = null,
 ) {
@@ -63,8 +68,12 @@ data class ViaticosUiState(
     val vacio: Boolean get() = mios.isEmpty() && delEquipo.isEmpty()
 }
 
+/** La fila que se quiso aprobar y lo que la API dijo del otro ticket igual. */
+data class PreguntaMismoGasto(val fila: FilaMesaDto, val mensaje: String)
+
 class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ViaticosRepository(app.applicationContext)
+    private val comprobaciones = ComprobacionTicketsRepository(app.applicationContext)
     private val actividadesRepo = CoreActivitiesRepository(app.applicationContext)
     private val _state = MutableStateFlow(
         ViaticosUiState(
@@ -143,18 +152,18 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Aprueba o rechaza una fila de la mesa: un viático (autorizar) o un ticket (revisar), como la web. */
-    fun resolverFila(fila: FilaMesaDto, aprobar: Boolean, motivo: String? = null) {
+    fun resolverFila(fila: FilaMesaDto, aprobar: Boolean, motivo: String? = null, distinto: Boolean = false) {
         if (_state.value.mesaOcupada != null) return
         val accion = MesaViaticosRules.accion(fila)
         if (accion == MesaViaticosRules.Accion.NINGUNA) return
-        _state.update { it.copy(mesaOcupada = fila.clave) }
+        _state.update { it.copy(mesaOcupada = fila.clave, mesaPregunta = null) }
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     when (accion) {
                         MesaViaticosRules.Accion.AUTORIZAR_VIATICO ->
                             if (aprobar) repo.aprobar(fila.entidadId, null, null) else repo.rechazar(fila.entidadId, motivo)
-                        MesaViaticosRules.Accion.REVISAR_TICKET -> repo.revisarTicket(fila.entidadId, aprobar, motivo)
+                        MesaViaticosRules.Accion.REVISAR_TICKET -> repo.revisarTicket(fila.entidadId, aprobar, motivo, distinto)
                         MesaViaticosRules.Accion.NINGUNA -> Unit
                     }
                 }
@@ -168,10 +177,34 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                 cargarMesa()
                 cargar(refresh = true)
             } catch (e: Throwable) {
+                val err = e.errorDeApi("No se pudo guardar")
+                if (err.codigo == ComprobacionTicketsRules.POSIBLE_MISMO_GASTO) {
+                    // Ya hay otro ticket aprobado por lo mismo: se pregunta antes de contar dos veces.
+                    _state.update { it.copy(mesaOcupada = null, mesaPregunta = PreguntaMismoGasto(fila, err.mensaje)) }
+                } else {
+                    _state.update { it.copy(mesaOcupada = null, mensaje = err.mensaje) }
+                }
+            }
+        }
+    }
+
+    /** «Es el mismo gasto»: el ticket de la fila queda como respaldo del otro y no se suma. */
+    fun juntarFila(fila: FilaMesaDto) {
+        if (_state.value.mesaOcupada != null) return
+        _state.update { it.copy(mesaOcupada = fila.clave, mesaPregunta = null) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { comprobaciones.mismoGasto(fila.entidadId) }
+                _state.update { it.copy(mesaOcupada = null, mensaje = "Listo: cuenta una sola vez y se guardan los dos papeles.") }
+                cargarMesa()
+                cargar(refresh = true)
+            } catch (e: Throwable) {
                 _state.update { it.copy(mesaOcupada = null, mensaje = e.toUserMessage("No se pudo guardar")) }
             }
         }
     }
+
+    fun cerrarPreguntaMesa() = _state.update { it.copy(mesaPregunta = null) }
 
     /** Aparte: sin actividades se puede pedir igual un viático suelto. */
     private fun cargarActividades() {

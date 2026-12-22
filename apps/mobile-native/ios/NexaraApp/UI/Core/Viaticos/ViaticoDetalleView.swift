@@ -30,6 +30,9 @@ struct ViaticoDetalleView: View {
     @State private var editando = false
     @State private var cancelando = false
     @State private var regresando = false
+    @State private var viendoComprobante = false
+    /// Sube con cada lectura del viático: los comprobantes se vuelven a leer con él.
+    @State private var lectura = 0
 
     private var miId: Int? { ViaticoSesion.miId }
     private var administra: Bool { ViaticoSesion.administra }
@@ -122,6 +125,11 @@ struct ViaticoDetalleView: View {
                     reparto(viatico)
                     if let url = viatico.ticketEvidenciaUrl, !url.trimmingCharacters(in: .whitespaces).isEmpty {
                         comprobante(url)
+                    }
+                    // Los tickets con su foto, también para quien revisa: antes solo los veía quien los subió (Adam, 21-12-2026).
+                    BloqueComprobantesView(viaticoId: viaticoId, lectura: lectura) {
+                        onCambio()
+                        Task { await cargar() }
                     }
                     if let accionError {
                         NxErrorBlock(message: accionError)
@@ -360,12 +368,11 @@ struct ViaticoDetalleView: View {
         NxPanelShell {
             VStack(alignment: .leading, spacing: 10) {
                 NxSectionHeader(title: "Comprobante")
-                AuthenticatedImage(url: url, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                    .accessibilityLabel("Foto del ticket del viático")
+                MiniaturaDeComprobante(url: url, descripcion: "Foto del ticket del viático") { viendoComprobante = true }
             }
+        }
+        .sheet(isPresented: $viendoComprobante) {
+            VisorDeComprobantes(archivos: [url], titulo: "Comprobante")
         }
     }
 
@@ -442,6 +449,7 @@ struct ViaticoDetalleView: View {
         if viatico == nil { cargando = true }
         do {
             viatico = try await ViaticosRepository.shared.detalle(id: viaticoId)
+            lectura += 1
             error = nil
         } catch {
             // Lo que ya se veía se queda: el aviso va arriba.

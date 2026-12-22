@@ -183,6 +183,14 @@ class OfflineHttpInterceptor(
             "/servicios/portal/",
         )
 
+        /**
+         * Corregir, quitar, juntar o separar un ticket ya subido, y revisarlo (Adam, 21-12-2026): la API puede negarlo (alguien
+         * lo revisó mientras tanto) y cambia cuánto se comprobó. Encolado, la pantalla diría «corregido» de algo que no lo está.
+         * Subir un ticket sí se encola: la API reconoce la misma foto y no la suma dos veces.
+         */
+        private val CAMBIO_DE_TICKET =
+            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar)/?$""")
+
         /** La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios). */
         fun guardableEnCache(url: String): Boolean = !url.substringBefore('?').contains("/caja")
 
@@ -260,6 +268,7 @@ class OfflineHttpInterceptor(
             val ruta = url.substringBefore('?')
             if (NOT_QUEUEABLE.any { ruta.contains(it) }) return false
             if (SOLO_EN_LINEA.any { ruta.contains(it) }) return false
+            if (CAMBIO_DE_TICKET.containsMatchIn(ruta)) return false
             if (CORRECCION_DE_ASISTENCIA.containsMatchIn(ruta)) return false
             if (esDecisionDeBandeja(ruta)) return false
             if (esIniciarActividad(ruta)) return false

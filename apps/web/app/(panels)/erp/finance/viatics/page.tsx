@@ -17,6 +17,7 @@ import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import { useUrlQuery } from "@/components/finance/useUrlQuery";
 import ReceiptCapture from "@/components/finance/ReceiptCapture";
 import ComprobarConTickets from "@/components/finance/ComprobarConTickets";
+import VerComprobante from "@/components/ui/VerComprobante";
 import {
   ApprovalTrail,
   BreakdownTable,
@@ -1317,15 +1318,14 @@ export default function ViaticosPage() {
               <span>{meta.join(" · ")}</span>
               {href ? (
                 <span className={s.comprobante}>
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
+                  <VerComprobante
+                    archivos={[href]}
+                    titulo={`Comprobante de ${folioViatico(v.id)}`}
                     aria-label={`Ver comprobante de ${folioViatico(v.id)}`}
                     className={s.enlace}
                   >
                     Ver comprobante
-                  </a>
+                  </VerComprobante>
                 </span>
               ) : (
                 <span className={`${s.comprobante} ${s.metaAviso}`}>Sin comprobante</span>

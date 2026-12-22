@@ -7,6 +7,7 @@
  * rechaza: se sube igual, con sus dudas en `notas`, y la gestora lo revisa a mano.
  */
 import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
+import { ESTADOS_QUE_NO_SUMAN } from './mismo-gasto.js';
 
 const num = (v: unknown): number => {
   if (v && typeof v === 'object' && 'toNumber' in (v as object)) return (v as { toNumber: () => number }).toNumber();
@@ -37,10 +38,17 @@ export type AvanceComprobacion = {
   mensaje: string;
 };
 
-/** Cuánto lleva y cuánto le falta. Los rechazados no cuentan: hay que subir otro en su lugar. */
+/**
+ * Cuánto lleva y cuánto le falta. No cuentan los rechazados (hay que subir otro en su lugar), los retirados ni los
+ * papeles de respaldo de otro ticket. `porPreguntar`: cuántos tickets podrían ser el mismo gasto que otro; mientras
+ * no se diga, no se le puede afirmar a nadie que «gastó de más».
+ */
 export function avanceComprobacion(
   entregadoRaw: unknown,
   tickets: ReadonlyArray<{ estado: string; monto: unknown }>,
+  porPreguntar = 0,
+  /** Quien lee es quien gastó. A quien revisa no se le dice «gastaste». */
+  esDeQuienGasto = true,
 ): AvanceComprobacion {
   const entregadoC = Math.max(0, centavos(entregadoRaw));
   let comprobadoC = 0;
@@ -49,7 +57,7 @@ export function avanceComprobacion(
   let cuantos = 0;
   for (const t of tickets) {
     const estado = String(t.estado || '').toUpperCase();
-    if (estado === 'RECHAZADO') continue;
+    if (ESTADOS_QUE_NO_SUMAN.has(estado)) continue;
     const c = centavos(t.monto);
     if (c <= 0) continue;
     cuantos++;
@@ -66,8 +74,15 @@ export function avanceComprobacion(
   const excedente = excedenteC / 100;
   let mensaje: string;
   if (entregadoC <= 0) mensaje = 'Este viático no tiene monto entregado que comprobar.';
+  else if (!esDeQuienGasto && !cuantos) mensaje = `Todavía no hay tickets: faltan ${pesos(falta)} por comprobar.`;
+  else if (!esDeQuienGasto && !completo) mensaje = `Van ${pesos(comprobado)} de ${pesos(entregado)}: faltan ${pesos(falta)} por comprobar.`;
+  else if (!esDeQuienGasto && excedenteC > 0 && porPreguntar <= 0)
+    mensaje = `Los tickets suman ${pesos(comprobado)}, ${pesos(excedente)} más que lo entregado.`;
+  else if (!esDeQuienGasto && excedenteC <= 0) mensaje = 'Los tickets ya cubren lo entregado.';
   else if (!cuantos) mensaje = `Te faltan ${pesos(falta)} por comprobar. Sube la foto de cada ticket.`;
   else if (!completo) mensaje = `Llevas ${pesos(comprobado)} de ${pesos(entregado)}. Te faltan ${pesos(falta)} por comprobar.`;
+  else if (excedenteC > 0 && porPreguntar > 0)
+    mensaje = `${esDeQuienGasto ? 'Tus' : 'Los'} tickets suman ${pesos(comprobado)} de ${pesos(entregado)}: hay ${porPreguntar === 1 ? 'uno' : porPreguntar} por el mismo importe que otro. Si es el mismo gasto, júntalos para que cuente una sola vez.`;
   else if (excedenteC > 0)
     mensaje = `Ya comprobaste todos tus gastos, gracias. Gastaste ${pesos(excedente)} de más: administración lo revisa.`;
   else mensaje = 'Ya comprobaste todos tus gastos, gracias.';
@@ -190,7 +205,7 @@ export function dudasDelTicket(args: {
   const folio = plano(leido?.folio);
   const comercio = plano(leido?.comercio);
   const repetido = args.otros.some((o) => {
-    if (String(o.estado).toUpperCase() === 'RECHAZADO') return false;
+    if (ESTADOS_QUE_NO_SUMAN.has(String(o.estado).toUpperCase())) return false;
     if (folio && plano(o.folioTicket) === folio && (!comercio || plano(o.estacionComercio) === comercio)) return true;
     return (
       centavos(o.monto) === Math.round(monto * 100) &&

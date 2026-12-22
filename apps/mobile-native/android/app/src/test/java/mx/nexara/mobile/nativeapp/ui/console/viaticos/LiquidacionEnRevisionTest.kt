@@ -24,6 +24,14 @@ class LiquidacionEnRevisionTest {
     }
 
     @Test
+    fun siSumanMasQueLoEntregadoSeDice() {
+        // Dos tickets iguales contra un solo gasto: antes el detalle solo decía «queda comprobado».
+        val dos = explicacionLiquidacion(liq(500.0, "POR_DEVOLVER", 1000.0, 2))!!
+        assertTrue(dos.endsWith("Suman \$500.00 más que lo entregado: revisa que ninguno esté repetido."))
+        assertTrue(explicacionLiquidacion(liq(500.0, "POR_DEVOLVER", 600.0, 1))!!.endsWith("Suman \$100.00 más que lo entregado."))
+    }
+
+    @Test
     fun conApiViejaSinCampoSigueIgual() {
         assertEquals("Falta comprobar \$500.00" to NxTone.Warning, resumenLiquidacion(liq(500.0, "POR_DEVOLVER", null)))
     }

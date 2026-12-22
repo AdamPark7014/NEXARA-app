@@ -20,6 +20,10 @@ export const ESTADOS_TICKET = [
   'RECHAZADO',
   'FACTURADO',
   'NO_FACTURABLE',
+  // Otro papel del mismo gasto (voucher y nota): se conserva y no suma.
+  'RESPALDO',
+  // Lo quitó quien lo subió antes de que lo revisaran.
+  'RETIRADO',
 ] as const;
 
 export type EstadoTicket = (typeof ESTADOS_TICKET)[number];
@@ -49,6 +53,9 @@ export type FilaBandeja = {
   monto?: number | null;
   createdAt?: string | null;
   fotoUrl?: string;
+  /** Todos los papeles del ticket (el que suma y sus respaldos), para verlos en el visor. */
+  archivos?: string[];
+  viaticoId?: number;
   puedeRevisar?: boolean;
 };
 

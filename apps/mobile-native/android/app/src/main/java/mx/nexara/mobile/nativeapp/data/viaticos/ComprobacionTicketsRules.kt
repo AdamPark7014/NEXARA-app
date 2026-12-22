@@ -30,6 +30,7 @@ object ComprobacionTicketsRules {
         "APROBADO", "NO_FACTURABLE" -> "Aprobado" to Tono.Bien
         "FACTURADO" -> "Facturado" to Tono.Bien
         "RECHAZADO" -> "Rechazado" to Tono.Mal
+        "RESPALDO" -> "No se suma" to Tono.Neutro
         else -> (estado ?: "—") to Tono.Neutro
     }
 
@@ -54,15 +55,64 @@ object ComprobacionTicketsRules {
     /** Lo que se dice al guardar un ticket. Sin red no hay avance: se dice que sale al volver la señal. */
     fun alGuardar(r: TicketSubidoDto): String = when {
         r.queued == true -> "Sin conexión: el ticket se sube al volver la señal."
+        // Un reenvío de la misma foto, u otro papel del mismo gasto: no se sumó, y la API dice por qué.
+        noSumo(r) -> r.dudas?.joinToString(" ")?.ifBlank { null } ?: "Ese papel ya estaba: no se sumó otra vez."
         r.avance?.completo == true -> r.avance.mensaje ?: "Ya comprobaste todos tus gastos, gracias."
         else -> listOfNotNull("Ticket de ${pesos(r.monto)} guardado.", r.avance?.mensaje).joinToString(" ")
     }
 
-    /** Varios tickets de un mismo escaneo: cuántos se guardaron y cuánto falta (del último avance). */
-    fun alGuardarVarios(guardados: Int, ultimo: TicketSubidoDto): String = when {
+    /**
+     * Varios tickets de un mismo escaneo: cuántos se guardaron y cuánto falta (del último avance). `sinSumar`: los que
+     * resultaron otro papel de un gasto ya subido.
+     */
+    fun alGuardarVarios(guardados: Int, ultimo: TicketSubidoDto, sinSumar: Int = 0): String = when {
         guardados <= 1 || ultimo.queued == true -> alGuardar(ultimo)
+        sinSumar > 0 -> listOfNotNull(
+            "Se guardaron $guardados papeles; " +
+                (if (sinSumar == 1) "1 es del mismo gasto que otro y no se sumó." else "$sinSumar son del mismo gasto que otro y no se sumaron."),
+            ultimo.avance?.mensaje,
+        ).joinToString(" ")
         else -> listOfNotNull("Se guardaron $guardados tickets.", ultimo.avance?.mensaje).joinToString(" ")
     }
+
+    /** Comprobado sin pasarse: si los tickets suman más que lo entregado, no se pinta como terminado. */
+    fun cuadra(a: AvanceComprobacionDto?): Boolean = a?.completo == true && (a.excedente ?: 0.0) <= 0.0
+
+    /** El papel se guardó (o ya estaba) pero no se sumó a lo comprobado. */
+    fun noSumo(r: TicketSubidoDto): Boolean = r.yaEstaba == true || r.respaldoDeId != null
+
+    /** Un gasto con los papeles que lo respaldan: el voucher y la nota van juntos y cuentan una vez. */
+    data class Gasto(val ticket: TicketComprobacionDto, val respaldos: List<TicketComprobacionDto>)
+
+    /** Los papeles agrupados por gasto. Un respaldo cuyo ticket no venga se enseña suelto: no se esconde nada. */
+    fun gastos(tickets: List<TicketComprobacionDto>): List<Gasto> {
+        val ids = tickets.map { it.id }.toSet()
+        val (papeles, principales) = tickets.partition { it.respaldoDeId != null && it.respaldoDeId in ids }
+        return principales.map { t -> Gasto(t, papeles.filter { it.respaldoDeId == t.id }) }
+    }
+
+    fun nombre(t: TicketComprobacionDto): String = t.estacionComercio?.trim()?.ifEmpty { null } ?: tipo(t.tipo)
+
+    /** «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar. */
+    fun pregunta(t: TicketComprobacionDto, todos: List<TicketComprobacionDto>): String? {
+        if (t.puedeJuntar != true) return null
+        val otro = todos.firstOrNull { it.id == t.mismoGastoQue } ?: return null
+        val dia = otro.fechaHora?.take(10)?.let { " del $it" }.orEmpty()
+        return "Cuesta lo mismo que «${nombre(otro)}»$dia. ¿Es el mismo gasto?"
+    }
+
+    /** Un PDF se abre como PDF; lo demás que se sube como ticket es una foto. */
+    fun esPdf(url: String?): Boolean = url.orEmpty().substringBefore('?').substringBefore('#').lowercase().endsWith(".pdf")
+
+    /** Nombre del archivo al guardarlo o compartirlo. */
+    fun nombreArchivo(url: String?, numero: Int): String {
+        val extension = url.orEmpty().substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        val valida = extension.takeIf { it in setOf("pdf", "jpg", "jpeg", "png", "webp", "heic", "heif") } ?: "jpg"
+        return "Comprobante $numero.$valida"
+    }
+
+    /** Al aprobar el segundo ticket del mismo importe, la API pregunta con este código. */
+    const val POSIBLE_MISMO_GASTO = "POSIBLE_MISMO_GASTO"
 
     enum class Tono { Bien, Aviso, Mal, Neutro }
 }

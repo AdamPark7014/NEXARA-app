@@ -362,10 +362,16 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
       ? `${ticketsEnRevision === 1 ? "1 ticket" : `${ticketsEnRevision} tickets`} por ${dinero(centavos(enRevision))} ` +
         `${ticketsEnRevision === 1 ? "espera" : "esperan"} la revisión de administración. `
       : "";
+  // Quien revisa tiene que ver el excedente: dos tickets del mismo gasto se notan justo aquí (21-12-2026).
+  const sobra = Math.round((enRevision - faltaSinRevision) * 100) / 100;
+  const deMas =
+    sobra > 0
+      ? ` Suman ${dinero(centavos(sobra))} más que lo entregado${ticketsEnRevision > 1 ? ": revisa que ninguno esté repetido" : ""}.`
+      : "";
   const texto =
     enRevision > 0 && faltaSinRevision > 0
       ? enRevision >= faltaSinRevision
-        ? `${enRevisionTexto}Con ${ticketsEnRevision === 1 ? "él" : "ellos"} el anticipo queda comprobado; el saldo se actualiza en cuanto se aprueben.`
+        ? `${enRevisionTexto}Con ${ticketsEnRevision === 1 ? "él" : "ellos"} el anticipo queda comprobado; el saldo se actualiza en cuanto se aprueben.${deMas}`
         : `${enRevisionTexto}Aun con ${ticketsEnRevision === 1 ? "él" : "ellos"} faltarían ${dinero(centavos(faltaSinRevision - enRevision))} por comprobar.`
       : estado === "SIN_COMPROBAR"
         ? "Todavía nadie entregó tickets contra este anticipo."

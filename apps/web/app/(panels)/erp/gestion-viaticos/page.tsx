@@ -10,13 +10,16 @@ import PageChrome from "@/components/ui/PageChrome";
 import PanelTabs from "@/components/ui/PanelTabs";
 import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
-import { getApiAssetOrigin } from "@/lib/api-base";
 import { useUser } from "@/components/UserContext";
 import { useSearchParams } from "next/navigation";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
+import VerComprobante from "@/components/ui/VerComprobante";
 import {
+  ErrorConCodigo,
   facturarTicket,
   fetchBandeja,
   fetchPorFacturar,
+  juntarTickets,
   revisarTicket,
   type FilaBandeja,
   type TicketViatico,
@@ -48,11 +51,6 @@ type Pestana = "TODO" | DestinoGasto;
 type FiltroEtapa = "ABIERTOS" | EtapaViatico | "TICKETS" | "FACTURAR" | "REPORTE";
 
 const ABIERTAS: EtapaViatico[] = ["POR_APROBAR", "POR_PAGAR", "POR_COMPROBAR"];
-
-function archivo(url: string | null) {
-  if (!url) return null;
-  return /^https?:/i.test(url) ? url : `${getApiAssetOrigin()}${url}`;
-}
 
 export default function ViaticosGastosPage() {
   const { user, token } = useUser();
@@ -257,8 +255,6 @@ function Renglon(p: {
 }) {
   const { f } = p;
   const input = useRef<HTMLInputElement>(null);
-  const ticket = archivo(f.ticketUrl);
-  const pago = archivo(f.comprobantePagoUrl);
   return (
     <li className={styles.renglon}>
       <div className={styles.quien}>
@@ -316,16 +312,12 @@ function Renglon(p: {
         ) : (
           <span className={styles[`etapa${f.etapa}`]}>{ETIQUETA_ETAPA[f.etapa]}</span>
         )}
-        {ticket ? (
-          <a className={styles.enlace} href={ticket} target="_blank" rel="noreferrer">
-            Ticket
-          </a>
-        ) : null}
-        {pago ? (
-          <a className={styles.enlace} href={pago} target="_blank" rel="noreferrer">
-            Comprobante
-          </a>
-        ) : null}
+        <VerComprobante archivos={[f.ticketUrl]} titulo={`Ticket de ${f.persona.nombre}`} className={styles.enlace}>
+          Ticket
+        </VerComprobante>
+        <VerComprobante archivos={[f.comprobantePagoUrl]} titulo={`Pago a ${f.persona.nombre}`} className={styles.enlace}>
+          Comprobante
+        </VerComprobante>
       </div>
     </li>
   );
@@ -506,6 +498,9 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
   // «Facturado» pide el XML o el PDF de la factura (la API lo exige); antes el botón mandaba la acción sola y siempre fallaba.
   const archivoFactura = useRef<HTMLInputElement>(null);
   const [porFacturar, setPorFacturar] = useState<number | null>(null);
+  const [rechazo, setRechazo] = useState<PedirTextoEstado | null>(null);
+  /** El ticket que cuesta lo mismo que otro ya aprobado: hay que decir si es el mismo gasto. */
+  const [repetido, setRepetido] = useState<{ id: number; aviso: string } | null>(null);
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -533,10 +528,12 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
     onError(null);
     try {
       await fn();
+      setRepetido(null);
       onAviso(ok);
       await cargar();
     } catch (e) {
-      onError((e as Error).message);
+      if (e instanceof ErrorConCodigo && e.code === "POSIBLE_MISMO_GASTO") setRepetido({ id, aviso: e.message });
+      else onError((e as Error).message);
     } finally {
       setOcupado(null);
     }
@@ -554,18 +551,32 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
               <span className={styles.motivo}>{f.resumen}</span>
             </div>
             <div className={styles.acciones}>
-              {f.fotoUrl ? (
-                <a className={styles.enlace} href={archivo(f.fotoUrl) ?? undefined} target="_blank" rel="noreferrer">
-                  Ver ticket
-                </a>
-              ) : null}
+              <VerComprobante archivos={f.archivos ?? [f.fotoUrl]} titulo={f.resumen} className={styles.enlace}>
+                {(f.archivos?.length ?? 0) > 1 ? `Ver los ${f.archivos?.length} papeles` : "Ver ticket"}
+              </VerComprobante>
               {f.puedeRevisar !== false && token ? (
                 <>
                   <button
                     type="button"
                     className={styles.boton}
                     disabled={ocupado === f.entidadId}
-                    onClick={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "rechazar" }), "Ticket rechazado")}
+                    // La API pide el motivo: sin él, este botón siempre contestaba un error.
+                    onClick={() =>
+                      setRechazo({
+                        titulo: "Rechazar ticket",
+                        descripcion: f.resumen,
+                        etiqueta: "Motivo",
+                        placeholder: "Quien lo subió lo va a leer",
+                        confirmar: "Rechazar",
+                        minimo: 3,
+                        peligro: true,
+                        fn: async (motivo) => {
+                          await revisarTicket(token, f.entidadId, { accion: "rechazar", motivo });
+                          onAviso("Ticket rechazado");
+                          await cargar();
+                        },
+                      })
+                    }
                   >
                     Rechazar
                   </button>
@@ -580,8 +591,34 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                 </>
               ) : null}
             </div>
+            {repetido?.id === f.entidadId && token ? (
+              <div className={styles.pregunta} role="alert">
+                <span>{repetido.aviso}</span>
+                <span className={styles.acciones}>
+                  <button
+                    type="button"
+                    className={styles.primario}
+                    disabled={ocupado === f.entidadId}
+                    onClick={() => actuar(f.entidadId, () => juntarTickets(token, f.entidadId), "Juntos: cuentan una sola vez y se guardan los dos papeles")}
+                  >
+                    Es el mismo gasto
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.boton}
+                    disabled={ocupado === f.entidadId}
+                    onClick={() =>
+                      actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "aprobar", distinto: true }), "Ticket aprobado como otro gasto")
+                    }
+                  >
+                    Son dos gastos: aprobar
+                  </button>
+                </span>
+              </div>
+            ) : null}
           </li>
         ))}
+        <PedirTexto estado={rechazo} onCerrar={() => setRechazo(null)} />
       </ul>
     );
   }
@@ -623,9 +660,13 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
             </span>
           </div>
           <div className={styles.acciones}>
-            <a className={styles.enlace} href={archivo(t.fotoUrl) ?? undefined} target="_blank" rel="noreferrer">
-              Ver ticket
-            </a>
+            <VerComprobante
+              archivos={t.archivos ?? [t.fotoUrl]}
+              titulo={`${t.estacionComercio || t.tipo} · ${dinero(t.monto)}`}
+              className={styles.enlace}
+            >
+              {(t.archivos?.length ?? 0) > 1 ? `Ver los ${t.archivos?.length} papeles` : "Ver ticket"}
+            </VerComprobante>
             {facturar.puede && token ? (
               <>
                 <button

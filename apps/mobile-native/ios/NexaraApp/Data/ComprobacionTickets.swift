@@ -52,9 +52,21 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
     var fechaHora: String?
     var motivoRechazo: String?
     var dudas: [String] = []
+    var fotoUrl: String?
+    /// Este papel es respaldo de ese ticket (voucher y nota del mismo gasto): se guarda y no suma.
+    var respaldoDeId: Int?
+    /// El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda.
+    var mismoGastoQue: Int?
+    /// Lo que quien mira puede hacer con él: lo decide la API.
+    var puedeCorregir = false
+    var puedeQuitar = false
+    var puedeJuntar = false
+    var puedeSeparar = false
 
     private enum CodingKeys: String, CodingKey {
-        case id, monto, tipo, estado, comercio, fechaHora, motivoRechazo, dudas
+        // La API manda el comercio en `estacionComercio`; `comercio` se queda por si acaso.
+        case id, monto, tipo, estado, comercio, estacionComercio, fechaHora, motivoRechazo, dudas, fotoUrl
+        case respaldoDeId, mismoGastoQue, puedeCorregir, puedeQuitar, puedeJuntar, puedeSeparar
     }
 
     init(id: Int, monto: Double, tipo: String? = nil, estado: String? = nil, motivoRechazo: String? = nil, dudas: [String] = []) {
@@ -72,10 +84,17 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
         monto = numeroFlexible(c, .monto) ?? 0
         tipo = try? c.decode(String.self, forKey: .tipo)
         estado = try? c.decode(String.self, forKey: .estado)
-        comercio = try? c.decode(String.self, forKey: .comercio)
+        comercio = (try? c.decode(String.self, forKey: .estacionComercio)) ?? (try? c.decode(String.self, forKey: .comercio))
         fechaHora = try? c.decode(String.self, forKey: .fechaHora)
         motivoRechazo = try? c.decode(String.self, forKey: .motivoRechazo)
         dudas = (try? c.decode([String].self, forKey: .dudas)) ?? []
+        fotoUrl = try? c.decode(String.self, forKey: .fotoUrl)
+        respaldoDeId = try? c.decode(Int.self, forKey: .respaldoDeId)
+        mismoGastoQue = try? c.decode(Int.self, forKey: .mismoGastoQue)
+        puedeCorregir = (try? c.decode(Bool.self, forKey: .puedeCorregir)) ?? false
+        puedeQuitar = (try? c.decode(Bool.self, forKey: .puedeQuitar)) ?? false
+        puedeJuntar = (try? c.decode(Bool.self, forKey: .puedeJuntar)) ?? false
+        puedeSeparar = (try? c.decode(Bool.self, forKey: .puedeSeparar)) ?? false
     }
 }
 
@@ -83,10 +102,12 @@ struct ComprobacionViatico: Decodable, Hashable {
     var viaticoId: Int = 0
     var puedeSubir: Bool = false
     var iaDisponible: Bool = false
+    /// Quien mira revisa los tickets de este viático (no es quien gastó).
+    var puedeRevisar: Bool = false
     var avance = AvanceComprobacion()
     var tickets: [TicketComprobacion] = []
 
-    private enum CodingKeys: String, CodingKey { case viaticoId, puedeSubir, iaDisponible, avance, tickets }
+    private enum CodingKeys: String, CodingKey { case viaticoId, puedeSubir, iaDisponible, puedeRevisar, avance, tickets }
 
     init() {}
 
@@ -95,6 +116,7 @@ struct ComprobacionViatico: Decodable, Hashable {
         viaticoId = (try? c.decode(Int.self, forKey: .viaticoId)) ?? 0
         puedeSubir = (try? c.decode(Bool.self, forKey: .puedeSubir)) ?? false
         iaDisponible = (try? c.decode(Bool.self, forKey: .iaDisponible)) ?? false
+        puedeRevisar = (try? c.decode(Bool.self, forKey: .puedeRevisar)) ?? false
         avance = (try? c.decode(AvanceComprobacion.self, forKey: .avance)) ?? AvanceComprobacion()
         tickets = (try? c.decode([TicketComprobacion].self, forKey: .tickets)) ?? []
     }
@@ -106,13 +128,20 @@ struct TicketSubido: Decodable {
     var dudas: [String] = []
     var avance: AvanceComprobacion?
     var queued: Bool = false
+    /// Quedó como respaldo de otro ticket: es el mismo gasto y no se sumó.
+    var respaldoDeId: Int?
+    /// La misma foto ya estaba subida (un reenvío): no se guardó otra vez.
+    var yaEstaba: Bool = false
 
-    private enum CodingKeys: String, CodingKey { case monto, dudas, avance, queued }
+    private enum CodingKeys: String, CodingKey { case monto, dudas, avance, queued, respaldoDeId, yaEstaba }
 
-    init(monto: Double = 0, avance: AvanceComprobacion? = nil, queued: Bool = false) {
+    init(monto: Double = 0, avance: AvanceComprobacion? = nil, queued: Bool = false, dudas: [String] = [], respaldoDeId: Int? = nil, yaEstaba: Bool = false) {
         self.monto = monto
         self.avance = avance
         self.queued = queued
+        self.dudas = dudas
+        self.respaldoDeId = respaldoDeId
+        self.yaEstaba = yaEstaba
     }
 
     init(from decoder: Decoder) throws {
@@ -121,6 +150,8 @@ struct TicketSubido: Decodable {
         dudas = (try? c.decode([String].self, forKey: .dudas)) ?? []
         avance = try? c.decode(AvanceComprobacion.self, forKey: .avance)
         queued = (try? c.decode(Bool.self, forKey: .queued)) ?? false
+        respaldoDeId = try? c.decode(Int.self, forKey: .respaldoDeId)
+        yaEstaba = (try? c.decode(Bool.self, forKey: .yaEstaba)) ?? false
     }
 }
 
@@ -140,6 +171,7 @@ enum ComprobacionTicketsReglas {
         case "APROBADO", "NO_FACTURABLE": return ("Aprobado", .success)
         case "FACTURADO": return ("Facturado", .success)
         case "RECHAZADO": return ("Rechazado", .danger)
+        case "RESPALDO": return ("No se suma", .neutral)
         default: return (estado ?? "—", .neutral)
         }
     }
@@ -170,16 +202,84 @@ enum ComprobacionTicketsReglas {
     /// Lo que se dice al guardar un ticket.
     static func alGuardar(_ r: TicketSubido) -> String {
         if r.queued { return "Sin conexión: el ticket se sube al volver la señal." }
+        // Un reenvío de la misma foto, u otro papel del mismo gasto: no se sumó, y la API dice por qué.
+        if noSumo(r) { return r.dudas.isEmpty ? "Ese papel ya estaba: no se sumó otra vez." : r.dudas.joined(separator: " ") }
         if let avance = r.avance, avance.completo {
             return avance.mensaje ?? "Ya comprobaste todos tus gastos, gracias."
         }
         return ["Ticket de \(pesos(r.monto)) guardado.", r.avance?.mensaje].compactMap { $0 }.joined(separator: " ")
     }
 
-    /// Varios tickets de un mismo escaneo: cuántos se guardaron y cuánto falta (del último avance).
-    static func alGuardarVarios(_ guardados: Int, _ ultimo: TicketSubido) -> String {
+    /// Comprobado sin pasarse: si los tickets suman más que lo entregado, no se pinta como terminado.
+    static func cuadra(_ a: AvanceComprobacion) -> Bool { a.completo && a.excedente <= 0 }
+
+    /// El papel se guardó (o ya estaba) pero no se sumó a lo comprobado.
+    static func noSumo(_ r: TicketSubido) -> Bool { r.yaEstaba || r.respaldoDeId != nil }
+
+    /// Varios tickets de un mismo escaneo: cuántos se guardaron y cuánto falta (del último avance). `sinSumar`: los que
+    /// resultaron otro papel de un gasto ya subido.
+    static func alGuardarVarios(_ guardados: Int, _ ultimo: TicketSubido, sinSumar: Int = 0) -> String {
         if guardados <= 1 || ultimo.queued { return alGuardar(ultimo) }
+        if sinSumar > 0 {
+            let resto = sinSumar == 1
+                ? "1 es del mismo gasto que otro y no se sumó."
+                : "\(sinSumar) son del mismo gasto que otro y no se sumaron."
+            return ["Se guardaron \(guardados) papeles; \(resto)", ultimo.avance?.mensaje].compactMap { $0 }.joined(separator: " ")
+        }
         return ["Se guardaron \(guardados) tickets.", ultimo.avance?.mensaje].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Un gasto con los papeles que lo respaldan: el voucher y la nota van juntos y cuentan una vez.
+    struct Gasto: Identifiable {
+        let ticket: TicketComprobacion
+        let respaldos: [TicketComprobacion]
+        var id: Int { ticket.id }
+    }
+
+    /// Los papeles agrupados por gasto. Un respaldo cuyo ticket no venga se enseña suelto: no se esconde nada.
+    static func gastos(_ tickets: [TicketComprobacion]) -> [Gasto] {
+        let ids = Set(tickets.map(\.id))
+        func esRespaldo(_ t: TicketComprobacion) -> Bool { t.respaldoDeId.map { ids.contains($0) } ?? false }
+        return tickets.filter { !esRespaldo($0) }.map { t in
+            Gasto(ticket: t, respaldos: tickets.filter { esRespaldo($0) && $0.respaldoDeId == t.id })
+        }
+    }
+
+    static func nombre(_ t: TicketComprobacion) -> String {
+        let comercio = (t.comercio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return comercio.isEmpty ? tipo(t.tipo) : comercio
+    }
+
+    /// «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar.
+    static func pregunta(_ t: TicketComprobacion, _ todos: [TicketComprobacion]) -> String? {
+        guard t.puedeJuntar, let otro = todos.first(where: { $0.id == t.mismoGastoQue }) else { return nil }
+        let dia = otro.fechaHora.map { " del \($0.prefix(10))" } ?? ""
+        return "Cuesta lo mismo que «\(nombre(otro))»\(dia). ¿Es el mismo gasto?"
+    }
+
+    /// Un PDF se abre como PDF; lo demás que se sube como ticket es una foto.
+    static func esPdf(_ url: String?) -> Bool { extensionDe(url) == "pdf" }
+
+    /// Nombre del archivo al guardarlo o compartirlo.
+    static func nombreArchivo(_ url: String?, numero: Int) -> String {
+        let ext = extensionDe(url)
+        let valida = ["pdf", "jpg", "jpeg", "png", "webp", "heic", "heif"].contains(ext) ? ext : "jpg"
+        return "Comprobante \(numero).\(valida)"
+    }
+
+    private static func extensionDe(_ url: String?) -> String {
+        let limpia = (url ?? "").split(whereSeparator: { $0 == "?" || $0 == "#" }).first.map(String.init) ?? ""
+        return (limpia as NSString).pathExtension.lowercased()
+    }
+
+    /// Al aprobar el segundo ticket del mismo importe, la API pregunta con este código.
+    static let posibleMismoGasto = "POSIBLE_MISMO_GASTO"
+
+    static func preguntaMismoGasto(_ error: Error) -> Bool {
+        if case ApiError.http(let code, let body) = error, code == 400 {
+            return body?.contains(posibleMismoGasto) ?? false
+        }
+        return false
     }
 
     /// ¿El error es «la IA no leyó el total, escríbelo»?
@@ -191,12 +291,54 @@ enum ComprobacionTicketsReglas {
     }
 }
 
+/// Un cambio sobre un ticket ya subido, mientras nadie lo haya revisado (Adam, 21-12-2026).
+enum CambioDeTicket {
+    case corregir(id: Int, centavos: Int)
+    case quitar(id: Int)
+    /// «Es el mismo gasto»: cuenta uno y se guardan los dos papeles. Sin `otroId`, la API busca la pareja.
+    case mismoGasto(id: Int, otroId: Int?)
+    case otroGasto(id: Int)
+
+    var hecho: String {
+        switch self {
+        case .corregir: return "Importe corregido."
+        case .quitar: return "Ticket quitado."
+        case .mismoGasto: return "Listo: cuenta una sola vez y se guardan los dos papeles."
+        case .otroGasto: return "Listo: cuenta como otro gasto."
+        }
+    }
+}
+
 final class ComprobacionTicketsRepository {
     static let shared = ComprobacionTicketsRepository()
     private let api = ApiClient.shared
 
     func comprobacion(viaticoId: Int) async throws -> ComprobacionViatico {
         let data = try await api.get("gestion-viaticos/viaticos/\(viaticoId)/comprobacion")
+        do {
+            return try JSONDecoder().decode(ComprobacionViatico.self, from: data)
+        } catch {
+            throw ApiError.decoding(error)
+        }
+    }
+
+    /// La API contesta la comprobación al día. Exige señal: puede negarlo (alguien ya lo revisó), así que no se encola.
+    func cambiar(_ cambio: CambioDeTicket) async throws -> ComprobacionViatico {
+        struct Vacio: Encodable {}
+        struct Monto: Encodable { let monto: Double }
+        struct Otro: Encodable { let otroId: Int? }
+        try await CoreRepository.requireOnline()
+        let data: Data
+        switch cambio {
+        case .corregir(let id, let centavos):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/corregir", body: Monto(monto: Double(centavos) / 100), soloEnLinea: true)
+        case .quitar(let id):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/quitar", body: Vacio(), soloEnLinea: true)
+        case .mismoGasto(let id, let otroId):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/mismo-gasto", body: Otro(otroId: otroId), soloEnLinea: true)
+        case .otroGasto(let id):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/otro-gasto", body: Vacio(), soloEnLinea: true)
+        }
         do {
             return try JSONDecoder().decode(ComprobacionViatico.self, from: data)
         } catch {

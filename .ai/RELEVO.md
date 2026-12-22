@@ -2,6 +2,18 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 20:43 México / 22-12 02:43 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Un gasto con voucher y nota cuenta una vez; el comprobante se abre dentro de la web y las apps. En main, SIN DESPLEGAR. LLEVA MIGRACIÓN.**
+  - Con el OK de Adam para main (02:40 UTC del 22-12): «Sube los dos a main» (este y el de aprobaciones, que va debajo). No cubre desplegar ni las tiendas.
+  - Problema: cada página o archivo subido era un ticket que suma, y «Parece repetido» era solo una nota. También duplicaba el reenvío de la misma foto cuando la respuesta tardaba más que la app. Visto en el código; no se revisaron filas de producción.
+  - API: `viatico_tickets` gana `respaldoDeId`, `documento`, `archivoHash` y `gastoDistinto` (migración `20261221235000_ticket_respaldo_mismo_gasto`, solo agrega). Estados nuevos RESPALDO y RETIRADO: no suman. Rutas `POST gestion-viaticos/tickets/:id/corregir|quitar|mismo-gasto|otro-gasto`. La regla vive en `mismo-gasto.ts`: si es seguro se junta solo; si solo coincide el importe, se pregunta.
+  - Lo aprobado o facturado no cambia solo. Al aprobar un segundo ticket del mismo importe la API contesta `POSIBLE_MISMO_GASTO` y la web y las apps preguntan.
+  - Quien revisa ya ve los tickets con su foto o PDF en el detalle de las apps. «Rechazar» ticket de la mesa web fallaba siempre porque no pedía el motivo: corregido.
+  - La lectura con IA ahora también dice qué papel es (pago, nota, factura). Falta verla con tickets reales.
+  - Pruebas, con el cambio de aprobaciones puesto: API 12,302 y web 4,360 en verde, tipos de API y web en verde; las de tickets también contra Postgres 16 con todas las migraciones. Android: tipos revisados sin el SDK y 26 pruebas de reglas; iOS: solo sintaxis. Falta verlo en un navegador real.
+  - Al desplegar (NO hecho): `prisma migrate deploy` antes de reiniciar la API; API antes que web. Regreso: imágenes anteriores; las columnas se quedan, pero la versión anterior volvería a sumar los RESPALDO y RETIRADO.
+  - Siguiente paso exacto: revisar el CI de Android e iOS de este commit; después, con otro OK de Adam, desplegar junto con aprobaciones.
+  - Plataformas: API, web, Android e iOS hecho en código. Las apps lo llevan en la versión posterior a la 1.5.7.
+
 - **21-12 20:41 México / 22-12 02:41 UTC (claude-code, nube, tarea «Aprobar viáticos y todo lo pendiente desde el inicio de Nexara»). Todo lo que se aprueba sale en el Inicio; viáticos con dos firmas. En main, SIN DESPLEGAR.**
   - Con el OK de Adam para main (02:40 UTC del 22-12): «Sube los dos a main» (este y el de los tickets dobles, que va encima). No cubre desplegar, la regla en producción ni las tiendas.
   - Inicio: «Te toca decidir» trae lo de `GET me/decisiones`, con aprobar y rechazar ahí mismo. La API dice con qué ruta se decide cada grupo (`decision`): un tipo nuevo no necesita versión de tiendas.

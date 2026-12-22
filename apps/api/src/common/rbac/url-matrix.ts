@@ -64,6 +64,11 @@ export const GESTION_VIATICOS_SELF_URL_RULES: UrlRule[] = [
   { path: '/api/gestion-viaticos/leer-ticket', methods: ['POST'], scope: 'write' },
   // Cuánto lleva comprobado y cuánto falta (el servicio deja ver solo al dueño y a la gestora).
   { path: '/api/gestion-viaticos/viaticos/*/comprobacion', methods: ['GET'], scope: 'read' },
+  // Corregir, quitar o juntar un ticket propio que nadie ha revisado (el servicio valida dueño y estado).
+  { path: '/api/gestion-viaticos/tickets/*/corregir', methods: ['POST'], scope: 'write' },
+  { path: '/api/gestion-viaticos/tickets/*/quitar', methods: ['POST'], scope: 'write' },
+  { path: '/api/gestion-viaticos/tickets/*/mismo-gasto', methods: ['POST'], scope: 'write' },
+  { path: '/api/gestion-viaticos/tickets/*/otro-gasto', methods: ['POST'], scope: 'write' },
 ];
 
 /** API + páginas de asistencia personal (check-in propio). Alineado con `SELF_ATTENDANCE_PATHS` web. */

@@ -44,5 +44,53 @@ class ComprobacionTicketsRulesTest {
         val r = TicketSubidoDto(monto = 100.0, avance = AvanceComprobacionDto(mensaje = "Te faltan $300.00 por comprobar."))
         org.junit.Assert.assertEquals("Se guardaron 3 tickets. Te faltan $300.00 por comprobar.", ComprobacionTicketsRules.alGuardarVarios(3, r))
         org.junit.Assert.assertEquals(ComprobacionTicketsRules.alGuardar(r), ComprobacionTicketsRules.alGuardarVarios(1, r))
+        // Voucher y nota en el mismo escaneo: se guardaron los dos y suma uno.
+        assertEquals(
+            "Se guardaron 2 papeles; 1 es del mismo gasto que otro y no se sumó. Te faltan $300.00 por comprobar.",
+            ComprobacionTicketsRules.alGuardarVarios(2, r, sinSumar = 1),
+        )
+    }
+
+    // Adam, 21-12-2026: el voucher y la nota del mismo gasto son dos papeles y un solo gasto.
+    private val nota = TicketComprobacionDto(id = 1, tipo = "COMIDA", monto = 250.0, estacionComercio = "Fonda de prueba", estado = "PENDIENTE", fechaHora = "2026-12-20T18:00:00.000Z")
+    private val voucher = TicketComprobacionDto(id = 2, monto = 250.0, estado = "RESPALDO", respaldoDeId = 1)
+
+    @Test
+    fun elRespaldoVaConSuTicketYNoEsOtroGasto() {
+        val gastos = ComprobacionTicketsRules.gastos(listOf(nota, voucher))
+        assertEquals(1, gastos.size)
+        assertEquals(listOf(2L), gastos.first().respaldos.map { it.id })
+        // Un respaldo sin su ticket a la vista no se esconde.
+        assertEquals(1, ComprobacionTicketsRules.gastos(listOf(voucher)).size)
+    }
+
+    @Test
+    fun alSubirOtroPapelDelMismoGastoSeDiceQueNoSumo() {
+        val r = TicketSubidoDto(id = 2, monto = 250.0, dudas = listOf("Es otro papel del mismo gasto."), respaldoDeId = 1, avance = AvanceComprobacionDto(completo = true, mensaje = "Listo"))
+        assertEquals("Es otro papel del mismo gasto.", ComprobacionTicketsRules.alGuardar(r))
+        val repetida = TicketSubidoDto(id = 1, yaEstaba = true)
+        assertEquals("Ese papel ya estaba: no se sumó otra vez.", ComprobacionTicketsRules.alGuardar(repetida))
+    }
+
+    @Test
+    fun preguntaSoloSiLaApiDejaJuntar() {
+        val otro = nota.copy(id = 3, estacionComercio = null, mismoGastoQue = 1, puedeJuntar = true)
+        assertEquals("Cuesta lo mismo que «Fonda de prueba» del 2026-12-20. ¿Es el mismo gasto?", ComprobacionTicketsRules.pregunta(otro, listOf(nota, otro)))
+        assertNull(ComprobacionTicketsRules.pregunta(otro.copy(puedeJuntar = false), listOf(nota, otro)))
+        assertNull(ComprobacionTicketsRules.pregunta(nota, listOf(nota, otro)))
+    }
+
+    @Test
+    fun conTicketsDeMasNoSePintaComoTerminado() {
+        assertEquals(true, ComprobacionTicketsRules.cuadra(AvanceComprobacionDto(completo = true, excedente = 0.0)))
+        assertEquals(false, ComprobacionTicketsRules.cuadra(AvanceComprobacionDto(completo = true, excedente = 250.0)))
+    }
+
+    @Test
+    fun elVisorSabeSiEsPdf() {
+        assertEquals(true, ComprobacionTicketsRules.esPdf("/uploads/viatico-tickets/abc.pdf"))
+        assertEquals(false, ComprobacionTicketsRules.esPdf("/uploads/viatico-tickets/abc"))
+        assertEquals("Comprobante 1.pdf", ComprobacionTicketsRules.nombreArchivo("/uploads/viatico-tickets/abc.pdf", 1))
+        assertEquals("Comprobante 2.jpg", ComprobacionTicketsRules.nombreArchivo("/uploads/viatico-tickets/abc", 2))
     }
 }

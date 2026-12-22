@@ -67,6 +67,70 @@ final class ComprobacionTicketsRulesTests: XCTestCase {
         let r = TicketSubido(monto: 100, avance: avance)
         XCTAssertEqual(ComprobacionTicketsReglas.alGuardarVarios(3, r), "Se guardaron 3 tickets. Te faltan $300.00 por comprobar.")
         XCTAssertEqual(ComprobacionTicketsReglas.alGuardarVarios(1, r), ComprobacionTicketsReglas.alGuardar(r))
+        // Voucher y nota en el mismo escaneo: se guardaron los dos y suma uno.
+        XCTAssertEqual(ComprobacionTicketsReglas.alGuardarVarios(2, r, sinSumar: 1),
+                       "Se guardaron 2 papeles; 1 es del mismo gasto que otro y no se sumó. Te faltan $300.00 por comprobar.")
+    }
+
+    // Adam, 21-12-2026: el voucher y la nota del mismo gasto son dos papeles y un solo gasto.
+    private func conVoucherYNota() throws -> ComprobacionViatico {
+        let json = """
+        {"viaticoId": 7, "puedeSubir": true, "puedeRevisar": false, "tickets": [
+          {"id": 1, "monto": "250.00", "tipo": "COMIDA", "estado": "PENDIENTE", "estacionComercio": "Fonda de prueba",
+           "fechaHora": "2026-12-20T18:00:00.000Z", "fotoUrl": "/uploads/viatico-tickets/a.jpg", "puedeCorregir": true, "puedeQuitar": true},
+          {"id": 2, "monto": "250.00", "estado": "RESPALDO", "respaldoDeId": 1, "fotoUrl": "/uploads/viatico-tickets/b.pdf", "puedeSeparar": true},
+          {"id": 3, "monto": "250.00", "estado": "PENDIENTE", "mismoGastoQue": 1, "puedeJuntar": true}]}
+        """
+        return try JSONDecoder().decode(ComprobacionViatico.self, from: Data(json.utf8))
+    }
+
+    func testElRespaldoVaConSuTicketYNoEsOtroGasto() throws {
+        let c = try conVoucherYNota()
+        let gastos = ComprobacionTicketsReglas.gastos(c.tickets)
+        XCTAssertEqual(gastos.map(\.id), [1, 3])
+        XCTAssertEqual(gastos.first?.respaldos.map(\.id), [2])
+        XCTAssertEqual(ComprobacionTicketsReglas.nombre(c.tickets[0]), "Fonda de prueba")
+        XCTAssertEqual(ComprobacionTicketsReglas.estado("RESPALDO").texto, "No se suma")
+        // Un respaldo sin su ticket a la vista no se esconde.
+        XCTAssertEqual(ComprobacionTicketsReglas.gastos([c.tickets[1]]).count, 1)
+    }
+
+    func testPreguntaSoloSiLaApiDejaJuntar() throws {
+        var c = try conVoucherYNota()
+        XCTAssertEqual(ComprobacionTicketsReglas.pregunta(c.tickets[2], c.tickets),
+                       "Cuesta lo mismo que «Fonda de prueba» del 2026-12-20. ¿Es el mismo gasto?")
+        c.tickets[2].puedeJuntar = false
+        XCTAssertNil(ComprobacionTicketsReglas.pregunta(c.tickets[2], c.tickets))
+    }
+
+    func testAlSubirOtroPapelDelMismoGastoSeDiceQueNoSumo() {
+        XCTAssertEqual(ComprobacionTicketsReglas.alGuardar(TicketSubido(monto: 250, dudas: ["Es otro papel del mismo gasto."], respaldoDeId: 1)),
+                       "Es otro papel del mismo gasto.")
+        XCTAssertEqual(ComprobacionTicketsReglas.alGuardar(TicketSubido(yaEstaba: true)), "Ese papel ya estaba: no se sumó otra vez.")
+    }
+
+    func testConTicketsDeMasNoSePintaComoTerminado() {
+        var a = AvanceComprobacion()
+        a.completo = true
+        XCTAssertTrue(ComprobacionTicketsReglas.cuadra(a))
+        a.excedente = 250
+        XCTAssertFalse(ComprobacionTicketsReglas.cuadra(a))
+    }
+
+    func testElVisorSabeSiEsPdf() {
+        XCTAssertTrue(ComprobacionTicketsReglas.esPdf("/uploads/viatico-tickets/abc.pdf"))
+        XCTAssertFalse(ComprobacionTicketsReglas.esPdf("/uploads/viatico-tickets/abc"))
+        XCTAssertEqual(ComprobacionTicketsReglas.nombreArchivo("/uploads/viatico-tickets/abc.pdf", numero: 1), "Comprobante 1.pdf")
+        XCTAssertEqual(ComprobacionTicketsReglas.nombreArchivo("/uploads/viatico-tickets/abc", numero: 2), "Comprobante 2.jpg")
+    }
+
+    func testLaMesaAbreElViaticoDelTicketYNuncaSuId() {
+        var fila = FilaMesa(clave: "ticket_pend:3", urgencia: "comprobacion", entidadId: 3)
+        XCTAssertNil(MesaViaticosRules.viaticoDe(fila))
+        fila.viaticoId = 9
+        XCTAssertEqual(MesaViaticosRules.viaticoDe(fila), 9)
+        XCTAssertEqual(MesaViaticosRules.textoPapeles(2), "Ver los 2 papeles")
+        XCTAssertTrue(ComprobacionTicketsReglas.preguntaMismoGasto(ApiError.http(400, #"{"code":"POSIBLE_MISMO_GASTO"}"#)))
     }
 
     func testTicketLargoCuidaElAncho() {

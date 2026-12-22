@@ -68,11 +68,21 @@ object MesaViaticosRules {
         if (accion(fila) == Accion.REVISAR_TICKET) "Ticket rechazado." else "Viático rechazado."
 
     /**
-     * Las filas de un viático (`via:` y `comp:` en la clave) lo abren en la app. Las de ticket traen el id del ticket,
-     * no el del viático, y vehículos y multas se atienden en su módulo: esas no abren nada.
+     * Las filas de un viático (`via:` y `comp:` en la clave) lo abren en la app. Las de ticket traen el id del ticket: abren
+     * el viático que la API diga en `viaticoId`. Vehículos y multas se atienden en su módulo: esas no abren nada.
      */
-    fun abreViatico(fila: FilaMesaDto): Boolean =
-        fila.entidadId > 0 && (fila.clave.startsWith("via:") || fila.clave.startsWith("comp:"))
+    fun abreViatico(fila: FilaMesaDto): Boolean = viaticoDe(fila) != null
+
+    fun viaticoDe(fila: FilaMesaDto): Long? = when {
+        fila.clave.startsWith("via:") || fila.clave.startsWith("comp:") -> fila.entidadId
+        fila.clave.startsWith("ticket_") -> fila.viaticoId
+        else -> null
+    }?.takeIf { it > 0 }
+
+    /** Los papeles que se abren desde la tarjeta: la foto del ticket, su voucher, su PDF. */
+    fun papeles(fila: FilaMesaDto): List<String> = fila.archivos.orEmpty().filter { it.isNotBlank() }
+
+    fun textoPapeles(cuantos: Int): String = if (cuantos == 1) "Ver ticket" else "Ver los $cuantos papeles"
 
     const val LIMITE = "Asignar anticipos y registrar facturas (XML y PDF) se hace desde la computadora."
 }

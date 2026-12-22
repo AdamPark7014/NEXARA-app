@@ -117,12 +117,13 @@ class ViaticosRepository(context: Context) {
 
     suspend fun mesa(): BandejaMesaDto = api.bandeja()
 
-    suspend fun revisarTicket(id: Long, aprobar: Boolean, motivo: String?) {
+    suspend fun revisarTicket(id: Long, aprobar: Boolean, motivo: String?, distinto: Boolean = false) {
         api.revisarTicket(
             id,
             RevisarTicketBody(
                 accion = if (aprobar) "aprobar" else "rechazar",
                 motivo = motivo?.trim()?.takeIf { it.isNotEmpty() },
+                distinto = true.takeIf { distinto },
             ),
         ).close()
     }

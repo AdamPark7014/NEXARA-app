@@ -146,10 +146,61 @@
   color: var(--ui-fg);
 }
 
-.foto {
-  justify-self: start;
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-s1, 4px) var(--ui-s3);
+}
+
+.accion {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: var(--ui-fs-meta);
-  color: var(--ui-accent, var(--ui-fg));
+  font-weight: 600;
+  color: var(--ui-brand-text, var(--ui-fg));
+  cursor: pointer;
+}
+
+.accion:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.accion:focus-visible {
+  outline: 2px solid var(--ui-brand, currentColor);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* En pantallas táctiles, cada acción mide lo que un dedo. */
+@media (pointer: coarse) {
+  .accion {
+    min-height: 44px;
+  }
+}
+
+.pregunta {
+  display: grid;
+  gap: var(--ui-s2);
+  padding: var(--ui-s3);
+  border-radius: 12px;
+  background: var(--ui-surface-2, var(--ui-border-subtle));
+  color: var(--ui-fg);
+}
+
+.respaldo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ui-s3);
+  padding-inline-start: var(--ui-s3);
+  border-inline-start: 2px solid var(--ui-border-subtle);
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-3);
 }
 
 .duda {

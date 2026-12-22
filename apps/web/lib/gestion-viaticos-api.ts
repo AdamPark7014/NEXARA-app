@@ -21,6 +21,9 @@ export type FilaBandeja = {
   monto?: number | null;
   createdAt?: string | null;
   fotoUrl?: string;
+  /** Todos los papeles del ticket (el que suma y sus respaldos). Una API vieja no lo trae: queda `fotoUrl`. */
+  archivos?: string[];
+  viaticoId?: number;
   puedeRevisar?: boolean;
 };
 
@@ -38,6 +41,7 @@ export type TicketViatico = {
   monto: number;
   estado: string;
   fotoUrl: string;
+  archivos?: string[];
   estacionComercio?: string | null;
   fechaLimiteFacturacion?: string | null;
   venceHoy?: boolean;
@@ -117,7 +121,8 @@ export async function subirTicket(
 export async function revisarTicket(
   token: string,
   id: number,
-  body: { accion: "aprobar" | "rechazar"; motivo?: string },
+  /** `distinto`: ya se vio que no es el mismo gasto que otro ticket aprobado por el mismo importe. */
+  body: { accion: "aprobar" | "rechazar"; motivo?: string; distinto?: boolean },
 ) {
   const res = await apiRequest(`gestion-viaticos/tickets/${id}/revisar`, {
     method: "POST",
@@ -127,9 +132,28 @@ export async function revisarTicket(
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await parseError(res));
+  if (!res.ok) throw await errorConCodigo(res);
   return res.json();
 }
+
+/** Cambia un ticket que nadie ha revisado; la API contesta la comprobación ya recalculada. */
+async function cambiarTicket(token: string, id: number, que: string, body: Record<string, unknown> = {}) {
+  const res = await apiRequest(`gestion-viaticos/tickets/${id}/${que}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await errorConCodigo(res);
+  return res.json() as Promise<ComprobacionViatico>;
+}
+
+export const corregirTicket = (token: string, id: number, monto: number) => cambiarTicket(token, id, "corregir", { monto });
+export const quitarTicket = (token: string, id: number) => cambiarTicket(token, id, "quitar");
+/** «Es el mismo gasto»: los dos papeles se quedan y solo uno suma. Sin `otroId`, la API sabe cuál es el otro. */
+export const juntarTickets = (token: string, id: number, otroId?: number | null) =>
+  cambiarTicket(token, id, "mismo-gasto", otroId ? { otroId } : {});
+/** «Es otro gasto»: el respaldo vuelve a sumar y pasa a revisión. */
+export const separarTicket = (token: string, id: number) => cambiarTicket(token, id, "otro-gasto");
 
 export async function facturarTicket(
   token: string,
@@ -191,11 +215,20 @@ export type TicketComprobacion = {
   estado: string;
   motivoRechazo?: string | null;
   dudas: string[];
+  /** Es otro papel del gasto de ese ticket (el voucher y la nota): se conserva y no suma. */
+  respaldoDeId?: number | null;
+  /** Podría ser el mismo gasto que ese ticket: mismo importe y sin datos para saberlo. */
+  mismoGastoQue?: number | null;
+  puedeCorregir?: boolean;
+  puedeQuitar?: boolean;
+  puedeJuntar?: boolean;
+  puedeSeparar?: boolean;
 };
 
 export type ComprobacionViatico = {
   viaticoId: number;
   puedeSubir: boolean;
+  puedeRevisar?: boolean;
   iaDisponible: boolean;
   avance: AvanceComprobacion;
   tickets: TicketComprobacion[];
@@ -209,6 +242,17 @@ export function fetchComprobacion(token: string, viaticoId: number) {
 export class ErrorConCodigo extends Error {
   constructor(message: string, readonly code?: string, readonly status?: number) {
     super(message);
+  }
+}
+
+async function errorConCodigo(res: Response): Promise<ErrorConCodigo> {
+  const text = await res.text().catch(() => "");
+  try {
+    const json = JSON.parse(text);
+    const message = Array.isArray(json?.message) ? json.message.join(", ") : json?.message || `HTTP ${res.status}`;
+    return new ErrorConCodigo(message, typeof json?.code === "string" ? json.code : undefined, res.status);
+  } catch {
+    return new ErrorConCodigo(text || `HTTP ${res.status}`, undefined, res.status);
   }
 }
 
@@ -227,20 +271,8 @@ export async function subirTicketComprobacion(token: string, viaticoId: number, 
     headers: { Authorization: `Bearer ${token}` },
     body: form,
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    let message = `HTTP ${res.status}`;
-    let code: string | undefined;
-    try {
-      const json = JSON.parse(text);
-      message = Array.isArray(json?.message) ? json.message.join(", ") : json?.message || message;
-      code = typeof json?.code === "string" ? json.code : undefined;
-    } catch {
-      if (text) message = text;
-    }
-    throw new ErrorConCodigo(message, code, res.status);
-  }
-  return res.json() as Promise<{ id: number; monto: number; dudas: string[]; avance: AvanceComprobacion }>;
+  if (!res.ok) throw await errorConCodigo(res);
+  return res.json() as Promise<{ id: number; monto: number; dudas: string[]; avance: AvanceComprobacion; respaldoDeId?: number | null; yaEstaba?: boolean }>;
 }
 
 /** Reporte: solicitado contra aprobado, comprobado y lo que falta, por persona y por mes (Adam, 18-12-2026). */

@@ -2206,7 +2206,7 @@ model ViaticoTicket {
   puedeFacturar          Boolean   @default(true)
   fechaLimiteFacturacion DateTime? @db.Date
   fotoUrl                String    @db.VarChar(500)
-  /// PENDIENTE | APROBADO | RECHAZADO | FACTURADO | NO_FACTURABLE
+  /// PENDIENTE | APROBADO | RECHAZADO | FACTURADO | NO_FACTURABLE | RESPALDO (otro papel del mismo gasto) | RETIRADO
   estado                 String    @default("PENDIENTE") @db.VarChar(20)
   motivoRechazo          String?   @db.VarChar(400)
   revisadoPorId          Int?
@@ -2225,11 +2225,22 @@ model ViaticoTicket {
   ivaMonto               Decimal?  @db.Decimal(10, 2)
   /// CFDI del buzón SAT ligado a este ticket.
   invoiceId              Int?
+  /// Otro papel del mismo gasto (el voucher de la terminal y su nota): con estado RESPALDO no suma y apunta al que sí.
+  respaldoDeId           Int?
+  /// PAGO | NOTA | FACTURA | OTRO: qué clase de papel es, según la lectura.
+  documento              String?   @db.VarChar(10)
+  /// SHA-256 del archivo: la misma foto enviada dos veces no crea otro ticket.
+  archivoHash            String?   @db.VarChar(64)
+  /// Alguien que revisa confirmó que es un gasto aparte, aunque cueste lo mismo que otro.
+  gastoDistinto          Boolean   @default(false)
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   viatico                Viatico   @relation(fields: [viaticoId], references: [id], onDelete: Cascade)
+  respaldoDe             ViaticoTicket?  @relation("RespaldoDeTicket", fields: [respaldoDeId], references: [id], onDelete: SetNull)
+  respaldos              ViaticoTicket[] @relation("RespaldoDeTicket")
 
   @@index([companyId, estado, fechaLimiteFacturacion])
+  @@index([respaldoDeId])
   @@index([viaticoId])
   @@index([usuarioId, estado])
   @@index([invoiceId])

@@ -57,7 +57,6 @@ import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
-import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.console.util.NxAccionesSolicitudPropia
 import mx.nexara.mobile.nativeapp.ui.console.util.NxCancelarSolicitudHoja
 import mx.nexara.mobile.nativeapp.ui.console.util.SolicitudPropiaRules
@@ -161,6 +160,17 @@ fun ViaticoDetalleScreen(
             }
             viatico.ticketEvidenciaUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 item { BloqueTicket(url) }
+            }
+            // Los tickets con su foto, también para quien revisa: antes solo los veía quien los subió (Adam, 21-12-2026).
+            item(key = "comprobantes") {
+                BloqueComprobantes(
+                    viaticoId = viaticoId,
+                    refrescando = state.refreshing,
+                    onCambio = {
+                        onCambio()
+                        vm.cargar(viaticoId, refresh = true)
+                    },
+                )
             }
 
             state.accionError?.let { msg ->
@@ -566,18 +576,12 @@ private fun BloqueReparto(
 
 @Composable
 private fun BloqueTicket(url: String) {
+    var abierto by remember { mutableStateOf(false) }
+    if (abierto) VisorDeComprobante(url = url, titulo = "Comprobante", onClose = { abierto = false })
     NxPanelShell {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NxSectionHeader(title = "Comprobante")
-            ProtectedImage(
-                url = url,
-                contentDescription = "Foto del ticket del viático",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-            )
+            MiniaturaDeComprobante(url = url, descripcion = "Foto del ticket del viático", onAbrir = { abierto = true })
         }
     }
 }

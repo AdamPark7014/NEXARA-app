@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
@@ -39,12 +40,29 @@ data class TicketComprobacionDto(
     val estado: String? = null,
     val motivoRechazo: String? = null,
     val dudas: List<String>? = null,
+    /** Este papel es respaldo de ese ticket (voucher y nota del mismo gasto): se guarda y no suma. */
+    val respaldoDeId: Long? = null,
+    /** El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda. */
+    val mismoGastoQue: Long? = null,
+    /** Lo que quien mira puede hacer con él: lo decide la API. */
+    val puedeCorregir: Boolean? = null,
+    val puedeQuitar: Boolean? = null,
+    val puedeJuntar: Boolean? = null,
+    val puedeSeparar: Boolean? = null,
 )
+
+/** `POST gestion-viaticos/tickets/:id/corregir`. */
+data class CorregirTicketBody(val monto: Double)
+
+/** `POST gestion-viaticos/tickets/:id/mismo-gasto`. Sin `otroId`, la API busca la pareja por importe. */
+data class MismoGastoBody(val otroId: Long? = null)
 
 data class ComprobacionViaticoDto(
     val viaticoId: Long? = null,
     val puedeSubir: Boolean? = null,
     val iaDisponible: Boolean? = null,
+    /** Quien mira revisa los tickets de este viático (no es quien gastó). */
+    val puedeRevisar: Boolean? = null,
     val avance: AvanceComprobacionDto? = null,
     val tickets: List<TicketComprobacionDto>? = null,
 )
@@ -55,6 +73,10 @@ data class TicketSubidoDto(
     val monto: Double? = null,
     val dudas: List<String>? = null,
     val avance: AvanceComprobacionDto? = null,
+    /** Quedó como respaldo de otro ticket: es el mismo gasto y no se sumó. */
+    val respaldoDeId: Long? = null,
+    /** La misma foto ya estaba subida (un reenvío): no se guardó otra vez. */
+    val yaEstaba: Boolean? = null,
     val queued: Boolean? = null,
 )
 
@@ -71,6 +93,19 @@ interface ComprobacionTicketsApi {
         @Part foto: MultipartBody.Part,
     ): TicketSubidoDto
 
+    // Corregir, quitar, juntar y separar contestan la comprobación al día. Solo con señal: la API puede negarlo
+    // (alguien ya lo revisó), así que no se encolan (`OfflineHttpInterceptor.CAMBIO_DE_TICKET`).
+    @POST("gestion-viaticos/tickets/{id}/corregir")
+    suspend fun corregir(@Path("id") id: Long, @Body body: CorregirTicketBody): ComprobacionViaticoDto
+
+    @POST("gestion-viaticos/tickets/{id}/quitar")
+    suspend fun quitar(@Path("id") id: Long): ComprobacionViaticoDto
+
+    @POST("gestion-viaticos/tickets/{id}/mismo-gasto")
+    suspend fun mismoGasto(@Path("id") id: Long, @Body body: MismoGastoBody): ComprobacionViaticoDto
+
+    @POST("gestion-viaticos/tickets/{id}/otro-gasto")
+    suspend fun otroGasto(@Path("id") id: Long): ComprobacionViaticoDto
 }
 
 /**
@@ -87,6 +122,17 @@ class ComprobacionTicketsRepository(context: Context) {
     private val texto = "text/plain".toMediaType()
 
     suspend fun comprobacion(viaticoId: Long): ComprobacionViaticoDto = api.comprobacion(viaticoId)
+
+    suspend fun corregir(ticketId: Long, centavos: Long): ComprobacionViaticoDto =
+        api.corregir(ticketId, CorregirTicketBody(centavos / 100.0))
+
+    suspend fun quitar(ticketId: Long): ComprobacionViaticoDto = api.quitar(ticketId)
+
+    /** «Es el mismo gasto»: cuenta uno y se guardan los dos papeles. */
+    suspend fun mismoGasto(ticketId: Long, otroId: Long? = null): ComprobacionViaticoDto =
+        api.mismoGasto(ticketId, MismoGastoBody(otroId))
+
+    suspend fun otroGasto(ticketId: Long): ComprobacionViaticoDto = api.otroGasto(ticketId)
 
     /**
      * Sube el ticket. `centavos` nulo: que la IA lea el total. Sin red, el interceptor lo encola y contesta

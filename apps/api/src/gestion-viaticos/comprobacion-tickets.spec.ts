@@ -29,6 +29,10 @@ describe('avance de la comprobación', () => {
     expect(a.mensaje).toContain('$89.00 de más');
   });
   it('centavos sin error de punto flotante', () => {
+    // A quien revisa no se le dice «gastaste»: el viático no es suyo.
+    const deOtro = avanceComprobacion(500, [{ estado: 'PENDIENTE', monto: 589 }], 0, false);
+    expect(deOtro.mensaje).toBe('Los tickets suman $589.00, $89.00 más que lo entregado.');
+    expect(avanceComprobacion(500, [{ estado: 'PENDIENTE', monto: 500 }, { estado: 'PENDIENTE', monto: 500 }], 1, false).mensaje).toMatch(/^Los tickets suman .* júntalos/);
     expect(avanceComprobacion(0.3, [{ estado: 'PENDIENTE', monto: 0.1 }, { estado: 'PENDIENTE', monto: 0.2 }]).completo).toBe(true);
   });
 });

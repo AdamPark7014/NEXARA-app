@@ -399,6 +399,7 @@ export const PROMPT_TICKET = `Lees la foto de un ticket o nota de compra de Méx
 - fecha (AAAA-MM-DD; en México el ticket la imprime día/mes/año: 06/10/2026 es 6 de octubre), hora (HH:MM), comercio (nombre del negocio), rfc del emisor, folio, webFacturacion (URL para facturar), o null.
 - tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO. concepto: qué se compró, en pocas palabras (vacío si no se ve).
 - esTicket: true si comprueba una compra: ticket, nota, factura (CFDI) o comprobante de pago a un negocio (hotel, gasolinera, tienda). false si no: una transferencia o depósito a una persona (como el depósito del viático), una foto de otra cosa.
+- documento: PAGO si es el voucher de la terminal bancaria o la transferencia al negocio (trae tarjeta, autorización, afiliación o banco y no detalla lo comprado); FACTURA si es un CFDI; NOTA si es el ticket o la nota del negocio, aunque diga que se pagó con tarjeta; OTRO si no se distingue.
 - legible: true solo si el total se lee con claridad. No adivines: lo que no se lea, null.
 
 "litros" es la cantidad despachada, no el número de bomba. El precio por litro suele estar entre 15 y 40 pesos.`;
@@ -426,6 +427,7 @@ export const ESQUEMA_TICKET: Record<string, unknown> = {
     // Sin null: el esquema admite 16 campos con unión como máximo (400 de la API con 17).
     tipo: { type: 'string', enum: ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] },
     concepto: { type: 'string' },
+    documento: { type: 'string', enum: ['PAGO', 'NOTA', 'FACTURA', 'OTRO'] },
     esTicket: { type: 'boolean' },
     legible: { type: 'boolean' },
   },
@@ -479,6 +481,8 @@ export type TicketLeido = {
   /** Qué se pagó, decidido por `tipoDeTicket` (no por la IA sola). */
   tipo: TipoGastoTicket;
   concepto: string | null;
+  /** Qué clase de papel es: junta el voucher de la terminal con la nota de la misma compra. Null si no lo dijo. */
+  documento?: 'PAGO' | 'NOTA' | 'FACTURA' | 'OTRO' | null;
   legible: boolean;
   /** Alguna cifra no cuadra con otra del mismo ticket (litros × precio, subtotal + IVA, total con letra). */
   revisar: boolean;
@@ -556,6 +560,7 @@ export function limpiarTicket(
     webFacturacion?: unknown;
     tipo?: unknown;
     concepto?: unknown;
+    documento?: unknown;
     legible?: unknown;
   } | null | undefined,
 ): TicketLeido {
@@ -602,6 +607,7 @@ export function limpiarTicket(
     webFacturacion: texto(r?.webFacturacion, 500),
     tipo,
     concepto: texto(r?.concepto, 120),
+    documento: (['PAGO', 'NOTA', 'FACTURA', 'OTRO'] as const).find((d) => d === r?.documento) ?? null,
     legible,
     revisar,
     esTicket,

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ViaticosGastosPage from "./page";
+import { ErrorConCodigo, fetchBandeja, juntarTickets, revisarTicket } from "@/lib/gestion-viaticos-api";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -14,7 +15,9 @@ vi.mock("@/components/UserContext", () => ({
   useUser: () => ({ token: "tok", user: { id: 7, nombre: "Liz", permissions: [] } }),
 }));
 
-vi.mock("@/lib/gestion-viaticos-api", () => ({
+vi.mock("@/lib/gestion-viaticos-api", async (orig) => ({
+  ...(await orig<typeof import("@/lib/gestion-viaticos-api")>()),
+  juntarTickets: vi.fn(),
   fetchBandeja: vi.fn().mockResolvedValue({ items: [] }),
   fetchPorFacturar: vi.fn().mockResolvedValue({ items: [], puedeFacturarTickets: false }),
   revisarTicket: vi.fn(),
@@ -130,6 +133,46 @@ describe("Viáticos y gastos operativos", () => {
     const archivo = new File(["x"], "spei.pdf", { type: "application/pdf" });
     await userEvent.upload(input, archivo);
     await waitFor(() => expect(pagarViatico).toHaveBeenCalledWith(2, archivo));
+  });
+});
+
+describe("tickets por revisar", () => {
+  const abrir = async () => {
+    fetchPanelGastos.mockResolvedValue({ resumen: { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0 }, porDestino: [], filas: [] });
+    vi.mocked(revisarTicket).mockReset();
+    vi.mocked(fetchBandeja).mockResolvedValue({
+      items: [{ clave: "ticket_pend:31", urgencia: "comprobacion", titulo: "Ticket por revisar", resumen: "Ana · $250.50", accion: "", href: "",
+        entidadId: 31, fotoUrl: "/uploads/viatico-tickets/a", archivos: ["/uploads/viatico-tickets/a", "/uploads/viatico-tickets/b"], puedeRevisar: true }],
+    } as never);
+    render(<ViaticosGastosPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Tickets" }));
+    await screen.findByText("Ana · $250.50");
+  };
+
+  it("rechazar pide el motivo, que la API exige", async () => {
+    await abrir();
+    vi.mocked(revisarTicket).mockResolvedValue({});
+    await userEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    const dialogo = await screen.findByRole("dialog");
+    await userEvent.type(within(dialogo).getByRole("textbox"), "Está repetido");
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(revisarTicket).toHaveBeenCalledWith("tok", 31, { accion: "rechazar", motivo: "Está repetido" }));
+  });
+
+  it("si cuesta lo mismo que otro ya aprobado, pregunta antes de aprobar", async () => {
+    await abrir();
+    vi.mocked(revisarTicket).mockRejectedValueOnce(new ErrorConCodigo("Ya aprobaste otro ticket por $250.50 en este viático.", "POSIBLE_MISMO_GASTO", 400));
+    await userEvent.click(screen.getByRole("button", { name: "Aprobar" }));
+    expect(await screen.findByText(/Ya aprobaste otro ticket/)).toBeTruthy();
+    vi.mocked(juntarTickets).mockResolvedValue({} as never);
+    await userEvent.click(screen.getByRole("button", { name: "Es el mismo gasto" }));
+    await waitFor(() => expect(juntarTickets).toHaveBeenCalledWith("tok", 31));
+  });
+
+  it("los papeles del ticket se ven aquí mismo", async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Ver los 2 papeles" }));
+    expect(await screen.findByText("Papel 1 de 2 del mismo gasto")).toBeTruthy();
   });
 });
 

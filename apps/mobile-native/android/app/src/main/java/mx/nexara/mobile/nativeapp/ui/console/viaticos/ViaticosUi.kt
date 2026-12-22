@@ -233,7 +233,14 @@ fun explicacionLiquidacion(liquidacion: ViaticoLiquidacionDto?): String? {
         val espera = if (n == 1) "espera" else "esperan"
         val inicio = "$cuales por ${Dinero.pesos(enRevision)} $espera la revisión de administración. "
         return if (enRevision >= falta) {
-            inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben."
+            val deMas = enRevision - falta
+            // Lo que pasa de lo entregado se dice aquí: antes solo lo veía quien subía los tickets.
+            val aviso = when {
+                deMas <= 0 -> ""
+                n > 1 -> " Suman ${Dinero.pesos(deMas)} más que lo entregado: revisa que ninguno esté repetido."
+                else -> " Suman ${Dinero.pesos(deMas)} más que lo entregado."
+            }
+            inicio + "Con ellos el anticipo queda comprobado: el saldo se actualiza en cuanto se aprueben." + aviso
         } else {
             inicio + "Aun con ellos faltarían ${Dinero.pesos(falta - enRevision)} por comprobar: sube los que te falten con «Comprobar con tickets»."
         }

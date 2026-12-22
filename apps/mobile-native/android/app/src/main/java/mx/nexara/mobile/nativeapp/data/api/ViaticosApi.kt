@@ -183,6 +183,10 @@ data class FilaMesaDto(
     val monto: Double? = null,
     val createdAt: String? = null,
     val puedeRevisar: Boolean? = null,
+    /** Los papeles del ticket (voucher, nota, PDF): se abren desde la mesa. */
+    val archivos: List<String>? = null,
+    /** El viático del ticket, para abrirlo. */
+    val viaticoId: Long? = null,
 )
 
 data class BandejaMesaDto(
@@ -195,6 +199,8 @@ data class RevisarTicketBody(
     /** `aprobar` · `rechazar`. */
     val accion: String,
     val motivo: String? = null,
+    /** «Son dos gastos»: se aprueba aunque haya otro ticket aprobado por el mismo importe. */
+    val distinto: Boolean? = null,
 )
 
 /** `PATCH viatics/:id/approve` — autoriza (con recorte opcional) o rechaza. */

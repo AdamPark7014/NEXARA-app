@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -59,7 +58,6 @@ import mx.nexara.mobile.nativeapp.data.api.isForbidden
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules
-import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules.Tono
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionViaticoDto
 import mx.nexara.mobile.nativeapp.data.viaticos.TicketSubidoDto
 import androidx.compose.foundation.Image
@@ -72,8 +70,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 data class ComprobarTicketsUiState(
     val cargando: Boolean = true,
@@ -91,6 +87,12 @@ data class ComprobarTicketsUiState(
     val mensaje: String? = null,
     /** Dudas del último ticket: no se rechaza, lo revisa administración. */
     val ultimasDudas: List<String> = emptyList(),
+    /** Se está corrigiendo, quitando, juntando o separando un ticket. */
+    val cambiando: Boolean = false,
+    /** Lo que se hizo con un ticket ya subido («Importe corregido.»). */
+    val cambio: String? = null,
+    /** Quien mira no ve la comprobación de este viático (403): el bloque del detalle no sale. */
+    val sinPermiso: Boolean = false,
 )
 
 /**
@@ -109,10 +111,39 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val d = withContext(Dispatchers.IO) { repo.comprobacion(id) }
-                _state.update { it.copy(cargando = false, datos = d, error = null) }
+                _state.update { it.copy(cargando = false, datos = d, error = null, sinPermiso = false) }
             } catch (e: Throwable) {
                 val msg = if (e.isForbidden()) "Solo quien gastó sube sus tickets." else e.toUserMessage("No se pudo cargar la comprobación")
-                _state.update { it.copy(cargando = false, error = msg) }
+                _state.update { it.copy(cargando = false, error = msg, sinPermiso = e.isForbidden()) }
+            }
+        }
+    }
+
+    fun corregir(ticketId: Long, centavos: Long, onCambio: () -> Unit) =
+        cambiar("Importe corregido.", onCambio) { repo.corregir(ticketId, centavos) }
+
+    fun quitar(ticketId: Long, onCambio: () -> Unit) = cambiar("Ticket quitado.", onCambio) { repo.quitar(ticketId) }
+
+    fun mismoGasto(ticketId: Long, otroId: Long?, onCambio: () -> Unit) =
+        cambiar("Listo: cuenta una sola vez y se guardan los dos papeles.", onCambio) { repo.mismoGasto(ticketId, otroId) }
+
+    fun otroGasto(ticketId: Long, onCambio: () -> Unit) =
+        cambiar("Listo: cuenta como otro gasto.", onCambio) { repo.otroGasto(ticketId) }
+
+    /** Un cambio sobre un ticket ya subido. La API contesta la comprobación al día; si no pudo, se enseña cómo quedó. */
+    private fun cambiar(hecho: String, onCambio: () -> Unit, accion: suspend () -> ComprobacionViaticoDto) {
+        if (_state.value.cambiando || _state.value.subiendo) return
+        _state.update { it.copy(cambiando = true, error = null, cambio = null, mensaje = null, ultimasDudas = emptyList()) }
+        viewModelScope.launch {
+            try {
+                val d = withContext(Dispatchers.IO) { accion() }
+                _state.update { it.copy(cambiando = false, datos = d, cambio = hecho) }
+                onCambio()
+            } catch (e: Throwable) {
+                val msg = e.toUserMessage("No se pudo cambiar el ticket")
+                // Quizá alguien lo revisó mientras tanto.
+                val d = withContext(Dispatchers.IO) { runCatching { repo.comprobacion(viaticoId) }.getOrNull() }
+                _state.update { it.copy(cambiando = false, datos = d ?: it.datos, error = msg) }
             }
         }
     }
@@ -121,18 +152,20 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Los tickets de un escaneo, uno tras otro. `centavos` solo para el pendiente (uno). */
     fun subirVarios(archivos: List<ArchivoTicket>, centavos: Long? = null, onCambio: () -> Unit) {
-        if (_state.value.subiendo || viaticoId <= 0L || archivos.isEmpty()) return
-        _state.update { it.copy(subiendo = true, error = null) }
+        if (_state.value.subiendo || _state.value.cambiando || viaticoId <= 0L || archivos.isEmpty()) return
+        _state.update { it.copy(subiendo = true, error = null, cambio = null) }
         viewModelScope.launch {
             val sinTotal = mutableListOf<Pair<ArchivoTicket, String>>()
             var ultimo: TicketSubidoDto? = null
             var error: String? = null
             var guardados = 0
+            var sinSumar = 0
             archivos.forEachIndexed { i, a ->
                 if (archivos.size > 1) _state.update { it.copy(progreso = "Leyendo ${i + 1} de ${archivos.size}…") }
                 try {
                     ultimo = withContext(Dispatchers.IO) { repo.subir(viaticoId, a.bytes, a.mime, a.nombre, centavos) }
                     guardados++
+                    if (ultimo?.let(ComprobacionTicketsRules::noSumo) == true) sinSumar++
                 } catch (e: Throwable) {
                     val err = e.errorDeApi("No se pudo subir el ticket")
                     if (err.codigo == ComprobacionTicketsRules.SIN_TOTAL) sinTotal += a to err.mensaje else error = err.mensaje
@@ -148,8 +181,9 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
                     pendiente = todos.firstOrNull(),
                     avisoPendiente = sinTotal.firstOrNull()?.second ?: if (todos.isNotEmpty()) "Escribe el total de este ticket." else null,
                     cola = todos.drop(1),
-                    mensaje = ultimo?.let { ComprobacionTicketsRules.alGuardarVarios(guardados, it) } ?: st.mensaje,
-                    ultimasDudas = ultimo?.dudas.orEmpty(),
+                    mensaje = ultimo?.let { ComprobacionTicketsRules.alGuardarVarios(guardados, it, sinSumar) } ?: st.mensaje,
+                    // Si no se sumó, la duda ya es el mensaje: no hay nada que revisar.
+                    ultimasDudas = ultimo?.takeUnless(ComprobacionTicketsRules::noSumo)?.dudas.orEmpty(),
                 )
             }
             if (ultimo != null) {
@@ -214,7 +248,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
     val escaner = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult(),
     ) { r ->
-        // Cada página del escaneo es un ticket: se pueden escanear varios seguidos y se suben uno tras otro.
+        // Cada página del escaneo se sube aparte; la API reconoce si dos son papeles del mismo gasto y suma uno.
         val uris = GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pages.orEmpty().map { it.imageUri }
         if (r.resultCode == android.app.Activity.RESULT_OK && uris.isNotEmpty()) {
             alcance.launch {
@@ -251,6 +285,8 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                 return@Column
             }
             val a = d.avance
+            // Verde solo si cuadra: con tickets de más hay algo que revisar.
+            val cuadra = ComprobacionTicketsRules.cuadra(a)
             Row(verticalAlignment = Alignment.Bottom) {
                 NxDineroText(ComprobacionTicketsRules.pesos(a?.comprobado), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                 Spacer(Modifier.size(6.dp))
@@ -259,21 +295,22 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
             LinearProgressIndicator(
                 progress = { ((a?.porcentaje ?: 0) / 100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
-                color = if (a?.completo == true) NxColors.Success else MaterialTheme.colorScheme.primary,
+                color = if (cuadra) NxColors.Success else MaterialTheme.colorScheme.primary,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (a?.completo == true) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NxColors.Success, modifier = Modifier.size(20.dp))
+                if (cuadra) Icon(Icons.Default.CheckCircle, contentDescription = null, tint = NxColors.Success, modifier = Modifier.size(20.dp))
                 Text(
                     a?.mensaje.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = if (a?.completo == true) NxColors.SuccessText else NxColors.Slate,
+                    color = if (cuadra) NxColors.SuccessText else NxColors.Slate,
                 )
             }
             // Sin red no hay avance nuevo: se dice que el ticket sale al volver la señal.
             st.mensaje?.takeIf { it != a?.mensaje && !it.startsWith("Ticket de") && it != a?.mensaje }?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
             }
+            st.cambio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) }
             if (st.ultimasDudas.isNotEmpty()) {
                 Text("Lo revisará administración: ${st.ultimasDudas.joinToString(" ")}", style = MaterialTheme.typography.bodyMedium, color = NxColors.WarningText)
             }
@@ -349,7 +386,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                     Text("Subir PDF (factura o banco)")
                 }
                 Text(
-                    "Puedes escanear varios tickets seguidos: cada página es un ticket.",
+                    "Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.",
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )
@@ -358,35 +395,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
                 }
             }
 
-            d.tickets.orEmpty().forEach { t ->
-                HorizontalDivider(color = NxColors.Border)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(t.estacionComercio ?: ComprobacionTicketsRules.tipo(t.tipo), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
-                            Text(
-                                listOfNotNull(ComprobacionTicketsRules.tipo(t.tipo), t.fechaHora?.take(10)).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                            )
-                        }
-                        NxDineroText(ComprobacionTicketsRules.pesos(t.monto), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                        val (etiqueta, tono) = ComprobacionTicketsRules.estado(t.estado)
-                        NxStatusChip(
-                            etiqueta,
-                            when (tono) {
-                                Tono.Bien -> NxTone.Success
-                                Tono.Aviso -> NxTone.Warning
-                                Tono.Mal -> NxTone.Danger
-                                Tono.Neutro -> NxTone.Neutral
-                            },
-                        )
-                    }
-                    ComprobacionTicketsRules.nota(t)?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
-                    }
-                }
-            }
+            ListaDeComprobantes(datos = d, ocupado = st.subiendo || st.cambiando, vm = vm, onCambio = onCambio)
         }
     }
 
@@ -404,7 +413,7 @@ fun HojaComprobarTickets(viaticoId: Long, onCerrar: () -> Unit, onCambio: () -> 
     }
 }
 
-/** Tickets por escaneo: cada página es un ticket. */
+/** Papeles por escaneo: cada página se sube aparte. */
 private const val PAGINAS_ESCANEO = 10
 
 /** Hasta 10 páginas (tickets), JPEG, con recorte automático de bordes y limpieza; deja elegir de la galería dentro del escáner. */

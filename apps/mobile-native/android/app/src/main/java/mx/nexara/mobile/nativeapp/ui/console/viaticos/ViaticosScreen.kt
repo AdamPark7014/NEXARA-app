@@ -119,6 +119,7 @@ fun ViaticosScreen(
     val hayParaBuscar = (if (enEquipo) state.delEquipo else state.mios).isNotEmpty()
     var vistaMesa by remember { mutableStateOf(MesaViaticosRules.Vista.BANDEJA) }
     var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
+    var viendoPapeles by remember { mutableStateOf<FilaMesaDto?>(null) }
 
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true); if (state.veMesa) vm.cargarMesa() }) {
         Column(Modifier.fillMaxSize()) {
@@ -145,7 +146,8 @@ fun ViaticosScreen(
                     onVista = { vistaMesa = it },
                     onAprobar = { vm.resolverFila(it, aprobar = true) },
                     onRechazar = { rechazando = it },
-                    onAbrir = { onAbrirViatico(it.entidadId) },
+                    onAbrir = { fila -> MesaViaticosRules.viaticoDe(fila)?.let(onAbrirViatico) },
+                    onVerPapeles = { viendoPapeles = it },
                     onReintentar = vm::cargarMesa,
                 )
             } else {
@@ -274,6 +276,32 @@ fun ViaticosScreen(
             )
         }
 
+        viendoPapeles?.let { fila ->
+            VisorDePapeles(
+                archivos = MesaViaticosRules.papeles(fila),
+                titulo = fila.titulo?.trim()?.ifEmpty { null } ?: "Ticket",
+                onClose = { viendoPapeles = null },
+            )
+        }
+
+        state.mesaPregunta?.let { p ->
+            AlertDialog(
+                onDismissRequest = vm::cerrarPreguntaMesa,
+                title = { Text("¿Es el mismo gasto?") },
+                text = { Text(p.mensaje) },
+                confirmButton = {
+                    TextButton(onClick = { vm.juntarFila(p.fila) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Es el mismo gasto") }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { vm.resolverFila(p.fila, aprobar = true, distinto = true) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text("Son dos gastos: aprobar", color = NxColors.Muted) }
+                },
+                containerColor = NxColors.Card,
+            )
+        }
+
         // Pedir (o asignar) es la acción de esta pantalla y la única primaria llena: un botón flotante
         // siempre a la mano del pulgar, con la lista llena o vacía (el vacío no repite el botón).
         val asignar = enEquipo && state.puedeAutorizar
@@ -310,6 +338,7 @@ private fun MesaDeViaticos(
     onAprobar: (FilaMesaDto) -> Unit,
     onRechazar: (FilaMesaDto) -> Unit,
     onAbrir: (FilaMesaDto) -> Unit,
+    onVerPapeles: (FilaMesaDto) -> Unit,
     onReintentar: () -> Unit,
 ) {
     val filas = MesaViaticosRules.filas(state.mesa, vista)
@@ -370,6 +399,7 @@ private fun MesaDeViaticos(
                 onAprobar = { onAprobar(fila) },
                 onRechazar = { onRechazar(fila) },
                 onAbrir = if (MesaViaticosRules.abreViatico(fila)) ({ onAbrir(fila) }) else null,
+                onVerPapeles = { onVerPapeles(fila) },
             )
         }
     }
@@ -383,8 +413,10 @@ private fun TarjetaDeMesa(
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
     onAbrir: (() -> Unit)?,
+    onVerPapeles: () -> Unit,
 ) {
     val accion = MesaViaticosRules.accion(fila)
+    val papeles = MesaViaticosRules.papeles(fila)
     NxPanelShell(onClick = onAbrir) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -410,6 +442,11 @@ private fun TarjetaDeMesa(
             }
             fila.monto?.takeIf { it > 0 }?.let {
                 NxDineroText(Dinero.pesos(Dinero.deApi(it)), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+            }
+            if (papeles.isNotEmpty()) {
+                TextButton(onClick = onVerPapeles, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(MesaViaticosRules.textoPapeles(papeles.size))
+                }
             }
             if (accion != MesaViaticosRules.Accion.NINGUNA) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

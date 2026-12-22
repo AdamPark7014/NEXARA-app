@@ -28,6 +28,7 @@ struct HojaComprobarTicketsView: View {
     @State private var cola: [ArchivoTicket] = []
     @State private var total = ""
     @State private var cambio = false
+    @State private var cambiando = false
 
     private let repo = ComprobacionTicketsRepository.shared
 
@@ -46,7 +47,7 @@ struct HojaComprobarTicketsView: View {
                     avance(datos.avance)
                     if let pendiente {
                         pedirTotal(pendiente)
-                    } else if datos.puedeSubir && !datos.avance.completo {
+                    } else if datos.puedeSubir {
                         botones
                     }
                     if subiendo {
@@ -61,7 +62,7 @@ struct HojaComprobarTicketsView: View {
                             .foregroundStyle(NxColors.successText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    lista(datos.tickets)
+                    lista(datos)
                 }
                 if let error {
                     NxErrorBlock(message: error, onRetry: datos == nil ? { Task { await cargar() } } : nil)
@@ -131,11 +132,11 @@ struct HojaComprobarTicketsView: View {
                 Text("\(Int(a.porcentaje)) %").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }
             ProgressView(value: min(1, max(0, a.porcentaje / 100)))
-                .tint(a.completo ? NxColors.success : NxColors.brandText)
+                .tint(ComprobacionTicketsReglas.cuadra(a) ? NxColors.success : NxColors.brandText)
             if let mensaje = a.mensaje {
                 Text(mensaje)
                     .font(NxType.bodyMedium)
-                    .foregroundStyle(a.completo ? NxColors.successText : NxColors.fg)
+                    .foregroundStyle(ComprobacionTicketsReglas.cuadra(a) ? NxColors.successText : NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -167,9 +168,10 @@ struct HojaComprobarTicketsView: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .disabled(subiendo)
-            Text("Puedes escanear varios tickets seguidos: cada página es un ticket.")
+            Text("Puedes escanear varios seguidos. Si un gasto trae voucher y nota, sube los dos: cuentan una sola vez.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -217,8 +219,8 @@ struct HojaComprobarTicketsView: View {
     }
 
     @ViewBuilder
-    private func lista(_ tickets: [TicketComprobacion]) -> some View {
-        if tickets.isEmpty {
+    private func lista(_ datos: ComprobacionViatico) -> some View {
+        if datos.tickets.isEmpty {
             Text("Aún no hay tickets. Escanea cada uno (o sube su PDF) y aquí verás cuánto te falta.")
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.muted)
@@ -226,29 +228,7 @@ struct HojaComprobarTicketsView: View {
         } else {
             VStack(alignment: .leading, spacing: NxSpacing.m) {
                 Text("Tus tickets").font(NxType.titleSmall).foregroundStyle(NxColors.fg)
-                ForEach(tickets) { t in
-                    let estado = ComprobacionTicketsReglas.estado(t.estado)
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(ComprobacionTicketsReglas.pesos(t.monto))
-                                .font(NxType.bodyLarge.weight(.semibold))
-                                .foregroundStyle(NxColors.fg)
-                            Text(t.comercio ?? ComprobacionTicketsReglas.tipo(t.tipo))
-                                .font(NxType.bodyMedium)
-                                .foregroundStyle(NxColors.muted)
-                                .lineLimit(1)
-                            Spacer()
-                            NxStatusChip(text: estado.texto, tone: estado.tono)
-                        }
-                        if let nota = ComprobacionTicketsReglas.nota(t) {
-                            Text(nota)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle((t.estado ?? "").uppercased() == "RECHAZADO" ? NxColors.dangerText : NxColors.warningText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                }
+                ListaDeComprobantes(datos: datos, ocupado: subiendo || cambiando, onCambiar: cambiar)
             }
         }
     }
@@ -284,7 +264,7 @@ struct HojaComprobarTicketsView: View {
 
     /// Los tickets de un escaneo, uno tras otro. `centavos` solo cuando se escribió el total del pendiente (uno).
     private func subir(_ archivos: [ArchivoTicket], centavos: Int?) {
-        guard !subiendo, !archivos.isEmpty else { return }
+        guard !subiendo, !cambiando, !archivos.isEmpty else { return }
         subiendo = true
         error = nil
         aviso = nil
@@ -292,11 +272,14 @@ struct HojaComprobarTicketsView: View {
             var sinTotal: [ArchivoTicket] = []
             var ultimo: TicketSubido?
             var guardados = 0
+            var sinSumar = 0
             for (i, archivo) in archivos.enumerated() {
                 if archivos.count > 1 { progreso = "Leyendo \(i + 1) de \(archivos.count)…" }
                 do {
-                    ultimo = try await repo.subir(viaticoId: viaticoId, archivo: archivo, centavos: centavos)
+                    let subido = try await repo.subir(viaticoId: viaticoId, archivo: archivo, centavos: centavos)
+                    ultimo = subido
                     guardados += 1
+                    if ComprobacionTicketsReglas.noSumo(subido) { sinSumar += 1 }
                 } catch {
                     if ComprobacionTicketsReglas.pideTotal(error) {
                         sinTotal.append(archivo)
@@ -314,9 +297,29 @@ struct HojaComprobarTicketsView: View {
             total = ""
             if let ultimo {
                 cambio = true
-                aviso = ComprobacionTicketsReglas.alGuardarVarios(guardados, ultimo)
+                aviso = ComprobacionTicketsReglas.alGuardarVarios(guardados, ultimo, sinSumar: sinSumar)
                 await cargar()
             }
+        }
+    }
+
+    /// Corregir, quitar, juntar o separar un ticket ya subido, mientras administración no lo revise.
+    private func cambiar(_ c: CambioDeTicket) {
+        guard !subiendo, !cambiando else { return }
+        cambiando = true
+        error = nil
+        aviso = nil
+        Task {
+            do {
+                datos = try await repo.cambiar(c)
+                cambio = true
+                aviso = c.hecho
+            } catch {
+                let texto = error.toUserMessage(fallback: "No se pudo cambiar el ticket")
+                if let ahora = try? await repo.comprobacion(viaticoId: viaticoId) { datos = ahora }
+                self.error = texto
+            }
+            cambiando = false
         }
     }
 
