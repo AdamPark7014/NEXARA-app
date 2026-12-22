@@ -18,9 +18,37 @@ export type ViaticoBandeja = {
   motivo?: string | null;
   fechaSolicitud?: string | null;
   puedeDecidir?: { aprobar: boolean } | null;
+  liquidacion?: LiquidacionDeBandeja | null;
 };
 
-export type FiltroRapido = "todas" | "te_tocan" | "falta_comprobar" | "comprobadas";
+type LiquidacionDeBandeja = {
+  comprobacion?: "FALTA" | "EN_REVISION" | "COMPLETA";
+  faltaComprobar?: number;
+  desglose?: string;
+  ticketsEnRevision?: number;
+  ticketsSinConfirmar?: number;
+};
+
+export type FiltroRapido = "todas" | "te_tocan" | "por_revisar" | "falta_comprobar" | "comprobadas";
+
+/**
+ * En qué va la comprobación. Lo dicen los tickets (`liquidacion.comprobacion`); la foto suelta del viático solo cuenta para
+ * los de antes. Mirar solo esa foto dejaba «Falta comprobar» aunque los tickets ya estuvieran aprobados (22-12-2026).
+ */
+export function comprobacionDe(v: {
+  comprobante?: string | null;
+  ticketEvidenciaUrl?: string | null;
+  liquidacion?: LiquidacionDeBandeja | null;
+}): "FALTA" | "EN_REVISION" | "COMPLETA" {
+  const c = v.liquidacion?.comprobacion;
+  if (c === "COMPLETA" || c === "EN_REVISION") return c;
+  return v.comprobante || v.ticketEvidenciaUrl ? "COMPLETA" : "FALTA";
+}
+
+/** Tickets subidos que esperan que administración los apruebe o rechace, incluidos los que repiten importe. */
+export function ticketsPorRevisar(v: { liquidacion?: LiquidacionDeBandeja | null }): number {
+  return (v.liquidacion?.ticketsEnRevision ?? 0) + (v.liquidacion?.ticketsSinConfirmar ?? 0);
+}
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const diaMexico = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -36,8 +64,6 @@ function dia(valor?: string | null): string | null {
   return Number.isNaN(d.getTime()) ? null : diaMexico.format(d);
 }
 
-const tieneComprobante = (v: ViaticoBandeja) => Boolean(v.comprobante || v.ticketEvidenciaUrl);
-
 export function esPasajeDeTraslado(v: ViaticoBandeja): boolean {
   return v.categoria === "TRANSPORTE" && /^pasaje de /i.test(v.motivo ?? "");
 }
@@ -46,10 +72,12 @@ export function filtroRapido(v: ViaticoBandeja, filtro: FiltroRapido, opciones: 
   switch (filtro) {
     case "te_tocan":
       return v.estatus === "Pendiente" && (v.puedeDecidir?.aprobar ?? opciones.puedeAprobar);
+    case "por_revisar":
+      return (v.estatus === "Aprobado" || v.estatus === "Pagado") && ticketsPorRevisar(v) > 0;
     case "falta_comprobar":
-      return (v.estatus === "Aprobado" || v.estatus === "Pagado") && !tieneComprobante(v);
+      return (v.estatus === "Aprobado" || v.estatus === "Pagado") && comprobacionDe(v) === "FALTA";
     case "comprobadas":
-      return v.estatus !== "Rechazado" && tieneComprobante(v);
+      return v.estatus !== "Rechazado" && comprobacionDe(v) === "COMPLETA";
     default:
       return true;
   }
@@ -62,7 +90,7 @@ export function cifrasDeViaticos(lista: readonly ViaticoBandeja[], opciones: { p
   const esperan = lista.filter((v) => filtroRapido(v, "te_tocan", opciones)).length;
   const porComprobar = lista
     .filter((v) => filtroRapido(v, "falta_comprobar", opciones))
-    .reduce((n, v) => n + num(v.montoSolicitado), 0);
+    .reduce((n, v) => n + (v.liquidacion?.faltaComprobar ?? num(v.montoSolicitado)), 0);
   // La API no manda la fecha de comprobación: el mes se lee de la fecha de la solicitud.
   const comprobadoMes = lista
     .filter((v) => filtroRapido(v, "comprobadas", opciones) && (dia(v.fechaSolicitud) ?? "").startsWith(mes))

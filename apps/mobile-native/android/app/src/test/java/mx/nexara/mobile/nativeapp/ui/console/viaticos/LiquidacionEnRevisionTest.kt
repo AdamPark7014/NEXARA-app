@@ -32,6 +32,13 @@ class LiquidacionEnRevisionTest {
     }
 
     @Test
+    fun losQueRepitenElImporteSeDicenYNoSuman() {
+        val l = liq(500.0, "POR_DEVOLVER", 500.0, 1)
+        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 1))!!.endsWith("Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."))
+        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 2))!!.endsWith("Hay otros 2 tickets por el mismo importe que no se suman hasta confirmar si son otros gastos."))
+    }
+
+    @Test
     fun conApiViejaSinCampoSigueIgual() {
         assertEquals("Falta comprobar \$500.00" to NxTone.Warning, resumenLiquidacion(liq(500.0, "POR_DEVOLVER", null)))
     }

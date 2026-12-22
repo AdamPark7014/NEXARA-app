@@ -26,6 +26,7 @@ export type ClaveDecision =
   | "herramientas"
   | "cotizaciones"
   | "viaticos"
+  | "ticketsViaticos"
   | "multas"
   | "firmas"
   | "rhSolicitudes"

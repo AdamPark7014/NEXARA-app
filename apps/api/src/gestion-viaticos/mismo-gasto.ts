@@ -4,11 +4,17 @@
  * pueden costar lo mismo (dos casetas), así que aquí hay tres respuestas y nunca se rechaza un papel:
  *
  * - `mismo`: no hay duda. El papel se guarda como respaldo del otro y no suma.
- * - `posible`: mismo importe, sin datos para saberlo. Suma, y se pregunta antes de aprobar los dos.
+ * - `posible`: mismo importe, sin datos para saberlo. Se guarda, se pregunta y NO suma hasta que una persona diga que es
+ *   otro gasto. Antes sumaba mientras se preguntaba, y un tercer papel igual llevó un viático de doble a triple (22-12-2026).
  * - `null`: son gastos distintos.
+ *
+ * Un papel que él solo ya cubre todo el anticipo y se repite al centavo se pregunta siempre, aunque la lectura diga otra
+ * hora u otro día: la lectura se puede equivocar y nadie recibe dinero para la mitad de lo que gastó.
  *
  * Funciones puras: ni Prisma ni IA. La IA solo dice qué clase de papel es (`documento`).
  */
+import { diaMexico } from './gestion-viaticos.helpers.js';
+
 export const DOCUMENTOS_TICKET = ['PAGO', 'NOTA', 'FACTURA', 'OTRO'] as const;
 /** PAGO: voucher de la terminal o transferencia al negocio. NOTA: ticket del negocio. FACTURA: CFDI. */
 export type DocumentoTicket = (typeof DOCUMENTOS_TICKET)[number];
@@ -31,6 +37,8 @@ export type Papel = {
   respaldoDeId?: number | null;
   /** Una persona confirmó que es un gasto aparte de los que ya estaban. */
   gastoDistinto?: boolean | null;
+  /** Quien gastó dijo que es otro gasto: suma, pero administración lo confirma al aprobar. */
+  dichoDistinto?: boolean | null;
 };
 
 const centavos = (v: unknown) => {
@@ -99,6 +107,15 @@ export function compararPapeles(a: Papel, b: Papel): Relacion {
   return 'posible';
 }
 
+/** Lo mismo, sabiendo cuánto se entregó: el papel que solo ya cubre el anticipo, repetido, nunca se da por otro gasto. */
+function relacionEn(a: Papel, b: Papel, entregado: unknown): Relacion {
+  const r = compararPapeles(a, b);
+  if (r !== null) return r;
+  const c = centavos(a.monto);
+  const tope = centavos(entregado);
+  return tope > 0 && c >= tope && c === centavos(b.monto) ? 'posible' : null;
+}
+
 export type Pareja = { ticketId: number; relacion: Exclude<Relacion, null> };
 
 const vivo = (p: Papel) => !ESTADOS_QUE_NO_SUMAN.has(String(p.estado || '').toUpperCase());
@@ -107,7 +124,7 @@ const vivo = (p: Papel) => !ESTADOS_QUE_NO_SUMAN.has(String(p.estado || '').toUp
  * A qué gasto del viático pertenece un papel nuevo. Un gasto tiene a lo más un papel de cada clase: si ya tiene su
  * voucher y su nota, otro voucher del mismo importe es otra compra (o, a lo más, una pregunta).
  */
-export function parejaDe(nuevo: Papel, otros: readonly Papel[]): Pareja | null {
+export function parejaDe(nuevo: Papel, otros: readonly Papel[], entregado: unknown = 0): Pareja | null {
   let posible: Pareja | null = null;
   for (const principal of otros) {
     if (principal.id === nuevo.id || !vivo(principal)) continue;
@@ -115,7 +132,7 @@ export function parejaDe(nuevo: Papel, otros: readonly Papel[]): Pareja | null {
     const reciente = principal.id > nuevo.id ? principal : nuevo;
     if (reciente.gastoDistinto) continue;
     const grupo = [principal, ...otros.filter((o) => o.respaldoDeId === principal.id && String(o.estado).toUpperCase() === 'RESPALDO')];
-    const relaciones = grupo.map((g) => ({ g, r: compararPapeles(nuevo, g) }));
+    const relaciones = grupo.map((g) => ({ g, r: relacionEn(nuevo, g, entregado) }));
     // El mismo archivo o el mismo papel otra vez.
     const repetido = relaciones.some(({ g, r }) => r === 'mismo' && (!clase(nuevo) || !clase(g) || clase(g) === clase(nuevo)));
     if (repetido) return { ticketId: principal.id, relacion: 'mismo' };
@@ -133,15 +150,67 @@ export function parejaDe(nuevo: Papel, otros: readonly Papel[]): Pareja | null {
  * Las parejas que hay que preguntar entre los tickets ya guardados: cada ticket con uno anterior del que podría ser
  * el mismo gasto. Sirve también para los viáticos de antes de este cambio, que no traen la clase del papel.
  */
-export function parejasPorPreguntar(papeles: readonly Papel[]): Map<number, number> {
+export function parejasPorPreguntar(papeles: readonly Papel[], entregado: unknown = 0): Map<number, number> {
   const salida = new Map<number, number>();
   const orden = [...papeles].sort((a, b) => a.id - b.id);
   orden.forEach((p, i) => {
     if (!vivo(p)) return;
     const antes = new Set(orden.slice(0, i).map((o) => o.id));
     const previos = orden.filter((o) => antes.has(o.id) || (o.respaldoDeId != null && antes.has(o.respaldoDeId)));
-    const pareja = parejaDe(p, previos);
+    const pareja = parejaDe(p, previos, entregado);
     if (pareja) salida.set(p.id, pareja.ticketId);
   });
   return salida;
+}
+
+/**
+ * Los tickets en revisión que todavía no suman, cada uno con el que sí suma y del que podría ser otro papel. Se calcula al
+ * leer, así que corrige también los viáticos que ya estaban duplicados, sin tocar sus datos. Primero cuentan los que
+ * administración ya aprobó; entre los pendientes, el más antiguo.
+ */
+export function repetidosSinConfirmar(papeles: readonly Papel[], entregado: unknown = 0): Map<number, number> {
+  const pendiente = (p: Papel) => String(p.estado || '').toUpperCase() === 'PENDIENTE';
+  const todos = papeles.map((p) => (p.dichoDistinto ? { ...p, gastoDistinto: true } : p));
+  const orden = todos.filter(vivo).sort((a, b) => Number(pendiente(a)) - Number(pendiente(b)) || a.id - b.id);
+  const suman = new Set<number>();
+  const salida = new Map<number, number>();
+  for (const p of orden) {
+    const conQue = todos.filter((o) => suman.has(o.id) || (o.respaldoDeId != null && suman.has(o.respaldoDeId)));
+    const pareja = pendiente(p) ? parejaDe(p, conQue, entregado) : null;
+    if (pareja) salida.set(p.id, pareja.ticketId);
+    else suman.add(p.id);
+  }
+  return salida;
+}
+
+/** Lo que se lee de un ticket para saber si es otro papel de un gasto que ya está. */
+export const CAMPOS_PAPEL = {
+  id: true, estado: true, monto: true, fechaHora: true, createdAt: true, horaTicket: true, folioTicket: true, notas: true,
+  estacionComercio: true, documento: true, archivoHash: true, respaldoDeId: true, gastoDistinto: true,
+} as const;
+
+export type FilaPapel = {
+  id: number; estado: string; monto: unknown; fechaHora: Date | string; createdAt?: Date | string | null;
+  horaTicket?: string | null; folioTicket?: string | null; estacionComercio?: string | null; documento?: string | null;
+  archivoHash?: string | null; respaldoDeId?: number | null; gastoDistinto?: boolean | null; notas?: string | null;
+};
+
+/** `repetidosSinConfirmar` con las filas de la base. Las que no traen `id` no se comparan. */
+export function repetidosDeFilas(filas: ReadonlyArray<Partial<FilaPapel>> | null | undefined, entregado: unknown): Map<number, number> {
+  return repetidosSinConfirmar((filas ?? []).filter((f): f is FilaPapel => f.id != null && f.estado != null).map(papelDe), entregado);
+}
+
+/** La duda que queda en el ticket cuando quien gastó dice que no es el mismo gasto. */
+export const DICE_OTRO_GASTO = 'Quien gastó dice que es otro gasto.';
+
+/** Sin fecha leída, el ticket se guarda con la hora de subida: esa no es la fecha del gasto y no sirve para comparar. */
+export function papelDe(t: FilaPapel): Papel {
+  const cuando = new Date(t.fechaHora);
+  const esLaDeSubida = !t.horaTicket && !!t.createdAt && Math.abs(new Date(t.createdAt).getTime() - cuando.getTime()) < 5 * 60_000;
+  return {
+    id: t.id, estado: t.estado, monto: t.monto, dia: esLaDeSubida || Number.isNaN(cuando.getTime()) ? null : diaMexico(cuando), hora: t.horaTicket ?? null,
+    folio: t.folioTicket, comercio: t.estacionComercio, documento: t.documento, hash: t.archivoHash,
+    respaldoDeId: t.respaldoDeId, gastoDistinto: t.gastoDistinto,
+    dichoDistinto: !!t.notas?.startsWith('Revisar: ') && t.notas.includes(DICE_OTRO_GASTO),
+  };
 }

@@ -3,12 +3,14 @@ package mx.nexara.mobile.nativeapp.data.viaticos
 import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.RevisarTicketBody
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Multipart
@@ -28,6 +30,8 @@ data class AvanceComprobacionDto(
     val completo: Boolean? = null,
     val porcentaje: Int? = null,
     val mensaje: String? = null,
+    /** Cuánto va aprobado, en revisión y cuánto falta, ya escrito por la API. */
+    val desglose: String? = null,
 )
 
 data class TicketComprobacionDto(
@@ -45,6 +49,7 @@ data class TicketComprobacionDto(
     /** El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda. */
     val mismoGastoQue: Long? = null,
     /** Lo que quien mira puede hacer con él: lo decide la API. */
+    val puedeAprobar: Boolean? = null,
     val puedeCorregir: Boolean? = null,
     val puedeQuitar: Boolean? = null,
     val puedeJuntar: Boolean? = null,
@@ -53,6 +58,9 @@ data class TicketComprobacionDto(
 
 /** `POST gestion-viaticos/tickets/:id/corregir`. */
 data class CorregirTicketBody(val monto: Double)
+
+/** `POST gestion-viaticos/viaticos/:id/registrar-foto`: la foto suelta de un viático de antes, aprobada con su total o rechazada con motivo. */
+data class RegistrarFotoBody(val accion: String, val monto: Double? = null, val motivo: String? = null)
 
 /** `POST gestion-viaticos/tickets/:id/mismo-gasto`. Sin `otroId`, la API busca la pareja por importe. */
 data class MismoGastoBody(val otroId: Long? = null)
@@ -63,6 +71,9 @@ data class ComprobacionViaticoDto(
     val iaDisponible: Boolean? = null,
     /** Quien mira revisa los tickets de este viático (no es quien gastó). */
     val puedeRevisar: Boolean? = null,
+    /** La foto suelta de un viático de antes, que nadie ha registrado con su importe. */
+    val fotoDeAntes: String? = null,
+    val puedeRegistrarFoto: Boolean? = null,
     val avance: AvanceComprobacionDto? = null,
     val tickets: List<TicketComprobacionDto>? = null,
 )
@@ -106,6 +117,13 @@ interface ComprobacionTicketsApi {
 
     @POST("gestion-viaticos/tickets/{id}/otro-gasto")
     suspend fun otroGasto(@Path("id") id: Long): ComprobacionViaticoDto
+
+    /** Contesta el ticket, no la comprobación: después se vuelve a leer. */
+    @POST("gestion-viaticos/tickets/{id}/revisar")
+    suspend fun revisar(@Path("id") id: Long, @Body body: RevisarTicketBody): ResponseBody
+
+    @POST("gestion-viaticos/viaticos/{id}/registrar-foto")
+    suspend fun registrarFoto(@Path("id") id: Long, @Body body: RegistrarFotoBody): ComprobacionViaticoDto
 }
 
 /**
@@ -133,6 +151,18 @@ class ComprobacionTicketsRepository(context: Context) {
         api.mismoGasto(ticketId, MismoGastoBody(otroId))
 
     suspend fun otroGasto(ticketId: Long): ComprobacionViaticoDto = api.otroGasto(ticketId)
+
+    /** Quien revisa aprueba el ticket, o lo rechaza si va con motivo, y se vuelve a leer cómo quedó el viático. */
+    suspend fun revisar(viaticoId: Long, ticketId: Long, motivoRechazo: String?): ComprobacionViaticoDto {
+        api.revisar(ticketId, RevisarTicketBody(accion = if (motivoRechazo == null) "aprobar" else "rechazar", motivo = motivoRechazo)).close()
+        return api.comprobacion(viaticoId)
+    }
+
+    suspend fun aprobarFoto(viaticoId: Long, centavos: Long): ComprobacionViaticoDto =
+        api.registrarFoto(viaticoId, RegistrarFotoBody("aprobar", monto = centavos / 100.0))
+
+    suspend fun rechazarFoto(viaticoId: Long, motivo: String): ComprobacionViaticoDto =
+        api.registrarFoto(viaticoId, RegistrarFotoBody("rechazar", motivo = motivo))
 
     /**
      * Sube el ticket. `centavos` nulo: que la IA lea el total. Sin red, el interceptor lo encola y contesta

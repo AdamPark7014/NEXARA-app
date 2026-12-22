@@ -2,6 +2,19 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **22-12 12:36 México / 18:36 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Administración revisa cada comprobante con su foto a la vista, cada viático dice cuánto va de cuánto y un ticket repetido ya no suma. En main, SIN DESPLEGAR. Sin migración.**
+  - Con el OK de Adam para main (18:35 UTC del 22-12): «Sí, sube los tres» (este, «Asignar con IA» y la hora de inicio, que suben después). No cubre desplegar ni las tiendas.
+  - Problema 1: la lista decía «Falta comprobar» mirando solo la foto suelta del viático, nunca sus tickets, y «Por comprobar» era una etiqueta sin botón. Los viáticos de antes con una foto suelta no los podía cerrar nadie de administración.
+  - Ahora `liquidacion` trae `comprobacion` (FALTA, EN_REVISION, COMPLETA), `faltaComprobar` y `desglose` («Aprobado … de … · En revisión … · Falta …»), la misma frase en web y apps. «Aprobar» y «Rechazar» están en la fila, en el detalle y dentro de la ventana de la foto (`RevisarEnVisor.tsx`).
+  - Foto suelta: `POST gestion-viaticos/viaticos/:id/registrar-foto` la vuelve un ticket, aprobado con el total que escribe quien revisa o rechazado con motivo. Al aprobar otro ticket, lo que ya estaba registrado a mano con esa foto se conserva como ticket (antes se perdía).
+  - Las apps hasta la 1.5.7 dejan de decir «Falta comprobar» cuando lo aprobado cubre lo entregado: la API les llena `ticketEvidenciaUrl` con la foto del primer ticket aprobado.
+  - Quien aprueba comprobantes no cambió: administración (menos los suyos) y dirección.
+  - Problema 2: un ticket que solo coincidía en el importe sumaba mientras se preguntaba. Ahora no suma hasta que alguien diga que es otro gasto; se calcula al leer (`repetidosSinConfirmar`), sin tocar datos. Con tres iguales ya no se aprueban dos sin preguntar.
+  - No existe todavía: registrar el dinero que se devuelve cuando sobra.
+  - Pruebas: API 12,525 y web 4,413 en verde, tipos en verde; viáticos también contra Postgres 16. Android 32 pruebas de reglas y tipos sin el SDK; iOS solo sintaxis: los compila el CI. Falta verlo en un navegador real.
+  - Regreso: imágenes anteriores de API y web; los tickets creados desde una foto suelta se quedan.
+  - Plataformas: API, web, Android e iOS hecho en código. Aprobar con la foto a la vista en las apps va en la versión posterior a la 1.5.7.
+
 - **22-12 12:35 México / 18:35 UTC (claude-code, nube, tarea «Que «Asignar con IA» de Nexara interprete bien las actividades»). Quien reparte también se asigna lo suyo con IA, el servidor espera menos y el botón vuelve solo si falló la conexión. En main, SIN DESPLEGAR. Sin migración.**
   - Con el OK de Adam para main (18:35 UTC del 22-12): «Sí, sube los tres» (este, los comprobantes y la hora de inicio). No cubre publicar en el servidor ni las tiendas.
   - Pedido de Adam (18:01 UTC del 22-12): «que la interpretación de ella sea muy rápida y muy bien hecha. Y que todos puedan asignar con AI sus actividades».

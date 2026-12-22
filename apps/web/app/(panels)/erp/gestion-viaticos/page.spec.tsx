@@ -1,9 +1,9 @@
 import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ViaticosGastosPage from "./page";
-import { ErrorConCodigo, fetchBandeja, juntarTickets, revisarTicket } from "@/lib/gestion-viaticos-api";
+import { ErrorConCodigo, fetchBandeja, fetchComprobacion, juntarTickets, registrarFotoDeAntes, revisarTicket } from "@/lib/gestion-viaticos-api";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -11,13 +11,16 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+const usuario = vi.hoisted(() => ({ id: 7, nombre: "Liz", permissions: [], roleKey: undefined as string | undefined }));
 vi.mock("@/components/UserContext", () => ({
-  useUser: () => ({ token: "tok", user: { id: 7, nombre: "Liz", permissions: [] } }),
+  useUser: () => ({ token: "tok", user: usuario }),
 }));
 
 vi.mock("@/lib/gestion-viaticos-api", async (orig) => ({
   ...(await orig<typeof import("@/lib/gestion-viaticos-api")>()),
   juntarTickets: vi.fn(),
+  registrarFotoDeAntes: vi.fn(),
+  fetchComprobacion: vi.fn(),
   fetchBandeja: vi.fn().mockResolvedValue({ items: [] }),
   fetchPorFacturar: vi.fn().mockResolvedValue({ items: [], puedeFacturarTickets: false }),
   revisarTicket: vi.fn(),
@@ -145,7 +148,7 @@ describe("tickets por revisar", () => {
         entidadId: 31, fotoUrl: "/uploads/viatico-tickets/a", archivos: ["/uploads/viatico-tickets/a", "/uploads/viatico-tickets/b"], puedeRevisar: true }],
     } as never);
     render(<ViaticosGastosPage />);
-    await userEvent.click(screen.getByRole("button", { name: "Tickets" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Tickets por revisar/ }));
     await screen.findByText("Ana · $250.50");
   };
 
@@ -173,6 +176,80 @@ describe("tickets por revisar", () => {
     await abrir();
     await userEvent.click(screen.getByRole("button", { name: "Ver los 2 papeles" }));
     expect(await screen.findByText("Papel 1 de 2 del mismo gasto")).toBeTruthy();
+  });
+});
+
+/** 22-12-2026: «nadie de administración tenemos botones para comprobar eso». */
+describe("desde «Por comprobar» se abren los tickets de ese viático", () => {
+  it("el renglón dice cuántos faltan de revisar y abre sus fotos con aprobar y rechazar", async () => {
+    fetchPanelGastos.mockResolvedValue({
+      resumen: { porAprobar: 0, porPagar: 0, porComprobar: 1, montoPorPagar: 0, ticketsPorRevisar: 2 },
+      porDestino: [],
+      filas: [fila({ id: 9, etapa: "POR_COMPROBAR", ticketsPorRevisar: 2 })],
+    });
+    vi.mocked(fetchComprobacion).mockResolvedValue({
+      viaticoId: 9, puedeSubir: false, puedeRevisar: true, iaDisponible: true,
+      avance: { entregado: 900, comprobado: 900, aprobado: 0, enRevision: 1, falta: 0, excedente: 0, tickets: 1, completo: true, porcentaje: 100, mensaje: "Los tickets ya cubren lo entregado." },
+      tickets: [{ id: 41, tipo: "COMIDA", monto: 900, fechaHora: "2026-12-13T18:00:00Z", fotoUrl: "/a.jpg", estado: "PENDIENTE", dudas: [], puedeAprobar: true }],
+    } as never);
+    render(<ViaticosGastosPage />);
+    expect(await screen.findByRole("button", { name: /Tickets por revisar\s*2/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Revisar 2 tickets" }));
+    expect(await screen.findByText("Tickets de Erick")).toBeTruthy();
+    vi.mocked(revisarTicket).mockResolvedValue({} as never);
+    await userEvent.click(await screen.findByRole("button", { name: "Aprobar Comida de $900.00" }));
+    await waitFor(() => expect(revisarTicket).toHaveBeenLastCalledWith("tok", 41, { accion: "aprobar" }));
+  });
+});
+
+describe("cada fila dice por qué sigue en «Por comprobar»", () => {
+  beforeEach(() => {
+    usuario.roleKey = "coord_admin";
+  });
+  afterEach(() => {
+    usuario.roleKey = undefined;
+  });
+  const con = (filas: unknown[]) =>
+    fetchPanelGastos.mockResolvedValue({ resumen: { porAprobar: 0, porPagar: 0, porComprobar: filas.length, montoPorPagar: 0, ticketsPorRevisar: 0 }, porDestino: [], filas });
+  const porComprobar = (over: Record<string, unknown>) => fila({ etapa: "POR_COMPROBAR", monto: 1000, ticketsPorRevisar: 0, ticketsSubidos: 0, ...over });
+
+  it("distingue lo que no ha llegado, lo que falta revisar y lo que solo cubre una parte", async () => {
+    con([
+      porComprobar({ id: 1, comprobantePagoUrl: "/pago.jpg" }),
+      porComprobar({ id: 2, ticketsPorRevisar: 1, ticketsSubidos: 1 }),
+      porComprobar({ id: 3, comprobado: 500, ticketsSubidos: 1, desglose: "Aprobado $500.00 de $1,000.00 · Falta $500.00" }),
+      porComprobar({ id: 4, ticketUrl: "/foto.jpg", fotoPorRegistrar: true }),
+    ]);
+    render(<ViaticosGastosPage />);
+    expect(await screen.findByText("No ha subido tickets")).toBeTruthy();
+    expect(screen.getByText("Falta revisarlo")).toBeTruthy();
+    expect(screen.getByText("Aprobado $500.00 de $1,000.00 · Falta $500.00")).toBeTruthy();
+    expect(screen.getByText("Falta revisar la foto")).toBeTruthy();
+    // El comprobante del pago no se confunde con el del gasto.
+    expect(screen.getByRole("button", { name: "Ver pago" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Revisar la foto" })).toHaveLength(1);
+  });
+
+  it("«Ver ticket» de la foto suelta trae Aprobar y Rechazar; si la API se niega, lo dice ahí mismo", async () => {
+    vi.mocked(registrarFotoDeAntes).mockReset().mockRejectedValueOnce(new Error("Esa foto ya está entre sus tickets: revísala ahí.")).mockResolvedValue({} as never);
+    con([porComprobar({ id: 4, ticketUrl: "/uploads/viatics/a.jpg", fotoPorRegistrar: true })]);
+    render(<ViaticosGastosPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Revisar la foto" }));
+    const ventana = within(await screen.findByRole("dialog"));
+    await userEvent.type(ventana.getByLabelText("Total que se lee en la foto"), "800.5");
+    await userEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    expect(await ventana.findByText(/ya está entre sus tickets/)).toBeTruthy();
+    await userEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    await waitFor(() => expect(registrarFotoDeAntes).toHaveBeenLastCalledWith("tok", 4, { accion: "aprobar", monto: 800.5 }));
+    expect(await screen.findByText(/Aprobado: \$800\.50 de Erick/)).toBeTruthy();
+  });
+
+  it("quien no revisa solo ve la foto", async () => {
+    usuario.roleKey = "contador";
+    con([porComprobar({ id: 4, ticketUrl: "/uploads/viatics/a.jpg", fotoPorRegistrar: true })]);
+    render(<ViaticosGastosPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Ver la foto" }));
+    expect(within(await screen.findByRole("dialog")).queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 });
 

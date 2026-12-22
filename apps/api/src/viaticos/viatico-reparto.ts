@@ -14,6 +14,10 @@
  * Este módulo es puro a propósito: no toca Prisma ni Nest, así que la regla se
  * puede probar sola y el servicio solo añade el aislamiento por empresa.
  */
+import { pesos as enPesos } from '../gestion-viaticos/comprobacion-tickets.js';
+import { CAMPOS_PAPEL, repetidosDeFilas, type FilaPapel } from '../gestion-viaticos/mismo-gasto.js';
+
+type TicketDeLiquidacion = { estado?: string; monto: unknown } & Partial<Omit<FilaPapel, 'estado' | 'monto'>>;
 
 export type ParteEntrada = {
   actividadId?: number | string | null;
@@ -149,30 +153,62 @@ export type ResumenLiquidacion = {
   enRevision: number;
   /** Cuántos tickets esperan revisión. */
   ticketsEnRevision: number;
+  /**
+   * Tickets por el mismo importe que otro que no están en `enRevision`: no suman hasta que una persona diga que son otro
+   * gasto. Se restan aquí, y no en cada app, para que las versiones ya instaladas tampoco cuenten doble o triple.
+   */
+  ticketsSinConfirmar: number;
+  /**
+   * En qué va, para la lista y los filtros: FALTA (a quien gastó le falta subir), EN_REVISION (ya subió todo y falta que
+   * administración lo revise) o COMPLETA (lo aprobado cubre lo entregado). La lista miraba solo la foto vieja del viático y
+   * decía «Falta comprobar» aunque los tickets ya estuvieran aprobados (22-12-2026).
+   */
+  comprobacion: 'FALTA' | 'EN_REVISION' | 'COMPLETA';
+  /** Lo que falta por subir, en pesos: lo entregado menos lo aprobado y lo que está en revisión. */
+  faltaComprobar: number;
+  /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00»: la misma frase en la web y en las apps. */
+  desglose: string;
 };
 
+/** Cuánto va de cuánto (Adam, 22-12-2026: no se veía «de cuánto cuánto se aprueba»). Todo en pesos. */
+export function desgloseComprobacion(v: { entregado: number; aprobado: number; enRevision: number; ticketsSinConfirmar?: number }): string {
+  const [e, a, r] = [v.entregado, v.aprobado, v.enRevision].map((x) => aCentavos(x) || 0);
+  const diferencia = e - a - r;
+  const partes = [`Aprobado ${enPesos(a / 100)} de ${enPesos(e / 100)}`];
+  if (r > 0) partes.push(`En revisión ${enPesos(r / 100)}`);
+  if (diferencia > 0) partes.push(`Falta ${enPesos(diferencia / 100)}`);
+  if (diferencia < 0) partes.push(`${enPesos(-diferencia / 100)} de más`);
+  const n = v.ticketsSinConfirmar ?? 0;
+  if (n > 0) partes.push(n === 1 ? '1 ticket repetido sin confirmar' : `${n} tickets repetidos sin confirmar`);
+  return partes.join(' · ');
+}
+
+/** Los tickets con los que se arma el saldo: también los aprobados y los respaldos (no contar dos papeles de un gasto) y los rechazados (su foto ya se revisó). */
+export const TICKETS_DE_LIQUIDACION = { where: { estado: { not: 'RETIRADO' } }, select: { ...CAMPOS_PAPEL, fotoUrl: true }, orderBy: { id: 'asc' as const } };
+
 /** Suma (en pesos, al centavo) y cuenta de los tickets que esperan la revisión de la gestora. */
-export function ticketsEnRevision(tickets: ReadonlyArray<{ estado?: unknown; monto: unknown }> | null | undefined) {
+export function ticketsEnRevision(tickets: ReadonlyArray<TicketDeLiquidacion> | null | undefined, entregado: unknown = 0) {
+  const repetidos = repetidosDeFilas(tickets, entregado);
   let cent = 0;
   let cuantos = 0;
   for (const t of tickets ?? []) {
     if (t.estado != null && String(t.estado).toUpperCase() !== 'PENDIENTE') continue;
     const c = aCentavos(t.monto);
     if (!Number.isFinite(c) || c <= 0) continue;
+    if (t.id != null && repetidos.has(t.id)) continue;
     cent += c;
     cuantos++;
   }
-  return { enRevision: cent / 100, ticketsEnRevision: cuantos };
+  return { enRevision: cent / 100, ticketsEnRevision: cuantos, ticketsSinConfirmar: repetidos.size };
 }
 
 export function resumenLiquidacion(viatico: {
   montoSolicitado?: unknown;
   montoAprobado?: unknown;
   montoComprobado?: unknown;
-  /** Los tickets del viático (bastan estado y monto); solo cuentan los PENDIENTE. */
-  tickets?: ReadonlyArray<{ estado?: unknown; monto: unknown }> | null;
+  /** Los tickets del viático (`CAMPOS_PAPEL`); solo cuentan los PENDIENTE que no podrían ser otro papel de uno que ya cuenta. */
+  tickets?: ReadonlyArray<TicketDeLiquidacion> | null;
 }): ResumenLiquidacion {
-  const revision = ticketsEnRevision(viatico.tickets);
   const aprobadoCent = aCentavos(viatico.montoAprobado);
   const solicitadoCent = aCentavos(viatico.montoSolicitado);
   const entregadoCent =
@@ -181,6 +217,18 @@ export function resumenLiquidacion(viatico: {
       : Number.isFinite(solicitadoCent)
         ? solicitadoCent
         : 0;
+  const enCamino = ticketsEnRevision(viatico.tickets, entregadoCent / 100);
+  const aprobadoYa = viatico.montoComprobado == null ? null : aCentavos(viatico.montoComprobado) || 0;
+  const faltaCent = Math.max(0, entregadoCent - (aprobadoYa ?? 0) - Math.round(enCamino.enRevision * 100));
+  const revision = {
+    ...enCamino,
+    comprobacion:
+      aprobadoYa != null && aprobadoYa >= entregadoCent ? ('COMPLETA' as const)
+        : faltaCent === 0 && enCamino.ticketsEnRevision > 0 ? ('EN_REVISION' as const)
+          : ('FALTA' as const),
+    faltaComprobar: faltaCent / 100,
+    desglose: desgloseComprobacion({ ...enCamino, entregado: entregadoCent / 100, aprobado: (aprobadoYa ?? 0) / 100 }),
+  };
 
   if (viatico.montoComprobado == null) {
     return {
@@ -200,6 +248,32 @@ export function resumenLiquidacion(viatico: {
     saldo: saldoCent / 100,
     estado: saldoCent === 0 ? 'CUADRADO' : saldoCent > 0 ? 'POR_DEVOLVER' : 'POR_REEMBOLSAR',
     ...revision,
+  };
+}
+
+/** El viático trae la foto suelta de antes (18-12-2026 o más viejo) y no está entre sus tickets: nadie ha dicho cuánto comprueba. */
+export function fotoSinRegistrar(viatico: { ticketEvidenciaUrl?: string | null }, tickets: ReadonlyArray<{ fotoUrl?: string | null }> | null | undefined): boolean {
+  return Boolean(viatico.ticketEvidenciaUrl) && !(tickets ?? []).some((t) => t.fotoUrl === viatico.ticketEvidenciaUrl);
+}
+
+/**
+ * El saldo de un viático con sus tickets, y la foto que miran las apps ya instaladas para dejar de decir «Falta comprobar»:
+ * con la comprobación completa y sin foto vieja, la de su primer ticket aprobado.
+ */
+export function comprobacionParaApps<V extends { ticketEvidenciaUrl?: string | null; montoSolicitado?: unknown; montoAprobado?: unknown; montoComprobado?: unknown }>(
+  viatico: V,
+  tickets: ReadonlyArray<TicketDeLiquidacion & { fotoUrl?: string | null }> | null | undefined,
+): { liquidacion: ResumenLiquidacion; ticketEvidenciaUrl: string | null } {
+  const liquidacion = resumenLiquidacion({ ...viatico, tickets });
+  // De antes, con su foto y sin importe: lo que falta es que alguien la revise, no que quien gastó suba algo.
+  if (viatico.montoComprobado == null && liquidacion.comprobacion === 'FALTA' && fotoSinRegistrar(viatico, tickets)) {
+    liquidacion.comprobacion = 'EN_REVISION';
+    liquidacion.desglose += ' · Foto por revisar';
+  }
+  const aprobado = (tickets ?? []).find((t) => t.fotoUrl && !['PENDIENTE', 'RESPALDO', 'RECHAZADO'].includes(String(t.estado).toUpperCase()));
+  return {
+    liquidacion,
+    ticketEvidenciaUrl: viatico.ticketEvidenciaUrl || (liquidacion.comprobacion === 'COMPLETA' ? aprobado?.fotoUrl : null) || null,
   };
 }
 

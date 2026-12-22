@@ -201,11 +201,16 @@ internal fun faltaYEnRevision(liquidacion: ViaticoLiquidacionDto): Pair<Long, Lo
     return falta to Dinero.deApi(liquidacion.enRevision).coerceAtLeast(0L)
 }
 
+/** Un viático de antes: su foto suelta espera que administración la revise. No hay nada más que subir. */
+internal fun fotoEnRevision(liquidacion: ViaticoLiquidacionDto?): Boolean =
+    liquidacion?.comprobacion == "EN_REVISION" && (liquidacion.ticketsEnRevision ?: 0) == 0
+
 /** Qué falta por hacer con este viático, en una línea. */
 fun resumenLiquidacion(liquidacion: ViaticoLiquidacionDto?): Pair<String, NxTone>? {
     val estado = liquidacion?.estado?.trim()?.uppercase() ?: return null
     val saldo = Dinero.deApi(liquidacion.saldo)
     val (falta, enRevision) = faltaYEnRevision(liquidacion)
+    if (fotoEnRevision(liquidacion)) return "Foto en revisión" to NxTone.Info
     if (falta > 0 && enRevision > 0) {
         return if (enRevision >= falta) {
             "Tickets en revisión" to NxTone.Info
@@ -222,11 +227,22 @@ fun resumenLiquidacion(liquidacion: ViaticoLiquidacionDto?): Pair<String, NxTone
     }
 }
 
-/** El texto largo de qué significa el saldo, para el detalle. */
+/** El texto largo de qué significa el saldo, para el detalle, con los tickets que no suman por repetir el importe de otro. */
 fun explicacionLiquidacion(liquidacion: ViaticoLiquidacionDto?): String? {
+    val base = explicacionDelSaldo(liquidacion) ?: return null
+    val n = liquidacion?.ticketsSinConfirmar ?: 0
+    return base + when {
+        n <= 0 -> ""
+        n == 1 -> " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
+        else -> " Hay otros $n tickets por el mismo importe que no se suman hasta confirmar si son otros gastos."
+    }
+}
+
+private fun explicacionDelSaldo(liquidacion: ViaticoLiquidacionDto?): String? {
     val estado = liquidacion?.estado?.trim()?.uppercase() ?: return null
     val saldo = abs(Dinero.deApi(liquidacion.saldo))
     val (falta, enRevision) = faltaYEnRevision(liquidacion)
+    if (fotoEnRevision(liquidacion)) return "La foto del gasto espera la revisión de administración."
     if (falta > 0 && enRevision > 0) {
         val n = liquidacion.ticketsEnRevision ?: 0
         val cuales = if (n == 1) "1 ticket" else if (n > 1) "$n tickets" else "Tus tickets"

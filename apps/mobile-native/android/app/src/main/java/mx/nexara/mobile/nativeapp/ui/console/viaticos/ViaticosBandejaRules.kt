@@ -20,11 +20,27 @@ object ViaticosBandejaRules {
     enum class Filtro(val etiqueta: String) {
         TODAS("Todas"),
         TE_TOCAN("Te tocan"),
+        POR_REVISAR("Por revisar"),
         FALTA_COMPROBAR("Falta comprobar"),
         COMPROBADAS("Comprobadas"),
     }
 
-    private fun conTicket(v: ViaticoDto) = !v.ticketEvidenciaUrl.isNullOrBlank()
+    /**
+     * En qué va: lo dicen los tickets (`liquidacion.comprobacion`). La foto suelta solo cuenta con una API vieja: mirar solo
+     * esa foto dejaba «Falta comprobar» con los tickets ya aprobados (22-12-2026).
+     */
+    fun comprobacion(v: ViaticoDto): String =
+        v.liquidacion?.comprobacion ?: if (v.ticketEvidenciaUrl.isNullOrBlank()) "FALTA" else "COMPLETA"
+
+    /** La API pone ahí la foto del primer ticket aprobado para las versiones de antes. */
+    fun esFotoDeTicket(url: String): Boolean = url.contains("/viatico-tickets/")
+
+    private fun entregado(v: ViaticoDto) = v.estatus == "Aprobado" || v.estatus == "Pagado"
+
+    /** Algo espera que administración lo apruebe o lo rechace: tickets, repetidos o la foto de antes. */
+    fun porRevisar(v: ViaticoDto): Boolean = entregado(v) && v.liquidacion?.let {
+        (it.ticketsEnRevision ?: 0) + (it.ticketsSinConfirmar ?: 0) > 0 || it.comprobacion == "EN_REVISION"
+    } == true
 
     private fun dia(iso: String?): LocalDate? = iso?.let {
         runCatching { Instant.parse(it).atZone(MEXICO).toLocalDate() }.getOrNull()
@@ -38,8 +54,9 @@ object ViaticosBandejaRules {
     fun pasa(v: ViaticoDto, f: Filtro, puedeAprobar: Boolean): Boolean = when (f) {
         // La API dice por viático si te toca (39e719eab); sin ese dato, el permiso general y «Pendiente».
         Filtro.TE_TOCAN -> v.puedeDecidir?.aprobar ?: (puedeAprobar && v.estatus == "Pendiente")
-        Filtro.FALTA_COMPROBAR -> (v.estatus == "Aprobado" || v.estatus == "Pagado") && !conTicket(v)
-        Filtro.COMPROBADAS -> v.estatus != "Rechazado" && conTicket(v)
+        Filtro.FALTA_COMPROBAR -> entregado(v) && comprobacion(v) == "FALTA"
+        Filtro.POR_REVISAR -> porRevisar(v)
+        Filtro.COMPROBADAS -> v.estatus != "Rechazado" && comprobacion(v) == "COMPLETA"
         Filtro.TODAS -> true
     }
 
@@ -78,7 +95,7 @@ object ViaticosBandejaRules {
 
     fun cifras(lista: List<ViaticoDto>, puedeAprobar: Boolean, hoy: LocalDate): Cifras {
         val esperan = cuantos(lista, Filtro.TE_TOCAN, puedeAprobar)
-        val porComprobar = lista.filter { pasa(it, Filtro.FALTA_COMPROBAR, puedeAprobar) }.sumOf { it.montoSolicitado ?: 0.0 }
+        val porComprobar = lista.filter { pasa(it, Filtro.FALTA_COMPROBAR, puedeAprobar) }.sumOf { it.liquidacion?.faltaComprobar ?: it.montoSolicitado ?: 0.0 }
         // La API no manda cuándo se comprobó: el mes se lee de la solicitud, como en la web.
         val comprobadoMes = lista
             .filter { pasa(it, Filtro.COMPROBADAS, puedeAprobar) && dia(it.fechaSolicitud)?.let { d -> d.year == hoy.year && d.month == hoy.month } == true }
@@ -105,8 +122,8 @@ object ViaticosBandejaRules {
             pista = if (c.esperan == 0) "Nada esperando" else "Esperan tu visto bueno",
             color = if (c.esperan > 0) AVISO else null,
         ),
-        NxMetric(clave = Filtro.FALTA_COMPROBAR.name, etiqueta = "Falta comprobar", valor = pesos(c.porComprobar), pista = "Aprobado sin ticket"),
-        NxMetric(clave = Filtro.COMPROBADAS.name, etiqueta = "Comprobado en ${c.mes}", valor = pesos(c.comprobadoMes), pista = "Con ticket"),
+        NxMetric(clave = Filtro.FALTA_COMPROBAR.name, etiqueta = "Falta comprobar", valor = pesos(c.porComprobar), pista = "Sin tickets que lo cubran"),
+        NxMetric(clave = Filtro.COMPROBADAS.name, etiqueta = "Comprobado en ${c.mes}", valor = pesos(c.comprobadoMes), pista = "Tickets aprobados"),
         NxMetric(
             clave = "pasajes",
             etiqueta = "Pasajes de hoy",
@@ -122,6 +139,7 @@ object ViaticosBandejaRules {
     fun vacio(f: Filtro): String = when (f) {
         Filtro.TODAS -> "Tu equipo no tiene viáticos."
         Filtro.TE_TOCAN -> "Nada espera tu aprobación."
+        Filtro.POR_REVISAR -> "No hay tickets por revisar."
         Filtro.FALTA_COMPROBAR -> "Todo lo aprobado ya trae su ticket."
         Filtro.COMPROBADAS -> "Todavía no hay viáticos comprobados."
     }
@@ -170,7 +188,7 @@ object ViaticoCadenaRules {
                 Paso(id, e, if (i < donde) EstadoPaso.HECHO else if (i == donde) EstadoPaso.RECHAZADO else EstadoPaso.PENDIENTE)
             }
         }
-        val actual = if (nivel == 4 && !v.ticketEvidenciaUrl.isNullOrBlank()) 5 else nivel
+        val actual = if (nivel == 4 && ViaticosBandejaRules.comprobacion(v) == "COMPLETA") 5 else nivel
         return base.mapIndexed { i, (id, e) ->
             Paso(id, e, if (i < actual) EstadoPaso.HECHO else if (i == actual) EstadoPaso.ACTUAL else EstadoPaso.PENDIENTE)
         }

@@ -22,9 +22,11 @@ struct AvanceComprobacion: Decodable, Hashable {
     var porcentaje: Double = 0
     var completo: Bool = false
     var mensaje: String?
+    /// Cuánto va aprobado, en revisión y cuánto falta, ya escrito por la API.
+    var desglose: String?
 
     private enum CodingKeys: String, CodingKey {
-        case entregado, comprobado, aprobado, enRevision, falta, excedente, porcentaje, completo, mensaje
+        case entregado, comprobado, aprobado, enRevision, falta, excedente, porcentaje, completo, mensaje, desglose
     }
 
     init() {}
@@ -40,6 +42,7 @@ struct AvanceComprobacion: Decodable, Hashable {
         porcentaje = numeroFlexible(c, .porcentaje) ?? 0
         completo = (try? c.decode(Bool.self, forKey: .completo)) ?? false
         mensaje = try? c.decode(String.self, forKey: .mensaje)
+        desglose = try? c.decode(String.self, forKey: .desglose)
     }
 }
 
@@ -58,6 +61,7 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
     /// El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda.
     var mismoGastoQue: Int?
     /// Lo que quien mira puede hacer con él: lo decide la API.
+    var puedeAprobar = false
     var puedeCorregir = false
     var puedeQuitar = false
     var puedeJuntar = false
@@ -66,7 +70,7 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
     private enum CodingKeys: String, CodingKey {
         // La API manda el comercio en `estacionComercio`; `comercio` se queda por si acaso.
         case id, monto, tipo, estado, comercio, estacionComercio, fechaHora, motivoRechazo, dudas, fotoUrl
-        case respaldoDeId, mismoGastoQue, puedeCorregir, puedeQuitar, puedeJuntar, puedeSeparar
+        case respaldoDeId, mismoGastoQue, puedeAprobar, puedeCorregir, puedeQuitar, puedeJuntar, puedeSeparar
     }
 
     init(id: Int, monto: Double, tipo: String? = nil, estado: String? = nil, motivoRechazo: String? = nil, dudas: [String] = []) {
@@ -91,6 +95,7 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
         fotoUrl = try? c.decode(String.self, forKey: .fotoUrl)
         respaldoDeId = try? c.decode(Int.self, forKey: .respaldoDeId)
         mismoGastoQue = try? c.decode(Int.self, forKey: .mismoGastoQue)
+        puedeAprobar = (try? c.decode(Bool.self, forKey: .puedeAprobar)) ?? false
         puedeCorregir = (try? c.decode(Bool.self, forKey: .puedeCorregir)) ?? false
         puedeQuitar = (try? c.decode(Bool.self, forKey: .puedeQuitar)) ?? false
         puedeJuntar = (try? c.decode(Bool.self, forKey: .puedeJuntar)) ?? false
@@ -104,10 +109,13 @@ struct ComprobacionViatico: Decodable, Hashable {
     var iaDisponible: Bool = false
     /// Quien mira revisa los tickets de este viático (no es quien gastó).
     var puedeRevisar: Bool = false
+    /// La foto suelta de un viático de antes, que nadie ha registrado con su importe.
+    var fotoDeAntes: String?
+    var puedeRegistrarFoto: Bool = false
     var avance = AvanceComprobacion()
     var tickets: [TicketComprobacion] = []
 
-    private enum CodingKeys: String, CodingKey { case viaticoId, puedeSubir, iaDisponible, puedeRevisar, avance, tickets }
+    private enum CodingKeys: String, CodingKey { case viaticoId, puedeSubir, iaDisponible, puedeRevisar, fotoDeAntes, puedeRegistrarFoto, avance, tickets }
 
     init() {}
 
@@ -117,6 +125,8 @@ struct ComprobacionViatico: Decodable, Hashable {
         puedeSubir = (try? c.decode(Bool.self, forKey: .puedeSubir)) ?? false
         iaDisponible = (try? c.decode(Bool.self, forKey: .iaDisponible)) ?? false
         puedeRevisar = (try? c.decode(Bool.self, forKey: .puedeRevisar)) ?? false
+        fotoDeAntes = try? c.decode(String.self, forKey: .fotoDeAntes)
+        puedeRegistrarFoto = (try? c.decode(Bool.self, forKey: .puedeRegistrarFoto)) ?? false
         avance = (try? c.decode(AvanceComprobacion.self, forKey: .avance)) ?? AvanceComprobacion()
         tickets = (try? c.decode([TicketComprobacion].self, forKey: .tickets)) ?? []
     }
@@ -257,6 +267,11 @@ enum ComprobacionTicketsReglas {
         return "Cuesta lo mismo que «\(nombre(otro))»\(dia). ¿Es el mismo gasto?"
     }
 
+    /// El motivo de un rechazo lo lee quien subió el ticket; la API pide al menos 3 letras.
+    static func motivoValido(_ motivo: String) -> Bool {
+        motivo.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
+    }
+
     /// Un PDF se abre como PDF; lo demás que se sube como ticket es una foto.
     static func esPdf(_ url: String?) -> Bool { extensionDe(url) == "pdf" }
 
@@ -298,6 +313,12 @@ enum CambioDeTicket {
     /// «Es el mismo gasto»: cuenta uno y se guardan los dos papeles. Sin `otroId`, la API busca la pareja.
     case mismoGasto(id: Int, otroId: Int?)
     case otroGasto(id: Int)
+    /// Quien revisa, con la foto a la vista (22-12-2026: solo se podía desde la mesa, sin verla).
+    case aprobar(id: Int)
+    case rechazar(id: Int, motivo: String)
+    /// La foto suelta de un viático de antes: con el total que se lee, o rechazada con motivo.
+    case aprobarFoto(viaticoId: Int, centavos: Int)
+    case rechazarFoto(viaticoId: Int, motivo: String)
 
     var hecho: String {
         switch self {
@@ -305,6 +326,10 @@ enum CambioDeTicket {
         case .quitar: return "Ticket quitado."
         case .mismoGasto: return "Listo: cuenta una sola vez y se guardan los dos papeles."
         case .otroGasto: return "Listo: cuenta como otro gasto."
+        case .aprobar: return "Ticket aprobado."
+        case .rechazar: return "Ticket rechazado."
+        case .aprobarFoto: return "Foto aprobada."
+        case .rechazarFoto: return "Foto rechazada."
         }
     }
 }
@@ -323,8 +348,10 @@ final class ComprobacionTicketsRepository {
     }
 
     /// La API contesta la comprobación al día. Exige señal: puede negarlo (alguien ya lo revisó), así que no se encola.
-    func cambiar(_ cambio: CambioDeTicket) async throws -> ComprobacionViatico {
+    /// `viaticoId` hace falta al aprobar o rechazar: esa ruta contesta el ticket y la comprobación se vuelve a leer.
+    func cambiar(_ cambio: CambioDeTicket, viaticoId: Int? = nil) async throws -> ComprobacionViatico {
         struct Vacio: Encodable {}
+        struct Revision: Encodable { let accion: String; var monto: Double?; var motivo: String? }
         struct Monto: Encodable { let monto: Double }
         struct Otro: Encodable { let otroId: Int? }
         try await CoreRepository.requireOnline()
@@ -338,7 +365,17 @@ final class ComprobacionTicketsRepository {
             data = try await api.postJSON("gestion-viaticos/tickets/\(id)/mismo-gasto", body: Otro(otroId: otroId), soloEnLinea: true)
         case .otroGasto(let id):
             data = try await api.postJSON("gestion-viaticos/tickets/\(id)/otro-gasto", body: Vacio(), soloEnLinea: true)
+        case .aprobar(let id):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/revisar", body: Revision(accion: "aprobar"), soloEnLinea: true)
+        case .rechazar(let id, let motivo):
+            data = try await api.postJSON("gestion-viaticos/tickets/\(id)/revisar", body: Revision(accion: "rechazar", motivo: motivo), soloEnLinea: true)
+        case .aprobarFoto(let viatico, let centavos):
+            data = try await api.postJSON("gestion-viaticos/viaticos/\(viatico)/registrar-foto", body: Revision(accion: "aprobar", monto: Double(centavos) / 100), soloEnLinea: true)
+        case .rechazarFoto(let viatico, let motivo):
+            data = try await api.postJSON("gestion-viaticos/viaticos/\(viatico)/registrar-foto", body: Revision(accion: "rechazar", motivo: motivo), soloEnLinea: true)
         }
+        if case .aprobar = cambio, let viaticoId { return try await comprobacion(viaticoId: viaticoId) }
+        if case .rechazar = cambio, let viaticoId { return try await comprobacion(viaticoId: viaticoId) }
         do {
             return try JSONDecoder().decode(ComprobacionViatico.self, from: data)
         } catch {

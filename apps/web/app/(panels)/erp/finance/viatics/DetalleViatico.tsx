@@ -6,6 +6,7 @@ import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import type { ReactNode } from "react";
 import { Avatar, Button, StatusBadge, type Tone } from "@/components/base";
 import { cadenaDeViatico, conPrimeraFirma, type ViaticoCadena } from "@/lib/viatico-cadena";
+import { comprobacionDe } from "@/lib/viaticos-bandeja";
 import { categoriaLabel } from "./_parts";
 import d from "./detalle.module.css";
 
@@ -172,13 +173,17 @@ export default function DetalleViatico({
 
 /** Cómo va cada solicitud, dicho para quien mira la bandeja (maqueta: «Te toca a ti», «Con dirección»…). */
 export function estadoEnBandeja(v: ViaticoDetalle, puedeAutorizar: boolean): { etiqueta: string; tono: Tone } {
-  const conTicket = Boolean(v.comprobante || v.ticketEvidenciaUrl);
+  const va = comprobacionDe(v);
   if (v.estatus === "Rechazado") return { etiqueta: "Rechazado", tono: "danger" };
   if (leTocaAutorizar(v, puedeAutorizar)) return { etiqueta: "Te toca a ti", tono: "warning" };
   if (v.estatus === "Pendiente" && !conPrimeraFirma(v)) return { etiqueta: "Con project manager", tono: "info" };
   if (v.estatus === "Pendiente" || v.estatus === "Aprobado_Coordinador") return { etiqueta: "Con dirección", tono: "info" };
-  if (conTicket) return { etiqueta: "Comprobado", tono: "success" };
-  if (v.estatus === "Aprobado" || v.estatus === "Pagado") return { etiqueta: "Falta comprobar", tono: "danger" };
+  if (va === "COMPLETA") return { etiqueta: "Comprobado", tono: "success" };
+  // Quien gastó ya subió todo: lo que falta es que administración abra los tickets y los apruebe.
+  if (va === "EN_REVISION") return { etiqueta: "Tickets por revisar", tono: "warning" };
+  if (v.estatus === "Aprobado" || v.estatus === "Pagado") {
+    return { etiqueta: "Falta comprobar", tono: "danger" };
+  }
   return { etiqueta: v.estatus ?? "", tono: "neutral" };
 }
 
@@ -212,6 +217,7 @@ export function ListaBandeja({
               <span className={d.filaTexto}>
                 <strong>{v.concepto || v.motivo || "Viático"}</strong>
                 <span>{[nombre, cargo].filter(Boolean).join(" · ")}</span>
+                {v.estatus === "Pagado" && v.liquidacion?.desglose ? <span className={d.cuantoVa}>{v.liquidacion.desglose}</span> : null}
               </span>
               <span className={d.filaFin}>
                 <strong>{pesos(v.montoSolicitado)}</strong>

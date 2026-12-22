@@ -27,7 +27,18 @@ export function urlDeComprobante(crudo: string): string | null {
 }
 
 /** El comprobante (foto o PDF) dentro de Nexara. Con varios papeles del mismo gasto se pasa de uno a otro. */
-export function VisorComprobantes({ archivos, titulo, onCerrar }: { archivos: string[]; titulo: string; onCerrar: () => void }) {
+export function VisorComprobantes({
+  archivos,
+  titulo,
+  onCerrar,
+  acciones,
+}: {
+  archivos: string[];
+  titulo: string;
+  onCerrar: () => void;
+  /** Lo que se puede decidir con el comprobante a la vista (aprobarlo o rechazarlo). Recibe con qué cerrar la ventana. */
+  acciones?: (cerrar: () => void) => ReactNode;
+}) {
   const [i, setI] = useState(0);
   const [acercado, setAcercado] = useState(false);
   const [fallo, setFallo] = useState(false);
@@ -48,6 +59,7 @@ export function VisorComprobantes({ archivos, titulo, onCerrar }: { archivos: st
       size="xl"
       footer={
         <div className={s.pie}>
+          {acciones ? acciones(onCerrar) : null}
           {archivos.length > 1 ? (
             <span className={s.grupo}>
               <Button icon aria-label="Papel anterior" disabled={i === 0} onClick={() => setI(i - 1)}>
@@ -97,12 +109,14 @@ export default function VerComprobante({
   titulo,
   className,
   children,
+  acciones,
   "aria-label": ariaLabel,
 }: {
   archivos: Array<string | null | undefined>;
   titulo: string;
   className?: string;
   children: ReactNode;
+  acciones?: (cerrar: () => void) => ReactNode;
   "aria-label"?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -121,7 +135,7 @@ export default function VerComprobante({
       <button type="button" className={`${s.liga} ${className ?? ""}`} aria-label={ariaLabel} onClick={() => setAbierto(true)}>
         {children}
       </button>
-      {abierto ? <VisorComprobantes archivos={propios} titulo={titulo} onCerrar={() => setAbierto(false)} /> : null}
+      {abierto ? <VisorComprobantes archivos={propios} titulo={titulo} onCerrar={() => setAbierto(false)} acciones={acciones} /> : null}
     </>
   );
 }

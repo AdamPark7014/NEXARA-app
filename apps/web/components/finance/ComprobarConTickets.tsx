@@ -6,6 +6,7 @@ import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import { Alert, Button, Input, StatusBadge, type Tone } from "@/components/base";
 import { toast } from "@/components/Toast";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
+import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import VerComprobante, { esPdf } from "@/components/ui/VerComprobante";
 import {
   ErrorConCodigo,
@@ -13,11 +14,14 @@ import {
   fetchComprobacion,
   juntarTickets,
   quitarTicket,
+  revisarTicket,
+  registrarFotoDeAntes,
   separarTicket,
   subirTicketComprobacion,
   type ComprobacionViatico,
   type TicketComprobacion,
 } from "@/lib/gestion-viaticos-api";
+import RevisarEnVisor from "./RevisarEnVisor";
 import s from "./ComprobarConTickets.module.css";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2 });
@@ -45,10 +49,22 @@ const TIPO: Record<string, string> = {
  * total y la API dice cuánto lleva y cuánto le falta, hasta «Ya comprobaste todos tus gastos, gracias». Un ticket
  * dudoso no se rechaza: se sube y queda marcado para que administración lo revise.
  *
+ * Quien revisa ve la foto de cada ticket y lo aprueba o lo rechaza aquí mismo (22-12-2026: nadie encontraba el botón, que
+ * solo estaba en la mesa).
+ *
  * Mientras nadie lo revise, un ticket se corrige, se quita o se junta con otro papel del mismo gasto (el voucher de la
  * terminal y la nota): los dos se conservan y solo uno suma (21-12-2026). Qué se puede con cada uno lo dice la API.
  */
-export default function ComprobarConTickets({ token, viaticoId }: { token: string; viaticoId: number }) {
+export default function ComprobarConTickets({
+  token,
+  viaticoId,
+  onRevisado,
+}: {
+  token: string;
+  viaticoId: number;
+  /** Se aprobó o rechazó un ticket: el saldo del viático cambió y la lista se vuelve a leer. */
+  onRevisado?: () => void;
+}) {
   const [datos, setDatos] = useState<ComprobacionViatico | null>(null);
   const [oculto, setOculto] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +77,7 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
   const [corrigiendo, setCorrigiendo] = useState<{ id: number; monto: string } | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
+  const [rechazo, setRechazo] = useState<PedirTextoEstado | null>(null);
   const camara = useRef<HTMLInputElement | null>(null);
 
   const cargar = useCallback(async () => {
@@ -129,6 +146,21 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
     }
   };
 
+  /** Aprobar o rechazar con la foto a la vista. La ruta contesta el ticket, así que se vuelve a leer la comprobación. */
+  const revisar = async (t: TicketComprobacion, body: { accion: "aprobar" | "rechazar"; motivo?: string }) => {
+    await revisarTicket(token, t.id, body);
+    const nueva = await fetchComprobacion(token, viaticoId);
+    onRevisado?.();
+    return nueva;
+  };
+
+  /** La foto suelta de un viático de antes. Si la API se niega, lo dice la misma ventana. */
+  const revisarFoto = async (body: Parameters<typeof registrarFotoDeAntes>[2]) => {
+    setDatos(await registrarFotoDeAntes(token, viaticoId, body));
+    onRevisado?.();
+    toast.success(body.accion === "aprobar" ? "Foto aprobada." : "Foto rechazada.");
+  };
+
   if (oculto) return null;
   if (!datos) {
     return error ? <Alert tone="danger">{error}</Alert> : <div className={s.cargando} aria-busy="true" />;
@@ -152,10 +184,13 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
     <section className={s.bloque} aria-label="Comprobación con tickets" aria-busy={cambiando || undefined}>
       <div className={s.encabezado}>
         <span className={s.titulo}>Comprobación</span>
-        <span className={s.cifras}>
-          <strong>{MXN.format(a.comprobado)}</strong> de {MXN.format(a.entregado)}
-        </span>
+        {a.desglose ? null : (
+          <span className={s.cifras}>
+            <strong>{MXN.format(a.comprobado)}</strong> de {MXN.format(a.entregado)}
+          </span>
+        )}
       </div>
+      {a.desglose ? <strong className={s.desglose}>{a.desglose}</strong> : null}
       <div
         className={s.barra}
         role="progressbar"
@@ -231,6 +266,34 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
         </>
       ) : null}
 
+      {datos.fotoDeAntes ? (
+        <div className={s.escribir}>
+          <span>
+            Este viático trae una foto suelta, sin importe registrado.{" "}
+            {datos.puedeRegistrarFoto ? "Ábrela, escribe el total que se lee y apruébala." : "Administración la revisa."}
+          </span>
+          <VerComprobante
+            archivos={[datos.fotoDeAntes]}
+            titulo="Foto del gasto"
+            className={s.accion}
+            acciones={
+              datos.puedeRegistrarFoto
+                ? (cerrar) => (
+                    <RevisarEnVisor
+                      pideTotal
+                      onAprobar={(monto) => revisarFoto({ accion: "aprobar", monto })}
+                      onRechazar={(motivo) => revisarFoto({ accion: "rechazar", motivo })}
+                      onListo={cerrar}
+                    />
+                  )
+                : undefined
+            }
+          >
+            {datos.puedeRegistrarFoto ? "Revisar la foto" : "Ver la foto"}
+          </VerComprobante>
+        </div>
+      ) : null}
+
       {principales.length ? (
         <ul className={s.lista}>
           {principales.map((t) => {
@@ -287,6 +350,17 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
                       archivos={[t, ...respaldos].map((x) => x.fotoUrl)}
                       titulo={`${nombre} · ${MXN.format(t.monto)}`}
                       className={s.accion}
+                      acciones={
+                        t.puedeAprobar
+                          ? (cerrar) => (
+                              <RevisarEnVisor
+                                onAprobar={() => cambiar(() => revisar(t, { accion: "aprobar" }), "Ticket aprobado.")}
+                                onRechazar={(motivo) => cambiar(() => revisar(t, { accion: "rechazar", motivo }), "Ticket rechazado.")}
+                                onListo={cerrar}
+                              />
+                            )
+                          : undefined
+                      }
                     >
                       {respaldos.length ? `Ver los ${respaldos.length + 1} papeles` : esPdf(t.fotoUrl ?? "") ? "Ver PDF" : "Ver foto"}
                     </VerComprobante>
@@ -307,6 +381,39 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
                     ) : null}
                   </div>
                 )}
+
+                {t.puedeAprobar && !editando ? (
+                  <div className={s.revision}>
+                    <Button
+                      size="sm"
+                      disabled={cambiando}
+                      aria-label={`Rechazar ${nombre} de ${MXN.format(t.monto)}`}
+                      onClick={() =>
+                        setRechazo({
+                          titulo: "Rechazar ticket",
+                          descripcion: `${nombre} · ${MXN.format(t.monto)}`,
+                          etiqueta: "Motivo",
+                          placeholder: "Quien lo subió lo va a leer",
+                          confirmar: "Rechazar",
+                          minimo: 3,
+                          peligro: true,
+                          fn: (motivo) => cambiar(() => revisar(t, { accion: "rechazar", motivo }), "Ticket rechazado."),
+                        })
+                      }
+                    >
+                      Rechazar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={cambiando}
+                      aria-label={`Aprobar ${nombre} de ${MXN.format(t.monto)}`}
+                      onClick={() => void cambiar(() => revisar(t, { accion: "aprobar" }), "Ticket aprobado.")}
+                    >
+                      Aprobar
+                    </Button>
+                  </div>
+                ) : null}
 
                 {otro && t.puedeJuntar ? (
                   <div className={s.pregunta}>
@@ -361,6 +468,7 @@ export default function ComprobarConTickets({ token, viaticoId }: { token: strin
           })}
         </ul>
       ) : null}
+      <PedirTexto estado={rechazo} onCerrar={() => setRechazo(null)} />
       <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </section>
   );

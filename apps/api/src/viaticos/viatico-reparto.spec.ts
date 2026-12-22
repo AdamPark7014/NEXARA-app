@@ -1,9 +1,10 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ViaticosService } from './viaticos.service.js';
-import {
+import { comprobacionParaApps,
   normalizarPartes,
   repartirEnPartesIguales,
   resumenLiquidacion,
+  desgloseComprobacion,
   validarReparto,
 } from './viatico-reparto.js';
 
@@ -353,16 +354,70 @@ describe('cambiar el monto de un viático repartido', () => {
   });
 });
 
+describe('cuánto va de cuánto, en una frase', () => {
+  const de = (aprobado: number, enRevision: number, ticketsSinConfirmar = 0) => desgloseComprobacion({ entregado: 1000, aprobado, enRevision, ticketsSinConfirmar });
+  it('de menos, justo y de más', () => {
+    expect(de(500, 250)).toBe('Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00');
+    expect(de(1000, 0)).toBe('Aprobado $1,000.00 de $1,000.00');
+    expect(de(900, 200.5)).toBe('Aprobado $900.00 de $1,000.00 · En revisión $200.50 · $100.50 de más');
+    expect(de(500, 0, 2)).toBe('Aprobado $500.00 de $1,000.00 · Falta $500.00 · 2 tickets repetidos sin confirmar');
+  });
+});
+
 describe('cierre del anticipo — entregado, comprobado y saldo', () => {
   it('sin comprobar, el saldo no existe todavía', () => {
     expect(resumenLiquidacion({ montoSolicitado: 1200, montoAprobado: 1200 })).toEqual({
+      desglose: 'Aprobado $0.00 de $1,200.00 · Falta $1,200.00',
       entregado: 1200,
       comprobado: null,
       saldo: null,
       estado: 'SIN_COMPROBAR',
       enRevision: 0,
       ticketsEnRevision: 0,
+      ticketsSinConfirmar: 0,
+      comprobacion: 'FALTA',
+      faltaComprobar: 1200,
     });
+  });
+
+  it('en qué va la comprobación: falta, en revisión o completa (22-12-2026)', () => {
+    const t = (id: number, monto: number, mas = {}) => ({ id, estado: 'PENDIENTE', monto, fechaHora: '2026-12-11T18:00:00Z', ...mas });
+    const v = { montoSolicitado: 640, montoAprobado: 640 };
+    // Ya subió todo: no le falta nada a quien gastó, falta que administración lo revise.
+    expect(resumenLiquidacion({ ...v, tickets: [t(1, 640.25)] })).toMatchObject({ comprobacion: 'EN_REVISION', faltaComprobar: 0 });
+    expect(resumenLiquidacion({ ...v, tickets: [t(1, 500)] })).toMatchObject({ comprobacion: 'FALTA', faltaComprobar: 140 });
+    expect(resumenLiquidacion({ ...v, montoComprobado: 640.25, tickets: [t(1, 640.25, { estado: 'APROBADO' })] })).toMatchObject({ comprobacion: 'COMPLETA', faltaComprobar: 0 });
+    expect(resumenLiquidacion({ ...v, montoComprobado: 600, tickets: [t(1, 600, { estado: 'APROBADO' })] })).toMatchObject({ comprobacion: 'FALTA', faltaComprobar: 40 });
+  });
+
+  it('con los tickets aprobados, las apps ya instaladas también dejan de decir «Falta comprobar»', () => {
+    // Esas versiones solo miran `ticketEvidenciaUrl`, que nadie llena al comprobar ticket por ticket.
+    const t = (estado: string, fotoUrl: string) => ({ id: 1, estado, monto: 100, fechaHora: '2026-12-11T18:00:00Z', fotoUrl });
+    const v = { montoSolicitado: 100, montoAprobado: 100, ticketEvidenciaUrl: null };
+    expect(comprobacionParaApps({ ...v, montoComprobado: 100 }, [t('APROBADO', '/a.jpg')]).ticketEvidenciaUrl).toBe('/a.jpg');
+    expect(comprobacionParaApps({ ...v, montoComprobado: null }, [t('PENDIENTE', '/a.jpg')]).ticketEvidenciaUrl).toBeNull();
+    expect(comprobacionParaApps({ ...v, montoComprobado: 60 }, [t('APROBADO', '/a.jpg')]).ticketEvidenciaUrl).toBeNull();
+    expect(comprobacionParaApps({ ...v, montoComprobado: 100, ticketEvidenciaUrl: '/vieja.jpg' }, [t('APROBADO', '/a.jpg')]).ticketEvidenciaUrl).toBe('/vieja.jpg');
+    // Un ticket rechazado no comprueba nada.
+    expect(comprobacionParaApps({ ...v, montoComprobado: 100 }, [t('RECHAZADO', '/mala.jpg'), { ...t('APROBADO', '/a.jpg'), id: 2 }]).ticketEvidenciaUrl).toBe('/a.jpg');
+  });
+
+  it('de antes, con su foto y sin importe: falta que la revisen, no que la suban', () => {
+    const v = { montoSolicitado: 100, montoAprobado: 100, montoComprobado: null, ticketEvidenciaUrl: '/vieja.jpg' };
+    expect(comprobacionParaApps(v, []).liquidacion).toMatchObject({ comprobacion: 'EN_REVISION', desglose: 'Aprobado $0.00 de $100.00 · Falta $100.00 · Foto por revisar' });
+    expect(comprobacionParaApps(v, [{ id: 1, estado: 'RECHAZADO', monto: 100, fotoUrl: '/vieja.jpg' }]).liquidacion.comprobacion).toBe('FALTA');
+  });
+
+  it('tres tickets por el mismo importe cuentan una vez hasta que alguien confirme (22-12-2026)', () => {
+    // Las apps ya instaladas arman su frase con estas dos cifras: decían «3 tickets por $750 … queda comprobado».
+    const t = (id: number, mas = {}) => ({ id, estado: 'PENDIENTE', monto: 250, fechaHora: '2026-12-11T18:00:00Z', ...mas });
+    const v = { montoSolicitado: 249, montoAprobado: 249 };
+    expect(resumenLiquidacion({ ...v, tickets: [t(1), t(2), t(3)] })).toMatchObject({ enRevision: 250, ticketsEnRevision: 1, ticketsSinConfirmar: 2 });
+    // Con uno aprobado, los otros dos no aparecen como dinero en revisión.
+    expect(resumenLiquidacion({ ...v, montoComprobado: 250, tickets: [t(1), t(2, { estado: 'APROBADO' }), t(3)] }))
+      .toMatchObject({ enRevision: 0, ticketsEnRevision: 0, ticketsSinConfirmar: 2 });
+    // Confirmado como otro gasto, suma.
+    expect(resumenLiquidacion({ ...v, tickets: [t(1), t(2, { gastoDistinto: true })] })).toMatchObject({ enRevision: 500, ticketsEnRevision: 2 });
   });
 
   it('los tickets que esperan a la gestora se ven aparte y no bajan el saldo todavía (caso Antonio, 21-12-2026)', () => {

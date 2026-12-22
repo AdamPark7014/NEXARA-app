@@ -311,7 +311,7 @@ struct HojaComprobarTicketsView: View {
         aviso = nil
         Task {
             do {
-                datos = try await repo.cambiar(c)
+                datos = try await repo.cambiar(c, viaticoId: viaticoId)
                 cambio = true
                 aviso = c.hecho
             } catch {

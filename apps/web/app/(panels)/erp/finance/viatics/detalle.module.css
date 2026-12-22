@@ -270,3 +270,10 @@
   color: var(--ui-fg);
   font-variant-numeric: tabular-nums;
 }
+
+/* Cuánto va aprobado de lo entregado: baja de renglón, nunca se corta. */
+.filaTexto .cuantoVa {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

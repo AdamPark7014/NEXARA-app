@@ -5,7 +5,7 @@
  * comprobante del envío, comprobar) y lo que espera firma: administración no aprueba (21-12-2026), separado en Proyecto, Servicio y Operativo, y asignar un viático en un paso.
  * Pantalla nueva: no reacomoda la mesa vieja.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import PageChrome from "@/components/ui/PageChrome";
 import PanelTabs from "@/components/ui/PanelTabs";
 import EmptyState from "@/components/ui/EmptyState";
@@ -20,6 +20,7 @@ import {
   fetchBandeja,
   fetchPorFacturar,
   juntarTickets,
+  registrarFotoDeAntes,
   revisarTicket,
   type FilaBandeja,
   type TicketViatico,
@@ -44,6 +45,8 @@ import {
   type PanelGastos,
   type Rubro,
 } from "@/lib/gastos-panel-api";
+import ComprobarConTickets from "@/components/finance/ComprobarConTickets";
+import RevisarEnVisor from "@/components/finance/RevisarEnVisor";
 import ReporteViaticos from "@/components/finance/ReporteViaticos";
 import styles from "./gestion-viaticos.module.css";
 
@@ -55,6 +58,8 @@ const ABIERTAS: EtapaViatico[] = ["POR_APROBAR", "POR_PAGAR", "POR_COMPROBAR"];
 export default function ViaticosGastosPage() {
   const { user, token } = useUser();
   const yoId = user?.id ?? null;
+  /** Administración y dirección revisan los comprobantes (`esGestora` en la API). */
+  const revisaTickets = Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin) || ["coord_admin", "ceo", "super_admin"].includes(user?.roleKey ?? "");
   const soyDireccion = user?.roleKey === "ceo" || Boolean((user as { isSuperAdmin?: boolean } | null)?.isSuperAdmin);
   const [datos, setDatos] = useState<PanelGastos | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -67,6 +72,8 @@ export default function ViaticosGastosPage() {
   );
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [asignando, setAsignando] = useState(false);
+  /** El viático cuyos tickets se están revisando, con su foto y sus botones. */
+  const [revisando, setRevisando] = useState<FilaPanel | null>(null);
   const peticion = useRef(0);
 
   const cargar = useCallback(async () => {
@@ -112,6 +119,13 @@ export default function ViaticosGastosPage() {
     } finally {
       setOcupado(null);
     }
+  };
+
+  /** La foto suelta de un viático de antes. Si la API se niega, lo dice la ventana de la foto y no se cierra. */
+  const revisarFoto = async (f: FilaPanel, body: Parameters<typeof registrarFotoDeAntes>[2]) => {
+    await registrarFotoDeAntes(token ?? "", f.id, body);
+    setAviso(body.accion === "aprobar" ? `Aprobado: ${dinero(body.monto)} de ${f.persona.nombre}` : `Foto rechazada: se le avisó a ${f.persona.nombre}`);
+    await cargar();
   };
 
   const r = datos?.resumen;
@@ -160,7 +174,7 @@ export default function ViaticosGastosPage() {
             titulo="Por comprobar"
             valor={r?.porComprobar ?? null}
           />
-          <BotonEtapa activo={etapa === "TICKETS"} onClick={() => setEtapa("TICKETS")} titulo="Tickets" valor={null} />
+          <BotonEtapa activo={etapa === "TICKETS"} onClick={() => setEtapa("TICKETS")} titulo="Tickets por revisar" valor={r?.ticketsPorRevisar ?? null} />
           <BotonEtapa activo={etapa === "FACTURAR"} onClick={() => setEtapa("FACTURAR")} titulo="Por facturar" valor={null} />
           <BotonEtapa activo={etapa === "CERRADO"} onClick={() => setEtapa("CERRADO")} titulo="Cerrados" valor={null} />
           <BotonEtapa activo={etapa === "REPORTE"} onClick={() => setEtapa("REPORTE")} titulo="Reporte" valor={null} />
@@ -202,12 +216,37 @@ export default function ViaticosGastosPage() {
                 puede={firmaDeFila(f, { yoId, roleKey: user?.roleKey ?? null, soyDireccion })}
                 onAprobar={() => actuar(f.id, () => decidirViatico(f.id, "approve"), `Aprobado el viático de ${f.persona.nombre}`)}
                 onRechazar={() => actuar(f.id, () => decidirViatico(f.id, "reject"), `Rechazado el viático de ${f.persona.nombre}`)}
+                onRevisar={() => setRevisando(f)}
+                accionesDeFoto={
+                  token && revisaTickets && !(user?.roleKey === "coord_admin" && f.persona.id === yoId)
+                    ? (cerrar) => (
+                        <RevisarEnVisor
+                          pideTotal
+                          onAprobar={(monto) => revisarFoto(f, { accion: "aprobar", monto })}
+                          onRechazar={(motivo) => revisarFoto(f, { accion: "rechazar", motivo })}
+                          onListo={cerrar}
+                        />
+                      )
+                    : undefined
+                }
                 onPagar={(file) => actuar(f.id, () => pagarViatico(f.id, file), `Pagado: ${dinero(f.monto)} a ${f.persona.nombre}`)}
               />
             ))}
           </ul>
         )}
       </PageChrome>
+
+      <Modal
+        open={revisando != null}
+        onClose={() => {
+          setRevisando(null);
+          void cargar();
+        }}
+        title={revisando ? `Tickets de ${revisando.persona.nombre}` : "Tickets"}
+        maxWidth={520}
+      >
+        {revisando && token ? <ComprobarConTickets token={token} viaticoId={revisando.id} /> : null}
+      </Modal>
 
       {asignando ? (
         <AsignarViatico
@@ -234,6 +273,15 @@ function firmaDeFila(f: FilaPanel, quien: { yoId: number | null; roleKey: string
   return { aprobar: puede, rechazar: puede };
 }
 
+/** Por qué sigue en «Por comprobar»: antes todas las filas decían lo mismo (22-12-2026). */
+function enQueVa(f: FilaPanel): string {
+  if (f.etapa !== "POR_COMPROBAR" || f.ticketsSubidos == null) return ETIQUETA_ETAPA[f.etapa];
+  if (f.ticketsPorRevisar) return "Falta revisarlo";
+  if (f.fotoPorRegistrar) return "Falta revisar la foto";
+  if (f.comprobado) return "Falta comprobar el resto";
+  return f.ticketsSubidos > 0 ? "Sin tickets aprobados" : "No ha subido tickets";
+}
+
 function BotonEtapa(p: { activo: boolean; onClick: () => void; titulo: string; valor: number | null; detalle?: string }) {
   return (
     <button type="button" className={p.activo ? styles.etapaActiva : styles.etapa} aria-pressed={p.activo} onClick={p.onClick}>
@@ -251,6 +299,9 @@ function Renglon(p: {
   puede: { aprobar: boolean; rechazar: boolean };
   onAprobar: () => void;
   onRechazar: () => void;
+  onRevisar: () => void;
+  /** «Aprobar» y «Rechazar» en la ventana de la foto suelta; sin permiso, solo se ve. */
+  accionesDeFoto?: (cerrar: () => void) => ReactNode;
   onPagar: (file: File) => void;
 }) {
   const { f } = p;
@@ -270,6 +321,7 @@ function Renglon(p: {
           {f.foraneo ? " · foráneo" : ""}
         </span>
         {f.motivo ? <span className={styles.motivo} title={f.motivo}>{f.motivo}</span> : null}
+        {f.desglose ? <span className={styles.desglose}>{f.desglose}</span> : null}
       </div>
       <div className={styles.monto}>
         <span>{dinero(f.monto)}</span>
@@ -310,13 +362,25 @@ function Renglon(p: {
             </button>
           </>
         ) : (
-          <span className={styles[`etapa${f.etapa}`]}>{ETIQUETA_ETAPA[f.etapa]}</span>
+          <span className={styles[`etapa${f.etapa}`]}>{enQueVa(f)}</span>
         )}
-        <VerComprobante archivos={[f.ticketUrl]} titulo={`Ticket de ${f.persona.nombre}`} className={styles.enlace}>
-          Ticket
-        </VerComprobante>
+        {/* «Por comprobar» era solo una etiqueta: los tickets estaban en otra pestaña y nadie los encontraba (22-12-2026). */}
+        {(f.ticketsPorRevisar ?? 0) > 0 ? (
+          <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={p.onRevisar}>
+            {f.ticketsPorRevisar === 1 ? "Revisar 1 ticket" : `Revisar ${f.ticketsPorRevisar} tickets`}
+          </button>
+        ) : f.fotoPorRegistrar ? (
+          <VerComprobante archivos={[f.ticketUrl]} titulo={`Ticket de ${f.persona.nombre}`} className={styles.tonal} acciones={p.accionesDeFoto}>
+            {p.accionesDeFoto ? "Revisar la foto" : "Ver la foto"}
+          </VerComprobante>
+        ) : (
+          <VerComprobante archivos={[f.ticketUrl]} titulo={`Ticket de ${f.persona.nombre}`} className={styles.enlace}>
+            Ver ticket
+          </VerComprobante>
+        )}
+        {/* Decía «Comprobante» y se confundía con el del gasto: es la transferencia o el recibo del dinero entregado. */}
         <VerComprobante archivos={[f.comprobantePagoUrl]} titulo={`Pago a ${f.persona.nombre}`} className={styles.enlace}>
-          Comprobante
+          Ver pago
         </VerComprobante>
       </div>
     </li>
@@ -551,7 +615,26 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
               <span className={styles.motivo}>{f.resumen}</span>
             </div>
             <div className={styles.acciones}>
-              <VerComprobante archivos={f.archivos ?? [f.fotoUrl]} titulo={f.resumen} className={styles.enlace}>
+              <VerComprobante
+                archivos={f.archivos ?? [f.fotoUrl]}
+                titulo={f.resumen}
+                className={styles.enlace}
+                acciones={
+                  f.puedeRevisar !== false && token
+                    ? (cerrar) => (
+                        <RevisarEnVisor
+                          onAprobar={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "aprobar" }), "Ticket aprobado")}
+                          onRechazar={async (motivo) => {
+                            await revisarTicket(token, f.entidadId, { accion: "rechazar", motivo });
+                            onAviso("Ticket rechazado");
+                            await cargar();
+                          }}
+                          onListo={cerrar}
+                        />
+                      )
+                    : undefined
+                }
+              >
                 {(f.archivos?.length ?? 0) > 1 ? `Ver los ${f.archivos?.length} papeles` : "Ver ticket"}
               </VerComprobante>
               {f.puedeRevisar !== false && token ? (

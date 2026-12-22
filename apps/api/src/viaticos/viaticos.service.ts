@@ -25,7 +25,9 @@ import { motivoParaNoRevertir, puedeRegresarViatico, type QuienRevierte } from '
 import { AuditService } from '../audit/audit.service.js';
 import { assertCompanyAccess, resolveRequiredCompanyId, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import {
+  TICKETS_DE_LIQUIDACION,
   aCentavos,
+  comprobacionParaApps,
   normalizarPartes,
   resumenLiquidacion,
   validarReparto,
@@ -907,7 +909,7 @@ export class ViaticosService implements OnModuleInit {
         orderBy: { id: 'asc' as const },
       },
       // Los tickets que esperan a la gestora, para que el saldo diga «en revisión» en vez de parecer que no se subieron.
-      tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
+      tickets: TICKETS_DE_LIQUIDACION,
     };
     const where = this.buildListWhere(currentUser, companyId);
 
@@ -915,7 +917,7 @@ export class ViaticosService implements OnModuleInit {
       ...montosEnNumero(row),
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion({ ...row, tickets }),
+      ...comprobacionParaApps(row, tickets),
       /** Tope por día (comida) o por noche (hotel), para que quien autoriza recorte sin hacer cuentas. */
       topePorUnidad: topeDeViatico(row.categoria),
     });
@@ -973,7 +975,7 @@ export class ViaticosService implements OnModuleInit {
           select: { id: true, actividadId: true, monto: true, nota: true },
           orderBy: { id: 'asc' },
         },
-      tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
+      tickets: TICKETS_DE_LIQUIDACION,
       },
       orderBy: { fechaSolicitud: 'desc' },
     });
@@ -981,7 +983,7 @@ export class ViaticosService implements OnModuleInit {
       ...row,
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion({ ...row, tickets }),
+      ...comprobacionParaApps(row, tickets),
       /** Lo que carga ESTA actividad: su parte del reparto, o el total si no hay reparto. */
       montoEnEstaActividad:
         row.repartos?.length > 0
@@ -995,13 +997,13 @@ export class ViaticosService implements OnModuleInit {
     const tenantId = requireCompanyId(companyId);
     const data = await this.prisma['viatico'].findMany({
       where: { usuarioId: { in: userIds }, deletedAt: null, ...companyWhere(tenantId) },
-      include: { Activity: true, User: true, tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } } },
+      include: { Activity: true, User: true, tickets: TICKETS_DE_LIQUIDACION },
     });
     return data.map(({ tickets, ...row }: any) => ({
       ...row,
       actividad: row.Activity,
       usuario: row.User,
-      liquidacion: resumenLiquidacion({ ...row, tickets }),
+      ...comprobacionParaApps(row, tickets),
     }));
   }
 
@@ -1025,7 +1027,7 @@ export class ViaticosService implements OnModuleInit {
           orderBy: { id: 'asc' },
         },
         _count: { select: { tickets: true } },
-        tickets: { where: { estado: 'PENDIENTE' }, select: { monto: true } },
+        tickets: TICKETS_DE_LIQUIDACION,
       },
     });
     if (!row && currentUser) {
@@ -1037,7 +1039,7 @@ export class ViaticosService implements OnModuleInit {
     const { _count, tickets, ...resto } = row as any;
     return {
       ...montosEnNumero(resto),
-      liquidacion: resumenLiquidacion({ ...resto, tickets }),
+      ...comprobacionParaApps(resto, tickets),
       // Solo con sesión (la vista del detalle): si te toca regresar la decisión, con la regla de `revertirDecision`.
       ...(currentUser ? { puedeRegresar: puedeRegresarViatico(resto, currentUser, Number(_count?.tickets ?? 0)) } : {}),
     };

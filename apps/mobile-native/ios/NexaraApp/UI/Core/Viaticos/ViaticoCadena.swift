@@ -17,8 +17,6 @@ enum ViaticoCadena {
         (n ?? "").split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
     }
 
-    static func tieneComprobante(_ v: Viatico) -> Bool { ViaticosBandeja.tieneComprobante(v) }
-
     static func pasos(_ v: Viatico) -> [Paso] {
         let st = v.estatus.isEmpty ? "Pendiente" : v.estatus
         let nivel: Int
@@ -44,13 +42,13 @@ enum ViaticoCadena {
                 Paso(id: p.0, etiqueta: p.1, estado: i < donde ? .hecho : i == donde ? .rechazado : .pendiente)
             }
         }
-        let actual = nivel == 4 && tieneComprobante(v) ? 5 : nivel
+        let actual = nivel == 4 && ViaticosBandeja.comprobacion(v) == "COMPLETA" ? 5 : nivel
         return base.enumerated().map { i, p in
             Paso(id: p.0, etiqueta: p.1, estado: i < actual ? .hecho : i == actual ? .actual : .pendiente)
         }
     }
 
-    /// «Te toca a ti», «Con project manager», «Con dirección», «Falta comprobar», «Comprobado» o «Rechazado».
+    /// «Te toca a ti», «Con project manager», «Con dirección», «Falta comprobar», «Por revisar», «Comprobado» o «Rechazado».
     static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
         if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
         if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }
@@ -59,7 +57,10 @@ enum ViaticoCadena {
             return (v.firmas.isEmpty ? "Con project manager" : "Con dirección", .info)
         }
         if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
-        if tieneComprobante(v) { return ("Comprobado", .success) }
+        let va = ViaticosBandeja.comprobacion(v)
+        if va == "COMPLETA" { return ("Comprobado", .success) }
+        // Quien gastó ya subió todo: falta que administración lo abra y lo apruebe.
+        if va == "EN_REVISION" { return ("Por revisar", .warning) }
         if v.estatus == "Aprobado" || v.estatus == "Pagado" { return ("Falta comprobar", .danger) }
         return (NxStatusText.label(v.estatus), .neutral)
     }

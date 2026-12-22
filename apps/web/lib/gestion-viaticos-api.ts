@@ -147,6 +147,21 @@ async function cambiarTicket(token: string, id: number, que: string, body: Recor
   return res.json() as Promise<ComprobacionViatico>;
 }
 
+/** Quien revisa aprueba la foto suelta con el total que se lee, o la rechaza con su motivo: queda entre los tickets. */
+export async function registrarFotoDeAntes(
+  token: string,
+  viaticoId: number,
+  body: { accion: "aprobar"; monto: number } | { accion: "rechazar"; motivo: string },
+): Promise<ComprobacionViatico> {
+  const res = await apiRequest(`gestion-viaticos/viaticos/${viaticoId}/registrar-foto`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await errorConCodigo(res);
+  return res.json() as Promise<ComprobacionViatico>;
+}
+
 export const corregirTicket = (token: string, id: number, monto: number) => cambiarTicket(token, id, "corregir", { monto });
 export const quitarTicket = (token: string, id: number) => cambiarTicket(token, id, "quitar");
 /** «Es el mismo gasto»: los dos papeles se quedan y solo uno suma. Sin `otroId`, la API sabe cuál es el otro. */
@@ -203,6 +218,8 @@ export type AvanceComprobacion = {
   completo: boolean;
   porcentaje: number;
   mensaje: string;
+  /** Cuánto va aprobado, en revisión y cuánto falta. API vieja: no viene. */
+  desglose?: string;
 };
 
 export type TicketComprobacion = {
@@ -219,6 +236,8 @@ export type TicketComprobacion = {
   respaldoDeId?: number | null;
   /** Podría ser el mismo gasto que ese ticket: mismo importe y sin datos para saberlo. */
   mismoGastoQue?: number | null;
+  /** Quien mira lo aprueba o lo rechaza aquí mismo, viendo su foto. */
+  puedeAprobar?: boolean;
   puedeCorregir?: boolean;
   puedeQuitar?: boolean;
   puedeJuntar?: boolean;
@@ -230,6 +249,9 @@ export type ComprobacionViatico = {
   puedeSubir: boolean;
   puedeRevisar?: boolean;
   iaDisponible: boolean;
+  /** La foto suelta de un viático de antes, que nadie ha registrado con su importe. */
+  fotoDeAntes?: string | null;
+  puedeRegistrarFoto?: boolean;
   avance: AvanceComprobacion;
   tickets: TicketComprobacion[];
 };

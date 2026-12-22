@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cifrasDeViaticos, filtroRapido, type ViaticoBandeja } from "./viaticos-bandeja";
+import { cadenaDeViatico } from "./viatico-cadena";
+import { cifrasDeViaticos, comprobacionDe, filtroRapido, ticketsPorRevisar, type ViaticoBandeja } from "./viaticos-bandeja";
 
 const hoy = new Date("2026-12-16T18:00:00.000Z"); // 16-dic, mediodía en México
 
@@ -39,5 +40,36 @@ describe("filtroRapido", () => {
     expect(ids("falta_comprobar")).toEqual([5]);
     expect(ids("comprobadas")).toEqual([6, 7]);
     expect(ids("todas")).toHaveLength(8);
+  });
+});
+
+/** Liz, 22-12-2026: los tickets ya estaban subidos (y hasta aprobados) y la lista seguía en «Falta comprobar». */
+describe("la comprobación la dicen los tickets, no la foto suelta", () => {
+  const pagado = (id: number, liquidacion: ViaticoBandeja["liquidacion"], mas: Partial<ViaticoBandeja> = {}) =>
+    v({ id, estatus: "Pagado", montoSolicitado: 640, liquidacion, ...mas });
+  const enRevision = pagado(1, { comprobacion: "EN_REVISION", faltaComprobar: 0, ticketsEnRevision: 1, ticketsSinConfirmar: 2 });
+  const completa = pagado(2, { comprobacion: "COMPLETA", faltaComprobar: 0, ticketsEnRevision: 0 });
+  const parcial = pagado(3, { comprobacion: "FALTA", faltaComprobar: 140, ticketsEnRevision: 1 });
+  const donde = (x: ViaticoBandeja) =>
+    (["por_revisar", "falta_comprobar", "comprobadas"] as const).filter((f) => filtroRapido(x, f, { puedeAprobar: true }));
+
+  it("cada uno sale donde toca", () => {
+    expect(donde(enRevision)).toEqual(["por_revisar"]);
+    expect(donde(completa)).toEqual(["comprobadas"]);
+    expect(donde(parcial)).toEqual(["por_revisar", "falta_comprobar"]);
+    expect(ticketsPorRevisar(enRevision)).toBe(3);
+  });
+
+  it("solo suma lo que de verdad falta subir", () => {
+    expect(cifrasDeViaticos([enRevision, completa, parcial], { puedeAprobar: true, ahora: hoy }).porComprobar).toBe(140);
+  });
+
+  it("un viático de antes, con su foto y sin tickets, sigue comprobado", () => {
+    expect(comprobacionDe(pagado(4, { comprobacion: "FALTA", faltaComprobar: 640 }, { ticketEvidenciaUrl: "/f.jpg" }))).toBe("COMPLETA");
+  });
+
+  it("la cadena termina cuando lo aprobado cubre lo entregado", () => {
+    const paso = (x: ViaticoBandeja) => cadenaDeViatico(x).at(-1)!.estado;
+    expect([paso(completa), paso(enRevision)]).toEqual(["hecho", "actual"]);
   });
 });

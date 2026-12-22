@@ -129,6 +129,21 @@ describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
     }
   });
 
+  it('los comprobantes por revisar le salen a administración y a dirección, no al project manager; se abren para ver la foto', async () => {
+    const t = (id: number, estado = 'PENDIENTE', monto = 100) => ({ id, estado, monto, fechaHora: '2026-12-20T18:00:00Z', createdAt: '2026-12-21T18:00:00Z' });
+    const pagado = viatico(4, { estatus: 'Pagado', montoSolicitado: 500, tickets: [t(1), t(2, 'PENDIENTE', 80), t(3, 'APROBADO', 20)] });
+    // En la base simulada todo `viatico` es la misma tabla: a administración no le toca firmar ninguno.
+    const r = await new DecisionesService(base({ viatico: [pagado] }), REGLA).misDecisiones(ADMIN, 1);
+    expect(r.grupos.find((g) => g.clave === 'ticketsViaticos')).toMatchObject({
+      cantidad: 1,
+      importe: 180,
+      elementos: [{ id: 4, persona: 'Ana', detalle: '2 tickets por revisar', monto: 180, aprobable: false, href: '/erp/finance/viatics?id=4' }],
+    });
+    expect(CUBRE).toContain('ticketsViaticos');
+    expect(puedeDecidirExtra(PM).ticketsViaticos).toBe(false);
+    expect(puedeDecidirExtra(DUENO).ticketsViaticos).toBe(true);
+  });
+
   it('multas: su paso, no la que puso; bajas y cambios de personal solo a dirección', async () => {
     const tablas = {
       fine: [{ id: 1, razon: 'Tarde', monto: 100, approvalStep: 0, creadoPorId: 9 }, { id: 2, razon: 'Mía', monto: 100, approvalStep: 0, creadoPorId: 2 }, { id: 3, razon: 'Del otro paso', monto: 100, approvalStep: 1 }],

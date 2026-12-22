@@ -3,6 +3,8 @@
  * manager → dirección → depósito → comprobación (21-12-2026). Se lee del estatus que manda la API y del
  * rastro `approvalTrail`: con una firma ya va en dirección, y donde alguien firmó se pone su nombre.
  */
+import { comprobacionDe, type ViaticoBandeja } from "./viaticos-bandeja";
+
 export type EstadoPaso = "hecho" | "actual" | "pendiente" | "rechazado";
 export type PasoViatico = { id: string; etiqueta: string; estado: EstadoPaso };
 
@@ -15,6 +17,7 @@ export type ViaticoCadena = {
   comprobante?: string | null;
   ticketEvidenciaUrl?: string | null;
   usuario?: { nombre?: string } | null;
+  liquidacion?: ViaticoBandeja["liquidacion"];
 };
 
 const primerNombre = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] || "";
@@ -35,7 +38,6 @@ export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
   const st = v.estatus ?? "Pendiente";
   const firmas = aprobaciones(v.approvalTrail);
   const nivel = st === "Pendiente" ? (firmas.length ? 2 : 1) : st === "Aprobado_Coordinador" ? 2 : st === "Aprobado" ? 3 : st === "Pagado" ? 4 : 0;
-  const conTicket = Boolean(v.comprobante || v.ticketEvidenciaUrl);
   const quien = primerNombre(v.usuario?.nombre);
 
   const pasos: Array<{ id: string; etiqueta: string }> = [
@@ -50,6 +52,6 @@ export function cadenaDeViatico(v: ViaticoCadena): PasoViatico[] {
     const donde = Math.min(Math.max(Number(v.approvalStep ?? 0), 0), 1) + 1;
     return pasos.map((p, i) => ({ ...p, estado: i < donde ? "hecho" : i === donde ? "rechazado" : "pendiente" }));
   }
-  const actual = nivel === 4 && conTicket ? 5 : nivel;
+  const actual = nivel === 4 && comprobacionDe(v) === "COMPLETA" ? 5 : nivel;
   return pasos.map((p, i) => ({ ...p, estado: i < actual ? "hecho" : i === actual ? "actual" : "pendiente" }));
 }

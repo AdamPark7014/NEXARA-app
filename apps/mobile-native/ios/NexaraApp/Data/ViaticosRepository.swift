@@ -79,9 +79,18 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     /// Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). 0 con una API vieja.
     var enRevision: Double = 0
     var ticketsEnRevision: Int = 0
+    /// Tickets por el mismo importe que otro: no suman hasta confirmar si son otro gasto. 0 con una API vieja.
+    var ticketsSinConfirmar: Int = 0
+    /// `FALTA` (por subir) | `EN_REVISION` (falta que administración lo revise) | `COMPLETA`. Nulo con una API vieja.
+    var comprobacion: String?
+    /// Lo que falta por subir: lo entregado menos lo aprobado y lo que está en revisión.
+    var faltaComprobar: Double?
+    /// «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API.
+    var desglose: String?
 
     private enum CodingKeys: String, CodingKey {
-        case entregado, comprobado, saldo, enRevision, ticketsEnRevision
+        case entregado, comprobado, saldo, enRevision, ticketsEnRevision, ticketsSinConfirmar
+        case comprobacion, faltaComprobar, desglose
         case estadoRaw = "estado"
     }
 
@@ -93,7 +102,14 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         estadoRaw = (try? c.decode(String.self, forKey: .estadoRaw)) ?? ""
         enRevision = c.dineroFlexible(.enRevision) ?? 0
         ticketsEnRevision = (try? c.decode(Int.self, forKey: .ticketsEnRevision)) ?? 0
+        ticketsSinConfirmar = (try? c.decode(Int.self, forKey: .ticketsSinConfirmar)) ?? 0
+        comprobacion = try? c.decode(String.self, forKey: .comprobacion)
+        faltaComprobar = c.dineroFlexible(.faltaComprobar)
+        desglose = try? c.decode(String.self, forKey: .desglose)
     }
+
+    /// Un viático de antes: su foto suelta espera que administración la revise. No hay nada más que subir.
+    var fotoEnRevision: Bool { comprobacion == "EN_REVISION" && ticketsEnRevision == 0 }
 
     /// Lo que aún falta sin contar los tickets en revisión, en centavos (Android `faltaYEnRevision`).
     /// Antonio (21-12-2026) subió sus tickets y el saldo no bajaba: bajan hasta que la gestora los aprueba.
@@ -118,6 +134,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     var resumenCorto: String? {
         guard let estado else { return nil }
         let saldo = abs(saldoCentavos ?? 0)
+        if fotoEnRevision { return "Foto en revisión" }
         if hayRevisionPendiente {
             return enRevisionCentavos >= faltaCentavos
                 ? "Tickets en revisión"
@@ -131,10 +148,19 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         }
     }
 
-    /// La explicación larga, para el detalle.
+    /// La explicación larga, para el detalle, con los tickets que no suman por repetir el importe de otro.
     var explicacion: String? {
+        guard let base = explicacionDelSaldo else { return nil }
+        if ticketsSinConfirmar <= 0 { return base }
+        return base + (ticketsSinConfirmar == 1
+            ? " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
+            : " Hay otros \(ticketsSinConfirmar) tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.")
+    }
+
+    private var explicacionDelSaldo: String? {
         guard let estado else { return nil }
         let saldo = abs(saldoCentavos ?? 0)
+        if fotoEnRevision { return "La foto del gasto espera la revisión de administración." }
         if hayRevisionPendiente {
             let n = ticketsEnRevision
             let cuales = n == 1 ? "1 ticket" : (n > 1 ? "\(n) tickets" : "Tus tickets")
@@ -158,6 +184,7 @@ struct ViaticoLiquidacion: Decodable, Hashable {
     }
 
     var tono: NxTone {
+        if fotoEnRevision { return .info }
         if hayRevisionPendiente { return enRevisionCentavos >= faltaCentavos ? .info : .warning }
         switch estado {
         case .cuadrado: return .success

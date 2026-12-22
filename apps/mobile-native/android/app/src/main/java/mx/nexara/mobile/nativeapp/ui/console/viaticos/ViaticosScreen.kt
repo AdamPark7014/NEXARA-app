@@ -524,6 +524,7 @@ internal fun TarjetaViatico(
         append("${Dinero.pesos(vigente)}. ")
         append("${NxStatusLabels.label(viatico.estatus)}. ")
         resumenLiquidacion(viatico.liquidacion)?.let { append("${it.first}. ") }
+        viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let { append("$it. ") }
     }
 
     NxPanelShell(
@@ -583,6 +584,10 @@ internal fun TarjetaViatico(
                 }
             }
             ChipsDeViatico(viatico)
+            // Cuánto va de cuánto, igual que en la web (22-12-2026).
+            viatico.liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+            }
         }
     }
 }

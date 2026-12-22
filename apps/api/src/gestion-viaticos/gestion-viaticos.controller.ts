@@ -102,6 +102,13 @@ export class GestionViaticosController {
     return this.service.comprobacion(user, companyId, id);
   }
 
+  /** Quien revisa aprueba la foto suelta de un viático de antes con su total, o la rechaza con motivo: queda entre los tickets. */
+  @Post('viaticos/:id/registrar-foto')
+  registrarFoto(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number,
+    @Body() body: { accion?: string; monto?: unknown; motivo?: string }) {
+    return this.service.registrarFoto(user, companyId, id, body ?? {});
+  }
+
   @Post('tickets/:id/revisar')
   revisar(
     @CurrentUser() user: any,

@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.viaticos
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.SimpleUserDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import mx.nexara.mobile.nativeapp.data.api.ViaticoLiquidacionDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoCadenaRules.EstadoPaso
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosBandejaRules.Filtro
 import org.junit.Assert.assertEquals
@@ -32,6 +33,24 @@ class ViaticosBandejaRulesTest {
         assertEquals(listOf(3L, 4L), ViaticosBandejaRules.filtrar(lista, Filtro.COMPROBADAS, true).map { it.id })
         assertEquals(0, ViaticosBandejaRules.cuantos(lista, Filtro.TE_TOCAN, puedeAprobar = false))
         assertEquals("$500.00", ViaticosBandejaRules.metricas(c)[1].valor)
+    }
+
+    // Los tickets ya estaban subidos, y hasta aprobados, y la lista seguía en «Falta comprobar» (22-12-2026).
+    @Test
+    fun laComprobacionLaDicenLosTickets() {
+        fun pagado(id: Long, l: ViaticoLiquidacionDto) = ViaticoDto(id = id, estatus = "Pagado", montoSolicitado = 640.0, fechaSolicitud = "2026-12-10T15:00:00Z", liquidacion = l)
+        val enRevision = pagado(1, ViaticoLiquidacionDto(comprobacion = "EN_REVISION", faltaComprobar = 0.0, ticketsEnRevision = 1))
+        val completa = pagado(2, ViaticoLiquidacionDto(comprobacion = "COMPLETA", faltaComprobar = 0.0))
+        val parcial = pagado(3, ViaticoLiquidacionDto(comprobacion = "FALTA", faltaComprobar = 140.0, ticketsEnRevision = 1))
+        val fotoDeAntes = pagado(4, ViaticoLiquidacionDto(comprobacion = "EN_REVISION", faltaComprobar = 640.0)).copy(ticketEvidenciaUrl = "/uploads/viatics/a.jpg")
+        val todos = listOf(enRevision, completa, parcial, fotoDeAntes)
+        fun de(f: Filtro) = ViaticosBandejaRules.filtrar(todos, f, puedeAprobar = true).map { it.id }
+        assertEquals(listOf(1L, 3L, 4L), de(Filtro.POR_REVISAR))
+        assertEquals(listOf(3L), de(Filtro.FALTA_COMPROBAR))
+        assertEquals(listOf(2L), de(Filtro.COMPROBADAS))
+        assertEquals(140.0, ViaticosBandejaRules.cifras(todos, puedeAprobar = true, hoy = hoy).porComprobar, 0.001)
+        assertEquals(EstadoPaso.HECHO, ViaticoCadenaRules.cadena(completa).last().estado)
+        assertEquals(EstadoPaso.ACTUAL, ViaticoCadenaRules.cadena(enRevision)[4].estado)
     }
 
     @Test

@@ -126,10 +126,16 @@ struct BloqueComprobantesView: View {
 
     var body: some View {
         Group {
-            if let datos, !datos.tickets.isEmpty {
+            if let datos, !datos.tickets.isEmpty || !(datos.fotoDeAntes ?? "").isEmpty {
                 NxPanelShell {
                     VStack(alignment: .leading, spacing: NxSpacing.m) {
                         NxSectionHeader(title: "Comprobantes")
+                        if let desglose = datos.avance.desglose {
+                            Text(desglose)
+                                .font(NxType.bodyLarge.weight(.semibold))
+                                .foregroundStyle(NxColors.fg)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if let mensaje = datos.avance.mensaje {
                             Text(mensaje)
                                 .font(NxType.bodyMedium)
@@ -140,6 +146,9 @@ struct BloqueComprobantesView: View {
                             Text(hecho).font(NxType.bodyMedium).foregroundStyle(NxColors.successText)
                         }
                         if let error { NxErrorBlock(message: error) }
+                        if let foto = datos.fotoDeAntes, !foto.isEmpty {
+                            FotoDeAntes(url: foto, viaticoId: viaticoId, puedeRegistrar: datos.puedeRegistrarFoto, ocupado: ocupado, onCambiar: cambiar)
+                        }
                         ListaDeComprobantes(datos: datos, ocupado: ocupado, onCambiar: cambiar)
                     }
                 }
@@ -175,7 +184,7 @@ struct BloqueComprobantesView: View {
         hecho = nil
         Task {
             do {
-                datos = try await repo.cambiar(cambio)
+                datos = try await repo.cambiar(cambio, viaticoId: viaticoId)
                 hecho = cambio.hecho
                 ocupado = false
                 onCambio()
@@ -190,6 +199,84 @@ struct BloqueComprobantesView: View {
     }
 }
 
+/// Los viáticos de antes traen una sola foto sin importe: quien revisa la abre, escribe su total y la aprueba, o la rechaza (22-12-2026).
+private struct FotoDeAntes: View {
+    let url: String
+    let viaticoId: Int
+    let puedeRegistrar: Bool
+    let ocupado: Bool
+    let onCambiar: (CambioDeTicket) -> Void
+
+    @State private var total = ""
+    @State private var abierta = false
+    @State private var rechazando = false
+
+    private var centavos: Int { Dinero.parsearCentavos(total) ?? 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.m) {
+            Text(puedeRegistrar
+                 ? "Este viático trae una foto suelta, sin importe registrado. Ábrela y escribe el total que se lee."
+                 : "Este viático trae una foto suelta, sin importe registrado. Administración la revisa.")
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            MiniaturaDeComprobante(url: url, descripcion: "Foto del gasto") { abierta = true }
+            if puedeRegistrar {
+                CampoImporte(titulo: "Total de la foto", crudo: $total, ayuda: nil, error: nil)
+                HStack(spacing: NxSpacing.m) {
+                    NxSecondaryButton("Rechazar", enabled: !ocupado, fullWidth: true, tint: NxColors.dangerText) { rechazando = true }
+                    NxPrimaryButton("Aprobar", loading: ocupado, enabled: !ocupado && centavos > 0) {
+                        onCambiar(.aprobarFoto(viaticoId: viaticoId, centavos: centavos))
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $abierta) { VisorDeComprobantes(archivos: [url], titulo: "Foto del gasto") }
+        .sheet(isPresented: $rechazando) {
+            HojaRechazarComprobante(titulo: "Rechazar la foto", detalle: "Quien gastó tendrá que subir otra.", onCancelar: { rechazando = false }) { motivo in
+                rechazando = false
+                onCambiar(.rechazarFoto(viaticoId: viaticoId, motivo: motivo))
+            }
+        }
+    }
+}
+
+/// El motivo de un rechazo, que lee quien subió el ticket.
+private struct HojaRechazarComprobante: View {
+    let titulo: String
+    let detalle: String
+    let onCancelar: () -> Void
+    let onRechazar: (String) -> Void
+
+    @State private var motivo = ""
+
+    var body: some View {
+        NxSheet(
+            title: titulo,
+            actionLabel: "Rechazar",
+            actionEnabled: ComprobacionTicketsReglas.motivoValido(motivo),
+            disabledReason: "Escribe el motivo",
+            onCancel: onCancelar,
+            onAction: { onRechazar(motivo.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text(detalle)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxOutlinedCampo(
+                    label: "Motivo del rechazo",
+                    text: $motivo,
+                    multiline: true,
+                    minLines: 2,
+                    fondoEtiqueta: NxColors.surface
+                )
+            }
+        }
+    }
+}
+
 /// La lista de gastos con sus papeles y lo que se puede hacer con cada uno.
 struct ListaDeComprobantes: View {
     let datos: ComprobacionViatico
@@ -199,6 +286,7 @@ struct ListaDeComprobantes: View {
     @State private var viendo: TicketComprobacion?
     @State private var corrigiendo: TicketComprobacion?
     @State private var quitando: TicketComprobacion?
+    @State private var rechazando: TicketComprobacion?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
@@ -217,6 +305,16 @@ struct ListaDeComprobantes: View {
             HojaCorregirImporte(ticket: t, onCancelar: { corrigiendo = nil }) { centavos in
                 corrigiendo = nil
                 onCambiar(.corregir(id: t.id, centavos: centavos))
+            }
+        }
+        .sheet(item: $rechazando) { t in
+            HojaRechazarComprobante(
+                titulo: "Rechazar ticket",
+                detalle: "\(ComprobacionTicketsReglas.nombre(t)) · \(ComprobacionTicketsReglas.pesos(t.monto))",
+                onCancelar: { rechazando = nil }
+            ) { motivo in
+                rechazando = nil
+                onCambiar(.rechazar(id: t.id, motivo: motivo))
             }
         }
         .confirmationDialog(
@@ -261,6 +359,13 @@ struct ListaDeComprobantes: View {
                 HStack(spacing: NxSpacing.m) {
                     if t.puedeCorregir { accion("Corregir importe") { corrigiendo = t } }
                     if t.puedeQuitar { accion("Quitar") { quitando = t } }
+                }
+            }
+            // Con la foto a la vista: antes solo se podía desde la mesa, sin verla (22-12-2026).
+            if t.puedeAprobar {
+                HStack(spacing: NxSpacing.m) {
+                    NxSecondaryButton("Rechazar", enabled: !ocupado, fullWidth: true, tint: NxColors.dangerText) { rechazando = t }
+                    NxPrimaryButton("Aprobar", enabled: !ocupado) { onCambiar(.aprobar(id: t.id)) }
                 }
             }
             if let pregunta = ComprobacionTicketsReglas.pregunta(t, datos.tickets) {

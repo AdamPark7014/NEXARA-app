@@ -12,6 +12,8 @@ import { PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
 import { esDireccion as esDireccionDeBajas } from '../users/user-creation-policy.js';
 import { firmaDe, type MemoriaDeFirmas } from '../viaticos/firma-viatico.js';
 import { montoQueVa } from '../viaticos/autorizan-viaticos.js';
+import { esGestora } from '../gestion-viaticos/gestion-viaticos.helpers.js';
+import { TICKETS_DE_LIQUIDACION } from '../viaticos/viatico-reparto.js';
 import { WorkflowService } from '../workflow/workflow.service.js';
 import { PERMISOS_DECIDIR_FLUJO } from '../workflow/delegacion-aprobaciones.js';
 import { esDireccion as esDireccionQueDecide } from './equipo-alcance.js';
@@ -28,6 +30,7 @@ import {
   deRequisiciones,
   deRh,
   deSolicitudes,
+  deTicketsDeViaticos,
   deViaticos,
   type ComoSeDecide,
   type GrupoExtra,
@@ -63,6 +66,7 @@ export type GrupoDecision = {
     | 'herramientas'
     | 'cotizaciones'
     | 'viaticos'
+    | 'ticketsViaticos'
     | 'multas'
     | 'firmas'
     | 'rhSolicitudes'
@@ -86,7 +90,7 @@ export type GrupoDecision = {
 
 /** Lo que esta respuesta ya junta: quien también lo lee de su módulo (la bandeja) sabe que no debe sumarlo otra vez. */
 export const CUBRE: ReadonlyArray<GrupoDecision['clave']> = [
-  'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
+  'gastos', 'vehiculos', 'herramientas', 'cotizaciones', 'viaticos', 'ticketsViaticos', 'multas', 'firmas', 'rhSolicitudes', 'bajas',
   'solicitudes', 'renovaciones', 'requisiciones', 'motivos', 'evidencias', 'cargos',
 ];
 
@@ -123,6 +127,8 @@ export function puedeDecidirExtra(actor: any) {
   const rol = actor?.roleKey ?? null;
   return {
     viaticos: !externo && alguno(PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN),
+    // La misma regla de `revisarTicket`: administración y dirección.
+    ticketsViaticos: !externo && esGestora(rol, sa),
     multas: !externo && alguno(PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.ACTIVITIES_MANAGE),
     firmas: !externo && alguno(...PERMISOS_DECIDIR_FLUJO),
     renovaciones: !externo && alguno(PERMISSIONS.TOOLS_MANAGE) && canManageTools(actor?.email),
@@ -250,8 +256,17 @@ export class DecisionesService {
     const usuario = { select: { nombre: true } };
     const si = <T>(cuando: boolean, que: string, fn: () => Promise<T[]>) => (cuando ? this.leer(que, fn) : Promise.resolve([] as T[]));
 
-    const [viaticos, rh, multas, firmas, requisiciones, renovaciones, bajas, cargos, motivos, solicitudes, evidencias] = await Promise.all([
+    const [viaticos, tickets, rh, multas, firmas, requisiciones, renovaciones, bajas, cargos, motivos, solicitudes, evidencias] = await Promise.all([
       si(puede.viaticos, 'viáticos', () => this.viaticosMios(actor, yo, companyId)),
+      si(puede.ticketsViaticos, 'tickets de viáticos', () =>
+        db.viatico.findMany({
+          // Administración no revisa los de su propio viático: esos los ve dirección.
+          where: { ...empresa, deletedAt: null, tickets: { some: { estado: 'PENDIENTE' } }, ...(actor?.roleKey === 'coord_admin' ? { NOT: { usuarioId: yo } } : {}) },
+          orderBy: { fechaSolicitud: 'asc' },
+          take: 100,
+          select: { id: true, motivo: true, montoSolicitado: true, montoAprobado: true, montoComprobado: true, fechaSolicitud: true, User: usuario, tickets: TICKETS_DE_LIQUIDACION },
+        }),
+      ),
       si(true, 'permisos y cambios de personal', () => this.rhMias(actor, yo, companyId)),
       si(puede.multas, 'multas', () => this.multasMias(actor, yo, companyId)),
       si(puede.firmas && Boolean(this.workflow), 'firmas de flujo', () => this.workflow!.listMyPending(yo, companyId) as Promise<any[]>),
@@ -305,6 +320,7 @@ export class DecisionesService {
 
     return [
       deViaticos(viaticos),
+      deTicketsDeViaticos(tickets as any[]),
       deRh(rh),
       deMultas(multas),
       deFirmas(firmas as any[]),

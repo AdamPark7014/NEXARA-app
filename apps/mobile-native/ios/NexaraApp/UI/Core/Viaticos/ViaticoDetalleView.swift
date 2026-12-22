@@ -123,7 +123,9 @@ struct ViaticoDetalleView: View {
                     ViaticoCadenaVista(pasos: ViaticoCadena.pasos(viatico))
                     importes(viatico)
                     reparto(viatico)
-                    if let url = viatico.ticketEvidenciaUrl, !url.trimmingCharacters(in: .whitespaces).isEmpty {
+                    // La de un ticket ya sale abajo, con sus botones.
+                    if let url = viatico.ticketEvidenciaUrl, !url.trimmingCharacters(in: .whitespaces).isEmpty,
+                       !ViaticosBandeja.esFotoDeTicket(url), viatico.liquidacion?.fotoEnRevision != true {
                         comprobante(url)
                     }
                     // Los tickets con su foto, también para quien revisa: antes solo los veía quien los subió (Adam, 21-12-2026).
@@ -299,6 +301,12 @@ struct ViaticoDetalleView: View {
                     derechaCentavos: saldo,
                     derechaTono: tonoSaldo
                 )
+                if viatico.estaPagado, let desglose = viatico.liquidacion?.desglose {
+                    Text(desglose)
+                        .font(NxType.bodyLarge.weight(.semibold))
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let explicacion = viatico.liquidacion?.explicacion {
                     Text(explicacion)
                         .font(NxType.bodyMedium)
@@ -306,7 +314,7 @@ struct ViaticoDetalleView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
-                if comprobado == nil, (viatico.liquidacion?.enRevisionCentavos ?? 0) == 0 {
+                if comprobado == nil, (viatico.liquidacion?.enRevisionCentavos ?? 0) == 0, viatico.liquidacion?.fotoEnRevision != true {
                     Text("Falta subir tickets por \(Dinero.pesos(abs(aprobado ?? solicitado))).")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)

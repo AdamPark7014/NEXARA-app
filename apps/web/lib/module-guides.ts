@@ -324,6 +324,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     steps: [
       `Gestora: entra a /erp/gestion-viaticos, elige Proyectos, Servicios u Operativo y atiende Por aprobar, Por pagar y Por comprobar.`,
       `Técnico: con el viático entregado, sube la foto del ticket desde la web o la app.`,
+      `Administración o dirección: en «Por comprobar», cada fila dice cuánto va aprobado y cuánto falta. Con «Revisar» abre la foto y ahí mismo la aprueba o la rechaza.`,
       `Contadora: en «Por facturar» adjunta XML/PDF o marca no facturable.`,
     ],
     connects: `viatics-admin, erp-vehiculos, expenses-admin`,

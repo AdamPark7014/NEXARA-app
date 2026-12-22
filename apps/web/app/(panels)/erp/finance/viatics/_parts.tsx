@@ -380,10 +380,17 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
           : estado === "POR_DEVOLVER"
             ? `Sobraron ${dinero(centavos(saldo ?? 0))}: quedan por devolver a la empresa.`
             : `Faltaron ${dinero(centavos(Math.abs(saldo ?? 0)))}: la empresa debe ese reembolso.`;
+  const sinConfirmar = liquidacion.ticketsSinConfirmar ?? 0;
+  const repetidos =
+    sinConfirmar === 1
+      ? " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
+      : sinConfirmar > 1
+        ? ` Hay otros ${sinConfirmar} tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.`
+        : "";
   return (
     <div>
       <span className={s.etiqueta}>Anticipo</span>
-      <div className={s.cifrasAnticipo}>
+      {liquidacion.desglose ? <strong className={s.cuantoVa}>{liquidacion.desglose}</strong> : <div className={s.cifrasAnticipo}>
         <span>
           Entregado <strong><Money value={entregado} /></strong>
         </span>
@@ -401,7 +408,7 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
             En revisión <strong><Money value={enRevision} /></strong>
           </span>
         )}
-      </div>
+      </div>}
       <div className={s.nota}>
         <Alert
           dense
@@ -415,6 +422,7 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
           }
         >
           {texto}
+          {repetidos}
         </Alert>
       </div>
     </div>

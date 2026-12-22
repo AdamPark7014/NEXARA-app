@@ -7,6 +7,7 @@
  * en «Comprobar con tickets»); un viático sin tickets usa su `montoComprobado` (la comprobación vieja, por foto).
  */
 import { avanceComprobacion } from './comprobacion-tickets.js';
+import { repetidosDeFilas, type FilaPapel } from './mismo-gasto.js';
 
 const num = (v: unknown): number => {
   if (v && typeof v === 'object' && 'toNumber' in (v as object)) return (v as { toNumber: () => number }).toNumber();
@@ -26,7 +27,7 @@ export type ViaticoParaReporte = {
   montoSolicitado: unknown;
   montoAprobado: unknown;
   montoComprobado: unknown;
-  tickets: ReadonlyArray<{ estado: string; monto: unknown }>;
+  tickets: ReadonlyArray<{ estado: string; monto: unknown } & Partial<FilaPapel>>;
 };
 
 export type Totales = {
@@ -74,7 +75,7 @@ export function cifrasDeViatico(v: ViaticoParaReporte): Acum {
   let comprobado = 0;
   let enRevision = 0;
   if (v.tickets.length) {
-    const a = avanceComprobacion(entregadoRaw, v.tickets);
+    const a = avanceComprobacion(entregadoRaw, v.tickets, repetidosDeFilas(v.tickets, entregadoRaw));
     comprobado = Math.round(a.comprobado * 100);
     enRevision = Math.round((a.comprobado - a.aprobado) * 100);
   } else {

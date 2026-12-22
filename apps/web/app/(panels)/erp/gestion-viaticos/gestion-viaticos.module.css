@@ -274,6 +274,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Cuánto va de cuánto: baja de renglón, nunca se corta. */
+.desglose {
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .fecha {
   font-size: var(--ui-fs-label);
   font-weight: 400;

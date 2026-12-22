@@ -101,6 +101,9 @@ object ComprobacionTicketsRules {
         return "Cuesta lo mismo que «${nombre(otro)}»$dia. ¿Es el mismo gasto?"
     }
 
+    /** El motivo de un rechazo lo lee quien subió el ticket; la API pide al menos 3 letras. */
+    fun motivoValido(motivo: String): Boolean = motivo.trim().length >= 3
+
     /** Un PDF se abre como PDF; lo demás que se sube como ticket es una foto. */
     fun esPdf(url: String?): Boolean = url.orEmpty().substringBefore('?').substringBefore('#').lowercase().endsWith(".pdf")
 

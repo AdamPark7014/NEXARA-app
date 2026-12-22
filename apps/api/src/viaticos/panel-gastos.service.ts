@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { firmaPosible, loCubreDireccion, montoQueVa, pasoVigente } from './autorizan-viaticos.js';
+import { CAMPOS_PAPEL } from '../gestion-viaticos/mismo-gasto.js';
+import { fotoSinRegistrar, resumenLiquidacion } from './viatico-reparto.js';
 import { firmasDeViatico, type MemoriaDeFirmas } from './firma-viatico.js';
 import {
   ETIQUETA_DESTINO,
@@ -36,13 +38,21 @@ export type FilaPanel = {
   fecha: string;
   ticketUrl: string | null;
   comprobantePagoUrl: string | null;
+  /** Tickets subidos que esperan que administración los apruebe o rechace. */
+  ticketsPorRevisar: number;
+  /** Cuántos tickets ha subido en total (sin los que retiró). 0 y sin foto: no ha llegado nada. */
+  ticketsSubidos: number;
+  /** Cuánto va aprobado de lo entregado, en revisión y cuánto falta. Solo con el dinero ya entregado. */
+  desglose: string | null;
+  /** Trae la foto suelta de antes y nadie la ha registrado: quien revisa escribe su total. */
+  fotoPorRegistrar: boolean;
   /** Solo en lo que falta aprobar: si quien mira lo puede firmar ahora y, si no, a quién espera (21-12-2026). */
   puedeDecidir?: { aprobar: boolean; rechazar: boolean };
   espera?: string;
 };
 
 export type PanelGastos = {
-  resumen: { porAprobar: number; porPagar: number; porComprobar: number; montoPorPagar: number };
+  resumen: { porAprobar: number; porPagar: number; porComprobar: number; montoPorPagar: number; ticketsPorRevisar: number };
   porDestino: Array<{ destino: DestinoGasto; monto: number; abiertos: number }>;
   filas: FilaPanel[];
 };
@@ -116,6 +126,7 @@ export class PanelGastosService {
       proyecto: { select: { title: true } },
       project: { select: { name: true } },
       Activity: { select: { project: { select: { title: true } } } },
+      tickets: { where: { estado: { not: 'RETIRADO' } }, select: { ...CAMPOS_PAPEL, fotoUrl: true } },
     } as const;
   }
 
@@ -137,6 +148,10 @@ export class PanelGastosService {
       fecha: new Date(v.fechaSolicitud).toISOString(),
       ticketUrl: v.ticketEvidenciaUrl ?? null,
       comprobantePagoUrl: v.comprobantePagoUrl ?? null,
+      ticketsPorRevisar: (v.tickets ?? []).filter((t: { estado: string }) => t.estado === 'PENDIENTE').length,
+      ticketsSubidos: (v.tickets ?? []).length,
+      desglose: v.estatus === 'Pagado' ? resumenLiquidacion(v).desglose : null,
+      fotoPorRegistrar: etapaDe(v) === 'POR_COMPROBAR' && fotoSinRegistrar(v, v.tickets),
     };
   }
 
@@ -162,7 +177,7 @@ export class PanelGastosService {
       take: 400,
     });
     const todas = await this.conFirma(rows, rows.map((r) => this.fila(r)), actor, cid);
-    const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0 };
+    const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0, ticketsPorRevisar: 0 };
     const acumulado = new Map<DestinoGasto, { monto: number; abiertos: number }>(
       (['PROYECTO', 'SERVICIO', 'OPERATIVO'] as const).map((d) => [d, { monto: 0, abiertos: 0 }]),
     );
@@ -173,6 +188,7 @@ export class PanelGastosService {
         resumen.montoPorPagar = num(resumen.montoPorPagar + f.monto);
       }
       if (f.etapa === 'POR_COMPROBAR') resumen.porComprobar++;
+      resumen.ticketsPorRevisar += f.ticketsPorRevisar;
       const a = acumulado.get(f.destino ?? 'OPERATIVO')!;
       if (f.etapa !== 'RECHAZADO') a.monto = num(a.monto + f.monto);
       if (f.etapa === 'POR_APROBAR' || f.etapa === 'POR_PAGAR' || f.etapa === 'POR_COMPROBAR') a.abiertos++;

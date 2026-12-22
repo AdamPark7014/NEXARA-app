@@ -170,6 +170,8 @@ enum ViaticoTextos {
             return (base, viatico.estaPagado ? .brand : .success)
         }
         let saldo = Dinero.pesos(abs(liquidacion.saldoCentavos ?? 0))
+        // Ya subió todo: no le falta comprobar, falta que administración lo revise (22-12-2026).
+        if liquidacion.comprobacion == "EN_REVISION" { return ("\(base) · en revisión", .info) }
         switch estado {
         case .sinComprobar: return ("\(base) · falta comprobar", .warning)
         case .cuadrado: return ("Comprobado", .success)

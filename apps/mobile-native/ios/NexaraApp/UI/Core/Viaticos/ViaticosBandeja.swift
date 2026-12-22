@@ -6,13 +6,14 @@ import SwiftUI
 /// quien aprueba ve los viáticos de su gente; el técnico sigue con su saldo.
 enum ViaticosBandeja {
     enum Filtro: String, CaseIterable, Identifiable {
-        case todas, teTocan, faltaComprobar, comprobadas
+        case todas, teTocan, porRevisar, faltaComprobar, comprobadas
         var id: String { rawValue }
 
         var etiqueta: String {
             switch self {
             case .todas: return "Todas"
             case .teTocan: return "Te tocan"
+            case .porRevisar: return "Por revisar"
             case .faltaComprobar: return "Falta comprobar"
             case .comprobadas: return "Comprobadas"
             }
@@ -36,6 +37,23 @@ enum ViaticosBandeja {
         !(v.comprobante ?? "").isEmpty || !(v.ticketEvidenciaUrl ?? "").isEmpty
     }
 
+    /// En qué va: lo dicen los tickets (`liquidacion.comprobacion`). La foto suelta solo cuenta con una API vieja: mirar solo
+    /// esa foto dejaba «Falta comprobar» con los tickets ya aprobados (22-12-2026).
+    static func comprobacion(_ v: Viatico) -> String {
+        v.liquidacion?.comprobacion ?? (tieneComprobante(v) ? "COMPLETA" : "FALTA")
+    }
+
+    /// La API pone ahí la foto del primer ticket aprobado para las versiones de antes.
+    static func esFotoDeTicket(_ url: String) -> Bool { url.contains("/viatico-tickets/") }
+
+    private static func entregado(_ v: Viatico) -> Bool { v.estatus == "Aprobado" || v.estatus == "Pagado" }
+
+    /// Algo espera que administración lo apruebe o lo rechace: tickets, repetidos o la foto de antes.
+    static func porRevisar(_ v: Viatico) -> Bool {
+        guard entregado(v), let l = v.liquidacion else { return false }
+        return l.ticketsEnRevision + l.ticketsSinConfirmar > 0 || l.comprobacion == "EN_REVISION"
+    }
+
     static func esPasajeDeTraslado(_ v: Viatico) -> Bool {
         v.categoria == "TRANSPORTE" && v.motivo.lowercased().hasPrefix("pasaje de ")
     }
@@ -45,8 +63,9 @@ enum ViaticosBandeja {
         case .todas: return true
         // La API dice por viático si te toca (39e719eab); sin ese dato, el permiso general y «Pendiente».
         case .teTocan: return v.puedeDecidir?.aprobar ?? (puedeAprobar && v.estatus == "Pendiente")
-        case .faltaComprobar: return (v.estatus == "Aprobado" || v.estatus == "Pagado") && !tieneComprobante(v)
-        case .comprobadas: return v.estatus != "Rechazado" && tieneComprobante(v)
+        case .porRevisar: return porRevisar(v)
+        case .faltaComprobar: return entregado(v) && comprobacion(v) == "FALTA"
+        case .comprobadas: return v.estatus != "Rechazado" && comprobacion(v) == "COMPLETA"
         }
     }
 
@@ -64,7 +83,7 @@ enum ViaticosBandeja {
         let mes = String(hoy.prefix(7))
         let esperan = lista.filter { pasa($0, .teTocan, puedeAprobar: puedeAprobar) }.count
         let porComprobar = lista.filter { pasa($0, .faltaComprobar, puedeAprobar: puedeAprobar) }
-            .reduce(0) { $0 + Dinero.deApi($1.montoSolicitado) }
+            .reduce(0) { $0 + Dinero.deApi($1.liquidacion?.faltaComprobar ?? $1.montoSolicitado) }
         // La API no manda la fecha de comprobación en la lista: el mes se lee de la solicitud, como la web.
         let comprobadoMes = lista.filter { pasa($0, .comprobadas, puedeAprobar: puedeAprobar) && (dia($0.fechaSolicitud) ?? "").hasPrefix(mes) }
             .reduce(0) { n, v in

@@ -487,3 +487,10 @@
     top: calc(var(--nx-topbar-alto, 64px) + var(--ui-s4));
   }
 }
+
+/* Cuánto va aprobado de lo entregado: baja de renglón, nunca se corta. */
+.cuantoVa {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

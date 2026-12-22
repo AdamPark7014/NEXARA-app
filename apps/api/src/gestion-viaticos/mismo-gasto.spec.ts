@@ -1,4 +1,4 @@
-import { compararPapeles, parejaDe, parejasPorPreguntar, type Papel } from './mismo-gasto.js';
+import { compararPapeles, parejaDe, parejasPorPreguntar, repetidosSinConfirmar, type Papel } from './mismo-gasto.js';
 
 const papel = (o: Partial<Papel>): Papel => ({ id: 1, estado: 'PENDIENTE', monto: 250.5, dia: '2026-12-11', hora: null, ...o });
 
@@ -62,5 +62,36 @@ describe('a qué gasto pertenece un papel nuevo', () => {
   });
   it('dos tickets de antes, sin clase de papel, se preguntan', () => {
     expect([...parejasPorPreguntar([papel({ id: 7 }), papel({ id: 8 })])]).toEqual([[8, 7]]);
+  });
+});
+
+describe('lo que no suma mientras no se confirme', () => {
+  const ids = (m: Map<number, number>) => [...m.keys()];
+  it('tres iguales sin leer: suma el primero', () => {
+    expect(ids(repetidosSinConfirmar([papel({ id: 1 }), papel({ id: 2 }), papel({ id: 3 })]))).toEqual([2, 3]);
+  });
+  it('si ya hay uno aprobado, suma ese y no el más antiguo', () => {
+    expect(ids(repetidosSinConfirmar([papel({ id: 1 }), papel({ id: 2, estado: 'APROBADO' })]))).toEqual([1]);
+  });
+  it('dos aprobados suman los dos: eso ya lo decidió una persona', () => {
+    expect(repetidosSinConfirmar([papel({ id: 1, estado: 'APROBADO' }), papel({ id: 2, estado: 'APROBADO' })]).size).toBe(0);
+  });
+  it('confirmado por administración, o dicho por quien gastó, suma; el siguiente igual, no', () => {
+    expect(repetidosSinConfirmar([papel({ id: 1 }), papel({ id: 2, gastoDistinto: true })]).size).toBe(0);
+    expect(repetidosSinConfirmar([papel({ id: 1 }), papel({ id: 2, dichoDistinto: true })]).size).toBe(0);
+    expect(ids(repetidosSinConfirmar([papel({ id: 1 }), papel({ id: 2, gastoDistinto: true }), papel({ id: 3 })]))).toEqual([3]);
+  });
+  it('dos casetas a distinta hora suman; un papel que solo ya cubre el anticipo, repetido, no', () => {
+    const ida = papel({ id: 1, documento: 'NOTA', hora: '08:10', comercio: 'Capufe' });
+    const vuelta = papel({ id: 2, documento: 'NOTA', hora: '18:45', comercio: 'Capufe' });
+    expect(repetidosSinConfirmar([ida, vuelta], 1000).size).toBe(0);
+    expect(ids(repetidosSinConfirmar([ida, vuelta], 250))).toEqual([2]);
+    expect(ids(repetidosSinConfirmar([ida, { ...vuelta, dia: '2026-12-13' }], 250))).toEqual([2]);
+  });
+  it('un papel dudoso en medio no descarta a los que sí son gastos distintos', () => {
+    const a = papel({ id: 1, hora: '08:10', comercio: 'Capufe' });
+    const b = papel({ id: 2 });
+    const c = papel({ id: 3, hora: '18:45', comercio: 'Capufe' });
+    expect(ids(repetidosSinConfirmar([a, b, c], 1000))).toEqual([2]);
   });
 });

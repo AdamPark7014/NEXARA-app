@@ -354,6 +354,9 @@ private struct TarjetaViatico: View {
             : ViaticoTextos.estado(viatico)
     }
 
+    /// Cuánto va de cuánto, igual que en la web (22-12-2026). Solo con el dinero ya entregado.
+    private var desglose: String? { viatico.estaPagado ? viatico.liquidacion?.desglose : nil }
+
     private var descripcion: String {
         var partes: [String] = []
         let persona = ViaticoTextos.persona(viatico)
@@ -361,6 +364,7 @@ private struct TarjetaViatico: View {
         partes.append(viatico.titulo)
         partes.append(Dinero.pesos(viatico.vigenteCentavos))
         partes.append(estado.texto)
+        if let desglose { partes.append(desglose) }
         return partes.joined(separator: ". ")
     }
 
@@ -397,6 +401,13 @@ private struct TarjetaViatico: View {
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                }
+                if let desglose {
+                    Text(desglose)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(alignment: .center, spacing: NxSpacing.s) {
                     NxStatusChip(text: estado.texto, tone: estado.tono)

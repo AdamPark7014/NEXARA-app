@@ -8,6 +8,7 @@
  * Solo reglas y textos, sin base de datos. Quién puede decidir cada cosa es la misma regla de la ruta que la decide.
  */
 import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
+import { resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
 
 /** Con qué ruta se decide un grupo. `{id}` se cambia por el del elemento; el motivo va en `campoMotivo`. */
@@ -121,6 +122,31 @@ export function deViaticos(filas: any[]): GrupoExtra {
   }));
   return [
     { clave: 'viaticos', titulo: 'Viáticos por autorizar', importe: elementos.reduce((s, x) => s + (x.monto ?? 0), 0), href: '/erp/finance/viatics' },
+    elementos,
+  ];
+}
+
+/** Tickets que comprueban un viático: un renglón por viático. Se abre, porque hay que ver las fotos antes de decidir. */
+export function deTicketsDeViaticos(filas: any[]): GrupoExtra {
+  const elementos = filas.map((v): ElementoDecision => {
+    const pendientes = (v.tickets ?? []).filter((t: any) => t.estado === 'PENDIENTE');
+    const l = resumenLiquidacion(v);
+    return {
+      id: v.id,
+      titulo: v.motivo || `Viático ${v.id}`,
+      detalle: juntar(
+        pendientes.length === 1 ? '1 ticket por revisar' : `${pendientes.length} tickets por revisar`,
+        l.ticketsSinConfirmar ? 'hay un importe repetido' : '',
+      ),
+      persona: nombre(v.User),
+      monto: l.enRevision,
+      fecha: iso(pendientes[0]?.createdAt ?? v.fechaSolicitud),
+      href: `/erp/finance/viatics?id=${v.id}`,
+      aprobable: false,
+    };
+  });
+  return [
+    { clave: 'ticketsViaticos', titulo: 'Comprobantes de viáticos por revisar', importe: elementos.reduce((s, x) => s + (x.monto ?? 0), 0), href: '/erp/gestion-viaticos?vista=tickets' },
     elementos,
   ];
 }

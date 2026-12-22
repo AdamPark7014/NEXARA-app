@@ -37,6 +37,14 @@ export type ViaticoLiquidacion = {
   /** Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). Ausente en APIs viejas. */
   enRevision?: number;
   ticketsEnRevision?: number;
+  /** Tickets por el mismo importe que otro: no están en `enRevision` hasta confirmar si son otro gasto. Ausente en APIs viejas. */
+  ticketsSinConfirmar?: number;
+  /** En qué va: falta subir, ya subió todo y espera revisión, o lo aprobado cubre lo entregado. Ausente en APIs viejas. */
+  comprobacion?: "FALTA" | "EN_REVISION" | "COMPLETA";
+  /** Lo que falta por subir, en pesos. */
+  faltaComprobar?: number;
+  /** Cuánto va aprobado, en revisión y cuánto falta, ya escrito por la API. */
+  desglose?: string;
 };
 
 export type ViaticoCreateFields = {

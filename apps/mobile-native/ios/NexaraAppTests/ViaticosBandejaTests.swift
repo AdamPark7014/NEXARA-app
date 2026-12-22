@@ -40,6 +40,26 @@ final class ViaticosBandejaTests: XCTestCase {
         XCTAssertEqual(chips.map(\.filtro), [.todas, .faltaComprobar, .comprobadas])
     }
 
+    // Los tickets ya estaban subidos, y hasta aprobados, y la lista seguía en «Falta comprobar» (22-12-2026).
+    func testLaComprobacionLaDicenLosTickets() throws {
+        let todos = try lista("""
+        [
+         {"id":1,"estatus":"Pagado","montoSolicitado":640,"liquidacion":{"estado":"SIN_COMPROBAR","comprobacion":"EN_REVISION","faltaComprobar":0,"ticketsEnRevision":1}},
+         {"id":2,"estatus":"Pagado","montoSolicitado":640,"liquidacion":{"estado":"CUADRADO","comprobacion":"COMPLETA","faltaComprobar":0}},
+         {"id":3,"estatus":"Pagado","montoSolicitado":640,"liquidacion":{"estado":"SIN_COMPROBAR","comprobacion":"FALTA","faltaComprobar":140,"ticketsEnRevision":1}},
+         {"id":4,"estatus":"Pagado","montoSolicitado":640,"ticketEvidenciaUrl":"/uploads/viatics/a.jpg","liquidacion":{"estado":"SIN_COMPROBAR","comprobacion":"EN_REVISION","faltaComprobar":640}}
+        ]
+        """)
+        func de(_ f: ViaticosBandeja.Filtro) -> [Int] { todos.filter { ViaticosBandeja.pasa($0, f, puedeAprobar: true) }.map(\.id) }
+        XCTAssertEqual(de(.porRevisar), [1, 3, 4])
+        XCTAssertEqual(de(.faltaComprobar), [3])
+        XCTAssertEqual(de(.comprobadas), [2])
+        XCTAssertEqual(ViaticosBandeja.cifras(todos, puedeAprobar: true, ahora: ahora).porComprobar, 14_000)
+        XCTAssertEqual(ViaticoCadena.pasos(todos[1]).last?.estado, .hecho)
+        XCTAssertEqual(ViaticoCadena.estadoEnBandeja(todos[0], puedeAutorizar: true).texto, "Por revisar")
+        XCTAssertEqual(ViaticoTextos.estado(todos[3]).texto, "Pagado · en revisión")
+    }
+
     func testChipsConSuCuenta() throws {
         let chips = ViaticosBandeja.chips(try datos(), puedeAprobar: true)
         XCTAssertEqual(chips.map(\.filtro), [.todas, .teTocan, .faltaComprobar, .comprobadas])

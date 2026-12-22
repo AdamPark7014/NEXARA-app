@@ -81,7 +81,7 @@ import { toast } from "@/components/Toast";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { useHistorialPermitido } from "@/lib/historial-permitido";
 import { cifrasDeMiSaldo, obtenerMiSaldoViaticos, type SaldoViaticos } from "@/lib/mi-saldo-viaticos";
-import { cifrasDeViaticos, filtroRapido, type FiltroRapido } from "@/lib/viaticos-bandeja";
+import { cifrasDeViaticos, filtroRapido, type FiltroRapido, comprobacionDe, ticketsPorRevisar } from "@/lib/viaticos-bandeja";
 import DetalleViatico, { ListaBandeja, leTocaAutorizar, type DecisionViatico } from "./DetalleViatico";
 import {
   centavosViatico as centavos,
@@ -137,9 +137,10 @@ const ESTATUS_CONTABILIDAD = ["Aprobado", "Pagado"];
  * Chips de la pestaña «Todos» (maqueta tanda 4): lo que te toca, lo que falta comprobar y lo comprobado.
  * Viven en el mismo estado que el filtro de estatus, con claves que no chocan con un estatus real.
  */
-const RAPIDOS: Record<string, FiltroRapido> = { "rapido:te_tocan": "te_tocan", "rapido:falta": "falta_comprobar", "rapido:comprobadas": "comprobadas" };
+const RAPIDOS: Record<string, FiltroRapido> = { "rapido:te_tocan": "te_tocan", "rapido:revisar": "por_revisar", "rapido:falta": "falta_comprobar", "rapido:comprobadas": "comprobadas" };
 const CHIPS_RAPIDOS: { id: string; etiqueta: string; tono: Tone }[] = [
   { id: "rapido:te_tocan", etiqueta: "Te tocan", tono: "warning" },
+  { id: "rapido:revisar", etiqueta: "Tickets por revisar", tono: "warning" },
   { id: "rapido:falta", etiqueta: "Falta comprobar", tono: "danger" },
   { id: "rapido:comprobadas", etiqueta: "Comprobadas", tono: "success" },
 ];
@@ -331,6 +332,8 @@ export default function ViaticosPage() {
   /** Pagar genera la póliza: contabilidad, gestora y dirección (`CONTABILIDAD_MANAGE` en la API, VI-07). */
   const puedePagar = hasPermission(user, PERMISSIONS.CONTABILIDAD_MANAGE);
   const canViewAll = cfg.defaultScope === "team";
+  /** Administración y dirección aprueban los tickets (`esGestora` en la API). */
+  const revisaTickets = Boolean(user?.isSuperAdmin) || ["coord_admin", "ceo", "super_admin"].includes(user?.roleKey ?? "");
   const token = user?.token ?? "";
   const searchParams = useUrlQuery();
   const highlightId = searchParams.get("highlight");
@@ -667,7 +670,7 @@ export default function ViaticosPage() {
     const autorizados = visibleItems.filter((v) => v.estatus === "Aprobado");
     const pagados = visibleItems.filter((v) => v.estatus === "Pagado");
     const sinComprobante = visibleItems.filter(
-      (v) => !(v.comprobante || v.ticketEvidenciaUrl) && v.estatus !== "Rechazado",
+      (v) => comprobacionDe(v) === "FALTA" && v.estatus !== "Rechazado",
     );
 
     return [
@@ -817,15 +820,18 @@ export default function ViaticosPage() {
    * (ver `filtered`). Se abre una vez por enlace: recargar la lista después de resolver no lo vuelve a abrir.
    */
   const idAbiertoDeEnlace = useRef<number | null>(null);
+  const idDelAviso = idDeEnlace ?? idDeUrl(highlightId);
   useEffect(() => {
-    if (idDeEnlace === null || idAbiertoDeEnlace.current === idDeEnlace) return;
-    const v = visibleItems.find((x) => x.id === idDeEnlace);
+    if (idDelAviso === null || idAbiertoDeEnlace.current === idDelAviso) return;
+    const v = visibleItems.find((x) => x.id === idDelAviso);
     if (!v) return;
-    idAbiertoDeEnlace.current = idDeEnlace;
-    if (leTocaAutorizar(v, cfg.canApprove)) openApprove(v);
+    idAbiertoDeEnlace.current = idDelAviso;
+    if (idDeEnlace !== null && leTocaAutorizar(v, cfg.canApprove)) openApprove(v);
+    // El aviso «Nuevo ticket de viático» y el Inicio llegan aquí: a quien revisa se le abren los tickets con su foto.
+    else if (revisaTickets && Number(v.usuario?.id) !== Number(user?.id) && ticketsPorRevisar(v) > 0) setComprobando(v);
     // `openApprove` se rehace en cada render; solo importa el momento en que llega el viático.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idDeEnlace, visibleItems, cfg.canApprove]);
+  }, [idDelAviso, visibleItems, cfg.canApprove]);
 
   /** ¿La API deja ver el historial de este viático? Se pregunta solo con el panel de revisión abierto. */
   const historialDelViatico = useHistorialPermitido(token, "Viatico", mode === "approve" ? selected?.id : null);
@@ -1232,6 +1238,17 @@ export default function ViaticosPage() {
             Comprobar
           </Button>
         )}
+        {/* Quien revisa abre los tickets con su foto y los aprueba o rechaza, también en el celular (22-12-2026). */}
+        {revisaTickets && Number(v.usuario?.id) !== Number(user?.id) && ticketsPorRevisar(v) > 0 && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Revisar tickets ${nombre}`}
+            onClick={(e) => { e.stopPropagation(); setComprobando(v); }}
+          >
+            Revisar tickets
+          </Button>
+        )}
         {cfg.canApprove && puedePagar && v.estatus === "Aprobado" && (
           <Button
             size="sm"
@@ -1316,6 +1333,7 @@ export default function ViaticosPage() {
                 <PersonaEnLinea nombre={v.usuario.nombre} avatarUrl={v.usuario.avatarUrl} style={{ marginRight: 8 }} />
               ) : null}
               <span>{meta.join(" · ")}</span>
+              {v.estatus === "Pagado" && v.liquidacion?.desglose ? <span className={s.cuantoVa}>{v.liquidacion.desglose}</span> : null}
               {href ? (
                 <span className={s.comprobante}>
                   <VerComprobante
@@ -1327,6 +1345,8 @@ export default function ViaticosPage() {
                     Ver comprobante
                   </VerComprobante>
                 </span>
+              ) : ticketsPorRevisar(v) > 0 ? (
+                <span className={`${s.comprobante} ${s.metaAviso}`}>{plural(ticketsPorRevisar(v), "ticket por revisar", "tickets por revisar")}</span>
               ) : (
                 <span className={`${s.comprobante} ${s.metaAviso}`}>Sin comprobante</span>
               )}
@@ -1800,7 +1820,7 @@ export default function ViaticosPage() {
             comprobacion={
               // Quien gastó sube sus tickets y ve cuánto le falta; la gestora lo ve de solo lectura (la API decide).
               ["Aprobado", "Pagado"].includes(enPanel.estatus ?? "") && token ? (
-                <ComprobarConTickets token={token} viaticoId={enPanel.id} />
+                <ComprobarConTickets token={token} viaticoId={enPanel.id} onRevisado={() => void load()} />
               ) : null
             }
           />
@@ -1819,7 +1839,11 @@ export default function ViaticosPage() {
           setComprobando(null);
           void load();
         }}
-        title={comprobando ? `Comprobar ${folioViatico(comprobando.id)}` : "Comprobar"}
+        title={
+          comprobando
+            ? `${Number(comprobando.usuario?.id) === Number(user?.id) ? "Comprobar" : "Tickets de"} ${folioViatico(comprobando.id)}`
+            : "Comprobar"
+        }
         maxWidth={520}
       >
         {comprobando && token ? <ComprobarConTickets token={token} viaticoId={comprobando.id} /> : null}

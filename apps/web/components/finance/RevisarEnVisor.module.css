@@ -1,0 +1,20 @@
+/* Aprobar o rechazar bajo la foto. Solo tokens --ui-*. */
+
+.revisar {
+  display: grid;
+  gap: var(--ui-s2);
+  width: 100%;
+}
+
+/* En el teléfono el campo ocupa su renglón y los botones, el siguiente. */
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-s2);
+}
+
+.fila > :first-child:not(button) {
+  flex: 1 1 220px;
+}

@@ -130,6 +130,15 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
     fun otroGasto(ticketId: Long, onCambio: () -> Unit) =
         cambiar("Listo: cuenta como otro gasto.", onCambio) { repo.otroGasto(ticketId) }
 
+    fun aprobar(ticketId: Long, onCambio: () -> Unit) = cambiar("Ticket aprobado.", onCambio) { repo.revisar(viaticoId, ticketId, null) }
+
+    fun rechazar(ticketId: Long, motivo: String, onCambio: () -> Unit) =
+        cambiar("Ticket rechazado.", onCambio) { repo.revisar(viaticoId, ticketId, motivo.trim()) }
+
+    fun aprobarFoto(centavos: Long, onCambio: () -> Unit) = cambiar("Foto aprobada.", onCambio) { repo.aprobarFoto(viaticoId, centavos) }
+
+    fun rechazarFoto(motivo: String, onCambio: () -> Unit) = cambiar("Foto rechazada.", onCambio) { repo.rechazarFoto(viaticoId, motivo.trim()) }
+
     /** Un cambio sobre un ticket ya subido. La API contesta la comprobación al día; si no pudo, se enseña cómo quedó. */
     private fun cambiar(hecho: String, onCambio: () -> Unit, accion: suspend () -> ComprobacionViaticoDto) {
         if (_state.value.cambiando || _state.value.subiendo) return

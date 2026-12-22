@@ -59,6 +59,14 @@ data class ViaticoLiquidacionDto(
     /** Tickets ya subidos que esperan la revisión de la gestora (aún no bajan el saldo). Null con una API vieja. */
     val enRevision: Double? = null,
     val ticketsEnRevision: Int? = null,
+    /** Tickets por el mismo importe que otro: no suman hasta confirmar si son otro gasto. Null con una API vieja. */
+    val ticketsSinConfirmar: Int? = null,
+    /** `FALTA` (por subir) | `EN_REVISION` (falta que administración lo revise) | `COMPLETA`. Null con una API vieja. */
+    val comprobacion: String? = null,
+    /** Lo que falta por subir: lo entregado menos lo aprobado y lo que está en revisión. */
+    val faltaComprobar: Double? = null,
+    /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
+    val desglose: String? = null,
 )
 
 data class ViaticoProyectoRefDto(

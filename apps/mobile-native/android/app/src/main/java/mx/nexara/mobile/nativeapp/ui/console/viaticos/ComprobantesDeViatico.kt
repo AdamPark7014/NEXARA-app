@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDineroText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -178,15 +181,77 @@ fun BloqueComprobantes(viaticoId: Long, refrescando: Boolean, onCambio: () -> Un
         st.error?.let { NxErrorBlock(it, onRetry = { vm.cargar(viaticoId) }) }
         return
     }
-    if (d.tickets.isNullOrEmpty()) return
+    val foto = d.fotoDeAntes?.takeIf { it.isNotBlank() }
+    if (d.tickets.isNullOrEmpty() && foto == null) return
     NxPanelShell {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSectionHeader(title = "Comprobantes")
+            d.avance?.desglose?.let {
+                Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            }
             d.avance?.mensaje?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate) }
             st.cambio?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.SuccessText) }
             st.error?.let { NxErrorBlock(it) }
+            if (foto != null) {
+                FotoDeAntes(
+                    url = foto,
+                    puedeRegistrar = d.puedeRegistrarFoto == true,
+                    ocupado = st.cambiando,
+                    onAprobar = { vm.aprobarFoto(it, onCambio) },
+                    onRechazar = { vm.rechazarFoto(it, onCambio) },
+                )
+            }
             ListaDeComprobantes(datos = d, ocupado = st.cambiando || st.subiendo, vm = vm, onCambio = onCambio)
         }
+    }
+}
+
+/** Los viáticos de antes traen una sola foto sin importe: quien revisa la abre, escribe su total y la aprueba (22-12-2026). */
+@Composable
+private fun FotoDeAntes(url: String, puedeRegistrar: Boolean, ocupado: Boolean, onAprobar: (Long) -> Unit, onRechazar: (String) -> Unit) {
+    var abierta by remember { mutableStateOf(false) }
+    var rechazando by remember { mutableStateOf(false) }
+    var total by remember(url) { mutableStateOf("") }
+    val centavos = Dinero.parsearCentavos(total)
+    if (abierta) VisorDeComprobante(url = url, titulo = "Foto del gasto", onClose = { abierta = false })
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            if (puedeRegistrar) "Este viático trae una foto suelta, sin importe registrado. Ábrela y escribe el total que se lee."
+            else "Este viático trae una foto suelta, sin importe registrado. Administración la revisa.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = NxColors.Slate,
+        )
+        MiniaturaDeComprobante(url = url, descripcion = "Foto del gasto", onAbrir = { abierta = true })
+        if (puedeRegistrar) {
+            CampoImporte(valor = total, onValorChange = { total = it }, label = "Total de la foto", enabled = !ocupado, imeAction = ImeAction.Done)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NxSecondaryButton(
+                    text = "Rechazar",
+                    onClick = { rechazando = true },
+                    enabled = !ocupado,
+                    contentColor = NxColors.DangerText,
+                    modifier = Modifier.weight(1f),
+                )
+                NxPrimaryButton(
+                    text = "Aprobar",
+                    onClick = { centavos?.let(onAprobar) },
+                    enabled = !ocupado && centavos != null && centavos > 0,
+                    loading = ocupado,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+    if (rechazando) {
+        DialogoRechazar(
+            titulo = "Rechazar la foto",
+            detalle = "Quien gastó tendrá que subir otra.",
+            onCancelar = { rechazando = false },
+            onRechazar = { motivo ->
+                rechazando = false
+                onRechazar(motivo)
+            },
+        )
     }
 }
 
@@ -201,6 +266,7 @@ internal fun ListaDeComprobantes(
     var viendo by remember { mutableStateOf<TicketComprobacionDto?>(null) }
     var corrigiendo by remember { mutableStateOf<TicketComprobacionDto?>(null) }
     var quitando by remember { mutableStateOf<TicketComprobacionDto?>(null) }
+    var rechazando by remember { mutableStateOf<TicketComprobacionDto?>(null) }
     val todos = datos.tickets.orEmpty()
 
     ComprobacionTicketsRules.gastos(todos).forEach { gasto ->
@@ -215,6 +281,19 @@ internal fun ListaDeComprobantes(
             onQuitar = { quitando = it },
             onMismo = { vm.mismoGasto(it.id, it.mismoGastoQue, onCambio) },
             onOtro = { vm.otroGasto(it.id, onCambio) },
+            onAprobar = { vm.aprobar(it.id, onCambio) },
+            onRechazar = { rechazando = it },
+        )
+    }
+    rechazando?.let { t ->
+        DialogoRechazar(
+            titulo = "Rechazar ticket",
+            detalle = "${ComprobacionTicketsRules.nombre(t)} · ${ComprobacionTicketsRules.pesos(t.monto)}",
+            onCancelar = { rechazando = null },
+            onRechazar = { motivo ->
+                rechazando = null
+                vm.rechazar(t.id, motivo, onCambio)
+            },
         )
     }
 
@@ -272,6 +351,8 @@ private fun FilaDeGasto(
     onQuitar: (TicketComprobacionDto) -> Unit,
     onMismo: (TicketComprobacionDto) -> Unit,
     onOtro: (TicketComprobacionDto) -> Unit,
+    onAprobar: (TicketComprobacionDto) -> Unit,
+    onRechazar: (TicketComprobacionDto) -> Unit,
 ) {
     val t = gasto.ticket
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -313,6 +394,19 @@ private fun FilaDeGasto(
                 if (t.puedeQuitar == true) AccionDeTicket("Quitar", ocupado) { onQuitar(t) }
             }
         }
+        // Con la foto a la vista: antes solo se podía desde la mesa, sin verla (22-12-2026).
+        if (t.puedeAprobar == true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NxSecondaryButton(
+                    text = "Rechazar",
+                    onClick = { onRechazar(t) },
+                    enabled = !ocupado,
+                    contentColor = NxColors.DangerText,
+                    modifier = Modifier.weight(1f),
+                )
+                NxPrimaryButton(text = "Aprobar", onClick = { onAprobar(t) }, enabled = !ocupado, modifier = Modifier.weight(1f))
+            }
+        }
         if (pregunta != null) {
             Text(pregunta, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -342,6 +436,39 @@ private fun FilaDeGasto(
 @Composable
 private fun AccionDeTicket(texto: String, ocupado: Boolean, onClick: () -> Unit) {
     TextButton(onClick = onClick, enabled = !ocupado, modifier = Modifier.heightIn(min = 48.dp)) { Text(texto) }
+}
+
+@Composable
+private fun DialogoRechazar(titulo: String, detalle: String, onCancelar: () -> Unit, onRechazar: (String) -> Unit) {
+    var motivo by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text(titulo) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(detalle, color = NxColors.Muted)
+                OutlinedTextField(
+                    value = motivo,
+                    onValueChange = { motivo = it },
+                    label = { Text("Motivo del rechazo") },
+                    supportingText = { Text("Quien lo subió lo va a leer") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onRechazar(motivo) },
+                enabled = ComprobacionTicketsRules.motivoValido(motivo),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Rechazar", color = NxColors.DangerText) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Volver", color = NxColors.Muted) }
+        },
+        containerColor = NxColors.Card,
+    )
 }
 
 @Composable

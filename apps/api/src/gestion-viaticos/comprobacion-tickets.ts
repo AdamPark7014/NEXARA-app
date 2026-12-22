@@ -31,6 +31,8 @@ export type AvanceComprobacion = {
   /** Lo gastado de más (lo comprobado pasa de lo entregado). */
   excedente: number;
   tickets: number;
+  /** Tickets por el mismo importe que otro que no suman hasta que una persona diga si son otro gasto. */
+  sinConfirmar: number;
   completo: boolean;
   /** 0 a 100, para la barra. */
   porcentaje: number;
@@ -40,13 +42,13 @@ export type AvanceComprobacion = {
 
 /**
  * Cuánto lleva y cuánto le falta. No cuentan los rechazados (hay que subir otro en su lugar), los retirados ni los
- * papeles de respaldo de otro ticket. `porPreguntar`: cuántos tickets podrían ser el mismo gasto que otro; mientras
- * no se diga, no se le puede afirmar a nadie que «gastó de más».
+ * papeles de respaldo de otro ticket. `repetidos` (`repetidosSinConfirmar`): los tickets que podrían ser el mismo gasto
+ * que otro; no suman hasta que alguien lo confirme, y se dice cuántos son.
  */
 export function avanceComprobacion(
   entregadoRaw: unknown,
-  tickets: ReadonlyArray<{ estado: string; monto: unknown }>,
-  porPreguntar = 0,
+  tickets: ReadonlyArray<{ id?: number; estado: string; monto: unknown }>,
+  repetidos: ReadonlyMap<number, number> = new Map(),
   /** Quien lee es quien gastó. A quien revisa no se le dice «gastaste». */
   esDeQuienGasto = true,
 ): AvanceComprobacion {
@@ -55,11 +57,16 @@ export function avanceComprobacion(
   let aprobadoC = 0;
   let enRevision = 0;
   let cuantos = 0;
+  let sinConfirmar = 0;
   for (const t of tickets) {
     const estado = String(t.estado || '').toUpperCase();
     if (ESTADOS_QUE_NO_SUMAN.has(estado)) continue;
     const c = centavos(t.monto);
     if (c <= 0) continue;
+    if (t.id != null && repetidos.has(t.id)) {
+      sinConfirmar++;
+      continue;
+    }
     cuantos++;
     comprobadoC += c;
     if (estado === 'PENDIENTE') enRevision++;
@@ -76,16 +83,19 @@ export function avanceComprobacion(
   if (entregadoC <= 0) mensaje = 'Este viático no tiene monto entregado que comprobar.';
   else if (!esDeQuienGasto && !cuantos) mensaje = `Todavía no hay tickets: faltan ${pesos(falta)} por comprobar.`;
   else if (!esDeQuienGasto && !completo) mensaje = `Van ${pesos(comprobado)} de ${pesos(entregado)}: faltan ${pesos(falta)} por comprobar.`;
-  else if (!esDeQuienGasto && excedenteC > 0 && porPreguntar <= 0)
+  else if (!esDeQuienGasto && excedenteC > 0)
     mensaje = `Los tickets suman ${pesos(comprobado)}, ${pesos(excedente)} más que lo entregado.`;
-  else if (!esDeQuienGasto && excedenteC <= 0) mensaje = 'Los tickets ya cubren lo entregado.';
+  else if (!esDeQuienGasto) mensaje = 'Los tickets ya cubren lo entregado.';
   else if (!cuantos) mensaje = `Te faltan ${pesos(falta)} por comprobar. Sube la foto de cada ticket.`;
   else if (!completo) mensaje = `Llevas ${pesos(comprobado)} de ${pesos(entregado)}. Te faltan ${pesos(falta)} por comprobar.`;
-  else if (excedenteC > 0 && porPreguntar > 0)
-    mensaje = `${esDeQuienGasto ? 'Tus' : 'Los'} tickets suman ${pesos(comprobado)} de ${pesos(entregado)}: hay ${porPreguntar === 1 ? 'uno' : porPreguntar} por el mismo importe que otro. Si es el mismo gasto, júntalos para que cuente una sola vez.`;
   else if (excedenteC > 0)
     mensaje = `Ya comprobaste todos tus gastos, gracias. Gastaste ${pesos(excedente)} de más: administración lo revisa.`;
   else mensaje = 'Ya comprobaste todos tus gastos, gracias.';
+  if (entregadoC > 0 && sinConfirmar > 0) {
+    mensaje += sinConfirmar === 1
+      ? ' Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto.'
+      : ` Hay otros ${sinConfirmar} tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.`;
+  }
   return {
     entregado,
     comprobado,
@@ -94,6 +104,7 @@ export function avanceComprobacion(
     falta,
     excedente,
     tickets: cuantos,
+    sinConfirmar,
     completo,
     porcentaje: entregadoC > 0 ? Math.min(100, Math.round((comprobadoC / entregadoC) * 100)) : 0,
     mensaje,

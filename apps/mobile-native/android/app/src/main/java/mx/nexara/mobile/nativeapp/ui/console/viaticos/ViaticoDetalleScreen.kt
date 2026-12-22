@@ -158,7 +158,8 @@ fun ViaticoDetalleScreen(
                     onRepartir = { onRepartir(viaticoId) },
                 )
             }
-            viatico.ticketEvidenciaUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            // La de un ticket ya sale abajo, con sus botones.
+            viatico.ticketEvidenciaUrl?.takeIf { it.isNotBlank() && !ViaticosBandejaRules.esFotoDeTicket(it) && !fotoEnRevision(viatico.liquidacion) }?.let { url ->
                 item { BloqueTicket(url) }
             }
             // Los tickets con su foto, también para quien revisa: antes solo los veía quien los subió (Adam, 21-12-2026).
@@ -495,11 +496,14 @@ private fun BloqueImportes(viatico: ViaticoDto) {
                     else -> NxTone.Brand
                 },
             )
+            liquidacion?.desglose?.takeIf { viatico.estaPagado() }?.let {
+                Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            }
             explicacionLiquidacion(liquidacion)?.let { texto ->
                 Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
             }
             // Con tickets en revisión la explicación de arriba ya dice cuánto se subió y cuánto falta.
-            if (comprobado == null && Dinero.deApi(liquidacion?.enRevision) <= 0L) {
+            if (comprobado == null && Dinero.deApi(liquidacion?.enRevision) <= 0L && !fotoEnRevision(liquidacion)) {
                 Text(
                     "Falta subir tickets por ${Dinero.pesos(abs(aprobado ?: solicitado))}.",
                     style = MaterialTheme.typography.bodySmall,

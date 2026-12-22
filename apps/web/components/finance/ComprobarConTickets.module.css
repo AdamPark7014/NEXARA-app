@@ -42,6 +42,12 @@
   font-size: 18px;
 }
 
+.desglose {
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .barra {
   height: 8px;
   border-radius: 999px;
@@ -181,6 +187,12 @@
   .accion {
     min-height: 44px;
   }
+}
+
+.revision {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-s2);
 }
 
 .pregunta {

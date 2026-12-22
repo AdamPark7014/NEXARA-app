@@ -38,13 +38,21 @@ export type FilaPanel = {
   fecha: string;
   ticketUrl: string | null;
   comprobantePagoUrl: string | null;
+  /** Tickets que esperan que administración los apruebe o rechace. API vieja: no viene. */
+  ticketsPorRevisar?: number;
+  /** Cuántos ha subido en total. 0 y sin foto: no ha llegado nada. API vieja: no viene. */
+  ticketsSubidos?: number;
+  /** «Aprobado $500.00 de $1,000.00 · En revisión $250.00 · Falta $250.00», ya escrito por la API. */
+  desglose?: string | null;
+  /** Trae la foto suelta de antes y nadie ha dicho cuánto comprueba. */
+  fotoPorRegistrar?: boolean;
   /** Solo en lo que falta aprobar: si quien mira lo firma ahora y, si no, a quién espera. API vieja: no viene. */
   puedeDecidir?: { aprobar: boolean; rechazar: boolean } | null;
   espera?: string | null;
 };
 
 export type PanelGastos = {
-  resumen: { porAprobar: number; porPagar: number; porComprobar: number; montoPorPagar: number };
+  resumen: { porAprobar: number; porPagar: number; porComprobar: number; montoPorPagar: number; ticketsPorRevisar?: number };
   porDestino: Array<{ destino: DestinoGasto; monto: number; abiertos: number }>;
   filas: FilaPanel[];
 };
