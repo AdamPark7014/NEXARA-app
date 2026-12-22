@@ -821,7 +821,7 @@ export default function ViaticosPage() {
     const v = visibleItems.find((x) => x.id === idDeEnlace);
     if (!v) return;
     idAbiertoDeEnlace.current = idDeEnlace;
-    if (cfg.canApprove && v.estatus === "Pendiente") openApprove(v);
+    if (leTocaAutorizar(v, cfg.canApprove)) openApprove(v);
     // `openApprove` se rehace en cada render; solo importa el momento en que llega el viático.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idDeEnlace, visibleItems, cfg.canApprove]);

@@ -91,7 +91,7 @@ export class ReglasAprobacionService {
     const volverAFabrica = pasos == null || (Array.isArray(pasos) && pasos.length === 0);
     let validos: Extract<ReturnType<typeof validarPasos>, { ok: true }>['pasos'] = [];
     if (!volverAFabrica) {
-      const r = validarPasos(pasos);
+      const r = validarPasos(pasos, flujo);
       if (!r.ok) throw new BadRequestException(r.error);
       validos = r.pasos;
     }

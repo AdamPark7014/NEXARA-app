@@ -6,6 +6,10 @@ import Foundation
 /// (`ACCION_DECISION`, `rutaDecision`) y de `gruposDeDecision` de `apps/web/lib/bandeja.ts`; el contrato de los datos es
 /// `apps/api/src/me/decisiones.service.ts`.
 ///
+/// Desde el 21-12-2026 («cada cosa que se tenga que aprobar salga… en el inicio») la API junta aquí todo lo que se
+/// aprueba y dice con qué ruta se decide cada grupo (`decision`): un tipo nuevo aparece y se decide sin publicar otra
+/// versión. Lo enseñan la bandeja y «Te toca decidir» del Inicio. Con una API anterior, las rutas de siempre:
+///
 ///  · Gastos y vehículos: `PATCH expenses/:id/approve` y `PATCH vehicles/:id/approve` con `{ action, note }`.
 ///  · Herramienta: `POST tool-requests/:id/approve` (`{}`) y `POST tool-requests/:id/reject` (`{ adminNotes }`).
 ///  · Cotizaciones: no se aprueban aquí; «Revisar» abre la cotización.
@@ -30,10 +34,18 @@ enum DecisionesRules {
     /// El texto del botón principal de cada grupo (`ACCION_DECISION` de la web). Las cotizaciones no se aprueban aquí.
     static func textoAccion(_ clave: ClaveDecision) -> String? {
         switch clave {
-        case .gastos: return "Autorizar"
-        case .vehiculos, .herramientas: return "Aprobar"
-        case .cotizaciones: return nil
+        case .gastos, .viaticos: return "Autorizar"
+        case .solicitudes, .motivos: return "Aceptar"
+        case .vehiculos, .herramientas, .multas, .firmas, .rhSolicitudes, .bajas, .renovaciones, .requisiciones, .otra:
+            return "Aprobar"
+        case .cotizaciones, .evidencias, .cargos: return nil
         }
+    }
+
+    /// El verbo del botón de un grupo: el que mandó la API o el de siempre.
+    static func textoAccion(_ grupo: GrupoDecision) -> String? {
+        guard let propio = textoAccion(grupo.clave) else { return nil }
+        return limpio(grupo.accion) ?? propio
     }
 
     /// Título de la hoja que pide el motivo del rechazo.
@@ -42,7 +54,15 @@ enum DecisionesRules {
         case .gastos: return "Rechazar gasto"
         case .vehiculos: return "Rechazar préstamo"
         case .herramientas: return "Rechazar herramienta"
-        case .cotizaciones: return "Rechazar"
+        case .viaticos: return "Rechazar viático"
+        case .multas: return "Rechazar multa"
+        case .bajas: return "Rechazar baja"
+        case .renovaciones: return "Rechazar renovación"
+        case .requisiciones: return "Rechazar requisición"
+        case .solicitudes: return "Rechazar petición"
+        case .motivos: return "Rechazar motivo"
+        case .rhSolicitudes: return "Rechazar solicitud"
+        case .cotizaciones, .firmas, .evidencias, .cargos, .otra: return "Rechazar"
         }
     }
 
@@ -60,7 +80,7 @@ enum DecisionesRules {
         var principal: String? = nil
         /// «Rechazar» (pide motivo).
         var rechazar = false
-        /// «Revisar»: abre la cotización.
+        /// «Revisar»: lo abre (la cotización, las fotos de la evidencia, la firma).
         var revisar = false
         /// Por qué no se puede aprobar aquí (texto secundario), si el servidor lo dijo.
         var motivoNo: String? = nil
@@ -68,13 +88,40 @@ enum DecisionesRules {
         var hayAccion: Bool { principal != nil || rechazar || revisar }
     }
 
+    /// A dónde lleva «Revisar» lo que no se decide en la fila.
+    enum Destino: Hashable { case cotizacion, evidencia, firmas }
+
+    /// `nil`: la app no tiene dónde abrirlo (un cargo por pérdida se decide en la computadora).
+    static func destino(_ clave: ClaveDecision) -> Destino? {
+        switch clave {
+        case .cotizaciones: return .cotizacion
+        case .evidencias: return .evidencia
+        case .firmas: return .firmas
+        default: return nil
+        }
+    }
+
     /// Cotizaciones: solo «Revisar» (y solo si la app tiene esa pantalla, `abreCotizacion`). Lo demás: si `aprobable`,
     /// el botón principal y «Rechazar»; si no, ningún botón y el `motivoNo` en texto secundario (como la web, que ahí
     /// solo ofrece abrirlo).
     static func botones(clave: ClaveDecision, elemento: ElementoDecision, abreCotizacion: Bool = true) -> Botones {
-        if clave == .cotizaciones { return Botones(revisar: abreCotizacion) }
-        if elemento.aprobable { return Botones(principal: textoAccion(clave), rechazar: true) }
-        return Botones(motivoNo: limpio(elemento.motivoNo))
+        botones(grupo: GrupoDecision(clave: clave), elemento: elemento, abre: abreCotizacion ? [.cotizacion] : [])
+    }
+
+    /// Lo mismo con todo lo que quien mira puede abrir desde donde está (`abre`).
+    static func botones(grupo: GrupoDecision, elemento: ElementoDecision, abre: Set<Destino>) -> Botones {
+        let revisar = destino(grupo.clave).map { abre.contains($0) } ?? false
+        if grupo.clave == .cotizaciones { return Botones(revisar: revisar) }
+        if seDecideAqui(grupo, elemento) { return Botones(principal: textoAccion(grupo), rechazar: true) }
+        var motivo = limpio(elemento.motivoNo)
+        // La app no tiene pantalla de cargos por pérdida: se dice dónde, en vez de dejar una fila sin salida.
+        if grupo.clave == .cargos { motivo = [motivo, "Se decide en la computadora."].compactMap { $0 }.joined(separator: " ") }
+        return Botones(revisar: revisar, motivoNo: motivo)
+    }
+
+    /// Se decide en la fila: el servidor lo permite y se sabe con qué ruta.
+    static func seDecideAqui(_ grupo: GrupoDecision, _ elemento: ElementoDecision) -> Bool {
+        elemento.aprobable && ruta(grupo: grupo, id: elemento.id, aprobar: true, motivo: nil) != nil
     }
 
     // MARK: Lo que se lee
@@ -106,12 +153,12 @@ enum DecisionesRules {
             return n == 1
                 ? "Te pidieron revisar una cotización antes de enviarla."
                 : "Te pidieron revisar \(n) cotizaciones antes de enviarla."
-        case .gastos:
+        case .gastos, .viaticos:
             if let centavos = grupo.importeCentavos, centavos > 0 {
                 return "\(quien) tu autorización · suman \(Dinero.resumen(centavos))."
             }
             return "\(quien) tu respuesta."
-        case .vehiculos, .herramientas:
+        default:
             return "\(quien) tu respuesta."
         }
     }
@@ -142,30 +189,51 @@ enum DecisionesRules {
     struct RutaDecision: Equatable {
         let metodo: Metodo
         let ruta: String
-        let cuerpo: [String: String]
+        let cuerpo: [String: ValorDecision]
     }
 
-    /// Ruta y cuerpo de la decisión de cada grupo (`rutaDecision` de la web); `nil` en cotizaciones. El motivo solo viaja
-    /// al rechazar (`note` en gastos y vehículos, `adminNotes` en herramienta) y va sin espacios en los bordes.
-    static func ruta(clave: ClaveDecision, id: Int, aprobar: Bool, motivo: String?) -> RutaDecision? {
-        let nota = motivoLimpio(motivo)
+    /// Solo rutas de la propia API: relativas, sin salirse de ella y con el lugar del id (la misma regla de la web).
+    private static let rutaValida = "^[a-z][a-z0-9-]*(/[a-z0-9-]+)*/\\{id\\}(/[a-z0-9-]+)*$"
+
+    static func sirve(_ como: ComoSeDecide) -> Bool { sirve(como.aprobar) && sirve(como.rechazar) }
+
+    private static func sirve(_ r: RutaDeGrupo) -> Bool {
+        Metodo(rawValue: r.metodo) != nil && r.ruta.range(of: rutaValida, options: .regularExpression) != nil
+    }
+
+    /// Las rutas de una API que todavía no manda `decision`.
+    private static func comoAntes(_ clave: ClaveDecision) -> ComoSeDecide? {
+        func porAccion(_ ruta: String) -> ComoSeDecide {
+            ComoSeDecide(
+                aprobar: RutaDeGrupo(metodo: "PATCH", ruta: ruta, cuerpo: ["action": "approve"]),
+                rechazar: RutaDeGrupo(metodo: "PATCH", ruta: ruta, cuerpo: ["action": "reject"], campoMotivo: "note")
+            )
+        }
         switch clave {
-        case .gastos:
-            return RutaDecision(metodo: .patch, ruta: "expenses/\(id)/approve", cuerpo: cuerpoDeAccion(aprobar: aprobar, nota: nota))
-        case .vehiculos:
-            return RutaDecision(metodo: .patch, ruta: "vehicles/\(id)/approve", cuerpo: cuerpoDeAccion(aprobar: aprobar, nota: nota))
+        case .gastos: return porAccion("expenses/{id}/approve")
+        case .vehiculos: return porAccion("vehicles/{id}/approve")
         case .herramientas:
-            if aprobar { return RutaDecision(metodo: .post, ruta: "tool-requests/\(id)/approve", cuerpo: [:]) }
-            return RutaDecision(metodo: .post, ruta: "tool-requests/\(id)/reject", cuerpo: ["adminNotes": nota])
-        case .cotizaciones:
-            return nil
+            return ComoSeDecide(
+                aprobar: RutaDeGrupo(metodo: "POST", ruta: "tool-requests/{id}/approve"),
+                rechazar: RutaDeGrupo(metodo: "POST", ruta: "tool-requests/{id}/reject", campoMotivo: "adminNotes")
+            )
+        default: return nil
         }
     }
 
-    private static func cuerpoDeAccion(aprobar: Bool, nota: String) -> [String: String] {
-        var cuerpo: [String: String] = ["action": aprobar ? "approve" : "reject"]
-        if !aprobar && !nota.isEmpty { cuerpo["note"] = nota }
-        return cuerpo
+    /// Ruta y cuerpo de la decisión de un grupo (`rutaDecision` de la web): los que mandó la API o, si no mandó, los de
+    /// siempre; `nil` si se decide abriéndolo. El motivo solo viaja al rechazar y va sin espacios en los bordes.
+    static func ruta(grupo: GrupoDecision, id: Int, aprobar: Bool, motivo: String?) -> RutaDecision? {
+        guard id > 0, textoAccion(grupo.clave) != nil, let como = grupo.decision ?? comoAntes(grupo.clave), sirve(como) else { return nil }
+        let r = aprobar ? como.aprobar : como.rechazar
+        guard let metodo = Metodo(rawValue: r.metodo) else { return nil }
+        var cuerpo = r.cuerpo
+        if !aprobar, let campo = r.campoMotivo { cuerpo[campo] = .texto(motivoLimpio(motivo)) }
+        return RutaDecision(metodo: metodo, ruta: r.ruta.replacingOccurrences(of: "{id}", with: String(id)), cuerpo: cuerpo)
+    }
+
+    static func ruta(clave: ClaveDecision, id: Int, aprobar: Bool, motivo: String?) -> RutaDecision? {
+        ruta(grupo: GrupoDecision(clave: clave), id: id, aprobar: aprobar, motivo: motivo)
     }
 
     static func motivoLimpio(_ motivo: String?) -> String {
@@ -187,8 +255,62 @@ enum DecisionesRules {
         case .gastos: return aprobar ? "Gasto autorizado." : "Gasto rechazado."
         case .vehiculos: return aprobar ? "Préstamo de vehículo aprobado." : "Préstamo de vehículo rechazado."
         case .herramientas: return aprobar ? "Herramienta aprobada." : "Herramienta rechazada."
-        case .cotizaciones: return "Listo."
+        default: return "Listo."
         }
+    }
+
+    /// Lo mismo para un elemento: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón.
+    static func mensajeListo(grupo: GrupoDecision, elemento: ElementoDecision, aprobar: Bool) -> String {
+        switch grupo.clave {
+        case .gastos, .vehiculos, .herramientas: return mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        default: break
+        }
+        let verbo: String
+        if !aprobar {
+            verbo = "Rechazaste"
+        } else {
+            switch textoAccion(grupo) {
+            case "Autorizar": verbo = "Autorizaste"
+            case "Aceptar": verbo = "Aceptaste"
+            default: verbo = "Aprobaste"
+            }
+        }
+        return "\(verbo) «\(tituloElemento(elemento))»."
+    }
+
+    // MARK: «Te toca decidir» del Inicio
+
+    /// Un elemento con su grupo: en Inicio van todos juntos.
+    struct Fila: Identifiable, Hashable {
+        let grupo: GrupoDecision
+        let elemento: ElementoDecision
+        var id: String { DecisionesRules.llave(grupo, elemento.id) }
+    }
+
+    /// Cuántas caben en Inicio sin tocar «Ver las N», igual que la web.
+    static let enInicio = 3
+
+    /// Todas las decisiones en una sola fila: primero lo que se decide ahí mismo y, dentro de eso, lo de más dinero (como
+    /// `ordenarDecisiones` de la web). `sin`: lo que ese Inicio ya enseña en otra parte.
+    static func paraInicio(_ grupos: [GrupoDecision], sin: Set<ClaveDecision> = []) -> [Fila] {
+        let todas = grupos.filter { !sin.contains($0.clave) }.flatMap { g in g.elementos.map { Fila(grupo: g, elemento: $0) } }
+        // `sorted` no promete conservar el orden de los empates: se desempata con el de llegada.
+        return todas.enumerated().sorted { a, b in
+            let (da, db) = (seDecideAqui(a.element.grupo, a.element.elemento), seDecideAqui(b.element.grupo, b.element.elemento))
+            if da != db { return da }
+            let (ma, mb) = (a.element.elemento.montoCentavos ?? 0, b.element.elemento.montoCentavos ?? 0)
+            return ma != mb ? ma > mb : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Cuántas esperan de verdad: la API manda hasta 20 por grupo, pero dice cuántas son.
+    static func cuantas(_ grupos: [GrupoDecision], sin: Set<ClaveDecision> = []) -> Int {
+        total(grupos.filter { !sin.contains($0.clave) })
+    }
+
+    /// «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata.
+    static func lineaEnInicio(_ fila: Fila) -> String {
+        [limpio(fila.grupo.titulo), limpio(lineaSecundaria(fila.elemento))].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: Datos
@@ -199,6 +321,29 @@ enum DecisionesRules {
 
     /// Clave única de un elemento entre todos los grupos: marca cuál decisión va en camino.
     static func llave(_ clave: ClaveDecision, _ id: Int) -> String { "\(clave.rawValue)-\(id)" }
+    static func llave(_ grupo: GrupoDecision, _ id: Int) -> String { "\(grupo.claveApi)-\(id)" }
+
+    /// Lo que enseña la bandeja de Aprobaciones: las firmas del flujo y las evidencias ya tienen ahí su propia sección (con
+    /// su detalle y su lote); repetirlas las contaría dos veces.
+    static func paraBandeja(_ grupos: [GrupoDecision]) -> [GrupoDecision] {
+        grupos.filter { $0.clave != .firmas && $0.clave != .evidencias }
+    }
+
+    /// Los ids de las firmas del flujo que son de un gasto que ya sale en «Gastos por autorizar»: es la misma decisión.
+    static func firmasRepetidas(_ firmas: [AprobacionPendiente], _ grupos: [GrupoDecision]) -> Set<Int> {
+        let gastos: Set<Int> = Set(grupos.filter { $0.clave == .gastos }.flatMap { grupo in grupo.elementos.map { $0.id } })
+        var repetidas: Set<Int> = []
+        for firma in firmas {
+            guard let instancia = firma.instance, let gasto = instancia.entityId else { continue }
+            if instancia.entityType?.uppercased() == "EXPENSE", gastos.contains(gasto) { repetidas.insert(firma.id) }
+        }
+        return repetidas
+    }
+
+    /// La API ya junta aquí los viáticos (aunque hoy no haya): la bandeja no los cuenta otra vez de su módulo.
+    static func cubreViaticos(_ respuesta: DecisionesRespuesta) -> Bool {
+        respuesta.cubre.contains(ClaveDecision.viaticos.rawValue)
+    }
 
     static func total(_ grupos: [GrupoDecision]) -> Int { grupos.reduce(0) { $0 + $1.cantidad } }
 
@@ -209,8 +354,12 @@ enum DecisionesRules {
     /// Los grupos sin el elemento ya decidido (el servidor confirmó): baja la cuenta, resta su importe y, si el grupo se
     /// queda sin elementos, desaparece. Mientras llega la recarga, la lista no enseña lo que ya se decidió.
     static func sinElemento(_ grupos: [GrupoDecision], clave: ClaveDecision, id: Int) -> [GrupoDecision] {
+        sinElemento(grupos, llave: llave(clave, id))
+    }
+
+    static func sinElemento(_ grupos: [GrupoDecision], llave quitada: String) -> [GrupoDecision] {
         grupos.compactMap { grupo -> GrupoDecision? in
-            guard grupo.clave == clave, let indice = grupo.elementos.firstIndex(where: { $0.id == id }) else { return grupo }
+            guard let indice = grupo.elementos.firstIndex(where: { llave(grupo, $0.id) == quitada }) else { return grupo }
             var nuevo = grupo
             let quitado = nuevo.elementos.remove(at: indice)
             nuevo.cantidad = max(0, nuevo.cantidad - 1)

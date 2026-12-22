@@ -45,6 +45,8 @@ struct InicioView: View {
     @ObservedObject private var badge = NotificationsBadgeStore.shared
     @ObservedObject private var red = NetworkMonitor.shared
     @StateObject private var attendance = AttendanceVM()
+    /// «Te toca decidir»: lo que espera la decisión de quien mira, con sus botones aquí mismo.
+    @StateObject private var decidir = TeTocaDecidirModelo()
     @Environment(\.scenePhase) private var scenePhase
     @State private var photoType: String?
     /// Checada que espera a que se resuelva el aviso de ubicación (permiso o ubicación apagada).
@@ -139,6 +141,16 @@ struct InicioView: View {
                 } else if festivo == .labora, let hoy = store.festivos?.festivoHoy {
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
+                // El tablero de dirección lo pone en su lugar de siempre; para los demás va aquí. También en un día de
+                // descanso: quien pidió el dinero o el permiso espera igual.
+                if !esDireccion || festivo == .descansa {
+                    TeTocaDecidirSeccion(
+                        modelo: decidir,
+                        abre: abreAlDecidir,
+                        onOpenActivity: { onOpenActivity($0, InicioRules.tabEvidencias) },
+                        onOpenAprobaciones: onOpenAprobaciones
+                    )
+                }
                 // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
                 // ni el aviso de la actividad que sigue; la banda del festivo es todo lo de hoy.
                 if festivo != .descansa {
@@ -191,6 +203,8 @@ struct InicioView: View {
                 await store.load(enabled: tieneActividades)
             }
         }
+        // Se entera solo: cuando el project manager firma un viático, al dueño le aparece sin recargar.
+        .refreshOnModels(TeTocaDecidirModelo.modelos, throttleSeconds: 1.5) { await decidir.cargar() }
         // La cola avisa desde donde la toque el reenvío (fuera del hilo principal): se recibe en el principal.
         .onReceive(
             NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
@@ -255,6 +269,11 @@ struct InicioView: View {
             },
             onConfirmar: { marcar("salida") }
         )
+    }
+
+    /// Qué puede abrir «Revisar» según las pantallas que tiene esta persona.
+    private var abreAlDecidir: Set<DecisionesRules.Destino> {
+        TeTocaDecidirSuelta.abre(extras: extras, firmas: onOpenAprobaciones != nil)
     }
 
     /// La jornada en una línea (técnico) o la tarjeta de siempre (dirección general): arriba si no hay entrada, y
@@ -323,7 +342,9 @@ struct InicioView: View {
                 onOpenDesempeno: onOpenDesempeno,
                 onOpenPersona: onOpenPersona,
                 onOpenActivity: onOpenActivity,
-                onOpenChat: onOpenChat
+                onOpenChat: onOpenChat,
+                decidir: decidir,
+                abreAlDecidir: abreAlDecidir
             )
         } else if tieneActividades {
             if store.loading && store.data == nil {
@@ -412,6 +433,8 @@ struct InicioView: View {
         // Los festivos van aparte, a la par de lo demás: si la API aún no los tiene, no retrasan nada.
         let tienda = store
         let festivos = Task { await tienda.cargarFestivos() }
+        let modeloDecidir = decidir
+        let porDecidir = Task { await modeloDecidir.refrescar() }
         // Dirección: su tablero lo pide `InicioDirectorModelo` (con el `refreshToken` de arriba); aquí no se repite.
         await store.load(enabled: tieneActividades && !esDireccion)
         if tieneAsistencia {
@@ -419,6 +442,7 @@ struct InicioView: View {
             await ShiftGpsTracker.shared.resumeIfNeeded()
         }
         await festivos.value
+        await porDecidir.value
     }
 
     /// Un renglón de «Requiere tu atención» de dirección: aprobaciones y pagos abren su pantalla

@@ -1397,7 +1397,8 @@ const ERP_VIATICS_APPROVERS = new Set<RoleKey>([
   ROLES.CONTABILIDAD,
   ROLES.RH,
   ROLES.DIR_OPERACIONES,
-  // David autoriza viáticos hasta $5,000 tras la revisión de Liz (Adam, 18-12-2026).
+  // Es la primera firma de un viático; la segunda es dirección (21-12-2026). `canApprove` también abre pagar y
+  // regresar, por eso administración sigue en la lista: si puede firmar lo dice la API por viático (`puedeDecidir`).
   ROLES.COORD_OPERACIONES,
   ROLES.ADMINISTRATIVO,
 ]);

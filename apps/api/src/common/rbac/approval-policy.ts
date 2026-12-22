@@ -36,10 +36,11 @@ export type ApprovalStep = {
  */
 export const APPROVAL_CHAINS: Record<ApprovalFlow, ApprovalStep[]> = {
   // ─── VIÁTICOS ────────────────────────────────────────────────────
-  // Actualizado 15-11-2026: Flujo simplificado a Coordinación Admin → CEO.
+  // 21-12-2026: primero el project manager y después el dueño, sea del monto que sea. Administración los
+  // asigna, los atiende y los paga, pero no los aprueba (del 15-11 al 21-12 era Coordinación Admin → CEO).
   viaticos: [
-    { role: ROLES.COORD_ADMIN, label: 'Gestión de viáticos' },
-    { role: ROLES.CEO, label: 'CEO — Autorización final', isFinal: true },
+    { role: ROLES.COORD_OPERACIONES, label: 'Project manager' },
+    { role: ROLES.CEO, label: 'Dirección — Autorización final', isFinal: true },
   ],
 
   // ─── EVIDENCIAS / ACTIVIDADES DE CAMPO ───────────────────────────

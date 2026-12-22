@@ -4,8 +4,8 @@
  * (los apunta solo `ViaticosService.registrarPasajeDeTraslado`: categoría TRANSPORTE y motivo
  * «Pasaje de …»).
  *
- * «Te toca» es lo que la página ya deja autorizar: solicitudes en «Pendiente» para quien puede
- * aprobar. El segundo paso (Christian) vive en Aprobaciones.
+ * «Te toca» es lo que la API dice que quien mira puede firmar ahora (`puedeDecidir`): primero el project manager y
+ * después dirección. Sin ese dato (API vieja), lo «Pendiente» para quien puede aprobar.
  */
 export type ViaticoBandeja = {
   id: number;
@@ -17,6 +17,7 @@ export type ViaticoBandeja = {
   categoria?: string | null;
   motivo?: string | null;
   fechaSolicitud?: string | null;
+  puedeDecidir?: { aprobar: boolean } | null;
 };
 
 export type FiltroRapido = "todas" | "te_tocan" | "falta_comprobar" | "comprobadas";
@@ -44,7 +45,7 @@ export function esPasajeDeTraslado(v: ViaticoBandeja): boolean {
 export function filtroRapido(v: ViaticoBandeja, filtro: FiltroRapido, opciones: { puedeAprobar: boolean }): boolean {
   switch (filtro) {
     case "te_tocan":
-      return opciones.puedeAprobar && v.estatus === "Pendiente";
+      return v.estatus === "Pendiente" && (v.puedeDecidir?.aprobar ?? opciones.puedeAprobar);
     case "falta_comprobar":
       return (v.estatus === "Aprobado" || v.estatus === "Pagado") && !tieneComprobante(v);
     case "comprobadas":

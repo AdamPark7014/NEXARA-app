@@ -20,6 +20,9 @@ struct InicioDirectorV2Contenido: View {
     let onOpenActivity: (Int, String?) -> Void
     /// Abre el mensaje directo con la persona. Sin esto no se pinta «Chat» en las excepciones del equipo.
     let onOpenChat: ((Int) -> Void)?
+    /// Viáticos, gastos y lo demás de `me/decisiones`, con sus botones. Las firmas del flujo y las evidencias ya salen abajo.
+    @ObservedObject var decidir: TeTocaDecidirModelo
+    let abreAlDecidir: Set<DecisionesRules.Destino>
 
     @StateObject private var modelo = InicioDirectorModelo()
     /// A1 «Obra» (20-12): el mini mapa del equipo en campo (`GET gps/team`). Sin ubicaciones o sin permiso no sale.
@@ -38,7 +41,9 @@ struct InicioDirectorV2Contenido: View {
         onOpenDesempeno: (() -> Void)? = nil,
         onOpenPersona: @escaping (Int) -> Void,
         onOpenActivity: @escaping (Int, String?) -> Void,
-        onOpenChat: ((Int) -> Void)? = nil
+        onOpenChat: ((Int) -> Void)? = nil,
+        decidir: TeTocaDecidirModelo,
+        abreAlDecidir: Set<DecisionesRules.Destino> = []
     ) {
         self.store = store
         self.refreshToken = refreshToken
@@ -49,6 +54,23 @@ struct InicioDirectorV2Contenido: View {
         self.onOpenPersona = onOpenPersona
         self.onOpenActivity = onOpenActivity
         self.onOpenChat = onOpenChat
+        self.decidir = decidir
+        self.abreAlDecidir = abreAlDecidir
+    }
+
+    /// Lo que «Te toca decidir» ya enseña por su cuenta en este tablero.
+    private static let enElTablero: Set<ClaveDecision> = [.firmas, .evidencias]
+
+    private var hayDecisiones: Bool { DecisionesRules.cuantas(decidir.grupos, sin: Self.enElTablero) > 0 }
+
+    /// La firma de un gasto que ya sale con sus botones no se repite como firma del flujo.
+    private var filasDeEspera: [InicioDirectorModelo.FilaLista] {
+        let repetidas = DecisionesRules.firmasRepetidas(modelo.aprobaciones ?? [], decidir.grupos)
+        guard !repetidas.isEmpty else { return modelo.filas }
+        return modelo.filas.filter { fila in
+            guard case .espera(let espera) = fila, let id = espera.aprobacionId else { return true }
+            return !repetidas.contains(id)
+        }
     }
 
     var body: some View {
@@ -204,12 +226,22 @@ struct InicioDirectorV2Contenido: View {
 
     @ViewBuilder
     private var seccionEsperas: some View {
-        if modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil {
-            let filas = modelo.filas
+        TeTocaDecidirSeccion(
+            modelo: decidir,
+            sin: Self.enElTablero,
+            abre: abreAlDecidir,
+            onOpenActivity: { onOpenActivity($0, InicioRules.tabEvidencias) },
+            onOpenAprobaciones: onOpenAprobaciones,
+            onDecidida: { Task { await modelo.recargar() } }
+        )
+        let filas = filasDeEspera
+        // Con decisiones arriba y nada más que firmar no se pinta «Nada espera».
+        if (modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil) && !(hayDecisiones && filas.isEmpty && modelo.errorAprobaciones == nil) {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
-                    title: "Te toca decidir",
+                    // Un solo «Te toca decidir»: si ya lo puso la sección de arriba, aquí se dice lo que queda.
+                    title: hayDecisiones ? "También te esperan" : "Te toca decidir",
                     subtitle: nil
                 ) {
                     if let onOpenAprobaciones {

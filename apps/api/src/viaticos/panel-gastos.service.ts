@@ -3,9 +3,12 @@
  * de gastos… asignar viáticos o percibir… le cargan su ticket y le ponen de qué proyecto, de qué servicio… o por qué
  * razón». Una sola lectura resumida: lo que espera a Liz, por destino, y la lista para trabajar.
  */
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { firmaPosible, loCubreDireccion, montoQueVa, pasoVigente } from './autorizan-viaticos.js';
+import { firmasDeViatico, type MemoriaDeFirmas } from './firma-viatico.js';
 import {
   ETIQUETA_DESTINO,
   RUBROS_GASTO,
@@ -33,6 +36,9 @@ export type FilaPanel = {
   fecha: string;
   ticketUrl: string | null;
   comprobantePagoUrl: string | null;
+  /** Solo en lo que falta aprobar: si quien mira lo puede firmar ahora y, si no, a quién espera (21-12-2026). */
+  puedeDecidir?: { aprobar: boolean; rechazar: boolean };
+  espera?: string;
 };
 
 export type PanelGastos = {
@@ -67,12 +73,33 @@ export function destinoDeFila(v: {
 
 @Injectable()
 export class PanelGastosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
+  ) {}
+
+  /** Lo que falta aprobar, con la misma regla que decide: a quien no le toca no se le enseñan los botones. */
+  private async conFirma(rows: any[], filas: FilaPanel[], actor: any, companyId: number): Promise<FilaPanel[]> {
+    const memoria: MemoriaDeFirmas = new Map();
+    return Promise.all(
+      filas.map(async (f, i) => {
+        if (f.etapa !== 'POR_APROBAR' || !actor?.id) return f;
+        const v = { ...rows[i], companyId };
+        const { chain, personas } = await firmasDeViatico(this.prisma, this.reglasAprobacion, v, companyId, memoria);
+        const { aprobar, rechazar } = firmaPosible(chain, v, actor, personas);
+        const espera = loCubreDireccion(chain, v.approvalStep ?? 0, v, personas) ? 'Dirección' : (chain[pasoVigente(chain, v.approvalStep)]?.label ?? 'Dirección');
+        return { ...f, monto: num(montoQueVa(num(v.montoSolicitado), v.approvalTrail)), puedeDecidir: { aprobar, rechazar }, espera };
+      }),
+    );
+  }
 
   private seleccion() {
     return {
       id: true,
       estatus: true,
+      usuarioId: true,
+      approvalStep: true,
+      approvalTrail: true,
       destino: true,
       categoria: true,
       motivo: true,
@@ -117,7 +144,7 @@ export class PanelGastosService {
    * Lo abierto (por aprobar, por pagar, por comprobar) completo, y lo cerrado de los últimos 60 días.
    * Una consulta con tope: el panel no espera a cálculos de toda la historia.
    */
-  async panel(companyId: number | null, filtro: { destino?: string; etapa?: string }): Promise<PanelGastos> {
+  async panel(companyId: number | null, filtro: { destino?: string; etapa?: string }, actor?: any): Promise<PanelGastos> {
     const cid = requireCompanyId(companyId);
     const hace60 = new Date(Date.now() - 60 * 86_400_000);
     const rows = await this.prisma.viatico.findMany({
@@ -134,7 +161,7 @@ export class PanelGastosService {
       orderBy: { fechaSolicitud: 'desc' },
       take: 400,
     });
-    const todas = rows.map((r) => this.fila(r));
+    const todas = await this.conFirma(rows, rows.map((r) => this.fila(r)), actor, cid);
     const resumen = { porAprobar: 0, porPagar: 0, porComprobar: 0, montoPorPagar: 0 };
     const acumulado = new Map<DestinoGasto, { monto: number; abiertos: number }>(
       (['PROYECTO', 'SERVICIO', 'OPERATIVO'] as const).map((d) => [d, { monto: 0, abiertos: 0 }]),

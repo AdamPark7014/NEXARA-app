@@ -318,9 +318,9 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'gestion-viaticos': {
     id: 'gestion-viaticos',
-    summary: `Viáticos y gastos operativos, separados en proyecto, servicio u operativo: aprobar, pagar con comprobante y comprobar.`,
+    summary: `Viáticos y gastos operativos, separados en proyecto, servicio u operativo: asignar, pagar con comprobante y comprobar.`,
     audience: `Coordinación administrativa (Liz), dirección y contadora.`,
-    how: `Liz asigna o recibe viáticos con su destino, los aprueba, paga subiendo el comprobante del envío y revisa los tickets; la contadora factura desde «Por facturar». Sin foráneo no hay hospedaje ni casetas. API /api/viatics/panel.`,
+    how: `Los autoriza primero el project manager y después dirección, desde su Inicio. Administración los asigna o recibe con su destino, los paga subiendo el comprobante del envío y revisa los tickets, pero no los aprueba; la contadora factura desde «Por facturar». Sin foráneo no hay hospedaje ni casetas. API /api/viatics/panel.`,
     steps: [
       `Gestora: entra a /erp/gestion-viaticos, elige Proyectos, Servicios u Operativo y atiende Por aprobar, Por pagar y Por comprobar.`,
       `Técnico: con el viático entregado, sube la foto del ticket desde la web o la app.`,

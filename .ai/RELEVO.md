@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **21-12 20:41 México / 22-12 02:41 UTC (claude-code, nube, tarea «Aprobar viáticos y todo lo pendiente desde el inicio de Nexara»). Todo lo que se aprueba sale en el Inicio; viáticos con dos firmas. En main, SIN DESPLEGAR.**
+  - Con el OK de Adam para main (02:40 UTC del 22-12): «Sube los dos a main» (este y el de los tickets dobles, que va encima). No cubre desplegar, la regla en producción ni las tiendas.
+  - Inicio: «Te toca decidir» trae lo de `GET me/decisiones`, con aprobar y rechazar ahí mismo. La API dice con qué ruta se decide cada grupo (`decision`): un tipo nuevo no necesita versión de tiendas.
+  - Se enseñan pero se abren: evidencias, cierres de actividad, firmas sin resumen, cotizaciones y cargos por pérdida. Siguen en su módulo: horas extra y descuentos, bajas por confirmar, tickets de viáticos, pagos en borrador, compras fuera del flujo y pólizas.
+  - Viáticos: `coord_operaciones` y luego `ceo`, sin montos. Administración asigna, atiende y paga, no aprueba. Un paso de `coord_admin` guardado se salta al leer (los números de paso no se mueven). Los que ya venían en camino siguen con la regla de su fecha.
+  - Al desplegar (NO hecho): cambiar la regla guardada en Ajustes › Reglas › «Quién firma» › Viáticos a Project manager y luego Dueño, los dos sin monto mínimo (o «Volver a la de fábrica»). Mientras no se cambie, un viático de hasta $5,000 se cierra con la sola firma del project manager. Regreso: volver a la versión anterior de la API y a los tres pasos de hoy (administración; project manager; dirección desde $5,000.01), porque la API nueva ya no deja guardar administración en viáticos. Sin migración.
+  - Pruebas: API 12,264 y web 4,349 en verde; tipos y builds de API y web en verde. Android: 44 pruebas de reglas; las pantallas de Android y todo iOS los compila el CI de este commit. Falta verlo en un navegador real: las imágenes del Inicio se generaron sin él.
+  - Siguiente paso exacto: revisar el CI de Android e iOS de este commit y corregir lo que falle; después, con otro OK de Adam, desplegar y cambiar la regla.
+  - Plataformas: API, web, Android e iOS hecho en código. Las apps lo llevan en la versión posterior a la 1.5.7.
+
 - **21-12 16:40 México / 22:40 UTC (claude-code, nube, tarea «Destrabar las evidencias de trabajo de escritorio»). La entrada y la salida sin foto se ven hechas en web, Android e iOS. DESPLEGADA la web (740cfbb8).**
   - Con el OK de Adam (22:33 UTC). El trabajo de escritorio empieza y termina con un botón: el paso se pinta hecho por su foto o por su hora (`pasoDeFotoHecho` en web y Android; `isDone` y `stepTime` en iOS). Cierra el punto (1) de «Notado» de la entrada de abajo.
   - Solo cambia lo que se pinta: el seguimiento por GPS de Android y la tarjeta de geocerca de las apps siguen dependiendo de la foto. En la web, el detalle dice «sin foto» en vez de dejar el hueco como obligatorio.

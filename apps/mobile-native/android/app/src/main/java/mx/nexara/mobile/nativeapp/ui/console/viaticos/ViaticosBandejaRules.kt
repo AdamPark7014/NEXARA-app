@@ -128,8 +128,8 @@ object ViaticosBandejaRules {
 }
 
 /**
- * La cadena de un viático (maqueta, tanda 4): lo pidió → coordinación (Liz) → dirección (Christian) → depósito →
- * comprobación. Del estatus que ya manda la API y, si el rastro trae quién aprobó, su nombre. Espejo de
+ * La cadena de un viático (maqueta, tanda 4; 21-12-2026): lo pidió → project manager → dirección → depósito →
+ * comprobación. Con la primera firma ya va en dirección aunque el estatus siga en «Pendiente». Del estatus que ya manda la API y, si el rastro trae quién aprobó, su nombre. Espejo de
  * `apps/web/lib/viatico-cadena.ts`.
  */
 object ViaticoCadenaRules {
@@ -139,8 +139,8 @@ object ViaticoCadenaRules {
 
     private fun primerNombre(n: String?): String = n?.trim()?.split(Regex("\\s+"))?.firstOrNull().orEmpty()
 
-    /** Los nombres de quien aprobó, en orden; tolera un rastro que no sea lista. */
-    fun firmas(rastro: Any?): List<String?> = (rastro as? List<*>).orEmpty().mapNotNull { e ->
+    /** Los nombres de quien aprobó, en orden, desde la última vez que se regresó la decisión; tolera un rastro que no sea lista. */
+    fun firmas(rastro: Any?): List<String?> = (rastro as? List<*>).orEmpty().takeLastWhile { (it as? Map<*, *>)?.get("action") != "revert" }.mapNotNull { e ->
         val m = e as? Map<*, *> ?: return@mapNotNull null
         val accion = m["action"]?.toString().orEmpty()
         if (Regex("aprob|approve", RegexOption.IGNORE_CASE).containsMatchIn(accion)) m["userName"]?.toString() ?: "" else null
@@ -148,18 +148,18 @@ object ViaticoCadenaRules {
 
     fun cadena(v: ViaticoDto): List<Paso> {
         val st = v.estatus ?: "Pendiente"
+        val firmas = firmas(v.approvalTrail)
         val nivel = when (st) {
-            "Pendiente" -> 1
+            "Pendiente" -> if (firmas.isEmpty()) 1 else 2
             "Aprobado_Coordinador" -> 2
             "Aprobado" -> 3
             "Pagado" -> 4
             else -> 0
         }
-        val firmas = firmas(v.approvalTrail)
         val quien = primerNombre(v.usuario?.nombre)
         val base = listOf(
             "pidio" to (if (quien.isNotEmpty()) "Lo pidió $quien" else "Solicitud"),
-            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { "Coordinación" },
+            "coordinacion" to primerNombre(firmas.getOrNull(0)).ifEmpty { "Project manager" },
             "direccion" to primerNombre(firmas.getOrNull(1)).ifEmpty { "Dirección" },
             "deposito" to "Depósito",
             "comprobacion" to "Comprobación",

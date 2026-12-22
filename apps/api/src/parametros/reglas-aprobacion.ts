@@ -108,7 +108,7 @@ export type PasoValido = { paso: number; rolKey: RoleKey; etiqueta: string; mont
  * Exige al menos un paso sin monto mínimo: si todos dependieran del monto, un documento chico
  * quedaría sin nadie que lo firme.
  */
-export function validarPasos(pasos: unknown): { ok: true; pasos: PasoValido[] } | { ok: false; error: string } {
+export function validarPasos(pasos: unknown, flujo?: FlujoConRegla): { ok: true; pasos: PasoValido[] } | { ok: false; error: string } {
   if (!Array.isArray(pasos) || pasos.length === 0) return { ok: false, error: 'La cadena necesita al menos un paso.' };
   if (pasos.length > MAX_PASOS) return { ok: false, error: `Una cadena tiene como máximo ${MAX_PASOS} pasos.` };
   const out: PasoValido[] = [];
@@ -117,6 +117,9 @@ export function validarPasos(pasos: unknown): { ok: true; pasos: PasoValido[] } 
     const n = i + 1;
     const rol = typeof p.rolKey === 'string' ? p.rolKey.trim() : '';
     if (!(ROLES_APROBADORES as string[]).includes(rol)) return { ok: false, error: `El paso ${n} necesita un rol que firme.` };
+    if (flujo === 'viaticos' && rol === ROLES.COORD_ADMIN) {
+      return { ok: false, error: 'Administración asigna y paga los viáticos, pero no los aprueba: elige otro rol en ese paso.' };
+    }
     const etiqueta = typeof p.etiqueta === 'string' ? p.etiqueta.trim().replace(/\s+/g, ' ') : '';
     if (!etiqueta) return { ok: false, error: `El paso ${n} necesita un nombre.` };
     if (etiqueta.length > 120) return { ok: false, error: `El nombre del paso ${n} es muy largo (máximo 120 letras).` };

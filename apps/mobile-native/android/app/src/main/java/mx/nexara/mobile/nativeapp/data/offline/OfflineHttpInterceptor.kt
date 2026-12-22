@@ -243,11 +243,15 @@ class OfflineHttpInterceptor(
          * (`PATCH expenses/7/approve`), aprobar o rechazar un préstamo de vehículo (`PATCH vehicles/7/approve`) o una herramienta
          * (`POST tool-requests/7/approve|reject`). El servidor todavía puede negarlo (otro ya lo decidió, el gasto pasó del tope,
          * la herramienta ya no está) y mueve dinero y material: encolado, la pantalla diría «autorizado» de algo que no lo está.
-         * Sin señal falla a la vista, como las correcciones de asistencia. Solo la ruta del registro: `/expenses/7/pagado` y las
+         * Sin señal falla a la vista, como las correcciones de asistencia. Desde el 21-12-2026 también lo nuevo de «Te toca decidir»:
+         * multas, renovaciones, bajas, permisos y cambios de personal, peticiones, requisiciones y motivos de asistencia. Solo la ruta del registro: `/expenses/7/pagado` y las
          * demás siguen su propia regla.
          */
         private val DECISION_DE_BANDEJA = Regex(
-            """/(expenses|vehicles)/\d+/approve/?$|/tool-requests/\d+/(approve|reject)/?$""",
+            """/(expenses|vehicles|fines)/\d+/approve/?$|/tool-requests/(renewals/)?\d+/(approve|reject)/?$""" +
+                """|/users/bajas/\d+/(aprobar|rechazar)/?$|/hr/expediente/solicitudes/\d+/decidir/?$""" +
+                """|/me/activity-requests/\d+/(accept|reject)/?$|/procurement/requisitions/\d+/(approve|reject)/?$""" +
+                """|/attendance/motivos-aviso/\d+/decidir/?$""",
         )
 
         fun esDecisionDeBandeja(ruta: String): Boolean = DECISION_DE_BANDEJA.containsMatchIn(ruta)

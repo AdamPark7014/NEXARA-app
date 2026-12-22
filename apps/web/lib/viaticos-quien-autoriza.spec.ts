@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { getErpViaticsAdminSectionConfig } from "./section-views";
 
-/** Cadena de viáticos del 18-12-2026: Liz revisa, David autoriza hasta $5,000 y arriba firma dirección. */
+/** Cadena de viáticos del 21-12-2026: primero el project manager y después dirección; administración paga, no aprueba. */
 describe("quién autoriza viáticos en la bandeja", () => {
-  it("Liz (coordinación administrativa) y David (coordinación de operaciones) ven Autorizar", () => {
+  it("administración y project manager trabajan la bandeja; si pueden firmar lo dice la API por viático", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 68, roleKey: "coord_admin" } as never).canApprove).toBe(true);
     expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canApprove).toBe(true);
   });
 
-  it("David autoriza pero no solicita desde la bandeja de administración", () => {
+  it("el project manager autoriza pero no solicita desde la bandeja de administración", () => {
     expect(getErpViaticsAdminSectionConfig({ id: 8, roleKey: "coord_operaciones" } as never).canCreate).toBe(false);
   });
 

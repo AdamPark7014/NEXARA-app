@@ -285,7 +285,7 @@ describe('viáticos · corregir el propio', () => {
       fila['montoSolicitado'] = 99999;
       return visto;
     });
-    await expect(svc.approveOrReject(50, { id: 1, nombre: 'Dirección', isSuperAdmin: true }, 'approve', undefined, EMPRESA)).rejects.toThrow('ya fue actualizado');
+    await expect(svc.approveOrReject(50, { id: 2, nombre: 'Project manager', roleKey: 'coord_operaciones' }, 'approve', undefined, EMPRESA)).rejects.toThrow('ya fue actualizado');
     expect(fila['estatus']).toBe('Pendiente');
     expect(String(viatico.updateMany.mock.calls[0]![0].where.montoSolicitado)).toBe('1200');
     expect(avisos.notifyViaticReview).not.toHaveBeenCalled();

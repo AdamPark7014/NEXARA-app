@@ -5,7 +5,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import type { ReactNode } from "react";
 import { Avatar, Button, StatusBadge, type Tone } from "@/components/base";
-import { cadenaDeViatico, type ViaticoCadena } from "@/lib/viatico-cadena";
+import { cadenaDeViatico, conPrimeraFirma, type ViaticoCadena } from "@/lib/viatico-cadena";
 import { categoriaLabel } from "./_parts";
 import d from "./detalle.module.css";
 
@@ -41,7 +41,7 @@ const pesos = (n: unknown) => (Number.isFinite(Number(n)) && n != null && n !== 
 const cuando = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const CON_QUIEN: Record<string, string> = {
-  Pendiente: "Está con Coordinación.",
+  Pendiente: "Está con el project manager.",
   Aprobado_Coordinador: "Está con Dirección.",
   Aprobado: "Autorizado: falta el depósito.",
   Pagado: "Depositado.",
@@ -50,7 +50,7 @@ const CON_QUIEN: Record<string, string> = {
 
 /**
  * Panel de la derecha de la bandeja de Viáticos (maqueta tanda 4): la solicitud elegida con su
- * cadena (lo pidió → Liz → Christian → depósito → comprobación), en qué se va, a qué se carga y,
+ * cadena (lo pidió → project manager → dirección → depósito → comprobación), en qué se va, a qué se carga y,
  * para quien le toca, Rechazar o Autorizar. Las acciones abren el mismo diálogo de siempre, que es
  * el que pide el motivo y manda a la API.
  */
@@ -163,20 +163,20 @@ export default function DetalleViatico({
       ) : (
         <>
           {acciones ? <div className={d.accionesExtra}>{acciones}</div> : null}
-          <p className={d.nota}>{CON_QUIEN[v.estatus ?? ""] ?? ""}</p>
+          <p className={d.nota}>{CON_QUIEN[conPrimeraFirma(v) ? "Aprobado_Coordinador" : (v.estatus ?? "")] ?? ""}</p>
         </>
       )}
     </section>
   );
 }
 
-/** Cómo va cada solicitud, dicho para quien mira la bandeja (maqueta: «Te toca a ti», «Con Christian»…). */
+/** Cómo va cada solicitud, dicho para quien mira la bandeja (maqueta: «Te toca a ti», «Con dirección»…). */
 export function estadoEnBandeja(v: ViaticoDetalle, puedeAutorizar: boolean): { etiqueta: string; tono: Tone } {
   const conTicket = Boolean(v.comprobante || v.ticketEvidenciaUrl);
   if (v.estatus === "Rechazado") return { etiqueta: "Rechazado", tono: "danger" };
   if (leTocaAutorizar(v, puedeAutorizar)) return { etiqueta: "Te toca a ti", tono: "warning" };
-  if (v.estatus === "Pendiente") return { etiqueta: "Con coordinación", tono: "info" };
-  if (v.estatus === "Aprobado_Coordinador") return { etiqueta: "Con dirección", tono: "info" };
+  if (v.estatus === "Pendiente" && !conPrimeraFirma(v)) return { etiqueta: "Con project manager", tono: "info" };
+  if (v.estatus === "Pendiente" || v.estatus === "Aprobado_Coordinador") return { etiqueta: "Con dirección", tono: "info" };
   if (conTicket) return { etiqueta: "Comprobado", tono: "success" };
   if (v.estatus === "Aprobado" || v.estatus === "Pagado") return { etiqueta: "Falta comprobar", tono: "danger" };
   return { etiqueta: v.estatus ?? "", tono: "neutral" };

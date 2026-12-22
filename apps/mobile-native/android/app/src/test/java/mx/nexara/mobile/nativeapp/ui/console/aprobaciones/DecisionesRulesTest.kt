@@ -3,12 +3,15 @@ package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.AprobacionesApi
 import mx.nexara.mobile.nativeapp.data.api.DecisionesDto
 import mx.nexara.mobile.nativeapp.data.api.ElementoDecisionDto
 import mx.nexara.mobile.nativeapp.data.api.GrupoDecisionDto
+import mx.nexara.mobile.nativeapp.data.api.WfInstanciaDto
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules.Botones
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules.Clave
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules.Destino
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -110,7 +113,7 @@ class DecisionesRulesTest {
     }
 
     @Test
-    fun `ignora claves nuevas, grupos vacios y filas sin id`() {
+    fun `ignora claves nuevas que no dicen como se deciden, grupos vacios y filas sin id`() {
         val texto = """
             {"grupos": [
               {"clave": "nominas", "titulo": "Otra cosa", "cantidad": 3, "elementos": [{"id": 1, "aprobable": true}]},
@@ -264,7 +267,7 @@ class DecisionesRulesTest {
 
     @Test
     fun `el cuerpo viaja como JSON exacto, con Moshi como en la app`() {
-        val adaptador = moshi.adapter<Map<String, String>>(Types.newParameterizedType(Map::class.java, String::class.java, String::class.java))
+        val adaptador = moshi.adapter<Map<String, Any>>(Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java))
         assertEquals(
             """{"action":"reject","note":"Falta la factura"}""",
             adaptador.toJson(DecisionesRules.peticion(Clave.GASTOS, 1, false, "Falta la factura")!!.cuerpo),
@@ -345,5 +348,150 @@ class DecisionesRulesTest {
     fun `la llave distingue el mismo id entre grupos`() {
         assertEquals("gastos:7", elemento(Clave.GASTOS, 7).llave)
         assertEquals("vehiculos:7", elemento(Clave.VEHICULOS, 7).llave)
+    }
+
+    // ── Todo lo que se aprueba (21-12-2026): la API dice con qué ruta ─────────
+
+    /** Lo que contesta la API desde el 21-12-2026: cada grupo trae su verbo y sus rutas. */
+    private val jsonNuevo = """
+        {
+          "cubre": ["gastos", "viaticos", "firmas"],
+          "grupos": [
+            {
+              "clave": "viaticos", "titulo": "Viáticos por autorizar", "cantidad": 1, "importe": 1800, "accion": "Autorizar",
+              "decision": {
+                "aprobar": {"metodo": "PATCH", "ruta": "viatics/{id}/approve", "cuerpo": {"action": "approve"}},
+                "rechazar": {"metodo": "PATCH", "ruta": "viatics/{id}/approve", "cuerpo": {"action": "reject"}, "campoMotivo": "note"}
+              },
+              "elementos": [{"id": 5, "titulo": "Casetas", "detalle": "Transporte", "persona": "Persona Uno", "monto": 1800, "aprobable": true}]
+            },
+            {
+              "clave": "rhSolicitudes", "titulo": "Permisos y cambios de personal", "cantidad": 1, "accion": "Aprobar",
+              "decision": {
+                "aprobar": {"metodo": "POST", "ruta": "hr/expediente/solicitudes/{id}/decidir", "cuerpo": {"aprobar": true}},
+                "rechazar": {"metodo": "POST", "ruta": "hr/expediente/solicitudes/{id}/decidir", "cuerpo": {"aprobar": false}, "campoMotivo": "motivo"}
+              },
+              "elementos": [{"id": 5, "titulo": "Vacaciones", "aprobable": true}]
+            },
+            {
+              "clave": "bajas", "titulo": "Bajas por aprobar", "cantidad": 1, "accion": "Aprobar",
+              "decision": {
+                "aprobar": {"metodo": "POST", "ruta": "users/bajas/{id}/aprobar", "cuerpo": {}},
+                "rechazar": {"metodo": "POST", "ruta": "users/bajas/{id}/rechazar", "cuerpo": {}, "campoMotivo": "motivo"}
+              },
+              "elementos": [{"id": 6, "titulo": "Baja", "aprobable": true, "confirmar": "Ya no podrá entrar a la app."}]
+            },
+            {
+              "clave": "algoNuevo", "titulo": "Algo nuevo", "cantidad": 1, "accion": "Aceptar",
+              "decision": {
+                "aprobar": {"metodo": "POST", "ruta": "algo/nuevo/{id}/si", "cuerpo": {}},
+                "rechazar": {"metodo": "POST", "ruta": "algo/nuevo/{id}/no", "cuerpo": {}, "campoMotivo": "motivo"}
+              },
+              "elementos": [{"id": 7, "titulo": "Lo nuevo", "aprobable": true}]
+            },
+            {
+              "clave": "firmas", "titulo": "Firmas pendientes", "cantidad": 1, "accion": "Aprobar",
+              "elementos": [{"id": 8, "titulo": "Cierre", "aprobable": false, "motivoNo": "Se aprueba viendo sus fotos."}]
+            },
+            {
+              "clave": "evidencias", "titulo": "Evidencias por revisar", "cantidad": 30,
+              "elementos": [{"id": 9, "titulo": "Actividad", "aprobable": false, "motivoNo": "Se aprueba viendo sus fotos."}]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    private fun nuevos() = DecisionesRules.grupos(dto(jsonNuevo))
+
+    @Test
+    fun `el viatico se autoriza y se rechaza con la ruta que manda la API`() {
+        val e = nuevos()[0].elementos[0]
+        assertEquals("Autorizar", DecisionesRules.textoAccion(e))
+        assertEquals(DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "approve")), DecisionesRules.peticion(e, true))
+        assertEquals(
+            DecisionesRules.Peticion("PATCH", "viatics/5/approve", mapOf("action" to "reject", "note" to "Falta el destino")),
+            DecisionesRules.peticion(e, false, " Falta el destino "),
+        )
+        assertEquals("Uno espera tu autorización · $1,800.00 en total.", DecisionesRules.resumen(nuevos()[0]))
+        assertEquals("Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte", DecisionesRules.lineaEnInicio(e))
+        assertEquals("Autorizaste «Casetas».", DecisionesRules.mensajeDecidido(e, true))
+        assertEquals("Rechazaste «Casetas».", DecisionesRules.mensajeDecidido(e, false))
+    }
+
+    @Test
+    fun `el cuerpo conserva los booleanos y la baja trae lo que hay que confirmar`() {
+        val rh = nuevos()[1].elementos[0]
+        assertEquals(mapOf("aprobar" to true), DecisionesRules.peticion(rh, true)!!.cuerpo)
+        assertEquals(mapOf("aprobar" to false, "motivo" to "No alcanza"), DecisionesRules.peticion(rh, false, "No alcanza")!!.cuerpo)
+        assertEquals("Ya no podrá entrar a la app.", nuevos()[2].elementos[0].confirmar)
+        assertNull(rh.confirmar)
+        // Mismo id en dos grupos: no se confunden.
+        assertEquals(listOf("viaticos:5", "rhSolicitudes:5"), listOf(nuevos()[0].elementos[0].llave, rh.llave))
+    }
+
+    @Test
+    fun `un tipo que esta version no conoce aparece y se decide si la API dice como`() {
+        val e = nuevos()[3].elementos[0]
+        assertEquals(Clave.OTRA, e.clave)
+        assertEquals("algoNuevo:7", e.llave)
+        assertEquals("Aceptar", DecisionesRules.textoAccion(e))
+        assertEquals(Botones.DECIDIR, DecisionesRules.botones(e, emptySet()))
+        assertEquals(DecisionesRules.Peticion("POST", "algo/nuevo/7/si", emptyMap()), DecisionesRules.peticion(e, true))
+        assertEquals("Aceptaste «Lo nuevo».", DecisionesRules.mensajeDecidido(e, true))
+    }
+
+    @Test
+    fun `una ruta que se sale de la API no se usa`() {
+        for (mala in listOf("https://otro.sitio/{id}", "/viatics/{id}", "../viatics/{id}", "viatics/5/approve", "viatics/{id}?x=1", "viatics//{id}")) {
+            val g = DecisionesRules.grupos(dto(jsonNuevo.replace("viatics/{id}/approve", mala)))
+            assertFalse(mala, g[0].elementos[0].aprobable)
+            assertNull(mala, DecisionesRules.peticion(g[0].elementos[0], true))
+        }
+        val otroVerbo = DecisionesRules.grupos(dto(jsonNuevo.replace("\"PATCH\"", "\"DELETE\"")))
+        assertFalse(otroVerbo[0].elementos[0].aprobable)
+    }
+
+    @Test
+    fun `lo que hay que ver antes se abre, y solo si la app tiene donde`() {
+        val firma = nuevos()[4].elementos[0]
+        val evidencia = nuevos()[5].elementos[0]
+        assertEquals(Botones.REVISAR, DecisionesRules.botones(firma, setOf(Destino.FIRMAS)))
+        assertEquals(Botones.NINGUNO, DecisionesRules.botones(firma, setOf(Destino.EVIDENCIA)))
+        assertEquals(Botones.REVISAR, DecisionesRules.botones(evidencia, setOf(Destino.EVIDENCIA)))
+        assertEquals("Revisar", DecisionesRules.textoAccion(evidencia))
+        assertEquals("Se aprueba viendo sus fotos.", DecisionesRules.motivoNoSeDecide(evidencia))
+        assertEquals("Lee el documento. Se decide en la computadora.", DecisionesRules.motivoNoSeDecide(elemento(Clave.CARGOS, aprobable = false, motivoNo = "Lee el documento.")))
+    }
+
+    @Test
+    fun `en Inicio va primero lo que se decide ahi y lo de mas dinero, y la cuenta es la de la API`() {
+        assertEquals(
+            listOf("viaticos:5", "rhSolicitudes:5", "bajas:6", "algoNuevo:7", "firmas:8", "evidencias:9"),
+            DecisionesRules.paraInicio(nuevos()).map { it.llave },
+        )
+        assertEquals(35, DecisionesRules.cuantas(nuevos()))
+        // El tablero de dirección ya enseña firmas y evidencias.
+        val sin = setOf(Clave.FIRMAS, Clave.EVIDENCIAS)
+        assertEquals(4, DecisionesRules.cuantas(nuevos(), sin))
+        assertEquals(4, DecisionesRules.paraInicio(nuevos(), sin).size)
+        val dinero = DecisionesRules.paraInicio(DecisionesRules.grupos(dto()))
+        assertEquals(listOf("gastos:41", "vehiculos:7", "herramientas:9", "cotizaciones:88", "gastos:42"), dinero.map { it.llave })
+    }
+
+    @Test
+    fun `la bandeja no repite lo que ya tiene su seccion ni cuenta dos veces los viaticos`() {
+        assertEquals(listOf(Clave.VIATICOS, Clave.RH_SOLICITUDES, Clave.BAJAS, Clave.OTRA), DecisionesRules.paraBandeja(nuevos()).map { it.clave })
+        assertTrue(DecisionesRules.cubreViaticos(dto(jsonNuevo)))
+        assertFalse(DecisionesRules.cubreViaticos(dto()))
+        assertFalse(DecisionesRules.cubreViaticos(null))
+    }
+
+    @Test
+    fun `la firma de un gasto que ya sale en Gastos no se repite`() {
+        fun firma(id: Long, tipo: String, entidad: Long) =
+            AprobacionPendienteDto(id = id, instance = WfInstanciaDto(id = id, entityType = tipo, entityId = entidad))
+        val firmas = listOf(firma(1, "EXPENSE", 41), firma(2, "EXPENSE", 99), firma(3, "PURCHASE_ORDER", 41))
+        assertEquals(listOf(2L, 3L), DecisionesRules.sinRepetir(firmas, grupos()).map { it.id })
+        assertEquals(3, DecisionesRules.sinRepetir(firmas, emptyList()).size)
     }
 }

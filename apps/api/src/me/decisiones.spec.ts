@@ -1,4 +1,5 @@
-import { armarDecisiones, DecisionesService, puedeDecidir } from './decisiones.service';
+import { armarDecisiones, CUBRE, DecisionesService, puedeDecidir, puedeDecidirExtra } from './decisiones.service';
+import { COMO_SE_DECIDE, deFirmas, deRh, resumenRh } from './decisiones-extra';
 
 const contadora = { id: 7, permissions: ['contabilidad.manage'], email: 'conta@x.mx' };
 
@@ -75,11 +76,107 @@ describe('«Lo que me toca decidir»', () => {
       cotizacion: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const r = await new DecisionesService(prisma).misDecisiones(contadora, 1);
-    expect(r).toEqual({ grupos: [], total: 0 });
+    expect(r).toEqual({ grupos: [], total: 0, cubre: CUBRE });
     expect(prisma.vehicleControl.findMany).not.toHaveBeenCalled();
     expect(prisma.toolRequest.findMany).not.toHaveBeenCalled();
     expect(prisma.cotizacion.findMany).not.toHaveBeenCalled();
     const where = prisma.expense.findMany.mock.calls[0][0].where;
     expect(where).toMatchObject({ companyId: 1, estatusPago: 'Pendiente', NOT: [{ usuarioId: 7 }, { createdById: 7 }] });
+  });
+});
+
+/** Todo lo que se aprueba sale en el Inicio (21-12-2026), sin pasar por su módulo. */
+describe('«Te toca decidir» · viáticos y lo demás que se aprueba', () => {
+  const PM = { id: 2, roleKey: 'coord_operaciones', permissions: ['viatics.manage'] };
+  const DUENO = { id: 1, roleKey: 'ceo', isSuperAdmin: true, email: 'dueno@x.mx' };
+  const ADMIN = { id: 7, roleKey: 'coord_admin', permissions: ['viatics.manage'] };
+  const viatico = (id: number, x: object = {}) => ({
+    id, usuarioId: 20, companyId: 1, motivo: `Viaje ${id}`, categoria: 'HOSPEDAJE', montoSolicitado: '1200', estatus: 'Pendiente',
+    approvalStep: 0, approvalTrail: null, origen: 'SOLICITUD', asignadoPorId: null, fechaSolicitud: new Date('2026-12-21T18:00:00Z'),
+    User: { nombre: 'Ana', roleKey: 'ing_campo' }, asignadoPor: null, proyecto: null, ...x,
+  });
+  const base = (tablas: Record<string, any[]> = {}) =>
+    new Proxy({} as any, { get: (_t, tabla: string) => ({ findMany: jest.fn(async () => tablas[tabla] ?? []), findUnique: jest.fn(async () => null) }) });
+  const REGLA = { cadena: jest.fn(async (flujo: string) => ({ origen: 'reglas', chain: flujo === 'viaticos' ? [{ role: 'coord_operaciones', label: 'Project manager' }, { role: 'ceo', label: 'Dueño' }] : [{ role: 'coord_operaciones' }, { role: 'ceo' }] })) } as any;
+  const claves = (r: { grupos: Array<{ clave: string }> }) => r.grupos.map((g) => g.clave);
+
+  it('cada viático le sale solo a quien le toca firmarlo ahora: primero al project manager, luego al dueño, nunca a administración', async () => {
+    const recorte = [{ role: 'coord_operaciones', userId: 2, action: 'approve', at: '', monto: 900 }];
+    const tablas = { viatico: [viatico(1), viatico(2, { approvalStep: 1, approvalTrail: recorte })] };
+    const svc = () => new DecisionesService(base(tablas), REGLA);
+    const delPm = (await svc().misDecisiones(PM, 1)).grupos.find((g) => g.clave === 'viaticos')!;
+    expect(delPm.elementos.map((e) => e.id)).toEqual([1]);
+    const delDueno = (await svc().misDecisiones(DUENO, 1)).grupos.find((g) => g.clave === 'viaticos')!;
+    expect(delDueno.elementos.map((e) => [e.id, e.monto])).toEqual([[2, 900]]);
+    expect(delDueno.elementos[0]).toMatchObject({ persona: 'Ana', aprobable: true, href: '/erp/finance/viatics?id=2' });
+    expect(claves(await svc().misDecisiones(ADMIN, 1))).not.toContain('viaticos');
+  });
+
+  it('el grupo dice con qué ruta se decide, y es la misma del módulo', async () => {
+    const r = await new DecisionesService(base({ viatico: [viatico(1)] }), REGLA).misDecisiones(PM, 1);
+    expect(r.grupos[0]).toMatchObject({
+      clave: 'viaticos',
+      accion: 'Autorizar',
+      decision: {
+        aprobar: { metodo: 'PATCH', ruta: 'viatics/{id}/approve', cuerpo: { action: 'approve' } },
+        rechazar: { metodo: 'PATCH', ruta: 'viatics/{id}/approve', cuerpo: { action: 'reject' }, campoMotivo: 'note' },
+      },
+    });
+    for (const [clave, d] of Object.entries(COMO_SE_DECIDE)) {
+      expect(CUBRE).toContain(clave);
+      for (const paso of [d!.aprobar, d!.rechazar]) expect(paso.ruta).toMatch(/^[a-z][a-z\/-]*\/\{id\}(\/[a-z]+)?$/);
+      expect(d!.rechazar.campoMotivo).toBeTruthy();
+    }
+  });
+
+  it('multas: su paso, no la que puso; bajas y cambios de personal solo a dirección', async () => {
+    const tablas = {
+      fine: [{ id: 1, razon: 'Tarde', monto: 100, approvalStep: 0, creadoPorId: 9 }, { id: 2, razon: 'Mía', monto: 100, approvalStep: 0, creadoPorId: 2 }, { id: 3, razon: 'Del otro paso', monto: 100, approvalStep: 1 }],
+      userDeactivationRequest: [{ id: 5, motivo: 'RENUNCIA', user: { nombre: 'Beto' } }],
+    };
+    const pm = { ...PM, permissions: ['viatics.manage', 'activities.manage'] };
+    const r = await new DecisionesService(base(tablas), REGLA).misDecisiones(pm, 1);
+    expect(r.grupos.find((g) => g.clave === 'multas')!.elementos.map((e) => e.id)).toEqual([1]);
+    expect(claves(r)).not.toContain('bajas');
+    const d = await new DecisionesService(base(tablas), REGLA).misDecisiones(DUENO, 1);
+    expect(d.grupos.find((g) => g.clave === 'bajas')!.elementos[0]).toMatchObject({ titulo: 'Baja de Beto', confirmar: expect.stringContaining('ya no podrá entrar') });
+  });
+
+  it('un cliente o una cuenta de sucursal no recibe nada de esto', () => {
+    expect(Object.values(puedeDecidirExtra({ id: 1, isClient: true, isSuperAdmin: true, roleKey: 'ceo' })).some(Boolean)).toBe(false);
+  });
+
+  it('una fuente caída no deja al Inicio sin las demás', async () => {
+    const db = base({ viatico: [viatico(1)] });
+    const rota = new Proxy(db, { get: (t, tabla: string) => (tabla === 'solicitudAprobacionRh' ? { findMany: jest.fn(async () => { throw new Error('caída'); }) } : t[tabla]) });
+    expect(claves(await new DecisionesService(rota, REGLA).misDecisiones(PM, 1))).toEqual(['viaticos']);
+  });
+
+  it('las firmas de flujo se deciden si se sabe qué son; el cierre de una actividad se abre para ver sus fotos', () => {
+    const [, e] = deFirmas([
+      { id: 1, instance: { id: 11, entityType: 'PURCHASE_ORDER', entityId: 4, workflow: { name: 'Orden de compra' } }, resumen: { titulo: 'Orden de compra OC-4', detalle: 'Proveedor', monto: 900, moneda: 'MXN' } },
+      { id: 2, instance: { id: 12, entityType: 'ACTIVITY_CLOSURE', entityId: 5 }, resumen: { titulo: 'AN-5', detalle: null, monto: null, moneda: 'MXN' } },
+      { id: 3, instance: { id: 13, entityType: 'RARO', entityId: 6, workflow: { name: 'Otro' } }, resumen: null },
+      { id: 4, instance: { id: 14, entityType: 'PURCHASE_ORDER', entityId: 7 }, resumen: { titulo: 'OC', detalle: null, monto: 50, moneda: 'USD' } },
+    ]);
+    expect(e.map((x) => x.aprobable)).toEqual([true, false, false, true]);
+    // En dólares el importe va en el texto: si fuera en `monto` se leería como pesos.
+    expect(e[3]).toMatchObject({ monto: null, detalle: '50 USD' });
+  });
+
+  it('un gasto que también tiene firma de flujo sale una sola vez', () => {
+    const extras = [deFirmas([{ id: 8, instance: { id: 1, entityType: 'EXPENSE', entityId: 3 }, resumen: { titulo: 'Andamio', detalle: null, monto: 9000, moneda: 'MXN' } }])];
+    const gasto = { id: 3, concepto: 'Andamio', montoSolicitado: 9000, usuarioId: 9 };
+    const nada = { vehiculos: [], herramientas: [], cotizaciones: [] };
+    expect(claves(armarDecisiones({ actor: DUENO, gastos: [gasto], ...nada, extras }))).toEqual(['gastos']);
+    const sinGasto = armarDecisiones({ actor: DUENO, gastos: [], ...nada, extras });
+    expect(claves(sinGasto)).toEqual(['firmas']);
+    expect(sinGasto.grupos[0].elementos[0]).not.toHaveProperty('gastoId');
+  });
+
+  it('un permiso dice las fechas y los días; un cambio de sueldo, cuánto', () => {
+    expect(resumenRh('VACACIONES', { startDate: '2026-12-22', endDate: '2026-12-24', days: 3, reason: 'Viaje' })).toBe('Del 22 dic al 24 dic · 3 días · Viaje');
+    expect(resumenRh('AJUSTE_SUELDO', { sueldoAnterior: 1000, sueldoNuevo: 1200 })).toBe('De $1,000.00 a $1,200.00 a la semana');
+    expect(deRh([{ id: 1, tipo: 'CAMBIO_JEFE', payload: { jefeNombre: 'Eva' }, user: { nombre: 'Ana' } }])[1][0]).toMatchObject({ titulo: 'Cambio de jefe · Ana', detalle: 'Reportaría a Eva' });
   });
 });

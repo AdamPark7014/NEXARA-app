@@ -38,8 +38,8 @@ final class AprobacionesModelo: ObservableObject {
     @Published private(set) var gastos = 0
     /// Va en camino un lote. Bloquea también las decisiones sueltas.
     @Published private(set) var aprobandoLote = false
-    /// «Lo que me toca decidir» (`me/decisiones`, 20-12-2026): gastos, préstamos de vehículo, herramienta y cotizaciones por
-    /// revisar, ya filtrados por el API según tu permiso y sin lo tuyo. Se decide ahí mismo (`decidirElemento`).
+    /// «Lo que me toca decidir» (`me/decisiones`, 20-12-2026): todo lo que se aprueba menos firmas y evidencias, que tienen su
+    /// sección; ya filtrados por el API según tu permiso y sin lo tuyo. Se decide ahí mismo (`decidirElemento`).
     @Published private(set) var decisiones: [GrupoDecision] = []
     /// La llave (`DecisionesRules.llave`) del elemento cuya decisión va en camino. Bloquea todo lo demás.
     @Published private(set) var decidiendoDecision: String?
@@ -164,14 +164,15 @@ final class AprobacionesModelo: ObservableObject {
             // revisar: la bandeja solo falla si no se pudo leer ninguna.
             async let porDecidir = cargarDecisiones()
             let revisiones = try? await CoreRepository.shared.revisionesPendientes()
-            var firmas: [AprobacionesRules.Pendiente]?
+            var pendientes: [AprobacionPendiente]?
             var fallaFirmas: Error?
             do {
-                firmas = AprobacionesRules.ordenadas(try await repo.pendientes())
+                pendientes = try await repo.pendientes()
             } catch let problema {
                 fallaFirmas = problema
             }
-            let leidas = await porDecidir
+            let respuesta = await porDecidir
+            let leidas = respuesta.map { DecisionesRules.paraBandeja($0.grupos) }
             if let fallaFirmas,
                BandejaRules.fallaTodo(
                    revisionesLeidas: revisiones != nil,
@@ -182,7 +183,12 @@ final class AprobacionesModelo: ObservableObject {
             }
             // Si «Lo que me toca decidir» no se pudo leer (no es 403/404), se queda lo que ya se veía.
             if let leidas { decisiones = leidas }
-            viaticos = await contarViaticos()
+            // Con la API nueva los viáticos que le toca firmar salen en «Lo que me toca decidir», con sus botones.
+            if let respuesta, DecisionesRules.cubreViaticos(respuesta) {
+                viaticos = 0
+            } else {
+                viaticos = await contarViaticos()
+            }
             // Los gastos por autorizar ya salen en su grupo de «Lo que me toca decidir»: no se cuentan dos veces.
             if DecisionesRules.tieneGrupo(decisiones, .gastos) {
                 gastos = 0
@@ -190,7 +196,9 @@ final class AprobacionesModelo: ObservableObject {
                 gastos = await contarGastos()
             }
             evidencias = BandejaRules.separar(revisiones ?? [])
-            filas = firmas ?? []
+            // La firma de un gasto que ya sale con sus botones no se repite como firma del flujo.
+            let repetidas = DecisionesRules.firmasRepetidas(pendientes ?? [], decisiones)
+            filas = AprobacionesRules.ordenadas((pendientes ?? []).filter { !repetidas.contains($0.id) })
             cargando = false
             refrescando = false
             error = nil
@@ -212,7 +220,8 @@ final class AprobacionesModelo: ObservableObject {
     private func contarViaticos() async -> Int {
         guard ViaticoSesion.administra, let yo = ViaticoSesion.miId,
               let lista = try? await ViaticosRepository.shared.lista() else { return 0 }
-        return lista.filter { $0.usuarioId != nil && $0.usuarioId != yo && $0.estaPendiente }.count
+        // Si la API dice quién firma cada uno, solo cuentan los suyos.
+        return lista.filter { $0.usuarioId != nil && $0.usuarioId != yo && $0.estaPendiente && $0.puedeDecidir?.aprobar != false }.count
     }
 
     private func contarGastos() async -> Int {
@@ -223,7 +232,7 @@ final class AprobacionesModelo: ObservableObject {
 
     /// `me/decisiones`. Sin permiso (403) o sin la ruta (404) son «cero grupos» y no un fallo (`AprobacionesRepository`);
     /// otro fallo (sin señal, 5xx) devuelve `nil` y la bandeja sigue con lo que ya tenía: es un extra, nunca tumba la pantalla.
-    private func cargarDecisiones() async -> [GrupoDecision]? {
+    private func cargarDecisiones() async -> DecisionesRespuesta? {
         try? await repo.decisiones()
     }
 
@@ -243,11 +252,11 @@ final class AprobacionesModelo: ObservableObject {
     ) async -> String? {
         guard !ocupado else { return DecisionesRules.otraDecisionEnCamino }
         if !aprobar, let falta = DecisionesRules.faltaMotivo(motivo) { return falta }
-        decidiendoDecision = DecisionesRules.llave(grupo.clave, elemento.id)
+        decidiendoDecision = DecisionesRules.llave(grupo, elemento.id)
         errorDecision = nil
         avisoDecision = nil
         do {
-            try await repo.decidirElemento(clave: grupo.clave, id: elemento.id, aprobar: aprobar, motivo: motivo)
+            try await repo.decidirElemento(grupo: grupo, id: elemento.id, aprobar: aprobar, motivo: motivo)
         } catch let problema {
             decidiendoDecision = nil
             let mensaje = problema.toUserMessage(fallback: "No se pudo registrar la decisión")
@@ -257,8 +266,8 @@ final class AprobacionesModelo: ObservableObject {
         // El servidor confirmó: el elemento se va ya y la hoja de rechazo se puede cerrar sin esperar la recarga. Mientras
         // la lista se vuelve a pedir (`recargandoTrasDecision`) no se decide otra cosa, así una respuesta vieja no
         // devuelve a la lista lo que acaba de decidirse.
-        decisiones = DecisionesRules.sinElemento(decisiones, clave: grupo.clave, id: elemento.id)
-        snackbar = DecisionesRules.mensajeListo(clave: grupo.clave, aprobar: aprobar)
+        decisiones = DecisionesRules.sinElemento(decisiones, llave: DecisionesRules.llave(grupo, elemento.id))
+        snackbar = DecisionesRules.mensajeListo(grupo: grupo, elemento: elemento, aprobar: aprobar)
         recargandoTrasDecision = true
         decidiendoDecision = nil
         Task {

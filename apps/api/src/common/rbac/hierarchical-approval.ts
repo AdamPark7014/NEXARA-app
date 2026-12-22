@@ -20,6 +20,8 @@ export type TrailEntry = {
   action: 'approve' | 'reject' | 'comprobar' | 'cancel' | 'revert';
   at: string;
   note?: string;
+  /** Lo que autorizó quien firmó este paso, si fue menos de lo pedido (viáticos): el siguiente parte de esa cifra. */
+  monto?: number;
 };
 
 export function buildApprovalChain(flow: ApprovalFlowKind, amountMxn = 0): ApprovalStep[] {

@@ -155,7 +155,7 @@ export const TEMAS_AYUDA: TemaAyuda[] = [
     id: 'viaticos',
     titulo: 'Viáticos',
     respuesta:
-      'En Viáticos, quien puede toca «Solicitar viático»; la comprobación (monto con tickets) la captura quien lo revisa. Solicitan administrativo y coordinación/dirección administrativa; aprueban dirección, administración, contabilidad, RH y operaciones.',
+      'En Viáticos, quien puede toca «Solicitar viático»; la comprobación (monto con tickets) la captura quien lo revisa. Solicitan administrativo y coordinación/dirección administrativa; los autoriza primero el project manager y después dirección, desde «Te toca decidir» en Inicio; administración los paga.',
     ruta: '/erp/finance/viatics',
     claves: ['viatico', 'viaticos', 'gastos de viaje', 'solicitar viatico', 'comprobar', 'comprobacion', 'tickets', 'gasolina', 'casetas'],
   },

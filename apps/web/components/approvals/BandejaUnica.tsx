@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useUser } from "@/components/UserContext";
 import { cargarBandeja, type GrupoBandeja } from "@/lib/bandeja";
-import { ACCION_DECISION, decidir, type ClaveDecision, type ElementoDecision } from "@/lib/decisiones";
+import { decidir, type ClaveDecision, type ElementoDecision } from "@/lib/decisiones";
 import { decidirBaja, listarBajas, type BajaRequest } from "@/lib/delegated-users-api";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Button from "@/components/ui/Button";
@@ -32,6 +33,7 @@ export default function BandejaUnica({
   const [tick, setTick] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pedir, setPedir] = useState<PedirTextoEstado | null>(null);
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -59,9 +61,10 @@ export default function BandejaUnica({
   }, [token, recarga, tick, puedeDecidirBajas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
-  /** Decidir aquí mismo un gasto, préstamo de vehículo o herramienta: aprobar de un toque, rechazar con motivo. */
-  const decidirAqui = async (clave: ClaveDecision, e: ElementoDecision, accion: "aprobar" | "rechazar") => {
+  /** Decidir aquí mismo: aprobar de un toque (o confirmando, si lo pide), rechazar con motivo. */
+  const decidirAqui = async (g: GrupoBandeja, e: ElementoDecision, accion: "aprobar" | "rechazar", confirmado = false) => {
     if (busy !== null) return;
+    const grupo = { clave: g.clave as ClaveDecision, decision: g.decision };
     setAviso(null);
     if (accion === "rechazar") {
       setPedir({
@@ -72,15 +75,19 @@ export default function BandejaUnica({
         minimo: 5,
         peligro: true,
         fn: async (motivo) => {
-          await decidir(token, clave, e.id, "rechazar", motivo);
+          await decidir(token, grupo, e.id, "rechazar", motivo);
           setTick((n) => n + 1);
         },
       });
       return;
     }
+    if (e.confirmar && !confirmado) {
+      setConfirmar({ title: e.titulo, message: e.confirmar, confirmLabel: g.accionDecision ?? "Aprobar", fn: () => decidirAqui(g, e, "aprobar", true) });
+      return;
+    }
     setBusy(e.id);
     try {
-      await decidir(token, clave, e.id, "aprobar");
+      await decidir(token, grupo, e.id, "aprobar");
       setTick((n) => n + 1);
     } catch (err) {
       setAviso(formatApiError(err, "No se pudo completar la acción."));
@@ -161,7 +168,7 @@ export default function BandejaUnica({
             <h2 className={s.titulo}>{g.titulo}</h2>
           </header>
           <p className={s.resumen}>{g.resumen}</p>
-          {g.clave === "bajas" && pendientes.length ? (
+          {g.clave === "bajas" && !g.decisiones?.length && pendientes.length ? (
             <ul className={s.ejemplos}>
               {pendientes.map((b) => (
                 <li key={b.id} style={{ display: "grid", gap: 6 }}>
@@ -208,10 +215,10 @@ export default function BandejaUnica({
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {e.aprobable ? (
                       <>
-                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g.clave as ClaveDecision, e, "aprobar")}>
-                          {busy === e.id ? "Guardando…" : ACCION_DECISION[g.clave as ClaveDecision]}
+                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g, e, "aprobar")}>
+                          {busy === e.id ? "Guardando…" : (g.accionDecision ?? "Aprobar")}
                         </button>
-                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g.clave as ClaveDecision, e, "rechazar")}>
+                        <button type="button" className={s.boton} disabled={busy !== null} onClick={() => decidirAqui(g, e, "rechazar")}>
                           Rechazar
                         </button>
                       </>
@@ -249,6 +256,7 @@ export default function BandejaUnica({
         </article>
       ))}
       <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} />
     </section>
   );
 }

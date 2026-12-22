@@ -114,6 +114,7 @@ import mx.nexara.mobile.nativeapp.ui.common.NotificationHealthBanner
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.common.rememberProblemaDeAvisos
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
@@ -173,6 +174,8 @@ fun InicioScreen(
     onRegistrarRegreso: (() -> Unit)? = null,
     /** «Lo tuyo hoy» (6.6): cada cifra abre su módulo (actividades, viáticos, vehículo, herramienta, kit, rendimiento). */
     onAbrirParteDelPerfil: (String) -> Unit = {},
+    /** «Te toca decidir»: «Revisar» una cotización; null = el rol no abre Cotizaciones y el botón no sale. */
+    onOpenCotizacion: ((Long) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -185,14 +188,17 @@ fun InicioScreen(
     var pausandoId by remember { mutableStateOf<Long?>(null) }
     val hoy = remember { NxReloj.hoy() }
     val problemaAvisos = rememberProblemaDeAvisos()
+    val decidirVm: TeTocaDecidirViewModel = viewModel()
+    val decidir by decidirVm.state.collectAsState()
 
     // Al volver a la app se relee todo, sin esperar al siguiente tic.
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, attendanceVm) {
+    DisposableEffect(lifecycleOwner, attendanceVm, decidirVm) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 vm.load(initial = false)
                 attendanceVm?.refresh(initial = false)
+                decidirVm.refrescar()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -202,12 +208,27 @@ fun InicioScreen(
     val actual = state.actual
     val siguientes = state.siguientes
     val aviso = remember(state.open, user?.id) { InicioRules.aviso(state.open, user?.id) }
+    // El tablero de dirección ya trae las firmas del flujo y las evidencias, con su hoja: ahí no se repiten.
+    val conTablero = state.esDireccion && state.ceo != null && state.error == null &&
+        FestivoRules.estado(state.festivos, CoreActivityKinds.todayInMexico()) != FestivoRules.Estado.DESCANSA
+    val sinDecidir = if (conTablero) DECIDE_EL_TABLERO else emptySet()
+    val teTocaDecidir: @Composable () -> Unit = {
+        TeTocaDecidirSeccion(
+            vm = decidirVm,
+            sin = sinDecidir,
+            abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
+            onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
+            onDecidida = { vm.load(initial = false) },
+        )
+    }
+    val hayQueDecidir = DecisionesRules.cuantas(decidir.grupos, sinDecidir) > 0 || decidir.aviso != null || decidir.error != null
 
     NxPullToRefreshBox(
         isRefreshing = state.isRefreshing || attendance?.isRefreshing == true,
         onRefresh = {
             vm.load(initial = false)
             attendanceVm?.refresh(initial = false)
+            decidirVm.refrescar()
         },
         // Fase 0 del Inicio premium: el fondo de página con dos luces suaves arriba (en vez del gris liso).
         modifier = Modifier.fillMaxSize().nxFondoProfundo(),
@@ -279,6 +300,12 @@ fun InicioScreen(
                 }
             }
 
+            // Con el tablero de dirección va dentro de él, en su lugar de siempre; para los demás, aquí. También en un día de descanso:
+            // quien pidió el dinero o el permiso espera igual.
+            if (hayQueDecidir && !conTablero) {
+                item(key = "te-toca-decidir") { teTocaDecidir() }
+            }
+
             if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
                 // Descanso: nada más bajo la banda del festivo.
             } else if (state.esDireccion) {
@@ -295,7 +322,8 @@ fun InicioScreen(
                     else -> item(key = "ceo") {
                         // Canvas «App · Inicio CEO» (29-10): lo que ve en la web, con los mismos endpoints.
                         InicioCeoContenido(
-                            ceo = ceo,
+                            // Un gasto que ya sale con sus botones no se repite como firma del flujo.
+                            ceo = ceo.copy(aprobaciones = ceo.aprobaciones?.let { DecisionesRules.sinRepetir(it, decidir.grupos) }),
                             onPizarra = onOpenActividades,
                             onPendiente = { clave ->
                                 when (clave) {
@@ -309,6 +337,7 @@ fun InicioScreen(
                             onAsignarConIa = onAsignarConIa,
                             onDecidida = { vm.load(initial = false) },
                             miId = state.miId,
+                            teTocaDecidir = teTocaDecidir.takeIf { hayQueDecidir },
                         )
                     }
                 }
@@ -450,6 +479,9 @@ fun InicioScreen(
         ChecadaRechazadaDialog(mensaje = mensaje, onDismiss = { attendanceVm?.clearBloqueo() })
     }
 }
+
+/** Lo que `InicioCeoContenido` ya enseña por su cuenta. */
+private val DECIDE_EL_TABLERO = setOf(DecisionesRules.Clave.FIRMAS, DecisionesRules.Clave.EVIDENCIAS)
 
 // ── Cabecera ────────────────────────────────────────────────────────────────
 

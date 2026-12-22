@@ -1,5 +1,6 @@
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
-import { CADENA_ASIGNADO_POR_ADMIN } from '../viaticos/autorizan-viaticos.js';
+import { turnoDe } from '../viaticos/firma-viatico.js';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -80,21 +81,27 @@ export class ServiciosService implements OnModuleInit {
     @Optional() private readonly boveda?: BovedaService,
     @Optional() private readonly domainEvents?: DomainEventBusService,
     @Optional() private readonly avisos?: NotificationHierarchyService,
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
 
   /**
    * Viáticos de Servicios por la misma puerta que los demás (auditoría 19-12): quien recibe se entera, el primer
-   * paso de la cadena recibe el aviso y se pide la aprobación automática. Lo que asigna la gestora (Liz) lo autoriza
-   * el siguiente, nunca ella. Un aviso caído no tumba lo creado.
+   * paso de la cadena recibe el aviso y se pide la aprobación automática. Quien lo asigna nunca es a quien se avisa.
+   * Un aviso caído no tumba lo creado.
    */
   private async avisarViaticos(user: Usuario, viaticos: Array<{ id: number; usuarioId: number; monto: number; motivo: string; asignado: boolean }>, companyId: number) {
     const quien = user.nombre?.trim() || 'Servicios';
-    const rol = String((user as any).roleKey ?? '');
-    const primerPaso = rol === 'coord_admin' ? CADENA_ASIGNADO_POR_ADMIN[0].role : 'coord_admin';
     for (const v of viaticos) {
       try {
         if (v.asignado) await this.avisos?.notifyViaticAssignedToUser(v.usuarioId, v.id, quien, v.monto, v.motivo);
-        await this.avisos?.notifyViaticRequested(v.usuarioId, v.id, v.asignado ? `asignado por ${quien}` : quien, v.monto, primerPaso === rol ? 'ceo' : primerPaso);
+        const primero = await turnoDe(this.prisma, this.reglasAprobacion, {
+          usuarioId: v.usuarioId,
+          companyId,
+          montoSolicitado: v.monto,
+          fechaSolicitud: new Date(),
+          ...(v.asignado ? { origen: 'ASIGNACION', asignadoPorId: Number(user.id), asignadoPor: { roleKey: (user as any).roleKey ?? null } } : {}),
+        });
+        await this.avisos?.notifyViaticRequested(v.usuarioId, v.id, v.asignado ? `asignado por ${quien}` : quien, v.monto, primero ?? 'coord_operaciones');
         this.domainEvents?.requestAutoApproval({
           entityType: 'VIATIC',
           entityId: v.id,

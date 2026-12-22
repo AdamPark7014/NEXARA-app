@@ -46,7 +46,7 @@ type Datos = {
 const USUARIOS: Fila[] = [
   { id: 1, managerId: null, isActive: true, roleKey: 'ceo', roleId: 1, email: 'christian@nexara.example.mx', puesto: 'CEO' },
   { id: 2, managerId: 1, isActive: true, roleKey: 'dir_operaciones', roleId: 2, email: 'luis@nexara.example.mx', puesto: 'Director de operaciones' },
-  { id: 3, managerId: 2, isActive: true, roleKey: 'coord_admin', roleId: 3, email: 'liz@nexara.example.mx', puesto: 'Coordinadora administrativa' },
+  { id: 3, managerId: 2, isActive: true, roleKey: 'coord_operaciones', roleId: 3, email: 'pm@nexara.example.mx', puesto: 'Project manager' },
   { id: 4, managerId: 3, isActive: true, roleKey: 'ing_campo', roleId: 4, email: 'tecnico@nexara.example.mx', puesto: 'Ingeniero de campo' },
   { id: 5, managerId: 3, isActive: false, roleKey: 'ing_campo', roleId: 4, email: 'baja@nexara.example.mx', puesto: 'Ingeniero de campo' },
 ];
@@ -117,7 +117,7 @@ const armar = (datos: Datos = {}) => {
     if (w.roleKey?.in) return activos.filter((u) => w.roleKey.in.includes(u.roleKey));
     if (w.roleId != null) return activos.filter((u) => u.roleId === w.roleId);
     if (w.role?.accesoConsoleAdmin) return datos.sinRespaldo ? [] : activos.filter((u) => u.roleKey === 'ceo');
-    if (w.email?.in) return activos.filter((u) => u.roleKey === 'coord_admin' || u.roleKey === 'ceo');
+    if (w.email?.in) return activos.filter((u) => u.roleKey === 'coord_operaciones' || u.roleKey === 'ceo');
     return [];
   };
 
@@ -336,7 +336,7 @@ describe('escalación · activo', () => {
 
   it('si quien decide ya no está activo y nadie más tiene el paso, el aviso va a la dirección real (nunca a la persona dada de baja)', async () => {
     const usuarios = USUARIOS.map((u) => (u.id === 3 ? { ...u, isActive: false } : u));
-    // Con la coordinadora de baja, el rol «coord_admin» ya no tiene a nadie activo: nadie decide y va a la dirección real.
+    // Con el project manager de baja, el rol «coord_operaciones» ya no tiene a nadie activo: nadie decide y va a la dirección real.
     const { svc, creados } = armar({ modo: 'activo', viaticos: [viatico()], usuarios });
     const r = await svc.correr(AHORA);
     expect(r.enviados).toBeGreaterThan(0);

@@ -1,43 +1,53 @@
 /**
- * Quién se entera y quién puede autorizar un viático después de la revisión de Liz (Adam, 18-12-2026: «deben pasar
- * por un permiso de notificación… CEO, project manager que es David y gerente operativo que aún no existe… y se debe
- * poder aprobar»).
+ * Quién firma un viático y en qué orden. Reglas puras, sin base de datos: las usan la decisión (`approveOrReject`), la
+ * lista (`puedeDecidir`), la mesa de viáticos y «Te toca decidir» del Inicio, para que ninguna enseñe un botón que
+ * otra niega.
  *
- * - Aviso a la app: dirección (`ceo`), project manager (`coord_operaciones`, David) y gerente operativo
- *   (`gerente_operativo`: el puesto todavía no existe; cuando se dé de alta a alguien con esa clave, le llega solo).
- * - La cadena de firmas sigue en `reglas_aprobacion` (Liz → David hasta $5,000 → dirección arriba). Además, dirección
- *   puede cerrar la autorización en cualquier paso después de Liz: decide igual que siempre, sin esperar a los demás.
+ * 21-12-2026: «una vez que se generan, tiene que haber aprobación, primero del project manager y después del
+ * dueño». La cadena sale de `reglas_aprobacion` (Ajustes › Reglas › Quién firma); aquí vive el orden:
+ *
+ *  · Administración asigna, atiende y paga, pero no aprueba (21-12-2026): un paso suyo en una regla guardada se
+ *    salta. Los tickets con los que se comprueba el gasto son otra cosa y los sigue revisando ella.
+ *  · Cada paso lo firma su rol y nadie se adelanta. Dirección ya no cierra antes de su turno (del 18-12 al 21-12 sí
+ *    podía); lo que sí puede en cualquier momento es rechazar, porque frenar un viático nunca saca dinero.
+ *  · Nadie autoriza un viático suyo, dirección incluida: lo firma otra persona de dirección.
+ *  · Si el paso no lo puede firmar nadie de ese puesto (el viático es de la única persona que lo tiene, o ella misma
+ *    lo asignó), lo cubre dirección y esa firma cuenta también como la suya.
  */
-export const ROLES_AVISO_VIATICOS: readonly string[] = ['ceo', 'coord_operaciones', 'gerente_operativo'];
+import type { ApprovalStep } from '../common/rbac/approval-policy.js';
+import type { TrailEntry } from '../common/rbac/hierarchical-approval.js';
+
+const DIRECCION = 'ceo';
+/** La gestora de viáticos: los asigna, los atiende y los paga. No firma. */
+export const ADMINISTRACION = 'coord_admin';
+const CERRADOS: readonly string[] = ['Rechazado', 'Aprobado', 'Pagado'];
+
+type Actor = { id?: number | string | null; isSuperAdmin?: boolean; roleKey?: string | null; role?: { orgRoleKey?: string | null } | null };
+
+export type ViaticoPorFirmar = {
+  usuarioId?: number | null;
+  origen?: string | null;
+  asignadoPorId?: number | null;
+  estatus?: string | null;
+  approvalStep?: number | null;
+};
 
 /**
- * Dirección autoriza de una vez cualquier viático que ya pasó la revisión de Liz (paso 0), y desde el principio el
- * que asignó alguien de la administración: ese no lo revisa quien lo asignó.
+ * El puesto con el que alguien firma. Las cuentas de dirección entran con `isSuperAdmin`, y con eso podían firmar
+ * cualquier paso (también el del project manager): para un viático cuentan como dirección y nada más.
  */
-export function direccionCierra(actorRole: string | null | undefined, paso: number, asignadoPorOtro = false): boolean {
-  return actorRole === 'ceo' && (paso >= 1 || asignadoPorOtro);
+export function rolQueFirma(actor: Actor | null | undefined): string | null {
+  if (!actor) return null;
+  if (actor.isSuperAdmin) return DIRECCION;
+  return actor.roleKey ?? actor.role?.orgRoleKey ?? null;
 }
 
 /**
- * Quien asigna un viático no lo aprueba (Adam, 18-12-2026: «¿por qué le aparecen a Liz que los apruebe los mismos
- * que ella les asignó si los tiene que aprobar Christian o cualquiera que tenga el nivel de Christian?»). Dirección
- * (rol `ceo`: Christian, Adam, Getzemaní) sí puede, aunque lo haya asignado.
- */
-export function asignoYQuiereAprobar(
-  v: { origen?: string | null; asignadoPorId?: number | null },
-  actor: { id?: number | null; isSuperAdmin?: boolean } | null | undefined,
-  actorRole: string | null | undefined,
-): boolean {
-  if (!actor?.id || actor.isSuperAdmin || actorRole === 'ceo') return false;
-  return v.origen === 'ASIGNACION' && v.asignadoPorId != null && Number(v.asignadoPorId) === Number(actor.id);
-}
-
-/**
- * Lo que asigna la administración (Liz) no pasa por su propia revisión: lo autoriza primero David (project manager) y
- * luego dirección, sea del monto que sea (Adam, 18-12-2026: «que David le apruebe los viáticos a Liz, y luego yo»).
+ * Lo que asigna la administración no pasa por su propia revisión: project manager y luego dirección, sea del monto que
+ * sea (18-12-2026).
  */
 export const CADENA_ASIGNADO_POR_ADMIN = [
-  { role: 'coord_operaciones', label: 'David, project manager' },
+  { role: 'coord_operaciones', label: 'Project manager' },
   { role: 'ceo', label: 'Dirección', isFinal: true },
 ] as const;
 
@@ -45,10 +55,101 @@ export function esAsignadoPorAdministracion(
   v: { origen?: string | null; asignadoPorId?: number | null },
   rolDeQuienAsigno: string | null | undefined,
 ): boolean {
-  return v.origen === 'ASIGNACION' && v.asignadoPorId != null && rolDeQuienAsigno === 'coord_admin';
+  return v.origen === 'ASIGNACION' && v.asignadoPorId != null && rolDeQuienAsigno === ADMINISTRACION;
 }
 
-/** A quién avisar, sin repetir al que ya se le avisa por ser el siguiente paso. */
-export function rolesParaAvisar(siguiente: string | null | undefined): string[] {
-  return ROLES_AVISO_VIATICOS.filter((r) => r !== siguiente);
+/**
+ * El paso que de verdad está en curso: los de administración se saltan. Se hace al leer y no quitando el paso de la
+ * cadena, porque el número guardado en los viáticos que ya van a medio camino apunta a la cadena completa.
+ */
+export function pasoVigente(chain: readonly Pick<ApprovalStep, 'role'>[], paso: number | null | undefined): number {
+  let p = paso ?? 0;
+  while (chain[p]?.role === ADMINISTRACION) p += 1;
+  return p;
+}
+
+/** Lo que hay que saber de las personas del viático, además del viático mismo. */
+export type PersonasDelViatico = {
+  rolDelBeneficiario?: string | null;
+  rolDeQuienAsigno?: string | null;
+  /** Alguien más, activo, tiene el puesto del paso en curso. Solo importa cuando el viático es de quien lo tiene. */
+  hayOtroDelPuesto?: boolean;
+};
+
+/** El paso en curso lo cubre dirección porque nadie de ese puesto puede firmarlo. */
+export function loCubreDireccion(
+  chain: readonly Pick<ApprovalStep, 'role'>[],
+  paso: number,
+  v: ViaticoPorFirmar,
+  personas: PersonasDelViatico,
+): boolean {
+  const rol = chain[pasoVigente(chain, paso)]?.role;
+  if (!rol || rol === DIRECCION) return false;
+  if (v.origen === 'ASIGNACION' && v.asignadoPorId != null && personas.rolDeQuienAsigno === rol) return true;
+  return personas.rolDelBeneficiario === rol && !personas.hayOtroDelPuesto;
+}
+
+/** A qué puesto le toca ahora (y a quién se avisa). `null` si la cadena ya se acabó. */
+export function rolDelTurno(
+  chain: readonly Pick<ApprovalStep, 'role'>[],
+  paso: number,
+  v: ViaticoPorFirmar,
+  personas: PersonasDelViatico,
+): string | null {
+  if (loCubreDireccion(chain, paso, v, personas)) return DIRECCION;
+  return chain[pasoVigente(chain, paso)]?.role ?? null;
+}
+
+/**
+ * El paso que sigue después de aprobar el actual. Cuando dirección cubrió el paso de otro, su firma vale también por el
+ * suyo si es el inmediato siguiente: no se le pide dos veces lo mismo.
+ */
+export function pasoSiguiente(chain: readonly Pick<ApprovalStep, 'role'>[], paso: number, cubrio: boolean): number {
+  let siguiente = pasoVigente(chain, pasoVigente(chain, paso) + 1);
+  if (cubrio) while (chain[siguiente]?.role === DIRECCION) siguiente = pasoVigente(chain, siguiente + 1);
+  return siguiente;
+}
+
+export type FirmaPosible = { aprobar: boolean; rechazar: boolean; motivo?: string };
+
+/** Si esta persona puede autorizar o rechazar este viático ahora, y si no, por qué. */
+export function firmaPosible(
+  chain: readonly Pick<ApprovalStep, 'role' | 'label'>[],
+  v: ViaticoPorFirmar,
+  actor: Actor | null | undefined,
+  personas: PersonasDelViatico,
+): FirmaPosible {
+  const yo = Number(actor?.id) || null;
+  const rol = rolQueFirma(actor);
+  if (!yo || !rol || CERRADOS.includes(String(v.estatus ?? ''))) return { aprobar: false, rechazar: false };
+  const paso = pasoVigente(chain, v.approvalStep);
+  const turno = rolDelTurno(chain, paso, v, personas);
+  const esDireccion = rol === DIRECCION;
+  // Un viático abierto con la cadena ya recorrida (dato viejo) no se queda atorado: lo cierra dirección.
+  const esMiTurno = turno == null ? esDireccion : turno === rol;
+  if (Number(v.usuarioId) === yo) {
+    return { aprobar: false, rechazar: esMiTurno || esDireccion, motivo: 'Es tu propio viático: lo autoriza otra persona.' };
+  }
+  if (!esMiTurno) {
+    if (!esDireccion) return { aprobar: false, rechazar: false, motivo: 'Le toca a otra persona de la cadena.' };
+    return { aprobar: false, rechazar: true, motivo: `Primero lo autoriza ${chain[paso]?.label ?? 'el paso anterior'}.` };
+  }
+  // Quien asignó un viático no lo aprueba; dirección sí puede con lo que asignó (18-12-2026).
+  if (!esDireccion && v.origen === 'ASIGNACION' && Number(v.asignadoPorId) === yo) {
+    return { aprobar: false, rechazar: true, motivo: 'Lo asignaste tú: lo autoriza quien sigue.' };
+  }
+  return { aprobar: true, rechazar: true };
+}
+
+/**
+ * Lo que va autorizado hasta ahora: si el project manager recortó («$800 de $1,200»), dirección parte de esa cifra y no
+ * de la pedida. Una decisión regresada borra los recortes anteriores.
+ */
+export function montoQueVa(solicitado: number, rastro: unknown): number {
+  let va = solicitado;
+  for (const e of Array.isArray(rastro) ? (rastro as TrailEntry[]) : []) {
+    if (e?.action === 'revert') va = solicitado;
+    if (e?.action === 'approve' && typeof e.monto === 'number' && e.monto > 0) va = Math.min(e.monto, solicitado);
+  }
+  return va;
 }

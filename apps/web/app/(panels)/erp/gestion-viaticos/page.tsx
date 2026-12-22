@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Viáticos y gastos operativos: el panel de Liz (Adam, 13-12-2026). Lo que espera su mano (aprobar, pagar con el
- * comprobante del envío, comprobar), separado en Proyecto, Servicio y Operativo, y asignar un viático en un paso.
+ * Viáticos y gastos operativos: el panel de administración (13-12-2026). Lo que espera su mano (pagar con el
+ * comprobante del envío, comprobar) y lo que espera firma: administración no aprueba (21-12-2026), separado en Proyecto, Servicio y Operativo, y asignar un viático en un paso.
  * Pantalla nueva: no reacomoda la mesa vieja.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -201,7 +201,7 @@ export default function ViaticosGastosPage() {
                 key={f.id}
                 f={f}
                 ocupado={ocupado === f.id}
-                loAsigneYo={!soyDireccion && f.origen === "ASIGNACION" && yoId != null && f.asignadoPorId === yoId}
+                puede={firmaDeFila(f, { yoId, roleKey: user?.roleKey ?? null, soyDireccion })}
                 onAprobar={() => actuar(f.id, () => decidirViatico(f.id, "approve"), `Aprobado el viático de ${f.persona.nombre}`)}
                 onRechazar={() => actuar(f.id, () => decidirViatico(f.id, "reject"), `Rechazado el viático de ${f.persona.nombre}`)}
                 onPagar={(file) => actuar(f.id, () => pagarViatico(f.id, file), `Pagado: ${dinero(f.monto)} a ${f.persona.nombre}`)}
@@ -226,6 +226,16 @@ export default function ViaticosGastosPage() {
   );
 }
 
+/**
+ * Quién firma lo dice la API por viático. Sin ese dato (API vieja), administración no aprueba y quien lo asignó tampoco.
+ */
+function firmaDeFila(f: FilaPanel, quien: { yoId: number | null; roleKey: string | null; soyDireccion: boolean }): { aprobar: boolean; rechazar: boolean } {
+  if (f.puedeDecidir) return f.puedeDecidir;
+  const loAsigneYo = !quien.soyDireccion && f.origen === "ASIGNACION" && quien.yoId != null && f.asignadoPorId === quien.yoId;
+  const puede = quien.roleKey !== "coord_admin" && !loAsigneYo;
+  return { aprobar: puede, rechazar: puede };
+}
+
 function BotonEtapa(p: { activo: boolean; onClick: () => void; titulo: string; valor: number | null; detalle?: string }) {
   return (
     <button type="button" className={p.activo ? styles.etapaActiva : styles.etapa} aria-pressed={p.activo} onClick={p.onClick}>
@@ -239,8 +249,8 @@ function BotonEtapa(p: { activo: boolean; onClick: () => void; titulo: string; v
 function Renglon(p: {
   f: FilaPanel;
   ocupado: boolean;
-  /** Lo asignó quien mira: no lo aprueba, lo autoriza dirección (Adam, 18-12-2026). */
-  loAsigneYo?: boolean;
+  /** Si a quien mira le toca firmarlo ahora. A los demás se les dice a quién espera. */
+  puede: { aprobar: boolean; rechazar: boolean };
   onAprobar: () => void;
   onRechazar: () => void;
   onPagar: (file: File) => void;
@@ -270,16 +280,21 @@ function Renglon(p: {
         <span className={styles.fecha}>{fechaCorta(f.fecha)}</span>
       </div>
       <div className={styles.acciones}>
-        {f.etapa === "POR_APROBAR" && p.loAsigneYo ? (
-          <span className={styles.fecha}>Lo autorizan David y dirección</span>
-        ) : f.etapa === "POR_APROBAR" ? (
+        {f.etapa === "POR_APROBAR" ? (
           <>
-            <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>
-              Rechazar
-            </button>
-            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={p.onAprobar}>
-              Aprobar
-            </button>
+            {p.puede.aprobar ? null : (
+              <span className={styles.fecha}>{f.espera ? `Falta la firma de ${f.espera}` : "Lo autorizan project manager y dirección"}</span>
+            )}
+            {p.puede.rechazar ? (
+              <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>
+                Rechazar
+              </button>
+            ) : null}
+            {p.puede.aprobar ? (
+              <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={p.onAprobar}>
+                Aprobar
+              </button>
+            ) : null}
           </>
         ) : f.etapa === "POR_PAGAR" ? (
           <>

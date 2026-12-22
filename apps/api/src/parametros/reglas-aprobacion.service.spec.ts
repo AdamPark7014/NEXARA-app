@@ -28,7 +28,7 @@ describe('ReglasAprobacionService', () => {
       const { s } = armar([], op);
       const r = await s.cadena('viaticos', 100, 1, new Date());
       expect(r.origen).toBe('fabrica');
-      expect(r.chain.map((x) => x.role)).toEqual(['coord_admin', 'ceo']);
+      expect(r.chain.map((x) => x.role)).toEqual(['coord_operaciones', 'ceo']);
     }
   });
 
@@ -52,6 +52,15 @@ describe('ReglasAprobacionService', () => {
     const v = await s.guardar(1, 'multas', [], 9);
     expect(v?.esPorOmision).toBe(true);
     expect((await s.cadena('multas', 0, 1, new Date(Date.now() + 1000))).origen).toBe('fabrica');
+  });
+
+  it('administración no puede quedar como quien aprueba viáticos; en otros flujos sí (21-12-2026)', async () => {
+    const { s } = armar();
+    const pasos = [{ rolKey: 'coord_admin', etiqueta: 'Gestora' }, { rolKey: 'ceo', etiqueta: 'Dueño' }];
+    await expect(s.guardar(1, 'viaticos', pasos, 9)).rejects.toThrow('no los aprueba');
+    await expect(s.guardar(1, 'vehicles', pasos, 9)).resolves.toMatchObject({ esPorOmision: false });
+    const v = await s.guardar(1, 'viaticos', [{ rolKey: 'coord_operaciones', etiqueta: 'Project manager' }, { rolKey: 'ceo', etiqueta: 'Dueño' }], 9);
+    expect(v?.pasos.map((p: any) => [p.rolKey, p.montoDesde])).toEqual([['coord_operaciones', null], ['ceo', null]]);
   });
 
   it('rechaza flujos que aún no leen la tabla y cadenas inválidas', async () => {

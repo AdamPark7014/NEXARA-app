@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,16 +38,18 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
+import mx.nexara.mobile.nativeapp.ui.enterprise.TextButton
 
 /**
- * «Lo que me toca decidir» en la bandeja de Aprobaciones (Adam, 20-12-2026): gastos, préstamos de vehículo, herramientas y
- * cotizaciones por revisar, cada uno con lo necesario para decidir sin salir de aquí. Lo que se enseña y a qué ruta va cada
+ * «Lo que me toca decidir» en la bandeja de Aprobaciones (20-12-2026): viáticos, gastos, multas, permisos, préstamos de
+ * vehículo, herramientas, cotizaciones por revisar y lo demás que se aprueba, cada uno con lo necesario para decidir sin salir de aquí. Lo que se enseña y a qué ruta va cada
  * decisión vive en [DecisionesRules] (se prueba sin Android).
  *
  *  · Cada fila dice qué es y «persona · $monto · detalle» antes de los botones.
  *  · **Un toque aprueba** («Autorizar» en gastos, «Aprobar» en vehículos y herramientas); **«Rechazar» abre una hoja** que pide el
  *    motivo (mínimo 5 letras). «Rechazar» va a la izquierda y con contorno: la única llena es la que se vino a hacer.
  *  · Lo que no se aprueba aquí dice por qué (`motivoNo`); las cotizaciones solo se abren con «Revisar».
+ *  · Lo que no tiene vuelta (una baja) se confirma antes: `confirmar` lo manda la API.
  *  · Solo en línea: sin señal los botones se apagan y una cinta lo dice. Con una decisión en camino se apagan todos (doble toque).
  */
 
@@ -82,7 +85,7 @@ internal fun LazyListScope.seccionDecisiones(
         item(key = "decisiones-sin-senal") { CintaSinSenal() }
     }
     grupos.forEach { grupo ->
-        item(key = "decisiones-${grupo.clave.clave}") {
+        item(key = "decisiones-${grupo.claveApi}") {
             GrupoDeDecisiones(
                 grupo = grupo,
                 decidiendo = decidiendo,
@@ -147,8 +150,9 @@ private fun faltantes(grupo: DecisionesRules.Grupo): String {
     return if (faltan > 0) " Se muestran las más viejas; ${if (faltan == 1) "falta 1" else "faltan $faltan"}, y aparecen al decidir estas." else ""
 }
 
+/** Una solicitud con sus botones. La usan la bandeja y «Te toca decidir» del Inicio. */
 @Composable
-private fun FilaDeDecision(
+internal fun FilaDeDecision(
     elemento: DecisionesRules.Elemento,
     separador: Boolean,
     botones: DecisionesRules.Botones,
@@ -157,22 +161,29 @@ private fun FilaDeDecision(
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
     onRevisar: () -> Unit,
+    /** La línea bajo el título; en Inicio dice además de qué grupo es. */
+    linea: String = DecisionesRules.linea(elemento),
+    /** Inicio: un renglón que al tocarlo sube con sus botones. Con esto la fila no pinta botones. */
+    onSubir: (() -> Unit)? = null,
 ) {
     val oscuro = NxTheme.colors.isDark
+    // Aprobar algo que no tiene vuelta pregunta antes, con lo que pasa al aprobarlo.
+    var confirmando by remember(elemento.llave) { mutableStateOf(false) }
     val (tinta, icono) = remember(elemento.clave, oscuro) { tintaEIconoDeDecision(elemento.clave, oscuro) }
     // La línea de siempre y, si no se puede aprobar aquí, su motivo en texto secundario.
     val secundario = listOfNotNull(
-        DecisionesRules.linea(elemento).takeIf { it.isNotBlank() },
-        DecisionesRules.motivoNoSeDecide(elemento),
+        linea.takeIf { it.isNotBlank() },
+        DecisionesRules.motivoNoSeDecide(elemento).takeIf { onSubir == null },
     ).joinToString("\n")
     NxFila(
         principal = elemento.titulo,
         secundario = secundario,
         inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
+        onClick = onSubir,
         flecha = false,
         separador = separador,
-        maxLineasSecundario = 3,
-        extra = if (botones == DecisionesRules.Botones.NINGUNO) {
+        maxLineasSecundario = if (onSubir == null) 3 else 2,
+        extra = if (onSubir != null || botones == DecisionesRules.Botones.NINGUNO) {
             null
         } else {
             {
@@ -192,19 +203,19 @@ private fun FilaDeDecision(
                                     .semantics { contentDescription = "Rechazar ${elemento.titulo}" },
                             )
                             NxPrimaryButton(
-                                text = DecisionesRules.textoAccion(elemento.clave),
-                                onClick = onAprobar,
+                                text = DecisionesRules.textoAccion(elemento),
+                                onClick = { if (elemento.confirmar != null) confirmando = true else onAprobar() },
                                 // La fila en camino conserva su color con el indicador; las demás se apagan.
                                 enabled = !bloqueada || enCamino,
                                 loading = enCamino,
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = ALTO_BOTON_DECISION)
-                                    .semantics { contentDescription = "${DecisionesRules.textoAccion(elemento.clave)} ${elemento.titulo}" },
+                                    .semantics { contentDescription = "${DecisionesRules.textoAccion(elemento)} ${elemento.titulo}" },
                             )
                         }
                         DecisionesRules.Botones.REVISAR -> NxSecondaryButton(
-                            text = DecisionesRules.textoAccion(elemento.clave),
+                            text = DecisionesRules.textoAccion(elemento),
                             onClick = onRevisar,
                             modifier = Modifier
                                 .weight(1f)
@@ -217,14 +228,38 @@ private fun FilaDeDecision(
             }
         },
     )
+    if (confirmando) {
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text("¿${DecisionesRules.textoAccion(elemento)}: ${elemento.titulo}?") },
+            text = { Text(elemento.confirmar.orEmpty()) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmando = false
+                    onAprobar()
+                }) { Text(DecisionesRules.textoAccion(elemento), color = NxTheme.colors.brandText) }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
+        )
+    }
 }
 
-/** La misma tinta de módulo que el resto de la app: Gastos, Vehículos, Herramientas y Cotizaciones (una cosa, un color). */
+/** La misma tinta de módulo que el resto de la app (una cosa, un color). */
 private fun tintaEIconoDeDecision(clave: DecisionesRules.Clave, oscuro: Boolean): Pair<NxTinta, ImageVector> = when (clave) {
     DecisionesRules.Clave.GASTOS -> tintaEIconoDe(InicioV2Rules.Clase.GASTO, oscuro)
     DecisionesRules.Clave.VEHICULOS -> ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro) to IconosModulo.Vehiculos
     DecisionesRules.Clave.HERRAMIENTAS -> ModulosRules.tintaDe(CoreExtraModule.HERRAMIENTAS.key, oscuro) to IconosModulo.Herramientas
     DecisionesRules.Clave.COTIZACIONES -> tintaEIconoDe(InicioV2Rules.Clase.COTIZACION, oscuro)
+    DecisionesRules.Clave.VIATICOS -> tintaEIconoDe(InicioV2Rules.Clase.VIATICO, oscuro)
+    DecisionesRules.Clave.REQUISICIONES -> tintaEIconoDe(InicioV2Rules.Clase.COMPRA, oscuro)
+    DecisionesRules.Clave.RENOVACIONES, DecisionesRules.Clave.CARGOS ->
+        ModulosRules.tintaDe(CoreExtraModule.HERRAMIENTAS.key, oscuro) to IconosModulo.Herramientas
+    DecisionesRules.Clave.MULTAS -> ModulosRules.tintaDe(CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro) to IconosModulo.Nomina
+    DecisionesRules.Clave.RH_SOLICITUDES, DecisionesRules.Clave.BAJAS, DecisionesRules.Clave.MOTIVOS ->
+        ModulosRules.tintaDe(CoreExtraModule.USUARIOS.key, oscuro) to IconosModulo.Usuarios
+    DecisionesRules.Clave.SOLICITUDES, DecisionesRules.Clave.EVIDENCIAS ->
+        ModulosRules.tintaDe(CoreExtraModule.PROYECTOS.key, oscuro) to IconosModulo.Operativo
+    DecisionesRules.Clave.FIRMAS, DecisionesRules.Clave.OTRA -> tintaEIconoDe(InicioV2Rules.Clase.GENERAL, oscuro)
 }
 
 /**

@@ -224,6 +224,9 @@ struct InicioEscritorioView<Resumen: View>: View {
     let tieneAsistencia: Bool
     let onActividades: () -> Void
     let onAsistencia: () -> Void
+    /// «Te toca decidir»: abrir las fotos de una evidencia y la bandeja de Aprobaciones.
+    var onOpenActivity: (Int) -> Void = { _ in }
+    var onOpenAprobaciones: (() -> Void)?
     @ViewBuilder let resumen: () -> Resumen
 
     @ObservedObject private var session = SessionStore.shared
@@ -272,7 +275,11 @@ struct InicioEscritorioView<Resumen: View>: View {
         NavigationStack(path: $camino) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    cabecera
+                    // Junto al saludo: sin pendientes no deja un hueco.
+                    VStack(alignment: .leading, spacing: 0) {
+                        cabecera
+                        TeTocaDecidirSuelta(extras: extras, onOpenActivity: onOpenActivity, onOpenAprobaciones: onOpenAprobaciones)
+                    }
                     if !vertientes.isEmpty { cuadrosGrandes }
                     cuadricula
                 }

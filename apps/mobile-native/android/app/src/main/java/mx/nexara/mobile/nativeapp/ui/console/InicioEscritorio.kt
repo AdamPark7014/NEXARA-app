@@ -333,6 +333,8 @@ internal fun InicioDeCuadros(
     mosaicos: List<MosaicoInicio>,
     frase: String = "",
     chips: List<ChipDeInicio> = emptyList(),
+    /** «Te toca decidir», entre el saludo y los cuadros; no ocupa nada si no hay qué decidir. */
+    decidir: (@Composable () -> Unit)? = null,
     cifras: (ModulosRules.Vertiente) -> List<InicioCifrasRules.Cifra>? = { null },
 ) {
     val c = NxTheme.colors
@@ -353,6 +355,10 @@ internal fun InicioDeCuadros(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.padding(top = 10.dp).semantics { contentDescription = "Lo que te espera hoy" },
                 ) { chips.forEach { ChipDeHoy(it) } }
+            }
+            if (decidir != null) {
+                // Dentro del bloque del saludo: sin pendientes no deja un hueco. Con tope de ancho, los botones no se estiran.
+                Box(Modifier.widthIn(max = 720.dp).padding(top = 16.dp)) { decidir() }
             }
         }
         if (vertientes.isNotEmpty()) {
@@ -525,6 +531,8 @@ internal fun InicioDeEscritorio(
     onModulo: (ModulosRules.Modulo) -> Unit,
     /** Cifras ya armadas (capturas); sin ellas se piden a la API. */
     datosFijos: DatosDeInicio? = null,
+    /** «Te toca decidir» con sus botones, ahí mismo. */
+    decidir: (@Composable () -> Unit)? = null,
 ) {
     val oscuro = NxTheme.colors.isDark
     val zona = java.time.ZoneId.of("America/Mexico_City")
@@ -567,6 +575,7 @@ internal fun InicioDeEscritorio(
         mosaicos = mosaicos,
         frase = InicioCifrasRules.fraseDelDia(datos.decidir),
         chips = chips,
+        decidir = decidir,
         cifras = { v -> InicioCifrasRules.cifrasDe(v, datos.proyectos, datos.servicios, datos.operativo, datos.resumen) },
     )
 }

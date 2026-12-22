@@ -1,16 +1,21 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.ComoSeDecideDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionesDto
 import mx.nexara.mobile.nativeapp.data.api.ElementoDecisionDto
 import mx.nexara.mobile.nativeapp.data.api.GrupoDecisionDto
+import mx.nexara.mobile.nativeapp.data.api.RutaDecisionDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
  * «Lo que me toca decidir» en el teléfono (Adam, 20-12-2026: que los mandos altos decidan todo sin vueltas, en web y teléfono).
  *
- * `GET me/decisiones` trae gastos, préstamos de vehículo, herramientas y cotizaciones por revisar que esperan a quien abre la
- * bandeja; la API ya filtró por permiso y quitó lo propio. Aquí se decide qué se enseña de cada uno, qué botón sale y a qué ruta
- * va cada decisión. Espejo de `apps/web/lib/decisiones.ts` (`rutaDecision`, `ACCION_DECISION`) y de `gruposDeDecision` de
+ * `GET me/decisiones` trae todo lo que espera a quien abre la app (desde el 21-12-2026 también viáticos, multas, firmas, permisos,
+ * bajas, renovaciones, requisiciones, motivos de asistencia y peticiones); la API ya filtró por permiso y quitó lo propio. Lo enseñan
+ * la bandeja de Aprobaciones y «Te toca decidir» del Inicio. Cada grupo dice con qué ruta se decide (`decision`), así un tipo de
+ * aprobación nuevo aparece y se decide sin publicar otra versión. Aquí se decide qué se enseña de cada uno, qué botón sale y a qué
+ * ruta va cada decisión. Espejo de `apps/web/lib/decisiones.ts` (`rutaDecision`, `ACCION_DECISION`) y de `gruposDeDecision` de
  * `apps/web/lib/bandeja.ts` (textos del resumen).
  *
  * Reglas que mandan:
@@ -38,15 +43,16 @@ object DecisionesRules {
     const val NO_SE_DECIDE_AQUI = "Esto no se puede decidir desde aquí."
 
     /**
-     * Los cuatro grupos de la API. [accion] es el texto del botón principal (`ACCION_DECISION` de la web); `null` = no se aprueba
-     * aquí (cotizaciones). [aprobada] y [rechazada] son lo que dice el aviso al confirmar el servidor.
+     * Los grupos de la API. [accion] es el texto del botón principal si la API no lo manda (`ACCION_DECISION` de la web); `null` = no
+     * se aprueba aquí (cotizaciones, evidencias y cargos: antes hay que ver el documento o las fotos). [aprobada] y [rechazada] son lo
+     * que dice el aviso al confirmar el servidor; vacías, el aviso se arma con el título de lo decidido.
      */
     enum class Clave(
         val clave: String,
         val accion: String?,
         val tituloPorOmision: String,
-        val aprobada: String,
-        val rechazada: String,
+        val aprobada: String = "",
+        val rechazada: String = "",
     ) {
         GASTOS("gastos", "Autorizar", "Gastos por autorizar", "Gasto autorizado.", "Gasto rechazado. Se le avisa con tu motivo."),
         VEHICULOS(
@@ -57,13 +63,28 @@ object DecisionesRules {
             "herramientas", "Aprobar", "Herramienta por aprobar",
             "Herramienta aprobada.", "Herramienta rechazada. Se le avisa con tu motivo.",
         ),
-        COTIZACIONES("cotizaciones", null, "Cotizaciones por revisar", "", "");
+        COTIZACIONES("cotizaciones", null, "Cotizaciones por revisar"),
+        VIATICOS("viaticos", "Autorizar", "Viáticos por autorizar"),
+        MULTAS("multas", "Aprobar", "Multas por aprobar"),
+        FIRMAS("firmas", "Aprobar", "Firmas pendientes"),
+        RH_SOLICITUDES("rhSolicitudes", "Aprobar", "Permisos y cambios de personal"),
+        BAJAS("bajas", "Aprobar", "Bajas por aprobar"),
+        SOLICITUDES("solicitudes", "Aceptar", "Peticiones de tus compañeros"),
+        RENOVACIONES("renovaciones", "Aprobar", "Renovaciones de herramienta"),
+        REQUISICIONES("requisiciones", "Aprobar", "Requisiciones por aprobar"),
+        MOTIVOS("motivos", "Aceptar", "Motivos de asistencia"),
+        EVIDENCIAS("evidencias", null, "Evidencias por revisar"),
+        CARGOS("cargos", null, "Cargos por pérdida"),
+
+        /** Un tipo que esta versión no conoce: solo entra si la API dice con qué ruta se decide. */
+        OTRA("", "Aprobar", "Por decidir");
 
         /** Se aprueba o rechaza desde la bandeja. */
         val seDecideAqui: Boolean get() = accion != null
 
         companion object {
-            fun deTexto(clave: String?): Clave? = entries.firstOrNull { it.clave == clave?.trim()?.lowercase() }
+            fun deTexto(clave: String?): Clave? =
+                clave?.trim()?.takeIf { it.isNotEmpty() }?.let { t -> entries.firstOrNull { it.clave.equals(t, ignoreCase = true) } }
         }
     }
 
@@ -79,8 +100,18 @@ object DecisionesRules {
         val href: String,
         val aprobable: Boolean,
         val motivoNo: String?,
+        /** Con qué ruta se decide, si la API lo dijo; si no, la de siempre de su módulo. */
+        val decision: ComoSeDecideDto? = null,
+        /** El verbo del botón, si la API lo dijo. */
+        val accion: String? = null,
+        /** Lo que pasa al aprobar, cuando hay que confirmarlo antes (una baja cierra la cuenta). */
+        val confirmar: String? = null,
+        /** La clave tal como la mandó la API: distingue entre sí los tipos que esta versión no conoce. */
+        val claveApi: String = clave.clave,
+        /** Título de su grupo («Viáticos por autorizar»): en Inicio van todos juntos y la fila tiene que decir qué es. */
+        val grupo: String = clave.tituloPorOmision,
     ) {
-        val llave: String get() = "${clave.clave}:$id"
+        val llave: String get() = "$claveApi:$id"
     }
 
     data class Grupo(
@@ -89,33 +120,38 @@ object DecisionesRules {
         val cantidad: Int,
         val importeCentavos: Long?,
         val elementos: List<Elemento>,
+        val claveApi: String = clave.clave,
     )
 
     // ── Leer la respuesta ────────────────────────────────────────────────────
 
     /**
-     * Los grupos de la respuesta, como la web: sin los vacíos, sin claves que esta versión no conoce y sin filas sin `id`. Un
-     * elemento solo es aprobable si la API lo dijo **y** el grupo se decide aquí: las cotizaciones nunca.
+     * Los grupos de la respuesta, como la web: sin los vacíos y sin filas sin `id`. Una clave que esta versión no conoce entra solo si
+     * la API dice cómo se decide. Un elemento solo es aprobable si la API lo dijo **y** el grupo se decide aquí: las cotizaciones nunca.
      */
     fun grupos(dto: DecisionesDto?): List<Grupo> =
         dto?.grupos.orEmpty().mapNotNull(::grupo)
 
     private fun grupo(g: GrupoDecisionDto): Grupo? {
-        val clave = Clave.deTexto(g.clave) ?: return null
-        val elementos = g.elementos.orEmpty().mapNotNull { elemento(clave, it) }
+        val claveApi = g.clave?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val clave = Clave.deTexto(claveApi) ?: Clave.OTRA.takeIf { sirve(g.decision) } ?: return null
+        val titulo = g.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: clave.tituloPorOmision
+        val elementos = g.elementos.orEmpty().mapNotNull { elemento(clave, claveApi, titulo, g, it) }
         val cantidad = maxOf(g.cantidad ?: 0, elementos.size)
         if (cantidad <= 0) return null
         return Grupo(
             clave = clave,
-            titulo = g.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: clave.tituloPorOmision,
+            titulo = titulo,
             cantidad = cantidad,
             importeCentavos = AprobacionesRules.centavos(g.importe)?.takeIf { it > 0 },
             elementos = elementos,
+            claveApi = claveApi,
         )
     }
 
-    private fun elemento(clave: Clave, e: ElementoDecisionDto): Elemento? {
+    private fun elemento(clave: Clave, claveApi: String, titulo: String, g: GrupoDecisionDto, e: ElementoDecisionDto): Elemento? {
         val id = e.id ?: return null
+        val decision = g.decision?.takeIf { sirve(it) }
         return Elemento(
             clave = clave,
             id = id,
@@ -125,10 +161,32 @@ object DecisionesRules {
             montoCentavos = AprobacionesRules.centavos(e.monto),
             fecha = e.fecha?.takeIf { it.isNotBlank() },
             href = e.href.orEmpty(),
-            aprobable = e.aprobable == true && clave.seDecideAqui,
+            aprobable = e.aprobable == true && clave.seDecideAqui && (decision ?: comoAntes(clave)) != null,
             motivoNo = e.motivoNo?.trim()?.takeIf { it.isNotEmpty() },
+            decision = decision,
+            accion = g.accion?.trim()?.takeIf { it.isNotEmpty() },
+            confirmar = e.confirmar?.trim()?.takeIf { it.isNotEmpty() },
+            claveApi = claveApi,
+            grupo = titulo,
         )
     }
+
+    /**
+     * Lo que enseña la bandeja de Aprobaciones: las firmas del flujo y las evidencias ya tienen ahí su propia sección (con su detalle y
+     * su lote); repetirlas aquí las contaría dos veces.
+     */
+    fun paraBandeja(grupos: List<Grupo>): List<Grupo> = grupos.filterNot { it.clave in CON_SECCION_PROPIA }
+
+    private val CON_SECCION_PROPIA = setOf(Clave.FIRMAS, Clave.EVIDENCIAS)
+
+    /** Las firmas del flujo sin las de gastos que ya salen en «Gastos por autorizar»: es la misma decisión, no dos. */
+    fun sinRepetir(firmas: List<AprobacionPendienteDto>, grupos: List<Grupo>): List<AprobacionPendienteDto> {
+        val gastos = grupos.filter { it.clave == Clave.GASTOS }.flatMap { g -> g.elementos.map { it.id } }.toSet()
+        return firmas.filterNot { it.instance?.entityType?.trim().equals("EXPENSE", ignoreCase = true) && it.instance?.entityId in gastos }
+    }
+
+    /** La API ya junta aquí los viáticos (aunque hoy no haya): la bandeja no los cuenta otra vez de su módulo. */
+    fun cubreViaticos(dto: DecisionesDto?): Boolean = dto?.cubre.orEmpty().any { Clave.deTexto(it) == Clave.VIATICOS }
 
     /** Lo que suma la bandeja: la `cantidad` de cada grupo, igual que `contarBandeja` de la web. */
     fun total(grupos: List<Grupo>): Int = grupos.sumOf { it.cantidad }
@@ -165,7 +223,9 @@ object DecisionesRules {
      * (esas se abren, no se aprueban: no hay nada que explicar).
      */
     fun motivoNoSeDecide(e: Elemento): String? = when {
-        e.aprobable || !e.clave.seDecideAqui -> null
+        e.aprobable || e.clave == Clave.COTIZACIONES -> null
+        // La app no tiene pantalla de cargos por pérdida: se dice dónde, en vez de dejar una fila sin salida.
+        e.clave == Clave.CARGOS -> listOfNotNull(e.motivoNo, "Se decide en la computadora.").joinToString(" ")
         else -> e.motivoNo ?: NO_SE_DECIDE_AQUI
     }
 
@@ -173,22 +233,40 @@ object DecisionesRules {
         /** «Autorizar»/«Aprobar» de un toque y «Rechazar» con motivo. */
         DECIDIR,
 
-        /** «Revisar»: abre la cotización. */
+        /** «Revisar»: lo abre (la cotización, las fotos de la evidencia, la firma). */
         REVISAR,
 
         /** Solo se lee: no hay nada que apretar. */
         NINGUNO,
     }
 
+    /** A dónde lleva «Revisar» lo que no se decide en la fila. */
+    enum class Destino { COTIZACION, EVIDENCIA, FIRMAS }
+
+    /** `null`: la app no tiene dónde abrirlo (un cargo por pérdida se decide en la computadora). */
+    fun destino(clave: Clave): Destino? = when (clave) {
+        Clave.COTIZACIONES -> Destino.COTIZACION
+        Clave.EVIDENCIAS -> Destino.EVIDENCIA
+        Clave.FIRMAS -> Destino.FIRMAS
+        else -> null
+    }
+
     /** Qué botones salen. «Revisar» solo si la app tiene la pantalla de la cotización ([puedeAbrirCotizacion]). */
-    fun botones(e: Elemento, puedeAbrirCotizacion: Boolean): Botones = when {
-        e.clave == Clave.COTIZACIONES -> if (puedeAbrirCotizacion) Botones.REVISAR else Botones.NINGUNO
+    fun botones(e: Elemento, puedeAbrirCotizacion: Boolean): Botones =
+        botones(e, if (puedeAbrirCotizacion) setOf(Destino.COTIZACION) else emptySet())
+
+    /** Lo mismo con todo lo que quien mira puede abrir desde donde está. */
+    fun botones(e: Elemento, abre: Set<Destino>): Botones = when {
         e.aprobable -> Botones.DECIDIR
+        destino(e.clave)?.let { it in abre } == true -> Botones.REVISAR
         else -> Botones.NINGUNO
     }
 
     /** El texto del botón principal: «Autorizar», «Aprobar» o «Revisar». */
     fun textoAccion(clave: Clave): String = clave.accion ?: "Revisar"
+
+    /** El de una fila: el verbo que mandó la API y, si no se decide ahí, «Revisar». */
+    fun textoAccion(e: Elemento): String = if (e.aprobable) e.accion ?: textoAccion(e.clave) else "Revisar"
 
     /**
      * Una frase de lo que espera el grupo, igual que la web: «3 esperan tu autorización · $4,500.00 en total.», «Uno espera tu
@@ -197,7 +275,7 @@ object DecisionesRules {
     fun resumen(g: Grupo): String {
         val quien = if (g.cantidad == 1) "Uno espera" else "${g.cantidad} esperan"
         return when {
-            g.clave == Clave.GASTOS && g.importeCentavos != null ->
+            (g.clave == Clave.GASTOS || g.clave == Clave.VIATICOS) && g.importeCentavos != null ->
                 "$quien tu autorización · ${Dinero.pesos(g.importeCentavos)} en total."
             g.clave == Clave.COTIZACIONES ->
                 if (g.cantidad == 1) {
@@ -213,6 +291,25 @@ object DecisionesRules {
     fun resumenSeccion(total: Int): String =
         if (total == 1) "Una solicitud espera tu respuesta." else "$total solicitudes esperan tu respuesta."
 
+    // ── «Te toca decidir» del Inicio ─────────────────────────────────────────
+
+    /** Cuántas caben en Inicio sin tocar «Ver las N», igual que la web (`EN_INICIO`). */
+    const val EN_INICIO = 3
+
+    /**
+     * Todas las decisiones en una sola fila: primero lo que se decide ahí mismo y, dentro de eso, lo de más dinero (como
+     * `ordenarDecisiones` de la web). [sin]: lo que ese Inicio ya enseña en otra parte.
+     */
+    fun paraInicio(grupos: List<Grupo>, sin: Set<Clave> = emptySet()): List<Elemento> =
+        grupos.filterNot { it.clave in sin }.flatMap { it.elementos }
+            .sortedWith(compareByDescending<Elemento> { it.aprobable }.thenByDescending { it.montoCentavos ?: 0L })
+
+    /** Cuántas esperan de verdad: la API manda hasta 20 por grupo, pero dice cuántas son. */
+    fun cuantas(grupos: List<Grupo>, sin: Set<Clave> = emptySet()): Int = total(grupos.filterNot { it.clave in sin })
+
+    /** «Viáticos por autorizar · Ana · $1,250.00 · Transporte»: en Inicio la fila dice además de qué se trata. */
+    fun lineaEnInicio(e: Elemento): String = listOf(e.grupo, linea(e)).filter { it.isNotBlank() }.joinToString(" · ")
+
     // ── Decidir ──────────────────────────────────────────────────────────────
 
     fun motivoValido(motivo: String?): Boolean = (motivo?.trim()?.length ?: 0) >= MINIMO_MOTIVO
@@ -226,33 +323,69 @@ object DecisionesRules {
     /** Qué se le dice a quien acaba de decidir, una vez que el servidor confirmó. */
     fun mensajeDecidido(clave: Clave, aprobar: Boolean): String = if (aprobar) clave.aprobada else clave.rechazada
 
+    /** El de una fila: el de su módulo y, si no tiene, «Autorizaste «Casetas».» con el verbo de su botón. */
+    fun mensajeDecidido(e: Elemento, aprobar: Boolean): String = mensajeDecidido(e.clave, aprobar).ifEmpty {
+        val verbo = when {
+            !aprobar -> "Rechazaste"
+            textoAccion(e) == "Autorizar" -> "Autorizaste"
+            textoAccion(e) == "Aceptar" -> "Aceptaste"
+            else -> "Aprobaste"
+        }
+        "$verbo «${e.titulo}»."
+    }
+
     /** Una decisión lista para mandar: método, ruta relativa a la API y cuerpo JSON. */
-    data class Peticion(val metodo: String, val ruta: String, val cuerpo: Map<String, String>)
+    data class Peticion(val metodo: String, val ruta: String, val cuerpo: Map<String, Any>)
+
+    /** Solo rutas de la propia API: relativas, sin salirse de ella y con el lugar del id (la misma regla de la web). */
+    private val RUTA_VALIDA = Regex("""^[a-z][a-z0-9-]*(/[a-z0-9-]+)*/\{id\}(/[a-z0-9-]+)*$""")
+
+    private fun sirve(r: RutaDecisionDto?): Boolean =
+        r != null && (r.metodo == "PATCH" || r.metodo == "POST") && RUTA_VALIDA.matches(r.ruta.orEmpty())
+
+    private fun sirve(d: ComoSeDecideDto?): Boolean = d != null && sirve(d.aprobar) && sirve(d.rechazar)
+
+    private fun porAccion(ruta: String) = ComoSeDecideDto(
+        aprobar = RutaDecisionDto("PATCH", ruta, mapOf("action" to "approve")),
+        rechazar = RutaDecisionDto("PATCH", ruta, mapOf("action" to "reject"), campoMotivo = "note"),
+    )
+
+    /** Las rutas de una API que todavía no manda `decision`. */
+    private fun comoAntes(clave: Clave): ComoSeDecideDto? = when (clave) {
+        Clave.GASTOS -> porAccion("expenses/{id}/approve")
+        Clave.VEHICULOS -> porAccion("vehicles/{id}/approve")
+        Clave.HERRAMIENTAS -> ComoSeDecideDto(
+            aprobar = RutaDecisionDto("POST", "tool-requests/{id}/approve"),
+            rechazar = RutaDecisionDto("POST", "tool-requests/{id}/reject", campoMotivo = "adminNotes"),
+        )
+        else -> null
+    }
+
+    /** La petición de una fila: la ruta que mandó la API y, si no mandó, la de siempre. `null`: se decide abriéndolo. */
+    fun peticion(e: Elemento, aprobar: Boolean, motivo: String? = null): Peticion? =
+        peticion(e.clave, e.id, aprobar, motivo, e.decision)
 
     /**
-     * Ruta y cuerpo de cada decisión: las rutas de siempre de cada módulo, iguales que `rutaDecision` de la web.
+     * Ruta y cuerpo de cada decisión, iguales que `rutaDecision` de la web: los que manda la API en [decision] o, con una API anterior,
+     * las rutas de siempre:
      *  · gastos: `PATCH expenses/{id}/approve` `{action: approve|reject, note}`
      *  · vehículos: `PATCH vehicles/{id}/approve` `{action, note}`
      *  · herramientas: aprobar `POST tool-requests/{id}/approve` `{}`; rechazar `POST tool-requests/{id}/reject` `{adminNotes}`
      *  · cotizaciones: `null` (no se deciden aquí).
      * El motivo solo viaja al rechazar y sin espacios de sobra.
      */
-    fun peticion(clave: Clave, id: Long, aprobar: Boolean, motivo: String? = null): Peticion? {
-        val nota = motivo?.trim()?.takeIf { it.isNotEmpty() }
-        fun accion(): Map<String, String> = buildMap {
-            put("action", if (aprobar) "approve" else "reject")
-            if (!aprobar && nota != null) put("note", nota)
-        }
-        return when (clave) {
-            Clave.GASTOS -> Peticion("PATCH", "expenses/$id/approve", accion())
-            Clave.VEHICULOS -> Peticion("PATCH", "vehicles/$id/approve", accion())
-            Clave.HERRAMIENTAS ->
-                if (aprobar) {
-                    Peticion("POST", "tool-requests/$id/approve", emptyMap())
-                } else {
-                    Peticion("POST", "tool-requests/$id/reject", mapOf("adminNotes" to (nota ?: "")))
-                }
-            Clave.COTIZACIONES -> null
-        }
+    fun peticion(clave: Clave, id: Long, aprobar: Boolean, motivo: String? = null, decision: ComoSeDecideDto? = null): Peticion? {
+        if (!clave.seDecideAqui || id <= 0) return null
+        val como = decision?.takeIf { sirve(it) } ?: comoAntes(clave) ?: return null
+        val r = (if (aprobar) como.aprobar else como.rechazar) ?: return null
+        val nota = motivo?.trim().orEmpty()
+        return Peticion(
+            metodo = r.metodo.orEmpty(),
+            ruta = r.ruta.orEmpty().replace("{id}", id.toString()),
+            cuerpo = buildMap {
+                r.cuerpo.orEmpty().forEach { (campo, valor) -> if (valor != null) put(campo, valor) }
+                if (!aprobar && r.campoMotivo != null) put(r.campoMotivo, nota)
+            },
+        )
     }
 }

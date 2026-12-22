@@ -230,7 +230,7 @@ export default function InicioDeCuadros() {
   const vertientes = useMemo(() => cuadrosDeVertiente(modulos), [modulos]);
   const cuadros = useMemo(() => cuadrosDeModulos(modulos, vertientes), [modulos, vertientes]);
   const { cifras, cargadas } = useCifras(token, vertientes, user, listo);
-  // Lo que «Te toca decidir» encontró (gastos, vehículos, herramienta, cotizaciones); el saludo cuenta lo mayor.
+  // Lo que «Te toca decidir» encontró: todo lo que se aprueba, firmas incluidas. Manda sobre la cuenta de firmas sola.
   const [decisiones, setDecisiones] = useState<number | null>(null);
   const { lugar, setPeriodo, listo: lugarListo } = useMiLugar(token, listo);
   const cargando = !(listo && cargadas && lugarListo);
@@ -261,7 +261,9 @@ export default function InicioDeCuadros() {
 
   const urlDe = (id: string) => modulos.find((m) => m.id === id)?.url;
   const chips: Array<{ clave: string; valor: string; etiqueta: string; glifo: "task" | "clock" | "eye" | "alert" | "folder"; tono: string; url?: string }> = [];
-  if (cifras.decidir) chips.push({ clave: "decidir", valor: String(cifras.decidir), etiqueta: "te toca decidir", glifo: "task", tono: "decidir", url: "/erp/approvals" });
+  const porDecidir = decisiones ?? cifras.decidir;
+  // Con la tarjeta en esta misma página, el número baja a ella; sin tarjeta (API vieja o caída), a Aprobaciones.
+  if (porDecidir) chips.push({ clave: "decidir", valor: String(porDecidir), etiqueta: "te toca decidir", glifo: "task", tono: "decidir", url: decisiones ? "#te-toca-decidir" : "/erp/approvals" });
   if (cifras.asistencia) {
     chips.push({
       clave: "asistencia",
@@ -288,7 +290,7 @@ export default function InicioDeCuadros() {
   // Sin nada que atender, un vacío útil: no una pantalla en blanco, sino el siguiente paso del día (a quien no carga
   // cifras, como ventas, se le enseña igual). Espera a que llegue lo que decide, para no brincar.
   const sinCifras = vertientes.length === 0 && !veAsistenciaDelEquipo(user);
-  const sinNada = chips.length === 0 && listo && (cifras.decidir === 0 || sinCifras);
+  const sinNada = chips.length === 0 && listo && (porDecidir === 0 || sinCifras);
   const pasos = sinNada
     ? [
         { clave: "actividades", url: urlDe("pizarra") ?? urlDe("mis-actividades"), titulo: "Mis actividades", detalle: "Lo que te toca hoy, en orden", tinta: "actividades" as const, glifo: "board" as const },
@@ -326,7 +328,7 @@ export default function InicioDeCuadros() {
             {nombre ? `, ${nombre}.` : "."}
           </h1>
           <p className={styles.frase}>
-            {fraseDelDia(decisiones ? Math.max(decisiones, cifras.decidir ?? 0) : cifras.decidir, {
+            {fraseDelDia(porDecidir, {
               enRiesgo: vertientes.some((v) => v.clave === "proyectos") ? cifras.proyectos?.enRiesgo : undefined,
               vanTarde: vertientes.some((v) => v.clave === "operativo") ? cifras.operativo?.vanTarde : undefined,
             })}

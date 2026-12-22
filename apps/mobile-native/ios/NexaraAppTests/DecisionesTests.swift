@@ -385,6 +385,130 @@ final class DecisionesTests: XCTestCase {
         XCTAssertTrue(BandejaRules.hayAlgo(filas: 0, evidencias: sinEvidencias, viaticos: 0, gastos: 0, decisiones: 1))
     }
 
+    // MARK: Todo lo que se aprueba (21-12-2026): la API dice con qué ruta
+
+    /// Lo que contesta la API desde el 21-12-2026: cada grupo trae su verbo y sus rutas.
+    private let jsonNuevo = """
+    {
+      "cubre": ["gastos", "viaticos", "firmas"],
+      "grupos": [
+        { "clave": "viaticos", "titulo": "Viáticos por autorizar", "cantidad": 1, "importe": 1800, "accion": "Autorizar",
+          "decision": {
+            "aprobar": { "metodo": "PATCH", "ruta": "viatics/{id}/approve", "cuerpo": { "action": "approve" } },
+            "rechazar": { "metodo": "PATCH", "ruta": "viatics/{id}/approve", "cuerpo": { "action": "reject" }, "campoMotivo": "note" } },
+          "elementos": [ { "id": 5, "titulo": "Casetas", "detalle": "Transporte", "persona": "Persona Uno", "monto": 1800, "aprobable": true } ] },
+        { "clave": "rhSolicitudes", "titulo": "Permisos y cambios de personal", "cantidad": 1, "accion": "Aprobar",
+          "decision": {
+            "aprobar": { "metodo": "POST", "ruta": "hr/expediente/solicitudes/{id}/decidir", "cuerpo": { "aprobar": true } },
+            "rechazar": { "metodo": "POST", "ruta": "hr/expediente/solicitudes/{id}/decidir", "cuerpo": { "aprobar": false }, "campoMotivo": "motivo" } },
+          "elementos": [ { "id": 5, "titulo": "Vacaciones", "aprobable": true } ] },
+        { "clave": "bajas", "titulo": "Bajas por aprobar", "cantidad": 1, "accion": "Aprobar",
+          "decision": {
+            "aprobar": { "metodo": "POST", "ruta": "users/bajas/{id}/aprobar", "cuerpo": {} },
+            "rechazar": { "metodo": "POST", "ruta": "users/bajas/{id}/rechazar", "cuerpo": {}, "campoMotivo": "motivo" } },
+          "elementos": [ { "id": 6, "titulo": "Baja", "aprobable": true, "confirmar": "Ya no podrá entrar a la app." } ] },
+        { "clave": "algoNuevo", "titulo": "Algo nuevo", "cantidad": 1, "accion": "Aceptar",
+          "decision": {
+            "aprobar": { "metodo": "POST", "ruta": "algo/nuevo/{id}/si", "cuerpo": {} },
+            "rechazar": { "metodo": "POST", "ruta": "algo/nuevo/{id}/no", "cuerpo": {}, "campoMotivo": "motivo" } },
+          "elementos": [ { "id": 7, "titulo": "Lo nuevo", "aprobable": true } ] },
+        { "clave": "firmas", "titulo": "Firmas pendientes", "cantidad": 1, "accion": "Aprobar",
+          "elementos": [ { "id": 8, "titulo": "Cierre", "aprobable": false, "motivoNo": "Se aprueba viendo sus fotos." } ] },
+        { "clave": "evidencias", "titulo": "Evidencias por revisar", "cantidad": 30,
+          "elementos": [ { "id": 9, "titulo": "Actividad", "aprobable": false, "motivoNo": "Se aprueba viendo sus fotos." } ] }
+      ]
+    }
+    """
+
+    func testElViaticoSeAutorizaConLaRutaQueMandaLaApi() throws {
+        let grupo = try leer(jsonNuevo).grupos[0]
+        let viatico = grupo.elementos[0]
+        XCTAssertEqual(grupo.clave, .viaticos)
+        XCTAssertEqual(DecisionesRules.botones(grupo: grupo, elemento: viatico, abre: []).principal, "Autorizar")
+        XCTAssertEqual(
+            DecisionesRules.ruta(grupo: grupo, id: 5, aprobar: true, motivo: nil),
+            DecisionesRules.RutaDecision(metodo: .patch, ruta: "viatics/5/approve", cuerpo: ["action": "approve"])
+        )
+        XCTAssertEqual(
+            DecisionesRules.ruta(grupo: grupo, id: 5, aprobar: false, motivo: " Falta el destino "),
+            DecisionesRules.RutaDecision(metodo: .patch, ruta: "viatics/5/approve", cuerpo: ["action": "reject", "note": "Falta el destino"])
+        )
+        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: true), "Autorizaste «Casetas».")
+        XCTAssertEqual(DecisionesRules.mensajeListo(grupo: grupo, elemento: viatico, aprobar: false), "Rechazaste «Casetas».")
+        let fila = DecisionesRules.Fila(grupo: grupo, elemento: viatico)
+        XCTAssertEqual(DecisionesRules.lineaEnInicio(fila), "Viáticos por autorizar · Persona Uno · $1,800.00 · Transporte")
+    }
+
+    func testElCuerpoConservaLosBooleanosYLaBajaTraeLoQueHayQueConfirmar() throws {
+        let grupos = try leer(jsonNuevo).grupos
+        XCTAssertEqual(DecisionesRules.ruta(grupo: grupos[1], id: 5, aprobar: true, motivo: nil)?.cuerpo, ["aprobar": true])
+        XCTAssertEqual(DecisionesRules.ruta(grupo: grupos[1], id: 5, aprobar: false, motivo: "No alcanza")?.cuerpo, ["aprobar": false, "motivo": "No alcanza"])
+        XCTAssertEqual(grupos[2].elementos[0].confirmar, "Ya no podrá entrar a la app.")
+        XCTAssertNil(grupos[1].elementos[0].confirmar)
+        // El mismo id en dos grupos no se confunde.
+        XCTAssertNotEqual(DecisionesRules.llave(grupos[0], 5), DecisionesRules.llave(grupos[1], 5))
+    }
+
+    func testUnTipoQueEstaVersionNoConoceSeDecideSiLaApiDiceComo() throws {
+        let grupo = try leer(jsonNuevo).grupos[3]
+        XCTAssertEqual(grupo.clave, .otra)
+        XCTAssertEqual(DecisionesRules.llave(grupo, 7), "algoNuevo-7")
+        XCTAssertEqual(DecisionesRules.botones(grupo: grupo, elemento: grupo.elementos[0], abre: []).principal, "Aceptar")
+        XCTAssertEqual(DecisionesRules.ruta(grupo: grupo, id: 7, aprobar: true, motivo: nil)?.ruta, "algo/nuevo/7/si")
+    }
+
+    func testUnaRutaQueSeSaleDeLaApiNoSeUsa() throws {
+        for mala in ["https://otro.sitio/{id}", "/viatics/{id}", "../viatics/{id}", "viatics/5/approve", "viatics/{id}?x=1", "viatics//{id}"] {
+            let grupo = try leer(jsonNuevo.replacingOccurrences(of: "viatics/{id}/approve", with: mala)).grupos[0]
+            XCTAssertNil(DecisionesRules.ruta(grupo: grupo, id: 5, aprobar: true, motivo: nil), mala)
+            XCTAssertNil(DecisionesRules.botones(grupo: grupo, elemento: grupo.elementos[0], abre: []).principal, mala)
+        }
+    }
+
+    func testLoQueHayQueVerAntesSeAbreYSoloSiHayDonde() throws {
+        let grupos = try leer(jsonNuevo).grupos
+        let firma = DecisionesRules.botones(grupo: grupos[4], elemento: grupos[4].elementos[0], abre: [.firmas])
+        XCTAssertTrue(firma.revisar)
+        XCTAssertNil(firma.principal)
+        XCTAssertEqual(firma.motivoNo, "Se aprueba viendo sus fotos.")
+        XCTAssertFalse(DecisionesRules.botones(grupo: grupos[4], elemento: grupos[4].elementos[0], abre: [.evidencia]).revisar)
+        let cargo = ElementoDecision(id: 1, motivoNo: "Lee el documento.")
+        XCTAssertEqual(
+            DecisionesRules.botones(grupo: GrupoDecision(clave: .cargos), elemento: cargo, abre: []).motivoNo,
+            "Lee el documento. Se decide en la computadora."
+        )
+    }
+
+    func testEnInicioVaPrimeroLoQueSeDecideAhiYLoDeMasDinero() throws {
+        let nuevos = try leer(jsonNuevo).grupos
+        XCTAssertEqual(
+            DecisionesRules.paraInicio(nuevos).map(\.id),
+            ["viaticos-5", "rhSolicitudes-5", "bajas-6", "algoNuevo-7", "firmas-8", "evidencias-9"]
+        )
+        XCTAssertEqual(DecisionesRules.cuantas(nuevos), 35)
+        // El tablero de dirección ya enseña firmas y evidencias.
+        XCTAssertEqual(DecisionesRules.cuantas(nuevos, sin: [.firmas, .evidencias]), 4)
+        let dinero = DecisionesRules.paraInicio(try leer(jsonDelContrato).grupos)
+        XCTAssertEqual(dinero.map(\.id), ["gastos-6410", "vehiculos-9501", "herramientas-6301", "cotizaciones-7309", "gastos-6409"])
+    }
+
+    func testLaBandejaNoRepiteLoQueYaTieneSuSeccionNiCuentaDosVecesLosViaticos() throws {
+        let respuesta = try leer(jsonNuevo)
+        XCTAssertEqual(DecisionesRules.paraBandeja(respuesta.grupos).map(\.clave), [.viaticos, .rhSolicitudes, .bajas, .otra])
+        XCTAssertTrue(DecisionesRules.cubreViaticos(respuesta))
+        XCTAssertFalse(DecisionesRules.cubreViaticos(try leer(jsonDelContrato)))
+    }
+
+    func testLaFirmaDeUnGastoQueYaSaleEnGastosNoSeRepite() throws {
+        let firmas = try JSONDecoder().decode([AprobacionPendiente].self, from: Data("""
+        [ { "id": 1, "instance": { "id": 1, "entityType": "EXPENSE", "entityId": 6410 } },
+          { "id": 2, "instance": { "id": 2, "entityType": "EXPENSE", "entityId": 99 } },
+          { "id": 3, "instance": { "id": 3, "entityType": "PURCHASE_ORDER", "entityId": 6410 } } ]
+        """.utf8))
+        XCTAssertEqual(DecisionesRules.firmasRepetidas(firmas, try leer(jsonDelContrato).grupos), [1])
+        XCTAssertEqual(DecisionesRules.firmasRepetidas(firmas, []), [])
+    }
+
     // MARK: Solo en línea
 
     func testVehiculosYHerramientaNuncaVanALaColaSinConexion() {
@@ -455,7 +579,7 @@ final class DecisionesTests: XCTestCase {
         // Autorizar un gasto con la ruta y el cuerpo de la bandeja: la siguiente lectura ya no lo trae.
         let gasto = try XCTUnwrap(gastos.elementos.first)
         let ruta = try XCTUnwrap(DecisionesRules.ruta(clave: .gastos, id: gasto.id, aprobar: true, motivo: nil))
-        XCTAssertEqual(try llamar(ruta.metodo.rawValue, ruta.ruta, ruta.cuerpo).status, 200)
+        XCTAssertEqual(try llamar(ruta.metodo.rawValue, ruta.ruta, ruta.cuerpo.mapValues(\.valor)).status, 200)
         let despuesDelGasto = try decisionesDelDemo()
         let gastosDespues = despuesDelGasto.first { $0.clave == .gastos }
         XCTAssertFalse(gastosDespues?.elementos.contains { $0.id == gasto.id } ?? false)
@@ -467,7 +591,7 @@ final class DecisionesTests: XCTestCase {
         let rutaVehiculo = try XCTUnwrap(
             DecisionesRules.ruta(clave: .vehiculos, id: vehiculo.id, aprobar: false, motivo: "Ya está apartado")
         )
-        XCTAssertEqual(try llamar(rutaVehiculo.metodo.rawValue, rutaVehiculo.ruta, rutaVehiculo.cuerpo).status, 200)
+        XCTAssertEqual(try llamar(rutaVehiculo.metodo.rawValue, rutaVehiculo.ruta, rutaVehiculo.cuerpo.mapValues(\.valor)).status, 200)
         let vehiculosDespues = try decisionesDelDemo().first { $0.clave == .vehiculos }
         XCTAssertFalse(vehiculosDespues?.elementos.contains { $0.id == vehiculo.id } ?? false)
 
@@ -477,7 +601,7 @@ final class DecisionesTests: XCTestCase {
         let rutaHerramienta = try XCTUnwrap(
             DecisionesRules.ruta(clave: .herramientas, id: herramienta.id, aprobar: true, motivo: nil)
         )
-        XCTAssertEqual(try llamar(rutaHerramienta.metodo.rawValue, rutaHerramienta.ruta, rutaHerramienta.cuerpo).status, 200)
+        XCTAssertEqual(try llamar(rutaHerramienta.metodo.rawValue, rutaHerramienta.ruta, rutaHerramienta.cuerpo.mapValues(\.valor)).status, 200)
         let herramientasDespues = try decisionesDelDemo().first { $0.clave == .herramientas }
         XCTAssertFalse(herramientasDespues?.elementos.contains { $0.id == herramienta.id } ?? false)
     }

@@ -5,6 +5,7 @@ import { ActivitiesModule } from '../activities/activities.module.js';
 import { ActivityEvidenceModule } from '../activities/evidence/activity-evidence.module.js';
 import { ActivityToolsModule } from '../activities/tools/activity-tools.module.js';
 import { ActivitySessionsModule } from '../activities/sessions/activity-sessions.module.js';
+import { WorkflowModule } from '../workflow/workflow.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { MeController } from './me.controller.js';
 import { DecisionesController } from './decisiones.controller.js';
@@ -39,6 +40,8 @@ import { ContrasenaPropiaService } from './contrasena-propia.service.js';
     ActivityToolsModule,
     ActivitySessionsModule,
     NotificationsModule,
+    // «Te toca decidir» junta las firmas de flujo con lo demás que se aprueba.
+    WorkflowModule,
     ModulePolicyModule,
     // Para olvidar lo que la bóveda del dueño tenía de una contraseña que la persona acaba de cambiar.
     CredentialVaultModule,

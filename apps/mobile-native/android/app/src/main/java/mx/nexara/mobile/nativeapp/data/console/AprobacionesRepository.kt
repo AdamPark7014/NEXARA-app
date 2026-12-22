@@ -89,9 +89,9 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
     suspend fun reprogramarNoCumplidas(ids: List<Long>, motivo: String): ReprogramarLoteRespuestaDto =
         withContext(Dispatchers.IO) { api.reprogramarNoCumplidasEnLote(ReprogramarLoteRequest(ids, motivo.trim())) }
 
-    /** Solo el número, para las cifras del módulo y del Inicio; `null` si no se pudo leer o no aplica (no se inventa un «0»). */
+    /** Solo el número, para las cifras del módulo y del Inicio (las firmas y las evidencias se cuentan aparte); `null` si no se pudo leer o no aplica (no se inventa un «0»). */
     suspend fun totalDecisiones(): Int? =
-        runCatching { decisiones() }.getOrNull()?.let { DecisionesRules.total(DecisionesRules.grupos(it)) }
+        runCatching { decisiones() }.getOrNull()?.let { DecisionesRules.total(DecisionesRules.paraBandeja(DecisionesRules.grupos(it))) }
 
     /**
      * Aprobar o rechazar un elemento de «Lo que me toca decidir» con la ruta de siempre de su módulo (`DecisionesRules.peticion`).
@@ -99,12 +99,11 @@ class AprobacionesRepository internal constructor(private val api: AprobacionesA
      * el tope, un permiso), lanza `HttpException` con su mensaje.
      */
     suspend fun decidirElemento(
-        clave: DecisionesRules.Clave,
-        id: Long,
+        elemento: DecisionesRules.Elemento,
         aprobar: Boolean,
         motivo: String? = null,
     ) {
-        val peticion = DecisionesRules.peticion(clave, id, aprobar, motivo)
+        val peticion = DecisionesRules.peticion(elemento, aprobar, motivo)
             ?: throw IllegalArgumentException("Esto se decide abriéndolo.")
         withContext(Dispatchers.IO) {
             val respuesta = if (peticion.metodo == "PATCH") {

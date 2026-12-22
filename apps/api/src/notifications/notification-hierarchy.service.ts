@@ -1875,8 +1875,8 @@ export class NotificationHierarchyService {
     viaticId: number,
     requesterName: string,
     amount: number,
-    /** Rol del primer paso de la cadena (`reglas_aprobacion`); de fábrica, la gestora. */
-    roleKey: string = 'coord_admin',
+    /** Rol del primer paso de la cadena (`reglas_aprobacion`); de fábrica, el project manager. */
+    roleKey: string = 'coord_operaciones',
   ) {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: viaticId }, select: { companyId: true } });
@@ -1937,6 +1937,32 @@ export class NotificationHierarchyService {
       return destinatarios.length;
     } catch (error) {
       this.logger.error('Error notifying next viatic approver:', error);
+      return 0;
+    }
+  }
+
+  /** Ya tiene todas sus firmas: administración lo paga (21-12-2026: no aprueba, atiende y paga). */
+  async notifyViaticPorPagar(p: { viaticId: number; requesterName: string; amount: number }): Promise<number> {
+    try {
+      const viatico = await this.prisma.viatico.findFirst({ where: { id: p.viaticId }, select: { companyId: true } });
+      const destinatarios = await this.destinatariosFinanzas(viatico?.companyId, { roleKey: 'coord_admin' });
+      for (const u of destinatarios) {
+        await this.notificationsService.createNotification({
+          userId: u.id,
+          type: 'VIATICO_APPROVED',
+          category: 'viatics',
+          title: 'Viático autorizado, falta pagarlo',
+          message: `El viático de ${p.requesterName} por $${p.amount.toFixed(2)} ya tiene sus firmas.`,
+          relatedEntityId: p.viaticId,
+          entityType: 'Viatico',
+          relatedUrl: appUrls.erpFinanceViatics(p.viaticId),
+          priority: 'high',
+          companyId: viatico?.companyId ?? undefined,
+        });
+      }
+      return destinatarios.length;
+    } catch (error) {
+      this.logger.error('Error notifying viatic ready to pay:', error);
       return 0;
     }
   }

@@ -64,14 +64,14 @@ interface AprobacionesApi {
 
     /**
      * Decidir un elemento de «Lo que me toca decidir» con las rutas de siempre de su módulo (las mismas que la web,
-     * `rutaDecision` de `apps/web/lib/decisiones.ts`): `expenses/{id}/approve` y `vehicles/{id}/approve`. Las dos rutas y su cuerpo
+     * `rutaDecision` de `apps/web/lib/decisiones.ts`): `expenses/{id}/approve`, `viatics/{id}/approve`… La ruta y su cuerpo
      * salen de `DecisionesRules.peticion`, que se prueba contra estas anotaciones. Nunca se encola sin señal (ver
      * `OfflineHttpInterceptor.esDecisionDeBandeja`).
      */
     @PATCH("{ruta}")
     suspend fun decidirConPatch(
         @Path(value = "ruta", encoded = true) ruta: String,
-        @Body cuerpo: Map<String, String>,
+        @Body cuerpo: Map<String, @JvmSuppressWildcards Any>,
     ): ResponseBody
 
     /**
@@ -90,7 +90,7 @@ interface AprobacionesApi {
     @POST("{ruta}")
     suspend fun decidirConPost(
         @Path(value = "ruta", encoded = true) ruta: String,
-        @Body cuerpo: Map<String, String>,
+        @Body cuerpo: Map<String, @JvmSuppressWildcards Any>,
     ): ResponseBody
 }
 
@@ -101,9 +101,24 @@ interface AprobacionesApi {
 data class DecisionesDto(
     val grupos: List<GrupoDecisionDto>? = null,
     val total: Int? = null,
+    /** Lo que esta API ya junta aquí, aunque hoy venga vacío: quien lo lee también de su módulo no lo suma otra vez. */
+    val cubre: List<String>? = null,
 )
 
-/** Un grupo: `clave` es `gastos`, `vehiculos`, `herramientas` o `cotizaciones`; otra clave (API más nueva) se ignora. */
+/** Con qué ruta se aprueba o se rechaza. `ruta` es relativa a la API y lleva `{id}`; el motivo va en `campoMotivo`. */
+data class RutaDecisionDto(
+    val metodo: String? = null,
+    val ruta: String? = null,
+    val cuerpo: Map<String, Any?>? = null,
+    val campoMotivo: String? = null,
+)
+
+data class ComoSeDecideDto(
+    val aprobar: RutaDecisionDto? = null,
+    val rechazar: RutaDecisionDto? = null,
+)
+
+/** Un grupo. Una `clave` que esta versión no conoce se enseña y se decide si trae `decision`; si no, se ignora. */
 data class GrupoDecisionDto(
     val clave: String? = null,
     val titulo: String? = null,
@@ -112,6 +127,9 @@ data class GrupoDecisionDto(
     /** Suma en pesos; solo en gastos. */
     val importe: String? = null,
     val href: String? = null,
+    /** El verbo del botón que aprueba («Autorizar», «Aceptar»). */
+    val accion: String? = null,
+    val decision: ComoSeDecideDto? = null,
     val elementos: List<ElementoDecisionDto>? = null,
 )
 
@@ -127,6 +145,8 @@ data class ElementoDecisionDto(
     val href: String? = null,
     val aprobable: Boolean? = null,
     val motivoNo: String? = null,
+    /** Lo que pasa al aprobar, cuando hay que confirmarlo antes. */
+    val confirmar: String? = null,
 )
 
 /**

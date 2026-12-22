@@ -1,0 +1,337 @@
+/**
+ * «Te toca decidir» del Inicio: lo que antes solo se aprobaba dentro de su módulo (21-12-2026: «cada cosa que se
+ * tenga que aprobar salga en el inicio… que no te tengas que ir hasta el módulo directo»). Viáticos, multas, firmas de
+ * flujo, permisos y cambios de personal, bajas, renovaciones de herramienta, requisiciones, motivos de asistencia y
+ * peticiones de compañeros se deciden ahí mismo; evidencias y cargos por pérdida se enseñan pero se abren, porque hay
+ * que ver las fotos o el documento antes de decidir.
+ *
+ * Solo reglas y textos, sin base de datos. Quién puede decidir cada cosa es la misma regla de la ruta que la decide.
+ */
+import { categoriaDe, type AvisoConMotivo } from '../attendance/motivos-aviso.js';
+import type { ElementoDecision, GrupoDecision } from './decisiones.service.js';
+
+/** Con qué ruta se decide un grupo. `{id}` se cambia por el del elemento; el motivo va en `campoMotivo`. */
+export type RutaDecision = {
+  metodo: 'PATCH' | 'POST';
+  /** Relativa a la API, sin barra al inicio. */
+  ruta: string;
+  cuerpo: Record<string, unknown>;
+  campoMotivo?: string;
+};
+export type ComoSeDecide = { aprobar: RutaDecision; rechazar: RutaDecision };
+
+const porAccion = (ruta: string): ComoSeDecide => ({
+  aprobar: { metodo: 'PATCH', ruta, cuerpo: { action: 'approve' } },
+  rechazar: { metodo: 'PATCH', ruta, cuerpo: { action: 'reject' }, campoMotivo: 'note' },
+});
+
+/**
+ * Cómo se decide cada grupo. Va en la respuesta para que la web y las apps no tengan que conocer cada tipo de
+ * aprobación: uno nuevo aquí aparece y se decide en el Inicio sin publicar otra versión en las tiendas.
+ */
+export const COMO_SE_DECIDE: Partial<Record<GrupoDecision['clave'], { accion: string } & ComoSeDecide>> = {
+  gastos: { accion: 'Autorizar', ...porAccion('expenses/{id}/approve') },
+  viaticos: { accion: 'Autorizar', ...porAccion('viatics/{id}/approve') },
+  vehiculos: { accion: 'Aprobar', ...porAccion('vehicles/{id}/approve') },
+  multas: { accion: 'Aprobar', ...porAccion('fines/{id}/approve') },
+  herramientas: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'tool-requests/{id}/approve', cuerpo: {} },
+    rechazar: { metodo: 'POST', ruta: 'tool-requests/{id}/reject', cuerpo: {}, campoMotivo: 'adminNotes' },
+  },
+  renovaciones: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'tool-requests/renewals/{id}/approve', cuerpo: {} },
+    rechazar: { metodo: 'POST', ruta: 'tool-requests/renewals/{id}/reject', cuerpo: {}, campoMotivo: 'reason' },
+  },
+  requisiciones: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'PATCH', ruta: 'procurement/requisitions/{id}/approve', cuerpo: {} },
+    rechazar: { metodo: 'PATCH', ruta: 'procurement/requisitions/{id}/reject', cuerpo: {}, campoMotivo: 'reason' },
+  },
+  firmas: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'workflow/approvals/{id}/decide', cuerpo: { decision: 'APPROVED' } },
+    rechazar: { metodo: 'POST', ruta: 'workflow/approvals/{id}/decide', cuerpo: { decision: 'REJECTED' }, campoMotivo: 'comments' },
+  },
+  rhSolicitudes: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'hr/expediente/solicitudes/{id}/decidir', cuerpo: { aprobar: true } },
+    rechazar: { metodo: 'POST', ruta: 'hr/expediente/solicitudes/{id}/decidir', cuerpo: { aprobar: false }, campoMotivo: 'motivo' },
+  },
+  bajas: {
+    accion: 'Aprobar',
+    aprobar: { metodo: 'POST', ruta: 'users/bajas/{id}/aprobar', cuerpo: {} },
+    rechazar: { metodo: 'POST', ruta: 'users/bajas/{id}/rechazar', cuerpo: {}, campoMotivo: 'motivo' },
+  },
+  motivos: {
+    accion: 'Aceptar',
+    aprobar: { metodo: 'POST', ruta: 'attendance/motivos-aviso/{id}/decidir', cuerpo: { decision: 'aceptar' } },
+    rechazar: { metodo: 'POST', ruta: 'attendance/motivos-aviso/{id}/decidir', cuerpo: { decision: 'objetar' }, campoMotivo: 'nota' },
+  },
+  solicitudes: {
+    accion: 'Aceptar',
+    aprobar: { metodo: 'PATCH', ruta: 'me/activity-requests/{id}/accept', cuerpo: {} },
+    rechazar: { metodo: 'PATCH', ruta: 'me/activity-requests/{id}/reject', cuerpo: {}, campoMotivo: 'reason' },
+  },
+};
+
+const nombre = (u?: { nombre?: string | null } | null) => u?.nombre || null;
+const num = (v: unknown) => {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const iso = (v: unknown) => {
+  const d = v ? new Date(v as string) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
+};
+const juntar = (...partes: Array<string | null | undefined>) => partes.map((p) => (p ?? '').trim()).filter(Boolean).join(' · ');
+const pesos = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
+/** «21 dic»: las fechas de un permiso son días, no horas, y se leen tal cual se guardaron. */
+const dia = (v: unknown) => {
+  const t = iso(v);
+  return t ? new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(t)) : null;
+};
+const enPalabras = (clave: unknown) => {
+  const t = String(clave ?? '').replace(/_/g, ' ').trim().toLowerCase();
+  return t ? t[0]!.toUpperCase() + t.slice(1) : '';
+};
+
+type GrupoSinCuenta = Omit<GrupoDecision, 'cantidad' | 'elementos'>;
+/** `gastoId`: la firma es de un gasto que quizá ya salga en «Gastos»; no viaja en la respuesta. */
+export type ElementoExtra = ElementoDecision & { gastoId?: number };
+export type GrupoExtra = [GrupoSinCuenta, ElementoExtra[]];
+
+/** `v.monto` ya trae lo que va autorizado (`montoQueVa`): si el project manager recortó, dirección ve esa cifra. */
+export function deViaticos(filas: any[]): GrupoExtra {
+  const elementos = filas.map((v): ElementoDecision => ({
+    id: v.id,
+    titulo: v.motivo || enPalabras(v.categoria) || `Viático ${v.id}`,
+    detalle: juntar(
+      v.motivo ? enPalabras(v.categoria) : '',
+      v.proyecto?.title,
+      v.monto < Number(v.montoSolicitado) ? `Pidió ${pesos(Number(v.montoSolicitado))}` : '',
+    ),
+    persona: nombre(v.User),
+    monto: num(v.monto),
+    fecha: iso(v.fechaSolicitud),
+    href: `/erp/finance/viatics?id=${v.id}`,
+    aprobable: true,
+  }));
+  return [
+    { clave: 'viaticos', titulo: 'Viáticos por autorizar', importe: elementos.reduce((s, x) => s + (x.monto ?? 0), 0), href: '/erp/finance/viatics' },
+    elementos,
+  ];
+}
+
+export function deMultas(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'multas', titulo: 'Multas por aprobar', importe: filas.reduce((s, x) => s + (num(x.monto) ?? 0), 0), href: '/erp/hr/fines' },
+    filas.map((m) => ({
+      id: m.id,
+      titulo: m.razon || `Multa ${m.id}`,
+      detalle: juntar('Multa', m.descripcion),
+      persona: nombre(m.usuario),
+      monto: num(m.monto),
+      fecha: iso(m.fechaCreacion),
+      href: '/erp/hr/fines',
+      aprobable: true,
+    })),
+  ];
+}
+
+const NOMBRE_RH: Record<string, string> = {
+  VACACIONES: 'Vacaciones',
+  PERMISO: 'Permiso',
+  CAMBIO_PUESTO: 'Cambio de puesto',
+  CAMBIO_JEFE: 'Cambio de jefe',
+  AJUSTE_SUELDO: 'Ajuste de sueldo',
+};
+
+/** Lo que se decide de un cambio de personal, en una línea. El sueldo solo le llega a dirección, que es quien lo decide. */
+export function resumenRh(tipo: string, payload: any): string {
+  const p = payload ?? {};
+  switch (tipo) {
+    case 'VACACIONES':
+    case 'PERMISO': {
+      const del = dia(p.startDate);
+      const al = dia(p.endDate);
+      const dias = num(p.days);
+      return juntar(del && al && del !== al ? `Del ${del} al ${al}` : del, dias ? `${dias} ${dias === 1 ? 'día' : 'días'}` : null, p.reason);
+    }
+    case 'CAMBIO_PUESTO':
+      return juntar(p.puestoAnterior ? `De «${p.puestoAnterior}» a «${p.puestoNuevo}»` : `A «${p.puestoNuevo ?? ''}»`, p.comentario);
+    case 'CAMBIO_JEFE':
+      return juntar(p.jefeNombre ? `Reportaría a ${p.jefeNombre}` : null, p.comentario);
+    case 'AJUSTE_SUELDO': {
+      const antes = num(p.sueldoAnterior);
+      const nuevo = num(p.sueldoNuevo);
+      return juntar(nuevo == null ? null : antes == null ? `${pesos(nuevo)} a la semana` : `De ${pesos(antes)} a ${pesos(nuevo)} a la semana`, p.comentario);
+    }
+    default:
+      return '';
+  }
+}
+
+export function deRh(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'rhSolicitudes', titulo: 'Permisos y cambios de personal', importe: null, href: '/erp/approvals#personal' },
+    filas.map((s) => ({
+      id: s.id,
+      titulo: juntar(NOMBRE_RH[s.tipo] ?? enPalabras(s.tipo), nombre(s.user)),
+      detalle: resumenRh(s.tipo, s.payload),
+      persona: nombre(s.user),
+      monto: null,
+      fecha: iso(s.createdAt),
+      href: '/erp/approvals#personal',
+      aprobable: true,
+    })),
+  ];
+}
+
+export function deBajas(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'bajas', titulo: 'Bajas por aprobar', importe: null, href: '/erp/approvals' },
+    filas.map((b) => ({
+      id: b.id,
+      titulo: `Baja de ${nombre(b.user) ?? 'una persona'}`,
+      detalle: juntar(enPalabras(b.motivo), b.comentario, b.solicitadoPor?.nombre ? `La pidió ${b.solicitadoPor.nombre}` : null),
+      persona: nombre(b.user),
+      monto: null,
+      fecha: iso(b.createdAt),
+      href: '/erp/approvals',
+      aprobable: true,
+      confirmar: `Al aprobar la baja, ${nombre(b.user) ?? 'la persona'} ya no podrá entrar a la app.`,
+    })),
+  ];
+}
+
+export function deSolicitudes(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'solicitudes', titulo: 'Peticiones de tus compañeros', importe: null, href: '/erp/pizarra?vista=solicitudes' },
+    filas.map((s) => ({
+      id: s.id,
+      titulo: s.title || `Petición ${s.id}`,
+      detalle: juntar('Te pide una actividad', s.description),
+      persona: nombre(s.fromUser),
+      monto: null,
+      fecha: iso(s.createdAt),
+      href: '/erp/pizarra?vista=solicitudes',
+      aprobable: true,
+    })),
+  ];
+}
+
+export function deRenovaciones(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'renovaciones', titulo: 'Renovaciones de herramienta', importe: null, href: '/erp/almacen/herramientas' },
+    filas.map((r) => ({
+      id: r.id,
+      titulo: r.toolRequest?.toolName || `Renovación ${r.id}`,
+      detalle: juntar(dia(r.newReturnDate) ? `La devolvería el ${dia(r.newReturnDate)}` : null, r.renewalReason),
+      persona: nombre(r.toolRequest?.usuario),
+      monto: null,
+      fecha: iso(r.requestDate),
+      href: '/erp/almacen/herramientas',
+      aprobable: true,
+    })),
+  ];
+}
+
+export function deRequisiciones(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'requisiciones', titulo: 'Requisiciones por aprobar', importe: null, href: '/erp/procurement' },
+    filas.map((r) => ({
+      id: r.id,
+      titulo: juntar(r.reqNumber, r.title) || `Requisición ${r.id}`,
+      detalle: juntar(r._count?.items ? `${r._count.items} ${r._count.items === 1 ? 'artículo' : 'artículos'}` : null, r.description),
+      persona: nombre(r.requestedBy),
+      monto: null,
+      fecha: iso(r.createdAt),
+      href: '/erp/procurement',
+      aprobable: true,
+    })),
+  ];
+}
+
+export function deMotivos(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'motivos', titulo: 'Motivos de asistencia', importe: null, href: '/erp/approvals' },
+    filas.map((m) => ({
+      id: m.id,
+      titulo: categoriaDe(m.aviso as AvisoConMotivo, m.categoria)?.etiqueta ?? enPalabras(m.categoria),
+      detalle: juntar(m.aviso === 'sin_entrada' ? 'No registró su entrada' : 'Sin actividad en curso', m.detalle),
+      persona: m.persona ?? null,
+      monto: null,
+      fecha: iso(m.createdAt),
+      href: '/erp/approvals',
+      aprobable: true,
+    })),
+  ];
+}
+
+/** El cierre de una actividad se aprueba viendo sus fotos; el resto de las firmas trae qué es y de cuánto. */
+export function deFirmas(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'firmas', titulo: 'Firmas pendientes', importe: null, href: '/erp/approvals' },
+    filas.map((p): ElementoExtra => {
+      const tipo = String(p.instance?.entityType ?? '').toUpperCase();
+      const cierre = tipo === 'ACTIVITY_CLOSURE';
+      const conResumen = Boolean(p.resumen);
+      const pesosMx = !p.resumen?.moneda || p.resumen.moneda === 'MXN';
+      return {
+        id: p.id,
+        titulo: p.resumen?.titulo || p.instance?.workflow?.name || `Firma ${p.id}`,
+        detalle: juntar(
+          p.resumen?.detalle,
+          p.instance?.workflow?.name && conResumen ? p.instance.workflow.name : null,
+          !pesosMx && p.resumen?.monto != null ? `${p.resumen.monto} ${p.resumen.moneda}` : null,
+          p.delegadoDe?.nombre ? `En nombre de ${p.delegadoDe.nombre}` : null,
+        ),
+        persona: nombre(p.instance?.startedBy),
+        monto: pesosMx ? num(p.resumen?.monto) : null,
+        fecha: iso(p.createdAt),
+        href: `/erp/approvals?highlight=${p.instance?.id ?? p.id}`,
+        // Sin resumen no se sabe qué se firma: se abre.
+        aprobable: conResumen && !cierre,
+        motivoNo: cierre ? 'Se aprueba viendo sus fotos.' : conResumen ? null : 'Ábrela para ver qué estás firmando.',
+        ...(tipo === 'EXPENSE' ? { gastoId: Number(p.instance?.entityId) } : {}),
+      };
+    }),
+  ];
+}
+
+export function deEvidencias(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'evidencias', titulo: 'Evidencias por revisar', importe: null, href: '/erp/pizarra?vista=revision' },
+    filas.map((e) => ({
+      id: e.activityId,
+      titulo: e.titulo || e.anNumber || `Actividad ${e.activityId}`,
+      detalle: juntar(e.correccion ? 'Corrección' : 'Evidencia', e.escalada ? 'Lleva más de un día esperando' : null),
+      persona: nombre(e.persona),
+      monto: null,
+      fecha: iso(e.enviadaAt),
+      href: '/erp/pizarra?vista=revision',
+      aprobable: false,
+      motivoNo: 'Se aprueba viendo sus fotos.',
+    })),
+  ];
+}
+
+export function deCargos(filas: any[]): GrupoExtra {
+  return [
+    { clave: 'cargos', titulo: 'Cargos por pérdida', importe: filas.reduce((s, x) => s + (num(x.montoTotal) ?? 0), 0), href: '/erp/hr/cargos-perdida' },
+    filas.map((c) => ({
+      id: c.id,
+      titulo: c.hechos ? String(c.hechos).slice(0, 80) : `Cargo ${c.id}`,
+      detalle: 'Cargo por pérdida',
+      persona: nombre(c.user),
+      monto: num(c.montoTotal),
+      fecha: iso(c.createdAt),
+      href: '/erp/hr/cargos-perdida',
+      aprobable: false,
+      motivoNo: 'Lee la conformidad firmada antes de decidir.',
+    })),
+  ];
+}

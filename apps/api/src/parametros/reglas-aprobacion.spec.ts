@@ -78,7 +78,7 @@ describe('cadenaDesdeReglas', () => {
 
 describe('cadenaDeFabrica', () => {
   it('enseña la cadena completa con el CEO al final', () => {
-    expect(cadenaDeFabrica('viaticos').map((s) => s.role)).toEqual(['coord_admin', 'ceo']);
+    expect(cadenaDeFabrica('viaticos').map((s) => s.role)).toEqual(['coord_operaciones', 'ceo']);
     expect(cadenaDeFabrica('vehicles').map((s) => s.role)).toEqual(buildApprovalChain('vehicles', 0).map((s) => s.role));
   });
 });

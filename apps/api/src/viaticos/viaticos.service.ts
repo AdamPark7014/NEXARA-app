@@ -1,12 +1,7 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { fueraDePolitica, montosEnNumero, topeDeViatico } from './tope-viatico.js';
-import {
-  CADENA_ASIGNADO_POR_ADMIN,
-  asignoYQuiereAprobar,
-  direccionCierra,
-  esAsignadoPorAdministracion,
-  rolesParaAvisar,
-} from './autorizan-viaticos.js';
+import { firmaPosible, loCubreDireccion, montoQueVa, pasoSiguiente, pasoVigente, rolQueFirma } from './autorizan-viaticos.js';
+import { firmaDe, firmasDeViatico, turnoDe, type MemoriaDeFirmas } from './firma-viatico.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -18,8 +13,6 @@ import { DomainEventBusService } from '../domain-events/domain-event-bus.service
 import { DOMAIN_EVENTS, type PasajeDeTraslado } from '../domain-events/domain-event.types.js';
 import {
   appendTrail,
-  buildApprovalChain,
-  canActOnStep,
   isTerminalApproved,
   stepRoleAt,
   type TrailEntry,
@@ -172,7 +165,7 @@ export class ViaticosService implements OnModuleInit {
       viatico.id,
       viatico.User?.nombre || 'Usuario',
       monto,
-      await this.rolPrimerPaso({ companyId: tramo.companyId, fechaSolicitud: new Date() }, monto),
+      await this.rolPrimerPaso({ ...viatico, User: undefined }),
     );
     this.domainEvents.requestAutoApproval({
       entityType: 'VIATIC',
@@ -184,13 +177,9 @@ export class ViaticosService implements OnModuleInit {
     return viatico;
   }
 
-  /** A quién se avisa de un viático nuevo: el rol del primer paso de su cadena (de fábrica, la gestora). */
-  private async rolPrimerPaso(viatico: { companyId?: number | null; fechaSolicitud?: Date | null }, amount: number): Promise<string> {
-    if (!this.reglasAprobacion) return 'coord_admin';
-    const { chain } = await this.reglasAprobacion
-      .cadena('viaticos', amount, viatico.companyId ?? null, viatico.fechaSolicitud ?? null)
-      .catch(() => ({ chain: [] as Array<{ role: string }> }));
-    return chain[0]?.role ?? 'coord_admin';
+  /** A quién se avisa de un viático nuevo: al puesto que lo firma primero (sin regla guardada, el project manager). */
+  private async rolPrimerPaso(viatico: Parameters<typeof turnoDe>[2]): Promise<string> {
+    return (await turnoDe(this.prisma, this.reglasAprobacion, viatico).catch(() => null)) ?? 'coord_operaciones';
   }
 
   /**
@@ -479,7 +468,7 @@ export class ViaticosService implements OnModuleInit {
             viatico.id,
             viatico.User.nombre || 'Usuario',
             amount,
-            await this.rolPrimerPaso(viatico, amount),
+            await this.rolPrimerPaso({ ...viatico, User: undefined }),
           );
           this.domainEvents.requestAutoApproval({
             entityType: 'VIATIC',
@@ -581,11 +570,8 @@ export class ViaticosService implements OnModuleInit {
           amount,
           motivo,
         );
-        // Lo que asigna Liz lo autoriza David y luego dirección; nunca quien lo asignó (Adam, 18-12-2026).
-        const rolQuienAsigna = this.resolveActorRole(actor);
-        const primerPaso =
-          rolQuienAsigna === 'coord_admin' ? CADENA_ASIGNADO_POR_ADMIN[0].role : await this.rolPrimerPaso(viatico, amount);
-        const avisar = primerPaso === rolQuienAsigna ? 'ceo' : primerPaso;
+        // A quien le toca primero; nunca a quien lo asignó (18-12-2026).
+        const avisar = await this.rolPrimerPaso({ ...viatico, User: undefined, asignadoPor: { roleKey: rolQueFirma(actor) } });
         await this.notificationHierarchy.notifyViaticRequested(
           usuarioId,
           viatico.id,
@@ -934,12 +920,13 @@ export class ViaticosService implements OnModuleInit {
       topePorUnidad: topeDeViatico(row.categoria),
     });
 
+    const memoria: MemoriaDeFirmas = new Map();
     // Solo los abiertos llevan la cuenta de si quien mira puede decidir; los cerrados van en falso sin consultar.
     const conDecision = async (rows: any[]) =>
       Promise.all(
         rows.map(async (row) => ({
           ...mapRow(row),
-          puedeDecidir: currentUser ? await this.puedeDecidir(row, currentUser, companyId) : { aprobar: false, rechazar: false },
+          puedeDecidir: currentUser ? await this.puedeDecidir(row, currentUser, companyId, memoria) : { aprobar: false, rechazar: false },
         })),
       );
 
@@ -1056,35 +1043,14 @@ export class ViaticosService implements OnModuleInit {
     };
   }
 
-  /** La cadena de firmas que aplica a este viático (la misma para decidir y para enseñar el botón). */
-  private async cadenaDe(viatico: any, amount: number, companyId?: number | null) {
-    const deQuienAsigno = viatico.asignadoPorId
-      ? await this.prisma.user.findUnique({ where: { id: Number(viatico.asignadoPorId) }, select: { roleKey: true } })
-      : null;
-    return esAsignadoPorAdministracion(viatico, deQuienAsigno?.roleKey)
-      ? (CADENA_ASIGNADO_POR_ADMIN.map((p) => ({ ...p })) as unknown as ReturnType<typeof buildApprovalChain>)
-      : this.reglasAprobacion
-        ? (await this.reglasAprobacion.cadena('viaticos', amount, viatico.companyId ?? companyId, viatico.fechaSolicitud ?? null)).chain
-        : buildApprovalChain('viaticos', amount);
-  }
-
   /**
    * Si quien mira puede autorizar o rechazar este viático ahora, con las mismas reglas que `approveOrReject`
    * (auditoría 19-12): así la pantalla no enseña «Autorizar» a quien el servidor se lo va a negar.
    */
-  async puedeDecidir(viatico: any, actor: any, companyId?: number | null): Promise<{ aprobar: boolean; rechazar: boolean; motivo?: string }> {
+  async puedeDecidir(viatico: any, actor: any, companyId?: number | null, memoria?: MemoriaDeFirmas): Promise<{ aprobar: boolean; rechazar: boolean; motivo?: string }> {
     if (!actor?.id || ['Rechazado', 'Aprobado', 'Pagado'].includes(viatico?.estatus)) return { aprobar: false, rechazar: false };
     try {
-      const chain = await this.cadenaDe(viatico, this.amountOf(viatico), companyId);
-      const step = viatico.approvalStep ?? 0;
-      const actorRole = this.resolveActorRole(actor);
-      const canAct = Boolean(actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step));
-      if (!canAct) return { aprobar: false, rechazar: false, motivo: 'Le toca a otra persona de la cadena.' };
-      if (asignoYQuiereAprobar(viatico, actor, actorRole)) return { aprobar: false, rechazar: true, motivo: 'Lo asignaste tú: lo autoriza quien sigue.' };
-      if (!actor?.isSuperAdmin && actorRole !== 'ceo' && Number(viatico.usuarioId) === Number(actor.id)) {
-        return { aprobar: false, rechazar: true, motivo: 'Es tu propio viático: lo autoriza quien sigue.' };
-      }
-      return { aprobar: true, rechazar: true };
+      return await firmaDe(this.prisma, this.reglasAprobacion, viatico, actor, companyId, memoria);
     } catch {
       return { aprobar: false, rechazar: false };
     }
@@ -1123,42 +1089,30 @@ export class ViaticosService implements OnModuleInit {
         );
       }
     }
-    const chain = await this.cadenaDe(viatico, amount, companyId);
+    // Primero el project manager y luego el dueño, en ese orden (21-12-2026): las reglas y sus motivos viven en
+    // `autorizan-viaticos.ts`, las mismas que enseñan o esconden el botón.
+    const { chain, personas } = await firmasDeViatico(this.prisma, this.reglasAprobacion, viatico as any, companyId);
     const step = viatico.approvalStep ?? 0;
-    const actorRole = this.resolveActorRole(actor);
-    if (action === 'approve' && asignoYQuiereAprobar(viatico as any, actor, actorRole)) {
-      throw new ForbiddenException('Este viático lo asignaste tú: lo autorizan David y luego dirección.');
+    const actorRole = rolQueFirma(actor);
+    const puede = firmaPosible(chain, viatico as any, actor, personas);
+    if (action === 'approve' ? !puede.aprobar : !puede.rechazar) {
+      throw new ForbiddenException(puede.motivo ?? 'No tienes permisos para autorizar en este paso del flujo');
     }
-    // Nadie autoriza su propio dinero (auditoría 19-12): un coordinador que pide un viático y le toca el paso lo
-    // dejaba aprobado él mismo. Solo dirección no tiene a quién pasárselo.
-    if (
-      action === 'approve' &&
-      actor?.id != null &&
-      !actor?.isSuperAdmin &&
-      actorRole !== 'ceo' &&
-      Number((viatico as any).usuarioId) === Number(actor.id)
-    ) {
-      throw new ForbiddenException('No puedes autorizar tu propio viático: lo autoriza quien sigue en la cadena.');
-    }
-    // Lo que asignó quien firma el primer paso (Liz) no espera su propia revisión: lo cierra dirección.
-    const cierraDireccion = action === 'approve' && direccionCierra(actorRole, step);
-    const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain) || direccionCierra(actorRole, step);
-
-    if (!canAct) {
-      throw new ForbiddenException('No tienes permisos para autorizar en este paso del flujo');
-    }
+    const cubrioDireccion = loCubreDireccion(chain, step, viatico as any, personas);
 
     const recorte =
       aprobadoCent != null && aprobadoCent !== aCentavos(amount)
         ? `Autoriza ${(aprobadoCent / 100).toFixed(2)} de ${amount.toFixed(2)} solicitados`
         : null;
     const trailEntry: TrailEntry = {
-      role: (cierraDireccion ? actorRole : stepRoleAt(chain, step)) ?? actorRole ?? 'unknown',
+      // Con qué puesto firmó: el del paso, o dirección si lo cubrió o lo rechazó antes de su turno.
+      role: actorRole ?? stepRoleAt(chain, pasoVigente(chain, step)) ?? 'unknown',
       userId: actor.id,
       userName: actor.nombre,
       action,
       at: new Date().toISOString(),
       note: [note?.trim(), recorte].filter(Boolean).join(' · ') || undefined,
+      ...(recorte && aprobadoCent != null ? { monto: aprobadoCent / 100 } : {}),
     };
     const trail = appendTrail(viatico.approvalTrail as TrailEntry[] | null, trailEntry);
 
@@ -1195,7 +1149,7 @@ export class ViaticosService implements OnModuleInit {
       return updated;
     }
 
-    const nextStep = cierraDireccion ? Math.max(step + 1, chain.length) : step + 1;
+    const nextStep = pasoSiguiente(chain, step, cubrioDireccion);
     if (isTerminalApproved(nextStep, chain)) {
       const contabilidadRef = `VIAT-${id}-${workDateKey(new Date())}`;
       const claim = await this.prisma['viatico'].updateMany({
@@ -1207,7 +1161,8 @@ export class ViaticosService implements OnModuleInit {
           contabilidadRef,
           // Se sella lo entregado. Sin esto no hay contra qué comprobar los
           // tickets después: solo quedaría lo que alguien pidió, no lo que se dio.
-          montoAprobado: (aprobadoCent ?? aCentavos(amount)) / 100,
+          // Si nadie cambia la cifra en este paso, vale la del anterior (p. ej. lo que recortó el project manager).
+          montoAprobado: (aprobadoCent ?? aCentavos(montoQueVa(amount, viatico.approvalTrail))) / 100,
         },
       });
       if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
@@ -1220,8 +1175,14 @@ export class ViaticosService implements OnModuleInit {
       });
       this.anotarCambio(id, viatico, updated, actor?.id, companyId);
       if (updated?.usuarioId) {
-        await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', amount);
+        await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', Number(updated.montoAprobado ?? amount));
       }
+      // Administración ya no firma, así que aquí se entera de que ya puede pagarlo.
+      await this.notificationHierarchy.notifyViaticPorPagar?.({
+        viaticId: id,
+        requesterName: updated?.User?.nombre ?? 'Un compañero',
+        amount: Number(updated?.montoAprobado ?? amount),
+      });
       await this.audit
         .log({ entityType: 'Viatico', entityId: id, action: 'APPROVE', changes: { contabilidadRef } }, actor?.id)
         .catch(() => undefined);
@@ -1244,17 +1205,15 @@ export class ViaticosService implements OnModuleInit {
       include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     this.anotarCambio(id, viatico, avanzado, actor?.id, companyId);
-    // Avisa a quien le toca ahora (p. ej. el CEO, paso final): sin esto no se enteraba de que ya le tocaba.
-    const siguiente = stepRoleAt(chain, nextStep);
-    // Tras la revisión de Liz se entera también dirección, project manager y gerente operativo (18-12-2026).
-    const roles = [...(siguiente ? [siguiente] : []), ...(step === 0 ? rolesParaAvisar(siguiente) : [])];
-    for (const role of roles) {
+    // Avisa solo a quien le toca ahora: a los demás «ya llegó a tu paso» no les sería cierto.
+    const siguiente = await turnoDe(this.prisma, this.reglasAprobacion, { ...(viatico as any), approvalStep: nextStep }, companyId).catch(() => null);
+    if (siguiente) {
       void this.notificationHierarchy
         .notifyViaticNextApprover({
           viaticId: id,
           requesterName: avanzado?.User?.nombre ?? 'Un compañero',
-          amount,
-          role,
+          amount: montoQueVa(amount, trail),
+          role: siguiente,
           companyId: viatico.companyId ?? companyId ?? null,
         })
         .catch(() => undefined);
@@ -1857,7 +1816,7 @@ export class ViaticosService implements OnModuleInit {
     this.anotarCambio(id, viatico, updated, actorId, companyId, { porElFlujo });
     if (updated?.usuarioId) {
       const amount = this.amountOf(updated);
-      await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', amount);
+      await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', Number(updated.montoAprobado ?? amount));
     }
     await this.audit
       .log({ entityType: 'Viatico', entityId: id, action: 'APPROVE_WORKFLOW' }, actorId)

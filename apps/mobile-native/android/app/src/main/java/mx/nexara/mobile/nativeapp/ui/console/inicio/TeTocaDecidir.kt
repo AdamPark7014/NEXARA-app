@@ -1,0 +1,291 @@
+package mx.nexara.mobile.nativeapp.ui.console.inicio
+
+import android.app.Application
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
+import mx.nexara.mobile.nativeapp.data.offline.NetworkMonitor
+import mx.nexara.mobile.nativeapp.data.realtime.refreshOnModels
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.DecisionesRules
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.FilaDeDecision
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.HojaDeRechazoDecision
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+
+/**
+ * «Te toca decidir» en el Inicio (21-12-2026: «cada cosa que se tenga que aprobar salga… en el inicio de que aprobar y así, que
+ * no te tengas que ir hasta el módulo directo»): viáticos, gastos, multas, permisos, bajas, vehículos, herramienta… con sus dos
+ * botones ahí mismo. Es la misma lista y las mismas rutas que «Lo que me toca decidir» de Aprobaciones (`GET me/decisiones`), que
+ * vuelven a revisar permisos y montos. Espejo de `TeTocaDecidir.tsx` de la web.
+ */
+data class TeTocaDecidirUiState(
+    val grupos: List<DecisionesRules.Grupo> = emptyList(),
+    /** La `llave` de la decisión en camino: apaga los botones de todas (doble toque). */
+    val decidiendo: String? = null,
+    /** Lo que se acaba de decidir; se queda en su lugar hasta la siguiente decisión. */
+    val aviso: String? = null,
+    val error: String? = null,
+)
+
+class TeTocaDecidirViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = AprobacionesRepository(app.applicationContext)
+    private val _state = MutableStateFlow(TeTocaDecidirUiState())
+    val state: StateFlow<TeTocaDecidirUiState> = _state
+
+    init {
+        // Se entera solo: cuando el project manager firma un viático, al dueño le aparece sin recargar.
+        refreshOnModels(models = MODELOS, throttleMs = 1_500L, refresh = ::cargar)
+    }
+
+    /** Al volver a la app o tirar para refrescar: el aviso de lo ya decidido se quita y se relee. */
+    fun refrescar() {
+        if (_state.value.decidiendo == null) _state.update { it.copy(aviso = null, error = null) }
+        cargar()
+    }
+
+    /** Un fallo de lectura no borra lo que ya se ve ni estorba en Inicio: Aprobaciones lo enseña con su Reintentar. */
+    fun cargar() {
+        viewModelScope.launch {
+            try {
+                val grupos = DecisionesRules.grupos(repo.decisiones())
+                _state.update { it.copy(grupos = grupos) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Se queda lo anterior.
+            }
+        }
+    }
+
+    /**
+     * Las mismas reglas que en Aprobaciones: una a la vez, solo con señal y la fila sale cuando el servidor confirma, no al tocar.
+     * [onListo] solo si se pudo.
+     */
+    fun decidir(elemento: DecisionesRules.Elemento, aprobar: Boolean, motivo: String? = null, onListo: () -> Unit = {}) {
+        if (_state.value.decidiendo != null || !elemento.aprobable) return
+        if (!NetworkMonitor.isOnline.value) {
+            _state.update { it.copy(error = DecisionesRules.SIN_CONEXION, aviso = null) }
+            return
+        }
+        if (!aprobar && !DecisionesRules.motivoValido(motivo)) {
+            _state.update { it.copy(error = DecisionesRules.MOTIVO_CORTO, aviso = null) }
+            return
+        }
+        _state.update { it.copy(decidiendo = elemento.llave, error = null, aviso = null) }
+        viewModelScope.launch {
+            try {
+                repo.decidirElemento(elemento, aprobar, motivo)
+                _state.update {
+                    it.copy(
+                        decidiendo = null,
+                        grupos = DecisionesRules.sinElemento(it.grupos, elemento.llave),
+                        aviso = DecisionesRules.mensajeDecidido(elemento, aprobar),
+                    )
+                }
+                onListo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(decidiendo = null, error = e.toUserMessage("No se pudo registrar tu decisión")) }
+            }
+            // Falle o no: si otro ya la decidió, tiene que desaparecer.
+            cargar()
+        }
+    }
+
+    fun limpiarError() = _state.update { it.copy(error = null) }
+
+    private companion object {
+        /** Los mismos de la web (`MODELOS_DE_DECISION`). */
+        val MODELOS = setOf(
+            "Viatico", "Expense", "VehicleControl", "ToolRequest", "ToolRenewal", "Cotizacion", "CotizacionParticipante", "Fine",
+            "WorkflowApproval", "SolicitudAprobacionRh", "UserDeactivationRequest", "ActivityPeerRequest", "PurchaseRequisition",
+            "MotivoAviso", "CargoPorPerdida", "ActivityEvidence",
+        )
+    }
+}
+
+/**
+ * La más importante con sus botones y las siguientes como renglones que, al tocarlos, suben para decidirse; «Ver las N» abre todas
+ * ahí mismo. No pinta nada si no hay qué decidir. [sin]: lo que este Inicio ya enseña en otra parte.
+ */
+@Composable
+internal fun TeTocaDecidirSeccion(
+    vm: TeTocaDecidirViewModel,
+    sin: Set<DecisionesRules.Clave> = emptySet(),
+    abre: Set<DecisionesRules.Destino> = emptySet(),
+    onRevisar: (DecisionesRules.Elemento) -> Unit = {},
+    /** Se decidió algo: quien pinta otras cifras de lo mismo las relee. */
+    onDecidida: () -> Unit = {},
+) {
+    val state by vm.state.collectAsState()
+    val enLinea by NetworkMonitor.isOnline.collectAsState()
+    val c = NxTheme.colors
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    var elegida by rememberSaveable { mutableStateOf<String?>(null) }
+    var rechazando by remember { mutableStateOf<DecisionesRules.Elemento?>(null) }
+
+    val lista = remember(state.grupos, sin) { DecisionesRules.paraInicio(state.grupos, sin) }
+    val primera = lista.firstOrNull { it.llave == elegida } ?: lista.firstOrNull()
+    val aviso = state.error?.takeIf { rechazando == null } ?: state.aviso
+    if (primera == null && aviso == null) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val cuantas = maxOf(DecisionesRules.cuantas(state.grupos, sin), lista.size)
+        // Decidida la última, queda solo el aviso de lo que se hizo.
+        if (primera != null) NxSectionTitle(
+            title = "Te toca decidir",
+            trailing = if (lista.size > 1) {
+                {
+                    Text(
+                        if (abierta) "Ver menos" else "Ver las $cuantas",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = c.brandText,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(NxShapes.Field)
+                            .clickable(role = Role.Button) { abierta = !abierta }
+                            .padding(horizontal = 8.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                }
+            } else {
+                null
+            },
+        )
+        aviso?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.error != null) c.dangerText else c.successText,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (primera != null) {
+            val resto = lista.filter { it.llave != primera.llave }
+            val siguientes = if (abierta) resto else resto.take(DecisionesRules.EN_INICIO - 1)
+            NxGrupo {
+                (listOf(primera) + siguientes).forEachIndexed { i, elemento ->
+                    FilaDeDecision(
+                        elemento = elemento,
+                        separador = i < siguientes.size,
+                        botones = DecisionesRules.botones(elemento, abre),
+                        enCamino = state.decidiendo == elemento.llave,
+                        bloqueada = !DecisionesRules.puedeDecidir(enLinea, state.decidiendo != null),
+                        linea = DecisionesRules.lineaEnInicio(elemento),
+                        onAprobar = {
+                            vm.decidir(elemento, aprobar = true) {
+                                elegida = null
+                                onDecidida()
+                            }
+                        },
+                        onRechazar = {
+                            vm.limpiarError()
+                            rechazando = elemento
+                        },
+                        onRevisar = { onRevisar(elemento) },
+                        onSubir = if (i == 0) null else ({ if (state.decidiendo == null) elegida = elemento.llave }),
+                    )
+                }
+            }
+        }
+    }
+
+    rechazando?.let { elemento ->
+        HojaDeRechazoDecision(
+            elemento = elemento,
+            enviando = state.decidiendo == elemento.llave,
+            enLinea = enLinea,
+            error = state.error,
+            onConfirmar = { motivo ->
+                vm.decidir(elemento, aprobar = false, motivo = motivo) {
+                    rechazando = null
+                    elegida = null
+                    onDecidida()
+                }
+            },
+            onCerrar = { rechazando = null },
+        )
+    }
+}
+
+/** Qué puede abrir «Revisar» según las pantallas que tiene esta persona. */
+internal fun abreAlDecidir(cotizacion: Boolean, firmas: Boolean): Set<DecisionesRules.Destino> = setOfNotNull(
+    DecisionesRules.Destino.EVIDENCIA,
+    DecisionesRules.Destino.COTIZACION.takeIf { cotizacion },
+    DecisionesRules.Destino.FIRMAS.takeIf { firmas },
+)
+
+internal fun revisarDecision(
+    e: DecisionesRules.Elemento,
+    onOpenActivity: (Long, String?) -> Unit,
+    onOpenCotizacion: ((Long) -> Unit)?,
+    onOpenAprobaciones: (() -> Unit)?,
+) {
+    when (DecisionesRules.destino(e.clave)) {
+        DecisionesRules.Destino.COTIZACION -> onOpenCotizacion?.invoke(e.id)
+        DecisionesRules.Destino.EVIDENCIA -> onOpenActivity(e.id, ActividadesUx.TAB_EVIDENCIAS)
+        DecisionesRules.Destino.FIRMAS -> onOpenAprobaciones?.invoke()
+        null -> Unit
+    }
+}
+
+/** La sección para una pantalla que no la carga por su cuenta (el Inicio de tableta): se lee al abrir y al volver a la app. */
+@Composable
+internal fun TeTocaDecidirSuelta(
+    onOpenActivity: (Long, String?) -> Unit,
+    onOpenCotizacion: ((Long) -> Unit)?,
+    onOpenAprobaciones: (() -> Unit)?,
+) {
+    val vm: TeTocaDecidirViewModel = viewModel()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, vm) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) vm.refrescar() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    TeTocaDecidirSeccion(
+        vm = vm,
+        abre = abreAlDecidir(cotizacion = onOpenCotizacion != null, firmas = onOpenAprobaciones != null),
+        onRevisar = { revisarDecision(it, onOpenActivity, onOpenCotizacion, onOpenAprobaciones) },
+    )
+}

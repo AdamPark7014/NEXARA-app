@@ -98,7 +98,7 @@ data class ViaticoDto(
     val vehicle: ViaticoVehiculoRefDto? = null,
     val repartos: List<ViaticoRepartoDto>? = null,
     val liquidacion: ViaticoLiquidacionDto? = null,
-    /** 0 = coordinación, 1 = dirección; con «Rechazado» dice en qué paso se rechazó. */
+    /** 0 = project manager, 1 = dirección; con «Rechazado» dice en qué paso se rechazó. */
     val approvalStep: Int? = null,
     /** Rastro JSON de quién aprobó (`[{action, userName}]`); se lee tolerante en `ViaticoCadenaRules`. */
     val approvalTrail: Any? = null,

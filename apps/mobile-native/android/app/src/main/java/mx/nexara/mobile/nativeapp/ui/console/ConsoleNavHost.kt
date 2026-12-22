@@ -840,6 +840,11 @@ fun ConsoleNavHost(
                     null
                 },
                 onOpenPersona = openPerson,
+                onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
+                    { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                } else {
+                    null
+                },
                 extras = extras,
                 onAbrirAcceso = { acceso ->
                     val ruta = if (acceso == InicioV2Rules.Acceso.REGISTRAR_VIATICO) {
@@ -983,6 +988,21 @@ fun ConsoleNavHost(
                         onModulo = { modulo ->
                             val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
                             navController.navigate(ruta) { launchSingleTop = true }
+                        },
+                        decidir = {
+                            mx.nexara.mobile.nativeapp.ui.console.inicio.TeTocaDecidirSuelta(
+                                onOpenActivity = openActivity,
+                                onOpenCotizacion = if (CoreExtraModule.COTIZACIONES in extras) {
+                                    { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } }
+                                } else {
+                                    null
+                                },
+                                onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) {
+                                    { navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }
+                                } else {
+                                    null
+                                },
+                            )
                         },
                     )
                 } else {

@@ -225,7 +225,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
     var ticketEvidenciaUrl: String?
     /// Comprobante (archivo) subido; con él o con el ticket cuenta como comprobado (bandeja, tanda 4).
     var comprobante: String?
-    /// Cadena de aprobación (web `viatico-cadena.ts`): en qué paso se rechazó (0 coordinación, 1 dirección) y el
+    /// Cadena de aprobación (web `viatico-cadena.ts`): en qué paso se rechazó (0 project manager, 1 dirección) y el
     /// primer nombre de quien aprobó cada paso, en orden, sacado de `approvalTrail`.
     var approvalStep: Int?
     var firmas: [String] = []
@@ -270,7 +270,9 @@ struct Viatico: Decodable, Identifiable, Hashable {
         comprobante = try? c.decode(String.self, forKey: .comprobante)
         approvalStep = try? c.decode(Int.self, forKey: .approvalStep)
         let rastro = (try? c.decode([ViaticoFirma].self, forKey: .approvalTrail)) ?? []
-        firmas = rastro.filter { ($0.action ?? "").range(of: "aprob|approve", options: [.regularExpression, .caseInsensitive]) != nil }
+        // Una decisión regresada empieza de cero: lo firmado antes ya no cuenta.
+        let desde = (rastro.lastIndex { $0.action == "revert" } ?? -1) + 1
+        firmas = rastro[desde...].filter { ($0.action ?? "").range(of: "aprob|approve", options: [.regularExpression, .caseInsensitive]) != nil }
             .map { ($0.userName ?? "").trimmingCharacters(in: .whitespaces) }
         contabilidadRef = try? c.decode(String.self, forKey: .contabilidadRef)
         actividadId = try? c.decode(Int.self, forKey: .actividadId)

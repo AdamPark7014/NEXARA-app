@@ -1,10 +1,6 @@
 import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
-import {
-  CADENA_ASIGNADO_POR_ADMIN,
-  asignoYQuiereAprobar,
-  direccionCierra,
-  esAsignadoPorAdministracion,
-} from '../viaticos/autorizan-viaticos.js';
+import { firmaPosible, montoQueVa, pasoVigente } from '../viaticos/autorizan-viaticos.js';
+import { firmasDeViatico, type MemoriaDeFirmas } from '../viaticos/firma-viatico.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -336,45 +332,34 @@ export class GestionViaticosService {
         motivo: true,
         montoSolicitado: true,
         approvalStep: true,
+        approvalTrail: true,
+        estatus: true,
         fechaSolicitud: true,
+        usuarioId: true,
         origen: true,
         asignadoPorId: true,
         asignadoPor: { select: { roleKey: true } },
-        User: { select: { nombre: true, avatarUrl: true } },
+        User: { select: { nombre: true, avatarUrl: true, roleKey: true } },
       },
       take: 80,
       orderBy: { fechaSolicitud: 'asc' },
     });
+    const memoria: MemoriaDeFirmas = new Map();
     for (const v of viaticosPend) {
-      // Con la cadena de fábrica los textos son los de siempre; si dirección cambió quién firma,
-      // el paso dice su propio nombre y lo puede revisar quien tenga ese rol.
-      // Lo que asignó Liz: David y luego dirección (Adam, 18-12-2026), como en viaticos.service.
-      const deLiz = esAsignadoPorAdministracion(v, v.asignadoPor?.roleKey);
-      const cadena = deLiz
-        ? { origen: 'reglas' as const, chain: CADENA_ASIGNADO_POR_ADMIN as unknown as Array<{ role: string; label: string; isFinal?: boolean }> }
-        : this.reglasAprobacion
-          ? await this.reglasAprobacion.cadena('viaticos', this.num(v.montoSolicitado), companyId, v.fechaSolicitud)
-          : null;
-      const paso = cadena?.origen === 'reglas' ? cadena.chain[v.approvalStep ?? 0] : null;
-      const step = v.approvalStep ?? 0;
-      // Quien asignó el viático no lo revisa; lo asignado lo cierra dirección desde el principio (Adam, 18-12-2026).
-      const asignado = v.origen === 'ASIGNACION' && v.asignadoPorId != null;
-      const leTocaPorPaso = paso
-        ? actor.roleKey === paso.role
-        : step === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo';
+      // La misma regla que decide (`autorizan-viaticos.ts`): el botón sale solo a quien le toca.
+      const { chain, personas } = await firmasDeViatico(this.prisma, this.reglasAprobacion, v, companyId, memoria);
+      const paso = chain[pasoVigente(chain, v.approvalStep)];
+      const monto = montoQueVa(this.num(v.montoSolicitado), v.approvalTrail);
       filas.push({
         clave: `via:${v.id}`,
-        puedeRevisar:
-          actor.isSuperAdmin ||
-          (!asignoYQuiereAprobar(v, actor, actor.roleKey) &&
-            (leTocaPorPaso || direccionCierra(actor.roleKey, step, asignado && step === 0 && !deLiz))),
+        puedeRevisar: firmaPosible(chain, v, actor, personas).aprobar,
         urgencia: 'viatico',
-        titulo: paso ? `Viático por autorizar (${paso.label})` : v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
-        resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(v.montoSolicitado)} · ${v.motivo || 'sin motivo'}`,
-        accion: paso ? (paso.isFinal ? 'Autorizar o rechazar' : 'Revisar y mandar al siguiente paso') : v.approvalStep === 0 ? 'Revisar y mandar a Christian' : 'Autorizar o rechazar',
+        titulo: paso ? `Viático por autorizar (${paso.label})` : 'Viático por autorizar',
+        resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(monto)} · ${v.motivo || 'sin motivo'}`,
+        accion: paso && !paso.isFinal ? 'Autorizar y mandar al siguiente paso' : 'Autorizar o rechazar',
         href: `/erp/finance/viatics?id=${v.id}`,
         entidadId: v.id,
-        monto: this.num(v.montoSolicitado),
+        monto,
         createdAt: v.fechaSolicitud.toISOString(),
       });
     }

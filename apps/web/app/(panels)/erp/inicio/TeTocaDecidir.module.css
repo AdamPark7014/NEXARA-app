@@ -25,9 +25,19 @@
 }
 
 .todas {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 13px;
   color: var(--ui-fg-3);
+  text-align: left;
   text-decoration: none;
+}
+
+button.todas {
+  min-height: 32px;
+  cursor: pointer;
 }
 
 .todas:hover {
@@ -67,12 +77,10 @@
   text-decoration: none;
 }
 
+/* Completo aunque ocupe dos líneas: en una sola, el monto quedaba cortado justo antes de aprobar. */
 .detalle {
   font-size: 13px;
   color: var(--ui-fg-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .botones {
@@ -119,6 +127,11 @@
 }
 
 .renglon {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -191,7 +204,7 @@
 
 /* Escritorio ancho (Adam 21-12: «no se ven todos los módulos»; regla del 20-12: que quepa todo en la pantalla). Una sola
    franja de ~76 px: el rótulo y cuántas esperan a la izquierda, la decisión principal con sus botones a la derecha. Las
-   siguientes se ven en Aprobaciones (el enlace dice cuántas son). */
+   siguientes se abren debajo con «Ver las N». */
 @media (min-width: 1101px) {
   .decidir {
     display: grid;
@@ -235,9 +248,16 @@
   .renglones {
     display: none;
   }
+
+  /* «Ver las N»: se abren debajo de la franja, sin salir de Inicio. */
+  .decidir[data-abierta] .renglones {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    margin: 10px 10px 8px 0;
+  }
 }
 
-/* Teléfono: solo la decisión principal; las demás están a un toque en «N pendientes» (antes empujaban todo abajo). */
+/* Teléfono: solo la decisión principal; las demás se abren ahí mismo con «Ver las N» (antes empujaban todo abajo). */
 @media (max-width: 519px) {
   .decidir {
     margin-bottom: 16px;
@@ -245,5 +265,9 @@
 
   .renglones {
     display: none;
+  }
+
+  .decidir[data-abierta] .renglones {
+    display: flex;
   }
 }

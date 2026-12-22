@@ -51,7 +51,7 @@ describe('viáticos · pasaje de un traslado', () => {
       }),
     );
     expect(tx.activityTrayecto.updateMany).toHaveBeenCalledWith({ where: { id: 77, viaticoId: null }, data: { viaticoId: 501 } });
-    expect(jerarquia.notifyViaticRequested).toHaveBeenCalledWith(3, 501, 'Iván Lara', 17, 'coord_admin');
+    expect(jerarquia.notifyViaticRequested).toHaveBeenCalledWith(3, 501, 'Iván Lara', 17, 'coord_operaciones');
     expect(bus.requestAutoApproval).toHaveBeenCalledWith(expect.objectContaining({ entityType: 'VIATIC', entityId: 501, userId: 3, companyId: 1 }));
   });
 

@@ -49,7 +49,7 @@ data class AprobacionesUiState(
     val gastos: Int = 0,
     /** Va en camino un lote. Bloquea también las decisiones sueltas. */
     val aprobandoLote: Boolean = false,
-    /** «Lo que me toca decidir» (`me/decisiones`): gastos, préstamos de vehículo, herramientas y cotizaciones por revisar. */
+    /** «Lo que me toca decidir» (`me/decisiones`): todo lo que se aprueba menos firmas y evidencias, que tienen su sección. */
     val decisiones: List<DecisionesRules.Grupo> = emptyList(),
     /** Se pudo leer `me/decisiones`. Con una API vieja (404) o sin permiso (403) es `false` y no hay error: solo no hay grupos. */
     val decisionesDisponibles: Boolean = false,
@@ -210,13 +210,13 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             try {
-                repo.decidirElemento(elemento.clave, elemento.id, aprobar, motivo)
+                repo.decidirElemento(elemento, aprobar, motivo)
                 _state.update {
                     it.copy(
                         decidiendoElemento = null,
                         // El servidor confirmó: ahora sí sale de la lista, sin esperar la recarga.
                         decisiones = DecisionesRules.sinElemento(it.decisiones, elemento.llave),
-                        avisoElemento = DecisionesRules.mensajeDecidido(elemento.clave, aprobar),
+                        avisoElemento = DecisionesRules.mensajeDecidido(elemento, aprobar),
                     )
                 }
             } catch (e: CancellationException) {
@@ -269,9 +269,17 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
                     throw firmas.exceptionOrNull() ?: revisiones.exceptionOrNull() ?: decisiones.exceptionOrNull()
                         ?: IllegalStateException("No se pudieron cargar las aprobaciones")
                 }
-                val viaticos = contar(viaticosRepo.administraViaticos()) {
-                    val yo = viaticosRepo.miUsuarioId()
-                    viaticosRepo.lista().count { v -> yo != null && v.usuarioId != null && v.usuarioId != yo && v.estaPendiente() }
+                // Con la API nueva los viáticos que le toca firmar salen en «Lo que me toca decidir», con sus botones. Con una anterior,
+                // la fila «Viáticos» sigue; y si la API dice quién firma cada uno, solo cuenta los suyos.
+                val viaticos = if (DecisionesRules.cubreViaticos(dto)) {
+                    0
+                } else {
+                    contar(viaticosRepo.administraViaticos()) {
+                        val yo = viaticosRepo.miUsuarioId()
+                        viaticosRepo.lista().count { v ->
+                            yo != null && v.usuarioId != null && v.usuarioId != yo && v.estaPendiente() && v.puedeDecidir?.aprobar != false
+                        }
+                    }
                 }
                 // Con la API nueva los gastos por autorizar salen en «Lo que me toca decidir», con su botón: la fila «Gastos»
                 // de «Otras aprobaciones» los contaría otra vez. Solo se pide con una API que no trae `me/decisiones`.
@@ -282,8 +290,8 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val falloDecisiones = decisiones.exceptionOrNull()
                 // Si `me/decisiones` falló pero ya había una lista en pantalla, esa se queda (un fallo suelto no la borra).
-                val grupos = if (falloDecisiones != null) _state.value.decisiones else DecisionesRules.grupos(dto)
-                val filasNuevas = AprobacionesRules.ordenadas(firmas.getOrNull().orEmpty())
+                val grupos = if (falloDecisiones != null) _state.value.decisiones else DecisionesRules.paraBandeja(DecisionesRules.grupos(dto))
+                val filasNuevas = AprobacionesRules.ordenadas(DecisionesRules.sinRepetir(firmas.getOrNull().orEmpty(), grupos))
                 val evidencias = BandejaRules.separar(revisiones.getOrNull().orEmpty())
                 // Si `me/decisiones` falló y no hay NADA más que enseñar, «No hay nada esperándote» sería mentira: error con Reintentar.
                 if (falloDecisiones != null &&

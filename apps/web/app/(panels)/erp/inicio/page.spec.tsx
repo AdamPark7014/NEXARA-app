@@ -21,6 +21,7 @@ vi.mock("@/lib/proyectos-api", () => ({ listarProyectos: (...a: unknown[]) => li
 vi.mock("@/lib/servicios-api", () => ({ serviciosApi: { panel: (...a: unknown[]) => panel(...a) } }));
 vi.mock("@/lib/team-board-api", () => ({ fetchTeamBoard: (...a: unknown[]) => fetchTeamBoard(...a) }));
 vi.mock("@/lib/operativo-api", () => ({ resumenOperativo: (...a: unknown[]) => resumenOperativo(...a) }));
+vi.mock("@/lib/realtime-socket", () => ({ createRealtimeSocket: () => ({ on: vi.fn(), disconnect: vi.fn() }) }));
 vi.mock("@/lib/workflow-api", () => ({ listMyPendingApprovals: (...a: unknown[]) => listMyPendingApprovals(...a) }));
 vi.mock("@/lib/inicio-lugar", async (original) => ({ ...(await original<typeof import("@/lib/inicio-lugar")>()), miLugarApi: (...a: unknown[]) => miLugarApi(...a) }));
 

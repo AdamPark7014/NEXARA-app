@@ -1,8 +1,8 @@
 import SwiftUI
 
 // «Lo que me toca decidir» dentro de la bandeja de Aprobaciones (Adam, 20-12-2026: «que los mandos altos decidan todo sin
-// vueltas, en web y teléfono»). Gastos por autorizar, préstamos de vehículo, herramienta por aprobar y cotizaciones por
-// revisar: cada elemento trae su título, «persona · $monto · detalle» y, si se puede decidir aquí, un botón principal
+// vueltas, en web y teléfono»). Viáticos, gastos, multas, permisos, préstamos de vehículo, herramienta, cotizaciones por
+// revisar y lo demás que se aprueba: cada elemento trae su título, «persona · $monto · detalle» y, si se puede decidir aquí, un botón principal
 // («Autorizar» en gastos, «Aprobar» en vehículos y herramienta) y «Rechazar», que pide el motivo en una hoja. Las
 // cotizaciones solo llevan «Revisar» (abre la cotización). Lo que no se puede aprobar enseña por qué (`motivoNo`).
 //
@@ -15,7 +15,7 @@ private struct RechazoPendiente: Identifiable {
     let grupo: GrupoDecision
     let elemento: ElementoDecision
 
-    var id: String { DecisionesRules.llave(grupo.clave, elemento.id) }
+    var id: String { DecisionesRules.llave(grupo, elemento.id) }
 }
 
 /// Los grupos de «Lo que me toca decidir», uno debajo de otro, cada uno como lista agrupada con su resumen.
@@ -86,10 +86,10 @@ private struct GrupoDeDecisiones: View {
             ForEach(Array(grupo.elementos.enumerated()), id: \.element.id) { indice, elemento in
                 if indice > 0 { NxAgrupadaDivisor() }
                 FilaDeDecision(
-                    clave: grupo.clave,
+                    grupo: grupo,
                     elemento: elemento,
                     ocupado: ocupado,
-                    enCamino: decidiendo == DecisionesRules.llave(grupo.clave, elemento.id),
+                    enCamino: decidiendo == DecisionesRules.llave(grupo, elemento.id),
                     onAprobar: { onAprobar(elemento) },
                     onRechazar: { onRechazar(elemento) }
                 )
@@ -109,17 +109,27 @@ private struct GrupoDeDecisiones: View {
 
 // MARK: - Un elemento
 
-private struct FilaDeDecision: View {
-    let clave: ClaveDecision
+/// Una solicitud con sus botones. La usan la bandeja y «Te toca decidir» del Inicio.
+struct FilaDeDecision: View {
+    let grupo: GrupoDecision
     let elemento: ElementoDecision
     let ocupado: Bool
     let enCamino: Bool
+    /// La línea bajo el título; en Inicio dice además de qué grupo es.
+    var linea: String?
+    /// Qué puede abrir «Revisar» desde donde está la fila.
+    var abre: Set<DecisionesRules.Destino> = [.cotizacion]
     let onAprobar: () -> Void
     let onRechazar: () -> Void
+    /// Abre lo que no es una cotización (esa la abre la propia fila).
+    var onRevisar: () -> Void = {}
+
+    /// Aprobar algo que no tiene vuelta (una baja) pregunta antes, con lo que pasa al aprobarlo.
+    @State private var confirmando = false
 
     var body: some View {
-        let botones = DecisionesRules.botones(clave: clave, elemento: elemento)
-        let secundario = DecisionesRules.lineaSecundaria(elemento)
+        let botones = DecisionesRules.botones(grupo: grupo, elemento: elemento, abre: abre)
+        let secundario = linea ?? DecisionesRules.lineaSecundaria(elemento)
 
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 2) {
@@ -149,11 +159,19 @@ private struct FilaDeDecision: View {
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, NxSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .alert(DecisionesRules.tituloElemento(elemento), isPresented: $confirmando) {
+            Button("Cancelar", role: .cancel) {}
+            Button(botones.principal ?? "Aprobar") { onAprobar() }
+        } message: {
+            Text(elemento.confirmar ?? "")
+        }
     }
 
     @ViewBuilder
     private func acciones(_ botones: DecisionesRules.Botones) -> some View {
-        if botones.revisar {
+        if botones.revisar && grupo.clave != .cotizaciones {
+            NxSecondaryButton(DecisionesRules.textoRevisar, fullWidth: true, action: onRevisar)
+        } else if botones.revisar {
             NavigationLink {
                 CotizacionDetalleView(cotizacionId: elemento.id, onCambio: {})
                     .nxBrandNavBar(title: "Cotización")
@@ -180,7 +198,9 @@ private struct FilaDeDecision: View {
                     )
                 }
                 if let principal = botones.principal {
-                    NxPrimaryButton(principal, loading: enCamino, enabled: !ocupado || enCamino, fullWidth: true, action: onAprobar)
+                    NxPrimaryButton(principal, loading: enCamino, enabled: !ocupado || enCamino, fullWidth: true) {
+                        if elemento.confirmar != nil { confirmando = true } else { onAprobar() }
+                    }
                 }
             }
         }
@@ -192,7 +212,7 @@ private struct FilaDeDecision: View {
 /// Pide el motivo (mínimo `DecisionesRules.motivoMinimo` letras) y rechaza. Se queda abierta mientras se manda —con el
 /// indicador en «Rechazar» y sin poder cerrarla— y, si el servidor contesta con un error, lo enseña adentro y conserva
 /// lo escrito para reintentar. Un doble toque no manda dos veces.
-private struct HojaDeRechazoDecision: View {
+struct HojaDeRechazoDecision: View {
     let grupo: GrupoDecision
     let elemento: ElementoDecision
     let onCancelar: () -> Void

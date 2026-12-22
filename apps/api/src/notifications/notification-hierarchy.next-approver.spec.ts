@@ -34,11 +34,18 @@ describe('NotificationHierarchyService.notifyViaticNextApprover', () => {
     expect(createNotification).not.toHaveBeenCalled();
   });
 
-  it('la solicitud avisa a Liz por empresa, en lugar de supervisores genéricos', async () => {
+  it('la solicitud avisa al project manager de su empresa, en lugar de supervisores genéricos (21-12-2026)', async () => {
     const { servicio, findMany, createNotification } = crear();
     await servicio.notifyViaticRequested(22, 12, 'Técnico', 100);
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { roleKey: 'coord_admin', isActive: true, companyMemberships: { some: { companyId: 7 } } } }));
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { roleKey: 'coord_operaciones', isActive: true, companyMemberships: { some: { companyId: 7 } } } }));
     expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ companyId: 7, type: 'VIATICO_ASSIGNED' }));
+  });
+
+  it('con todas sus firmas, avisa a administración que falta pagarlo', async () => {
+    const { servicio, findMany, createNotification } = crear();
+    expect(await servicio.notifyViaticPorPagar({ viaticId: 12, requesterName: 'Técnico', amount: 800 })).toBe(1);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { roleKey: 'coord_admin', isActive: true, companyMemberships: { some: { companyId: 7 } } } }));
+    expect(createNotification).toHaveBeenCalledWith(expect.objectContaining({ title: 'Viático autorizado, falta pagarlo', message: expect.stringContaining('$800.00') }));
   });
 
   it('la solicitud de vehículo avisa a Liz dentro de su empresa', async () => {

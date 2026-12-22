@@ -10,7 +10,7 @@
  *
  * Qué aprobaciones existen hoy y quién decide cada una (medido en producción el 29-11):
  *   evidencia    la revisa el jefe de quien la envió (o su revisor por encargo)          5 esperando, la más vieja de hace 6 días
- *   viatico      cadena por rol: coordinación administrativa → CEO                        0
+ *   viatico      cadena por rol: project manager → dirección                               0
  *   flujo        firmas del motor de flujos (órdenes de compra, cotizaciones por monto)   0; sus 16 pasos no tienen
  *                aprobador por persona ni por rol, y ningún rol tiene acceso de administración: el respaldo sale vacío
  *   rh           cambios de puesto, jefe, sueldo, vacaciones y permisos                    0
@@ -23,6 +23,7 @@ import { esDestinatarioFinanzas } from '../finance-notification-recipient.js';
 import { direccionReal, personasPorRol } from '../piloto/destinatarios.js';
 import { buildApprovalChain, stepRoleAt } from '../rbac/hierarchical-approval.js';
 import { cadenaDesdeReglas, type FilaRegla } from '../../parametros/reglas-aprobacion.js';
+import { pasoVigente } from '../../viaticos/autorizan-viaticos.js';
 import { ROLES } from '../rbac/roles.v2.js';
 import { workDateKey } from '../time/workday.js';
 import { leerFestivos } from '../../festivos/festivos-datos.js';
@@ -281,7 +282,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
         const chain = propias.length && !Number.isNaN(fecha.getTime())
           ? cadenaDesdeReglas(propias, 'viaticos', monto, fecha).chain
           : buildApprovalChain('viaticos', monto);
-        const rol = stepRoleAt(chain, Number(f.approvalStep) || 0);
+        const rol = stepRoleAt(chain, pasoVigente(chain, Number(f.approvalStep) || 0));
         lista.push({
           fuente: 'viatico',
           id: f.id,

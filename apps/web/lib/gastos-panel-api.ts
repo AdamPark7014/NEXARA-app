@@ -38,6 +38,9 @@ export type FilaPanel = {
   fecha: string;
   ticketUrl: string | null;
   comprobantePagoUrl: string | null;
+  /** Solo en lo que falta aprobar: si quien mira lo firma ahora y, si no, a quién espera. API vieja: no viene. */
+  puedeDecidir?: { aprobar: boolean; rechazar: boolean } | null;
+  espera?: string | null;
 };
 
 export type PanelGastos = {

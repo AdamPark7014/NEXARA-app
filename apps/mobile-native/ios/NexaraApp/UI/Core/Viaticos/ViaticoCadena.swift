@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// La cadena de un viático (maqueta tanda 4; web fccbdd5, `apps/web/lib/viatico-cadena.ts`): lo pidió la persona →
-/// coordinación → dirección → depósito → comprobación. Se lee del estatus que ya manda la API (Pendiente →
-/// Aprobado_Coordinador → Aprobado → Pagado, o Rechazado en `approvalStep`) y, si el rastro trae quién aprobó, va su
+/// project manager → dirección → depósito → comprobación (21-12-2026). Con la primera firma ya va en dirección aunque
+/// el estatus siga en «Pendiente». Se lee del estatus que ya manda la API (Pendiente → Aprobado_Coordinador → Aprobado → Pagado, o Rechazado en `approvalStep`) y, si el rastro trae quién aprobó, va su
 /// primer nombre. Y el estado de cada fila en la bandeja del equipo (`estadoEnBandeja` de `DetalleViatico.tsx`).
 enum ViaticoCadena {
     enum Estado: Equatable { case hecho, actual, pendiente, rechazado }
@@ -23,7 +23,7 @@ enum ViaticoCadena {
         let st = v.estatus.isEmpty ? "Pendiente" : v.estatus
         let nivel: Int
         switch st {
-        case "Pendiente": nivel = 1
+        case "Pendiente": nivel = v.firmas.isEmpty ? 1 : 2
         case "Aprobado_Coordinador": nivel = 2
         case "Aprobado": nivel = 3
         case "Pagado": nivel = 4
@@ -33,7 +33,7 @@ enum ViaticoCadena {
         let firma = { (i: Int) -> String in i < v.firmas.count ? primerNombre(v.firmas[i]) : "" }
         let base: [(String, String)] = [
             ("pidio", quien.isEmpty ? "Solicitud" : "Lo pidió \(quien)"),
-            ("coordinacion", firma(0).isEmpty ? "Coordinación" : firma(0)),
+            ("coordinacion", firma(0).isEmpty ? "Project manager" : firma(0)),
             ("direccion", firma(1).isEmpty ? "Dirección" : firma(1)),
             ("deposito", "Depósito"),
             ("comprobacion", "Comprobación"),
@@ -50,11 +50,14 @@ enum ViaticoCadena {
         }
     }
 
-    /// «Te toca a ti», «Con coordinación», «Con dirección», «Falta comprobar», «Comprobado» o «Rechazado».
+    /// «Te toca a ti», «Con project manager», «Con dirección», «Falta comprobar», «Comprobado» o «Rechazado».
     static func estadoEnBandeja(_ v: Viatico, puedeAutorizar: Bool) -> (texto: String, tono: NxTone) {
         if v.estatus == "Rechazado" { return ("Rechazado", .danger) }
         if v.puedeDecidir?.aprobar == true { return ("Te toca a ti", .warning) }
-        if v.estatus == "Pendiente" { return (v.puedeDecidir == nil && puedeAutorizar) ? ("Te toca a ti", .warning) : ("Con coordinación", .info) }
+        if v.estatus == "Pendiente" {
+            if v.puedeDecidir == nil && puedeAutorizar { return ("Te toca a ti", .warning) }
+            return (v.firmas.isEmpty ? "Con project manager" : "Con dirección", .info)
+        }
         if v.estatus == "Aprobado_Coordinador" { return ("Con dirección", .info) }
         if tieneComprobante(v) { return ("Comprobado", .success) }
         if v.estatus == "Aprobado" || v.estatus == "Pagado" { return ("Falta comprobar", .danger) }

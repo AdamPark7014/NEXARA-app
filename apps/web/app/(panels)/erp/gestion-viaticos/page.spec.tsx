@@ -68,7 +68,7 @@ describe("Viáticos y gastos operativos", () => {
         { destino: "OPERATIVO", monto: 450, abiertos: 1 },
       ],
       filas: [
-        fila({}),
+        fila({ puedeDecidir: { aprobar: true, rechazar: true }, espera: "Project manager" }),
         fila({ id: 2, persona: { id: 4, nombre: "Ana" }, destino: "OPERATIVO", destinoNombre: "Operativo", etapa: "POR_PAGAR", monto: 450 }),
         fila({ id: 3, persona: { id: 5, nombre: "Beto" }, etapa: "CERRADO" }),
       ],
@@ -87,14 +87,29 @@ describe("Viáticos y gastos operativos", () => {
     await waitFor(() => expect(decidirViatico).toHaveBeenCalledWith(1, "approve"));
   });
 
-  it("lo que asignó Liz no lo aprueba ella: dice que lo autorizan David y dirección (Adam, 18-12-2026)", async () => {
+  it("a quien no le toca firmar no ve los botones y se le dice a quién espera (21-12-2026)", async () => {
+    fetchPanelGastos.mockResolvedValue({
+      resumen: { porAprobar: 2, porPagar: 0, porComprobar: 0, montoPorPagar: 0 },
+      porDestino: [{ destino: "PROYECTO", monto: 900, abiertos: 2 }],
+      filas: [
+        fila({ puedeDecidir: { aprobar: false, rechazar: false }, espera: "Project manager" }),
+        fila({ id: 8, puedeDecidir: { aprobar: false, rechazar: true }, espera: "Project manager" }),
+      ],
+    });
+    render(<ViaticosGastosPage />);
+    expect(await screen.findAllByText("Falta la firma de Project manager")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Rechazar" })).toHaveLength(1);
+  });
+
+  it("con una API anterior, quien lo asignó tampoco lo aprueba (18-12-2026)", async () => {
     fetchPanelGastos.mockResolvedValue({
       resumen: { porAprobar: 1, porPagar: 0, porComprobar: 0, montoPorPagar: 0 },
       porDestino: [{ destino: "PROYECTO", monto: 470, abiertos: 1 }],
       filas: [fila({ id: 9, origen: "ASIGNACION", asignadoPorId: 7, monto: 470 })],
     });
     render(<ViaticosGastosPage />);
-    expect(await screen.findByText("Lo autorizan David y dirección")).toBeTruthy();
+    expect(await screen.findByText("Lo autorizan project manager y dirección")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Aprobar" })).toBeNull();
   });
 

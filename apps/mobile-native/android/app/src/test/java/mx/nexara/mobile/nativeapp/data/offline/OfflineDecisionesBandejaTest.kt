@@ -29,6 +29,25 @@ class OfflineDecisionesBandejaTest {
     }
 
     @Test
+    fun `lo demas de Te toca decidir tampoco se encola sin senal`() {
+        listOf(
+            "fines/3/approve" to "PATCH",
+            "tool-requests/renewals/4/approve" to "POST",
+            "tool-requests/renewals/4/reject" to "POST",
+            "users/bajas/5/aprobar" to "POST",
+            "users/bajas/5/rechazar" to "POST",
+            "hr/expediente/solicitudes/6/decidir" to "POST",
+            "me/activity-requests/7/accept" to "PATCH",
+            "me/activity-requests/7/reject" to "PATCH",
+            "procurement/requisitions/8/approve" to "PATCH",
+            "attendance/motivos-aviso/9/decidir" to "POST",
+        ).forEach { (ruta, metodo) -> assertFalse(ruta, OfflineHttpInterceptor.isQueueable("$base/$ruta", metodo)) }
+        // Dar un motivo no es decidirlo: sigue su propia regla.
+        assertFalse(OfflineHttpInterceptor.esDecisionDeBandeja("/api/attendance/motivos-aviso"))
+        assertFalse(OfflineHttpInterceptor.esDecisionDeBandeja("/api/users/bajas/5"))
+    }
+
+    @Test
     fun `con barra final o parametros sigue sin encolarse`() {
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/expenses/41/approve/", "PATCH"))
         assertFalse(OfflineHttpInterceptor.isQueueable("$base/expenses/41/approve?x=1", "PATCH"))

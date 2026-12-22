@@ -692,7 +692,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   },
   "gestion-viaticos": {
     id: "gestion-viaticos", panel: PANELS.FINANCE, routePanel: PANELS.ERP, path: "/gestion-viaticos",
-    label: "Viáticos y gastos", description: "Panel de Liz: por proyecto, servicio u operativo; aprobar, pagar y comprobar",
+    label: "Viáticos y gastos", description: "Por proyecto, servicio u operativo: asignar, pagar y comprobar",
     icon: "🧾", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.ACCOUNTANT, R.ADMIN_STAFF],
     group: "Finanzas", visible: true,
   },

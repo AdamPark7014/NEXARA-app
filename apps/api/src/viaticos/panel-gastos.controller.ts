@@ -25,11 +25,12 @@ export class PanelGastosController {
   @Get()
   @RBAC({ anyPermissions: [PERMISSIONS.VIATICS_MANAGE, PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.CONTABILIDAD_MANAGE] })
   ver(
+    @CurrentUser() user: any,
     @CurrentCompanyId() companyId: number | null,
     @Query('destino') destino?: string,
     @Query('etapa') etapa?: string,
   ) {
-    return this.panel.panel(companyId, { destino, etapa });
+    return this.panel.panel(companyId, { destino, etapa }, user);
   }
 
   /** Rubros por omisión: sin hospedaje ni casetas si no es foráneo. */

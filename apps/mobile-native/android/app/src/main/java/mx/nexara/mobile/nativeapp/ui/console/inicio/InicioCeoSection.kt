@@ -121,6 +121,8 @@ internal fun InicioCeoContenido(
     onDecidida: () -> Unit = {},
     /** Quien consulta: no se pinta a sí mismo en el mapa del equipo. */
     miId: Long? = null,
+    /** Viáticos, gastos y lo demás de `me/decisiones`, con sus botones y el título de la sección; null = nada que decidir ahí. */
+    teTocaDecidir: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -220,9 +222,11 @@ internal fun InicioCeoContenido(
     }
     val bloqueEspera: @Composable () -> Unit = {
         // 3 · Esperan tu aprobación.
+        teTocaDecidir?.invoke()
         if (esperas.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSectionTitle(title = "Te toca decidir")
+                // Un solo «Te toca decidir»: si ya lo puso la sección de arriba, aquí se dice lo que queda.
+                NxSectionTitle(title = if (teTocaDecidir == null) "Te toca decidir" else "También te esperan")
                 NxGrupo {
                     esperas.forEachIndexed { i, e ->
                         FilaEspera(

@@ -1,13 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { rutaDecision } from "./decisiones";
-import { gruposDeDecision } from "./bandeja";
+import { accionDe, leerDecisiones, rutaDecision, type ComoSeDecide, type GrupoDecision } from "./decisiones";
+import { armarBandeja, gruposDeDecision, juntarBandeja } from "./bandeja";
+
+const VIATICOS: ComoSeDecide = {
+  aprobar: { metodo: "PATCH", ruta: "viatics/{id}/approve", cuerpo: { action: "approve" } },
+  rechazar: { metodo: "PATCH", ruta: "viatics/{id}/approve", cuerpo: { action: "reject" }, campoMotivo: "note" },
+};
 
 describe("Lo que me toca decidir", () => {
-  it("cada grupo decide con la ruta de su módulo; rechazar lleva motivo", () => {
-    expect(rutaDecision("gastos", 4, "aprobar")).toEqual({ path: "expenses/4/approve", method: "PATCH", body: { action: "approve", note: undefined } });
-    expect(rutaDecision("vehiculos", 5, "rechazar", "Sin unidad")).toMatchObject({ path: "vehicles/5/approve", body: { action: "reject", note: "Sin unidad" } });
-    expect(rutaDecision("herramientas", 6, "rechazar", "No hay")).toEqual({ path: "tool-requests/6/reject", method: "POST", body: { adminNotes: "No hay" } });
-    expect(rutaDecision("cotizaciones", 7, "aprobar")).toBeNull();
+  it("cada grupo decide con la ruta que manda la API; rechazar lleva motivo", () => {
+    expect(rutaDecision({ clave: "viaticos", decision: VIATICOS }, 9, "aprobar")).toEqual({ path: "viatics/9/approve", method: "PATCH", body: { action: "approve" } });
+    expect(rutaDecision({ clave: "viaticos", decision: VIATICOS }, 9, "rechazar", "No procede")).toEqual({ path: "viatics/9/approve", method: "PATCH", body: { action: "reject", note: "No procede" } });
+  });
+
+  it("con una API que aún no manda la ruta, los de siempre siguen decidiéndose", () => {
+    expect(rutaDecision({ clave: "gastos" }, 4, "aprobar")).toEqual({ path: "expenses/4/approve", method: "PATCH", body: { action: "approve" } });
+    expect(rutaDecision({ clave: "vehiculos" }, 5, "rechazar", "Sin unidad")).toMatchObject({ path: "vehicles/5/approve", body: { action: "reject", note: "Sin unidad" } });
+    expect(rutaDecision({ clave: "herramientas" }, 6, "rechazar", "No hay")).toEqual({ path: "tool-requests/6/reject", method: "POST", body: { adminNotes: "No hay" } });
+    expect(rutaDecision({ clave: "cotizaciones" }, 7, "aprobar")).toBeNull();
+    expect(accionDe({ clave: "gastos" })).toBe("Autorizar");
+    expect(accionDe({ clave: "solicitudes", accion: "Aceptar" })).toBe("Aceptar");
+  });
+
+  it("una ruta que no es de la API no se llama", () => {
+    for (const ruta of ["https://otro.sitio/{id}", "//otro/{id}", "/viatics/{id}", "viatics/../users/{id}", "viatics/approve", "viatics/{id}?x=1"]) {
+      const paso = { metodo: "POST" as const, ruta };
+      expect(rutaDecision({ clave: "viaticos", decision: { aprobar: paso, rechazar: paso } }, 1, "aprobar")).toBeNull();
+    }
+    expect(rutaDecision({ clave: "viaticos", decision: VIATICOS }, 1.5, "aprobar")).toBeNull();
   });
 
   it("pasa los grupos a la bandeja con su resumen y sin vacíos", () => {
@@ -21,5 +41,33 @@ describe("Lo que me toca decidir", () => {
     expect(g[0].resumen).toMatch(/1,500/);
     expect(g[1].resumen).toMatch(/revisar una cotización/);
     expect(gruposDeDecision(null)).toEqual([]);
+  });
+
+  it("Aprobaciones no cuenta dos veces lo que la API ya junta, ni enseña viáticos que esperan a otro", () => {
+    const deModulos = armarBandeja({
+      viaticos: [{ estatus: "Pendiente", montoSolicitado: 100 }],
+      solicitudes: { received: [{ status: "PENDING", title: "Ayuda" }] },
+      revisiones: { pendientes: [{ titulo: "Fotos" }] },
+    });
+    const grupo = (clave: GrupoDecision["clave"], cantidad: number): GrupoDecision => ({ clave, titulo: clave, cantidad, importe: null, href: "/x", elementos: [] });
+    const cubre: GrupoDecision["clave"][] = ["viaticos", "solicitudes", "evidencias", "firmas"];
+    const juntos = juntarBandeja({ grupos: [grupo("solicitudes", 1), grupo("evidencias", 1), grupo("firmas", 2)], cubre }, deModulos);
+    // Sin viáticos: la API dice que hoy no le toca ninguno. Evidencias y firmas conservan su propia lista.
+    expect(juntos.map((g) => [g.clave, g.cantidad])).toEqual([["solicitudes", 1], ["evidencias", 1]]);
+    // API vieja (sin `cubre`) o caída: todo como antes.
+    expect(juntarBandeja({ grupos: [grupo("gastos", 1)] }, deModulos).map((g) => g.clave)).toEqual(["gastos", "evidencias", "viaticos", "solicitudes"]);
+    expect(juntarBandeja(null, deModulos)).toHaveLength(3);
+    expect(leerDecisiones(null)).toEqual({ grupos: [], cubre: [] });
+  });
+
+  it("de la lista de viáticos solo cuentan los que esta persona firma ahora", () => {
+    const g = armarBandeja({
+      viaticos: [
+        { estatus: "Pendiente", montoSolicitado: 100, puedeDecidir: { aprobar: true } },
+        { estatus: "Pendiente", montoSolicitado: 200, puedeDecidir: { aprobar: false } },
+        { estatus: "Pendiente", montoSolicitado: 300 },
+      ],
+    });
+    expect(g[0]).toMatchObject({ clave: "viaticos", cantidad: 2, importe: 400 });
   });
 });

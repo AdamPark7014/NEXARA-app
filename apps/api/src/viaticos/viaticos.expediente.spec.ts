@@ -37,6 +37,7 @@ const VIATICO = {
 };
 
 const CADENA = buildApprovalChain('viaticos', 1200);
+const PM = { id: 2, nombre: 'Project manager', roleKey: 'coord_operaciones', permissions: ['viatics.manage'] };
 const SUPER = { id: 1, nombre: 'Dirección', isSuperAdmin: true, permissions: [] as string[] };
 const DUENO = { id: 3, nombre: 'Alejandro', permissions: ['viatics.create'] };
 
@@ -78,6 +79,7 @@ function armarBase(
   const avisos = {
     notifyViaticReview: jest.fn().mockResolvedValue(undefined),
     notifyViaticNextApprover: jest.fn().mockResolvedValue(undefined),
+    notifyViaticPorPagar: jest.fn().mockResolvedValue(0),
   };
   // reverseJournalEntry: la póliza de un pago que perdió la carrera se revierte (20-12-2026).
   const contabilidad = {
@@ -179,7 +181,7 @@ describe('viáticos · comprobar, autorizar, rechazar y pagar', () => {
   it('autorizar un paso intermedio: solo avanza el paso', async () => {
     expect(CADENA.length).toBeGreaterThan(1);
     const { conHistorial, auditLog } = armarBase({ approvalStep: 0 });
-    await conHistorial.approveOrReject(50, SUPER, 'approve', undefined, EMPRESA);
+    await conHistorial.approveOrReject(50, PM, 'approve', undefined, EMPRESA);
     await vaciar();
     expect(camposGuardados(auditLog)).toEqual([{ approvalStep: { antes: 0, despues: 1 } }]);
   });
@@ -347,7 +349,7 @@ describe('viáticos · el título del historial con el cambio real que arma el s
     const pago = armarBase({ estatus: 'Aprobado', approvalStep: CADENA.length, montoAprobado: 1200 });
     await pago.conHistorial.markPagado(50, 8, EMPRESA);
     const intermedio = armarBase({ approvalStep: 0 });
-    await intermedio.conHistorial.approveOrReject(50, SUPER, 'approve', undefined, EMPRESA);
+    await intermedio.conHistorial.approveOrReject(50, PM, 'approve', undefined, EMPRESA);
     await vaciar();
     expect(tituloDe(rechazo.auditLog, false).titulo).toBe('lo rechazó');
     expect(tituloDe(pago.auditLog, false).titulo).toBe('lo pagó');
