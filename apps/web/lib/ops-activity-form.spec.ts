@@ -263,6 +263,24 @@ describe("hora en 24 h y «¿Quisiste decir p. m.?» (18-11-2026)", () => {
     expect(completarHora24("")).toBe("");
   });
 
+  it("a medio borrar se completa con lo que se ve", async () => {
+    const { completarHora24 } = await import("./ops-activity-form");
+    expect(completarHora24("10:0")).toBe("10:00");
+    expect(completarHora24("14:3")).toBe("14:30");
+    expect(completarHora24("14:7")).toBe("14:07");
+    // Tecleado sin dos puntos se ve «93:0»: sigue siendo 9:30.
+    expect(completarHora24("93:0")).toBe("09:30");
+  });
+
+  it("una hora a medias no lanza: no hay instante hasta que esté completa (22-12-2026)", async () => {
+    const { instanteIso } = await import("./ops-activity-form");
+    for (const hora of ["1", "14", "14:3", "10:0", "25:70"]) expect(instanteIso("2026-12-22", hora)).toBeNull();
+    expect(instanteIso("2026-12-22", "14:30")).toBe("2026-12-22T20:30:00.000Z");
+    expect(instanteIso("2026-12-22", "")).toBe("2026-12-22T16:00:00.000Z");
+    expect(instanteIso("", "14:30")).toBeNull();
+    expect(instanteIso("202612-12-22", "14:30")).toBeNull();
+  });
+
   it("dice la hora como se dice en la calle", async () => {
     const { hora12Texto } = await import("./ops-activity-form");
     expect(hora12Texto("12:11")).toBe("12:11 p. m.");

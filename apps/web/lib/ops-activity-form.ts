@@ -28,13 +28,20 @@ export function teclearHora24(texto: string): string {
   return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2)}`;
 }
 
-/** Al salir del campo: «9» → «09:00», «930» → «09:30», «1211» → «12:11». Lo que no es hora queda igual. */
+/**
+ * Al salir del campo: «9» → «09:00», «930» → «09:30», «1211» → «12:11». Lo que no es hora queda igual.
+ * A medio borrar manda lo que se ve: «10:0» → «10:00» y «14:3» → «14:30» (se leían «01:00» y «01:43»).
+ */
 export function completarHora24(texto: string): string {
   const d = texto.replace(/\D/g, "");
   let h: number;
   let m: number;
   if (d.length === 0) return "";
-  if (d.length <= 2) {
+  if (/^([01]\d|2[0-3]):\d$/.test(texto)) {
+    const decena = Number(d.slice(2));
+    h = Number(d.slice(0, 2));
+    m = decena <= 5 ? decena * 10 : decena;
+  } else if (d.length <= 2) {
     h = Number(d);
     m = 0;
   } else if (d.length === 3) {
@@ -46,6 +53,23 @@ export function completarHora24(texto: string): string {
   }
   if (h > 23 || m > 59) return texto;
   return `${dos(h)}:${dos(m)}`;
+}
+
+/** ¿Ya es una hora completa («14:30»)? Mientras se escribe pasa por «1», «14» y «14:3». */
+export function horaCompleta(hora: string): boolean {
+  return HORA_24.test(hora);
+}
+
+/**
+ * El día y la hora del formulario en ISO; `null` si falta el día o la hora va a medias. Sin esto,
+ * `toISOString()` lanzaba con la hora a medio escribir y se caía toda la página al cambiar la hora
+ * de inicio (22-12-2026).
+ */
+export function instanteIso(fecha: string, hora: string, omision: string = HORA_INICIO_POR_OMISION): string | null {
+  const h = hora || omision;
+  if (!fecha || !horaCompleta(h)) return null;
+  const d = new Date(`${fecha}T${h}:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 /** «12:11 p. m.», para preguntar en palabras de todos los días. */
@@ -162,7 +186,7 @@ export function horaCompromisoDe(record: Record<string, unknown>): string {
 
 /** El compromiso vale solo si es después de la hora de inicio. */
 export function compromisoValido(hora: string, compromiso: string): boolean {
-  return !compromiso || (/^\d{2}:\d{2}$/.test(compromiso) && compromiso > (hora || HORA_INICIO_POR_OMISION));
+  return !compromiso || (horaCompleta(compromiso) && compromiso > (hora || HORA_INICIO_POR_OMISION));
 }
 
 export function formFromActivityRecord(record: Record<string, unknown>): ActivityFormState {
@@ -249,16 +273,10 @@ export function buildActivityPayload(
     responsableId: Number(form.responsableId),
     tiempoEstimadoMin: form.tiempoEstimadoMin ? Number(form.tiempoEstimadoMin) : undefined,
     tiempoMaximoMin: form.tiempoMaximoMin ? Number(form.tiempoMaximoMin) : undefined,
-    fechaInicio: form.fecha
-      ? new Date(`${form.fecha}T${form.hora || HORA_INICIO_POR_OMISION}:00`).toISOString()
-      : undefined,
+    fechaInicio: instanteIso(form.fecha, form.hora) ?? undefined,
     // Sin compromiso, la fecha máxima es la de inicio y la API la lee como «fin del día».
-    fechaEntregaEsperada: form.fecha
-      ? new Date(`${form.fecha}T${horaLimite(form)}:00`).toISOString()
-      : undefined,
-    fechaMaxima: form.fecha
-      ? new Date(`${form.fecha}T${horaLimite(form)}:00`).toISOString()
-      : undefined,
+    fechaEntregaEsperada: instanteIso(form.fecha, horaLimite(form)) ?? undefined,
+    fechaMaxima: instanteIso(form.fecha, horaLimite(form)) ?? undefined,
     evidencePhotoRequired: (() => {
       const n = Math.round(Number(form.evidencePhotoRequired || 4));
       if (!Number.isFinite(n)) return 4;

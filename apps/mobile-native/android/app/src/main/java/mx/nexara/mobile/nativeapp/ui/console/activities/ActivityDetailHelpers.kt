@@ -156,11 +156,6 @@ fun matchesFilter(estatus: String, filter: String): Boolean {
     return estatus.lowercase().contains(filter.lowercase())
 }
 
-fun toIsoDateTime(local: String): String {
-    if (local.endsWith("Z")) return local
-    return if (local.contains("T")) "${local}Z" else "${local}T12:00:00.000Z"
-}
-
 internal val ISO_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 internal val ISO_DATE_TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 /** «4 nov» (con año solo si no es el actual), como en el resto de la app. Lo que se guarda y se manda sigue en ISO. */

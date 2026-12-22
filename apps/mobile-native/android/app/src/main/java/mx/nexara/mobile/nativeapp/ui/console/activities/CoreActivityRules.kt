@@ -968,4 +968,8 @@ object CoreActivityRules {
         return runCatching { LocalDateTime.parse(v.take(16), LOCAL_INPUT).atZone(zone).toInstant().toString() }
             .getOrNull()
     }
+
+    /** El instante que se manda al editar una fecha con hora: null si no se movió o si no se entiende. */
+    fun fechaHoraEditada(original: String?, nuevo: String, zone: ZoneId = NxFormat.ZONA_MEXICO): String? =
+        if (nuevo == isoToLocalInput(original, zone)) null else localInputToIso(nuevo, zone)
 }

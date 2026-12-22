@@ -424,6 +424,19 @@ class CoreActivityRulesTest {
     }
 
     @Test
+    fun `editar la hora de inicio se lee y se guarda en hora de Mexico`() {
+        val zone = ZoneId.of("America/Mexico_City")
+        val guardada = "2026-12-22T16:00:00.000Z"
+        assertEquals("2026-12-22T10:00", CoreActivityRules.isoToLocalInput(guardada, zone))
+        assertEquals("2026-12-22T20:30:00Z", CoreActivityRules.fechaHoraEditada(guardada, "2026-12-22T14:30", zone))
+        // Sin moverla no se manda: reenviarla podía caer fuera de la ventana de la API.
+        assertNull(CoreActivityRules.fechaHoraEditada(guardada, "2026-12-22T10:00", zone))
+        assertNull(CoreActivityRules.fechaHoraEditada("2026-12-22T16:00:41.250Z", "2026-12-22T10:00", zone))
+        assertNull(CoreActivityRules.fechaHoraEditada(guardada, "", zone))
+        assertEquals("2026-12-22T20:30:00Z", CoreActivityRules.fechaHoraEditada(null, "2026-12-22T14:30", zone))
+    }
+
+    @Test
     fun relativeTimeReadsLikeTheWeb() {
         val now = Instant.parse("2026-09-14T12:00:00Z")
         assertEquals("Justo ahora", CoreActivityRules.relativeTime("2026-09-14T11:59:30Z", now))

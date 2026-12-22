@@ -55,8 +55,10 @@ import {
   formFromActivityRecord,
   HORA_INICIO_POR_OMISION,
   hora12Texto,
+  horaCompleta,
   horaDeEntrada,
   horaQuizaPm,
+  instanteIso,
   pideVariosDiasSinDesglose,
   type ActivityFormState,
   type ActivityProjectMode,
@@ -122,6 +124,8 @@ import s from "./OpsActivityForm.module.css";
 import { formatoMinutos } from "@/lib/actividad-tiempos";
 import { avisoDeshacer } from "@/components/AvisoDeshacer";
 import { deshacerAlta } from "@/lib/deshacer-api";
+
+const HORA_INCOMPLETA = "Escribe la hora de inicio completa, por ejemplo 14:30.";
 
 const SERVICIO_LABEL: Record<string, string> = {
   PREVENTIVO: "Servicio preventivo",
@@ -823,6 +827,10 @@ export default function OpsActivityForm({
         return;
       }
     }
+    if (form.hora && !horaCompleta(form.hora)) {
+      setError(HORA_INCOMPLETA);
+      return;
+    }
     if (!form.periodoFin && !compromisoValido(form.hora, form.horaCompromiso)) {
       setError("La hora de entrega tiene que ser después de la hora de inicio");
       return;
@@ -938,9 +946,9 @@ export default function OpsActivityForm({
             titulo: dia.titulo,
             indicaciones: [payload.indicaciones, dia.alcance].filter(Boolean).join("\n"),
             tiempoEstimadoMin: dia.tiempoEstimadoMin,
-            fechaInicio: new Date(`${dia.fecha}T${form.hora || HORA_INICIO_POR_OMISION}:00`).toISOString(),
-            fechaMaxima: new Date(`${dia.fecha}T${form.horaCompromiso || "18:00"}:00`).toISOString(),
-            fechaEntregaEsperada: new Date(`${dia.fecha}T${form.horaCompromiso || "18:00"}:00`).toISOString(),
+            fechaInicio: instanteIso(dia.fecha, form.hora) ?? undefined,
+            fechaMaxima: instanteIso(dia.fecha, form.horaCompromiso, "18:00") ?? undefined,
+            fechaEntregaEsperada: instanteIso(dia.fecha, form.horaCompromiso, "18:00") ?? undefined,
             periodoInicio: dia.fecha,
             periodoFin: dia.fecha,
             serieClave,
@@ -1212,7 +1220,7 @@ export default function OpsActivityForm({
   const pideClienteServicio = (claseCliente === "servicio" || claseCliente === "comercial") && form.projectMode !== "with_project";
   // administrativa: cliente opcional (se ofrece picker pero no bloquea el alta)
   const clienteServicioOk = !pideClienteServicio || Boolean(form.clientId);
-  const agendaOk = !requireSchedule || (Boolean(form.fecha) && Boolean(form.hora));
+  const agendaOk = !requireSchedule || (Boolean(form.fecha) && horaCompleta(form.hora));
   const periodoMal = Boolean(form.periodoFin && form.fecha && form.periodoFin < form.fecha);
   const periodoOk = !form.periodoFin || (Boolean(form.fecha) && !periodoMal);
   const conCampos = puedeDefinirCampos && campos.length > 0;
@@ -1764,7 +1772,7 @@ export default function OpsActivityForm({
                 tipoTarea={kindActual === "tarea" ? tipoParaComplejidad : null}
                 complejidad={form.complejidad}
                 sugerencia={sugerenciaIA}
-                salida={form.fecha ? new Date(`${form.fecha}T${form.hora || HORA_INICIO_POR_OMISION}:00`).toISOString() : null}
+                salida={instanteIso(form.fecha, form.hora)}
                 value={form.estandar}
                 onChange={(estandar, minutos) => {
                   setForm((prev) => ({
@@ -1784,7 +1792,7 @@ export default function OpsActivityForm({
                 coreKind={kindActual}
                 ticketType={kindActual === "servicio" ? form.ticketType : null}
                 ticketTypeCustom={kindActual === "tarea" ? form.ticketTypeCustom : null}
-                fechaInicio={form.fecha ? new Date(`${form.fecha}T${form.hora || HORA_INICIO_POR_OMISION}:00`).toISOString() : null}
+                fechaInicio={instanteIso(form.fecha, form.hora)}
                 periodoFin={form.periodoFin || null}
                 onMinutos={(m) => setForm((prev) => ({ ...prev, tiempoEstimadoMin: String(Math.min(720, m)) }))}
               />
@@ -2090,11 +2098,12 @@ export default function OpsActivityForm({
                 <Field
                   label="Hora"
                   required={requireSchedule}
-                  error={intentado && requireSchedule && !form.hora ? "Indica la hora" : null}
+                  error={intentado && form.hora && !horaCompleta(form.hora) ? HORA_INCOMPLETA : intentado && requireSchedule && !form.hora ? "Indica la hora" : null}
                 >
                   <HoraInput24
                     id="oaf-hora"
-                    value={form.hora || HORA_INICIO_POR_OMISION}
+                    value={form.hora}
+                    porOmision={horaDeEntrada(users.find((u) => String(u.id) === form.responsableId)?.horaEntrada)}
                     onChange={(hora) => {
                       horaElegidaRef.current = true;
                       madrugadaConfirmadaRef.current = false;

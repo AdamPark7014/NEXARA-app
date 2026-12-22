@@ -13,6 +13,7 @@ export default function HoraInput24({
   onChange,
   required,
   placeholder = "HH:MM",
+  porOmision = "",
   "aria-label": ariaLabel,
 }: {
   id?: string;
@@ -20,8 +21,14 @@ export default function HoraInput24({
   onChange: (hora: string) => void;
   required?: boolean;
   placeholder?: string;
+  /** La hora que se pone al salir si el campo quedó vacío. */
+  porOmision?: string;
   "aria-label"?: string;
 }) {
+  const completar = (texto: string) => {
+    const hora = completarHora24(texto) || porOmision;
+    if (hora !== value) onChange(hora);
+  };
   return (
     <Input
       id={id}
@@ -36,7 +43,11 @@ export default function HoraInput24({
       required={required}
       value={value}
       onChange={(e) => onChange(teclearHora24(e.target.value))}
-      onBlur={(e) => onChange(completarHora24(e.target.value))}
+      onBlur={(e) => completar(e.target.value)}
+      // Enter guarda sin salir del campo: la hora se completa antes de enviar.
+      onKeyDown={(e) => {
+        if (e.key === "Enter") completar(e.currentTarget.value);
+      }}
     />
   );
 }

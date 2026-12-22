@@ -104,9 +104,9 @@ fun ActivityDetailScreen(
     var editPrioridad by remember { mutableStateOf(activity.prioridad ?: "") }
     var editDescripcion by remember { mutableStateOf(activity.descripcion ?: "") }
     var editIndicaciones by remember { mutableStateOf(activity.indicaciones ?: "") }
-    var editFechaInicio by remember { mutableStateOf(activity.fechaInicio?.take(16) ?: "") }
+    var editFechaInicio by remember { mutableStateOf(CoreActivityRules.isoToLocalInput(activity.fechaInicio)) }
     var editFechaEntrega by remember { mutableStateOf(activity.fechaEntregaEsperada?.take(10) ?: "") }
-    var editFechaFin by remember { mutableStateOf(activity.fechaFinalizacion?.take(16) ?: "") }
+    var editFechaFin by remember { mutableStateOf(CoreActivityRules.isoToLocalInput(activity.fechaFinalizacion)) }
 
     val isSuperAdmin = user?.isSuperAdmin == true
     val perms = user?.permissions ?: emptyList()
@@ -134,11 +134,12 @@ fun ActivityDetailScreen(
             saving = true
             saveError = null
             try {
-                val isoInicio = editFechaInicio.takeIf { it.isNotBlank() }?.let { toIsoDateTime(it) }
+                // En hora de México y solo si cambió, como la web: antes se leía y se guardaba en hora universal (seis horas de diferencia).
+                val isoInicio = CoreActivityRules.fechaHoraEditada(detail.fechaInicio, editFechaInicio)
                 // Solo si cambió el día, y a la misma hora de México que tenía: reenviarla igual
                 // la movía a las 6:00 y, desde el 29-10, la API rechaza el cambio si no es un superior.
                 val isoEntrega = CoreActivityKinds.entregaEditada(detail.fechaEntregaEsperada, editFechaEntrega)
-                val isoFin = editFechaFin.takeIf { it.isNotBlank() }?.let { toIsoDateTime(it) }
+                val isoFin = CoreActivityRules.fechaHoraEditada(detail.fechaFinalizacion, editFechaFin)
                 val updated = withContext(Dispatchers.IO) {
                     if (canManage) {
                         repo.updateActivity(
@@ -226,9 +227,9 @@ fun ActivityDetailScreen(
         editPrioridad = detail.prioridad ?: ""
         editDescripcion = detail.descripcion ?: ""
         editIndicaciones = detail.indicaciones ?: ""
-        editFechaInicio = detail.fechaInicio?.take(16) ?: ""
+        editFechaInicio = CoreActivityRules.isoToLocalInput(detail.fechaInicio)
         editFechaEntrega = detail.fechaEntregaEsperada?.take(10) ?: ""
-        editFechaFin = detail.fechaFinalizacion?.take(16) ?: ""
+        editFechaFin = CoreActivityRules.isoToLocalInput(detail.fechaFinalizacion)
         loadingDetail = false
     }
 
@@ -509,9 +510,9 @@ fun ActivityDetailScreen(
                                 editPrioridad = detail.prioridad ?: ""
                                 editDescripcion = detail.descripcion ?: ""
                                 editIndicaciones = detail.indicaciones ?: ""
-                                editFechaInicio = detail.fechaInicio?.take(16) ?: ""
+                                editFechaInicio = CoreActivityRules.isoToLocalInput(detail.fechaInicio)
                                 editFechaEntrega = detail.fechaEntregaEsperada?.take(10) ?: ""
-                                editFechaFin = detail.fechaFinalizacion?.take(16) ?: ""
+                                editFechaFin = CoreActivityRules.isoToLocalInput(detail.fechaFinalizacion)
                                 saveError = null
                                 editing = true
                             },
