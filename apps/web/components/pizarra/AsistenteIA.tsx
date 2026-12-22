@@ -111,6 +111,7 @@ import {
 } from "@/lib/asistente-ia-chat";
 import { validarSistema } from "@/lib/sistemas-actividad";
 import SistemaCampo from "@/components/ops/SistemaCampo";
+import { conReintentos } from "@/lib/reintentar";
 import { ligarActividad } from "@/lib/ligar-actividad-api";
 import { expandirPropuestasMultiDia } from "@/lib/asistente-desglose-dias";
 
@@ -287,10 +288,10 @@ export default function AsistenteIA({
 
   useEffect(() => {
     if (!token) return;
-    let vivo = true;
-    estadoAsistente(token)
-      .then((r) => {
-        if (!vivo) return;
+    let dejarPersonas = () => {};
+    const dejarEstado = conReintentos(
+      () => estadoAsistente(token),
+      (r) => {
         setResuelto(true);
         if (!r.disponible && r.paraMi === true) {
           setSinIa(null);
@@ -306,13 +307,16 @@ export default function AsistenteIA({
         }
         setSinIa(null);
         setDisponible(true);
-        personasAsignables(token)
-          .then((lista) => vivo && setPersonas(Array.isArray(lista) ? lista : []))
-          .catch(() => undefined);
-      })
-      .catch(() => vivo && setResuelto(true));
+        dejarPersonas = conReintentos(
+          () => personasAsignables(token),
+          (lista) => setPersonas(Array.isArray(lista) ? lista : []),
+        );
+      },
+      () => setResuelto(true),
+    );
     return () => {
-      vivo = false;
+      dejarEstado();
+      dejarPersonas();
     };
   }, [token]);
 
@@ -393,7 +397,12 @@ function Contenido({
   const [aclarando, setAclarando] = useState<number | null>(null);
   /** Índices de evidencia que «Separar» dejó como renglones sueltos (por tarjeta). */
   const [evidenciaSueltos, setEvidenciaSueltos] = useState<Record<number, number[]>>({});
-  const personas = useMemo(() => (paraMi && respuesta?.yo ? [respuesta.yo] : personasDadas), [paraMi, respuesta, personasDadas]);
+  /** Quien reparte también se asigna lo suyo («yo voy a…»): la API dice quién es y aquí se suma a la lista. */
+  const personas = useMemo(() => {
+    const yo = respuesta?.yo;
+    if (!yo) return personasDadas;
+    return paraMi ? [yo] : [...personasDadas.filter((x) => x.id !== yo.id), yo];
+  }, [paraMi, respuesta, personasDadas]);
   const personasOrdenadas = useMemo(() => [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")), [personas]);
   /** Lo que ya estaba escrito cuando empezó el dictado: lo dicho se agrega después. */
   const base = useRef("");
@@ -634,13 +643,17 @@ function Contenido({
     const recibe = recibeDe(responsableId, destinoEmail);
     const clienteActual = clientePendiente(p, aj) ? null : aj.clientId !== undefined ? aj.clientId : clienteDePropuesta(p);
     const proyectosCliente = clienteActual ? (opciones?.proyectos || []).filter((x) => x.clientId === clienteActual) : [];
-    const ctx = { destinoEmail, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada };
+    // Lo propio se hace en persona: las reglas de despacho («¿la hace o la reparte?») son para cuando se la asigna otro.
+    const esYo = !paraMi && respuesta?.yo?.id != null && responsableId === respuesta.yo.id;
+    const correoReglas = esYo ? undefined : destinoEmail;
+    const ctx = { destinoEmail: correoReglas, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada };
     let payload = payloadFinal(p, aj, ctx);
     // Lo que la API ya clasificó como servicio no se mete solo a un proyecto: si hiciera falta, lo pregunta.
     const llevaProyecto = conProyecto(tipo) || (tipo === "servicio" && !payload.tipoClave);
     if (llevaProyecto && aj.projectId === undefined && !payload.projectId && !proyectoNuevoEfectivo(p, aj) && proyectosCliente.length === 1) {
       payload = payloadFinal(p, { ...aj, projectId: proyectosCliente[0].id }, ctx);
     }
+    if (esYo) payload.assignmentCharge = "ejecucion";
     const agenda = agendaFinal(p, aj, entrada);
     const pendiente = clientePendiente(p, aj);
     const proyectoNuevo = proyectoNuevoEfectivo(p, aj);
@@ -672,6 +685,7 @@ function Contenido({
       payload,
       agenda,
       destinoEmail,
+      correoReglas,
       motivos: motivosConPreguntas(motivos, bloquean),
       pendiente,
       parecidosCliente,
@@ -795,7 +809,7 @@ function Contenido({
   const crearUna = (payload: Record<string, unknown>) => (paraMi ? crearMiActividad(token, payload) : crearActividad(token, payload));
 
   const crear = async (i: number, p: PropuestaActividad) => {
-    const { aj, payload, destinoEmail, motivos, pendiente, proyectoNuevo, campos, ayudantes, herramientas, cupo } = armar(p, i);
+    const { aj, payload, correoReglas, motivos, pendiente, proyectoNuevo, campos, ayudantes, herramientas, cupo } = armar(p, i);
     if (motivos.length || pensandoRef.current || estados[i]?.creando || estados[i]?.creada) return false;
     setEstados((prev) => ({ ...prev, [i]: { creando: true } }));
     let creada: { id: number; anNumber?: string };
@@ -917,7 +931,7 @@ function Contenido({
     // Como «Asignar»: LEAD + ayudantes con el tiempo estimado (y cupo en despacho a Luis/Antonio).
     let avisoEquipo: string | undefined;
     // En la autoasignación no hay equipo que armar: el alta propia ya deja a la persona como responsable.
-    const pasos = paraMi ? [] : pasosEquipo(p, payload, destinoEmail, { cupo, ayudantes });
+    const pasos = paraMi ? [] : pasosEquipo(p, payload, correoReglas, { cupo, ayudantes });
     for (const paso of pasos) {
       try {
         await sumarAlEquipo(token, creada.id, paso);
@@ -1203,17 +1217,17 @@ function Contenido({
         {propuestas.map((p, i) => {
           const est = estados[i] || {};
           if (est.descartada) return null;
-          const { aj, duda, bloquean, proyectosCliente, payload, agenda, destinoEmail, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
+          const { aj, duda, bloquean, proyectosCliente, payload, agenda, destinoEmail, correoReglas, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
           const tipo = tipoEfectivo(p, aj);
           const subtipo = subtipoEfectivo(p, aj);
-          const regla = reglaEncargo(tipo, destinoEmail, encargoElegido(p, aj));
+          const regla = reglaEncargo(tipo, correoReglas, encargoElegido(p, aj));
           const titulo = String(payload.titulo ?? p.titulo);
           const indicaciones = typeof payload.indicaciones === "string" ? payload.indicaciones : "";
           const lugar = lugarEfectivo(p, aj);
           const sucursalesLista = (opciones?.sucursales ?? []).filter((x) => !payload.clientId || x.clientId === Number(payload.clientId));
           const duracion = Number(payload.tiempoEstimadoMin) || 0;
           const tiempoCambiado = p.duracionOrigen === "estimada" && p.duracionMin != null && duracion > 0 && duracion !== Number(p.duracionMin);
-          const verCupo = forcesDespachoOnly(destinoEmail, tipo);
+          const verCupo = forcesDespachoOnly(correoReglas, tipo);
           const opcionesDuracion = duracion && !DURACIONES_MIN.includes(duracion) ? [...DURACIONES_MIN, duracion].sort((a, b) => a - b) : DURACIONES_MIN;
           const responsableId = aj.responsableId ?? p.responsable?.id;
           const sugeridas = p.responsableCandidatos;

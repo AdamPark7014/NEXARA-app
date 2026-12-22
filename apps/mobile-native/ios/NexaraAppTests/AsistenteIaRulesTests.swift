@@ -1459,4 +1459,13 @@ final class AsistenteIaRulesTests: XCTestCase {
             XCTAssertEqual(AsistenteIaRules.bloqueos(tarjeta, proyectos: 2), [])
         }
     }
+
+    /// Quien reparte también se asigna lo suyo: `users/assignable` no lo trae y la API dice quién es.
+    func testQuienEscribeSeSumaALaListaUnaSolaVez() {
+        let bruno = AsistentePersona(id: 5, nombre: "Bruno Lara", email: nil, horaEntrada: nil)
+        let yo = AsistentePersona(id: 61, nombre: "Marcela Tovar", email: "marcela.tovar@ejemplo.mx", horaEntrada: "10:00")
+        XCTAssertEqual(AsistenteIaRules.conQuienEscribe([bruno], yo: yo).map { $0.id }, [5, 61])
+        XCTAssertEqual(AsistenteIaRules.conQuienEscribe([yo, bruno], yo: yo).map { $0.id }, [5, 61])
+        XCTAssertEqual(AsistenteIaRules.conQuienEscribe([bruno], yo: nil), [bruno])
+    }
 }

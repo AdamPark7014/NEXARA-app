@@ -86,9 +86,11 @@ export class AiController {
    */
   @Get('asistente/estado')
   @RBAC({ anyPermissions: [PERMISSIONS.ACTIVITIES_MANAGE, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS] })
-  async estadoAsistente(@CurrentUser() user: any) {
+  async estadoAsistente(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
     const alcance = await this.asistente.alcance(user);
     if (!alcance) return { disponible: false };
+    // La persona está por escribir: lo que tarda en la primera lectura se prepara desde ahora.
+    this.asistente.calentar(companyId);
     const estado = this.asistente.estado();
     if (alcance === 'EQUIPO') return estado;
     // Sin IA no se le ofrece: el aviso de «usa ＋ Asignar en Mi equipo» es para quien reparte.

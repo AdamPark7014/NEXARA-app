@@ -40,6 +40,7 @@ import { destinoDe, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPro
 import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADigitos, parteDe, partidasDe, resumenDeElementos, textoDeParte } from './cantidades-dichas.js';
 import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto } from './cliente-y-tipo.js';
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
+import { conQuienEscribe } from './quien-escribe.js';
 import { juntarPreguntas, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
 import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
 import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
@@ -96,6 +97,8 @@ export type AccionPlan = {
   duda?: string | null;
   /** Copia de una acción que la IA dio para varias personas (de la segunda en adelante). */
   deOtraPersona?: boolean;
+  /** «Yo voy a…»: la hace quien escribe (`quien-escribe.ts`). Lo pone el código, no la IA. */
+  deQuienEscribe?: boolean;
   /** Lo que pone el código al agrupar (`mismo-trabajo.ts`), no la IA. */
   grupo?: {
     /** Qué parte del trabajo le toca: persona `i` de `de`. */
@@ -369,18 +372,26 @@ const YA_COMPARADO = new WeakMap<CatalogosNexara, { instruccion: string; relevan
 function compararConCatalogo(instruccion: string, catalogos: CatalogosNexara): CatalogoRelevante {
   const dichas = palabrasDe(instruccion);
   const comoSeDijo: Record<string, string> = {};
-  const elegir = <T>(items: T[], tipo: string, idDe: (t: T) => number, nombreDe: (t: T) => string, extra?: (t: T) => boolean) =>
+  const elegir = <T>(items: T[], tipo: string, idDe: (t: T) => number, nombreDe: (t: T) => string, extra?: (t: T) => boolean, desempate?: (t: T) => number) =>
     items
       .map((item, orden) => ({ item, orden, m: mencion(dichas, nombreDe(item)) }))
       .filter((x) => x.m.nivel >= 1 || extra?.(x.item))
-      .sort((a, b) => b.m.nivel - a.m.nivel || a.orden - b.orden)
+      .map((x) => ({ ...x, puntos: x.m.palabras + (desempate?.(x.item) ?? 0) }))
+      // Con muchos nombres parecidos va primero el que se dijo completo: antes el nombrado podía quedar fuera de los 8.
+      .sort((a, b) => b.m.nivel - a.m.nivel || b.puntos - a.puntos || a.orden - b.orden)
       .slice(0, MAX_COINCIDENCIAS)
       .map((x) => {
         if (x.m.comoSeDijo) comoSeDijo[`${tipo}:${idDe(x.item)}`] = x.m.comoSeDijo;
         return x.item;
       });
   const personas = elegir(catalogos.personas, 'persona', (p) => p.id, (p) => p.nombre);
-  const sucursales = elegir(catalogos.sucursales, 'sucursal', (s) => s.id, (s) => s.name);
+  // «Campus Centro» lo tienen varios clientes: va primero la del cliente que se nombró.
+  const delCliente = new Map<string, number>();
+  const palabrasDelCliente = (nombre: string) => {
+    if (!delCliente.has(nombre)) delCliente.set(nombre, mencion(dichas, nombre).palabras);
+    return delCliente.get(nombre)!;
+  };
+  const sucursales = elegir(catalogos.sucursales, 'sucursal', (s) => s.id, (s) => s.name, undefined, (s) => palabrasDelCliente(s.clientName));
   const proyectos = elegir(catalogos.proyectos, 'proyecto', (p) => p.id, (p) => p.title);
   const deOtros = new Set([...sucursales.map((s) => s.clientId), ...proyectos.map((p) => p.clientId)]);
   const clientesPosibles = catalogos.clientes.filter((c) => !soloGiro(c.name) && (deOtros.has(c.id) || mencionaAlCliente(instruccion, dichas, c.name)));
@@ -1006,6 +1017,8 @@ export type ContextoPropuesta = {
   tramoMaxM?: number;
   /** Los mensajes de la persona, uno por uno; sin dato, la instrucción es el único. */
   mensajes?: readonly string[];
+  /** Quien escribe, si puede llevar actividades propias: recibe las que dijo suyas. No se sugiere para lo demás. */
+  yo?: PersonaAsignable | null;
 };
 
 /** Horas de trabajo de la persona en un día, sin la comida (la cuadrilla 8, la oficina 7): lo mismo que acepta el alta. */
@@ -1056,15 +1069,17 @@ function diaLaborable(dia: string, n: number): string {
 export function construirPropuestas(acciones: AccionPlan[], catalogos: CatalogosNexara, contexto: ContextoPropuesta): PropuestaActividad[] {
   const elegidas = new Map<string, PersonaAsignable>();
   const mensajes = contexto.mensajes?.length ? contexto.mensajes : contexto.instruccion ? [contexto.instruccion] : [];
-  const sueltas = accionesPorPersona(acciones, catalogos.personas).slice(0, 10);
-  const personaDe = (a: AccionPlan) => (a.responsable ? buscar(a.responsable, catalogos.personas, (p) => p.nombre, 5, { aproximado: true }).elegido : null);
+  const yo = contexto.yo ?? null;
+  const sueltas = accionesPorPersona(yo ? conQuienEscribe(acciones, yo, catalogos.personas, mensajes) : acciones, catalogos.personas).slice(0, 10);
+  const todos = yo && sueltas.some((a) => a.deQuienEscribe) ? [...catalogos.personas, yo] : catalogos.personas;
+  const personaDe = (a: AccionPlan) => (a.deQuienEscribe ? yo : a.responsable ? buscar(a.responsable, catalogos.personas, (p) => p.nombre, 5, { aproximado: true }).elegido : null);
   const conActividad = sueltas.map((a) => personaDe(a)?.id).filter((x): x is number => x != null);
   // El mismo trabajo sale igual para todos: mismo tipo, título y tiempo (Adam, 21-12-2026).
-  const grupos = agruparMismoTrabajo(sueltas, catalogos.personas, mensajes);
+  const grupos = agruparMismoTrabajo(sueltas, todos, mensajes);
   const listas = new Map<AccionPlan, AccionPlan>();
   for (const g of grupos) {
     const otros = sueltas.filter((a) => !g.includes(a));
-    const dicho = mensajes.map((m) => tramoDelGrupo(m, g, otros, catalogos.personas)).filter((x): x is string => Boolean(x));
+    const dicho = mensajes.map((m) => tramoDelGrupo(m, g, otros, todos)).filter((x): x is string => Boolean(x));
     const recibe = g.map((a) => personaDe(a)?.recibe).filter((x): x is readonly TipoActividad[] => Boolean(x));
     const comun = recibe.length ? TIPOS_ACTIVIDAD.filter((t) => recibe.every((r) => r.includes(t))) : null;
     const porPersona = esPorPersona(dicho.join(' '));
@@ -1302,13 +1317,15 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   // Persona. Lo mal oído («Jair» por Yahir) se empata en código y se dice. Si lo dicho encaja con
   // varias («Antonio» con dos Antonio), o si nadie dijo quién, se propone a la más probable para
   // este trabajo y se dice por qué. Si nombraron a alguien que no existe no se le da a otra persona.
-  const persona = buscar(accion.responsable, catalogos.personas, (p) => p.nombre, 5, aproximado);
+  // «Yo» es solo quien escribe, aunque otra persona se llame igual.
+  const personas = accion.deQuienEscribe && contexto.yo ? [contexto.yo] : catalogos.personas;
+  const persona = buscar(accion.responsable, personas, (p) => p.nombre, 5, aproximado);
   const trabajo = () => ({ tipo, subtipo, clienteId: cliente?.id ?? null });
   let notaResponsable: string | null = null;
   let elegida: PersonaAsignable | null = persona.elegido;
   let responsableOrigen: PropuestaActividad['responsableOrigen'] = elegida ? 'dicho' : null;
   let candidatosPersona = persona.candidatos;
-  const empatadas = elegida && contexto.instruccion ? mencionAmbigua(elegida, catalogos.personas, contexto.instruccion) : persona.empatados.length > 1 ? persona.empatados : null;
+  const empatadas = elegida && contexto.instruccion ? mencionAmbigua(elegida, personas, contexto.instruccion) : persona.empatados.length > 1 ? persona.empatados : null;
   if (empatadas) {
     const dichas = palabrasDe(contexto.instruccion ?? accion.responsable).map((d) => d.norm);
     const orden = ordenarPorProbabilidad(empatadas, trabajo(), historial, dichas);
@@ -1343,7 +1360,7 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   }
   const responsable = elegida ? ref(elegida.id, elegida.nombre) : null;
   if (responsable) {
-    const c = responsableOrigen === 'dicho' ? corregido(responsable.nombre, contexto.instruccion, accion.responsable) : null;
+    const c = responsableOrigen === 'dicho' && !accion.deQuienEscribe ? corregido(responsable.nombre, contexto.instruccion, accion.responsable) : null;
     // Los apodos no se cambian en el texto («Chava» puede quedarse en las indicaciones).
     if (c) anotar('responsable', responsable.nombre, c.como === 'apodo' ? { ...c, pares: [] } : c);
   } else {

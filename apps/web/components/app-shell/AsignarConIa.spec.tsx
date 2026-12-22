@@ -92,4 +92,15 @@ describe("useAlcanceAsignar", () => {
     await waitFor(() => expect(estado).toHaveBeenCalledTimes(1));
     expect(cae.result.current).toBeNull();
   });
+
+  it("si la conexión falla al abrir, el botón aparece solo cuando vuelve, sin recargar", async () => {
+    estado.mockClear();
+    estado.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    estado.mockResolvedValueOnce({ disponible: false, paraMi: true });
+    const { result } = renderHook(() => useAlcanceAsignar("t", true));
+    await waitFor(() => expect(estado).toHaveBeenCalledTimes(1));
+    await new Promise((ok) => setTimeout(ok, 0));
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() => expect(result.current).toBe("propio"));
+  });
 });

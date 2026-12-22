@@ -980,6 +980,12 @@ enum AsistenteIaRules {
         return "\(nombres.dropLast().joined(separator: ", ")) y \(ultimo)"
     }
 
+    /// La lista de personas con quien escribe al final: `users/assignable` nunca lo trae.
+    static func conQuienEscribe(_ personas: [AsistentePersona], yo: AsistentePersona?) -> [AsistentePersona] {
+        guard let yo else { return personas }
+        return personas.filter { $0.id != yo.id } + [yo]
+    }
+
     /// Encargo según quien recibe (`reglaEncargo` de la web): Luis o Antonio + servicio = despacho; Luis + tarea,
     /// proyecto o comercial = ejecución; David, Luis, Antonio y Josué eligen; a los demás no se les pone.
     /// Sin correo (todavía no se sabe quién es) se respeta lo que traía la propuesta.

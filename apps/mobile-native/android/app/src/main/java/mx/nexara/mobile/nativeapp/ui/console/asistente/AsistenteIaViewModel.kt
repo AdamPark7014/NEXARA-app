@@ -58,6 +58,8 @@ data class AsistenteUiState(
     val creadas: Int = 0,
     /** Autoasignación con IA (3.17): todo sale a nombre de quien escribe y se crea como actividad propia. */
     val paraMi: Boolean = false,
+    /** Quien escribe, según la API: también se puede asignar lo suyo. */
+    val yo: PersonaAsignableDto? = null,
 ) {
     val hayCreacionEnCurso: Boolean get() = propuestas.any { it.creacion is AsistenteIaRules.Creacion.Creando }
     val todasCreadas: Boolean get() = propuestas.isNotEmpty() && propuestas.all { it.yaCreada }
@@ -140,7 +142,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
             if (textoInicial.isNotBlank() && (estado == null || modo != null)) interpretar()
             // Quien solo se autoasigna no reparte: no se pide la lista de personas (la API dice quién es en `yo`).
             if (modo != AsistenteIaRules.Modo.PROPIO) {
-                runCatching { repo.personas() }.onSuccess { lista -> _state.update { it.copy(personas = lista.filter { p -> p.nombre.isNotBlank() }) } }
+                runCatching { repo.personas() }.onSuccess { lista -> _state.update { it.copy(personas = AsistenteIaRules.conQuienEscribe(lista.filter { p -> p.nombre.isNotBlank() }, it.yo)) } }
             }
         }
     }
@@ -283,8 +285,10 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                             it.paraMi -> listOfNotNull(r.yo)
                             // Para crear hace falta su correo y su hora de entrada: la persona elegida siempre está en la lista.
                             fija != null && it.personas.none { p -> p.id == fija.id } -> it.personas + fija
-                            else -> it.personas
+                            // Quien reparte también se asigna lo suyo («yo voy a…»): la API dice quién es.
+                            else -> AsistenteIaRules.conQuienEscribe(it.personas, r.yo)
                         },
+                        yo = r.yo ?: it.yo,
                         fase = FaseAsistente.PROPUESTAS,
                         propuestas = if (responde) AsistenteIaRules.reemplazar(it.propuestas, nuevas) else nuevas,
                         preguntas = preguntas,
@@ -475,7 +479,8 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 }
                 // Equipo: LEAD con el tiempo estimado y los ayudantes, como «Asignar actividad» y la web.
                 if (id != null && !paraMi) {
-                    val destinoEmail = _state.value.personas.firstOrNull { it.id == p.responsableId }?.email
+                    // Lo propio se hace en persona: sin las reglas de despacho de cuando se la asigna otro.
+                    val destinoEmail = _state.value.personas.firstOrNull { it.id == p.responsableId && it.id != _state.value.yo?.id }?.email
                     for (paso in AsistenteIaRules.pasosEquipo(p, payload, destinoEmail)) {
                         try {
                             actividades.addTeamMember(id, paso.userId, paso.rol, paso.indicaciones, paso.horasPlan)

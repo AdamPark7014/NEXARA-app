@@ -27,6 +27,18 @@ export function normalizar(s: string | null | undefined): string {
  * «Toks» = «Tox» = «talks», «Cristian» = «Christian», «Vanesa» = «Banessa», «cofi» = «coffee».
  */
 export function sonido(palabra: string): string {
+  const ya = SONIDOS.get(palabra);
+  if (ya !== undefined) return ya;
+  const suena = comoSuena(palabra);
+  // Los nombres del catálogo se comparan con cada palabra de cada pedido: era la mitad del trabajo del servidor.
+  if (SONIDOS.size >= TOPE_SONIDOS) SONIDOS.clear();
+  SONIDOS.set(palabra, suena);
+  return suena;
+}
+const TOPE_SONIDOS = 20_000;
+const SONIDOS = new Map<string, string>();
+
+function comoSuena(palabra: string): string {
   return (
     palabra
       // Lo que el dictado en español escribe en inglés (o al revés).
@@ -289,7 +301,10 @@ export function parecido(dicha: string, delNombre: string, modo: 'normal' | 'est
   if (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) return 2;
   if (/\d/.test(dicha + delNombre)) return 0;
   if (modo === 'estricta' && (b.length < 5 || a[0] !== b[0])) return 0;
-  return distancia(a, b) <= tolerancia(b, modo === 'holgada') ? 1 : 0;
+  const tope = tolerancia(b, modo === 'holgada');
+  // Con más letras de diferencia que las permitidas ya no hay que contarlas.
+  if (Math.abs(a.length - b.length) > tope) return 0;
+  return distancia(a, b) <= tope ? 1 : 0;
 }
 
 /** Iniciales de un nombre de varias palabras («Benemérita Universidad Autónoma de Puebla» → «buap»). */
@@ -426,19 +441,22 @@ export function buscar<T>(
 /**
  * Qué tanto se mencionó `nombre` en la instrucción completa (para escoger qué mandarle a
  * la IA): 3 igual, 2 suena igual, 1 se parece (5+ letras y misma inicial), 0 nada. También
- * devuelve cómo lo dijeron si no fue igual («talks»).
+ * devuelve cómo lo dijeron si no fue igual («talks») y cuántas palabras del nombre se dijeron: entre
+ * «Suministros Costa» y «Suministros Sauce», «Suministros Sauce» nombra al segundo.
  */
-export function mencion(dichas: Dicha[], nombre: string): { nivel: number; comoSeDijo: string | null } {
+export function mencion(dichas: Dicha[], nombre: string): { nivel: number; comoSeDijo: string | null; palabras: number } {
   const { porPalabra, porSiglas } = empates(dichas, nombre, 'estricta');
-  if (porSiglas) return { nivel: 2, comoSeDijo: porSiglas.original };
+  if (porSiglas) return { nivel: 2, comoSeDijo: porSiglas.original, palabras: palabrasUtiles(nombre).length };
   let nivel = 0;
   let comoSeDijo: string | null = null;
+  let palabras = 0;
   for (const x of porPalabra) {
     if (!x.mejor) continue;
+    if (x.mejor.c >= 2) palabras += 1;
     if (x.mejor.c > nivel) nivel = x.mejor.c;
     if (x.mejor.c < 3 && !x.mejor.dicha.apodo && !comoSeDijo) comoSeDijo = x.mejor.dicha.original;
   }
-  return { nivel, comoSeDijo: nivel >= 3 ? null : comoSeDijo };
+  return { nivel, comoSeDijo: nivel >= 3 ? null : comoSeDijo, palabras };
 }
 
 export type Corregido = {

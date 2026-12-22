@@ -5,6 +5,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
+import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PreguntaIaDto
 import mx.nexara.mobile.nativeapp.data.api.PropuestaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
@@ -524,6 +525,18 @@ object AsistenteIaRules {
      */
     fun tiposQueRecibe(recibe: Map<String, List<String>>?, responsableId: Long?, local: () -> List<String>?): List<String>? =
         responsableId?.let { recibe?.get(it.toString()) } ?: local()
+
+    /** La lista de personas con quien escribe al final: `users/assignable` nunca lo trae. */
+    fun conQuienEscribe(personas: List<PersonaAsignableDto>, yo: PersonaAsignableDto?): List<PersonaAsignableDto> =
+        if (yo == null || yo.nombre.isBlank()) personas else personas.filter { it.id != yo.id } + yo
+
+    /** Cuánto se espera para volver a preguntar si se puede usar el asistente cuando falló la conexión. */
+    fun esperaDeReintento(intento: Int): Long = when (intento) {
+        0 -> 2_000L
+        1 -> 8_000L
+        2 -> 30_000L
+        else -> 60_000L
+    }
 
     /** Los chips de tipo: lo que esa persona recibe y quien asigna puede crear, con el tipo puesto siempre a la vista. */
     fun tiposParaElegir(permitidos: List<String>?, creables: List<String>?, actual: String): List<String> {

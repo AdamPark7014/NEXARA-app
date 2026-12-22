@@ -569,9 +569,23 @@ fun ConsoleNavHost(
     var pausandoActividadId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(revisionSesion) {
         // Con gente a cargo reparte; sin ella, solo se autoasigna (3.17). La hoja sabe cuál es al abrir.
-        val modo = runCatching { AsistenteIaRules.modo(asistenteRepo.estado()) }.getOrNull()
-        asistenteDisponible = modo != null
-        asistenteParaMi = modo == AsistenteIaRules.Modo.PROPIO
+        // Si falla la conexión se vuelve a preguntar: antes el botón no salía hasta cerrar sesión y volver a entrar.
+        var intento = 0
+        while (true) {
+            val respuesta = runCatching { asistenteRepo.estado() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            val estado = respuesta.getOrNull()
+            if (estado != null) {
+                val modo = AsistenteIaRules.modo(estado)
+                asistenteDisponible = modo != null
+                asistenteParaMi = modo == AsistenteIaRules.Modo.PROPIO
+                break
+            }
+            asistenteDisponible = false
+            // Sesión vencida: al volver a entrar cambia `revisionSesion` y se pregunta de nuevo.
+            if ((respuesta.exceptionOrNull() as? retrofit2.HttpException)?.code() == 401) break
+            kotlinx.coroutines.delay(AsistenteIaRules.esperaDeReintento(intento))
+            intento += 1
+        }
     }
     val cabeceraEstado = rememberNxCabeceraEstado()
     val cabeceraDestino = remember { NxCabeceraDestino() }

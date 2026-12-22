@@ -83,6 +83,8 @@ final class AsistenteIaModelo: ObservableObject {
     @Published private(set) var vozDisponible = true
     /// Reestructura 3.17: solo para sí («Asignarme con IA»). La tarjeta dice «Para ti» y crea con `me/activities`.
     @Published private(set) var paraMi = false
+    /// Quien escribe, según la API: quien reparte también se asigna lo suyo («yo voy a…»).
+    private var quienEscribe: AsistentePersona?
     /// Una frase corta bajo el micrófono («Listo: mantén pulsado el micrófono»).
     @Published private(set) var aviso: String?
 
@@ -140,6 +142,13 @@ final class AsistenteIaModelo: ObservableObject {
         return personas.first { $0.id == id }
     }
 
+    /// El correo con el que se aplican las reglas de encargo («¿la hace o la reparte?»). Lo propio se hace en persona: sin
+    /// correo se respeta el encargo que mandó la API (ejecución), que es lo único que acepta el alta.
+    private func correoParaReglas(_ id: Int?) -> String? {
+        if !paraMi, let id, id == quienEscribe?.id { return nil }
+        return persona(id: id)?.email
+    }
+
     /// Lo que esa persona puede recibir: la lista de la API y, si no viene (API anterior), la del formulario normal.
     private func tiposQueRecibe(_ propuesta: AsistentePropuesta) -> [CoreActivityKind] {
         let yo = SessionStore.shared.currentUser
@@ -167,7 +176,7 @@ final class AsistenteIaModelo: ObservableObject {
         AsistenteIaRules.bloqueos(
             propuesta,
             permitidos: tiposQueRecibe(propuesta),
-            destinoEmail: persona(id: propuesta.responsableId)?.email,
+            destinoEmail: correoParaReglas(propuesta.responsableId),
             paraMi: paraMi,
             proyectos: proyectos(para: propuesta).count
         )
@@ -176,7 +185,7 @@ final class AsistenteIaModelo: ObservableObject {
     func regla(de propuesta: AsistentePropuesta) -> AsistenteEncargoRegla {
         AsistenteIaRules.reglaEncargo(
             tipo: propuesta.tipo,
-            destinoEmail: persona(id: propuesta.responsableId)?.email,
+            destinoEmail: correoParaReglas(propuesta.responsableId),
             elegido: propuesta.encargo
         )
     }
@@ -277,7 +286,7 @@ final class AsistenteIaModelo: ObservableObject {
 
     private func cargarPersonas() async {
         if let lista = try? await repositorio.personas(), !paraMi {
-            personas = lista
+            personas = AsistenteIaRules.conQuienEscribe(lista, yo: quienEscribe)
         }
     }
 
@@ -515,9 +524,11 @@ final class AsistenteIaModelo: ObservableObject {
 
     private func aplicarOpciones(_ respuesta: AsistenteRespuestaDto) {
         opciones = AsistenteIaRules.opciones(respuesta.opciones)
-        if paraMi, let yo = respuesta.yo, let id = yo.id {
+        if let yo = respuesta.yo, let id = yo.id {
             let nombre = AsistenteIaRules.limpio(yo.nombre)
-            personas = [AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)]
+            let persona = AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)
+            quienEscribe = persona
+            personas = paraMi ? [persona] : AsistenteIaRules.conQuienEscribe(personas, yo: persona)
         }
     }
 
@@ -737,7 +748,7 @@ final class AsistenteIaModelo: ObservableObject {
         let cuerpo = AsistenteIaRules.payloadFinal(
             propuesta,
             entradaDelResponsable: destino?.horaEntrada,
-            destinoEmail: destino?.email
+            destinoEmail: correoParaReglas(propuesta.responsableId)
         )
         do {
             let resultado = try await repositorio.crear(cuerpo, paraMi: paraMi)
@@ -750,7 +761,7 @@ final class AsistenteIaModelo: ObservableObject {
                 // Al autoasignarse no hay nada que armar: la API ya la dejó a su nombre. Si no, como la web y Android:
                 // puntos de foto, herramientas y equipo (lo que falle se dice, la actividad ya existe).
                 if !paraMi,
-                   let nota = await repositorio.completarActividad(id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: destino?.email) {
+                   let nota = await repositorio.completarActividad(id, propuesta: propuesta, cuerpo: cuerpo, destinoEmail: correoParaReglas(propuesta.responsableId)) {
                     marcarAviso(indice, nota)
                 }
                 // Área Comercial: se liga a su cliente final, como en la web y Android.

@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.asistente
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.PropuestaActividadDto
 import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
 import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
@@ -274,5 +275,26 @@ class AsistenteIaRulesTest {
         // Un motivo largo no pasa de 300 (el tope de la API).
         val largo = p.copy(duracionOrigenEstimada = true, duracionMin = 200, duracionOriginalMin = 90, motivoCambioTiempo = "x".repeat(400))
         assertEquals(300, (AsistenteIaRules.payloadFinal(largo, null)["estandarCambiadoMotivo"] as String).length)
+    }
+
+    @Test
+    fun quienReparteTambienSePuedeAsignarLoSuyo() {
+        val bruno = PersonaAsignableDto(id = 5, nombre = "Bruno Lara")
+        val yo = PersonaAsignableDto(id = 61, nombre = "Marcela Tovar", horaEntrada = "10:00")
+        assertEquals(listOf(5L, 61L), AsistenteIaRules.conQuienEscribe(listOf(bruno), yo).map { it.id })
+        // Ya estaba: una sola vez y con la hora que mandó la API.
+        val repetida = AsistenteIaRules.conQuienEscribe(listOf(yo.copy(horaEntrada = null), bruno), yo)
+        assertEquals(listOf(5L, 61L), repetida.map { it.id })
+        assertEquals("10:00", repetida.last().horaEntrada)
+        // Con una API anterior no llega quién escribe: la lista queda igual.
+        assertEquals(listOf(bruno), AsistenteIaRules.conQuienEscribe(listOf(bruno), null))
+    }
+
+    @Test
+    fun siFallaLaConexionSeVuelveAPreguntarCadaVezMasEspaciado() {
+        val esperas = (0..5).map { AsistenteIaRules.esperaDeReintento(it) }
+        assertEquals(esperas.sorted(), esperas)
+        assertEquals(2_000L, esperas.first())
+        assertEquals(60_000L, esperas.last())
     }
 }

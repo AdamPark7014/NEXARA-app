@@ -142,3 +142,37 @@ describe("AsistenteIA · solo para quien escribe", () => {
     expect(await screen.findByText(/AN-0500/)).toBeInTheDocument();
   });
 });
+
+/** Adam, 22-12-2026: «que todos puedan asignar con AI sus actividades». Quien reparte a su equipo también se asigna lo suyo. */
+describe("AsistenteIA · quien reparte también se asigna lo suyo", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    buscarClientesParecidos.mockResolvedValue([]);
+    api.estadoAsistente.mockResolvedValue({ disponible: true, modelo: "claude-haiku-5-5" });
+    api.personasAsignables.mockResolvedValue([{ id: 5, nombre: "Bruno Lara", email: "bruno@ejemplo.mx", horaEntrada: "08:00" }]);
+    api.interpretar.mockResolvedValue({
+      propuestas: [mia],
+      aclaracion: null,
+      preguntas: [],
+      mensaje: null,
+      uso: { modelo: "claude-haiku-5-5", tokensEntrada: 900, tokensSalida: 120, usdAprox: 0.0001 },
+      yo: { id: 61, nombre: "Antonio Hernández Ruiz", email: "antonio.hernandez@nexara.com.mx", horaEntrada: "08:00" },
+      opciones: { recibe: { "61": ["tarea"], "5": ["tarea"] }, clientes: [{ id: 2, nombre: "Banorte" }], proyectos: [], sucursales: [] },
+    });
+    api.crearActividad.mockResolvedValue({ id: 501, anNumber: "AN-0501" });
+  });
+
+  it("su actividad sale a su nombre, se puede cambiar de persona y se crea como ejecución", async () => {
+    const usuario = userEvent.setup();
+    render(<AsistenteIA />);
+    await usuario.type(await screen.findByLabelText("Instrucción para la IA"), "voy a instalar 3 cámaras en Banorte a las 11");
+    await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
+    await usuario.click(await screen.findByRole("button", { name: "Editar Responsable" }));
+    const lista = screen.getByRole("combobox", { name: /Responsable/ });
+    expect([...lista.querySelectorAll("option")].map((o) => o.textContent)).toEqual(expect.arrayContaining(["Antonio Hernández Ruiz", "Bruno Lara"]));
+    await usuario.click(screen.getByRole("button", { name: /^Confirmar/ }));
+    await waitFor(() => expect(api.crearActividad).toHaveBeenCalledTimes(1));
+    expect(api.crearActividad.mock.calls[0][1]).toMatchObject({ responsableId: 61, creadoPorId: 61, assignmentCharge: "ejecucion" });
+    expect(api.crearMiActividad).not.toHaveBeenCalled();
+  });
+});

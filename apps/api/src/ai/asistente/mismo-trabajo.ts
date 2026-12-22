@@ -7,6 +7,7 @@
  */
 import { claveDe, elementosDichos, elementosFinales, numerosADigitos } from './cantidades-dichas.js';
 import { trabajoLeido } from './cliente-y-tipo.js';
+import { dondeEnPrimeraPersona } from './quien-escribe.js';
 import { buscar, normalizar, palabrasUtiles } from './nombres.js';
 import type { AccionPlan, PersonaAsignable } from './asistente-actividades.js';
 
@@ -107,6 +108,7 @@ export function igualar(grupo: readonly AccionPlan[]): AccionPlan[] {
     complejidad: primero('complejidad'),
     prioridad: grupo.some((x) => x.prioridad === 'Alta') ? 'Alta' : guia.prioridad,
     responsable: a.responsable,
+    deQuienEscribe: a.deQuienEscribe,
     encargo: a.encargo,
   }));
 }
@@ -128,6 +130,7 @@ export function tramoDelGrupo(mensaje: string, grupo: readonly AccionPlan[], otr
     const nombre = buscar(a.responsable, [...personas], (p) => p.nombre, 1, { aproximado: true }).elegido?.nombre ?? a.responsable ?? '';
     const palabras = palabrasUtiles(nombre).filter((w) => w.length >= 3);
     const hits: number[] = [];
+    if (a.deQuienEscribe) hits.push(...dondeEnPrimeraPersona(t));
     for (const w of palabras) for (const m of t.matchAll(new RegExp(`\\b${w}\\b`, 'g'))) hits.push(m.index!);
     return hits;
   };

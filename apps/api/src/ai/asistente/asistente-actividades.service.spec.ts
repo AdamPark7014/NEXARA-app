@@ -92,7 +92,8 @@ describe('AsistenteActividadesService', () => {
       const res = await servicio.interpretar('que Luis lleve el DVR', tecnico, 1);
       expect(users.findAssignableUsers).toHaveBeenCalled();
       expect(res.propuestas[0].responsable?.id).toBe(2);
-      expect(res).not.toHaveProperty('yo');
+      // Quién escribe también llega: la tarjeta lo ofrece para cambiar de persona.
+      expect(res.yo).toMatchObject({ id: 61 });
     });
 
     it('alcance(): lo decide `quien-asigna.ts` con la base', async () => {
@@ -101,6 +102,90 @@ describe('AsistenteActividadesService', () => {
       await expect(conGente(2).alcance(tecnico)).resolves.toBe('EQUIPO');
       await expect(conGente(0).alcance(tecnico)).resolves.toBe('PROPIO');
       await expect(conGente(0).alcance({ ...tecnico, roleKey: 'rh' })).resolves.toBeNull();
+    });
+  });
+
+  describe('quien reparte también se asigna lo suyo (Adam, 22-12-2026: «que todos puedan asignar con AI sus actividades»)', () => {
+    const encargada = { id: 40, nombre: 'Marcela Tovar Ruiz', email: 'marcela.tovar@ejemplo.mx', roleKey: 'arquitecto' };
+    const accion = (quien: unknown, titulo = 'Revisar planos del edificio') => ({ tipo: 'proyecto', sub: null, titulo, detalle: null, quien, cliente: null, lugar: null, inicio: null, limite: null, min: null, prio: 'Media', encargo: null, comp: null, cant: null, elem: null, duda: null });
+    function conEquipo(acciones: unknown[], quien: object = encargada) {
+      const a = armar({ acciones, aclaracion: null });
+      a.users.findOne.mockResolvedValue({ ...quien, puesto: 'Arquitecta', role: { orgRoleKey: null }, tipoContrato: null });
+      a.users.findAssignableUsers.mockResolvedValue([{ id: 2, nombre: 'Bruno Lara', email: 'bruno@ejemplo.mx', roleKey: null, horaEntrada: '08:00', horaSalida: '17:00' }]);
+      return a;
+    }
+
+    it('«voy a revisar…» queda a su nombre, como ejecución, y la pantalla sabe qué tipos puede darse', async () => {
+      const { servicio } = conEquipo([accion(null)]);
+      const res = await servicio.interpretar('mañana voy a revisar los planos del edificio', encargada, 1, { version: 2 });
+      expect(res.propuestas).toHaveLength(1);
+      expect(res.propuestas[0].responsable).toEqual({ id: 40, nombre: 'Marcela Tovar Ruiz' });
+      expect(res.propuestas[0].payload).toMatchObject({ responsableId: 40, creadoPorId: 40, assignmentCharge: 'ejecucion' });
+      expect(res.propuestas[0].preguntas.map((q) => q.clave)).not.toContain('quien');
+      expect(res.yo).toMatchObject({ id: 40, email: 'marcela.tovar@ejemplo.mx' });
+      expect(res.opciones.recibe['40']).toEqual(['tarea', 'proyecto', 'obra']);
+    });
+
+    it('sin decir que es suyo nunca se le da, ni se le sugiere', async () => {
+      const { servicio } = conEquipo([accion(null)]);
+      const res = await servicio.interpretar('que alguien revise los planos del edificio', encargada, 1, { version: 2 });
+      expect(res.propuestas[0].responsable?.id).not.toBe(40);
+      expect(res.propuestas[0].responsableCandidatos.map((c) => c.id)).not.toContain(40);
+    });
+
+    it('dirección y las externas no llevan actividades: «yo» no se les asigna y la respuesta no trae `yo`', async () => {
+      const externa = { id: 9, nombre: 'Teodora Paz', email: 'teodora.paz@ejemplo.mx', roleKey: 'rh' };
+      const { servicio } = conEquipo([accion('yo')], externa);
+      const res = await servicio.interpretar('yo voy a revisar los planos', externa, 1, { version: 2 });
+      expect(res.propuestas[0].responsable).toBeNull();
+      expect(res).not.toHaveProperty('yo');
+    });
+  });
+
+  describe('lo que se espera (Adam, 22-12-2026: «que la interpretación sea muy rápida»)', () => {
+    const sucursal = { id: 5, clientId: 3, name: 'Campus Fresno', branchNumber: null, address: 'Calle 1', city: 'Puebla', state: 'Puebla', latitud: 19.04, longitud: -98.2, client: { name: 'Instituto Fresnedo' } };
+    const accion = { tipo: 'proyecto', sub: null, titulo: 'Instalar 4 cámaras', detalle: null, quien: ['Bruno Lara'], cliente: 'Instituto Fresnedo', lugar: 'Campus Fresno', inicio: null, limite: null, min: null, prio: 'Media', encargo: null, comp: null, cant: 4, elem: null, duda: null };
+    function conRuta(ruta: jest.Mock) {
+      const a = armar({ acciones: [accion], aclaracion: null });
+      a.users.findAssignableUsers.mockResolvedValue([{ id: 2, nombre: 'Bruno Lara', email: 'joan.sanchez@nexara.com.mx', horaEntrada: '08:00', horaSalida: '17:00' }]);
+      const s = a.servicio as any;
+      s.prisma.serviceClient.findMany.mockResolvedValue([{ id: 3, name: 'Instituto Fresnedo', salesClients: [{ tipo: 'PROYECTO', sectors: [] }] }]);
+      s.prisma.serviceClientBranch.findMany.mockResolvedValue([sucursal]);
+      s.estandar = { ruta };
+      return a;
+    }
+    const texto = 'que Bruno instale 4 cámaras en Instituto Fresnedo, Campus Fresno';
+
+    it('la ruta se pide mientras la IA lee, una sola vez', async () => {
+      const orden: string[] = [];
+      const ruta = jest.fn(async () => { orden.push('ruta'); return { idaMin: 20, vueltaMin: 22 }; });
+      const { servicio, claude } = conRuta(ruta);
+      const contesta = claude.json.getMockImplementation()!;
+      claude.json.mockImplementation(async (...x: unknown[]) => { await Promise.resolve(); await new Promise((ok) => setTimeout(ok, 5)); orden.push('ia'); return contesta(...x); });
+      const res = await servicio.interpretar(texto, { id: 7, nombre: 'Ana', email: 'operaciones@nexara.com.mx' }, 1, { version: 2 });
+      expect(orden).toEqual(['ruta', 'ia']);
+      expect(ruta).toHaveBeenCalledTimes(1);
+      expect(res.propuestas[0].traslado?.minutos).toBe(42);
+    });
+
+    it('si la ruta no contesta, la propuesta sale sin los minutos y sin esperar más de un segundo', async () => {
+      const { servicio } = conRuta(jest.fn(() => new Promise(() => undefined)));
+      const antes = Date.now();
+      const res = await servicio.interpretar(texto, { id: 7, nombre: 'Ana', email: 'operaciones@nexara.com.mx' }, 1, { version: 2 });
+      expect(Date.now() - antes).toBeLessThan(1500);
+      expect(res.propuestas[0].traslado).toMatchObject({ lugar: 'Campus Fresno', minutos: null });
+    });
+
+    it('las lecciones vencidas se usan y se recalculan aparte: nadie espera por ellas', async () => {
+      const { servicio } = armar({ acciones: [], aclaracion: null });
+      const s = servicio as any;
+      s.leccionesPorEmpresa.set(1, { hasta: Date.now() - 1, texto: 'LECCIONES DE ANTES' });
+      let terminar: (x: string) => void = () => undefined;
+      s.calcularLecciones = jest.fn(() => new Promise<string>((ok) => { terminar = ok; }));
+      await expect(s.lecciones(1)).resolves.toBe('LECCIONES DE ANTES');
+      await expect(s.lecciones(1)).resolves.toBe('LECCIONES DE ANTES');
+      expect(s.calcularLecciones).toHaveBeenCalledTimes(1);
+      terminar('');
     });
   });
 
