@@ -15,7 +15,7 @@
   - Siguiente paso exacto: Adam despliega con la línea (sirve con o sin 6d76dd9d ya publicado); después, si autoriza el gasto, medir con el modelo real y ajustar.
   - Plataformas: API y web hecho. Android e iOS hecho en código (chat, elegir proyecto, limpiar); las apps lo llevan en la versión posterior a la 1.5.7. iPhone: sin dictado para contestar dentro del chat y sin crear proyectos nuevos (ya era así).
 
-- **21-12 20:43 México / 22-12 02:43 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Un gasto con voucher y nota cuenta una vez; el comprobante se abre dentro de la web y las apps. En main, SIN DESPLEGAR. LLEVA MIGRACIÓN.**
+- **21-12 20:43 México / 22-12 02:43 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Un gasto con voucher y nota cuenta una vez; el comprobante se abre dentro de la web y las apps. DESPLEGADO en API y web (6d76dd9d), con su migración.**
   - Con el OK de Adam para main (02:40 UTC del 22-12): «Sube los dos a main» (este y el de aprobaciones, que va debajo). No cubre desplegar ni las tiendas.
   - Problema: cada página o archivo subido era un ticket que suma, y «Parece repetido» era solo una nota. También duplicaba el reenvío de la misma foto cuando la respuesta tardaba más que la app. Visto en el código; no se revisaron filas de producción.
   - API: `viatico_tickets` gana `respaldoDeId`, `documento`, `archivoHash` y `gastoDistinto` (migración `20261221235000_ticket_respaldo_mismo_gasto`, solo agrega). Estados nuevos RESPALDO y RETIRADO: no suman. Rutas `POST gestion-viaticos/tickets/:id/corregir|quitar|mismo-gasto|otro-gasto`. La regla vive en `mismo-gasto.ts`: si es seguro se junta solo; si solo coincide el importe, se pregunta.
@@ -25,7 +25,8 @@
   - Pruebas, con el cambio de aprobaciones puesto: API 12,302 y web 4,360 en verde, tipos de API y web en verde; las de tickets también contra Postgres 16 con todas las migraciones. Android: tipos revisados sin el SDK y 26 pruebas de reglas; iOS: solo sintaxis. Falta verlo en un navegador real.
   - Al desplegar (NO hecho): `prisma migrate deploy` antes de reiniciar la API; API antes que web. Regreso: imágenes anteriores; las columnas se quedan, pero la versión anterior volvería a sumar los RESPALDO y RETIRADO.
   - CI de 6d76dd9d (run 50956551861, trae también aprobaciones): Android e iOS compilan; Android, API y web en verde; iOS 1,682 pruebas con la única falla de antes, `testDescripcionCorta`. `ChatBurbuja.spec.tsx` («al volver a cargar la página…») falló una vez y pasó al repetir: es intermitente y no la toca este cambio.
-  - Siguiente paso exacto: con otro OK de Adam, desplegar 6d76dd9d (los dos cambios, con migración) y enseguida cambiar la regla de «Quién firma».
+  - Desplegado el 22-12 con aprobaciones: la salida del servidor que pegó Adam (06:12 UTC) dice API y web en 6d76dd9d, 0 errores al arrancar, y la comprobación de las 4 columnas pasó.
+  - Siguiente paso exacto: Adam cambia la regla de «Quién firma» › Viáticos y revisa el viático que salió doble («Es el mismo gasto»). Las apps van aparte.
   - Plataformas: API, web, Android e iOS hecho en código. Las apps lo llevan en la versión posterior a la 1.5.7.
 
 - **21-12 20:41 México / 22-12 02:41 UTC (claude-code, nube, tarea «Aprobar viáticos y todo lo pendiente desde el inicio de Nexara»). Todo lo que se aprueba sale en el Inicio; viáticos con dos firmas. En main, SIN DESPLEGAR.**
