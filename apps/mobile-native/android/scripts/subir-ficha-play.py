@@ -55,6 +55,16 @@ def main() -> None:
     for t in play.revisar(s.get(f"{base}/{edit}/tracks"), "leer los canales").get("tracks", []):
         for rel in t.get("releases", []):
             print(f"canal {t['track']}: {rel.get('status', '')} {rel.get('name', '')} códigos {','.join(rel.get('versionCodes', []))}")
+    if a.ver:  # Estado real ante Google: IN_REVIEW, APPROVED_NOT_PUBLISHED, PUBLISHED, QUEUED…
+        for canal in ("production", "beta", "internal"):
+            r = s.get(f"{play.API}/{a.paquete}/tracks/{canal}/releases")
+            if r.status_code >= 300:
+                print(f"revisión {canal}: no se pudo leer ({r.status_code}) {r.text[:300]}")
+                continue
+            for rel in r.json().get("releases", []):
+                codigos = ",".join(str(x.get("versionCode", "")) for x in rel.get("activeArtifacts", []))
+                estado = rel.get("releaseLifecycleState", "").removeprefix("RELEASE_LIFECYCLE_STATE_")
+                print(f"revisión {canal}: {rel.get('releaseName', '')} códigos {codigos} {estado}")
     omision = play.revisar(s.get(f"{base}/{edit}/details"), "leer la ficha").get("defaultLanguage")
     idiomas = [f["language"] for f in play.revisar(s.get(f"{base}/{edit}/listings"), "leer los idiomas").get("listings", [])]
     print("idiomas:", idiomas, "· principal:", omision)

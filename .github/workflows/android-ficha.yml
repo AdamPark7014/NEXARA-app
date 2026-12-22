@@ -1,7 +1,7 @@
 name: Android · ficha de Google Play
 
 # Capturas de teléfono de la ficha de Google Play (`apps/mobile-native/play-assets/screenshots/phone`).
-#   accion=ver     canales, idiomas y cuántas capturas hay (no cambia nada)
+#   accion=ver     canales, estado de la revisión de Google, idiomas y cuántas capturas hay (no cambia nada)
 #   accion=subir   guarda las actuales como artefacto y las cambia por las del repo; Google las revisa
 # No compila ni sube la app: eso es `android-play.yml`. Publicar pide el OK de Adam (AGENTS.md, «Paridad móvil»).
 
