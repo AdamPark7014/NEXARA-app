@@ -98,9 +98,10 @@ enum ClientSector: String, CaseIterable, Identifiable, Hashable {
         switch kind {
         case .proyecto, .obra: return allowed.filter { $0 == .proyecto }
         case .servicio: return allowed.filter { $0 == .corporativo }
-        // Quien crea comercial sin estar en la matriz de Clientes (Paulina) usa el padrón
-        // comercial: sin él, el cliente obligatorio salía vacío y no podía guardar.
-        case .comercial, .administrativa: return allowed.isEmpty ? [.comercial] : allowed
+        // Lo comercial usa los clientes comerciales, lleve los sectores que lleve quien asigna (Adam, 22-12-2026).
+        case .comercial: return [.comercial]
+        // Quien no está en la matriz de Clientes (Paulina) usa el padrón comercial.
+        case .administrativa: return allowed.isEmpty ? [.comercial] : allowed
         case .tarea: return []
         }
     }

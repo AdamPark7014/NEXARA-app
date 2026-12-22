@@ -58,6 +58,18 @@ describe("ClienteRapido", () => {
     expect(onElegido.mock.calls[0][1]).toEqual({ enLista: false });
   });
 
+  it("en una sección no ofrece ni deja usar clientes de otra, y dice de dónde son (22-12-2026)", async () => {
+    buscarClientesParecidos.mockResolvedValue([{ ...BUAP, tipos: ["PROYECTO"] }]);
+    const { campo, usuario, onElegido } = montar({ seccion: "CORPORATIVO" });
+    await usuario.type(campo, "Benemérita Universidad");
+    await waitFor(() => expect(buscarClientesParecidos).toHaveBeenCalled());
+    expect(screen.queryByRole("option", { name: /BUAP/ })).toBeNull();
+    await usuario.click(await screen.findByRole("option", { name: /Crear «Benemérita/ }));
+    expect(await screen.findByText("Es de Proyectos, no de Servicios")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Usar/ })).toBeNull();
+    expect(onElegido).not.toHaveBeenCalled();
+  });
+
   it("revisa si ya existe antes de crear, con la IA disponible", async () => {
     createSalesClient.mockResolvedValue(cliente(40, "Toks"));
     const { campo, usuario } = montar();

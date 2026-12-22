@@ -116,10 +116,20 @@ export const AREA_DE: Record<DestinoPropuesta, AreaNexara> = {
 /** Traslados en las cuatro (Adam, 18-12-2026 17:47: Comercial lleva los mínimos del suministro de equipo). */
 export const areaAdmiteTraslado = (_destino: DestinoPropuesta) => true;
 
+/** La sección en la que queda por su cliente: la del tipo que se propone y, sin él, la del cliente. Sin datos, Servicios como antes. */
+export function seccionParaEtiqueta(tipoClave: string | null | undefined, sectores: readonly string[] | null | undefined): 'PROYECTO' | 'SERVICIO' | 'COMERCIAL' {
+  if (tipoClave?.startsWith('proyectos.')) return 'PROYECTO';
+  if (tipoClave?.startsWith('comercial.')) return 'COMERCIAL';
+  if (tipoClave?.startsWith('servicios.') || !sectores?.length || sectores.includes('CORPORATIVO')) return 'SERVICIO';
+  return sectores.includes('PROYECTO') ? 'PROYECTO' : 'COMERCIAL';
+}
+
 export function destinoDe(p: {
   proyecto?: { nombre: string } | null;
   proyectoNuevo?: string | null;
   cliente?: { nombre: string } | null;
+  /** De qué sección es ese cliente: el de un proyecto no es «Servicios» (Adam, 22-12-2026). */
+  seccionDelCliente?: 'PROYECTO' | 'SERVICIO' | 'COMERCIAL';
   clienteNuevo?: string | null;
   clienteComercial?: { nombre: string } | null;
 }): { destino: DestinoPropuesta; area: AreaNexara; etiqueta: string } {
@@ -130,7 +140,7 @@ export function destinoDe(p: {
   });
   if (p.proyecto) return en('PROYECTO', `«${p.proyecto.nombre}»`);
   if (p.proyectoNuevo) return en('PROYECTO', `«${p.proyectoNuevo}» (proyecto nuevo)`);
-  if (p.cliente) return en('SERVICIO', `«${p.cliente.nombre}»`);
+  if (p.cliente) return en(p.seccionDelCliente ?? 'SERVICIO', `«${p.cliente.nombre}»`);
   if (p.clienteNuevo) return en('SERVICIO', `«${p.clienteNuevo}» (se da de alta al confirmar)`);
   if (p.clienteComercial) return en('COMERCIAL', `«${p.clienteComercial.nombre}»`);
   return en('INTERNO');

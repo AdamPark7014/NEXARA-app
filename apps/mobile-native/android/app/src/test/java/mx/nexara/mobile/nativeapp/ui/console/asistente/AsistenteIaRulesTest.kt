@@ -251,6 +251,8 @@ class AsistenteIaRulesTest {
         assertEquals(listOf("fecha"), AsistenteIaRules.avisosVisibles(p))
         val servicio = p.copy(clienteId = 9, clienteNombre = "IPADE")
         assertEquals("Servicios · «IPADE»", AsistenteIaRules.quedaEn(servicio))
+        // El cliente de un proyecto no se anuncia en Servicios (Adam, 22-12-2026).
+        assertEquals("Proyectos · «IPADE»", AsistenteIaRules.quedaEn(servicio.copy(payload = servicio.payload + ("tipoClave" to "proyectos.documentacion"))))
         assertNull(AsistenteIaRules.ligaComercial(servicio))
         assertEquals("Proyectos · «CCTV IPADE»", AsistenteIaRules.quedaEn(servicio.copy(proyectoId = 3, proyectoNombre = "CCTV IPADE")))
         assertEquals("Operativo", AsistenteIaRules.quedaEn(p.copy(clienteComercial = null)))

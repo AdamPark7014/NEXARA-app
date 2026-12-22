@@ -162,8 +162,10 @@ export function clientSectorsForActivityKind(
   if (kind === "servicio") {
     return allowed.filter((s) => s === "CORPORATIVO");
   }
-  if (kind === "comercial" || kind === "administrativa") {
-    // Quien puede crear comercial/administrativa sin estar en la matriz de Clientes (Paulina)
+  // Lo comercial usa los clientes comerciales, lleve quien lo lleve los sectores que lleve (Adam, 22-12-2026).
+  if (kind === "comercial") return ["COMERCIAL"];
+  if (kind === "administrativa") {
+    // Quien puede crear administrativa sin estar en la matriz de Clientes (Paulina)
     // usa el padrón comercial: sin él, el cliente salía vacío al elegir uno.
     return allowed.length ? allowed : ["COMERCIAL"];
   }

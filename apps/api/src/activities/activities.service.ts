@@ -3,6 +3,7 @@ import { Injectable, BadRequestException, ForbiddenException, Optional, Unproces
 import { tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.js';
 import { leerSistema } from './sistemas-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
+import { lugarDelCliente, porQueNoVa, seccionIndicada, seccionesDelCliente } from './seccion-del-cliente.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -352,6 +353,52 @@ export class ActivitiesService {
     return { ...dto, clientId: undefined, clienteFinalId: final.id } as CreateActivityDto;
   }
 
+  /**
+   * Al editar: si cambia el cliente, la sección o el proyecto, lo nuevo tiene que cuadrar. Lo que ya estaba mal de antes
+   * no estorba para corregir otra cosa (título, fecha…).
+   */
+  private async assertClienteDeLaSeccion(
+    actual: { projectId: number | null; clientId: number | null; tipoClave: string | null; coreKind: string | null; ticketType: string | null; companyId: number },
+    despues: Record<string, unknown>,
+    dto: Record<string, unknown>,
+  ): Promise<void> {
+    const clientId = Number(despues.clientId) || null;
+    const projectId = Number(despues.projectId) || null;
+    if (projectId && (projectId !== actual.projectId || clientId !== actual.clientId)) {
+      const proyecto = await this.prisma.operationalProject.findFirst({
+        where: { id: projectId, companyId: actual.companyId, deletedAt: null },
+        select: { clientId: true },
+      });
+      if (!proyecto || (dto.clientId && proyecto.clientId !== clientId)) {
+        throw new BadRequestException('El proyecto debe ser de este cliente y de tu empresa.');
+      }
+      // Cambió el proyecto y no dijeron el cliente: es el del proyecto nuevo, no el que tenía.
+      despues.clientId = proyecto.clientId;
+      return;
+    }
+    if (!clientId || projectId) return;
+    const clase = { coreKind: despues.coreKind as string | null, ticketType: despues.ticketType as string | null };
+    const seccion = seccionIndicada({ ...clase, tipoClave: (dto.tipoClave as string | null | undefined) ?? null });
+    const antes = seccionIndicada({ coreKind: actual.coreKind, ticketType: actual.ticketType, tipoClave: dto.tipoClave !== undefined ? actual.tipoClave : null });
+    if (clientId === actual.clientId && !actual.projectId && seccion === antes) return;
+    const secciones = await seccionesDelCliente(this.prisma, clientId, actual.companyId);
+    if (!secciones) throw new BadRequestException('Ese cliente no es de tu empresa.');
+    const motivo = seccion ? porQueNoVa(seccion, secciones) : null;
+    if (motivo) throw new BadRequestException(motivo);
+  }
+
+  /** Dónde queda la actividad por el cliente que trae; rechaza al que no es de su sección. */
+  private async lugarDelClienteElegido(
+    db: unknown,
+    a: { clientId?: number | null; projectId?: number | null; tipoClave?: string | null; coreKind?: string | null; ticketType?: string | null },
+    companyId: number,
+  ) {
+    const secciones = await seccionesDelCliente(db, Number(a.clientId), companyId);
+    if (!secciones) throw new BadRequestException('Ese cliente no es de tu empresa.');
+    // `projectId: null` escrito tal cual es «no es de un proyecto»; las apps de antes simplemente no lo mandan.
+    return lugarDelCliente({ ...a, sinProyecto: a.projectId === null }, secciones);
+  }
+
   private async ligarTraslado(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
     const propuesta = proponerDestinoDeTraslado(dto.titulo, await cargarCandidatosDeTraslado(this.prisma, companyId));
     if (propuesta?.proyectoId) return { ...dto, projectId: propuesta.proyectoId, clientId: propuesta.clienteId };
@@ -413,10 +460,16 @@ export class ActivitiesService {
       (sinMarca.tipoClave?.startsWith('operativo.') && !sinMarca.projectId && !sinMarca.clientId && !sinMarca.clienteFinalId
         ? 'INTERNO'
         : undefined);
-    // Auditoría 19-12: una actividad Comercial con el cliente del padrón (que la web manda como cliente de operación)
-    // se guarda con su cliente final; antes caía en Proyectos o Servicios y se perdía del área Comercial.
-    if (sinMarca.tipoClave?.startsWith('comercial.')) {
-      dtoRecibido = await this.aClienteFinal(sinMarca, resolvedCompanyId, sinMarca.creadoPorId ?? null);
+    // Cada sección usa sus clientes (`seccion-del-cliente.ts`): el de otra se rechaza y se dice qué hacer. El de un
+    // proyecto queda en su proyecto si solo tiene uno abierto, y el comercial queda con su cliente final.
+    const lugar =
+      sinMarca.clientId && !sinMarca.projectId && trasladoDe !== 'INTERNO'
+        ? await this.lugarDelClienteElegido(db, sinMarca, resolvedCompanyId)
+        : null;
+    if (lugar?.queda === 'proyecto') {
+      dtoRecibido = { ...dtoRecibido, projectId: lugar.projectId };
+    } else if (lugar?.queda === 'comercial' || sinMarca.tipoClave?.startsWith('comercial.')) {
+      dtoRecibido = await this.aClienteFinal(dtoRecibido, resolvedCompanyId, sinMarca.creadoPorId ?? null);
     } else if (sinMarca.clienteFinalId) {
       await this.assertClienteFinal(sinMarca.clienteFinalId, resolvedCompanyId);
     }
@@ -1829,7 +1882,9 @@ export class ActivitiesService {
         const dto = updateActivityDto as Record<string, unknown>;
         const despues = { ...actual } as Record<string, unknown>;
         for (const k of camposDelTipo) if (dto[k] !== undefined) despues[k] = dto[k];
+        await this.assertClienteDeLaSeccion(actual, despues, dto);
         const clientId = Number(despues.clientId) || null;
+        if (dto.projectId && clientId !== actual.clientId) updateActivityDto = { ...updateActivityDto, clientId } as UpdateActivityDto;
         const clienteDeServicio = clientId && !despues.projectId ? await clienteEsDeServicio(this.prisma, clientId, actual.companyId) : null;
         const datos = { ...(despues as object), clienteDeServicio } as Parameters<typeof tipoParaGuardar>[0];
         const tipo = dto.tipoClave !== undefined ? tipoParaGuardar(datos) : tipoTrasMover({ ...actual, clienteDeServicio }, { ...datos, tipoClave: null });

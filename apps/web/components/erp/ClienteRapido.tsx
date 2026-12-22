@@ -29,6 +29,16 @@ const NOMBRE_TIPO: Record<ClienteParecido["tipos"][number], string> = {
   CORPORATIVO: "De servicio",
 };
 
+type SeccionCliente = ClienteParecido["tipos"][number];
+const NOMBRE_SECCION: Record<SeccionCliente, string> = { COMERCIAL: "Comercial", PROYECTO: "Proyectos", CORPORATIVO: "Servicios" };
+
+/** Por qué ese cliente no se puede usar en esta sección; null si sí. Sin `seccion`, sirve cualquiera. */
+export function motivoOtraSeccion(p: Pick<ClienteParecido, "tipos">, seccion?: SeccionCliente | null): string | null {
+  if (!seccion || p.tipos.includes(seccion)) return null;
+  if (!p.tipos.length) return `No está en ${NOMBRE_SECCION[seccion]}`;
+  return `Es de ${p.tipos.map((t) => NOMBRE_SECCION[t]).join(" y ")}, no de ${NOMBRE_SECCION[seccion]}`;
+}
+
 const comparable = (s: string | null | undefined) =>
   (s ?? "")
     .normalize("NFD")
@@ -122,6 +132,7 @@ export function useAltaCliente({
 export function AvisoParecidos({
   nombre,
   parecidos,
+  seccion,
   ocupado,
   onUsar,
   onCrearOtro,
@@ -129,6 +140,8 @@ export function AvisoParecidos({
 }: {
   nombre: string;
   parecidos: ClienteParecido[];
+  /** La actividad solo usa clientes de esta sección (Adam, 22-12-2026). */
+  seccion?: SeccionCliente | null;
   ocupado?: boolean;
   onUsar: (p: ClienteParecido) => void;
   onCrearOtro: () => void;
@@ -159,7 +172,9 @@ export function AvisoParecidos({
                 {p.tipos.length ? ` · ${p.tipos.map((t) => NOMBRE_TIPO[t]).join(", ")}` : ""}
               </small>
             </span>
-            {p.puedeUsar ? (
+            {motivoOtraSeccion(p, seccion) ? (
+              <small className={styles.sinAcceso}>{motivoOtraSeccion(p, seccion)}</small>
+            ) : p.puedeUsar ? (
               <Button variant="tonal" size="sm" disabled={ocupado} onClick={() => onUsar(p)}>
                 Usar {p.nombre.length > 22 ? "este" : p.nombre}
               </Button>
@@ -226,12 +241,15 @@ export function ClienteRapido({
   inputId,
   autoFocus,
   pie,
+  seccion,
 }: {
   token: string | null;
   clientes: SalesClient[];
   salesClientId: number | null;
   editable: boolean;
   puedeCrear: boolean;
+  /** Solo clientes de esta sección: los parecidos de otra se nombran, pero no se pueden usar. */
+  seccion?: SeccionCliente | null;
   /** El cuerpo del alta para ese nombre. */
   armar: (nombre: string) => PayloadAlta;
   /** `enLista`: ya venía en `clientes`; si no, hay que sumarlo (recién creado o traído del aviso). */
@@ -281,7 +299,7 @@ export function ClienteRapido({
     const vistos = new Set(coincide.map((c) => c.id));
     const salida: Opcion[] = [
       ...enVivo
-        .filter((p) => p.puedeUsar && !vistos.has(p.id))
+        .filter((p) => p.puedeUsar && !vistos.has(p.id) && !motivoOtraSeccion(p, seccion))
         .map<Opcion>((p) => ({ tipo: "parecido", id: p.id, nombre: p.nombre, detalle: p.porque, parecido: p })),
       ...coincide.slice(0, 50).map<Opcion>((c) => ({
         tipo: "cliente",
@@ -295,7 +313,7 @@ export function ClienteRapido({
       salida.push({ tipo: "crear", id: "crear", nombre: texto.trim() });
     }
     return salida;
-  }, [clientes, conTexto, consulta, enVivo, hayExacto, puedeCrear, texto]);
+  }, [clientes, conTexto, consulta, enVivo, hayExacto, puedeCrear, texto, seccion]);
 
   const elegir = (o: Opcion) => {
     setAbierto(false);
@@ -409,6 +427,7 @@ export function ClienteRapido({
         <AvisoParecidos
           nombre={alta.aviso.nombre}
           parecidos={alta.aviso.parecidos}
+          seccion={seccion}
           ocupado={alta.ocupado}
           onUsar={(p) => void alta.usar(p)}
           onCrearOtro={alta.crearOtro}

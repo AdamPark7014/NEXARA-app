@@ -181,9 +181,12 @@ export function ClienteTipoPicker({
   clientes,
   onSelect,
   onCreado,
+  seccion = tipo === "PROYECTO" ? null : tipo,
 }: {
   token: string | null;
   tipo: TipoCliente;
+  /** De qué sección tienen que ser los clientes; null: cualquiera. Un proyecto se le abre a cualquiera. */
+  seccion?: TipoCliente | null;
   salesClientId: number | null;
   editable: boolean;
   puedeCrear: boolean;
@@ -212,6 +215,7 @@ export function ClienteTipoPicker({
       editable={editable}
       puedeCrear={puedeCrear}
       armar={armar}
+      seccion={seccion}
       onElegido={(cliente, { enLista }) => (enLista ? onSelect(cliente) : onCreado(cliente))}
       pie={
         <DatosClienteOpcionales

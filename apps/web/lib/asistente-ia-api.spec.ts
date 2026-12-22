@@ -5,7 +5,10 @@ vi.mock("@/lib/sales-api", () => ventas);
 import {
   agendaFinal,
   altaRapidaCliente,
+  areaPorCliente,
   bloqueos,
+  clienteDeSeccion,
+  seccionDeAlta,
   clientePendiente,
   correccionDe,
   lugarEfectivo,
@@ -310,10 +313,37 @@ describe("asistente IA en la pizarra", () => {
     expect(nombreParaAlta({ ...base, textoCliente: null }, {}, [])).toBeNull();
   });
 
+  it("un cliente nuevo entra a la sección de su actividad: solo un servicio lo mete a Servicios (22-12-2026)", () => {
+    expect(seccionDeAlta("servicio")).toBe("CORPORATIVO");
+    expect(seccionDeAlta("tarea", "servicios.documentacion")).toBe("CORPORATIVO");
+    expect(seccionDeAlta("tarea", "proyectos.levantamiento")).toBe("PROYECTO");
+    expect(seccionDeAlta("obra")).toBe("PROYECTO");
+    for (const tipo of ["tarea", "administrativa", "comercial"] as const) expect(seccionDeAlta(tipo)).toBe("COMERCIAL");
+  });
+
+  it("un servicio con el cliente de un proyecto no se puede confirmar, y dice de dónde es", () => {
+    const pago = { responsableId: 3, titulo: "x", coreKind: "servicio", clientId: 5, fechaInicio: "2026-12-23T16:00:00Z", tiempoEstimadoMin: 60 };
+    const motivos = (extra: object, sectores?: string[]) => bloqueos(base, { ...pago, ...extra }, { cliente: { nombre: "Escuela Alameda", sectores } });
+    expect(motivos({}, ["PROYECTO"])).toContain("Escuela Alameda no es cliente de Servicios, es de Proyectos: elige otro cliente o cambia el tipo.");
+    expect(motivos({}, ["PROYECTO", "CORPORATIVO"]).join()).not.toContain("no es cliente");
+    expect(motivos({ projectId: 9 }, ["PROYECTO"]).join()).not.toContain("no es cliente");
+    expect(motivos({ coreKind: "administrativa" }, ["PROYECTO"]).join()).not.toContain("no es cliente");
+    expect(motivos({}).join()).not.toContain("no es cliente");
+  });
+
+  it("el área la dice la actividad y, si no, el cliente", () => {
+    expect(areaPorCliente(null, ["PROYECTO"])).toBe("Proyectos");
+    expect(areaPorCliente(null, ["PROYECTO", "CORPORATIVO"])).toBe("Servicios");
+    expect(areaPorCliente("PROYECTO", ["PROYECTO", "CORPORATIVO"])).toBe("Proyectos");
+    expect(areaPorCliente(null, ["COMERCIAL"])).toBe("Comercial");
+    expect(clienteDeSeccion(["PROYECTO"], "CORPORATIVO")).toBe(false);
+    expect(clienteDeSeccion(undefined, "CORPORATIVO")).toBe(true);
+  });
+
   it("el alta rápida es la del formulario: corporativo solo con el nombre y activado para operación", async () => {
     ventas.createSalesClient.mockResolvedValueOnce({ id: 40, name: "Toks", serviceClientId: null });
     ventas.provisionSalesServiceClient.mockResolvedValueOnce({ serviceClient: { id: 77 } });
-    await expect(altaRapidaCliente("tok", " Toks ")).resolves.toEqual({ id: 77, nombre: "Toks" });
+    await expect(altaRapidaCliente("tok", " Toks ", { tipo: "servicio" })).resolves.toEqual({ id: 77, nombre: "Toks" });
     expect(ventas.createSalesClient).toHaveBeenCalledWith("tok", { name: "Toks", status: "Activo", tipo: "CORPORATIVO", altaRapida: true });
     // Si el padrón ya lo tenía activado, no se vuelve a activar.
     ventas.createSalesClient.mockResolvedValueOnce({ id: 41, name: "Sephora", serviceClientId: 12 });
@@ -328,6 +358,9 @@ describe("asistente IA en la pizarra", () => {
     expect(ventas.createSalesClient).toHaveBeenLastCalledWith("tok", { name: "Toks", status: "Activo", tipo: "COMERCIAL", altaRapida: true, confirmarNuevo: true });
     await altaRapidaCliente("tok", "BUAP", { tipo: "servicio", reutilizarId: 17 });
     expect(ventas.createSalesClient).toHaveBeenLastCalledWith("tok", { name: "BUAP", status: "Activo", tipo: "CORPORATIVO", altaRapida: true, reutilizarId: 17 });
+    // En una tarea se usa tal cual está: al de un proyecto no se le suma otra sección.
+    await altaRapidaCliente("tok", "BUAP", { tipo: "tarea", reutilizarId: 17, tipos: ["PROYECTO"] });
+    expect(ventas.createSalesClient).toHaveBeenLastCalledWith("tok", { name: "BUAP", status: "Activo", tipo: "PROYECTO", altaProyecto: true, reutilizarId: 17 });
   });
 
   it("la complejidad y el motivo del tiempo viajan en el payload", () => {

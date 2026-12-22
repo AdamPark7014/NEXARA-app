@@ -5,7 +5,7 @@ import { ClaudeService } from '../ai/claude/claude.service.js';
 import { CONFIG_DUPLICADOS, limpiarDuplicados, peticionDuplicados, type CoincidenciaIa } from '../ai/duplicados/duplicados-ia.js';
 import { isInactiveClientStatus } from './client-permissions.js';
 import { puedeVerCliente } from './client-access.js';
-import { sectoresDelCliente, type ClientSectorCode } from './client-sectors.js';
+import { seccionesDelPadron, type ClientSectorCode } from './client-sectors.js';
 import { clientesParecidos, explicarParecido, type FichaComparable } from './clientes-parecidos.js';
 import type { BuscarParecidosDto } from './dto/buscar-parecidos.dto.js';
 
@@ -30,6 +30,7 @@ type FichaPadron = FichaComparable & {
   tipo?: string | null;
   serviceClientId?: number | null;
   sectors?: Array<{ sector: string }>;
+  serviceClient?: { servicioCliente?: { archivadoEn: Date | null } | null; operationalProjects?: Array<{ id: number }> } | null;
 };
 
 const SELECT_PADRON = {
@@ -42,6 +43,7 @@ const SELECT_PADRON = {
   tipo: true,
   serviceClientId: true,
   sectors: { select: { sector: true } },
+  serviceClient: { select: { servicioCliente: { select: { archivadoEn: true } }, operationalProjects: { where: { deletedAt: null }, select: { id: true }, take: 1 } } },
 } as const;
 
 /** Un padrón de esta empresa no llega aquí; el tope evita leer de más si algún día crece. */
@@ -84,7 +86,7 @@ export class ClientesParecidosService {
         id: c.id,
         nombre: c.name,
         razonSocial: puedeUsar ? c.legalName ?? null : null,
-        tipos: sectoresDelCliente(c as never),
+        tipos: seccionesDelPadron([c], { servicio: c.serviceClient?.servicioCliente, conProyecto: Boolean(c.serviceClient?.operationalProjects?.length) }),
         porque,
         confianza,
         origen,

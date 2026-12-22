@@ -375,9 +375,10 @@ object CoreActivityKinds {
         return when (kind) {
             PROYECTO, OBRA -> allowed.filter { it == ClientSector.PROYECTO }
             SERVICIO -> allowed.filter { it == ClientSector.CORPORATIVO }
-            // Quien crea comercial sin estar en la matriz de Clientes (Paulina) usa el padrón
-            // comercial: sin él, el cliente obligatorio salía vacío y no podía guardar.
-            COMERCIAL, ADMINISTRATIVA -> allowed.ifEmpty { listOf(ClientSector.COMERCIAL) }
+            // Lo comercial usa los clientes comerciales, lleve los sectores que lleve quien asigna (Adam, 22-12-2026).
+            COMERCIAL -> listOf(ClientSector.COMERCIAL)
+            // Quien no está en la matriz de Clientes (Paulina) usa el padrón comercial.
+            ADMINISTRATIVA -> allowed.ifEmpty { listOf(ClientSector.COMERCIAL) }
             else -> emptyList()
         }
     }

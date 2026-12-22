@@ -1,5 +1,7 @@
 import { tipoTrasMover } from './tipos-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
+import { porQueNoVa, seccionesDelCliente } from './seccion-del-cliente.js';
+import { EN_SERVICIOS, completarClientesDeServicios } from '../servicios/clientes-de-servicios.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
@@ -380,11 +382,14 @@ export class ActivityTeamService {
       select: { coreKind: true, cotizacionId: true, cctvDisenoId: true, projectId: true, clientId: true, clienteFinalId: true },
     });
     if (!a) throw new NotFoundException('Actividad no encontrada');
-    const destino = a.projectId ? 'PROYECTO' : a.clientId ? 'SERVICIO' : a.clienteFinalId ? 'COMERCIAL' : 'INTERNO';
+    // Con cliente y sin proyecto es de Servicios solo si el cliente está en Servicios; si no, le falta decir su proyecto.
+    const deServicio = !a.projectId && a.clientId ? await clienteEsDeServicio(this.prisma, a.clientId, tenantId) : false;
+    const destino = a.projectId ? 'PROYECTO' : a.clientId ? (deServicio ? 'SERVICIO' : 'PROYECTO') : a.clienteFinalId ? 'COMERCIAL' : 'INTERNO';
     const actual = {
       destino,
       projectId: a.projectId ?? null,
-      clientId: a.clientId ?? null,
+      // El cliente solo sale preelegido en «Cliente de servicio» si de verdad está en Servicios.
+      clientId: a.projectId || deServicio ? (a.clientId ?? null) : null,
       clienteFinalId: a.clienteFinalId ?? null,
       clase: claseDe(a),
     };
@@ -424,6 +429,7 @@ export class ActivityTeamService {
       };
     }
 
+    await completarClientesDeServicios(this.prisma, tenantId);
     const [proyectos, servicio, comerciales, padron] = await Promise.all([
       this.prisma.operationalProject.findMany({
         where: vigentes as never,
@@ -435,7 +441,7 @@ export class ActivityTeamService {
         where: {
           companyId: tenantId,
           isActive: true,
-          salesClients: { some: { OR: [{ tipo: 'CORPORATIVO' }, { sectors: { some: { sector: 'CORPORATIVO' } } }] } },
+          ...EN_SERVICIOS,
         },
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
@@ -494,10 +500,11 @@ export class ActivityTeamService {
     if (!enCadena && !(await this.llevaElProyectoDelCambio(pedido, proyecto, antes.projectId, actor, tenantId))) {
       throw new ForbiddenException(LIGAR_PROHIBIDO);
     }
-    const cliente =
-      pedido?.destino === 'SERVICIO' && clientId
-        ? await this.prisma.serviceClient.findFirst({ where: { id: clientId, companyId: tenantId }, select: { id: true } })
-        : null;
+    const secciones = pedido?.destino === 'SERVICIO' && clientId ? await seccionesDelCliente(this.prisma, clientId, tenantId) : null;
+    // Un cliente de Proyectos no se liga como servicio (Adam, 22-12-2026): se dice dónde está y qué hacer.
+    const noVa = secciones ? porQueNoVa('servicios', secciones) : null;
+    if (noVa) throw new BadRequestException(noVa);
+    const cliente = secciones ? { id: secciones.id } : null;
     const clienteFinalId = Number(pedido?.clienteFinalId) || 0;
     const salesClientId = Number(pedido?.salesClientId) || 0;
     let comercial: { id: number } | null = null;

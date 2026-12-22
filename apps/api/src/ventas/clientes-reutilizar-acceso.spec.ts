@@ -58,10 +58,12 @@ function armar(enPadron: Array<Record<string, any>>, reportes = 0) {
     },
     salesClientSector: { create: jest.fn().mockResolvedValue({}) },
     serviceClient: {
+      findFirst: jest.fn().mockImplementation(() => Promise.resolve({ id: 80, name: 'Hotel Centro', servicioCliente: { archivadoEn: null }, salesClients: enPadron, operationalProjects: [] })),
       findUnique: jest.fn().mockResolvedValue({ id: 80, name: 'Plaza Dorada' }),
       create: jest.fn().mockResolvedValue({ id: 81, name: 'Nuevo', accountCode: 'SC-9' }),
     },
   };
+  Object.assign(prisma, { $transaction: jest.fn().mockResolvedValue(undefined), clienteFinal: { findFirst: jest.fn().mockResolvedValue(null) } });
   const service = new VentasService(
     prisma as any,
     {} as any,

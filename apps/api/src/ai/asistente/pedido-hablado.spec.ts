@@ -78,11 +78,15 @@ describe('cliente y tipo', () => {
     expect(area(['COMERCIAL'], 'cotizacion')).toBe('comercial');
     expect(area(['PROYECTO', 'CORPORATIVO'], 'correctivo', true)).toBe('servicios');
   });
-  it('reparar en un cliente de proyecto sin proyecto vigente es servicio: no se inventa un proyecto', () => {
-    expect(area(['PROYECTO'], 'correctivo')).toBe('servicios');
+  it('reparar en un cliente que no está en Servicios se queda en Proyectos, tenga o no proyecto vigente (22-12-2026)', () => {
+    expect(area(['PROYECTO'], 'correctivo')).toBe('proyectos');
     expect(area(['PROYECTO'], 'correctivo', true)).toBe('proyectos');
   });
-  it('una llamada es comercial con cualquier cliente', () => expect(area(['CORPORATIVO'], 'seguimiento')).toBe('comercial'));
+  it('una llamada es comercial si el cliente es comercial; si no, es de la sección del cliente (22-12-2026)', () => {
+    expect(area(['CORPORATIVO', 'COMERCIAL'], 'seguimiento')).toBe('comercial');
+    expect(area(['CORPORATIVO'], 'seguimiento')).toBe('servicios');
+    expect(area(['PROYECTO'], 'seguimiento')).toBe('proyectos');
+  });
   it('«Hotel Costa Brava» no es «Hotel Costa Azul»: se sugiere, no se elige', () => {
     const r = elegirCliente('Hotel Costa Brava', [{ id: 1, name: 'Hotel Costa Azul' }]);
     expect(r.elegido).toBeNull();

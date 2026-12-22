@@ -9,7 +9,7 @@ const TECNICO = { id: 9, roleKey: 'ing_campo', email: 't@x', departmentId: 1, pe
 const receta = formatosIniciales()[0].receta;
 const formato = { id: 7, companyId: 1, nombre: 'Instalación de cámaras completa', descripcion: 'Del levantamiento a la entrega', version: 3, usos: 2, receta, archivadoAt: null };
 
-function armar(opts: { previa?: { actividades: number[] } | null; falla?: string; filas?: any[]; clienteOk?: boolean } = {}) {
+function armar(opts: { previa?: { actividades: number[] } | null; falla?: string; filas?: any[]; clienteOk?: boolean; deProyecto?: boolean } = {}) {
   let n = 100;
   // El catálogo de la empresa en la base: `create` agrega y `findMany` respeta `archivadoAt: null`.
   const filas: any[] = opts.filas ?? [formato];
@@ -29,7 +29,7 @@ function armar(opts: { previa?: { actividades: number[] } | null; falla?: string
       create: jest.fn(async ({ data }: any) => ({ id: 50, ...data })),
       update: jest.fn(async () => ({})),
     },
-    serviceClient: { findFirst: jest.fn(async () => (opts.clienteOk === false ? null : { id: 3 })) },
+    serviceClient: { findFirst: jest.fn(async () => (opts.clienteOk === false ? null : { id: 3, name: 'Hotel Centro', servicioCliente: opts.deProyecto ? null : { archivadoEn: null }, salesClients: [], operationalProjects: opts.deProyecto ? [{ id: 4, status: 'ACTIVE' }] : [] })) },
     operationalProject: { findFirst: jest.fn(async () => ({ clientId: 33 })) },
     user: { count: jest.fn(async ({ where }: any) => where.id.in.length) },
     activity: {
@@ -281,6 +281,17 @@ describe('aplicar', () => {
     expect(prev).toMatchObject({ ticketType: 'PREVENTIVO', prioridad: 'MEDIA', tipoClave: 'servicios.preventivo' });
     expect(urgente).toMatchObject({ ticketType: 'EMERGENCIA', prioridad: 'ALTA', tipoClave: 'servicios.emergencia' });
     expect(sinTipo).toMatchObject({ ticketType: 'CORRECTIVO', prioridad: 'MEDIA' });
+  });
+
+  it('un servicio con el cliente de un proyecto se rechaza antes de crear nada; con su proyecto sí va (22-12-2026)', async () => {
+    const [, , preventivo] = formatosIniciales();
+    const renglones = [{ titulo: 'Revisar', minutos: 30 }, { ...preventivo.receta.renglones[0], minutos: 110 }];
+    const { service, prisma, activities } = armar({ deProyecto: true });
+    await expect(service.aplicar(7, aplicar({ renglones }), DAVID, 1)).rejects.toThrow('«Hotel Centro» no está en Servicios: es cliente de Proyectos.');
+    expect(prisma.formatoAplicacion.create).not.toHaveBeenCalled();
+    expect(activities.create).not.toHaveBeenCalled();
+    await service.aplicar(7, aplicar({ renglones, projectId: 4 }), DAVID, 1);
+    expect(activities.create).toHaveBeenCalledTimes(2);
   });
 
   it('con proyecto, el cliente es el del proyecto', async () => {

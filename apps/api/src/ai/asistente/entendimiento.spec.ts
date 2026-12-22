@@ -1,4 +1,4 @@
-import { areaAdmiteTraslado, destinoDe, dudaDeActividad, dudaFinal } from './entendimiento.js';
+import { areaAdmiteTraslado, destinoDe, seccionParaEtiqueta, dudaDeActividad, dudaFinal } from './entendimiento.js';
 
 const base = { tipo: 'tarea' as const, conDestino: false, indicaciones: null };
 
@@ -55,6 +55,14 @@ describe('destinoDe: dónde queda la actividad', () => {
     expect(destinoDe({ clienteNuevo: 'Catastro' }).etiqueta).toMatch(/se da de alta/);
     expect(destinoDe({ clienteComercial: { nombre: 'Juan Pérez' } }).destino).toBe('COMERCIAL');
     expect(destinoDe({}).destino).toBe('INTERNO');
+  });
+
+  it('el cliente de un proyecto no queda en Servicios (22-12-2026)', () => {
+    const de = (clave: string | null, sectores: string[]) => destinoDe({ cliente: { nombre: 'Escuela Alameda' }, seccionDelCliente: seccionParaEtiqueta(clave, sectores) }).etiqueta;
+    expect(de(null, ['PROYECTO'])).toBe('Proyectos · «Escuela Alameda»');
+    expect(de('proyectos.documentacion', ['PROYECTO', 'CORPORATIVO'])).toBe('Proyectos · «Escuela Alameda»');
+    expect(de(null, ['PROYECTO', 'CORPORATIVO'])).toBe('Servicios · «Escuela Alameda»');
+    expect(de(null, ['COMERCIAL'])).toBe('Comercial · «Escuela Alameda»');
   });
 
   it('dice el área de Nexara: Operativo, Proyectos, Servicios o Comercial (Adam, 18-12-2026)', () => {

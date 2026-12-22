@@ -448,10 +448,20 @@ object AsistenteIaRules {
      */
     fun quedaEn(p: Propuesta): String = when {
         p.proyectoId != null && p.proyectoNombre != null -> "Proyectos · «${p.proyectoNombre}»"
-        p.clienteId != null && p.clienteNombre != null -> "Servicios · «${p.clienteNombre}»"
+        p.clienteId != null && p.clienteNombre != null -> "${areaPorCliente(p)} · «${p.clienteNombre}»"
         p.clienteNuevo != null -> "Servicios · «${p.clienteNuevo}» (se da de alta al confirmar)"
         p.clienteComercial != null -> "Comercial · «${p.clienteComercial.nombre}»"
         else -> "Operativo"
+    }
+
+    /** El cliente de un proyecto no es de Servicios (Adam, 22-12-2026): el área la dice el tipo que propuso la API. */
+    private fun areaPorCliente(p: Propuesta): String {
+        val clave = if (tipoCambiado(p)) "" else p.payload["tipoClave"]?.toString().orEmpty()
+        return when {
+            clave.startsWith("proyectos.") -> "Proyectos"
+            clave.startsWith("comercial.") -> "Comercial"
+            else -> "Servicios"
+        }
     }
 
     /** Se liga al cliente comercial al crear solo si sigue sin proyecto ni cliente de servicio. */

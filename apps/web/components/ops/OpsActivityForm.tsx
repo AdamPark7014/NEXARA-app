@@ -310,6 +310,8 @@ export default function OpsActivityForm({
   const [clientesCorporativos, setClientesCorporativos] = useState<SalesClient[]>([]);
   const [clientesComerciales, setClientesComerciales] = useState<SalesClient[]>([]);
   const [salesServicioId, setSalesServicioId] = useState<number | null>(null);
+  /** La lista de clientes ya es la de esta sección: se puede saber si el elegido es de aquí. */
+  const [seccionCargada, setSeccionCargada] = useState<"servicio" | "comercial" | null>(null);
   const [permisosCliente, setPermisosCliente] = useState(NO_CLIENT_PERMISSIONS);
   const [clientesProyecto, setClientesProyecto] = useState<SalesClient[]>([]);
   /** Cotizaciones para ligar (F8). null = no se pudieron leer (sin permiso): el campo no se enseña. */
@@ -491,8 +493,10 @@ export default function OpsActivityForm({
       setClientesProyecto([...proyectoRows].sort((a, b) => a.name.localeCompare(b.name, "es")));
 
       if (claseCliente === "servicio") {
-        const rows = await listSalesClients(token, { sector: "CORPORATIVO" }).catch(() => [] as SalesClient[]);
-        setClientesCorporativos(rows);
+        const rows = await listSalesClients(token, { sector: "CORPORATIVO" }).catch(() => null);
+        setClientesCorporativos(rows ?? []);
+        // Si la lista falló no se sabe de dónde es el elegido: no se suelta.
+        if (rows) setSeccionCargada("servicio");
       }
 
       const claseDeLista = claseCliente === "servicio" || claseCliente === "comercial" ? claseCliente : coreKind;
@@ -502,6 +506,7 @@ export default function OpsActivityForm({
           const batches = await Promise.all(
             sectors.map((s: ClientSector) => listSalesClients(token, { sector: s })),
           );
+          if (claseDeLista === "comercial") setSeccionCargada("comercial");
           if (claseDeLista === "comercial" || claseDeLista === "administrativa") {
             const unicos = new Map(batches.flat().map((c) => [c.id, c]));
             setClientesComerciales([...unicos.values()].sort((a, b) => a.name.localeCompare(b.name, "es")));
@@ -534,7 +539,12 @@ export default function OpsActivityForm({
     const lista = claseCliente === "servicio" ? clientesCorporativos : claseCliente === "comercial" || claseCliente === "administrativa" ? clientesComerciales : [];
     const hit = lista.find((c) => String(c.serviceClientId) === form.clientId);
     if (hit) setSalesServicioId(hit.id);
-  }, [claseCliente, form.clientId, clientesCorporativos, clientesComerciales]);
+    // El que se eligió para otra sección (cambió el tipo o venía en el enlace) no se arrastra escondido a esta.
+    else if (!isEdit && form.projectMode !== "with_project" && seccionCargada && seccionCargada === claseCliente) {
+      setSalesServicioId(null);
+      setForm((prev) => ({ ...prev, clientId: "" }));
+    }
+  }, [claseCliente, form.clientId, form.projectMode, clientesCorporativos, clientesComerciales, seccionCargada, isEdit]);
 
   /** El cliente del padrón ya sirve para la actividad: se activa en operación si hacía falta. */
   const usarClienteEnActividad = async (c: SalesClient) => {
@@ -922,6 +932,8 @@ export default function OpsActivityForm({
       : null;
     if (trasladoDestino) Object.assign(payload, trasladoDestino);
     if (tipoClave && !isEdit) payload.tipoClave = tipoClave;
+    // «No es de un proyecto» viaja escrito: sin eso, la API la pone en el único proyecto abierto del cliente.
+    if (!isEdit && sinProyectoExplicito && form.clientId && !payload.projectId) Object.assign(payload, { projectId: null });
 
     if (enviandoRef.current) return;
     enviandoRef.current = true;
@@ -1956,6 +1968,7 @@ export default function OpsActivityForm({
                   <ClienteTipoPicker
                     token={token}
                     tipo="COMERCIAL"
+                    seccion={claseCliente === "comercial" ? "COMERCIAL" : null}
                     salesClientId={salesServicioId}
                     editable
                     puedeCrear={Boolean(permisosCliente.puedeAltaRapida)}

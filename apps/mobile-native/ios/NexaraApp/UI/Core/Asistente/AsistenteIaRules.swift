@@ -316,7 +316,8 @@ enum AsistenteIaRules {
         if p.proyectoId != nil, let nombre = p.proyectoNombre { return "Proyectos · «\(nombre)»" }
         if p.clienteId != nil, let nombre = p.clienteNombre {
             // Un trabajo de proyecto sin proyecto elegido todavía sigue siendo de Proyectos.
-            let area = limpio(p.tipoClave).hasPrefix("proyectos.") ? "Proyectos" : "Servicios"
+            let clave = limpio(p.tipoClave)
+            let area = clave.hasPrefix("proyectos.") ? "Proyectos" : clave.hasPrefix("comercial.") ? "Comercial" : "Servicios"
             return "\(area) · «\(nombre)»"
         }
         if let nuevo = p.clienteNuevo { return "Servicios · «\(nuevo)» (se da de alta al confirmar)" }

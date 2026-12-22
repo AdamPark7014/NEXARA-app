@@ -55,6 +55,7 @@ function build() {
   });
   const prisma = {
     activity: { findFirst, update },
+    operationalProject: { findFirst: jest.fn().mockResolvedValue({ clientId: 21 }) },
     user: {
       findMany: jest.fn().mockResolvedValue([
         { id: JEFE, managerId: null, nombre: 'Jefe' },

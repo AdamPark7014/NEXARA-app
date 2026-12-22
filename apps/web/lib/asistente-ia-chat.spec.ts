@@ -112,7 +112,8 @@ describe("lo que se manda al crear", () => {
 
   it("quitar el proyecto quita también el propuesto; elegir otro manda solo el elegido", () => {
     const sin = payloadFinal(instalacion(), { projectId: null }, { proyectos });
-    expect(sin).not.toHaveProperty("projectId");
+    // Viaja escrito: sin eso, la API la pone en el único proyecto abierto del cliente.
+    expect(sin.projectId).toBeNull();
     expect(sin).not.toHaveProperty("proyectoPropuestoId");
     const otro = payloadFinal(instalacion(), { projectId: 31 }, { proyectos });
     expect(otro).toMatchObject({ projectId: 31, clientId: 1, tipoClave: "proyectos.instalacion" });

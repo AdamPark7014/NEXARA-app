@@ -62,12 +62,15 @@ import s from "./formatos.module.css";
 const META_SEGUNDOS = 30;
 const MAX_CANTIDAD = 200;
 
-const armarCliente = (nombre: string) => ({
+/** Un cliente nuevo entra a Servicios solo si el formato lleva servicios; si no, es comercial (Adam, 22-12-2026). */
+const armarClienteDe = (tipo: "CORPORATIVO" | "COMERCIAL") => (nombre: string) => ({
   name: nombre,
   status: "Activo" as const,
-  tipo: "CORPORATIVO" as const,
+  tipo,
   altaRapida: true,
 });
+const armarClienteDeServicio = armarClienteDe("CORPORATIVO");
+const armarClienteComercial = armarClienteDe("COMERCIAL");
 
 /** Etiqueta para lo que no es un solo control: `Field` es un <label> y robaría sus clics. */
 function Grupo({ label, optional, required, children }: { label: string; optional?: boolean; required?: boolean; children: ReactNode }) {
@@ -96,6 +99,8 @@ function FormatosActividad() {
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [personas, setPersonas] = useState<AssignableUserOption[]>([]);
   const [clientes, setClientes] = useState<SalesClient[]>([]);
+  /** Los que están en Servicios; null mientras no se sabe (el servidor revisa igual). */
+  const [idsDeServicios, setIdsDeServicios] = useState<Set<number> | null>(null);
   const [proyectos, setProyectos] = useState<OperationalProjectRow[]>([]);
   const [puedeCrearCliente, setPuedeCrearCliente] = useState(false);
 
@@ -179,6 +184,9 @@ function FormatosActividad() {
     void listSalesClients(token)
       .then((c) => setClientes([...c].sort((a, b) => a.name.localeCompare(b.name, "es"))))
       .catch(() => setClientes([]));
+    void listSalesClients(token, { sector: "CORPORATIVO" })
+      .then((c) => setIdsDeServicios(new Set(c.map((x) => x.id))))
+      .catch(() => setIdsDeServicios(null));
     void listOperationalProjects(token)
       .then((p) => setProyectos(p.filter((x) => x.status === "ACTIVE")))
       .catch(() => setProyectos([]));
@@ -203,7 +211,16 @@ function FormatosActividad() {
   );
   const responsable = personas.find((p) => String(p.id) === responsableId) ?? null;
   const requiereCliente = renglones.some((r) => r.coreKind === "servicio");
-  const faltante = faltanteParaAsignar({
+  // Un servicio usa clientes de Servicios; el de Proyectos solo entra con su proyecto elegido.
+  const clientesDelFormato = useMemo(() => {
+    if (!requiereCliente || !idsDeServicios) return clientes;
+    const conProyecto = new Set(proyectos.map((p) => p.client.id));
+    return clientes.filter((c) => idsDeServicios.has(c.id) || (c.serviceClientId != null && conProyecto.has(c.serviceClientId)));
+  }, [clientes, idsDeServicios, proyectos, requiereCliente]);
+  const fueraDeServicios = Boolean(requiereCliente && !proyectoId && cliente && idsDeServicios && !idsDeServicios.has(cliente.id));
+  const faltante = (fueraDeServicios && cliente
+    ? `${cliente.name} no está en Servicios: ${proyectosDelCliente.length ? "elige su proyecto" : "elige otro cliente"}`
+    : null) ?? faltanteParaAsignar({
     responsableId,
     fecha,
     clienteId: clienteServicioId,
@@ -410,12 +427,17 @@ function FormatosActividad() {
               <Grupo label="Cliente" required={requiereCliente} optional={!requiereCliente}>
                 <ClienteRapido
                   token={token ?? ""}
-                  clientes={clientes}
+                  clientes={cliente && !clientesDelFormato.some((c) => c.id === cliente.id) ? [...clientesDelFormato, cliente] : clientesDelFormato}
                   salesClientId={cliente?.id ?? null}
                   editable={!resultado}
                   puedeCrear={puedeCrearCliente}
-                  armar={armarCliente}
-                  onElegido={(c) => void usarCliente(c)}
+                  armar={requiereCliente ? armarClienteDeServicio : armarClienteComercial}
+                  seccion={requiereCliente ? "CORPORATIVO" : null}
+                  onElegido={(c, opciones) => {
+                    // El recién creado para un servicio ya quedó en Servicios.
+                    if (opciones && !opciones.enLista && requiereCliente) setIdsDeServicios((ids) => (ids ? new Set([...ids, c.id]) : ids));
+                    void usarCliente(c);
+                  }}
                   inputId="formato-cliente"
                   ariaLabel="Cliente"
                 />

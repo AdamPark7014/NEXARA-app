@@ -24,7 +24,8 @@ import { EstandarService } from '../estandar/estandar.service.js';
 import { tiposDeTecnico } from './cliente-y-tipo.js';
 import { mensajesDePersona, pedidoParaIa, respuestaDeAppAnterior, type MensajeChat, type PedidoReciente } from './conversacion.js';
 import { mensajeDePreguntas, type Pregunta } from './preguntas.js';
-import { sectoresDelCliente } from '../../ventas/client-sectors.js';
+import { seccionesDelPadron } from '../../ventas/client-sectors.js';
+import { completarClientesDeServicios } from '../../servicios/clientes-de-servicios.js';
 import { normalizar, nombresPropiosDe, palabrasUtiles } from './nombres.js';
 import { alcanceDeAsignarConIa, type AlcanceAsignarConIa } from './quien-asigna.js';
 import { accionesParaMi, soloParaQuienEscribe, tiposParaMi } from './para-mi.js';
@@ -452,6 +453,7 @@ export class AsistenteActividadesService {
     conChat: boolean,
     crea: readonly TipoActividad[],
   ): Promise<CatalogosNexara & { quienEscribe: PersonaAsignable | null }> {
+    await completarClientesDeServicios(this.prisma, companyId);
     const conRol = this.users.findOne(user.id, companyId);
     const deQuienEscribe = conRol.then(async (r) => (sinActividades({ email: r?.email ?? user?.email, roleKey: r?.roleKey ?? user?.roleKey }) && !soloParaMi ? null : this.yoComoPersona(user, r)));
     const listaDePersonas: Promise<unknown[]> = soloParaMi ? deQuienEscribe.then((yo) => [yo]) : conRol.then((r) => this.users.findAssignableUsers({ ...user, role: r?.role }, companyId));
@@ -465,7 +467,7 @@ export class AsistenteActividadesService {
       this.prisma.serviceClient.findMany({
         where: { companyId, isActive: true },
         // El tipo del cliente (de proyecto, de servicio o comercial) decide el tipo de la actividad.
-        select: { id: true, name: true, salesClients: { select: { tipo: true, sectors: { select: { sector: true } } } } },
+        select: { id: true, name: true, servicioCliente: { select: { archivadoEn: true } }, salesClients: { select: { tipo: true, sectors: { select: { sector: true } } } } },
       }),
       this.prisma.serviceClientBranch.findMany({
         where: { companyId, isActive: true },
@@ -497,6 +499,12 @@ export class AsistenteActividadesService {
         .then(() => this.prisma.clienteFinal.findMany({ where: { companyId, archivadoAt: null }, select: { id: true, nombre: true }, take: 2000 }))
         .catch(() => [] as Array<{ id: number; nombre: string }>),
     ]);
+    // Cada cliente con las secciones en las que de verdad está. El que no está en ninguna no se propone: el alta lo rechaza.
+    const conProyecto = new Set(proyectos.map((p) => p.clientId));
+    const deAlguna = clientes
+      .map(({ salesClients, servicioCliente, ...c }) => ({ ...c, sectores: seccionesDelPadron(salesClients, { servicio: servicioCliente, conProyecto: conProyecto.has(c.id) }) }))
+      .filter((c) => c.sectores.length > 0);
+    const seProponen = new Set(deAlguna.map((c) => c.id));
     return {
       personas: (personas as any[]).map((p) => ({
         id: p.id,
@@ -511,9 +519,9 @@ export class AsistenteActividadesService {
       // Lo que uno se da a sí mismo es lo que puede crear, como en el formulario (Adam, 21-12-2026).
       quienEscribe: soloParaMi || !autor ? null : ({ ...autor, recibe: [...crea] } as unknown as PersonaAsignable),
       ...disponibles,
-      clientes: clientes.map(({ salesClients, ...c }) => ({ ...c, sectores: [...new Set((salesClients ?? []).flatMap((x) => sectoresDelCliente(x)))] })),
+      clientes: deAlguna,
       clientesComerciales: comerciales.map((c) => ({ id: c.id, name: c.nombre })),
-      sucursales: sucursales.map(({ client, latitud, longitud, ...s }) => ({
+      sucursales: sucursales.filter((s) => seProponen.has(s.clientId)).map(({ client, latitud, longitud, ...s }) => ({
         ...s,
         clientName: client?.name ?? '',
         lat: latitud == null ? null : Number(latitud),

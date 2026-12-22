@@ -88,6 +88,7 @@ export class PerfilUnicoService {
             projectId: true,
             clientId: true,
             coreKind: true,
+            tipoClave: true,
             cotizacionId: true,
             cctvDisenoId: true,
             project: { select: { title: true } },

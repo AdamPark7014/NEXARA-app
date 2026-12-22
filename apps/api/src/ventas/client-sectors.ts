@@ -102,10 +102,27 @@ export function sectoresDelCliente(
 }
 
 /**
+ * Las secciones en las que de verdad está un cliente de operación (Adam, 22-12-2026): de servicio solo si tiene su ficha
+ * en Servicios sin archivar; de proyecto, también si tiene proyectos aunque le falte la marca en el padrón.
+ */
+export function seccionesDelPadron(
+  fichas: Array<{ tipo?: string | null; sectors?: Array<{ sector: string }> | null }> | null | undefined,
+  x: { servicio?: { archivadoEn: Date | null } | null; conProyecto?: boolean },
+): ClientSectorCode[] {
+  const s = new Set<ClientSectorCode>((fichas ?? []).flatMap((f) => sectoresDelCliente(f)).filter((t) => t !== 'CORPORATIVO'));
+  if (x.conProyecto) s.add('PROYECTO');
+  if (x.servicio && !x.servicio.archivadoEn) s.add('CORPORATIVO');
+  return ALL_CLIENT_SECTORS.filter((t) => s.has(t));
+}
+
+/**
  * Filtro de Prisma para «clientes de este tipo»: por membresía o por tipo principal.
  * Va dentro de `AND` para no chocar con otro `OR` del mismo `where`.
  */
 export function filtroPorSector(sector: ClientSectorCode) {
+  // De servicio es quien está en Servicios (Adam, 22-12-2026), no quien lleva la marca en el padrón: la misma lista que
+  // `/erp/servicios`. La usan los selectores de actividades de la web y de las apps instaladas.
+  if (sector === 'CORPORATIVO') return { serviceClient: { is: { servicioCliente: { is: { archivadoEn: null } } } } };
   const porTipo: Array<Record<string, unknown>> = [{ tipo: sector }, { sectors: { some: { sector } } }];
   // Un cliente con proyectos es de proyecto aunque la marca no se le haya sumado (quien abrió
   // el proyecto solo llevaba comerciales: `marcarClienteDeProyecto` no lo destapa). Es la

@@ -43,6 +43,9 @@ import {
   sectoresDelCliente,
   type ClientSectorCode,
 } from './client-sectors.js';
+import { asegurarEnServicios, completarClientesDeServicios } from '../servicios/clientes-de-servicios.js';
+import { clienteEsDeServicio } from '../activities/cliente-de-servicio.js';
+import { porQueNoVa, seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import {
   canDeleteOrDeactivateClient,
   canEditClientContact,
@@ -654,15 +657,21 @@ export class VentasService {
 
     // Todo cliente nace con su cliente de operación, también el comercial: así el que se dio
     // de alta en una cotización se puede elegir después en una actividad o en un proyecto.
+    let listo = created;
     if (!created.serviceClientId) {
       try {
-        const provisioned = await this.vincularClienteDeOperacion(created, user);
-        return provisioned.salesClient;
+        listo = (await this.vincularClienteDeOperacion(created, user)).salesClient;
       } catch {
         return created;
       }
     }
-    return created;
+    if (sectores.includes('CORPORATIVO')) await this.ponerEnServicios(listo, user);
+    return listo;
+  }
+
+  /** Un cliente de servicio dado de alta en el padrón o desde una actividad también queda en la pantalla Servicios. */
+  private async ponerEnServicios(cliente: Awaited<ReturnType<VentasService['getClient']>>, user?: any): Promise<void> {
+    await asegurarEnServicios(this.prisma, cliente, Number(user?.id) || null);
   }
 
   /**
@@ -702,6 +711,13 @@ export class VentasService {
       throw new ForbiddenException(CLIENT_REUSE_FORBIDDEN);
     }
     const yaTiene = sectoresDelCliente(existente);
+    // «Usar este» en una actividad de servicio no mete a Servicios al cliente de otra sección (Adam, 22-12-2026).
+    if (alta.rapida && sectores.includes('CORPORATIVO') && existente.serviceClientId) {
+      const secciones = await seccionesDelCliente(this.prisma, existente.serviceClientId, existente.companyId);
+      if (secciones && !secciones.servicios && (secciones.proyectos || secciones.comercial)) {
+        throw new BadRequestException(porQueNoVa('servicios', secciones)!);
+      }
+    }
     // En el alta de último momento, el tipo que esa persona no lleva no estorba: usa al cliente tal cual.
     const faltan = sectores
       .filter((s) => !yaTiene.includes(s))
@@ -752,11 +768,12 @@ export class VentasService {
     }
     if (!cliente.serviceClientId) {
       try {
-        return (await this.vincularClienteDeOperacion(cliente, user)).salesClient;
+        cliente = (await this.vincularClienteDeOperacion(cliente, user)).salesClient;
       } catch {
         return cliente;
       }
     }
+    if (sectores.includes('CORPORATIVO') && sectoresDelCliente(cliente).includes('CORPORATIVO')) await this.ponerEnServicios(cliente, user);
     return cliente;
   }
 
@@ -775,6 +792,7 @@ export class VentasService {
       if (!(await this.puedeListarTipo(user, sector))) {
         this.assertCanUseSectors(user, [sector]);
       }
+      if (sector === 'CORPORATIVO') await completarClientesDeServicios(this.prisma, companyId);
       // Por membresía, no por el tipo principal: el que es de proyecto y además comercial
       // sale en las dos listas (y en los dos selectores).
       where = {
@@ -849,7 +867,9 @@ export class VentasService {
         /* ignore */
       }
     }
-    return this.getClient(id, user, companyId);
+    const listo = await this.getClient(id, user, companyId);
+    if (sector === 'CORPORATIVO') await this.ponerEnServicios(listo, user);
+    return listo;
   }
 
   /**
@@ -875,6 +895,9 @@ export class VentasService {
           `Este cliente tiene ${proyectos === 1 ? 'un proyecto' : `${proyectos} proyectos`}: no se le puede quitar el tipo Proyecto.`,
         );
       }
+    }
+    if (sector === 'CORPORATIVO' && client.serviceClientId && (await clienteEsDeServicio(this.prisma, client.serviceClientId, client.companyId))) {
+      throw new BadRequestException('Este cliente está en Servicios. Archívalo ahí para quitarle el tipo De servicio.');
     }
     await this.prisma.salesClientSector.deleteMany({
       where: { salesClientId: id, sector },

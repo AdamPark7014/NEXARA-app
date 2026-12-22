@@ -11,6 +11,7 @@
  *
  * Aquí viven las reglas puras; el servicio de abajo las aplica.
  */
+import { seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import { BadRequestException, Controller, Get, Injectable, Logger, Optional, UseGuards } from '@nestjs/common';
 import { requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
@@ -194,18 +195,22 @@ export class ActividadDeCotizacionService {
   }
 
   /**
-   * El cliente ya existe: la actividad va directo a su parte. Cliente de servicio (Servicios) si el cliente comercial
-   * está ligado a uno; si no, su cliente final (Comercial); si no tiene ninguno, se queda donde nació.
+   * El cliente ya existe: la actividad va directo a su parte. Todo cliente del padrón tiene su cliente de operación, así
+   * que tenerlo no lo hace de Servicios (22-12-2026: por eso salían como «Cliente de servicio»): va ahí si está en
+   * Servicios, o con su proyecto si tiene uno abierto; si no, con su cliente final, y si no tiene, se queda donde nació.
    */
-  private async lugarDelCliente(salesClientId: number | null, companyId: number): Promise<{ clientId?: number; clienteFinalId?: number }> {
+  private async lugarDelCliente(salesClientId: number | null, companyId: number): Promise<{ clientId?: number; clienteFinalId?: number; projectId?: number }> {
     if (!salesClientId) return {};
     const cliente = await this.prisma.salesClient.findFirst({ where: { id: salesClientId, companyId }, select: { serviceClientId: true } });
-    if (cliente?.serviceClientId) return { clientId: cliente.serviceClientId };
+    const secciones = cliente?.serviceClientId ? await seccionesDelCliente(this.prisma, cliente.serviceClientId, companyId) : null;
+    if (secciones?.servicios) return { clientId: secciones.id };
+    if (secciones?.proyectosVigentes.length === 1) return { clientId: secciones.id, projectId: secciones.proyectosVigentes[0] };
     const final = await this.prisma.clienteFinal.findFirst({
       where: { companyId, origenSalesClientId: salesClientId, archivadoAt: null },
       select: { id: true },
     });
-    return final ? { clienteFinalId: final.id } : {};
+    if (final) return { clienteFinalId: final.id };
+    return secciones?.proyectos ? { clientId: secciones.id } : {};
   }
 
   /** La cotización se mandó a su proyecto o cliente final: sus actividades abiertas se van con ella. */

@@ -36,7 +36,7 @@ import {
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
 import { tipoPorClave } from '../../activities/tipos-actividad.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
-import { destinoDe, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
+import { destinoDe, seccionParaEtiqueta, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
 import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADigitos, parteDe, partidasDe, resumenDeElementos, textoDeParte } from './cantidades-dichas.js';
 import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto } from './cliente-y-tipo.js';
 import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
@@ -1253,6 +1253,12 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     pasarATarea();
   }
 
+  // Un servicio solo es de un cliente que está en Servicios; con otro, el alta lo rechaza (Adam, 22-12-2026).
+  if (tipo === 'servicio' && cliente && sectores && !(sectores as readonly string[]).includes('CORPORATIVO')) {
+    pasarATarea();
+    avisos.push(`${cliente.nombre} no está en Servicios: quedó como tarea de ${(sectores as readonly string[]).includes('PROYECTO') ? 'Proyectos' : 'Comercial'}.`);
+  }
+
   // Proyecto (obra / proyecto): el del cliente si es uno solo, o por nombre.
   let proyecto: Referencia | null = null;
   let proyectoCandidatos: Referencia[] = [];
@@ -1668,7 +1674,14 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   if (ayudantes.length) {
     avisos.push(`Van también: ${ayudantes.map((a) => a.nombre).join(', ')}.`);
   }
-  const { destino, area, etiqueta: destinoEtiqueta } = destinoDe({ proyecto, proyectoNuevo, cliente, clienteNuevo, clienteComercial });
+  const { destino, area, etiqueta: destinoEtiqueta } = destinoDe({
+    proyecto,
+    proyectoNuevo,
+    cliente,
+    seccionDelCliente: seccionParaEtiqueta(resuelto?.tipoClave, sectores),
+    clienteNuevo,
+    clienteComercial,
+  });
   const duda = dudaFinal(
     accion.duda,
     dudaDeActividad({

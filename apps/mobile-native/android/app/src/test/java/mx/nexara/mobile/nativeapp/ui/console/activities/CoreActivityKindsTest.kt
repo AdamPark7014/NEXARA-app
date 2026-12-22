@@ -166,7 +166,8 @@ class CoreActivityKindsTest {
     fun clientSectorsDependOnKindAndCreator() {
         assertEquals(listOf(ClientSector.CORPORATIVO), k.clientSectorsForActivityKind("servicio", OrgEmails.LUIS))
         assertEquals(listOf(ClientSector.PROYECTO), k.clientSectorsForActivityKind("obra", OrgEmails.DAVID))
-        assertEquals(listOf(ClientSector.PROYECTO, ClientSector.COMERCIAL), k.clientSectorsForActivityKind("comercial", OrgEmails.DAVID))
+        assertEquals(listOf(ClientSector.COMERCIAL), k.clientSectorsForActivityKind("comercial", OrgEmails.DAVID))
+        assertEquals(listOf(ClientSector.PROYECTO, ClientSector.COMERCIAL), k.clientSectorsForActivityKind("administrativa", OrgEmails.DAVID))
         assertEquals(emptyList<ClientSector>(), k.clientSectorsForActivityKind("obra", OrgEmails.DANIELA))
         assertEquals(emptyList<ClientSector>(), k.clientSectorsForActivityKind("tarea", OrgEmails.CEO))
     }

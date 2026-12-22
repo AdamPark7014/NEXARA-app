@@ -248,11 +248,11 @@ export const CASOS_CIEGOS_2: CasoInterpretacion[] = [
     igual: true, cantidades: { 'Cámara': 3 }, pregunta: [],
   },
   {
-    // Cliente de servicio, pero lo que piden es una llamada de seguimiento.
+    // Una llamada a un cliente que solo está en Servicios se queda en Servicios: cada sección usa sus clientes (22-12-2026).
     id: 'd19', grupo: 'Tipo según cliente y trabajo',
     mensajes: ['Elisa, háblales por teléfono a los de Luna Clara hoy a las doce y cuarto para darle seguimiento a la renovación de su póliza, diez minutitos'],
     lectura: [L([E], 'administrativa', 'Llamar a Farmacias Luna Clara para dar seguimiento a la renovación de la póliza', { cliente: LUN, inicio: `${HOY} 12:15`, min: 10 })],
-    esperado: [{ persona: 5, clave: 'comercial.seguimiento', min: 10, dia: HOY, hora: '12:15' }],
+    esperado: [{ persona: 5, clave: 'servicios.documentacion', min: 10, dia: HOY, hora: '12:15' }],
     pregunta: [],
   },
   // ── 5. Cliente parecido o sin registrar ─────────────────────────────────────────────────────────────────────

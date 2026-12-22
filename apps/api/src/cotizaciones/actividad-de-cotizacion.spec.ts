@@ -61,6 +61,7 @@ describe('ActividadDeCotizacionService', () => {
       operationalProject: { findFirst: jest.fn().mockResolvedValue({ clientId: 9 }) },
       clienteFinal: { findFirst: jest.fn().mockResolvedValue(null), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       salesClient: { findFirst: jest.fn().mockResolvedValue(null), update: jest.fn().mockResolvedValue({}) },
+      serviceClient: { findFirst: jest.fn().mockResolvedValue(null) },
       ...over,
     };
     const crear = jest.fn().mockResolvedValue({ id: 77 });
@@ -84,11 +85,27 @@ describe('ActividadDeCotizacionService', () => {
       .mockResolvedValueOnce({ destino: null, proyectoId: null, clienteFinalId: null, companyId: 1 })
       .mockResolvedValueOnce({ salesClientId: 12, companyId: 1 });
     prisma.salesClient.findFirst.mockResolvedValue({ serviceClientId: 31 });
+    prisma.serviceClient.findFirst.mockResolvedValue({ id: 31, name: 'Cadena Sur', servicioCliente: { archivadoEn: null }, salesClients: [], operationalProjects: [] });
     const id = await service.crearParaCotizacion({ id: 500, quoteNumber: 'NEX-0007', clientCompany: 'IPADE', salesClientId: 12, companyId: 1 }, 4);
     expect(id).toBe(77);
     expect(crear.mock.calls[0][0]).toMatchObject({ coreKind: 'comercial', responsableId: 4, creadoPorId: 4, titulo: 'Cotización de IPADE (NEX-0007)' });
     expect(prisma.activity.update).toHaveBeenCalledWith({ where: { id: 77 }, data: { cotizacionId: 500 } });
     expect(prisma.activity.updateMany.mock.calls[0][0].data).toEqual({ clientId: 31 });
+  });
+
+  it.each([
+    ['de un proyecto abierto: va en su proyecto', [{ id: 8, status: 'ACTIVE' }], null, { clientId: 31, projectId: 8 }],
+    ['comercial con cliente final: va con él, no como cliente de servicio', [], { id: 3 }, { clienteFinalId: 3 }],
+  ])('la cotización de un cliente que no está en Servicios, %s', async (_n, proyectos, final, data) => {
+    const { prisma, service } = armar();
+    prisma.cotizacion.findUnique
+      .mockResolvedValueOnce({ destino: null, proyectoId: null, clienteFinalId: null, companyId: 1 })
+      .mockResolvedValueOnce({ salesClientId: 12, companyId: 1 });
+    prisma.salesClient.findFirst.mockResolvedValue({ serviceClientId: 31 });
+    prisma.clienteFinal.findFirst.mockResolvedValue(final);
+    prisma.serviceClient.findFirst.mockResolvedValue({ id: 31, name: 'Museo del Valle', servicioCliente: null, salesClients: [{ id: 12, name: 'Museo del Valle', tipo: 'COMERCIAL' }], operationalProjects: proyectos });
+    await service.ubicar(500);
+    expect(prisma.activity.updateMany.mock.calls[0][0].data).toEqual(data);
   });
 
   it('no crea otra actividad si la cotización ya tiene una', async () => {

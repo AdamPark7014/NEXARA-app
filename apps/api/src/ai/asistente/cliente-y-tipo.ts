@@ -78,10 +78,11 @@ export function areaDelCliente(
   const proyecto = s.has('PROYECTO');
   const servicio = s.has('CORPORATIVO');
   if (!s.size) return x.tieneProyecto ? 'proyectos' : null;
-  // Una llamada es una llamada, y reparar o dar mantenimiento es servicio, sea quien sea el cliente.
-  if (x.trabajo === 'seguimiento') return 'comercial';
-  // Un cliente solo de proyecto y con proyecto vigente se queda en su proyecto: el alta no guarda «servicios» para él.
-  if (DE_SERVICIO.has(x.trabajo) && (servicio || (proyecto && !x.tieneProyecto))) return 'servicios';
+  // Una llamada es una llamada, si el cliente también es comercial; si no, es de donde está el cliente.
+  if (x.trabajo === 'seguimiento' && s.has('COMERCIAL')) return 'comercial';
+  // Reparar o dar mantenimiento es de Servicios solo si el cliente está en Servicios (Adam, 22-12-2026: cada actividad
+  // usa los clientes de su sección). El de un cliente de proyecto se queda en Proyectos.
+  if (DE_SERVICIO.has(x.trabajo) && servicio) return 'servicios';
   if (proyecto && servicio) {
     const t = llano(x.texto);
     if (/\b(poliza|ticket|orden de servicio)\b/.test(t)) return 'servicios';

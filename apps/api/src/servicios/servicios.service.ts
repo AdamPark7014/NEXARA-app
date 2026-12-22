@@ -19,6 +19,7 @@ import { DOMAIN_EVENTS, type SalidaDeJornada } from '../domain-events/domain-eve
 import { ClaudeService } from '../ai/claude/claude.service.js';
 import { peticionResolucion, resolucionParaCliente } from './resolucion-ia.js';
 import { BovedaService } from './boveda.service.js';
+import { completarClientesDeServicios } from './clientes-de-servicios.js';
 import {
   CATEGORIAS,
   ESTADOS_ABIERTOS,
@@ -292,6 +293,8 @@ export class ServiciosService implements OnModuleInit {
         creadoPorId: user.id,
       },
     });
+    // Ya se puede elegir en una actividad de servicio. Si algo falla aquí, se completa la primera vez que se pida la lista.
+    await completarClientesDeServicios(this.prisma, empresa);
     return { id: c.id, prefijo: c.prefijo };
   }
 

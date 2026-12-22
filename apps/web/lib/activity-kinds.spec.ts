@@ -80,8 +80,9 @@ describe("clientes que se ofrecen al crear una actividad comercial", () => {
     expect(clientSectorsForActivityKind("comercial", PAULINA)).toEqual(["COMERCIAL"]);
   });
 
-  it("quien sí está en la matriz conserva sus sectores", () => {
-    expect(clientSectorsForActivityKind("comercial", ORG_EMAILS.david)).toEqual(["PROYECTO", "COMERCIAL"]);
+  it("lo comercial solo ofrece clientes comerciales; la administrativa conserva los sectores de cada quien (22-12-2026)", () => {
+    expect(clientSectorsForActivityKind("comercial", ORG_EMAILS.david)).toEqual(["COMERCIAL"]);
+    expect(clientSectorsForActivityKind("administrativa", ORG_EMAILS.david)).toEqual(["PROYECTO", "COMERCIAL"]);
     expect(clientSectorsForActivityKind("comercial", ORG_EMAILS.daniela)).toEqual(["COMERCIAL"]);
   });
 

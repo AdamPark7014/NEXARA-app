@@ -46,6 +46,17 @@ function armar(padron: Array<Record<string, any>> = []) {
       }),
     },
   };
+  Object.assign(prisma, {
+    $transaction: jest.fn().mockResolvedValue(undefined),
+    clienteFinal: { findFirst: jest.fn().mockResolvedValue(null) },
+    // En Servicios está quien trae `enServicios`.
+    serviceClient: {
+      findFirst: jest.fn().mockImplementation(({ where }: any) => {
+        const c = padron.find((x) => x.serviceClientId === where.id);
+        return Promise.resolve(c ? { id: where.id, name: c.name, servicioCliente: c.enServicios ? { archivadoEn: null } : null, salesClients: [c], operationalProjects: [] } : null);
+      }),
+    },
+  });
   const service = new VentasService(
     prisma as any,
     {} as any,
@@ -170,7 +181,7 @@ describe('nombre casi seguro repetido', () => {
 
 describe('«usar este»', () => {
   it('reutiliza al cliente sin crear otro y le suma el tipo si quien lo pide lleva ese sector', async () => {
-    const { service, prisma } = armar([fila(1, 'BUAP')]);
+    const { service, prisma } = armar([fila(1, 'BUAP', { enServicios: true })]);
     const usado = await service.createClient({ name: 'BUAP', tipo: 'CORPORATIVO', altaRapida: true, reutilizarId: 1 } as any, { ...DANIELA, email: 'gerencia@nexara.com.mx', isSuperAdmin: true } as any, 7);
     expect(prisma.salesClient.create).not.toHaveBeenCalled();
     expect(usado.id).toBe(1);

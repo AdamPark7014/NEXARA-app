@@ -314,6 +314,17 @@ describe('ligar la actividad a un proyecto, servicio o ninguno (Adam, 17-12-2026
     expect(buscado.where).toEqual({ id: 8, companyId: 7, archivadoAt: null });
   });
 
+  it('un cliente que no está en Servicios no se liga como servicio, y dice dónde está (22-12-2026)', async () => {
+    const cliente = (servicioCliente: unknown) => ({ id: 40, name: 'Escuela Alameda', servicioCliente, salesClients: [], operationalProjects: [{ id: 50, status: 'ACTIVE' }] });
+    const deProyecto = conLugar({ serviceClient: { findFirst: jest.fn().mockResolvedValue(cliente(null)) } });
+    await expect(deProyecto.service.ligar(10, { destino: 'SERVICIO', clientId: 40 }, { id: 3 }, 7)).rejects.toThrow('«Escuela Alameda» no está en Servicios: es cliente de Proyectos.');
+    expect(deProyecto.prisma.activity.update).not.toHaveBeenCalled();
+    // El que está en las dos secciones a propósito sí va.
+    const enAmbas = conLugar({ serviceClient: { findFirst: jest.fn().mockResolvedValue(cliente({ archivadoEn: null })) } });
+    await enAmbas.service.ligar(10, { destino: 'SERVICIO', clientId: 40 }, { id: 3 }, 7);
+    expect((enAmbas.prisma.activity.update as jest.Mock).mock.calls[0][0].data).toMatchObject({ clientId: 40, projectId: null });
+  });
+
   it('alguien que no está en la actividad ni es su jefe no la puede ligar', async () => {
     const { service, prisma } = conLugar();
     await expect(service.ligar(10, { destino: 'NINGUNO' }, { id: 9 }, 7)).rejects.toThrow(ForbiddenException);

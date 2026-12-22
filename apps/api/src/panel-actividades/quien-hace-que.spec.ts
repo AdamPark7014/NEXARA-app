@@ -55,6 +55,13 @@ describe('quién hace qué', () => {
       expect(claseDe({ coreKind: 'obra', cotizacionId: null, cctvDisenoId: null })).toBe('campo');
     });
 
+    it('la de un cliente de proyecto sin su proyecto ligado no se dice «cliente de servicio» (22-12-2026)', () => {
+      const a = { projectId: null, clientId: 5, coreKind: 'administrativa', tipoClave: 'proyectos.documentacion', client: { name: 'Escuela Alameda' } };
+      expect(dondeVive(a)).toEqual({ clase: 'administrativa', vertiente: 'PROYECTO', deQueEs: 'PROYECTO', lugar: 'Proyectos de Escuela Alameda, falta decir cuál' });
+      expect(dondeVive({ ...a, tipoClave: 'comercial.cotizacion' })).toMatchObject({ vertiente: 'OPERATIVO', deQueEs: 'COMERCIAL', lugar: 'Cliente comercial Escuela Alameda' });
+      expect(dondeVive({ ...a, tipoClave: 'servicios.documentacion' })).toMatchObject({ vertiente: 'SERVICIO', deQueEs: 'SERVICIO' });
+    });
+
     it('dice el lugar en palabras', () => {
       expect(lugarDe('PROYECTO', 'IPADE', 'La Comer')).toBe('Proyecto IPADE');
       expect(lugarDe('PROYECTO', null, null)).toBe('Proyecto');

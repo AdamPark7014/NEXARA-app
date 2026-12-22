@@ -19,6 +19,7 @@ function preparar(exigir = 1) {
       findFirst: jest.fn(async ({ where }: any) => ABIERTOS.find((p) => p.id === where.id) ?? null),
     },
     activity: { create: jest.fn().mockRejectedValue(new Error('alto: se iba a guardar')) },
+    serviceClient: { findFirst: jest.fn().mockResolvedValue({ id: 7, name: 'Cadena Sur', servicioCliente: { archivadoEn: null }, salesClients: [], operationalProjects: [] }) },
   };
   const parametros = { numero: jest.fn().mockResolvedValue(exigir) };
   const servicio = new ActivitiesService(prisma as any, {} as any, {} as any, undefined, undefined, undefined, undefined, undefined, undefined, parametros as any);
@@ -137,6 +138,7 @@ describe('propuesta de traslado para el formulario', () => {
   it('una actividad Comercial con el cliente del padrón se guarda con su cliente final (auditoría 19-12)', async () => {
     const { servicio, prisma } = preparar(1);
     (prisma as any).salesClient = { findFirst: jest.fn().mockResolvedValue({ id: 40, name: 'Tienda Centro' }) };
+    prisma.serviceClient.findFirst.mockResolvedValue({ id: 7, name: 'Tienda Centro', servicioCliente: null, salesClients: [{ id: 40, name: 'Tienda Centro', tipo: 'COMERCIAL', sectors: [] }], operationalProjects: [] });
     await expect(
       servicio.create({ ...base, titulo: 'Cotizar cámaras', tipoClave: 'comercial.cotizacion', clientId: 7 } as any, 7),
     ).rejects.toThrow('alto');

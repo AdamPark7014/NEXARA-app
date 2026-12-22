@@ -1508,6 +1508,8 @@ model ServiceClient {
   inventorySnapshots   InventorySnapshot[]
   operationalProjects  OperationalProject[]
   maintenanceContracts MaintenanceContract[]
+  /// Su ficha en Servicios. Con ella (sin archivar), las actividades de servicio lo aceptan.
+  servicioCliente      ServicioCliente?
 
   @@unique([companyId, portalEmail])
   @@index([companyId])
@@ -10326,6 +10328,10 @@ model ServicioCliente {
   archivadoEn        DateTime?
   archivadoPorId     Int?
   creadoPorId        Int?
+  /// Su cliente de operación: el id que guardan las actividades (`Activity.clientId`). Lo llena
+  /// `servicios/clientes-de-servicios.ts` al darlo de alta o la primera vez que se necesita.
+  clienteOperacionId Int?                @unique
+  clienteOperacion   ServiceClient?      @relation(fields: [clienteOperacionId], references: [id], onDelete: SetNull)
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   sucursales         ServicioSucursal[]

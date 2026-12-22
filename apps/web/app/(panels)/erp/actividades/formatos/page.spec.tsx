@@ -182,6 +182,28 @@ describe("Asignar con un formato", () => {
     await waitFor(() => expect(screen.getByText("Clics").nextSibling?.textContent).toBe("0"));
   });
 
+  it("un formato con servicios solo ofrece clientes de Servicios o con proyecto, y con el de proyecto pide cuál (22-12-2026)", async () => {
+    api.listarFormatos.mockResolvedValue([{ ...PREVENTIVO, receta: { ...PREVENTIVO.receta, renglones: [renglon("Limpieza", { coreKind: "servicio" })] } }]);
+    const conProyecto = { id: 41, name: "Escuela Alameda", serviceClientId: 4 };
+    api.listSalesClients.mockImplementation(async (_t: string, q?: { sector?: string }) =>
+      q?.sector === "CORPORATIVO" ? [{ id: 42, name: "Venta Luna", serviceClientId: 5 }] : [{ id: 40, name: "Crepería Luna", serviceClientId: 3 }, conProyecto, { id: 42, name: "Venta Luna", serviceClientId: 5 }],
+    );
+    api.listOperationalProjects.mockResolvedValue([{ id: 9, title: "CCTV Alameda", status: "ACTIVE", client: { id: 4, name: "Escuela Alameda" } }]);
+    const u = await abrir();
+    await screen.findAllByRole("option", { name: "Beto Díaz" });
+    // El primero que se ofrece ya no es Crepería Luna (sin proyecto ni Servicios).
+    await u.click(screen.getByRole("button", { name: "Elegir cliente" }));
+    await u.selectOptions(screen.getByRole("combobox", { name: /Quién/ }), "11");
+    await u.click(screen.getByRole("button", { name: "Asignar 1 actividad" }));
+    expect(api.aplicarFormato).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/Escuela Alameda no está en Servicios: elige su proyecto/).length).toBeGreaterThan(0);
+    await u.selectOptions(screen.getByRole("combobox", { name: /Proyecto/ }), "9");
+    api.aplicarFormato.mockResolvedValue({ actividades: [], fallidas: [] });
+    await u.click(screen.getByRole("button", { name: "Asignar 1 actividad" }));
+    await waitFor(() => expect(api.aplicarFormato).toHaveBeenCalledTimes(1));
+    expect(api.aplicarFormato.mock.calls[0][2]).toMatchObject({ clientId: 4, projectId: 9 });
+  });
+
   it("no manda nada sin persona y lo dice", async () => {
     const u = await abrir();
     await u.click(screen.getByRole("button", { name: "Asignar 2 actividades" }));

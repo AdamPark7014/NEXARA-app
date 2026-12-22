@@ -505,12 +505,19 @@ describe("AsistenteIA", () => {
       expect(api.altaRapidaCliente).not.toHaveBeenCalled();
     });
 
+    it("en un servicio no deja usar al parecido de otra sección, y dice de dónde es (22-12-2026)", async () => {
+      buscarClientesParecidos.mockResolvedValue([{ ...BUAP, tipos: ["PROYECTO"] }]);
+      await preparar(enBenemerita);
+      expect(await screen.findByText("Es de Proyectos, no de Servicios")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Usar BUAP" })).toBeNull();
+    });
+
     it("«Usar BUAP» pone ese cliente en la tarjeta y no crea otro", async () => {
-      buscarClientesParecidos.mockResolvedValue([BUAP]);
+      buscarClientesParecidos.mockResolvedValue([{ ...BUAP, tipos: ["CORPORATIVO"] }]);
       api.altaRapidaCliente.mockResolvedValue({ id: 34, nombre: "BUAP" });
       const usuario = await preparar(enBenemerita);
       await usuario.click(await screen.findByRole("button", { name: "Usar BUAP" }));
-      await waitFor(() => expect(api.altaRapidaCliente).toHaveBeenCalledWith("tok", "BUAP", { tipo: "servicio", reutilizarId: 17 }));
+      await waitFor(() => expect(api.altaRapidaCliente).toHaveBeenCalledWith("tok", "BUAP", { tipo: "servicio", reutilizarId: 17, tipos: ["CORPORATIVO"] }));
       const confirmar = await screen.findByRole("button", { name: "Confirmar y asignar" });
       await waitFor(() => expect(confirmar).toBeEnabled());
       await usuario.click(confirmar);

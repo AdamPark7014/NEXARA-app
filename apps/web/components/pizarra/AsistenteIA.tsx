@@ -43,6 +43,10 @@ import {
   DURACIONES_MIN,
   ETIQUETA_TIPO,
   altaRapidaCliente,
+  areaPorCliente,
+  clienteDeSeccion,
+  seccionDeActividad,
+  seccionDeAlta,
   SUBTIPOS_TAREA_UI,
   TIPOS,
   TIPOS_SERVICIO,
@@ -137,6 +141,8 @@ const ALTA_CLIENTE = "__alta__";
 /** «+ Proyecto nuevo…»: se crea al confirmar, con el cliente de la tarjeta. */
 const PROYECTO_NUEVO = "__nuevo__";
 /** De qué tipo es el cliente registrado (`opciones.clientes[].sectores`). */
+/** Un cliente elegible con las secciones en las que está. */
+type ClienteOpcion = Referencia & { sectores?: string[] };
 const TIPO_DE_CLIENTE: Record<string, string> = { PROYECTO: "de proyecto", CORPORATIVO: "de servicio", COMERCIAL: "comercial" };
 /** «+ Escribir otro cliente…»: abre un campo para dar de alta uno que la frase no dijo. */
 const OTRO_CLIENTE = "__otro__";
@@ -385,9 +391,9 @@ function Contenido({
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
   const [creandoTodas, setCreandoTodas] = useState(false);
   /** Clientes dados de alta al confirmar una tarjeta (alta rápida). */
-  const [clientesNuevos, setClientesNuevos] = useState<Referencia[]>([]);
+  const [clientesNuevos, setClientesNuevos] = useState<ClienteOpcion[]>([]);
   /** Los que se trajeron del aviso de parecidos: ya existían, no son nuevos. */
-  const [clientesTraidos, setClientesTraidos] = useState<Referencia[]>([]);
+  const [clientesTraidos, setClientesTraidos] = useState<ClienteOpcion[]>([]);
   const [parecidos, setParecidos] = useState<Record<string, ClienteParecido[]>>({});
   const revisados = useRef(new Set<string>());
   /** Lo que se está escribiendo en «+ Escribir otro cliente…», por tarjeta. */
@@ -548,7 +554,7 @@ function Contenido({
 
   const propuestas = useMemo(() => respuesta?.propuestas ?? [], [respuesta]);
   const opciones = respuesta?.opciones;
-  const todosLosClientes = useMemo(() => {
+  const todosLosClientes = useMemo<ClienteOpcion[]>(() => {
     const base = opciones?.clientes ?? [];
     const extra = [...clientesNuevos, ...clientesTraidos].filter((n, k, arr) => !base.some((c) => c.id === n.id) && arr.findIndex((x) => x.id === n.id) === k);
     return [...base, ...extra];
@@ -580,11 +586,11 @@ function Contenido({
   };
 
   /** «Usar este» del aviso: ese cliente en la tarjeta, sin crear otro. */
-  const usarParecido = async (i: number, p: PropuestaActividad, parecido: ClienteParecido) => {
+  const usarParecido = async (i: number, parecido: ClienteParecido, actividad: { tipo: ActivityKind; tipoClave?: string }) => {
     setEstados((prev) => ({ ...prev, [i]: { creando: true } }));
     try {
-      const usado = await altaRapidaCliente(token, parecido.nombre, { tipo: tipoEfectivo(p, ajustes[i] || {}), reutilizarId: parecido.id });
-      setClientesTraidos((prev) => [...prev.filter((x) => x.id !== usado.id), usado]);
+      const usado = await altaRapidaCliente(token, parecido.nombre, { ...actividad, reutilizarId: parecido.id, tipos: parecido.tipos });
+      setClientesTraidos((prev) => [...prev.filter((x) => x.id !== usado.id), { ...usado, sectores: parecido.tipos }]);
       ajustar(i, { clientId: usado.id, clienteNuevo: null, clienteNuevoConfirmado: false });
       setEstados((prev) => ({ ...prev, [i]: {} }));
     } catch (e) {
@@ -613,7 +619,7 @@ function Contenido({
   };
 
   /** El alta del cliente al confirmar: si otra tarjeta ya lo dio de alta, se reutiliza. */
-  const clienteParaCrear = async (nombre: string, opciones: { tipo: ActivityKind; confirmarNuevo: boolean }): Promise<Referencia> => {
+  const clienteParaCrear = async (nombre: string, opciones: { tipo: ActivityKind; tipoClave?: string; confirmarNuevo: boolean }): Promise<Referencia> => {
     const clave = nombreComparable(nombre);
     const ya = todosLosClientes.find((x) => nombreComparable(x.nombre) === clave) ?? altasHechas.current.get(clave);
     if (ya) return ya;
@@ -657,7 +663,7 @@ function Contenido({
     const agenda = agendaFinal(p, aj, entrada);
     const pendiente = clientePendiente(p, aj);
     const proyectoNuevo = proyectoNuevoEfectivo(p, aj);
-    const avisosDeBloqueo = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo, recibe });
+    const avisosDeBloqueo = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo, recibe, cliente: todosLosClientes.find((x) => x.id === Number(payload.clientId)) ?? null });
     // Lo que se preguntó en el chat y no se ha contestado ni resuelto a mano en la tarjeta.
     const bloquean = enChat ? preguntasQueBloquean(respuesta?.preguntas ?? [], i, p, aj) : [];
     const motivos = [...avisosDeBloqueo];
@@ -817,7 +823,7 @@ function Contenido({
     try {
       if (pendiente && !payload.clientId) {
         try {
-          payload.clientId = (await clienteParaCrear(pendiente, { tipo: tipoEfectivo(p, aj), confirmarNuevo: Boolean(aj.clienteNuevoConfirmado) })).id;
+          payload.clientId = (await clienteParaCrear(pendiente, { tipo: tipoEfectivo(p, aj), tipoClave: typeof payload.tipoClave === "string" ? payload.tipoClave : undefined, confirmarNuevo: Boolean(aj.clienteNuevoConfirmado) })).id;
         } catch (e) {
           setEstados((prev) => ({ ...prev, [i]: { error: `No se pudo dar de alta «${pendiente}»: ${formatApiError(e, "error de conexión")}. Elige otro cliente o vuelve a intentar.` } }));
           return false;
@@ -1239,7 +1245,13 @@ function Contenido({
           const tiposVisibles: ActivityKind[] = TIPOS.filter((t) => permitidos.includes(t) || t === tipo);
           const clienteId = payload.clientId ? Number(payload.clientId) : null;
           const clientesSugeridos = p.cliente ? [p.cliente] : p.clienteCandidatos;
-          const otrosClientes = todosLosClientes.filter((x) => !clientesSugeridos.some((o) => o.id === x.id));
+          // Solo los clientes de la sección de la actividad (Adam, 22-12-2026); un proyecto nuevo se le abre a cualquiera y
+          // una tarea o una administrativa quedan en la sección del cliente que se elija.
+          const tipoClave = typeof payload.tipoClave === "string" ? payload.tipoClave : undefined;
+          const seccion = seccionDeActividad(tipo, tipoClave);
+          const otrosClientes = todosLosClientes.filter(
+            (x) => !clientesSugeridos.some((o) => o.id === x.id) && (x.id === clienteId || Boolean(proyectoNuevo) || clienteDeSeccion(x.sectores, seccionDeActividad(tipo))),
+          );
           const altaNombre = clienteId || pendiente ? null : nombreParaAlta(p, aj, todosLosClientes);
           const clienteNuevo = clienteId ? clientesNuevos.find((x) => x.id === clienteId) : undefined;
           const proyectoId = Number(payload.projectId) || null;
@@ -1266,7 +1278,7 @@ function Contenido({
           const sinLugar = pregunta("lugar");
           const sistema = sistemaEfectivo(p, aj);
           const traslado = trasladoEfectivo(p, aj);
-          const sectores = clienteId ? opciones?.clientes.find((x) => x.id === clienteId)?.sectores ?? [] : [];
+          const sectores = clienteId ? todosLosClientes.find((x) => x.id === clienteId)?.sectores ?? [] : [];
           const tipoDeCliente = sectores.map((x) => TIPO_DE_CLIENTE[x]).filter(Boolean).join(" y ");
           const olvidarEtapa = () =>
             setEtapas((prev) => {
@@ -1287,7 +1299,7 @@ function Contenido({
             : proyectoNuevo
               ? `Proyectos · «${proyectoNuevo}» (proyecto nuevo)`
               : nombreCliente
-                ? `Servicios · «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
+                ? `${areaPorCliente(pendiente ? seccionDeAlta(tipo, tipoClave) : seccion, sectores)} · «${nombreCliente}»${pendiente ? " (se da de alta al confirmar)" : ""}`
                 : p.clienteComercial
                   ? `Comercial · «${p.clienteComercial.nombre}»`
                   : "Operativo";
@@ -1660,7 +1672,8 @@ function Contenido({
                         nombre={pendiente}
                         parecidos={parecidosCliente}
                         ocupado={est.creando}
-                        onUsar={(parecido) => void usarParecido(i, p, parecido)}
+                        seccion={proyectoNuevo ? null : seccion}
+                        onUsar={(parecido) => void usarParecido(i, parecido, { tipo, tipoClave })}
                         onCrearOtro={() => ajustar(i, { clienteNuevoConfirmado: true })}
                       />
                     ) : null}

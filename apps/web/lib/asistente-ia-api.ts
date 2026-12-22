@@ -634,23 +634,55 @@ export function clientePendiente(p: PropuestaActividad, aj: Ajustes): string | n
   return p.clienteNuevo?.trim() || null;
 }
 
+/** La sección cuyos clientes usa la actividad: la de su tipo del catálogo o, sin él, la de su clase; null si no lo dice. */
+export function seccionDeActividad(tipo?: ActivityKind | null, tipoClave?: string | null): "PROYECTO" | "CORPORATIVO" | "COMERCIAL" | null {
+  if (tipoClave?.startsWith("proyectos.")) return "PROYECTO";
+  if (tipoClave?.startsWith("servicios.")) return "CORPORATIVO";
+  if (tipoClave?.startsWith("comercial.")) return "COMERCIAL";
+  if (tipo && conProyecto(tipo)) return "PROYECTO";
+  return tipo === "servicio" ? "CORPORATIVO" : tipo === "comercial" ? "COMERCIAL" : null;
+}
+
+type Seccion = "PROYECTO" | "CORPORATIVO" | "COMERCIAL";
+const AREA_DE_SECCION: Record<Seccion, string> = { PROYECTO: "Proyectos", CORPORATIVO: "Servicios", COMERCIAL: "Comercial" };
+
+/** ¿Ese cliente sirve para esa sección? Sin sección o sin saber de dónde es, sí: el servidor revisa. */
+export function clienteDeSeccion(sectores: string[] | undefined, seccion: Seccion | null): boolean {
+  return !seccion || !sectores?.length || sectores.includes(seccion);
+}
+
+/** En qué área queda por su cliente: la de la actividad y, si no la dice, la del cliente (como `seccionParaEtiqueta` de la API). */
+export function areaPorCliente(seccion: Seccion | null, sectores: string[] | undefined): string {
+  if (seccion) return AREA_DE_SECCION[seccion];
+  if (!sectores?.length || sectores.includes("CORPORATIVO")) return "Servicios";
+  return sectores.includes("PROYECTO") ? "Proyectos" : "Comercial";
+}
+
+/**
+ * A qué sección entra un cliente nuevo. Solo un servicio lo mete a Servicios (Adam, 22-12-2026): el de una tarea o una
+ * administrativa entra como comercial, no aparece en una sección que nadie pidió.
+ */
+export function seccionDeAlta(tipo?: ActivityKind | null, tipoClave?: string | null): "PROYECTO" | "CORPORATIVO" | "COMERCIAL" {
+  return seccionDeActividad(tipo, tipoClave) ?? "COMERCIAL";
+}
+
 /**
  * Alta rápida del cliente, la misma del formulario «Asignar» (solo con el nombre; la ficha se llena
  * después en Clientes): el padrón reutiliza al cliente si el nombre ya existe y decide los
- * permisos. Comercial si la actividad es comercial, de proyecto si es para un proyecto nuevo; si no, corporativo. Devuelve el cliente de
- * operación para la actividad.
+ * permisos. Entra a la sección de la actividad (`seccionDeAlta`). Devuelve el cliente de operación para la actividad.
  */
 export async function altaRapidaCliente(
   token: string,
   nombre: string,
-  opciones: { tipo?: ActivityKind; confirmarNuevo?: boolean; reutilizarId?: number } = {},
+  opciones: { tipo?: ActivityKind; tipoClave?: string | null; confirmarNuevo?: boolean; reutilizarId?: number; /** Secciones del que se reutiliza. */ tipos?: string[] } = {},
 ): Promise<Referencia> {
+  // Reutilizar en una actividad que no dice su sección: el cliente entra por una en la que ya está, no se le suma otra.
+  const yaEsta = opciones.reutilizarId ? (["CORPORATIVO", "PROYECTO", "COMERCIAL"] as const).find((x) => opciones.tipos?.includes(x)) : undefined;
+  const seccion = seccionDeActividad(opciones.tipo, opciones.tipoClave) ?? yaEsta ?? "COMERCIAL";
   const creado = await createSalesClient(token, {
     name: nombre.trim(),
     status: "Activo",
-    ...(opciones.tipo && conProyecto(opciones.tipo)
-      ? { tipo: "PROYECTO" as const, altaProyecto: true }
-      : { tipo: opciones.tipo === "comercial" ? ("COMERCIAL" as const) : ("CORPORATIVO" as const), altaRapida: true }),
+    ...(seccion === "PROYECTO" ? { tipo: seccion, altaProyecto: true } : { tipo: seccion, altaRapida: true }),
     ...(opciones.confirmarNuevo ? { confirmarNuevo: true } : {}),
     ...(opciones.reutilizarId ? { reutilizarId: opciones.reutilizarId } : {}),
   });
@@ -762,9 +794,11 @@ export function payloadFinal(
   } else {
     delete out.projectId;
     delete out.projectMilestoneId;
+    // «Sin proyecto» a mano: la API ya no lo mete sola al único proyecto del cliente.
+    if (aj.projectId === null && out.clientId) out.projectId = null;
   }
   // Solo acompaña al proyecto que propuso la IA: si se quitó o se eligió otro, sale.
-  if (out.proyectoPropuestoId !== out.projectId) delete out.proyectoPropuestoId;
+  if (!out.projectId || out.proyectoPropuestoId !== out.projectId) delete out.proyectoPropuestoId;
   // Lo escrito en la tarjeta manda; vacío no se crea («Escribe el título»).
   if (aj.titulo !== undefined) out.titulo = aj.titulo.trim().slice(0, 200);
   if (aj.indicaciones !== undefined) {
@@ -835,12 +869,18 @@ export function bloqueos(
     proyectoNuevo?: string | null;
     /** Tipos que esa persona recibe según la API (`tiposQueRecibe`). Sin dato, la lista local. */
     recibe?: ActivityKind[] | null;
+    /** El cliente elegido y sus secciones: cada actividad usa los de la suya (Adam, 22-12-2026). */
+    cliente?: { nombre: string; sectores?: string[] } | null;
   },
 ): string[] {
   const out: string[] = [];
   const tipo = (payload.coreKind as ActivityKind | undefined) ?? p.tipo;
   if (!payload.responsableId) out.push("Elige a quién se le asigna.");
   if (tipo === "servicio" && !payload.clientId && !ctx.clienteNuevo) out.push("Un servicio necesita un cliente registrado.");
+  const seccion = seccionDeActividad(tipo, payload.tipoClave as string | undefined);
+  if (payload.clientId && !payload.projectId && !conProyecto(tipo) && ctx.cliente && !clienteDeSeccion(ctx.cliente.sectores, seccion)) {
+    out.push(`${ctx.cliente.nombre} no es cliente de ${AREA_DE_SECCION[seccion!]}, es de ${areaPorCliente(null, ctx.cliente.sectores)}: elige otro cliente o cambia el tipo.`);
+  }
   if (conProyecto(tipo) && !payload.projectId) {
     if (!ctx.proyectoNuevo) out.push("Elige el proyecto.");
     else if (!payload.clientId && !ctx.clienteNuevo) out.push("El proyecto nuevo necesita un cliente.");

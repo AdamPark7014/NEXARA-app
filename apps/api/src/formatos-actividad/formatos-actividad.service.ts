@@ -1,3 +1,4 @@
+import { porQueNoVa, seccionIndicada, seccionesDelCliente } from '../activities/seccion-del-cliente.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ActivitiesService } from '../activities/activities.service.js';
@@ -205,11 +206,18 @@ export class FormatosActividadService {
       throw new BadRequestException('Elige el cliente: este formato lleva actividades de servicio');
     }
     if (dto.clientId) {
-      const cliente = await this.prisma.serviceClient.findFirst({
-        where: { id: dto.clientId, companyId },
-        select: { id: true },
-      });
+      const cliente = await seccionesDelCliente(this.prisma, dto.clientId, companyId);
       if (!cliente) throw new BadRequestException('Ese cliente no es de esta empresa');
+      if (!dto.projectId) {
+        // Se revisa antes de crear nada: el paquete no sale a medias por un cliente de otra sección (22-12-2026).
+        const noVa = renglones.some((r) => r.coreKind === 'servicio') ? porQueNoVa('servicios', cliente) : null;
+        if (noVa) throw new BadRequestException(noVa);
+        // El tipo guardado de una tarea es del formato, no de este cliente: si es de otra sección, la API lo deduce.
+        for (const r of renglones) {
+          const seccion = seccionIndicada({ tipoClave: r.tipoClave });
+          if (seccion && porQueNoVa(seccion, cliente)) r.tipoClave = null;
+        }
+      }
     }
     let clientId = dto.clientId ?? null;
     if (dto.projectId) {

@@ -21,7 +21,7 @@ const LUIS = { id: 11, email: 'direccion.operaciones@nexara.com.mx', roleKey: 'd
 
 type Fila = Record<string, any>;
 
-function armar(opts: { enPadron?: Fila[]; cliente?: Fila; proyectos?: number } = {}) {
+function armar(opts: { enServicios?: boolean;  enPadron?: Fila[]; cliente?: Fila; proyectos?: number } = {}) {
   const cliente: Fila = {
     id: 5,
     name: 'Plaza Dorada',
@@ -56,9 +56,12 @@ function armar(opts: { enPadron?: Fila[]; cliente?: Fila; proyectos?: number } =
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     serviceClient: {
+      findFirst: jest.fn().mockImplementation(() => Promise.resolve({ id: 70, name: 'Plaza Norte', servicioCliente: opts.enServicios ? { archivadoEn: null } : null, salesClients: opts.enPadron ?? [], operationalProjects: [] })),
       findUnique: jest.fn().mockResolvedValue({ id: 80, name: 'Plaza Dorada' }),
       create: jest.fn().mockResolvedValue({ id: 81, name: 'Nuevo', accountCode: 'SC-9' }),
     },
+    clienteFinal: { findFirst: jest.fn().mockResolvedValue(null) },
+    $transaction: jest.fn().mockResolvedValue(undefined),
     operationalProject: { count: jest.fn().mockResolvedValue(opts.proyectos ?? 0) },
   };
   const service = new VentasService(
@@ -181,9 +184,21 @@ describe('clientes: un solo padrón, sin duplicar', () => {
     sectors: [{ sector: 'PROYECTO' }],
   };
 
-  it('el alta rápida de un servicio reutiliza al cliente que ya existe y, si quien la hace administra el padrón, le suma el tipo', async () => {
+  it('el alta rápida de un servicio no mete a Servicios al cliente de un proyecto: lo dice y no cambia nada (22-12-2026)', async () => {
+    for (const quien of [LUIS, TECNICO]) {
+      const { service, prisma } = armar({ enPadron: [EXISTENTE] });
+      await expect(service.createClient({ name: 'Plaza Norte', tipo: 'CORPORATIVO', altaRapida: true } as any, quien, 7)).rejects.toThrow(
+        '«Plaza Norte» no está en Servicios: es cliente de Proyectos.',
+      );
+      expect(prisma.salesClient.update).not.toHaveBeenCalled();
+      expect(prisma.salesClient.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    }
+  });
+
+  it('el alta rápida de un servicio reutiliza al cliente que ya está en Servicios y, si quien la hace administra el padrón, le suma el tipo', async () => {
     // Luis lleva corporativo y dirige operaciones: sumar CORPORATIVO es lo mismo que haría desde la ficha.
-    const { service, prisma } = armar({ enPadron: [EXISTENTE] });
+    const { service, prisma } = armar({ enPadron: [EXISTENTE], enServicios: true });
     const res = await service.createClient(
       { name: '  plaza   NORTE ', tipo: 'CORPORATIVO', altaRapida: true, billingPhone: '2221234567', billingEmail: 'otro@x.mx' } as any,
       LUIS,
@@ -207,7 +222,7 @@ describe('clientes: un solo padrón, sin duplicar', () => {
 
   it('la misma alta rápida hecha por un operativo reutiliza al cliente tal cual: ni tipo ni datos', async () => {
     // Lo ve (es de proyecto, de toda la empresa) pero no edita el padrón: sale de aquí con el id y nada más.
-    const { service, prisma } = armar({ enPadron: [EXISTENTE] });
+    const { service, prisma } = armar({ enPadron: [EXISTENTE], enServicios: true });
     const res = await service.createClient(
       { name: 'Plaza Norte', tipo: 'CORPORATIVO', altaRapida: true, billingPhone: '2221234567' } as any,
       TECNICO,

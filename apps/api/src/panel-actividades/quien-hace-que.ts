@@ -33,9 +33,14 @@ export type DeQueEs = 'PROYECTO' | 'SERVICIO' | 'COMERCIAL' | 'TRASLADO' | 'TARE
 /**
  * En qué vertiente vive una actividad (punto 6.3): con proyecto, Proyectos; de un cliente de servicio (o de tipo
  * servicio), Servicios; lo demás es Operativo, la misma regla de `operativo.service` (sin proyecto ni cliente).
+ *
+ * El cliente de operación también puede ser el de un proyecto: sin proyecto ligado, lo dice el tipo que se guardó
+ * (`tipoClave`). Antes salía como «Cliente de servicio» (Adam, 22-12-2026).
  */
-export function vertienteDe(a: { projectId?: number | null; clientId?: number | null; coreKind?: string | null }): Vertiente {
+export function vertienteDe(a: { projectId?: number | null; clientId?: number | null; coreKind?: string | null; tipoClave?: string | null }): Vertiente {
   if (a.projectId) return 'PROYECTO';
+  if (a.clientId && a.tipoClave?.startsWith('proyectos.')) return 'PROYECTO';
+  if (a.clientId && a.tipoClave?.startsWith('comercial.')) return 'OPERATIVO';
   if (a.clientId || a.coreKind === 'servicio') return 'SERVICIO';
   return 'OPERATIVO';
 }
@@ -49,7 +54,7 @@ export function claseDe(a: { coreKind?: string | null; cotizacionId?: number | n
 export function lugarDe(vertiente: Vertiente, proyecto: string | null | undefined, cliente: string | null | undefined): string {
   const p = proyecto?.trim();
   const c = cliente?.trim();
-  if (vertiente === 'PROYECTO') return p ? `Proyecto ${p}` : 'Proyecto';
+  if (vertiente === 'PROYECTO') return p ? `Proyecto ${p}` : c ? `Proyectos de ${c}, falta decir cuál` : 'Proyecto';
   if (vertiente === 'SERVICIO') return c ? `Servicio de ${c}` : 'Servicio';
   return 'Operativo';
 }
@@ -59,6 +64,7 @@ export type ActividadConLugar = {
   projectId?: number | null;
   clientId?: number | null;
   coreKind?: string | null;
+  tipoClave?: string | null;
   cotizacionId?: number | null;
   cctvDisenoId?: number | null;
   clienteFinalId?: number | null;
@@ -93,8 +99,8 @@ export function dondeVive(a: ActividadConLugar): { clase: ClaseActividad; vertie
     const lugar = p ? `Traslado del proyecto ${p}` : c ? `Traslado de ${c}` : 'Traslado';
     return { clase: 'campo', vertiente, deQueEs: 'TRASLADO', lugar };
   }
-  if (vertiente === 'OPERATIVO' && a.clienteFinalId) {
-    const nombre = a.clienteFinal?.nombre?.trim();
+  if (vertiente === 'OPERATIVO' && (a.clienteFinalId || a.clientId)) {
+    const nombre = (a.clienteFinalId ? a.clienteFinal?.nombre : a.client?.name)?.trim();
     return { clase: claseDe(a), vertiente, deQueEs: 'COMERCIAL', lugar: nombre ? `Cliente comercial ${nombre}` : 'Cliente comercial' };
   }
   const deQueEs: DeQueEs = vertiente === 'OPERATIVO' ? 'TAREA' : vertiente;
