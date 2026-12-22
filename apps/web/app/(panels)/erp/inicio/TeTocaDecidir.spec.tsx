@@ -61,7 +61,7 @@ describe("Te toca decidir en Inicio", () => {
     const onCantidad = vi.fn();
     render(<TeTocaDecidir token="t" onCantidad={onCantidad} />);
     const boton = await screen.findByRole("button", { name: "Autorizar" });
-    expect(onCantidad).toHaveBeenLastCalledWith(2);
+    await waitFor(() => expect(onCantidad).toHaveBeenLastCalledWith(2));
     fireEvent.click(boton);
     fireEvent.click(boton);
     await screen.findByText("Autorizaste «T1».");

@@ -45,7 +45,7 @@ import {
   pesos,
 } from './comprobacion-tickets.js';
 import { armarReporte, rangoReporte } from './reporte-viaticos.js';
-import { CAMPOS_PAPEL, DICE_OTRO_GASTO, EN_OTRO_VIATICO, mismoNumero, mismoTicketEnOtro, papelDe, parejaDe, parejasPorPreguntar, repetidosDeFilas, repetidosSinConfirmar, type FilaPapel, type Papel } from './mismo-gasto.js';
+import { CAMPOS_PAPEL, DICE_OTRO_GASTO, dudaDeLectura, EN_OTRO_VIATICO, mismoNumero, mismoTicketEnOtro, papelDe, parejaDe, parejasPorPreguntar, repetidosDeFilas, repetidosSinConfirmar, type FilaPapel, type Papel } from './mismo-gasto.js';
 import { fotoSinRegistrar, resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -301,11 +301,11 @@ export class GestionViaticosService {
       archivoHash: hash, tipo, fechaHora, documento: leido.documento ?? null,
       estacionComercio: leido.comercio?.slice(0, 160) || null, rfcEmisor: leido.rfc || null,
       fechaLimiteFacturacion: plazoFacturacionPorOmision(tipo, fechaHora, true),
-      notas: leido.importe == null
+      notas: [leido.importe == null
         ? 'Foto que ya traía el viático; el importe se escribió a mano.'
         : leido.importe === monto
           ? 'Foto que ya traía el viático; la IA leyó el total y lo confirmó quien la revisó.'
-          : `Foto que ya traía el viático; la IA leyó ${pesos(leido.importe)} y quien la revisó puso ${pesos(monto)}.`,
+          : `Foto que ya traía el viático; la IA leyó ${pesos(leido.importe)} y quien la revisó puso ${pesos(monto)}.`, dudaDeLectura(leido.dudosos)].filter(Boolean).join(' '),
     };
   }
 
@@ -878,8 +878,8 @@ export class GestionViaticosService {
         if (guardado) return { ticket: guardado, otros, dudas: ['Esta foto ya estaba subida: no se sumó otra vez.'], principal: null, yaEstaba: true };
       }
       const nuevo: Papel = {
-        id: Number.MAX_SAFE_INTEGER, estado: 'PENDIENTE', monto, dia: fechaTicket, hora: leido?.hora ?? null,
-        folio: leido?.folio, comercio: leido?.comercio ?? body.estacionComercio, rfc: leido?.rfc ?? body.rfcEmisor,
+        id: Number.MAX_SAFE_INTEGER, estado: 'PENDIENTE', monto, dia: leido?.dudosos?.includes('fecha') ? null : fechaTicket, hora: leido?.hora ?? null,
+        folio: leido?.folio, folioDudoso: leido?.dudosos?.includes('folio'), comercio: leido?.comercio ?? body.estacionComercio, rfc: leido?.rfc ?? body.rfcEmisor,
         documento: leido?.documento ?? null, hash: archivoHash,
       };
       const pareja = parejaDe(nuevo, otros.map(papelDe), entregado);
@@ -904,7 +904,7 @@ export class GestionViaticosService {
       if (!principal) {
         const enOtro = (await this.enOtrosViaticos(tx, companyId, [{
           id: nuevo.id, viaticoId, estado: 'PENDIENTE', monto, fechaHora, createdAt: new Date(), horaTicket: nuevo.hora, folioTicket: nuevo.folio,
-          estacionComercio: nuevo.comercio, rfcEmisor: nuevo.rfc, documento: nuevo.documento, archivoHash,
+          estacionComercio: nuevo.comercio, rfcEmisor: nuevo.rfc, documento: nuevo.documento, archivoHash, notas: dudaDeLectura(leido?.dudosos),
         }])).get(nuevo.id);
         if (enOtro) dudas.unshift(enOtro);
       }
@@ -1094,14 +1094,15 @@ export class GestionViaticosService {
     if (repetido.mensaje) {
       return { importe: leido.importe, fecha: leido.fecha, comercio: leido.comercio, revisar: true, mensaje: `Ojo antes de aprobar. ${repetido.mensaje}` };
     }
+    const sinSeguridad = dudaDeLectura(leido.dudosos);
     return {
       importe: leido.importe,
       fecha: leido.fecha ? corregirDiaMes(leido.fecha, v.fechaSolicitud) : null,
       comercio: leido.comercio,
-      revisar: leido.motivoRevision != null,
-      mensaje: leido.motivoRevision
+      revisar: leido.motivoRevision != null || sinSeguridad != null,
+      mensaje: [leido.motivoRevision
         ? `La IA leyó este total, pero hay que revisarlo. ${leido.motivoRevision}`
-        : 'La IA leyó este total. Compáralo con la foto y corrígelo si está mal.',
+        : 'La IA leyó este total. Compáralo con la foto y corrígelo si está mal.', sinSeguridad].filter(Boolean).join(' '),
     };
   }
 

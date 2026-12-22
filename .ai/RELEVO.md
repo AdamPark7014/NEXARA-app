@@ -2,6 +2,20 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **22-12 16:15 México / 22:15 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). La IA lee cada ticket dos veces y lo que no coincide queda marcado como dudoso. En main, SIN DESPLEGAR. Sin migración.**
+  - Pedido de Adam (21:38 UTC del 22-12): «que en serio lo lea muy bien». Con su OK para main (22:32 UTC): «Sí, súbela a main». No cubre publicar en el servidor ni correr la medición con la IA real.
+  - Antes: una sola lectura, con la foto a 1000 px de largo y 420 de ancho. Solo el total avisaba si no cuadraba; el número, la fecha y el negocio se guardaban como seguros aunque la IA se hubiera equivocado en un dígito.
+  - Foto (`foto-ticket.ts`): 1800 px de largo y 800 de ancho como mínimo, sin agrandar ni pasar de lo que ve el modelo (2576 px, 4784 tokens). `prepararFotoEntera` es la misma foto completa y a color para la segunda lectura.
+  - Lectura (`lectura-vehiculo.service.ts` `leerTicket`): dos lecturas de Haiku a la vez, una con la foto recortada en gris y otra con la entera. `cotejar-lecturas.ts` las compara. Si la segunda falla o tarda más de 5 s que la primera, queda la primera. Un PDF se lee una vez.
+  - Dudas: `TicketLeido.dudosos` (total, folio, fecha, comercio). Dos totales distintos se dicen los dos («puede ser $X o $Y»). Hora y RFC que no coinciden quedan sin leer. Van en `notas` («No se lee con seguridad: el número del ticket y la fecha.»), así que web y apps ya publicadas las enseñan sin cambios.
+  - Repetidos (`mismo-gasto.ts`): un número dudoso, o que solo coincide si la O es un 0, pregunta y no junta dos tickets por su cuenta; una fecha dudosa no cuenta para decir que son distintos. En otro viático, una sola cifra que se confunde (1/7, 3/8, 5/6…) ya no esconde el repetido si negocio, importe y minuto son iguales.
+  - También: una fecha imposible, el permiso de la gasolinera, una fecha o una hora ya no se guardan como número del ticket.
+  - Costo: calculado, no medido, cerca de US$0.001 por ticket (antes 0.0002). Cada ticket cuenta dos consultas del tope diario de la empresa (300).
+  - Medición: `npm run eval:tickets` usa ahora el mismo camino de la app, revisa total, número, negocio, fecha, hora y tipo, corta en `--tope` (US$0.25) y deja `resultado.html` con cada foto junto a lo leído. NO se ha corrido con la IA real: falta el OK de Adam. No dar la mejora por medida.
+  - De paso: `TeTocaDecidir.spec.tsx` fallaba a veces en el CI (7d23a07) porque revisaba el contador antes de que se actualizara; ahora lo espera.
+  - Pruebas: API y web en verde, tipos en verde; viáticos también contra Postgres 16.
+  - Plataformas: API hecho; web, Android e iOS no cambian (las dudas les llegan del servidor).
+
 - **22-12 15:37 México / 21:37 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). El número impreso en el ticket sirve para que no se meta dos veces, tampoco en otro viático. En main, SIN DESPLEGAR. Sin migración.**
   - Con el OK de Adam para main (21:24 UTC del 22-12): «Sí, sube lo del folio». No cubre publicar en el servidor, las tiendas ni cambiar datos existentes.
   - Antes: el folio ya se leía y se guardaba (`folioTicket`), pero solo se comparaba dentro del mismo viático y con el mismo día e importe. El mismo ticket en otro viático, de otra persona o con la fecha mal leída, contaba otra vez.

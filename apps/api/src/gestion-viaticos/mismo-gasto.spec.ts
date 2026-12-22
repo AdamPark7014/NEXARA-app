@@ -1,4 +1,4 @@
-import { compararPapeles, mismoTicketEnOtro, parejaDe, parejasPorPreguntar, repetidosSinConfirmar, type Papel } from './mismo-gasto.js';
+import { compararPapeles, dudaDeLectura, mismoTicketEnOtro, papelDe, parejaDe, parejasPorPreguntar, repetidosSinConfirmar, type Papel } from './mismo-gasto.js';
 
 const papel = (o: Partial<Papel>): Papel => ({ id: 1, estado: 'PENDIENTE', monto: 250.5, dia: '2026-12-11', hora: null, ...o });
 
@@ -77,6 +77,35 @@ describe('el número impreso en el ticket', () => {
     expect(mismoTicketEnOtro(a, b({ folio: 'T-20451' }))).toBe(false);
     // Dos personas comen lo mismo el mismo día.
     expect(mismoTicketEnOtro(papel({ comercio: 'La Fonda' }), papel({ id: 2, comercio: 'La Fonda' }))).toBe(false);
+  });
+});
+
+describe('un número leído sin seguridad pregunta, no decide (22-12-2026: «que en serio lo lea muy bien»)', () => {
+  const a = papel({ folio: 'T-20450', comercio: 'La Fonda', hora: '14:20' });
+  const b = (o: Partial<Papel> = {}) => ({ ...a, id: 2, hora: null, ...o });
+  it('el mismo número, dudoso en uno: posible, ya no mismo', () => {
+    expect(compararPapeles(a, b())).toBe('mismo');
+    expect(compararPapeles(a, b({ folioDudoso: true }))).toBe('posible');
+    expect(mismoTicketEnOtro(a, b({ folioDudoso: true }))).toBe(true);
+  });
+  it('la O leída como 0 o la I como 1 se reconoce, y pregunta', () => {
+    expect(compararPapeles(a, b({ folio: 'T-2O45O' }))).toBe('posible');
+    expect(mismoTicketEnOtro(papel({ folio: 'B-1180', comercio: 'La Fonda' }), papel({ id: 2, folio: '8-ll80', comercio: 'La Fonda' }))).toBe(true);
+  });
+  it('en otro viático, una cifra que se confunde no lo esconde si todo lo demás es igual', () => {
+    const c = b({ hora: '14:20' });
+    expect(mismoTicketEnOtro(a, { ...c, folio: 'T-20458' })).toBe(true); // 0 por 8
+    expect(mismoTicketEnOtro(a, { ...c, folio: 'T-20451' })).toBe(false); // el ticket que sigue
+    expect(mismoTicketEnOtro(a, { ...c, folio: 'T-20451', folioDudoso: true })).toBe(true);
+    expect(mismoTicketEnOtro(a, { ...c, folio: 'T-20458', monto: 80 })).toBe(false);
+  });
+  it('lo que quedó en las notas se lee de regreso: número dudoso y fecha que no cuenta', () => {
+    const fila = { id: 1, estado: 'PENDIENTE', monto: 80, fechaHora: '2026-12-11T18:00:00Z', horaTicket: '12:00', folioTicket: 'T-20450' };
+    expect(papelDe({ ...fila, notas: `Revisar: ${dudaDeLectura(['fecha', 'folio'])} Otra duda.` })).toMatchObject({ dia: null, folioDudoso: true });
+    expect(papelDe({ ...fila, notas: `Revisar: ${dudaDeLectura(['comercio'])} La fecha del ticket es rara.` })).toMatchObject({ dia: '2026-12-11', folioDudoso: false });
+    expect(papelDe(fila)).toMatchObject({ dia: '2026-12-11', folioDudoso: false });
+    expect(dudaDeLectura(['total'])).toBeNull();
+    expect(dudaDeLectura(['comercio', 'folio', 'fecha'])).toBe('No se lee con seguridad: el número del ticket, la fecha y el negocio.');
   });
 });
 

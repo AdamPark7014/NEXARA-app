@@ -73,6 +73,9 @@ describe('dudas del ticket contra el viático', () => {
   it('un ticket que cuadra no tiene dudas', () => {
     expect(dudasDelTicket(base)).toEqual([]);
   });
+  it('lo que se leyó sin seguridad se dice, sin rechazar el ticket', () => {
+    expect(dudasDelTicket({ ...base, leido: { ...leido, dudosos: ['folio', 'fecha'] } })).toEqual(['No se lee con seguridad: el número del ticket y la fecha.']);
+  });
   it('monto capturado distinto al leído', () => {
     expect(dudasDelTicket({ ...base, monto: 859, montoCapturado: true })).toEqual(['Se capturó $859.00 y el ticket dice $589.00.']);
   });

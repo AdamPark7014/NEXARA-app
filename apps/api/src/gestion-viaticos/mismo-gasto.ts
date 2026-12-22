@@ -44,6 +44,8 @@ export type Papel = {
   gastoDistinto?: boolean | null;
   /** Quien gastó dijo que es otro gasto: suma, pero administración lo confirma al aprobar. */
   dichoDistinto?: boolean | null;
+  /** El número o la fecha se leyeron sin seguridad: sirven para preguntar, nunca para decidir. */
+  folioDudoso?: boolean | null;
   /** Está también en otro viático: no suma hasta que administración diga que es otro gasto. */
   enOtroViatico?: boolean | null;
 };
@@ -79,6 +81,18 @@ const numeroDe = (v: unknown) => {
   const n = plano(v).replace(/^0+/, '');
   return /\d/.test(n) ? n : '';
 };
+/** Letras que en un ticket borroso son cifras: la O y el 0, la I y el 1. */
+const COMO_CIFRA: Record<string, string> = { o: '0', q: '0', i: '1', l: '1', z: '2', s: '5', g: '6', b: '8' };
+const enCifras = (n: string) => n.replace(/[oqilzsgb]/g, (l) => COMO_CIFRA[l]).replace(/^0+/, '');
+/** Cifras que se confunden entre sí en papel térmico. */
+const SE_CONFUNDEN = new Set(['17', '71', '38', '83', '56', '65', '08', '80', '06', '60', '68', '86', '49', '94', '39', '93', '89', '98']);
+/** El mismo número con una sola cifra mal leída. */
+function unaCifraDistinta(a: string, b: string): boolean {
+  const [x, y] = [enCifras(a), enCifras(b)];
+  if (x.length !== y.length || x.length < LARGO_CONFIABLE) return false;
+  const otras = [...x].flatMap((c, i) => (c === y[i] ? [] : [c + y[i]]));
+  return otras.length === 1 && SE_CONFUNDEN.has(otras[0]);
+}
 /** Un número largo puede leerse completo una vez y cortado la otra («2024-T15» y «2024»). */
 const LARGO_PARA_CORTADO = 5;
 /** Un número corto se repite solo: una fonda que empieza en 1 cada día. */
@@ -98,7 +112,10 @@ function mismoNegocio(a: Papel, b: Papel): boolean | null {
 /** Lo que dice el número impreso. Con cualquier otro dato en contra se pregunta, no se decide: un dígito se lee mal. */
 export function mismoNumero(a: Papel, b: Papel): Relacion {
   const [na, nb] = [numeroDe(a.folio), numeroDe(b.folio)];
-  if (!mismaCifra(na, nb)) return null;
+  const exacto = mismaCifra(na, nb);
+  if (!exacto && !(na && nb && mismaCifra(enCifras(na), enCifras(nb)))) return null;
+  // Un número leído a medias, o que solo coincide si la O es un 0, pregunta: no decide.
+  const seguro = exacto && !a.folioDudoso && !b.folioDudoso;
   const negocio = mismoNegocio(a, b);
   const importe = centavos(a.monto) > 0 && centavos(a.monto) === centavos(b.monto);
   const mismoDia = !!a.dia && a.dia === b.dia;
@@ -106,7 +123,7 @@ export function mismoNumero(a: Papel, b: Papel): Relacion {
   const [ma, mb] = [minutos(a.hora), minutos(b.hora)];
   const otraHora = mismoDia && ma != null && mb != null && Math.abs(ma - mb) > 1;
   const confiable = Math.min(na.length, nb.length) >= LARGO_CONFIABLE;
-  if (importe && !otroDia && !otraHora && (negocio === true || (negocio === null && mismoDia))) return 'mismo';
+  if (importe && !otroDia && !otraHora && (negocio === true || (negocio === null && mismoDia))) return seguro ? 'mismo' : 'posible';
   if (negocio === true) return mismoDia || (importe && (!otroDia || confiable)) ? 'posible' : null;
   if (!importe) return null;
   return negocio === null ? (!otroDia || confiable ? 'posible' : null) : mismoDia && confiable ? 'posible' : null;
@@ -165,7 +182,8 @@ export function mismoTicketEnOtro(a: Papel, b: Papel): boolean {
   if (a.hash && b.hash && a.hash === b.hash) return true;
   if (mismoNumero(a, b)) return true;
   const [na, nb] = [numeroDe(a.folio), numeroDe(b.folio)];
-  if (na && nb) return false;
+  // Dos números distintos son dos tickets, salvo que uno se haya leído mal.
+  if (na && nb && !a.folioDudoso && !b.folioDudoso && !unaCifraDistinta(na, nb)) return false;
   const [ma, mb] = [minutos(a.hora), minutos(b.hora)];
   return (
     centavos(a.monto) > 0 && centavos(a.monto) === centavos(b.monto) && !!a.dia && a.dia === b.dia &&
@@ -274,6 +292,20 @@ export function repetidosDeFilas(filas: ReadonlyArray<Partial<FilaPapel>> | null
 /** La duda que queda en el ticket cuando quien gastó dice que no es el mismo gasto. */
 export const DICE_OTRO_GASTO = 'Quien gastó dice que es otro gasto.';
 
+/** Así empieza la duda de los datos que la IA leyó sin seguridad. Se guarda en `notas`, como las demás: sin migración. */
+export const LEIDO_SIN_SEGURIDAD = 'No se lee con seguridad:';
+const NOMBRE_DATO = { folio: 'el número del ticket', fecha: 'la fecha', comercio: 'el negocio' } as const;
+/** «No se lee con seguridad: el número del ticket y la fecha.» El total tiene su propia duda, con sus importes. */
+export function dudaDeLectura(dudosos: readonly string[] | null | undefined): string | null {
+  const datos = (['folio', 'fecha', 'comercio'] as const).filter((d) => dudosos?.includes(d)).map((d) => NOMBRE_DATO[d]);
+  if (!datos.length) return null;
+  return `${LEIDO_SIN_SEGURIDAD} ${datos.length > 1 ? `${datos.slice(0, -1).join(', ')} y ${datos[datos.length - 1]}` : datos[0]}.`;
+}
+const leidoSinSeguridad = (notas: string | null | undefined, dato: keyof typeof NOMBRE_DATO) => {
+  const desde = notas?.indexOf(LEIDO_SIN_SEGURIDAD) ?? -1;
+  return desde >= 0 && notas!.slice(desde).split('.')[0].includes(NOMBRE_DATO[dato]);
+};
+
 /** Así empieza la duda de un ticket que ya está en otro viático. Se guarda en `notas`, como las demás: sin migración. */
 export const EN_OTRO_VIATICO = 'Este ticket ya está en otro viático';
 
@@ -282,9 +314,9 @@ export function papelDe(t: FilaPapel): Papel {
   const cuando = new Date(t.fechaHora);
   const esLaDeSubida = !t.horaTicket && !!t.createdAt && Math.abs(new Date(t.createdAt).getTime() - cuando.getTime()) < 5 * 60_000;
   return {
-    id: t.id, estado: t.estado, monto: t.monto, dia: esLaDeSubida || Number.isNaN(cuando.getTime()) ? null : diaMexico(cuando), hora: t.horaTicket ?? null,
+    id: t.id, estado: t.estado, monto: t.monto, dia: esLaDeSubida || Number.isNaN(cuando.getTime()) || leidoSinSeguridad(t.notas, 'fecha') ? null : diaMexico(cuando), hora: t.horaTicket ?? null,
     folio: t.folioTicket, comercio: t.estacionComercio, rfc: t.rfcEmisor, documento: t.documento, hash: t.archivoHash,
-    respaldoDeId: t.respaldoDeId, gastoDistinto: t.gastoDistinto,
+    respaldoDeId: t.respaldoDeId, gastoDistinto: t.gastoDistinto, folioDudoso: leidoSinSeguridad(t.notas, 'folio'),
     dichoDistinto: !!t.notas?.startsWith('Revisar: ') && t.notas.includes(DICE_OTRO_GASTO),
     enOtroViatico: !t.gastoDistinto && !!t.notas?.startsWith('Revisar: ') && t.notas.includes(EN_OTRO_VIATICO),
   };

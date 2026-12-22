@@ -9,14 +9,28 @@ import { PDFDocument } from 'pdf-lib';
  * 2. Se recorta al papel: el ticket es lo más claro de la foto (umbral de Otsu sobre una copia de 160 px), y se
  *    descartan la mesa, la mano o el tablero. Si el papel no se distingue, la foto se queda entera.
  * 3. Gris y contraste estirado (`normalise`): el papel térmico deslavado o arrugado se lee mejor y pesa menos.
- * 4. Lado largo a 1000 px: la IA cobra por pixel (≈ ancho × alto / 750 tokens). Un ticket recortado queda en
- *    ~500×1000 ≈ 670 tokens; antes la foto entera a 1400×1400 eran ≈ 2,600.
+ * 4. Lado largo a 1800 px y corto a 800 como mínimo, sin agrandar nunca. Eran 1000 y 420: el total, que va en grande, se
+ *    leía; el folio, la fecha y la hora van en la letra más chica del ticket (Adam, 22-12-2026: «que en serio lo lea muy
+ *    bien»). La IA cobra un token por cuadro de 28×28: 900×1800 son ~2,150, dos centésimas de centavo de dólar.
  */
 
-/** Lado largo final. Medido con tickets reales: a 1000 px el total y la fecha se leen igual que a 1400. */
-export const LADO_LARGO_TICKET = 1000;
-/** Lado corto mínimo: un recorte muy angosto se agranda hasta aquí para que no se pierdan los números. */
-const LADO_CORTO_MIN = 420;
+/** Lado largo final. */
+export const LADO_LARGO_TICKET = 1800;
+/** Lado corto mínimo: en un ticket largo y angosto la letra depende del ancho, no del largo. */
+const LADO_CORTO_MIN = 800;
+/** Lo más que ve la IA: con más pixeles los achica ella, sin avisar. */
+const LADO_MAXIMO = 2576;
+const TOKENS_MAXIMO = 4784;
+const tokensDe = (ancho: number, alto: number) => Math.ceil(ancho / 28) * Math.ceil(alto / 28);
+
+/** Medidas finales: se achica lo justo, nunca se agranda, y nunca más de lo que la IA ve. */
+export function medidasTicket(w: number, h: number, ladoLargo = LADO_LARGO_TICKET): { ancho: number; alto: number } {
+  const largo = Math.max(w, h);
+  let escala = Math.min(1, Math.max(ladoLargo / largo, LADO_CORTO_MIN / Math.min(w, h)), LADO_MAXIMO / largo);
+  const en = (e: number) => ({ ancho: Math.max(1, Math.round(w * e)), alto: Math.max(1, Math.round(h * e)) });
+  while (tokensDe(en(escala).ancho, en(escala).alto) > TOKENS_MAXIMO) escala *= 0.98;
+  return en(escala);
+}
 const ANALISIS = 160;
 
 export type Caja = { x: number; y: number; ancho: number; alto: number };
@@ -125,7 +139,7 @@ export type FotoTicket = {
   base64: string;
   ancho: number;
   alto: number;
-  /** Tokens de imagen que cobrará la IA (≈ ancho × alto / 750). */
+  /** Tokens de imagen que cobrará la IA: uno por cuadro de 28×28. */
   tokensAprox: number;
   recortada: boolean;
 };
@@ -165,25 +179,37 @@ export async function prepararFotoTicket(
   if (caja) img = img.extract({ left: caja.x, top: caja.y, width: caja.ancho, height: caja.alto });
   const w0 = caja?.ancho ?? W;
   const h0 = caja?.alto ?? H;
-  // Lado largo a `ladoLargo`; si el recorte es muy angosto, el lado corto no baja de LADO_CORTO_MIN.
-  let escala = Math.min(1, ladoLargo / Math.max(w0, h0));
-  if (Math.min(w0, h0) * escala < LADO_CORTO_MIN) escala = Math.min(1, LADO_CORTO_MIN / Math.min(w0, h0));
-  const ancho = Math.max(1, Math.round(w0 * escala));
-  const alto = Math.max(1, Math.round(h0 * escala));
+  const { ancho, alto } = medidasTicket(w0, h0, ladoLargo);
   const salida: Buffer = await img
     .resize({ width: ancho, height: alto, fit: 'fill' })
     .greyscale()
     .normalise()
-    .jpeg({ quality: 80 })
+    .jpeg({ quality: 88 })
     .toBuffer();
   return {
     mediaType: 'image/jpeg',
     base64: salida.toString('base64'),
     ancho,
     alto,
-    tokensAprox: Math.ceil((ancho * alto) / 750),
+    tokensAprox: tokensDe(ancho, alto),
     recortada: !!caja,
   };
+}
+
+/**
+ * La misma foto para la segunda lectura: entera, a color y sin tocar el contraste. Si el recorte se comió un pedazo del
+ * papel o el contraste borró una cifra deslavada, esta lectura no lo repite.
+ */
+export async function prepararFotoEntera(sharp: any, buffer: Buffer, ladoLargo = LADO_LARGO_TICKET): Promise<FotoTicket> {
+  const derecha: Buffer = await sharp(buffer).rotate().toBuffer();
+  const meta = await sharp(derecha).metadata();
+  const { ancho, alto } = medidasTicket(meta.width ?? 1, meta.height ?? 1, ladoLargo);
+  const salida: Buffer = await sharp(derecha)
+    .flatten({ background: '#ffffff' })
+    .resize({ width: ancho, height: alto, fit: 'fill' })
+    .jpeg({ quality: 88 })
+    .toBuffer();
+  return { mediaType: 'image/jpeg', base64: salida.toString('base64'), ancho, alto, tokensAprox: tokensDe(ancho, alto), recortada: false };
 }
 
 /** ¿Es un PDF? (factura o comprobante del banco). Se mira la firma, no el nombre ni el tipo que dice el teléfono. */

@@ -7,7 +7,7 @@
  * rechaza: se sube igual, con sus dudas en `notas`, y la gestora lo revisa a mano.
  */
 import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
-import { EN_OTRO_VIATICO, ESTADOS_QUE_NO_SUMAN } from './mismo-gasto.js';
+import { dudaDeLectura, EN_OTRO_VIATICO, ESTADOS_QUE_NO_SUMAN } from './mismo-gasto.js';
 
 const num = (v: unknown): number => {
   if (v && typeof v === 'object' && 'toNumber' in (v as object)) return (v as { toNumber: () => number }).toNumber();
@@ -185,6 +185,8 @@ export function dudasDelTicket(args: {
     else if (args.montoCapturado && Math.abs(leido.importe - monto) > 0.5)
       dudas.push(`Se capturó ${pesos(monto)} y el ticket dice ${pesos(leido.importe)}.`);
     else if (leido.motivoRevision && leido.esTicket) dudas.push(leido.motivoRevision);
+    const sinSeguridad = leido.esTicket ? dudaDeLectura(leido.dudosos) : null;
+    if (sinSeguridad) dudas.push(sinSeguridad);
   }
   // Fecha: desde una semana antes de pedirlo (se pide a veces ya en camino) hasta hoy.
   const hoy = args.hoy ?? diaMx(new Date());

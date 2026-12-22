@@ -539,6 +539,31 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
     });
   });
 
+  describe('lo que la IA no leyó con seguridad (22-12-2026: «que en serio lo lea muy bien»)', () => {
+    const conDuda = { ...nota, folio: 'T-20450', hora: null, dudosos: ['folio'] };
+
+    it('el número dudoso se guarda marcado y quien revisa lo ve', async () => {
+      const t = await sube('d1', { ...conDuda, dudosos: ['folio', 'fecha'] });
+      expect(t.dudas).toContain('No se lee con seguridad: el número del ticket y la fecha.');
+      expect((await ver(GESTORA)).tickets[0].dudas).toContain('No se lee con seguridad: el número del ticket y la fecha.');
+    });
+
+    it('un número dudoso no junta dos tickets solo: pregunta, y mientras no suma', async () => {
+      await sube('d2', { ...conDuda, dudosos: [] });
+      const b = await sube('d3', conDuda);
+      expect(b.estado).toBe('PENDIENTE');
+      expect(b.dudas.join(' ')).toContain('revisa si es el mismo');
+      expect((await ver()).avance).toMatchObject({ comprobado: 250.5, sinConfirmar: 1 });
+    });
+
+    it('en otro viático, el número dudoso también se detiene hasta confirmarlo', async () => {
+      await sube('d4', { ...conDuda, dudosos: [] }, AJENO);
+      const b = await sube('d5', conDuda);
+      expect(b.dudas[0]).toContain('ya está en otro viático');
+      expect((await ver()).avance).toMatchObject({ comprobado: 0, sinConfirmar: 1 });
+    });
+  });
+
   it('para leer un comprobante solo se abren las carpetas de viáticos', async () => {
     const raiz = mkdtempSync(join(tmpdir(), 'viaticos-'));
     const antes = process.env['UPLOADS_ROOT'];

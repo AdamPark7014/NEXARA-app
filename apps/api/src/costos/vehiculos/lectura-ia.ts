@@ -402,13 +402,16 @@ export const PROMPT_TICKET = `Lees la foto de un ticket o nota de compra de Méx
 - esTicket: true si comprueba una compra: ticket, nota, factura (CFDI) o comprobante de pago a un negocio (hotel, gasolinera, tienda). false si no: una transferencia o depósito a una persona (como el depósito del viático), una foto de otra cosa.
 - documento: PAGO si es el voucher de la terminal bancaria o la transferencia al negocio (trae tarjeta, autorización, afiliación o banco y no detalla lo comprado); FACTURA si es un CFDI; NOTA si es el ticket o la nota del negocio, aunque diga que se pagó con tarjeta; OTRO si no se distingue.
 - legible: true solo si el total se lee con claridad. No adivines: lo que no se lea, null.
+- dudosos: de total, folio, fecha y comercio, los que leíste pero no con toda seguridad: una cifra borrosa, cortada, en un doblez o que podría ser otra (0 y O, 1 y 7, 3 y 8, 5 y 6). Vacío si todos se ven bien.
+
+La foto puede venir de lado o de cabeza: léela en el sentido del texto. Copia el folio carácter por carácter.
 
 "litros" es la cantidad despachada, no el número de bomba. El precio por litro suele estar entre 15 y 40 pesos.`;
 
 export const ESQUEMA_TICKET: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
-  required: ['total', 'litros', 'precioLitro', 'fecha', 'esTicket', 'legible'],
+  required: ['total', 'litros', 'precioLitro', 'fecha', 'esTicket', 'legible', 'dudosos'],
   properties: {
     total: numeroONulo,
     subtotal: numeroONulo,
@@ -431,8 +434,16 @@ export const ESQUEMA_TICKET: Record<string, unknown> = {
     documento: { type: 'string', enum: ['PAGO', 'NOTA', 'FACTURA', 'OTRO'] },
     esTicket: { type: 'boolean' },
     legible: { type: 'boolean' },
+    dudosos: { type: 'array', items: { type: 'string', enum: ['total', 'folio', 'fecha', 'comercio'] } },
   },
 };
+
+/** Alcanza para todos los campos llenos: una respuesta cortada no se puede usar. */
+export const MAX_TOKENS_TICKET = 420;
+
+/** Datos que se marcan cuando no se leen con seguridad. */
+export const DATOS_DUDOSOS = ['total', 'folio', 'fecha', 'comercio'] as const;
+export type DatoDudoso = (typeof DATOS_DUDOSOS)[number];
 
 export const TIPOS_GASTO_TICKET = ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] as const;
 export type TipoGastoTicket = (typeof TIPOS_GASTO_TICKET)[number];
@@ -493,8 +504,16 @@ export type TicketLeido = {
   confianza: 'alta' | 'media' | 'baja';
   /** En palabras, por qué hay que revisarlo a mano; null si nada. */
   motivoRevision: string | null;
+  /** Lo que se leyó sin seguridad: se guarda, pero una persona lo compara con la foto. */
+  dudosos?: DatoDudoso[];
 };
 
+/** AAAA-MM-DD de un día real: un 31 de febrero es un dígito mal leído. */
+const diaQueExiste = (f: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
+  const d = new Date(`${f}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f;
+};
 const redondea = (n: number) => Math.round(n * 100) / 100;
 const enRango = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null;
@@ -502,6 +521,9 @@ const enRango = (v: unknown, min: number, max: number) =>
 const igual = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, a * 0.005);
 
 const TOPE_TICKET = 99_999;
+
+/** La duda del total cuando la propia IA dice que no lo ve bien y ninguna otra cifra lo confirma. */
+export const TOTAL_DUDOSO = 'El total no se lee con seguridad.';
 
 /**
  * El total del ticket, decidido con cuentas y no solo con lo que leyó la IA (Adam, 18-12-2026: «que sepa dónde está
@@ -541,10 +563,12 @@ export function totalDelTicket(r: {
 
 const FORMA_RFC = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const ETIQUETA_FOLIO = /^\s*(?:(?:folio(?:\s+fiscal)?|comprobante|ticket|nota|transacci[oó]n|operaci[oó]n|venta|referencia|autorizaci[oó]n|n[uú]m(?:ero)?|no)(?=[\s.:#°º])[\s.:#°º]*(?:de\s+)?)+/i;
+/** Permiso de la gasolinera (PL/1234/EXP/ES/2015), una fecha o una hora: van impresos en todos los tickets y no son su número. */
+const NO_ES_FOLIO = /^(?:PL\/\d+\/.*|(?:0?[1-9]|[12]\d|3[01])[/-](?:0?[1-9]|1[0-2])[/-](?:20)?\d{2}(?:\s.*)?|20\d{2}-(?:0[1-9]|1[0-2])-\d{2}(?:\s.*)?|\d{1,2}:\d{2}(?::\d{2})?)$/i;
 /** El número propio del ticket, sin la etiqueta («Folio: A-12» → «A-12»). Sin cifras, o si es un RFC, no sirve para reconocerlo. */
 export function folioDelTicket(crudo: string | null): string | null {
   const folio = crudo?.replace(ETIQUETA_FOLIO, '').trim();
-  if (!folio || !/\d/.test(folio)) return null;
+  if (!folio || !/\d/.test(folio) || NO_ES_FOLIO.test(folio)) return null;
   return FORMA_RFC.test(folio.replace(/[-\s]/g, '').toUpperCase()) ? null : folio;
 }
 
@@ -572,6 +596,7 @@ export function limpiarTicket(
     concepto?: unknown;
     documento?: unknown;
     legible?: unknown;
+    dudosos?: unknown;
   } | null | undefined,
 ): TicketLeido {
   const decidido = totalDelTicket(r ?? {});
@@ -581,7 +606,7 @@ export function limpiarTicket(
   if (litros == null && precio != null && importe != null) litros = enRango(redondea(importe / precio), 0.5, 400);
   if (importe == null && litros != null && precio != null) importe = enRango(redondea(litros * precio), 5, TOPE_TICKET);
   if (precio == null && litros != null && importe != null) precio = enRango(redondea(importe / litros), 10, 60);
-  const fecha = typeof r?.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) ? r.fecha : null;
+  const fecha = typeof r?.fecha === 'string' && diaQueExiste(r.fecha) ? r.fecha : null;
   const hora =
     typeof r?.hora === 'string' && /^\d{1,2}:\d{2}/.test(r.hora) ? r.hora.slice(0, 5) : null;
   const texto = (v: unknown, max: number) =>
@@ -596,13 +621,22 @@ export function limpiarTicket(
   const esTicket = r?.esTicket !== false;
   const gasolinaNoCuadra = tipo === 'GASOLINA' && completo && !cuadra;
   const legible = r?.legible === true && completo && esTicket;
-  const revisar = gasolinaNoCuadra || decidido.contradice;
+  const folio = folioDelTicket(texto(r?.folio, 80));
+  const comercio = texto(r?.comercio, 160);
+  // Un total que confirma otra cifra del ticket ya no es dudoso, aunque la IA lo diga.
+  const confirmado = decidido.confianza === 'alta' || (tipo === 'GASOLINA' && cuadra);
+  const dudosos = DATOS_DUDOSOS.filter(
+    (d) => Array.isArray(r?.dudosos) && r!.dudosos.includes(d) &&
+      (d === 'total' ? importe != null && !confirmado : d === 'folio' ? folio != null : d === 'fecha' ? fecha != null : comercio != null),
+  );
+  const revisar = gasolinaNoCuadra || decidido.contradice || dudosos.includes('total');
   let motivoRevision: string | null = null;
   if (!esTicket) motivoRevision = 'La foto no parece un ticket de compra.';
   else if (importe == null) motivoRevision = 'No se pudo leer el total.';
   else if (decidido.contradice) motivoRevision = 'El total no cuadra con otras cifras del ticket.';
   else if (gasolinaNoCuadra) motivoRevision = 'Los litros por el precio no dan el total.';
   else if (!legible) motivoRevision = 'El ticket no se lee con claridad.';
+  else if (dudosos.includes('total')) motivoRevision = TOTAL_DUDOSO;
   return {
     litros: litros == null ? null : redondea(litros),
     precioLitro: precio == null ? null : redondea(precio),
@@ -610,10 +644,10 @@ export function limpiarTicket(
     iva: enRango(r?.iva, 0, 5000),
     fecha,
     hora,
-    comercio: texto(r?.comercio, 160),
+    comercio,
     rfc: rfc && FORMA_RFC.test(rfc) ? rfc : null,
     combustible: texto(r?.combustible, 40),
-    folio: folioDelTicket(texto(r?.folio, 80)),
+    folio,
     webFacturacion: texto(r?.webFacturacion, 500),
     tipo,
     concepto: texto(r?.concepto, 120),
@@ -623,5 +657,6 @@ export function limpiarTicket(
     esTicket,
     confianza: !legible || revisar ? 'baja' : decidido.importe == null ? 'media' : gasolinaNoCuadra ? 'baja' : tipo === 'GASOLINA' && cuadra ? 'alta' : decidido.confianza,
     motivoRevision,
+    dudosos,
   };
 }

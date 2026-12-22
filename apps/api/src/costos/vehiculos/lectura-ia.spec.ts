@@ -236,6 +236,7 @@ describe('foto del ticket', () => {
       esTicket: true,
       confianza: 'alta',
       motivoRevision: null,
+      dudosos: [],
     });
   });
 
