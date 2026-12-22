@@ -11,7 +11,8 @@
   - La lectura con IA ahora también dice qué papel es (pago, nota, factura). Falta verla con tickets reales.
   - Pruebas, con el cambio de aprobaciones puesto: API 12,302 y web 4,360 en verde, tipos de API y web en verde; las de tickets también contra Postgres 16 con todas las migraciones. Android: tipos revisados sin el SDK y 26 pruebas de reglas; iOS: solo sintaxis. Falta verlo en un navegador real.
   - Al desplegar (NO hecho): `prisma migrate deploy` antes de reiniciar la API; API antes que web. Regreso: imágenes anteriores; las columnas se quedan, pero la versión anterior volvería a sumar los RESPALDO y RETIRADO.
-  - Siguiente paso exacto: revisar el CI de Android e iOS de este commit; después, con otro OK de Adam, desplegar junto con aprobaciones.
+  - CI de 6d76dd9d (run 50956551861, trae también aprobaciones): Android e iOS compilan; Android, API y web en verde; iOS 1,682 pruebas con la única falla de antes, `testDescripcionCorta`. `ChatBurbuja.spec.tsx` («al volver a cargar la página…») falló una vez y pasó al repetir: es intermitente y no la toca este cambio.
+  - Siguiente paso exacto: con otro OK de Adam, desplegar 6d76dd9d (los dos cambios, con migración) y enseguida cambiar la regla de «Quién firma».
   - Plataformas: API, web, Android e iOS hecho en código. Las apps lo llevan en la versión posterior a la 1.5.7.
 
 - **21-12 20:41 México / 22-12 02:41 UTC (claude-code, nube, tarea «Aprobar viáticos y todo lo pendiente desde el inicio de Nexara»). Todo lo que se aprueba sale en el Inicio; viáticos con dos firmas. En main, SIN DESPLEGAR.**
