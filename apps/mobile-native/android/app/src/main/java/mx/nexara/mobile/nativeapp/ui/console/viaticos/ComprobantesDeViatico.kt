@@ -46,6 +46,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules.Tono
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionViaticoDto
+import mx.nexara.mobile.nativeapp.data.viaticos.LecturaDeFotoDto
 import mx.nexara.mobile.nativeapp.data.viaticos.TicketComprobacionDto
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedAssets
@@ -197,6 +198,9 @@ fun BloqueComprobantes(viaticoId: Long, refrescando: Boolean, onCambio: () -> Un
                     url = foto,
                     puedeRegistrar = d.puedeRegistrarFoto == true,
                     ocupado = st.cambiando,
+                    leyendo = st.leyendoFoto,
+                    lectura = st.lecturaFoto,
+                    onLeer = { vm.leerFoto(foto) },
                     onAprobar = { vm.aprobarFoto(it, onCambio) },
                     onRechazar = { vm.rechazarFoto(it, onCambio) },
                 )
@@ -206,24 +210,41 @@ fun BloqueComprobantes(viaticoId: Long, refrescando: Boolean, onCambio: () -> Un
     }
 }
 
-/** Los viáticos de antes traen una sola foto sin importe: quien revisa la abre, escribe su total y la aprueba (22-12-2026). */
+/** Los viáticos de antes traen una sola foto sin importe: la IA lee el total y quien revisa lo aprueba o lo corrige (22-12-2026). */
 @Composable
-private fun FotoDeAntes(url: String, puedeRegistrar: Boolean, ocupado: Boolean, onAprobar: (Long) -> Unit, onRechazar: (String) -> Unit) {
+private fun FotoDeAntes(
+    url: String,
+    puedeRegistrar: Boolean,
+    ocupado: Boolean,
+    leyendo: Boolean,
+    lectura: LecturaDeFotoDto?,
+    onLeer: () -> Unit,
+    onAprobar: (Long) -> Unit,
+    onRechazar: (String) -> Unit,
+) {
     var abierta by remember { mutableStateOf(false) }
     var rechazando by remember { mutableStateOf(false) }
     var total by remember(url) { mutableStateOf("") }
     val centavos = Dinero.parsearCentavos(total)
+    LaunchedEffect(url, puedeRegistrar) { if (puedeRegistrar) onLeer() }
+    // Lo que ya escribió quien revisa no lo pisa una lectura que llega después.
+    LaunchedEffect(lectura) {
+        lectura?.importe?.let { if (total.isBlank()) total = ComprobacionTicketsRules.importe(Dinero.deApi(it)) }
+    }
     if (abierta) VisorDeComprobante(url = url, titulo = "Foto del gasto", onClose = { abierta = false })
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            if (puedeRegistrar) "Este viático trae una foto suelta, sin importe registrado. Ábrela y escribe el total que se lee."
+            if (puedeRegistrar) "Este viático trae una foto suelta, sin importe registrado. La IA lee el total: revísalo contra la foto."
             else "Este viático trae una foto suelta, sin importe registrado. Administración la revisa.",
             style = MaterialTheme.typography.bodyMedium,
             color = NxColors.Slate,
         )
         MiniaturaDeComprobante(url = url, descripcion = "Foto del gasto", onAbrir = { abierta = true })
         if (puedeRegistrar) {
-            CampoImporte(valor = total, onValorChange = { total = it }, label = "Total de la foto", enabled = !ocupado, imeAction = ImeAction.Done)
+            CampoImporte(valor = total, onValorChange = { total = it }, label = "Total del ticket", enabled = !ocupado, imeAction = ImeAction.Done)
+            ComprobacionTicketsRules.notaDeLectura(leyendo, lectura, centavos)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NxSecondaryButton(
                     text = "Rechazar",

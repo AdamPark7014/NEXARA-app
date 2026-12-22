@@ -102,6 +102,12 @@ export class GestionViaticosController {
     return this.service.comprobacion(user, companyId, id);
   }
 
+  /** El total que la IA lee en la foto suelta de un viático de antes. Solo lo propone a quien la revisa. */
+  @Post('viaticos/:id/leer-foto')
+  leerFoto(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number) {
+    return this.service.leerFoto(user, companyId, id);
+  }
+
   /** Quien revisa aprueba la foto suelta de un viático de antes con su total, o la rechaza con motivo: queda entre los tickets. */
   @Post('viaticos/:id/registrar-foto')
   registrarFoto(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null, @Param('id', ParseIntPipe) id: number,

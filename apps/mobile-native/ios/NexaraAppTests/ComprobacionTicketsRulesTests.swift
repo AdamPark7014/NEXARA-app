@@ -21,6 +21,22 @@ final class ComprobacionTicketsRulesTests: XCTestCase {
         XCTAssertEqual(c.tickets.first?.dudas.count, 1)
     }
 
+    func testElTotalQueLeyoLaIaSeApruebaOSeCorrige() throws {
+        let leida = try JSONDecoder().decode(LecturaDeFoto.self, from: Data(#"{"importe": 120.5, "mensaje": "La IA leyó este total.", "revisar": false}"#.utf8))
+        let sinLeer = try JSONDecoder().decode(LecturaDeFoto.self, from: Data(#"{"importe": null, "mensaje": "No se pudo leer la foto."}"#.utf8))
+        func nota(_ leyendo: Bool, _ l: LecturaDeFoto?, _ c: Int) -> String? {
+            ComprobacionTicketsReglas.notaDeLectura(leyendo: leyendo, lectura: l, centavos: c)
+        }
+        XCTAssertEqual(nota(true, nil, 0), "Leyendo el total de la foto… Si prefieres, escríbelo.")
+        XCTAssertEqual(nota(false, leida, 12050), "La IA leyó este total.")
+        XCTAssertEqual(nota(false, leida, 12500), "La IA leyó $120.50. Se aprueba con lo que escribiste.")
+        // Con «Aprobar» apagado siempre se dice por qué.
+        XCTAssertEqual(nota(false, leida, 0), "Escribe el total para aprobar.")
+        XCTAssertEqual(nota(false, nil, 0), "Escribe el total para aprobar.")
+        XCTAssertEqual(nota(false, sinLeer, 0), "No se pudo leer la foto.")
+        XCTAssertNil(nota(false, sinLeer, 8000))
+    }
+
     func testPesosConSignoYMillares() {
         XCTAssertEqual(ComprobacionTicketsReglas.pesos(1234.5), "$1,234.50")
         XCTAssertEqual(ComprobacionTicketsReglas.pesos(0), "$0.00")

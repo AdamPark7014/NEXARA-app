@@ -1,30 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Input } from "@/components/base";
+import type { LecturaDeFoto } from "@/lib/gestion-viaticos-api";
 import s from "./RevisarEnVisor.module.css";
 
+const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
 /**
- * «Aprobar» y «Rechazar» dentro de la ventana de la foto (22-12-2026): administración abría el ticket, veía solo «Acercar» y
- * «Abrir en otra pestaña», y no encontraba dónde darlo por bueno. Si la acción falla, lo dice aquí y no se cierra.
+ * «Aprobar» y «Rechazar» dentro de la ventana de la foto, con el total a la vista (22-12-2026): la IA lo lee y quien revisa lo
+ * aprueba o lo corrige. Si la acción falla, lo dice aquí y no se cierra.
  */
 export default function RevisarEnVisor({
-  pideTotal = false,
+  leer,
+  monto,
+  aviso,
   onAprobar,
   onRechazar,
   onListo,
 }: {
-  /** La foto suelta de un viático de antes no trae importe: lo escribe quien la revisa. */
-  pideTotal?: boolean;
+  /** La foto suelta de un viático de antes no trae importe: la IA lo lee al abrirla. */
+  leer?: () => Promise<LecturaDeFoto>;
+  /** El importe con el que ya está registrado el ticket. */
+  monto?: number;
+  /** Lo que hay que ver antes de aprobar (el total no coincide con lo leído, otra fecha…). */
+  aviso?: string;
   onAprobar: (total: number) => Promise<void>;
   onRechazar: (motivo: string) => Promise<void>;
   onListo: () => void;
 }) {
-  const [total, setTotal] = useState("");
+  const pideTotal = leer != null || monto != null;
+  const [total, setTotal] = useState(monto != null ? String(monto) : "");
+  const [leyendo, setLeyendo] = useState(leer != null);
+  const [lectura, setLectura] = useState<LecturaDeFoto | null>(null);
   /** `null` = todavía no se está rechazando. */
   const [motivo, setMotivo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pedida = useRef(false);
+  /** Lo que ya escribió quien revisa no lo pisa una lectura que llega después. */
+  const escrito = useRef(false);
+
+  useEffect(() => {
+    if (!leer || pedida.current) return;
+    pedida.current = true;
+    leer()
+      .then((r) => {
+        if (r.importe != null && !escrito.current) setTotal(String(r.importe));
+        setLectura(r);
+      })
+      .catch(() => setLectura({ importe: null, mensaje: "No se pudo leer la foto. Escribe el total que se ve." }))
+      .finally(() => setLeyendo(false));
+  }, [leer]);
+
+  const falta = pideTotal && !(Number(total) > 0);
+  const leido = lectura?.importe ?? null;
+  // Con el botón apagado siempre se dice por qué, y si el total cambió, contra qué.
+  const nota = leyendo
+    ? "Leyendo el total de la foto… Si prefieres, escríbelo."
+    : falta
+      ? leido == null && lectura
+        ? lectura.mensaje
+        : "Escribe el total para aprobar."
+      : leido != null && Number(total) !== leido
+        ? `La IA leyó ${MXN.format(leido)}. Se aprueba con lo que escribiste.`
+        : monto != null && Number(total) !== monto
+          ? `Estaba registrado con ${MXN.format(monto)}. Se aprueba con lo que escribiste.`
+          : leido != null
+            ? lectura?.mensaje
+            : aviso;
 
   const correr = async (accion: () => Promise<void>) => {
     if (ocupado) return;
@@ -42,6 +86,11 @@ export default function RevisarEnVisor({
   return (
     <div className={s.revisar}>
       {error ? <Alert tone="danger">{error}</Alert> : null}
+      {nota && motivo === null ? (
+        <p className={s.nota} role="status">
+          {nota}
+        </p>
+      ) : null}
       <div className={s.fila}>
         {motivo !== null ? (
           <>
@@ -67,16 +116,20 @@ export default function RevisarEnVisor({
                 inputMode="decimal"
                 min={0}
                 step="0.01"
-                aria-label="Total que se lee en la foto"
-                placeholder="Total que se lee en la foto"
+                aria-label="Total del ticket"
+                placeholder="Total del ticket"
+                aria-busy={leyendo || undefined}
                 value={total}
-                onChange={(e) => setTotal(e.target.value)}
+                onChange={(e) => {
+                  escrito.current = true;
+                  setTotal(e.target.value);
+                }}
               />
             ) : null}
             <Button disabled={ocupado} onClick={() => setMotivo("")}>
               Rechazar
             </Button>
-            <Button variant="primary" disabled={ocupado || (pideTotal && !(Number(total) > 0))} onClick={() => void correr(() => onAprobar(Number(total)))}>
+            <Button variant="primary" disabled={ocupado || falta} onClick={() => void correr(() => onAprobar(Number(total)))}>
               Aprobar
             </Button>
           </>

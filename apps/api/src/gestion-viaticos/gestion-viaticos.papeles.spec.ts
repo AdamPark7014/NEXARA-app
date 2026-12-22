@@ -6,6 +6,9 @@
  *   ALTER DATABASE nexara SET session_replication_role = replica;
  *   VIATICOS_PG_URL=postgresql://postgres@127.0.0.1:55432/nexara npx jest src/gestion-viaticos/gestion-viaticos.papeles
  */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { GestionViaticosService } from './gestion-viaticos.service.js';
 import { limpiarTicket } from '../costos/vehiculos/lectura-ia.js';
@@ -86,6 +89,8 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
   let db: any;
   let avisos: jest.Mock;
   let papel: Record<string, unknown>;
+  let lectura: any;
+  let lecturas: Map<string, unknown>;
 
   /** Sube un papel; `lee` es lo que diría la lectura. */
   const sube = async (contenido: string, lee: Record<string, unknown>, quien = DUENO) => {
@@ -100,7 +105,16 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
     comprobado = b.comprobado;
     db = b.db;
     avisos = jest.fn(async () => ({}));
-    const lectura = { disponible: () => true, leerTicket: async () => limpiarTicket(papel) };
+    lecturas = new Map();
+    lectura = {
+      disponible: jest.fn(() => true),
+      leerTicket: jest.fn(async (_empresa: number, foto: Buffer) => {
+        const leido = limpiarTicket(papel);
+        lecturas.set(String(foto), leido);
+        return leido;
+      }),
+      ticketYaLeido: (_empresa: number, foto: Buffer) => lecturas.get(String(foto)) ?? null,
+    };
     // Quién es cada quien no es lo que se prueba aquí.
     servicio = new GestionViaticosService(b.db, { createNotification: avisos } as any, lectura as any);
     jest.spyOn(servicio as any, 'actor').mockImplementation(async (s: any) => ({ ...s, permissions: [], email: '', puesto: '' }));
@@ -333,6 +347,88 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 250 });
       await expect(servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 250 })).rejects.toThrow('ya está');
     });
+  });
+
+  describe('la IA lee la foto de antes y pone el total (22-12-2026: «ella aprueba o edita el monto si es que está mal»)', () => {
+    const FOTO = '/uploads/viatics/foto-de-antes.jpg';
+    const gasolina = { total: 200, litros: 10, precioLitro: 20, fecha: '2026-12-09', hora: '12:55', folio: 'B-7', comercio: 'Gasolinera Ejemplo', legible: true, esTicket: true };
+    const leer = (quien = GESTORA) => servicio.leerFoto(sesion(quien), 1, viaticoId);
+    beforeEach(async () => {
+      await db.viatico.updateMany({ where: { id: viaticoId }, data: { ticketEvidenciaUrl: FOTO } });
+      jest.spyOn(servicio as any, 'archivoGuardado').mockResolvedValue(Buffer.from('foto-de-antes'));
+      papel = gasolina;
+    });
+
+    it('propone el total sin guardar ni aprobar nada', async () => {
+      expect(await leer()).toMatchObject({ importe: 200, fecha: '2026-12-09', comercio: 'Gasolinera Ejemplo', revisar: false, mensaje: expect.stringContaining('Compáralo con la foto') });
+      expect((await ver(GESTORA)).tickets).toEqual([]);
+      expect(await comprobado()).toBeNull();
+    });
+
+    it('al aprobarlo queda con la fecha, el comercio y el folio del ticket, sin volver a leerlo', async () => {
+      await leer();
+      await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 200 });
+      const [t] = await db.viaticoTicket.findMany({ where: { viaticoId } });
+      expect(t).toMatchObject({ estado: 'APROBADO', tipo: 'GASOLINA', estacionComercio: 'Gasolinera Ejemplo', folioTicket: 'B-7', horaTicket: '12:55' });
+      expect(t.fechaHora.toISOString()).toBe('2026-12-09T18:55:00.000Z');
+      expect(t.notas).toContain('lo confirmó');
+      expect(lectura.leerTicket).toHaveBeenCalledTimes(1);
+      expect(await comprobado()).toBe(200);
+    });
+
+    it('si quien revisa lo corrige, cuenta lo que puso y queda dicho qué leyó la IA', async () => {
+      await leer();
+      await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 210.5 });
+      const [t] = await db.viaticoTicket.findMany({ where: { viaticoId } });
+      expect(t.notas).toContain('la IA leyó $200.00 y quien la revisó puso $210.50');
+      expect(await comprobado()).toBe(210.5);
+    });
+
+    it('lo que no cuadra se propone avisando', async () => {
+      papel = { ...gasolina, totalEnLetra: 260 };
+      expect(await leer()).toMatchObject({ importe: 260, revisar: true, mensaje: expect.stringContaining('no cuadra') });
+    });
+
+    it('si no se puede leer, dice que se escriba a mano y se puede aprobar igual', async () => {
+      papel = { ...gasolina, total: null, litros: null };
+      expect(await leer()).toMatchObject({ importe: null, mensaje: 'No se alcanza a leer el total. Escríbelo tú.' });
+      papel = { ...gasolina, esTicket: false };
+      expect(await leer()).toMatchObject({ importe: null, mensaje: expect.stringContaining('no parece un ticket') });
+      lectura.leerTicket.mockRejectedValueOnce(new Error('sin saldo'));
+      expect(await leer()).toMatchObject({ importe: null, mensaje: expect.stringContaining('No se pudo leer') });
+      (servicio as any).archivoGuardado.mockResolvedValueOnce(null);
+      expect(await leer()).toMatchObject({ importe: null, mensaje: expect.stringContaining('No se pudo leer') });
+      lectura.disponible.mockReturnValueOnce(false);
+      expect(await leer()).toMatchObject({ importe: null, mensaje: expect.stringContaining('no está disponible') });
+      await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 250 });
+      expect(await comprobado()).toBe(250);
+    });
+
+    it('solo quien revisa la manda a leer', async () => {
+      await expect(leer(DUENO)).rejects.toThrow('administración');
+      await expect(leer(AJENO)).rejects.toThrow('administración');
+      expect(lectura.leerTicket).not.toHaveBeenCalled();
+    });
+  });
+
+  it('para leer un comprobante solo se abren las carpetas de viáticos', async () => {
+    const raiz = mkdtempSync(join(tmpdir(), 'viaticos-'));
+    const antes = process.env['UPLOADS_ROOT'];
+    process.env['UPLOADS_ROOT'] = raiz;
+    try {
+      mkdirSync(join(raiz, 'viatics'));
+      writeFileSync(join(raiz, 'viatics', 'a.jpg'), 'foto');
+      writeFileSync(join(raiz, 'secreto.txt'), 'no');
+      const abre = (url: string) => (servicio as any).archivoGuardado(url);
+      expect(String(await abre('/uploads/viatics/a.jpg'))).toBe('foto');
+      for (const url of ['/uploads/viatics/../secreto.txt', '/uploads/viatics/..', '/uploads/secreto.txt', 'https://otro.sitio/uploads/viatics/a.jpg', '/uploads/viatics/no-esta.jpg']) {
+        expect(await abre(url)).toBeNull();
+      }
+    } finally {
+      if (antes === undefined) delete process.env['UPLOADS_ROOT'];
+      else process.env['UPLOADS_ROOT'] = antes;
+      rmSync(raiz, { recursive: true, force: true });
+    }
   });
 
   describe('un tercer papel igual (22-12-2026: el viático pasó de contar doble a contar triple)', () => {

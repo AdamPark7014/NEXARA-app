@@ -2,6 +2,18 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **22-12 15:03 México / 21:03 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Al abrir la foto suelta de un viático, la IA lee el total y administración lo aprueba o lo corrige. En main, SIN DESPLEGAR. Sin migración.**
+  - Con el OK de Adam para main (20:52 UTC del 22-12): «Sí, súbelo a main». No cubre publicar en el servidor ni las tiendas.
+  - Problema: administración ya veía «Aprobar» en la foto suelta, pero apagado y sin decir por qué: había que escribir el total. Esas fotos nunca se registraron como ticket, así que la IA no las había leído.
+  - Ahora: `POST gestion-viaticos/viaticos/:id/leer-foto` (solo quien revisa) lee la foto guardada con el mismo lector de los tickets nuevos y propone el total. No guarda ni aprueba nada. Solo abre archivos de `/uploads/viatics` y `/uploads/viatico-tickets`.
+  - Al aprobar (`registrar-foto`), si la lectura sigue en memoria, el ticket queda con su fecha, hora, comercio y folio, y con la nota de qué leyó la IA y qué puso quien revisó. No se vuelve a llamar a la IA.
+  - Web (`RevisarEnVisor.tsx`): dice «Leyendo el total…», lo deja puesto y editable; lo escrito a mano no se pisa. Si no se pudo leer, o el total está vacío, dice qué hacer. En los tickets ya registrados el importe también se ve y se corrige ahí mismo: guarda la corrección y luego aprueba.
+  - Android e iPhone: la misma lectura en la foto suelta. En los tickets registrados ya se veía y se corregía el importe.
+  - Costo: el lector de siempre (Haiku), ~US$0.0002 por foto; la misma foto no se paga dos veces en 24 h mientras la API no se reinicie.
+  - Pruebas: API 12,578 y web 4,434 en verde, tipos en verde; viáticos también contra Postgres 16. Android 33 pruebas de reglas y tipos sin el SDK; iOS solo sintaxis: los compila el CI. Falta: probarlo con la IA real (nadie autorizó ese gasto) y verlo en un navegador.
+  - Regreso: imágenes anteriores de API y web.
+  - Plataformas: API, web, Android e iOS hecho en código. En las apps va en la versión posterior a la 1.5.7.
+
 - **22-12 12:54 México / 18:54 UTC (claude-code, nube, tarea «Arreglar la hora de inicio al crear asignaciones en Nexara»). Cambiar la hora de inicio ya no tira la página al asignar en la web; Android edita la hora en hora de México. En main, SIN DESPLEGAR. Sin migración.**
   - Con el OK de Adam para main (18:35 UTC del 22-12): «Sí, sube los tres» (este, los comprobantes y «Asignar con IA»). No cubre publicar en el servidor ni las tiendas.
   - Problema en la web: en `OpsActivityForm`, con el día ya puesto, la hora a medio escribir («1», «10:0») llegaba a `new Date(…).toISOString()` durante el dibujo (`salida` y `fechaInicio` de las tarjetas de tiempo) y lanzaba «Invalid time value»: «Esta sección no cargó bien.». Le pasa a cualquiera que asigna o se autoasigna a mano. Ya estaba el 18-12 (d8d34a3f); no viene de 7fdddc9e.

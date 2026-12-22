@@ -57,6 +57,8 @@ export type FilaBandeja = {
   archivos?: string[];
   viaticoId?: number;
   puedeRevisar?: boolean;
+  /** Lo que hay que ver antes de aprobarlo (el total no coincide con lo leído, otra fecha…). */
+  dudas?: string[];
 };
 
 const PRIORIDAD: Record<Urgencia, number> = {

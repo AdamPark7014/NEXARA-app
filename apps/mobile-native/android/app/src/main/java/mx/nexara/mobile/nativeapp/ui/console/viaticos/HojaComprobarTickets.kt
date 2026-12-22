@@ -59,6 +59,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionTicketsRules
 import mx.nexara.mobile.nativeapp.data.viaticos.ComprobacionViaticoDto
+import mx.nexara.mobile.nativeapp.data.viaticos.LecturaDeFotoDto
 import mx.nexara.mobile.nativeapp.data.viaticos.TicketSubidoDto
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
@@ -91,6 +92,9 @@ data class ComprobarTicketsUiState(
     val cambiando: Boolean = false,
     /** Lo que se hizo con un ticket ya subido («Importe corregido.»). */
     val cambio: String? = null,
+    /** La foto suelta de un viático de antes: la IA lee su total para que quien revisa lo apruebe o lo corrija. */
+    val leyendoFoto: Boolean = false,
+    val lecturaFoto: LecturaDeFotoDto? = null,
     /** Quien mira no ve la comprobación de este viático (403): el bloque del detalle no sale. */
     val sinPermiso: Boolean = false,
 )
@@ -134,6 +138,20 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun rechazar(ticketId: Long, motivo: String, onCambio: () -> Unit) =
         cambiar("Ticket rechazado.", onCambio) { repo.revisar(viaticoId, ticketId, motivo.trim()) }
+
+    private var fotoPedida: String? = null
+
+    /** Una sola vez por foto. Si falla, se escribe a mano: nunca estorba para aprobar. */
+    fun leerFoto(url: String) {
+        if (fotoPedida == url) return
+        fotoPedida = url
+        _state.update { it.copy(leyendoFoto = true, lecturaFoto = null) }
+        viewModelScope.launch {
+            val leida = withContext(Dispatchers.IO) { runCatching { repo.leerFoto(viaticoId) }.getOrNull() }
+                ?: LecturaDeFotoDto(mensaje = "No se pudo leer la foto. Escribe el total que se ve.")
+            _state.update { it.copy(leyendoFoto = false, lecturaFoto = leida) }
+        }
+    }
 
     fun aprobarFoto(centavos: Long, onCambio: () -> Unit) = cambiar("Foto aprobada.", onCambio) { repo.aprobarFoto(viaticoId, centavos) }
 

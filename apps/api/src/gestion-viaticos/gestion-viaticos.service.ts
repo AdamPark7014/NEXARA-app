@@ -47,6 +47,9 @@ import { armarReporte, rangoReporte } from './reporte-viaticos.js';
 import { CAMPOS_PAPEL, DICE_OTRO_GASTO, papelDe, parejaDe, parejasPorPreguntar, repetidosDeFilas, repetidosSinConfirmar, type FilaPapel } from './mismo-gasto.js';
 import { fotoSinRegistrar, resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { getUploadSubdir } from '../common/upload-paths.js';
 
 /** Lo de un viático de antes: su foto suelta y lo que se registró a mano. */
 const VIATICO_CON_FOTO = {
@@ -65,6 +68,23 @@ type Sesion = {
   isBranchUser?: boolean;
   permissions?: string[];
 };
+
+/** Los comprobantes viven en estas dos carpetas; nada de fuera se abre para leerlo. */
+const COMPROBANTE_GUARDADO = /^\/uploads\/(viatics|viatico-tickets)\/([A-Za-z0-9][A-Za-z0-9._-]{0,150})$/;
+
+/** Lo que la lectura aporta al ticket además del total, la fecha y el comercio. */
+const datosDelPapel = (leido: TicketLeido | null) =>
+  leido?.esTicket
+    ? {
+        litros: leido.litros,
+        precioLitro: leido.precioLitro,
+        combustible: leido.combustible,
+        folioTicket: leido.folio,
+        webFacturacion: leido.webFacturacion,
+        horaTicket: leido.hora,
+        ivaMonto: leido.iva,
+      }
+    : {};
 
 /** Lo que se dice en el ticket cuando alguien corrige su importe. */
 const corregido = (de: unknown, a: number) => `El importe se corrigió de ${pesos(Number(de))} a ${pesos(a)}.`;
@@ -243,14 +263,52 @@ export class GestionViaticosService {
       ...(loRevisaron ? { estado: 'APROBADO', revisadoPorId: v.comprobadoPorId, revisadoAt: v.fechaComprobacion ?? new Date() } : {}) } });
   }
 
-  /** La foto vieja del viático, como ticket por revisar. Sin lectura: la fecha es la del viático. */
-  private ticketDeLaFoto(v: ViaticoConFoto, companyId: number, monto: number) {
+  /** La foto vieja del viático, como ticket por revisar. Sin lectura, la fecha es la del viático. */
+  private ticketDeLaFoto(v: ViaticoConFoto, companyId: number, monto: number, lectura?: { leido: TicketLeido; hash: string } | null) {
     if (v.ticketEvidenciaUrl!.length > 500) throw new BadRequestException('Esa foto se guardó en un formato viejo. Pide que la suban otra vez como ticket.');
     return {
       companyId, viaticoId: v.id, actividadId: v.actividadId ?? null, usuarioId: v.usuarioId, monto, estado: 'PENDIENTE',
       tipo: normalizarTipo(v.categoria), fechaHora: v.fechaSolicitud ?? new Date(), fotoUrl: v.ticketEvidenciaUrl!,
       notas: 'Foto que ya traía el viático; el importe se escribió a mano.',
+      ...(lectura ? this.loLeidoDeLaFoto(v, monto, lectura) : {}),
     };
+  }
+
+  /** Lo que la IA leyó en la foto de antes: con su fecha, hora y folio se reconoce si otro ticket es el mismo gasto. */
+  private loLeidoDeLaFoto(v: ViaticoConFoto, monto: number, { leido, hash }: { leido: TicketLeido; hash: string }) {
+    if (!leido.esTicket) return { archivoHash: hash };
+    const tipo = normalizarTipo(leido.tipo && leido.tipo !== 'OTRO' ? leido.tipo : v.categoria);
+    const dia = leido.fecha ? corregirDiaMes(leido.fecha, v.fechaSolicitud) : null;
+    const fechaHora = instanteDelTicket(dia, leido.hora) ?? v.fechaSolicitud ?? new Date();
+    return {
+      ...datosDelPapel(leido),
+      archivoHash: hash, tipo, fechaHora, documento: leido.documento ?? null,
+      estacionComercio: leido.comercio?.slice(0, 160) || null, rfcEmisor: leido.rfc || null,
+      fechaLimiteFacturacion: plazoFacturacionPorOmision(tipo, fechaHora, true),
+      notas: leido.importe == null
+        ? 'Foto que ya traía el viático; el importe se escribió a mano.'
+        : leido.importe === monto
+          ? 'Foto que ya traía el viático; la IA leyó el total y lo confirmó quien la revisó.'
+          : `Foto que ya traía el viático; la IA leyó ${pesos(leido.importe)} y quien la revisó puso ${pesos(monto)}.`,
+    };
+  }
+
+  /** Los bytes de un comprobante ya guardado, o `null` si no está o no es de las carpetas de viáticos. */
+  private async archivoGuardado(url: string): Promise<Buffer | null> {
+    const m = COMPROBANTE_GUARDADO.exec(url);
+    return m ? readFile(join(getUploadSubdir(__dirname, m[1]), m[2])).catch(() => null) : null;
+  }
+
+  /** El viático con su foto suelta, si quien pregunta la puede dar por buena. */
+  private async fotoPorRevisar(tx: Pick<Prisma.TransactionClient, 'viatico' | 'viaticoTicket'>, actor: { id: number; roleKey: string | null; isSuperAdmin: boolean }, viaticoId: number, companyId: number) {
+    const v = await tx.viatico.findFirst({ where: { id: viaticoId, deletedAt: null, ...companyWhere(companyId) }, select: VIATICO_CON_FOTO });
+    if (!v) throw new NotFoundException('No encontramos ese viático.');
+    if (!this.revisa(actor, v.usuarioId)) throw new ForbiddenException('Solo administración o dirección dan por buena la foto de un viático.');
+    if (!v.ticketEvidenciaUrl) throw new BadRequestException('Este viático no tiene foto que revisar.');
+    if (!['Aprobado', 'Pagado'].includes(v.estatus)) throw new BadRequestException(`Este viático está en «${v.estatus}»: todavía no hay nada que comprobar.`);
+    const ya = await tx.viaticoTicket.findFirst({ where: { viaticoId, companyId, fotoUrl: v.ticketEvidenciaUrl } });
+    if (ya) throw new BadRequestException('Esa foto ya está entre sus tickets: revísala ahí.');
+    return v;
   }
 
   private async bloquearViatico(tx: Prisma.TransactionClient, viaticoId: number, companyId: number) {
@@ -367,6 +425,7 @@ export class GestionViaticosService {
         archivos: [t.fotoUrl, ...(t.respaldos ?? []).map((r) => r.fotoUrl)],
         viaticoId: t.viaticoId,
         puedeRevisar: true,
+        dudas: dudasDeNotas(t.notas),
         urgencia,
         titulo: `Ticket por revisar · ${t.tipo.toLowerCase()}`,
         resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · ${this.pesos(t.monto)}${repetidos.get(t.viaticoId)?.has(t.id) ? ' · mismo importe que otro ticket: no suma hasta confirmar' : ''}`,
@@ -751,17 +810,7 @@ export class GestionViaticosService {
           documento: leido?.documento ?? null,
           archivoHash,
           notas: notasConDudas(principal ? [] : dudas, body.notas),
-          ...(leido?.esTicket
-            ? {
-                litros: leido.litros,
-                precioLitro: leido.precioLitro,
-                combustible: leido.combustible,
-                folioTicket: leido.folio,
-                webFacturacion: leido.webFacturacion,
-                horaTicket: leido.hora,
-                ivaMonto: leido.iva,
-              }
-            : {}),
+          ...datosDelPapel(leido),
         },
       });
       return {
@@ -896,6 +945,37 @@ export class GestionViaticosService {
   }
 
   /**
+   * El total que la IA lee en la foto suelta, para que quien revisa lo apruebe o lo corrija (Adam, 22-12-2026: «la ia debe
+   * leer el ticket y ponerselo»). Solo propone: no guarda ni aprueba nada, y si no puede leerla dice que se escriba a mano.
+   */
+  async leerFoto(sesion: Sesion, companyIdRaw: number | null, viaticoId: number) {
+    const companyId = requireCompanyId(companyIdRaw);
+    const v = await this.fotoPorRevisar(this.prisma, await this.actor(sesion, companyId), viaticoId, companyId);
+    const aMano = (mensaje: string) => ({ importe: null, fecha: null, comercio: null, revisar: true, mensaje });
+    if (!this.lectura.disponible()) return aMano('La lectura automática no está disponible. Escribe el total que se ve en la foto.');
+    const foto = await this.archivoGuardado(v.ticketEvidenciaUrl!);
+    if (!foto?.length) return aMano('No se pudo leer la foto. Escribe el total que se ve.');
+    let leido: TicketLeido;
+    try {
+      leido = await this.lectura.leerTicket(companyId, foto);
+    } catch (e) {
+      this.logger.warn(`Lectura de la foto del viático ${viaticoId} falló: ${(e as Error).message}`);
+      return aMano('No se pudo leer la foto. Escribe el total que se ve.');
+    }
+    if (!leido.esTicket) return aMano('La foto no parece un ticket de compra. Si lo es, escribe su total.');
+    if (leido.importe == null) return aMano('No se alcanza a leer el total. Escríbelo tú.');
+    return {
+      importe: leido.importe,
+      fecha: leido.fecha ? corregirDiaMes(leido.fecha, v.fechaSolicitud) : null,
+      comercio: leido.comercio,
+      revisar: leido.motivoRevision != null,
+      mensaje: leido.motivoRevision
+        ? `La IA leyó este total, pero hay que revisarlo. ${leido.motivoRevision}`
+        : 'La IA leyó este total. Compáralo con la foto y corrígelo si está mal.',
+    };
+  }
+
+  /**
    * Los viáticos de antes traen una sola foto sin importe, así que nadie podía cerrarlos (22-12-2026). Quien revisa la abre,
    * escribe su total y queda como un ticket aprobado, con los mismos avisos y la misma pregunta si el importe se repite. Si la
    * rechaza, queda como ticket rechazado con su motivo (sin importe) y a quien gastó le toca subir otro.
@@ -910,16 +990,15 @@ export class GestionViaticosService {
     if (!rechaza && (!Number.isFinite(monto) || monto <= 0 || monto > 99999999.99 || Math.abs(monto * 100 - Math.round(monto * 100)) > 0.00001)) {
       throw new BadRequestException('Indica un monto mayor a cero, con un máximo de dos decimales.');
     }
+    // Lo que la IA ya leyó al abrir la foto se guarda con el ticket; aquí no se le vuelve a preguntar.
+    const antes = await this.fotoPorRevisar(this.prisma, actor, viaticoId, companyId);
+    const foto = rechaza ? null : await this.archivoGuardado(antes.ticketEvidenciaUrl!);
+    const leido = foto ? this.lectura.ticketYaLeido(companyId, foto) : null;
+    const lectura = foto && leido ? { leido, hash: createHash('sha256').update(foto).digest('hex') } : null;
     const ticket = await this.prisma.$transaction(async (tx) => {
       await this.bloquearViatico(tx, viaticoId, companyId);
-      const v = await tx.viatico.findFirst({ where: { id: viaticoId, deletedAt: null, ...companyWhere(companyId) }, select: VIATICO_CON_FOTO });
-      if (!v) throw new NotFoundException('No encontramos ese viático.');
-      if (!this.revisa(actor, v.usuarioId)) throw new ForbiddenException('Solo administración o dirección dan por buena la foto de un viático.');
-      if (!v.ticketEvidenciaUrl) throw new BadRequestException('Este viático no tiene foto que revisar.');
-      if (!['Aprobado', 'Pagado'].includes(v.estatus)) throw new BadRequestException(`Este viático está en «${v.estatus}»: todavía no hay nada que comprobar.`);
-      const ya = await tx.viaticoTicket.findFirst({ where: { viaticoId, companyId, fotoUrl: v.ticketEvidenciaUrl } });
-      if (ya) throw new BadRequestException('Esa foto ya está entre sus tickets: revísala ahí.');
-      return tx.viaticoTicket.create({ data: this.ticketDeLaFoto(v, companyId, monto) });
+      const v = await this.fotoPorRevisar(tx, actor, viaticoId, companyId);
+      return tx.viaticoTicket.create({ data: this.ticketDeLaFoto(v, companyId, monto, v.ticketEvidenciaUrl === antes.ticketEvidenciaUrl ? lectura : null) });
     });
     await this.revisarTicket(sesion, companyIdRaw, ticket.id, rechaza ? { accion: 'rechazar', motivo } : { accion: 'aprobar' });
     return this.comprobacion(sesion, companyIdRaw, viaticoId);

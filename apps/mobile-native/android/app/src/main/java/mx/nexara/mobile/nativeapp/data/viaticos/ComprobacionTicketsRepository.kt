@@ -62,6 +62,9 @@ data class CorregirTicketBody(val monto: Double)
 /** `POST gestion-viaticos/viaticos/:id/registrar-foto`: la foto suelta de un viático de antes, aprobada con su total o rechazada con motivo. */
 data class RegistrarFotoBody(val accion: String, val monto: Double? = null, val motivo: String? = null)
 
+/** `POST gestion-viaticos/viaticos/:id/leer-foto`: el total que leyó la IA (nulo si no pudo) y qué hacer con él. Solo lo propone. */
+data class LecturaDeFotoDto(val importe: Double? = null, val mensaje: String? = null)
+
 /** `POST gestion-viaticos/tickets/:id/mismo-gasto`. Sin `otroId`, la API busca la pareja por importe. */
 data class MismoGastoBody(val otroId: Long? = null)
 
@@ -122,6 +125,9 @@ interface ComprobacionTicketsApi {
     @POST("gestion-viaticos/tickets/{id}/revisar")
     suspend fun revisar(@Path("id") id: Long, @Body body: RevisarTicketBody): ResponseBody
 
+    @POST("gestion-viaticos/viaticos/{id}/leer-foto")
+    suspend fun leerFoto(@Path("id") id: Long): LecturaDeFotoDto
+
     @POST("gestion-viaticos/viaticos/{id}/registrar-foto")
     suspend fun registrarFoto(@Path("id") id: Long, @Body body: RegistrarFotoBody): ComprobacionViaticoDto
 }
@@ -157,6 +163,8 @@ class ComprobacionTicketsRepository(context: Context) {
         api.revisar(ticketId, RevisarTicketBody(accion = if (motivoRechazo == null) "aprobar" else "rechazar", motivo = motivoRechazo)).close()
         return api.comprobacion(viaticoId)
     }
+
+    suspend fun leerFoto(viaticoId: Long): LecturaDeFotoDto = api.leerFoto(viaticoId)
 
     suspend fun aprobarFoto(viaticoId: Long, centavos: Long): ComprobacionViaticoDto =
         api.registrarFoto(viaticoId, RegistrarFotoBody("aprobar", monto = centavos / 100.0))

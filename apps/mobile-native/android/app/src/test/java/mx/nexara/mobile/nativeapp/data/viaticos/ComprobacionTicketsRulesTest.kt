@@ -6,6 +6,21 @@ import org.junit.Test
 
 class ComprobacionTicketsRulesTest {
     @Test
+    fun elTotalQueLeyoLaIaSeApruebaOSeCorrige() {
+        val leida = LecturaDeFotoDto(importe = 120.5, mensaje = "La IA leyó este total.")
+        fun nota(leyendo: Boolean, l: LecturaDeFotoDto?, c: Long?) = ComprobacionTicketsRules.notaDeLectura(leyendo, l, c)
+        assertEquals("Leyendo el total de la foto… Si prefieres, escríbelo.", nota(true, null, null))
+        assertEquals("La IA leyó este total.", nota(false, leida, 12050))
+        assertEquals("La IA leyó $120.50. Se aprueba con lo que escribiste.", nota(false, leida, 12500))
+        // Con «Aprobar» apagado siempre se dice por qué.
+        assertEquals("Escribe el total para aprobar.", nota(false, leida, null))
+        assertEquals("Escribe el total para aprobar.", nota(false, null, 0))
+        val sinLeer = LecturaDeFotoDto(mensaje = "No se pudo leer la foto. Escribe el total que se ve.")
+        assertEquals(sinLeer.mensaje, nota(false, sinLeer, null))
+        assertNull(nota(false, sinLeer, 8000))
+    }
+
+    @Test
     fun importeSinComasNiNotacionCientifica() {
         assertEquals("1234.50", ComprobacionTicketsRules.importe(123450))
         assertEquals("0.05", ComprobacionTicketsRules.importe(5))

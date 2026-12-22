@@ -25,6 +25,8 @@ export type FilaBandeja = {
   archivos?: string[];
   viaticoId?: number;
   puedeRevisar?: boolean;
+  /** Lo que hay que ver antes de aprobarlo. API vieja: no viene. */
+  dudas?: string[];
 };
 
 export type BandejaResponse = {
@@ -145,6 +147,19 @@ async function cambiarTicket(token: string, id: number, que: string, body: Recor
   });
   if (!res.ok) throw await errorConCodigo(res);
   return res.json() as Promise<ComprobacionViatico>;
+}
+
+/** Lo que la IA leyó en la foto suelta: `importe` nulo si no pudo, y `mensaje` dice qué hacer. */
+export type LecturaDeFoto = { importe: number | null; mensaje: string; revisar?: boolean };
+
+/** Que la IA lea el total de la foto suelta. Solo lo propone: no aprueba ni guarda nada. */
+export async function leerFotoDeAntes(token: string, viaticoId: number): Promise<LecturaDeFoto> {
+  const res = await apiRequest(`gestion-viaticos/viaticos/${viaticoId}/leer-foto`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw await errorConCodigo(res);
+  return res.json() as Promise<LecturaDeFoto>;
 }
 
 /** Quien revisa aprueba la foto suelta con el total que se lee, o la rechaza con su motivo: queda entre los tickets. */

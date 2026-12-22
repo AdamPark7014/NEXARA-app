@@ -13,6 +13,7 @@ import {
   corregirTicket,
   fetchComprobacion,
   juntarTickets,
+  leerFotoDeAntes,
   quitarTicket,
   revisarTicket,
   registrarFotoDeAntes,
@@ -154,6 +155,12 @@ export default function ComprobarConTickets({
     return nueva;
   };
 
+  /** Si en la ventana de la foto se corrigió el total, primero se guarda y luego se aprueba. */
+  const aprobarCon = async (t: TicketComprobacion, monto: number) => {
+    if (t.puedeCorregir && monto !== t.monto) await corregirTicket(token, t.id, monto);
+    return revisar(t, { accion: "aprobar" });
+  };
+
   /** La foto suelta de un viático de antes. Si la API se niega, lo dice la misma ventana. */
   const revisarFoto = async (body: Parameters<typeof registrarFotoDeAntes>[2]) => {
     setDatos(await registrarFotoDeAntes(token, viaticoId, body));
@@ -270,7 +277,7 @@ export default function ComprobarConTickets({
         <div className={s.escribir}>
           <span>
             Este viático trae una foto suelta, sin importe registrado.{" "}
-            {datos.puedeRegistrarFoto ? "Ábrela, escribe el total que se lee y apruébala." : "Administración la revisa."}
+            {datos.puedeRegistrarFoto ? "Ábrela: la IA lee el total; revísalo y apruébala." : "Administración la revisa."}
           </span>
           <VerComprobante
             archivos={[datos.fotoDeAntes]}
@@ -280,7 +287,7 @@ export default function ComprobarConTickets({
               datos.puedeRegistrarFoto
                 ? (cerrar) => (
                     <RevisarEnVisor
-                      pideTotal
+                      leer={() => leerFotoDeAntes(token, viaticoId)}
                       onAprobar={(monto) => revisarFoto({ accion: "aprobar", monto })}
                       onRechazar={(motivo) => revisarFoto({ accion: "rechazar", motivo })}
                       onListo={cerrar}
@@ -354,7 +361,9 @@ export default function ComprobarConTickets({
                         t.puedeAprobar
                           ? (cerrar) => (
                               <RevisarEnVisor
-                                onAprobar={() => cambiar(() => revisar(t, { accion: "aprobar" }), "Ticket aprobado.")}
+                                monto={t.puedeCorregir ? t.monto : undefined}
+                                aviso={t.dudas.join(" ")}
+                                onAprobar={(monto) => cambiar(() => aprobarCon(t, monto), "Ticket aprobado.")}
                                 onRechazar={(motivo) => cambiar(() => revisar(t, { accion: "rechazar", motivo }), "Ticket rechazado.")}
                                 onListo={cerrar}
                               />

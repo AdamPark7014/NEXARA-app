@@ -132,6 +132,25 @@ struct ComprobacionViatico: Decodable, Hashable {
     }
 }
 
+/// El total que la IA leyó en la foto suelta (nulo si no pudo) y qué hacer con él. Solo lo propone.
+struct LecturaDeFoto: Decodable, Hashable {
+    var importe: Double?
+    var mensaje: String?
+
+    private enum CodingKeys: String, CodingKey { case importe, mensaje }
+
+    init(importe: Double? = nil, mensaje: String? = nil) {
+        self.importe = importe
+        self.mensaje = mensaje
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        importe = numeroFlexible(c, .importe)
+        mensaje = try? c.decode(String.self, forKey: .mensaje)
+    }
+}
+
 /// Respuesta al subir un ticket. `queued` = sin señal, se manda después.
 struct TicketSubido: Decodable {
     var monto: Double = 0
@@ -207,6 +226,19 @@ enum ComprobacionTicketsReglas {
             return "Por revisar: " + t.dudas.joined(separator: " ")
         }
         return nil
+    }
+
+    /// Bajo el total de la foto suelta: que se está leyendo, qué leyó la IA o por qué «Aprobar» está apagado.
+    static func notaDeLectura(leyendo: Bool, lectura: LecturaDeFoto?, centavos: Int) -> String? {
+        if leyendo { return "Leyendo el total de la foto… Si prefieres, escríbelo." }
+        guard let importe = lectura?.importe else {
+            if centavos > 0 { return nil }
+            let mensaje = lectura?.mensaje ?? ""
+            return mensaje.isEmpty ? "Escribe el total para aprobar." : mensaje
+        }
+        if centavos <= 0 { return "Escribe el total para aprobar." }
+        if Int((importe * 100).rounded()) != centavos { return "La IA leyó \(pesos(importe)). Se aprueba con lo que escribiste." }
+        return lectura?.mensaje
     }
 
     /// Lo que se dice al guardar un ticket.
@@ -345,6 +377,15 @@ final class ComprobacionTicketsRepository {
         } catch {
             throw ApiError.decoding(error)
         }
+    }
+
+    /// Que la IA lea el total de la foto suelta. Si no se puede, se escribe a mano: nunca estorba para aprobar.
+    func leerFoto(viaticoId: Int) async -> LecturaDeFoto {
+        struct Vacio: Encodable {}
+        guard let data = try? await api.postJSON("gestion-viaticos/viaticos/\(viaticoId)/leer-foto", body: Vacio(), soloEnLinea: true),
+              let leida = try? JSONDecoder().decode(LecturaDeFoto.self, from: data)
+        else { return LecturaDeFoto(mensaje: "No se pudo leer la foto. Escribe el total que se ve.") }
+        return leida
     }
 
     /// La API contesta la comprobación al día. Exige señal: puede negarlo (alguien ya lo revisó), así que no se encola.

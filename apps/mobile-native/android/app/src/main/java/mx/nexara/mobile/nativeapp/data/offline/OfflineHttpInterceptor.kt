@@ -189,7 +189,7 @@ class OfflineHttpInterceptor(
          * Subir un ticket sí se encola: la API reconoce la misma foto y no la suma dos veces.
          */
         private val CAMBIO_DE_TICKET =
-            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar)/?$|/gestion-viaticos/viaticos/\d+/registrar-foto/?$""")
+            Regex("""/gestion-viaticos/tickets/\d+/(corregir|quitar|mismo-gasto|otro-gasto|revisar)/?$|/gestion-viaticos/viaticos/\d+/(registrar|leer)-foto/?$""")
 
         /** La caja fuerte del cliente no se guarda en el teléfono (ni etiquetas ni usuarios). */
         fun guardableEnCache(url: String): Boolean = !url.substringBefore('?').contains("/caja")

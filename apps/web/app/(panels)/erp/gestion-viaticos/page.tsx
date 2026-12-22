@@ -16,10 +16,12 @@ import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import VerComprobante from "@/components/ui/VerComprobante";
 import {
   ErrorConCodigo,
+  corregirTicket,
   facturarTicket,
   fetchBandeja,
   fetchPorFacturar,
   juntarTickets,
+  leerFotoDeAntes,
   registrarFotoDeAntes,
   revisarTicket,
   type FilaBandeja,
@@ -221,7 +223,7 @@ export default function ViaticosGastosPage() {
                   token && revisaTickets && !(user?.roleKey === "coord_admin" && f.persona.id === yoId)
                     ? (cerrar) => (
                         <RevisarEnVisor
-                          pideTotal
+                          leer={() => leerFotoDeAntes(token, f.id)}
                           onAprobar={(monto) => revisarFoto(f, { accion: "aprobar", monto })}
                           onRechazar={(motivo) => revisarFoto(f, { accion: "rechazar", motivo })}
                           onListo={cerrar}
@@ -623,7 +625,19 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                   f.puedeRevisar !== false && token
                     ? (cerrar) => (
                         <RevisarEnVisor
-                          onAprobar={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "aprobar" }), "Ticket aprobado")}
+                          monto={f.monto ?? undefined}
+                          aviso={f.dudas?.join(" ")}
+                          onAprobar={(monto) =>
+                            actuar(
+                              f.entidadId,
+                              async () => {
+                                // Si se corrigió el total viendo la foto, primero se guarda y luego se aprueba.
+                                if (f.monto != null && monto !== f.monto) await corregirTicket(token, f.entidadId, monto);
+                                await revisarTicket(token, f.entidadId, { accion: "aprobar" });
+                              },
+                              "Ticket aprobado",
+                            )
+                          }
                           onRechazar={async (motivo) => {
                             await revisarTicket(token, f.entidadId, { accion: "rechazar", motivo });
                             onAviso("Ticket rechazado");

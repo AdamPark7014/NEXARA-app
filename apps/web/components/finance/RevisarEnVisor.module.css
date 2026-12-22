@@ -6,6 +6,12 @@
   width: 100%;
 }
 
+.nota {
+  margin: 0;
+  font-size: var(--ui-fs-meta);
+  color: var(--ui-fg-2, var(--ui-fg-3));
+}
+
 /* En el teléfono el campo ocupa su renglón y los botones, el siguiente. */
 .fila {
   display: flex;

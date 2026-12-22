@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   separarTicket: vi.fn(),
   revisarTicket: vi.fn(),
   registrarFotoDeAntes: vi.fn(),
+  leerFotoDeAntes: vi.fn(),
 }));
 vi.mock("@/lib/gestion-viaticos-api", async (orig) => ({ ...(await orig<object>()), ...api }));
 vi.mock("@/components/Toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -147,14 +148,16 @@ describe("ComprobarConTickets", () => {
     const base = { viaticoId: 5, puedeSubir: false, iaDisponible: true, avance: avance({ tickets: 0, comprobado: 0 }), tickets: [], fotoDeAntes: "/uploads/viatics/a.jpg" };
     const onRevisado = vi.fn();
     api.fetchComprobacion.mockResolvedValue({ ...base, puedeRegistrarFoto: true });
+    api.leerFotoDeAntes.mockResolvedValue({ importe: null, mensaje: "No se alcanza a leer el total. Escríbelo tú." });
     api.registrarFotoDeAntes.mockResolvedValue({ ...base, fotoDeAntes: null });
     const { unmount } = render(<ComprobarConTickets token="t" viaticoId={5} onRevisado={onRevisado} />);
     fireEvent.click(await screen.findByRole("button", { name: "Revisar la foto" }));
     const ventana = within(await screen.findByRole("dialog"));
     expect(ventana.getByRole("img", { name: "Foto del gasto" })).toBeTruthy();
     const aprobar = ventana.getByRole("button", { name: "Aprobar" }) as HTMLButtonElement;
+    expect(await ventana.findByText("No se alcanza a leer el total. Escríbelo tú.")).toBeTruthy();
     expect(aprobar.disabled).toBe(true);
-    fireEvent.change(ventana.getByLabelText("Total que se lee en la foto"), { target: { value: "800.50" } });
+    fireEvent.change(ventana.getByLabelText("Total del ticket"), { target: { value: "800.50" } });
     fireEvent.click(aprobar);
     await waitFor(() => expect(api.registrarFotoDeAntes).toHaveBeenCalledWith("t", 5, { accion: "aprobar", monto: 800.5 }));
     await waitFor(() => expect(onRevisado).toHaveBeenCalled());
@@ -179,6 +182,33 @@ describe("ComprobarConTickets", () => {
     fireEvent.click(ventana.getByRole("button", { name: "Rechazar" }));
     await waitFor(() => expect(api.revisarTicket).toHaveBeenCalledWith("t", 7, { accion: "rechazar", motivo: "No se lee" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("viendo la foto se corrige el importe y se aprueba; sin cambiarlo, solo se aprueba", async () => {
+    const t = ticket({ puedeAprobar: true, puedeCorregir: true, dudas: ["La IA leyó otro total."] });
+    api.fetchComprobacion.mockResolvedValue(con([t], { puedeRevisar: true }));
+    api.revisarTicket.mockResolvedValue({});
+    api.corregirTicket.mockResolvedValue({});
+    render(<ComprobarConTickets token="t" viaticoId={5} />);
+    const abrir = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Ver foto" }));
+      return within(await screen.findByRole("dialog"));
+    };
+    let ventana = await abrir();
+    expect((ventana.getByLabelText("Total del ticket") as HTMLInputElement).value).toBe("250.5");
+    expect(ventana.getByText("La IA leyó otro total.")).toBeTruthy();
+    fireEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    await waitFor(() => expect(api.revisarTicket).toHaveBeenCalledTimes(1));
+    expect(api.corregirTicket).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    ventana = await abrir();
+    fireEvent.change(ventana.getByLabelText("Total del ticket"), { target: { value: "260" } });
+    expect(ventana.getByText(/Estaba registrado con \$250\.50/)).toBeTruthy();
+    fireEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    await waitFor(() => expect(api.revisarTicket).toHaveBeenCalledTimes(2));
+    expect(api.corregirTicket).toHaveBeenCalledWith("t", 1, 260);
+    expect(api.corregirTicket.mock.invocationCallOrder[0]).toBeLessThan(api.revisarTicket.mock.invocationCallOrder[1]);
   });
 
   it("rechazar pide el motivo; si la API se niega, lo dice y enseña cómo quedó", async () => {

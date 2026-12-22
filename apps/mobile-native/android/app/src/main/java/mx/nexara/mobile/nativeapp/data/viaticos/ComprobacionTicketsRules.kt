@@ -52,6 +52,19 @@ object ComprobacionTicketsRules {
         else -> null
     }
 
+    /** Bajo el total de la foto suelta: que se está leyendo, qué leyó la IA o por qué «Aprobar» está apagado. */
+    fun notaDeLectura(leyendo: Boolean, lectura: LecturaDeFotoDto?, centavos: Long?): String? {
+        val leido = lectura?.importe?.let { (it * 100).roundToLong() }
+        return when {
+            leyendo -> "Leyendo el total de la foto… Si prefieres, escríbelo."
+            centavos == null || centavos <= 0 ->
+                lectura?.mensaje?.takeIf { leido == null && it.isNotBlank() } ?: "Escribe el total para aprobar."
+            leido != null && leido != centavos -> "La IA leyó ${pesos(lectura?.importe)}. Se aprueba con lo que escribiste."
+            leido != null -> lectura?.mensaje
+            else -> null
+        }
+    }
+
     /** Lo que se dice al guardar un ticket. Sin red no hay avance: se dice que sale al volver la señal. */
     fun alGuardar(r: TicketSubidoDto): String = when {
         r.queued == true -> "Sin conexión: el ticket se sube al volver la señal."

@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ViaticosGastosPage from "./page";
-import { ErrorConCodigo, fetchBandeja, fetchComprobacion, juntarTickets, registrarFotoDeAntes, revisarTicket } from "@/lib/gestion-viaticos-api";
+import { ErrorConCodigo, fetchBandeja, fetchComprobacion, juntarTickets, leerFotoDeAntes, registrarFotoDeAntes, revisarTicket } from "@/lib/gestion-viaticos-api";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -20,6 +20,8 @@ vi.mock("@/lib/gestion-viaticos-api", async (orig) => ({
   ...(await orig<typeof import("@/lib/gestion-viaticos-api")>()),
   juntarTickets: vi.fn(),
   registrarFotoDeAntes: vi.fn(),
+  leerFotoDeAntes: vi.fn(),
+  corregirTicket: vi.fn(),
   fetchComprobacion: vi.fn(),
   fetchBandeja: vi.fn().mockResolvedValue({ items: [] }),
   fetchPorFacturar: vi.fn().mockResolvedValue({ items: [], puedeFacturarTickets: false }),
@@ -232,11 +234,14 @@ describe("cada fila dice por qué sigue en «Por comprobar»", () => {
 
   it("«Ver ticket» de la foto suelta trae Aprobar y Rechazar; si la API se niega, lo dice ahí mismo", async () => {
     vi.mocked(registrarFotoDeAntes).mockReset().mockRejectedValueOnce(new Error("Esa foto ya está entre sus tickets: revísala ahí.")).mockResolvedValue({} as never);
+    vi.mocked(leerFotoDeAntes).mockResolvedValue({ importe: 800.5, mensaje: "La IA leyó este total." });
     con([porComprobar({ id: 4, ticketUrl: "/uploads/viatics/a.jpg", fotoPorRegistrar: true })]);
     render(<ViaticosGastosPage />);
     await userEvent.click(await screen.findByRole("button", { name: "Revisar la foto" }));
     const ventana = within(await screen.findByRole("dialog"));
-    await userEvent.type(ventana.getByLabelText("Total que se lee en la foto"), "800.5");
+    // La IA ya puso el total: solo falta aprobarlo.
+    expect(await ventana.findByDisplayValue("800.5")).toBeTruthy();
+    expect(leerFotoDeAntes).toHaveBeenCalledWith("tok", 4);
     await userEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
     expect(await ventana.findByText(/ya está entre sus tickets/)).toBeTruthy();
     await userEvent.click(ventana.getByRole("button", { name: "Aprobar" }));

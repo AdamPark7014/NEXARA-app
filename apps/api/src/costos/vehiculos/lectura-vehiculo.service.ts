@@ -143,6 +143,11 @@ export class LecturaVehiculoService {
   /** Lecturas ya pagadas: la misma foto (vista previa y luego al guardar) no se paga dos veces. */
   private readonly lecturasTicket = new MemoriaLecturas<TicketLeido>(300);
 
+  /** Lo que ya se leyó de esa misma foto, sin volver a preguntarle a la IA; `null` si no está en memoria. */
+  ticketYaLeido(companyId: number, foto: Buffer): TicketLeido | null {
+    return this.lecturasTicket.leer(MemoriaLecturas.llave(companyId, 'viatico-ticket', foto)) ?? null;
+  }
+
   /**
    * Lee un ticket. La foto se recorta al papel, se pasa a gris con contraste y se baja a 1000 px antes de mandarla
    * (`prepararFotoTicket`): ~700 tokens de imagen en vez de ~2,600. Las cuentas (total contra subtotal + IVA, letra,

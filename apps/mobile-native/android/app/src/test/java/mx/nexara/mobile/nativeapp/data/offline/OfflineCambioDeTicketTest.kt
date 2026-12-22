@@ -14,6 +14,7 @@ class OfflineCambioDeTicketTest {
             assertFalse(accion, OfflineHttpInterceptor.isQueueable("$base/7/$accion", "POST"))
         }
         assertFalse(OfflineHttpInterceptor.isQueueable("https://app.nexara.com.mx/api/gestion-viaticos/viaticos/7/registrar-foto", "POST"))
+        assertFalse(OfflineHttpInterceptor.isQueueable("https://app.nexara.com.mx/api/gestion-viaticos/viaticos/7/leer-foto", "POST"))
     }
 
     @Test

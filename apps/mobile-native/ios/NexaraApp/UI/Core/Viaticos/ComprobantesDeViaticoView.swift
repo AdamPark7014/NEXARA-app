@@ -199,7 +199,7 @@ struct BloqueComprobantesView: View {
     }
 }
 
-/// Los viáticos de antes traen una sola foto sin importe: quien revisa la abre, escribe su total y la aprueba, o la rechaza (22-12-2026).
+/// Los viáticos de antes traen una sola foto sin importe: la IA lee el total y quien revisa lo aprueba, lo corrige o rechaza la foto (22-12-2026).
 private struct FotoDeAntes: View {
     let url: String
     let viaticoId: Int
@@ -208,6 +208,8 @@ private struct FotoDeAntes: View {
     let onCambiar: (CambioDeTicket) -> Void
 
     @State private var total = ""
+    @State private var leyendo = false
+    @State private var lectura: LecturaDeFoto?
     @State private var abierta = false
     @State private var rechazando = false
 
@@ -216,14 +218,19 @@ private struct FotoDeAntes: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.m) {
             Text(puedeRegistrar
-                 ? "Este viático trae una foto suelta, sin importe registrado. Ábrela y escribe el total que se lee."
+                 ? "Este viático trae una foto suelta, sin importe registrado. La IA lee el total: revísalo contra la foto."
                  : "Este viático trae una foto suelta, sin importe registrado. Administración la revisa.")
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             MiniaturaDeComprobante(url: url, descripcion: "Foto del gasto") { abierta = true }
             if puedeRegistrar {
-                CampoImporte(titulo: "Total de la foto", crudo: $total, ayuda: nil, error: nil)
+                CampoImporte(
+                    titulo: "Total del ticket",
+                    crudo: $total,
+                    ayuda: ComprobacionTicketsReglas.notaDeLectura(leyendo: leyendo, lectura: lectura, centavos: centavos),
+                    error: nil
+                )
                 HStack(spacing: NxSpacing.m) {
                     NxSecondaryButton("Rechazar", enabled: !ocupado, fullWidth: true, tint: NxColors.dangerText) { rechazando = true }
                     NxPrimaryButton("Aprobar", loading: ocupado, enabled: !ocupado && centavos > 0) {
@@ -232,6 +239,7 @@ private struct FotoDeAntes: View {
                 }
             }
         }
+        .task(id: url) { await leer() }
         .sheet(isPresented: $abierta) { VisorDeComprobantes(archivos: [url], titulo: "Foto del gasto") }
         .sheet(isPresented: $rechazando) {
             HojaRechazarComprobante(titulo: "Rechazar la foto", detalle: "Quien gastó tendrá que subir otra.", onCancelar: { rechazando = false }) { motivo in
@@ -239,6 +247,17 @@ private struct FotoDeAntes: View {
                 onCambiar(.rechazarFoto(viaticoId: viaticoId, motivo: motivo))
             }
         }
+    }
+
+    private func leer() async {
+        guard puedeRegistrar, lectura == nil, !leyendo else { return }
+        leyendo = true
+        let leida = await ComprobacionTicketsRepository.shared.leerFoto(viaticoId: viaticoId)
+        leyendo = false
+        guard !Task.isCancelled else { return }
+        lectura = leida
+        // Lo que ya escribió quien revisa no lo pisa una lectura que llega después.
+        if let importe = leida.importe, total.isEmpty { total = Dinero.textoApi(Dinero.deApi(importe)) }
     }
 }
 
