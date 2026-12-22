@@ -396,7 +396,8 @@ export const PROMPT_TICKET = `Lees la foto de un ticket o nota de compra de Méx
 - pagado: lo que se entregó (efectivo o tarjeta) y cambio: el cambio devuelto, si aparecen.
 - totalEnLetra: si el ticket trae el importe con letra («DOSCIENTOS UN PESOS 00/100»), ese número; si no, null.
 - litros, precioLitro, combustible (Magna/Premium/Diésel) solo en gasolina; si no, null.
-- fecha (AAAA-MM-DD; en México el ticket la imprime día/mes/año: 06/10/2026 es 6 de octubre), hora (HH:MM), comercio (nombre del negocio), rfc del emisor, folio, webFacturacion (URL para facturar), o null.
+- fecha (AAAA-MM-DD; en México el ticket la imprime día/mes/año: 06/10/2026 es 6 de octubre), hora (HH:MM), comercio (nombre del negocio), rfc del emisor, webFacturacion (URL para facturar), o null.
+- folio: el número propio de ese ticket, el que cambia en cada venta, completo y tal como está impreso. Puede llamarse Folio, Comprobante, Ticket, Nota, Transacción, Operación, Venta, Referencia o Autorización; si hay varios, en ese orden. En una factura, el folio fiscal (UUID) o la serie y folio. Nunca el RFC, el permiso CRE, SIIC, estación, sucursal, caja, bomba, corte, turno, cliente, tarjeta ni teléfono. Si no se lee completo, null.
 - tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO. concepto: qué se compró, en pocas palabras (vacío si no se ve).
 - esTicket: true si comprueba una compra: ticket, nota, factura (CFDI) o comprobante de pago a un negocio (hotel, gasolinera, tienda). false si no: una transferencia o depósito a una persona (como el depósito del viático), una foto de otra cosa.
 - documento: PAGO si es el voucher de la terminal bancaria o la transferencia al negocio (trae tarjeta, autorización, afiliación o banco y no detalla lo comprado); FACTURA si es un CFDI; NOTA si es el ticket o la nota del negocio, aunque diga que se pagó con tarjeta; OTRO si no se distingue.
@@ -538,6 +539,15 @@ export function totalDelTicket(r: {
   return { importe: null, confianza: 'baja', contradice: false };
 }
 
+const FORMA_RFC = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
+const ETIQUETA_FOLIO = /^\s*(?:(?:folio(?:\s+fiscal)?|comprobante|ticket|nota|transacci[oó]n|operaci[oó]n|venta|referencia|autorizaci[oó]n|n[uú]m(?:ero)?|no)(?=[\s.:#°º])[\s.:#°º]*(?:de\s+)?)+/i;
+/** El número propio del ticket, sin la etiqueta («Folio: A-12» → «A-12»). Sin cifras, o si es un RFC, no sirve para reconocerlo. */
+export function folioDelTicket(crudo: string | null): string | null {
+  const folio = crudo?.replace(ETIQUETA_FOLIO, '').trim();
+  if (!folio || !/\d/.test(folio)) return null;
+  return FORMA_RFC.test(folio.replace(/[-\s]/g, '').toUpperCase()) ? null : folio;
+}
+
 /** Rangos posibles y cuentas: litros × precio, subtotal + IVA y el total con letra tienen que dar el total. */
 export function limpiarTicket(
   r: {
@@ -576,7 +586,7 @@ export function limpiarTicket(
     typeof r?.hora === 'string' && /^\d{1,2}:\d{2}/.test(r.hora) ? r.hora.slice(0, 5) : null;
   const texto = (v: unknown, max: number) =>
     typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null;
-  const rfc = texto(r?.rfc, 13)?.replace(/[-\s]/g, '').toUpperCase() ?? null;
+  const rfc = texto(r?.rfc, 20)?.replace(/[-\s]/g, '').toUpperCase() ?? null;
   const cuadra =
     litros != null && precio != null && importe != null ? Math.abs(litros * precio - importe) / importe <= 0.03 : false;
   // Con los litros crudos: si la IA leyó litros (aunque imposibles) era gasolina y debe cuadrar.
@@ -601,9 +611,9 @@ export function limpiarTicket(
     fecha,
     hora,
     comercio: texto(r?.comercio, 160),
-    rfc: rfc && /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc) ? rfc : null,
+    rfc: rfc && FORMA_RFC.test(rfc) ? rfc : null,
     combustible: texto(r?.combustible, 40),
-    folio: texto(r?.folio, 80),
+    folio: folioDelTicket(texto(r?.folio, 80)),
     webFacturacion: texto(r?.webFacturacion, 500),
     tipo,
     concepto: texto(r?.concepto, 120),

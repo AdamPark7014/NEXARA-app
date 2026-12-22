@@ -21,9 +21,14 @@ const sesion = (id: number) => ({ id, roleKey: ROLES[id], isSuperAdmin: false })
 
 const cumple = (fila: any, where: any): boolean =>
   Object.entries(where ?? {}).every(([k, v]: [string, any]) => {
+    if (k === 'OR') return v.some((o: any) => cumple(fila, o));
+    if (k === 'viatico') return cumple(fila.viatico, v);
     if (v && typeof v === 'object' && !(v instanceof Date)) {
       if ('in' in v) return v.in.includes(fila[k]);
+      if ('notIn' in v) return !v.notIn.includes(fila[k]);
       if ('not' in v) return fila[k] !== v.not;
+      if ('contains' in v) return String(fila[k] ?? '').includes(v.contains);
+      if ('gte' in v) return fila[k] >= v.gte && fila[k] <= v.lte;
       return true;
     }
     return (fila[k] ?? null) === (v ?? null);
@@ -31,20 +36,23 @@ const cumple = (fila: any, where: any): boolean =>
 
 function enMemoria() {
   const tickets: any[] = [];
-  const viatico: any = {
-    id: 10, companyId: 1, usuarioId: DUENO, actividadId: null, estatus: 'Pagado', motivo: 'Comida', categoria: 'ALIMENTACION', foraneo: false,
+  const nuevoViatico = (id: number, usuarioId: number, nombre: string) => ({
+    id, companyId: 1, usuarioId, User: { nombre }, actividadId: null, estatus: 'Pagado', motivo: 'Comida', categoria: 'ALIMENTACION', foraneo: false,
     fechaSolicitud: new Date('2026-12-10T15:00:00Z'), montoSolicitado: 250, montoAprobado: 250, montoComprobado: null, deletedAt: null,
-  };
+  });
+  const viaticos: any[] = [nuevoViatico(10, DUENO, 'Erick'), nuevoViatico(11, AJENO, 'Ana')];
+  const [viatico] = viaticos;
+  const conViatico = (t: any) => ({ ...t, viatico: viaticos.find((v) => v.id === t.viaticoId) });
   const db: any = {
     viatico: {
-      findFirst: async ({ where }: any) => (where.id === 10 ? viatico : null),
-      updateMany: async ({ data }: any) => Object.assign(viatico, data),
+      findFirst: async ({ where }: any) => viaticos.find((v) => v.id === where.id) ?? null,
+      updateMany: async ({ where, data }: any) => Object.assign(viaticos.find((v) => v.id === where.id), data),
     },
     viaticoTicket: {
-      findMany: async ({ where }: any) => tickets.filter((t) => cumple(t, where)).sort((a, b) => a.id - b.id).map((t) => ({ ...t })),
+      findMany: async ({ where }: any) => tickets.map(conViatico).filter((t) => cumple(t, where)).sort((a, b) => a.id - b.id),
       findFirst: async ({ where }: any) => {
         const t = tickets.find((x) => cumple(x, where));
-        return t ? { ...t, viatico } : null;
+        return t ? conViatico(t) : null;
       },
       create: async ({ data }: any) => {
         const t = { id: tickets.length + 1, createdAt: new Date(), gastoDistinto: false, motivoRechazo: null, ...data };
@@ -59,7 +67,7 @@ function enMemoria() {
   // De una en una, como las deja el bloqueo del viático (`FOR UPDATE`) en la base real.
   let turno: Promise<unknown> = Promise.resolve();
   db.$transaction = (fn: any) => (turno = turno.catch(() => undefined).then(() => fn(db)));
-  return { db, viaticoId: 10, comprobado: async () => (viatico.montoComprobado == null ? null : Number(viatico.montoComprobado)) };
+  return { db, viaticoId: 10, otroViaticoId: 11, comprobado: async () => (viatico.montoComprobado == null ? null : Number(viatico.montoComprobado)) };
 }
 
 const URL_PG = process.env['VIATICOS_PG_URL'];
@@ -67,11 +75,18 @@ const pg = URL_PG ? new PrismaClient({ datasources: { db: { url: URL_PG } } }) :
 
 async function enPostgres() {
   const db = pg!;
-  const v = await db.viatico.create({
-    data: { companyId: 1, usuarioId: DUENO, estatus: 'Pagado', motivo: 'Comida', categoria: 'ALIMENTACION', montoSolicitado: 250, montoAprobado: 250,
+  // Los casos anteriores repiten números y horas a propósito: que no cuenten como «otro viático» de este.
+  await db.viatico.updateMany({ where: { companyId: 1, deletedAt: null }, data: { deletedAt: new Date() } });
+  for (const [id, nombre] of [[DUENO, 'Erick'], [AJENO, 'Ana']] as const) {
+    await db.user.upsert({ where: { id }, update: { nombre }, create: { id, nombre, email: `papeles-${id}@prueba.local`, passwordHash: 'x', roleId: 1, departmentId: 1 } });
+  }
+  const crear = (usuarioId: number) => db.viatico.create({
+    data: { companyId: 1, usuarioId, estatus: 'Pagado', motivo: 'Comida', categoria: 'ALIMENTACION', montoSolicitado: 250, montoAprobado: 250,
       fechaSolicitud: new Date('2026-12-10T15:00:00Z') } as any,
   });
-  return { db, viaticoId: v.id, comprobado: async () => {
+  const v = await crear(DUENO);
+  const otro = await crear(AJENO);
+  return { db, viaticoId: v.id, otroViaticoId: otro.id, comprobado: async () => {
     const f = await db.viatico.findUnique({ where: { id: v.id }, select: { montoComprobado: true } });
     return f?.montoComprobado == null ? null : Number(f.montoComprobado);
   } };
@@ -85,6 +100,7 @@ afterAll(async () => pg?.$disconnect());
 describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
   let servicio: GestionViaticosService;
   let viaticoId: number;
+  let otroViaticoId: number;
   let comprobado: () => Promise<number | null>;
   let db: any;
   let avisos: jest.Mock;
@@ -93,15 +109,16 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
   let lecturas: Map<string, unknown>;
 
   /** Sube un papel; `lee` es lo que diría la lectura. */
-  const sube = async (contenido: string, lee: Record<string, unknown>, quien = DUENO) => {
+  const sube = async (contenido: string, lee: Record<string, unknown>, quien = DUENO, donde = quien === AJENO ? otroViaticoId : viaticoId) => {
     papel = { total: 250.5, fecha: '2026-12-11', legible: true, esTicket: true, concepto: 'comida', ...lee };
-    return servicio.crearTicket(sesion(quien), 1, { viaticoId } as any, `/uploads/viatico-tickets/${contenido}`, Buffer.from(contenido));
+    return servicio.crearTicket(sesion(quien), 1, { viaticoId: donde } as any, `/uploads/viatico-tickets/${contenido}`, Buffer.from(contenido));
   };
   const ver = (quien = DUENO) => servicio.comprobacion(sesion(quien), 1, viaticoId);
 
   beforeEach(async () => {
     const b = await base();
     viaticoId = b.viaticoId;
+    otroViaticoId = b.otroViaticoId;
     comprobado = b.comprobado;
     db = b.db;
     avisos = jest.fn(async () => ({}));
@@ -168,7 +185,7 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
     let c = await ver(GESTORA);
     expect(c.puedeRevisar).toBe(true);
     expect(c.avance).toMatchObject({ comprobado: 250.5, tickets: 1, sinConfirmar: 1 });
-    expect(c.avance.mensaje).toContain('por el mismo importe');
+    expect(c.avance.mensaje).toContain('parece repetido');
     expect(c.tickets[1]).toMatchObject({ mismoGastoQue: a.id, puedeJuntar: true });
     await servicio.revisarTicket(sesion(GESTORA), 1, a.id, { accion: 'aprobar' });
     await expect(servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar' })).rejects.toMatchObject({
@@ -408,6 +425,117 @@ describe.each(almacenes)('un gasto, una vez (%s)', (_nombre, base) => {
       await expect(leer(DUENO)).rejects.toThrow('administración');
       await expect(leer(AJENO)).rejects.toThrow('administración');
       expect(lectura.leerTicket).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('el mismo ticket en otro viático (22-12-2026: «que la ia guarde como el numero de serie del ticket para que no los repitan»)', () => {
+    const gasolina = { total: 200, litros: 10, precioLitro: 20, fecha: '2026-12-11', hora: '12:55', folio: 'Comprobante: T-20450', comercio: 'Gasolinera Ejemplo' };
+    const verAna = (quien = GESTORA) => servicio.comprobacion(sesion(quien), 1, otroViaticoId);
+
+    it('otra persona lo sube con otra foto y se lee otro día: no suma y dice con cuál se repite', async () => {
+      const a = await sube('foto-erick', gasolina);
+      expect(a.folioTicket).toBe('T-20450');
+      const b = await sube('foto-ana', { ...gasolina, folio: 't 20450', fecha: '2026-12-10', hora: null }, AJENO);
+      expect(b.estado).toBe('PENDIENTE');
+      expect(b.dudas[0]).toMatch(/^Este ticket ya está en otro viático \(número T-20450\): el de Erick, «Comida», por \$200\.00, subido el .+\.$/);
+      expect(b.avance).toMatchObject({ comprobado: 0, tickets: 0, sinConfirmar: 1 });
+      // El primero sigue igual, y el aviso a quien revisa ya lo dice.
+      expect((await ver()).avance).toMatchObject({ comprobado: 200, sinConfirmar: 0 });
+      expect(avisos).toHaveBeenLastCalledWith([GESTORA], expect.objectContaining({ message: expect.stringContaining('ya está en otro viático') }));
+      for (const quien of [GESTORA, AJENO]) {
+        const [t] = (await verAna(quien)).tickets;
+        expect(t.yaEstaEn).toContain('el de Erick');
+        expect(t.dudas[0]).toContain('el de Erick');
+      }
+    });
+
+    it('no se aprueba sin confirmarlo; si de verdad es otro gasto, se confirma y cuenta', async () => {
+      await sube('foto-erick', gasolina);
+      const b = await sube('foto-ana', gasolina, AJENO);
+      await expect(servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar' })).rejects.toMatchObject({
+        response: { code: 'POSIBLE_MISMO_GASTO', message: expect.stringContaining('el de Erick') },
+      });
+      await servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar', distinto: true });
+      expect((await verAna()).avance).toMatchObject({ aprobado: 200 });
+    });
+
+    it('«Es otro gasto» de quien revisa lo deja sumar; quien lo subió no puede saltárselo', async () => {
+      await sube('foto-erick', gasolina);
+      const b = await sube('foto-ana', gasolina, AJENO);
+      expect((await servicio.otroGasto(sesion(AJENO), 1, b.id)).avance).toMatchObject({ comprobado: 0, sinConfirmar: 1 });
+      const c = await servicio.otroGasto(sesion(GESTORA), 1, b.id);
+      expect(c.avance).toMatchObject({ comprobado: 200, sinConfirmar: 0 });
+      expect(c.tickets[0].yaEstaEn).toBeNull();
+    });
+
+    it('«Es el mismo»: quien revisa lo rechaza con el motivo escrito; quien lo subió lo quita', async () => {
+      await sube('foto-erick', gasolina);
+      const b = await sube('foto-ana', gasolina, AJENO);
+      const c = await servicio.mismoGasto(sesion(GESTORA), 1, b.id, {});
+      expect(c.tickets.map((t) => [t.estado, t.motivoRechazo])).toEqual([['RECHAZADO', expect.stringMatching(/el de Erick.*[^.]$/)]]);
+      const d = await sube('foto-ana-2', gasolina, AJENO);
+      expect((await servicio.mismoGasto(sesion(AJENO), 1, d.id, {})).tickets.map((t) => t.id)).toEqual([b.id]);
+    });
+
+    it('si el primero se rechaza o se quita, el otro vuelve a sumar', async () => {
+      const a = await sube('foto-erick', gasolina);
+      const b = await sube('foto-ana', gasolina, AJENO);
+      await servicio.quitarTicket(sesion(DUENO), 1, a.id);
+      const t = await db.viaticoTicket.findFirst({ where: { id: b.id } });
+      expect(t.notas ?? '').not.toContain('otro viático');
+      expect((await verAna()).avance).toMatchObject({ comprobado: 200, sinConfirmar: 0 });
+    });
+
+    it('uno que ya estaba repetido antes de este cambio también se detiene', async () => {
+      await sube('foto-erick', gasolina);
+      const b = await sube('foto-ana', gasolina, AJENO);
+      await db.viaticoTicket.updateMany({ where: { id: b.id }, data: { notas: null } });
+      const c = await verAna();
+      expect(c.avance).toMatchObject({ comprobado: 0, sinConfirmar: 1 });
+      expect(c.avance.desglose).toBe('Aprobado $0.00 de $250.00 · Falta $250.00 · 1 ticket repetido sin confirmar');
+      await expect(servicio.revisarTicket(sesion(GESTORA), 1, b.id, { accion: 'aprobar' })).rejects.toMatchObject({ response: { code: 'POSIBLE_MISMO_GASTO' } });
+    });
+
+    it('el mismo número en otro negocio, o lo mismo sin número ni hora, son gastos distintos', async () => {
+      await sube('a', { ...nota, folio: '20450', total: 80 });
+      const b = await sube('b', { ...gasolina, folio: '20450' }, AJENO);
+      expect(b.dudas).toEqual(['Es un ticket de gasolina y el viático es de comida.']);
+      await sube('c', { ...nota, folio: null, hora: null, total: 90 });
+      expect((await sube('d', { ...nota, folio: null, hora: null, total: 90 }, AJENO)).dudas).toEqual([]);
+    });
+
+    it('dentro del mismo viático: dice con cuál se repite, y pregunta si se leyó otro importe u otra fecha', async () => {
+      await sube('a', gasolina);
+      const b = await sube('b', { ...gasolina, hora: null });
+      expect(b).toMatchObject({ estado: 'RESPALDO', dudas: ['Es el mismo ticket (número T-20450) que ya está en este viático por $200.00: no se sumó otra vez.'] });
+      const c = await sube('c', { ...gasolina, total: 20, litros: 1 });
+      expect(c.dudas).toContain('Tiene el mismo número que otro ticket de este viático: revisa si es el mismo.');
+      const d = await sube('d', { ...gasolina, fecha: '2026-12-09' });
+      expect(d.dudas.join(' ')).toContain('Mismo importe que otro ticket');
+      expect((await ver()).avance).toMatchObject({ comprobado: 200, tickets: 1, sinConfirmar: 2 });
+    });
+
+    describe('en la foto suelta de un viático de antes', () => {
+      beforeEach(async () => {
+        await db.viatico.updateMany({ where: { id: viaticoId }, data: { ticketEvidenciaUrl: '/uploads/viatics/suelta.jpg' } });
+        jest.spyOn(servicio as any, 'archivoGuardado').mockResolvedValue(Buffer.from('suelta'));
+        await sube('foto-ana', gasolina, AJENO);
+      });
+
+      it('avisa al leerla y no la aprueba sin confirmarlo; la foto se queda como estaba', async () => {
+        expect(await servicio.leerFoto(sesion(GESTORA), 1, viaticoId)).toMatchObject({ importe: 200, revisar: true, mensaje: expect.stringContaining('el de Ana') });
+        await expect(servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 200 })).rejects.toMatchObject({ response: { code: 'POSIBLE_MISMO_GASTO' } });
+        expect((await ver(GESTORA)).tickets).toEqual([]);
+        const c = await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 200, distinto: true });
+        expect(c.avance).toMatchObject({ aprobado: 200 });
+      });
+
+      it('si la API se reinició, la vuelve a leer al aprobar; si la IA falla, se aprueba con lo escrito', async () => {
+        await expect(servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 200 })).rejects.toMatchObject({ response: { code: 'POSIBLE_MISMO_GASTO' } });
+        lecturas.clear();
+        lectura.leerTicket.mockRejectedValueOnce(new Error('sin saldo'));
+        expect((await servicio.registrarFoto(sesion(GESTORA), 1, viaticoId, { monto: 200 })).avance).toMatchObject({ aprobado: 200 });
+      });
     });
   });
 

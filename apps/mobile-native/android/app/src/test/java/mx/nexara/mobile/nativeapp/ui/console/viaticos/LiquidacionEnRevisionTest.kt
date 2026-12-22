@@ -34,8 +34,8 @@ class LiquidacionEnRevisionTest {
     @Test
     fun losQueRepitenElImporteSeDicenYNoSuman() {
         val l = liq(500.0, "POR_DEVOLVER", 500.0, 1)
-        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 1))!!.endsWith("Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."))
-        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 2))!!.endsWith("Hay otros 2 tickets por el mismo importe que no se suman hasta confirmar si son otros gastos."))
+        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 1))!!.endsWith("Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto."))
+        assertTrue(explicacionLiquidacion(l.copy(ticketsSinConfirmar = 2))!!.endsWith("Hay otros 2 tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos."))
     }
 
     @Test

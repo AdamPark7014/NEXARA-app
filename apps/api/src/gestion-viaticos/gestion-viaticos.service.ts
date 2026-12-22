@@ -41,10 +41,11 @@ import {
   dudasDelTicket,
   instanteDelTicket,
   notasConDudas,
+  notasConRepetido,
   pesos,
 } from './comprobacion-tickets.js';
 import { armarReporte, rangoReporte } from './reporte-viaticos.js';
-import { CAMPOS_PAPEL, DICE_OTRO_GASTO, papelDe, parejaDe, parejasPorPreguntar, repetidosDeFilas, repetidosSinConfirmar, type FilaPapel } from './mismo-gasto.js';
+import { CAMPOS_PAPEL, DICE_OTRO_GASTO, EN_OTRO_VIATICO, mismoNumero, mismoTicketEnOtro, papelDe, parejaDe, parejasPorPreguntar, repetidosDeFilas, repetidosSinConfirmar, type FilaPapel, type Papel } from './mismo-gasto.js';
 import { fotoSinRegistrar, resumenLiquidacion } from '../viaticos/viatico-reparto.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -85,6 +86,13 @@ const datosDelPapel = (leido: TicketLeido | null) =>
         ivaMonto: leido.iva,
       }
     : {};
+
+const YA_APROBADOS = ['APROBADO', 'FACTURADO', 'NO_FACTURABLE'];
+const DIA_CORTO = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: WORKDAY_TIMEZONE });
+/** Texto ajeno dentro de una duda: sin puntos ni separadores, que parten las dudas guardadas en `notas`. */
+const enUnaLinea = (v: unknown, max: number) => String(v ?? '').replace(/[.·\s]+/g, ' ').trim().slice(0, max).trim();
+/** Al aprobar una foto suelta no se espera más que esto a la IA: el total ya lo puso una persona. */
+const ESPERA_LECTURA_MS = 8_000;
 
 /** Lo que se dice en el ticket cuando alguien corrige su importe. */
 const corregido = (de: unknown, a: number) => `El importe se corrigió de ${pesos(Number(de))} a ${pesos(a)}.`;
@@ -242,7 +250,10 @@ export class GestionViaticosService {
       if (actual.estado !== origen) throw new BadRequestException('El ticket ya cambió de estado. Actualiza la lista.');
       if (antes) await antes(tx);
       const ticket = await tx.viaticoTicket.update({ where: { id, companyId }, data });
-      if (destino === 'RECHAZADO') await this.soltarRespaldos(tx, id, companyId);
+      if (destino === 'RECHAZADO') {
+        await this.soltarRespaldos(tx, id, companyId);
+        await this.soltarRepetidos(tx, companyId);
+      }
       else await this.sincronizarCostoViatico(viaticoId, companyId, actorId, tx);
       return { ticket, cambio: true };
     });
@@ -274,6 +285,11 @@ export class GestionViaticosService {
     };
   }
 
+  /** La foto suelta como si ya fuera un ticket, para compararla antes de guardarla. */
+  private filaDeLaFoto(data: ReturnType<GestionViaticosService['ticketDeLaFoto']>): FilaPapel & { viaticoId: number } {
+    return { createdAt: new Date(), ...data, id: Number.MAX_SAFE_INTEGER };
+  }
+
   /** Lo que la IA leyó en la foto de antes: con su fecha, hora y folio se reconoce si otro ticket es el mismo gasto. */
   private loLeidoDeLaFoto(v: ViaticoConFoto, monto: number, { leido, hash }: { leido: TicketLeido; hash: string }) {
     if (!leido.esTicket) return { archivoHash: hash };
@@ -297,6 +313,97 @@ export class GestionViaticosService {
   private async archivoGuardado(url: string): Promise<Buffer | null> {
     const m = COMPROBANTE_GUARDADO.exec(url);
     return m ? readFile(join(getUploadSubdir(__dirname, m[1]), m[2])).catch(() => null) : null;
+  }
+
+  /** Lo que la IA leyó de esa foto: lo que quedó en memoria o, si la API se reinició, otra lectura sin hacer esperar a nadie. */
+  private async lecturaDeLaFoto(companyId: number, foto: Buffer): Promise<TicketLeido | null> {
+    const guardada = this.lectura.ticketYaLeido(companyId, foto);
+    if (guardada || !this.lectura.disponible()) return guardada;
+    let reloj: NodeJS.Timeout | undefined;
+    const tope = new Promise<null>((listo) => { reloj = setTimeout(() => listo(null), ESPERA_LECTURA_MS); });
+    return Promise.race([this.lectura.leerTicket(companyId, foto).catch(() => null), tope]).finally(() => clearTimeout(reloj));
+  }
+
+  /**
+   * De estos tickets sin revisar, los que ya están en otro viático de la empresa, y con cuál: otra persona, otra foto u otra
+   * fecha leída. El repetido es el más nuevo, o el que falta de aprobar. Lo que administración ya confirmó no se busca.
+   */
+  private async enOtrosViaticos(db: Pick<Prisma.TransactionClient, 'viaticoTicket'>, companyId: number,
+    propios: ReadonlyArray<FilaPapel & { viaticoId: number }>): Promise<Map<number, string>> {
+    const salida = new Map<number, string>();
+    const buscar = propios.filter((t) => t.estado === 'PENDIENTE' && !t.gastoDistinto);
+    const hashes = buscar.flatMap((t) => (t.archivoHash ? [t.archivoHash] : []));
+    const folios = buscar.flatMap((t) => (t.folioTicket ? [t.folioTicket] : []));
+    if (!buscar.length) return salida;
+    const cerca = (t: FilaPapel, dias: number) => new Date(new Date(t.fechaHora).getTime() + dias * 86_400_000);
+    const filas = await db.viaticoTicket.findMany({
+      where: {
+        ...companyWhere(companyId),
+        estado: { notIn: ['RECHAZADO', 'RETIRADO'] },
+        viatico: { deletedAt: null },
+        OR: [
+          ...(hashes.length ? [{ archivoHash: { in: hashes } }] : []),
+          ...(folios.length ? [{ folioTicket: { in: folios } }] : []),
+          // El número escrito de otra forma («A-12», «A 12») o sin leer: mismo importe en esos días.
+          ...buscar.map((t) => ({ monto: Number(t.monto), fechaHora: { gte: cerca(t, -2), lte: cerca(t, 2) } })),
+        ],
+      },
+      select: { ...CAMPOS_PAPEL, viaticoId: true, viatico: { select: { motivo: true, User: { select: { nombre: true } } } } },
+      orderBy: { id: 'asc' },
+      take: 2000,
+    });
+    for (const t of buscar) {
+      const papel = papelDe(t);
+      const iguales = filas.filter((o) => o.viaticoId !== t.viaticoId && (o.id < t.id || YA_APROBADOS.includes(o.estado)) && mismoTicketEnOtro(papel, papelDe(o)));
+      const otro = iguales.find((o) => YA_APROBADOS.includes(o.estado)) ?? iguales[0];
+      if (!otro) continue;
+      const numero = enUnaLinea(otro.folioTicket, 40);
+      const motivo = enUnaLinea(otro.viatico?.motivo, 60);
+      salida.set(t.id, `${EN_OTRO_VIATICO}${numero ? ` (número ${numero})` : ''}: el de ${enUnaLinea(otro.viatico?.User?.nombre, 60) || 'otra persona'}${motivo ? `, «${motivo}»` : ''}, por ${pesos(this.num(otro.monto))}, subido el ${enUnaLinea(DIA_CORTO.format(new Date(otro.createdAt)), 20)}.`);
+    }
+    return salida;
+  }
+
+  /** Al rechazar o quitar un ticket, el que estaba detenido por repetirlo vuelve a sumar. */
+  private async soltarRepetidos(tx: Prisma.TransactionClient, companyId: number) {
+    const detenidos = await tx.viaticoTicket.findMany({
+      where: { ...companyWhere(companyId), estado: 'PENDIENTE', notas: { contains: EN_OTRO_VIATICO } },
+      select: { ...CAMPOS_PAPEL, viaticoId: true },
+    });
+    if (!detenidos.length) return;
+    const siguen = await this.enOtrosViaticos(tx, companyId, detenidos);
+    for (const t of detenidos) {
+      if (siguen.has(t.id)) continue;
+      await tx.viaticoTicket.updateMany({ where: { id: t.id, companyId, estado: 'PENDIENTE', notas: t.notas }, data: { notas: notasConRepetido(t.notas, null) } });
+    }
+  }
+
+  /** Lo que hay que confirmar antes de aprobar: otro ticket aprobado que podría ser el mismo gasto, aquí o en otro viático. */
+  private async repetidoAlAprobar(tx: Prisma.TransactionClient, companyId: number, fila: FilaPapel & { viaticoId: number }) {
+    const { papeles, entregado } = await this.papelesDe(fila.viaticoId, companyId, tx);
+    const este = papeles.find((p) => p.id === fila.id) ?? papelDe(fila);
+    // Contra TODOS los aprobados: con tres iguales, el segundo y el tercero solo hacían pareja con el primero.
+    const aprobados = papeles.filter((p) => YA_APROBADOS.includes(p.estado));
+    const conPapeles = papeles.filter((p) => aprobados.some((a) => a.id === p.id || a.id === p.respaldoDeId));
+    const parejas: number[] = [];
+    let otroImporte = false;
+    for (let par = parejaDe(este, conPapeles, entregado); par; par = parejaDe(este, conPapeles, entregado)) {
+      const { ticketId } = par;
+      const reciente = Math.max(este.id, ticketId);
+      parejas.push(reciente);
+      otroImporte ||= this.num(papeles.find((p) => p.id === ticketId)?.monto) !== this.num(fila.monto);
+      (reciente === este.id ? este : conPapeles.find((p) => p.id === reciente)!).gastoDistinto = true;
+    }
+    const enOtro = (await this.enOtrosViaticos(tx, companyId, [fila])).get(fila.id) ?? null;
+    const aqui = !parejas.length ? null : otroImporte
+      ? 'Ya aprobaste otro ticket con el mismo número en este viático. Ábrelos: si es el mismo, corrige el importe y júntalos; si son dos gastos, confírmalo.'
+      : `Ya aprobaste otro ticket por ${pesos(this.num(fila.monto))} en este viático. Ábrelos: si es el mismo gasto, júntalos; si son dos gastos, confírmalo.`;
+    const mensaje = [aqui, enOtro && `${enOtro}${aqui ? '' : ' Si es el mismo ticket, no lo apruebes; si es otro gasto, confírmalo.'}`].filter(Boolean).join(' ');
+    return { parejas, enOtro, mensaje: mensaje || null };
+  }
+
+  private exigirQueNoSeRepita(repetido: { mensaje: string | null }, confirmado: boolean) {
+    if (repetido.mensaje && !confirmado) throw new BadRequestException({ message: repetido.mensaje, code: 'POSIBLE_MISMO_GASTO' });
   }
 
   /** El viático con su foto suelta, si quien pregunta la puede dar por buena. */
@@ -417,6 +524,7 @@ export class GestionViaticosService {
     for (const t of ticketsPend) {
       if (!repetidos.has(t.viaticoId)) repetidos.set(t.viaticoId, repetidosDeFilas(t.viatico.tickets, t.viatico.montoAprobado ?? t.viatico.montoSolicitado));
     }
+    const enOtros = await this.enOtrosViaticos(this.prisma, companyId, ticketsPend);
     for (const t of ticketsPend) {
       const urgencia = venceHoy(t.fechaLimiteFacturacion, hoy) ? 'ticket_hoy' : 'comprobacion';
       filas.push({
@@ -425,10 +533,10 @@ export class GestionViaticosService {
         archivos: [t.fotoUrl, ...(t.respaldos ?? []).map((r) => r.fotoUrl)],
         viaticoId: t.viaticoId,
         puedeRevisar: true,
-        dudas: dudasDeNotas(t.notas),
+        dudas: dudasDeNotas(notasConRepetido(t.notas, enOtros.get(t.id) ?? null)),
         urgencia,
         titulo: `Ticket por revisar · ${t.tipo.toLowerCase()}`,
-        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · ${this.pesos(t.monto)}${repetidos.get(t.viaticoId)?.has(t.id) ? ' · mismo importe que otro ticket: no suma hasta confirmar' : ''}`,
+        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · ${this.pesos(t.monto)}${enOtros.has(t.id) ? ' · ya está en otro viático: no suma hasta confirmar' : repetidos.get(t.viaticoId)?.has(t.id) ? ' · mismo importe que otro ticket: no suma hasta confirmar' : ''}`,
         accion: 'Aprobar o rechazar ticket',
         href: '/erp/gestion-viaticos?vista=tickets',
         entidadId: t.id,
@@ -769,15 +877,14 @@ export class GestionViaticosService {
         const guardado = await tx.viaticoTicket.findFirst({ where: { id: igual.id, companyId } });
         if (guardado) return { ticket: guardado, otros, dudas: ['Esta foto ya estaba subida: no se sumó otra vez.'], principal: null, yaEstaba: true };
       }
-      const pareja = parejaDe(
-        {
-          id: Number.MAX_SAFE_INTEGER, estado: 'PENDIENTE', monto, dia: fechaTicket, hora: leido?.hora ?? null,
-          folio: leido?.folio, comercio: leido?.comercio ?? body.estacionComercio, documento: leido?.documento ?? null, hash: archivoHash,
-        },
-        otros.map(papelDe),
-        entregado,
-      );
+      const nuevo: Papel = {
+        id: Number.MAX_SAFE_INTEGER, estado: 'PENDIENTE', monto, dia: fechaTicket, hora: leido?.hora ?? null,
+        folio: leido?.folio, comercio: leido?.comercio ?? body.estacionComercio, rfc: leido?.rfc ?? body.rfcEmisor,
+        documento: leido?.documento ?? null, hash: archivoHash,
+      };
+      const pareja = parejaDe(nuevo, otros.map(papelDe), entregado);
       const principal = pareja?.relacion === 'mismo' ? otros.find((o) => o.id === pareja.ticketId) ?? null : null;
+      const mismoImporte = this.num(otros.find((o) => o.id === pareja?.ticketId)?.monto) === monto;
       const dudas = dudasDelTicket({
         leido,
         monto,
@@ -787,9 +894,20 @@ export class GestionViaticosService {
         fechaTicket,
         viatico: { categoria: viatico.categoria, foraneo: viatico.foraneo, fechaSolicitud: viatico.fechaSolicitud ?? new Date() },
         // El mismo importe lo decide `parejaDe`; aquí queda el folio repetido con otro importe.
-        otros: otros.filter((o) => Math.round(this.num(o.monto) * 100) !== Math.round(monto * 100)),
+        otros: pareja ? [] : otros.filter((o) => Math.round(this.num(o.monto) * 100) !== Math.round(monto * 100)),
       });
-      if (pareja?.relacion === 'posible') dudas.push(`Mismo importe que otro ticket (${pesos(monto)}): revisa si es el mismo gasto.`);
+      if (pareja?.relacion === 'posible') {
+        dudas.push(mismoImporte
+          ? `Mismo importe que otro ticket (${pesos(monto)}): revisa si es el mismo gasto.`
+          : 'Tiene el mismo número que otro ticket de este viático: revisa si es el mismo.');
+      }
+      if (!principal) {
+        const enOtro = (await this.enOtrosViaticos(tx, companyId, [{
+          id: nuevo.id, viaticoId, estado: 'PENDIENTE', monto, fechaHora, createdAt: new Date(), horaTicket: nuevo.hora, folioTicket: nuevo.folio,
+          estacionComercio: nuevo.comercio, rfcEmisor: nuevo.rfc, documento: nuevo.documento, archivoHash,
+        }])).get(nuevo.id);
+        if (enOtro) dudas.unshift(enOtro);
+      }
 
       const ticket = await tx.viaticoTicket.create({
         data: {
@@ -815,7 +933,9 @@ export class GestionViaticosService {
       });
       return {
         ticket, otros, principal, yaEstaba: false,
-        dudas: principal ? [`Es otro papel del mismo gasto de ${pesos(monto)}: quedó como respaldo y no se sumó.`] : dudas,
+        dudas: principal ? [mismoNumero(nuevo, papelDe(principal))
+          ? `Es el mismo ticket (número ${enUnaLinea(leido?.folio, 40)}) que ya está en este viático por ${pesos(this.num(principal.monto))}: no se sumó otra vez.`
+          : `Es otro papel del mismo gasto de ${pesos(monto)}: quedó como respaldo y no se sumó.`] : dudas,
       };
     });
 
@@ -870,11 +990,14 @@ export class GestionViaticosService {
     if (viatico.usuarioId !== actor.id && !esGestora(actor.roleKey, actor.isSuperAdmin)) {
       throw new ForbiddenException('Solo quien gastó y administración ven la comprobación de este viático.');
     }
-    const tickets = await this.prisma.viaticoTicket.findMany({
+    const guardados = await this.prisma.viaticoTicket.findMany({
       where: { viaticoId, ...companyWhere(companyId), estado: { not: 'RETIRADO' } },
       orderBy: { createdAt: 'asc' },
       select: { ...CAMPOS_PAPEL, tipo: true, fotoUrl: true, motivoRechazo: true, notas: true, facturaPdfUrl: true },
     });
+    // Se busca al leer: también detiene los que se subieron antes de este cambio.
+    const enOtros = await this.enOtrosViaticos(this.prisma, companyId, guardados.map((t) => ({ ...t, viaticoId })));
+    const tickets = guardados.map((t) => (t.estado === 'PENDIENTE' ? { ...t, notas: notasConRepetido(t.notas, enOtros.get(t.id) ?? null) } : t));
     const entregado = viatico.montoAprobado ?? viatico.montoSolicitado;
     const papeles = tickets.map(papelDe);
     const porPreguntar = parejasPorPreguntar(papeles, entregado);
@@ -882,7 +1005,7 @@ export class GestionViaticosService {
     /** La pregunta sale una vez, en el que no suma. Si quien gastó ya dijo que es otro gasto, sale en el más reciente. */
     const preguntaDe = (ticketId: number) => {
       const anterior = porPreguntar.get(ticketId);
-      return repetidos.get(ticketId) ?? (anterior != null && !repetidos.has(anterior) ? anterior : null);
+      return repetidos.get(ticketId) || (anterior != null && !repetidos.has(anterior) ? anterior : null);
     };
     const dueno = viatico.usuarioId === actor.id;
     const revisa = this.revisa(actor, viatico.usuarioId);
@@ -908,6 +1031,8 @@ export class GestionViaticosService {
           dudas: dudasDeNotas(t.notas),
           /** El ticket con el que podría ser el mismo gasto; null si no hay duda. */
           mismoGastoQue: otro,
+          /** Con cuál se repite en otro viático, en palabras. Quien revisa contesta «mismo-gasto» (se rechaza) u «otro-gasto». */
+          yaEstaEn: enOtros.get(t.id) ?? null,
           /** «Aprobar» y «Rechazar» aquí mismo, junto a su foto: antes solo estaban en la mesa (22-12-2026). */
           puedeAprobar: pendiente && revisa,
           puedeCorregir: pendiente && (dueno || revisa),
@@ -964,6 +1089,11 @@ export class GestionViaticosService {
     }
     if (!leido.esTicket) return aMano('La foto no parece un ticket de compra. Si lo es, escribe su total.');
     if (leido.importe == null) return aMano('No se alcanza a leer el total. Escríbelo tú.');
+    const lectura = { leido, hash: createHash('sha256').update(foto).digest('hex') };
+    const repetido = await this.repetidoAlAprobar(this.prisma, companyId, this.filaDeLaFoto(this.ticketDeLaFoto(v, companyId, leido.importe, lectura)));
+    if (repetido.mensaje) {
+      return { importe: leido.importe, fecha: leido.fecha, comercio: leido.comercio, revisar: true, mensaje: `Ojo antes de aprobar. ${repetido.mensaje}` };
+    }
     return {
       importe: leido.importe,
       fecha: leido.fecha ? corregirDiaMes(leido.fecha, v.fechaSolicitud) : null,
@@ -980,7 +1110,7 @@ export class GestionViaticosService {
    * escribe su total y queda como un ticket aprobado, con los mismos avisos y la misma pregunta si el importe se repite. Si la
    * rechaza, queda como ticket rechazado con su motivo (sin importe) y a quien gastó le toca subir otro.
    */
-  async registrarFoto(sesion: Sesion, companyIdRaw: number | null, viaticoId: number, body: { accion?: string; monto?: unknown; motivo?: string }) {
+  async registrarFoto(sesion: Sesion, companyIdRaw: number | null, viaticoId: number, body: { accion?: string; monto?: unknown; motivo?: string; distinto?: boolean }) {
     const companyId = requireCompanyId(companyIdRaw);
     const actor = await this.actor(sesion, companyId);
     const rechaza = body?.accion === 'rechazar';
@@ -990,17 +1120,20 @@ export class GestionViaticosService {
     if (!rechaza && (!Number.isFinite(monto) || monto <= 0 || monto > 99999999.99 || Math.abs(monto * 100 - Math.round(monto * 100)) > 0.00001)) {
       throw new BadRequestException('Indica un monto mayor a cero, con un máximo de dos decimales.');
     }
-    // Lo que la IA ya leyó al abrir la foto se guarda con el ticket; aquí no se le vuelve a preguntar.
+    // Lo que la IA leyó al abrir la foto se guarda con el ticket: con su número se reconoce si se repite.
     const antes = await this.fotoPorRevisar(this.prisma, actor, viaticoId, companyId);
     const foto = rechaza ? null : await this.archivoGuardado(antes.ticketEvidenciaUrl!);
-    const leido = foto ? this.lectura.ticketYaLeido(companyId, foto) : null;
+    const leido = foto ? await this.lecturaDeLaFoto(companyId, foto) : null;
     const lectura = foto && leido ? { leido, hash: createHash('sha256').update(foto).digest('hex') } : null;
     const ticket = await this.prisma.$transaction(async (tx) => {
       await this.bloquearViatico(tx, viaticoId, companyId);
       const v = await this.fotoPorRevisar(tx, actor, viaticoId, companyId);
-      return tx.viaticoTicket.create({ data: this.ticketDeLaFoto(v, companyId, monto, v.ticketEvidenciaUrl === antes.ticketEvidenciaUrl ? lectura : null) });
+      const data = this.ticketDeLaFoto(v, companyId, monto, v.ticketEvidenciaUrl === antes.ticketEvidenciaUrl ? lectura : null);
+      // Antes de guardarla: si hay que preguntar, la foto se queda como estaba y se puede contestar ahí mismo.
+      if (!rechaza) this.exigirQueNoSeRepita(await this.repetidoAlAprobar(tx, companyId, this.filaDeLaFoto(data)), body.distinto === true);
+      return tx.viaticoTicket.create({ data });
     });
-    await this.revisarTicket(sesion, companyIdRaw, ticket.id, rechaza ? { accion: 'rechazar', motivo } : { accion: 'aprobar' });
+    await this.revisarTicket(sesion, companyIdRaw, ticket.id, rechaza ? { accion: 'rechazar', motivo } : { accion: 'aprobar', distinto: body.distinto === true });
     return this.comprobacion(sesion, companyIdRaw, viaticoId);
   }
 
@@ -1157,21 +1290,11 @@ export class GestionViaticosService {
       estado: 'APROBADO', revisadoPorId: actor.id, revisadoAt: new Date(), motivoRechazo: null,
     }, async (tx) => {
       // Dos tickets por el mismo importe no se aprueban los dos sin que alguien diga que son dos gastos.
-      // Contra TODOS los aprobados: con tres iguales, el segundo y el tercero solo hacían pareja con el primero.
-      const { papeles, entregado } = await this.papelesDe(ticket.viaticoId, companyId, tx);
-      const este = papeles.find((p) => p.id === id)!;
-      const aprobados = papeles.filter((p) => ['APROBADO', 'FACTURADO', 'NO_FACTURABLE'].includes(p.estado));
-      const conPapeles = papeles.filter((p) => aprobados.some((a) => a.id === p.id || a.id === p.respaldoDeId));
-      for (let par = parejaDe(este, conPapeles, entregado); par; par = parejaDe(este, conPapeles, entregado)) {
-        const reciente = Math.max(id, par.ticketId);
-        if (body.distinto !== true) {
-          throw new BadRequestException({
-            message: `Ya aprobaste otro ticket por ${pesos(this.num(ticket.monto))} en este viático. Ábrelos: si es el mismo gasto, júntalos; si son dos gastos, confírmalo.`,
-            code: 'POSIBLE_MISMO_GASTO',
-          });
-        }
+      // Tampoco el que ya está en otro viático.
+      const repetido = await this.repetidoAlAprobar(tx, companyId, ticket);
+      this.exigirQueNoSeRepita(repetido, body.distinto === true);
+      for (const reciente of new Set([...repetido.parejas, ...(repetido.enOtro ? [id] : [])])) {
         await tx.viaticoTicket.update({ where: { id: reciente, companyId }, data: { gastoDistinto: true } });
-        papeles.find((p) => p.id === reciente)!.gastoDistinto = true;
       }
     });
     const updated = resultado.ticket;
@@ -1268,24 +1391,32 @@ export class GestionViaticosService {
       if (actual.estado !== 'RESPALDO') this.exigirSinRevisar(actual.estado);
       await tx.viaticoTicket.update({ where: { id, companyId }, data: { estado: 'RETIRADO', respaldoDeId: null } });
       await this.soltarRespaldos(tx, id, companyId);
+      await this.soltarRepetidos(tx, companyId);
     });
   }
 
   /**
    * «Es el mismo gasto»: los dos papeles se conservan y solo uno suma. Lo ya aprobado se queda como el que suma. Sin
-   * `otroId` (la mesa, que no enseña el otro ticket) es el que la API preguntó.
+   * `otroId` (la mesa, que no enseña el otro ticket) es el que la API preguntó. Si el otro está en otro viático, este papel
+   * sobra: quien revisa lo rechaza con el motivo ya escrito y quien lo subió lo quita.
    */
   async mismoGasto(sesion: Sesion, companyIdRaw: number | null, id: number, body: { otroId?: unknown }) {
-    const { companyId, ticket } = await this.ticketPropioOPorRevisar(sesion, companyIdRaw, id);
+    const { companyId, ticket, dueno } = await this.ticketPropioOPorRevisar(sesion, companyIdRaw, id);
     let otroId = Number(body?.otroId);
     if (body?.otroId == null) {
       const { papeles, entregado } = await this.papelesDe(ticket.viaticoId, companyId);
+      const enOtro = (await this.enOtrosViaticos(this.prisma, companyId, [ticket])).get(id);
       const parejas = [...parejasPorPreguntar(papeles, entregado)];
       const pareja = parejas.find(([a, b]) => a === id || b === id);
       // Primero, el que sí suma: con uno ya aprobado, los demás se juntan con ese.
       const suma = repetidosSinConfirmar(papeles, entregado).get(id);
       if (suma) otroId = suma;
       else if (pareja) otroId = pareja[0] === id ? pareja[1] : pareja[0];
+      else if (enOtro && dueno) return this.quitarTicket(sesion, companyIdRaw, id);
+      else if (enOtro) {
+        await this.revisarTicket(sesion, companyIdRaw, id, { accion: 'rechazar', motivo: enOtro.replace(/\.$/, '') });
+        return this.comprobacion(sesion, companyId, ticket.viaticoId);
+      }
     }
     if (!Number.isSafeInteger(otroId) || otroId <= 0 || otroId === id) throw new BadRequestException('Elige el otro ticket del mismo gasto.');
     return this.cambiarTicket(sesion, companyId, ticket, async (tx, actual) => {

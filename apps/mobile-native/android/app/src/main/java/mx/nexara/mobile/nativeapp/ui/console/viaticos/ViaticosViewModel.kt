@@ -195,7 +195,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { comprobaciones.mismoGasto(fila.entidadId) }
-                _state.update { it.copy(mesaOcupada = null, mensaje = "Listo: cuenta una sola vez y se guardan los dos papeles.") }
+                _state.update { it.copy(mesaOcupada = null, mensaje = "Listo: cuenta una sola vez.") }
                 cargarMesa()
                 cargar(refresh = true)
             } catch (e: Throwable) {

@@ -108,11 +108,23 @@ object ComprobacionTicketsRules {
 
     /** «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar. */
     fun pregunta(t: TicketComprobacionDto, todos: List<TicketComprobacionDto>): String? {
+        // Con cuál se repite ya lo dice la duda del ticket.
+        if (!t.yaEstaEn.isNullOrBlank()) return "¿Es el mismo ticket que ya está en el otro viático?"
         if (t.puedeJuntar != true) return null
         val otro = todos.firstOrNull { it.id == t.mismoGastoQue } ?: return null
         val dia = otro.fechaHora?.take(10)?.let { " del $it" }.orEmpty()
-        return "Cuesta lo mismo que «${nombre(otro)}»$dia. ¿Es el mismo gasto?"
+        val parecido = if (pesos(otro.monto) == pesos(t.monto)) "Cuesta lo mismo que" else "Trae el mismo número que"
+        return "$parecido «${nombre(otro)}»$dia. ¿Es el mismo gasto?"
     }
+
+    /** Bajo el nombre: qué es, de cuándo y su número. */
+    fun detalle(t: TicketComprobacionDto): String =
+        listOfNotNull(tipo(t.tipo), t.fechaHora?.take(10), t.folioTicket?.trim()?.ifEmpty { null }?.let { "Núm. $it" }).joinToString(" · ")
+
+    /** El motivo que lee quien subió la foto, a partir de lo que preguntó la API. */
+    fun motivoDeRepetido(aviso: String): String =
+        if (aviso.startsWith("Este ticket ya está")) aviso.split(Regex("\\.\\s")).first().removeSuffix(".")
+        else "Es el mismo gasto que otro ticket ya aprobado en este viático"
 
     /** El motivo de un rechazo lo lee quien subió el ticket; la API pide al menos 3 letras. */
     fun motivoValido(motivo: String): Boolean = motivo.trim().length >= 3

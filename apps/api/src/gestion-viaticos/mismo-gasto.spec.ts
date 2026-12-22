@@ -1,4 +1,4 @@
-import { compararPapeles, parejaDe, parejasPorPreguntar, repetidosSinConfirmar, type Papel } from './mismo-gasto.js';
+import { compararPapeles, mismoTicketEnOtro, parejaDe, parejasPorPreguntar, repetidosSinConfirmar, type Papel } from './mismo-gasto.js';
 
 const papel = (o: Partial<Papel>): Papel => ({ id: 1, estado: 'PENDIENTE', monto: 250.5, dia: '2026-12-11', hora: null, ...o });
 
@@ -37,6 +37,46 @@ describe('dos papeles del mismo gasto', () => {
   it('mismo importe y sin datos para saberlo: se pregunta', () => {
     expect(compararPapeles(papel({ dia: null }), papel({ id: 2 }))).toBe('posible');
     expect(compararPapeles(papel({ documento: 'PAGO', dia: null }), papel({ id: 2, documento: 'NOTA' }))).toBe('posible');
+  });
+});
+
+describe('el número impreso en el ticket', () => {
+  const a = papel({ folio: 'T-20450', comercio: 'Gasolinera Ejemplo', hora: '12:55' });
+  const b = (o: Partial<Papel>) => ({ ...a, id: 2, ...o });
+  it('es el mismo ticket aunque se escriba distinto, se lea cortado o falte la hora', () => {
+    expect(compararPapeles(a, b({ folio: 't 20450', hora: null }))).toBe('mismo');
+    expect(compararPapeles(papel({ folio: '20450 - T9' }), papel({ id: 2, folio: '20450' }))).toBe('mismo');
+    expect(compararPapeles(a, b({ folio: '00T20450', dia: null }))).toBe('mismo');
+  });
+  it('si algo más no coincide, se pregunta: la lectura se equivoca en la fecha, el importe o la hora', () => {
+    expect(compararPapeles(a, b({ dia: '2026-11-12' }))).toBe('posible');
+    expect(compararPapeles(a, b({ monto: 205.5 }))).toBe('posible');
+    expect(compararPapeles(a, b({ hora: '19:10' }))).toBe('posible');
+    expect(compararPapeles(a, b({ comercio: 'Gas Ejemp1o' }))).toBe('posible');
+  });
+  it('el mismo número en otro negocio no basta', () => {
+    expect(compararPapeles(a, b({ comercio: 'La Fonda', monto: 80 }))).toBeNull();
+    expect(compararPapeles(a, b({ comercio: 'La Fonda', dia: '2026-12-13' }))).toBeNull();
+    expect(mismoTicketEnOtro(a, b({ comercio: 'La Fonda', monto: 80 }))).toBe(false);
+    // Con otro nombre pero el mismo RFC sí es el mismo negocio.
+    expect(compararPapeles({ ...a, rfc: 'EJE010101AAA' }, b({ comercio: 'Operadora', rfc: 'EJE010101AAA' }))).toBe('mismo');
+  });
+  it('un número corto que se repite otro día es otra compra', () => {
+    const fonda = papel({ folio: '12', comercio: 'La Fonda', monto: 80 });
+    expect(compararPapeles(fonda, { ...fonda, id: 2, dia: '2026-12-12' })).toBeNull();
+  });
+  it('se pregunta aunque el respaldo de ese gasto traiga otra hora', () => {
+    const v = papel({ id: 3, documento: 'PAGO', hora: '12:40', estado: 'RESPALDO', respaldoDeId: 1 });
+    expect(parejaDe(b({ id: 4, documento: 'NOTA', dia: '2026-12-10' }), [{ ...a, documento: 'NOTA' }, v])).toEqual({ ticketId: 1, relacion: 'posible' });
+  });
+  it('en otro viático: por archivo, por número o por negocio, importe y minuto; nunca solo por importe', () => {
+    expect(mismoTicketEnOtro(papel({ hash: 'x' }), papel({ id: 2, hash: 'x', monto: 1 }))).toBe(true);
+    expect(mismoTicketEnOtro(a, b({ dia: '2026-11-12' }))).toBe(true);
+    expect(mismoTicketEnOtro({ ...a, folio: null }, b({}))).toBe(true);
+    // Dos carros en la misma caseta en el mismo minuto: cada ticket trae su número.
+    expect(mismoTicketEnOtro(a, b({ folio: 'T-20451' }))).toBe(false);
+    // Dos personas comen lo mismo el mismo día.
+    expect(mismoTicketEnOtro(papel({ comercio: 'La Fonda' }), papel({ id: 2, comercio: 'La Fonda' }))).toBe(false);
   });
 });
 

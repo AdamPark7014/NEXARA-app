@@ -48,6 +48,10 @@ data class TicketComprobacionDto(
     val respaldoDeId: Long? = null,
     /** El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda. */
     val mismoGastoQue: Long? = null,
+    /** El número impreso en el ticket (folio, comprobante, operación), si se leyó. */
+    val folioTicket: String? = null,
+    /** Ya está en otro viático, y con cuál se repite: no suma hasta que administración diga que es otro gasto. */
+    val yaEstaEn: String? = null,
     /** Lo que quien mira puede hacer con él: lo decide la API. */
     val puedeAprobar: Boolean? = null,
     val puedeCorregir: Boolean? = null,
@@ -60,7 +64,7 @@ data class TicketComprobacionDto(
 data class CorregirTicketBody(val monto: Double)
 
 /** `POST gestion-viaticos/viaticos/:id/registrar-foto`: la foto suelta de un viático de antes, aprobada con su total o rechazada con motivo. */
-data class RegistrarFotoBody(val accion: String, val monto: Double? = null, val motivo: String? = null)
+data class RegistrarFotoBody(val accion: String, val monto: Double? = null, val motivo: String? = null, val distinto: Boolean? = null)
 
 /** `POST gestion-viaticos/viaticos/:id/leer-foto`: el total que leyó la IA (nulo si no pudo) y qué hacer con él. Solo lo propone. */
 data class LecturaDeFotoDto(val importe: Double? = null, val mensaje: String? = null)
@@ -166,8 +170,9 @@ class ComprobacionTicketsRepository(context: Context) {
 
     suspend fun leerFoto(viaticoId: Long): LecturaDeFotoDto = api.leerFoto(viaticoId)
 
-    suspend fun aprobarFoto(viaticoId: Long, centavos: Long): ComprobacionViaticoDto =
-        api.registrarFoto(viaticoId, RegistrarFotoBody("aprobar", monto = centavos / 100.0))
+    /** `distinto`: quien revisa ya vio con cuál se repite y dice que es otro gasto. */
+    suspend fun aprobarFoto(viaticoId: Long, centavos: Long, distinto: Boolean = false): ComprobacionViaticoDto =
+        api.registrarFoto(viaticoId, RegistrarFotoBody("aprobar", monto = centavos / 100.0, distinto = distinto.takeIf { it }))
 
     suspend fun rechazarFoto(viaticoId: Long, motivo: String): ComprobacionViaticoDto =
         api.registrarFoto(viaticoId, RegistrarFotoBody("rechazar", motivo = motivo))

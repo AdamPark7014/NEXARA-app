@@ -14,6 +14,7 @@ import {
   fetchComprobacion,
   juntarTickets,
   leerFotoDeAntes,
+  motivoDeRepetido,
   quitarTicket,
   revisarTicket,
   registrarFotoDeAntes,
@@ -148,7 +149,7 @@ export default function ComprobarConTickets({
   };
 
   /** Aprobar o rechazar con la foto a la vista. La ruta contesta el ticket, así que se vuelve a leer la comprobación. */
-  const revisar = async (t: TicketComprobacion, body: { accion: "aprobar" | "rechazar"; motivo?: string }) => {
+  const revisar = async (t: TicketComprobacion, body: { accion: "aprobar" | "rechazar"; motivo?: string; distinto?: boolean }) => {
     await revisarTicket(token, t.id, body);
     const nueva = await fetchComprobacion(token, viaticoId);
     onRevisado?.();
@@ -156,9 +157,10 @@ export default function ComprobarConTickets({
   };
 
   /** Si en la ventana de la foto se corrigió el total, primero se guarda y luego se aprueba. */
-  const aprobarCon = async (t: TicketComprobacion, monto: number) => {
+  const aprobarCon = async (t: TicketComprobacion, monto: number, distinto?: boolean) => {
     if (t.puedeCorregir && monto !== t.monto) await corregirTicket(token, t.id, monto);
-    return revisar(t, { accion: "aprobar" });
+    setDatos(await revisar(t, { accion: "aprobar", ...(distinto ? { distinto } : {}) }));
+    toast.success("Ticket aprobado.");
   };
 
   /** La foto suelta de un viático de antes. Si la API se niega, lo dice la misma ventana. */
@@ -288,7 +290,8 @@ export default function ComprobarConTickets({
                 ? (cerrar) => (
                     <RevisarEnVisor
                       leer={() => leerFotoDeAntes(token, viaticoId)}
-                      onAprobar={(monto) => revisarFoto({ accion: "aprobar", monto })}
+                      onAprobar={(monto, distinto) => revisarFoto({ accion: "aprobar", monto, ...(distinto ? { distinto } : {}) })}
+                      onMismo={(aviso) => revisarFoto({ accion: "rechazar", motivo: motivoDeRepetido(aviso) })}
                       onRechazar={(motivo) => revisarFoto({ accion: "rechazar", motivo })}
                       onListo={cerrar}
                     />
@@ -316,6 +319,7 @@ export default function ComprobarConTickets({
                     {nombre}
                     <span className={s.meta}>
                       {TIPO[t.tipo] ?? t.tipo} · {dia.format(new Date(t.fechaHora))}
+                      {t.folioTicket ? ` · Núm. ${t.folioTicket}` : ""}
                     </span>
                   </span>
                   <strong className={s.importe}>{MXN.format(t.monto)}</strong>
@@ -363,7 +367,12 @@ export default function ComprobarConTickets({
                               <RevisarEnVisor
                                 monto={t.puedeCorregir ? t.monto : undefined}
                                 aviso={t.dudas.join(" ")}
-                                onAprobar={(monto) => cambiar(() => aprobarCon(t, monto), "Ticket aprobado.")}
+                                onAprobar={(monto, distinto) => aprobarCon(t, monto, distinto)}
+                                onMismo={async () => {
+                                  setDatos(await juntarTickets(token, t.id));
+                                  onRevisado?.();
+                                  toast.success("Listo: cuenta una sola vez.");
+                                }}
                                 onRechazar={(motivo) => cambiar(() => revisar(t, { accion: "rechazar", motivo }), "Ticket rechazado.")}
                                 onListo={cerrar}
                               />
@@ -424,10 +433,25 @@ export default function ComprobarConTickets({
                   </div>
                 ) : null}
 
+                {/* Con cuál se repite ya lo dice la duda de arriba. Quien lo subió tiene «Quitar». */}
+                {t.yaEstaEn && t.puedeAprobar ? (
+                  <div className={s.pregunta}>
+                    <span>¿Es el mismo ticket?</span>
+                    <span className={s.acciones}>
+                      <Button size="sm" variant="primary" disabled={cambiando} onClick={() => void cambiar(() => juntarTickets(token, t.id), "Ticket rechazado: ya estaba en otro viático.")}>
+                        Es el mismo: rechazar
+                      </Button>
+                      <Button size="sm" disabled={cambiando} onClick={() => void cambiar(() => separarTicket(token, t.id), "Cuenta como otro gasto. Falta aprobarlo.")}>
+                        Es otro gasto
+                      </Button>
+                    </span>
+                  </div>
+                ) : null}
+
                 {otro && t.puedeJuntar ? (
                   <div className={s.pregunta}>
                     <span>
-                      Cuesta lo mismo que «{otro.estacionComercio || TIPO[otro.tipo] || "otro ticket"}» del{" "}
+                      {otro.monto === t.monto ? "Cuesta lo mismo que" : "Trae el mismo número que"} «{otro.estacionComercio || TIPO[otro.tipo] || "otro ticket"}» del{" "}
                       {dia.format(new Date(otro.fechaHora))}. ¿Es el mismo gasto?
                     </span>
                     <span className={s.acciones}>

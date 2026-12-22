@@ -279,6 +279,19 @@ describe('foto del ticket', () => {
       expect(limpiarTicket({ ...base, ...r }).tipo).toBe(tipo);
     });
 
+    it('guarda el número propio del ticket sin su etiqueta, y no el RFC ni un texto sin cifras', () => {
+      const folio = (f: string | null) => limpiarTicket({ ...base, importe: 100, folio: f }).folio;
+      expect(folio('Comprobante: 20450 - T9')).toBe('20450 - T9');
+      expect(folio('No. de operación 0087')).toBe('0087');
+      expect(folio('FOLIO A-12')).toBe('A-12');
+      expect(folio('T-20450')).toBe('T-20450');
+      expect(folio('NOTA-12')).toBe('NOTA-12');
+      expect(folio('N/A')).toBeNull();
+      expect(folio('EJE-010101-AAA')).toBeNull();
+      expect(limpiarTicket({ ...base, importe: 100, rfc: 'EJE-010101-AAA' }).rfc).toBe('EJE010101AAA');
+      expect(folio(null)).toBeNull();
+    });
+
     it('una comida es legible con el importe, sin litros, y no pide cuadrar litros × precio', () => {
       expect(limpiarTicket({ ...base, comercio: 'Toks', importe: 412 })).toMatchObject({ legible: true, revisar: false, litros: null });
     });

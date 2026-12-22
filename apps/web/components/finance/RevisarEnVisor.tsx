@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Input } from "@/components/base";
-import type { LecturaDeFoto } from "@/lib/gestion-viaticos-api";
+import { preguntaSiSeRepite, type LecturaDeFoto } from "@/lib/gestion-viaticos-api";
 import s from "./RevisarEnVisor.module.css";
 
 const MXN = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
@@ -16,6 +16,7 @@ export default function RevisarEnVisor({
   monto,
   aviso,
   onAprobar,
+  onMismo,
   onRechazar,
   onListo,
 }: {
@@ -25,7 +26,10 @@ export default function RevisarEnVisor({
   monto?: number;
   /** Lo que hay que ver antes de aprobar (el total no coincide con lo leído, otra fecha…). */
   aviso?: string;
-  onAprobar: (total: number) => Promise<void>;
+  /** `distinto`: quien revisa ya vio con cuál se repite y dice que es otro gasto. */
+  onAprobar: (total: number, distinto?: boolean) => Promise<void>;
+  /** «Es el mismo ticket», con lo que avisó la API. Sin esto, el aviso sale como error. */
+  onMismo?: (aviso: string) => Promise<void>;
   onRechazar: (motivo: string) => Promise<void>;
   onListo: () => void;
 }) {
@@ -37,6 +41,8 @@ export default function RevisarEnVisor({
   const [motivo, setMotivo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Con cuál se repite: se contesta aquí, con la foto a la vista. */
+  const [repetido, setRepetido] = useState<string | null>(null);
   const pedida = useRef(false);
   /** Lo que ya escribió quien revisa no lo pisa una lectura que llega después. */
   const escrito = useRef(false);
@@ -78,7 +84,8 @@ export default function RevisarEnVisor({
       await accion();
       onListo();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo guardar la revisión.");
+      if (onMismo && preguntaSiSeRepite(e)) setRepetido(e.message);
+      else setError(e instanceof Error ? e.message : "No se pudo guardar la revisión.");
       setOcupado(false);
     }
   };
@@ -86,7 +93,8 @@ export default function RevisarEnVisor({
   return (
     <div className={s.revisar}>
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {nota && motivo === null ? (
+      {repetido ? <Alert tone="warning">{repetido}</Alert> : null}
+      {nota && motivo === null && !repetido ? (
         <p className={s.nota} role="status">
           {nota}
         </p>
@@ -106,6 +114,18 @@ export default function RevisarEnVisor({
             </Button>
             <Button variant="danger" disabled={ocupado || motivo.trim().length < 3} onClick={() => void correr(() => onRechazar(motivo.trim()))}>
               Rechazar
+            </Button>
+          </>
+        ) : repetido && onMismo ? (
+          <>
+            <Button disabled={ocupado} onClick={() => setRepetido(null)}>
+              Volver
+            </Button>
+            <Button disabled={ocupado} onClick={() => void correr(() => onAprobar(Number(total), true))}>
+              Es otro gasto: aprobar
+            </Button>
+            <Button variant="primary" disabled={ocupado} onClick={() => void correr(() => onMismo(repetido))}>
+              Es el mismo ticket
             </Button>
           </>
         ) : (

@@ -121,6 +121,8 @@ struct BloqueComprobantesView: View {
     @State private var error: String?
     @State private var hecho: String?
     @State private var ocupado = false
+    /// Con cuál se repite la foto suelta: se contesta antes de aprobarla.
+    @State private var fotoRepetida: String?
 
     private let repo = ComprobacionTicketsRepository.shared
 
@@ -147,7 +149,7 @@ struct BloqueComprobantesView: View {
                         }
                         if let error { NxErrorBlock(message: error) }
                         if let foto = datos.fotoDeAntes, !foto.isEmpty {
-                            FotoDeAntes(url: foto, viaticoId: viaticoId, puedeRegistrar: datos.puedeRegistrarFoto, ocupado: ocupado, onCambiar: cambiar)
+                            FotoDeAntes(url: foto, viaticoId: viaticoId, puedeRegistrar: datos.puedeRegistrarFoto, ocupado: ocupado, repetida: $fotoRepetida, onCambiar: cambiar)
                         }
                         ListaDeComprobantes(datos: datos, ocupado: ocupado, onCambiar: cambiar)
                     }
@@ -190,6 +192,11 @@ struct BloqueComprobantesView: View {
                 onCambio()
             } catch {
                 let texto = error.toUserMessage(fallback: "No se pudo cambiar el ticket")
+                if case .aprobarFoto = cambio, ComprobacionTicketsReglas.preguntaMismoGasto(error) {
+                    fotoRepetida = texto
+                    ocupado = false
+                    return
+                }
                 // Quizá alguien lo revisó mientras tanto: se enseña cómo quedó.
                 if let ahora = try? await repo.comprobacion(viaticoId: viaticoId) { datos = ahora }
                 self.error = texto
@@ -205,6 +212,8 @@ private struct FotoDeAntes: View {
     let viaticoId: Int
     let puedeRegistrar: Bool
     let ocupado: Bool
+    /// Con cuál se repite, si la API preguntó al aprobar.
+    @Binding var repetida: String?
     let onCambiar: (CambioDeTicket) -> Void
 
     @State private var total = ""
@@ -241,6 +250,20 @@ private struct FotoDeAntes: View {
         }
         .task(id: url) { await leer() }
         .sheet(isPresented: $abierta) { VisorDeComprobantes(archivos: [url], titulo: "Foto del gasto") }
+        .confirmationDialog(
+            "¿Es el mismo ticket?",
+            isPresented: Binding(get: { repetida != nil }, set: { if !$0 { repetida = nil } }),
+            titleVisibility: .visible,
+            presenting: repetida
+        ) { aviso in
+            Button("Es el mismo: rechazar", role: .destructive) {
+                onCambiar(.rechazarFoto(viaticoId: viaticoId, motivo: ComprobacionTicketsReglas.motivoDeRepetido(aviso)))
+            }
+            Button("Es otro gasto: aprobar") { onCambiar(.aprobarFoto(viaticoId: viaticoId, centavos: centavos, distinto: true)) }
+            Button("Volver", role: .cancel) {}
+        } message: { aviso in
+            Text(aviso)
+        }
         .sheet(isPresented: $rechazando) {
             HojaRechazarComprobante(titulo: "Rechazar la foto", detalle: "Quien gastó tendrá que subir otra.", onCancelar: { rechazando = false }) { motivo in
                 rechazando = false
@@ -364,6 +387,11 @@ struct ListaDeComprobantes: View {
                     .lineLimit(1)
                 Spacer()
                 NxStatusChip(text: estado.texto, tone: estado.tono)
+            }
+            if let folio = t.folio, !folio.isEmpty {
+                Text("Núm. \(folio)")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
             }
             if let nota = ComprobacionTicketsReglas.nota(t) {
                 Text(nota)

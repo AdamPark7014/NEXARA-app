@@ -37,6 +37,16 @@ final class ComprobacionTicketsRulesTests: XCTestCase {
         XCTAssertNil(nota(false, sinLeer, 8000))
     }
 
+    func testElQueYaEstaEnOtroViaticoSePregunta() throws {
+        let aviso = "Este ticket ya está en otro viático (número T-20450): el de Ana, por $250.50, subido el 11 dic."
+        let json = #"{"id": 9, "monto": 250.5, "estado": "PENDIENTE", "folioTicket": "T-20450", "yaEstaEn": "\#(aviso)"}"#
+        let t = try JSONDecoder().decode(TicketComprobacion.self, from: Data(json.utf8))
+        XCTAssertEqual(t.folio, "T-20450")
+        XCTAssertEqual(ComprobacionTicketsReglas.pregunta(t, [t]), "¿Es el mismo ticket que ya está en el otro viático?")
+        XCTAssertEqual(ComprobacionTicketsReglas.motivoDeRepetido(aviso + " Si es el mismo ticket, no lo apruebes."), String(aviso.dropLast()))
+        XCTAssertEqual(ComprobacionTicketsReglas.motivoDeRepetido("Ya aprobaste otro ticket."), "Es el mismo gasto que otro ticket ya aprobado en este viático")
+    }
+
     func testPesosConSignoYMillares() {
         XCTAssertEqual(ComprobacionTicketsReglas.pesos(1234.5), "$1,234.50")
         XCTAssertEqual(ComprobacionTicketsReglas.pesos(0), "$0.00")

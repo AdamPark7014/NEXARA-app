@@ -383,9 +383,9 @@ export function LiquidacionResumen({ liquidacion }: { liquidacion?: ViaticoLiqui
   const sinConfirmar = liquidacion.ticketsSinConfirmar ?? 0;
   const repetidos =
     sinConfirmar === 1
-      ? " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
+      ? " Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto."
       : sinConfirmar > 1
-        ? ` Hay otros ${sinConfirmar} tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.`
+        ? ` Hay otros ${sinConfirmar} tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos.`
         : "";
   return (
     <div>

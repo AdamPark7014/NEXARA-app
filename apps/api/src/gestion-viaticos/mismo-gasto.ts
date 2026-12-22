@@ -11,6 +11,10 @@
  * Un papel que él solo ya cubre todo el anticipo y se repite al centavo se pregunta siempre, aunque la lectura diga otra
  * hora u otro día: la lectura se puede equivocar y nadie recibe dinero para la mitad de lo que gastó.
  *
+ * El número impreso en el ticket (folio, comprobante, operación) es lo que mejor dice si es el mismo papel, también con otra
+ * foto, otra fecha leída u otro viático (Adam, 22-12-2026: «que la ia guarde como el numero de serie del ticket para que no
+ * los repitan»). Solo no basta: dos negocios pueden usar el mismo, así que se mira junto con negocio, importe y día.
+ *
  * Funciones puras: ni Prisma ni IA. La IA solo dice qué clase de papel es (`documento`).
  */
 import { diaMexico } from './gestion-viaticos.helpers.js';
@@ -32,6 +36,7 @@ export type Papel = {
   hora: string | null;
   folio?: string | null;
   comercio?: string | null;
+  rfc?: string | null;
   documento?: string | null;
   hash?: string | null;
   respaldoDeId?: number | null;
@@ -39,6 +44,8 @@ export type Papel = {
   gastoDistinto?: boolean | null;
   /** Quien gastó dijo que es otro gasto: suma, pero administración lo confirma al aprobar. */
   dichoDistinto?: boolean | null;
+  /** Está también en otro viático: no suma hasta que administración diga que es otro gasto. */
+  enOtroViatico?: boolean | null;
 };
 
 const centavos = (v: unknown) => {
@@ -67,9 +74,54 @@ const MINUTOS_PAREJA = 60;
 
 export type Relacion = 'mismo' | 'posible' | null;
 
+/** El número impreso sin signos ni ceros a la izquierda. Sin una sola cifra no es el número de un ticket. */
+const numeroDe = (v: unknown) => {
+  const n = plano(v).replace(/^0+/, '');
+  return /\d/.test(n) ? n : '';
+};
+/** Un número largo puede leerse completo una vez y cortado la otra («2024-T15» y «2024»). */
+const LARGO_PARA_CORTADO = 5;
+/** Un número corto se repite solo: una fonda que empieza en 1 cada día. */
+const LARGO_CONFIABLE = 4;
+const mismaCifra = (a: string, b: string) =>
+  !!a && !!b &&
+  (a === b || (Math.min(a.length, b.length) >= LARGO_PARA_CORTADO && (a.startsWith(b) || b.startsWith(a) || a.endsWith(b) || b.endsWith(a))));
+
+/** ¿El mismo negocio? `null` si a alguno le falta el dato. Basta el RFC o el nombre: la lectura puede fallar en uno. */
+function mismoNegocio(a: Papel, b: Papel): boolean | null {
+  const [ra, rb, ca, cb] = [plano(a.rfc), plano(b.rfc), plano(a.comercio), plano(b.comercio)];
+  if (ra && ra === rb) return true;
+  if (ca && cb && (ca === cb || (Math.min(ca.length, cb.length) >= LARGO_CONFIABLE && (ca.includes(cb) || cb.includes(ca))))) return true;
+  return (ra && rb) || (ca && cb) ? false : null;
+}
+
+/** Lo que dice el número impreso. Con cualquier otro dato en contra se pregunta, no se decide: un dígito se lee mal. */
+export function mismoNumero(a: Papel, b: Papel): Relacion {
+  const [na, nb] = [numeroDe(a.folio), numeroDe(b.folio)];
+  if (!mismaCifra(na, nb)) return null;
+  const negocio = mismoNegocio(a, b);
+  const importe = centavos(a.monto) > 0 && centavos(a.monto) === centavos(b.monto);
+  const mismoDia = !!a.dia && a.dia === b.dia;
+  const otroDia = !!a.dia && !!b.dia && !mismoDia;
+  const [ma, mb] = [minutos(a.hora), minutos(b.hora)];
+  const otraHora = mismoDia && ma != null && mb != null && Math.abs(ma - mb) > 1;
+  const confiable = Math.min(na.length, nb.length) >= LARGO_CONFIABLE;
+  if (importe && !otroDia && !otraHora && (negocio === true || (negocio === null && mismoDia))) return 'mismo';
+  if (negocio === true) return mismoDia || (importe && (!otroDia || confiable)) ? 'posible' : null;
+  if (!importe) return null;
+  return negocio === null ? (!otroDia || confiable ? 'posible' : null) : mismoDia && confiable ? 'posible' : null;
+}
+
 /** Dos papeles frente a frente, sin mirar a los demás del viático. */
 export function compararPapeles(a: Papel, b: Papel): Relacion {
   if (a.hash && b.hash && a.hash === b.hash) return 'mismo';
+  const numero = mismoNumero(a, b);
+  const datos = porSusDatos(a, b);
+  return numero === 'mismo' || datos === 'mismo' ? 'mismo' : (numero ?? datos);
+}
+
+/** Sin contar el número: importe, día, hora, negocio y clase de papel. */
+function porSusDatos(a: Papel, b: Papel): Relacion {
   const c = centavos(a.monto);
   if (c <= 0 || c !== centavos(b.monto)) return null;
 
@@ -85,7 +137,6 @@ export function compararPapeles(a: Papel, b: Papel): Relacion {
   const fa = plano(a.folio);
   const fb = plano(b.folio);
   const comercioIgual = !!plano(a.comercio) && plano(a.comercio) === plano(b.comercio);
-  const comercioDistinto = !!plano(a.comercio) && !!plano(b.comercio) && !comercioIgual;
 
   // Clases distintas: el voucher y la nota (o la factura) de una compra. El comercio no se compara: la terminal
   // suele imprimir la razón social y la nota, el nombre del negocio.
@@ -96,8 +147,7 @@ export function compararPapeles(a: Papel, b: Papel): Relacion {
     return 'posible';
   }
 
-  // Misma clase, o no se sabe cuál es: solo es el mismo papel si lo dice el folio o la hora exacta.
-  if (fa && fa === fb && !comercioDistinto) return 'mismo';
+  // Misma clase, o no se sabe cuál es: solo es el mismo papel si lo dice la hora exacta (o el número, en `mismoNumero`).
   if (separacion != null) {
     const foliosDistintos = !!fa && !!fb && fa !== fb;
     if (separacion <= 1 && comercioIgual && !foliosDistintos) return 'mismo';
@@ -105,6 +155,22 @@ export function compararPapeles(a: Papel, b: Papel): Relacion {
     if (separacion > 1 && ((ca && ca === cb) || comercioIgual)) return null;
   }
   return 'posible';
+}
+
+/**
+ * ¿El mismo ticket metido en otro viático? Más estricto que dentro de uno: dos personas sí comen lo mismo el mismo día. Tiene
+ * que decirlo el archivo, el número, o el mismo negocio con el mismo importe en el mismo minuto.
+ */
+export function mismoTicketEnOtro(a: Papel, b: Papel): boolean {
+  if (a.hash && b.hash && a.hash === b.hash) return true;
+  if (mismoNumero(a, b)) return true;
+  const [na, nb] = [numeroDe(a.folio), numeroDe(b.folio)];
+  if (na && nb) return false;
+  const [ma, mb] = [minutos(a.hora), minutos(b.hora)];
+  return (
+    centavos(a.monto) > 0 && centavos(a.monto) === centavos(b.monto) && !!a.dia && a.dia === b.dia &&
+    ma != null && mb != null && Math.abs(ma - mb) <= 1 && mismoNegocio(a, b) === true
+  );
 }
 
 /** Lo mismo, sabiendo cuánto se entregó: el papel que solo ya cubre el anticipo, repetido, nunca se da por otro gasto. */
@@ -138,8 +204,8 @@ export function parejaDe(nuevo: Papel, otros: readonly Papel[], entregado: unkno
     if (repetido) return { ticketId: principal.id, relacion: 'mismo' };
     const lleno = grupo.some((g) => clase(g) && clase(g) === clase(nuevo));
     if (!lleno && relaciones.some(({ r }) => r === 'mismo')) return { ticketId: principal.id, relacion: 'mismo' };
-    // Si alguno del grupo lo descarta (otra hora, otro día), no se pregunta.
-    if (!posible && !relaciones.some(({ r }) => r === null) && relaciones.some(({ r }) => r === 'posible')) {
+    // Si alguno del grupo lo descarta (otra hora, otro día), no se pregunta; salvo que traiga el mismo número.
+    if (!posible && (!relaciones.some(({ r }) => r === null) || grupo.some((g) => mismoNumero(nuevo, g))) && relaciones.some(({ r }) => r === 'posible')) {
       posible = { ticketId: principal.id, relacion: 'posible' };
     }
   }
@@ -166,7 +232,8 @@ export function parejasPorPreguntar(papeles: readonly Papel[], entregado: unknow
 /**
  * Los tickets en revisión que todavía no suman, cada uno con el que sí suma y del que podría ser otro papel. Se calcula al
  * leer, así que corrige también los viáticos que ya estaban duplicados, sin tocar sus datos. Primero cuentan los que
- * administración ya aprobó; entre los pendientes, el más antiguo.
+ * administración ya aprobó; entre los pendientes, el más antiguo. El que ya está en otro viático sale con 0: el otro no es
+ * de aquí.
  */
 export function repetidosSinConfirmar(papeles: readonly Papel[], entregado: unknown = 0): Map<number, number> {
   const pendiente = (p: Papel) => String(p.estado || '').toUpperCase() === 'PENDIENTE';
@@ -175,6 +242,10 @@ export function repetidosSinConfirmar(papeles: readonly Papel[], entregado: unkn
   const suman = new Set<number>();
   const salida = new Map<number, number>();
   for (const p of orden) {
+    if (p.enOtroViatico && pendiente(p)) {
+      salida.set(p.id, 0);
+      continue;
+    }
     const conQue = todos.filter((o) => suman.has(o.id) || (o.respaldoDeId != null && suman.has(o.respaldoDeId)));
     const pareja = pendiente(p) ? parejaDe(p, conQue, entregado) : null;
     if (pareja) salida.set(p.id, pareja.ticketId);
@@ -186,12 +257,12 @@ export function repetidosSinConfirmar(papeles: readonly Papel[], entregado: unkn
 /** Lo que se lee de un ticket para saber si es otro papel de un gasto que ya está. */
 export const CAMPOS_PAPEL = {
   id: true, estado: true, monto: true, fechaHora: true, createdAt: true, horaTicket: true, folioTicket: true, notas: true,
-  estacionComercio: true, documento: true, archivoHash: true, respaldoDeId: true, gastoDistinto: true,
+  estacionComercio: true, rfcEmisor: true, documento: true, archivoHash: true, respaldoDeId: true, gastoDistinto: true,
 } as const;
 
 export type FilaPapel = {
   id: number; estado: string; monto: unknown; fechaHora: Date | string; createdAt?: Date | string | null;
-  horaTicket?: string | null; folioTicket?: string | null; estacionComercio?: string | null; documento?: string | null;
+  horaTicket?: string | null; folioTicket?: string | null; estacionComercio?: string | null; rfcEmisor?: string | null; documento?: string | null;
   archivoHash?: string | null; respaldoDeId?: number | null; gastoDistinto?: boolean | null; notas?: string | null;
 };
 
@@ -203,14 +274,18 @@ export function repetidosDeFilas(filas: ReadonlyArray<Partial<FilaPapel>> | null
 /** La duda que queda en el ticket cuando quien gastó dice que no es el mismo gasto. */
 export const DICE_OTRO_GASTO = 'Quien gastó dice que es otro gasto.';
 
+/** Así empieza la duda de un ticket que ya está en otro viático. Se guarda en `notas`, como las demás: sin migración. */
+export const EN_OTRO_VIATICO = 'Este ticket ya está en otro viático';
+
 /** Sin fecha leída, el ticket se guarda con la hora de subida: esa no es la fecha del gasto y no sirve para comparar. */
 export function papelDe(t: FilaPapel): Papel {
   const cuando = new Date(t.fechaHora);
   const esLaDeSubida = !t.horaTicket && !!t.createdAt && Math.abs(new Date(t.createdAt).getTime() - cuando.getTime()) < 5 * 60_000;
   return {
     id: t.id, estado: t.estado, monto: t.monto, dia: esLaDeSubida || Number.isNaN(cuando.getTime()) ? null : diaMexico(cuando), hora: t.horaTicket ?? null,
-    folio: t.folioTicket, comercio: t.estacionComercio, documento: t.documento, hash: t.archivoHash,
+    folio: t.folioTicket, comercio: t.estacionComercio, rfc: t.rfcEmisor, documento: t.documento, hash: t.archivoHash,
     respaldoDeId: t.respaldoDeId, gastoDistinto: t.gastoDistinto,
     dichoDistinto: !!t.notas?.startsWith('Revisar: ') && t.notas.includes(DICE_OTRO_GASTO),
+    enOtroViatico: !t.gastoDistinto && !!t.notas?.startsWith('Revisar: ') && t.notas.includes(EN_OTRO_VIATICO),
   };
 }

@@ -15,13 +15,14 @@ import { useSearchParams } from "next/navigation";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 import VerComprobante from "@/components/ui/VerComprobante";
 import {
-  ErrorConCodigo,
   corregirTicket,
   facturarTicket,
   fetchBandeja,
   fetchPorFacturar,
   juntarTickets,
   leerFotoDeAntes,
+  motivoDeRepetido,
+  preguntaSiSeRepite,
   registrarFotoDeAntes,
   revisarTicket,
   type FilaBandeja,
@@ -224,7 +225,8 @@ export default function ViaticosGastosPage() {
                     ? (cerrar) => (
                         <RevisarEnVisor
                           leer={() => leerFotoDeAntes(token, f.id)}
-                          onAprobar={(monto) => revisarFoto(f, { accion: "aprobar", monto })}
+                          onAprobar={(monto, distinto) => revisarFoto(f, { accion: "aprobar", monto, ...(distinto ? { distinto } : {}) })}
+                          onMismo={(aviso) => revisarFoto(f, { accion: "rechazar", motivo: motivoDeRepetido(aviso) })}
                           onRechazar={(motivo) => revisarFoto(f, { accion: "rechazar", motivo })}
                           onListo={cerrar}
                         />
@@ -598,7 +600,7 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
       onAviso(ok);
       await cargar();
     } catch (e) {
-      if (e instanceof ErrorConCodigo && e.code === "POSIBLE_MISMO_GASTO") setRepetido({ id, aviso: e.message });
+      if (preguntaSiSeRepite(e)) setRepetido({ id, aviso: e.message });
       else onError((e as Error).message);
     } finally {
       setOcupado(null);
@@ -696,7 +698,7 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                     type="button"
                     className={styles.primario}
                     disabled={ocupado === f.entidadId}
-                    onClick={() => actuar(f.entidadId, () => juntarTickets(token, f.entidadId), "Juntos: cuentan una sola vez y se guardan los dos papeles")}
+                    onClick={() => actuar(f.entidadId, () => juntarTickets(token, f.entidadId), "Listo: cuenta una sola vez")}
                   >
                     Es el mismo gasto
                   </button>

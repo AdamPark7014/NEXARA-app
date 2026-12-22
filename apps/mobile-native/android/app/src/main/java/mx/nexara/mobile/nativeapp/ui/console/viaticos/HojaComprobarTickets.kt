@@ -95,6 +95,8 @@ data class ComprobarTicketsUiState(
     /** La foto suelta de un viático de antes: la IA lee su total para que quien revisa lo apruebe o lo corrija. */
     val leyendoFoto: Boolean = false,
     val lecturaFoto: LecturaDeFotoDto? = null,
+    /** Con cuál se repite la foto suelta: se contesta antes de aprobarla. */
+    val fotoRepetida: String? = null,
     /** Quien mira no ve la comprobación de este viático (403): el bloque del detalle no sale. */
     val sinPermiso: Boolean = false,
 )
@@ -129,7 +131,7 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
     fun quitar(ticketId: Long, onCambio: () -> Unit) = cambiar("Ticket quitado.", onCambio) { repo.quitar(ticketId) }
 
     fun mismoGasto(ticketId: Long, otroId: Long?, onCambio: () -> Unit) =
-        cambiar("Listo: cuenta una sola vez y se guardan los dos papeles.", onCambio) { repo.mismoGasto(ticketId, otroId) }
+        cambiar("Listo: cuenta una sola vez.", onCambio) { repo.mismoGasto(ticketId, otroId) }
 
     fun otroGasto(ticketId: Long, onCambio: () -> Unit) =
         cambiar("Listo: cuenta como otro gasto.", onCambio) { repo.otroGasto(ticketId) }
@@ -153,20 +155,37 @@ class ComprobarTicketsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun aprobarFoto(centavos: Long, onCambio: () -> Unit) = cambiar("Foto aprobada.", onCambio) { repo.aprobarFoto(viaticoId, centavos) }
+    fun aprobarFoto(centavos: Long, distinto: Boolean = false, onCambio: () -> Unit) =
+        cambiar("Foto aprobada.", onCambio, alRepetirse = { aviso -> _state.update { it.copy(fotoRepetida = aviso) } }) {
+            repo.aprobarFoto(viaticoId, centavos, distinto)
+        }
+
+    fun olvidarFotoRepetida() = _state.update { it.copy(fotoRepetida = null) }
 
     fun rechazarFoto(motivo: String, onCambio: () -> Unit) = cambiar("Foto rechazada.", onCambio) { repo.rechazarFoto(viaticoId, motivo.trim()) }
 
     /** Un cambio sobre un ticket ya subido. La API contesta la comprobación al día; si no pudo, se enseña cómo quedó. */
-    private fun cambiar(hecho: String, onCambio: () -> Unit, accion: suspend () -> ComprobacionViaticoDto) {
+    private fun cambiar(
+        hecho: String,
+        onCambio: () -> Unit,
+        /** La API pregunta si es el mismo gasto que otro: en vez de un error, se contesta. */
+        alRepetirse: ((String) -> Unit)? = null,
+        accion: suspend () -> ComprobacionViaticoDto,
+    ) {
         if (_state.value.cambiando || _state.value.subiendo) return
-        _state.update { it.copy(cambiando = true, error = null, cambio = null, mensaje = null, ultimasDudas = emptyList()) }
+        _state.update { it.copy(cambiando = true, error = null, cambio = null, mensaje = null, ultimasDudas = emptyList(), fotoRepetida = null) }
         viewModelScope.launch {
             try {
                 val d = withContext(Dispatchers.IO) { accion() }
                 _state.update { it.copy(cambiando = false, datos = d, cambio = hecho) }
                 onCambio()
             } catch (e: Throwable) {
+                val err = e.errorDeApi("No se pudo cambiar el ticket")
+                if (alRepetirse != null && err.codigo == ComprobacionTicketsRules.POSIBLE_MISMO_GASTO) {
+                    _state.update { it.copy(cambiando = false) }
+                    alRepetirse(err.mensaje)
+                    return@launch
+                }
                 val msg = e.toUserMessage("No se pudo cambiar el ticket")
                 // Quizá alguien lo revisó mientras tanto.
                 val d = withContext(Dispatchers.IO) { runCatching { repo.comprobacion(viaticoId) }.getOrNull() }

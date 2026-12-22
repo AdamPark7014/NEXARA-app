@@ -118,6 +118,33 @@ describe("ComprobarConTickets", () => {
     expect(await screen.findByRole("button", { name: "Son dos gastos" })).toBeTruthy();
   });
 
+  it("el que ya está en otro viático dice con cuál se repite y quien revisa lo contesta (22-12-2026)", async () => {
+    const aviso = "Este ticket ya está en otro viático (número T-20450): el de Ana, «Comida», por $250.50, subido el 11 dic.";
+    const repetido = ticket({ folioTicket: "T-20450", yaEstaEn: aviso, dudas: [aviso] });
+    // Quien lo subió ve con cuál, sin poder darlo por bueno.
+    api.fetchComprobacion.mockResolvedValue(con([repetido]));
+    const { unmount } = render(<ComprobarConTickets token="t" viaticoId={5} />);
+    expect(await screen.findByText(/el de Ana/)).toBeTruthy();
+    expect(screen.getByText(/Núm\. T-20450/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Es otro gasto" })).toBeNull();
+    unmount();
+
+    api.fetchComprobacion.mockResolvedValue(con([{ ...repetido, puedeAprobar: true, puedeCorregir: true }], { puedeRevisar: true }));
+    api.juntarTickets.mockResolvedValue(con([ticket({ estado: "RECHAZADO" })], { puedeRevisar: true }));
+    api.revisarTicket.mockRejectedValueOnce(new ErrorConCodigo(aviso, "POSIBLE_MISMO_GASTO", 400)).mockResolvedValue({});
+    render(<ComprobarConTickets token="t" viaticoId={5} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver foto" }));
+    const ventana = within(await screen.findByRole("dialog"));
+    fireEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    // Con la foto a la vista: es otro gasto, o es el mismo.
+    fireEvent.click(await ventana.findByRole("button", { name: "Es otro gasto: aprobar" }));
+    await waitFor(() => expect(api.revisarTicket).toHaveBeenLastCalledWith("t", 1, { accion: "aprobar", distinto: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Es el mismo: rechazar" }));
+    await waitFor(() => expect(api.juntarTickets).toHaveBeenCalledWith("t", 1));
+    expect(await screen.findByText("Rechazado")).toBeTruthy();
+  });
+
   it("quien revisa aprueba o rechaza cada ticket con su foto a la vista; quien gastó no ve esos botones", async () => {
     const pendiente = ticket({ puedeAprobar: true });
     api.fetchComprobacion.mockResolvedValueOnce(con([ticket({})]));

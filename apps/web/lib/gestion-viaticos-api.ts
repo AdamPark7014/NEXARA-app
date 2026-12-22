@@ -166,7 +166,8 @@ export async function leerFotoDeAntes(token: string, viaticoId: number): Promise
 export async function registrarFotoDeAntes(
   token: string,
   viaticoId: number,
-  body: { accion: "aprobar"; monto: number } | { accion: "rechazar"; motivo: string },
+  /** `distinto`: ya se vio que no es el mismo ticket que otro. */
+  body: { accion: "aprobar"; monto: number; distinto?: boolean } | { accion: "rechazar"; motivo: string },
 ): Promise<ComprobacionViatico> {
   const res = await apiRequest(`gestion-viaticos/viaticos/${viaticoId}/registrar-foto`, {
     method: "POST",
@@ -251,6 +252,10 @@ export type TicketComprobacion = {
   respaldoDeId?: number | null;
   /** Podría ser el mismo gasto que ese ticket: mismo importe y sin datos para saberlo. */
   mismoGastoQue?: number | null;
+  /** El número impreso en el ticket (folio, comprobante, operación), si se leyó. */
+  folioTicket?: string | null;
+  /** Ya está en otro viático, y con cuál se repite. No suma hasta que administración diga que es otro gasto. */
+  yaEstaEn?: string | null;
   /** Quien mira lo aprueba o lo rechaza aquí mismo, viendo su foto. */
   puedeAprobar?: boolean;
   puedeCorregir?: boolean;
@@ -281,6 +286,13 @@ export class ErrorConCodigo extends Error {
     super(message);
   }
 }
+
+/** La API pregunta si es el mismo gasto que otro ticket: se contesta antes de aprobar. */
+export const preguntaSiSeRepite = (e: unknown): e is ErrorConCodigo => e instanceof ErrorConCodigo && e.code === "POSIBLE_MISMO_GASTO";
+
+/** El motivo que lee quien lo subió, a partir de lo que preguntó la API. */
+export const motivoDeRepetido = (aviso: string) =>
+  aviso.startsWith("Este ticket ya está") ? aviso.split(/\.\s/)[0].replace(/\.$/, "") : "Es el mismo gasto que otro ticket ya aprobado en este viático";
 
 async function errorConCodigo(res: Response): Promise<ErrorConCodigo> {
   const text = await res.text().catch(() => "");

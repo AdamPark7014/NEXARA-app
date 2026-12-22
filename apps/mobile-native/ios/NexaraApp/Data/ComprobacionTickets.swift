@@ -60,6 +60,10 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
     var respaldoDeId: Int?
     /// El ticket con el que podría ser el mismo gasto (mismo importe); nulo si no hay duda.
     var mismoGastoQue: Int?
+    /// El número impreso en el ticket (folio, comprobante, operación), si se leyó.
+    var folio: String?
+    /// Ya está en otro viático, y con cuál se repite: no suma hasta que administración diga que es otro gasto.
+    var yaEstaEn: String?
     /// Lo que quien mira puede hacer con él: lo decide la API.
     var puedeAprobar = false
     var puedeCorregir = false
@@ -70,7 +74,8 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
     private enum CodingKeys: String, CodingKey {
         // La API manda el comercio en `estacionComercio`; `comercio` se queda por si acaso.
         case id, monto, tipo, estado, comercio, estacionComercio, fechaHora, motivoRechazo, dudas, fotoUrl
-        case respaldoDeId, mismoGastoQue, puedeAprobar, puedeCorregir, puedeQuitar, puedeJuntar, puedeSeparar
+        case folio = "folioTicket"
+        case respaldoDeId, mismoGastoQue, yaEstaEn, puedeAprobar, puedeCorregir, puedeQuitar, puedeJuntar, puedeSeparar
     }
 
     init(id: Int, monto: Double, tipo: String? = nil, estado: String? = nil, motivoRechazo: String? = nil, dudas: [String] = []) {
@@ -95,6 +100,8 @@ struct TicketComprobacion: Decodable, Identifiable, Hashable {
         fotoUrl = try? c.decode(String.self, forKey: .fotoUrl)
         respaldoDeId = try? c.decode(Int.self, forKey: .respaldoDeId)
         mismoGastoQue = try? c.decode(Int.self, forKey: .mismoGastoQue)
+        folio = try? c.decode(String.self, forKey: .folio)
+        yaEstaEn = try? c.decode(String.self, forKey: .yaEstaEn)
         puedeAprobar = (try? c.decode(Bool.self, forKey: .puedeAprobar)) ?? false
         puedeCorregir = (try? c.decode(Bool.self, forKey: .puedeCorregir)) ?? false
         puedeQuitar = (try? c.decode(Bool.self, forKey: .puedeQuitar)) ?? false
@@ -294,9 +301,19 @@ enum ComprobacionTicketsReglas {
 
     /// «Cuesta lo mismo que «Gasolinera» del 2026-12-20. ¿Es el mismo gasto?» — nulo si no hay nada que preguntar.
     static func pregunta(_ t: TicketComprobacion, _ todos: [TicketComprobacion]) -> String? {
+        // Con cuál se repite ya lo dice la duda del ticket.
+        if !(t.yaEstaEn ?? "").isEmpty { return "¿Es el mismo ticket que ya está en el otro viático?" }
         guard t.puedeJuntar, let otro = todos.first(where: { $0.id == t.mismoGastoQue }) else { return nil }
         let dia = otro.fechaHora.map { " del \($0.prefix(10))" } ?? ""
-        return "Cuesta lo mismo que «\(nombre(otro))»\(dia). ¿Es el mismo gasto?"
+        let parecido = pesos(otro.monto) == pesos(t.monto) ? "Cuesta lo mismo que" : "Trae el mismo número que"
+        return "\(parecido) «\(nombre(otro))»\(dia). ¿Es el mismo gasto?"
+    }
+
+    /// El motivo que lee quien subió la foto, a partir de lo que preguntó la API.
+    static func motivoDeRepetido(_ aviso: String) -> String {
+        guard aviso.hasPrefix("Este ticket ya está") else { return "Es el mismo gasto que otro ticket ya aprobado en este viático" }
+        let primera = aviso.components(separatedBy: ". ").first ?? aviso
+        return primera.hasSuffix(".") ? String(primera.dropLast()) : primera
     }
 
     /// El motivo de un rechazo lo lee quien subió el ticket; la API pide al menos 3 letras.
@@ -349,14 +366,15 @@ enum CambioDeTicket {
     case aprobar(id: Int)
     case rechazar(id: Int, motivo: String)
     /// La foto suelta de un viático de antes: con el total que se lee, o rechazada con motivo.
-    case aprobarFoto(viaticoId: Int, centavos: Int)
+    /// `distinto`: quien revisa ya vio con cuál se repite y dice que es otro gasto.
+    case aprobarFoto(viaticoId: Int, centavos: Int, distinto: Bool = false)
     case rechazarFoto(viaticoId: Int, motivo: String)
 
     var hecho: String {
         switch self {
         case .corregir: return "Importe corregido."
         case .quitar: return "Ticket quitado."
-        case .mismoGasto: return "Listo: cuenta una sola vez y se guardan los dos papeles."
+        case .mismoGasto: return "Listo: cuenta una sola vez."
         case .otroGasto: return "Listo: cuenta como otro gasto."
         case .aprobar: return "Ticket aprobado."
         case .rechazar: return "Ticket rechazado."
@@ -392,7 +410,7 @@ final class ComprobacionTicketsRepository {
     /// `viaticoId` hace falta al aprobar o rechazar: esa ruta contesta el ticket y la comprobación se vuelve a leer.
     func cambiar(_ cambio: CambioDeTicket, viaticoId: Int? = nil) async throws -> ComprobacionViatico {
         struct Vacio: Encodable {}
-        struct Revision: Encodable { let accion: String; var monto: Double?; var motivo: String? }
+        struct Revision: Encodable { let accion: String; var monto: Double?; var motivo: String?; var distinto: Bool? }
         struct Monto: Encodable { let monto: Double }
         struct Otro: Encodable { let otroId: Int? }
         try await CoreRepository.requireOnline()
@@ -410,8 +428,8 @@ final class ComprobacionTicketsRepository {
             data = try await api.postJSON("gestion-viaticos/tickets/\(id)/revisar", body: Revision(accion: "aprobar"), soloEnLinea: true)
         case .rechazar(let id, let motivo):
             data = try await api.postJSON("gestion-viaticos/tickets/\(id)/revisar", body: Revision(accion: "rechazar", motivo: motivo), soloEnLinea: true)
-        case .aprobarFoto(let viatico, let centavos):
-            data = try await api.postJSON("gestion-viaticos/viaticos/\(viatico)/registrar-foto", body: Revision(accion: "aprobar", monto: Double(centavos) / 100), soloEnLinea: true)
+        case .aprobarFoto(let viatico, let centavos, let distinto):
+            data = try await api.postJSON("gestion-viaticos/viaticos/\(viatico)/registrar-foto", body: Revision(accion: "aprobar", monto: Double(centavos) / 100, distinto: distinto ? true : nil), soloEnLinea: true)
         case .rechazarFoto(let viatico, let motivo):
             data = try await api.postJSON("gestion-viaticos/viaticos/\(viatico)/registrar-foto", body: Revision(accion: "rechazar", motivo: motivo), soloEnLinea: true)
         }

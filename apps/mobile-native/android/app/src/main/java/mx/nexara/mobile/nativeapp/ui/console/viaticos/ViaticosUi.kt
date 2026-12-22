@@ -233,8 +233,8 @@ fun explicacionLiquidacion(liquidacion: ViaticoLiquidacionDto?): String? {
     val n = liquidacion?.ticketsSinConfirmar ?: 0
     return base + when {
         n <= 0 -> ""
-        n == 1 -> " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
-        else -> " Hay otros $n tickets por el mismo importe que no se suman hasta confirmar si son otros gastos."
+        n == 1 -> " Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto."
+        else -> " Hay otros $n tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos."
     }
 }
 

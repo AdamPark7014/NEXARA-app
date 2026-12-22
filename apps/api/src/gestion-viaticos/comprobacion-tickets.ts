@@ -7,7 +7,7 @@
  * rechaza: se sube igual, con sus dudas en `notas`, y la gestora lo revisa a mano.
  */
 import type { TicketLeido } from '../costos/vehiculos/lectura-ia.js';
-import { ESTADOS_QUE_NO_SUMAN } from './mismo-gasto.js';
+import { EN_OTRO_VIATICO, ESTADOS_QUE_NO_SUMAN } from './mismo-gasto.js';
 
 const num = (v: unknown): number => {
   if (v && typeof v === 'object' && 'toNumber' in (v as object)) return (v as { toNumber: () => number }).toNumber();
@@ -93,8 +93,8 @@ export function avanceComprobacion(
   else mensaje = 'Ya comprobaste todos tus gastos, gracias.';
   if (entregadoC > 0 && sinConfirmar > 0) {
     mensaje += sinConfirmar === 1
-      ? ' Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto.'
-      : ` Hay otros ${sinConfirmar} tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.`;
+      ? ' Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto.'
+      : ` Hay otros ${sinConfirmar} tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos.`;
   }
   return {
     entregado,
@@ -246,6 +246,14 @@ export function dudasDeNotas(notas: string | null | undefined): string[] {
     .split(/(?<=\.)\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+/** Las mismas notas, con la duda de que ya está en otro viático puesta al día (o sin ella). */
+export function notasConRepetido(notas: string | null | undefined, repetido: string | null): string | null {
+  const previas = dudasDeNotas(notas);
+  const nota = previas.length ? (notas ?? '').split(' · ').slice(1).join(' · ') : notas;
+  const otras = previas.filter((d) => !d.startsWith(EN_OTRO_VIATICO));
+  return notasConDudas(repetido ? [repetido, ...otras] : otras, nota);
 }
 
 /** Fecha y hora del ticket como instante (hora de México, −06:00). Nulo si no se leyó la fecha. */

@@ -27,7 +27,7 @@ final class LiquidacionEnRevisionTests: XCTestCase {
     func testLosQueRepitenElImporteSeDicenYNoSuman() throws {
         let l = try liq(#"{"entregado": 1000, "comprobado": 500, "saldo": 500, "estado": "POR_DEVOLVER", "enRevision": 500, "ticketsEnRevision": 1, "ticketsSinConfirmar": 2}"#)
         XCTAssertTrue(l.explicacion?.hasPrefix("1 ticket por $500.00") ?? false)
-        XCTAssertTrue(l.explicacion?.hasSuffix("Hay otros 2 tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.") ?? false)
+        XCTAssertTrue(l.explicacion?.hasSuffix("Hay otros 2 tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos.") ?? false)
     }
 
     func testConApiViejaSinCampoSigueIgual() throws {

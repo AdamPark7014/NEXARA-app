@@ -8,7 +8,7 @@ describe("Anticipo: tickets por el mismo importe", () => {
   it("dice cuántos no se suman, y no los cuenta como comprobados", () => {
     const { container } = render(<LiquidacionResumen liquidacion={{ ...base, ticketsSinConfirmar: 2 }} />);
     expect(container.textContent).toContain("1 ticket por $250.00 espera");
-    expect(container.textContent).toContain("Hay otros 2 tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.");
+    expect(container.textContent).toContain("Hay otros 2 tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos.");
   });
 
   it("con una API vieja, sin ese dato, no agrega nada", () => {

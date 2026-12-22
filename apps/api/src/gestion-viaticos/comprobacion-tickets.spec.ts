@@ -33,7 +33,7 @@ describe('avance de la comprobación', () => {
     const deOtro = avanceComprobacion(500, [{ estado: 'PENDIENTE', monto: 589 }], undefined, false);
     expect(deOtro.mensaje).toBe('Los tickets suman $589.00, $89.00 más que lo entregado.');
     expect(avanceComprobacion(500, [{ id: 1, estado: 'PENDIENTE', monto: 500 }, { id: 2, estado: 'PENDIENTE', monto: 500 }], new Map([[2, 1]]), false))
-      .toMatchObject({ comprobado: 500, tickets: 1, sinConfirmar: 1, excedente: 0, mensaje: 'Los tickets ya cubren lo entregado. Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto.' });
+      .toMatchObject({ comprobado: 500, tickets: 1, sinConfirmar: 1, excedente: 0, mensaje: 'Los tickets ya cubren lo entregado. Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto.' });
     expect(avanceComprobacion(0.3, [{ estado: 'PENDIENTE', monto: 0.1 }, { estado: 'PENDIENTE', monto: 0.2 }]).completo).toBe(true);
   });
 });

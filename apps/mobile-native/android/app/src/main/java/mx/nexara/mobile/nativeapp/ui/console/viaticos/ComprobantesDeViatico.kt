@@ -201,7 +201,9 @@ fun BloqueComprobantes(viaticoId: Long, refrescando: Boolean, onCambio: () -> Un
                     leyendo = st.leyendoFoto,
                     lectura = st.lecturaFoto,
                     onLeer = { vm.leerFoto(foto) },
-                    onAprobar = { vm.aprobarFoto(it, onCambio) },
+                    repetida = st.fotoRepetida,
+                    onVolver = vm::olvidarFotoRepetida,
+                    onAprobar = { centavos, distinto -> vm.aprobarFoto(centavos, distinto, onCambio) },
                     onRechazar = { vm.rechazarFoto(it, onCambio) },
                 )
             }
@@ -218,8 +220,11 @@ private fun FotoDeAntes(
     ocupado: Boolean,
     leyendo: Boolean,
     lectura: LecturaDeFotoDto?,
+    /** Con cuál se repite, si la API preguntó al aprobar. */
+    repetida: String?,
+    onVolver: () -> Unit,
     onLeer: () -> Unit,
-    onAprobar: (Long) -> Unit,
+    onAprobar: (Long, Boolean) -> Unit,
     onRechazar: (String) -> Unit,
 ) {
     var abierta by remember { mutableStateOf(false) }
@@ -255,13 +260,32 @@ private fun FotoDeAntes(
                 )
                 NxPrimaryButton(
                     text = "Aprobar",
-                    onClick = { centavos?.let(onAprobar) },
+                    onClick = { centavos?.let { onAprobar(it, false) } },
                     enabled = !ocupado && centavos != null && centavos > 0,
                     loading = ocupado,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
+    }
+    if (repetida != null) {
+        AlertDialog(
+            onDismissRequest = onVolver,
+            title = { Text("¿Es el mismo ticket?") },
+            text = { Text(repetida) },
+            confirmButton = {
+                TextButton(
+                    onClick = { onRechazar(ComprobacionTicketsRules.motivoDeRepetido(repetida)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Es el mismo: rechazar", color = NxColors.DangerText) }
+            },
+            dismissButton = {
+                TextButton(onClick = { centavos?.let { onAprobar(it, true) } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Es otro gasto: aprobar")
+                }
+            },
+            containerColor = NxColors.Card,
+        )
     }
     if (rechazando) {
         DialogoRechazar(
@@ -381,7 +405,7 @@ private fun FilaDeGasto(
             Column(Modifier.weight(1f)) {
                 Text(ComprobacionTicketsRules.nombre(t), style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
                 Text(
-                    listOfNotNull(ComprobacionTicketsRules.tipo(t.tipo), t.fechaHora?.take(10)).joinToString(" · "),
+                    ComprobacionTicketsRules.detalle(t),
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )

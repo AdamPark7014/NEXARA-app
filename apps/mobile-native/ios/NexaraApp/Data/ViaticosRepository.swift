@@ -153,8 +153,8 @@ struct ViaticoLiquidacion: Decodable, Hashable {
         guard let base = explicacionDelSaldo else { return nil }
         if ticketsSinConfirmar <= 0 { return base }
         return base + (ticketsSinConfirmar == 1
-            ? " Hay otro ticket por el mismo importe que no se suma hasta confirmar si es otro gasto."
-            : " Hay otros \(ticketsSinConfirmar) tickets por el mismo importe que no se suman hasta confirmar si son otros gastos.")
+            ? " Hay otro ticket que parece repetido y no se suma hasta confirmar si es otro gasto."
+            : " Hay otros \(ticketsSinConfirmar) tickets que parecen repetidos y no se suman hasta confirmar si son otros gastos.")
     }
 
     private var explicacionDelSaldo: String? {

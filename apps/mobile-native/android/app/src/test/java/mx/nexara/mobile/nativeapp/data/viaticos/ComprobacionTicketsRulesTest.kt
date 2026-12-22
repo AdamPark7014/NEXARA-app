@@ -96,6 +96,19 @@ class ComprobacionTicketsRulesTest {
     }
 
     @Test
+    fun elQueYaEstaEnOtroViaticoSePreguntaYDiceSuNumero() {
+        val aviso = "Este ticket ya está en otro viático (número T-20450): el de Ana, por $250.50, subido el 11 dic."
+        val repetido = nota.copy(id = 9, tipo = "COMIDA", fechaHora = "2026-12-11T20:00:00Z", folioTicket = "T-20450", yaEstaEn = aviso)
+        assertEquals("¿Es el mismo ticket que ya está en el otro viático?", ComprobacionTicketsRules.pregunta(repetido, listOf(repetido)))
+        assertEquals("Comida · 2026-12-11 · Núm. T-20450", ComprobacionTicketsRules.detalle(repetido))
+        assertEquals("Comida · 2026-12-11", ComprobacionTicketsRules.detalle(repetido.copy(folioTicket = " ")))
+        assertEquals(aviso.removeSuffix("."), ComprobacionTicketsRules.motivoDeRepetido("$aviso Si es el mismo ticket, no lo apruebes."))
+        assertEquals("Es el mismo gasto que otro ticket ya aprobado en este viático", ComprobacionTicketsRules.motivoDeRepetido("Ya aprobaste otro ticket."))
+        val otroImporte = nota.copy(id = 3, monto = 1.0, mismoGastoQue = 1, puedeJuntar = true)
+        assertEquals(true, ComprobacionTicketsRules.pregunta(otroImporte, listOf(nota, otroImporte))?.startsWith("Trae el mismo número que"))
+    }
+
+    @Test
     fun conTicketsDeMasNoSePintaComoTerminado() {
         assertEquals(true, ComprobacionTicketsRules.cuadra(AvanceComprobacionDto(completo = true, excedente = 0.0)))
         assertEquals(false, ComprobacionTicketsRules.cuadra(AvanceComprobacionDto(completo = true, excedente = 250.0)))

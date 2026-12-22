@@ -2,6 +2,20 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **22-12 15:37 México / 21:37 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). El número impreso en el ticket sirve para que no se meta dos veces, tampoco en otro viático. En main, SIN DESPLEGAR. Sin migración.**
+  - Con el OK de Adam para main (21:24 UTC del 22-12): «Sí, sube lo del folio». No cubre publicar en el servidor, las tiendas ni cambiar datos existentes.
+  - Antes: el folio ya se leía y se guardaba (`folioTicket`), pero solo se comparaba dentro del mismo viático y con el mismo día e importe. El mismo ticket en otro viático, de otra persona o con la fecha mal leída, contaba otra vez.
+  - Ahora (`mismo-gasto.ts`: `mismoNumero`, `mismoTicketEnOtro`): se compara el número junto con negocio (nombre o RFC), importe y día. El número solo no basta. Sin número, en otro viático solo cuenta el mismo archivo, o el mismo negocio con el mismo importe en el mismo minuto.
+  - No se rechaza solo: el ticket se guarda, dice con cuál se repite (de quién, qué viático, cuánto y cuándo), no suma y no se aprueba hasta que administración diga «es el mismo» (se rechaza con ese motivo) o «es otro gasto». Quien lo subió puede quitarlo, no saltárselo. Si el primero se rechaza o se quita, el otro vuelve a sumar.
+  - En el mismo viático: mismo número con otro importe, otra hora u otra fecha leída se pregunta y no suma; si todo coincide, queda como respaldo, como antes.
+  - Foto suelta: avisa al leerla y al aprobar; `registrar-foto` acepta `distinto`. Si pregunta, no crea nada. Si la API se reinició, la vuelve a leer al aprobar (hasta 8 s).
+  - Sin migración: la marca va en `notas` («Este ticket ya está en otro viático…»), como las demás dudas. En el detalle, la mesa y al aprobar se busca al momento, así que también detiene los que ya estaban sin revisar. Lo ya aprobado no se toca.
+  - La instrucción a la IA dice qué número es (folio, comprobante, ticket, operación…) y cuáles no (RFC, permiso, estación, caja, cliente).
+  - Apps hasta la 1.5.7: ven el aviso en las dudas del ticket y la pregunta de la mesa; las respuestas junto a la foto y el número a la vista van en la versión posterior.
+  - Pruebas: API 12,605 y web 4,436 en verde, tipos en verde; viáticos también contra Postgres 16. Android 34 pruebas de reglas y tipos sin el SDK; iOS solo sintaxis: los compila el CI. Falta: comprobar con la IA real que lee bien el número (si tomara uno fijo, como el de la estación, preguntaría de más) y verlo en un navegador.
+  - Regreso: imágenes anteriores de API y web; las notas se quedan como texto.
+  - Plataformas: API, web, Android e iOS hecho en código.
+
 - **22-12 15:30 México / 21:30 UTC (claude-code, nube, tarea «Que cada actividad de Nexara solo use clientes de su sección»). Cada actividad solo usa clientes de su sección; el servidor rechaza al de otra y dice qué hacer. En main, SIN DESPLEGAR. CON migración: `20261222212500_servicio_cliente_en_operacion` (una columna nueva en `servicio_clientes`; no cambia ninguna fila).**
   - Pedido de Adam (20:54 UTC del 22-12): «las actividades deben estar casadas con la base de datos de los clientes de su seccion es decir no pueden tomar clientes que no sea de la seccion indicada». Con su OK para main (20:58 UTC): «Sí, instala y súbelo». No cubre publicar en el servidor, las tiendas ni cambiar datos.
   - Causa: hay tres tablas de clientes y nada unía `servicio_clientes` (la pantalla Servicios) con `service_clients` (el que guarda la actividad). El alta, la edición y «Ligar» aceptaban cualquier cliente de la empresa; el selector web ofrecía parecidos de todo el padrón y «Usar» le sumaba el tipo de servicio; y toda actividad con cliente y sin proyecto se rotulaba «Cliente de servicio».
@@ -14,6 +28,7 @@
   - Pruebas (sobre a2bf62ec): API 12,558 y web 4,443 en verde, tipos en verde; alta, edición, «Ligar», unión de fichas a la vez y cliente en dos secciones también contra Postgres 16. Android e iOS los compila el CI. Falta verlo en un navegador real y en producción.
   - Regreso: imágenes anteriores de API y web; la columna nueva se queda sin estorbar.
   - Plataformas: API y web hecho. Android e iPhone: las listas, el rechazo y las etiquetas les llegan del servidor sin actualizar la app; en código, lo comercial solo lista comerciales y la tarjeta de IA dice bien el área (versión posterior a la 1.5.7).
+
 - **22-12 15:03 México / 21:03 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Al abrir la foto suelta de un viático, la IA lee el total y administración lo aprueba o lo corrige. En main, SIN DESPLEGAR. Sin migración.**
   - Con el OK de Adam para main (20:52 UTC del 22-12): «Sí, súbelo a main». No cubre publicar en el servidor ni las tiendas.
   - Problema: administración ya veía «Aprobar» en la foto suelta, pero apagado y sin decir por qué: había que escribir el total. Esas fotos nunca se registraron como ticket, así que la IA no las había leído.

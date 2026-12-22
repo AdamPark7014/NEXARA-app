@@ -249,6 +249,26 @@ describe("cada fila dice por qué sigue en «Por comprobar»", () => {
     expect(await screen.findByText(/Aprobado: \$800\.50 de Erick/)).toBeTruthy();
   });
 
+  it("si la foto suelta ya está en otro viático, se contesta ahí mismo", async () => {
+    const aviso = "Este ticket ya está en otro viático (número T-20450): el de Ana, por $800.50, subido el 11 dic. Si es el mismo ticket, no lo apruebes; si es otro gasto, confírmalo.";
+    vi.mocked(leerFotoDeAntes).mockResolvedValue({ importe: 800.5, mensaje: "Ojo antes de aprobar.", revisar: true });
+    vi.mocked(registrarFotoDeAntes).mockReset().mockRejectedValueOnce(new ErrorConCodigo(aviso, "POSIBLE_MISMO_GASTO", 400)).mockResolvedValue({} as never);
+    con([porComprobar({ id: 4, ticketUrl: "/uploads/viatics/a.jpg", fotoPorRegistrar: true })]);
+    render(<ViaticosGastosPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Revisar la foto" }));
+    const ventana = within(await screen.findByRole("dialog"));
+    await ventana.findByDisplayValue("800.5");
+    await userEvent.click(ventana.getByRole("button", { name: "Aprobar" }));
+    expect(await ventana.findByText(/el de Ana/)).toBeTruthy();
+    await userEvent.click(ventana.getByRole("button", { name: "Es el mismo ticket" }));
+    await waitFor(() =>
+      expect(registrarFotoDeAntes).toHaveBeenLastCalledWith("tok", 4, {
+        accion: "rechazar",
+        motivo: "Este ticket ya está en otro viático (número T-20450): el de Ana, por $800.50, subido el 11 dic",
+      }),
+    );
+  });
+
   it("quien no revisa solo ve la foto", async () => {
     usuario.roleKey = "contador";
     con([porComprobar({ id: 4, ticketUrl: "/uploads/viatics/a.jpg", fotoPorRegistrar: true })]);
