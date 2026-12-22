@@ -187,11 +187,13 @@ describe("AsistenteIA", () => {
     await abrir(usuario, "Cuándo", 1);
     expect(screen.getByLabelText(/^Último día/)).toHaveValue("");
     // A la compra le falta la duración: su renglón queda abierto y no se puede crear hasta elegirla.
-    expect(screen.getByText("Indica cuánto tiempo toma.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirmar la que está lista" })).toBeEnabled();
+    expect(screen.getByText("Indica cuánto tiempo toma.", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Asignar 1 de 2" })).toBeEnabled();
+    // Y junto al botón se dice a quién le falta qué.
+    expect(screen.getByRole("list", { name: "Lo que falta para asignarlas todas" })).toHaveTextContent("Jorge Méndez: Indica cuánto tiempo toma.");
 
     await usuario.selectOptions(screen.getByLabelText("Tiempo"), "30");
-    await usuario.click(screen.getByRole("button", { name: "Confirmar las 2 que están listas" }));
+    await usuario.click(screen.getByRole("button", { name: "Asignar 2" }));
 
     await waitFor(() => expect(api.crearActividad).toHaveBeenCalledTimes(2));
     expect(api.crearActividad.mock.calls[0][1]).toMatchObject({ responsableId: 8, clientId: 1, tiempoEstimadoMin: 120 });
@@ -219,9 +221,9 @@ describe("AsistenteIA", () => {
       if (altas === 3) throw new Error("sin conexión");
       return { id: 100 + altas, anNumber: `AN-${altas}` };
     });
-    await usuario.click(screen.getByRole("button", { name: "Confirmar las 2 que están listas" }));
+    await usuario.click(screen.getByRole("button", { name: "Asignar 2" }));
     await waitFor(() => expect(api.crearActividad).toHaveBeenCalledTimes(3));
-    await usuario.click(await screen.findByRole("button", { name: /Confirmar la que está lista|Reintentar|^Confirmar/ }));
+    await usuario.click(await screen.findByRole("button", { name: /^Confirmar/ }));
     await waitFor(() => expect(api.crearActividad).toHaveBeenCalledTimes(5));
 
     const dias = api.crearActividad.mock.calls.slice(1).map((c) => c[1] as Record<string, unknown>);
@@ -288,8 +290,8 @@ describe("AsistenteIA", () => {
     expect(screen.getByText("Dijiste «Caro»")).toBeInTheDocument();
 
     // El lugar se escribe o se elige de las sucursales del cliente (con sus datos).
-    await abrir(usuario, "Cliente");
-    const lugar = screen.getByLabelText(/^Lugar/);
+    await abrir(usuario, "Sucursal o lugar");
+    const lugar = screen.getByLabelText("Sucursal o lugar");
     expect(lugar).toHaveValue("Nave 2");
     await usuario.clear(lugar);
     await usuario.type(lugar, "CEDIS Puebla");
@@ -333,7 +335,7 @@ describe("AsistenteIA", () => {
     await usuario.click(screen.getByRole("button", { name: /Preparar actividades/ }));
 
     expect(await screen.findAllByRole("option", { name: "+ Agregar cliente «Toks»" })).toHaveLength(2);
-    expect(screen.getAllByText(/Un servicio necesita un cliente registrado/)).toHaveLength(2);
+    expect(screen.getAllByText(/Un servicio necesita un cliente registrado/, { selector: "p" })).toHaveLength(2);
     await usuario.selectOptions(screen.getAllByLabelText(/^Cliente/)[0], "+ Agregar cliente «Toks»");
 
     // Queda elegido en las dos tarjetas que dijeron «Toks», pero nada se crea hasta confirmar.
@@ -342,7 +344,8 @@ describe("AsistenteIA", () => {
     await abrir(usuario, "Cliente");
     expect(screen.queryByRole("option", { name: "+ Agregar cliente «Toks»" })).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Toks (cliente nuevo)" })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Lugar/)).toHaveValue("");
+    await abrir(usuario, "Sucursal o lugar");
+    expect(screen.getByLabelText("Sucursal o lugar")).toHaveValue("");
 
     await usuario.click(screen.getAllByRole("button", { name: "Confirmar y asignar" })[0]);
     await waitFor(() => expect(api.crearActividad).toHaveBeenCalledTimes(1));
@@ -455,7 +458,7 @@ describe("AsistenteIA", () => {
     await abrir(usuario, "Cliente");
 
     await usuario.selectOptions(screen.getByLabelText(/^Cliente/), "");
-    expect(screen.getByText(/Un servicio necesita un cliente registrado/)).toBeInTheDocument();
+    expect(screen.getByText(/Un servicio necesita un cliente registrado/, { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirmar y asignar" })).toBeDisabled();
 
     await usuario.selectOptions(screen.getByLabelText(/^Cliente/), "IPADE");
@@ -612,7 +615,7 @@ describe("AsistenteIA", () => {
     await usuario.selectOptions(tipo, "servicio");
     await usuario.selectOptions(screen.getByLabelText(/^Tipo de servicio/), "CORRECTIVO");
     // Un servicio pide cliente: su renglón se abre solo y se elige de la lista de la empresa.
-    expect(screen.getByText(/Un servicio necesita un cliente registrado/)).toBeInTheDocument();
+    expect(screen.getByText(/Un servicio necesita un cliente registrado/, { selector: "p" })).toBeInTheDocument();
     await usuario.selectOptions(screen.getByLabelText(/^Cliente/), "2");
     await usuario.selectOptions(screen.getByLabelText("Tiempo"), "60");
     await usuario.click(screen.getAllByRole("button", { name: "Confirmar y asignar" })[1]);
@@ -657,7 +660,7 @@ describe("AsistenteIA", () => {
       expect(api.interpretar).not.toHaveBeenCalled();
       await usuario.click(screen.getByRole("button", { name: "Terminar de dictar" }));
       await waitFor(() => expect(api.interpretar).toHaveBeenCalledTimes(1));
-      expect(api.interpretar).toHaveBeenCalledWith("tok", "que Carolina revise el DVR");
+      expect(api.interpretar).toHaveBeenCalledWith("tok", "que Carolina revise el DVR", { conversacion: [] });
       expect(await screen.findByText(/Esto entendí/)).toBeInTheDocument();
       expect(screen.getByText("El dictado usa el reconocimiento de voz de tu navegador.")).toBeInTheDocument();
     } finally {

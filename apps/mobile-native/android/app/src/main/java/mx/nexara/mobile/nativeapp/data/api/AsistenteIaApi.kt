@@ -31,7 +31,19 @@ data class EstadoAsistenteDto(
 
 data class EstadoVozDto(val disponible: Boolean = false)
 
-data class InterpretarRequest(val texto: String)
+/** Un mensaje del pedido: lo que escribió la persona (`persona`) o lo que se le preguntó (`ia`). */
+data class MensajeChatIaDto(val de: String, val texto: String)
+
+/**
+ * [texto] es lo último que dijo la persona y [conversacion] lo anterior, en orden: la API lo lee todo junto y regresa TODAS
+ * las propuestas ya corregidas. Con `version = 2` las preguntas llegan aparte (`preguntas`) y no dentro de `duda`. Los
+ * campos en null no viajan: así se le habla también a una API anterior, que rechaza los que no conoce.
+ */
+data class InterpretarRequest(
+    val texto: String,
+    val conversacion: List<MensajeChatIaDto>? = null,
+    val version: Int? = null,
+)
 
 data class TranscripcionDto(val texto: String? = null)
 
@@ -53,17 +65,56 @@ data class HerramientaPropuestaDto(val descripcion: String = "", val cantidad: I
 
 data class CampoEvidenciaPropuestaDto(val nombre: String = "", val momentos: List<String> = emptyList(), val notas: String? = null)
 
-data class ProyectoOpcionDto(val id: Long = 0L, val nombre: String = "", val clientId: Long = 0L)
+data class ProyectoOpcionDto(val id: Long = 0L, val nombre: String = "", val clientId: Long = 0L, val clienteNombre: String? = null)
+
+/** Sucursal registrada: el lugar de la tarjeta se elige de aquí o se escribe. */
+data class SucursalOpcionDto(
+    val id: Long = 0L,
+    val nombre: String = "",
+    val clientId: Long = 0L,
+    val branchNumber: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val address: String? = null,
+)
 
 data class OpcionesAsistenteDto(
     val clientes: List<ReferenciaDto>? = null,
     val proyectos: List<ProyectoOpcionDto>? = null,
+    val sucursales: List<SucursalOpcionDto>? = null,
+    /** Qué tipos puede recibir cada quien, por su id. Manda sobre la lista de la app; null con una API anterior. */
+    val recibe: Map<String, List<String>>? = null,
+)
+
+/** Lo que falta para dejar bien las propuestas; `indices` son sus posiciones en `propuestas`. */
+data class PreguntaIaDto(
+    /** `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`. */
+    val clave: String = "",
+    val texto: String = "",
+    val opciones: List<String>? = null,
+    val obligatoria: Boolean = false,
+    val indices: List<Int>? = null,
+)
+
+/** A dónde se trasladan. `minutos` = ida y vuelta. */
+data class TrasladoIaDto(
+    val lugar: String = "",
+    val direccion: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val minutos: Double? = null,
 )
 
 data class PropuestaActividadDto(
     /** `tarea` · `servicio` · `obra` · `proyecto` · `comercial` · `administrativa`. */
     val tipo: String? = null,
     val tipoEtiqueta: String? = null,
+    /** El tipo del catálogo según el cliente: «proyectos.instalacion» y su nombre «Proyectos · Instalación». */
+    val tipoClave: String? = null,
+    val tipoNombre: String? = null,
+    /** «Cámaras (CCTV)», «Control de acceso»… */
+    val sistema: String? = null,
+    val traslado: TrasladoIaDto? = null,
     val razonTipo: String? = null,
     val resumen: String? = null,
     val titulo: String? = null,
@@ -113,6 +164,10 @@ data class PropuestaActividadDto(
 data class RespuestaAsistenteIaDto(
     val propuestas: List<PropuestaActividadDto>? = null,
     val aclaracion: String? = null,
+    /** Lo que falta, junto y sin repetir. Null con una API anterior (entonces se contesta la `duda` de cada tarjeta). */
+    val preguntas: List<PreguntaIaDto>? = null,
+    /** Las mismas preguntas en un solo mensaje. */
+    val mensaje: String? = null,
     val opciones: OpcionesAsistenteDto? = null,
     /** Solo en la autoasignación (3.17): quién escribe y a qué hora entra. */
     val yo: PersonaAsignableDto? = null,

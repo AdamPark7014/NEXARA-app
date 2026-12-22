@@ -586,3 +586,135 @@ textarea.instruccion {
   align-items: center;
   gap: 8px;
 }
+
+/* ── El pedido como chat: lo que se dijo, lo que falta y la misma caja para contestar (Adam, 21-12-2026). ── */
+.chat {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.mensaje {
+  display: grid;
+  gap: 2px;
+  justify-self: end;
+  max-width: 88%;
+  min-width: 0;
+  padding: var(--ui-s2) var(--ui-s3);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-brand-soft);
+  color: var(--ui-fg);
+}
+
+.mensaje[data-de="ia"] {
+  justify-self: start;
+  border: 1px solid var(--ui-border);
+  background: transparent;
+}
+
+.mensajeDe {
+  font-size: var(--ui-fs-caption);
+  line-height: var(--ui-lh-caption);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.mensajeTexto {
+  font-size: var(--ui-fs-meta);
+  line-height: var(--ui-lh-meta);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.preguntas {
+  display: grid;
+  gap: var(--ui-s2);
+  min-width: 0;
+  padding: var(--ui-s3) var(--ui-s4);
+  border: 1px solid var(--ui-border);
+  border-left: 3px solid var(--ui-warning);
+  border-radius: var(--ui-radius-md);
+}
+
+.preguntasTitulo {
+  margin: 0;
+  font-size: var(--ui-fs-body);
+  line-height: var(--ui-lh-label);
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.preguntasTitulo:focus-visible {
+  outline: 2px solid var(--ui-brand-text);
+  outline-offset: 2px;
+}
+
+.preguntasLista {
+  display: grid;
+  gap: var(--ui-s3);
+  margin: 0;
+  padding-left: 1.4em;
+  min-width: 0;
+}
+
+.preguntasLista[data-una="true"] {
+  padding-left: 0;
+  list-style: none;
+}
+
+.preguntasLista > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preguntaDe {
+  display: block;
+  font-size: var(--ui-fs-caption);
+  line-height: var(--ui-lh-caption);
+  color: var(--ui-fg-2);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  margin-top: var(--ui-s2);
+  min-width: 0;
+}
+
+/* Un nombre de proyecto largo se parte en renglones en lugar de salirse en el celular. */
+.opciones .opcion {
+  height: auto;
+  min-height: var(--ui-control-h-sm);
+  max-width: 100%;
+  padding-block: 6px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
+
+@media (pointer: coarse) {
+  .opciones .opcion {
+    min-height: var(--ui-control-h-touch, 44px);
+  }
+}
+
+.faltan {
+  display: grid;
+  gap: var(--ui-s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  font-size: var(--ui-fs-meta);
+  line-height: var(--ui-lh-meta);
+  color: var(--ui-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.faltan strong {
+  color: var(--ui-fg);
+}

@@ -35,6 +35,8 @@ final class AtajoEscritoModelo: ObservableObject {
     private var idsCreados: [Int] = []
     /// La persona para la que se pidió la lectura que está en pantalla.
     private var personaDeLaLectura: Int?
+    /// Qué puede recibir cada persona, según la API (nil = API anterior: valen las reglas locales).
+    private var recibe: [String: [String]]?
 
     // MARK: Lo que la tarjeta pregunta
 
@@ -49,7 +51,10 @@ final class AtajoEscritoModelo: ObservableObject {
     }
 
     private func tiposPermitidos() -> [CoreActivityKind] {
-        CoreActivityRules.kindsForAssignment(creator: SessionStore.shared.currentUser, targetEmail: persona?.email)
+        let yo = SessionStore.shared.currentUser
+        let locales = CoreActivityRules.kindsForAssignment(creator: yo, targetEmail: persona?.email)
+        guard let id = persona?.id else { return locales }
+        return AsistenteIaRules.tiposQueRecibe(recibe?[String(id)], locales: locales, esUnoMismo: yo?.id == String(id))
     }
 
     // MARK: Cargar y elegir
@@ -142,6 +147,7 @@ final class AtajoEscritoModelo: ObservableObject {
                 mensaje = nota.isEmpty ? AtajoEscritoRules.mensajeNoEntendi : nota
                 return
             }
+            recibe = respuesta.opciones?.recibe
             propuestas = nuevas
             aclaracion = nota.isEmpty ? nil : nota
             fase = .entendido

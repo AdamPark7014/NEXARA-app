@@ -28,8 +28,10 @@ import {
 import type { RoleKey } from "@/lib/rbac/roles";
 import { HORA_INICIO_POR_OMISION, horaDeEntrada } from "@/lib/ops-activity-form";
 import { createSalesClient, provisionSalesServiceClient } from "@/lib/sales-api";
+import { sistemaParaGuardar } from "@/lib/sistemas-actividad";
 import { motivoValido } from "@/lib/tiempo-estandar";
 import type { Complejidad } from "@/lib/complejidad";
+import { formatMinutes } from "@/lib/activity-labels";
 
 export type Referencia = { id: number; nombre: string };
 export type Encargo = "ejecucion" | "despacho";
@@ -64,7 +66,32 @@ export type Correccion = {
 /** Un campo de evidencia propuesto por elemento («Cámara 1» con antes, en progreso y después). */
 export type CampoPropuesto = { nombre: string; momentos: string[]; notas?: string };
 
+/** Un mensaje del pedido: lo que escribió la persona o lo que se le preguntó. */
+export type MensajeChat = { de: "persona" | "ia"; texto: string };
+
+export type ClavePregunta = "que" | "quien" | "cliente" | "proyecto" | "lugar" | "dias";
+
+/** Algo que falta y se contesta en el chat. `obligatoria`: sin eso la tarjeta no se crea. */
+export type PreguntaAsistente = {
+  clave: ClavePregunta;
+  texto: string;
+  opciones: string[];
+  obligatoria: boolean;
+  /** Tarjetas a las que les falta (posición en `propuestas`). */
+  indices: number[];
+};
+
+/** A dónde se trasladan; `minutos` es de ida y vuelta. */
+export type Traslado = { lugar: string; direccion: string | null; lat: number | null; lng: number | null; minutos: number | null };
+
 export type PropuestaActividad = {
+  /** Tipo del catálogo («proyectos.instalacion») y cómo se lee («Proyectos · Instalación»). API anterior: no vienen. */
+  tipoClave?: string | null;
+  tipoNombre?: string | null;
+  /** De qué sistema es el trabajo («Cámaras (CCTV)»). */
+  sistema?: string | null;
+  traslado?: Traslado | null;
+  preguntas?: Array<Omit<PreguntaAsistente, "indices">>;
   /** Proyecto que no existe y se crea al confirmar (con el cliente de la tarjeta). */
   proyectoNuevo?: string | null;
   /**
@@ -144,7 +171,16 @@ export type RespuestaAsistente = {
   aclaracion: string | null;
   uso: { modelo: string; tokensEntrada: number; tokensSalida: number; usdAprox: number | null } | null;
   /** Clientes y proyectos activos, para cambiar el tipo en la tarjeta (no pasan por la IA). */
-  opciones?: { clientes: Referencia[]; proyectos: ProyectoOpcion[]; sucursales?: SucursalOpcion[] };
+  opciones?: {
+    clientes: Array<Referencia & { sectores?: string[] }>;
+    proyectos: ProyectoOpcion[];
+    sucursales?: SucursalOpcion[];
+    /** Qué tipos puede recibir cada persona, por su id. Si viene, manda; una API anterior no la trae. */
+    recibe?: Record<string, string[]>;
+  };
+  /** Lo que falta, junto y sin repetir. Una API anterior no lo trae: ahí se pregunta por tarjeta (`duda`). */
+  preguntas?: PreguntaAsistente[];
+  mensaje?: string | null;
   /** Solo cuando las propuestas son para quien escribe (autoasignación con IA): quién es y a qué hora entra. */
   yo?: PersonaAsignable;
 };
@@ -189,14 +225,30 @@ export function estadoAsistente(token: string) {
  */
 export const ESPERA_INTERPRETAR_MS = 25_000;
 
-export async function interpretar(token: string, texto: string) {
-  const senal = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ESPERA_INTERPRETAR_MS) : undefined;
-  try {
-    return await pedir<RespuestaAsistente>(token, "ai/asistente/interpretar", {
+/** Una API anterior rechaza los campos que no conoce: se le vuelve a pedir solo con el texto. */
+const NO_CONOCE_EL_CHAT = /(version|conversacion)\W{1,4}(no se admite|should not exist)/;
+
+/**
+ * `chat`: la pantalla enseña las preguntas y manda lo que ya se dijo (`conversacion`, sin contar `texto`). Sin él se pide
+ * como siempre y lo que falta llega en `duda` por tarjeta (lo usa «Escribe el atajo»).
+ */
+export async function interpretar(token: string, texto: string, chat?: { conversacion?: MensajeChat[] }) {
+  const llamar = (cuerpo: Record<string, unknown>) =>
+    pedir<RespuestaAsistente>(token, "ai/asistente/interpretar", {
       method: "POST",
-      body: JSON.stringify({ texto }),
-      signal: senal,
+      body: JSON.stringify(cuerpo),
+      signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(ESPERA_INTERPRETAR_MS) : undefined,
     });
+  try {
+    if (!chat) return await llamar({ texto });
+    const previos = chat.conversacion ?? [];
+    try {
+      return await llamar({ texto, ...(previos.length ? { conversacion: previos } : {}), version: 2 });
+    } catch (e) {
+      if (!(e instanceof Error) || !NO_CONOCE_EL_CHAT.test(e.message)) throw e;
+      const dicho = [...previos.filter((m) => m.de === "persona").map((m) => m.texto), texto].join(". ");
+      return await llamar({ texto: dicho.slice(0, 2000) });
+    }
   } catch (e) {
     if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
       throw new Error("La IA tardó demasiado en contestar.");
@@ -251,6 +303,8 @@ export type Ajustes = {
   indicaciones?: string;
   /** Lugar: el nombre de una sucursal del cliente o texto libre. `""` = sin lugar. */
   lugar?: string;
+  /** Sistema del trabajo (la lista de `sistemas-actividad.ts` u «Otro: …»). `""` = sin sistema. */
+  sistema?: string;
   dia?: string;
   hora?: string;
   hasta?: string;
@@ -366,7 +420,6 @@ export function tareaEquivalente(tipo: ActivityKind, subtipo: string | null): { 
   return { tipo: "tarea", subtipo: tipo === "obra" ? "Instalación" : "Reporte / documentación" };
 }
 
-/** Proyecto vigente (solo obra y proyecto): el elegido o el que encontró la IA. */
 /** Proyecto a crear al confirmar: solo si no se eligió uno existente y el tipo lleva proyecto. */
 export function proyectoNuevoEfectivo(p: PropuestaActividad, aj: Ajustes): string | null {
   if (!conProyecto(tipoEfectivo(p, aj)) || proyectoEfectivo(p, aj)) return null;
@@ -379,11 +432,46 @@ export function camposEfectivos(p: PropuestaActividad, aj: Ajustes): CampoPropue
   return (aj.campos ?? p.camposEvidencia ?? []).map((c) => ({ ...c, nombre: c.nombre.trim() })).filter((c) => c.nombre && c.momentos.length);
 }
 
-export function proyectoEfectivo(p: PropuestaActividad, aj: Ajustes): number | null {
-  if (!conProyecto(tipoEfectivo(p, aj)) && tipoEfectivo(p, aj) !== "servicio") return null;
-  if (aj.projectId !== undefined) return aj.projectId || null;
-  const ia = Number(p.payload.projectId ?? p.proyecto?.id ?? 0);
-  return ia || null;
+/** El cliente que trae la propuesta. */
+export function clienteDePropuesta(p: PropuestaActividad): number | null {
+  return Number(p.payload.clientId ?? p.cliente?.id ?? 0) || null;
+}
+
+/** ¿En la tarjeta se puso otro cliente (o se quitó)? Lo que la IA dedujo del cliente anterior ya no aplica. */
+export function clienteCambiado(p: PropuestaActividad, aj: Ajustes): boolean {
+  if (aj.clienteNuevo) return nombreComparable(aj.clienteNuevo) !== nombreComparable(p.clienteNuevo);
+  if (aj.clientId === undefined) return false;
+  return (aj.clientId || null) !== clienteDePropuesta(p) || Boolean(!aj.clientId && p.clienteNuevo);
+}
+
+/** ¿En la tarjeta se eligió otro tipo o subtipo? */
+export function tipoCambiado(p: PropuestaActividad, aj: Ajustes): boolean {
+  if (aj.tipo !== undefined && aj.tipo !== p.tipo) return true;
+  if (aj.subtipo === undefined && aj.otroNombre === undefined) return false;
+  return subtipoEfectivo(p, aj) !== subtipoEfectivo(p, {});
+}
+
+/** ¿En la tarjeta se escribió otro lugar? */
+export function lugarCambiado(p: PropuestaActividad, aj: Ajustes): boolean {
+  return aj.lugar !== undefined && nombreComparable(aj.lugar) !== nombreComparable(lugarEfectivo(p, {}));
+}
+
+/**
+ * Proyecto vigente: el elegido en la tarjeta o el de la IA mientras no se cambie de cliente. También en una tarea, una
+ * comercial o una administrativa, si el proyecto es del cliente que quedó (Adam, 21-12-2026). `proyectos` = el catálogo.
+ */
+export function proyectoEfectivo(p: PropuestaActividad, aj: Ajustes, proyectos?: ProyectoOpcion[]): number | null {
+  const elegido = aj.projectId !== undefined;
+  const id = elegido ? aj.projectId || null : clienteCambiado(p, aj) ? null : Number(p.payload.projectId ?? p.proyecto?.id ?? 0) || null;
+  if (!id) return null;
+  const dueno = proyectos?.find((x) => x.id === id)?.clientId;
+  if (!dueno) return id;
+  if (aj.clientId !== undefined) return aj.clientId === dueno ? id : null;
+  // En obra, proyecto y servicio el cliente de la actividad pasa a ser el del proyecto.
+  const tipo = tipoEfectivo(p, aj);
+  if (elegido || conProyecto(tipo) || tipo === "servicio") return id;
+  const cliente = clienteDePropuesta(p);
+  return cliente && cliente !== dueno ? null : id;
 }
 
 /** Tiempos de la lista de la tarjeta (el formulario va de 5 en 5 minutos hasta 12 h). */
@@ -467,6 +555,36 @@ export function textoTipo(tipo: ActivityKind, subtipo: string | null): string {
   return ETIQUETA_TIPO[tipo];
 }
 
+/** El tipo como se lee en la tarjeta: el del catálogo que mandó la API, o el de siempre si se cambió a mano. */
+export function tipoVisto(p: PropuestaActividad, aj: Ajustes): string {
+  if (p.tipoNombre && !tipoCambiado(p, aj) && !clienteCambiado(p, aj)) return p.tipoNombre;
+  return textoTipo(tipoEfectivo(p, aj), subtipoEfectivo(p, aj));
+}
+
+/** El traslado de la propuesta, mientras no se cambie el lugar ni el cliente. */
+export function trasladoEfectivo(p: PropuestaActividad, aj: Ajustes): Traslado | null {
+  return p.traslado && !lugarCambiado(p, aj) && !clienteCambiado(p, aj) ? p.traslado : null;
+}
+
+/** «Campus Norte, Av. Las Torres 100 · 35 min ida y vuelta». */
+export function textoTraslado(t: Traslado): string {
+  const donde = [t.lugar, t.direccion].filter(Boolean).join(", ");
+  const minutos = formatMinutes(t.minutos);
+  return minutos ? `${donde} · ${minutos} ida y vuelta` : donde;
+}
+
+/** Sistema vigente (el elegido en la tarjeta o el que leyó la IA). */
+export function sistemaEfectivo(p: PropuestaActividad, aj: Ajustes): string {
+  return aj.sistema !== undefined ? aj.sistema : p.sistema ?? (typeof p.payload.sistema === "string" ? p.payload.sistema : "");
+}
+
+/** Los tipos que esa persona puede recibir según la API; null si no lo dijo (API anterior) y toca la lista local. */
+export function tiposQueRecibe(opciones: RespuestaAsistente["opciones"], personaId: number | null | undefined): ActivityKind[] | null {
+  const dichos = personaId ? opciones?.recibe?.[String(personaId)] : undefined;
+  const validos = TIPOS.filter((t) => dichos?.includes(t));
+  return validos.length ? validos : null;
+}
+
 /** La corrección de nombre de un campo («talks» → Grupo Tox), si la hubo. */
 export function correccionDe(p: PropuestaActividad, campo: Correccion["campo"]): Correccion | null {
   return p.correcciones?.find((c) => c.campo === campo) ?? null;
@@ -507,10 +625,10 @@ export function nombreParaAlta(p: PropuestaActividad, aj: Ajustes, clientes: Ref
 /**
  * El cliente que se dará de alta al confirmar: el que propuso el API («Toks») o el que se eligió con
  * «+ Agregar cliente», mientras no se elija otro. Nada se crea antes de confirmar. Una obra o un
- * proyecto llevan el cliente de su proyecto.
+ * proyecto llevan el cliente de su proyecto; si el proyecto también es nuevo, primero se da de alta su cliente.
  */
 export function clientePendiente(p: PropuestaActividad, aj: Ajustes): string | null {
-  if (conProyecto(tipoEfectivo(p, aj))) return null;
+  if (conProyecto(tipoEfectivo(p, aj)) && !proyectoNuevoEfectivo(p, aj)) return null;
   if (aj.clienteNuevo !== undefined) return aj.clienteNuevo || null;
   if (aj.clientId !== undefined) return null;
   return p.clienteNuevo?.trim() || null;
@@ -519,7 +637,7 @@ export function clientePendiente(p: PropuestaActividad, aj: Ajustes): string | n
 /**
  * Alta rápida del cliente, la misma del formulario «Asignar» (solo con el nombre; la ficha se llena
  * después en Clientes): el padrón reutiliza al cliente si el nombre ya existe y decide los
- * permisos. Comercial si la actividad es comercial; si no, corporativo. Devuelve el cliente de
+ * permisos. Comercial si la actividad es comercial, de proyecto si es para un proyecto nuevo; si no, corporativo. Devuelve el cliente de
  * operación para la actividad.
  */
 export async function altaRapidaCliente(
@@ -530,8 +648,9 @@ export async function altaRapidaCliente(
   const creado = await createSalesClient(token, {
     name: nombre.trim(),
     status: "Activo",
-    tipo: opciones.tipo === "comercial" ? "COMERCIAL" : "CORPORATIVO",
-    altaRapida: true,
+    ...(opciones.tipo && conProyecto(opciones.tipo)
+      ? { tipo: "PROYECTO" as const, altaProyecto: true }
+      : { tipo: opciones.tipo === "comercial" ? ("COMERCIAL" as const) : ("CORPORATIVO" as const), altaRapida: true }),
     ...(opciones.confirmarNuevo ? { confirmarNuevo: true } : {}),
     ...(opciones.reutilizarId ? { reutilizarId: opciones.reutilizarId } : {}),
   });
@@ -568,9 +687,13 @@ export function encargoElegido(p: PropuestaActividad, aj: Ajustes): Encargo | nu
   return ia === "ejecucion" || ia === "despacho" ? ia : null;
 }
 
+const CAMPOS_TRASLADO = ["destino", "trasladoMin", "trasladoModo"] as const;
 const CAMPOS_FECHA = ["fechaInicio", "fechaEntregaEsperada", "fechaMaxima", "periodoInicio", "periodoFin"] as const;
 
-/** Cuerpo final para `POST /activities` con los ajustes de la tarjeta. */
+/**
+ * Cuerpo final para `POST /activities`: lo que mandó la API con los ajustes de la tarjeta. Lo que nadie tocó viaja tal
+ * cual (tipo del catálogo, sistema, destino del traslado); lo que dependía de algo que se cambió a mano, se quita.
+ */
 export function payloadFinal(
   p: PropuestaActividad,
   aj: Ajustes,
@@ -581,22 +704,35 @@ export function payloadFinal(
   // Tipo y subtipo con el mismo mapeo que el API (y que «Asignar»).
   const tipo = tipoEfectivo(p, aj);
   const subtipo = subtipoEfectivo(p, aj);
-  out.coreKind = tipo;
-  out.activityType = conProyecto(tipo) ? "CLIENT" : "INTERNAL";
-  out.ticketType = tipo === "obra" ? "INSTALACION" : tipo === "tarea" || tipo === "comercial" || tipo === "administrativa" ? "OTRO" : tipo === "servicio" ? subtipo : p.tipo === "proyecto" ? (p.payload.ticketType ?? "PREVENTIVO") : "PREVENTIVO";
-  if (tipo === "comercial") out.ticketTypeCustom = "COMERCIAL";
-  else if (tipo === "administrativa") out.ticketTypeCustom = "ADMINISTRATIVA";
-  else if (tipo === "tarea") out.ticketTypeCustom = subtipo;
-  else delete out.ticketTypeCustom;
+  const otroCliente = clienteCambiado(p, aj);
+  const otroLugar = lugarCambiado(p, aj);
+  const otroTipo = tipoCambiado(p, aj);
+  if (otroTipo || otroCliente) delete out.tipoClave;
+  if (otroCliente || otroLugar) for (const k of CAMPOS_TRASLADO) delete out[k];
+  if (aj.sistema !== undefined) {
+    const sistema = sistemaParaGuardar(aj.sistema);
+    if (sistema) out.sistema = sistema;
+    else delete out.sistema;
+  }
+  // Con el tipo del catálogo y sin cambiarlo a mano, los campos del tipo son los que mandó la API.
+  if (!p.tipoClave || otroTipo) {
+    out.coreKind = tipo;
+    out.activityType = conProyecto(tipo) ? "CLIENT" : "INTERNAL";
+    out.ticketType = tipo === "obra" ? "INSTALACION" : tipo === "tarea" || tipo === "comercial" || tipo === "administrativa" ? "OTRO" : tipo === "servicio" ? subtipo : p.tipo === "proyecto" ? (p.payload.ticketType ?? "PREVENTIVO") : "PREVENTIVO";
+    if (tipo === "comercial") out.ticketTypeCustom = "COMERCIAL";
+    else if (tipo === "administrativa") out.ticketTypeCustom = "ADMINISTRATIVA";
+    else if (tipo === "tarea") out.ticketTypeCustom = subtipo;
+    else delete out.ticketTypeCustom;
+  }
   if (aj.clientId !== undefined) {
     if (aj.clientId) out.clientId = aj.clientId;
     else delete out.clientId;
-    // La sucursal de la IA era de otro cliente: no se arrastra.
-    if (p.sucursal && aj.clientId !== (p.cliente?.id ?? null) && aj.lugar === undefined) {
-      for (const k of CAMPOS_SUCURSAL) delete out[k];
-    }
   }
-  if (aj.lugar !== undefined) {
+  // El que se da de alta al confirmar todavía no tiene id: no se manda el de antes.
+  if (clientePendiente(p, aj)) delete out.clientId;
+  // La sucursal de la IA era de otro cliente: no se arrastra.
+  if (otroCliente && p.sucursal && aj.lugar === undefined) for (const k of CAMPOS_SUCURSAL) delete out[k];
+  if (aj.lugar !== undefined && (otroLugar || otroCliente)) {
     for (const k of CAMPOS_SUCURSAL) delete out[k];
     const lugar = aj.lugar.trim();
     const clienteId = Number(out.clientId) || null;
@@ -615,7 +751,7 @@ export function payloadFinal(
       out.branchName = lugar.slice(0, 160);
     }
   }
-  const proyecto = proyectoEfectivo(p, aj);
+  const proyecto = proyectoEfectivo(p, aj, ctx.proyectos);
   if (proyecto) {
     out.projectId = proyecto;
     // Como el formulario: el cliente de una obra o proyecto es el del proyecto.
@@ -627,6 +763,8 @@ export function payloadFinal(
     delete out.projectId;
     delete out.projectMilestoneId;
   }
+  // Solo acompaña al proyecto que propuso la IA: si se quitó o se eligió otro, sale.
+  if (out.proyectoPropuestoId !== out.projectId) delete out.proyectoPropuestoId;
   // Lo escrito en la tarjeta manda; vacío no se crea («Escribe el título»).
   if (aj.titulo !== undefined) out.titulo = aj.titulo.trim().slice(0, 200);
   if (aj.indicaciones !== undefined) {
@@ -695,6 +833,8 @@ export function bloqueos(
     clienteNuevo?: string | null;
     /** Proyecto que se crea al confirmar: cuenta como proyecto elegido. */
     proyectoNuevo?: string | null;
+    /** Tipos que esa persona recibe según la API (`tiposQueRecibe`). Sin dato, la lista local. */
+    recibe?: ActivityKind[] | null;
   },
 ): string[] {
   const out: string[] = [];
@@ -725,7 +865,8 @@ export function bloqueos(
     out.push("«Entregar a más tardar» tiene que ser después de la hora de inicio.");
   }
   if (!String(payload.titulo ?? "").trim()) out.push("Escribe el título.");
-  if (tipo === "tarea") {
+  // Con el tipo del catálogo la API ya sabe qué tarea es.
+  if (tipo === "tarea" && !payload.tipoClave) {
     const custom = String(payload.ticketTypeCustom ?? "").trim();
     if (!custom || custom === TAREA_OTRO_CHIP || esOtroLibre(custom)) {
       const nombre = nombreOtroLibre(custom);
@@ -739,16 +880,18 @@ export function bloqueos(
       }
     }
   }
-  if (payload.responsableId && ctx.destinoEmail !== undefined) {
-    if (reglaEncargo(tipo, ctx.destinoEmail, null).ofrecer && !payload.assignmentCharge) {
-      out.push("Elige si la hace en persona o la reparte a su equipo.");
-    }
-    const permitidos = kindsForAssignment({
-      creatorEmail: ctx.creadorEmail,
-      targetEmail: ctx.destinoEmail,
-      v2Role: ctx.v2Role,
-      isSuperAdmin: ctx.isSuperAdmin,
-    });
+  if (payload.responsableId && ctx.destinoEmail !== undefined && reglaEncargo(tipo, ctx.destinoEmail, null).ofrecer && !payload.assignmentCharge) {
+    out.push("Elige si la hace en persona o la reparte a su equipo.");
+  }
+  if (payload.responsableId && (ctx.recibe || ctx.destinoEmail !== undefined)) {
+    const permitidos =
+      ctx.recibe ??
+      kindsForAssignment({
+        creatorEmail: ctx.creadorEmail,
+        targetEmail: ctx.destinoEmail,
+        v2Role: ctx.v2Role,
+        isSuperAdmin: ctx.isSuperAdmin,
+      });
     if (!permitidos.includes(tipo)) {
       out.push(`A esta persona no se le puede asignar ${ETIQUETA_TIPO[tipo].toLowerCase()}.`);
     }

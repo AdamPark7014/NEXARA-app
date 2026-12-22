@@ -82,6 +82,56 @@ struct AsistenteCampoEvidencia: Equatable, Hashable {
     let notas: String?
 }
 
+/// Algo que falta para dejar completa una o varias tarjetas. Se contesta escribiendo en el chat o tocando una opción.
+struct AsistentePregunta: Identifiable, Equatable, Hashable {
+    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`.
+    let clave: String
+    let texto: String
+    let opciones: [String]
+    /// Sin esto la tarjeta no se crea.
+    let obligatoria: Bool
+    /// Posiciones en las propuestas de la respuesta que la trajo.
+    let indices: [Int]
+
+    /// La misma pregunta para dos personas es una sola.
+    var id: String { "\(clave)|\(texto)" }
+}
+
+/// A dónde se trasladan y cuánto es de ida y vuelta.
+struct AsistenteTraslado: Equatable {
+    let lugar: String
+    let direccion: String?
+    let minutos: Int?
+}
+
+struct AsistenteProyecto: Identifiable, Equatable, Hashable {
+    let id: Int
+    let nombre: String
+    let clienteId: Int?
+    let clienteNombre: String?
+}
+
+struct AsistenteSucursal: Identifiable, Equatable, Hashable {
+    let id: Int
+    let nombre: String
+    let clienteId: Int?
+    let numero: String?
+    let ciudad: String?
+    let estado: String?
+    let direccion: String?
+}
+
+/// Las listas que manda la API para corregir una tarjeta sin otra llamada.
+struct AsistenteOpciones: Equatable {
+    var clientes: [AsistenteReferencia] = []
+    /// Tipos de cada cliente en el padrón, por su id.
+    var sectores: [Int: [String]] = [:]
+    var proyectos: [AsistenteProyecto] = []
+    var sucursales: [AsistenteSucursal] = []
+    /// Qué puede recibir cada persona, por su id. nil = API anterior.
+    var recibe: [String: [String]]?
+}
+
 /// La propuesta editable de una tarjeta: lo que entendió la IA con lo que la persona corrigió.
 struct AsistentePropuesta: Identifiable, Equatable {
     var indice: Int
@@ -144,6 +194,17 @@ struct AsistentePropuesta: Identifiable, Equatable {
     var falloAclaracion: String?
     /// Cliente comercial (área Comercial): la actividad se liga a él después de crearla.
     var clienteComercial: AsistenteReferencia?
+    /// Tipo del catálogo que puso la API («proyectos.instalacion» y «Proyectos · Instalación»); nil si se cambió a mano.
+    var tipoClave: String?
+    var tipoNombre: String?
+    var sistema: String?
+    /// Sucursal registrada, o nil si el lugar es texto libre.
+    var sucursalId: Int?
+    var lugar: String?
+    var lugarDireccion: String?
+    var traslado: AsistenteTraslado?
+    /// Lo que la API preguntó de esta tarjeta.
+    var preguntas: [AsistentePregunta] = []
 
     var id: Int { indice }
 
@@ -238,18 +299,26 @@ enum AsistenteIaRules {
 
     /// La pregunta que sigue abierta (espejo de `dudaPendiente` de la web): se cierra con un título nuevo de 3+ palabras.
     static func dudaPendiente(_ propuesta: AsistentePropuesta) -> String? {
-        guard let duda = propuesta.duda else { return nil }
+        guard let duda = propuesta.duda, !tituloReescrito(propuesta) else { return nil }
+        return duda
+    }
+
+    /// La persona cambió el título por uno que ya dice de qué es (3 palabras o más).
+    private static func tituloReescrito(_ propuesta: AsistentePropuesta) -> Bool {
         let nuevo = limpio(propuesta.titulo)
         let palabras = nuevo.split(whereSeparator: { $0.isWhitespace }).filter { $0.count > 2 }.count
-        if !nuevo.isEmpty && nuevo != limpio(propuesta.tituloOriginal) && palabras >= 3 { return nil }
-        return duda
+        return !nuevo.isEmpty && nuevo != limpio(propuesta.tituloOriginal) && palabras >= 3
     }
 
     /// En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo
     /// elegido ahora en la tarjeta: mismo texto que la web y Android.
     static func quedaEn(_ p: AsistentePropuesta) -> String {
         if p.proyectoId != nil, let nombre = p.proyectoNombre { return "Proyectos · «\(nombre)»" }
-        if p.clienteId != nil, let nombre = p.clienteNombre { return "Servicios · «\(nombre)»" }
+        if p.clienteId != nil, let nombre = p.clienteNombre {
+            // Un trabajo de proyecto sin proyecto elegido todavía sigue siendo de Proyectos.
+            let area = limpio(p.tipoClave).hasPrefix("proyectos.") ? "Proyectos" : "Servicios"
+            return "\(area) · «\(nombre)»"
+        }
         if let nuevo = p.clienteNuevo { return "Servicios · «\(nuevo)» (se da de alta al confirmar)" }
         if let comercial = p.clienteComercial { return "Comercial · «\(comercial.nombre)»" }
         return "Operativo"
@@ -370,8 +439,122 @@ enum AsistenteIaRules {
         }
         propuesta.ayudantes = acompanantes
         propuesta.cupo = minutosValidos(dto.cupo)
+        propuesta.tipoClave = textoONada(dto.tipoClave ?? payload["tipoClave"]?.stringValue)
+        propuesta.tipoNombre = textoONada(dto.tipoNombre)
+        propuesta.sistema = textoONada(SistemasActividadRules.visible(dto.sistema ?? payload["sistema"]?.stringValue))
+        propuesta.traslado = trasladoDe(dto.traslado)
+        propuesta.sucursalId = positivo(dto.sucursal?.id)
+        propuesta.lugar = nombreDe(dto.sucursal) ?? textoONada(payload["branchName"]?.stringValue) ?? propuesta.traslado?.lugar
+        propuesta.lugarDireccion = textoONada(payload["branchAddress"]?.stringValue) ?? propuesta.traslado?.direccion
         propuesta.payload = payload
         return propuesta
+    }
+
+    private static func textoONada(_ texto: String?) -> String? {
+        let t = limpio(texto)
+        return t.isEmpty ? nil : t
+    }
+
+    private static func trasladoDe(_ dto: AsistenteTrasladoDto?) -> AsistenteTraslado? {
+        guard let dto, let lugar = textoONada(dto.lugar) else { return nil }
+        return AsistenteTraslado(lugar: lugar, direccion: textoONada(dto.direccion), minutos: minutosValidos(dto.minutos))
+    }
+
+    /// Todas las tarjetas de una respuesta, cada una con lo que le falta. `desde` = el primer índice libre: cada tarjeta
+    /// lleva uno que no se repite aunque el pedido se vuelva a interpretar.
+    static func tarjetas(_ respuesta: AsistenteRespuestaDto, desde: Int = 0) -> [AsistentePropuesta] {
+        let juntas = preguntasDe(respuesta.preguntas)
+        var lista: [AsistentePropuesta] = []
+        for (posicion, dto) in (respuesta.propuestas ?? []).enumerated() {
+            var tarjeta = aPropuesta(dto, indice: desde + posicion)
+            tarjeta.preguntas = respuesta.preguntas == nil
+                ? preguntasDe(dto.preguntas)
+                : juntas.filter { $0.indices.contains(posicion) }
+            // La misma pregunta llega como `duda`: se contesta en el chat, no dos veces.
+            if tarjeta.preguntas.contains(where: { $0.clave == "que" }) { tarjeta.duda = nil }
+            lista.append(tarjeta)
+        }
+        return lista
+    }
+
+    static func preguntasDe(_ dtos: [AsistentePreguntaDto]?) -> [AsistentePregunta] {
+        (dtos ?? []).compactMap { dto -> AsistentePregunta? in
+            guard let texto = textoONada(dto.texto) else { return nil }
+            return AsistentePregunta(
+                clave: limpio(dto.clave),
+                texto: texto,
+                opciones: (dto.opciones ?? []).map { limpio($0) }.filter { !$0.isEmpty },
+                obligatoria: dto.obligatoria == true,
+                indices: dto.indices ?? []
+            )
+        }
+    }
+
+    static func opciones(_ dto: AsistenteOpcionesDto?) -> AsistenteOpciones {
+        var salida = AsistenteOpciones()
+        salida.recibe = dto?.recibe
+        for cliente in dto?.clientes ?? [] {
+            guard let id = positivo(cliente.id), let nombre = textoONada(cliente.nombre) else { continue }
+            salida.clientes.append(AsistenteReferencia(id: id, nombre: nombre))
+            if let sectores = cliente.sectores, !sectores.isEmpty { salida.sectores[id] = sectores }
+        }
+        for proyecto in dto?.proyectos ?? [] {
+            guard let id = positivo(proyecto.id), let nombre = textoONada(proyecto.nombre) else { continue }
+            let clienteId = positivo(proyecto.clientId)
+            let registrado = salida.clientes.first(where: { $0.id == clienteId })?.nombre
+            let clienteNombre = textoONada(proyecto.clienteNombre) ?? registrado
+            salida.proyectos.append(AsistenteProyecto(id: id, nombre: nombre, clienteId: clienteId, clienteNombre: clienteNombre))
+        }
+        for sucursal in dto?.sucursales ?? [] {
+            guard let id = positivo(sucursal.id), let nombre = textoONada(sucursal.nombre) else { continue }
+            salida.sucursales.append(AsistenteSucursal(
+                id: id,
+                nombre: nombre,
+                clienteId: positivo(sucursal.clientId),
+                numero: textoONada(sucursal.branchNumber),
+                ciudad: textoONada(sucursal.city),
+                estado: textoONada(sucursal.state),
+                direccion: textoONada(sucursal.address)
+            ))
+        }
+        return salida
+    }
+
+    /// «De proyecto · De servicio»: el tipo del cliente, para elegirlo sabiendo qué es. nil = no se sabe.
+    static func detalleDeCliente(_ sectores: [String]?) -> String? {
+        let nombres = (sectores ?? []).compactMap { clave -> String? in
+            switch clave.uppercased() {
+            case "PROYECTO": return "De proyecto"
+            case "CORPORATIVO": return "De servicio"
+            case "COMERCIAL": return "Comercial"
+            default: return nil
+            }
+        }
+        return nombres.isEmpty ? nil : nombres.joined(separator: " · ")
+    }
+
+    /// Los proyectos que se pueden elegir: los del cliente de la tarjeta; sin cliente, todos (elegir uno pone su cliente).
+    static func proyectosDisponibles(_ propuesta: AsistentePropuesta, _ proyectos: [AsistenteProyecto]) -> [AsistenteProyecto] {
+        if let cliente = propuesta.clienteId { return proyectos.filter { $0.clienteId == cliente } }
+        return propuesta.clienteNuevo == nil ? proyectos : []
+    }
+
+    static func sucursalesDisponibles(_ propuesta: AsistentePropuesta, _ sucursales: [AsistenteSucursal]) -> [AsistenteSucursal] {
+        guard let cliente = propuesta.clienteId else { return [] }
+        return sucursales.filter { $0.clienteId == cliente }
+    }
+
+    /// «Campus Norte, Av. Las Torres 100 · 35 min ida y vuelta».
+    static func textoTraslado(_ traslado: AsistenteTraslado) -> String {
+        let donde = conDireccion(traslado.lugar, traslado.direccion)
+        guard let minutos = traslado.minutos, minutos > 0 else { return donde }
+        return "\(donde) · \(textoDuracion(minutos)) ida y vuelta"
+    }
+
+    /// El lugar con su dirección, sin repetirlo si la dirección ya empieza con él.
+    static func conDireccion(_ lugar: String, _ direccion: String?) -> String {
+        guard let calle = textoONada(direccion) else { return lugar }
+        return normalizar(calle).hasPrefix(normalizar(lugar)) ? calle : "\(lugar), \(calle)"
     }
 
     /// ¿La agenda abarca más de un día (`hasta` después de `dia`)? Los dos son AAAA-MM-DD: el texto ordena como las fechas.
@@ -443,7 +626,358 @@ enum AsistenteIaRules {
         var nueva = propuesta
         nueva.tipo = tipo
         nueva.subtipo = tipo == .servicio ? "PREVENTIVO" : nil
+        quitarTipoDeCatalogo(&nueva)
         return nueva
+    }
+
+    /// «Qué tarea» o el tipo de servicio elegidos a mano: el tipo del catálogo que puso la API deja de valer.
+    static func conSubtipo(_ propuesta: AsistentePropuesta, _ subtipo: String?) -> AsistentePropuesta {
+        guard subtipo != propuesta.subtipo else { return propuesta }
+        var nueva = propuesta
+        // Llenar uno que venía vacío no lo contradice; cambiar el que traía, sí.
+        if propuesta.subtipo != nil { quitarTipoDeCatalogo(&nueva) }
+        nueva.subtipo = subtipo
+        return nueva
+    }
+
+    private static func quitarTipoDeCatalogo(_ propuesta: inout AsistentePropuesta) {
+        propuesta.tipoClave = nil
+        propuesta.tipoNombre = nil
+        propuesta.payload.removeValue(forKey: "tipoClave")
+    }
+
+    // MARK: Corregir a mano cliente, proyecto y lugar
+
+    private static let clavesDeLugar = ["branchName", "branchNumber", "branchCity", "branchState", "branchAddress"]
+
+    /// Otro cliente (nil = «Sin cliente»): lo que la IA dedujo del anterior (proyecto, tipo, sucursal y traslado) ya no vale.
+    static func conCliente(_ propuesta: AsistentePropuesta, _ cliente: AsistenteReferencia?) -> AsistentePropuesta {
+        if let cliente, cliente.id == propuesta.clienteId { return propuesta }
+        var nueva = propuesta
+        nueva.clienteId = cliente?.id
+        nueva.clienteNombre = cliente?.nombre
+        nueva.clienteNuevo = nil
+        nueva.textoCliente = nil
+        // Ya estaba sin cliente y se queda sin cliente: no hay nada más que quitar.
+        if cliente == nil && propuesta.clienteId == nil { return nueva }
+        nueva.proyectoId = nil
+        nueva.proyectoNombre = nil
+        for clave in ["projectId", "proyectoPropuestoId", "projectMilestoneId"] { nueva.payload.removeValue(forKey: clave) }
+        quitarTipoDeCatalogo(&nueva)
+        if propuesta.clienteId != nil || propuesta.sucursalId != nil {
+            quitarLugar(&nueva)
+        } else {
+            // El lugar lo escribió la persona antes de haber cliente: sigue valiendo.
+            quitarTraslado(&nueva)
+        }
+        // Preguntaban por el cliente anterior.
+        nueva.preguntas.removeAll { $0.clave == "proyecto" || $0.clave == "lugar" }
+        return nueva
+    }
+
+    /// El proyecto elegido a mano (nil = sin proyecto). Sin cliente en la tarjeta, toma el del proyecto.
+    static func conProyectoElegido(_ propuesta: AsistentePropuesta, _ proyecto: AsistenteProyecto?) -> AsistentePropuesta {
+        var nueva = propuesta
+        if let proyecto, nueva.clienteId == nil, let cliente = proyecto.clienteId {
+            nueva = conCliente(nueva, AsistenteReferencia(id: cliente, nombre: proyecto.clienteNombre ?? "Cliente del proyecto"))
+        }
+        nueva.proyectoId = proyecto?.id
+        nueva.proyectoNombre = proyecto?.nombre
+        return nueva
+    }
+
+    /// Una sucursal registrada (nil = sin lugar).
+    static func conSucursal(_ propuesta: AsistentePropuesta, _ sucursal: AsistenteSucursal?) -> AsistentePropuesta {
+        if let sucursal, sucursal.id == propuesta.sucursalId { return propuesta }
+        var nueva = propuesta
+        quitarLugar(&nueva)
+        guard let sucursal else { return nueva }
+        nueva.sucursalId = sucursal.id
+        nueva.lugar = sucursal.nombre
+        nueva.lugarDireccion = sucursal.direccion
+        // Los mismos límites del alta (`CreateActivityDto`).
+        let campos: [(clave: String, valor: String?, tope: Int)] = [
+            ("branchName", sucursal.nombre, 160),
+            ("branchNumber", sucursal.numero, 60),
+            ("branchCity", sucursal.ciudad, 120),
+            ("branchState", sucursal.estado, 120),
+            ("branchAddress", sucursal.direccion, 220),
+        ]
+        for campo in campos {
+            if let valor = campo.valor { nueva.payload[campo.clave] = .string(String(valor.prefix(campo.tope))) }
+        }
+        return nueva
+    }
+
+    /// Un lugar escrito a mano que no es una sucursal registrada.
+    static func conLugar(_ propuesta: AsistentePropuesta, _ texto: String) -> AsistentePropuesta {
+        let lugar = String(limpio(texto).prefix(160))
+        if propuesta.sucursalId == nil, lugar == limpio(propuesta.lugar) { return propuesta }
+        var nueva = propuesta
+        quitarLugar(&nueva)
+        guard !lugar.isEmpty else { return nueva }
+        nueva.lugar = lugar
+        nueva.payload["branchName"] = .string(lugar)
+        return nueva
+    }
+
+    private static func quitarLugar(_ propuesta: inout AsistentePropuesta) {
+        propuesta.sucursalId = nil
+        propuesta.lugar = nil
+        propuesta.lugarDireccion = nil
+        for clave in clavesDeLugar { propuesta.payload.removeValue(forKey: clave) }
+        quitarTraslado(&propuesta)
+    }
+
+    private static func quitarTraslado(_ propuesta: inout AsistentePropuesta) {
+        propuesta.traslado = nil
+        for clave in ["destino", "trasladoMin", "trasladoModo"] { propuesta.payload.removeValue(forKey: clave) }
+    }
+
+    // MARK: Qué puede recibir cada persona
+
+    /// La lista de la API manda; sin ella (API anterior) valen las reglas locales. Al autoasignarse también vale lo que
+    /// uno mismo puede crear (Adam, 21-12-2026).
+    static func tiposQueRecibe(_ claves: [String]?, locales: [CoreActivityKind], esUnoMismo: Bool) -> [CoreActivityKind] {
+        guard let claves else { return locales }
+        let recibe = Set(claves.map { $0.lowercased() })
+        return CoreActivityKind.allCases.filter { recibe.contains($0.rawValue) || (esUnoMismo && locales.contains($0)) }
+    }
+
+    // MARK: El chat: lo que falta y lo que se contesta
+
+    /// ¿Ya se resolvió en la tarjeta, sin contestarla en el chat?
+    static func resuelta(_ pregunta: AsistentePregunta, en propuesta: AsistentePropuesta) -> Bool {
+        switch pregunta.clave {
+        case "que": return tituloReescrito(propuesta)
+        // «Propongo a X, ¿va u otra?»: sigue abierta hasta que se contesta o se cambia a la persona.
+        case "quien":
+            guard let elegido = propuesta.responsableId else { return false }
+            return pregunta.obligatoria || elegido != propuesta.payload["responsableId"]?.intValue
+        case "cliente": return propuesta.clienteId != nil
+        case "proyecto": return propuesta.proyectoId != nil
+        case "lugar": return !limpio(propuesta.lugar).isEmpty
+        default: return false
+        }
+    }
+
+    /// Las que siguen abiertas en alguna tarjeta por crear, en el orden de la API.
+    static func preguntasAbiertas(_ preguntas: [AsistentePregunta], en propuestas: [AsistentePropuesta]) -> [AsistentePregunta] {
+        preguntas.filter { pregunta in
+            pregunta.indices.isEmpty || propuestas.contains { tarjeta in
+                !tarjeta.yaCreada
+                    && tarjeta.preguntas.contains { $0.id == pregunta.id }
+                    && !resuelta(pregunta, en: tarjeta)
+            }
+        }
+    }
+
+    private static func renglones(_ texto: String) -> [String] {
+        texto.split(whereSeparator: { $0.isNewline })
+            .map { $0.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ") }
+            .filter { !$0.isEmpty }
+    }
+
+    /// ¿Esa opción ya está puesta en lo que se va a contestar? Cada respuesta va en su renglón.
+    static func opcionPuesta(_ texto: String, _ opcion: String) -> Bool {
+        renglones(texto).contains { normalizar($0) == normalizar(opcion) }
+    }
+
+    /// Tocar una opción con varias preguntas abiertas: la agrega en su renglón, cambia la otra que hubiera de la misma
+    /// pregunta, y tocarla de nuevo la quita.
+    static func conOpcion(_ texto: String, pregunta: AsistentePregunta, opcion: String) -> String {
+        let suyas = Set(pregunta.opciones.map { normalizar($0) })
+        var partes = renglones(texto).filter { !suyas.contains(normalizar($0)) }
+        if !opcionPuesta(texto, opcion) { partes.append(opcion) }
+        return String(partes.joined(separator: "\n").prefix(maxTexto))
+    }
+
+    /// Lo que se manda como respuesta: cada renglón es una frase. Vale una palabra («sí»); nil = no hay nada escrito.
+    static func respuestaParaMandar(_ texto: String) -> String? {
+        var salida = ""
+        for renglon in renglones(texto) {
+            if !salida.isEmpty { salida += salida.hasSuffix(".") ? " " : ". " }
+            salida += renglon
+        }
+        return salida.isEmpty ? nil : String(salida.prefix(maxTexto))
+    }
+
+    /// Lo que se preguntó y ya se eligió a mano en las tarjetas («Proyecto: CCTV Norte»). Va junto con la respuesta: si no,
+    /// al repartir en días la API volvería a preguntar algo ya resuelto. Solo si todas las tarjetas dicen lo mismo.
+    static func resueltoAMano(_ preguntas: [AsistentePregunta], en propuestas: [AsistentePropuesta]) -> [String] {
+        preguntas.compactMap { pregunta -> String? in
+            let suyas = propuestas.filter { tarjeta in
+                !tarjeta.yaCreada && tarjeta.preguntas.contains(where: { $0.id == pregunta.id })
+            }
+            var valores = Set<String>()
+            for tarjeta in suyas {
+                guard resuelta(pregunta, en: tarjeta) else { return nil }
+                switch pregunta.clave {
+                case "quien": valores.insert("Lo hace \(limpio(tarjeta.responsableNombre))")
+                case "cliente": valores.insert("Cliente: \(limpio(tarjeta.clienteNombre))")
+                case "proyecto": valores.insert("Proyecto: \(limpio(tarjeta.proyectoNombre))")
+                case "lugar": valores.insert("Lugar: \(limpio(tarjeta.lugar))")
+                default: return nil
+                }
+            }
+            return valores.count == 1 ? valores.first : nil
+        }
+    }
+
+    /// La API acepta 24 mensajes: se conservan el pedido original y lo más reciente.
+    static let maxMensajes = 24
+
+    static func conversacionParaMandar(_ conversacion: [AsistenteMensaje]) -> [AsistenteMensaje] {
+        guard conversacion.count > maxMensajes, let primero = conversacion.first else { return conversacion }
+        return [primero] + conversacion.suffix(maxMensajes - 1)
+    }
+
+    /// La conversación después de una respuesta de la API: lo que dijo la persona y, si falta algo, lo que se le preguntó.
+    static func conTurno(_ conversacion: [AsistenteMensaje], dicho: String, respuesta: AsistenteRespuestaDto) -> [AsistenteMensaje] {
+        var nueva = conversacion
+        nueva.append(AsistenteMensaje(de: .persona, texto: String(limpio(dicho).prefix(maxTexto))))
+        let preguntas = preguntasDe(respuesta.preguntas).map { $0.texto }.joined(separator: "\n")
+        let mensaje = textoONada(respuesta.mensaje) ?? textoONada(preguntas)
+        if let mensaje { nueva.append(AsistenteMensaje(de: .ia, texto: String(mensaje.prefix(maxTexto)))) }
+        return nueva
+    }
+
+    /// Todo lo que ha dicho la persona en este pedido, para el formulario normal.
+    static func pedidoCompleto(_ conversacion: [AsistenteMensaje]) -> String {
+        let dicho = conversacion.filter { $0.de == .persona }.map { $0.texto }.joined(separator: "\n")
+        return respuestaParaMandar(dicho) ?? ""
+    }
+
+    /// Una API anterior no conoce `conversacion` ni `version` y contesta 400 («El campo «version» no se admite aquí»).
+    static func esApiSinChat(_ error: Error) -> Bool {
+        guard let api = error as? ApiError, case .http(400, let cuerpo) = api else { return false }
+        let texto = cuerpo ?? ""
+        return texto.contains("no se admite") || texto.contains("should not exist")
+    }
+
+    // MARK: Reemplazar las tarjetas con la nueva lectura
+
+    /// Misma persona, mismo título y mismo día.
+    private static func mismaActividad(_ a: AsistentePropuesta, _ b: AsistentePropuesta) -> Bool {
+        a.responsableId == b.responsableId && a.dia == b.dia
+            && normalizar(OtroLibreRules.limpio(a.titulo)) == normalizar(OtroLibreRules.limpio(b.titulo))
+    }
+
+    /// Las tarjetas después de contestar en el chat. La API manda otra vez TODO el pedido: lo ya creado se queda como
+    /// creado y no se vuelve a proponer, y lo que la persona ajustó a mano se conserva en la tarjeta que sigue siendo la
+    /// misma. `originales` = cada tarjeta como llegó de la IA, por su índice.
+    static func reemplazar(
+        actuales: [AsistentePropuesta],
+        originales: [Int: AsistentePropuesta],
+        nuevas: [AsistentePropuesta]
+    ) -> [AsistentePropuesta] {
+        var libres = actuales
+        var lista: [AsistentePropuesta] = []
+        for nueva in nuevas {
+            // Primero como llegó (pudo cambiar a mano la persona, el título o el día) y luego como quedó.
+            let hallada = libres.firstIndex(where: { mismaActividad(nueva, originales[$0.indice] ?? $0) })
+                ?? libres.firstIndex(where: { mismaActividad(nueva, $0) })
+            guard let posicion = hallada else {
+                lista.append(nueva)
+                continue
+            }
+            let anterior = libres.remove(at: posicion)
+            if anterior.yaCreada || anterior.creandose {
+                lista.append(anterior)
+            } else {
+                lista.append(conservarAjustes(nueva, anterior: anterior, original: originales[anterior.indice] ?? anterior))
+            }
+        }
+        return libres.filter { $0.yaCreada || $0.creandose } + lista
+    }
+
+    /// Lo que se ajustó a mano pasa a la tarjeta nueva, salvo que la respuesta del chat haya cambiado ese mismo dato: vale
+    /// lo último que se dijo. Notas, complejidad y encargo se conservan siempre (la IA los redacta distinto cada vez).
+    static func conservarAjustes(
+        _ nueva: AsistentePropuesta,
+        anterior: AsistentePropuesta,
+        original: AsistentePropuesta
+    ) -> AsistentePropuesta {
+        func editado<T: Equatable>(_ campo: KeyPath<AsistentePropuesta, T>) -> Bool {
+            anterior[keyPath: campo] != original[keyPath: campo]
+        }
+        func sigue<T: Equatable>(_ campo: KeyPath<AsistentePropuesta, T>) -> Bool {
+            editado(campo) && nueva[keyPath: campo] == original[keyPath: campo]
+        }
+        var salida = nueva
+        if sigue(\.responsableId) {
+            salida.responsableId = anterior.responsableId
+            salida.responsableNombre = anterior.responsableNombre
+            salida.textoResponsable = anterior.textoResponsable
+        }
+        if sigue(\.titulo) { salida.titulo = anterior.titulo }
+        if sigue(\.tipo) {
+            salida = conTipo(salida, anterior.tipo)
+            salida.subtipo = anterior.subtipo
+        } else if sigue(\.subtipo) {
+            salida = conSubtipo(salida, anterior.subtipo)
+        }
+        let otroCliente = sigue(\.clienteId)
+        if otroCliente {
+            let cliente = anterior.clienteId.map { AsistenteReferencia(id: $0, nombre: anterior.clienteNombre ?? "") }
+            salida = conCliente(salida, cliente)
+        }
+        // Proyecto y lugar son del cliente: si en el chat cambió el cliente, los de antes no pasan.
+        if salida.clienteId == anterior.clienteId {
+            if otroCliente || sigue(\.proyectoId) {
+                salida.proyectoId = anterior.proyectoId
+                salida.proyectoNombre = anterior.proyectoNombre
+            }
+            if otroCliente || sigue(\.sucursalId) || sigue(\.lugar) {
+                quitarLugar(&salida)
+                salida.sucursalId = anterior.sucursalId
+                salida.lugar = anterior.lugar
+                salida.lugarDireccion = anterior.lugarDireccion
+                for clave in clavesDeLugar { salida.payload[clave] = anterior.payload[clave] }
+            }
+        }
+        if sigue(\.dia) { salida.dia = anterior.dia }
+        if sigue(\.hora) {
+            salida.hora = anterior.hora
+            salida.horaDicha = anterior.horaDicha
+            salida.horaPorEntrada = anterior.horaPorEntrada
+        }
+        if sigue(\.duracionMin) {
+            salida.duracionMin = anterior.duracionMin
+            salida.motivoCambioTiempo = anterior.motivoCambioTiempo
+        }
+        if sigue(\.prioridad) { salida.prioridad = anterior.prioridad }
+        if editado(\.complejidad) { salida.complejidad = anterior.complejidad }
+        if editado(\.encargo) { salida.encargo = anterior.encargo }
+        if editado(\.indicaciones) { salida.indicaciones = anterior.indicaciones }
+        return salida
+    }
+
+    // MARK: Asignar todas
+
+    /// «Asignar 2» si todas están listas, «Asignar 1 de 2» si a alguna le falta algo.
+    static func textoAsignar(listas: Int, total: Int, fallo: Bool) -> String {
+        if total <= 1 { return fallo ? "Reintentar" : "Asignar" }
+        return listas >= total ? "Asignar \(total)" : "Asignar \(listas) de \(total)"
+    }
+
+    /// Qué le falta a cada una: «Héctor Zamudio y Bruno Alcázar: ¿De qué proyecto es?». Lo mismo para varios va junto.
+    static func faltaPorPersona(_ tarjetas: [(propuesta: AsistentePropuesta, motivos: [String])]) -> [String] {
+        var orden: [String] = []
+        var personas: [String: [String]] = [:]
+        for tarjeta in tarjetas where !tarjeta.motivos.isEmpty {
+            let motivo = tarjeta.motivos.joined(separator: " ")
+            let quien = textoONada(tarjeta.propuesta.responsableNombre) ?? textoONada(tarjeta.propuesta.textoResponsable) ?? "Sin persona"
+            if personas[motivo] == nil { orden.append(motivo) }
+            if personas[motivo]?.contains(quien) != true { personas[motivo, default: []].append(quien) }
+        }
+        return orden.map { "\(enLista(personas[$0] ?? [])): \($0)" }
+    }
+
+    /// «Ana», «Ana y Luis», «Ana, Luis y Eva».
+    private static func enLista(_ nombres: [String]) -> String {
+        guard nombres.count > 1, let ultimo = nombres.last else { return nombres.first ?? "" }
+        return "\(nombres.dropLast().joined(separator: ", ")) y \(ultimo)"
     }
 
     /// Encargo según quien recibe (`reglaEncargo` de la web): Luis o Antonio + servicio = despacho; Luis + tarea,
@@ -579,11 +1113,15 @@ enum AsistenteIaRules {
             salida.removeValue(forKey: "ticketTypeCustom")
         }
         if let cliente = propuesta.clienteId { salida["clientId"] = .int(cliente) } else { salida.removeValue(forKey: "clientId") }
-        if conProyecto(tipo) || tipo == .servicio {
-            if let proyecto = propuesta.proyectoId { salida["projectId"] = .int(proyecto) } else { salida.removeValue(forKey: "projectId") }
+        // El proyecto se conserva con cualquier tipo: una tarea o un levantamiento también son de un proyecto. Al cambiar
+        // de cliente ya se quitó (`conCliente`), así que aquí siempre es del cliente final.
+        if let proyecto = propuesta.proyectoId {
+            let otro = salida["projectId"]?.intValue != proyecto
+            if otro || !(conProyecto(tipo) || tipo == .servicio) { salida.removeValue(forKey: "projectMilestoneId") }
+            if salida["proyectoPropuestoId"]?.intValue != proyecto { salida.removeValue(forKey: "proyectoPropuestoId") }
+            salida["projectId"] = .int(proyecto)
         } else {
-            salida.removeValue(forKey: "projectId")
-            salida.removeValue(forKey: "projectMilestoneId")
+            for clave in ["projectId", "proyectoPropuestoId", "projectMilestoneId"] { salida.removeValue(forKey: clave) }
         }
         salida["titulo"] = .string(String(limpio(propuesta.titulo).prefix(200)))
         let notas = limpio(propuesta.indicaciones)
@@ -653,29 +1191,36 @@ enum AsistenteIaRules {
     // MARK: Qué impide crearla
 
     /// Lo que falta para poder crearla, con las reglas de «Asignar actividad». Vacío = lista para crear.
-    /// `permitidos` = los tipos que quien asigna puede dar a esa persona (nil = no se sabe).
+    /// `permitidos` = los tipos que quien asigna puede dar a esa persona (nil = no se sabe). `proyectos` = cuántos
+    /// proyectos se le pueden elegir (nil = no se sabe).
     static func bloqueos(
         _ propuesta: AsistentePropuesta,
         permitidos: [CoreActivityKind]? = nil,
         destinoEmail: String? = nil,
-        paraMi: Bool = false
+        paraMi: Bool = false,
+        proyectos: Int? = nil
     ) -> [String] {
-        var motivos: [String] = []
         let tipo = propuesta.tipo
+        // Lo que preguntó la API va con sus palabras; lo que ya dice una pregunta no se repite abajo.
+        let abiertas = propuesta.preguntas.filter { $0.obligatoria && !resuelta($0, en: propuesta) }
+        let preguntadas = Set(abiertas.map { $0.clave })
+        var motivos = abiertas.map { $0.texto }
         if let duda = dudaPendiente(propuesta) {
             motivos.append("Antes de crearla: \(duda) Respóndela aquí abajo o escribe un título que diga de qué es.")
         }
         if propuesta.aclarando { motivos.append("Entendiendo tu respuesta…") }
-        if propuesta.responsableId == nil { motivos.append("Elige a quién se le asigna.") }
-        if tipo == .servicio && propuesta.clienteId == nil {
+        if propuesta.responsableId == nil && !preguntadas.contains("quien") { motivos.append("Elige a quién se le asigna.") }
+        if tipo == .servicio && propuesta.clienteId == nil && !preguntadas.contains("cliente") {
             if let nuevo = propuesta.clienteNuevo {
                 motivos.append("«\(nuevo)» no está registrado: dalo de alta en Clientes o elige otro.")
             } else {
                 motivos.append("Un servicio necesita un cliente registrado.")
             }
         }
-        if conProyecto(tipo) && propuesta.proyectoId == nil {
-            motivos.append("Elige el proyecto (hazlo en el formulario normal).")
+        if conProyecto(tipo) && propuesta.proyectoId == nil && !preguntadas.contains("proyecto") {
+            motivos.append(proyectos == 0
+                ? "Este cliente no tiene un proyecto activo: cambia el cliente o el tipo, o usa el formulario normal."
+                : "Elige el proyecto.")
         }
         if (tipo == .servicio || tipo == .obra) && propuesta.dia == nil {
             motivos.append(tipo == .servicio ? "Indica el día del servicio." : "Indica el día de la obra.")

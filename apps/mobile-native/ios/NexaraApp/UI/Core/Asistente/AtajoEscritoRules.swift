@@ -48,8 +48,8 @@ enum AtajoEscritoRules {
     /// a quién se le asigna).
     static func propuestas(_ respuesta: AsistenteRespuestaDto, persona: AsistentePersona) -> [AsistentePropuesta] {
         var lista: [AsistentePropuesta] = []
-        for (indice, dto) in (respuesta.propuestas ?? []).enumerated() {
-            lista.append(paraPersona(AsistenteIaRules.aPropuesta(dto, indice: indice), persona: persona))
+        for tarjeta in AsistenteIaRules.tarjetas(respuesta) {
+            lista.append(paraPersona(tarjeta, persona: persona))
         }
         return lista
     }
@@ -92,7 +92,7 @@ enum AtajoEscritoRules {
     /// «Entendí: …»: el título y, abajo, lo que se entendió (tipo, sistema, cliente o proyecto, cuándo, cuánto dura).
     static func lineaEntendida(_ propuesta: AsistentePropuesta, hoy: String) -> (titulo: String, detalle: String) {
         let titulo = AsistenteIaRules.limpio(propuesta.titulo)
-        var partes: [String] = [propuesta.tipo.title]
+        var partes: [String] = [propuesta.tipoNombre ?? propuesta.tipo.title]
         let sistema = sistemaDe(propuesta)
         if !sistema.isEmpty { partes.append(sistema) }
         let dondeEs = [propuesta.proyectoNombre, propuesta.clienteNombre, propuesta.clienteNuevo, propuesta.textoCliente]

@@ -13,11 +13,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
+import mx.nexara.mobile.nativeapp.data.api.OpcionesAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
+import mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import retrofit2.HttpException
 
@@ -35,6 +40,16 @@ data class AsistenteUiState(
     val aclaracion: String? = null,
     val personas: List<PersonaAsignableDto> = emptyList(),
     val clientes: List<ReferenciaDto> = emptyList(),
+    val proyectos: List<ProyectoOpcionDto> = emptyList(),
+    val sucursales: List<SucursalOpcionDto> = emptyList(),
+    /** Qué tipos recibe cada persona, según la API; null con una API anterior. */
+    val recibe: Map<String, List<String>>? = null,
+    /** Lo que ya se dijo y se preguntó en este pedido, en orden. */
+    val conversacion: List<MensajeChatIaDto> = emptyList(),
+    /** Lo que la API preguntó en su última respuesta. */
+    val preguntas: List<AsistenteIaRules.Pregunta> = emptyList(),
+    /** La API contesta por chat: la caja sirve para responder y corregir. false = API anterior (se responde en la tarjeta). */
+    val conChat: Boolean = false,
     val falla: AsistenteIaRules.Falla? = null,
     val mensajeFalla: String? = null,
     /** Mensaje de la API cuando la IA no está (se enseña tal cual). */
@@ -46,6 +61,12 @@ data class AsistenteUiState(
 ) {
     val hayCreacionEnCurso: Boolean get() = propuestas.any { it.creacion is AsistenteIaRules.Creacion.Creando }
     val todasCreadas: Boolean get() = propuestas.isNotEmpty() && propuestas.all { it.yaCreada }
+
+    /** Ya hay propuestas y lo que se escriba las completa o corrige. */
+    val respondiendo: Boolean get() = conChat && propuestas.isNotEmpty()
+
+    /** A dónde se vuelve al terminar de grabar, de pensar o al fallar: las tarjetas no se pierden. */
+    val faseQuieta: FaseAsistente get() = if (propuestas.isEmpty()) FaseAsistente.REPOSO else FaseAsistente.PROPUESTAS
 }
 
 /** Lo que la hoja necesita del ViewModel: la interfaz permite pintarla en la JVM con datos de ejemplo. */
@@ -66,6 +87,17 @@ interface AsistenteControl {
     /** Responde la duda de una propuesta: se reinterpreta solo esa, con la respuesta. */
     fun aclarar(indice: Int, respuesta: String) {}
     fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>?
+    /** Los tipos que puede crear quien asigna; null = sin filtro. */
+    fun tiposQueCrea(): List<String>? = null
+    fun elegirProyecto(indice: Int, proyecto: ProyectoOpcionDto?) {}
+    /** Una sucursal registrada o, con [sucursal] null, el lugar escrito (vacío = sin lugar). */
+    fun elegirLugar(indice: Int, sucursal: SucursalOpcionDto?, escrito: String? = null) {}
+    /** Tocó una respuesta sugerida: se manda sola o se suma a la caja si hay más preguntas. */
+    fun tocarOpcion(pregunta: AsistenteIaRules.Pregunta, opcion: String) {}
+    /** Borra el pedido y sus propuestas sin crear para empezar otro. */
+    fun nuevoPedido() {}
+    /** Crea las que ya están listas; las que les falta algo se quedan. */
+    fun crearListas() {}
 }
 
 /**
@@ -130,7 +162,8 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     override fun microfonoPermitido() = _state.update { it.copy(microfonoNegado = false, falla = null, mensajeFalla = null) }
 
     override fun empezarAGrabar(bloqueado: Boolean) {
-        if (_state.value.fase != FaseAsistente.REPOSO) return
+        val s = _state.value
+        if (s.fase != FaseAsistente.REPOSO && !(s.fase == FaseAsistente.PROPUESTAS && s.respondiendo)) return
         val ok = grabador.iniciar(alLlegarAlTope = { terminarDeGrabar() })
         if (!ok) {
             _state.update { it.copy(falla = AsistenteIaRules.Falla.GRABACION, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.GRABACION)) }
@@ -161,15 +194,18 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         val archivo = grabador.detener()
         if (archivo == null || !AsistenteIaRules.grabacionUtil(ms)) {
             archivo?.delete()
-            _state.update { it.copy(fase = FaseAsistente.REPOSO, bloqueado = false) }
+            _state.update { it.copy(fase = it.faseQuieta, bloqueado = false) }
             return
         }
         _state.update { it.copy(fase = FaseAsistente.TRANSCRIBIENDO, bloqueado = false) }
         viewModelScope.launch {
             try {
                 val dictado = repo.transcribir(archivo)
-                val total = AsistenteIaRules.unirDictado(_state.value.texto, dictado)
-                _state.update { it.copy(fase = FaseAsistente.REPOSO, texto = total) }
+                _state.update {
+                    // Al responder, cada cosa va en su renglón (así no se pega con una opción ya tocada).
+                    val total = if (it.respondiendo) listOf(it.texto.trim(), dictado.trim()).filter { t -> t.isNotEmpty() }.joinToString("\n") else AsistenteIaRules.unirDictado(it.texto, dictado)
+                    it.copy(fase = it.faseQuieta, texto = total)
+                }
                 if (dictado.isBlank()) {
                     _state.update { it.copy(falla = AsistenteIaRules.Falla.OTRA, mensajeFalla = "No se entendió el audio. Habla más cerca o escribe el encargo.") }
                 } else {
@@ -179,7 +215,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                 throw e
             } catch (e: Exception) {
                 val (falla, msg) = clasificar(e)
-                _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = falla, mensajeFalla = msg) }
+                _state.update { it.copy(fase = it.faseQuieta, falla = falla, mensajeFalla = msg) }
             }
         }
     }
@@ -188,7 +224,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
     override fun cancelarGrabacion() {
         detenerOndas()
         grabador.cancelar()
-        _state.update { it.copy(fase = FaseAsistente.REPOSO, bloqueado = false) }
+        _state.update { it.copy(fase = it.faseQuieta, bloqueado = false) }
     }
 
     private fun detenerOndas() {
@@ -206,21 +242,40 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         val frase = AtajoIaRules.textoParaPersona(persona.nombre, texto) ?: return
         // Con la hora de entrada que ya trajo `users/assignable`, si esa lista ya llegó.
         personaFija = _state.value.personas.firstOrNull { it.id == persona.id } ?: persona
-        _state.update { it.copy(texto = frase) }
+        // Siempre es un pedido nuevo: no contesta ni corrige el anterior.
+        _state.update { it.sinPedido().copy(texto = frase) }
         interpretar()
     }
 
+    /**
+     * Un pedido nuevo o, si ya hay propuestas, la respuesta o corrección: se manda con todo lo dicho antes y las tarjetas se
+     * cambian por las que regresan ([AsistenteIaRules.reemplazar]). Si falla, las tarjetas y el texto se quedan como estaban.
+     */
     override fun interpretar() {
-        val texto = AsistenteIaRules.textoParaInterpretar(_state.value.texto) ?: return
-        if (_state.value.fase == FaseAsistente.PENSANDO) return
+        val antes = _state.value
+        if (antes.fase == FaseAsistente.PENSANDO || antes.hayCreacionEnCurso) return
+        val responde = antes.respondiendo
+        val texto = AsistenteIaRules.textoParaMandar(antes.texto, responde) ?: return
+        val previa = if (responde) antes.conversacion else emptyList()
         _state.update { it.copy(fase = FaseAsistente.PENSANDO, falla = null, mensajeFalla = null) }
         jobInterpretar?.cancel()
         jobInterpretar = viewModelScope.launch {
             try {
-                val r = withTimeout(ESPERA_TOTAL_MS) { repo.interpretar(texto) }
+                val r = withTimeout(ESPERA_TOTAL_MS) { repo.interpretar(texto, AsistenteIaRules.conversacionParaApi(previa)) }
                 val fija = personaFija
-                val propuestas = r.propuestas.orEmpty().mapIndexed { i, dto ->
-                    AsistenteIaRules.aPropuesta(dto, i).let { p -> if (fija != null) AtajoIaRules.conPersona(p, fija) else p }
+                val conChat = r.preguntas != null
+                val preguntas = AsistenteIaRules.aPreguntas(r.preguntas)
+                val nuevas = AsistenteIaRules.aPropuestas(r.propuestas, preguntas)
+                    .map { p -> if (fija != null) AtajoIaRules.conPersona(p, fija) else p }
+                if (nuevas.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            fase = it.faseQuieta,
+                            falla = AsistenteIaRules.Falla.OTRA,
+                            mensajeFalla = r.aclaracion?.takeIf { a -> a.isNotBlank() } ?: "No entendí qué actividad asignar. Dime a quién, qué y cuándo.",
+                        )
+                    }
+                    return@launch
                 }
                 _state.update {
                     it.copy(
@@ -230,27 +285,63 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                             fija != null && it.personas.none { p -> p.id == fija.id } -> it.personas + fija
                             else -> it.personas
                         },
-                        fase = if (propuestas.isEmpty()) FaseAsistente.REPOSO else FaseAsistente.PROPUESTAS,
-                        propuestas = propuestas,
+                        fase = FaseAsistente.PROPUESTAS,
+                        propuestas = if (responde) AsistenteIaRules.reemplazar(it.propuestas, nuevas) else nuevas,
+                        preguntas = preguntas,
+                        conChat = conChat,
+                        conversacion = AsistenteIaRules.conversacionTras(previa, texto, r.mensaje, preguntas),
+                        // Lo dicho ya se lee arriba y la caja queda libre para contestar. Con una API anterior se queda, para corregirlo.
+                        texto = if (conChat) "" else it.texto,
                         aclaracion = r.aclaracion?.takeIf { a -> a.isNotBlank() },
-                        clientes = r.opciones?.clientes.orEmpty(),
-                        falla = if (propuestas.isEmpty()) AsistenteIaRules.Falla.OTRA else null,
-                        mensajeFalla = if (propuestas.isEmpty()) (r.aclaracion ?: "No entendí qué actividad asignar. Dime a quién, qué y cuándo.") else null,
-                    )
+                        falla = null,
+                        mensajeFalla = null,
+                    ).conOpciones(r.opciones)
                 }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                // Va antes que CancellationException: el tiempo agotado también es una cancelación y dejaba la hoja «Pensando…».
+                _state.update { it.copy(fase = it.faseQuieta, falla = AsistenteIaRules.Falla.TARDO, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.TARDO)) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = AsistenteIaRules.Falla.TARDO, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.TARDO)) }
             } catch (e: Exception) {
                 val (falla, msg) = clasificar(e)
-                if (falla == AsistenteIaRules.Falla.SIN_IA) {
+                if (falla == AsistenteIaRules.Falla.SIN_IA && _state.value.propuestas.isEmpty()) {
                     _state.update { it.copy(fase = FaseAsistente.NO_DISPONIBLE, mensajeNoDisponible = msg) }
                 } else {
-                    _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = falla, mensajeFalla = msg) }
+                    _state.update { it.copy(fase = it.faseQuieta, falla = falla, mensajeFalla = msg) }
                 }
             }
         }
+    }
+
+    /** Las listas de la tarjeta; si una respuesta no las trae, se quedan las que había. */
+    private fun AsistenteUiState.conOpciones(o: OpcionesAsistenteDto?): AsistenteUiState = copy(
+        clientes = o?.clientes ?: clientes,
+        proyectos = o?.proyectos ?: proyectos,
+        sucursales = o?.sucursales ?: sucursales,
+        recibe = o?.recibe ?: recibe,
+    )
+
+    private fun AsistenteUiState.sinPedido(): AsistenteUiState = copy(
+        propuestas = emptyList(), preguntas = emptyList(), conversacion = emptyList(), conChat = false,
+        aclaracion = null, falla = null, mensajeFalla = null,
+    )
+
+    override fun tocarOpcion(pregunta: AsistenteIaRules.Pregunta, opcion: String) {
+        val s = _state.value
+        if (s.fase != FaseAsistente.PROPUESTAS || s.hayCreacionEnCurso) return
+        val abiertas = AsistenteIaRules.preguntasAbiertas(s.preguntas, s.propuestas)
+        if (AsistenteIaRules.seMandaSola(abiertas, s.texto)) {
+            escribir(opcion)
+            interpretar()
+        } else {
+            escribir(AsistenteIaRules.conOpcion(s.texto, pregunta, opcion, abiertas))
+        }
+    }
+
+    override fun nuevoPedido() {
+        if (_state.value.hayCreacionEnCurso) return
+        jobInterpretar?.cancel()
+        _state.update { it.sinPedido().copy(fase = FaseAsistente.REPOSO, texto = "") }
     }
 
     // ── Responder la duda de una propuesta ─────────────────────────────────
@@ -274,6 +365,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
                     s.copy(
                         propuestas = s.propuestas.map { if (it.indice == indice) AsistenteIaRules.aPropuesta(nuevas.first(), indice) else it } + extra,
                         clientes = (s.clientes + r.opciones?.clientes.orEmpty()).distinctBy { it.id },
+                        proyectos = (s.proyectos + r.opciones?.proyectos.orEmpty()).distinctBy { it.id },
                     )
                 }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
@@ -296,9 +388,7 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
         else -> AsistenteIaRules.Falla.OTRA to AsistenteIaRules.mensaje(AsistenteIaRules.Falla.OTRA, e.toUserMessage(""))
     }
 
-    override fun volverAEscribir() = _state.update {
-        it.copy(fase = FaseAsistente.REPOSO, propuestas = emptyList(), aclaracion = null, falla = null, mensajeFalla = null)
-    }
+    override fun volverAEscribir() = _state.update { it.sinPedido().copy(fase = FaseAsistente.REPOSO) }
 
     // ── Editar una propuesta ────────────────────────────────────────────────
 
@@ -311,24 +401,44 @@ class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteC
             hora = if (it.horaDicha) it.hora else null)
     }
 
-    override fun elegirCliente(indice: Int, cliente: ReferenciaDto?) = editar(indice) {
-        it.copy(clienteId = cliente?.id, clienteNombre = cliente?.nombre, clienteNuevo = null)
+    override fun elegirCliente(indice: Int, cliente: ReferenciaDto?) = editar(indice) { AsistenteIaRules.conCliente(it, cliente) }
+
+    override fun elegirProyecto(indice: Int, proyecto: ProyectoOpcionDto?) {
+        val clientes = _state.value.clientes
+        editar(indice) { AsistenteIaRules.conProyectoElegido(it, proyecto, clientes) }
+    }
+
+    override fun elegirLugar(indice: Int, sucursal: SucursalOpcionDto?, escrito: String?) {
+        val clientes = _state.value.clientes
+        editar(indice) { AsistenteIaRules.conLugar(it, sucursal, escrito, clientes) }
     }
 
     // ── Crear ───────────────────────────────────────────────────────────────
 
-    /** El correo de quien recibe, para los tipos que puede recibir (mismo filtro del formulario normal). */
+    /** Los tipos que puede recibir: los manda la API; con una API anterior, el mismo filtro del formulario normal. */
     override fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>? {
         // En la autoasignación los tipos los decide la API (`tiposParaMi`): la app no filtra.
-        if (_state.value.paraMi) return null
-        val destino = _state.value.personas.firstOrNull { it.id == p.responsableId }?.email
-        val u = sesion ?: return null
-        return AsistenteIaRules.tiposPermitidos(u.email, destino, u.roleKey, u.isSuperAdmin)
+        val s = _state.value
+        if (s.paraMi) return null
+        return AsistenteIaRules.tiposQueRecibe(s.recibe, p.responsableId) {
+            val destino = s.personas.firstOrNull { it.id == p.responsableId }?.email
+            sesion?.let { u -> AsistenteIaRules.tiposPermitidos(u.email, destino, u.roleKey, u.isSuperAdmin) }
+        }
+    }
+
+    override fun tiposQueCrea(): List<String>? =
+        if (_state.value.paraMi) null else sesion?.let { CoreActivityKinds.kindsForCreator(it.roleKey, it.email, it.isSuperAdmin) }
+
+    override fun crearListas() {
+        val s = _state.value
+        AsistenteIaRules.resumenCrear(s.propuestas, ::permitidosPara, s.paraMi, s.proyectos).listas.forEach { crear(it) }
     }
 
     override fun crear(indice: Int) {
         val p = _state.value.propuestas.firstOrNull { it.indice == indice } ?: return
         if (p.creacion is AsistenteIaRules.Creacion.Creando || p.yaCreada) return
+        // Mientras la IA corrige el pedido esta tarjeta puede cambiar: no se crea la versión vieja.
+        if (_state.value.fase == FaseAsistente.PENSANDO) return
         val paraMi = _state.value.paraMi
         if (AsistenteIaRules.bloqueos(p, permitidosPara(p), paraMi).isNotEmpty()) return
         cambiarCreacion(indice, AsistenteIaRules.Creacion.Creando)

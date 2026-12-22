@@ -2,7 +2,7 @@
 
 import { nombreProyectoValido, sugerirNombreProyecto } from "@/lib/proyecto-nombre";
 import PreguntaProyecto from "@/components/costos/PreguntaProyecto";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckIcon from "@mui/icons-material/Check";
@@ -76,7 +76,6 @@ import {
   tareaEquivalente,
   textoCorreccion,
   textoCuando,
-  textoTipo,
   tipoEfectivo,
   type Ajustes,
   type Encargo,
@@ -85,9 +84,33 @@ import {
   type PropuestaActividad,
   type Referencia,
   type RespuestaAsistente,
+  clienteDePropuesta,
   dudaPendiente,
+  lugarCambiado,
+  sistemaEfectivo,
   textoAclarado,
+  textoTraslado,
+  tipoVisto,
+  tiposQueRecibe,
+  trasladoEfectivo,
+  type MensajeChat,
+  type PreguntaAsistente,
 } from "@/lib/asistente-ia-api";
+import {
+  alternarOpcion,
+  mensajeDePreguntas,
+  motivosConPreguntas,
+  opcionPuesta,
+  preguntasQueBloquean,
+  preguntasVigentes,
+  prepararRespuesta,
+  reemplazarTarjetas,
+  respuestaConOpcion,
+  resumenDeCrear,
+  sumarMensaje,
+} from "@/lib/asistente-ia-chat";
+import { validarSistema } from "@/lib/sistemas-actividad";
+import SistemaCampo from "@/components/ops/SistemaCampo";
 import { ligarActividad } from "@/lib/ligar-actividad-api";
 import { expandirPropuestasMultiDia } from "@/lib/asistente-desglose-dias";
 
@@ -110,6 +133,10 @@ type Estado = {
 
 /** Valor de la opción «+ Agregar cliente "…"» del selector de cliente. */
 const ALTA_CLIENTE = "__alta__";
+/** «+ Proyecto nuevo…»: se crea al confirmar, con el cliente de la tarjeta. */
+const PROYECTO_NUEVO = "__nuevo__";
+/** De qué tipo es el cliente registrado (`opciones.clientes[].sectores`). */
+const TIPO_DE_CLIENTE: Record<string, string> = { PROYECTO: "de proyecto", CORPORATIVO: "de servicio", COMERCIAL: "comercial" };
 /** «+ Escribir otro cliente…»: abre un campo para dar de alta uno que la frase no dijo. */
 const OTRO_CLIENTE = "__otro__";
 
@@ -119,6 +146,8 @@ type EtapaPropuesta = {
   inicio?: string | null;
   fin?: string | null;
   opciones?: Array<{ hitoId: number | null; nombre: string }>;
+  /** Lo que se puso solo por el proyecto, para no confundirlo con una corrección a mano. */
+  puesto?: Pick<Ajustes, "dia" | "hasta" | "etapaId">;
 };
 
 /**
@@ -342,6 +371,8 @@ function Contenido({
   const [pensando, setPensando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [respuesta, setRespuesta] = useState<RespuestaAsistente | null>(null);
+  /** Lo que ya se dijo en este pedido. Las preguntas abiertas se suman cuando se contestan. */
+  const [conversacion, setConversacion] = useState<MensajeChat[]>([]);
   const [listoEnMs, setListoEnMs] = useState<number | null>(null);
   const [ajustes, setAjustes] = useState<Record<number, Ajustes>>({});
   const [estados, setEstados] = useState<Record<number, Estado>>({});
@@ -376,31 +407,89 @@ function Contenido({
   const seriesRef = useRef<Record<number, Record<number, { id: number; anNumber?: string }>>>({});
   /** Clientes ya dados de alta al confirmar: «Confirmar todas» corre sin esperar al estado. */
   const altasHechas = useRef(new Map<string, Referencia>());
+  /** Proyectos ya creados al confirmar: el mismo trabajo para dos personas va en un solo proyecto nuevo. */
+  const proyectosHechos = useRef(new Map<string, number>());
+  /** Lo que hay en pantalla cuando llega una respuesta: mientras la IA piensa se puede seguir corrigiendo. */
+  const enPantalla = useRef({ respuesta, conversacion, ajustes, estados, etapas, evidenciaSueltos, creandoTodas, preguntas: [] as PreguntaAsistente[] });
+  const cajaRef = useRef<HTMLTextAreaElement>(null);
+  const preguntasRef = useRef<HTMLHeadingElement>(null);
+  const idBase = useId();
+  /** La API nueva manda `preguntas` (aunque no falte nada): el pedido sigue en la misma caja. La anterior pregunta por tarjeta. */
+  const enChat = Array.isArray(respuesta?.preguntas);
 
   const enviar = useCallback(
     async (instruccion: string) => {
       const limpio = instruccion.trim();
       if (!limpio || pensandoRef.current) return;
+      // Un dictado puede terminar mientras se crea algo: lo dicho espera en la caja.
+      if (enPantalla.current.creandoTodas || Object.values(enPantalla.current.estados).some((e) => e.creando)) return;
       pensandoRef.current = true;
       setPensando(true);
       setError(null);
       const inicio = performance.now();
+      const antes = enPantalla.current;
+      const sigue = Array.isArray(antes.respuesta?.preguntas);
+      // Contesta o corrige: se manda lo que ya se dijo, con las preguntas que tenía a la vista.
+      const preguntado = mensajeDePreguntas(antes.preguntas) ?? (antes.respuesta?.propuestas.length ? null : antes.respuesta?.aclaracion);
+      const previos = sigue ? sumarMensaje(antes.conversacion, "ia", preguntado) : [];
       try {
-        const r = await interpretar(token, limpio);
+        const r = prepararRespuesta(await interpretar(token, limpio, { conversacion: previos }));
+        const ahora = enPantalla.current;
+        if (sigue && Array.isArray(r.preguntas) && !r.propuestas.length && ahora.respuesta?.propuestas.length) {
+          // No entendió la respuesta: las tarjetas se quedan y lo escrito también.
+          setRespuesta({ ...ahora.respuesta, aclaracion: r.aclaracion ?? "No entendí la respuesta. Escríbela de otra forma." });
+          setTexto((escrito) => (limpio.includes(escrito.trim()) ? limpio : escrito));
+          return;
+        }
         generacion.current += 1;
         etapaPedida.current = {};
+        const series = seriesRef.current;
         seriesRef.current = {};
-        setRespuesta({ ...r, propuestas: expandirPropuestasMultiDia(r.propuestas ?? []) });
         setListoEnMs(Math.round(performance.now() - inicio));
-        setAjustes({});
         setEscribiendo({});
         setAbiertos({});
-        setEstados({});
         setEtapas({});
-        setEvidenciaSueltos({});
+        setAclaraciones({});
+        if (!Array.isArray(r.preguntas)) {
+          setConversacion([]);
+          setRespuesta(r);
+          setAjustes({});
+          setEstados({});
+          setEvidenciaSueltos({});
+          return;
+        }
+        const previas = sigue
+          ? (ahora.respuesta?.propuestas ?? []).map((propuesta, i) => ({
+              propuesta,
+              ajustes: ahora.ajustes[i] ?? {},
+              // Una serie que se quedó a medias también se queda: ahí se termina sin repetir días.
+              creada: Boolean(ahora.estados[i]?.creada) || Object.keys(series[i] ?? {}).length > 0,
+              descartada: Boolean(ahora.estados[i]?.descartada),
+              automatico: ahora.etapas[i]?.puesto,
+            }))
+          : [];
+        const listo = reemplazarTarjetas(previas, r.propuestas, r.preguntas);
+        const estadosNuevos: Record<number, Estado> = {};
+        const sueltosNuevos: Record<number, number[]> = {};
+        listo.origen.forEach((viejo, i) => {
+          if (viejo === null) return;
+          if (previas[viejo].creada || previas[viejo].descartada) estadosNuevos[i] = ahora.estados[viejo] ?? {};
+          if (series[viejo]) seriesRef.current[i] = series[viejo];
+          if (listo.ajustes[i]?.campos && ahora.evidenciaSueltos[viejo]) sueltosNuevos[i] = ahora.evidenciaSueltos[viejo];
+        });
+        setConversacion(sumarMensaje(previos, "persona", limpio));
+        setRespuesta({ ...r, propuestas: listo.propuestas, preguntas: listo.preguntas });
+        setAjustes(listo.ajustes);
+        setEstados(estadosNuevos);
+        setEvidenciaSueltos(sueltosNuevos);
+        // Lo que se haya escrito mientras pensaba no se borra.
+        setTexto((escrito) => (limpio.includes(escrito.trim()) ? "" : escrito));
       } catch (e) {
         // Lo escrito o dictado no se borra: basta volver a intentar.
-        setError(`${formatApiError(e, "La IA no respondió.")} Tu instrucción sigue aquí: vuelve a tocar «Preparar actividades».`);
+        setTexto((escrito) => (limpio.includes(escrito.trim()) ? limpio : escrito));
+        setError(
+          `${formatApiError(e, "La IA no respondió.")} ${sigue ? "Tu respuesta sigue aquí: vuelve a tocar «Enviar»." : "Tu instrucción sigue aquí: vuelve a tocar «Preparar actividades»."}`,
+        );
       } finally {
         pensandoRef.current = false;
         setPensando(false);
@@ -419,7 +508,9 @@ function Contenido({
     },
   });
   const escuchando = dictado.estado === "escuchando";
-  const ocupado = dictado.estado !== "inactivo" || pensando;
+  /** Mientras se crea algo no se rehacen las tarjetas, y mientras se rehacen no se crea nada. */
+  const creando = creandoTodas || Object.values(estados).some((e) => e.creando);
+  const ocupado = dictado.estado !== "inactivo" || pensando || creando;
   const textoVisible = dictado.estado !== "inactivo" ? unirDictado(base.current, dictado.texto) : texto;
 
   const tocarMicrofono = () => {
@@ -427,9 +518,10 @@ function Contenido({
       dictado.detener();
       return;
     }
-    // Una instrucción nueva después de preparar empieza en blanco; si había algo escrito, se suma.
-    base.current = respuesta ? "" : texto;
-    if (respuesta) setRespuesta(null);
+    // Una instrucción nueva después de preparar empieza en blanco; si había algo escrito, se suma. En el chat, lo dictado
+    // contesta o corrige el mismo pedido.
+    base.current = respuesta && !enChat ? "" : texto;
+    if (respuesta && !enChat) setRespuesta(null);
     setError(null);
     dictado.iniciar();
   };
@@ -505,7 +597,7 @@ function Contenido({
         if (!mismo) return;
         // El nombre ya es el cliente: no se repite como lugar.
         const lugarIgual = !p.sucursal && nombreComparable(lugarEfectivo(p, aj)) === clave;
-        sig[j] = { ...aj, clientId: undefined, clienteNuevo: nombre, ...(lugarIgual ? { lugar: "" } : {}) };
+        sig[j] = { ...aj, clientId: undefined, clienteNuevo: nombre, projectId: undefined, etapaId: undefined, ...(lugarIgual ? { lugar: "" } : {}) };
       });
       return sig;
     });
@@ -522,6 +614,13 @@ function Contenido({
     return nuevo;
   };
 
+  /** Los tipos que recibe esa persona según la API; null = API anterior (toca la lista local). A uno mismo, también lo que puede crear. */
+  const recibeDe = (id: number | undefined, email: string | null | undefined): ActivityKind[] | null => {
+    const dichos = tiposQueRecibe(opciones, id);
+    if (!dichos || !email || email.toLowerCase() !== creadorEmail?.toLowerCase()) return dichos;
+    return [...new Set([...dichos, ...kindsForAssignment({ creatorEmail: creadorEmail, targetEmail: email, v2Role: v2, isSuperAdmin })])];
+  };
+
   /** Todo lo que la tarjeta necesita para mostrarse y crearse con lo que se eligió. */
   const armar = (p: PropuestaActividad, i: number) => {
     const aj = ajustes[i] || {};
@@ -531,15 +630,26 @@ function Contenido({
     const destinoEmail = destino ? destino.email ?? null : undefined;
     // Sin hora dicha, empieza a la entrada de quien ejecuta (10:00 la oficina, 08:00 la cuadrilla).
     const entrada = destino?.horaEntrada ?? null;
-    const proyectosCliente = (opciones?.proyectos || []).filter((x) => x.clientId === Number(aj.clientId ?? p.payload.clientId ?? p.cliente?.id));
-    const efectivos = aj.projectId === undefined && !proyectoNuevoEfectivo(p, aj) && proyectosCliente.length === 1 && (tipoEfectivo(p, aj) === "servicio" || conProyecto(tipoEfectivo(p, aj))) ? { ...aj, projectId: proyectosCliente[0].id } : aj;
-    const payload = payloadFinal(p, efectivos, { destinoEmail, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada });
+    const tipo = tipoEfectivo(p, aj);
+    const recibe = recibeDe(responsableId, destinoEmail);
+    const clienteActual = clientePendiente(p, aj) ? null : aj.clientId !== undefined ? aj.clientId : clienteDePropuesta(p);
+    const proyectosCliente = clienteActual ? (opciones?.proyectos || []).filter((x) => x.clientId === clienteActual) : [];
+    const ctx = { destinoEmail, proyectos: opciones?.proyectos, sucursales: opciones?.sucursales, entrada };
+    let payload = payloadFinal(p, aj, ctx);
+    // Lo que la API ya clasificó como servicio no se mete solo a un proyecto: si hiciera falta, lo pregunta.
+    const llevaProyecto = conProyecto(tipo) || (tipo === "servicio" && !payload.tipoClave);
+    if (llevaProyecto && aj.projectId === undefined && !payload.projectId && !proyectoNuevoEfectivo(p, aj) && proyectosCliente.length === 1) {
+      payload = payloadFinal(p, { ...aj, projectId: proyectosCliente[0].id }, ctx);
+    }
     const agenda = agendaFinal(p, aj, entrada);
     const pendiente = clientePendiente(p, aj);
     const proyectoNuevo = proyectoNuevoEfectivo(p, aj);
-    const motivos = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo });
+    const avisosDeBloqueo = bloqueos(p, payload, { creadorEmail, destinoEmail, v2Role: v2, isSuperAdmin, agenda, clienteNuevo: pendiente, proyectoNuevo, recibe });
+    // Lo que se preguntó en el chat y no se ha contestado ni resuelto a mano en la tarjeta.
+    const bloquean = enChat ? preguntasQueBloquean(respuesta?.preguntas ?? [], i, p, aj) : [];
+    const motivos = [...avisosDeBloqueo];
     // Una actividad ambigua no se crea (Adam, 18-12-2026): primero se responde la pregunta o se reescribe el título.
-    const duda = dudaPendiente(p, aj);
+    const duda = enChat ? null : dudaPendiente(p, aj);
     if (duda) motivos.unshift("Responde la pregunta de arriba o escribe un título que diga de qué es.");
     if (proyectoNuevo && !payload.projectId) {
       const clienteNombre = (opciones?.clientes || []).find((x) => x.id === Number(payload.clientId))?.nombre || p.cliente?.nombre || pendiente || "";
@@ -547,17 +657,22 @@ function Contenido({
       if (!(aj.proyectoResponsableId ?? payload.responsableId)) motivos.push("Elige responsable del proyecto.");
       if (!(aj.proyectoInicio ?? agenda.dia) || !(aj.proyectoFin ?? agenda.hasta ?? agenda.dia)) motivos.push("Pon inicio y fin del proyecto.");
     }
-    if (proyectosCliente.length && !payload.projectId && !proyectoNuevo && (tipoEfectivo(p, aj) === "servicio" || conProyecto(tipoEfectivo(p, aj))) && (aj.projectId !== null || !["CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO"].includes(String(payload.ticketType)))) motivos.push("Elige de qué proyecto es esta actividad.");
+    if (proyectosCliente.length && !payload.projectId && !proyectoNuevo && llevaProyecto && (aj.projectId !== null || !["CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO"].includes(String(payload.ticketType)))) motivos.push("Elige de qué proyecto es esta actividad.");
     const parecidosCliente = pendiente && !aj.clienteNuevoConfirmado ? parecidos[nombreComparable(pendiente)] ?? [] : [];
     if (pendiente && esNombreDeRelleno(pendiente)) motivos.push(mensajeAlertaClienteRelleno(pendiente));
     if (parecidosCliente.length) motivos.push(`«${pendiente}» se parece a un cliente que ya existe: elige si es el mismo.`);
+    const sistemaMal = aj.sistema !== undefined ? validarSistema(aj.sistema) : null;
+    if (sistemaMal) motivos.push(`${sistemaMal}.`);
     return {
       aj,
       duda,
+      bloquean,
+      proyectosCliente,
+      responsableNombre: destino?.nombre ?? (responsableId && responsableId === p.responsable?.id ? p.responsable?.nombre : undefined),
       payload,
       agenda,
       destinoEmail,
-      motivos,
+      motivos: motivosConPreguntas(motivos, bloquean),
       pendiente,
       parecidosCliente,
       proyectoNuevo,
@@ -569,9 +684,18 @@ function Contenido({
     };
   };
 
-  // Sin bloqueos: foco en Confirmar para confirmar con Enter al terminar de interpretar.
+  const vigentes = preguntasVigentes(respuesta?.preguntas ?? [], propuestas, ajustes, (i) => Boolean(estados[i]?.creada || estados[i]?.descartada));
+  enPantalla.current = { respuesta, conversacion, ajustes, estados, etapas, evidenciaSueltos, creandoTodas, preguntas: vigentes };
+
+  // Sin bloqueos: foco en Confirmar para confirmar con Enter al terminar de interpretar. Si falta algo, en la caja donde se
+  // contesta; con dedo, en las preguntas, para que el teclado no las tape.
   useEffect(() => {
     if (!respuesta || pensando) return;
+    if (vigentes.length) {
+      const conDedo = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)")?.matches;
+      const t = window.setTimeout(() => (conDedo ? preguntasRef.current : cajaRef.current)?.focus(), 0);
+      return () => window.clearTimeout(t);
+    }
     const idx = (respuesta.propuestas ?? []).findIndex((p, i) => {
       if (estados[i]?.descartada || estados[i]?.creada) return false;
       return armar(p, i).motivos.length === 0;
@@ -583,13 +707,14 @@ function Contenido({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [respuesta, listoEnMs, pensando]);
 
-  // Obra o proyecto sin fechas dichas: el periodo de la etapa vigente, como propone «Asignar».
+  // La etapa del proyecto: la del día que se dijo. A una obra o proyecto sin fecha, el periodo de la etapa vigente, como
+  // propone «Asignar»; lo que se dijo («mañana a las 9») o la fecha que ya calculó la API no se toca.
   const proyectosPorTarjeta = propuestas
     .map((p, i) => {
-      const aj = ajustes[i] || {};
-      const id = Number(armar(p, i).payload.projectId) || proyectoEfectivo(p, aj);
-      const sinFechaDicha = !agendaFinal(p, aj).dia || p.agenda?.diaDicho === false;
-      return id && !etapas[i] ? `${i}:${id}` : null;
+      if (etapas[i] || estados[i]?.creada) return null;
+      const tipo = tipoEfectivo(p, ajustes[i] || {});
+      const id = conProyecto(tipo) || tipo === "servicio" ? Number(armar(p, i).payload.projectId) : 0;
+      return id ? `${i}:${id}` : null;
     })
     .filter(Boolean)
     .join(",");
@@ -603,25 +728,33 @@ function Contenido({
       obtenerProgramacion(token, id)
         .then((prog) => {
           if (gen !== generacion.current || etapaPedida.current[i] !== id) return;
-          const propuesta = periodoPorOmision(prog.etapas, { inicio: prog.proyecto.inicio, fin: prog.proyecto.fin }, hoyISO());
-          if (!propuesta) return;
-          const etapa = prog.etapas.find((e) => e.hitoId === propuesta.hitoId);
+          const p = enPantalla.current.respuesta?.propuestas[i];
+          if (!p) return;
+          const aj = enPantalla.current.ajustes[i] ?? {};
+          const dia = agendaFinal(p, aj).dia;
+          const sinFecha = !Array.isArray(enPantalla.current.respuesta?.preguntas) && conProyecto(tipoEfectivo(p, aj)) && aj.dia === undefined && (!dia || p.agenda?.diaDicho === false);
+          const periodo = sinFecha ? periodoPorOmision(prog.etapas, { inicio: prog.proyecto.inicio, fin: prog.proyecto.fin }, hoyISO()) : null;
+          if (sinFecha && !periodo) return;
+          const delDia = prog.etapas.find((e) => Boolean(dia) && e.inicio <= dia! && e.fin >= dia!);
+          const hitoId = aj.etapaId !== undefined ? aj.etapaId : periodo ? periodo.hitoId : delDia?.hitoId ?? null;
+          const puesto = {
+            ...(aj.etapaId === undefined ? { etapaId: hitoId } : {}),
+            ...(periodo ? { dia: periodo.inicio, hasta: periodo.fin } : {}),
+          };
           setEtapas((prev) => ({
             ...prev,
             [i]: {
-              nombre: etapa?.nombre ?? "Todo el proyecto",
+              nombre: prog.etapas.find((e) => e.hitoId === hitoId)?.nombre ?? "Todo el proyecto",
               inicio: prog.proyecto.inicio,
               fin: prog.proyecto.fin,
               opciones: [
                 { hitoId: null, nombre: "Todo el proyecto" },
                 ...prog.etapas.map((e) => ({ hitoId: e.hitoId, nombre: e.nombre })),
               ],
+              puesto,
             },
           }));
-          setAjustes((prev) => ({
-            ...prev,
-            [i]: { ...prev[i], dia: propuesta.inicio, hasta: propuesta.fin, etapaId: propuesta.hitoId },
-          }));
+          setAjustes((prev) => ({ ...prev, [i]: { ...prev[i], ...puesto } }));
         })
         .catch(() => undefined);
     }
@@ -663,7 +796,7 @@ function Contenido({
 
   const crear = async (i: number, p: PropuestaActividad) => {
     const { aj, payload, destinoEmail, motivos, pendiente, proyectoNuevo, campos, ayudantes, herramientas, cupo } = armar(p, i);
-    if (motivos.length || estados[i]?.creando || estados[i]?.creada) return false;
+    if (motivos.length || pensandoRef.current || estados[i]?.creando || estados[i]?.creada) return false;
     setEstados((prev) => ({ ...prev, [i]: { creando: true } }));
     let creada: { id: number; anNumber?: string };
     let multiCreada = false;
@@ -680,7 +813,10 @@ function Contenido({
       if (proyectoNuevo && !payload.projectId) {
         try {
           const ag = agendaFinal(p, aj);
-          const proyecto = await quickCreateOperationalProject(token, { title: proyectoNuevo, serviceClientId: Number(payload.clientId), responsableId: aj.proyectoResponsableId ?? Number(payload.responsableId), startDate: aj.proyectoInicio ?? ag.dia ?? undefined, endDate: aj.proyectoFin ?? ag.hasta ?? ag.dia ?? undefined });
+          const clave = `${payload.clientId}|${nombreComparable(proyectoNuevo)}`;
+          const hecho = proyectosHechos.current.get(clave);
+          const proyecto = hecho ? { id: hecho } : await quickCreateOperationalProject(token, { title: proyectoNuevo, serviceClientId: Number(payload.clientId), responsableId: aj.proyectoResponsableId ?? Number(payload.responsableId), startDate: aj.proyectoInicio ?? ag.dia ?? undefined, endDate: aj.proyectoFin ?? ag.hasta ?? ag.dia ?? undefined });
+          proyectosHechos.current.set(clave, proyecto.id);
           payload.projectId = proyecto.id;
           ajustar(i, { projectId: proyecto.id });
         } catch (e) {
@@ -805,7 +941,13 @@ function Contenido({
   };
 
   const pendientes = propuestas.map((p, i) => ({ p, i })).filter(({ i }) => !estados[i]?.creada && !estados[i]?.descartada);
-  const listas = pendientes.filter(({ p, i }) => armar(p, i).motivos.length === 0);
+  const porCrear = pendientes.map(({ p, i }) => {
+    const { motivos, responsableNombre, payload } = armar(p, i);
+    const titulo = String(payload.titulo ?? p.titulo);
+    return { p, i, titulo, motivos, persona: paraMi ? titulo : responsableNombre ?? p.textoResponsable };
+  });
+  const listas = porCrear.filter((x) => !x.motivos.length);
+  const resumen = resumenDeCrear(porCrear);
 
   const crearTodas = async () => {
     if (creandoTodas) return;
@@ -820,9 +962,18 @@ function Contenido({
     cronometro.descartar();
     dictado.cancelar();
     setRespuesta(null);
+    setConversacion([]);
     setTexto("");
     setError(null);
     base.current = "";
+    if (enChat) cajaRef.current?.focus();
+  };
+
+  /** Una sola pregunta se contesta con un toque; con varias, la opción se pone en el texto para contestarlas juntas. */
+  const tocarOpcion = (n: number, opcion: string) => {
+    cronometro.arrancar();
+    if (vigentes.length > 1) setTexto((escrito) => alternarOpcion(escrito, vigentes, n, opcion).slice(0, 2000));
+    else void enviar(respuestaConOpcion(texto, opcion));
   };
 
   const estadoLinea = escuchando
@@ -857,6 +1008,59 @@ function Contenido({
           </div>
         ) : null}
 
+        {enChat && conversacion.length ? (
+          <ol className={s.chat} aria-label="Lo que has pedido">
+            {conversacion.map((m, n) => (
+              <li key={n} className={s.mensaje} data-de={m.de}>
+                <span className={s.mensajeDe}>{m.de === "ia" ? "Nexi" : "Tú"}</span>
+                <span className={s.mensajeTexto}>{m.texto}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
+        {vigentes.length ? (
+          <section id={`${idBase}-preguntas`} className={s.preguntas} aria-labelledby={`${idBase}-faltan`}>
+            <h3 id={`${idBase}-faltan`} ref={preguntasRef} tabIndex={-1} className={s.preguntasTitulo}>
+              {vigentes.length === 1 ? "Me falta un dato" : `Me faltan ${vigentes.length} datos`}
+            </h3>
+            <ol className={s.preguntasLista} data-una={vigentes.length === 1 ? "true" : undefined}>
+              {vigentes.map((q, n) => (
+                <li key={`${q.clave}|${q.texto}`}>
+                  <span id={`${idBase}-q${n}`}>
+                    {q.texto}
+                    {q.obligatoria ? null : <span className={c.tenue}> (opcional)</span>}
+                  </span>
+                  {pendientes.length > q.indices.length ? (
+                    <span className={s.preguntaDe}>Para: {[...new Set(q.indices.map((i) => ajustes[i]?.titulo ?? propuestas[i].titulo))].map((x) => `«${x}»`).join(", ")}</span>
+                  ) : null}
+                  {q.opciones.length ? (
+                    <span role="group" aria-labelledby={`${idBase}-q${n}`} className={s.opciones}>
+                      {q.opciones.map((o) => {
+                        const puesta = vigentes.length > 1 && opcionPuesta(texto, vigentes, n, o);
+                        return (
+                          <Button
+                            key={o}
+                            size="sm"
+                            variant={puesta ? "tonal" : "secondary"}
+                            className={`${c.tap} ${s.opcion}`}
+                            aria-pressed={vigentes.length > 1 ? puesta : undefined}
+                            iconStart={puesta ? <CheckIcon aria-hidden /> : undefined}
+                            disabled={ocupado}
+                            onClick={() => tocarOpcion(n, o)}
+                          >
+                            {o}
+                          </Button>
+                        );
+                      })}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
         <div className={s.entrada}>
           {dictado.soportado ? (
             <div className={s.micro} data-activo={escuchando ? "true" : undefined}>
@@ -867,8 +1071,8 @@ function Contenido({
                 onClick={tocarMicrofono}
                 disabled={!escuchando && ocupado}
                 aria-pressed={escuchando}
-                aria-label={escuchando ? "Terminar de dictar" : "Dictar la instrucción"}
-                title={escuchando ? "Terminar de dictar" : "Dictar la instrucción"}
+                aria-label={escuchando ? "Terminar de dictar" : enChat ? "Dictar tu respuesta" : "Dictar la instrucción"}
+                title={escuchando ? "Terminar de dictar" : enChat ? "Dictar tu respuesta" : "Dictar la instrucción"}
               >
                 {escuchando ? <span className={s.cuadro} aria-hidden="true" /> : <MicNoneOutlinedIcon aria-hidden />}
               </button>
@@ -877,20 +1081,22 @@ function Contenido({
 
           <div className={s.campo}>
             <Textarea
-              rows={3}
+              ref={cajaRef}
+              rows={enChat ? 2 : 3}
               value={textoVisible}
               maxLength={2000}
               readOnly={dictado.estado !== "inactivo"}
               data-vivo={escuchando ? "true" : undefined}
               className={s.instruccion}
-              placeholder={paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
-              aria-label="Instrucción para la IA"
+              placeholder={enChat ? "Contesta o corrige aquí" : paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"}
+              aria-label={enChat ? "Contesta o corrige aquí" : "Instrucción para la IA"}
+              aria-describedby={vigentes.length ? `${idBase}-preguntas` : undefined}
               onChange={(e) => {
                 cronometro.arrancar();
                 setTexto(e.target.value);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void enviar(texto);
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !ocupado) void enviar(texto);
               }}
             />
             <div className={s.estado} aria-live="polite" data-vacio={estadoLinea ? undefined : "true"}>
@@ -942,11 +1148,11 @@ function Contenido({
             aria-busy={pensando}
             kbd="Ctrl+Enter"
           >
-            {pensando ? "Preparando…" : "Preparar actividades"}
+            {pensando ? "Preparando…" : enChat ? "Enviar" : "Preparar actividades"}
           </Button>
           {!dictado.soportado ? (
             <DictadoBoton
-              disabled={pensando}
+              disabled={pensando || creando}
               onTexto={(frase) => {
                 // Respaldo (sin reconocimiento en el navegador): al volver el texto se prepara solo.
                 const completo = unirDictado(texto, frase).slice(0, 2000);
@@ -956,8 +1162,8 @@ function Contenido({
             />
           ) : null}
           {respuesta || texto ? (
-            <Button variant="ghost" className={c.tap} onClick={limpiar} disabled={pensando}>
-              Limpiar
+            <Button variant="ghost" className={c.tap} onClick={limpiar} disabled={pensando || creando}>
+              {enChat ? "Empezar otro pedido" : "Limpiar"}
             </Button>
           ) : null}
         </div>
@@ -997,7 +1203,7 @@ function Contenido({
         {propuestas.map((p, i) => {
           const est = estados[i] || {};
           if (est.descartada) return null;
-          const { aj, duda, payload, agenda, destinoEmail, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
+          const { aj, duda, bloquean, proyectosCliente, payload, agenda, destinoEmail, motivos, pendiente, parecidosCliente, proyectoNuevo, campos, ayudantes, herramientas, cupo, complejidad } = armar(p, i);
           const tipo = tipoEfectivo(p, aj);
           const subtipo = subtipoEfectivo(p, aj);
           const regla = reglaEncargo(tipo, destinoEmail, encargoElegido(p, aj));
@@ -1014,14 +1220,15 @@ function Contenido({
           const resto = personasOrdenadas.filter((x) => !sugeridas.some((o) => o.id === x.id));
           const responsableFuera = p.responsable && !personas.some((x) => x.id === p.responsable!.id) && !sugeridas.some((o) => o.id === p.responsable!.id) ? [p.responsable] : [];
           const otraPersona = p.responsableOrigen === "probable" ? sugeridas.find((o) => o.id !== p.responsable?.id) : undefined;
-          const permitidos = kindsForAssignment({ creatorEmail: creadorEmail, targetEmail: destinoEmail ?? undefined, v2Role: v2, isSuperAdmin });
+          const permitidos =
+            recibeDe(responsableId, destinoEmail) ?? kindsForAssignment({ creatorEmail: creadorEmail, targetEmail: destinoEmail ?? undefined, v2Role: v2, isSuperAdmin });
           const tiposVisibles: ActivityKind[] = TIPOS.filter((t) => permitidos.includes(t) || t === tipo);
           const clienteId = payload.clientId ? Number(payload.clientId) : null;
           const clientesSugeridos = p.cliente ? [p.cliente] : p.clienteCandidatos;
           const otrosClientes = todosLosClientes.filter((x) => !clientesSugeridos.some((o) => o.id === x.id));
           const altaNombre = clienteId || pendiente ? null : nombreParaAlta(p, aj, todosLosClientes);
           const clienteNuevo = clienteId ? clientesNuevos.find((x) => x.id === clienteId) : undefined;
-          const proyectoId = Number(payload.projectId) || proyectoEfectivo(p, aj);
+          const proyectoId = Number(payload.projectId) || null;
           // La misma opción del catálogo (trae el cliente) en lugar de la referencia suelta de la propuesta.
           const delCatalogo = (x: { id: number; nombre: string }) => opciones?.proyectos?.find((y) => y.id === x.id) ?? x;
           const proyectosLista = [
@@ -1037,7 +1244,22 @@ function Contenido({
           const abierto = (campo: string) => Boolean(abiertos[`${i}:${campo}`]);
           const alternar = (campo: string) => setAbiertos((prev) => ({ ...prev, [`${i}:${campo}`]: !prev[`${i}:${campo}`] }));
           const sinPersona = !responsableId;
-          const sinClienteDeServicio = tipo === "servicio" && !clienteId && !pendiente;
+          const pregunta = (clave: PreguntaAsistente["clave"]) => bloquean.some((q) => q.clave === clave);
+          const sinClienteDeServicio = !clienteId && !pendiente && (tipo === "servicio" || Boolean(proyectoNuevo) || pregunta("cliente"));
+          const faltaProyecto =
+            pregunta("proyecto") || (conProyecto(tipo) && !proyectoId && !proyectoNuevo) || motivos.includes("Elige de qué proyecto es esta actividad.");
+          const verProyecto = conProyecto(tipo) || proyectosCliente.length > 0 || Boolean(proyectoId);
+          const sinLugar = pregunta("lugar");
+          const sistema = sistemaEfectivo(p, aj);
+          const traslado = trasladoEfectivo(p, aj);
+          const sectores = clienteId ? opciones?.clientes.find((x) => x.id === clienteId)?.sectores ?? [] : [];
+          const tipoDeCliente = sectores.map((x) => TIPO_DE_CLIENTE[x]).filter(Boolean).join(" y ");
+          const olvidarEtapa = () =>
+            setEtapas((prev) => {
+              const copia = { ...prev };
+              delete copia[i];
+              return copia;
+            });
           const sinTiempo = !duracion;
           const agendaMal = !compromisoValido(agenda) || Boolean(agenda.dia && agenda.hasta && agenda.hasta < agenda.dia) || ((tipo === "servicio" || tipo === "obra") && !agenda.dia);
           const nombrePersona = personas.find((x) => x.id === responsableId)?.nombre ?? (responsableId === p.responsable?.id ? p.responsable?.nombre : undefined);
@@ -1065,7 +1287,7 @@ function Contenido({
                   <ActivityKindIcon kind={tipo} />
                   <strong className={s.titulo}>{titulo}</strong>
                   <Badge tone="brand" size="sm">
-                    {ETIQUETA_TIPO[tipo]}
+                    {p.tipoNombre ? tipoVisto(p, aj) : ETIQUETA_TIPO[tipo]}
                   </Badge>
                 </div>
                 {indicaciones ? <p className={s.indicaciones}>{indicaciones}</p> : null}
@@ -1143,7 +1365,7 @@ function Contenido({
               )}
 
               <div className={s.renglones}>
-                <Renglon etiqueta="Tipo" valor={textoTipo(tipo, subtipo)} abierto={abierto("tipo")} onAlternar={() => alternar("tipo")}>
+                <Renglon etiqueta="Tipo" valor={tipoVisto(p, aj)} abierto={abierto("tipo")} onAlternar={() => alternar("tipo")}>
                   <div className={s.ajustes}>
                     <Field label="Tipo" required>
                       <Select value={tipo} onChange={(e) => ajustar(i, { tipo: e.target.value as ActivityKind, subtipo: undefined })}>
@@ -1260,7 +1482,7 @@ function Contenido({
                       const id = Number(e.target.value) || undefined;
                       const nueva = personas.find((x) => x.id === id);
                       // Lo que esa persona no recibe no se podría confirmar: pasa a la tarea equivalente.
-                      const recibe = nueva ? kindsForAssignment({ creatorEmail: creadorEmail, targetEmail: nueva.email ?? undefined, v2Role: v2, isSuperAdmin }) : null;
+                      const recibe = nueva ? recibeDe(nueva.id, nueva.email) ?? kindsForAssignment({ creatorEmail: creadorEmail, targetEmail: nueva.email ?? undefined, v2Role: v2, isSuperAdmin }) : null;
                       ajustar(i, { responsableId: id, ...(recibe && !recibe.includes(tipo) ? tareaEquivalente(tipo, subtipo) : {}) });
                     }}
                   >
@@ -1311,15 +1533,129 @@ function Contenido({
                   <Field label="Inicio planeado del proyecto"><DateInput value={aj.proyectoInicio ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoInicio: e.target.value })} /></Field>
                   <Field label="Fin planeado del proyecto"><DateInput min={aj.proyectoInicio ?? agenda.dia ?? undefined} value={aj.proyectoFin ?? agenda.hasta ?? agenda.dia ?? ""} onChange={(e) => ajustar(i, { proyectoFin: e.target.value })} /></Field>
                 </div> : null}
-                {tipo === "servicio" && (opciones?.proyectos || []).some((x) => x.clientId === clienteId) ? <Field label="¿De qué proyecto es?">
-                  <Select aria-label="¿De qué proyecto es?" value={proyectoId ? String(proyectoId) : ""} onChange={(e) => ajustar(i, { projectId: Number(e.target.value) || null })}>
-                    <option value="">{["CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO"].includes(String(payload.ticketType)) ? "No es de un proyecto" : "Elige el proyecto"}</option>
-                    {(opciones?.proyectos || []).filter((x) => x.clientId === clienteId).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-                  </Select>
-                </Field> : null}
-                {conProyecto(tipo) ? (
+                <Renglon
+                  etiqueta="Cliente"
+                  valor={
+                    nombreCliente ? (
+                      <>
+                        {nombreCliente}
+                        {tipoDeCliente ? <span className={s.detalle}> · {tipoDeCliente}</span> : null}
+                      </>
+                    ) : (
+                      <span className={s.vacio}>{sinClienteDeServicio ? "Elige el cliente" : "Sin cliente"}</span>
+                    )
+                  }
+                  nota={
+                    pendiente
+                      ? "Nuevo: alta al confirmar"
+                      : clienteNuevo
+                        ? "Cliente nuevo: completa su ficha en Clientes."
+                        : aj.clientId === undefined && corrCliente
+                          ? textoCorreccion(corrCliente)
+                          : !p.cliente && p.textoCliente && !lugar
+                            ? `«${p.textoCliente}» no está registrado`
+                            : undefined
+                  }
+                  supuesto={Boolean(pendiente)}
+                  explicacion={p.notaCliente ?? undefined}
+                  abierto={abierto("cliente") || sinClienteDeServicio || parecidosCliente.length > 0}
+                  obligado={sinClienteDeServicio || parecidosCliente.length > 0}
+                  onAlternar={() => alternar("cliente")}
+                >
+                  <div className={s.ajustes}>
+                    <Field label="Cliente" required={tipo === "servicio"}>
+                      <Select
+                        value={pendiente ? ALTA_CLIENTE : clienteId ? String(clienteId) : ""}
+                        onChange={(e) => {
+                          if (e.target.value === ALTA_CLIENTE) {
+                            if (altaNombre) agregarCliente(i, altaNombre);
+                            return;
+                          }
+                          if (e.target.value === OTRO_CLIENTE) {
+                            setEscribiendo((prev) => ({ ...prev, [i]: "" }));
+                            return;
+                          }
+                          const nuevo = Number(e.target.value) || null;
+                          // Otro cliente: el proyecto y la sucursal de la IA ya no aplican (el lugar escrito se queda).
+                          olvidarEtapa();
+                          ajustar(i, { clientId: nuevo, clienteNuevo: null, projectId: undefined, proyectoNuevo: undefined, etapaId: undefined, ...(p.sucursal && aj.lugar === undefined && nuevo !== (p.cliente?.id ?? null) ? { lugar: "" } : {}) });
+                        }}
+                      >
+                        <option value="">{tipo === "servicio" ? "Elige el cliente" : "Sin cliente"}</option>
+                        {pendiente ? <option value={ALTA_CLIENTE}>{`${pendiente} (cliente nuevo)`}</option> : null}
+                        {altaNombre ? <option value={ALTA_CLIENTE}>{`+ Agregar cliente «${altaNombre}»`}</option> : null}
+                        <option value={OTRO_CLIENTE}>+ Escribir otro cliente…</option>
+                        {clientesSugeridos.length ? (
+                          <optgroup label={p.cliente ? "El que dijiste" : "Coinciden con lo que dijiste"}>
+                            {clientesSugeridos.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.nombre}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ) : null}
+                        {otrosClientes.length ? (
+                          <optgroup label="Todos los clientes">
+                            {otrosClientes.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.nombre}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ) : null}
+                      </Select>
+                    </Field>
+                    {escribiendo[i] !== undefined ? (
+                      <Field label="Cliente nuevo" hint="Solo el nombre; sus datos se completan después en Clientes.">
+                        <div className={s.clienteEscrito}>
+                          <Input
+                            value={escribiendo[i] ?? ""}
+                            maxLength={200}
+                            autoFocus
+                            placeholder="Nombre del cliente"
+                            onChange={(e) => setEscribiendo((prev) => ({ ...prev, [i]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key !== "Enter") return;
+                              e.preventDefault();
+                              if ((escribiendo[i]?.trim().length ?? 0) >= 2) usarEscrito(i);
+                            }}
+                          />
+                          <Button
+                            variant="tonal"
+                            size="sm"
+                            disabled={(escribiendo[i]?.trim().length ?? 0) < 2 || esNombreDeRelleno(escribiendo[i])}
+                            onClick={() => usarEscrito(i)}
+                          >
+                            Usar
+                          </Button>
+                        </div>
+                        {esNombreDeRelleno(escribiendo[i]) ? (
+                          <Alert tone="danger" role="alert">
+                            {mensajeAlertaClienteRelleno(escribiendo[i] ?? "")}
+                          </Alert>
+                        ) : null}
+                      </Field>
+                    ) : null}
+                    {pendiente && esNombreDeRelleno(pendiente) ? (
+                      <Alert tone="danger" role="alert">
+                        {mensajeAlertaClienteRelleno(pendiente)}
+                      </Alert>
+                    ) : null}
+                    {parecidosCliente.length && pendiente ? (
+                      <AvisoParecidos
+                        nombre={pendiente}
+                        parecidos={parecidosCliente}
+                        ocupado={est.creando}
+                        onUsar={(parecido) => void usarParecido(i, p, parecido)}
+                        onCrearOtro={() => ajustar(i, { clienteNuevoConfirmado: true })}
+                      />
+                    ) : null}
+                  </div>
+                </Renglon>
+
+                {verProyecto ? (
                   <Renglon
-                    etiqueta="¿De qué proyecto es?"
+                    etiqueta="Proyecto"
                     valor={
                       nombreProyecto ??
                       (proyectoNuevo ? (
@@ -1328,15 +1664,15 @@ function Contenido({
                           {nombreCliente ? <span className={s.detalle}> · {nombreCliente}</span> : null}
                         </>
                       ) : (
-                        <span className={s.vacio}>Elige el proyecto</span>
+                        <span className={s.vacio}>{faltaProyecto ? "Elige el proyecto" : "Sin proyecto"}</span>
                       ))
                     }
                     nota={!proyectoId && proyectoNuevo ? "Nuevo: se crea al confirmar" : undefined}
-                    abierto={abierto("proyecto") || (!proyectoId && !proyectoNuevo)}
-                    obligado={!proyectoId && !proyectoNuevo}
+                    abierto={abierto("proyecto") || faltaProyecto}
+                    obligado={faltaProyecto}
                     onAlternar={() => alternar("proyecto")}
                   >
-                    {!proyectoId && (p.proyectoNuevo || aj.proyectoNuevo !== undefined) ? (
+                    {conProyecto(tipo) && !proyectoId && (p.proyectoNuevo || aj.proyectoNuevo !== undefined) ? (
                       <Input
                         aria-label="Nombre del proyecto nuevo"
                         placeholder="Nombre del proyecto nuevo"
@@ -1348,26 +1684,34 @@ function Contenido({
                       aria-label="Proyecto"
                       value={proyectoId ? String(proyectoId) : ""}
                       onChange={(e) => {
-                        // Otro proyecto: se vuelve a proponer el periodo de su etapa.
-                        setEtapas((prev) => {
-                          const copia = { ...prev };
-                          delete copia[i];
-                          return copia;
-                        });
+                        // Otro proyecto: se vuelve a buscar su etapa.
+                        const puesto = etapas[i]?.puesto;
+                        olvidarEtapa();
+                        const limpio: Ajustes = {
+                          etapaId: undefined,
+                          ...(puesto?.dia !== undefined && aj.dia === puesto.dia ? { dia: undefined } : {}),
+                          ...(puesto?.hasta !== undefined && aj.hasta === puesto.hasta ? { hasta: undefined } : {}),
+                        };
+                        if (e.target.value === PROYECTO_NUEVO) {
+                          setAbiertos((prev) => ({ ...prev, [`${i}:proyecto`]: true }));
+                          ajustar(i, { ...limpio, projectId: null, proyectoNuevo: sugerirNombreProyecto(titulo, nombreCliente ?? "") });
+                          return;
+                        }
                         // Un proyecto de otro cliente también se puede elegir (Adam, 18-12-2026: «no me deja
                         // seleccionar Bodega Cuautitlán»): el cliente de la tarjeta pasa a ser el de ese proyecto.
                         const elegido = Number(e.target.value) || null;
                         const suCliente = proyectosLista.find((o) => o.id === elegido);
                         ajustar(i, {
+                          ...limpio,
                           projectId: elegido,
-                          ...(suCliente && "clientId" in suCliente && typeof suCliente.clientId === "number" && suCliente.clientId !== clienteId ? { clientId: suCliente.clientId } : {}),
-                          dia: undefined,
-                          hasta: undefined,
-                          etapaId: undefined,
+                          ...(suCliente && "clientId" in suCliente && typeof suCliente.clientId === "number" && suCliente.clientId !== clienteId
+                            ? { clientId: suCliente.clientId, clienteNuevo: null }
+                            : {}),
                         });
                       }}
                     >
-                      <option value="">Elige el proyecto</option>
+                      <option value="">{faltaProyecto || conProyecto(tipo) ? "Elige el proyecto" : "No es de un proyecto"}</option>
+                      {conProyecto(tipo) && (clienteId || pendiente) ? <option value={PROYECTO_NUEVO}>+ Proyecto nuevo…</option> : null}
                       {(() => {
                         const { delCliente, otros } = proyectosPorCliente(proyectosLista, clienteId);
                         const opcion = (o: (typeof proyectosLista)[number]) => (
@@ -1375,7 +1719,8 @@ function Contenido({
                             {etiquetaProyecto(o)}
                           </option>
                         );
-                        if (!otros.length) return delCliente.map(opcion);
+                        // En una tarea o un servicio, solo los del cliente elegido.
+                        if (!conProyecto(tipo) || !otros.length) return delCliente.map(opcion);
                         if (!delCliente.length) return otros.map(opcion);
                         return (
                           <>
@@ -1386,144 +1731,49 @@ function Contenido({
                       })()}
                     </Select>
                   </Renglon>
-                ) : (
+                ) : null}
+
+                <Renglon
+                  etiqueta="Sucursal o lugar"
+                  valor={lugar || <span className={s.vacio}>{sinLugar ? "Elige a dónde van" : "Sin lugar"}</span>}
+                  nota={!lugarCambiado(p, aj) && corrLugar ? textoCorreccion(corrLugar) : undefined}
+                  abierto={abierto("lugar") || sinLugar}
+                  obligado={sinLugar}
+                  onAlternar={() => alternar("lugar")}
+                >
+                  <Input
+                    aria-label="Sucursal o lugar"
+                    value={lugar}
+                    maxLength={160}
+                    list={sucursalesLista.length ? `asistente-lugares-${i}` : undefined}
+                    placeholder="Sucursal, planta o dirección"
+                    onChange={(e) => {
+                      // Al escribir la primera letra ya no falta: el renglón se queda abierto para terminar.
+                      setAbiertos((prev) => ({ ...prev, [`${i}:lugar`]: true }));
+                      ajustar(i, { lugar: e.target.value });
+                    }}
+                  />
+                  {sucursalesLista.length ? (
+                    <datalist id={`asistente-lugares-${i}`}>
+                      {sucursalesLista.map((x) => (
+                        <option key={x.id} value={x.nombre} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                </Renglon>
+
+                {traslado ? <Renglon etiqueta="Traslado" valor={textoTraslado(traslado)} /> : null}
+
+                {sistema || aj.sistema !== undefined ? (
                   <Renglon
-                    etiqueta="Cliente"
-                    valor={
-                      nombreCliente || lugar ? (
-                        <>
-                          {nombreCliente ?? "Sin cliente"}
-                          {lugar ? <span className={s.detalle}> · {lugar}</span> : null}
-                        </>
-                      ) : (
-                        <span className={s.vacio}>{tipo === "servicio" ? "Elige el cliente" : "Sin cliente"}</span>
-                      )
-                    }
-                    nota={
-                      pendiente
-                        ? "Nuevo: alta al confirmar"
-                        : clienteNuevo
-                          ? "Cliente nuevo: completa su ficha en Clientes."
-                          : aj.clientId === undefined && corrCliente
-                            ? textoCorreccion(corrCliente)
-                            : aj.lugar === undefined && corrLugar
-                              ? textoCorreccion(corrLugar)
-                              : !p.cliente && p.textoCliente && !lugar
-                                ? `«${p.textoCliente}» no está registrado`
-                                : undefined
-                    }
-                    supuesto={Boolean(pendiente)}
-                    explicacion={p.notaCliente ?? undefined}
-                    abierto={abierto("cliente") || sinClienteDeServicio || parecidosCliente.length > 0}
-                    obligado={sinClienteDeServicio || parecidosCliente.length > 0}
-                    onAlternar={() => alternar("cliente")}
+                    etiqueta="Sistema"
+                    valor={sistema || <span className={s.vacio}>Sin sistema</span>}
+                    abierto={abierto("sistema")}
+                    onAlternar={() => alternar("sistema")}
                   >
-                    <div className={s.ajustes}>
-                      <Field label="Cliente" required={tipo === "servicio"}>
-                        <Select
-                          value={pendiente ? ALTA_CLIENTE : clienteId ? String(clienteId) : ""}
-                          onChange={(e) => {
-                            if (e.target.value === ALTA_CLIENTE) {
-                              if (altaNombre) agregarCliente(i, altaNombre);
-                              return;
-                            }
-                            if (e.target.value === OTRO_CLIENTE) {
-                              setEscribiendo((prev) => ({ ...prev, [i]: "" }));
-                              return;
-                            }
-                            const nuevo = Number(e.target.value) || null;
-                            // Otro cliente: la sucursal de la IA ya no aplica (el lugar escrito se queda).
-                            ajustar(i, { clientId: nuevo, clienteNuevo: null, ...(p.sucursal && aj.lugar === undefined && nuevo !== (p.cliente?.id ?? null) ? { lugar: "" } : {}) });
-                          }}
-                        >
-                          <option value="">{tipo === "servicio" ? "Elige el cliente" : "Sin cliente"}</option>
-                          {pendiente ? <option value={ALTA_CLIENTE}>{`${pendiente} (cliente nuevo)`}</option> : null}
-                          {altaNombre ? <option value={ALTA_CLIENTE}>{`+ Agregar cliente «${altaNombre}»`}</option> : null}
-                          <option value={OTRO_CLIENTE}>+ Escribir otro cliente…</option>
-                          {clientesSugeridos.length ? (
-                            <optgroup label={p.cliente ? "El que dijiste" : "Coinciden con lo que dijiste"}>
-                              {clientesSugeridos.map((o) => (
-                                <option key={o.id} value={o.id}>
-                                  {o.nombre}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ) : null}
-                          {otrosClientes.length ? (
-                            <optgroup label="Todos los clientes">
-                              {otrosClientes.map((o) => (
-                                <option key={o.id} value={o.id}>
-                                  {o.nombre}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ) : null}
-                        </Select>
-                      </Field>
-                      {escribiendo[i] !== undefined ? (
-                        <Field label="Cliente nuevo" hint="Solo el nombre; sus datos se completan después en Clientes.">
-                          <div className={s.clienteEscrito}>
-                            <Input
-                              value={escribiendo[i] ?? ""}
-                              maxLength={200}
-                              autoFocus
-                              placeholder="Nombre del cliente"
-                              onChange={(e) => setEscribiendo((prev) => ({ ...prev, [i]: e.target.value }))}
-                              onKeyDown={(e) => {
-                                if (e.key !== "Enter") return;
-                                e.preventDefault();
-                                if ((escribiendo[i]?.trim().length ?? 0) >= 2) usarEscrito(i);
-                              }}
-                            />
-                            <Button
-                              variant="tonal"
-                              size="sm"
-                              disabled={(escribiendo[i]?.trim().length ?? 0) < 2 || esNombreDeRelleno(escribiendo[i])}
-                              onClick={() => usarEscrito(i)}
-                            >
-                              Usar
-                            </Button>
-                          </div>
-                          {esNombreDeRelleno(escribiendo[i]) ? (
-                            <Alert tone="danger" role="alert">
-                              {mensajeAlertaClienteRelleno(escribiendo[i] ?? "")}
-                            </Alert>
-                          ) : null}
-                        </Field>
-                      ) : null}
-                      {pendiente && esNombreDeRelleno(pendiente) ? (
-                        <Alert tone="danger" role="alert">
-                          {mensajeAlertaClienteRelleno(pendiente)}
-                        </Alert>
-                      ) : null}
-                      {parecidosCliente.length && pendiente ? (
-                        <AvisoParecidos
-                          nombre={pendiente}
-                          parecidos={parecidosCliente}
-                          ocupado={est.creando}
-                          onUsar={(parecido) => void usarParecido(i, p, parecido)}
-                          onCrearOtro={() => ajustar(i, { clienteNuevoConfirmado: true })}
-                        />
-                      ) : null}
-                      <Field label="Lugar" optional hint={sucursalesLista.length ? "Sucursal o lugar" : undefined}>
-                        <Input
-                          value={lugar}
-                          maxLength={160}
-                          list={sucursalesLista.length ? `asistente-lugares-${i}` : undefined}
-                          placeholder="Sucursal, planta o dirección"
-                          onChange={(e) => ajustar(i, { lugar: e.target.value })}
-                        />
-                      </Field>
-                      {sucursalesLista.length ? (
-                        <datalist id={`asistente-lugares-${i}`}>
-                          {sucursalesLista.map((x) => (
-                            <option key={x.id} value={x.nombre} />
-                          ))}
-                        </datalist>
-                      ) : null}
-                    </div>
+                    <SistemaCampo id={`asistente-sistema-${i}`} value={sistema} onChange={(valor) => ajustar(i, { sistema: valor })} />
                   </Renglon>
-                )}
+                ) : null}
 
                 {campos.length || aj.campos ? (
                   <Renglon
@@ -1943,7 +2193,7 @@ function Contenido({
                   }}
                   variant="primary"
                   className={c.tap}
-                  disabled={motivos.length > 0 || est.creando || creandoTodas}
+                  disabled={motivos.length > 0 || est.creando || creandoTodas || pensando}
                   aria-busy={est.creando}
                   onClick={() => void crear(i, p)}
                 >
@@ -1955,14 +2205,27 @@ function Contenido({
         })}
 
         {pendientes.length > 1 ? (
-          <div className={c.fila}>
-            <Button variant="primary" className={c.tap} disabled={!listas.length || creandoTodas} aria-busy={creandoTodas} onClick={() => void crearTodas()}>
-              {creandoTodas ? "Asignando…" : listas.length === 1 ? "Confirmar la que está lista" : `Confirmar las ${listas.length} que están listas`}
-            </Button>
-            {listas.length < pendientes.length ? (
-              <span className={c.tenue}>
-                {pendientes.length - listas.length === 1 ? "Una necesita" : `${pendientes.length - listas.length} necesitan`} datos antes de crearse.
-              </span>
+          <div className={c.pila}>
+            <div className={c.fila}>
+              <Button
+                variant="primary"
+                className={c.tap}
+                disabled={!listas.length || creando || pensando}
+                aria-busy={creandoTodas}
+                aria-describedby={resumen.faltan.length ? `${idBase}-por-crear` : undefined}
+                onClick={() => void crearTodas()}
+              >
+                {creandoTodas ? "Asignando…" : resumen.texto}
+              </Button>
+            </div>
+            {resumen.faltan.length ? (
+              <ul id={`${idBase}-por-crear`} className={s.faltan} aria-label="Lo que falta para asignarlas todas">
+                {resumen.faltan.map((x, n) => (
+                  <li key={n}>
+                    <strong>{x.quien}:</strong> {x.motivo}
+                  </li>
+                ))}
+              </ul>
             ) : null}
           </div>
         ) : null}

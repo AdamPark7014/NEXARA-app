@@ -4,8 +4,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
+import mx.nexara.mobile.nativeapp.data.api.PreguntaIaDto
 import mx.nexara.mobile.nativeapp.data.api.PropuestaActividadDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoOpcionDto
 import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
+import mx.nexara.mobile.nativeapp.data.api.SucursalOpcionDto
+import mx.nexara.mobile.nativeapp.data.api.TrasladoIaDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.TiempoEstandar
 
@@ -52,6 +57,15 @@ object AsistenteIaRules {
         data object EnCola : Creacion
         data class Fallo(val mensaje: String) : Creacion
     }
+
+    /** Algo que falta. [indices] = posiciones en la respuesta de la API; en cada [Propuesta] ya vienen las suyas. */
+    data class Pregunta(
+        val clave: String,
+        val texto: String,
+        val opciones: List<String>,
+        val obligatoria: Boolean,
+        val indices: List<Int>,
+    )
 
     data class Propuesta(
         val indice: Int,
@@ -114,11 +128,34 @@ object AsistenteIaRules {
         val avisoPosterior: String? = null,
         /** Último día si la IA entendió varios (AAAA-MM-DD, `agenda.hasta`); null = un solo día. Solo lo lee «Escribe el atajo». */
         val hasta: String? = null,
+        /** «Proyectos · Instalación»: el tipo que da la API según el cliente. Se enseña con [tipoNombreVigente]. */
+        val tipoNombre: String? = null,
+        val sistema: String? = null,
+        val traslado: TrasladoIaDto? = null,
+        /** Sucursal registrada que propuso la API (null si el lugar es texto libre o si ya se cambió). */
+        val sucursalId: Long? = null,
+        /** Nombre de la sucursal o lugar escrito. */
+        val lugar: String? = null,
+        /** La sucursal que se eligió a mano: sus datos llenan los del cuerpo. */
+        val sucursalElegida: SucursalOpcionDto? = null,
+        /** Lo que a ESTA actividad le falta. */
+        val preguntas: List<Pregunta> = emptyList(),
+        /** La propuesta como llegó: contra ella se sabe qué cambió la persona a mano. */
+        val original: Propuesta? = null,
     ) {
         val yaCreada: Boolean get() = creacion is Creacion.Creada || creacion is Creacion.EnCola
+        val base: Propuesta get() = original ?: this
     }
 
-    fun aPropuesta(dto: PropuestaActividadDto, indice: Int): Propuesta {
+    fun aPreguntas(dtos: List<PreguntaIaDto>?): List<Pregunta> = dtos.orEmpty()
+        .filter { it.texto.isNotBlank() }
+        .map { Pregunta(it.clave, it.texto.trim(), it.opciones.orEmpty().filter { o -> o.isNotBlank() }, it.obligatoria, it.indices.orEmpty()) }
+
+    /** Todas las propuestas de una respuesta, cada una con las preguntas que le tocan. Se numeran desde [desde]. */
+    fun aPropuestas(dtos: List<PropuestaActividadDto>?, preguntas: List<Pregunta> = emptyList(), desde: Int = 0): List<Propuesta> =
+        dtos.orEmpty().mapIndexed { i, dto -> aPropuesta(dto, desde + i, preguntas.filter { i in it.indices }) }
+
+    fun aPropuesta(dto: PropuestaActividadDto, indice: Int, preguntas: List<Pregunta> = emptyList()): Propuesta {
         val payload = dto.payload.orEmpty()
         val tipo = dto.tipo?.trim()?.lowercase()?.takeIf { it in CoreActivityKinds.ALL } ?: CoreActivityKinds.TAREA
         val agenda = dto.agenda
@@ -164,10 +201,245 @@ object AsistenteIaRules {
             camposEvidencia = dto.camposEvidencia.orEmpty().filter { it.nombre.isNotBlank() && it.momentos.isNotEmpty() },
             cupo = dto.cupo?.toInt()?.takeIf { it > 0 },
             payload = payload,
-            duda = dto.duda?.trim()?.takeIf { it.isNotBlank() },
+            // Si la misma pregunta ya viene en el chat, se contesta ahí y no con la caja de la tarjeta.
+            duda = dto.duda?.trim()?.takeIf { it.isNotBlank() && preguntas.none { q -> q.clave == "que" } },
             clienteComercial = dto.clienteComercial?.takeIf { it.id > 0 && it.nombre.isNotBlank() },
+            tipoNombre = dto.tipoNombre?.trim()?.takeIf { it.isNotBlank() },
+            sistema = (dto.sistema ?: payload["sistema"] as? String)?.trim()?.takeIf { it.isNotBlank() },
+            traslado = dto.traslado?.takeIf { it.lugar.isNotBlank() },
+            sucursalId = dto.sucursal?.id?.takeIf { it > 0 },
+            lugar = (dto.sucursal?.nombre?.takeIf { it.isNotBlank() } ?: payload["branchName"] as? String)?.trim()?.takeIf { it.isNotBlank() },
+            preguntas = preguntas,
+        ).let { it.copy(original = it) }
+    }
+
+    // ── Lo que la persona cambió a mano ─────────────────────────────────────
+
+    fun clienteCambiado(p: Propuesta): Boolean = p.clienteId != p.base.clienteId
+
+    /** Cambió el tipo o su detalle (de «Instalación» a «Levantamiento»): el tipo que propuso la API ya no vale. */
+    fun tipoCambiado(p: Propuesta): Boolean = p.tipo != p.base.tipo || p.subtipo != p.base.subtipo
+
+    fun lugarCambiado(p: Propuesta): Boolean = p.lugar?.trim().orEmpty() != p.base.lugar?.trim().orEmpty()
+
+    /** «Proyectos · Instalación» mientras siga valiendo; null = se enseña la etiqueta de siempre. */
+    fun tipoNombreVigente(p: Propuesta): String? = p.tipoNombre?.takeUnless { tipoCambiado(p) || clienteCambiado(p) }
+
+    /** «Campus Norte, Av. Las Torres 100 · 35 min ida y vuelta»; null si no hay traslado o si cambiaron el cliente o el lugar. */
+    fun textoTraslado(p: Propuesta): String? {
+        val t = p.traslado ?: return null
+        if (clienteCambiado(p) || lugarCambiado(p)) return null
+        val donde = listOfNotNull(t.lugar, t.direccion?.takeIf { it.isNotBlank() && it != t.lugar }).joinToString(", ")
+        val minutos = t.minutos?.let { Math.round(it).toInt() }?.takeIf { it > 0 }
+        return if (minutos == null) donde else "$donde · ${textoDuracion(minutos)} ida y vuelta"
+    }
+
+    /** Otro cliente: el proyecto y la sucursal eran del anterior y no se arrastran. Un lugar escrito libre sí se queda. */
+    fun conCliente(p: Propuesta, cliente: ReferenciaDto?): Propuesta {
+        val nuevo = p.copy(clienteId = cliente?.id, clienteNombre = cliente?.nombre, clienteNuevo = null)
+        if (nuevo.clienteId == p.clienteId) return nuevo
+        val deSucursal = p.sucursalId != null || p.sucursalElegida != null
+        return nuevo.copy(
+            proyectoId = null,
+            proyectoNombre = null,
+            sucursalId = null,
+            sucursalElegida = null,
+            lugar = if (deSucursal) null else p.lugar,
         )
     }
+
+    /** Elegir (o quitar, con null) el proyecto. Sin cliente puesto, el cliente es el del proyecto. */
+    fun conProyectoElegido(p: Propuesta, proyecto: ProyectoOpcionDto?, clientes: List<ReferenciaDto> = emptyList()): Propuesta {
+        if (proyecto == null) return p.copy(proyectoId = null, proyectoNombre = null)
+        val conDueno = if (p.clienteId == null) conDuenoDe(p, proyecto.clientId, clientes, proyecto.clienteNombre) else p
+        return conDueno.copy(proyectoId = proyecto.id, proyectoNombre = proyecto.nombre)
+    }
+
+    /** El lugar: una sucursal registrada o lo que se escribió; vacío = sin lugar. */
+    fun conLugar(p: Propuesta, sucursal: SucursalOpcionDto?, escrito: String? = null, clientes: List<ReferenciaDto> = emptyList()): Propuesta {
+        if (sucursal == null) return p.copy(lugar = escrito?.trim()?.take(160)?.takeIf { it.isNotBlank() }, sucursalId = null, sucursalElegida = null)
+        val conDueno = if (p.clienteId == null) conDuenoDe(p, sucursal.clientId, clientes, null) else p
+        return conDueno.copy(lugar = sucursal.nombre.trim(), sucursalId = null, sucursalElegida = sucursal)
+    }
+
+    private fun conDuenoDe(p: Propuesta, clienteId: Long, clientes: List<ReferenciaDto>, nombre: String?): Propuesta {
+        val cliente = clientes.firstOrNull { it.id == clienteId } ?: nombre?.takeIf { it.isNotBlank() && clienteId > 0 }?.let { ReferenciaDto(clienteId, it) }
+        return if (cliente == null) p else conCliente(p, cliente)
+    }
+
+    /** Los proyectos que se pueden elegir en la tarjeta: los del cliente puesto o, sin cliente, todos. */
+    fun proyectosPara(p: Propuesta, proyectos: List<ProyectoOpcionDto>): List<ProyectoOpcionDto> =
+        if (p.clienteId != null) proyectos.filter { it.clientId == p.clienteId } else proyectos
+
+    fun sucursalesPara(p: Propuesta, sucursales: List<SucursalOpcionDto>): List<SucursalOpcionDto> =
+        if (p.clienteId != null) sucursales.filter { it.clientId == p.clienteId } else emptyList()
+
+    /** El renglón Proyecto sale si el tipo lo pide, si ya hay uno, si se preguntó o si el cliente tiene proyectos. */
+    fun muestraProyecto(p: Propuesta, proyectos: List<ProyectoOpcionDto>): Boolean =
+        conProyecto(p.tipo) || p.proyectoId != null || p.preguntas.any { it.clave == "proyecto" } ||
+            (p.clienteId != null && proyectosPara(p, proyectos).isNotEmpty())
+
+    fun muestraLugar(p: Propuesta, sucursales: List<SucursalOpcionDto>): Boolean =
+        !p.lugar.isNullOrBlank() || lugarCambiado(p) || p.preguntas.any { it.clave == "lugar" } || sucursalesPara(p, sucursales).isNotEmpty()
+
+    // ── El chat del pedido ──────────────────────────────────────────────────
+
+    /** La API admite 24 mensajes contando el último: se guarda el pedido original y lo más reciente. */
+    const val MAX_CONVERSACION = 23
+
+    /** Lo que se dijo antes, listo para mandarse. */
+    fun conversacionParaApi(conversacion: List<MensajeChatIaDto>): List<MensajeChatIaDto> =
+        if (conversacion.size <= MAX_CONVERSACION) conversacion else listOf(conversacion.first()) + conversacion.takeLast(MAX_CONVERSACION - 1)
+
+    /** La conversación después de que la API contestó: lo que dijo la persona y, si algo falta, lo que se le preguntó. */
+    fun conversacionTras(previa: List<MensajeChatIaDto>, texto: String, mensaje: String?, preguntas: List<Pregunta>): List<MensajeChatIaDto> {
+        val pregunta = (mensaje?.trim()?.takeIf { it.isNotBlank() } ?: preguntas.joinToString("\n") { it.texto }).take(2000)
+        return previa + listOfNotNull(MensajeChatIaDto("persona", texto), pregunta.takeIf { it.isNotBlank() }?.let { MensajeChatIaDto("ia", it) })
+    }
+
+    /** Lo que se contesta: aquí «sí» o «2» ya dicen algo. Cada renglón es una respuesta y se separa con punto. */
+    fun textoDeRespuesta(texto: String): String? = texto.lines()
+        .map { it.trim().replace(Regex("""\s+"""), " ") }
+        .filter { it.isNotEmpty() }
+        .joinToString(" ") { if (it.last() in ".,;:!?") it else "$it." }
+        .removeSuffix(".")
+        .take(2000)
+        .takeIf { it.isNotBlank() }
+
+    /** Lo que se manda según en qué va la hoja: un pedido nuevo o la respuesta a uno. */
+    fun textoParaMandar(texto: String, respondiendo: Boolean): String? = if (respondiendo) textoDeRespuesta(texto) else textoParaInterpretar(texto)
+
+    /** ¿Ya se arregló en la tarjeta, sin contestar en el chat? */
+    fun resueltaAMano(p: Propuesta, q: Pregunta): Boolean = when (q.clave) {
+        // «Propongo a X, ¿va u otra?»: sigue abierta hasta que se contesta o se cambia a la persona.
+        "quien" -> p.responsableId != null && (q.obligatoria || p.responsableId != p.base.responsableId)
+        "cliente" -> p.clienteId != null
+        // Con otro cliente la pregunta («¿qué proyecto de X?») ya no aplica.
+        "proyecto" -> p.proyectoId != null || (p.clienteId != null && clienteCambiado(p))
+        "lugar" -> !p.lugar.isNullOrBlank() || (p.clienteId != null && clienteCambiado(p))
+        "que" -> tituloAclarado(p)
+        else -> false
+    }
+
+    /** Las preguntas de esta tarjeta que impiden crearla. */
+    fun preguntasQueBloquean(p: Propuesta): List<Pregunta> = p.preguntas.filter { it.obligatoria && !resueltaAMano(p, it) }
+
+    /** Las que siguen abiertas en el bloque de arriba: se quitan si ya se resolvieron a mano o si su actividad ya se creó. */
+    fun preguntasAbiertas(preguntas: List<Pregunta>, propuestas: List<Propuesta>): List<Pregunta> = preguntas.filter { q ->
+        q.indices.isEmpty() || propuestas.any { !it.yaCreada && q in it.preguntas && !resueltaAMano(it, q) }
+    }
+
+    /** Con una sola pregunta y la caja vacía, tocar una opción la manda; con varias, se juntan para contestar todo de una vez. */
+    fun seMandaSola(abiertas: List<Pregunta>, texto: String): Boolean = abiertas.size == 1 && texto.isBlank()
+
+    /** Lo que escribe una opción. Si dos preguntas ofrecen lo mismo («Sin traslado»), va con su pregunta para saber de cuál es. */
+    fun fraseDeOpcion(q: Pregunta, opcion: String, abiertas: List<Pregunta>): String =
+        if (abiertas.any { it != q && opcion in it.opciones }) "${q.texto.substringBefore('?')}? $opcion" else opcion
+
+    fun opcionPuesta(texto: String, q: Pregunta, opcion: String, abiertas: List<Pregunta>): Boolean =
+        fraseDeOpcion(q, opcion, abiertas) in texto.lines().map { it.trim() }
+
+    /** Pone la opción en su propio renglón. Tocarla otra vez la quita, y tocar otra de la misma pregunta la cambia. */
+    fun conOpcion(texto: String, q: Pregunta, opcion: String, abiertas: List<Pregunta>): String {
+        val frase = fraseDeOpcion(q, opcion, abiertas)
+        val deLaPregunta = q.opciones.map { fraseDeOpcion(q, it, abiertas) }
+        val quedan = texto.lines().filter { it.isNotBlank() && it.trim() !in deLaPregunta }
+        return (if (opcionPuesta(texto, q, opcion, abiertas)) quedan else quedan + frase).joinToString("\n").take(2000)
+    }
+
+    /** Misma persona + mismo título + mismo día = la misma actividad. */
+    private fun clave(p: Propuesta): Triple<String, String, String?> = Triple(
+        p.responsableId?.toString() ?: CoreActivityKinds.normalizarTextoTarea(p.textoResponsable),
+        CoreActivityKinds.normalizarTextoTarea(p.titulo),
+        p.dia,
+    )
+
+    private fun esLaMisma(vieja: Propuesta, nueva: Propuesta): Boolean = clave(nueva) == clave(vieja.base) || clave(nueva) == clave(vieja)
+
+    /**
+     * La API regresa el pedido completo otra vez. Lo ya creado se queda y no se vuelve a proponer; una tarjeta que sigue
+     * siendo la misma conserva lo que se le corrigió a mano; el resto se cambia por lo nuevo.
+     */
+    fun reemplazar(actuales: List<Propuesta>, nuevas: List<Propuesta>): List<Propuesta> {
+        val (quedan, abiertas) = actuales.partition { it.yaCreada || it.creacion is Creacion.Creando }
+        val porCasar = quedan.toMutableList()
+        val porConservar = abiertas.toMutableList()
+        var siguiente = (actuales.maxOfOrNull { it.indice } ?: -1) + 1
+        val siguen = nuevas.mapNotNull { nueva ->
+            val creada = porCasar.indexOfFirst { esLaMisma(it, nueva) }
+            if (creada >= 0) {
+                porCasar.removeAt(creada)
+                return@mapNotNull null
+            }
+            val i = porConservar.indexOfFirst { esLaMisma(it, nueva) }
+            if (i >= 0) {
+                val vieja = porConservar.removeAt(i)
+                conservarAjustes(vieja, nueva).copy(indice = vieja.indice)
+            } else {
+                nueva.copy(indice = siguiente++)
+            }
+        }
+        return quedan + siguen
+    }
+
+    /**
+     * Pasa a [nueva] solo lo que en [vieja] se cambió a mano. Si la respuesta nueva trae ese dato distinto, vale lo último
+     * que se dijo en el chat (igual que en la web y en el iPhone).
+     */
+    fun conservarAjustes(vieja: Propuesta, nueva: Propuesta): Propuesta {
+        val o = vieja.base
+        var r = nueva
+        // «A mano»: cambió contra lo propuesto. «Sigue»: la API no trae ahora otro valor.
+        fun <T> aMano(dato: (Propuesta) -> T): Boolean = dato(vieja) != dato(o) && (dato(nueva) == null || dato(nueva) == dato(o))
+        if (vieja.titulo != o.titulo) r = r.copy(titulo = vieja.titulo)
+        if (aMano { it.responsableId }) r = r.copy(responsableId = vieja.responsableId, responsableNombre = vieja.responsableNombre, textoResponsable = null)
+        if (aMano { it.clienteId }) {
+            r = conCliente(r, vieja.clienteId?.let { ReferenciaDto(it, vieja.clienteNombre.orEmpty()) })
+        }
+        if (aMano { it.tipo to it.subtipo }) r = r.copy(tipo = vieja.tipo, subtipo = vieja.subtipo)
+        // El proyecto y la sucursal solo valen si el cliente sigue siendo el mismo.
+        if (r.clienteId == vieja.clienteId) {
+            if (aMano { it.proyectoId }) r = r.copy(proyectoId = vieja.proyectoId, proyectoNombre = vieja.proyectoNombre)
+            if (lugarCambiado(vieja) && (nueva.lugar.isNullOrBlank() || nueva.lugar == o.lugar)) r = r.copy(lugar = vieja.lugar, sucursalId = vieja.sucursalId, sucursalElegida = vieja.sucursalElegida)
+        }
+        if (aMano { it.dia }) r = r.copy(dia = vieja.dia)
+        if (aMano { it.hora }) r = r.copy(hora = vieja.hora, horaDicha = vieja.horaDicha)
+        if (aMano { it.duracionMin }) r = r.copy(duracionMin = vieja.duracionMin, motivoCambioTiempo = vieja.motivoCambioTiempo)
+        if (vieja.prioridad != o.prioridad) r = r.copy(prioridad = vieja.prioridad)
+        if (vieja.complejidad != o.complejidad) r = r.copy(complejidad = vieja.complejidad)
+        if (vieja.indicaciones != o.indicaciones) r = r.copy(indicaciones = vieja.indicaciones)
+        return r
+    }
+
+    // ── Crear todas ─────────────────────────────────────────────────────────
+
+    /** [listas]: los `indice` que ya se pueden crear. [faltan]: a quién y qué le falta. */
+    data class ResumenCrear(val listas: List<Int>, val faltan: List<Pair<String, String>>, val pendientes: Int)
+
+    fun resumenCrear(
+        propuestas: List<Propuesta>,
+        permitidos: (Propuesta) -> List<String>?,
+        paraMi: Boolean = false,
+        proyectos: List<ProyectoOpcionDto>? = null,
+    ): ResumenCrear {
+        val pendientes = propuestas.filter { !it.yaCreada && it.creacion !is Creacion.Creando }
+        val motivos = pendientes.map { it to bloqueos(it, permitidos(it), paraMi, proyectos) }
+        val quien = { p: Propuesta -> p.responsableNombre ?: p.textoResponsable ?: "Sin persona" }
+        val faltan = motivos.filter { it.second.isNotEmpty() }.map { (p, porque) ->
+            val titulo = p.titulo.ifBlank { "Actividad sin título" }
+            val nombre = when {
+                paraMi -> titulo
+                pendientes.count { quien(it) == quien(p) } > 1 -> "${quien(p)} («$titulo»)"
+                else -> quien(p)
+            }
+            nombre to porque.joinToString(" ")
+        }
+        return ResumenCrear(motivos.filter { it.second.isEmpty() }.map { it.first.indice }, faltan, pendientes.size)
+    }
+
+    /** «Asignar 2» si todas están listas; «Asignar 1 de 2» si a alguna le falta algo. */
+    fun etiquetaCrearTodas(r: ResumenCrear): String =
+        if (r.faltan.isEmpty()) "Asignar ${r.listas.size}" else "Asignar ${r.listas.size} de ${r.pendientes}"
 
     /**
      * En cuál de las cuatro áreas de Nexara queda (Adam, 18-12-2026: Operativo, Proyectos, Servicios y Comercial), con lo
@@ -186,15 +458,33 @@ object AsistenteIaRules {
         p.clienteComercial?.id?.takeIf { p.proyectoId == null && p.clienteId == null && p.clienteNuevo == null }
 
     /** Avisos para la tarjeta: la duda ya sale arriba con su caja de respuesta, no se repite. */
-    fun avisosVisibles(p: Propuesta): List<String> =
-        (p.avisos.filterNot { it.startsWith("Falta claridad:") } + p.faltantes.filterNot { it == "aclaración" }).distinct()
+    fun avisosVisibles(p: Propuesta): List<String> {
+        val preguntado = p.preguntas.map { it.texto }
+        val avisos = p.avisos.filterNot { a ->
+            // La app no da de alta proyectos: aquí se elige uno o se usa el formulario normal.
+            a.startsWith("Falta claridad:") || a in preguntado || (a.startsWith("El proyecto «") && a.contains("se crea al confirmar"))
+        }
+        return (avisos + faltantesSinPregunta(p)).distinct()
+    }
+
+    /** Lo que la IA dijo que faltaba («proyecto», «responsable») sin lo que ya se pregunta con todas sus letras. */
+    fun faltantesSinPregunta(p: Propuesta): List<String> {
+        val claves = p.preguntas.map { it.clave }.toSet()
+        return p.faltantes.map { it.trim() }.filterNot {
+            it.isEmpty() || it == "aclaración" || (it == "proyecto" && "proyecto" in claves) || (it == "responsable" && "quien" in claves)
+        }
+    }
 
     /** La pregunta que sigue abierta (espejo de `dudaPendiente` de la web): se cierra con un título de 3+ palabras nuevo. */
     fun dudaPendiente(p: Propuesta): String? {
         val duda = p.duda ?: return null
+        return if (tituloAclarado(p)) null else duda
+    }
+
+    /** Reescribieron el título y ya dice de qué es (3 palabras o más). */
+    private fun tituloAclarado(p: Propuesta): Boolean {
         val nuevo = p.titulo.trim()
-        val palabras = nuevo.split(Regex("\\s+")).count { it.length > 2 }
-        return if (nuevo.isNotEmpty() && nuevo != p.tituloOriginal.trim() && palabras >= 3) null else duda
+        return nuevo != p.tituloOriginal.trim() && nuevo.split(Regex("\\s+")).count { it.length > 2 } >= 3
     }
 
     /** El encargo que se vuelve a interpretar con la respuesta: mismo formato que la web. */
@@ -208,7 +498,11 @@ object AsistenteIaRules {
     }
 
     private fun subtipoInicial(tipo: String, payload: Map<String, Any?>): String? = when (tipo) {
-        CoreActivityKinds.TAREA -> (payload["ticketTypeCustom"] as? String)?.takeIf { s -> CoreActivityKinds.TAREA_TIPOS.any { it.label == s } }
+        CoreActivityKinds.TAREA -> (payload["ticketTypeCustom"] as? String)?.takeIf { s ->
+            // «Otro: Traslado» también es un subtipo; «Otro» solo, no: hay que decir cuál.
+            CoreActivityKinds.TAREA_TIPOS.any { it.label == s } ||
+                (CoreActivityKinds.esOtroLibre(s) && CoreActivityKinds.validarNombreOtro(CoreActivityKinds.nombreOtroLibre(s)) == null)
+        }
         CoreActivityKinds.SERVICIO -> (payload["ticketType"] as? String)?.takeIf { s -> TIPOS_SERVICIO.any { it.first == s } } ?: "PREVENTIVO"
         else -> null
     }
@@ -217,9 +511,25 @@ object AsistenteIaRules {
 
     fun conProyecto(tipo: String): Boolean = tipo == CoreActivityKinds.OBRA || tipo == CoreActivityKinds.PROYECTO
 
-    /** Cambiar el tipo reinicia el subtipo (el de tarea no vale para un servicio). */
-    fun conTipo(p: Propuesta, tipo: String): Propuesta =
-        if (tipo == p.tipo) p else p.copy(tipo = tipo, subtipo = if (tipo == CoreActivityKinds.SERVICIO) "PREVENTIVO" else null)
+    /** Cambiar el tipo reinicia el subtipo (el de tarea no vale para un servicio); volver al propuesto recupera el suyo. */
+    fun conTipo(p: Propuesta, tipo: String): Propuesta = when (tipo) {
+        p.tipo -> p
+        p.base.tipo -> p.copy(tipo = tipo, subtipo = p.base.subtipo)
+        else -> p.copy(tipo = tipo, subtipo = if (tipo == CoreActivityKinds.SERVICIO) "PREVENTIVO" else null)
+    }
+
+    /**
+     * Lo que puede recibir esa persona: lo que dice la API (`opciones.recibe`). Si no la menciona (API anterior), la lista
+     * de la app ([local]).
+     */
+    fun tiposQueRecibe(recibe: Map<String, List<String>>?, responsableId: Long?, local: () -> List<String>?): List<String>? =
+        responsableId?.let { recibe?.get(it.toString()) } ?: local()
+
+    /** Los chips de tipo: lo que esa persona recibe y quien asigna puede crear, con el tipo puesto siempre a la vista. */
+    fun tiposParaElegir(permitidos: List<String>?, creables: List<String>?, actual: String): List<String> {
+        val tipos = (permitidos ?: CoreActivityKinds.ALL).filter { creables == null || it in creables }
+        return if (actual in tipos) tipos else tipos + actual
+    }
 
     /** Los tipos que esta persona puede asignar a esa otra (los mismos del formulario normal). */
     fun tiposPermitidos(creadorEmail: String?, destinoEmail: String?, roleKey: String?, esSuperAdmin: Boolean): List<String> =
@@ -251,6 +561,8 @@ object AsistenteIaRules {
 
     // ── El cuerpo de POST /activities ───────────────────────────────────────
 
+    private val CAMPOS_SUCURSAL = listOf("branchName", "branchNumber", "branchCity", "branchState", "branchAddress")
+    private val CAMPOS_TRASLADO = listOf("destino", "trasladoMin", "trasladoModo")
     private val CAMPOS_FECHA = listOf("fechaInicio", "fechaEntregaEsperada", "fechaMaxima", "periodoInicio", "periodoFin")
 
     /** Día y hora de México → instante ISO en UTC (México no tiene horario de verano desde 2022). */
@@ -280,14 +592,30 @@ object AsistenteIaRules {
             CoreActivityKinds.COMERCIAL -> out["ticketTypeCustom"] = "COMERCIAL"
             CoreActivityKinds.ADMINISTRATIVA -> out["ticketTypeCustom"] = "ADMINISTRATIVA"
             CoreActivityKinds.TAREA -> out["ticketTypeCustom"] = p.subtipo
+            // Un levantamiento de proyecto trae su detalle aquí: se respeta mientras no cambien el tipo.
+            CoreActivityKinds.PROYECTO -> if (tipoCambiado(p)) out.remove("ticketTypeCustom")
             else -> out.remove("ticketTypeCustom")
         }
+        val otroCliente = clienteCambiado(p)
+        val otroLugar = lugarCambiado(p)
+        if (tipoCambiado(p) || otroCliente) out.remove("tipoClave")
         if (p.clienteId != null) out["clientId"] = p.clienteId else out.remove("clientId")
-        if (conProyecto(p.tipo) || p.tipo == CoreActivityKinds.SERVICIO) {
-            if (p.proyectoId != null) out["projectId"] = p.proyectoId else out.remove("projectId")
-        } else {
-            out.remove("projectId")
+        // El proyecto va con cualquier tipo: es del cliente puesto, porque cambiar el cliente lo quita ([conCliente]).
+        if (p.proyectoId != null) out["projectId"] = p.proyectoId else out.remove("projectId")
+        if (p.proyectoId == null || p.proyectoId != p.base.proyectoId) {
+            out.remove("proyectoPropuestoId")
             out.remove("projectMilestoneId")
+        }
+        if (otroCliente || otroLugar) CAMPOS_TRASLADO.forEach { out.remove(it) }
+        if (otroLugar) {
+            CAMPOS_SUCURSAL.forEach { out.remove(it) }
+            p.lugar?.trim()?.takeIf { it.isNotEmpty() }?.let { out["branchName"] = it.take(160) }
+            p.sucursalElegida?.let { s ->
+                s.branchNumber?.takeIf { it.isNotBlank() }?.let { out["branchNumber"] = it.take(60) }
+                s.city?.takeIf { it.isNotBlank() }?.let { out["branchCity"] = it.take(120) }
+                s.state?.takeIf { it.isNotBlank() }?.let { out["branchState"] = it.take(120) }
+                s.address?.takeIf { it.isNotBlank() }?.let { out["branchAddress"] = it.take(220) }
+            }
         }
         out["titulo"] = p.titulo.trim().take(200)
         if (p.indicaciones.isNotBlank()) out["indicaciones"] = p.indicaciones.trim().take(4000) else out.remove("indicaciones")
@@ -351,15 +679,29 @@ object AsistenteIaRules {
     /**
      * Lo que impide crear la propuesta. En la autoasignación ([paraMi]) el responsable es quien escribe y el tiempo lo
      * fija el sistema al crearla, como en el formulario de autoasignación: no se piden.
+     *
+     * Lo que ya se preguntó se dice con la pregunta y no se repite con la frase de siempre. [proyectos]: los que se pueden
+     * elegir (null si no se sabe), para no pedir uno que no está en la lista.
      */
-    fun bloqueos(p: Propuesta, permitidos: List<String>? = null, paraMi: Boolean = false): List<String> = buildList {
+    fun bloqueos(
+        p: Propuesta,
+        permitidos: List<String>? = null,
+        paraMi: Boolean = false,
+        proyectos: List<ProyectoOpcionDto>? = null,
+    ): List<String> = buildList {
+        val preguntas = preguntasQueBloquean(p).filterNot { paraMi && it.clave == "quien" }
+        val preguntado = preguntas.map { it.clave }.toSet()
+        preguntas.forEach { add(it.texto) }
         dudaPendiente(p)?.let { add("Antes de crearla: $it Respóndela aquí abajo o escribe un título que diga de qué es.") }
         if (p.aclarando) add("Entendiendo tu respuesta…")
-        if (p.responsableId == null && !paraMi) add("Elige a quién se le asigna.")
-        if (p.tipo == CoreActivityKinds.SERVICIO && p.clienteId == null) {
+        if (p.responsableId == null && !paraMi && "quien" !in preguntado) add("Elige a quién se le asigna.")
+        if (p.tipo == CoreActivityKinds.SERVICIO && p.clienteId == null && "cliente" !in preguntado) {
             add(if (p.clienteNuevo != null) "«${p.clienteNuevo}» no está registrado: dalo de alta en Clientes o elige otro." else "Un servicio necesita un cliente registrado.")
         }
-        if (conProyecto(p.tipo) && p.proyectoId == null) add("Elige el proyecto (hazlo en el formulario normal).")
+        if (conProyecto(p.tipo) && p.proyectoId == null && "proyecto" !in preguntado) {
+            val sinDonde = proyectos != null && proyectosPara(p, proyectos).isEmpty()
+            add(if (sinDonde) "Elige el proyecto en el formulario normal: este cliente no tiene ninguno en la lista." else "Elige el proyecto.")
+        }
         if ((p.tipo == CoreActivityKinds.SERVICIO || p.tipo == CoreActivityKinds.OBRA) && p.dia == null) {
             add(if (p.tipo == CoreActivityKinds.SERVICIO) "Indica el día del servicio." else "Indica el día de la obra.")
         }

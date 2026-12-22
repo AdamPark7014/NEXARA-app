@@ -346,14 +346,14 @@ final class AsistenteIaRulesTests: XCTestCase {
         p.dia = nil
         XCTAssertEqual(
             AsistenteIaRules.bloqueos(p),
-            ["Elige el proyecto (hazlo en el formulario normal).", "Indica el día de la obra."]
+            ["Elige el proyecto.", "Indica el día de la obra."]
         )
         p.proyectoId = 7001
         p.dia = "2026-12-07"
         XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])
         p = AsistenteIaRules.conTipo(p, .proyecto)
         p.proyectoId = nil
-        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Elige el proyecto (hazlo en el formulario normal)."])
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Elige el proyecto."])
     }
 
     func testUnaTareaPideQueTareaEs() throws {
@@ -448,7 +448,7 @@ final class AsistenteIaRulesTests: XCTestCase {
         p.subtipo = "CORRECTIVO"
         cuerpo = AsistenteIaRules.payloadFinal(p)
         XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "CORRECTIVO")
-        // Tarea: ticketType OTRO y el catálogo en ticketTypeCustom; ya no lleva proyecto.
+        // Tarea: ticketType OTRO y el catálogo en ticketTypeCustom; conserva el proyecto (Adam, 21-12-2026).
         p = AsistenteIaRules.conTipo(p, .tarea)
         p.subtipo = "Levantamiento"
         p.proyectoId = 7001
@@ -456,7 +456,7 @@ final class AsistenteIaRulesTests: XCTestCase {
         XCTAssertEqual(cuerpo["coreKind"]?.stringValue, "tarea")
         XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "OTRO")
         XCTAssertEqual(cuerpo["ticketTypeCustom"]?.stringValue, "Levantamiento")
-        XCTAssertNil(cuerpo["projectId"])
+        XCTAssertEqual(cuerpo["projectId"]?.intValue, 7001)
         // Obra: es CLIENT, instalación y lleva proyecto.
         p = AsistenteIaRules.conTipo(p, .obra)
         p.proyectoId = 7001
@@ -1058,5 +1058,405 @@ final class AsistenteIaRulesTests: XCTestCase {
         var interna = p
         interna.clienteComercial = nil
         XCTAssertEqual(AsistenteIaRules.quedaEn(interna), "Operativo")
+    }
+
+    // MARK: Chat, preguntas y tarjetas que se reemplazan (Adam, 21-12-2026)
+
+    /// Dos personas con la misma instalación, una pregunta que impide crear y otra que no (API del 21-12-2026).
+    private static let jsonDosPersonas = #"""
+    {
+      "propuestas": [
+        {
+          "tipo": "proyecto", "tipoEtiqueta": "Proyecto", "tipoClave": "proyectos.instalacion",
+          "tipoNombre": "Proyectos · Instalación", "sistema": "Cámaras (CCTV)",
+          "titulo": "Instalación de cámaras · Instituto Alameda",
+          "responsable": { "id": 21, "nombre": "Héctor Zamudio" },
+          "cliente": { "id": 50, "nombre": "Instituto Alameda" },
+          "sucursal": { "id": 81, "nombre": "Campus Norte" },
+          "traslado": { "lugar": "Campus Norte", "direccion": "Av. Las Torres 100", "lat": 19.1, "lng": -98.2, "minutos": 35 },
+          "agenda": { "dia": "2026-12-22", "hora": "10:00", "hasta": null, "horaDicha": true, "diaDicho": true, "compromiso": null },
+          "duracionMin": 420, "duracionOrigen": "estimada", "prioridad": "Media", "encargo": "ejecucion",
+          "indicaciones": "Instalar 24 cámaras.",
+          "preguntas": [ { "clave": "proyecto", "texto": "¿De qué proyecto es?", "opciones": ["CCTV Norte", "CCTV Sur"], "obligatoria": true } ],
+          "payload": {
+            "coreKind": "proyecto", "activityType": "CLIENT", "ticketType": "INSTALACION", "responsableId": 21, "clientId": 50,
+            "tiempoEstimadoMin": 420, "tipoClave": "proyectos.instalacion", "sistema": "Cámaras (CCTV)",
+            "branchName": "Campus Norte", "branchAddress": "Av. Las Torres 100", "trasladoMin": 35, "trasladoModo": "AUTO",
+            "destino": { "direccion": "Av. Las Torres 100", "lat": 19.1, "lng": -98.2 }
+          }
+        },
+        {
+          "tipo": "proyecto", "tipoClave": "proyectos.instalacion", "tipoNombre": "Proyectos · Instalación",
+          "titulo": "Instalación de cámaras · Instituto Alameda",
+          "responsable": { "id": 22, "nombre": "Bruno Alcázar" },
+          "cliente": { "id": 50, "nombre": "Instituto Alameda" },
+          "agenda": { "dia": "2026-12-22", "hora": "10:00", "horaDicha": true },
+          "duracionMin": 420, "prioridad": "Media",
+          "payload": { "coreKind": "proyecto", "responsableId": 22, "clientId": 50, "tiempoEstimadoMin": 420 }
+        }
+      ],
+      "aclaracion": null,
+      "preguntas": [
+        { "clave": "proyecto", "texto": "¿De qué proyecto es?", "opciones": ["CCTV Norte", "CCTV Sur"], "obligatoria": true, "indices": [0, 1] },
+        { "clave": "dias", "texto": "¿Lo reparto en 2 días o lo dejo en uno solo?", "opciones": ["2 días", "Un solo día"], "obligatoria": false, "indices": [0] }
+      ],
+      "mensaje": "Me falta esto para dejarlas completas:\n1. ¿De qué proyecto es?\n2. ¿Lo reparto en 2 días o lo dejo en uno solo?",
+      "opciones": {
+        "recibe": { "21": ["tarea", "proyecto", "obra"], "22": ["tarea"] },
+        "clientes": [ { "id": 50, "nombre": "Instituto Alameda", "sectores": ["PROYECTO", "CORPORATIVO"] }, { "id": 51, "nombre": "Cafés Mirador" } ],
+        "proyectos": [
+          { "id": 71, "nombre": "CCTV Norte", "clientId": 50, "clienteNombre": "Instituto Alameda" },
+          { "id": 72, "nombre": "CCTV Sur", "clientId": 50, "clienteNombre": null },
+          { "id": 73, "nombre": "Barra nueva", "clientId": 51 }
+        ],
+        "sucursales": [
+          { "id": 81, "nombre": "Campus Norte", "clientId": 50, "branchNumber": null, "city": "Puebla", "state": null, "address": "Av. Las Torres 100" },
+          { "id": 82, "nombre": "Campus Sur", "clientId": 50, "branchNumber": "2", "city": "Puebla", "state": "Puebla", "address": null }
+        ]
+      }
+    }
+    """#
+
+    private func respuestaDeDos() throws -> AsistenteRespuestaDto {
+        try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonDosPersonas.utf8))
+    }
+
+    private func dosTarjetas(desde: Int = 0) throws -> [AsistentePropuesta] {
+        AsistenteIaRules.tarjetas(try respuestaDeDos(), desde: desde)
+    }
+
+    private func porIndice(_ tarjetas: [AsistentePropuesta]) -> [Int: AsistentePropuesta] {
+        var salida: [Int: AsistentePropuesta] = [:]
+        for tarjeta in tarjetas { salida[tarjeta.indice] = tarjeta }
+        return salida
+    }
+
+    func testCadaTarjetaLlevaSuTipoSuTrasladoYSoloSusPreguntas() throws {
+        let tarjetas = try dosTarjetas(desde: 5)
+        XCTAssertEqual(tarjetas.map { $0.indice }, [5, 6])
+        XCTAssertEqual(tarjetas.map { $0.tipoNombre }, ["Proyectos · Instalación", "Proyectos · Instalación"])
+        XCTAssertEqual(tarjetas[0].preguntas.map { $0.clave }, ["proyecto", "dias"])
+        XCTAssertEqual(tarjetas[1].preguntas.map { $0.clave }, ["proyecto"])
+        XCTAssertEqual(tarjetas[0].sistema, "Cámaras (CCTV)")
+        XCTAssertEqual(tarjetas[0].lugar, "Campus Norte")
+        let traslado = try XCTUnwrap(tarjetas[0].traslado)
+        XCTAssertEqual(AsistenteIaRules.textoTraslado(traslado), "Campus Norte, Av. Las Torres 100 · 35 min ida y vuelta")
+        // Sin minutos ni dirección, solo el lugar.
+        XCTAssertEqual(AsistenteIaRules.textoTraslado(AsistenteTraslado(lugar: "Campus Sur", direccion: nil, minutos: nil)), "Campus Sur")
+        // Trabajo de proyecto sin proyecto elegido: no dice «Servicios».
+        XCTAssertEqual(AsistenteIaRules.quedaEn(tarjetas[0]), "Proyectos · «Instituto Alameda»")
+    }
+
+    func testUnaApiAnteriorSigueIgual() throws {
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonReal.utf8))
+        XCTAssertNil(respuesta.preguntas)
+        let base = try propuestaBase()
+        XCTAssertEqual(AsistenteIaRules.tarjetas(respuesta), [base])
+        XCTAssertNil(AsistenteIaRules.opciones(respuesta.opciones).recibe)
+        XCTAssertNil(base.tipoNombre)
+        XCTAssertNil(base.traslado)
+        XCTAssertEqual(base.preguntas, [])
+    }
+
+    func testLaPreguntaObligatoriaBloqueaConSuTextoHastaElegirElProyecto() throws {
+        let tarjeta = try dosTarjetas()[0]
+        XCTAssertEqual(AsistenteIaRules.bloqueos(tarjeta, proyectos: 2), ["¿De qué proyecto es?"])
+        let proyectos = AsistenteIaRules.opciones(try respuestaDeDos().opciones).proyectos
+        let elegida = AsistenteIaRules.conProyectoElegido(tarjeta, proyectos[0])
+        XCTAssertEqual(AsistenteIaRules.bloqueos(elegida, proyectos: 2), [])
+        XCTAssertEqual(AsistenteIaRules.payloadFinal(elegida)["projectId"]?.intValue, 71)
+        // Quitarlo vuelve a pedirlo.
+        let sin = AsistenteIaRules.conProyectoElegido(elegida, nil)
+        XCTAssertEqual(AsistenteIaRules.bloqueos(sin, proyectos: 2), ["¿De qué proyecto es?"])
+        XCTAssertNil(AsistenteIaRules.payloadFinal(sin)["projectId"])
+    }
+
+    func testSinProyectosQueElegirSeDiceQueHacer() throws {
+        var p = AsistenteIaRules.conTipo(try propuestaBase(), .proyecto)
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p, proyectos: 0),
+            ["Este cliente no tiene un proyecto activo: cambia el cliente o el tipo, o usa el formulario normal."]
+        )
+        p.proyectoId = 7001
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p, proyectos: 0), [])
+    }
+
+    func testCadaPreguntaSeResuelveAManoEnLaTarjeta() {
+        func bloqueo(_ clave: String, _ cambio: (inout AsistentePropuesta) -> Void) -> Bool {
+            let pregunta = AsistentePregunta(clave: clave, texto: "¿?", opciones: [], obligatoria: true, indices: [0])
+            var p = AsistentePropuesta(indice: 0)
+            p.preguntas = [pregunta]
+            XCTAssertTrue(AsistenteIaRules.bloqueos(p).contains("¿?"), clave)
+            cambio(&p)
+            return AsistenteIaRules.bloqueos(p).contains("¿?")
+        }
+        XCTAssertFalse(bloqueo("quien") { $0.responsableId = 21 })
+        XCTAssertFalse(bloqueo("cliente") { $0.clienteId = 50 })
+        XCTAssertFalse(bloqueo("proyecto") { $0.proyectoId = 71 })
+        XCTAssertFalse(bloqueo("lugar") { $0.lugar = "Campus Norte" })
+        XCTAssertFalse(bloqueo("que") { $0.titulo = "Curso de cámaras para soporte" })
+        XCTAssertTrue(bloqueo("quien") { $0.titulo = "Otra cosa que hacer" })
+        // «¿Quién?» no se dice dos veces.
+        var p = AsistentePropuesta(indice: 0)
+        p.preguntas = [AsistentePregunta(clave: "quien", texto: "¿Quién lo hace?", opciones: [], obligatoria: true, indices: [0])]
+        XCTAssertFalse(AsistenteIaRules.bloqueos(p).contains("Elige a quién se le asigna."))
+    }
+
+    func testCambiarElClienteQuitaLoQueSeDedujoDelAnterior() throws {
+        var tarjeta = try dosTarjetas()[0]
+        tarjeta.proyectoId = 71
+        tarjeta.payload["projectId"] = .int(71)
+        tarjeta.payload["proyectoPropuestoId"] = .int(71)
+        let otra = AsistenteIaRules.conCliente(tarjeta, AsistenteReferencia(id: 51, nombre: "Cafés Mirador"))
+        let cuerpo = AsistenteIaRules.payloadFinal(otra)
+        XCTAssertEqual(cuerpo["clientId"]?.intValue, 51)
+        for clave in ["projectId", "proyectoPropuestoId", "tipoClave", "destino", "trasladoMin", "trasladoModo", "branchName", "branchAddress"] {
+            XCTAssertNil(cuerpo[clave], clave)
+        }
+        XCTAssertNil(otra.tipoNombre)
+        XCTAssertNil(otra.traslado)
+        XCTAssertEqual(otra.preguntas.map { $0.clave }, ["dias"])
+        // Elegir el mismo no quita nada.
+        XCTAssertEqual(AsistenteIaRules.conCliente(tarjeta, AsistenteReferencia(id: 50, nombre: "Instituto Alameda")), tarjeta)
+    }
+
+    func testElCuerpoConservaLasClavesNuevasYSoloQuitaLoQueSeCambio() throws {
+        var tarjeta = try dosTarjetas()[0]
+        tarjeta.proyectoId = 71
+        tarjeta.payload["proyectoPropuestoId"] = .int(71)
+        var cuerpo = AsistenteIaRules.payloadFinal(tarjeta)
+        XCTAssertEqual(cuerpo["tipoClave"]?.stringValue, "proyectos.instalacion")
+        XCTAssertEqual(cuerpo["sistema"]?.stringValue, "Cámaras (CCTV)")
+        XCTAssertEqual(cuerpo["trasladoMin"]?.intValue, 35)
+        XCTAssertNotNil(cuerpo["destino"])
+        XCTAssertEqual(cuerpo["proyectoPropuestoId"]?.intValue, 71)
+        // Otro tipo a mano: sin tipo del catálogo, con el proyecto.
+        let tarea = AsistenteIaRules.conTipo(tarjeta, .tarea)
+        cuerpo = AsistenteIaRules.payloadFinal(tarea)
+        XCTAssertNil(cuerpo["tipoClave"])
+        XCTAssertNil(tarea.tipoNombre)
+        XCTAssertEqual(cuerpo["projectId"]?.intValue, 71)
+        // Otra sucursal: sin el traslado de la anterior.
+        let sucursales = AsistenteIaRules.opciones(try respuestaDeDos().opciones).sucursales
+        cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conSucursal(tarjeta, sucursales[1]))
+        XCTAssertEqual(cuerpo["branchName"]?.stringValue, "Campus Sur")
+        XCTAssertEqual(cuerpo["branchNumber"]?.stringValue, "2")
+        XCTAssertNil(cuerpo["branchAddress"])
+        XCTAssertNil(cuerpo["destino"])
+        XCTAssertNil(cuerpo["trasladoMin"])
+        XCTAssertNil(cuerpo["trasladoModo"])
+        XCTAssertEqual(cuerpo["tipoClave"]?.stringValue, "proyectos.instalacion")
+        // Un lugar escrito a mano.
+        cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conLugar(tarjeta, " Bodega 3 "))
+        XCTAssertEqual(cuerpo["branchName"]?.stringValue, "Bodega 3")
+        XCTAssertNil(cuerpo["destino"])
+        // Quitar el proyecto a mano quita también el propuesto.
+        cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conProyectoElegido(tarjeta, nil))
+        XCTAssertNil(cuerpo["projectId"])
+        XCTAssertNil(cuerpo["proyectoPropuestoId"])
+    }
+
+    func testLasListasParaElegirSonLasDelCliente() throws {
+        let opciones = AsistenteIaRules.opciones(try respuestaDeDos().opciones)
+        var tarjeta = try dosTarjetas()[0]
+        XCTAssertEqual(AsistenteIaRules.proyectosDisponibles(tarjeta, opciones.proyectos).map { $0.id }, [71, 72])
+        XCTAssertEqual(AsistenteIaRules.sucursalesDisponibles(tarjeta, opciones.sucursales).map { $0.id }, [81, 82])
+        XCTAssertEqual(AsistenteIaRules.detalleDeCliente(opciones.sectores[50]), "De proyecto · De servicio")
+        XCTAssertNil(AsistenteIaRules.detalleDeCliente(opciones.sectores[51]))
+        // Sin cliente se ofrecen todos, y elegir uno pone su cliente.
+        tarjeta.clienteId = nil
+        tarjeta.clienteNombre = nil
+        XCTAssertEqual(AsistenteIaRules.proyectosDisponibles(tarjeta, opciones.proyectos).count, 3)
+        let elegida = AsistenteIaRules.conProyectoElegido(tarjeta, opciones.proyectos[2])
+        XCTAssertEqual(elegida.clienteId, 51)
+        XCTAssertEqual(elegida.clienteNombre, "Cafés Mirador")
+        XCTAssertEqual(elegida.proyectoId, 73)
+    }
+
+    func testLaApiDiceQueRecibeCadaQuien() throws {
+        let recibe = AsistenteIaRules.opciones(try respuestaDeDos().opciones).recibe
+        XCTAssertEqual(AsistenteIaRules.tiposQueRecibe(recibe?["21"], locales: [.tarea], esUnoMismo: false), [.tarea, .proyecto, .obra])
+        // Al autoasignarse también vale lo que uno puede crear.
+        XCTAssertEqual(AsistenteIaRules.tiposQueRecibe(recibe?["22"], locales: [.tarea, .obra], esUnoMismo: true), [.tarea, .obra])
+        XCTAssertEqual(AsistenteIaRules.tiposQueRecibe(recibe?["22"], locales: [.tarea, .obra], esUnoMismo: false), [.tarea])
+        // API anterior o alguien que no viene: la lista local.
+        XCTAssertEqual(AsistenteIaRules.tiposQueRecibe(recibe?["99"], locales: [.servicio], esUnoMismo: false), [.servicio])
+    }
+
+    func testUnaPreguntaSeCierraCuandoTodasSusTarjetasLaResuelven() throws {
+        let preguntas = AsistenteIaRules.preguntasDe(try respuestaDeDos().preguntas)
+        var tarjetas = try dosTarjetas()
+        XCTAssertEqual(AsistenteIaRules.preguntasAbiertas(preguntas, en: tarjetas).map { $0.clave }, ["proyecto", "dias"])
+        tarjetas[0].proyectoId = 71
+        XCTAssertEqual(AsistenteIaRules.preguntasAbiertas(preguntas, en: tarjetas).map { $0.clave }, ["proyecto", "dias"])
+        tarjetas[1].proyectoId = 71
+        XCTAssertEqual(AsistenteIaRules.preguntasAbiertas(preguntas, en: tarjetas).map { $0.clave }, ["dias"])
+        // Ya creada, no hay nada que preguntar de ella.
+        tarjetas[0].creacion = .creada(900)
+        XCTAssertEqual(AsistenteIaRules.preguntasAbiertas(preguntas, en: tarjetas), [])
+    }
+
+    func testTocarOpcionesArmaUnaSolaRespuesta() throws {
+        let preguntas = AsistenteIaRules.preguntasDe(try respuestaDeDos().preguntas)
+        var texto = AsistenteIaRules.conOpcion("", pregunta: preguntas[0], opcion: "CCTV Norte")
+        texto = AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "2 días")
+        XCTAssertEqual(texto, "CCTV Norte\n2 días")
+        XCTAssertTrue(AsistenteIaRules.opcionPuesta(texto, "2 Dias"))
+        // Otra de la misma pregunta la cambia; tocarla de nuevo la quita.
+        texto = AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "Un solo día")
+        XCTAssertEqual(texto, "CCTV Norte\nUn solo día")
+        XCTAssertEqual(AsistenteIaRules.conOpcion(texto, pregunta: preguntas[1], opcion: "Un solo día"), "CCTV Norte")
+        XCTAssertEqual(AsistenteIaRules.respuestaParaMandar(texto), "CCTV Norte. Un solo día")
+        XCTAssertEqual(AsistenteIaRules.respuestaParaMandar(" sí "), "sí")
+        XCTAssertNil(AsistenteIaRules.respuestaParaMandar(" \n "))
+    }
+
+    func testLoElegidoAManoViajaConLaRespuesta() throws {
+        let preguntas = AsistenteIaRules.preguntasDe(try respuestaDeDos().preguntas)
+        var tarjetas = try dosTarjetas()
+        tarjetas[0].proyectoId = 71
+        tarjetas[0].proyectoNombre = "CCTV Norte"
+        // A la otra todavía le falta: no se contesta por ella.
+        XCTAssertEqual(AsistenteIaRules.resueltoAMano(preguntas, en: tarjetas), [])
+        tarjetas[1].proyectoId = 71
+        tarjetas[1].proyectoNombre = "CCTV Norte"
+        XCTAssertEqual(AsistenteIaRules.resueltoAMano(preguntas, en: tarjetas), ["Proyecto: CCTV Norte"])
+        // Cada una con un proyecto distinto: una sola frase diría algo falso.
+        tarjetas[1].proyectoId = 72
+        tarjetas[1].proyectoNombre = "CCTV Sur"
+        XCTAssertEqual(AsistenteIaRules.resueltoAMano(preguntas, en: tarjetas), [])
+    }
+
+    func testLaConversacionGuardaLoDichoYLoPreguntado() throws {
+        let respuesta = try respuestaDeDos()
+        let hilo = AsistenteIaRules.conTurno([], dicho: "Héctor y Bruno instalan 24 cámaras", respuesta: respuesta)
+        XCTAssertEqual(hilo.map { $0.de }, [.persona, .ia])
+        XCTAssertEqual(hilo[1].texto, respuesta.mensaje)
+        // Sin preguntas solo queda lo que dijo la persona.
+        let cerrado = AsistenteIaRules.conTurno(hilo, dicho: "CCTV Norte", respuesta: AsistenteRespuestaDto(preguntas: []))
+        XCTAssertEqual(cerrado.count, 3)
+        XCTAssertEqual(AsistenteIaRules.pedidoCompleto(cerrado), "Héctor y Bruno instalan 24 cámaras. CCTV Norte")
+        // El tope de la API: el pedido original y lo más reciente.
+        let largo = (0..<40).map { AsistenteMensaje(de: .persona, texto: "m\($0)") }
+        let mandada = AsistenteIaRules.conversacionParaMandar(largo)
+        XCTAssertEqual(mandada.count, 24)
+        XCTAssertEqual(mandada.first?.texto, "m0")
+        XCTAssertEqual(mandada.last?.texto, "m39")
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(hilo[0])) as? [String: String]
+        XCTAssertEqual(json, ["de": "persona", "texto": "Héctor y Bruno instalan 24 cámaras"])
+    }
+
+    func testLoYaCreadoNoSeVuelveAProponer() throws {
+        var actuales = try dosTarjetas()
+        let originales = porIndice(actuales)
+        actuales[0].creacion = .creada(900)
+        // La ajustó antes de crearla: se reconoce por como llegó.
+        actuales[0].titulo = "Cámaras del campus"
+        let nuevas = try dosTarjetas(desde: 2)
+        let lista = AsistenteIaRules.reemplazar(actuales: actuales, originales: originales, nuevas: nuevas)
+        XCTAssertEqual(lista.map { $0.indice }, [0, 3])
+        XCTAssertEqual(lista[0].creacion, .creada(900))
+        // Aunque la respuesta ya no la traiga, lo creado se queda.
+        let soloOtra = AsistenteIaRules.reemplazar(actuales: actuales, originales: originales, nuevas: [nuevas[1]])
+        XCTAssertEqual(soloOtra.map { $0.indice }, [0, 3])
+    }
+
+    func testLosAjustesAManoSeConservanEnLaMismaTarjeta() throws {
+        var actuales = try dosTarjetas()
+        let originales = porIndice(actuales)
+        actuales[0].prioridad = "Alta"
+        actuales[0].indicaciones = "Llevar escalera de 6 m."
+        actuales[0].hora = "11:00"
+        actuales[0].duracionMin = 300
+        actuales[0].motivoCambioTiempo = "Ya está el cableado"
+        actuales[0].proyectoId = 71
+        actuales[0].proyectoNombre = "CCTV Norte"
+        var nuevas = try dosTarjetas(desde: 2)
+        // En el chat cambiaron la hora: vale lo último que se dijo.
+        nuevas[0].hora = "12:00"
+        let lista = AsistenteIaRules.reemplazar(actuales: actuales, originales: originales, nuevas: nuevas)
+        XCTAssertEqual(lista[0].indice, 2)
+        XCTAssertEqual(lista[0].prioridad, "Alta")
+        XCTAssertEqual(lista[0].indicaciones, "Llevar escalera de 6 m.")
+        XCTAssertEqual(lista[0].hora, "12:00")
+        XCTAssertEqual(lista[0].duracionMin, 300)
+        XCTAssertEqual(lista[0].motivoCambioTiempo, "Ya está el cableado")
+        XCTAssertEqual(lista[0].proyectoId, 71)
+        XCTAssertEqual(lista[1], nuevas[1])
+        // Otro día es otra actividad: entra limpia.
+        nuevas[0].dia = "2026-12-23"
+        XCTAssertEqual(AsistenteIaRules.reemplazar(actuales: actuales, originales: originales, nuevas: nuevas)[0], nuevas[0])
+    }
+
+    func testElClienteElegidoAManoSeConservaConSuProyectoYSuLugar() throws {
+        var actuales = try dosTarjetas()
+        let originales = porIndice(actuales)
+        var movida = AsistenteIaRules.conCliente(actuales[0], AsistenteReferencia(id: 51, nombre: "Cafés Mirador"))
+        movida.proyectoId = 73
+        movida.proyectoNombre = "Barra nueva"
+        movida = AsistenteIaRules.conLugar(movida, "Local 4")
+        actuales[0] = movida
+        let lista = AsistenteIaRules.reemplazar(actuales: actuales, originales: originales, nuevas: try dosTarjetas(desde: 2))
+        XCTAssertEqual(lista[0].clienteNombre, "Cafés Mirador")
+        XCTAssertEqual(lista[0].proyectoId, 73)
+        XCTAssertEqual(lista[0].lugar, "Local 4")
+        let cuerpo = AsistenteIaRules.payloadFinal(lista[0])
+        XCTAssertEqual(cuerpo["clientId"]?.intValue, 51)
+        XCTAssertEqual(cuerpo["branchName"]?.stringValue, "Local 4")
+        XCTAssertNil(cuerpo["branchAddress"])
+        XCTAssertNil(cuerpo["trasladoMin"])
+        XCTAssertNil(cuerpo["tipoClave"])
+    }
+
+    func testElBotonCuentaLasListasYDiceQueLeFaltaACadaUna() throws {
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 2, total: 2, fallo: false), "Asignar 2")
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 2, fallo: true), "Asignar 1 de 2")
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 0, total: 1, fallo: false), "Asignar")
+        XCTAssertEqual(AsistenteIaRules.textoAsignar(listas: 1, total: 1, fallo: true), "Reintentar")
+        let tarjetas = try dosTarjetas()
+        let mismo = "¿De qué proyecto es?"
+        XCTAssertEqual(
+            AsistenteIaRules.faltaPorPersona([(propuesta: tarjetas[0], motivos: [mismo]), (propuesta: tarjetas[1], motivos: [mismo])]),
+            ["Héctor Zamudio y Bruno Alcázar: ¿De qué proyecto es?"]
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.faltaPorPersona([
+                (propuesta: tarjetas[0], motivos: []),
+                (propuesta: AsistentePropuesta(indice: 9), motivos: ["Elige a quién se le asigna.", "Escribe el título."]),
+            ]),
+            ["Sin persona: Elige a quién se le asigna. Escribe el título."]
+        )
+    }
+
+    func testUnaApiSinChatSeReconocePorSuRechazo() {
+        let cuerpo = #"{"statusCode":400,"message":["El campo «version» no se admite aquí"]}"#
+        XCTAssertTrue(AsistenteIaRules.esApiSinChat(ApiError.http(400, cuerpo)))
+        XCTAssertTrue(AsistenteIaRules.esApiSinChat(ApiError.http(400, "property conversacion should not exist")))
+        XCTAssertFalse(AsistenteIaRules.esApiSinChat(ApiError.http(400, "Escribe qué necesitas.")))
+        XCTAssertFalse(AsistenteIaRules.esApiSinChat(ApiError.http(503, cuerpo)))
+        XCTAssertFalse(AsistenteIaRules.esApiSinChat(AsistenteIaError.sinConexion))
+    }
+
+    /// El demo enseña el caso completo: dos personas, la misma actividad, y lo que se contesta en el chat las completa.
+    func testElDemoPreguntaYSeCompletaAlContestar() throws {
+        func leer(_ json: DemoJSON) throws -> AsistenteRespuestaDto {
+            try AsistenteIaRules.decodificarRespuesta(JSONSerialization.data(withJSONObject: json))
+        }
+        let demo = DemoStore.shared
+        let pedido = DemoStore.asistenteTranscripcion
+        let primera = try leer(demo.fxAsistenteInterpretar(pedido))
+        let tarjetas = AsistenteIaRules.tarjetas(primera)
+        XCTAssertEqual(tarjetas.map { $0.tipoNombre }, ["Proyectos · Instalación", "Proyectos · Instalación"])
+        XCTAssertEqual(Set(tarjetas.map { $0.titulo }).count, 1)
+        XCTAssertEqual(AsistenteIaRules.preguntasDe(primera.preguntas).map { $0.clave }, ["proyecto", "dias"])
+        let previa: [DemoJSON] = [["de": "persona", "texto": pedido], ["de": "ia", "texto": primera.mensaje ?? ""]]
+        let segunda = try leer(demo.fxAsistenteInterpretar("Biblioteca y laboratorios. 2 días", conversacion: previa))
+        let completas = AsistenteIaRules.tarjetas(segunda)
+        XCTAssertEqual(completas.count, 4)
+        XCTAssertEqual(AsistenteIaRules.preguntasDe(segunda.preguntas), [])
+        for tarjeta in completas {
+            XCTAssertEqual(tarjeta.proyectoId, 7011)
+            XCTAssertEqual(AsistenteIaRules.bloqueos(tarjeta, proyectos: 2), [])
+        }
     }
 }

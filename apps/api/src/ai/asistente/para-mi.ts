@@ -19,7 +19,8 @@ export function tiposParaMi(crea: readonly TipoActividad[], recibe: readonly Tip
 
 /** Antes de armar las propuestas: toda acción es de quien escribe y la hace en persona. */
 export function accionesParaMi(acciones: AccionPlan[], yo: Pick<PersonaAsignable, 'nombre'>): AccionPlan[] {
-  return acciones.map((a) => ({ ...a, responsable: yo.nombre, encargo: 'ejecucion' as const }));
+  // «Voy con Bruno a instalar» puede llegar como dos personas: para quien escribe es una sola actividad.
+  return acciones.filter((a) => !a.deOtraPersona).map((a) => ({ ...a, responsable: yo.nombre, encargo: 'ejecucion' as const }));
 }
 
 /**
@@ -45,6 +46,7 @@ export function soloParaQuienEscribe(propuestas: PropuestaActividad[], yo: Pick<
       camposEvidencia: [],
       herramientas: [],
       faltantes: p.faltantes.filter((f) => f !== 'responsable'),
+      preguntas: (p.preguntas ?? []).filter((q) => q.clave !== 'quien'),
       avisos: p.avisos.filter((a) => !sobran.has(a)),
       correcciones: p.correcciones.filter((c) => c.campo !== 'responsable'),
       payload: { ...p.payload, responsableId: yo.id, assignmentCharge: 'ejecucion' },

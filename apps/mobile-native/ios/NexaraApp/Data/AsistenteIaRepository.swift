@@ -148,11 +148,61 @@ struct AsistenteProyectoOpcionDto: Decodable, Equatable {
     var id: Int?
     var nombre: String?
     var clientId: Int?
+    var clienteNombre: String?
+}
+
+/// Un cliente de la lista, con sus tipos en el padrón (`PROYECTO` · `CORPORATIVO` · `COMERCIAL`).
+struct AsistenteClienteOpcionDto: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+    var sectores: [String]?
+}
+
+struct AsistenteSucursalOpcionDto: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+    var clientId: Int?
+    var branchNumber: String?
+    var city: String?
+    var state: String?
+    var address: String?
 }
 
 struct AsistenteOpcionesDto: Decodable, Equatable {
-    var clientes: [AsistenteReferenciaDto]?
+    /// Qué tipos (`coreKind`) puede recibir cada persona, por su id. nil con una API anterior.
+    var recibe: [String: [String]]?
+    var clientes: [AsistenteClienteOpcionDto]?
     var proyectos: [AsistenteProyectoOpcionDto]?
+    var sucursales: [AsistenteSucursalOpcionDto]?
+}
+
+/// Lo que la IA necesita saber (API del 21-12-2026). `indices` = posiciones en `propuestas`; solo en la lista ya junta.
+struct AsistentePreguntaDto: Decodable, Equatable {
+    /// `que` · `quien` · `cliente` · `proyecto` · `lugar` · `dias`.
+    var clave: String?
+    var texto: String?
+    var opciones: [String]?
+    var obligatoria: Bool?
+    var indices: [Int]?
+}
+
+/// A dónde se trasladan. `minutos` = ida y vuelta desde la oficina.
+struct AsistenteTrasladoDto: Decodable, Equatable {
+    var lugar: String?
+    var direccion: String?
+    var lat: Double?
+    var lng: Double?
+    var minutos: Double?
+}
+
+/// Un mensaje del pedido: lo que escribió la persona o lo que se le preguntó. Viaja tal cual en `conversacion`.
+struct AsistenteMensaje: Encodable, Equatable {
+    enum Autor: String, Encodable {
+        case persona, ia
+    }
+
+    let de: Autor
+    let texto: String
 }
 
 /// Una actividad que la IA propone (`PropuestaActividad` de la API).
@@ -202,6 +252,13 @@ struct AsistentePropuestaDto: Decodable, Equatable {
     var clienteComercial: AsistenteReferenciaDto?
     /// `PROYECTO` · `SERVICIO` · `COMERCIAL` · `INTERNO` (las cuatro áreas de Nexara).
     var destino: String?
+    /// Tipo del catálogo que le toca por el cliente («proyectos.instalacion» y «Proyectos · Instalación»).
+    var tipoClave: String?
+    var tipoNombre: String?
+    /// Sobre qué sistema es («Cámaras (CCTV)»).
+    var sistema: String?
+    var traslado: AsistenteTrasladoDto?
+    var preguntas: [AsistentePreguntaDto]?
     /// Cuerpo listo para `POST activities`; se reenvía con lo que la persona corrigió.
     var payload: [String: AsistenteJson]?
 }
@@ -210,6 +267,10 @@ struct AsistentePropuestaDto: Decodable, Equatable {
 struct AsistenteRespuestaDto: Decodable, Equatable {
     var propuestas: [AsistentePropuestaDto]?
     var aclaracion: String?
+    /// Lo que falta de todo el pedido, junto y sin repetir. nil = API anterior (pregunta por tarjeta, con `duda`).
+    var preguntas: [AsistentePreguntaDto]?
+    /// Las mismas preguntas en un solo mensaje.
+    var mensaje: String?
     var opciones: AsistenteOpcionesDto?
     /// Solo al autoasignarse (3.17): quien escribe, para la tarjeta («Para ti») y su hora de entrada.
     var yo: AsistenteYoDto? = nil
@@ -278,16 +339,30 @@ final class AsistenteIaRepository {
         return estado.disponible ?? true
     }
 
-    /// No crea nada: devuelve propuestas.
-    func interpretar(_ texto: String) async throws -> AsistenteRespuestaDto {
+    /// No crea nada: devuelve propuestas. `conversacion` = lo que ya se dijo en este pedido, sin contar `texto`: la API
+    /// lo interpreta todo junto y devuelve TODAS las propuestas otra vez.
+    func interpretar(_ texto: String, conversacion: [AsistenteMensaje] = []) async throws -> AsistenteRespuestaDto {
         try await exigirConexion()
-        struct Cuerpo: Encodable {
-            let texto: String
+        let dicho = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: conversacion, version: 2))
+        } catch {
+            // Una API anterior rechaza los campos que no conoce: se le pide como antes (sin chat).
+            guard conversacion.isEmpty, AsistenteIaRules.esApiSinChat(error) else { throw error }
+            return try await pedirInterpretacion(CuerpoInterpretar(texto: dicho, conversacion: nil, version: nil))
         }
-        let data = try await api.postJSON(
-            "ai/asistente/interpretar",
-            body: Cuerpo(texto: texto.trimmingCharacters(in: .whitespacesAndNewlines))
-        )
+    }
+
+    /// Lo que no aplica va en nil y no se escribe en el JSON.
+    private struct CuerpoInterpretar: Encodable {
+        let texto: String
+        let conversacion: [AsistenteMensaje]?
+        /// 2 = la pantalla enseña las preguntas en el chat y usa los tipos por persona que manda la API.
+        let version: Int?
+    }
+
+    private func pedirInterpretacion(_ cuerpo: CuerpoInterpretar) async throws -> AsistenteRespuestaDto {
+        let data = try await api.postJSON("ai/asistente/interpretar", body: cuerpo)
         if CoreRepository.isQueuedOffline(data) { throw AsistenteIaError.sinConexion }
         return try AsistenteIaRules.decodificarRespuesta(data)
     }

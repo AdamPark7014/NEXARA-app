@@ -53,7 +53,7 @@ object AtajoIaRules {
      */
     fun motivos(p: AsistenteIaRules.Propuesta, permitidos: List<String>?): List<String> {
         val out = AsistenteIaRules.bloqueos(p, permitidos, paraMi = false).toMutableList()
-        p.faltantes.map { it.trim() }.filter { it.isNotEmpty() && it != "aclaración" }.forEach { out += it }
+        out += AsistenteIaRules.faltantesSinPregunta(p)
         p.clienteNuevo?.takeIf { p.clienteId == null }?.let {
             val aviso = "Falta dar de alta al cliente «$it»."
             // En un servicio ya lo dice el bloqueo de siempre («no está registrado»): no se repite.

@@ -191,7 +191,7 @@ export function areaDeActividad(a: DatosParaTipo): AreaClave {
 }
 
 /** Qué se hizo, por el subtipo de tarea guardado o por las palabras del título. */
-type Trabajo =
+export type Trabajo =
   | 'traslado' | 'cotizacion' | 'levantamiento' | 'planos' | 'cierre' | 'pruebas' | 'instalacion' | 'preparacion'
   | 'almacen' | 'preventivo' | 'correctivo' | 'documentacion' | 'oficina' | 'compra' | 'tramite' | 'capacitacion'
   | 'soporte' | 'seguimiento' | 'entrega' | 'visita' | 'cableado' | 'supervision' | 'retiro';
@@ -245,7 +245,7 @@ const POR_TITULO: Array<[RegExp, Trabajo]> = [
   [/curso|capacita|junta\b|reunion/, 'capacitacion'],
 ];
 
-function trabajoDe(a: DatosParaTipo): Trabajo | null {
+export function trabajoDe(a: DatosParaTipo): Trabajo | null {
   const custom = sinAcentos(a.ticketTypeCustom ?? '').replace(/^otro:\s*/, '').trim();
   const titulo = sinAcentos(a.titulo ?? '');
   if (a.coreKind === 'comercial') {
@@ -324,6 +324,11 @@ export function tipoDeActividad(a: DatosParaTipo): TipoActividad {
   const trabajo = trabajoDe(a);
   const sufijo = trabajo ? TIPO_POR_AREA[area][trabajo] : RESPALDO[area];
   return tipoPorClave(`${area}.${sufijo}`) ?? (tipoPorClave(`${area}.${RESPALDO[area]}`) as TipoActividad);
+}
+
+/** El tipo de un trabajo dentro de un área que ya se conoce (la del cliente registrado): «Asignar con IA». */
+export function tipoEnArea(area: AreaClave, trabajo: Trabajo): TipoActividad {
+  return tipoPorClave(`${area}.${TIPO_POR_AREA[area][trabajo]}`) as TipoActividad;
 }
 
 /**

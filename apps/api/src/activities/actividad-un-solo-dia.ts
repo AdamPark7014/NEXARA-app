@@ -15,6 +15,12 @@ export const CODIGOS_UN_SOLO_DIA = {
 
 export type CodigoUnSoloDia = (typeof CODIGOS_UN_SOLO_DIA)[keyof typeof CODIGOS_UN_SOLO_DIA];
 
+/** Horas de trabajo de una jornada `{entrada, salida}` sin la comida. */
+export function minutosNetosDe(j: { entrada: string; salida: string } | null | undefined): number | null {
+  const min = j ? minutosDeHm(j.salida) - minutosDeHm(j.entrada) - 60 : 0;
+  return min > 0 ? min : null;
+}
+
 export const MENSAJE_VARIOS_DIAS =
   'Esta actividad abarca varios días y cada actividad es de un solo día. Crea una actividad por cada día.';
 
@@ -31,8 +37,8 @@ export function horasYMinutos(minutos: number): string {
   return `${m} min`;
 }
 
-export function mensajeTiempoExcedeDia(tiempoEstimadoMin: number): string {
-  return `El tiempo estimado (${horasYMinutos(tiempoEstimadoMin)}) es más de lo que cabe en un día de trabajo (${horasYMinutos(MINUTOS_JORNADA_NETOS)}). Baja el tiempo o crea otra actividad para el resto.`;
+export function mensajeTiempoExcedeDia(tiempoEstimadoMin: number, jornadaMin: number = MINUTOS_JORNADA_NETOS): string {
+  return `El tiempo estimado (${horasYMinutos(tiempoEstimadoMin)}) es más de lo que cabe en un día de trabajo (${horasYMinutos(jornadaMin)}). Baja el tiempo o crea otra actividad para el resto.`;
 }
 
 function minutosDeHm(hm: string): number {
@@ -86,7 +92,10 @@ export function validarUnSoloDia(input: {
   fechaMaxima?: unknown;
   fechaEntregaEsperada?: unknown;
   tiempoEstimadoMin?: number | null;
+  /** Horas de trabajo de quien la hace (la cuadrilla, de 8 a 17, trabaja 8). Sin dato, la jornada de la oficina. */
+  jornadaMin?: number | null;
 }): ValidacionUnSoloDia {
+  const tope = Math.max(MINUTOS_JORNADA_NETOS, Number(input.jornadaMin) || 0);
   const vacio = (v: unknown) => v == null || (typeof v === 'string' && v.trim() === '');
   const tieneIni = !vacio(input.periodoInicio);
   const tieneFin = !vacio(input.periodoFin);
@@ -110,10 +119,10 @@ export function validarUnSoloDia(input: {
       }
     }
   }
-  if (typeof input.tiempoEstimadoMin === 'number' && Number.isFinite(input.tiempoEstimadoMin) && input.tiempoEstimadoMin > MINUTOS_JORNADA_NETOS) {
+  if (typeof input.tiempoEstimadoMin === 'number' && Number.isFinite(input.tiempoEstimadoMin) && input.tiempoEstimadoMin > tope) {
     return {
       ok: false,
-      error: mensajeTiempoExcedeDia(input.tiempoEstimadoMin),
+      error: mensajeTiempoExcedeDia(input.tiempoEstimadoMin, tope),
       codigo: CODIGOS_UN_SOLO_DIA.ACTIVIDAD_TIEMPO_EXCEDE_DIA,
     };
   }

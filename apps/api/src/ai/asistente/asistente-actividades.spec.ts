@@ -188,9 +188,9 @@ describe('asistente de actividades', () => {
     expect(p.payload.ticketTypeCustom).toBeUndefined();
   });
 
-  it('comercial y duración con tope de 12 horas', () => {
+  it('comercial y duración con tope de la jornada (lo que acepta el alta)', () => {
     const p = construirPropuesta({ ...base, tipo: 'comercial', duracionMin: 2000 }, catalogos, ctx);
-    expect(p.payload).toMatchObject({ ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', tiempoEstimadoMin: 720 });
+    expect(p.payload).toMatchObject({ ticketType: 'OTRO', ticketTypeCustom: 'COMERCIAL', tiempoEstimadoMin: 420 });
   });
 
   it('administrativa (plan simulado): factura a BUAP por Paulina con capturas y archivo', () => {

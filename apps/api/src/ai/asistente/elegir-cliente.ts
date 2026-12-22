@@ -59,8 +59,10 @@ export function elegirCliente<T extends FichaComparable>(
   const parecidos = clientesParecidos({ nombre: texto }, clientes);
   const confianza = new Map(parecidos.map((p) => [p.cliente.id, p.confianza]));
   const sostiene = (c: T) => confianza.has(c.id) || compartenAlgoPropio(texto, c.name, modo) || porSiglasDe(texto, c.name);
+  // «Hotel Costa Brava» y «Hotel Costa Azul»: cada nombre trae algo que el otro no. Es otro cliente; se sugiere.
+  const esOtro = (c: T) => dijoDeMas(texto, c.name, modo) && dijoDeMas(c.name, texto, modo) && !porSiglasDe(texto, c.name) && normalizar(texto).split(' ')[0] === normalizar(c.name).split(' ')[0];
   const sePuedeElegir = (c: T) =>
-    sostiene(c) && (confianza.get(c.id) === 'alta' || puntaje(texto, c.name) >= 2 || !dijoDeMas(texto, c.name, modo));
+    !esOtro(c) && sostiene(c) && (confianza.get(c.id) === 'alta' || puntaje(texto, c.name) >= 2 || !dijoDeMas(texto, c.name, modo));
 
   const empatados = base.empatados.filter(sePuedeElegir);
   const candidatos = [...parecidos.map((p) => p.cliente), ...base.candidatos.filter(sostiene)]
@@ -71,7 +73,7 @@ export function elegirCliente<T extends FichaComparable>(
   if (!elegido && empatados.length === 1) elegido = empatados[0];
   if (elegido) return { elegido, candidatos, empatados: [], porComparador: false };
 
-  const casiSeguros = parecidos.filter((p) => p.confianza === 'alta');
+  const casiSeguros = parecidos.filter((p) => p.confianza === 'alta' && !esOtro(p.cliente));
   if (casiSeguros.length === 1) return { elegido: casiSeguros[0].cliente, candidatos, empatados: [], porComparador: true };
   return { elegido: null, candidatos, empatados, porComparador: false };
 }

@@ -40,6 +40,8 @@ export type DatosParaDuda = {
   conDestino: boolean;
   /** Lo que escribió la persona (si es larguísimo, ya trae contexto). */
   instruccion?: string | null;
+  /** Nombres del cliente, el lugar y las personas: «Ir a Farmacias X» no dice qué se va a hacer. */
+  nombres?: ReadonlyArray<string | null | undefined>;
 };
 
 /** Palabras del texto que dicen algo (sin verbos de arranque ni relleno). */
@@ -69,6 +71,9 @@ export function dudaDeActividad(d: DatosParaDuda): string | null {
   }
   // Nada que diga de qué: «hacer pendientes», «ver lo de ayer».
   if (!titulo.length) return PREGUNTA_GENERAL;
+  // Solo a dónde o con quién: «Ir a la sucursal Centro» no dice a qué.
+  const deNombres = new Set((d.nombres ?? []).flatMap((n) => palabrasConContenido(n)));
+  if (!genericas.length && deNombres.size && titulo.every((w) => deNombres.has(w)) && extra.filter((w) => !deNombres.has(w)).length < 2) return PREGUNTA_GENERAL;
   // Solo la palabra genérica (o con una sola palabra más) y sin destino ni indicaciones que la expliquen.
   const explicada = propias.length >= 2 || (propias.length >= 1 && (d.conDestino || extra.length >= 2)) || extra.length >= 4;
   if (genericas.length && !explicada) return genericas[0].pregunta;

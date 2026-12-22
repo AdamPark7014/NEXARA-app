@@ -123,7 +123,11 @@ export class AiController {
   ) {
     const alcance = await this.asistente.alcance(user);
     if (!alcance) throw new ForbiddenException('«Asignar con IA» no está disponible para tu cuenta.');
-    return this.asistente.interpretar(body.texto, user, companyId, { soloParaMi: alcance === 'PROPIO' });
+    return this.asistente.interpretar(body.texto, user, companyId, {
+      soloParaMi: alcance === 'PROPIO',
+      conversacion: body.conversacion,
+      version: body.version,
+    });
   }
 
   /**

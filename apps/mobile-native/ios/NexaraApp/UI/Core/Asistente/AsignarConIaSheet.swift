@@ -133,7 +133,7 @@ struct AsignarConIaSheet: View {
             cancelLabel: modelo.hayCreadas ? "Cerrar" : "Cancelar",
             size: .alta,
             scrolls: false,
-            swipeDisabled: modelo.grabandoOTrabajando,
+            swipeDisabled: modelo.grabandoOTrabajando || modelo.contestando,
             onCancel: { cerrar() }
         ) {
             contenido
@@ -174,7 +174,7 @@ struct AsignarConIaSheet: View {
             onCancel: { paso = .principal }
         ) {
             NavigationStack {
-                CoreAssignActivityView(userId: id, textoInicial: modelo.texto) { _ in
+                CoreAssignActivityView(userId: id, textoInicial: modelo.pedidoCompleto) { _ in
                     NxHaptics.exito()
                     onCreada()
                     dismiss()
@@ -202,6 +202,8 @@ struct AsignarConIaSheet: View {
     private func cerrarTrasUnMomento() {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 800_000_000)
+            // En ese momento pudo tocar «Empezar otro pedido»: ya no hay nada que cerrar.
+            guard modelo.todasCreadas else { return }
             cerrar()
         }
     }
@@ -284,7 +286,7 @@ struct AsignarConIaSheet: View {
                     // Maqueta aprobada 21-12: Nexi, «¿Qué hay que hacer?» y, vacío, ejemplos reales que se tocan.
                     heroe
                     if modelo.explicandoMicrofono { explicacionMicrofono }
-                    campoTexto
+                    campoTexto(enChat: false)
                     if modelo.texto.isEmpty && !modelo.grabandoOTrabajando { ejemplos }
                     estadoDeTrabajo
                     if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
@@ -368,22 +370,32 @@ struct AsignarConIaSheet: View {
         }
     }
 
-    private var campoTexto: some View {
+    private func nombreDelCampo(enChat: Bool) -> String {
+        enChat ? "Contesta o corrige" : "Qué hay que asignar"
+    }
+
+    private func ejemploDelCampo(enChat: Bool) -> String {
+        if enChat { return "Contesta o corrige aquí" }
+        return modelo.paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…"
+    }
+
+    /// La misma caja para el pedido y, ya con propuestas, para contestar o corregir.
+    private func campoTexto(enChat: Bool) -> some View {
         // El ejemplo va en `prompt` para pintarlo con la tinta secundaria (el gris del sistema medía 1.7:1).
         TextField(
-            "Qué hay que asignar",
+            nombreDelCampo(enChat: enChat),
             text: Binding(get: { modelo.texto }, set: { modelo.escribir($0) }),
-            prompt: Text(modelo.paraMi ? "Qué vas a hacer, dónde y cuándo…" : "Quién, qué, dónde y cuándo…").foregroundStyle(NxColors.muted),
+            prompt: Text(ejemploDelCampo(enChat: enChat)).foregroundStyle(NxColors.muted),
             axis: .vertical
         )
-        .lineLimit(4...8)
+        .lineLimit(enChat ? 1...6 : 4...8)
         .font(NxType.bodyLarge)
         .foregroundStyle(NxColors.fg)
         .tint(NxColors.brand)
         .focused($enfocado)
-        .disabled(modelo.grabandoOTrabajando)
+        .disabled(modelo.grabandoOTrabajando || modelo.contestando)
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: enChat ? 52 : 92, alignment: .topLeading)
         .background(NxColors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             // Borde de color de la maqueta (teal → azul → morado); más grueso con el foco.
@@ -397,7 +409,7 @@ struct AsignarConIaSheet: View {
                 )
         )
         .shadow(color: Color.black.opacity(0.06), radius: 14, x: 0, y: 8)
-        .accessibilityLabel("Qué hay que asignar")
+        .accessibilityLabel(nombreDelCampo(enChat: enChat))
         .accessibilityIdentifier("asistente-texto")
     }
 
@@ -673,28 +685,97 @@ struct AsignarConIaSheet: View {
     }
 
     private var tituloDeAsignar: String {
-        if pendientes.count > 1 { return "Asignar todas (\(pendientes.count))" }
-        return haFallado ? "Reintentar" : "Asignar"
+        // Las que se están creando cuentan como listas: el número no baja mientras se asignan.
+        let creandose = pendientes.filter { $0.creandose }.count
+        return AsistenteIaRules.textoAsignar(
+            listas: modelo.listasParaCrear.count + creandose,
+            total: pendientes.count,
+            fallo: haFallado
+        )
     }
 
     private var puedeAsignar: Bool {
-        !modelo.hayCreandose && !modelo.listasParaCrear.isEmpty
+        !modelo.hayCreandose && !modelo.contestando && !modelo.listasParaCrear.isEmpty
     }
 
-    /// Por qué «Asignar» está apagado, o qué se queda sin asignar: nada deshabilitado sin decir por qué.
-    private var motivoDeAsignar: String? {
-        if modelo.hayCreandose { return nil }
-        if modelo.listasParaCrear.isEmpty {
-            if pendientes.count == 1, let propuesta = pendientes.first {
-                return modelo.bloqueos(de: propuesta).first
+    /// Cuántos renglones de lo que falta caben en la barra sin tapar las tarjetas.
+    private static let maxAvisos = 3
+
+    /// Qué le falta a cada una, con palabras: nada se queda sin asignar sin decir por qué.
+    private var avisosDeAsignar: [String] {
+        if modelo.hayCreandose { return [] }
+        if modelo.contestando { return ["Leyendo tu respuesta…"] }
+        if pendientes.count == 1, let propuesta = pendientes.first {
+            return modelo.bloqueos(de: propuesta).first.map { [$0] } ?? []
+        }
+        let faltan = AsistenteIaRules.faltaPorPersona(pendientes.map { (propuesta: $0, motivos: modelo.bloqueos(de: $0)) })
+        guard faltan.count > Self.maxAvisos else { return faltan }
+        return Array(faltan.prefix(Self.maxAvisos)) + ["Y \(faltan.count - Self.maxAvisos) más: míralo en cada tarjeta."]
+    }
+
+    // MARK: El chat
+
+    /// Lo que ya se dijo, lo que falta (con opciones que se tocan) y la caja para contestar o corregir.
+    private var chat: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Dijiste: \(modelo.pedidoCompleto)")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(4)
+            if !modelo.preguntasAbiertas.isEmpty {
+                Label("Me falta esto para dejarlo completo", systemImage: "sparkles")
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(modelo.preguntasAbiertas) { pregunta in
+                    preguntaDelChat(pregunta)
+                }
             }
-            return pendientes.isEmpty ? nil : "Completa lo que falta en cada actividad para poder asignarlas."
+            campoTexto(enChat: true)
+            if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
+            NxSecondaryButton(
+                modelo.contestando ? "Leyendo tu respuesta…" : (modelo.preguntasAbiertas.isEmpty ? "Corregir" : "Contestar"),
+                systemImage: "arrow.up",
+                loading: modelo.contestando,
+                enabled: puedeContestar,
+                fullWidth: true
+            ) {
+                enfocado = false
+                modelo.contestar()
+            }
+            .accessibilityIdentifier("asistente-contestar")
         }
-        let faltan = pendientes.count - modelo.listasParaCrear.count
-        if faltan > 0 {
-            return faltan == 1 ? "Una actividad todavía necesita datos y no se asigna." : "\(faltan) actividades todavía necesitan datos y no se asignan."
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("asistente-chat")
+    }
+
+    private var puedeContestar: Bool {
+        !modelo.contestando && !modelo.hayCreandose && AsistenteIaRules.respuestaParaMandar(modelo.texto) != nil
+    }
+
+    private func preguntaDelChat(_ pregunta: AsistentePregunta) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(pregunta.texto)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            if !pregunta.opciones.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(pregunta.opciones, id: \.self) { opcion in
+                            NxFiltroChipM3(label: opcion, selected: AsistenteIaRules.opcionPuesta(modelo.texto, opcion)) {
+                                NxHaptics.tick()
+                                modelo.tocarOpcion(opcion, de: pregunta)
+                            }
+                        }
+                    }
+                }
+                .disabled(modelo.contestando || modelo.hayCreandose)
+            }
         }
-        return nil
     }
 
     private var propuestasVista: some View {
@@ -707,14 +788,19 @@ struct AsignarConIaSheet: View {
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    ForEach(modelo.propuestas) { propuesta in
-                        AsistenteTarjeta(propuesta: propuesta, total: modelo.propuestas.count, modelo: modelo)
+                    if modelo.conChat && !modelo.todasCreadas { chat }
+                    ForEach(Array(modelo.propuestas.enumerated()), id: \.element.id) { posicion, propuesta in
+                        AsistenteTarjeta(
+                            propuesta: propuesta,
+                            numero: posicion + 1,
+                            total: modelo.propuestas.count,
+                            modelo: modelo
+                        )
                     }
                     if modelo.todasCreadas {
                         exito
-                    } else {
-                        enlacesSecundarios
                     }
+                    if modelo.conChat || !modelo.todasCreadas { enlacesSecundarios }
                 }
                 .padding(NxSpacing.screenH)
             }
@@ -743,13 +829,21 @@ struct AsignarConIaSheet: View {
         VStack(spacing: 0) {
             // Mientras algo se está creando, cambiar de camino cancelaría un POST ya enviado y «Reintentar» lo duplicaría.
             if !modelo.hayCreandose {
-                if !modelo.hayCreadas {
+                if modelo.conChat {
+                    NxSecondaryButton("Empezar otro pedido", systemImage: "plus", fullWidth: true) {
+                        enfocado = false
+                        modelo.empezarOtro()
+                    }
+                    .accessibilityIdentifier("asistente-otro-pedido")
+                } else if !modelo.hayCreadas {
                     enlace("Cambiar lo que dije") {
                         modelo.volverAEscribir()
                     }
                 }
-                enlace("Mejor con el formulario normal") {
-                    paso = .elegirPersona
+                if !modelo.todasCreadas {
+                    enlace("Mejor con el formulario normal") {
+                        paso = .elegirPersona
+                    }
                 }
             }
         }
@@ -768,13 +862,6 @@ struct AsignarConIaSheet: View {
 
     private var barraDeAsignar: some View {
         VStack(spacing: 8) {
-            if let motivo = motivoDeAsignar {
-                Text(motivo)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if modelo.todasCreadas {
                 NxPrimaryButton("Cerrar") {
                     cerrar()
@@ -791,6 +878,14 @@ struct AsignarConIaSheet: View {
                     modelo.crearTodas()
                 }
                 .accessibilityIdentifier("asistente-asignar")
+                // Debajo del botón, qué le falta a cada una.
+                ForEach(avisosDeAsignar, id: \.self) { motivo in
+                    Text(motivo)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         .padding(.horizontal, NxSpacing.screenH)

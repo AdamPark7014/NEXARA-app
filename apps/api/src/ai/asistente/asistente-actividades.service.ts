@@ -9,6 +9,7 @@ import { TRAMO_MAX_FABRICA_M } from './elementos.js';
 import {
   CONFIG_ASISTENTE,
   construirPropuestas,
+  preguntasDe,
   peticionAsistente,
   planDeSalida,
   tiposQueCrea,
@@ -17,7 +18,12 @@ import {
   type PropuestaActividad,
   type SalidaIA,
 } from './asistente-actividades.js';
-import { nombresPropiosDe } from './nombres.js';
+import { EstandarService } from '../estandar/estandar.service.js';
+import { tiposDeTecnico } from './cliente-y-tipo.js';
+import { mensajesDePersona, pedidoParaIa, respuestaDeAppAnterior, type MensajeChat, type PedidoReciente } from './conversacion.js';
+import { mensajeDePreguntas, type Pregunta } from './preguntas.js';
+import { sectoresDelCliente } from '../../ventas/client-sectors.js';
+import { normalizar, nombresPropiosDe, palabrasUtiles } from './nombres.js';
 import { alcanceDeAsignarConIa, type AlcanceAsignarConIa } from './quien-asigna.js';
 import { accionesParaMi, soloParaQuienEscribe, tiposParaMi } from './para-mi.js';
 import { horarioDePersona } from '../../me/kpis-equipo.js';
@@ -37,12 +43,22 @@ const ACTIVIDADES_PARA_NOMBRES = 400;
 /** Días hacia adelante de los que se leen permisos y carga. */
 const VENTANA_DIAS = 21;
 
+/** Las apps ya instaladas contestan sin el pedido original: se recuerda este rato para volver a leerlo completo. */
+const RECORDAR_PEDIDO_MS = 20 * 60_000;
+const TOPE_PEDIDOS = 300;
+/** Si la ruta no contesta en este tiempo, la propuesta sale sin los minutos de traslado. */
+const ESPERA_RUTA_MS = 2_500;
+
 /** Lo que lee quien ya puede usar «Asignar con IA» cuando la IA no está: qué hacer en su lugar. */
 export const MENSAJE_ASIGNAR_SIN_IA = '«Asignar con IA» no está disponible por ahora: usa «＋ Asignar» en Mi equipo.';
 
 export type RespuestaAsistente = {
   propuestas: PropuestaActividad[];
   aclaracion: string | null;
+  /** Lo que falta, junto y sin repetir: se contesta escribiendo en el chat. */
+  preguntas: Pregunta[];
+  /** Las mismas preguntas en un solo mensaje; null si no falta nada. */
+  mensaje: string | null;
   uso: UsoClaude;
   /** Solo cuando la propuesta es para quien escribe (fila 3.17): quién es y a qué hora entra, para la tarjeta. */
   yo?: { id: number; nombre: string; email: string | null; horaEntrada: string | null };
@@ -51,7 +67,9 @@ export type RespuestaAsistente = {
    * cliente; una obra, proyecto) sin otra llamada. No van a la IA: no cuestan tokens.
    */
   opciones: {
-    clientes: Array<{ id: number; nombre: string }>;
+    /** Qué tipos puede recibir cada quien, por su id. La pantalla ya no repite la lista. */
+    recibe: Record<string, string[]>;
+    clientes: Array<{ id: number; nombre: string; sectores?: string[] }>;
     proyectos: Array<{ id: number; nombre: string; clientId: number }>;
     /** Sucursales activas: el lugar de la tarjeta se elige de aquí o se escribe. */
     sucursales: Array<{
@@ -66,6 +84,42 @@ export type RespuestaAsistente = {
   };
 };
 
+/**
+ * Lo que se le puede asignar a cada quien aquí: la lista por correo y, para un técnico que nadie agregó a la lista, lo de
+ * su puesto. Una app anterior revisa con su propia lista y bloquearía la tarjeta, así que a ella se le respeta la vieja.
+ */
+export function recibeEnAsistente(p: { email?: string | null; roleKey?: string | null; puesto?: string | null }, rolDeQuienAsigna: string | null | undefined, conChat: boolean) {
+  const lista = tiposQueRecibe(p.email, rolDeQuienAsigna);
+  if (!conChat || lista.some((t) => t === 'proyecto' || t === 'comercial')) return lista;
+  return [...new Set([...lista, ...tiposDeTecnico(p.roleKey, p.puesto)])];
+}
+
+/** La app anterior contesta por tarjeta y agrega lo demás como nuevo: solo se le regresa la que contestó. */
+export function laQueContesto(propuestas: PropuestaActividad[], r: { persona: string | null; titulo: string; cual: number; de: number }): PropuestaActividad[] {
+  if (propuestas.length < 2) return propuestas;
+  const deEsa = r.persona ? propuestas.filter((p) => normalizar(p.responsable?.nombre ?? p.textoResponsable) === normalizar(r.persona)) : [];
+  const lista = deEsa.length ? deEsa : propuestas;
+  const palabras = new Set(palabrasUtiles(r.titulo));
+  const parecido = (p: PropuestaActividad) => palabrasUtiles(p.titulo).filter((w) => palabras.has(w)).length;
+  const mismoLugar = propuestas.length === r.de ? propuestas[r.cual] : null;
+  if (mismoLugar && lista.includes(mismoLugar) && lista.every((p) => parecido(p) <= parecido(mismoLugar))) return [mismoLugar];
+  return [lista.reduce((m, p) => (parecido(p) > parecido(m) ? p : m))];
+}
+
+/** Para una app anterior, lo que impide crear va en `duda` (la única pregunta que sabe enseñar) y lo demás, en avisos. */
+export function conPreguntaEnTarjeta(p: PropuestaActividad): PropuestaActividad {
+  const faltan = p.preguntas.filter((q) => q.obligatoria && q.clave !== 'que' && q.clave !== 'quien');
+  const otras = p.preguntas.filter((q) => !q.obligatoria && q.clave !== 'quien' && !p.avisos.includes(q.texto));
+  if (!faltan.length && !otras.length) return p;
+  const duda = p.duda ?? (faltan.length ? faltan.map((q) => q.texto).join(' ') : null);
+  return {
+    ...p,
+    duda,
+    faltantes: duda && !p.faltantes.includes('aclaración') ? ['aclaración', ...p.faltantes] : p.faltantes,
+    avisos: [...p.avisos, ...otras.map((q) => q.texto)],
+  };
+}
+
 /** Interpreta instrucciones en lenguaje natural y propone actividades (no crea nada). */
 @Injectable()
 export class AsistenteActividadesService {
@@ -75,7 +129,11 @@ export class AsistenteActividadesService {
     private readonly claude: ClaudeService,
     private readonly complejidad: ComplejidadService,
     @Optional() private readonly parametros?: ParametrosService,
+    @Optional() private readonly estandar?: EstandarService,
   ) {}
+
+  /** Lo último que pidió cada quien (`respuestaDeAppAnterior`). Solo en memoria: si el servidor reinicia, se pierde y ya. */
+  private readonly pedidos = new Map<string, PedidoReciente>();
 
   private readonly leccionesPorEmpresa = new Map<number, { hasta: number; texto: string }>();
 
@@ -121,17 +179,30 @@ export class AsistenteActividadesService {
    * `soloParaMi`: quien no tiene gente a cargo se autoasigna. La única persona del catálogo es quien escribe y toda
    * propuesta sale a su nombre (`para-mi.ts`); el prompt y la interpretación son los mismos.
    */
-  async interpretar(texto: string, user: any, companyId: number | null, opciones: { soloParaMi?: boolean } = {}): Promise<RespuestaAsistente> {
+  async interpretar(
+    texto: string,
+    user: any,
+    companyId: number | null,
+    opciones: { soloParaMi?: boolean; conversacion?: readonly MensajeChat[]; version?: number } = {},
+  ): Promise<RespuestaAsistente> {
     const tenantId = requireCompanyId(companyId);
-    const instruccion = (texto || '').trim();
-    if (!instruccion) throw new BadRequestException('Escribe qué necesitas.');
+    if (!(texto || '').trim()) throw new BadRequestException('Escribe qué necesitas.');
+    // `version` 2: la pantalla pregunta en el chat. Sin ella es una app anterior, que solo entiende `duda` y su lista de tipos.
+    const conChat = Number(opciones.version ?? 0) >= 2;
+    const llave = `${tenantId}|${user?.id}`;
+    const respuesta = conChat ? null : respuestaDeAppAnterior(texto, this.pedidos.get(llave), Date.now());
+    const mensajes = respuesta?.mensajes ?? mensajesDePersona(texto, opciones.conversacion);
+    const instruccion = mensajes.join('. ');
+    const paraIa = respuesta
+      ? pedidoParaIa('', mensajes.map((m) => ({ de: 'persona' as const, texto: m })))
+      : pedidoParaIa(texto, opciones.conversacion);
 
     const soloParaMi = Boolean(opciones.soloParaMi);
-    const catalogos = await this.catalogos(user, tenantId, soloParaMi);
+    const catalogos = await this.catalogos(user, tenantId, soloParaMi, conChat);
     const yo = soloParaMi ? catalogos.personas[0] : null;
     const ahora = new Date();
     const lecciones = await this.lecciones(tenantId);
-    const peticion = peticionAsistente(instruccion, catalogos, ahora, user?.nombre ?? null, lecciones);
+    const peticion = peticionAsistente(paraIa, catalogos, ahora, user?.nombre ?? null, lecciones, instruccion);
     const { datos: salida, uso } = await this.claude.json<SalidaIA>({
       ...peticion,
       proceso: 'asistente-actividades',
@@ -151,21 +222,32 @@ export class AsistenteActividadesService {
       creadoPorId: Number(user.id),
       ahora,
       instruccion,
+      mensajes,
       medianas,
       tramoMaxM,
       tiposPermitidos: yo ? tiposParaMi(crea, yo.recibe ?? crea) : crea,
     });
-    const propuestas = yo ? soloParaQuienEscribe(armadas, yo) : armadas;
+    let propuestas = yo ? soloParaQuienEscribe(armadas, yo) : armadas;
+    if (!conChat) this.recordarPedido(llave, mensajes, propuestas);
+    if (respuesta) propuestas = laQueContesto(propuestas, respuesta);
+    propuestas = await this.conTraslado(propuestas);
+    const preguntas = preguntasDe(propuestas);
+    if (!conChat) {
+      propuestas = propuestas.map((p) => conPreguntaEnTarjeta(p));
+    }
     // Se guarda lo propuesto para comparar con lo que de verdad se crea (`aprendizaje.ts`). Si falla no estorba.
     void this.registrarPropuestas(propuestas, Number(user?.id) || null, tenantId).catch(() => undefined);
     return {
       propuestas,
       aclaracion: datos?.aclaracion ?? (propuestas.length ? null : 'No encontré ninguna actividad en el texto: ¿qué hay que hacer y quién?'),
+      preguntas,
+      mensaje: mensajeDePreguntas(preguntas),
       uso,
       ...(yo ? { yo: { id: yo.id, nombre: yo.nombre, email: yo.email ?? null, horaEntrada: yo.horaEntrada ?? null } } : {}),
       opciones: {
+        recibe: Object.fromEntries(catalogos.personas.map((p) => [String(p.id), [...(p.recibe ?? [])]])),
         clientes: catalogos.clientes
-          .map((c) => ({ id: c.id, nombre: c.name }))
+          .map((c) => ({ id: c.id, nombre: c.name, sectores: [...(c.sectores ?? [])] }))
           .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
         // Con el nombre del cliente: «Gestión de vigilancia» sola no dice de quién es (Adam, 18-12-2026).
         proyectos: catalogos.proyectos.map((p) => ({ id: p.id, nombre: p.title, clientId: p.clientId, clienteNombre: p.clientName || null })),
@@ -180,6 +262,33 @@ export class AsistenteActividadesService {
         })),
       },
     };
+  }
+
+  /** Los minutos de ida y vuelta de la oficina a la sucursal, para que la tarjeta los diga y la actividad los guarde. */
+  private async conTraslado(propuestas: PropuestaActividad[]): Promise<PropuestaActividad[]> {
+    const rutas = new Map<string, Promise<number | null>>();
+    const minutosA = (lat: number, lng: number) => {
+      const k = `${lat},${lng}`;
+      if (!rutas.has(k)) {
+        const ruta = this.estandar!.ruta({ lat, lng }).then((r) => Math.round(r.idaMin + r.vueltaMin)).catch(() => null);
+        rutas.set(k, Promise.race([ruta, new Promise<null>((ok) => setTimeout(() => ok(null), ESPERA_RUTA_MS).unref?.())]));
+      }
+      return rutas.get(k)!;
+    };
+    return Promise.all(
+      propuestas.map(async (p) => {
+        const t = p.traslado;
+        if (!this.estandar || !t || t.lat == null || t.lng == null) return p;
+        const minutos = await minutosA(t.lat, t.lng);
+        return minutos == null || minutos > 1440 ? p : { ...p, traslado: { ...t, minutos }, payload: { ...p.payload, trasladoMin: minutos } };
+      }),
+    );
+  }
+
+  private recordarPedido(llave: string, mensajes: string[], propuestas: PropuestaActividad[]) {
+    this.pedidos.delete(llave);
+    this.pedidos.set(llave, { mensajes, titulos: propuestas.map((p) => p.titulo), hasta: Date.now() + RECORDAR_PEDIDO_MS });
+    while (this.pedidos.size > TOPE_PEDIDOS) this.pedidos.delete(this.pedidos.keys().next().value as string);
   }
 
   private async registrarPropuestas(propuestas: PropuestaActividad[], userId: number | null, companyId: number) {
@@ -266,13 +375,14 @@ export class AsistenteActividadesService {
     };
   }
 
-  private async catalogos(user: any, companyId: number, soloParaMi = false): Promise<CatalogosNexara> {
+  private async catalogos(user: any, companyId: number, soloParaMi = false, conChat = false): Promise<CatalogosNexara> {
     const conRol = await this.users.findOne(user.id, companyId);
     const [personas, clientes, sucursales, proyectos, recientes, comerciales] = await Promise.all([
       soloParaMi ? this.yoComoPersona(user, conRol).then((yo) => [yo]) : this.users.findAssignableUsers({ ...user, role: conRol?.role }, companyId),
       this.prisma.serviceClient.findMany({
         where: { companyId, isActive: true },
-        select: { id: true, name: true },
+        // El tipo del cliente (de proyecto, de servicio o comercial) decide el tipo de la actividad.
+        select: { id: true, name: true, salesClients: { select: { tipo: true, sectors: { select: { sector: true } } } } },
       }),
       this.prisma.serviceClientBranch.findMany({
         where: { companyId, isActive: true },
@@ -284,6 +394,8 @@ export class AsistenteActividadesService {
           address: true,
           city: true,
           state: true,
+          latitud: true,
+          longitud: true,
           client: { select: { name: true } },
         },
       }),
@@ -308,14 +420,20 @@ export class AsistenteActividadesService {
         nombre: p.nombre,
         puesto: p.puesto ?? null,
         email: p.email,
+        roleKey: p.roleKey ?? null,
         horaEntrada: p.horaEntrada ?? null,
         horaSalida: p.horaSalida ?? null,
-        recibe: tiposQueRecibe(p.email, user?.roleKey),
+        recibe: recibeEnAsistente(p, user?.roleKey, conChat),
       })),
       ...(await this.disponibilidad(companyId, (personas as any[]).map((p) => Number(p.id)))),
-      clientes,
+      clientes: clientes.map(({ salesClients, ...c }) => ({ ...c, sectores: [...new Set((salesClients ?? []).flatMap((x) => sectoresDelCliente(x)))] })),
       clientesComerciales: comerciales.map((c) => ({ id: c.id, name: c.nombre })),
-      sucursales: sucursales.map(({ client, ...s }) => ({ ...s, clientName: client?.name ?? '' })),
+      sucursales: sucursales.map(({ client, latitud, longitud, ...s }) => ({
+        ...s,
+        clientName: client?.name ?? '',
+        lat: latitud == null ? null : Number(latitud),
+        lng: longitud == null ? null : Number(longitud),
+      })),
       proyectos: proyectos.map(({ client, ...p }) => ({ ...p, clientName: client?.name ?? '' })),
       nombresUsados: nombresPropiosDe(recientes.map((a) => ({ titulo: a.titulo, lugar: a.branchName }))),
       actividades: recientes.map((a) => ({

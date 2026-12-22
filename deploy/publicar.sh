@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Publica en el servidor un commit de main ya revisado: API y web, con respaldo y sin corte.
+#
+# Se corre con una sola línea, sin bajar archivos ni pegar bloques largos (el pegado se cortaba). Lee el script de
+# origin/main, así que siempre es el más reciente:
+#
+#   cd <repo> && git fetch -q origin main && git show origin/main:deploy/publicar.sh > /root/publicar.sh && bash /root/publicar.sh <commit> [--migraciones a,b]
+#
+#   <commit>             el commit completo (40 letras) que se revisó y que está en main
+#   --migraciones a,b    las migraciones revisadas que pueden correr. Cualquier otra entre lo que hay en producción y el
+#                        commit detiene todo antes de tocar nada. Si ya corrieron, no pasa nada.
+#   --solo-revisar       hace las comprobaciones y se detiene antes del respaldo
+#
+# Sigue aunque se cierre la terminal: corre en segundo plano y deja su salida en /root/publicar-<commit>.log. Volver a
+# pegar la misma línea es seguro: espera a la que esté corriendo y, si ya quedó publicado, lo dice y termina.
+#
+# Qué cuida, en orden: un despliegue a la vez (el candado de deploy/update.sh), sin cambios locales, el commit está en
+# main y contiene lo que hay en producción, solo las migraciones revisadas, disco, respaldo legible, construir las dos
+# imágenes antes de tocar lo vivo, migrar, API y luego web sin corte, y comprobar las versiones que contestan.
+set -uo pipefail
+
+REPO="${NEXARA_REPO:-/var/www/nexara-app}"
+SALIDAS="${NEXARA_SALIDAS:-/root}"
+CANDADO="${NEXARA_CANDADO:-/tmp/nexara-update.lock}"
+ESPERA_CANDADO_S="${NEXARA_ESPERA_CANDADO_S:-3600}"
+ESPERA_FINAL_S="${NEXARA_ESPERA_FINAL_S:-10}"
+URL_API="${NEXARA_URL_API:-https://api.nexara.com.mx}"
+URL_WEB="${NEXARA_URL_WEB:-https://app.nexara.com.mx}"
+
+alto() { echo "ALTO: $1"; exit 1; }
+
+NUEVO=""
+MIGRACIONES=""
+SOLO_REVISAR=0
+ADENTRO=0
+ARGS=("$@")
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --migraciones) MIGRACIONES="${2:-}"; shift 2 || alto 'faltan las migraciones' ;;
+    --solo-revisar) SOLO_REVISAR=1; shift ;;
+    --adentro) ADENTRO=1; shift ;;
+    -*) alto "no conozco la opción $1" ;;
+    *) [ -z "$NUEVO" ] || alto 'es un solo commit'; NUEVO="$1"; shift ;;
+  esac
+done
+[[ "$NUEVO" =~ ^[0-9a-f]{40}$ ]] || alto 'falta el commit completo (40 letras y números)'
+[[ "$MIGRACIONES" =~ ^[A-Za-z0-9_,]*$ ]] || alto 'los nombres de las migraciones no se leen bien'
+
+# ── Segundo plano: si se cierra la terminal o se corta la conexión, la publicación termina igual. ──
+if [ "$ADENTRO" = 0 ]; then
+  LOG="$SALIDAS/publicar-${NUEVO:0:8}.log"
+  : > "$LOG" || alto "no puedo escribir en $SALIDAS"
+  nohup setsid bash "$0" --adentro "${ARGS[@]}" > "$LOG" 2>&1 < /dev/null &
+  PID=$!
+  echo "Publicando ${NUEVO:0:8}. Puedes cerrar esta ventana: sigue solo. Para volver a verlo: tail -f $LOG"
+  tail -n +1 -f --pid="$PID" "$LOG"
+  wait "$PID"
+  exit $?
+fi
+
+cd "$REPO" || alto "no existe $REPO"
+C=(docker compose --env-file deploy/.env.nexara -f deploy/docker-compose.nexara.yml)
+vivo() { curl -fsS --max-time 15 "$URL_API/api/health/live" 2>/dev/null | grep -oE '"version":"[0-9a-f]+' | cut -d'"' -f4; }
+web() { curl -fsS --max-time 15 "$URL_WEB/version.json" 2>/dev/null | grep -oE '"sha":"[0-9a-f]+' | cut -d'"' -f4; }
+libre() { df -BG --output=avail / | tail -1 | tr -dc 0-9; }
+usado() { df -P / | awk 'NR==2{gsub("%","",$5);print $5}'; }
+hora() { date -u +%T; }
+es() { [ -n "$2" ] && case "$1" in "$2"*) return 0 ;; esac; return 1; } # el commit completo empieza con lo que contesta
+
+# 1. Un despliegue a la vez: el mismo candado que usan los demás.
+exec 9> "$CANDADO"
+if ! flock -n 9; then
+  echo "$(hora) Hay otra publicación corriendo. Espero a que termine; no hay que hacer nada."
+  flock -w "$ESPERA_CANDADO_S" 9 || alto 'la otra publicación no terminó; no toqué nada. Vuelve a pegar la línea más tarde'
+fi
+
+# 2. El código: exactamente el commit revisado, sin cambios locales.
+git fetch -q origin main || alto 'no pude leer GitHub'
+git cat-file -e "$NUEVO^{commit}" 2>/dev/null || alto 'ese commit no existe'
+git merge-base --is-ancestor "$NUEVO" origin/main || alto 'el commit no está en main'
+[ "$(git branch --show-current)" = main ] || alto 'el servidor no está en main'
+[ -z "$(git status --porcelain --untracked-files=no)" ] || alto 'hay cambios locales en el servidor'
+git merge-base --is-ancestor HEAD "$NUEVO" || alto 'el servidor ya tiene código más nuevo que ese commit'
+V=$(vivo); W=$(web)
+echo "$(hora) En producción: API ${V:-?}, web ${W:-?}"
+[ -n "$V" ] || alto 'no pude leer la versión de la API en producción'
+[ -n "$W" ] || alto 'no pude leer la versión de la web en producción'
+if es "$NUEVO" "$V" && es "$NUEVO" "$W"; then echo 'TERMINADO: ese commit ya está publicado. No hice nada.'; exit 0; fi
+for x in "$V" "$W"; do
+  git merge-base --is-ancestor "$x" "$NUEVO" 2>/dev/null || alto "producción trae algo que no está en este commit ($x)"
+done
+
+# 3. Las migraciones: solo las revisadas, y solo nuevas. Los servicios de Docker, iguales.
+CARPETA=apps/api/prisma/migrations
+CAMBIOS=$(git diff --name-status --no-renames "$V" "$NUEVO" -- "$CARPETA") || alto 'no pude comparar versiones'
+NUEVAS=""
+while IFS=$'\t' read -r estado ruta; do
+  [ -n "${estado:-}" ] || continue
+  nombre=${ruta#"$CARPETA"/}; nombre=${nombre%%/*}
+  [ "$estado" = A ] && case ",$MIGRACIONES," in *",$nombre,"*) true ;; *) false ;; esac || { echo "$CAMBIOS"; alto "hay una migración que no se revisó: $nombre"; }
+  NUEVAS="$NUEVAS $nombre"
+done <<< "$CAMBIOS"
+[ -z "$(git diff --name-only "$V" "$NUEVO" -- deploy/docker-compose.nexara.yml)" ] || alto 'cambió la configuración de Docker: ese commit no se publica con este script'
+echo "Migraciones por correr:${NUEVAS:- ninguna}"
+
+# 4. Disco.
+echo "Disco libre: $(libre) GB"
+[ "$(libre)" -ge 6 ] || alto 'hay menos de 6 GB libres'
+[ "$SOLO_REVISAR" = 0 ] || { echo 'REVISADO: todo en orden. No publiqué nada (--solo-revisar).'; exit 0; }
+
+# 5. Respaldo de la base, comprobado, y de las imágenes de hoy.
+umask 077
+mkdir -p "$SALIDAS/respaldos-predeploy"
+R="$SALIDAS/respaldos-predeploy/nexara-$(date -u +%Y%m%d-%H%M%S)-antes-${NUEVO:0:8}.dump"
+docker exec nexara-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --exclude-table-data=integra_push_events' > "$R" || alto 'falló el respaldo; no toqué nada'
+docker exec -i nexara-db pg_restore --list < "$R" > /dev/null || alto 'el respaldo no se puede leer; no toqué nada'
+echo "$(hora) Respaldo listo: $R ($(du -h "$R" | cut -f1))"
+umask 022
+docker tag nexara-api:latest nexara-api:prev && docker tag nexara-web:latest nexara-web:prev || alto 'no pude guardar la versión anterior; no toqué nada'
+regresar_imagenes() { docker tag nexara-api:prev nexara-api:latest; docker tag nexara-web:prev nexara-web:latest; }
+
+# 6. Construir las dos antes de tocar lo que está en vivo.
+git merge -q --ff-only "$NUEVO" || alto 'no pude avanzar el código'
+[ "$(git rev-parse HEAD)" = "$NUEVO" ] || alto 'el código no quedó en ese commit'
+export GIT_SHA=$NUEVO BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ) DOCKER_BUILDKIT=1
+for s in api web; do
+  if [ "$(usado)" -ge 90 ]; then
+    echo 'Disco al 90 % o más: vacío la caché de construcción'
+    docker builder prune -af > /dev/null
+  fi
+  [ "$(libre)" -ge 4 ] || { regresar_imagenes; alto "menos de 4 GB libres antes de construir $s; sigue la versión anterior"; }
+  echo "$(hora) Construyendo $s (tarda varios minutos)"
+  "${C[@]}" build "$s" > "$SALIDAS/publicar-${NUEVO:0:8}-$s.log" 2>&1 || {
+    tail -20 "$SALIDAS/publicar-${NUEVO:0:8}-$s.log"; regresar_imagenes; alto "no se construyó $s; sigue la versión anterior"
+  }
+done
+
+# 7. Migraciones. Solo se aceptan las que la versión anterior también soporta (se revisa antes de ponerlas en la línea).
+echo "$(hora) Migrando"
+"${C[@]}" run --rm -T api sh -c 'cd apps/api && npx prisma migrate deploy' < /dev/null || {
+  regresar_imagenes; alto 'falló la migración; sigue la versión anterior. No la repitas: manda esta salida'
+}
+for m in $NUEVAS; do
+  N=$(docker exec nexara-db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Atc \"select count(*) from _prisma_migrations where migration_name='$m' and finished_at is not null and rolled_back_at is null\"")
+  [ "$N" = 1 ] || { regresar_imagenes; alto "la migración $m no quedó aplicada; sigue la versión anterior"; }
+done
+echo MIGRADO
+
+# 8. La API y luego la web, sin corte.
+bash deploy/reiniciar-sin-corte.sh api || { regresar_imagenes; alto 'la API nueva no arrancó; arriba dice quién quedó atendiendo'; }
+echo "$(hora) API lista"
+bash deploy/reiniciar-sin-corte.sh web || { docker tag nexara-web:prev nexara-web:latest; alto 'la web nueva no arrancó; la API ya es la nueva y la web sigue en la anterior'; }
+echo "$(hora) Web lista"
+
+# 9. Comprobar lo que contesta de verdad.
+sleep "$ESPERA_FINAL_S"
+A=$(vivo); W=$(web)
+echo "API: ${A:-sin respuesta}   Web: ${W:-sin respuesta}"
+es "$NUEVO" "$A" || alto 'la API no quedó en la versión nueva'
+es "$NUEVO" "$W" || alto 'la web no quedó en la versión nueva'
+echo "Errores de la API desde que arrancó: $(docker logs --since 3m nexara-api 2>&1 | grep -c ' ERROR ')"
+echo "TERMINADO. Para regresar: las imágenes anteriores quedaron como nexara-api:prev y nexara-web:prev, y el respaldo en $R"

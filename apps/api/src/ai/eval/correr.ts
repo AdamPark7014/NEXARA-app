@@ -12,7 +12,7 @@
  * `resultados/gasto.json`) no corre. Lo que se gasta queda en ese archivo.
  *
  *   npm run eval:ia -w apps/api -- \
- *     --funcion asistente|actas|triage|complejidad|liga [--variantes haiku-low-np] [--casos a01,a02] [--sin-juez] [--juez haiku] [--max-usd 0.05]
+ *     --funcion asistente|interpretacion|actas|triage|complejidad|liga [--variantes haiku-low-np] [--casos a01,a02] [--sin-juez] [--juez haiku] [--max-usd 0.05]
  *     [--concurrencia 1] [--etiqueta x]
  *
  * `--concurrencia 1` mide la latencia real (p50/p95 en el resumen); por omisión van 5 a la vez.
@@ -44,6 +44,11 @@ import {
   type ActaPropuesta,
 } from '../../meetings/acta-ia.js';
 import { AHORA, AUTOR, CATALOGO, PERSONAS } from './catalogo.js';
+import { AHORA_INTERPRETACION, CASOS_INTERPRETACION, type CasoInterpretacion } from './casos-interpretacion.js';
+import { CASOS_CIEGOS } from './casos-ciegos.js';
+import { CASOS_CIEGOS_2 } from './casos-ciegos-2.js';
+import { calificar, catalogoConRecibe, interpretar, topeDe } from './medir-interpretacion.js';
+import { pedidoParaIa } from '../asistente/conversacion.js';
 import { CASOS_ASISTENTE, type AccionEsperada, type CasoAsistente } from './casos-asistente.js';
 import { ESCENARIOS_ACTA, type EscenarioActa } from './casos-actas.js';
 import { CASOS_TRIAGE, type CasoTriage } from './casos-triage.js';
@@ -358,6 +363,27 @@ async function correrAsistente(caso: CasoAsistente, v: Variante, conJuez: boolea
       ms,
       salida: plan,
     };
+  } catch (error) {
+    if (error instanceof PresupuestoAgotado) throw error;
+    return { ...base, revisiones: [], puntaje: 0, inventos: 0, notaJuez: null, comentarioJuez: null, uso: null, ms: Date.now() - t0, error: String((error as Error).message ?? error) };
+  }
+}
+
+// ───────────────────────────── Interpretación (22-12-2026) ─────────────────────────────
+
+/** El estudio de pedidos hablados con el modelo real: mismos casos y misma calificación que `interpretacion.spec.ts`. */
+async function correrInterpretacion(caso: CasoInterpretacion, v: Variante): Promise<Resultado> {
+  const t0 = Date.now();
+  const base = { caso: caso.id, variante: v.nombre };
+  try {
+    asegurarPresupuesto(0.02);
+    const catalogo = catalogoConRecibe();
+    const pet = peticionAsistente(pedidoParaIa('', caso.mensajes.map((texto) => ({ de: 'persona' as const, texto }))) || caso.mensajes[0]!, catalogo, AHORA_INTERPRETACION, AUTOR);
+    const { datos: salida, uso } = await claude.json<SalidaIA>({ ...pet, proceso: 'eval-interpretacion', companyId: 0, modelo: v.modelo, esfuerzo: v.esfuerzo, pensar: v.pensar });
+    registrarGasto(`interpretacion ${v.nombre}`, uso.usdAprox);
+    const plan = planDeSalida(salida);
+    const revisiones = calificar(caso, interpretar(caso, plan.acciones), catalogo, topeDe).map((x) => ({ nombre: x.punto, ok: x.bien, detalle: x.detalle }));
+    return { ...base, revisiones, puntaje: revisiones.filter((r) => r.ok).length / Math.max(1, revisiones.length), inventos: 0, notaJuez: null, comentarioJuez: null, uso, ms: Date.now() - t0, salida: plan };
   } catch (error) {
     if (error instanceof PresupuestoAgotado) throw error;
     return { ...base, revisiones: [], puntaje: 0, inventos: 0, notaJuez: null, comentarioJuez: null, uso: null, ms: Date.now() - t0, error: String((error as Error).message ?? error) };
@@ -709,7 +735,8 @@ function resumir(funcion: string, v: Variante, rs: Resultado[]) {
  * Sirven para estimar el costo antes de correr.
  */
 const TOKENS_TIPICOS: Record<string, { entrada: number; cacheada: number; salida: number; juez: { entrada: number; salida: number } }> = {
-  asistente: { entrada: 3_500, cacheada: 2_000, salida: 320, juez: { entrada: 2_500, salida: 350 } },
+  asistente: { entrada: 4_000, cacheada: 2_300, salida: 320, juez: { entrada: 2_500, salida: 350 } },
+  interpretacion: { entrada: 4_000, cacheada: 2_300, salida: 320, juez: { entrada: 0, salida: 0 } },
   actas: { entrada: 12_000, cacheada: 2_500, salida: 2_500, juez: { entrada: 14_000, salida: 1_500 } },
   triage: { entrada: 700, cacheada: 500, salida: 80, juez: { entrada: 0, salida: 0 } },
   complejidad: { entrada: 650, cacheada: 0, salida: 60, juez: { entrada: 0, salida: 0 } },
@@ -732,7 +759,7 @@ function estimarCorrida(funcion: string, casos: number, variantes: Variante[], c
 async function main() {
   const args = argumentos();
   const funcion = args.funcion;
-  if (!['asistente', 'actas', 'triage', 'complejidad', 'liga'].includes(funcion)) throw new Error('--funcion asistente|actas|triage|complejidad');
+  if (!['asistente', 'interpretacion', 'actas', 'triage', 'complejidad', 'liga'].includes(funcion)) throw new Error('--funcion asistente|interpretacion|actas|triage|complejidad');
   const variantes = (args.variantes || 'haiku-low-np').split(',').map(variante);
   const conJuez = !args['sin-juez'];
   JUEZ = modeloDe(args.juez);
@@ -742,6 +769,8 @@ async function main() {
   const todos: Array<{ id: string }> =
     funcion === 'asistente'
       ? CASOS_ASISTENTE
+      : funcion === 'interpretacion'
+        ? [...CASOS_INTERPRETACION, ...CASOS_CIEGOS, ...CASOS_CIEGOS_2]
       : funcion === 'actas'
         ? ESCENARIOS_ACTA
         : funcion === 'triage'
@@ -766,6 +795,8 @@ async function main() {
       const r =
         funcion === 'asistente'
           ? await correrAsistente(caso as CasoAsistente, v, conJuez)
+          : funcion === 'interpretacion'
+            ? await correrInterpretacion(caso as CasoInterpretacion, v)
           : funcion === 'actas'
             ? await correrActa(caso as EscenarioActa, v, conJuez)
             : funcion === 'triage'

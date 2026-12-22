@@ -62,7 +62,16 @@ final class AsistenteIaModelo: ObservableObject {
     @Published private(set) var propuestas: [AsistentePropuesta] = []
     @Published private(set) var aclaracion: String?
     @Published private(set) var personas: [AsistentePersona] = []
-    @Published private(set) var clientes: [AsistenteReferencia] = []
+    /// Las listas de la API para corregir una tarjeta (clientes, proyectos, sucursales) y qué recibe cada persona.
+    @Published private(set) var opciones = AsistenteOpciones()
+    /// Lo que se ha dicho de este pedido, en orden: la API lo interpreta todo junto cada vez que se contesta.
+    @Published private(set) var conversacion: [AsistenteMensaje] = []
+    /// Lo que la API preguntó en la última lectura (las que siguen abiertas: `preguntasAbiertas`).
+    @Published private(set) var preguntas: [AsistentePregunta] = []
+    /// La API pregunta en el chat. Falso con una API anterior: cada tarjeta contesta su `duda`, como antes.
+    @Published private(set) var conChat = false
+    /// Se está leyendo una respuesta del chat: las tarjetas siguen a la vista, pero no se crea ninguna.
+    @Published private(set) var contestando = false
     @Published private(set) var falla: AsistenteIaRules.Falla?
     @Published private(set) var mensajeFalla: String?
     /// La frase de la API cuando la IA no está (se enseña tal cual).
@@ -87,6 +96,11 @@ final class AsistenteIaModelo: ObservableObject {
     private var tareaTranscribir: Task<Void, Never>?
     private var tareaCrearTodas: Task<Void, Never>?
     private var idsCreados: [Int] = []
+    /// Cada tarjeta como llegó de la IA, por su índice: así se sabe qué ajustó la persona a mano.
+    private var originales: [Int: AsistentePropuesta] = [:]
+    /// El índice de una tarjeta no se repite mientras la hoja está abierta, aunque se conteste o se empiece otro pedido:
+    /// una creación que venía en camino nunca cae en una tarjeta distinta.
+    private var siguienteIndice = 0
     /// Capturas del demo (`NEXARA_DEMO_ASISTENTE=escuchando`): la hoja se ve «escuchando» sin abrir el micrófono.
     private var simulado = false
 
@@ -98,6 +112,24 @@ final class AsistenteIaModelo: ObservableObject {
     var todasCreadas: Bool { !propuestas.isEmpty && propuestas.allSatisfy { $0.yaCreada } }
     var hayCreandose: Bool { propuestas.contains { $0.creandose } }
 
+    var clientes: [AsistenteReferencia] { opciones.clientes }
+
+    var preguntasAbiertas: [AsistentePregunta] { AsistenteIaRules.preguntasAbiertas(preguntas, en: propuestas) }
+
+    /// Lo que dijo la persona, para mostrarlo y para el formulario normal.
+    var pedidoCompleto: String {
+        let dicho = AsistenteIaRules.pedidoCompleto(conversacion)
+        return dicho.isEmpty ? texto : dicho
+    }
+
+    func proyectos(para propuesta: AsistentePropuesta) -> [AsistenteProyecto] {
+        AsistenteIaRules.proyectosDisponibles(propuesta, opciones.proyectos)
+    }
+
+    func sucursales(para propuesta: AsistentePropuesta) -> [AsistenteSucursal] {
+        AsistenteIaRules.sucursalesDisponibles(propuesta, opciones.sucursales)
+    }
+
     /// Las que ya se pueden crear (sin bloqueos ni creándose).
     var listasParaCrear: [AsistentePropuesta] {
         propuestas.filter { !$0.yaCreada && !$0.creandose && bloqueos(de: $0).isEmpty }
@@ -108,18 +140,36 @@ final class AsistenteIaModelo: ObservableObject {
         return personas.first { $0.id == id }
     }
 
-    /// Los tipos que quien asigna puede dar a esa persona (los mismos del formulario normal).
+    /// Lo que esa persona puede recibir: la lista de la API y, si no viene (API anterior), la del formulario normal.
+    private func tiposQueRecibe(_ propuesta: AsistentePropuesta) -> [CoreActivityKind] {
+        let yo = SessionStore.shared.currentUser
+        let locales = CoreActivityRules.kindsForAssignment(
+            creator: yo,
+            targetEmail: persona(id: propuesta.responsableId)?.email
+        )
+        guard let id = propuesta.responsableId else { return locales }
+        return AsistenteIaRules.tiposQueRecibe(
+            opciones.recibe?[String(id)],
+            locales: locales,
+            esUnoMismo: paraMi || yo?.id == String(id)
+        )
+    }
+
+    /// Los tipos que se ofrecen para cambiarlo: lo que recibe esa persona y quien asigna puede crear.
     func tiposPermitidos(para propuesta: AsistentePropuesta) -> [CoreActivityKind] {
-        let correo = persona(id: propuesta.responsableId)?.email
-        return CoreActivityRules.kindsForAssignment(creator: SessionStore.shared.currentUser, targetEmail: correo)
+        let recibe = tiposQueRecibe(propuesta)
+        let crea = CoreActivityRules.kindsForCreator(SessionStore.shared.currentUser)
+        let comunes = recibe.filter { crea.contains($0) }
+        return comunes.isEmpty ? recibe : comunes
     }
 
     func bloqueos(de propuesta: AsistentePropuesta) -> [String] {
         AsistenteIaRules.bloqueos(
             propuesta,
-            permitidos: tiposPermitidos(para: propuesta),
+            permitidos: tiposQueRecibe(propuesta),
             destinoEmail: persona(id: propuesta.responsableId)?.email,
-            paraMi: paraMi
+            paraMi: paraMi,
+            proyectos: proyectos(para: propuesta).count
         )
     }
 
@@ -166,7 +216,8 @@ final class AsistenteIaModelo: ObservableObject {
         msGrabados = 0
         propuestas = []
         aclaracion = nil
-        clientes = []
+        opciones = AsistenteOpciones()
+        limpiarChat()
         falla = nil
         mensajeFalla = nil
         mensajeNoDisponible = nil
@@ -175,6 +226,14 @@ final class AsistenteIaModelo: ObservableObject {
         aviso = nil
         idsCreados = []
         simulado = false
+    }
+
+    private func limpiarChat() {
+        conversacion = []
+        preguntas = []
+        conChat = false
+        contestando = false
+        originales = [:]
     }
 
     private func detenerTodo() {
@@ -405,7 +464,7 @@ final class AsistenteIaModelo: ObservableObject {
         do {
             let respuesta = try await repositorio.interpretar(consulta)
             guard !Task.isCancelled else { return }
-            aplicar(respuesta)
+            aplicar(respuesta, dicho: consulta)
         } catch {
             guard !Task.isCancelled else { return }
             let resultado = AsistenteIaRules.clasificar(error)
@@ -420,33 +479,130 @@ final class AsistenteIaModelo: ObservableObject {
         }
     }
 
-    private func aplicar(_ respuesta: AsistenteRespuestaDto) {
-        var nuevas: [AsistentePropuesta] = []
-        for (indice, dto) in (respuesta.propuestas ?? []).enumerated() {
-            nuevas.append(AsistenteIaRules.aPropuesta(dto, indice: indice))
-        }
+    private func aplicar(_ respuesta: AsistenteRespuestaDto, dicho: String) {
+        let nuevas = tarjetasNuevas(respuesta)
         let nota = AsistenteIaRules.limpio(respuesta.aclaracion)
         propuestas = nuevas
         aclaracion = nota.isEmpty ? nil : nota
-        var opciones: [AsistenteReferencia] = []
-        for referencia in respuesta.opciones?.clientes ?? [] {
-            let nombre = AsistenteIaRules.limpio(referencia.nombre)
-            if let id = referencia.id, id > 0, !nombre.isEmpty {
-                opciones.append(AsistenteReferencia(id: id, nombre: nombre))
-            }
-        }
-        clientes = opciones
-        if paraMi, let yo = respuesta.yo, let id = yo.id {
-            let nombre = AsistenteIaRules.limpio(yo.nombre)
-            personas = [AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)]
-        }
+        limpiarChat()
+        aplicarOpciones(respuesta)
         if nuevas.isEmpty {
             fase = .reposo
             falla = .otra
             mensajeFalla = nota.isEmpty ? "No entendí qué actividad asignar. Dime a quién, qué y cuándo." : nota
-        } else {
-            fase = .propuestas
+            return
         }
+        recordarOriginales(nuevas)
+        if respuesta.preguntas != nil {
+            conChat = true
+            preguntas = AsistenteIaRules.preguntasDe(respuesta.preguntas)
+            conversacion = AsistenteIaRules.conTurno([], dicho: dicho, respuesta: respuesta)
+            // La misma caja queda vacía para contestar o corregir; lo dicho se ve arriba.
+            texto = ""
+        }
+        fase = .propuestas
+    }
+
+    private func tarjetasNuevas(_ respuesta: AsistenteRespuestaDto) -> [AsistentePropuesta] {
+        let nuevas = AsistenteIaRules.tarjetas(respuesta, desde: siguienteIndice)
+        siguienteIndice += nuevas.count
+        return nuevas
+    }
+
+    private func recordarOriginales(_ tarjetas: [AsistentePropuesta]) {
+        for tarjeta in tarjetas { originales[tarjeta.indice] = tarjeta }
+    }
+
+    private func aplicarOpciones(_ respuesta: AsistenteRespuestaDto) {
+        opciones = AsistenteIaRules.opciones(respuesta.opciones)
+        if paraMi, let yo = respuesta.yo, let id = yo.id {
+            let nombre = AsistenteIaRules.limpio(yo.nombre)
+            personas = [AsistentePersona(id: id, nombre: nombre.isEmpty ? "Tú" : nombre, email: yo.email, horaEntrada: yo.horaEntrada)]
+        }
+    }
+
+    // MARK: Contestar en el chat
+
+    /// Manda lo escrito en la caja: contesta lo que falta o corrige lo que ya se dijo.
+    func contestar() {
+        enviarRespuesta(texto)
+    }
+
+    /// Una opción tocada: con una sola pregunta abierta y la caja vacía se manda sola; con varias se agrega a la caja para
+    /// contestar todo junto.
+    func tocarOpcion(_ opcion: String, de pregunta: AsistentePregunta) {
+        guard conChat, !contestando else { return }
+        if preguntasAbiertas.count == 1 && AsistenteIaRules.limpio(texto).isEmpty {
+            enviarRespuesta(opcion)
+        } else {
+            escribir(AsistenteIaRules.conOpcion(texto, pregunta: pregunta, opcion: opcion))
+        }
+    }
+
+    private func enviarRespuesta(_ escrito: String) {
+        guard conChat, fase == .propuestas, !contestando, !hayCreandose,
+              AsistenteIaRules.respuestaParaMandar(escrito) != nil else { return }
+        let aMano = AsistenteIaRules.resueltoAMano(preguntas, en: propuestas)
+        guard let respuesta = AsistenteIaRules.respuestaParaMandar((aMano + [escrito]).joined(separator: "\n")) else { return }
+        falla = nil
+        mensajeFalla = nil
+        contestando = true
+        let previa = AsistenteIaRules.conversacionParaMandar(conversacion)
+        tareaInterpretar?.cancel()
+        tareaInterpretar = Task { [weak self] in
+            await self?.pedirCorreccion(respuesta, previa: previa)
+        }
+    }
+
+    private func pedirCorreccion(_ dicho: String, previa: [AsistenteMensaje]) async {
+        do {
+            let respuesta = try await repositorio.interpretar(dicho, conversacion: previa)
+            // Cancelada = se cerró la hoja o se empezó otro pedido: quien canceló ya dejó el estado limpio.
+            guard !Task.isCancelled else { return }
+            contestando = false
+            aplicarCorreccion(respuesta, dicho: dicho)
+        } catch {
+            guard !Task.isCancelled else { return }
+            contestando = false
+            // Las tarjetas y lo escrito se quedan: solo se dice qué pasó.
+            let resultado = AsistenteIaRules.clasificar(error)
+            falla = resultado.falla
+            mensajeFalla = resultado.mensaje
+        }
+    }
+
+    /// La API devuelve todo el pedido ya corregido: se reemplazan las tarjetas sin perder lo creado ni lo ajustado a mano.
+    private func aplicarCorreccion(_ respuesta: AsistenteRespuestaDto, dicho: String) {
+        let nuevas = tarjetasNuevas(respuesta)
+        let nota = AsistenteIaRules.limpio(respuesta.aclaracion)
+        guard !nuevas.isEmpty else {
+            falla = .otra
+            mensajeFalla = nota.isEmpty ? "No entendí la respuesta. Escríbela con otras palabras." : nota
+            return
+        }
+        let anteriores = originales
+        propuestas = AsistenteIaRules.reemplazar(actuales: propuestas, originales: anteriores, nuevas: nuevas)
+        // De lo creado se guarda cómo llegó: si la persona lo ajustó antes de crearlo, así se le reconoce la próxima vez.
+        originales = anteriores.filter { entrada in propuestas.contains { $0.indice == entrada.key } }
+        recordarOriginales(nuevas)
+        aclaracion = nota.isEmpty ? nil : nota
+        preguntas = AsistenteIaRules.preguntasDe(respuesta.preguntas)
+        conversacion = AsistenteIaRules.conTurno(conversacion, dicho: dicho, respuesta: respuesta)
+        aplicarOpciones(respuesta)
+        texto = ""
+    }
+
+    /// «Empezar otro pedido»: la hoja como recién abierta. Lo que ya se creó, creado está (y se puede deshacer al cerrar).
+    func empezarOtro() {
+        guard !hayCreandose else { return }
+        tareaInterpretar?.cancel()
+        limpiarChat()
+        propuestas = []
+        aclaracion = nil
+        falla = nil
+        mensajeFalla = nil
+        texto = ""
+        fase = .reposo
     }
 
     /// Responde la duda de una propuesta: se reinterpreta solo esa con la respuesta; las demás no se tocan.
@@ -459,24 +615,19 @@ final class AsistenteIaModelo: ObservableObject {
             guard let self else { return }
             do {
                 let r = try await self.repositorio.interpretar(consulta)
-                let nuevas = r.propuestas ?? []
-                guard let primera = nuevas.first else {
+                let nuevas = self.tarjetasNuevas(r)
+                guard var primera = nuevas.first else {
                     let nota = AsistenteIaRules.limpio(r.aclaracion)
                     self.editar(indice) { $0.aclarando = false; $0.falloAclaracion = nota.isEmpty ? "Sigo sin entender de qué es. Escríbelo con otras palabras." : nota }
                     return
                 }
                 guard let posicion = self.propuestas.firstIndex(where: { $0.indice == indice }) else { return }
-                self.propuestas[posicion] = AsistenteIaRules.aPropuesta(primera, indice: indice)
-                var siguiente = (self.propuestas.map(\.indice).max() ?? indice) + 1
-                for dto in nuevas.dropFirst() {
-                    self.propuestas.append(AsistenteIaRules.aPropuesta(dto, indice: siguiente))
-                    siguiente += 1
-                }
-                for referencia in r.opciones?.clientes ?? [] {
-                    let nombre = AsistenteIaRules.limpio(referencia.nombre)
-                    if let id = referencia.id, id > 0, !nombre.isEmpty, !self.clientes.contains(where: { $0.id == id }) {
-                        self.clientes.append(AsistenteReferencia(id: id, nombre: nombre))
-                    }
+                primera.indice = indice
+                self.propuestas[posicion] = primera
+                self.propuestas.append(contentsOf: nuevas.dropFirst())
+                self.recordarOriginales([primera] + nuevas.dropFirst())
+                for cliente in AsistenteIaRules.opciones(r.opciones).clientes where !self.clientes.contains(where: { $0.id == cliente.id }) {
+                    self.opciones.clientes.append(cliente)
                 }
             } catch {
                 let mensaje = AsistenteIaRules.clasificar(error).mensaje
@@ -492,6 +643,7 @@ final class AsistenteIaModelo: ObservableObject {
         fase = .reposo
         propuestas = []
         aclaracion = nil
+        limpiarChat()
         falla = nil
         mensajeFalla = nil
     }
@@ -521,11 +673,24 @@ final class AsistenteIaModelo: ObservableObject {
     }
 
     func elegirCliente(_ indice: Int, _ cliente: AsistenteReferencia?) {
-        editar(indice) { propuesta in
-            propuesta.clienteId = cliente?.id
-            propuesta.clienteNombre = cliente?.nombre
-            propuesta.clienteNuevo = nil
-        }
+        editar(indice) { $0 = AsistenteIaRules.conCliente($0, cliente) }
+    }
+
+    func elegirProyecto(_ indice: Int, _ proyecto: AsistenteProyecto?) {
+        editar(indice) { $0 = AsistenteIaRules.conProyectoElegido($0, proyecto) }
+    }
+
+    func elegirSucursal(_ indice: Int, _ sucursal: AsistenteSucursal?) {
+        editar(indice) { $0 = AsistenteIaRules.conSucursal($0, sucursal) }
+    }
+
+    /// Un lugar escrito a mano, que no está en la lista de sucursales.
+    func elegirLugar(_ indice: Int, _ lugar: String) {
+        editar(indice) { $0 = AsistenteIaRules.conLugar($0, lugar) }
+    }
+
+    func elegirSubtipo(_ indice: Int, _ subtipo: String) {
+        editar(indice) { $0 = AsistenteIaRules.conSubtipo($0, subtipo) }
     }
 
     /// Día y hora elegidos a mano: la hora ya es «dicha» y deja de depender de la persona.
@@ -553,7 +718,7 @@ final class AsistenteIaModelo: ObservableObject {
     /// «Asignar todas»: una por una; si alguna falla, las demás siguen y su tarjeta dice por qué.
     func crearTodas() {
         let indices = listasParaCrear.map { $0.indice }
-        guard !indices.isEmpty else { return }
+        guard !indices.isEmpty, !contestando else { return }
         tareaCrearTodas?.cancel()
         tareaCrearTodas = Task { [weak self] in
             for indice in indices {
@@ -565,7 +730,7 @@ final class AsistenteIaModelo: ObservableObject {
 
     private func crearUna(_ indice: Int) async {
         guard let propuesta = propuestas.first(where: { $0.indice == indice }),
-              !propuesta.yaCreada, !propuesta.creandose else { return }
+              !propuesta.yaCreada, !propuesta.creandose, !contestando else { return }
         guard bloqueos(de: propuesta).isEmpty else { return }
         cambiarCreacion(indice, .creando)
         let destino = persona(id: propuesta.responsableId)
@@ -630,8 +795,8 @@ final class AsistenteIaModelo: ObservableObject {
     // MARK: Capturas del demo
 
     /// `NEXARA_DEMO_ASISTENTE` solo cuenta con el demo activo: `texto` (el dictado ya escrito), `propuestas` (ya
-    /// interpretado: 2 propuestas), `escuchando` (grabando en manos libres, sin abrir el micrófono) o `sinia` (la IA no
-    /// responde: «IA no disponible»).
+    /// interpretado: dos personas con la misma instalación y dos preguntas), `escuchando` (grabando en manos libres, sin
+    /// abrir el micrófono) o `sinia` (la IA no responde: «IA no disponible»).
     private static func muestraDelDemo() -> String? {
         guard DemoMode.isActive else { return nil }
         let valor = ProcessInfo.processInfo.environment["NEXARA_DEMO_ASISTENTE"]?

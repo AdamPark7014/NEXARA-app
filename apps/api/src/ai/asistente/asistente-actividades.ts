@@ -14,7 +14,7 @@
  *   catálogo real; la IA nunca decide un cliente que no existe.
  */
 import { claveDeTipo, type Complejidad } from '../complejidad/tiempos-tipicos.js';
-import { cantidadDelTitulo, estandarDeLectura, tipoDelTitulo } from '../../activities/tiempo-entrega.js';
+import { TRASLADO_APROX, cantidadDelTitulo, estandarDeLectura, tipoDelTitulo } from '../../activities/tiempo-entrega.js';
 import { elegirCliente, mencionaAlCliente, mismoNombreDeCliente } from './elegir-cliente.js';
 import { avisoCantidadPorConfirmar, camposDeElementos, lineaAlcanceEvidencia, type ElementoPlan } from './elementos.js';
 import { motivoDe, ordenarPorProbabilidad, tieneRespaldo, type ActividadPasada } from './elegir-persona.js';
@@ -34,9 +34,16 @@ import {
   type Corregido,
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
+import { tipoPorClave } from '../../activities/tipos-actividad.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
 import { destinoDe, dudaDeActividad, dudaFinal, type AreaNexara, type DestinoPropuesta } from './entendimiento.js';
-import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, jornadaMin, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
+import { elementosDichos, elementosFinales, llano, minutosDelTrabajo, numerosADigitos, parteDe, partidasDe, resumenDeElementos, textoDeParte } from './cantidades-dichas.js';
+import { modoDe, sistemaLeido, tipoPorCliente, trabajoLeido, type SectorCliente, type TipoResuelto } from './cliente-y-tipo.js';
+import { agruparMismoTrabajo, deOtrasActividades, esPorPersona, igualar, tramoDelGrupo } from './mismo-trabajo.js';
+import { juntarPreguntas, preguntaCliente, preguntaClienteAmbiguo, preguntaClienteParecido, preguntaDias, preguntaLugar, preguntaProyecto, preguntaQuien, preguntaQuienSugerido, preguntaSucursal, type Pregunta } from './preguntas.js';
+import { diasDichos, minutosPedidos, pidenUnSoloDia, tiemposDichos } from './tiempo-dicho.js';
+import { fechasLaborablesEnRango, MINUTOS_JORNADA_NETOS } from '../../activities/actividad-un-solo-dia.js';
+import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
 
 export { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, tiposQueCrea, tiposQueRecibe, type TipoActividad } from './tipos-actividad.js';
 
@@ -87,6 +94,24 @@ export type AccionPlan = {
   elementos?: ElementoPlan[] | null;
   /** Pregunta de la IA cuando la actividad no se entiende («curso» → «¿curso de qué?»); null si se entiende. */
   duda?: string | null;
+  /** Copia de una acción que la IA dio para varias personas (de la segunda en adelante). */
+  deOtraPersona?: boolean;
+  /** Lo que pone el código al agrupar (`mismo-trabajo.ts`), no la IA. */
+  grupo?: {
+    /** Qué parte del trabajo le toca: persona `i` de `de`. */
+    i: number;
+    de: number;
+    /** Lo que pueden recibir todos los del mismo trabajo. */
+    recibe: readonly TipoActividad[] | null;
+    /** Lo que se dijo de este grupo, mensaje por mensaje. */
+    dicho: string[];
+    /** Personas que ya llevan su propia actividad en este pedido: no son ayudantes. */
+    conActividad: number[];
+    /** Lo que el texto cuenta pero es de otra actividad del mismo pedido. */
+    deOtros: ReadonlySet<string>;
+    /** El tiempo que dijeron es de otra actividad de la misma persona. */
+    tiempoDeOtra: boolean;
+  };
 };
 
 export type PlanAsistente = {
@@ -105,7 +130,8 @@ export type AccionIA = {
   sub: string | null;
   titulo: string;
   detalle: string | null;
-  quien: string | null;
+  /** Los que hacen este mismo trabajo (una sola acción para todos); null si no dijeron quién. */
+  quien: string[] | string | null;
   cliente: string | null;
   lugar: string | null;
   /** «AAAA-MM-DD» o «AAAA-MM-DD HH:MM». */
@@ -143,7 +169,7 @@ export const ESQUEMA_PLAN: Record<string, unknown> = {
           sub: enumONulo([...SUBTIPOS_TAREA, ...TIPOS_SERVICIO]),
           titulo: { type: 'string' },
           detalle: textoONulo,
-          quien: textoONulo,
+          quien: { anyOf: [{ type: 'array', items: { type: 'string' } }, { type: 'null' }] },
           cliente: textoONulo,
           lugar: textoONulo,
           inicio: textoONulo,
@@ -184,8 +210,14 @@ function diaYHora(valor: unknown): { dia: string | null; hora: string | null } {
 /** La salida corta de Claude → el plan con el que trabaja el armado (acepta la forma vieja). */
 export function planDeSalida(salida: unknown): PlanAsistente {
   const s = (salida ?? {}) as { acciones?: unknown; aclaracion?: unknown };
-  const acciones = (Array.isArray(s.acciones) ? s.acciones : []).map((x): AccionPlan => {
+  // Una acción con varias personas es el mismo trabajo para todas: una por persona, idénticas.
+  const sueltas = (Array.isArray(s.acciones) ? s.acciones : []).flatMap((x): Array<Record<string, unknown>> => {
     const a = (x ?? {}) as Record<string, unknown>;
+    if (!Array.isArray(a.quien)) return [a];
+    const nombres = [...new Set(a.quien.filter((q): q is string => typeof q === 'string' && Boolean(q.trim())))];
+    return nombres.length ? nombres.map((quien, i) => ({ ...a, quien, deOtraPersona: i > 0 })) : [{ ...a, quien: null }];
+  });
+  const acciones = sueltas.map((a): AccionPlan => {
     if ('responsable' in a || 'fecha' in a) return a as unknown as AccionPlan;
     const texto = (k: string) => (typeof a[k] === 'string' && (a[k] as string).trim() ? (a[k] as string) : null);
     const inicio = diaYHora(a.inicio);
@@ -218,6 +250,7 @@ export function planDeSalida(salida: unknown): PlanAsistente {
             }))
         : null,
       duda: texto('duda'),
+      ...(a.deOtraPersona ? { deOtraPersona: true } : {}),
     };
   });
   return { acciones, aclaracion: typeof s.aclaracion === 'string' && s.aclaracion.trim() ? s.aclaracion : null };
@@ -231,9 +264,11 @@ export function planDeSalida(salida: unknown): PlanAsistente {
  */
 export const PROMPT_SISTEMA = `Asistente de asignación de actividades de NEXARA (seguridad electrónica e integración en México: CCTV, control de acceso, redes, alarmas, servicio de campo). Conviertes la instrucción de dirección (escrita o dictada por voz, con errores, muletillas, lenguaje informal y correcciones: «que Paty… no, que Carolina» es Carolina) en actividades. Una persona las revisa antes de crearlas: entrega siempre tu mejor interpretación.
 
+Si llega una conversación, es un solo pedido: devuelve TODAS las actividades completas con lo dicho en todos los mensajes. Lo último corrige lo anterior («perdón, son 6») y lo que no se corrigió se conserva (fecha, hora, cantidades, personas).
+
 Lenguaje informal: entiéndelo y escribe título y detalle con la palabra completa y bien escrita: compu = computadora, lap = laptop, cel = celular, impre = impresora, coti = cotización, mante = mantenimiento, depa = departamento. «Echar un ojo» o «ver lo de» = revisar; «meter cable» = cablear; «arreglar» = reparar; «urge» = prioridad Alta.
 
-Tipos:
+Tipos (con un cliente registrado, el sistema ajusta el tipo según sea cliente de proyecto, de servicio o comercial; lo que importa es que el título diga bien QUÉ trabajo es):
 - tarea: sin proyecto. sub (elige siempre uno): Instalación (equipo nuevo: cámaras, control de acceso, biométrico, red, audio), Cableado y canalización (cable, tubería, charola, nodos), Mantenimiento preventivo, Correctivo y diagnóstico (falla, revisar por qué no funciona), Levantamiento (revisar o medir un sitio antes de cotizar), Recolección (recoger o ir por material, pedidos o equipo), Entrega (llevar material, traslados), Preparación de equipo (almacén, armar y probar antes de ir), Diseño, CAD y memoria técnica (planos, dibujos), Configuración y soporte remoto (software, instalar programas, NVR, Hik-Connect, Fortinet, módem), Trámite (fianzas, permisos, pagos, cheques), Compra de material, Facturación y contabilidad (facturas, nómina, pólizas), Reporte / documentación (hacer o mandar un reporte o documento), Capacitación, Junta (reunión o llamada para revisar o acordar algo, también con un cliente), Evento o guardia.
 - servicio: trabajo técnico sobre los equipos de un cliente en su sitio. sub: PREVENTIVO (mantenimiento), CORRECTIVO (falla o cambio de una pieza), EMERGENCIA (sistema caído o urgente), INSTALACION (equipo nuevo de pocas horas). Una falla o revisión técnica en un cliente es servicio, no tarea Correctivo: esa es para equipo propio o sin cliente. Llevar o recoger cosas, preparar equipo, levantar, cablear o tirar nodos son tareas aunque sean para un cliente.
 - obra: instalación grande de un proyecto. proyecto: ingeniería, planos, pruebas o puesta en marcha de un proyecto; también la instalación de un sistema o de varios equipos para un cliente («instalar 4 cámaras en IPADE», «poner control de acceso en BUAP»), aunque no digan la palabra proyecto. Una sola pieza de pocas horas sigue siendo servicio INSTALACION o tarea Instalación. Si mencionan obra o puesta en marcha, usa obra/proyecto.
@@ -242,8 +277,8 @@ Tipos:
 - obra, proyecto, comercial y administrativa: sub null.
 
 Campos:
-- Una actividad por persona y por trabajo: «Diana y Luis» son dos actividades iguales, cada una con una sola persona en quien. Con «y» o «y que» entre trabajos, cada trabajo es otra actividad con sus propias fechas.
-- quien: el nombre completo de las coincidencias si lo dicho (nombre o apodo: Beto→Roberto, Toño→Antonio) corresponde a una sola persona; si a varias o a ninguna, copia lo que dijeron. Si piden a alguien que mande a su gente, es esa persona (encargo despacho). null si no dijeron quién. Quien solo ayuda o acompaña va en detalle.
+- Una acción por trabajo, con TODAS las personas que hacen ese mismo trabajo en quien: «Diana y Luis van a instalar» es una acción con quien [Diana, Luis]. Solo se separan si el mensaje reparte papeles («Omar documenta y Paola y Julio instalan»: una acción para Omar y otra para Paola y Julio) o cantidades («Diana 4 cámaras y Luis 6»). Con «y» o «y que» entre trabajos distintos, cada trabajo es otra acción con sus propias fechas. El traslado al sitio no es otra acción, salvo que pidan solo llevar algo o a alguien.
+- quien: lista de nombres; cada uno, el nombre completo de las coincidencias si lo dicho (nombre o apodo: Beto→Roberto, Toño→Antonio) corresponde a una sola persona; si a varias o a ninguna, copia lo que dijeron. Si piden a alguien que mande a su gente, es esa persona (encargo despacho). null si no dijeron quién. Quien solo ayuda o acompaña va en detalle.
 - cliente: la empresa para la que se trabaja, como en las coincidencias si es esa («Tox» → «Grupo Tox»); si no está, o si lo dicho solo se le parece o comparte una palabra y trae otras que ese nombre no tiene («Serta Colchones» no es SERTE, «Waffle House» no es Creppes and Waffles), como la dijeron («arreglar la comandera de Toks» → Toks). Proveedores (Syscom), tiendas donde se compra o entrega y sitios propios (oficina, bodega, almacén, site): cliente null y van en lugar.
 - lugar: sucursal, planta, área o dirección donde se hace, como en las coincidencias si está; null si no lo dijeron. Nunca el equipo ni el mismo nombre del cliente.
 - inicio («AAAA-MM-DD HH:MM», 24 h, o «AAAA-MM-DD» sin hora): cuándo se hace o empieza (cita, visita, «empezando el jueves»). Un día dicho sin «para», «antes de» ni «a más tardar» («que cambie mañana el disco») es inicio. null si no dijeron cuándo o si solo hay plazo.
@@ -251,10 +286,10 @@ Campos:
   Horas sin am ni pm, en horario de trabajo: de 1 a 6 son de la tarde (13:00 a 18:00), de 7 a 11 de la mañana, 12 es mediodía. «a las 3» o «para las 3» = 15:00. Hora sin día: hoy, o mañana si ya pasó.
   Momentos vagos: «ya», «ahorita», «de inmediato»: hoy a la hora actual. «al rato», «más tarde», «en un rato»: hoy, una hora después de la actual. «en dos horas»: la actual más 2. «temprano», «a primera hora», «en la mañana»: solo el día, sin hora. «a mediodía»: 12:00. «en la tarde», «después de comer»: 16:00. «en la noche»: 19:00. «hoy» sin hora: solo el día, y limite null.
 - limite (mismo formato; sin hora si no dijeron hora): para cuándo debe quedar: «para el viernes», «antes del…», «a más tardar», «máximo el…», «tiene hasta», «que quede listo». «Para» con día y sin hora es plazo: «para mañana» es limite mañana e inicio null. «antes de las 5»: ese día a las 17:00. «antes de comer»: 15:00. «al final del día», «antes de irse», «antes de que se vaya», «antes de salir»: ese día a las 18:00. «esta semana»: el viernes de «Esta semana», sin hora. «fin de mes», «antes de que acabe el mes»: «Fin de mes», sin hora. En un rango («del lunes al miércoles») inicio es el primer día y limite el último. Un día que encabeza varias actividades («Para el viernes: …») vale para todas, y una hora dentro de una es la hora de ese día. Sin plazo: null.
-- min: duración en minutos, solo si la dijeron («hora y media» 90, «media hora» 30, «jornadas de 8 horas» o «todo el día» 480), máximo 720. Si no la dijeron, null: no la calcules.
+- min: duración en minutos, solo si la dijeron («hora y media» 90, «media hora» 30, «jornadas de 8 horas» o «todo el día» 480, «medio día» 240, «de 9 a 2» 300 con inicio a las 9:00, «a las 9, tienen hasta las 2» 300), máximo 720. Si no la dijeron, null: no la calcules.
 - comp: complejidad comparada con lo normal de ese trabajo. BASICA: rutina de un solo punto. ESTANDAR: lo normal (si no hay señales). COMPLEJA: varios equipos o sitios, o falla sin causa clara. CRITICA: el cliente está detenido o el sistema caído.
 - cant: cuántas unidades se cuentan si lo dijeron, con número o palabra («dos cámaras» 2, «50 productos» 50); si no, null.
-- elem: lo que se instala, revisa o documenta, con su cantidad si la dijeron: [{n:«Cámara»,c:4,u:«pza»,f:null}]; null si no hay. Incluye todo lo que nombraron, aunque no sea equipo.
+- elem: lo que se instala, revisa o documenta, con su cantidad si la dijeron: [{n:«Cámara»,c:4,u:«pza»,f:null}]; null si no hay. Incluye TODO lo que nombraron, cada cosa con su propia cantidad, aunque no sea equipo («24 cámaras, 8 puntos de red y 100 m de tubería» son tres). La cantidad es la del trabajo completo, no la de cada persona.
   u: «m» cuando la cantidad son metros de un recorrido (tubería, cable, canaleta, fibra, charola, manguera): «70 m de tubería» es {n:«Tubería»,c:70,u:«m»,f:null}. En lo demás, «pza».
   f: solo para un trabajo que no es equipo de seguridad ni de redes (pintar, resanar, mover o armar muebles, limpiar, soldar): qué foto lo comprueba, en una línea «Antes: … · Después: …», con lo que dijeron. En equipos y recorridos, null.
 - prio: Alta si es urgente, ya, cuanto antes o algo está caído; Baja si sin prisa; si no, Media.
@@ -272,6 +307,7 @@ export type PersonaAsignable = {
   nombre: string;
   puesto?: string | null;
   email?: string | null;
+  roleKey?: string | null;
   /** `HH:MM` de su entrada (10:00 la oficina, 08:00 la cuadrilla); null = sin horario. */
   horaEntrada?: string | null;
   /** `HH:MM` de su salida (18:00 la oficina, 17:00 la cuadrilla); null = la de la oficina. */
@@ -285,7 +321,12 @@ export const HORA_SALIDA_OFICINA = '18:00';
 
 /** La entrada de la oficina: la hora de inicio de quien no tiene horario. */
 export const HORA_ENTRADA_OFICINA = '10:00';
-export type ClienteNexara = { id: number; name: string };
+export type ClienteNexara = {
+  id: number;
+  name: string;
+  /** Tipos del cliente en el padrón (PROYECTO, CORPORATIVO, COMERCIAL): de aquí sale el tipo de actividad. */
+  sectores?: readonly (SectorCliente | string)[] | null;
+};
 export type SucursalNexara = {
   id: number;
   clientId: number;
@@ -295,6 +336,8 @@ export type SucursalNexara = {
   city?: string | null;
   state?: string | null;
   clientName: string;
+  lat?: number | null;
+  lng?: number | null;
 };
 export type ProyectoNexara = { id: number; title: string; clientId: number; clientName: string };
 
@@ -314,6 +357,16 @@ export type CatalogoRelevante = CatalogosNexara & {
  * el código lo vuelve a buscar en el catálogo completo.
  */
 export function catalogoRelevante(instruccion: string, catalogos: CatalogosNexara): CatalogoRelevante {
+  // Comparar cada palabra con cada nombre es lo más caro del asistente: una vez por pedido, no una por actividad.
+  const ya = YA_COMPARADO.get(catalogos);
+  if (ya?.instruccion === instruccion) return ya.relevante;
+  const relevante = compararConCatalogo(instruccion, catalogos);
+  YA_COMPARADO.set(catalogos, { instruccion, relevante });
+  return relevante;
+}
+const YA_COMPARADO = new WeakMap<CatalogosNexara, { instruccion: string; relevante: CatalogoRelevante }>();
+
+function compararConCatalogo(instruccion: string, catalogos: CatalogosNexara): CatalogoRelevante {
   const dichas = palabrasDe(instruccion);
   const comoSeDijo: Record<string, string> = {};
   const elegir = <T>(items: T[], tipo: string, idDe: (t: T) => number, nombreDe: (t: T) => string, extra?: (t: T) => boolean) =>
@@ -350,13 +403,17 @@ export function catalogoRelevante(instruccion: string, catalogos: CatalogosNexar
   };
 }
 
+const TIPO_DE_CLIENTE: Record<string, string> = { PROYECTO: 'de proyecto', CORPORATIVO: 'de servicio', COMERCIAL: 'comercial' };
+
 /** Las coincidencias como texto para el mensaje (lo variable va fuera de la caché). */
 export function bloqueCoincidencias(rel: CatalogosNexara & { comoSeDijo?: Record<string, string> }): string {
   const lista = (xs: string[], vacio = 'ninguno') => (xs.length ? xs.join('; ') : vacio);
   const dicho = (clave: string) => (rel.comoSeDijo?.[clave] ? ` («${rel.comoSeDijo[clave]}»)` : '');
   const cliente = (c: ClienteNexara) => {
     const suc = rel.sucursales.filter((s) => s.clientId === c.id).map((s) => s.name + dicho(`sucursal:${s.id}`));
-    return `${c.name}${dicho(`cliente:${c.id}`)}${suc.length ? ` (sucursales: ${suc.join(', ')})` : ''}`;
+    const de = (c.sectores ?? []).map((s) => TIPO_DE_CLIENTE[s]).filter(Boolean).join(' y ');
+    const notas = [de ? `cliente ${de}` : null, suc.length ? `sucursales: ${suc.join(', ')}` : null].filter(Boolean).join('; ');
+    return `${c.name}${dicho(`cliente:${c.id}`)}${notas ? ` (${notas})` : ''}`;
   };
   const usados = rel.nombresUsados?.length ? rel.nombresUsados.map((n) => n + dicho(`nombre:${n}`)) : null;
   return [
@@ -466,12 +523,14 @@ export function peticionAsistente(
   autor: string | null,
   /** Correcciones recientes de la empresa (`bloqueLecciones`): bloque estable, con su propia marca de caché. */
   lecciones = '',
+  /** Lo que dijo la persona, sin las preguntas: con eso se busca en el catálogo. */
+  dicho = instruccion,
 ) {
   return {
     // Solo lo estable va en la caché (el prompt fijo y las lecciones de la empresa, que cambian pocas veces al día);
     // del catálogo va lo que se mencionó (resuelto en código), no la empresa entera.
     sistema: lecciones ? [PROMPT_SISTEMA, lecciones] : [PROMPT_SISTEMA],
-    usuario: mensajeUsuario(instruccion, ahora, autor, bloqueCoincidencias(catalogoRelevante(instruccion, catalogos))),
+    usuario: mensajeUsuario(instruccion, ahora, autor, bloqueCoincidencias(catalogoRelevante(dicho, catalogos))),
     esquema: ESQUEMA_PLAN,
     modelo: CONFIG_ASISTENTE.modelo,
     esfuerzo: CONFIG_ASISTENTE.esfuerzo,
@@ -694,6 +753,15 @@ export type Referencia = { id: number; nombre: string };
 export type PropuestaActividad = {
   tipo: TipoActividad;
   tipoEtiqueta: string;
+  /** Tipo del catálogo que le toca por el cliente registrado («proyectos.instalacion» y «Proyectos · Instalación»). */
+  tipoClave: string | null;
+  tipoNombre: string | null;
+  /** Sobre qué sistema es («Cámaras (CCTV)»); null si no lo dicen. */
+  sistema: string | null;
+  /** A dónde se trasladan: la sucursal registrada o el lugar que dijeron. `minutos` lo pone el servicio con la ruta. */
+  traslado: { lugar: string; direccion: string | null; lat: number | null; lng: number | null; minutos: number | null } | null;
+  /** Lo que falta de esta actividad (el servicio las junta para el chat). */
+  preguntas: Array<Omit<Pregunta, 'indices'>>;
   razonTipo: string;
   resumen: string;
   titulo: string;
@@ -754,6 +822,8 @@ export type PropuestaActividad = {
   duracionOrigen: 'dicha' | 'estimada';
   /** De qué se compone lo estimado («Servicio correctivo 120 min + Ida 30 min + Vuelta 30 min»). */
   duracionDetalle: string | null;
+  /** Dijeron un plazo («para el viernes») y el trabajo cabe en un día. */
+  cabeEnUnDia?: boolean;
   /**
    * Lo que no se pudo proponer y hay que completar en la tarjeta: el responsable, si nombraron a
    * alguien que no existe (no se le asigna a otra persona), o el proyecto si no hay ninguno.
@@ -878,7 +948,7 @@ export function sinPalabrasInformales(texto: string): string {
  */
 export function dijeronDuracion(instruccion: string | undefined): boolean {
   if (instruccion === undefined) return true;
-  return /\b(horas?|hrs?|h|minutos?|mins?|medio dia|todo el dia|dia completo|jornadas?|rato largo)\b/.test(normalizar(instruccion));
+  return /\b(horas?|hrs?|h|minutos?|mins?|medio dia|todo el dia|dia completo|jornadas?|rato largo)\b/.test(normalizar(instruccion)) || /\bde (?:las? )?\d{1,2}(?::\d{2})? a (?:las? )?\d{1,2}\b/.test(numerosADigitos(instruccion)) || tiemposDichos(instruccion).length > 0;
 }
 
 /** Sitios propios que nunca son un cliente, aunque la IA los ponga como tal. */
@@ -934,17 +1004,95 @@ export type ContextoPropuesta = {
   tiposPermitidos?: readonly TipoActividad[];
   /** Largo máximo del tramo de cable o tubería de la empresa (Parámetros › Evidencias); sin dato, 30 m. */
   tramoMaxM?: number;
+  /** Los mensajes de la persona, uno por uno; sin dato, la instrucción es el único. */
+  mensajes?: readonly string[];
 };
+
+/** Horas de trabajo de la persona en un día, sin la comida (la cuadrilla 8, la oficina 7): lo mismo que acepta el alta. */
+export function jornadaNetaDe(p: { horaEntrada?: string | null; horaSalida?: string | null } | null | undefined): number {
+  const a = aHora(p?.horaEntrada);
+  const b = aHora(p?.horaSalida);
+  const min = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+  return a && b && min(b) - min(a) >= 240 ? Math.min(TOPE_MINUTOS, min(b) - min(a) - 60) : MINUTOS_JORNADA_NETOS;
+}
+
+/** ¿Ya contestaron de qué tipo es un cliente que no está registrado? («es de proyecto», «es cliente de servicio»). */
+function sectorDicho(texto: string): SectorCliente | null {
+  const m = /\b(?:es|cliente|son)\s+(?:un\s+)?(?:cliente\s+)?(?:de\s+)?(proyectos?|servicios?|comercial)\b/.exec(llano(texto));
+  return !m ? null : m[1]!.startsWith('proy') ? 'PROYECTO' : m[1]!.startsWith('serv') ? 'CORPORATIVO' : 'COMERCIAL';
+}
+
+/** El único de la lista cuyo nombre se dijo: todas sus palabras, o dos o más que lo distingan de los demás. */
+function nombradoEn<T>(textos: readonly string[], items: readonly T[], nombreDe: (t: T) => string, menos = '', respuestas = 0): T | null {
+  const quitar = new Set(palabrasUtiles(menos));
+  const veces = new Map<string, number>();
+  for (const x of items) for (const w of new Set(palabrasUtiles(nombreDe(x)))) veces.set(w, (veces.get(w) ?? 0) + 1);
+  const orden = textos.map((texto, i) => ({ texto, contesta: i >= textos.length - respuestas })).reverse();
+  for (const { texto, contesta } of orden) {
+    const dichas = new Set(palabrasUtiles(texto));
+    const puntos = items
+      .map((item) => {
+        const suyas = palabrasUtiles(nombreDe(item)).filter((w) => !quitar.has(w));
+        const n = suyas.filter((w) => dichas.has(w)).length;
+        // Contestando («en Centro», «el de ciencias») basta la palabra que solo tiene ese.
+        const unica = contesta && suyas.some((w) => w.length >= 4 && dichas.has(w) && veces.get(w) === 1);
+        return { item, n, vale: n > 0 && (n === suyas.length || n >= 2 || unica) };
+      })
+      .filter((x) => x.vale)
+      .sort((a, b) => b.n - a.n);
+    if (puntos.length && (puntos.length === 1 || puntos[0]!.n > puntos[1]!.n)) return puntos[0]!.item;
+  }
+  return null;
+}
+
+/** El día laborable número `n` contando desde `dia`. */
+function diaLaborable(dia: string, n: number): string {
+  const hasta = new Date(`${dia}T12:00:00Z`);
+  hasta.setUTCDate(hasta.getUTCDate() + n * 2 + 4);
+  return fechasLaborablesEnRango(dia, hasta.toISOString().slice(0, 10))[n - 1] ?? dia;
+}
 
 /** Todas las propuestas de una instrucción (el servicio y el eval mandan exactamente lo mismo). */
 export function construirPropuestas(acciones: AccionPlan[], catalogos: CatalogosNexara, contexto: ContextoPropuesta): PropuestaActividad[] {
   const elegidas = new Map<string, PersonaAsignable>();
-  const base = accionesPorPersona(acciones, catalogos.personas)
-    .slice(0, 10)
-    .map((accion) => construirPropuesta(accion, catalogos, { ...contexto, elegidas }));
+  const mensajes = contexto.mensajes?.length ? contexto.mensajes : contexto.instruccion ? [contexto.instruccion] : [];
+  const sueltas = accionesPorPersona(acciones, catalogos.personas).slice(0, 10);
+  const personaDe = (a: AccionPlan) => (a.responsable ? buscar(a.responsable, catalogos.personas, (p) => p.nombre, 5, { aproximado: true }).elegido : null);
+  const conActividad = sueltas.map((a) => personaDe(a)?.id).filter((x): x is number => x != null);
+  // El mismo trabajo sale igual para todos: mismo tipo, título y tiempo (Adam, 21-12-2026).
+  const grupos = agruparMismoTrabajo(sueltas, catalogos.personas, mensajes);
+  const listas = new Map<AccionPlan, AccionPlan>();
+  for (const g of grupos) {
+    const otros = sueltas.filter((a) => !g.includes(a));
+    const dicho = mensajes.map((m) => tramoDelGrupo(m, g, otros, catalogos.personas)).filter((x): x is string => Boolean(x));
+    const recibe = g.map((a) => personaDe(a)?.recibe).filter((x): x is readonly TipoActividad[] => Boolean(x));
+    const comun = recibe.length ? TIPOS_ACTIVIDAD.filter((t) => recibe.every((r) => r.includes(t))) : null;
+    const porPersona = esPorPersona(dicho.join(' '));
+    const deOtros = deOtrasActividades(g, otros, mensajes);
+    // «Arregla la puerta, una hora, y luego configura las lectoras»: esa hora es de la otra actividad.
+    const suyas = new Set(g.map((a) => personaDe(a)?.id));
+    const tiempoDeOtra = g.every((a) => !a.duracionMin) && otros.some((a) => a.duracionMin && suyas.has(personaDe(a)?.id));
+    igualar(g).forEach((a, i) => {
+      listas.set(g[i]!, { ...a, grupo: { i, de: porPersona ? 1 : g.length, recibe: comun, dicho, conActividad, deOtros, tiempoDeOtra } });
+    });
+  }
+  const base = sueltas.map((a) => plazoEnUnDia(construirPropuesta(listas.get(a)!, catalogos, { ...contexto, elegidas })));
   // Varios días → N actividades de un día (cantidad/tiempo por día), no un periodo multi-día.
   // Sin recorte: cortar aquí perdería días de trabajo sin avisar.
   return expandirPropuestasMultiDia(base);
+}
+
+/** «Para el viernes» y cabe en un día: una actividad, con su plazo escrito; no una por cada día hasta el viernes. */
+function plazoEnUnDia(p: PropuestaActividad): PropuestaActividad {
+  if (!p.cabeEnUnDia || !p.agenda.hasta) return p;
+  const nota = `Entregar a más tardar el ${diaLargo(p.agenda.hasta)}.`;
+  const indicaciones = p.indicaciones?.includes('a más tardar') ? p.indicaciones : [nota, p.indicaciones].filter(Boolean).join(' ');
+  return { ...p, agenda: { ...p.agenda, hasta: null }, indicaciones, payload: { ...p.payload, indicaciones } };
+}
+
+/** Las preguntas de todas las propuestas, juntas y sin repetir, para contestarlas en el chat. */
+export function preguntasDe(propuestas: readonly PropuestaActividad[]): Pregunta[] {
+  return juntarPreguntas(propuestas.map((p) => p.preguntas ?? []));
 }
 
 /** Convierte una acción del plan en una propuesta lista para confirmar. */
@@ -959,10 +1107,8 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     tipo = 'tarea';
   };
   const avisos: string[] = [];
-  if (contexto.tiposPermitidos && !contexto.tiposPermitidos.includes(tipo)) {
-    avisos.push(`No puedes asignar ${ETIQUETA_TIPO[tipo].toLowerCase()}: quedó como tarea.`);
-    pasarATarea();
-  }
+  const preguntas: Array<Omit<Pregunta, 'indices'>> = [];
+  const dichoAqui = accion.grupo?.dicho ?? (contexto.instruccion ? [contexto.instruccion] : []);
   const faltantes: string[] = [];
   const correcciones: Correccion[] = [];
   /** Palabras mal oídas → bien, para el título, las indicaciones y el lugar. */
@@ -1051,9 +1197,46 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
       if (!vistos.has(s.clientId)) clienteCandidatos.push(ref(s.clientId, s.clientName));
       vistos.add(s.clientId);
     }
-    clienteCandidatos = clienteCandidatos.slice(0, 5);
+    clienteCandidatos = /\b(es|cliente) nuevo\b|\bes un cliente nuevo\b/.test(llano(dichoAqui.slice(1).join(' '))) ? [] : clienteCandidatos.slice(0, 5);
   }
+  // La IA no puso la sucursal y sí la nombraron.
+  const suyas = cliente ? catalogos.sucursales.filter((s) => s.clientId === cliente!.id) : [];
+  const respuestas = Math.max(0, dichoAqui.length - 1);
+  if (!sucursal && cliente) sucursal = nombradoEn(dichoAqui, suyas, (s) => s.name, cliente.nombre, respuestas);
   if (sucursal) anotar('sucursal', sucursal.name, corregido(sucursal.name, sitio));
+
+  // El tipo sale del cliente registrado y del trabajo, igual para todos los que hacen lo mismo. Lo que leyó la IA solo
+  // cuenta si el cliente no está registrado o no tiene tipo.
+  const proyectosDelCliente = cliente ? catalogos.proyectos.filter((p) => p.clientId === cliente!.id) : [];
+  const nuevoDicho = !cliente && (textoClienteDicho || paraCliente(sitio)) ? sectorDicho(dichoAqui.slice(1).join(' ')) : null;
+  const puedenTodos = accion.grupo?.recibe && contexto.tiposPermitidos
+    ? accion.grupo.recibe.filter((t) => contexto.tiposPermitidos!.includes(t))
+    : (accion.grupo?.recibe ?? contexto.tiposPermitidos ?? null);
+  const sectores = nuevoDicho ? [nuevoDicho] : cliente ? catalogos.clientes.find((c) => c.id === cliente!.id)?.sectores : null;
+  let resuelto: TipoResuelto | null =
+    sectores
+      ? tipoPorCliente({
+          sectores,
+          tieneProyecto: proyectosDelCliente.length > 0,
+          titulo: accion.titulo,
+          tipoIa: tipo,
+          subtipoIa: subtipo,
+          texto: dichoAqui.join(' '),
+          recibe: puedenTodos,
+        })
+      : null;
+  if (resuelto) {
+    tipo = resuelto.tipo;
+    subtipo = resuelto.subtipo;
+    // El cliente solo tiene una sucursal registrada y el trabajo es en sitio: van a esa, y se dice.
+    if (!sucursal && !sitio && suyas.length === 1 && resuelto.catalogo.lugar === 'campo') {
+      sucursal = suyas[0]!;
+      avisos.push(`Sucursal «${sucursal.name}»: es la única registrada de ${cliente!.nombre}. Cámbiala si es otro lugar.`);
+    }
+  } else if (contexto.tiposPermitidos && !contexto.tiposPermitidos.includes(tipo)) {
+    avisos.push(`No puedes asignar ${ETIQUETA_TIPO[tipo].toLowerCase()}: quedó como tarea.`);
+    pasarATarea();
+  }
 
   // Proyecto (obra / proyecto): el del cliente si es uno solo, o por nombre.
   let proyecto: Referencia | null = null;
@@ -1065,7 +1248,9 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     else if (delCliente.length > 1) {
       // Varios proyectos del cliente: el que nombran; si no, el último en que se trabajó con ese cliente
       // (medido 13-12-2026 en 31 actividades reales: acierta 28 de 29 con historial). Se puede cambiar en la tarjeta.
-      const nombrado = porNombre.elegido && delCliente.some((p) => p.id === porNombre.elegido!.id) ? porNombre.elegido : null;
+      const nombrado =
+        nombradoEn([accion.titulo, ...dichoAqui], delCliente, (p) => p.title, cliente!.nombre, respuestas) ??
+        (porNombre.elegido && delCliente.some((p) => p.id === porNombre.elegido!.id) ? porNombre.elegido : null);
       const ultimoId = nombrado ? null : (catalogos.actividades ?? []).find((a) => a.clientId === cliente!.id && a.projectId && delCliente.some((p) => p.id === a.projectId))?.projectId;
       const elegido = nombrado ?? delCliente.find((p) => p.id === ultimoId) ?? null;
       if (elegido) {
@@ -1088,18 +1273,24 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     }
   }
 
+  // «Mudar los escritorios», «ir al SAT»: sin cliente, son de operación aunque la IA las lea como administrativas.
+  if (!resuelto && !cliente && !textoClienteDicho && tipo === 'administrativa' && (subtipo === 'Trámite' || subtipo === 'Compra de material')) tipo = 'tarea';
   // «Cotización de IPADE» va dentro del proyecto de IPADE (Adam, 18-12-2026): en comercial, administrativa o tarea
   // de un cliente con proyectos activos se propone el que nombran o el último en que se trabajó. No es obligatorio.
-  if (!proyecto && cliente && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
+  // Una llamada o una visita comercial no van ligadas a un proyecto: el alta las rechaza.
+  const sinLigar = Boolean(resuelto?.tipoClave.startsWith('comercial.') && resuelto.trabajo !== 'cotizacion');
+  if (!proyecto && cliente && !sinLigar && (tipo === 'comercial' || tipo === 'administrativa' || tipo === 'tarea')) {
     const delCliente = catalogos.proyectos.filter((p) => p.clientId === cliente!.id);
     if (delCliente.length) {
       const porNombre = buscar(accion.titulo, delCliente, (p) => p.title, 5, aproximado);
       const ultimoId = (catalogos.actividades ?? []).find((a) => a.clientId === cliente!.id && a.projectId && delCliente.some((p) => p.id === a.projectId))?.projectId;
-      const elegido = porNombre.elegido ?? (delCliente.length === 1 ? delCliente[0] : delCliente.find((p) => p.id === ultimoId)) ?? null;
+      const elegido = nombradoEn([accion.titulo, ...dichoAqui], delCliente, (p) => p.title, cliente.nombre, respuestas) ?? porNombre.elegido ?? (delCliente.length === 1 ? delCliente[0] : delCliente.find((p) => p.id === ultimoId)) ?? null;
       proyectoCandidatos = delCliente.slice(0, 5).map((p) => ref(p.id, p.title));
       if (elegido) {
         proyecto = ref(elegido.id, elegido.title);
         avisos.push(`Va dentro del proyecto «${elegido.title}» de ${cliente.nombre}. Quítalo o cámbialo si no es de ese proyecto.`);
+        // La cotización de un proyecto es del área de proyectos, aunque el cliente esté como comercial.
+        if (resuelto?.tipoClave === 'comercial.cotizacion') resuelto = { ...resuelto, tipoClave: 'proyectos.cotizacion', catalogo: tipoPorClave('proyectos.cotizacion')!, etiqueta: 'Proyectos · Cotización' };
       }
     }
   }
@@ -1166,12 +1357,17 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
 
   // Lo que esa persona no puede recibir no se podría confirmar: pasa a la tarea equivalente, que
   // es como la empresa ya registra este trabajo (302 de 377 actividades son tareas).
-  if (elegida?.recibe && !elegida.recibe.includes(tipo)) {
+  // Se decide para todos los del mismo trabajo a la vez: antes uno quedaba como proyecto y su compañero como tarea.
+  const recibe = accion.grupo?.recibe ?? elegida?.recibe;
+  if (recibe && !recibe.includes(tipo)) {
     const etiqueta = ETIQUETA_TIPO[tipo].toLowerCase();
+    const aQuien = elegida?.recibe?.includes(tipo) ? 'todos los que hacen este trabajo' : (elegida?.nombre ?? 'esta persona');
     pasarATarea();
-    proyecto = null;
-    proyectoCandidatos = [];
-    avisos.push(`A ${elegida.nombre} no se le puede asignar ${etiqueta}: quedó como tarea.`);
+    if (!resuelto) {
+      proyecto = null;
+      proyectoCandidatos = [];
+    }
+    avisos.push(`A ${aQuien} no se le puede asignar ${etiqueta}: quedó como tarea.`);
   }
 
   // Lugar libre (no es una sucursal registrada): si suena igual a un nombre ya usado en
@@ -1239,6 +1435,16 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     horaLimite: horaLimiteDe(accion, salida, contexto.instruccion),
   };
   if (!diaDicho) conDia.fecha = diaPorOmision(contexto.ahora, salida);
+  // El último tiempo que dijeron manda («dale 3 horas» corrige lo anterior). Con dos en la misma frase, decide la IA.
+  const tiempos = [...dichoAqui].reverse().map(tiemposDichos).find((x) => x.length) ?? [];
+  const tiempo = tiempos.length === 1 && !accion.grupo?.tiempoDeOtra ? tiempos[0]! : null;
+  if (tiempo?.tipo === 'rango' && (!aHora(conDia.hora) || dichoAqui.length === 1)) conDia.hora = tiempo.inicio;
+  const pedida = tiempo ? minutosPedidos(tiempo, { jornadaMin: jornadaNetaDe(elegida), horaInicio: aHora(conDia.hora) }) : null;
+  // «Hasta las 2» es lo que dura, no otra hora de entrega.
+  if (pedida != null && tiempo?.tipo === 'hasta') conDia.horaLimite = null;
+  // «2 días desde el lunes»: del lunes al martes.
+  const dias = [...dichoAqui].reverse().map(diasDichos).find((x) => x != null) ?? null;
+  if (dias && dias > 1 && esDia(conDia.fecha)) conDia.fechaLimite = diaLaborable(conDia.fecha, Math.min(dias, 20));
   const agenda: Agenda = { ...agendaDe(corregirHoraPasada(conDia, contexto.ahora, contexto.instruccion), contexto.ahora, entrada), diaDicho };
   const fechaInicio = aFechaISO(agenda.dia, agenda.hora);
   const hoy = fechaLocalISO(contexto.ahora);
@@ -1277,36 +1483,65 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   const conProyecto = tipo === 'obra' || tipo === 'proyecto';
   const subtipoTarea = (SUBTIPOS_TAREA as readonly string[]).includes(subtipo ?? '') ? subtipo : accion.subtipoTarea;
   const tipoServicio = (TIPOS_SERVICIO as readonly string[]).includes(subtipo ?? '') ? subtipo : accion.tipoServicio;
-  const ticketType =
+  const vigente = resuelto && resuelto.tipo === tipo ? resuelto : null;
+  const ticketType = vigente ? vigente.ticketType :
     tipo === 'obra'
       ? 'INSTALACION'
       : tipo === 'tarea' || tipo === 'comercial' || tipo === 'administrativa'
         ? 'OTRO'
         : tipoServicio || 'PREVENTIVO';
-  const ticketTypeCustom =
+  const ticketTypeCustom = vigente ? vigente.ticketTypeCustom :
     tipo === 'comercial'
       ? 'COMERCIAL'
       : tipo === 'administrativa'
         ? 'ADMINISTRATIVA'
         : tipo === 'tarea'
-          ? subtipoTarea || SUBTIPO_RESPALDO
+          ? (trabajoLeido({ titulo: accion.titulo }) === 'traslado' ? 'Otro: Traslado' : subtipoTarea || SUBTIPO_RESPALDO)
           : undefined;
 
-  // Duración: la que dijeron o, si no, la misma cuenta del alta (tabla de tarifas de Adam con lo que
-  // se lee del título, o la mediana real del tipo). Los minutos nunca salen de la IA.
+  // Duración: la que pidieron, dicha como sea («de 8 a 3», «hasta las 2», «toda la jornada»). Si no la dijeron, la suma de
+  // todo lo que nombraron con las tarifas de la empresa, entre los que lo hacen. Los minutos nunca salen de la IA.
   const datosTipo = { coreKind: tipo, ticketType, ticketTypeCustom: ticketTypeCustom ?? null };
-  const dicha = accion.duracionMin && accion.duracionMin > 0 && dijeronDuracion(contexto.instruccion) ? Math.min(TOPE_MINUTOS, Math.round(accion.duracionMin)) : null;
-  const estimada = dicha
-    ? null
-    : estandarDeLectura(
-        { ...datosTipo, titulo: tituloFinal, indicaciones },
+  const trabajo_ = resuelto?.trabajo ?? trabajoLeido({ titulo: tituloFinal, subtipo, tipo });
+  const cuantos = Math.max(1, accion.grupo?.de ?? 1);
+  const jornada = jornadaNetaDe(elegida);
+  const dicha = pedida != null ? pedida : accion.duracionMin && accion.duracionMin > 0 && dijeronDuracion(contexto.instruccion) ? Math.round(accion.duracionMin) : null;
+  const elementos = elementosFinales(accion.elementos, { titulo: tituloFinal, indicaciones: propias }, elementosDichos(dichoAqui, accion.elementos ?? null, accion.grupo?.deOtros));
+  const modo = modoDe(trabajo_, tituloFinal);
+  const partidas = modo && (tipo !== 'administrativa' && tipo !== 'comercial') ? partidasDe(elementos, modo) : [];
+  // «Para el viernes» es un plazo, no trabajo de varios días: si cabe en un día es una sola actividad.
+  const soloPlazo = Boolean(agenda.hasta && !esDia(accion.fecha) && !dias && !/\b(diario|cada dia|todos los dias|del? \w+ al? \w+)\b/.test(llano(dichoAqui.join(' '))));
+  const diasDelRango = agenda.dia && agenda.hasta ? Math.max(1, fechasLaborablesEnRango(agenda.dia, agenda.hasta).length) : 1;
+  let estimada: { totalMin: number; desglose: Array<{ concepto: string; minutos: number }> } | null = null;
+  if (dicha == null) {
+    if (partidas.length) {
+      const t = minutosDelTrabajo(partidas);
+      const viaje = tipo === 'servicio' ? [{ concepto: 'Ida', minutos: TRASLADO_APROX.idaMin }, { concepto: 'Vuelta', minutos: TRASLADO_APROX.vueltaMin }] : [];
+      estimada = { totalMin: t.totalMin / cuantos + viaje.reduce((n, v) => n + v.minutos, 0), desglose: [...t.desglose, ...viaje] };
+    } else {
+      // «Proyecto» no tiene tarifa propia: se cuenta como el trabajo que es (instalación, configuración, planos…).
+      const paraMedir = tipo === 'proyecto' && resuelto ? { coreKind: 'tarea', ticketType: 'OTRO', ticketTypeCustom: resuelto.subtipo } : datosTipo;
+      estimada = estandarDeLectura(
+        { ...paraMedir, titulo: tituloFinal, indicaciones },
         { complejidad: accion.complejidad ?? null, cantidad: accion.cantidad ?? cantidadDelTitulo(tituloFinal) },
         { tipicoMin: contexto.medianas?.get(claveDeTipo(datosTipo) ?? '') ?? null },
       );
-  const duracion = dicha ?? Math.max(5, Math.round((estimada?.totalMin ?? 60) / 5) * 5);
-  const duracionDetalle = estimada ? estimada.desglose.map((d) => `${d.concepto} ${d.minutos} min`).join(' + ') : null;
+    }
+  }
+  const cabeEnUnDia = soloPlazo && (dicha ?? estimada?.totalMin ?? 60) <= jornada;
+  const diasDeTrabajo = cabeEnUnDia ? 1 : diasDelRango;
+  // Lo pedido es por día; lo calculado es de todo el trabajo y se reparte en los días que dijeron.
+  const porDia = dicha ?? (estimada?.totalMin ?? 60) / (partidas.length ? diasDeTrabajo : 1);
+  const duracion = Math.min(jornada, dicha != null ? Math.max(5, dicha) : Math.max(5, Math.round(porDia / 5) * 5));
+  if (porDia > jornada && !pidenUnSoloDia(dichoAqui.slice(1).join(' '))) {
+    preguntas.push(preguntaDias({ totalMin: porDia * (dicha != null ? 1 : diasDeTrabajo) * (dicha != null ? 1 : cuantos), personas: dicha != null ? 1 : cuantos, jornadaMin: jornada, dicho: dicha != null }));
+  }
+  const reparto = [cuantos > 1 && partidas.length ? `entre ${cuantos} personas` : null, diasDeTrabajo > 1 && partidas.length ? `en ${diasDeTrabajo} días` : null].filter(Boolean).join(' y ');
+  const duracionDetalle = estimada
+    ? estimada.desglose.map((d) => `${d.concepto} ${d.minutos} min`).join(' + ') + (reparto ? ` · ${reparto}` : '') + (porDia > jornada ? ` · tope de la jornada: ${jornada} min` : '')
+    : null;
   if (elegida && agenda.dia && !agenda.hasta) {
-    const llena = avisoCarga(elegida.nombre, cargaDe(elegida.id, agenda.dia, catalogos.cargas), duracion, jornadaMin(entrada, salida), agenda.dia, hoy);
+    const llena = avisoCarga(elegida.nombre, cargaDe(elegida.id, agenda.dia, catalogos.cargas), duracion, jornada, agenda.dia, hoy);
     if (llena) avisos.push(llena);
   }
 
@@ -1332,6 +1567,11 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     projectId: proyecto?.id,
   };
   if (responsable) payload.responsableId = responsable.id;
+  if (vigente || resuelto) payload.tipoClave = resuelto!.tipoClave;
+  const sistema = resuelto?.catalogo.pideSistema || modo ? sistemaLeido(tituloFinal, propias, elementos.map((e) => e.nombre).join(' ')) : null;
+  if (sistema) payload.sistema = sistema;
+  // Las apps ya instaladas quitan el proyecto de una tarea; el alta lo recupera de aquí si sigue siendo del cliente.
+  if (proyecto && !conProyecto && resuelto?.tipoClave.startsWith('proyectos.')) payload.proyectoPropuestoId = proyecto.id;
   if (sucursal) {
     payload.branchName = recortar(sucursal.name, 160);
     payload.branchNumber = recortar(sucursal.branchNumber, 60);
@@ -1343,9 +1583,22 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   }
   for (const k of Object.keys(payload)) if (payload[k] === undefined) delete payload[k];
 
+  // Traslado: a la sucursal registrada (con su dirección y su punto en el mapa) o al lugar que dijeron.
+  const sinTraslado = /\b(sin traslado|ya estan (ahi|alla|en)|ya esta (ahi|alla|en)|no se trasladan?)\b/.test(llano(dichoAqui.join(' ')));
+  const enCampo = resuelto ? resuelto.catalogo.lugar === 'campo' : Boolean(modo && cliente);
+  const direccion = sucursal ? [sucursal.address, sucursal.city].filter(Boolean).join(', ') || null : null;
+  const traslado =
+    enCampo && !sinTraslado && (sucursal || lugarLibre)
+      ? { lugar: sucursal?.name ?? lugarLibre!, direccion, lat: sucursal?.lat ?? null, lng: sucursal?.lng ?? null, minutos: null }
+      : null;
+  if (traslado && traslado.lat != null && traslado.lng != null) {
+    payload.destino = { direccion: (direccion ?? traslado.lugar).slice(0, 220), lat: traslado.lat, lng: traslado.lng };
+    payload.trasladoModo = 'AUTO';
+  }
+
   const lugarResumen = lugarLibre ?? textoCliente;
   const partes = [
-    ETIQUETA_TIPO[tipo] + (tipo === 'tarea' && ticketTypeCustom && ticketTypeCustom !== SUBTIPO_RESPALDO ? ` · ${ticketTypeCustom}` : ''),
+    resuelto ? resuelto.etiqueta : ETIQUETA_TIPO[tipo] + (tipo === 'tarea' && ticketTypeCustom && ticketTypeCustom !== SUBTIPO_RESPALDO ? ` · ${ticketTypeCustom}` : ''),
     `para ${responsable?.nombre ?? accion.responsable ?? '(sin responsable)'}`,
     cliente ? `en ${cliente.nombre}${sucursal ? ` · ${sucursal.name}` : ''}` : lugarResumen ? `en ${lugarResumen}` : null,
     horaLegible(fechaInicio, contexto.ahora) +
@@ -1361,21 +1614,23 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   }
   const subParaCampos =
     tipo === 'tarea' ? (ticketTypeCustom ?? null) : tipo === 'servicio' ? ((tipoServicio as string | null | undefined) ?? null) : null;
+  // Cada quien documenta lo suyo: de 24 cámaras entre 2, una persona de la 1 a la 12 y la otra de la 13 a la 24.
+  const suParte = modo === 'instalacion' || modo === 'mantenimiento' ? parteDe(elementos, accion.grupo?.i ?? 0, cuantos) : elementos;
+  // Un levantamiento o una configuración de un proyecto no se documenta como instalación.
+  const comoTarea = resuelto && tipo === 'proyecto' && modo !== 'instalacion' && trabajo_ !== 'pruebas';
   const camposEvidencia = camposDeElementos(
-    { titulo: tituloFinal, indicaciones, elementos: accion.elementos },
-    tipo,
-    subParaCampos,
+    { titulo: tituloFinal, indicaciones: propias, elementos: suParte.length ? suParte : accion.elementos },
+    comoTarea ? 'tarea' : tipo,
+    comoTarea ? resuelto!.subtipo : subParaCampos,
     { tramoMaxM: contexto.tramoMaxM },
   );
+  const teToca = cuantos > 1 && modo && modo !== 'configuracion' ? textoDeParte(suParte) : null;
+  const equipos = modo === 'configuracion' && elementos.length ? resumenDeElementos(elementos) : null;
   const avisoCantidad = avisoCantidadPorConfirmar(camposEvidencia);
   if (avisoCantidad) avisos.push(avisoCantidad);
   const alcance = lineaAlcanceEvidencia(camposEvidencia);
-  const indicacionesConAlcance = alcance
-    ? indicaciones
-      ? `${indicaciones}\n${alcance}`
-      : alcance
-    : indicaciones;
-  if (alcance) payload.indicaciones = recortar(indicacionesConAlcance, 4000);
+  const indicacionesConAlcance = [indicaciones, teToca ? `Te toca: ${teToca}.` : null, equipos ? `Equipos: ${equipos}.` : null, alcance].filter(Boolean).join('\n') || null;
+  if (alcance || teToca || equipos) payload.indicaciones = recortar(indicacionesConAlcance, 4000);
 
   const complejidad =
     accion.complejidad === 'BASICA' ||
@@ -1388,7 +1643,9 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     payload.complejidad = complejidad;
     payload.complejidadSugerida = complejidad;
   }
-  const ayudantes = inferirAyudantes(contexto.instruccion ?? '', catalogos.personas, responsable?.id ?? null);
+  // Quien ya lleva su propia actividad en este pedido no es ayudante: salía «Van también» en las dos tarjetas.
+  const yaVan = new Set(accion.grupo?.conActividad ?? []);
+  const ayudantes = inferirAyudantes(dichoAqui.join(' '), catalogos.personas, responsable?.id ?? null).filter((a) => !yaVan.has(a.id));
   const herramientas = inferirHerramientas(contexto.instruccion ?? '');
   const cupo = inferirCupo(contexto.instruccion ?? '');
   if (ayudantes.length) {
@@ -1403,9 +1660,25 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
       tipo,
       conDestino: Boolean(proyecto || proyectoNuevo || cliente || clienteNuevo || clienteComercial || sucursal || lugarLibre),
       instruccion: contexto.instruccion,
+      nombres: [cliente?.nombre, clienteNuevo, clienteComercial?.nombre, accion.cliente, accion.sitio, sucursal?.name, lugarLibre, responsable?.nombre],
     }),
   );
+  // Lo que falta, para preguntarlo junto en el chat.
+  if (!responsable) preguntas.push(preguntaQuien(accion.responsable, candidatosPersona.map((p) => p.nombre)));
+  else if (responsableOrigen === 'sugerido') preguntas.push(preguntaQuienSugerido(responsable.nombre, candidatosPersona.map((p) => p.nombre)));
+  if (!proyecto && proyectoCandidatos.length > 1 && cliente && (conProyecto || (resuelto?.tipoClave.startsWith('proyectos.') && enCampo))) {
+    preguntas.push(preguntaProyecto(cliente.nombre, proyectoCandidatos.map((p) => p.nombre)));
+    if (!faltantes.includes('proyecto')) faltantes.push('proyecto');
+  }
+  const sinRegistrar = clienteNuevo ?? (!cliente && !clienteComercial && !clienteCandidatos.length && modo ? textoClienteDicho : null);
+  if (sinRegistrar && !nuevoDicho) preguntas.push(preguntaCliente(sinRegistrar));
+  else if (!cliente && !clienteNuevo && !clienteComercial && clienteCandidatos.length === 1 && textoClienteDicho && modo) preguntas.push(preguntaClienteParecido(textoClienteDicho, clienteCandidatos[0]!.nombre));
+  else if (!cliente && !clienteNuevo && !clienteComercial && clienteCandidatos.length > 1) preguntas.push(preguntaClienteAmbiguo(textoCliente ?? 'ese cliente', clienteCandidatos.slice(0, 4).map((c) => c.nombre)));
+  if (cliente && enCampo && !sinTraslado && !sucursal && !lugarLibre) {
+    preguntas.push(suyas.length > 1 ? preguntaSucursal(cliente.nombre, suyas.map((s) => s.name)) : preguntaLugar(cliente.nombre));
+  }
   if (duda) {
+    preguntas.unshift({ clave: 'que', texto: duda, opciones: [], obligatoria: true });
     faltantes.unshift('aclaración');
     avisos.unshift(`Falta claridad: ${duda}`);
   }
@@ -1413,6 +1686,11 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
   return {
     tipo,
     tipoEtiqueta: ETIQUETA_TIPO[tipo],
+    tipoClave: resuelto?.tipoClave ?? null,
+    tipoNombre: resuelto?.etiqueta ?? null,
+    sistema,
+    traslado,
+    preguntas,
     razonTipo: accion.razonTipo || '',
     resumen: partes.join(' '),
     titulo: String(payload.titulo),
@@ -1443,8 +1721,9 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     fechaInicio,
     agenda,
     duracionMin: duracion,
-    duracionOrigen: dicha ? 'dicha' : 'estimada',
+    duracionOrigen: dicha != null ? 'dicha' : 'estimada',
     duracionDetalle,
+    ...(cabeEnUnDia ? { cabeEnUnDia } : {}),
     prioridad,
     encargo,
     indicaciones: (indicacionesConAlcance ? recortar(indicacionesConAlcance, 4000) : null) ?? null,

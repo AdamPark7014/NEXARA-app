@@ -90,6 +90,14 @@ export class CreateActivityDto {
   clienteFinalId?: number;
 
   /**
+   * Proyecto que propuso «Asignar con IA» para un trabajo de proyecto que va como tarea. Las apps instaladas quitan
+   * `projectId` de una tarea; si el cliente sigue siendo el mismo, el alta liga este. No se guarda en la base.
+   */
+  @IsOptional()
+  @IsInt()
+  proyectoPropuestoId?: number;
+
+  /**
    * Traslado de oficina (Adam, 17-12-2026: «de qué servicio o proyecto, o si es solo de temas de oficina»): se guarda
    * sin proyecto ni cliente aunque `traslados.exigir_destino` esté en 1. No se guarda en la base.
    */

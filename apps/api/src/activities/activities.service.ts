@@ -1,6 +1,6 @@
 import { normalizarCampos } from './evidence/evidence-fields.helpers.js';
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
-import { tipoParaGuardar, tipoTrasMover } from './tipos-actividad.js';
+import { tipoParaGuardar, tipoPorClave, tipoTrasMover } from './tipos-actividad.js';
 import { leerSistema } from './sistemas-actividad.js';
 import { clienteEsDeServicio } from './cliente-de-servicio.js';
 import { Prisma } from '@prisma/client';
@@ -56,7 +56,7 @@ import {
   validarPeriodo,
   type PeriodoValidado,
 } from './actividad-periodo.js';
-import { validarUnSoloDia } from './actividad-un-solo-dia.js';
+import { MINUTOS_JORNADA_NETOS, minutosNetosDe, validarUnSoloDia } from './actividad-un-solo-dia.js';
 import {
   assertCanCancel,
   cleanMotivo,
@@ -366,12 +366,30 @@ export class ActivitiesService {
     return propuesta ? { ...dto, clientId: propuesta.clienteId } : dto;
   }
 
+  /**
+   * Lo que «Asignar con IA» propuso y una app anterior no sabe mandar: el proyecto de un trabajo que va como tarea (la
+   * app quita `projectId`) y el tipo del catálogo si en la tarjeta lo cambiaron a otro que no es de esa área.
+   */
+  private async conPropuestaDeIa(dto: CreateActivityDto, companyId: number): Promise<CreateActivityDto> {
+    const { proyectoPropuestoId, ...resto } = dto;
+    const tipo = tipoPorClave(resto.tipoClave);
+    const otraArea = (tipo?.area === 'proyectos' && resto.coreKind === 'servicio') || (tipo?.area === 'servicios' && (resto.coreKind === 'obra' || resto.coreKind === 'proyecto'));
+    if (otraArea) return { ...resto, tipoClave: undefined } as CreateActivityDto;
+    if (!proyectoPropuestoId || resto.projectId || !resto.clientId || tipo?.area !== 'proyectos') return resto as CreateActivityDto;
+    const proyecto = await this.prisma.operationalProject.findFirst({
+      where: { id: proyectoPropuestoId, companyId, clientId: resto.clientId, deletedAt: null, status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+      select: { id: true },
+    });
+    return (proyecto ? { ...resto, projectId: proyecto.id } : resto) as CreateActivityDto;
+  }
+
   /** `sinAviso`: quien crea varias de un jalón (formatos) manda un solo aviso al terminar. */
   async create(dtoRecibido: CreateActivityDto, companyId?: number | null, opciones: { sinAviso?: boolean; tiempoFijoMin?: number; tx?: Prisma.TransactionClient } = {}) {
     const db = opciones.tx ?? this.prisma;
     await this.assertResponsableActivo(dtoRecibido.responsableId);
     const resolvedCompanyId = await resolveRequiredCompanyId(this.prisma, companyId);
     await this.assertCotizacionDeEmpresa(dtoRecibido.cotizacionId, resolvedCompanyId);
+    dtoRecibido = await this.conPropuestaDeIa(dtoRecibido, resolvedCompanyId);
     // Misma puerta para web, apps y Asignar con IA: una instalación del cliente
     // con proyecto vigente se liga al proyecto, sin adivinar cuál si hay varios.
     if (dtoRecibido.clientId && dtoRecibido.ticketType === 'INSTALACION' && !dtoRecibido.projectId) {
@@ -445,7 +463,14 @@ export class ActivitiesService {
     // Desde 20-11 solo se admite un día laboral; el desglose multi-día crea N altas.
     const leido = validarPeriodo(periodoInicio, periodoFin);
     if (leido.error) throw new BadRequestException(leido.error);
+    // La jornada de quien la hace: a la cuadrilla (8 a 17) se le rechazaban las 8 h que sí trabaja.
+    const minutosPlan = (createActivityDto as { tiempoEstimadoMin?: number | null }).tiempoEstimadoMin ?? null;
+    const jornadaMin =
+      minutosPlan && minutosPlan > MINUTOS_JORNADA_NETOS && this.tiempos?.jornada
+        ? minutosNetosDe(await this.tiempos.jornada(createActivityDto.responsableId))
+        : null;
     const unDia = validarUnSoloDia({
+      jornadaMin,
       periodoInicio,
       periodoFin,
       fechaInicio: rest.fechaInicio,
@@ -1533,7 +1558,8 @@ export class ActivitiesService {
     // `versionEsperada` es del contrato de edición simultánea: se compara y NUNCA se guarda, así que sale del cuerpo
     // antes de que nada lo lea o lo mande a la base.
     const { versionEsperada, resto: sinVersion } = separarVersionEsperada(updateActivityDto);
-    updateActivityDto = sinVersion;
+    const { proyectoPropuestoId: _propuesto, ...sinPropuesta } = sinVersion as typeof sinVersion & { proyectoPropuestoId?: number };
+    updateActivityDto = sinPropuesta as UpdateActivityDto;
     await this.assertCotizacionDeEmpresa(updateActivityDto.cotizacionId, companyId);
     const prev = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
@@ -1644,7 +1670,12 @@ export class ActivitiesService {
         : { periodo: previo };
       if (leido.error) throw new BadRequestException(leido.error);
       // Solo se valida un solo día al crear/alargar; un periodo viejo multi-día se conserva hasta partirlo.
+      const minutosUp = updateActivityDto.tiempoEstimadoMin !== undefined ? updateActivityDto.tiempoEstimadoMin : prev?.tiempoEstimadoMin;
       const unDiaUp = validarUnSoloDia({
+        jornadaMin:
+          minutosUp && minutosUp > MINUTOS_JORNADA_NETOS && this.tiempos?.jornada
+            ? minutosNetosDe(await this.tiempos.jornada(updateActivityDto.responsableId ?? prev?.responsableId))
+            : null,
         periodoInicio: tocaPeriodo ? (leido.periodo?.inicio ?? null) : null,
         periodoFin: tocaPeriodo ? (leido.periodo?.fin ?? null) : null,
         fechaInicio: updateActivityDto.fechaInicio ?? prev?.fechaInicio,

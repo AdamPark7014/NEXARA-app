@@ -305,20 +305,24 @@ struct AsistenteCuandoSheet: View {
 /// actividad». Los cambios van al modelo (`editar`), que los junta con lo que mandó la IA al crear.
 struct AsistenteTarjeta: View {
     private enum Hoja: String, Identifiable {
-        case persona, cliente, tarea, cuando, servicio, duracion, complejidad, prioridad, encargo
+        case persona, cliente, proyecto, lugar, tarea, cuando, servicio, duracion, complejidad, prioridad, encargo
 
         var id: String { rawValue }
     }
 
     let propuesta: AsistentePropuesta
+    /// Su lugar en la lista (desde 1). El `indice` de la propuesta es su identidad, no su posición.
+    let numero: Int
     let total: Int
     @ObservedObject var modelo: AsistenteIaModelo
 
     @State private var hojaAbierta: Hoja?
     @State private var respuesta = ""
+    @State private var cambiandoTipo = false
 
-    init(propuesta: AsistentePropuesta, total: Int, modelo: AsistenteIaModelo) {
+    init(propuesta: AsistentePropuesta, numero: Int, total: Int, modelo: AsistenteIaModelo) {
         self.propuesta = propuesta
+        self.numero = numero
         self.total = total
         self.modelo = modelo
     }
@@ -369,6 +373,51 @@ struct AsistenteTarjeta: View {
         return propuesta.textoCliente ?? "Sin cliente"
     }
 
+    /// La API ya dijo el tipo por el cliente («Proyectos · Instalación»): se enseña ese y no los tipos internos, que a dos
+    /// personas con el mismo trabajo les ponían nombres distintos.
+    private var tipoPorNombre: Bool { propuesta.tipoNombre != nil && !cambiandoTipo }
+
+    /// Qué tarea o qué servicio: sobra cuando el nombre del tipo ya lo dice.
+    private var pideSubtipo: Bool { !tipoPorNombre || propuesta.subtipo == nil }
+
+    private func pregunta(por clave: String) -> Bool {
+        propuesta.preguntas.contains { $0.clave == clave }
+    }
+
+    private var proyectos: [AsistenteProyecto] { modelo.proyectos(para: propuesta) }
+
+    private var sucursales: [AsistenteSucursal] { modelo.sucursales(para: propuesta) }
+
+    private var faltaProyecto: Bool {
+        propuesta.proyectoId == nil && (AsistenteIaRules.conProyecto(propuesta.tipo) || pregunta(por: "proyecto"))
+    }
+
+    private var muestraProyecto: Bool {
+        propuesta.proyectoId != nil || faltaProyecto || (propuesta.clienteId != nil && !proyectos.isEmpty)
+    }
+
+    private var textoProyecto: String {
+        if propuesta.proyectoId != nil { return propuesta.proyectoNombre ?? "Elegido" }
+        if !faltaProyecto { return "Sin proyecto" }
+        return proyectos.isEmpty ? "Este cliente no tiene un proyecto activo" : "Elegir…"
+    }
+
+    /// Sin proyectos de dónde elegir la fila solo informa (si ya trae uno, se puede quitar).
+    private var accionDelProyecto: (() -> Void)? {
+        if proyectos.isEmpty && propuesta.proyectoId == nil { return nil }
+        return { hojaAbierta = .proyecto }
+    }
+
+    private var muestraLugar: Bool {
+        propuesta.lugar != nil || !sucursales.isEmpty || pregunta(por: "lugar")
+    }
+
+    private var textoLugar: String {
+        guard let lugar = propuesta.lugar else { return "Elegir…" }
+        // Con traslado, la dirección ya va en su renglón.
+        return propuesta.traslado == nil ? AsistenteIaRules.conDireccion(lugar, propuesta.lugarDireccion) : lugar
+    }
+
     private var textoCuando: String {
         var texto = AsistenteIaRules.textoCuando(dia: propuesta.dia, hora: horaEfectiva, hoy: hoy)
         if propuesta.dia != nil, let limite = propuesta.compromiso {
@@ -410,7 +459,7 @@ struct AsistenteTarjeta: View {
         .nxCard()
         .opacity(propuesta.yaCreada ? 0.8 : 1)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("asistente-propuesta-\(propuesta.indice + 1)")
+        .accessibilityIdentifier("asistente-propuesta-\(numero)")
         .sheet(item: $hojaAbierta) { cual in
             contenidoDeHoja(cual)
         }
@@ -419,7 +468,7 @@ struct AsistenteTarjeta: View {
     @ViewBuilder
     private var encabezado: some View {
         if total > 1 {
-            Text("Actividad \(propuesta.indice + 1) de \(total)")
+            Text("Actividad \(numero) de \(total)")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
         }
@@ -453,10 +502,14 @@ struct AsistenteTarjeta: View {
     private var tipoSeccion: some View {
         VStack(alignment: .leading, spacing: 8) {
             etiqueta("Tipo")
-            filaDeChips {
-                ForEach(tipos) { tipo in
-                    NxFiltroChipM3(label: tipo.title, selected: tipo == propuesta.tipo) {
-                        modelo.elegirTipo(propuesta.indice, tipo)
+            if tipoPorNombre {
+                tipoDelCatalogo
+            } else {
+                filaDeChips {
+                    ForEach(tipos) { tipo in
+                        NxFiltroChipM3(label: tipo.title, selected: tipo == propuesta.tipo) {
+                            modelo.elegirTipo(propuesta.indice, tipo)
+                        }
                     }
                 }
             }
@@ -466,6 +519,27 @@ struct AsistenteTarjeta: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private var tipoDelCatalogo: some View {
+        HStack(spacing: 8) {
+            Text(propuesta.tipoNombre ?? propuesta.tipo.title)
+                .font(NxType.bodyLarge)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                cambiandoTipo = true
+            } label: {
+                Text("Cambiar")
+                    .font(NxType.labelLarge)
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cambiar el tipo")
         }
     }
 
@@ -549,13 +623,13 @@ struct AsistenteTarjeta: View {
     /// para el tipo (lo primero que se corrige); seis filas de chips apiladas eran un formulario de web encogido.
     private var datosGrupo: some View {
         NxFormGroup {
-            if propuesta.tipo == .tarea {
+            if propuesta.tipo == .tarea && pideSubtipo {
                 filaDato("Qué tarea", valor: propuesta.subtipo ?? "Elegir…", pendiente: propuesta.subtipo == nil) {
                     hojaAbierta = .tarea
                 }
                 NxInsetDivider()
             }
-            if propuesta.tipo == .servicio {
+            if propuesta.tipo == .servicio && pideSubtipo {
                 filaDato("Servicio", valor: textoServicio, pendiente: propuesta.subtipo == nil) {
                     hojaAbierta = .servicio
                 }
@@ -572,10 +646,7 @@ struct AsistenteTarjeta: View {
             }
             NxInsetDivider()
             filaDato("Cliente", valor: textoCliente, pendiente: propuesta.tipo == .servicio && propuesta.clienteId == nil, accion: accionDelCliente)
-            if let proyecto = propuesta.proyectoNombre {
-                NxInsetDivider()
-                filaDato("Proyecto", valor: proyecto, accion: nil)
-            }
+            filasDeDestino
             NxInsetDivider()
             filaDato("Cuándo", valor: textoCuando, pendiente: propuesta.dia == nil) {
                 hojaAbierta = .cuando
@@ -604,6 +675,29 @@ struct AsistenteTarjeta: View {
                     hojaAbierta = .encargo
                 }
             }
+        }
+    }
+
+    /// De qué proyecto es, a dónde van, sobre qué sistema y cuánto es de traslado: solo lo que aplica.
+    @ViewBuilder
+    private var filasDeDestino: some View {
+        if muestraProyecto {
+            NxInsetDivider()
+            filaDato("Proyecto", valor: textoProyecto, pendiente: faltaProyecto, accion: accionDelProyecto)
+        }
+        if muestraLugar {
+            NxInsetDivider()
+            filaDato("Sucursal o lugar", valor: textoLugar, pendiente: propuesta.lugar == nil && pregunta(por: "lugar")) {
+                hojaAbierta = .lugar
+            }
+        }
+        if let sistema = propuesta.sistema {
+            NxInsetDivider()
+            filaDato("Sistema", valor: sistema, accion: nil)
+        }
+        if let traslado = propuesta.traslado {
+            NxInsetDivider()
+            filaDato("Traslado", valor: AsistenteIaRules.textoTraslado(traslado), accion: nil)
         }
     }
 
@@ -728,14 +822,14 @@ struct AsistenteTarjeta: View {
                                 enabled: !AsistenteIaRules.limpio(respuesta).isEmpty && !propuesta.aclarando) {
                     modelo.aclarar(propuesta.indice, respuesta: respuesta)
                 }
-                .accessibilityIdentifier("asistente-responder-\(propuesta.indice + 1)")
+                .accessibilityIdentifier("asistente-responder-\(numero)")
             }
             // Una sola propuesta: «Asignar» vive fijo abajo de la hoja. Con varias, cada tarjeta lleva el suyo.
             if total > 1 {
-                NxSecondaryButton(botonDeTarjeta, enabled: motivos.isEmpty) {
+                NxSecondaryButton(botonDeTarjeta, enabled: motivos.isEmpty && !modelo.contestando) {
                     modelo.crear(propuesta.indice)
                 }
-                .accessibilityIdentifier("asistente-asignar-\(propuesta.indice + 1)")
+                .accessibilityIdentifier("asistente-asignar-\(numero)")
             }
         }
     }
@@ -769,12 +863,52 @@ struct AsistenteTarjeta: View {
         case .cliente:
             AsistenteSelectorSheet(
                 titulo: "Cliente",
-                opciones: modelo.clientes.map { AsistenteOpcion(id: $0.id, titulo: $0.nombre) },
+                opciones: modelo.clientes.map {
+                    AsistenteOpcion(
+                        id: $0.id,
+                        titulo: $0.nombre,
+                        detalle: AsistenteIaRules.detalleDeCliente(modelo.opciones.sectores[$0.id])
+                    )
+                },
                 seleccionado: propuesta.clienteId,
                 opcionVacia: "Sin cliente",
                 onElegir: { id in
                     let elegido = modelo.clientes.first { $0.id == id }
                     modelo.elegirCliente(propuesta.indice, elegido)
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .proyecto:
+            AsistenteSelectorSheet(
+                titulo: "¿De qué proyecto es?",
+                opciones: proyectos.map {
+                    AsistenteOpcion(id: $0.id, titulo: $0.nombre, detalle: propuesta.clienteId == nil ? $0.clienteNombre : nil)
+                },
+                seleccionado: propuesta.proyectoId,
+                opcionVacia: "Sin proyecto",
+                onElegir: { id in
+                    let elegido = proyectos.first { $0.id == id }
+                    modelo.elegirProyecto(propuesta.indice, elegido)
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .lugar:
+            AsistenteSelectorSheet(
+                titulo: "¿A dónde van?",
+                opciones: sucursales.map { AsistenteOpcion(id: $0.id, titulo: $0.nombre, detalle: $0.direccion) },
+                // Un lugar escrito a mano no es ninguna de la lista (-1): no se marca «Sin lugar».
+                seleccionado: propuesta.sucursalId ?? (propuesta.lugar == nil ? nil : -1),
+                opcionVacia: "Sin lugar",
+                otroInicial: propuesta.sucursalId == nil ? (propuesta.lugar ?? "") : "",
+                onOtro: { texto in
+                    modelo.elegirLugar(propuesta.indice, texto)
+                    hojaAbierta = nil
+                },
+                onElegir: { id in
+                    let elegida = sucursales.first { $0.id == id }
+                    modelo.elegirSucursal(propuesta.indice, elegida)
                     hojaAbierta = nil
                 },
                 onCancelar: { hojaAbierta = nil }
@@ -787,14 +921,14 @@ struct AsistenteTarjeta: View {
                 otroInicial: OtroLibreRules.nombre(propuesta.subtipo),
                 onOtro: { texto in
                     if let otro = OtroLibreRules.armar(texto) {
-                        modelo.editar(propuesta.indice) { $0.subtipo = otro }
+                        modelo.elegirSubtipo(propuesta.indice, otro)
                     }
                     hojaAbierta = nil
                 },
                 onElegir: { id in
                     if let id, CoreTareaTipo.all.indices.contains(id - 1) {
                         let etiqueta = CoreTareaTipo.all[id - 1].label
-                        modelo.editar(propuesta.indice) { $0.subtipo = etiqueta }
+                        modelo.elegirSubtipo(propuesta.indice, etiqueta)
                     }
                     hojaAbierta = nil
                 },
@@ -808,7 +942,7 @@ struct AsistenteTarjeta: View {
                 onElegir: { id in
                     if let id, AsistenteIaRules.tiposServicio.indices.contains(id - 1) {
                         let servicio = AsistenteIaRules.tiposServicio[id - 1].id
-                        modelo.editar(propuesta.indice) { $0.subtipo = servicio }
+                        modelo.elegirSubtipo(propuesta.indice, servicio)
                     }
                     hojaAbierta = nil
                 },

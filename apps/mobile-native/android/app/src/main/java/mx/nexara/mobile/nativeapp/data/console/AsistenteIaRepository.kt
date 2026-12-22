@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsistenteIaApi
 import mx.nexara.mobile.nativeapp.data.api.EstadoAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.InterpretarRequest
+import mx.nexara.mobile.nativeapp.data.api.MensajeChatIaDto
 import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
 import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
 import okhttp3.MediaType.Companion.toMediaType
@@ -54,8 +55,19 @@ class AsistenteIaRepository(context: Context) {
         }
     }
 
-    suspend fun interpretar(texto: String): RespuestaAsistenteIaDto =
-        withContext(Dispatchers.IO) { apiIa.interpretar(InterpretarRequest(texto.trim())) }
+    /** [conversacion]: lo que ya se dijo en este pedido, sin contar [texto]. Una API anterior no la conoce: se le manda solo el texto. */
+    suspend fun interpretar(texto: String, conversacion: List<MensajeChatIaDto> = emptyList()): RespuestaAsistenteIaDto =
+        withContext(Dispatchers.IO) {
+            val limpio = texto.trim()
+            try {
+                apiIa.interpretar(InterpretarRequest(limpio, conversacion.takeIf { it.isNotEmpty() }, VERSION_CHAT))
+            } catch (e: HttpException) {
+                // `peek`: el cuerpo del error se lee una sola vez y el mensaje se arma después.
+                val cuerpo = runCatching { e.response()?.errorBody()?.source()?.peek()?.readUtf8() }.getOrNull()
+                if (!esApiSinChat(e.code(), cuerpo)) throw e
+                apiIa.interpretar(InterpretarRequest(limpio))
+            }
+        }
 
     /** Sube el audio grabado y devuelve el texto. El archivo se borra después: el audio no se guarda en ningún lado. */
     suspend fun transcribir(audio: File, mime: String = "audio/mp4"): String = withContext(Dispatchers.IO) {
@@ -82,6 +94,13 @@ class AsistenteIaRepository(context: Context) {
     companion object {
         /** El API corta la interpretación a los ~10 s con un reintento; el dictado largo puede tardar más. */
         const val ESPERA_IA_SEGUNDOS = 60L
+
+        /** 2 = esta pantalla enseña las preguntas en el chat y usa los tipos que manda la API. */
+        const val VERSION_CHAT = 2
+
+        /** La API anterior contesta 400 porque no admite los campos del chat («El campo «version» no se admite aquí»). */
+        fun esApiSinChat(codigo: Int, cuerpo: String?): Boolean =
+            codigo == 400 && cuerpo != null && Regex("""(version|conversacion)\W{1,4}(no se admite|should not exist)""").containsMatchIn(cuerpo)
 
         /** `{"id":123,…}` → 123; `{"queued":true}` o cualquier otra cosa → `null`. */
         fun idCreado(crudo: String): Long? {
