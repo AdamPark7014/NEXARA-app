@@ -11,7 +11,8 @@
   - Técnicos fuera de la lista de correos: en las pantallas nuevas reciben proyecto, obra y servicio según su rol; las apps anteriores conservan su lista.
   - Despliegue: `deploy/publicar.sh <commit> --migraciones a,b` (candado, sin cambios locales, solo migraciones revisadas, disco, respaldo legible, construir antes de tocar, sin corte, comprobar y regreso). Probado con docker, curl y repositorio simulados, no en el servidor.
   - Pruebas: API 12,463 y web 4,398 en verde; tipos de API y web en verde. iOS: solo revisión estática; Android e iOS los compila el CI de este commit. Falta verlo en un navegador real.
-  - Siguiente paso exacto: revisar el CI de este commit; Adam despliega con la línea (sirve con o sin 6d76dd9d ya publicado); después, si autoriza el gasto, medir con el modelo real y ajustar.
+  - CI de 7fdddc9e (run 50983586729): API, web y Android en verde, con sus pruebas; iOS compila y 1,701 pruebas con la única falla de antes, `testDescripcionCorta`.
+  - Siguiente paso exacto: Adam despliega con la línea (sirve con o sin 6d76dd9d ya publicado); después, si autoriza el gasto, medir con el modelo real y ajustar.
   - Plataformas: API y web hecho. Android e iOS hecho en código (chat, elegir proyecto, limpiar); las apps lo llevan en la versión posterior a la 1.5.7. iPhone: sin dictado para contestar dentro del chat y sin crear proyectos nuevos (ya era así).
 
 - **21-12 20:43 México / 22-12 02:43 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). Un gasto con voucher y nota cuenta una vez; el comprobante se abre dentro de la web y las apps. En main, SIN DESPLEGAR. LLEVA MIGRACIÓN.**
