@@ -5,8 +5,9 @@
  * giro, ventanas, obstáculos, cotas, etiquetas, conos DORI recortados por muros, cámaras con su
  * manija para apuntar y humanoides. Rueda = zoom; arrastrar el fondo = mover la vista.
  */
+import { contornoLiso } from "@/lib/cctv/curvas";
 import { clasificarRueda, factorDeRueda, type EstadoRueda } from "@/lib/cctv/gestos";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { equipoPorId, modeloPorId, type ModeloCamara, type ModeloEquipo, type TipoEquipo } from "@/lib/cctv/catalogo";
 import {
   agregarAbertura,
@@ -16,6 +17,7 @@ import {
   agregarMueble,
   agregarMuro,
   agregarObstaculo,
+  GROSOR_MURO_M,
   agregarPersona,
   ajustarPunto,
   apuntarCamara,
@@ -23,7 +25,6 @@ import {
   limitesEnMetros,
   mover,
   moverExtremo,
-  muroMasCercano,
   type Seleccion,
   type TipoElemento,
   actualizarCamara,
@@ -40,12 +41,14 @@ import {
 } from "@/lib/cctv/seleccionMultiple";
 import { etiquetaCono, hfovDeg, distanciaInclinadaM, ppm } from "@/lib/cctv/optica";
 import { lugarParaCamara, moverCamaraPegada, moverEquipoPegado, pegarAMuros, RADIO_PEGADO_M, type Pegado } from "@/lib/cctv/pegado";
-import { dirRumbo, hojasPuerta, rumboEntre, type MaterialPiso, type Plano, type Punto, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
+import { dirRumbo, distancia, rumboEntre, type Abertura, type MaterialPiso, type Plano, type Punto, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
+import { DE_FIGURA, DE_HUECO, OPCIONES_DIBUJO, colocarFigura, finDeMuro, lugarDeHueco, m2, previaDeFigura, previaDeHueco, previaDeMuro, type HerramientaFigura, type OpcionesDibujo, type Previa } from "@/lib/cctv/trazo";
 import { claveEquipo } from "@/lib/cctv/medidas";
 import { reescalar } from "@/lib/cctv/niveles";
 import { COLOR_CABLE, type Conexion } from "@/lib/cctv/sistema";
 import { camaraEnMetros, mejorNivelEn, type CamaraM, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL, OPACIDAD_NIVEL } from "./colores";
+import { MarcaSvg, MuroCurvoSvg, PreviaSvg, PuertaSvg, colorDeMuro, useMurosCurvos } from "./DibujosPlano";
 import Navegacion, { ICONO } from "./Navegacion";
 import { NOMBRE_MUEBLE, TIPO_ARRASTRE, leerArrastre } from "./PanelEquipos";
 import { SimboloEquipo, colorPlanoEquipo } from "./SimboloEquipo";
@@ -57,6 +60,10 @@ export type Herramienta =
   | "puerta"
   | "ventana"
   | "acceso"
+  | "cuadrado"
+  | "circulo"
+  | "escalera"
+  | "vacio"
   | "obstaculo"
   | "area"
   | "mueble"
@@ -76,9 +83,12 @@ type Arrastre =
   | { modo: "apuntar"; camaraId: string; fusion: string }
   | { modo: "rotar"; camaraId: string; fusion: string }
   | { modo: "obstaculo"; inicio: Punto }
-  | { modo: "area"; inicio: Punto };
+  | { modo: "area"; inicio: Punto }
+  | { modo: "figura"; herramienta: HerramientaFigura; inicio: Punto }
+  /** Con el dedo no hay cursor que anuncie dónde va: la puerta se recorre por el muro y queda al soltar. */
+  | { modo: "hueco" };
 
-const MOVIBLES: ReadonlySet<TipoElemento> = new Set(["muro", "camara", "persona", "etiqueta", "obstaculo", "cota", "area", "mueble", "equipo"]);
+const MOVIBLES: ReadonlySet<TipoElemento> = new Set(["muro", "camara", "persona", "etiqueta", "obstaculo", "cota", "area", "marca", "mueble", "equipo"]);
 
 /** Tinte de cada piso en el dibujo 2D. */
 const TINTE_PISO: Readonly<Record<MaterialPiso, string>> = {
@@ -141,6 +151,22 @@ function acercarAlCentro(v: Vista, f: number): Vista {
   return { x: v.x + (v.w - w) / 2, y: v.y + (v.h - h) / 2, w, h };
 }
 
+/** El largo del muro elegido, a su lado y siempre derecho para leerlo. */
+function EtiquetaLargo({ a, b, metros, u }: { a: Punto; b: Punto; metros: number; u: number }) {
+  const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  const giro = ang > 90 || ang <= -90 ? ang + 180 : ang;
+  const texto = m2(metros);
+  const w = texto.length * 6.4 + 12;
+  return (
+    <g transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${giro}) scale(${u}) translate(0 -18)`} style={{ pointerEvents: "none" }}>
+      <rect x={-w / 2} y={-9} width={w} height={18} rx={6} fill="var(--ui-brand)" />
+      <text y={4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
+        {texto}
+      </text>
+    </g>
+  );
+}
+
 export default function Lienzo({
   plano,
   seleccion,
@@ -166,6 +192,9 @@ export default function Lienzo({
   onHerramienta,
   numeroNuevo,
   planoAbajo,
+  opciones = OPCIONES_DIBUJO,
+  onOpciones,
+  alEnter,
 }: {
   plano: Plano;
   seleccion: Seleccion | null;
@@ -195,6 +224,11 @@ export default function Lienzo({
   numeroNuevo: number;
   /** Nivel de abajo para dibujarlo en gris (artboard 5). */
   planoAbajo?: Plano | null;
+  /** Medidas de lo que se va a dibujar. */
+  opciones?: OpcionesDibujo;
+  onOpciones?: (cambios: Partial<OpcionesDibujo>) => void;
+  /** Aquí se deja lo que hace Enter en el largo del muro. */
+  alEnter?: MutableRefObject<(() => void) | null>;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const planoRef = useRef(plano);
@@ -203,7 +237,14 @@ export default function Lienzo({
   const [anchoPantalla, setAnchoPantalla] = useState(900);
   const [altoPantalla, setAltoPantalla] = useState(600);
   const [cursor, setCursor] = useState<Punto | null>(null);
-  const [inicioMuro, setInicioMuro] = useState<Punto | null>(null);
+  /** El último lugar del cursor en el plano: vale aunque el ratón ya esté en el campo de la medida. */
+  const ultimoCursor = useRef<Punto | null>(null);
+  /**
+   * De dónde sale el muro que se traza. Si sale de uno recién puesto, sigue a su extremo aunque se le cambie
+   * la medida; si ese se deshizo, se regresa a donde empezaba.
+   */
+  const [salida, setSalida] = useState<{ punto: Punto; muroId?: string } | null>(null);
+  const inicioMuro = useMemo(() => (salida ? (plano.muros.find((m) => m.id === salida.muroId)?.b ?? salida.punto) : null), [salida, plano.muros]);
   const [inicioCota, setInicioCota] = useState<Punto | null>(null);
   const arrastre = useRef<Arrastre | null>(null);
   const [arrastrando, setArrastrando] = useState<Arrastre["modo"] | null>(null);
@@ -277,7 +318,7 @@ export default function Lienzo({
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setInicioMuro(null);
+        setSalida(null);
         setInicioCota(null);
       }
     };
@@ -285,7 +326,7 @@ export default function Lienzo({
     return () => window.removeEventListener("keydown", tecla);
   }, []);
   useEffect(() => {
-    setInicioMuro(null);
+    setSalida(null);
     setInicioCota(null);
   }, [herramienta]);
 
@@ -295,8 +336,60 @@ export default function Lienzo({
   /** De lejos, un metro son pocos píxeles: se da más margen para pegarse. */
   const radioIman = Math.max(RADIO_PEGADO_M, 18 * u * k);
 
+  /** A cuánto de un muro se le pone una puerta. */
+  const radioHueco = 18 * u;
+
   const ajustar = (p: Punto, desde?: Punto | null, libre = false, exceptoMuro?: string) =>
     ajustarPunto(planoRef.current, p, { radio: 10 * u, desde, libre, exceptoMuro }).punto;
+
+  /** Pone el muro hasta `cursor`, o con el largo escrito hacia donde apunta, y sigue desde su extremo. */
+  const ponerMuro = (cursorMuro: Punto, libre = false) => {
+    const actual = planoRef.current;
+    if (!inicioMuro) {
+      setSalida({ punto: ajustar(cursorMuro, null, libre) });
+      return;
+    }
+    const q = finDeMuro(actual, inicioMuro, cursorMuro, { radio: 10 * u, libre, largoM: opciones.largoMuroM });
+    const r = agregarMuro(actual, inicioMuro, q);
+    if (!r.muro) return;
+    onAplicar(r.plano, { seleccion: { tipo: "muro", id: r.muro.id } });
+    setSalida({ punto: inicioMuro, muroId: r.muro.id });
+    if (opciones.largoMuroM) onOpciones?.({ largoMuroM: null });
+    return q;
+  };
+  useEffect(() => {
+    if (!alEnter) return;
+    alEnter.current = () => {
+      if (herramienta !== "muro" || !opciones.largoMuroM) return;
+      if (!inicioMuro) {
+        onAviso("Primero haz clic donde empieza el muro. Luego Enter lo pone con esa medida.");
+        return;
+      }
+      const q = ponerMuro(ultimoCursor.current ?? { x: inicioMuro.x + 1 / k, y: inicioMuro.y });
+      // Mientras no se mueva el cursor, el siguiente sigue derecho en vez de regresarse sobre este.
+      if (q) ultimoCursor.current = { x: 2 * q.x - inicioMuro.x, y: 2 * q.y - inicioMuro.y };
+      setCursor(null);
+    };
+    return () => {
+      alEnter.current = null;
+    };
+  });
+
+  const ponerHueco = (p: Punto) => {
+    const actual = planoRef.current;
+    const tipo = herramienta as Abertura["tipo"];
+    const lugar = lugarDeHueco(actual, tipo, opciones, p, radioHueco);
+    if (!lugar) {
+      onAviso("Haz clic sobre un muro para poner el hueco.");
+      return;
+    }
+    const r = agregarAbertura(lugar.plano, lugar.muroId, lugar.t, tipo, lugar.extra);
+    if (r.error || !r.abertura) {
+      onAviso(r.error ?? "No cupo el hueco en ese muro.");
+      return;
+    }
+    onAplicar(r.plano, { seleccion: { tipo: "abertura", id: r.abertura.id } });
+  };
 
   const objetivo = (e: ReactPointerEvent): { sel: Seleccion | null; manija: string | null } => {
     const el = (e.target as Element).closest?.("[data-sel],[data-manija]");
@@ -401,35 +494,30 @@ export default function Lienzo({
         capturar();
         return;
       }
-      case "muro": {
-        const q = ajustar(p, inicioMuro, libre);
-        if (!inicioMuro) {
-          setInicioMuro(q);
-          return;
-        }
-        const r = agregarMuro(actual, inicioMuro, q);
-        if (r.muro) {
-          onAplicar(r.plano, { seleccion: { tipo: "muro", id: r.muro.id } });
-          setInicioMuro(q);
-        }
+      case "muro":
+        ponerMuro(p, libre);
         return;
-      }
       case "puerta":
       case "ventana":
-      case "acceso": {
-        const cerca = muroMasCercano(actual, p, 14 * u);
-        if (!cerca) {
-          onAviso("Haz clic sobre un muro para poner el hueco.");
+      case "acceso":
+        if (e.pointerType === "touch") {
+          arrastre.current = { modo: "hueco" };
+          setCursor(p);
+          setArrastrando("hueco");
+          capturar();
           return;
         }
-        const r = agregarAbertura(actual, cerca.muro.id, cerca.t, herramienta);
-        if (r.error || !r.abertura) {
-          onAviso(r.error ?? "No cupo el hueco en ese muro.");
-          return;
-        }
-        onAplicar(r.plano, { seleccion: { tipo: "abertura", id: r.abertura.id } });
+        ponerHueco(p);
         return;
-      }
+      case "cuadrado":
+      case "circulo":
+      case "escalera":
+      case "vacio":
+        arrastre.current = { modo: "figura", herramienta, inicio: ajustar(p, null, libre) };
+        setCursor(p);
+        setArrastrando("figura");
+        capturar();
+        return;
       case "obstaculo":
         arrastre.current = { modo: "obstaculo", inicio: p };
         setArrastrando("obstaculo");
@@ -493,6 +581,7 @@ export default function Lienzo({
     }
     const p = aPlano(e.clientX, e.clientY);
     setCursor(p);
+    ultimoCursor.current = p;
     altKey.current = e.altKey;
     if (!a) return;
     const actual = planoRef.current;
@@ -556,6 +645,18 @@ export default function Lienzo({
       const r = agregarObstaculo(planoRef.current, a.inicio, p);
       if (r.obstaculo) onAplicar(r.plano, { seleccion: { tipo: "obstaculo", id: r.obstaculo.id } });
     }
+    if (a?.modo === "hueco" && e.type !== "pointercancel") {
+      ponerHueco(aPlano(e.clientX, e.clientY));
+      setCursor(null);
+    }
+    if (a?.modo === "figura" && e.type !== "pointercancel") {
+      const p = aPlano(e.clientX, e.clientY);
+      // Con el imán, la esquina contraria también cae en el extremo de un muro.
+      const fin = a.herramienta === "circulo" || distancia(p, a.inicio) < 10 * u ? p : ajustar(p, null, e.altKey);
+      const r = colocarFigura(planoRef.current, a.herramienta, opciones, a.inicio, fin, 10 * u);
+      if (r.seleccion) onAplicar(r.plano, { seleccion: r.seleccion });
+      if (e.pointerType === "touch") setCursor(null);
+    }
     if (a?.modo === "area") {
       const r = agregarArea(planoRef.current, a.inicio, aPlano(e.clientX, e.clientY), pisoNuevo);
       if (r.area) onAplicar(r.plano, { seleccion: { tipo: "area", id: r.area.id } });
@@ -595,6 +696,7 @@ export default function Lienzo({
   const muroDe = useMemo(() => new Map(plano.muros.map((m) => [m.id, m])), [plano.muros]);
 
   // Tramos llenos de cada muro (en px) para dibujar los huecos.
+  const { curvos, rachas } = useMurosCurvos(plano);
   const tramos = useMemo(() => {
     const porMuro = new Map<string, Array<{ a: Punto; b: Punto }>>();
     for (const t of tapas) {
@@ -650,7 +752,20 @@ export default function Lienzo({
 
   // Paso de la retícula: 1 m, o 5 m cuando 1 m queda en menos de 8 px de pantalla.
   const pasoGrid = (1 / k) / u < 8 ? 5 / k : 1 / k;
-  const preview = cursor && inicioMuro ? ajustar(cursor, inicioMuro) : null;
+  const previa: Previa | null = (() => {
+    if (herramienta === "muro") {
+      // Con el largo escrito se sigue viendo aunque el ratón esté en el campo.
+      const hacia = cursor ?? (opciones.largoMuroM ? ultimoCursor.current : null);
+      return inicioMuro && hacia ? previaDeMuro(plano, inicioMuro, finDeMuro(plano, inicioMuro, hacia, { radio: 10 * u, libre: altKey.current, largoM: opciones.largoMuroM })) : null;
+    }
+    if (!cursor) return null;
+    if (DE_HUECO.has(herramienta)) return previaDeHueco(plano, herramienta as Abertura["tipo"], opciones, cursor, radioHueco);
+    if (!DE_FIGURA.has(herramienta)) return null;
+    const enCurso = arrastrando === "figura" && arrastre.current?.modo === "figura" ? arrastre.current : null;
+    if (!enCurso) return previaDeFigura(plano, herramienta as HerramientaFigura, opciones, ajustar(cursor, null, altKey.current), null, 10 * u);
+    const fin = enCurso.herramienta === "circulo" || distancia(cursor, enCurso.inicio) < 10 * u ? cursor : ajustar(cursor, null, altKey.current);
+    return previaDeFigura(plano, enCurso.herramienta, opciones, enCurso.inicio, fin, 10 * u);
+  })();
   const imanVisible = pegadoAhora ?? (cursor && herramienta === "camara" && !altKey.current ? pegarAMuros(plano, cursor, { radioM: radioIman }) : null);
   const previewCota = cursor && inicioCota ? ajustar(cursor, inicioCota) : null;
   const ob = (arrastrando === "obstaculo" || arrastrando === "area") && (arrastre.current?.modo === "obstaculo" || arrastre.current?.modo === "area") && cursor ? arrastre.current.inicio : null;
@@ -706,7 +821,7 @@ export default function Lienzo({
       onPointerUp={alSoltar}
       onPointerCancel={alSoltar}
       onPointerLeave={() => setCursor(null)}
-      onDoubleClick={() => setInicioMuro(null)}
+      onDoubleClick={() => setSalida(null)}
       onContextMenu={(e) => e.preventDefault()}
       onDragOver={(e) => e.preventDefault()}
       onDrop={alSoltarEquipo}
@@ -737,7 +852,7 @@ export default function Lienzo({
         <polygon
           key={a.id}
           data-sel={`area:${a.id}`}
-          points={pts(a.puntos)}
+          points={pts(contornoLiso(a.puntos, a.forma))}
           fill={TINTE_PISO[a.piso]}
           fillOpacity={0.4}
           stroke={esSel("area", a.id) ? "var(--ui-brand)" : TINTE_PISO[a.piso]}
@@ -790,19 +905,33 @@ export default function Lienzo({
           )}
       </g>
 
+      {(plano.marcas ?? []).map((m) => (
+        <g key={m.id} data-sel={`marca:${m.id}`}>
+          <title>{m.nombre?.trim() || (m.tipo === "escalera" ? "Escalera" : "Vacío")}</title>
+          <MarcaSvg marca={m} metrosPorPx={k} u={u} color={esSel("marca", m.id) ? "var(--ui-brand)" : "var(--ui-fg-2)"} elegida={esSel("marca", m.id)} />
+        </g>
+      ))}
+
       {plano.obstaculos.map((o) => (
         <polygon
           key={o.id}
           data-sel={`obstaculo:${o.id}`}
-          points={pts(o.puntos)}
+          points={pts(contornoLiso(o.puntos, o.forma))}
           fill="var(--ui-neutral-bg)"
           stroke={esSel("obstaculo", o.id) ? "var(--ui-brand)" : "var(--ui-neutral)"}
           strokeWidth={(esSel("obstaculo", o.id) ? 2.5 : 1.2) * u}
         />
       ))}
 
+      {rachas.map((r) => (
+        <g key={r.ids[0]} data-sel={`muro:${r.ids[0]}`}>
+          <MuroCurvoSvg racha={r} grosor={Math.max(r.muro.grosorM / k, 2.5 * u)} color={muroSel && r.muro.circuloId === muroSel.circuloId ? "var(--ui-brand)" : colorDeMuro(r.muro)} u={u} punteado={r.muro.tipo !== "muro"} />
+        </g>
+      ))}
+
       {plano.muros.map((m) => {
-        const sel = esSel("muro", m.id);
+        if (curvos.has(m.id)) return null;
+        const sel = esSel("muro", m.id) || Boolean(m.circuloId && m.circuloId === muroSel?.circuloId);
         const grosor = Math.max(m.grosorM / k, 2.5 * u);
         if (m.tipo !== "muro") {
           return (
@@ -832,7 +961,7 @@ export default function Lienzo({
                 y2={t.b.y}
                 stroke={sel ? "var(--ui-brand)" : m.alturaM >= 4 ? "#3a4150" : "#5b6272"}
                 strokeWidth={grosor}
-                strokeLinecap="square"
+                strokeLinecap={m.circuloId ? "butt" : "square"}
               />
             ))}
           </g>
@@ -863,25 +992,10 @@ export default function Lienzo({
             </g>
           );
         }
-        const cerradas = hojasPuerta({ ...ab, abierta: false }, a, b);
         return (
           <g key={ab.id} data-sel={`abertura:${ab.id}`}>
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={12 * u} />
-            {hojasPuerta(ab, a, b).map((h, i) => {
-              const r = Math.hypot(h.b.x - h.a.x, h.b.y - h.a.y);
-              const c = cerradas[i].b;
-              const v1 = { x: c.x - h.a.x, y: c.y - h.a.y };
-              const v2 = { x: h.b.x - h.a.x, y: h.b.y - h.a.y };
-              const giro = v1.x * v2.y - v1.y * v2.x > 0 ? 1 : 0;
-              return (
-                <g key={i}>
-                  <line x1={h.a.x} y1={h.a.y} x2={h.b.x} y2={h.b.y} stroke={color} strokeWidth={1.6 * u} />
-                  {ab.abierta ? (
-                    <path d={`M ${c.x} ${c.y} A ${r} ${r} 0 0 ${giro} ${h.b.x} ${h.b.y}`} fill="none" stroke="var(--ui-fg-4)" strokeWidth={u} strokeDasharray={`${2 * u} ${2 * u}`} />
-                  ) : null}
-                </g>
-              );
-            })}
+            <PuertaSvg abertura={ab} a={a} b={b} grosorMuro={m.grosorM / k} u={u} color={color} colorBarrido="var(--ui-fg-4)" />
           </g>
         );
       })}
@@ -1081,7 +1195,11 @@ export default function Lienzo({
         );
       })}
 
-      {muroSel ? (
+      {muroSel && !muroSel.circuloId ? (
+        <EtiquetaLargo a={muroSel.a} b={muroSel.b} metros={distancia(muroSel.a, muroSel.b) * k} u={u} />
+      ) : null}
+      {/* Un muro circular se mide completo en el panel: sus tramos no se jalan uno por uno. */}
+      {muroSel && !muroSel.circuloId ? (
         <>
           {(["a", "b"] as const).map((ext) => (
             <g key={ext} data-sel={`muro:${muroSel.id}`} data-manija={`extremo-${ext}`} transform={`translate(${muroSel[ext].x} ${muroSel[ext].y}) scale(${u})`} style={{ cursor: "grab" }}>
@@ -1103,17 +1221,8 @@ export default function Lienzo({
         </g>
       ) : null}
 
-      {inicioMuro && preview ? (
-        <g style={{ pointerEvents: "none" }}>
-          <line x1={inicioMuro.x} y1={inicioMuro.y} x2={preview.x} y2={preview.y} stroke="var(--ui-brand)" strokeWidth={Math.max(0.15 / k, 2.5 * u)} strokeOpacity={0.7} />
-          <g transform={`translate(${preview.x} ${preview.y}) scale(${u})`}>
-            <rect x={8} y={-24} width={64} height={20} rx={6} fill="#14171f" opacity={0.85} />
-            <text x={40} y={-10} textAnchor="middle" fontSize={11} fontWeight={600} fill="#fff">
-              {(Math.hypot(preview.x - inicioMuro.x, preview.y - inicioMuro.y) * k).toFixed(2)} m
-            </text>
-          </g>
-        </g>
-      ) : null}
+      {previa ? <PreviaSvg previa={previa} u={u} grosorMuro={GROSOR_MURO_M / k} /> : null}
+      {inicioMuro ? <circle cx={inicioMuro.x} cy={inicioMuro.y} r={4.5 * u} fill="var(--ui-surface)" stroke="var(--ui-brand)" strokeWidth={2.5 * u} style={{ pointerEvents: "none" }} /> : null}
       {inicioCota && previewCota ? (
         <line x1={inicioCota.x} y1={inicioCota.y} x2={previewCota.x} y2={previewCota.y} stroke="#b07a1a" strokeWidth={1.5 * u} strokeDasharray={`${4 * u} ${3 * u}`} style={{ pointerEvents: "none" }} />
       ) : null}

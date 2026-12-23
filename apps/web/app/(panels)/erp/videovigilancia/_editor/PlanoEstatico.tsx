@@ -6,10 +6,12 @@
  * etiqueta de cada cono. Se recorta al sitio (o al cono de la cámara) con un margen.
  */
 import { useMemo } from "react";
+import { contornoLiso } from "@/lib/cctv/curvas";
 import { etiquetaCono, distanciaInclinadaM, hfovDeg, ppm } from "@/lib/cctv/optica";
-import { dirRumbo, hojasPuerta, type Plano, type Punto, type Tapa } from "@/lib/cctv/plano";
+import { dirRumbo, type Plano, type Punto, type Tapa } from "@/lib/cctv/plano";
 import { camaraEnMetros, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL, OPACIDAD_NIVEL } from "./colores";
+import { MarcaSvg, MuroCurvoSvg, PuertaSvg, colorDeMuro, useMurosCurvos } from "./DibujosPlano";
 
 const pts = (ps: readonly Punto[]) => ps.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
@@ -64,6 +66,7 @@ export default function PlanoEstatico({
   /** Unidad de dibujo: lo que mide 1 px si el plano ocupa ~900 px de ancho. */
   const u = Math.max(caja.w, caja.h * 2) / 900;
   const muros = new Map(plano.muros.map((m) => [m.id, m]));
+  const { curvos, rachas } = useMurosCurvos(plano);
 
   return (
     <svg viewBox={`${caja.x} ${caja.y} ${caja.w} ${caja.h}`} width="100%" height={alto} preserveAspectRatio="xMidYMid meet" role="img" aria-label={titulo} style={{ display: "block", background: "var(--ui-surface)" }}>
@@ -82,13 +85,19 @@ export default function PlanoEstatico({
           <polygon key={`${c.id}-${i}`} points={pts(pol.puntos.map((p) => ({ x: p.x / k, y: p.y / k })))} fill={COLOR_NIVEL[pol.nivel]} fillOpacity={OPACIDAD_NIVEL[pol.nivel] + (soloCamara ? 0.12 : 0)} />
         )),
       )}
+      {(plano.marcas ?? []).map((m) => (
+        <MarcaSvg key={m.id} marca={m} metrosPorPx={k} u={u} color="var(--ui-fg-3)" />
+      ))}
       {plano.obstaculos.map((o) => (
-        <polygon key={o.id} points={pts(o.puntos)} fill="var(--ui-neutral-bg)" stroke="var(--ui-neutral)" strokeWidth={u} />
+        <polygon key={o.id} points={pts(contornoLiso(o.puntos, o.forma))} fill="var(--ui-neutral-bg)" stroke="var(--ui-neutral)" strokeWidth={u} />
+      ))}
+      {rachas.map((r) => (
+        <MuroCurvoSvg key={r.ids[0]} racha={r} grosor={Math.max(r.muro.grosorM / k, 2.5 * u)} color={colorDeMuro(r.muro)} u={u} punteado={r.muro.tipo !== "muro"} />
       ))}
       {tapas
         .filter((t) => {
           const m = muros.get(t.origen);
-          return m && t.baseM === 0 && Math.abs(t.topeM - m.alturaM) < 1e-6;
+          return m && !curvos.has(m.id) && t.baseM === 0 && Math.abs(t.topeM - m.alturaM) < 1e-6;
         })
         .map((t, i) => {
           const m = muros.get(t.origen)!;
@@ -101,12 +110,12 @@ export default function PlanoEstatico({
               y2={t.b.y / k}
               stroke={m.alturaM >= 4 ? "#3a4150" : "#5b6272"}
               strokeWidth={Math.max(m.grosorM / k, 2.5 * u)}
-              strokeLinecap="square"
+              strokeLinecap={m.circuloId ? "butt" : "square"}
             />
           );
         })}
       {plano.muros
-        .filter((m) => m.tipo !== "muro")
+        .filter((m) => m.tipo !== "muro" && !curvos.has(m.id))
         .map((m) => (
           <line key={m.id} x1={m.a.x} y1={m.a.y} x2={m.b.x} y2={m.b.y} stroke="var(--ui-info)" strokeWidth={2 * u} strokeDasharray={`${5 * u} ${4 * u}`} />
         ))}
@@ -116,9 +125,7 @@ export default function PlanoEstatico({
           const m = muros.get(ab.muroId);
           if (!m) return null;
           const en = (t: number) => ({ x: m.a.x + (m.b.x - m.a.x) * t, y: m.a.y + (m.b.y - m.a.y) * t });
-          return hojasPuerta(ab, en(ab.desde), en(ab.hasta)).map((h, i) => (
-            <line key={`${ab.id}-${i}`} x1={h.a.x} y1={h.a.y} x2={h.b.x} y2={h.b.y} stroke="var(--ui-fg-3)" strokeWidth={1.4 * u} />
-          ));
+          return <PuertaSvg key={ab.id} abertura={ab} a={en(ab.desde)} b={en(ab.hasta)} grosorMuro={m.grosorM / k} u={u} color="var(--ui-fg-3)" colorBarrido="var(--ui-fg-4)" anchoHoja={1.4} />;
         })}
       {plano.cotas.map((c) => (
         <g key={c.id}>

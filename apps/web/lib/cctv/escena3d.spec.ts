@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MODELOS_CAMARA } from "./catalogo";
 import { agregarCamara, agregarMuro, agregarPersona } from "./editor";
+import { agregarMarca, puntosRectangulo } from "./figuras";
 import { VISTA_ISOMETRICA, VISTA_SUPERIOR, encuadrar, escena3D, proyector, type Vista3D } from "./escena3d";
 import { planoVacio, tapasDelPlano, type Plano } from "./plano";
 
@@ -31,6 +32,25 @@ describe("proyección axonométrica", () => {
     const esperado = pr.pantalla({ x: px.x * 0.05, y: px.y * 0.05, z: 0 });
     expect(a * px.x + c * px.y + e).toBeCloseTo(esperado.x, 6);
     expect(b * px.x + d * px.y + f).toBeCloseTo(esperado.y, 6);
+  });
+});
+
+describe("escaleras y vacíos en la vista sencilla", () => {
+  const con = (tipo: "escalera" | "vacio"): Plano => agregarMarca({ ...planoVacio(), escala: { metrosPorPx: 0.1, calibracion: null } }, puntosRectangulo({ x: 10, y: 10 }, { x: 22, y: 46 }), tipo).plano;
+  const figuras = (plano: Plano) => escena3D({ plano, tapas: [], coberturas: new Map(), vista: { ...base, ...VISTA_ISOMETRICA }, limites: null });
+
+  it("la que sube va peldaño por peldaño y se puede elegir", () => {
+    const p = con("escalera");
+    const arriba = figuras(p).filter((f) => f.tipo === "cara" && f.superior && f.material === "escalera" && f.origen === p.marcas![0].id);
+    // 3.6 m a 28 cm: 13 peldaños (los muy anchos se parten en tramos de 1 m para el orden de pintado).
+    expect(arriba.length).toBe(13 * 2);
+    expect(figuras(p).some((f) => f.tipo === "hueco")).toBe(false);
+  });
+
+  it("el vacío abre el piso y lleva barandal", () => {
+    const f = figuras(con("vacio"));
+    expect(f.filter((x) => x.tipo === "hueco")).toHaveLength(1);
+    expect(f.some((x) => x.tipo === "cara" && x.material === "barandal")).toBe(true);
   });
 });
 

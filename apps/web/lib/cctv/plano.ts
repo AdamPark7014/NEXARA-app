@@ -23,7 +23,17 @@ export type Muro = {
   alturaM: number;
   grosorM: number;
   tipo: "muro" | "vidrio" | "reja";
+  /** Los tramos de un muro circular comparten este id: se mueven, se miden y se borran juntos. */
+  circuloId?: string | null;
 };
+
+/**
+ * Cómo se abre una puerta. Sin dato es abatible, como en los diseños de antes.
+ * - vaiven: abre a los dos lados. - corrediza: se recorre junto al muro. - plegable: se dobla.
+ * - enrollable: cortina que sube; abierta no deja hoja.
+ */
+export type AperturaPuerta = "abatible" | "vaiven" | "corrediza" | "plegable" | "enrollable";
+export type MaterialPuerta = "madera" | "metal" | "vidrio";
 
 /**
  * Hueco en un muro, como fracción de su largo (`desde`/`hasta` de 0 a 1 desde `a`).
@@ -45,6 +55,17 @@ export type Abertura = {
   hojas: 1 | 2;
   bisagra: "inicio" | "fin";
   sentido: 1 | -1;
+  apertura?: AperturaPuerta | null;
+  /** Una hoja de vidrio no tapa la vista aunque esté cerrada. Sin dato es de madera. */
+  material?: MaterialPuerta | null;
+  /**
+   * Cancelería fija (vidrio) a los lados de la puerta, como fracción del hueco: `fijoInicio` del lado de
+   * `desde` y `fijoFin` del lado de `hasta`. Lo que queda en medio es la puerta.
+   */
+  fijoInicio?: number | null;
+  fijoFin?: number | null;
+  /** Fijo de vidrio arriba de la hoja, en metros. Va dentro de `alturaM`. */
+  fijoArribaM?: number | null;
 };
 
 /** Volumen que tapa: columna, anaquel, rack, contenedor. Polígono en planta + altura. */
@@ -53,6 +74,8 @@ export type Obstaculo = {
   nombre?: string;
   puntos: Punto[];
   alturaM: number;
+  /** Dibujado como círculo: se mide por su diámetro. */
+  forma?: "circulo" | null;
 };
 
 /** Texto del plano: nombre de un área («Área almacenamiento»). */
@@ -62,7 +85,23 @@ export type Etiqueta = { id: string; texto: string; pos: Punto; tamano?: number 
 export type MaterialPiso = "concreto" | "madera" | "piedra" | "tecnico" | "asfalto" | "pasto";
 
 /** Zona del sitio con su piso: da el material en la maqueta y el nombre con m² en el plano técnico. */
-export type Area = { id: string; nombre?: string | null; piso: MaterialPiso; puntos: Punto[] };
+export type Area = { id: string; nombre?: string | null; piso: MaterialPiso; puntos: Punto[]; forma?: "circulo" | null };
+
+/**
+ * Escalera o vacío (doble altura, cubo, tragaluz). Se señalan en planta y en la maqueta; no tapan la vista.
+ * En una escalera, `haciaLado` es el lado al que sube: 0 entre los puntos 0 y 1, 1 entre 1 y 2, etcétera.
+ */
+export type Marca = {
+  id: string;
+  tipo: "escalera" | "vacio";
+  nombre?: string | null;
+  puntos: Punto[];
+  forma?: "circulo" | null;
+  haciaLado?: 0 | 1 | 2 | 3;
+  sentido?: "sube" | "baja";
+  /** Escalones dibujados. Sin dato salen del largo, a 28 cm de huella. */
+  escalones?: number | null;
+};
 
 export type TipoMueble = "escritorio" | "mesa-juntas" | "mostrador" | "sofa" | "planta" | "arbol" | "camion" | "auto";
 
@@ -156,6 +195,8 @@ export type Plano = {
   /** Pisos y ambientación de la maqueta. Los diseños anteriores no los traen. */
   areas?: Area[] | null;
   muebles?: Mueble[] | null;
+  /** Escaleras y vacíos. Los diseños anteriores no los traen. */
+  marcas?: Marca[] | null;
   /** Lo que no es cámara. Los diseños anteriores no lo traen. */
   equipos?: EquipoPlano[] | null;
   /** Expediente del proyecto (Ola 5): datos y documentos. Solo en el plano raíz. */
@@ -226,33 +267,87 @@ export function aMetros(p: Punto, escala: Escala): Punto {
   return { x: p.x * escala.metrosPorPx, y: p.y * escala.metrosPorPx };
 }
 
-/**
- * Hojas de una puerta en metros: una (o dos, al centro) que giran 90° sobre la bisagra
- * cuando la puerta está abierta; cerrada, tapa el hueco.
- */
-export function hojasPuerta(ab: Abertura, a: Punto, b: Punto): Array<{ a: Punto; b: Punto }> {
-  const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  const pares: Array<{ eje: Punto; punta: Punto; giro: number }> =
-    ab.hojas === 2
-      ? [
-          { eje: a, punta: medio, giro: ab.sentido },
-          { eje: b, punta: medio, giro: -ab.sentido },
-        ]
-      : ab.bisagra === "fin"
-        ? [{ eje: b, punta: a, giro: -ab.sentido }]
-        : [{ eje: a, punta: b, giro: ab.sentido }];
-  return pares.map(({ eje, punta, giro }) => ({
-    a: eje,
-    b: ab.abierta
-      ? { x: eje.x - (punta.y - eje.y) * giro, y: eje.y + (punta.x - eje.x) * giro }
-      : punta,
-  }));
+/** El hueco de una puerta repartido: por dónde se pasa y sus fijos de vidrio a los lados. */
+export function partesPuerta(ab: Pick<Abertura, "fijoInicio" | "fijoFin">, a: Punto, b: Punto): { a: Punto; b: Punto; fijos: Array<{ a: Punto; b: Punto }> } {
+  const inicio = Math.min(Math.max(ab.fijoInicio ?? 0, 0), 0.95);
+  const fin = Math.min(Math.max(ab.fijoFin ?? 0, 0), 0.95 - inicio);
+  if (!inicio && !fin) return { a, b, fijos: [] };
+  const en = (t: number): Punto => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const pa = inicio ? en(inicio) : a;
+  const pb = fin ? en(1 - fin) : b;
+  return { a: pa, b: pb, fijos: [...(inicio ? [{ a, b: pa }] : []), ...(fin ? [{ a: pb, b }] : [])] };
 }
+
+type GiroHoja = { eje: Punto; punta: Punto; giro: number };
+
+/** Las hojas que giran: su bisagra, su punta cerrada y hacia dónde dan vuelta. */
+function girosDePuerta(ab: Abertura, a: Punto, b: Punto): GiroHoja[] {
+  const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return ab.hojas === 2
+    ? [
+        { eje: a, punta: medio, giro: ab.sentido },
+        { eje: b, punta: medio, giro: -ab.sentido },
+      ]
+    : ab.bisagra === "fin"
+      ? [{ eje: b, punta: a, giro: -ab.sentido }]
+      : [{ eje: a, punta: b, giro: ab.sentido }];
+}
+
+const girada = ({ eje, punta, giro }: GiroHoja): Punto => ({ x: eje.x - (punta.y - eje.y) * giro, y: eje.y + (punta.x - eje.x) * giro });
+
+/**
+ * Hojas de una puerta entre los extremos de su hueco: una (o dos, al centro). Cerradas tapan el paso;
+ * abiertas giran 90° sobre la bisagra, se recorren junto al muro, se doblan o suben, según su apertura.
+ * `separacion` aparta del eje del muro las corredizas, para que en el dibujo no se pierdan en él.
+ */
+export function hojasPuerta(ab: Abertura, desde: Punto, hasta: Punto, separacion = 0): Array<{ a: Punto; b: Punto }> {
+  const { a, b } = partesPuerta(ab, desde, hasta);
+  const apertura = ab.apertura ?? "abatible";
+  const giros = girosDePuerta(ab, a, b);
+  if (apertura === "enrollable") return ab.abierta ? [] : [{ a, b }];
+  if (!ab.abierta) return giros.map(({ eje, punta }) => ({ a: eje, b: punta }));
+  if (apertura === "corrediza") {
+    const largo = distancia(a, b) || 1;
+    const n = { x: (-(b.y - a.y) / largo) * ab.sentido * separacion, y: ((b.x - a.x) / largo) * ab.sentido * separacion };
+    return giros.map(({ eje, punta }) => ({
+      a: { x: eje.x + n.x, y: eje.y + n.y },
+      b: { x: 2 * eje.x - punta.x + n.x, y: 2 * eje.y - punta.y + n.y },
+    }));
+  }
+  if (apertura === "plegable") {
+    // Dos paños por hoja, doblados contra la jamba: cada uno mide la mitad de la hoja.
+    return giros.flatMap((h) => {
+      const g = girada(h);
+      const doblez = {
+        x: h.eje.x + (h.punta.x - h.eje.x) * 0.1 + (g.x - h.eje.x) * 0.49,
+        y: h.eje.y + (h.punta.y - h.eje.y) * 0.1 + (g.y - h.eje.y) * 0.49,
+      };
+      return [
+        { a: h.eje, b: doblez },
+        { a: doblez, b: { x: h.eje.x + (h.punta.x - h.eje.x) * 0.2, y: h.eje.y + (h.punta.y - h.eje.y) * 0.2 } },
+      ];
+    });
+  }
+  return giros.map((h) => ({ a: h.eje, b: girada(h) }));
+}
+
+/** El barrido de las hojas que giran, como arco de SVG (`giro` es su «sweep-flag»). Cerrada o si no gira, ninguno. */
+export function arcosPuerta(ab: Abertura, desde: Punto, hasta: Punto): Array<{ desde: Punto; hasta: Punto; radio: number; giro: 0 | 1 }> {
+  const apertura = ab.apertura ?? "abatible";
+  if (!ab.abierta || (apertura !== "abatible" && apertura !== "vaiven")) return [];
+  const { a, b } = partesPuerta(ab, desde, hasta);
+  const giros = girosDePuerta(ab, a, b);
+  const todos = apertura === "vaiven" ? [...giros, ...giros.map((h) => ({ ...h, giro: -h.giro }))] : giros;
+  return todos.map((h) => ({ desde: h.punta, hasta: girada(h), radio: distancia(h.eje, h.punta), giro: h.giro > 0 ? 1 : 0 }));
+}
+
+/** ¿La hoja, donde está, tapa la vista? El vidrio no, y la corrediza abierta queda contra el muro. */
+const hojaTapa = (ab: Abertura) => ab.material !== "vidrio" && !(ab.abierta && ab.apertura === "corrediza");
 
 /**
  * Todo lo que tapa, en metros: cada muro partido por sus aberturas (el antepecho y el
- * dintel siguen tapando), las hojas de las puertas, las ventanas opacas y los costados
- * de cada obstáculo.
+ * dintel siguen tapando), las hojas de las puertas que no son de vidrio, las ventanas opacas y
+ * los costados de cada obstáculo. La cancelería fija es de vidrio: no tapa.
  */
 export function tapasDelPlano(plano: Pick<Plano, "muros" | "aberturas" | "obstaculos" | "escala">): Tapa[] {
   const tapas: Tapa[] = [];
@@ -276,8 +371,9 @@ export function tapasDelPlano(plano: Pick<Plano, "muros" | "aberturas" | "obstac
       tramo(desde, h.hasta, 0, Math.min(h.baseM, muro.alturaM));
       tramo(desde, h.hasta, Math.min(h.baseM + h.alturaM, muro.alturaM), muro.alturaM);
       if (h.tipo === "puerta") {
-        for (const hoja of hojasPuerta(h, en(desde), en(h.hasta))) {
-          tapas.push({ ...hoja, baseM: h.baseM, topeM: Math.min(h.baseM + h.alturaM, muro.alturaM), origen: h.id });
+        const topeM = Math.min(h.baseM + h.alturaM - (h.fijoArribaM ?? 0), muro.alturaM);
+        for (const hoja of hojaTapa(h) ? hojasPuerta(h, en(desde), en(h.hasta)) : []) {
+          tapas.push({ ...hoja, baseM: h.baseM, topeM, origen: h.id });
         }
       } else if (h.tipo === "ventana" && !h.transparente) {
         tramo(desde, h.hasta, h.baseM, Math.min(h.baseM + h.alturaM, muro.alturaM), h.id);

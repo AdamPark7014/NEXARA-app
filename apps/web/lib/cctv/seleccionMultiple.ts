@@ -1,7 +1,7 @@
 /**
  * Selección múltiple, portapapeles y capas bloqueables del dibujo 2D.
  */
-import { nuevoId, type Seleccion, type TipoElemento } from "./editor";
+import { borrar, existe, mover, nuevoId, type Seleccion, type TipoElemento } from "./editor";
 import type { CamaraPlano, EquipoPlano, Plano, Punto } from "./plano";
 
 export type IdCapa = "camaras" | "acceso" | "red" | "cable" | "muros";
@@ -130,36 +130,27 @@ export function pegarPortapapeles(plano: Plano, clip: PortapapelesCctv): { plano
   };
 }
 
-/** Mueve varios a la vez (delta en px). Respeta capas bloqueadas. */
-export function moverVarios(plano: Plano, sels: readonly Seleccion[], delta: Punto, capas: CapasEditor): Plano {
-  let p = plano;
-  for (const s of sels) {
-    if (estaBloqueado(s, p, capas)) continue;
-    if (s.tipo === "camara") {
-      p = {
-        ...p,
-        camaras: p.camaras.map((c) => (c.id === s.id ? { ...c, pos: { x: c.pos.x + delta.x, y: c.pos.y + delta.y } } : c)),
-      };
-    } else if (s.tipo === "equipo") {
-      p = {
-        ...p,
-        equipos: (p.equipos ?? []).map((e) => (e.id === s.id ? { ...e, pos: { x: e.pos.x + delta.x, y: e.pos.y + delta.y } } : e)),
-      };
-    }
-  }
-  return p;
+/** De un muro circular basta un tramo: moverlo o borrarlo ya se lleva los demás. */
+function sinRepetirCirculos(plano: Plano, sels: readonly Seleccion[]): Seleccion[] {
+  const vistos = new Set<string>();
+  return sels.filter((s) => {
+    const circulo = s.tipo === "muro" ? plano.muros.find((m) => m.id === s.id)?.circuloId : null;
+    if (!circulo) return true;
+    if (vistos.has(circulo)) return false;
+    vistos.add(circulo);
+    return true;
+  });
 }
 
-/** Borra varios. */
+/** Mueve varios a la vez (delta en px). Respeta capas bloqueadas. */
+export function moverVarios(plano: Plano, sels: readonly Seleccion[], delta: Punto, capas: CapasEditor): Plano {
+  return sinRepetirCirculos(plano, sels).reduce((p, s) => (estaBloqueado(s, p, capas) ? p : mover(p, s, delta)), plano);
+}
+
+/** Borra varios, de cualquier tipo. Lo de una capa bloqueada se queda. */
 export function borrarVarios(plano: Plano, sels: readonly Seleccion[], capas: CapasEditor): Plano {
-  const bloq = new Set(sels.filter((s) => estaBloqueado(s, plano, capas)).map((s) => `${s.tipo}:${s.id}`));
-  const idsC = new Set(sels.filter((s) => s.tipo === "camara" && !bloq.has(`camara:${s.id}`)).map((s) => s.id));
-  const idsE = new Set(sels.filter((s) => s.tipo === "equipo" && !bloq.has(`equipo:${s.id}`)).map((s) => s.id));
-  return {
-    ...plano,
-    camaras: plano.camaras.filter((c) => !idsC.has(c.id)),
-    equipos: (plano.equipos ?? []).filter((e) => !idsE.has(e.id)),
-  };
+  const libres = sels.filter((s) => !estaBloqueado(s, plano, capas));
+  return libres.reduce((p, s) => (existe(p, s) ? borrar(p, s) : p), plano);
 }
 
 /** Rumbo con Shift: salta de 15 en 15. */

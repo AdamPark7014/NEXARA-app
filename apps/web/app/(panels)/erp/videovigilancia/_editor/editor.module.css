@@ -372,6 +372,55 @@
   padding: 0 var(--ui-s2);
 }
 
+/* Las medidas de la herramienta en uso, arriba de su ayuda. */
+.opcionesTrazo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+
+.medidaNueva {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ui-fs-label);
+  font-weight: 600;
+}
+
+.medidaNueva > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 400;
+}
+
+.medidaNueva input,
+.medidaNueva select {
+  height: 30px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font: inherit;
+  font-size: var(--ui-fs-label);
+  padding: 0 var(--ui-s2);
+}
+
+.medidaNueva input {
+  width: 66px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.medidaNueva input:focus-visible,
+.medidaNueva select:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 1px;
+}
+
 .ayudaHerramienta {
   position: absolute;
   left: 50%;
@@ -1929,6 +1978,13 @@
   }
   .ayudaHerramienta {
     font-size: 12px;
+    width: calc(100% - 24px);
+    max-width: none;
+  }
+  .medidaNueva input,
+  .medidaNueva select {
+    height: 40px;
+    font-size: 16px;
   }
   .lienzoCaja,
   .lienzo,
@@ -2941,4 +2997,50 @@
 }
 .pagina[data-lienzo="celular"] .vistasRapidas button {
   padding: 0 9px;
+}
+
+/* Las cuatro (o dos) maneras de abrir una puerta, dibujadas como quedan en el plano. */
+.sentidosPuerta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-s2);
+}
+
+.sentidosPuerta button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  font: inherit;
+  font-size: var(--ui-fs-meta);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sentidosPuerta button:hover {
+  background: var(--ui-hover);
+}
+
+.sentidosPuerta button:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 1px;
+}
+
+.sentidosPuerta button[aria-pressed="true"] {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-weight: 600;
+}
+
+.sentidosPuerta svg {
+  width: 48px;
+  height: 48px;
 }

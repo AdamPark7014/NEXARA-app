@@ -9,8 +9,10 @@
  *
  * Entradas en metros, ejes del plano (x derecha, y abajo, z arriba); salidas en px de pantalla.
  */
+import { escalonesDe } from "./figuras";
+import { contornoLiso, huecosDePiso } from "./curvas";
 import type { NivelCobertura } from "./optica";
-import { dirRumbo, type Plano, type Punto, type Tapa } from "./plano";
+import { aMetros, dirRumbo, type Plano, type Punto, type Tapa } from "./plano";
 import { camaraEnMetros, type PoligonoCobertura } from "./visibilidad";
 
 export type Vista3D = {
@@ -76,6 +78,8 @@ export function proyector(v: Vista3D): Proyector {
 
 export type Figura3D =
   | { tipo: "piso"; puntos: P2[] }
+  /** Vacío o escalera que baja: el piso abierto, con el canto que se alcanza a ver y sus peldaños. */
+  | { tipo: "hueco"; id: string; puntos: P2[]; lineas: Array<[P2, P2]> }
   | { tipo: "cobertura"; nivel: NivelCobertura; propia: boolean; puntos: P2[] }
   | {
       tipo: "cara";
@@ -85,7 +89,7 @@ export type Figura3D =
       /** Cara de afuera que mira a quien ve: es la que tapa el interior (corte tipo «casa de muñecas»). */
       exterior: boolean;
       origen: string;
-      material: "muro" | "hoja" | "obstaculo" | "vidrio";
+      material: "muro" | "hoja" | "obstaculo" | "vidrio" | "escalera" | "barandal";
       d: number;
     }
   | { tipo: "persona"; id: string; anillo: P2[]; pie: P2; cadera: P2; cuello: P2; cabeza: P2; radio: number; d: number }
@@ -155,12 +159,26 @@ export function escena3D(params: {
   // La seleccionada encima de las demás.
   conos.sort((a, b) => Number(a.tipo === "cobertura" && a.propia) - Number(b.tipo === "cobertura" && b.propia));
 
+  // Los huecos van sobre los conos: ahí no hay piso que cubrir.
+  const huecos: Figura3D[] = [];
+  const queAbren = (plano.marcas ?? []).filter((m) => m.puntos.length >= 3 && (m.tipo === "vacio" || m.sentido === "baja"));
+  huecosDePiso(plano).forEach((pts, i) => {
+    const m = queAbren[i];
+    const enPiso = (p: Punto) => pr.pantalla({ ...aMetros(p, plano.escala), z: 0.02 });
+    huecos.push({
+      tipo: "hueco",
+      id: m.id,
+      puntos: pts.map((p) => pr.pantalla({ ...p, z: 0.02 })),
+      lineas: (escalonesDe(m, k)?.franjas.slice(1) ?? []).map((f) => [enPiso(f[0]), enPiso(f[1])] as [P2, P2]),
+    });
+  });
+
   const ordenables: Ordenable[] = [];
   const muros = new Map(plano.muros.map((m) => [m.id, m]));
   const esHoja = (t: Tapa) => !muros.has(t.origen) && !plano.obstaculos.some((o) => o.id === t.origen);
   const esObstaculo = (t: Tapa) => plano.obstaculos.some((o) => o.id === t.origen);
 
-  const extruir = (a: Punto, b: Punto, base: number, tope: number, grosor: number, origen: string, material: "muro" | "hoja" | "obstaculo" | "vidrio") => {
+  const extruir = (a: Punto, b: Punto, base: number, tope: number, grosor: number, origen: string, material: Extract<Figura3D, { tipo: "cara" }>["material"]) => {
     const largo = Math.hypot(b.x - a.x, b.y - a.y);
     if (largo < 1e-6) return;
     const n = { x: -(b.y - a.y) / largo, y: (b.x - a.x) / largo };
@@ -229,6 +247,25 @@ export function escena3D(params: {
     extruir({ x: m.a.x * k, y: m.a.y * k }, { x: m.b.x * k, y: m.b.y * k }, 0, m.alturaM, 0.04, m.id, "vidrio");
   }
 
+  // Escalera que sube: un bloque por peldaño, cada uno más alto que el anterior. Los huecos llevan su barandal.
+  for (const m of plano.marcas ?? []) {
+    if (m.puntos.length < 3) continue;
+    const franjas = m.tipo === "escalera" && m.sentido !== "baja" ? (escalonesDe(m, k)?.franjas ?? []) : null;
+    if (franjas) {
+      franjas.forEach((f, i) => {
+        const [a, b, c, d] = f.map((p) => aMetros(p, plano.escala));
+        const medio = (p: Punto, q: Punto): Punto => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+        extruir(medio(a, d), medio(b, c), 0, (i + 1) * 0.18, Math.hypot(d.x - a.x, d.y - a.y), m.id, "escalera");
+      });
+      continue;
+    }
+    const pts = contornoLiso(m.puntos, m.forma, 24).map((p) => aMetros(p, plano.escala));
+    const entrada = m.tipo === "escalera" ? ((m.haciaLado ?? 0) + 2) % 4 : -1;
+    pts.forEach((p, i) => {
+      if (i !== entrada) extruir(p, pts[(i + 1) % pts.length], 0, 1, 0.04, m.id, "barandal");
+    });
+  }
+
   for (const h of plano.personas) {
     const p = { x: h.pos.x * k, y: h.pos.y * k };
     const anillo = Array.from({ length: 20 }, (_, i) => {
@@ -289,7 +326,7 @@ export function escena3D(params: {
       lejos: [punto(cm.distanciaM, -1), punto(cm.distanciaM, 1)],
     });
   }
-  return [...fondo, ...conos, ...ordenables, ...rayos];
+  return [...fondo, ...conos, ...huecos, ...ordenables, ...rayos];
 }
 
 /** Une los límites de varios pisos (los que no tienen muros no cuentan). */

@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MODELOS_CAMARA } from "../catalogo";
+import { huecosDePiso } from "../curvas";
 import { agregarAbertura, agregarArea, agregarCamara, agregarMueble, agregarMuro, agregarObstaculo, type Seleccion } from "../editor";
+import { agregarFigura, agregarMarca, abrirCirculo, actualizarMarca, cambiarHueco, puntosCirculo, puntosRectangulo } from "../figuras";
 import { limitesEdificio, limitesSitio } from "../medidas";
 import { planoVacio, tapasDelPlano, type EquipoPlano, type Plano } from "../plano";
 import { camaraEnMetros, coberturaCamara, type PoligonoCobertura } from "../visibilidad";
@@ -19,7 +21,9 @@ import {
   construirMuebles,
   construirObstaculos,
   construirRayos,
+  construirSenales,
   construirSoportes,
+  construirTerreno,
   escalaVisualEquipos,
   lamparasDeNoche,
   materialesArquitectura,
@@ -213,6 +217,148 @@ describe("arquitectura de la maqueta", () => {
     expect(toque.max.x).toBeCloseTo(12, 1);
     expect(toque.min.z).toBeCloseTo(2, 1);
     expect(toque.max.z).toBeCloseTo(3, 1);
+  });
+});
+
+describe("lo que se dibuja en 2D se ve igual en 3D", () => {
+  const mats = materialesArquitectura();
+  const cajaDeSel = (g: THREE.Object3D, tipo: Seleccion["tipo"]) => {
+    g.updateMatrixWorld(true);
+    const caja = new THREE.Box3();
+    g.traverse((n) => {
+      if ((n.userData.sel as Seleccion | undefined)?.tipo === tipo && !n.userData.tenue && !n.userData.esProxy) caja.union(new THREE.Box3().setFromObject(n));
+    });
+    return caja;
+  };
+  const rayoAbajo = (g: THREE.Object3D, x: number, z: number) => {
+    g.updateMatrixWorld(true);
+    return new THREE.Raycaster(new THREE.Vector3(x, 0.5, z), new THREE.Vector3(0, -1, 0), 0, 0.6).intersectObject(g, true).filter((h) => (h.object as THREE.Mesh).isMesh);
+  };
+
+  it("un muro circular mide su diámetro y sus caras siguen el arco, sin aristas", () => {
+    const p = agregarFigura({ ...planoVacio(), escala: { metrosPorPx: K, calibracion: null } }, puntosCirculo({ x: px(5), y: px(5) }, px(2)), "circulo", "muros", { alturaM: 3, grosorM: 0.15 }).plano;
+    const { muros, grupo } = construirArquitectura(p, mats);
+    grupo.updateMatrixWorld(true);
+    let lejos = 0;
+    for (const m of muros) {
+      const malla = m.mallas[0];
+      const pos = malla.geometry.getAttribute("position");
+      const nor = malla.geometry.getAttribute("normal");
+      const idx = malla.geometry.getIndex()!;
+      for (let i = 0; i < pos.count; i++) lejos = Math.max(lejos, Math.hypot(pos.getX(i) - 5, pos.getZ(i) - 5));
+      const v = (i: number) => new THREE.Vector3().fromBufferAttribute(pos, i);
+      for (let i = 0; i < idx.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((j) => idx.getX(i + j));
+        const cara = v(b).sub(v(a)).cross(v(c).sub(v(a)));
+        // Ninguna cara queda al revés: se vería hueca.
+        expect(cara.dot(new THREE.Vector3().fromBufferAttribute(nor, a))).toBeGreaterThan(0);
+      }
+    }
+    expect(lejos).toBeCloseTo(2 + 0.075, 3);
+    // Una columna redonda mide lo que se pidió.
+    const col = agregarFigura({ ...planoVacio(), escala: p.escala }, puntosCirculo({ x: px(5), y: px(5) }, px(0.3)), "circulo", "obstaculo", { alturaM: 2.4, grosorM: 0.15 }).plano;
+    const t = cajaDeSel(construirObstaculos(col, mats), "obstaculo").getSize(new THREE.Vector3());
+    expect(t.x).toBeCloseTo(0.6, 2);
+    expect(t.y).toBeCloseTo(2.4, 2);
+  });
+
+  it("la puerta de un muro circular va en su tramo recto y no se pierde", () => {
+    const base = agregarFigura({ ...planoVacio(), escala: { metrosPorPx: K, calibracion: null } }, puntosCirculo({ x: px(5), y: px(5) }, px(2)), "circulo", "muros", { alturaM: 3, grosorM: 0.15 }).plano;
+    const id = base.muros[0].id;
+    const p = agregarAbertura(abrirCirculo(base, id, 0.9), id, 0.5, "puerta").plano;
+    expect(cajaDeSel(construirArquitectura(p, mats).grupo, "abertura").isEmpty()).toBe(false);
+  });
+
+  it("cada tipo de puerta ocupa el ancho y el alto del plano, abierta o cerrada", () => {
+    for (const apertura of ["abatible", "vaiven", "corrediza", "plegable", "enrollable"] as const) {
+      for (const material of ["madera", "metal", "vidrio"] as const) {
+        const p0 = cuarto();
+        const r = agregarAbertura(p0, p0.muros[0].id, 0.5, "puerta", { apertura, hojas: 2, anchoM: 1.8 });
+        const p = { ...r.plano, aberturas: r.plano.aberturas.map((h) => ({ ...h, abierta: false, material })) };
+        const t = cajaDeSel(construirArquitectura(p, mats).grupo, "abertura").getSize(new THREE.Vector3());
+        expect(t.x, `${apertura} ${material}`).toBeCloseTo(1.8, 2);
+        expect(t.y, `${apertura} ${material}`).toBeCloseTo(2.1, 1);
+        expect(() => construirArquitectura({ ...p, aberturas: p.aberturas.map((h) => ({ ...h, abierta: true })) }, mats)).not.toThrow();
+      }
+    }
+  });
+
+  it("la cancelería fija es de vidrio, a los lados de la puerta", () => {
+    const p0 = cuarto();
+    const r = agregarAbertura(p0, p0.muros[0].id, 0.5, "puerta");
+    const p = cambiarHueco(r.plano, r.abertura!.id, { fijoInicioM: 0.8 }).plano;
+    const { grupo } = construirArquitectura(p, mats);
+    const vidrio: THREE.Mesh[] = [];
+    grupo.traverse((n) => (n as THREE.Mesh).material === mats.vidrio && !n.userData.tenue && vidrio.push(n as THREE.Mesh));
+    expect(vidrio).toHaveLength(1);
+    const t = new THREE.Box3().setFromObject(vidrio[0]).getSize(new THREE.Vector3());
+    expect(t.x).toBeCloseTo(0.8, 1);
+  });
+
+  it("al cortarse el muro, su puerta se ve cortada a la misma altura", () => {
+    const p0 = cuarto();
+    const p = agregarAbertura(p0, p0.muros[0].id, 0.5, "puerta").plano;
+    const bajo = construirArquitectura(p, mats).muros[0].bajo!;
+    expect(elegibles(bajo).some((s) => s.tipo === "abertura")).toBe(true);
+    expect(new THREE.Box3().setFromObject(bajo).max.y).toBeLessThan(ALTURA_CORTE_M + 0.05);
+  });
+
+  it("una puerta se pinta en pocas llamadas a la GPU", () => {
+    const p0 = cuarto();
+    const p = agregarAbertura(p0, p0.muros[0].id, 0.5, "puerta").plano;
+    const mallas: THREE.Object3D[] = [];
+    construirArquitectura(p, mats).muros[0].alto.traverse((n) => (n.userData.sel as Seleccion | undefined)?.tipo === "abertura" && mallas.push(n));
+    expect(mallas.length).toBeLessThanOrEqual(4);
+  });
+
+  it("la escalera que sube tiene un peldaño por cada escalón del plano y llega cerca de lo alto del muro", () => {
+    const p = agregarMarca(cuarto(), puntosRectangulo({ x: px(2), y: px(2) }, { x: px(3.2), y: px(6.2) }), "escalera").plano;
+    const g = construirSenales(p, mats);
+    const huellas: THREE.Mesh[] = [];
+    g.traverse((n) => (n as THREE.Mesh).material === mats.huella && huellas.push(n as THREE.Mesh));
+    expect(huellas).toHaveLength(1);
+    const alturas = new Set<number>();
+    const pos = huellas[0].geometry.getAttribute("position");
+    const nor = huellas[0].geometry.getAttribute("normal");
+    for (let i = 0; i < pos.count; i++) if (nor.getY(i) > 0.5) alturas.add(Math.round(pos.getY(i) * 1000));
+    // 4.2 m a 28 cm de huella.
+    expect(alturas.size).toBe(15);
+    expect(Math.max(...alturas) / 1000).toBeCloseTo(3, 1);
+    expect(elegibles(g).every((s) => s.tipo === "marca")).toBe(true);
+  });
+
+  it("el vacío y la escalera que baja abren el piso; la que sube no", () => {
+    let p = agregarMarca(cuarto(), puntosRectangulo({ x: px(2), y: px(2) }, { x: px(5), y: px(4) }), "vacio").plano;
+    p = agregarMarca(p, puntosRectangulo({ x: px(8), y: px(2) }, { x: px(11), y: px(3) }), "escalera").plano;
+    p = actualizarMarca(p, p.marcas![1].id, { sentido: "baja" });
+    p = agregarMarca(p, puntosRectangulo({ x: px(14), y: px(2) }, { x: px(15.2), y: px(6) }), "escalera").plano;
+    p = agregarArea(p, { x: 0, y: 0 }, { x: px(20), y: px(10) }, "madera").plano;
+    const lim = limitesSitio(p);
+    const pisos = new THREE.Group();
+    pisos.add(construirTerreno(p, lim, huecosDePiso(p)), construirAreas(p));
+    expect(rayoAbajo(pisos, 3.5, 3)).toHaveLength(0);
+    expect(rayoAbajo(pisos, 9.5, 2.5)).toHaveLength(0);
+    expect(rayoAbajo(pisos, 14.6, 4).length).toBeGreaterThan(0);
+    expect(rayoAbajo(pisos, 1, 1).length).toBeGreaterThan(0);
+    const senales = construirSenales(p, mats);
+    // Baja de verdad: hay peldaños debajo del piso, y barandal arriba.
+    const caja = new THREE.Box3().setFromObject(senales);
+    expect(caja.min.y).toBeLessThan(-1.5);
+    // Con un piso debajo no lleva fondo: se ve ese piso.
+    const tapado = (g: THREE.Object3D) => {
+      let hay = false;
+      g.traverse((n) => ((n as THREE.Mesh).material === mats.pozo ? (hay = true) : null));
+      return hay;
+    };
+    expect(tapado(senales)).toBe(true);
+    expect(tapado(construirSenales(p, mats, { bajaM: 3 }))).toBe(false);
+  });
+
+  it("un diseño de antes, sin escaleras ni círculos, conserva sus pisos enteros", () => {
+    const p = cuarto();
+    expect(huecosDePiso(p)).toEqual([]);
+    expect(construirSenales(p, mats).children).toHaveLength(0);
+    expect(rayoAbajo(construirTerreno(p, limitesSitio(p)), 5, 5).length).toBeGreaterThan(0);
   });
 });
 

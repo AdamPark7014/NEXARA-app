@@ -30,7 +30,7 @@ import { camaraEnMetros, repartoDeArea } from "./visibilidad";
 import { nuevoId } from "./ids";
 import { listaNiveles } from "./niveles";
 
-export type TipoElemento = "muro" | "abertura" | "obstaculo" | "etiqueta" | "cota" | "camara" | "persona" | "area" | "mueble" | "equipo";
+export type TipoElemento = "muro" | "abertura" | "obstaculo" | "etiqueta" | "cota" | "camara" | "persona" | "area" | "marca" | "mueble" | "equipo";
 export type Seleccion = { tipo: TipoElemento; id: string };
 
 export { nuevoId };
@@ -117,27 +117,23 @@ export function agregarMuro(plano: Plano, a: Punto, b: Punto, extra: Partial<Mur
 /** Ancho por omisión de cada hueco (m). */
 export const ANCHO_ABERTURA_M: Readonly<Record<Abertura["tipo"], number>> = { puerta: 0.9, ventana: 1.2, acceso: 3 };
 
+/** Lo que se elige de un hueco antes de ponerlo. */
+export type HuecoNuevo = Partial<Pick<Abertura, "apertura" | "hojas" | "bisagra" | "sentido">> & { anchoM?: number };
+
 /**
- * Pone una puerta, ventana o acceso centrado en `t` del muro, con su ancho por omisión.
- * Se recorta a los extremos del muro y no se deja encimar con otra abertura.
+ * El hueco que quedaría centrado en `t` del muro, sin ponerlo: lo usan la vista previa y el clic, para que
+ * salga justo lo que se vio. Se recorta a los extremos del muro; si se encima con otro, viene con su error.
  */
-export function agregarAbertura(
-  plano: Plano,
-  muroId: string,
-  t: number,
-  tipo: Abertura["tipo"],
-): { plano: Plano; abertura: Abertura | null; error?: string } {
+export function proponerAbertura(plano: Plano, muroId: string, t: number, tipo: Abertura["tipo"], extra: HuecoNuevo = {}): { abertura: Abertura | null; error?: string } {
   const muro = plano.muros.find((m) => m.id === muroId);
-  if (!muro) return { plano, abertura: null, error: "Ese muro ya no existe." };
+  if (!muro) return { abertura: null, error: "Ese muro ya no existe." };
+  const { anchoM: pedido, ...forma } = extra;
   const largoM = mDe(plano, distancia(muro.a, muro.b));
-  const anchoM = Math.min(ANCHO_ABERTURA_M[tipo], largoM * 0.9);
+  const anchoM = Math.min(pedido && pedido > 0 ? pedido : ANCHO_ABERTURA_M[tipo], largoM * 0.9);
   const mitad = anchoM / largoM / 2;
   const centro = Math.min(Math.max(t, mitad), 1 - mitad);
   const desde = centro - mitad;
   const hasta = centro + mitad;
-  if (plano.aberturas.some((o) => o.muroId === muroId && o.desde < hasta && o.hasta > desde)) {
-    return { plano, abertura: null, error: "Ahí ya hay otra abertura en ese muro." };
-  }
   const altura = tipo === "ventana" ? Math.min(1.2, muro.alturaM - 1) : tipo === "acceso" ? Math.min(4.5, muro.alturaM) : Math.min(2.1, muro.alturaM);
   const abertura: Abertura = {
     id: nuevoId(tipo === "puerta" ? "pu" : tipo === "ventana" ? "ve" : "ac"),
@@ -152,8 +148,49 @@ export function agregarAbertura(
     hojas: 1,
     bisagra: "inicio",
     sentido: 1,
+    ...(tipo === "puerta" ? forma : {}),
   };
+  const choca = plano.aberturas.some((o) => o.muroId === muroId && o.desde < hasta && o.hasta > desde);
+  return choca ? { abertura, error: "Ahí ya hay otra abertura en ese muro." } : { abertura };
+}
+
+/**
+ * Pone una puerta, ventana o acceso centrado en `t` del muro, con su ancho por omisión o el que se pida.
+ * Se recorta a los extremos del muro y no se deja encimar con otra abertura.
+ */
+export function agregarAbertura(
+  plano: Plano,
+  muroId: string,
+  t: number,
+  tipo: Abertura["tipo"],
+  extra: HuecoNuevo = {},
+): { plano: Plano; abertura: Abertura | null; error?: string } {
+  const { abertura, error } = proponerAbertura(plano, muroId, t, tipo, extra);
+  if (error || !abertura) return { plano, abertura: null, error };
   return { plano: { ...plano, aberturas: [...plano.aberturas, abertura] }, abertura };
+}
+
+/**
+ * Los huecos de un muro cuando cambia de largo: cada uno conserva su ancho y su distancia al extremo que no
+ * se movió. Si el muro queda corto se recorren; null si ya no caben.
+ */
+export function conservarHuecos(huecos: readonly Abertura[], largoAntes: number, largoNuevo: number, fijo: "a" | "b"): Abertura[] | null {
+  if (Math.abs(largoAntes - largoNuevo) < 1e-9 || !huecos.length) return [...huecos];
+  const lista = huecos
+    .map((h) => ({ h, ancho: (h.hasta - h.desde) * largoAntes, d: (fijo === "a" ? h.desde : 1 - h.hasta) * largoAntes }))
+    .sort((x, y) => x.d - y.d);
+  let tope = largoNuevo;
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const x = lista[i];
+    x.d = Math.min(x.d, tope - x.ancho);
+    tope = x.d;
+  }
+  if (tope < -1e-6) return null;
+  return lista.map(({ h, ancho, d }) => {
+    const t0 = Math.max(d / largoNuevo, 0);
+    const t1 = Math.min((d + ancho) / largoNuevo, 1);
+    return fijo === "a" ? { ...h, desde: t0, hasta: t1 } : { ...h, desde: 1 - t1, hasta: 1 - t0 };
+  });
 }
 
 /** Rectángulo de obstáculo (anaquel, columna, rack) entre dos esquinas. */
@@ -514,8 +551,11 @@ const sumar = (p: Punto, d: Punto): Punto => ({ x: p.x + d.x, y: p.y + d.y });
 /** Mueve un elemento completo `delta` px. Las aberturas viajan con su muro. */
 export function mover(plano: Plano, sel: Seleccion, delta: Punto): Plano {
   switch (sel.tipo) {
-    case "muro":
-      return { ...plano, muros: plano.muros.map((m) => (m.id === sel.id ? { ...m, a: sumar(m.a, delta), b: sumar(m.b, delta) } : m)) };
+    case "muro": {
+      // Un muro circular es un solo elemento: se mueve completo.
+      const circulo = plano.muros.find((m) => m.id === sel.id)?.circuloId;
+      return { ...plano, muros: plano.muros.map((m) => (m.id === sel.id || (circulo && m.circuloId === circulo) ? { ...m, a: sumar(m.a, delta), b: sumar(m.b, delta) } : m)) };
+    }
     case "camara":
       return { ...plano, camaras: plano.camaras.map((c) => (c.id === sel.id ? { ...c, pos: sumar(c.pos, delta) } : c)) };
     case "persona":
@@ -531,6 +571,8 @@ export function mover(plano: Plano, sel: Seleccion, delta: Punto): Plano {
       return { ...plano, cotas: plano.cotas.map((c) => (c.id === sel.id ? { ...c, a: sumar(c.a, delta), b: sumar(c.b, delta) } : c)) };
     case "area":
       return { ...plano, areas: (plano.areas ?? []).map((a) => (a.id === sel.id ? { ...a, puntos: a.puntos.map((p) => sumar(p, delta)) } : a)) };
+    case "marca":
+      return { ...plano, marcas: (plano.marcas ?? []).map((m) => (m.id === sel.id ? { ...m, puntos: m.puntos.map((p) => sumar(p, delta)) } : m)) };
     case "mueble":
       return { ...plano, muebles: (plano.muebles ?? []).map((m) => (m.id === sel.id ? { ...m, pos: sumar(m.pos, delta) } : m)) };
     case "equipo":
@@ -547,28 +589,38 @@ export function mover(plano: Plano, sel: Seleccion, delta: Punto): Plano {
   }
 }
 
-/** Mueve un extremo de un muro. Si queda sin largo, no se mueve. */
+/** Mueve un extremo de un muro. Si queda sin largo, no se mueve. Sus puertas y ventanas conservan su medida mientras quepan. */
 export function moverExtremo(plano: Plano, muroId: string, extremo: "a" | "b", p: Punto): Plano {
+  const m = plano.muros.find((x) => x.id === muroId);
+  if (!m) return plano;
+  const otro = extremo === "a" ? m.b : m.a;
+  if (mDe(plano, distancia(otro, p)) < 0.1) return plano;
+  const huecos = conservarHuecos(
+    plano.aberturas.filter((h) => h.muroId === muroId),
+    distancia(m.a, m.b),
+    distancia(otro, p),
+    extremo === "a" ? "b" : "a",
+  );
+  const nuevos = new Map((huecos ?? []).map((h) => [h.id, h]));
   return {
     ...plano,
-    muros: plano.muros.map((m) => {
-      if (m.id !== muroId) return m;
-      const otro = extremo === "a" ? m.b : m.a;
-      if (mDe(plano, distancia(otro, p)) < 0.1) return m;
-      return { ...m, [extremo]: p };
-    }),
+    muros: plano.muros.map((x) => (x.id === muroId ? { ...x, [extremo]: p } : x)),
+    ...(nuevos.size ? { aberturas: plano.aberturas.map((h) => nuevos.get(h.id) ?? h) } : {}),
   };
 }
 
 /** Borra un elemento. Al borrar un muro se van también sus aberturas. */
 export function borrar(plano: Plano, sel: Seleccion): Plano {
   switch (sel.tipo) {
-    case "muro":
+    case "muro": {
+      const circulo = plano.muros.find((m) => m.id === sel.id)?.circuloId;
+      const fuera = new Set(plano.muros.filter((m) => m.id === sel.id || (circulo && m.circuloId === circulo)).map((m) => m.id));
       return {
         ...plano,
-        muros: plano.muros.filter((m) => m.id !== sel.id),
-        aberturas: plano.aberturas.filter((a) => a.muroId !== sel.id),
+        muros: plano.muros.filter((m) => !fuera.has(m.id)),
+        aberturas: plano.aberturas.filter((a) => !fuera.has(a.muroId)),
       };
+    }
     case "abertura":
       return {
         ...plano,
@@ -588,6 +640,8 @@ export function borrar(plano: Plano, sel: Seleccion): Plano {
       return { ...plano, personas: plano.personas.filter((p) => p.id !== sel.id) };
     case "area":
       return { ...plano, areas: (plano.areas ?? []).filter((a) => a.id !== sel.id) };
+    case "marca":
+      return { ...plano, marcas: (plano.marcas ?? []).filter((m) => m.id !== sel.id) };
     case "mueble":
       return { ...plano, muebles: (plano.muebles ?? []).filter((m) => m.id !== sel.id) };
     case "equipo": {
@@ -610,6 +664,7 @@ export function existe(plano: Plano, sel: Seleccion | null): boolean {
     camara: plano.camaras,
     persona: plano.personas,
     area: plano.areas ?? [],
+    marca: plano.marcas ?? [],
     mueble: plano.muebles ?? [],
     equipo: plano.equipos ?? [],
   };

@@ -55,6 +55,15 @@ export default function Figuras3D({
                 ) : null}
               </g>
             );
+          case "hueco":
+            return (
+              <g key={i} data-sel={`marca:${f.id}`}>
+                <polygon points={pts(f.puntos)} fill={apagado ? GRIS_APAGADO : "#39414d"} fillOpacity={apagado ? 0.4 : 1} stroke={selId === f.id ? "var(--ui-brand)" : "#14171f"} strokeWidth={selId === f.id ? 2 : 1} />
+                {f.lineas.map(([a, b], j) => (
+                  <line key={j} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#c3c9d2" strokeOpacity={apagado ? 0.4 : 0.8} strokeWidth={0.9} />
+                ))}
+              </g>
+            );
           case "cobertura":
             return (
               <polygon
@@ -68,20 +77,20 @@ export default function Figuras3D({
           case "cara": {
             const sel = selId === f.origen;
             const relleno =
-              f.material === "hoja" ? "#c9a46b" : f.material === "vidrio" ? "var(--ui-info)" : f.material === "obstaculo" ? "#b9c2cc" : f.superior ? "var(--ui-surface)" : grisMuro(f.tono);
+              f.material === "hoja" ? "#c9a46b" : f.material === "vidrio" || f.material === "barandal" ? "var(--ui-info)" : f.material === "escalera" ? (f.superior ? "#e6e3dc" : "#b9b7b1") : f.material === "obstaculo" ? "#b9c2cc" : f.superior ? "var(--ui-surface)" : grisMuro(f.tono);
             // Muros sólidos con su sombra; la cara de afuera que queda entre quien ve y el interior va
             // tenue para que se vea la cobertura («casa de muñecas»). Con «Muros translúcidos», todos.
             const muroVertical = !f.superior && f.material === "muro";
             const opacidad = apagado
               ? 0.32
-              : f.material === "vidrio"
+              : f.material === "vidrio" || f.material === "barandal"
                 ? 0.22
                 : muroVertical && capas.translucidos
                   ? 0.45
                   : muroVertical && f.exterior
                     ? 0.24
                     : 1;
-            const tipoSel = f.material === "obstaculo" ? "obstaculo" : f.material === "hoja" ? null : "muro";
+            const tipoSel = f.material === "obstaculo" ? "obstaculo" : f.material === "hoja" ? null : f.material === "escalera" || f.material === "barandal" ? "marca" : "muro";
             // Los muros se parten en tramos de 1 m para el orden de pintado; para que no se vean las
             // juntas, cada tramo solo traza sus aristas largas (base y corona) y no los cortes.
             const aristas = !sel && f.puntos.length === 4 && f.material !== "hoja";

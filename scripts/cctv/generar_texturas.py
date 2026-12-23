@@ -120,8 +120,11 @@ def madera():
     columna = np.floor((x + desf[fila]) / largo).astype(int)
     cid = fila * 37 + columna * 101
     # Cada tabla toma su propia parte de la veta.
-    veta = ruido(n, 1.15, 12, ax=0.05, ay=1.0)
-    nudos = ruido(n, 2.3, 13)
+    # La veta corre a lo largo de la duela, que va en x.
+    veta = ruido(n, 1.15, 12, ax=14.0, ay=1.0)
+    nudos = ruido(n, 2.3, 13, ax=4.0)
+    corrida = np.roll(veta, 0, 1)[y, (x + cid * 53) % n]
+    veta = corrida
     anillos = np.sin((y + nudos * 22 + (cid % 13) * 31) * 0.42 + veta * 1.2)
     tono_t = np.array([rng.random() for _ in range(4096)])
     t = tono_t[cid % 4096]
@@ -225,6 +228,48 @@ def yeso():
     guardar("yeso_n", normal_de(h, 1.2))
 
 
+def aplanado():
+    """Color del muro: casi blanco, con las manchas y la llana que deja un aplanado de verdad. El tono lo pone el material."""
+    n = 1024
+    nubes = ruido(n, 2.0, 91)
+    llana = deformar(ruido(n, 1.3, 92, ax=0.35, ay=1.0), ruido(n, 2.0, 93) * 40, ruido(n, 2.0, 94) * 40)
+    grano = banda(n, 0.3, 0.12, 95)
+    v = 0.945 + nubes * 0.014 + llana * 0.007 + grano * 0.006
+    guardar("aplanado", color(v, (1.0, 0.996, 0.988)))
+
+
+def puerta():
+    """Chapa de madera para puertas y marcos: veta de catedral a lo alto, con sus poros."""
+    n = 1024
+    y, x = np.mgrid[0:n, 0:n]
+    onda = ruido(n, 2.4, 101, ax=1.0, ay=7.0)
+    fina = ruido(n, 1.0, 102, ax=1.0, ay=26.0)
+    larga = ruido(n, 1.5, 103, ax=1.0, ay=9.0)
+    # Anillos de crecimiento: lineas de nivel de un campo muy estirado a lo alto.
+    campo = onda * 3.1 + np.sin(x / n * 2 * np.pi * 2) * 1.6
+    anillo = 0.5 + 0.5 * np.cos(campo * 2 * np.pi)
+    anillo = anillo**2.2
+    poros = np.clip(ruido(n, 0.55, 104, ax=1.0, ay=34.0) - 1.35, 0, 1)
+    v = 0.60 + larga * 0.035 + fina * 0.02 - anillo * 0.085 - poros * 0.10
+    calido = 1 - anillo * 0.05
+    guardar("puerta", np.stack([v * 1.0, v * 0.735 * calido, v * 0.50 * calido * calido], -1), 88)
+    guardar("puerta_n", normal_de(-poros * 0.5 + fina * 0.03 - anillo * 0.05, 1.3))
+    guardar("puerta_r", np.clip(0.42 + poros * 0.3 + anillo * 0.06 - larga * 0.02, 0, 1))
+
+
+def suelo():
+    """Suelo de afuera: grava fina apisonada, clara y neutra, para que la maqueta no flote sobre un blanco vacio."""
+    n = 1024
+    grava = banda(n, 0.2, 0.06, 111)
+    fina = banda(n, 0.36, 0.1, 112)
+    parches = ruido(n, 1.9, 113)
+    piedritas = np.clip((banda(n, 0.16, 0.05, 114) - 1.3) * 0.6, 0, 1)
+    v = 0.56 + parches * 0.009 + grava * 0.024 + fina * 0.02 + piedritas * 0.07
+    t = ruido(n, 1.6, 115) * 0.003
+    guardar("suelo", np.stack([v * (1.0 + t), v * 0.975, v * (0.925 - t)], -1), 80)
+    guardar("suelo_n", normal_de(grava * 0.12 + fina * 0.07 + piedritas * 0.2, 1.4))
+
+
 def follaje():
     """Un manojo de hojas sobre transparente, para las tarjetas de árboles y plantas."""
     n = 512
@@ -263,6 +308,9 @@ if __name__ == "__main__":
     pasto()
     banqueta()
     yeso()
+    aplanado()
+    puerta()
+    suelo()
     follaje()
     total = 0
     for f in sorted(os.listdir(SALIDA)):

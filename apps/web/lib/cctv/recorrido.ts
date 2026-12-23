@@ -13,7 +13,7 @@ export const RADIO_PERSONA_M = 0.28;
 export type Tramo = { a: Punto; b: Punto };
 
 /** Lo que no deja pasar, en metros: los muros menos sus puertas y accesos, y el contorno de lo que estorba. Las ventanas no se cruzan. */
-export function tramosDelPlano(plano: Pick<Plano, "muros" | "aberturas" | "obstaculos" | "escala">): Tramo[] {
+export function tramosDelPlano(plano: Pick<Plano, "muros" | "aberturas" | "obstaculos" | "escala"> & Partial<Pick<Plano, "marcas">>): Tramo[] {
   const salida: Tramo[] = [];
   for (const muro of plano.muros) {
     const a = aMetros(muro.a, plano.escala);
@@ -30,7 +30,8 @@ export function tramosDelPlano(plano: Pick<Plano, "muros" | "aberturas" | "obsta
     }
     if (t < 1) salida.push({ a: punto(t), b: punto(1) });
   }
-  for (const o of plano.obstaculos) {
+  // Una escalera o un vacío tampoco se cruzan caminando: se rodean.
+  for (const o of [...plano.obstaculos, ...(plano.marcas ?? [])]) {
     const ps = o.puntos.map((p) => aMetros(p, plano.escala));
     ps.forEach((p, i) => salida.push({ a: p, b: ps[(i + 1) % ps.length] }));
   }

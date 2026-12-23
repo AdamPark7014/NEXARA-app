@@ -44,9 +44,11 @@ export function texturasListas(): Promise<void> {
   return pendientes === 0 ? Promise.resolve() : new Promise((r) => esperando.push(r));
 }
 
+type PisoPropio = MaterialPiso | "banqueta" | "suelo";
+
 type Receta = { metros: number; relieve: number; rugosidad: number; mapaRugosidad?: boolean };
 
-const RECETAS: Readonly<Record<MaterialPiso | "banqueta", Receta>> = {
+const RECETAS: Readonly<Record<PisoPropio, Receta>> = {
   concreto: { metros: 12, relieve: 0.5, rugosidad: 1, mapaRugosidad: true },
   madera: { metros: 2, relieve: 0.5, rugosidad: 1, mapaRugosidad: true },
   piedra: { metros: 2.4, relieve: 0.6, rugosidad: 0.27 },
@@ -54,11 +56,12 @@ const RECETAS: Readonly<Record<MaterialPiso | "banqueta", Receta>> = {
   asfalto: { metros: 6, relieve: 0.9, rugosidad: 0.94 },
   pasto: { metros: 11, relieve: 0.6, rugosidad: 1 },
   banqueta: { metros: 3, relieve: 0.7, rugosidad: 0.9 },
+  suelo: { metros: 7, relieve: 0.8, rugosidad: 1 },
 };
 
 const hechos = new Map<string, THREE.Material>();
 
-function materialDe(tipo: MaterialPiso | "banqueta"): THREE.Material {
+function materialDe(tipo: PisoPropio): THREE.Material {
   const previo = hechos.get(tipo);
   if (previo) return previo;
   const r = RECETAS[tipo] ?? RECETAS.concreto;
@@ -91,6 +94,27 @@ export function relieveDeMuro(): THREE.Texture {
 }
 
 let yeso: THREE.Texture | null = null;
+
+/** Color del aplanado, casi blanco: quita lo plano al muro y al concreto. Mide 3.2 m por mosaico. */
+export function manchasDeAplanado(): THREE.Texture {
+  if (!aplanado) aplanado = textura("aplanado", 3.2, true);
+  return aplanado;
+}
+
+let aplanado: THREE.Texture | null = null;
+
+/** Chapa de madera con la veta a lo alto: color, relieve y brillo. Mide 1.3 m por mosaico. */
+export function chapaDeMadera(): { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture } {
+  if (!chapa) chapa = { map: textura("puerta", 1.3, true), normalMap: textura("puerta_n", 1.3, false), roughnessMap: textura("puerta_r", 1.3, false) };
+  return chapa;
+}
+
+let chapa: ReturnType<typeof chapaDeMadera> | null = null;
+
+/** Suelo de afuera: grava fina, clara y neutra. */
+export function materialSuelo(): THREE.Material {
+  return materialDe("suelo");
+}
 
 let hoja: THREE.Material | null = null;
 

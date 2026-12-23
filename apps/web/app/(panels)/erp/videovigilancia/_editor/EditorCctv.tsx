@@ -62,6 +62,7 @@ import { useUser } from "@/components/UserContext";
 import { useExistencias } from "@/lib/cctv/useExistencias";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { gruposDeEquipos } from "@/lib/cctv/sistema";
+import { OPCIONES_DIBUJO, type OpcionesDibujo } from "@/lib/cctv/trazo";
 import PasarACotizacion from "./PasarACotizacion";
 import { camaraEnMetros, coberturaCamara, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { ConflictoDeVersion, ETIQUETA_ESTADO_DISENO, guardarDiseno, subirCroquis, type Diseno, type EstadoDiseno } from "@/lib/cctv/api";
@@ -70,6 +71,7 @@ import { TIPOS_CROQUIS, esOscuro, prepararCroquis } from "./croquis";
 import type { DisenoGenerado } from "@/lib/cctv/generarSitio";
 import DialogoEquipo from "./DialogoEquipo";
 import MemoriaTecnica from "./MemoriaTecnica";
+import OpcionesTrazo from "./OpcionesTrazo";
 import Inspector, { type Pestana } from "./Inspector";
 import Lienzo, { type Herramienta } from "./Lienzo";
 import Lienzo3D from "./Lienzo3D";
@@ -106,6 +108,10 @@ const HERRAMIENTAS: ReadonlyArray<{ id: Herramienta; etiqueta: string; tecla?: s
   { id: "puerta", etiqueta: "Puerta", tecla: "P", icono: "M3 20h18M6 20V6h8v14M14 6a8 8 0 016 8" },
   { id: "ventana", etiqueta: "Ventana", icono: "M4 5h16v14H4zM12 5v14M4 12h16" },
   { id: "acceso", etiqueta: "Acceso", icono: "M3 20h4M17 20h4M7 20V8M17 20V8" },
+  { id: "cuadrado", etiqueta: "Cuadrado", icono: "M5 5h14v14H5z" },
+  { id: "circulo", etiqueta: "Círculo", icono: "M12 4a8 8 0 110 16 8 8 0 010-16z" },
+  { id: "escalera", etiqueta: "Escalera", icono: "M3 20h5v-5h5v-5h5V5h3" },
+  { id: "vacio", etiqueta: "Vacío", icono: "M4 5h16v14H4zM4 5l16 14M20 5L4 19" },
   { id: "obstaculo", etiqueta: "Obstáculo", icono: "M12 3l8 4.5v9L12 21l-8-4.5v-9z" },
   { id: "area", etiqueta: "Área", icono: "M4 6h16v12H4zM4 12h16M10 6v12" },
   { id: "cota", etiqueta: "Cota", icono: "M4 8v8M20 8v8M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3" },
@@ -120,10 +126,14 @@ const ICONO_EQUIPOS = "M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z";
 
 const AYUDA_HERRAMIENTA: Record<Herramienta, string> = {
   seleccionar: "Clic para elegir; Mayús+clic suma; arrastra vacío para rectángulo. Arrastra para mover el grupo. Rueda acerca; clic medio mueve la vista. Supr quita; Ctrl+C/V copia; Ctrl+Z deshace.",
-  muro: "Clic para empezar y clic para terminar; sigue encadenando. Doble clic o Esc corta. Alt suelta el imán.",
-  puerta: "Clic sobre un muro para poner una puerta de 0.9 m.",
-  ventana: "Clic sobre un muro para poner una ventana de 1.2 m.",
-  acceso: "Clic sobre un muro para un acceso o portón de 3 m.",
+  muro: "Clic donde empieza. Escribe cuánto mide y apunta hacia dónde va: Enter o un clic lo pone. Sin medida, llega hasta el clic. Esc corta.",
+  puerta: "Pasa sobre un muro para ver dónde queda y haz clic. Abre hacia el lado donde esté el cursor.",
+  ventana: "Pasa sobre un muro para ver dónde queda y haz clic.",
+  acceso: "Pasa sobre un muro para ver dónde queda y haz clic.",
+  cuadrado: "Un clic lo pone con estas medidas; o arrastra para dibujarlo y corrige sus lados en el panel.",
+  circulo: "Un clic pone el centro, con este diámetro; o arrastra desde el centro.",
+  escalera: "Un clic la pone con estas medidas; o arrástrala. Hacia dónde sube se elige en el panel.",
+  vacio: "Un clic lo pone con estas medidas; o arrástralo. Señala doble altura, cubo o tragaluz.",
   obstaculo: "Arrastra para dibujar un anaquel, columna o rack.",
   cota: "Marca los dos extremos de una medida conocida para calibrar la escala.",
   area: "Arrastra un rectángulo: será un área con su piso. Su material se cambia en el panel.",
@@ -273,6 +283,10 @@ export default function EditorCctv({
   const [todasLasVistas, setTodasLasVistas] = useState(false);
   const [modeloNuevo, setModeloNuevo] = useState<ModeloCamara>(MODELOS_CAMARA[0]);
   const [equipoNuevo, setEquipoNuevo] = useState<ModeloEquipo | null>(null);
+  /** Las medidas de lo siguiente que se dibuje: siguen puestas al cambiar de herramienta. */
+  const [opcionesDibujo, setOpcionesDibujo] = useState<OpcionesDibujo>(OPCIONES_DIBUJO);
+  const cambiarOpciones = useCallback((c: Partial<OpcionesDibujo>) => setOpcionesDibujo((o) => ({ ...o, ...c })), []);
+  const alEnter = useRef<(() => void) | null>(null);
   const [agregando, setAgregando] = useState(false);
   const [armando, setArmando] = useState(false);
   /** «Digitalizar con IA» (Ola 5): abierto, y si tras subir el croquis se abre solo. */
@@ -833,6 +847,9 @@ export default function EditorCctv({
                   equipoNuevo={equipoNuevo}
                   numeroEquipo={numeroEquipo}
                   numeroNuevo={numeroNuevo}
+                  opciones={opcionesDibujo}
+                  onOpciones={cambiarOpciones}
+                  alEnter={alEnter}
                   verDesde={verDesde}
                   onVerDesde={setVerDesde}
                   onAplicar={aplicar}
@@ -888,6 +905,9 @@ export default function EditorCctv({
                   onHerramienta={setHerramienta}
                   numeroNuevo={numeroNuevo}
                   planoAbajo={capas.abajo ? abajo?.plano ?? null : null}
+                  opciones={opcionesDibujo}
+                  onOpciones={cambiarOpciones}
+                  alEnter={alEnter}
                 />
               )}
 
@@ -979,7 +999,8 @@ export default function EditorCctv({
                 </div>
               ) : null}
               {textoHerramienta && !verDesde ? (
-                <p className={styles.ayudaHerramienta}>
+                <div className={styles.ayudaHerramienta}>
+                  {modo === "3d" && !webgl ? null : <OpcionesTrazo herramienta={herramienta} opciones={opcionesDibujo} onCambio={cambiarOpciones} onEnter={() => alEnter.current?.()} />}
                   {textoHerramienta}
                   {herramienta === "camara" ? (
                     <label className={styles.modeloNuevo}>
@@ -993,7 +1014,7 @@ export default function EditorCctv({
                       </select>
                     </label>
                   ) : null}
-                </p>
+                </div>
               ) : null}
 
               {!plano.croquis && !plano.muros.length && herramienta === "seleccionar" && !recorriendo ? (

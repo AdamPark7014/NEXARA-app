@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -30,6 +31,7 @@ import {
   construirContacto,
   construirEquipos,
   construirLosa,
+  construirSenales,
   construirMuebles,
   construirObstaculos,
   construirPersonas,
@@ -43,7 +45,10 @@ import {
   type EtiquetaEquipo,
   type MuroMaqueta,
 } from "./escena";
+import { huecosDePiso } from "../curvas";
+import { Afinador, muestraDeCielo, muestraDeSol } from "./afinado";
 import { ControlVista, type Gesto } from "./controlVista";
+import { piso } from "./piezas";
 import { texturasListas } from "./texturas";
 
 export type CapasMaqueta = {
@@ -119,6 +124,18 @@ const suave = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 
 /** El giro corto entre dos ángulos. */
 const giroCorto = (de: number, a: number) => Math.atan2(Math.sin(a - de), Math.cos(a - de));
 const DIR_GENERAL = new THREE.Vector3(-0.44, 0.64, 0.63).normalize();
+/** Pegado a una lámpara un punto puede salir con luz infinita, y el brillo lo regaba por toda la imagen. */
+const TOPE_DE_LUZ = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: "varying vec2 v; uniform sampler2D tDiffuse; void main(){ vec3 c = texture2D(tDiffuse, v).rgb; gl_FragColor = vec4(mix(clamp(c, 0.0, 30.0), vec3(0.0), vec3(notEqual(c, c))), 1.0); }",
+};
+/** El cielo como luz, mientras se afina: cuánto alumbra, de qué color y cuánto ambiente parejo queda. */
+const INTENSIDAD_CIELO = 1.45;
+const COLOR_CIELO = 0xe3ecff;
+const AMBIENTE_AFINADO = 0.34;
+/** Antes de estas muestras el promedio todavía se ve a medias: no se enseña. */
+const MUESTRAS_PARA_ENSENAR = 8;
 /** De lado respecto a la vista general: el sol de frente aplana todo y el de lado le da relieve. */
 const DIR_SOL = new THREE.Vector3(0.78, 1.02, 0.42);
 
@@ -206,6 +223,8 @@ export class MotorMaqueta {
     arquitectura: new THREE.Group(),
     soportes: new THREE.Group(),
     obstaculos: new THREE.Group(),
+    /** Escaleras y vacíos. */
+    senales: new THREE.Group(),
     muebles: new THREE.Group(),
     personas: new THREE.Group(),
     camaras: new THREE.Group(),
@@ -235,6 +254,11 @@ export class MotorMaqueta {
   private idCuadro = 0;
   private sucio = true;
   private pendienteCalidad = false;
+  private readonly tope: ShaderPass;
+  private readonly salida: OutputPass;
+  private readonly afinador: Afinador;
+  /** Cuadros que se promedian con la vista quieta. Baja solo si el equipo es lento. */
+  private muestras = 64;
   private ultimaActividad = 0;
   /** Cuándo rehacer las sombras: se espera a que termine el arrastre, porque el mapa es grande. */
   private sombrasEn = 0;
@@ -283,7 +307,8 @@ export class MotorMaqueta {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Con este tipo sí cuenta `shadow.radius`: la orilla de la sombra sale suave también al moverse.
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.shadowMap.autoUpdate = false;
     r.shadowMap.needsUpdate = true;
     const generador = new THREE.PMREMGenerator(r);
@@ -316,15 +341,22 @@ export class MotorMaqueta {
       this.ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.25, thickness: 1.2, scale: 1.1, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
       this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, radiusExponent: 1.5, rings: 2, samples: 16 });
       this.composer.addPass(this.ao);
+      this.soloSolidosEnOclusion(this.ao);
     }
     this.brillo = new UnrealBloomPass(new THREE.Vector2(this.ancho, this.alto), 0.32, 0.6, 0.82);
     this.brillo.enabled = false;
+    this.tope = new ShaderPass(TOPE_DE_LUZ);
+    this.tope.enabled = false;
+    this.composer.addPass(this.tope);
     this.composer.addPass(this.brillo);
-    this.composer.addPass(new OutputPass());
+    this.salida = new OutputPass();
+    this.composer.addPass(this.salida);
+    if (this.movil) this.muestras = 24;
+    this.afinador = new Afinador(r, this.escena, this.camara, this.salida);
 
     for (const g of Object.values(this.capas)) this.raiz.add(g);
     this.escena.add(this.raiz);
-    this.sol = new THREE.DirectionalLight(0xfff0dc, 2.6);
+    this.sol = new THREE.DirectionalLight(0xffeed6, 3.5);
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(this.movil ? 2048 : 4096, this.movil ? 2048 : 4096);
     this.sol.shadow.bias = -0.00028;
@@ -364,9 +396,14 @@ export class MotorMaqueta {
     this.limEdificio = ed;
     this.limVista = unirLimites([limitesSitio(p), ...d.debajo.map((n) => limitesSitio(n.plano))]);
 
-    if (nivelCambio || cambioLimites || a?.debajo !== d.debajo) {
+    // Un vacío o una escalera que baja abre el piso de verdad, así que también cambia lo que va sobre él.
+    const cambioHuecos = pa?.marcas !== p.marcas;
+    const enTerreno = !(d.elevacionM > 0);
+    /** Lo que baja una escalera desde este nivel: hasta el piso más cercano de abajo. */
+    const bajaM = d.elevacionM > 0 ? d.elevacionM - Math.max(0, ...d.debajo.map((n) => n.nivel.elevacionM).filter((e) => e < d.elevacionM)) : null;
+    if (nivelCambio || cambioLimites || cambioHuecos || a?.debajo !== d.debajo) {
       const base = new THREE.Group();
-      base.add(construirTerreno(d.debajo[0]?.plano ?? p, lim));
+      base.add(construirTerreno(d.debajo[0]?.plano ?? p, lim, enTerreno && !d.debajo.length ? huecosDePiso(p) : []));
       if (d.elevacionM > 0) {
         const losa = construirLosa(p, lim);
         losa.position.y = d.elevacionM;
@@ -376,10 +413,10 @@ export class MotorMaqueta {
       this.ajustarSol();
       sombras = true;
     }
-    if (nivelCambio || pa?.areas !== p.areas) {
+    if (nivelCambio || cambioHuecos || pa?.areas !== p.areas) {
       this.reponer(this.capas.areas, construirAreas(p));
     }
-    if (nivelCambio || cambioLimites || pa?.muros !== p.muros || pa?.muebles !== p.muebles || pa?.obstaculos !== p.obstaculos || pa?.personas !== p.personas) {
+    if (nivelCambio || cambioLimites || cambioHuecos || pa?.muros !== p.muros || pa?.aberturas !== p.aberturas || pa?.muebles !== p.muebles || pa?.obstaculos !== p.obstaculos || pa?.personas !== p.personas) {
       this.reponer(this.capas.contacto, construirContacto(p, lim));
     }
     if (nivelCambio || pa?.muros !== p.muros || pa?.aberturas !== p.aberturas) {
@@ -395,6 +432,10 @@ export class MotorMaqueta {
     }
     if (nivelCambio || pa?.obstaculos !== p.obstaculos) {
       this.reponer(this.capas.obstaculos, construirObstaculos(p, this.mats));
+      sombras = true;
+    }
+    if (nivelCambio || cambioHuecos || pa?.muros !== p.muros || a?.debajo !== d.debajo) {
+      this.reponer(this.capas.senales, construirSenales(p, this.mats, { bajaM }));
       sombras = true;
     }
     if (nivelCambio || pa?.muebles !== p.muebles) {
@@ -433,8 +474,8 @@ export class MotorMaqueta {
     this.escalaActual = escala;
     const idSel = d.seleccion?.tipo === "camara" ? d.seleccion.id : null;
     const idSelAntes = a?.seleccion?.tipo === "camara" ? a.seleccion.id : null;
-    if (nivelCambio || a?.coberturas !== d.coberturas || idSel !== idSelAntes || a?.capas.cobertura !== d.capas.cobertura) {
-      this.reponer(this.capas.coberturas, construirCoberturas(d.coberturas, idSel, !d.capas.cobertura));
+    if (nivelCambio || cambioHuecos || a?.coberturas !== d.coberturas || idSel !== idSelAntes || a?.capas.cobertura !== d.capas.cobertura) {
+      this.reponer(this.capas.coberturas, construirCoberturas(d.coberturas, idSel, !d.capas.cobertura, huecosDePiso(p)));
     }
     if (nivelCambio || idSel !== idSelAntes || pa?.camaras !== p.camaras) {
       const r = idSel && !d.verDesde ? construirRayos(p, idSel) : null;
@@ -445,18 +486,18 @@ export class MotorMaqueta {
       for (const n of d.debajo) {
         const piso = new THREE.Group();
         piso.position.y = n.nivel.elevacionM;
-        piso.add(construirArquitectura(n.plano, this.mats, { apagado: true }).grupo, construirObstaculos(n.plano, this.mats, { apagado: true }));
+        piso.add(construirArquitectura(n.plano, this.mats, { apagado: true }).grupo, construirObstaculos(n.plano, this.mats, { apagado: true }), construirSenales(n.plano, this.mats, { apagado: true }));
         g.add(piso);
       }
       this.reponer(this.capas.abajo, g);
     }
-    if (!a || a.seleccion?.id !== d.seleccion?.id || nivelCambio || pa?.muebles !== p.muebles || pa?.obstaculos !== p.obstaculos || pa?.personas !== p.personas || pa?.equipos !== p.equipos) {
+    if (!a || a.seleccion?.id !== d.seleccion?.id || nivelCambio || pa?.muebles !== p.muebles || pa?.obstaculos !== p.obstaculos || pa?.marcas !== p.marcas || pa?.personas !== p.personas || pa?.equipos !== p.equipos) {
       this.marcarSeleccion(d.seleccion, p);
     }
     this.cargarCroquis(p, d.capas.croquis);
 
     // Lo del nivel activo va a su elevación; lo de abajo ya trae la suya.
-    for (const clave of ["areas", "contacto", "arquitectura", "soportes", "obstaculos", "muebles", "personas", "camaras", "equipos", "alcances", "cables", "coberturas", "rayos", "croquis", "marca"] as const) {
+    for (const clave of ["areas", "contacto", "arquitectura", "soportes", "obstaculos", "senales", "muebles", "personas", "camaras", "equipos", "alcances", "cables", "coberturas", "rayos", "croquis", "marca"] as const) {
       this.capas[clave].position.y = d.elevacionM;
     }
     // Apagada, sigue viéndose el cono de la cámara elegida: se está revisando esa.
@@ -486,7 +527,7 @@ export class MotorMaqueta {
       // Si una tarda, se pinta de todos modos: mejor un piso sin textura que no ver nada.
       setTimeout(listo, 2500);
     }
-    if (this.rec && (nivelCambio || pa?.muros !== p.muros || pa?.aberturas !== p.aberturas || pa?.obstaculos !== p.obstaculos)) {
+    if (this.rec && (nivelCambio || pa?.muros !== p.muros || pa?.aberturas !== p.aberturas || pa?.obstaculos !== p.obstaculos || pa?.marcas !== p.marcas)) {
       this.tramos = tramosDelPlano(p);
       this.armarAmbiente(p, d.elevacionM);
     }
@@ -575,7 +616,7 @@ export class MotorMaqueta {
 
   private cargarCroquis(p: Plano, activo: boolean) {
     const url = activo ? (p.croquis?.url ?? null) : null;
-    const clave = url ? `${url}|${p.escala.metrosPorPx}|${p.croquis?.opacidad}|${p.croquis?.invertido}` : null;
+    const clave = url ? `${url}|${huecosDePiso(p).map((h) => h.map((q) => `${q.x},${q.y}`).join(" ")).join(";")}|${p.escala.metrosPorPx}|${p.croquis?.opacidad}|${p.croquis?.invertido}` : null;
     if (clave === this.croquisUrl) return;
     this.croquisUrl = clave;
     this.reponer(this.capas.croquis, new THREE.Group());
@@ -597,12 +638,19 @@ export class MotorMaqueta {
         const t = new THREE.CanvasTexture(el);
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 8;
-        const m = new THREE.Mesh(
-          new THREE.PlaneGeometry(c.anchoPx * k, c.altoPx * k),
+        const ancho = c.anchoPx * k;
+        const alto = c.altoPx * k;
+        const m = piso(
+          [{ x: 0, y: 0 }, { x: ancho, y: 0 }, { x: ancho, y: alto }, { x: 0, y: alto }],
           new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: c.opacidad * 0.75, depthWrite: false, toneMapped: false }),
+          0.012,
+          huecosDePiso(p),
         );
-        m.rotation.x = -Math.PI / 2;
-        m.position.set((c.anchoPx * k) / 2, 0.012, (c.altoPx * k) / 2);
+        m.receiveShadow = false;
+        // La hoja del croquis completa sobre la superficie: cada vértice toma su lugar en la imagen.
+        const pos = m.geometry.getAttribute("position");
+        const uv = m.geometry.getAttribute("uv");
+        for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / ancho, 1 + pos.getY(i) / alto);
         m.renderOrder = 1;
         this.reponer(this.capas.croquis, m);
         this.invalidar();
@@ -632,6 +680,9 @@ export class MotorMaqueta {
     s.near = 1;
     s.far = r * 5 + 40;
     s.updateProjectionMatrix();
+    // Unos 5 cm de penumbra, mida lo que mida el sitio.
+    const texel = (2.2 * r) / this.sol.shadow.mapSize.x;
+    this.sol.shadow.radius = Math.min(Math.max(0.05 / texel, 1), 5);
   }
 
   private aplicarLuz(plano: Plano, noche: boolean) {
@@ -652,9 +703,10 @@ export class MotorMaqueta {
     this.escena.remove(noche ? this.dia : this.noche);
     this.escena.add(noche ? this.noche : this.dia);
     this.pintarCielo(noche);
-    this.escena.environmentIntensity = noche ? 0.1 : 0.95;
-    this.renderer.toneMappingExposure = noche ? 0.8 : 0.84;
+    this.escena.environmentIntensity = noche ? 0.1 : 0.78;
+    this.renderer.toneMappingExposure = noche ? 0.8 : 0.92;
     this.brillo.enabled = noche;
+    this.tope.enabled = this.brillo.enabled;
     this.renderer.shadowMap.needsUpdate = true;
     this.invalidar();
   }
@@ -676,6 +728,82 @@ export class MotorMaqueta {
     const dist = this.camara.position.distanceTo(this.ctrl.target);
     this.niebla.near = dist * 2.2 + 50;
     this.niebla.far = dist * 7 + 320;
+  }
+
+  /**
+   * El sombreado de rincones vuelve a pintar la escena con otro material. Dos cosas no deben entrar ahí: lo
+   * transparente (un vidrio no oscurece lo de atrás) y el fondo, que con ese material salía como un cuadro negro
+   * de 2 m parado en el origen del plano.
+   */
+  private soloSolidosEnOclusion(ao: GTAOPass) {
+    const pintar = ao.render.bind(ao);
+    ao.render = (...datos: Parameters<GTAOPass["render"]>) => {
+      const fondo = this.escena.background;
+      const ocultos: THREE.Object3D[] = [];
+      this.raiz.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (o.visible && m && !Array.isArray(m) && m.transparent) {
+          o.visible = false;
+          ocultos.push(o);
+        }
+      });
+      this.escena.background = null;
+      pintar(...datos);
+      this.escena.background = fondo;
+      for (const o of ocultos) o.visible = true;
+    };
+  }
+
+  /** Cuántos cuadros lleva la imagen final. De noche cada uno cuesta más y con menos ya queda limpia. */
+  private get meta() {
+    return this.previo?.capas.noche ? Math.min(this.muestras, 24) : this.muestras;
+  }
+
+  /** De noche alumbran las lámparas, no el cielo: se promedia la imagen de siempre, con sus rincones y su brillo. */
+  private afinarDeNoche() {
+    this.afinador.sumar(() => {
+      if (this.ao) this.ao.enabled = true;
+      this.salida.enabled = false;
+      this.composer.renderToScreen = false;
+      this.composer.render();
+      this.composer.renderToScreen = true;
+      this.salida.enabled = true;
+      if (this.ao) this.ao.enabled = false;
+      return this.composer.readBuffer.texture;
+    });
+  }
+
+  /** Un cuadro más del afinado: uno con el sol y el siguiente con un punto del cielo. */
+  private afinar() {
+    if (this.previo?.capas.noche) {
+      this.afinarDeNoche();
+      return;
+    }
+    const sol = this.sol;
+    const { x, y, z } = sol.position;
+    const color = sol.color.getHex();
+    const intensidad = sol.intensity;
+    const ambiente = this.escena.environmentIntensity;
+    const i = this.afinador.n;
+    const deCielo = i % 2 === 1;
+    const lejos = sol.position.distanceTo(sol.target.position);
+    const hacia = deCielo ? muestraDeCielo(i >> 1) : muestraDeSol(DIR_SOL, i >> 1);
+    sol.position.copy(sol.target.position).addScaledVector(hacia, lejos);
+    // Cada luz sale en la mitad de los cuadros: ahí vale el doble.
+    sol.intensity = 2 * (deCielo ? INTENSIDAD_CIELO : intensidad);
+    if (deCielo) sol.color.setHex(COLOR_CIELO);
+    this.escena.environmentIntensity = AMBIENTE_AFINADO;
+    // La sombra pintada al pie de los muros ya no hace falta: aquí sale sola.
+    this.capas.contacto.visible = false;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.afinador.sumar();
+    this.capas.contacto.visible = true;
+    this.escena.environmentIntensity = ambiente;
+    sol.intensity = intensidad;
+    sol.color.setHex(color);
+    sol.position.set(x, y, z);
+    // Lo siguiente que se pinte en movimiento necesita otra vez la sombra del sol en su lugar.
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   /** Para caminar hace falta techo; desde arriba estorba. */
@@ -1287,7 +1415,7 @@ export class MotorMaqueta {
     };
     return (
       primero([this.capas.camaras, this.capas.equipos, this.capas.personas]) ??
-      primero([this.capas.muebles, this.capas.obstaculos, this.capas.arquitectura]) ??
+      primero([this.capas.muebles, this.capas.obstaculos, this.capas.senales, this.capas.arquitectura]) ??
       primero([this.capas.areas])
     );
   }
@@ -1296,7 +1424,7 @@ export class MotorMaqueta {
   tocarDeFrente(x: number, y: number): Seleccion | null {
     this.rayo(x, y);
     const elegibles: THREE.Object3D[] = [];
-    for (const c of [this.capas.camaras, this.capas.equipos, this.capas.personas, this.capas.muebles, this.capas.obstaculos, this.capas.arquitectura]) {
+    for (const c of [this.capas.camaras, this.capas.equipos, this.capas.personas, this.capas.muebles, this.capas.obstaculos, this.capas.senales, this.capas.arquitectura]) {
       c.traverse((n) => n.userData.sel && !n.userData.tenue && elegibles.push(n));
     }
     const hit = this.raycaster.intersectObjects(elegibles, false)[0];
@@ -1389,6 +1517,8 @@ export class MotorMaqueta {
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
+    const px = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.afinador.medir(px.x, px.y);
     this.camara.aspect = w / h;
     this.camara.updateProjectionMatrix();
     this.invalidar();
@@ -1413,7 +1543,9 @@ export class MotorMaqueta {
     const l = Math.hypot(dx, dz) || 1;
     const porEncima = this.camara.position.y - this.ctrl.target.y;
     const pendiente = Math.max(porEncima, 0.01) / l;
-    const selMuro = d.seleccion?.tipo === "muro" ? d.seleccion.id : null;
+    const elegido = d.seleccion?.tipo === "muro" ? d.plano.muros.find((m) => m.id === d.seleccion?.id) : null;
+    // De un muro circular se marca toda la vuelta.
+    const selMuros = new Set(elegido ? (elegido.circuloId ? d.plano.muros.filter((m) => m.circuloId === elegido.circuloId) : [elegido]).map((m) => m.id) : []);
     for (const m of this.muros) {
       // Un muro tapa, hacia adentro, altura ÷ pendiente: si son más de 3 m, estorba y se baja.
       const tapa = !this.rec && Boolean(m.bajo) && m.exterior && m.alturaM / pendiente > 3 && (m.normal.x * dx + m.normal.y * dz) / l > 0.18;
@@ -1431,7 +1563,7 @@ export class MotorMaqueta {
         // Sin ese muro la luz entra distinto; se rehace la sombra cuando deje de girar.
         this.sombrasEn = performance.now() + 220;
       }
-      const material = m.id === selMuro ? this.mats.muroSeleccion : d.capas.translucidos ? this.mats.muroTenue : this.mats.muro;
+      const material = selMuros.has(m.id) ? this.mats.muroSeleccion : d.capas.translucidos ? this.mats.muroTenue : this.mats.muro;
       if (this.estadoMuro.get(m.id) === material) continue;
       this.estadoMuro.set(m.id, material);
       for (const malla of m.mallas) {
@@ -1473,21 +1605,44 @@ export class MotorMaqueta {
     if (this.sucio) {
       this.sucio = false;
       this.pendienteCalidad = true;
+      this.afinador.n = 0;
       if (this.ao) this.ao.enabled = false;
       this.ajustarPlanos();
       this.medirRendimiento(ahora);
       this.composer.render();
       this.avisos.alPintar?.();
     } else if (this.pendienteCalidad && ahora - this.ultimaActividad > 180) {
-      this.pendienteCalidad = false;
-      this.ultimoCuadro = 0;
-      if (this.ao) {
-        this.ao.enabled = true;
-        this.composer.render();
-        this.ao.enabled = false;
-      }
+      this.pasoAfinado(ahora);
     }
   };
+
+  private pintarConRincones() {
+    if (!this.ao) return;
+    this.ao.enabled = true;
+    this.composer.render();
+    this.ao.enabled = false;
+  }
+
+  /** Quieto: una muestra por cuadro, para que la página siga respondiendo. Lo primero es quitar los bordes y rincones. */
+  private pasoAfinado(ahora: number) {
+    if (this.afinador.n === 0) {
+      this.tiemposAfinado = 0;
+      this.pintarConRincones();
+    } else this.tiemposAfinado += Math.min(ahora - this.ultimoAfinado, 1000);
+    this.ultimoAfinado = ahora;
+    this.afinar();
+    const n = this.afinador.n;
+    if (n >= MUESTRAS_PARA_ENSENAR && n % 2 === 0) this.afinador.mostrar();
+    // En un equipo lento cada muestra tarda: se queda con menos, que ya se ven bien.
+    const lento = n >= 12 && this.tiemposAfinado / n > 90;
+    if (n >= this.meta || (lento && n % 2 === 0)) {
+      this.pendienteCalidad = false;
+      this.ultimoCuadro = 0;
+    }
+  }
+
+  private tiemposAfinado = 0;
+  private ultimoAfinado = 0;
 
   /** Plano cercano según la distancia: evita que los pisos se peleen de lejos y deja acercarse a un domo. */
   private ajustarPlanos() {
@@ -1523,11 +1678,11 @@ export class MotorMaqueta {
     this.renderer.setPixelRatio(1);
     this.medir(w, h);
     this.ajustarPlanos();
-    if (this.ao) this.ao.enabled = true;
     this.renderer.shadowMap.needsUpdate = true;
-    this.composer.render();
+    // La foto de la propuesta sale ya afinada.
+    while (this.afinador.n < this.meta) this.afinar();
+    this.afinador.mostrar();
     const foto = this.lienzo.toDataURL("image/jpeg", 0.92);
-    if (this.ao) this.ao.enabled = false;
     this.renderer.setPixelRatio(ratio);
     this.medir(ancho, alto);
     return foto;
@@ -1549,6 +1704,8 @@ export class MotorMaqueta {
     for (const m of Object.values(this.mats)) m.dispose();
     this.composer.dispose();
     this.ao?.dispose();
+    this.tope.dispose();
+    this.afinador.dispose();
     this.brillo.dispose();
     this.escena.environment?.dispose();
     this.renderer.dispose();

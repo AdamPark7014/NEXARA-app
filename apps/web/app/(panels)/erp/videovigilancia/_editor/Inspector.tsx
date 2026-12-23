@@ -34,13 +34,32 @@ import {
   resumenOptico,
   type Optica,
 } from "@/lib/cctv/optica";
+import {
+  actualizarMarca,
+  cambiarAltoHueco,
+  cambiarDiametro,
+  cambiarHueco,
+  cambiarLargoMuro,
+  cambiarMedidas,
+  cambiarMuro,
+  centroDe,
+  diametroDelCirculo,
+  escalonesDe,
+  ladoEnPalabras,
+  medidasDeFigura,
+  medidasDeHueco,
+  rumboEnPalabras,
+} from "@/lib/cctv/figuras";
 import { claveEquipo } from "@/lib/cctv/medidas";
-import { aMetros, distancia, type Abertura, type CamaraPlano, type EquipoPlano, type MaterialPiso, type Nivel, type Plano, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
+import { aMetros, distancia, type Abertura, type AperturaPuerta, type CamaraPlano, type EquipoPlano, type Marca, type MaterialPiso, type MaterialPuerta, type Muro, type Nivel, type Plano, type Punto, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
 import { fotoDeTipo, type Conexion } from "@/lib/cctv/sistema";
 import { ETIQUETA_ESTADO_PERSONA, areaPoligono, camaraEnMetros, leerPersona } from "@/lib/cctv/visibilidad";
 import { ETIQUETA_ESTADO_DISENO, type EstadoDiseno } from "@/lib/cctv/api";
+import { CampoMedida } from "./CampoMedida";
 import { COLOR_NIVEL } from "./colores";
+import { PuertaSvg } from "./DibujosPlano";
 import type { Herramienta } from "./Lienzo";
+import { NOMBRE_APERTURA } from "./OpcionesTrazo";
 import { NOMBRE_MUEBLE, NOMBRE_PISO, fotoCamara } from "./PanelEquipos";
 import styles from "./editor.module.css";
 
@@ -187,6 +206,8 @@ export default function Inspector({
   );
 }
 
+const NOMBRE_HUECO: Readonly<Record<Abertura["tipo"], string>> = { puerta: "Puerta", ventana: "Ventana", acceso: "Acceso" };
+
 function etiquetaSeleccion(plano: Plano, s: Seleccion): string {
   if (s.tipo === "camara") {
     const c = plano.camaras.find((x) => x.id === s.id);
@@ -196,6 +217,11 @@ function etiquetaSeleccion(plano: Plano, s: Seleccion): string {
     const e = plano.equipos?.find((x) => x.id === s.id);
     return e ? claveEquipo(e) : "Equipo";
   }
+  if (s.tipo === "abertura") {
+    const h = plano.aberturas.find((x) => x.id === s.id);
+    return h ? NOMBRE_HUECO[h.tipo] : "Hueco";
+  }
+  if (s.tipo === "marca") return plano.marcas?.find((x) => x.id === s.id)?.tipo === "vacio" ? "Vacío" : "Escalera";
   const nombres: Record<Seleccion["tipo"], string> = {
     muro: "Muro",
     abertura: "Hueco",
@@ -205,6 +231,7 @@ function etiquetaSeleccion(plano: Plano, s: Seleccion): string {
     camara: "Cámara",
     persona: "Persona",
     area: "Área",
+    marca: "Escalera",
     mueble: "Ambientación",
     equipo: "Equipo",
   };
@@ -247,14 +274,28 @@ function PanelSeleccion({
       if (!m) return null;
       const huecos = plano.aberturas.filter((a) => a.muroId === m.id);
       const fusion = `muro-${m.id}`;
-      const cambiar = (cambios: Partial<typeof m>) =>
-        onAplicar({ ...plano, muros: plano.muros.map((x) => (x.id === m.id ? { ...x, ...cambios } : x)) }, { fusion });
+      const cambiar = (cambios: Partial<Pick<Muro, "alturaM" | "grosorM" | "tipo">>) => onAplicar(cambiarMuro(plano, m.id, cambios), { fusion });
       return (
         <div className={styles.panel}>
-          <div className={styles.panelTitulo}>
-            <b>Muro</b>
-            <span className={styles.tenue}>{metros(distancia(m.a, m.b) * plano.escala.metrosPorPx)} de largo</span>
-          </div>
+          {m.circuloId ? (
+            <>
+              <div className={styles.panelTitulo}>
+                <b>Muro circular</b>
+              </div>
+              <CampoMedida
+                key={m.circuloId}
+                etiqueta="Diámetro"
+                valor={diametroDelCirculo(plano, m.circuloId)}
+                plano={plano}
+                calcular={(base, n) => cambiarDiametro(base, m.circuloId!, n)}
+                onAplicar={onAplicar}
+                fusion={`diametro-${m.circuloId}`}
+                pista="Se mide al centro del muro."
+              />
+            </>
+          ) : (
+            <LargoDeMuro key={m.id} plano={plano} muro={m} onAplicar={onAplicar} />
+          )}
           <div className={styles.dosColumnas}>
             <Numero etiqueta="Altura" valor={m.alturaM} unidad="m" min={0.2} max={30} onCambio={(alturaM) => cambiar({ alturaM })} />
             <Numero etiqueta="Grosor" valor={Math.round(m.grosorM * 100)} unidad="cm" paso={1} min={5} max={100} onCambio={(cm) => cambiar({ grosorM: cm / 100 })} />
@@ -274,7 +315,7 @@ function PanelSeleccion({
             {huecos.length ? (
               huecos.map((h) => (
                 <button key={h.id} type="button" className={styles.fila} onClick={() => onSeleccionar({ tipo: "abertura", id: h.id })}>
-                  <span>{h.tipo === "puerta" ? "Puerta" : h.tipo === "ventana" ? "Ventana" : "Acceso"}</span>
+                  <span>{NOMBRE_HUECO[h.tipo]}</span>
                   <span className={styles.tenue}>
                     {metros((h.hasta - h.desde) * distancia(m.a, m.b) * plano.escala.metrosPorPx)} × {metros(h.alturaM)}
                   </span>
@@ -284,14 +325,14 @@ function PanelSeleccion({
               <p className={styles.ayuda}>Con Puerta, Ventana o Acceso de la barra, haz clic sobre el muro.</p>
             )}
           </div>
-          <div className={styles.acciones}>{quitar("Borrar muro")}</div>
+          <div className={styles.acciones}>{quitar(m.circuloId ? "Borrar círculo" : "Borrar muro")}</div>
         </div>
       );
     }
     case "abertura": {
       const a = plano.aberturas.find((x) => x.id === seleccion.id);
       const m = a ? plano.muros.find((x) => x.id === a.muroId) : undefined;
-      return a && m ? <PanelAbertura plano={plano} abertura={a} largoMuroM={distancia(m.a, m.b) * plano.escala.metrosPorPx} alturaMuroM={m.alturaM} onAplicar={onAplicar} quitar={quitar("Quitar hueco")} /> : null;
+      return a && m ? <PanelAbertura key={a.id} plano={plano} abertura={a} muro={m} onAplicar={onAplicar} quitar={quitar(`Quitar ${NOMBRE_HUECO[a.tipo].toLowerCase()}`)} /> : null;
     }
     case "obstaculo": {
       const o = plano.obstaculos.find((x) => x.id === seleccion.id);
@@ -303,6 +344,7 @@ function PanelSeleccion({
           <Field label="Qué es" hint="En la maqueta, «Anaquel» se ve con su estructura y cajas.">
             <Input value={o.nombre ?? ""} onChange={(e) => cambiar({ nombre: e.target.value })} placeholder="Anaquel, columna, rack…" controlSize="sm" />
           </Field>
+          <MedidasFigura key={o.id} plano={plano} puntos={o.puntos} forma={o.forma} id={o.id} poner={(base, puntos) => ({ ...base, obstaculos: base.obstaculos.map((x) => (x.id === o.id ? { ...x, puntos } : x)) })} onAplicar={onAplicar} />
           <Numero etiqueta="Altura" valor={o.alturaM} unidad="m" min={0.2} max={30} onCambio={(alturaM) => cambiar({ alturaM })} pista="Tapa la vista hasta esa altura." />
           <div className={styles.acciones}>{quitar("Quitar obstáculo")}</div>
         </div>
@@ -358,6 +400,7 @@ function PanelSeleccion({
           <Field label="Nombre" hint="Sale en la maqueta y, con sus m², en el plano técnico.">
             <Input value={a.nombre ?? ""} onChange={(e) => cambiar({ nombre: e.target.value })} placeholder="Bodega, oficinas, recepción…" controlSize="sm" />
           </Field>
+          <MedidasFigura key={a.id} plano={plano} puntos={a.puntos} forma={a.forma} id={a.id} poner={(base, puntos) => ({ ...base, areas: (base.areas ?? []).map((x) => (x.id === a.id ? { ...x, puntos } : x)) })} onAplicar={onAplicar} />
           <Field label="Piso">
             <Select value={a.piso} onChange={(e) => cambiar({ piso: e.target.value as MaterialPiso })} controlSize="sm">
               {(Object.keys(NOMBRE_PISO) as MaterialPiso[]).map((t) => (
@@ -370,6 +413,10 @@ function PanelSeleccion({
           <div className={styles.acciones}>{quitar("Quitar área")}</div>
         </div>
       );
+    }
+    case "marca": {
+      const m = (plano.marcas ?? []).find((x) => x.id === seleccion.id);
+      return m ? <PanelMarca key={m.id} plano={plano} marca={m} onAplicar={onAplicar} quitar={quitar(m.tipo === "escalera" ? "Quitar escalera" : "Quitar vacío")} /> : null;
     }
     case "mueble": {
       const m = (plano.muebles ?? []).find((x) => x.id === seleccion.id);
@@ -798,32 +845,159 @@ function LecturaCamara({ plano, camara, tapas }: { plano: Plano; camara: CamaraP
   );
 }
 
-function PanelAbertura({
+/** El largo exacto del muro y cuál de sus extremos se queda donde está. */
+function LargoDeMuro({ plano, muro: m, onAplicar }: { plano: Plano; muro: Muro; onAplicar: Aplicar }) {
+  const [fijo, setFijo] = useState<"a" | "b">("a");
+  const haciaA = { x: m.a.x - m.b.x, y: m.a.y - m.b.y };
+  const nombre = (d: Punto) => `Lado ${ladoEnPalabras(d)}`;
+  return (
+    <>
+      <CampoMedida
+        etiqueta="Largo del muro"
+        valor={distancia(m.a, m.b) * plano.escala.metrosPorPx}
+        plano={plano}
+        calcular={(base, n) => cambiarLargoMuro(base, m.id, n, fijo)}
+        onAplicar={onAplicar}
+        fusion={`largo-${m.id}`}
+        pista="Lo que está unido a él se acomoda solo."
+      />
+      <Field label="Se queda en su lugar">
+        <Select value={fijo} onChange={(e) => setFijo(e.target.value as "a" | "b")} controlSize="sm">
+          <option value="a">{nombre(haciaA)}</option>
+          <option value="b">{nombre({ x: -haciaA.x, y: -haciaA.y })}</option>
+        </Select>
+      </Field>
+    </>
+  );
+}
+
+/** Ancho, fondo y giro de un rectángulo, o el diámetro de un círculo. Un polígono libre no los tiene. */
+function MedidasFigura({
   plano,
-  abertura: a,
-  largoMuroM,
-  alturaMuroM,
+  puntos,
+  forma,
+  id,
+  nombreFondo = "Fondo",
+  poner,
   onAplicar,
-  quitar,
 }: {
   plano: Plano;
-  abertura: Abertura;
-  largoMuroM: number;
-  alturaMuroM: number;
+  puntos: readonly Punto[];
+  forma?: "circulo" | null;
+  id: string;
+  nombreFondo?: string;
+  /** Devuelve el plano con esos puntos en la figura. */
+  poner: (base: Plano, puntos: Punto[]) => Plano;
   onAplicar: Aplicar;
-  quitar: ReactNode;
 }) {
+  const k = plano.escala.metrosPorPx;
+  const m = medidasDeFigura(puntos, forma, k);
+  if (!m) return null;
+  // Se parte de los puntos de ahora: mientras se escribe, solo cambia esta medida.
+  const campo = (etiqueta: string, valor: number, cambio: (n: number) => Parameters<typeof cambiarMedidas>[3], extra: { unidad?: string; decimales?: number; permiteCero?: boolean } = {}) => (
+    <CampoMedida
+      key={etiqueta}
+      etiqueta={etiqueta}
+      valor={valor}
+      plano={plano}
+      calcular={(base, n) => ({ plano: poner(base, cambiarMedidas(puntos, forma, k, cambio(n))) })}
+      onAplicar={onAplicar}
+      fusion={`${etiqueta}-${id}`}
+      {...extra}
+    />
+  );
+  if (m.tipo === "circulo") return campo("Diámetro", m.diametroM, (diametroM) => ({ diametroM }));
+  return (
+    <div className={styles.dosColumnas}>
+      {campo("Ancho", m.anchoM, (anchoM) => ({ anchoM }))}
+      {campo(nombreFondo, m.fondoM, (fondoM) => ({ fondoM }))}
+      {campo("Giro", m.giroDeg, (giroDeg) => ({ giroDeg }), { unidad: "°", decimales: 0, permiteCero: true })}
+    </div>
+  );
+}
+
+function PanelMarca({ plano, marca: m, onAplicar, quitar }: { plano: Plano; marca: Marca; onAplicar: Aplicar; quitar: ReactNode }) {
+  const cambiar = (cambios: Partial<Marca>) => onAplicar(actualizarMarca(plano, m.id, cambios), { fusion: `ma-${m.id}` });
+  const c = centroDe(m.puntos);
+  const escalones = escalonesDe(m, plano.escala.metrosPorPx)?.franjas.length;
+  return (
+    <div className={styles.panel}>
+      <Segmented
+        ariaLabel="Qué se señala"
+        value={m.tipo}
+        onChange={(tipo) => cambiar({ tipo, ...(tipo === "escalera" && m.haciaLado == null ? { haciaLado: 0, sentido: "sube" } : {}) })}
+        items={[
+          { id: "escalera", label: "Escalera" },
+          { id: "vacio", label: "Vacío", title: "Doble altura, cubo o tragaluz" },
+        ]}
+      />
+      <Field label="Texto en el plano" hint="Señala el lugar. No tapa la vista de las cámaras.">
+        <Input value={m.nombre ?? ""} onChange={(e) => cambiar({ nombre: e.target.value || null })} placeholder={m.tipo === "vacio" ? "Vacío" : m.sentido === "baja" ? "Baja" : "Sube"} maxLength={40} controlSize="sm" />
+      </Field>
+      <MedidasFigura plano={plano} puntos={m.puntos} forma={m.forma} id={m.id} poner={(base, puntos) => actualizarMarca(base, m.id, { puntos })} onAplicar={onAplicar} />
+      {m.tipo === "escalera" ? (
+        <>
+          <Segmented
+            ariaLabel="Sube o baja"
+            value={m.sentido ?? "sube"}
+            onChange={(sentido) => cambiar({ sentido })}
+            items={[
+              { id: "sube", label: "Sube" },
+              { id: "baja", label: "Baja" },
+            ]}
+          />
+          <div className={styles.dosColumnas}>
+            <Field label={m.sentido === "baja" ? "Baja hacia" : "Sube hacia"}>
+              <Select value={String(m.haciaLado ?? 0)} onChange={(e) => cambiar({ haciaLado: Number(e.target.value) as 0 | 1 | 2 | 3 })} controlSize="sm">
+                {([0, 1, 2, 3] as const).map((i) => {
+                  const p = m.puntos[i] ?? c;
+                  const q = m.puntos[(i + 1) % m.puntos.length] ?? c;
+                  return (
+                    <option key={i} value={i}>
+                      {rumboEnPalabras({ x: (p.x + q.x) / 2 - c.x, y: (p.y + q.y) / 2 - c.y })}
+                    </option>
+                  );
+                })}
+              </Select>
+            </Field>
+            <Numero etiqueta="Escalones" valor={escalones ?? 0} unidad="" paso={1} min={2} max={60} onCambio={(n) => cambiar({ escalones: Math.round(n) })} />
+          </div>
+        </>
+      ) : null}
+      <div className={styles.acciones}>{quitar}</div>
+    </div>
+  );
+}
+
+/** Las maneras de abrir que tiene esta puerta, dibujadas con la inclinación de su muro. */
+function sentidosDePuerta(a: Abertura): Array<Pick<Abertura, "bisagra" | "sentido">> {
+  const apertura = a.apertura ?? "abatible";
+  const lados = [1, -1] as const;
+  const bisagras = ["inicio", "fin"] as const;
+  if (apertura === "enrollable") return [];
+  if (apertura === "vaiven") return a.hojas === 2 ? [] : bisagras.map((bisagra) => ({ bisagra, sentido: a.sentido }));
+  if (a.hojas === 2) return lados.map((sentido) => ({ bisagra: a.bisagra, sentido }));
+  return lados.flatMap((sentido) => bisagras.map((bisagra) => ({ bisagra, sentido })));
+}
+
+function PanelAbertura({ plano, abertura: a, muro, onAplicar, quitar }: { plano: Plano; abertura: Abertura; muro: Muro; onAplicar: Aplicar; quitar: ReactNode }) {
   const cambiar = (cambios: Partial<Abertura>) =>
     onAplicar({ ...plano, aberturas: plano.aberturas.map((x) => (x.id === a.id ? { ...x, ...cambios } : x)) }, { fusion: `ab-${a.id}` });
-  const anchoM = (a.hasta - a.desde) * largoMuroM;
-  const cambiarAncho = (m: number) => {
-    const centro = (a.desde + a.hasta) / 2;
-    const mitad = Math.min(m / largoMuroM, 1) / 2;
-    const desde = Math.max(0, centro - mitad);
-    const hasta = Math.min(1, centro + mitad);
-    const choca = plano.aberturas.some((o) => o.id !== a.id && o.muroId === a.muroId && o.desde < hasta && o.hasta > desde);
-    if (!choca) cambiar({ desde, hasta });
-  };
+  const m = medidasDeHueco(plano, a.id);
+  if (!m) return null;
+  const largo = distancia(muro.a, muro.b) || 1;
+  const v = { x: (muro.b.x - muro.a.x) / largo, y: (muro.b.y - muro.a.y) / largo };
+  const haciaInicio = ladoEnPalabras({ x: -v.x, y: -v.y });
+  const haciaFin = ladoEnPalabras(v);
+  const puerta = a.tipo === "puerta";
+  const apertura = a.apertura ?? "abatible";
+  const medida = (etiqueta: string, valor: number, cambio: (n: number) => Parameters<typeof cambiarHueco>[2], permiteCero = false) => (
+    <CampoMedida key={etiqueta} etiqueta={etiqueta} valor={valor} plano={plano} permiteCero={permiteCero} calcular={(base, n) => cambiarHueco(base, a.id, cambio(n))} onAplicar={onAplicar} fusion={`${etiqueta}-${a.id}`} />
+  );
+  const alto = (etiqueta: string, valor: number, cambio: (n: number) => Parameters<typeof cambiarAltoHueco>[2], permiteCero = false) => (
+    <CampoMedida key={etiqueta} etiqueta={etiqueta} valor={valor} plano={plano} permiteCero={permiteCero} calcular={(base, n) => cambiarAltoHueco(base, a.id, cambio(n))} onAplicar={onAplicar} fusion={`${etiqueta}-${a.id}`} />
+  );
+  const sentidos = puerta ? sentidosDePuerta(a) : [];
   return (
     <div className={styles.panel}>
       <Segmented
@@ -837,36 +1011,94 @@ function PanelAbertura({
         ]}
       />
       <div className={styles.dosColumnas}>
-        <Numero etiqueta="Ancho" valor={Math.round(anchoM * 100) / 100} unidad="m" min={0.3} max={largoMuroM} onCambio={cambiarAncho} />
-        <Numero etiqueta="Altura" valor={a.alturaM} unidad="m" min={0.1} max={alturaMuroM - a.baseM} onCambio={(alturaM) => cambiar({ alturaM })} />
+        {medida(puerta ? "Ancho de la puerta" : "Ancho", m.anchoM, (anchoM) => ({ anchoM }))}
+        {alto(puerta ? "Alto de la puerta" : "Altura", a.alturaM - (a.fijoArribaM ?? 0), (altoM) => ({ altoM }))}
         {a.tipo === "ventana" ? (
-          <Numero etiqueta="Antepecho" valor={a.baseM} unidad="m" min={0} max={alturaMuroM - 0.1} onCambio={(baseM) => cambiar({ baseM, alturaM: Math.min(a.alturaM, alturaMuroM - baseM) })} />
+          <Numero etiqueta="Antepecho" valor={a.baseM} unidad="m" min={0} max={muro.alturaM - 0.1} onCambio={(baseM) => cambiar({ baseM, alturaM: Math.min(a.alturaM, muro.alturaM - baseM) })} />
         ) : null}
       </div>
-      {a.tipo === "puerta" ? (
+      {puerta ? (
         <>
-          <Switch checked={a.abierta} onChange={(e) => cambiar({ abierta: e.target.checked })} label="Abierta (la hoja no tapa el paso)" />
-          <Segmented
-            ariaLabel="Hojas"
-            value={String(a.hojas) as "1" | "2"}
-            onChange={(v) => cambiar({ hojas: v === "2" ? 2 : 1 })}
-            items={[
-              { id: "1", label: "Una hoja" },
-              { id: "2", label: "Dos hojas" },
-            ]}
-          />
-          <div className={styles.acciones}>
-            <Button size="sm" onClick={() => cambiar({ sentido: a.sentido === 1 ? -1 : 1 })}>
-              Abrir hacia el otro lado
-            </Button>
-            <Button size="sm" onClick={() => cambiar({ bisagra: a.bisagra === "inicio" ? "fin" : "inicio" })}>
-              Cambiar bisagra
-            </Button>
+          <div className={styles.dosColumnas}>
+            <Field label="Tipo de puerta">
+              <Select value={apertura} onChange={(e) => cambiar({ apertura: e.target.value as AperturaPuerta })} controlSize="sm">
+                {(Object.keys(NOMBRE_APERTURA) as AperturaPuerta[]).map((t) => (
+                  <option key={t} value={t}>
+                    {NOMBRE_APERTURA[t]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Material">
+              <Select value={a.material ?? "madera"} onChange={(e) => cambiar({ material: e.target.value as MaterialPuerta })} controlSize="sm">
+                <option value="madera">Madera</option>
+                <option value="metal">Metal</option>
+                <option value="vidrio">Vidrio (se ve a través)</option>
+              </Select>
+            </Field>
           </div>
+          {apertura !== "enrollable" ? (
+            <Segmented
+              ariaLabel="Hojas"
+              value={String(a.hojas) as "1" | "2"}
+              onChange={(n) => cambiar({ hojas: n === "2" ? 2 : 1 })}
+              items={[
+                { id: "1", label: "Una hoja" },
+                { id: "2", label: "Dos hojas" },
+              ]}
+            />
+          ) : null}
+          {sentidos.length ? (
+            <div>
+              <p className={styles.seccion}>{apertura === "corrediza" ? "Hacia dónde corre" : "Hacia dónde abre"}</p>
+              <div className={styles.sentidosPuerta} role="group" aria-label={apertura === "corrediza" ? "Hacia dónde corre" : "Hacia dónde abre"}>
+                {sentidos.map((s) => {
+                  const lado = rumboEnPalabras({ x: -v.y * s.sentido, y: v.x * s.sentido });
+                  const bisagra = s.bisagra === "inicio" ? haciaInicio : haciaFin;
+                  const texto =
+                    apertura === "corrediza"
+                      ? `${a.hojas === 2 ? "Por fuera, hacia" : `Al lado ${bisagra}, hacia`} ${lado}`
+                      : apertura === "vaiven"
+                        ? `Bisagra del lado ${bisagra}`
+                        : `Hacia ${lado}${a.hojas === 2 ? "" : `, bisagra del lado ${bisagra}`}`;
+                  const elegida = (apertura === "vaiven" || a.sentido === s.sentido) && (a.hojas === 2 || a.bisagra === s.bisagra);
+                  return (
+                    <button key={`${s.bisagra}${s.sentido}`} type="button" aria-pressed={elegida} onClick={() => cambiar(s)}>
+                      <svg viewBox="0 0 48 48" aria-hidden="true">
+                        <line x1={24 - v.x * 24} y1={24 - v.y * 24} x2={24 - v.x * 10} y2={24 - v.y * 10} stroke="currentColor" strokeWidth={4} />
+                        <line x1={24 + v.x * 10} y1={24 + v.y * 10} x2={24 + v.x * 24} y2={24 + v.y * 24} stroke="currentColor" strokeWidth={4} />
+                        <PuertaSvg abertura={{ ...a, ...s, abierta: true, fijoInicio: null, fijoFin: null, material: null }} a={{ x: 24 - v.x * 10, y: 24 - v.y * 10 }} b={{ x: 24 + v.x * 10, y: 24 + v.y * 10 }} grosorMuro={4} u={1} color="currentColor" anchoHoja={2} />
+                      </svg>
+                      {texto}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+          <div>
+            <p className={styles.seccion}>Cancelería fija</p>
+            <div className={styles.dosColumnas}>
+              {medida(`Lado ${haciaInicio}`, m.fijoInicioM, (fijoInicioM) => ({ fijoInicioM }), true)}
+              {medida(`Lado ${haciaFin}`, m.fijoFinM, (fijoFinM) => ({ fijoFinM }), true)}
+              {alto("Sobre la puerta", a.fijoArribaM ?? 0, (fijoArribaM) => ({ fijoArribaM }), true)}
+            </div>
+            <p className={styles.ayuda}>Vidrio fijo junto a la puerta: se ve a través. En 0 no lleva.</p>
+          </div>
+          <Switch checked={a.abierta} onChange={(e) => cambiar({ abierta: e.target.checked })} label={apertura === "enrollable" ? "Abierta (la cortina no tapa el paso)" : "Abierta (la hoja no tapa el paso)"} />
         </>
       ) : a.tipo === "ventana" ? (
         <Switch checked={a.transparente} onChange={(e) => cambiar({ transparente: e.target.checked })} label="Transparente (se ve a través)" />
       ) : null}
+      {muro.circuloId ? null : (
+        <div>
+          <p className={styles.seccion}>Lugar en el muro</p>
+          <div className={styles.dosColumnas}>
+            {medida(`Al extremo ${haciaInicio}`, m.alInicioM, (alInicioM) => ({ alInicioM }), true)}
+            {medida(`Al extremo ${haciaFin}`, m.alFinM, (alFinM) => ({ alFinM }), true)}
+          </div>
+        </div>
+      )}
       <div className={styles.acciones}>{quitar}</div>
     </div>
   );

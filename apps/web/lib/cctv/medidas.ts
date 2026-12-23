@@ -33,6 +33,7 @@ export function limitesSitio(plano: Plano, coberturas?: ReadonlyMap<string, Poli
   for (const h of plano.personas) ps.push(aMetros(h.pos, plano.escala));
   for (const o of plano.obstaculos) for (const p of o.puntos) ps.push(aMetros(p, plano.escala));
   for (const a of plano.areas ?? []) for (const p of a.puntos) ps.push(aMetros(p, plano.escala));
+  for (const m of plano.marcas ?? []) for (const p of m.puntos) ps.push(aMetros(p, plano.escala));
   for (const m of plano.muebles ?? []) ps.push({ x: m.pos.x * k, y: m.pos.y * k });
   for (const e of plano.equipos ?? []) ps.push({ x: e.pos.x * k, y: e.pos.y * k });
   if (!ps.length) return { min: { x: 0, y: 0 }, max: { x: 20, y: 12 } };

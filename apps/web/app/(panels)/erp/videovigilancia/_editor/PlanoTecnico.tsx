@@ -10,15 +10,17 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ETIQUETA_TIPO_EQUIPO, modeloPorId } from "@/lib/cctv/catalogo";
+import { bandaDeCurva, contornoLiso, trazoDeCurva } from "@/lib/cctv/curvas";
 import type { ResumenDiseno } from "@/lib/cctv/editor";
 import type { Grabacion } from "@/lib/cctv/infraestructura";
 import { claveCamara, claveEquipo, limitesSitio } from "@/lib/cctv/medidas";
-import { aMetros, dirRumbo, hojasPuerta, type Abertura, type CamaraPlano, type Muro, type Nivel, type Plano, type Punto, type TipoMueble } from "@/lib/cctv/plano";
+import { aMetros, dirRumbo, type Abertura, type CamaraPlano, type Muro, type Nivel, type Plano, type Punto, type TipoMueble } from "@/lib/cctv/plano";
 import { acomodarClaves, candidatosDeCamara, candidatosDeEquipo, cedulaDeEquipos, ejesDelPlano, escalaNormalizada, pasoBarraEscala, revisionDelSistema } from "@/lib/cctv/planoTecnico";
 import { COLOR_CABLE, ETIQUETA_CABLE, conexionesDelSistema, type ClaseCable } from "@/lib/cctv/sistema";
 import { areaPoligono, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL, LEYENDA_NIVELES } from "./colores";
 import Cajetin, { MarcoZonas } from "./Cajetin";
+import { MarcaSvg, PuertaSvg, useMurosCurvos } from "./DibujosPlano";
 import { SimboloEquipo, colorPlanoEquipo } from "./SimboloEquipo";
 import styles from "./planoTecnico.module.css";
 
@@ -187,6 +189,7 @@ export default function PlanoTecnico({
   totalHojas?: number;
   estado?: string | null;
 }) {
+  const { curvos, rachas } = useMurosCurvos(plano);
   const dibujo = useMemo(() => construirDibujo(plano, coberturas), [plano, coberturas]);
   const cedula = useMemo(() => cedulaDeEquipos(raiz), [raiz]);
   const revision = useMemo(() => revisionDelSistema(raiz, resumen, grabacion), [raiz, resumen, grabacion]);
@@ -301,7 +304,7 @@ export default function PlanoTecnico({
 
         {/* Áreas */}
         {(plano.areas ?? []).map((a) => (
-          <polygon key={a.id} points={a.puntos.map((p) => `${X(p.x * k)},${Y(p.y * k)}`).join(" ")} fill={a.piso === "asfalto" ? "#eceef1" : a.piso === "pasto" ? "#f1f4ec" : "#fbfbfc"} />
+          <polygon key={a.id} points={contornoLiso(a.puntos, a.forma).map((p) => `${X(p.x * k)},${Y(p.y * k)}`).join(" ")} fill={a.piso === "asfalto" ? "#eceef1" : a.piso === "pasto" ? "#f1f4ec" : "#fbfbfc"} />
         ))}
 
         {/* Cobertura */}
@@ -321,9 +324,14 @@ export default function PlanoTecnico({
           );
         })}
 
+        {/* Escaleras y vacíos */}
+        {(plano.marcas ?? []).map((m) => (
+          <MarcaSvg key={m.id} marca={m} metrosPorPx={k} aDibujo={(p) => ({ x: X(p.x * k), y: Y(p.y * k) })} u={1} color="#14181f" relleno="#fff" tamanoTexto={9.6} />
+        ))}
+
         {/* Obstáculos */}
         {plano.obstaculos.map((o) => {
-          const pts = o.puntos.map((p) => aMetros(p, plano.escala));
+          const pts = contornoLiso(o.puntos, o.forma).map((p) => aMetros(p, plano.escala));
           const poligono = pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ");
           return (
             <g key={o.id}>
@@ -339,7 +347,14 @@ export default function PlanoTecnico({
         })}
 
         {/* Muros con relleno y huecos */}
-        {plano.muros.map((m) => (
+        {rachas.map((r) =>
+          r.muro.tipo === "muro" ? (
+            <path key={r.ids[0]} d={bandaDeCurva(r.curva, Math.max(r.muro.grosorM, 1.6 / S) / k, r.completa, (p) => ({ x: X(p.x * k), y: Y(p.y * k) }))} fill="url(#pt-poche)" fillRule="evenodd" stroke="#14181f" strokeWidth={1} />
+          ) : (
+            <path key={r.ids[0]} d={trazoDeCurva(r.curva, (p) => ({ x: X(p.x * k), y: Y(p.y * k) }))} fill="none" stroke={r.muro.tipo === "vidrio" ? "#2a7fbf" : "#14181f"} strokeWidth={1.4} strokeDasharray={r.muro.tipo === "reja" ? "14 4 3 4" : undefined} />
+          ),
+        )}
+        {plano.muros.filter((m) => !curvos.has(m.id)).map((m) => (
           <MuroPlano key={m.id} muro={m} plano={plano} X={X} Y={Y} S={S} />
         ))}
         {plano.aberturas.map((h) => {
@@ -740,20 +755,6 @@ function HuecoPlano({ hueco: h, muro, plano, X, Y, S }: { hueco: Abertura; muro:
   if (h.tipo === "acceso") {
     return <line x1={X(a.x)} y1={Y(a.y)} x2={X(b.x)} y2={Y(b.y)} stroke="#14181f" strokeWidth={1} strokeDasharray="8 4" />;
   }
-  const cerradas = hojasPuerta({ ...h, abierta: false }, a, b);
-  return (
-    <g>
-      {hojasPuerta(h, a, b).map((hoja, i) => {
-        const r = Math.hypot(hoja.b.x - hoja.a.x, hoja.b.y - hoja.a.y) * S;
-        const c = cerradas[i].b;
-        const giro = (c.x - hoja.a.x) * (hoja.b.y - hoja.a.y) - (c.y - hoja.a.y) * (hoja.b.x - hoja.a.x) > 0 ? 1 : 0;
-        return (
-          <g key={i}>
-            <line x1={X(hoja.a.x)} y1={Y(hoja.a.y)} x2={X(hoja.b.x)} y2={Y(hoja.b.y)} stroke="#14181f" strokeWidth={1.3} />
-            {h.abierta ? <path d={`M${X(c.x)},${Y(c.y)} A${r},${r} 0 0 ${giro} ${X(hoja.b.x)},${Y(hoja.b.y)}`} fill="none" stroke="#14181f" strokeWidth={0.7} strokeDasharray="4 3" /> : null}
-          </g>
-        );
-      })}
-    </g>
-  );
+  const enHoja = (p: Punto): Punto => ({ x: X(p.x), y: Y(p.y) });
+  return <PuertaSvg abertura={h} a={enHoja(a)} b={enHoja(b)} grosorMuro={muro.grosorM * S} u={1} color="#14181f" anchoHoja={1.3} />;
 }

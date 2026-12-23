@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **22-12 23:00 México / 23-12 05:00 UTC (claude-code, nube, tarea «Mejorar el dibujo de planos de CCTV»). El editor de planos de CCTV dibuja con medidas exactas y el 3D sale con materiales, luz y sombras reales. En main, SIN DESPLEGAR. Solo web, sin migración.**
+  - Pedido del arquitecto (22-12): valor de la distancia al trazar muros, figuras base (círculo y cuadrado) con su medida, ver la puerta sobre el muro antes de ponerla, marcar escaleras y vacíos, y puertas con lado, medida, tipo, 1 o 2 hojas y cancelería fija. Adam pidió además un 3D «impresionantemente bien hecho» y «aun más realista». OK de Adam para main (04:54 UTC del 23-12): «si pero estaria bien aun mas va». No cubre publicar en el servidor.
+  - Plano: campos nuevos y opcionales en el JSON v1 (`lib/cctv/plano.ts`); los planos guardados abren igual. Lógica en `figuras.ts`, `trazo.ts` y `curvas.ts`; campos de medida en `_editor/CampoMedida.tsx` y `OpcionesTrazo.tsx`; dibujo compartido por lienzo, plano técnico y propuesta en `DibujosPlano.tsx`.
+  - 3D: `maqueta/piezas.ts` arma puertas, cancelería, escaleras, barandales, vacíos y muros curvos con las medidas del plano. Texturas propias generadas por `scripts/cctv/generar_texturas.py` (nada de terceros).
+  - 3D quieto: `maqueta/afinado.ts` promedia hasta 64 cuadros (24 de noche) moviendo la luz del sol y del cielo; en movimiento no corre, y si cada cuadro tarda más de 90 ms se queda con 12 o más. La foto de la propuesta sale ya afinada.
+  - De paso: el sombreado de rincones pintaba un cuadro negro en el origen del plano, y de noche, pegado a una lámpara, el brillo podía dejar la imagen en blanco. Los dos corregidos.
+  - Pruebas: tipos en verde; API 12,612 y web 4,504 en verde (21 grupos de la API piden base de datos y se saltan); `next build` compila. El 3D se vio con el motor real fuera del navegador.
+  - NO visto: los botones y el panel del editor en pantalla, el ancho de teléfono y la fluidez en una laptop. Límite conocido: al caminar por dentro de día, el sol entra como si no hubiera techo; sigue en la misma tarea.
+  - Plataformas: web hecho; API no cambia (guarda el plano tal cual); Android e iOS no aplican (no tienen el módulo de CCTV).
+
 - **22-12 16:15 México / 22:15 UTC (claude-code, nube, tarea «Evitar tickets dobles y ver comprobantes en viáticos»). La IA lee cada ticket dos veces y lo que no coincide queda marcado como dudoso. En main, SIN DESPLEGAR. Sin migración.**
   - Pedido de Adam (21:38 UTC del 22-12): «que en serio lo lea muy bien». Con su OK para main (22:32 UTC): «Sí, súbela a main». No cubre publicar en el servidor ni correr la medición con la IA real.
   - Antes: una sola lectura, con la foto a 1000 px de largo y 420 de ancho. Solo el total avisaba si no cuadraba; el número, la fecha y el negocio se guardaban como seguros aunque la IA se hubiera equivocado en un dígito.

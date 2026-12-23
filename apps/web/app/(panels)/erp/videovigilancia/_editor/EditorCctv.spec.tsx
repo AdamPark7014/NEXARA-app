@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODELOS_CAMARA, MODELOS_EQUIPO } from "@/lib/cctv/catalogo";
-import { agregarCamara, agregarEquipo, agregarMuro, agregarPersona, resumenDelPlano } from "@/lib/cctv/editor";
+import { agregarAbertura, agregarCamara, agregarEquipo, agregarMuro, agregarPersona, resumenDelPlano } from "@/lib/cctv/editor";
+import { agregarMarca, puntosRectangulo } from "@/lib/cctv/figuras";
 import { planoVacio, type Plano } from "@/lib/cctv/plano";
 import type { Diseno } from "@/lib/cctv/api";
 import EditorCctv from "./EditorCctv";
@@ -50,6 +51,16 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  // Un px de pantalla es un px del plano: alcanza para mover el cursor sobre el dibujo.
+  const identidad = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse: () => identidad };
+  Object.defineProperty(SVGElement.prototype, "getScreenCTM", { configurable: true, value: () => identidad });
+  Object.assign(SVGElement.prototype, { setPointerCapture() {}, releasePointerCapture() {}, hasPointerCapture: () => false });
+  globalThis.DOMPoint ??= class {
+    constructor(public x = 0, public y = 0) {}
+    matrixTransform() {
+      return this;
+    }
+  } as unknown as typeof DOMPoint;
 });
 
 function bodega(): Plano {
@@ -267,6 +278,85 @@ describe("editor del diseñador de videovigilancia", () => {
     fireEvent.click(screen.getByRole("button", { name: "Maqueta 3D" }));
     expect(screen.getByRole("button", { name: "Isométrica" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "De noche" })).toBeNull();
+  });
+});
+
+describe("medidas exactas al dibujar", () => {
+  const lienzo = () => screen.getByRole("application", { name: /Plano del sitio/ });
+  const escribir = (campo: HTMLElement, texto: string) => {
+    act(() => campo.focus());
+    fireEvent.change(campo, { target: { value: texto } });
+  };
+
+  it("un muro queda con el largo que se escribe, y el siguiente sale de su extremo", () => {
+    render(<EditorCctv diseno={diseno({ ...planoVacio() })} token="t" onRecargar={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Dibujar a mano" }));
+    fireEvent.pointerDown(lienzo(), { button: 0 });
+    const largo = screen.getByRole("textbox", { name: "Largo del muro en metros" });
+    escribir(largo, "4.5");
+    fireEvent.keyDown(largo, { key: "Enter" });
+    expect(screen.getByRole("tab", { name: "Muro" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("textbox", { name: /^Largo del muro m/ })).toHaveValue("4.5");
+    // Ya puesto, se corrige en el panel; pasar por «6» camino a «6,25» no estorba.
+    const enPanel = screen.getByRole("textbox", { name: /^Largo del muro m/ });
+    escribir(enPanel, "6");
+    fireEvent.change(enPanel, { target: { value: "6,25" } });
+    act(() => enPanel.blur());
+    expect(enPanel).toHaveValue("6.25");
+    // El campo de la herramienta se vacía: el que sigue vuelve a llegar hasta el clic.
+    expect(largo).toHaveValue("");
+  });
+
+  it("sin haber empezado el muro, Enter dice qué falta", () => {
+    render(<EditorCctv diseno={diseno(bodega())} token="t" onRecargar={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Trazar/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Muro" }));
+    const largo = screen.getByRole("textbox", { name: "Largo del muro en metros" });
+    escribir(largo, "3");
+    fireEvent.keyDown(largo, { key: "Enter" });
+    expect(screen.getByRole("status")).toHaveTextContent("Primero haz clic donde empieza el muro");
+  });
+
+  it("la puerta se edita completa: tipo, hojas, lado, medida y cancelería fija", () => {
+    const base = bodega();
+    const p = agregarAbertura(base, base.muros[0].id, 0.5, "puerta").plano;
+    render(<EditorCctv diseno={diseno(p)} token="t" onRecargar={() => {}} />);
+    fireEvent.pointerDown(document.querySelector(`[data-sel="abertura:${p.aberturas[0].id}"]`)!, { button: 0 });
+    expect(screen.getByRole("tab", { name: "Puerta" })).toHaveAttribute("aria-selected", "true");
+    const lados = within(screen.getByRole("group", { name: "Hacia dónde abre" })).getAllByRole("button");
+    expect(lados.map((b) => b.textContent)).toEqual([
+      "Hacia abajo, bisagra del lado izquierdo",
+      "Hacia abajo, bisagra del lado derecho",
+      "Hacia arriba, bisagra del lado izquierdo",
+      "Hacia arriba, bisagra del lado derecho",
+    ]);
+    fireEvent.click(lados[3]);
+    expect(screen.getByRole("button", { name: "Hacia arriba, bisagra del lado derecho" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de puerta" }), { target: { value: "corrediza" } });
+    expect(screen.getByRole("group", { name: "Hacia dónde corre" })).toBeInTheDocument();
+    escribir(screen.getByRole("textbox", { name: /^Ancho de la puerta m/ }), "1.2");
+    escribir(screen.getByRole("textbox", { name: /^Lado derecho m/ }), "0.8");
+    act(() => screen.getByRole("textbox", { name: /^Lado derecho m/ }).blur());
+    expect(screen.getByRole("textbox", { name: /^Lado derecho m/ })).toHaveValue("0.8");
+    act(() => screen.getByRole("textbox", { name: /^Ancho de la puerta m/ }).blur());
+    expect(screen.getByRole("textbox", { name: /^Ancho de la puerta m/ })).toHaveValue("1.2");
+    // Más ancha que su muro: lo dice y se queda como estaba.
+    escribir(screen.getByRole("textbox", { name: /^Ancho de la puerta m/ }), "90");
+    expect(screen.getByText("No cabe: el muro mide 43.00 m.")).toBeInTheDocument();
+    act(() => screen.getByRole("textbox", { name: /^Ancho de la puerta m/ }).blur());
+    expect(screen.getByRole("textbox", { name: /^Ancho de la puerta m/ })).toHaveValue("1.2");
+  });
+
+  it("la escalera se elige y dice hacia dónde sube; Supr la quita", () => {
+    const p = agregarMarca(bodega(), puntosRectangulo({ x: 100, y: 100 }, { x: 130, y: 180 }), "escalera").plano;
+    render(<EditorCctv diseno={diseno(p)} token="t" onRecargar={() => {}} />);
+    fireEvent.pointerDown(document.querySelector(`[data-sel="marca:${p.marcas![0].id}"]`)!, { button: 0 });
+    expect(screen.getByRole("tab", { name: "Escalera" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Sube hacia" })).toHaveDisplayValue("arriba");
+    lienzo().focus();
+    fireEvent.focusIn(lienzo());
+    fireEvent.keyDown(window, { key: "Delete" });
+    expect(document.querySelector('[data-sel^="marca:"]')).toBeNull();
   });
 });
 

@@ -6,10 +6,11 @@
  * plano funcionan sobre el piso y sobre los muros. Pesa lo suyo (three.js), así que se carga solo al
  * abrirla; sin WebGL, el editor usa `Lienzo3D`.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { equipoPorId, especificacionesCamara, especificacionesEquipo, etiquetaModelo, modeloPorId, type ModeloCamara, type ModeloEquipo, type TipoEquipo } from "@/lib/cctv/catalogo";
 import {
+  GROSOR_MURO_M,
   agregarAbertura,
   agregarArea,
   agregarCamara,
@@ -24,20 +25,22 @@ import {
   avisoDeEquipo,
   mirarCamaraHacia,
   mover,
-  muroMasCercano,
   type Seleccion,
   type TipoElemento,
 } from "@/lib/cctv/editor";
 import { elevacionTexto, type NivelConPlano } from "@/lib/cctv/niveles";
+import { centroDe, dibujoDeMarca } from "@/lib/cctv/figuras";
 import type { Gesto } from "@/lib/cctv/maqueta/controlVista";
 import { MotorMaqueta, type Montaje } from "@/lib/cctv/maqueta/motor";
 import { claveCamara, claveEquipo, limitesEdificio, limitesSitio } from "@/lib/cctv/medidas";
 import { lugarParaCamara, moverCamaraPegada, moverEquipoPegado, pegarAMuros, RADIO_PEGADO_M, type Pegado } from "@/lib/cctv/pegado";
-import { dirRumbo, type MaterialPiso, type Plano, type Punto, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
+import { dirRumbo, type Abertura, type MaterialPiso, type Plano, type Punto, type Tapa, type TipoMueble } from "@/lib/cctv/plano";
 import { ALTURA_OJOS_M, areaEn, camarasQueTeVen, inicioDelRecorrido, moverConChoques, paradasDelSitio, tramosDelPlano, type TeVe } from "@/lib/cctv/recorrido";
 import type { Conexion } from "@/lib/cctv/sistema";
+import { DE_FIGURA, DE_HUECO, OPCIONES_DIBUJO, colocarFigura, finDeMuro, lugarDeHueco, previaDeFigura, previaDeHueco, previaDeMuro, type HerramientaFigura, type OpcionesDibujo, type Previa } from "@/lib/cctv/trazo";
 import { camaraEnMetros, coberturaCamara, tapado, type PoligonoCobertura } from "@/lib/cctv/visibilidad";
 import { COLOR_NIVEL } from "./colores";
+import { PreviaSvg } from "./DibujosPlano";
 import type { Herramienta } from "./Lienzo";
 import MiniMapa from "./MiniMapa";
 import Navegacion, { ICONO } from "./Navegacion";
@@ -58,7 +61,7 @@ export type CapasDeMaqueta = {
   cableado: boolean;
 };
 
-const MOVIBLES: ReadonlySet<TipoElemento> = new Set(["camara", "persona", "mueble", "etiqueta", "obstaculo", "area", "equipo"]);
+const MOVIBLES: ReadonlySet<TipoElemento> = new Set(["camara", "persona", "mueble", "etiqueta", "obstaculo", "area", "marca", "equipo"]);
 const SIN_NIVELES: readonly NivelConPlano[] = [];
 const TIPO_RECORRER = "application/x-cctv-recorrer";
 /** Lo que se mueve siempre al arrastrarlo. Lo demás (áreas, muebles) solo si ya está elegido: si no, arrastrar sobre el piso movería el piso. */
@@ -72,7 +75,10 @@ const ICONO_CAMINAR = "M13.5 5.5a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM9.8 22l1.4
 
 type Arrastre =
   | { modo: "mover"; sel: Seleccion; ultimo: Punto; fusion: string; movido: boolean; agarre?: Punto; alturaM?: number }
-  | { modo: "rect"; tipo: "obstaculo" | "area"; inicio: Punto };
+  | { modo: "rect"; tipo: "obstaculo" | "area"; inicio: Punto }
+  | { modo: "figura"; herramienta: HerramientaFigura; inicio: Punto }
+  /** Con el dedo: la puerta se recorre por el muro y queda al soltar. */
+  | { modo: "hueco" };
 
 type Rotulo = { clave: string; texto: string; pos: THREE.Vector3; clase: "area" | "nivel" };
 
@@ -106,6 +112,9 @@ export default function Maqueta3D({
   onPerderWebGL,
   onRecorrido,
   alMotor,
+  opciones = OPCIONES_DIBUJO,
+  onOpciones,
+  alEnter,
 }: {
   plano: Plano;
   nivelId: string;
@@ -139,6 +148,11 @@ export default function Maqueta3D({
   /** Se entró o se salió de caminar: el editor quita lo que estorba. */
   onRecorrido?: (activo: boolean) => void;
   alMotor?: (m: MotorMaqueta | null) => void;
+  /** Medidas de lo que se va a dibujar. */
+  opciones?: OpcionesDibujo;
+  onOpciones?: (cambios: Partial<OpcionesDibujo>) => void;
+  /** Aquí se deja lo que hace Enter en el largo del muro. */
+  alEnter?: MutableRefObject<(() => void) | null>;
 }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -198,6 +212,12 @@ export default function Maqueta3D({
         const cx = a.puntos.reduce((s, p) => s + p.x, 0) / a.puntos.length;
         const cy = a.puntos.reduce((s, p) => s + p.y, 0) / a.puntos.length;
         salida.push({ clave: a.id, texto: a.nombre, pos: new THREE.Vector3(cx * k, 0.2, cy * k), clase: "area" });
+      }
+    }
+    if (capas.etiquetas) {
+      for (const m of plano.marcas ?? []) {
+        const c = centroDe(m.puntos);
+        salida.push({ clave: m.id, texto: dibujoDeMarca(m, k).texto, pos: new THREE.Vector3(c.x * k, 0.2, c.y * k), clase: "area" });
       }
     }
     if (debajo.length || elevacionM) {
@@ -374,7 +394,13 @@ export default function Maqueta3D({
   /* ── Puntero ── */
   const arrastre = useRef<Arrastre | null>(null);
   const presion = useRef<{ x: number; y: number; sel: Seleccion | null } | null>(null);
-  const [inicioMuro, setInicioMuro] = useState<Punto | null>(null);
+  /** De dónde sale el muro que se traza: el extremo del último, aunque se le cambie la medida o se deshaga. */
+  const [salida, setSalida] = useState<{ punto: Punto; muroId?: string } | null>(null);
+  const inicioMuro = useMemo(() => (salida ? (plano.muros.find((m) => m.id === salida.muroId)?.b ?? salida.punto) : null), [salida, plano.muros]);
+  /** El punto del piso bajo el puntero mientras se dibuja, en px del plano. */
+  const [apunta, setApunta] = useState<Punto | null>(null);
+  const ultimaPunta = useRef<Punto | null>(null);
+  const [figuraDesde, setFiguraDesde] = useState<Punto | null>(null);
   const [inicioCota, setInicioCota] = useState<Punto | null>(null);
   const [cursor, setCursor] = useState<string>("grab");
   const [guia, setGuia] = useState<{ a: { x: number; y: number }; b: { x: number; y: number } } | null>(null);
@@ -383,9 +409,11 @@ export default function Maqueta3D({
   const [iman, setIman] = useState<{ x: number; y: number; tipo: Pegado["tipo"] } | null>(null);
 
   useEffect(() => {
-    setInicioMuro(null);
+    setSalida(null);
     setInicioCota(null);
     setGuia(null);
+    setApunta(null);
+    setFiguraDesde(null);
   }, [herramienta]);
 
   useEffect(() => {
@@ -393,7 +421,7 @@ export default function Maqueta3D({
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
       if (e.key === "Escape") {
-        setInicioMuro(null);
+        setSalida(null);
         setInicioCota(null);
         setGuia(null);
         if (apuntando) dejarDeApuntar();
@@ -497,6 +525,76 @@ export default function Maqueta3D({
     return p ? { x: p.x / k, y: p.y / k } : null;
   };
   const ajustar = (p: Punto, desde: Punto | null) => ajustarPunto(planoRef.current, p, { radio: 0.35 / k, desde }).punto;
+
+  /** Imán del dibujo y qué tan lejos de un muro se le puede poner una puerta, en px del plano. */
+  const radioTrazo = 0.35 / k;
+  const radioHueco = 0.8 / k;
+
+  const ponerMuro = (hacia: Punto): Punto | null => {
+    if (!inicioMuro) {
+      setSalida({ punto: ajustar(hacia, null) });
+      return null;
+    }
+    const q = finDeMuro(planoRef.current, inicioMuro, hacia, { radio: radioTrazo, largoM: opciones.largoMuroM });
+    const r = agregarMuro(planoRef.current, inicioMuro, q);
+    if (!r.muro) return null;
+    onAplicar(r.plano, { seleccion: { tipo: "muro", id: r.muro.id } });
+    setSalida({ punto: inicioMuro, muroId: r.muro.id });
+    if (opciones.largoMuroM) onOpciones?.({ largoMuroM: null });
+    return q;
+  };
+  useEffect(() => {
+    if (!alEnter) return;
+    alEnter.current = () => {
+      if (herramienta !== "muro" || !opciones.largoMuroM) return;
+      if (!inicioMuro) {
+        onAviso("Primero haz clic donde empieza el muro. Luego Enter lo pone con esa medida.");
+        return;
+      }
+      const q = ponerMuro(ultimaPunta.current ?? { x: inicioMuro.x + 1 / k, y: inicioMuro.y });
+      // Mientras no se mueva el puntero, el siguiente sigue derecho en vez de regresarse sobre este.
+      if (q) ultimaPunta.current = { x: 2 * q.x - inicioMuro.x, y: 2 * q.y - inicioMuro.y };
+      setApunta(null);
+    };
+    return () => {
+      alEnter.current = null;
+    };
+  });
+
+  const ponerHueco = (p: Punto) => {
+    const tipo = herramienta as Abertura["tipo"];
+    const lugar = lugarDeHueco(planoRef.current, tipo, opciones, p, radioHueco);
+    if (!lugar) {
+      onAviso("Haz clic sobre un muro para poner el hueco.");
+      return;
+    }
+    const r = agregarAbertura(lugar.plano, lugar.muroId, lugar.t, tipo, lugar.extra);
+    if (r.error || !r.abertura) {
+      onAviso(r.error ?? "No cupo el hueco en ese muro.");
+      return;
+    }
+    onAplicar(r.plano, { seleccion: { tipo: "abertura", id: r.abertura.id } });
+  };
+
+  const previa: Previa | null = (() => {
+    if (verDesde || recorriendo) return null;
+    if (herramienta === "muro") {
+      const hacia = apunta ?? (opciones.largoMuroM ? ultimaPunta.current : null);
+      return inicioMuro && hacia ? previaDeMuro(plano, inicioMuro, finDeMuro(plano, inicioMuro, hacia, { radio: radioTrazo, largoM: opciones.largoMuroM })) : null;
+    }
+    if (!apunta) return null;
+    if (DE_HUECO.has(herramienta)) return previaDeHueco(plano, herramienta as Abertura["tipo"], opciones, apunta, radioHueco);
+    if (!DE_FIGURA.has(herramienta)) return null;
+    const h = herramienta as HerramientaFigura;
+    return figuraDesde
+      ? previaDeFigura(plano, h, opciones, figuraDesde, h === "circulo" ? apunta : ajustar(apunta, null), radioTrazo)
+      : previaDeFigura(plano, h, opciones, ajustar(apunta, null), null, radioTrazo);
+  })();
+  /** La vista previa va en el piso: cada punto, a donde se ve en la pantalla. */
+  const enPantalla = (p: Punto) => {
+    const q = motor.current?.aPantalla(new THREE.Vector3(p.x * k, 0, p.y * k));
+    return q ? { x: q.x, y: q.y } : null;
+  };
 
   /** Qué tan cerca se pega: de lejos, un metro son pocos píxeles y hay que dar más margen. */
   const radioIman = (m: MotorMaqueta, punto: Punto) => Math.max(RADIO_PEGADO_M, 18 / m.pxPorMetro(punto));
@@ -612,33 +710,29 @@ export default function Maqueta3D({
     }
     const actual = planoRef.current;
     switch (herramienta) {
-      case "muro": {
-        const q = ajustar(p, inicioMuro);
-        if (!inicioMuro) {
-          setInicioMuro(q);
-          return;
-        }
-        const r = agregarMuro(actual, inicioMuro, q);
-        if (r.muro) {
-          onAplicar(r.plano, { seleccion: { tipo: "muro", id: r.muro.id } });
-          setInicioMuro(q);
-        }
+      case "muro":
+        ponerMuro(p);
         return;
-      }
       case "puerta":
       case "ventana":
-      case "acceso": {
-        const cerca = muroMasCercano(actual, p, 0.8 / k);
-        if (!cerca) {
-          onAviso("Haz clic sobre un muro para poner el hueco.");
+      case "acceso":
+        if (e.pointerType === "touch") {
+          arrastre.current = { modo: "hueco" };
+          setApunta(p);
+          lienzo.current?.setPointerCapture(e.pointerId);
           return;
         }
-        const r = agregarAbertura(actual, cerca.muro.id, cerca.t, herramienta);
-        if (r.error || !r.abertura) {
-          onAviso(r.error ?? "No cupo el hueco en ese muro.");
-          return;
-        }
-        onAplicar(r.plano, { seleccion: { tipo: "abertura", id: r.abertura.id } });
+        ponerHueco(p);
+        return;
+      case "cuadrado":
+      case "circulo":
+      case "escalera":
+      case "vacio": {
+        const inicio = ajustar(p, null);
+        arrastre.current = { modo: "figura", herramienta, inicio };
+        setFiguraDesde(inicio);
+        setApunta(p);
+        lienzo.current?.setPointerCapture(e.pointerId);
         return;
       }
       case "obstaculo":
@@ -736,7 +830,13 @@ export default function Maqueta3D({
       setMarco({ x: Math.min(pa.x, r.x), y: Math.min(pa.y, r.y), w: Math.abs(r.x - pa.x), h: Math.abs(r.y - pa.y) });
       return;
     }
-    const inicio = inicioMuro ?? inicioCota;
+    if (herramienta === "muro" || DE_HUECO.has(herramienta) || DE_FIGURA.has(herramienta)) {
+      const p = enPlano(x, y);
+      setApunta(p);
+      if (p) ultimaPunta.current = p;
+      return;
+    }
+    const inicio = inicioCota;
     if (inicio) {
       const p = enPlano(x, y);
       if (!p) return;
@@ -819,6 +919,20 @@ export default function Maqueta3D({
       }
       return;
     }
+    if (a?.modo === "figura" || a?.modo === "hueco") {
+      const { x, y } = relativo(e);
+      const p = enPlano(x, y);
+      setFiguraDesde(null);
+      if (e.pointerType === "touch") setApunta(null);
+      if (!p || e.type === "pointercancel") return;
+      if (a.modo === "hueco") {
+        ponerHueco(p);
+        return;
+      }
+      const r = colocarFigura(planoRef.current, a.herramienta, opciones, a.inicio, a.herramienta === "circulo" ? p : ajustar(p, null), radioTrazo);
+      if (r.seleccion) onAplicar(r.plano, { seleccion: r.seleccion });
+      return;
+    }
     const pr = presion.current;
     presion.current = null;
     if (pr && !(a?.modo === "mover" && a.movido)) {
@@ -884,8 +998,9 @@ export default function Maqueta3D({
       onPointerMove={alMover}
       onPointerUp={alSoltar}
       onPointerCancel={alSoltar}
+      onPointerLeave={() => setApunta(null)}
       onDoubleClick={(e) => {
-        setInicioMuro(null);
+        setSalida(null);
         setGuia(null);
         const m = motor.current;
         if (herramienta !== "seleccionar" || recorriendo || verDesde || !m || e.target !== lienzo.current) return;
@@ -975,6 +1090,11 @@ export default function Maqueta3D({
         {guia ? (
           <svg className={styles.maquetaGuia} aria-hidden="true">
             <line x1={guia.a.x} y1={guia.a.y} x2={guia.b.x} y2={guia.b.y} stroke="#0f7f6c" strokeWidth={2.5} strokeDasharray="7 5" />
+          </svg>
+        ) : null}
+        {previa ? (
+          <svg className={styles.maquetaGuia} aria-hidden="true">
+            <PreviaSvg previa={previa} aDibujo={enPantalla} grosorMuro={Math.min(GROSOR_MURO_M * (motor.current?.pxPorMetro({ x: (apunta ?? inicioMuro ?? { x: 0 }).x * k, y: (apunta ?? inicioMuro ?? { y: 0 }).y * k }) ?? 0), 14)} />
           </svg>
         ) : null}
         {marco ? <span className={styles.maquetaMarco} style={{ left: marco.x, top: marco.y, width: marco.w, height: marco.h }} /> : null}

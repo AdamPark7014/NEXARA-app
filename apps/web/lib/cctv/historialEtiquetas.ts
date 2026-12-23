@@ -18,11 +18,25 @@ function porId<T extends { id: string }>(lista: readonly T[] | null | undefined)
   return new Map((lista ?? []).map((x) => [x.id, x]));
 }
 
+/** «Agregué una puerta» o «Quité una puerta», según lo que entró o salió de la lista. */
+function cambioDeLista<T extends { id: string }>(antes: readonly T[] | null | undefined, despues: readonly T[] | null | undefined, nombre: (x: T) => string): string | null {
+  if (antes === despues) return null;
+  const a = idsDe(antes);
+  const d = idsDe(despues);
+  const entro = (despues ?? []).find((x) => !a.has(x.id));
+  if (entro) return `Agregué ${nombre(entro)}`;
+  const salio = (antes ?? []).find((x) => !d.has(x.id));
+  return salio ? `Quité ${nombre(salio)}` : null;
+}
+
 /** Compara dos planos y arma una frase corta en español de México. */
 export function etiquetaDeCambio(antes: Plano, despues: Plano, fusion?: string | null): string {
   if (fusion === "digitalizar-ia") return "Digitalicé el plano con IA";
 
-  const murosNuevos = despues.muros.filter((m) => !idsDe(antes.muros).has(m.id)).length;
+  const idsMuros = idsDe(antes.muros);
+  const nuevos = despues.muros.filter((m) => !idsMuros.has(m.id));
+  const murosNuevos = nuevos.length;
+  if (murosNuevos && nuevos[0].circuloId && nuevos.every((m) => m.circuloId === nuevos[0].circuloId)) return "Agregué un muro circular";
   if (murosNuevos >= 5 && despues.camaras.length >= antes.camaras.length) {
     return "Digitalicé el plano con IA";
   }
@@ -59,8 +73,15 @@ export function etiquetaDeCambio(antes: Plano, despues: Plano, fusion?: string |
     if (!idsDe(despues.equipos).has(e.id)) return `Quité ${e.nombre?.trim() || e.modelo || "equipo"}`;
   }
 
+  if (murosNuevos === 4) return "Agregué un cuadrado de muros";
   if (despues.muros.length > antes.muros.length) return "Agregué un muro";
   if (despues.muros.length < antes.muros.length) return "Quité un muro";
+  const hueco = cambioDeLista(antes.aberturas, despues.aberturas, (a) => (a.tipo === "puerta" ? "una puerta" : a.tipo === "ventana" ? "una ventana" : "un acceso"));
+  if (hueco) return hueco;
+  const marca = cambioDeLista(antes.marcas, despues.marcas, (m) => (m.tipo === "escalera" ? "una escalera" : "un vacío"));
+  if (marca) return marca;
+  const figura = cambioDeLista(antes.obstaculos, despues.obstaculos, () => "un obstáculo") ?? cambioDeLista(antes.areas, despues.areas, () => "un área");
+  if (figura) return figura;
   if ((despues.personas?.length ?? 0) > (antes.personas?.length ?? 0)) return "Agregué una persona";
   if ((despues.personas?.length ?? 0) < (antes.personas?.length ?? 0)) return "Quité una persona";
 

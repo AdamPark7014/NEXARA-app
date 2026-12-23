@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  arcosPuerta,
   calibrar,
   difRumbo,
   dirRumbo,
+  distancia,
+  hojasPuerta,
   planoVacio,
   problemasDelPlano,
   rumboEntre,
@@ -125,5 +128,52 @@ describe("validación", () => {
     expect(problemas.some((x) => x.includes("no tiene lente"))).toBe(true);
     expect(siguienteNumero(p.camaras)).toBe(2);
     expect(problemasDelPlano(plano({ muros: [muro("m1", 0, 0, 10, 0)] }))).toEqual([]);
+  });
+});
+
+describe("tipos de puerta y cancelería fija", () => {
+  const con = (extra: Partial<Abertura>) => {
+    const p: Plano = { ...planoVacio(), escala: { metrosPorPx: 1, calibracion: null } };
+    p.muros = [{ id: "m", a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, alturaM: 3, grosorM: 0.15, tipo: "muro" }];
+    p.aberturas = [{ id: "p", muroId: "m", tipo: "puerta", desde: 0.2, hasta: 0.4, baseM: 0, alturaM: 2.1, abierta: false, transparente: false, hojas: 1, bisagra: "inicio", sentido: 1, ...extra }];
+    return tapasDelPlano(p).filter((t) => t.origen === "p");
+  };
+
+  it("una puerta de antes, sin los datos nuevos, tapa igual que siempre", () => {
+    expect(con({})).toEqual([{ a: { x: 2, y: 0 }, b: { x: 4, y: 0 }, baseM: 0, topeM: 2.1, origen: "p" }]);
+    const [abierta] = con({ abierta: true });
+    expect(abierta.b.x).toBeCloseTo(2);
+    expect(abierta.b.y).toBeCloseTo(2);
+  });
+
+  it("la cancelería fija no tapa: solo la hoja, y hasta donde llega", () => {
+    const [hoja, ...mas] = con({ fijoInicio: 0.25, fijoFin: 0.25, fijoArribaM: 0.4 });
+    expect(mas).toHaveLength(0);
+    expect(hoja.a.x).toBeCloseTo(2.5);
+    expect(hoja.b.x).toBeCloseTo(3.5);
+    expect(hoja.topeM).toBeCloseTo(1.7);
+  });
+
+  it("el vidrio, la cortina arriba y la corrediza abierta dejan ver", () => {
+    expect(con({ material: "vidrio" })).toHaveLength(0);
+    expect(con({ apertura: "enrollable", abierta: true })).toHaveLength(0);
+    expect(con({ apertura: "enrollable" })).toHaveLength(1);
+    expect(con({ apertura: "corrediza", abierta: true })).toHaveLength(0);
+    expect(con({ apertura: "corrediza" })).toHaveLength(1);
+  });
+
+  it("la corrediza se recorre sobre el muro, la plegable se dobla y la de vaivén barre a los dos lados", () => {
+    const base: Abertura = { id: "p", muroId: "m", tipo: "puerta", desde: 0, hasta: 1, baseM: 0, alturaM: 2, abierta: true, transparente: false, hojas: 1, bisagra: "inicio", sentido: 1 };
+    const a = { x: 0, y: 0 };
+    const b = { x: 2, y: 0 };
+    const [corre] = hojasPuerta({ ...base, apertura: "corrediza" }, a, b, 0.1);
+    expect(corre.b.x).toBeCloseTo(-2);
+    expect(corre.b.y).toBeCloseTo(0.1);
+    const panos = hojasPuerta({ ...base, apertura: "plegable" }, a, b);
+    expect(panos).toHaveLength(2);
+    for (const h of panos) expect(distancia(h.a, h.b)).toBeCloseTo(1, 1);
+    expect(arcosPuerta({ ...base, apertura: "vaiven" }, a, b)).toHaveLength(2);
+    expect(arcosPuerta(base, a, b)).toHaveLength(1);
+    expect(arcosPuerta({ ...base, abierta: false }, a, b)).toHaveLength(0);
   });
 });

@@ -12,13 +12,18 @@ import { FAMILIA_DE_TIPO, equipoPorId, modeloPorId, type TipoEquipo } from "../c
 import { cajaDe, claveCamara, claveEquipo, limitesEdificio, type Limites } from "../medidas";
 import type { Seleccion } from "../editor";
 import { aRad, type NivelCobertura } from "../optica";
-import { aMetros, dirRumbo, distancia, hojasPuerta, type Abertura, type CamaraPlano, type EquipoPlano, type Muro, type Obstaculo, type Plano, type Punto } from "../plano";
+import { contornoLiso, curvasDeMuros, huecosDePiso, restarHuecosATramo, type Curva } from "../curvas";
+import { diametroDelCirculo, escalonesDe } from "../figuras";
+import { aMetros, dirRumbo, distancia, type CamaraPlano, type EquipoPlano, type Muro, type Obstaculo, type Plano, type Punto } from "../plano";
 import { COLOR_CABLE, type ClaseCable, type Conexion } from "../sistema";
 import { camaraEnMetros, distanciaPuntoSegmento, type PoligonoCobertura } from "../visibilidad";
 import { crearAnaquel, crearMueble, crearPersona } from "./mobiliario";
 import { crearModelo, inclinarModelo, poste, type TipoModelo } from "./modelos";
 import { crearModeloEquipo, montarEnGabinete, type ParamsEquipo } from "./modelosEquipos";
-import { materialPiso, relieveDeMuro } from "./texturas";
+import { PERALTE_M, barandal, cajaRecta, construirHueco, escalera, fundirPorMaterial, losa, muroCurvo, piso, pozo, type Materiales } from "./piezas";
+import { materialBanqueta, materialPiso, materialSuelo } from "./texturas";
+
+export { materialesArquitectura } from "./piezas";
 
 export type { Limites };
 
@@ -60,16 +65,6 @@ function proxy(caja: THREE.Box3, sel: Seleccion): THREE.Mesh {
   return elegible(m, sel);
 }
 
-function piso(puntos: readonly Punto[], material: THREE.Material, y = 0): THREE.Mesh {
-  const s = new THREE.Shape();
-  puntos.forEach((p, i) => (i ? s.lineTo(p.x, -p.y) : s.moveTo(p.x, -p.y)));
-  const m = new THREE.Mesh(new THREE.ShapeGeometry(s), material);
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = y;
-  m.receiveShadow = true;
-  return m;
-}
-
 const rect = (x0: number, y0: number, x1: number, y1: number): Punto[] => [
   { x: x0, y: y0 },
   { x: x1, y: y0 },
@@ -90,7 +85,7 @@ const RADIO_SUELO_M = 900;
  * árboles inventados que no eran del sitio: se veía como videojuego y no como plano. Lo que sí es del
  * sitio (áreas de asfalto, pasto, árboles colocados) sigue saliendo de sus propias capas.
  */
-export function construirTerreno(plano: Plano, lim: Limites): THREE.Group {
+export function construirTerreno(plano: Plano, lim: Limites, huecos: readonly Punto[][] = []): THREE.Group {
   const g = new THREE.Group();
   const m = MARGEN_BASE_M;
   const x0 = lim.min.x - m;
@@ -101,10 +96,7 @@ export function construirTerreno(plano: Plano, lim: Limites): THREE.Group {
   const cz = (y0 + y1) / 2;
   const R = RADIO_SUELO_M;
 
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, 2 * R).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe9ebee, roughness: 1, metalness: 0 }));
-  suelo.position.set(cx, -0.04, cz);
-  suelo.receiveShadow = true;
-  g.add(suelo);
+  g.add(piso(rect(cx - R, cz - R, cx + R, cz + R), materialSuelo(), -0.04, huecos));
 
   // Retícula: solo alrededor del sitio, para que no compita con el dibujo.
   const extra = 6;
@@ -114,19 +106,22 @@ export function construirTerreno(plano: Plano, lim: Limites): THREE.Group {
   const gz1 = Math.ceil(y1 + extra);
   const finas: number[] = [];
   const gruesas: number[] = [];
-  for (let x = gx0; x <= gx1; x++) (x % 5 === 0 ? gruesas : finas).push(x, -0.035, gz0, x, -0.035, gz1);
-  for (let z = gz0; z <= gz1; z++) (z % 5 === 0 ? gruesas : finas).push(gx0, -0.035, z, gx1, -0.035, z);
+  const raya = (a: Punto, b: Punto, destino: number[]) => {
+    for (const [p, q] of restarHuecosATramo(a, b, huecos)) destino.push(p.x, -0.035, p.y, q.x, -0.035, q.y);
+  };
+  for (let x = gx0; x <= gx1; x++) raya({ x, y: gz0 }, { x, y: gz1 }, x % 5 === 0 ? gruesas : finas);
+  for (let z = gz0; z <= gz1; z++) raya({ x: gx0, y: z }, { x: gx1, y: z }, z % 5 === 0 ? gruesas : finas);
   const lineas = (puntos: number[], color: number, opacidad: number) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(puntos, 3));
     return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: opacidad, depthWrite: false }));
   };
-  g.add(lineas(finas, 0xb8bec6, 0.35), lineas(gruesas, 0x98a0aa, 0.55));
+  g.add(lineas(finas, 0x6f757c, 0.16), lineas(gruesas, 0x5a6068, 0.3));
 
   const ed = limitesEdificio(plano);
   if (ed) {
-    g.add(piso(rect(ed.min.x - 0.6, ed.min.y - 0.6, ed.max.x + 0.6, ed.max.y + 0.6), new THREE.MeshStandardMaterial({ color: 0xd9dce0, roughness: 1 }), -0.015));
-    g.add(piso(rect(ed.min.x, ed.min.y, ed.max.x, ed.max.y), materialPiso("concreto"), -0.005));
+    g.add(piso(rect(ed.min.x - 0.6, ed.min.y - 0.6, ed.max.x + 0.6, ed.max.y + 0.6), materialBanqueta(), -0.015, huecos));
+    g.add(piso(rect(ed.min.x, ed.min.y, ed.max.x, ed.max.y), materialPiso("concreto"), -0.005, huecos));
   }
   return g;
 }
@@ -170,20 +165,28 @@ export function construirContacto(plano: Plano, lim: Limites): THREE.Group {
   const Y = (m: number) => (m - y0) * s;
   c.lineCap = "square";
   const k = plano.escala.metrosPorPx;
+  const curvas = curvasDeMuros(plano);
   for (const muro of plano.muros) {
     if (muro.tipo === "reja") continue;
     const a = aMetros(muro.a, plano.escala);
     const b = aMetros(muro.b, plano.escala);
     c.lineWidth = Math.max(muro.tipo === "vidrio" ? 0.05 : muro.grosorM, 0.05) * s;
     c.beginPath();
+    const curva = curvas.get(muro.id);
+    if (curva) {
+      c.arc(X(curva.centro.x * k), Y(curva.centro.y * k), curva.radio * k * s, curva.a0, curva.a1, curva.a1 < curva.a0);
+      c.stroke();
+      continue;
+    }
     c.moveTo(X(a.x), Y(a.y));
     c.lineTo(X(b.x), Y(b.y));
     c.stroke();
   }
-  for (const o of plano.obstaculos) {
+  const alPiso = [...plano.obstaculos, ...(plano.marcas ?? []).filter((m) => m.tipo === "escalera" && m.sentido !== "baja")];
+  for (const o of alPiso) {
     if (o.puntos.length < 3) continue;
     c.beginPath();
-    o.puntos.forEach((q, i) => (i ? c.lineTo(X(q.x * k), Y(q.y * k)) : c.moveTo(X(q.x * k), Y(q.y * k))));
+    contornoLiso(o.puntos, o.forma).forEach((q, i) => (i ? c.lineTo(X(q.x * k), Y(q.y * k)) : c.moveTo(X(q.x * k), Y(q.y * k))));
     c.closePath();
     c.fill();
   }
@@ -216,6 +219,16 @@ export function construirContacto(plano: Plano, lim: Limites): THREE.Group {
   o.filter = `blur(${(0.13 * s).toFixed(1)}px)`;
   o.globalAlpha = 0.42;
   o.drawImage(forma, 0, 0);
+  // Donde el piso está abierto no hay piso que oscurecer.
+  o.filter = "none";
+  o.globalAlpha = 1;
+  o.globalCompositeOperation = "source-over";
+  for (const h of huecosDePiso(plano)) {
+    o.beginPath();
+    h.forEach((q, i) => (i ? o.lineTo(X(q.x), Y(q.y)) : o.moveTo(X(q.x), Y(q.y))));
+    o.closePath();
+    o.fill();
+  }
   const t = new THREE.CanvasTexture(salida);
   t.colorSpace = THREE.NoColorSpace;
   const malla = new THREE.Mesh(
@@ -233,55 +246,26 @@ export function construirContacto(plano: Plano, lim: Limites): THREE.Group {
 export function construirLosa(plano: Plano, lim: Limites): THREE.Group {
   const g = new THREE.Group();
   const ed = limitesEdificio(plano) ?? lim;
-  const losa = new THREE.Mesh(
-    new THREE.BoxGeometry(ed.max.x - ed.min.x + 0.2, 0.14, ed.max.y - ed.min.y + 0.2),
-    new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.7, transparent: true, opacity: 0.86 }),
-  );
-  losa.position.set((ed.min.x + ed.max.x) / 2, -0.08, (ed.min.y + ed.max.y) / 2);
-  losa.receiveShadow = true;
-  g.add(losa);
+  const orillas = rect(ed.min.x - 0.1, ed.min.y - 0.1, ed.max.x + 0.1, ed.max.y + 0.1);
+  g.add(losa(orillas, new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.7, transparent: true, opacity: 0.86 }), -0.01, 0.14, huecosDePiso(plano)));
   return g;
 }
 
 /** Áreas con su piso. Van encima de la losa y debajo de la cobertura. */
 export function construirAreas(plano: Plano): THREE.Group {
   const g = new THREE.Group();
+  const huecos = huecosDePiso(plano);
   (plano.areas ?? []).forEach((a, i) => {
     if (a.puntos.length < 3) return;
-    const puntos = a.puntos.map((p) => aMetros(p, plano.escala));
+    const puntos = contornoLiso(a.puntos, a.forma).map((p) => aMetros(p, plano.escala));
     // Asfalto y pasto son de afuera: quedan al ras del terreno.
     const y = (a.piso === "asfalto" || a.piso === "pasto" ? -0.012 : 0.006) + i * 0.0006;
-    g.add(elegible(piso(puntos, materialPiso(a.piso), y), { tipo: "area", id: a.id }));
+    g.add(elegible(piso(puntos, materialPiso(a.piso), y, huecos), { tipo: "area", id: a.id }));
   });
   return g;
 }
 
 /* ── Muros y huecos ─────────────────────────────────────────────────────────────── */
-
-type Materiales = ReturnType<typeof materialesArquitectura>;
-
-export function materialesArquitectura() {
-  const mats = {
-    muro: new THREE.MeshStandardMaterial({ color: 0xf0eee8, roughness: 0.9, vertexColors: true, normalMap: relieveDeMuro(), normalScale: new THREE.Vector2(0.5, 0.5) }),
-    /** Muro de afuera que tapa el interior desde donde se ve. */
-    muroTenue: new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.86, transparent: true, opacity: 0.16, depthWrite: false }),
-    muroSeleccion: new THREE.MeshStandardMaterial({ color: 0xbfe7df, roughness: 0.7, emissive: 0x0f7f6c, emissiveIntensity: 0.18 }),
-    muroApagado: new THREE.MeshStandardMaterial({ color: 0xb3b9c1, roughness: 0.9, transparent: true, opacity: 0.32, depthWrite: false }),
-    /** Lo alto del muro cortado: bloque y mezcla, como una obra vista desde arriba. */
-    corte: new THREE.MeshStandardMaterial({ color: 0x8c8a85, roughness: 0.94 }),
-    zoclo: new THREE.MeshStandardMaterial({ color: 0xcdcac2, roughness: 0.55 }),
-    rodapie: new THREE.MeshStandardMaterial({ color: 0x8f8d88, roughness: 0.88 }),
-    marco: new THREE.MeshStandardMaterial({ color: 0x2b2f35, metalness: 0.8, roughness: 0.36 }),
-    vidrio: new THREE.MeshPhysicalMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.22, roughness: 0.04, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide }),
-    opaco: new THREE.MeshStandardMaterial({ color: 0xa8b4bc, roughness: 0.3 }),
-    hoja: new THREE.MeshStandardMaterial({ color: 0xb98d5e, roughness: 0.55 }),
-    porton: new THREE.MeshStandardMaterial({ color: 0xdfe2e5, metalness: 0.45, roughness: 0.42 }),
-    reja: new THREE.MeshStandardMaterial({ color: 0x3a3f46, metalness: 0.7, roughness: 0.44 }),
-    bloque: new THREE.MeshStandardMaterial({ color: 0xc4c9cf, roughness: 0.74 }),
-  };
-  for (const m of Object.values(mats)) m.userData.compartido = true;
-  return mats;
-}
 
 /** Muro armado: sus mallas y hacia dónde queda «afuera» (para volverlo tenue si tapa). */
 export type MuroMaqueta = {
@@ -337,16 +321,6 @@ function muroRecto(a: Punto, b: Punto, y0: number, y1: number, grueso: number, m
   return m;
 }
 
-function cajaRecta(a: Punto, b: Punto, y0: number, y1: number, grueso: number, material: THREE.Material): THREE.Mesh {
-  const l = distancia(a, b);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(l, y1 - y0, grueso), material);
-  m.position.set((a.x + b.x) / 2, (y0 + y1) / 2, (a.y + b.y) / 2);
-  m.rotation.y = Math.atan2(-(b.y - a.y), b.x - a.x);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-}
-
 /** ¿Este extremo toca otro muro? Entonces se alarga medio grosor para cerrar la esquina. */
 function extremoUnido(plano: Plano, muro: Muro, p: Punto): boolean {
   const tol = 0.04 / plano.escala.metrosPorPx;
@@ -357,11 +331,16 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
   const grupo = new THREE.Group();
   const muros: MuroMaqueta[] = [];
   const ed = limitesEdificio(plano);
+  const k = plano.escala.metrosPorPx;
+  const enPx = curvasDeMuros(plano);
   for (const muro of plano.muros) {
     const a = aMetros(muro.a, plano.escala);
     const b = aMetros(muro.b, plano.escala);
     const L = distancia(a, b);
     if (L < 1e-3) continue;
+    const c = enPx.get(muro.id);
+    /** Los tramos de un muro circular siguen su arco; los demás son rectos. */
+    const curva: Curva | null = c ? { ...c, centro: aMetros(c.centro, plano.escala), radio: c.radio * k } : null;
     const u = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
     const en = (d: number): Punto => ({ x: a.x + u.x * d, y: a.y + u.y * d });
     const sel: Seleccion = { tipo: "muro", id: muro.id };
@@ -369,15 +348,20 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
     const mallas: THREE.Mesh[] = [];
 
     if (muro.tipo === "vidrio") {
-      const vidrio = elegible(cajaRecta(a, b, 0, muro.alturaM, 0.02, mats.vidrio), sel);
+      const tramo = (y0: number, y1: number, grueso: number, material: THREE.Material) => (curva ? muroCurvo(curva, y0, y1, grueso, material) : cajaRecta(a, b, y0, y1, grueso, material));
+      const vidrio = elegible(tramo(0, muro.alturaM, 0.02, mats.vidrio), sel);
       vidrio.castShadow = false;
       grupo.add(vidrio);
-      for (let d = 0; d <= L + 1e-6; d += Math.max(L / Math.max(Math.round(L / 1.2), 1), 0.4)) {
-        const f = cajaRecta(en(Math.max(d - 0.02, 0)), en(Math.min(d + 0.02, L)), 0, muro.alturaM, 0.05, mats.marco);
-        grupo.add(f);
+      const marcos = new THREE.Group();
+      const partes = Math.max(Math.round(L / 1.2), 1);
+      for (let i = 0; i <= partes; i++) {
+        // En un círculo cada tramo pone solo su primer parteluz: el último es del siguiente.
+        if (muro.circuloId && i === partes) break;
+        const d = (i * L) / partes;
+        marcos.add(cajaRecta(en(Math.max(d - 0.02, 0)), en(Math.min(d + 0.02, L)), 0, muro.alturaM, 0.05, mats.marco));
       }
-      grupo.add(cajaRecta(a, b, muro.alturaM - 0.03, muro.alturaM, 0.05, mats.marco));
-      grupo.add(cajaRecta(a, b, 0, 0.05, 0.05, mats.marco));
+      marcos.add(tramo(muro.alturaM - 0.05, muro.alturaM, 0.05, mats.marco), tramo(0, 0.05, 0.05, mats.marco));
+      for (const m of fundirPorMaterial(marcos)) grupo.add(m);
       continue;
     }
     if (muro.tipo === "reja") {
@@ -405,7 +389,10 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
     const medio = en(L / 2);
     const centro = ed ? { x: (ed.min.x + ed.max.x) / 2, y: (ed.min.y + ed.max.y) / 2 } : medio;
     let normal = { x: -u.y, y: u.x };
-    if ((medio.x - centro.x) * normal.x + (medio.y - centro.y) * normal.y < 0) normal = { x: -normal.x, y: -normal.y };
+    if (curva) {
+      const r = distancia(curva.centro, medio) || 1;
+      normal = { x: (medio.x - curva.centro.x) / r, y: (medio.y - curva.centro.y) / r };
+    } else if ((medio.x - centro.x) * normal.x + (medio.y - centro.y) * normal.y < 0) normal = { x: -normal.x, y: -normal.y };
     const hayMuroHacia = (n: Punto) => plano.muros.some((o) => o.id !== muro.id && o.tipo === "muro" && rayoCruzaTramo(medio, n, aMetros(o.a, plano.escala), aMetros(o.b, plano.escala)));
     const fuera = !hayMuroHacia(normal);
     const adentro = !hayMuroHacia({ x: -normal.x, y: -normal.y });
@@ -413,8 +400,13 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
     const exterior = Boolean(ed) && (fuera || adentro);
 
     const material = opciones.apagado ? mats.muroApagado : mats.muro;
-    const ext0 = extremoUnido(plano, muro, muro.a) ? muro.grosorM / 2 : 0;
-    const ext1 = extremoUnido(plano, muro, muro.b) ? muro.grosorM / 2 : 0;
+    // El tramo recto de un círculo (el de la puerta) solo se alarga lo que hace falta para cerrar la junta con el arco.
+    const radioM = muro.circuloId ? (diametroDelCirculo(plano, muro.circuloId) || 0) / 2 : 0;
+    const union = radioM ? (muro.grosorM / 2) * Math.min(L / 2 / radioM, 1) : muro.grosorM / 2;
+    const ext0 = extremoUnido(plano, muro, muro.a) ? union : 0;
+    const ext1 = extremoUnido(plano, muro, muro.b) ? union : 0;
+    /** Todo lo que no es el muro mismo (corte, zoclo y rodapié) se funde al final: un solo dibujo por material. */
+    const detalles = { alto: new THREE.Group(), bajo: new THREE.Group() };
     const alto = new THREE.Group();
     const bajo = exterior && !opciones.apagado && muro.alturaM > ALTURA_CORTE_M + 0.2 ? new THREE.Group() : null;
     const pieza = (d0: number, d1: number, y0: number, y1: number, conCorte: boolean, destino: THREE.Group = alto) => {
@@ -422,26 +414,29 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
       const ini = d0 <= 1e-6 ? d0 - ext0 : d0;
       const fin = d1 >= L - 1e-6 ? d1 + ext1 : d1;
       const { a: pa, b: pb } = dato(ini, fin);
-      const m = elegible(muroRecto(pa, pb, y0, y1, muro.grosorM, material), sel);
+      const extras = destino === alto ? detalles.alto : detalles.bajo;
+      /** `aparte` separa la pieza hacia afuera de la fachada. */
+      const tramo = (z0: number, z1: number, grueso: number, mat: THREE.Material, aparte = 0) => {
+        if (curva) {
+          const haciaAfuera = Math.sign(normal.x * (medio.x - curva.centro.x) + normal.y * (medio.y - curva.centro.y)) || 1;
+          return muroCurvo({ ...curva, radio: curva.radio + haciaAfuera * aparte }, z0, z1, grueso, mat);
+        }
+        const corre = (p: Punto): Punto => ({ x: p.x + normal.x * aparte, y: p.y + normal.y * aparte });
+        return cajaRecta(corre(pa), corre(pb), z0, z1, grueso, mat);
+      };
+      const extra = (m: THREE.Mesh) => {
+        m.castShadow = false;
+        extras.add(m);
+      };
+      const m = elegible(curva ? muroCurvo(curva, y0, y1, muro.grosorM, material) : muroRecto(pa, pb, y0, y1, muro.grosorM, material), sel);
       if (opciones.apagado) m.castShadow = false;
       destino.add(m);
       mallas.push(m);
-      if (conCorte && !opciones.apagado) {
-        const tapa = cajaRecta(pa, pb, y1, y1 + 0.012, muro.grosorM + 0.002, mats.corte);
-        tapa.castShadow = false;
-        destino.add(tapa);
-      }
+      if (conCorte && !opciones.apagado) extra(tramo(y1, y1 + 0.012, muro.grosorM + 0.002, destino === alto ? mats.corte : mats.seccion));
       if (y0 <= 1e-6 && !opciones.apagado) {
         // Zoclo por los dos lados y, por fuera, el rodapié de la fachada.
-        const zoclo = cajaRecta(pa, pb, 0, 0.1, muro.grosorM + 0.022, mats.zoclo);
-        zoclo.castShadow = false;
-        destino.add(zoclo);
-        if (exterior && y1 > 0.3) {
-          const fuera = muro.grosorM / 2 + 0.014;
-          const rodapie = cajaRecta({ x: pa.x + normal.x * fuera, y: pa.y + normal.y * fuera }, { x: pb.x + normal.x * fuera, y: pb.y + normal.y * fuera }, 0, 0.32, 0.03, mats.rodapie);
-          rodapie.castShadow = false;
-          destino.add(rodapie);
-        }
+        extra(tramo(0, 0.1, muro.grosorM + 0.022, mats.zoclo));
+        if (exterior && y1 > 0.3) extra(tramo(0, 0.32, 0.03, mats.rodapie, muro.grosorM / 2 + 0.014));
       }
     };
     const huecos = plano.aberturas
@@ -459,11 +454,15 @@ export function construirArquitectura(plano: Plano, mats: Materiales, opciones: 
       if (bajo) {
         pieza(cursor, desde, 0, ALTURA_CORTE_M, true, bajo);
         pieza(desde, d1, 0, Math.min(h.baseM, ALTURA_CORTE_M), h.baseM > 0, bajo);
+        // En el corte la puerta se sigue viendo, a la misma altura que el muro.
+        if (h.baseM < ALTURA_CORTE_M - 0.1) construirHueco(bajo, h, en(desde), en(d1), muro, mats, ALTURA_CORTE_M);
       }
       cursor = d1;
     }
     pieza(cursor, L, 0, muro.alturaM, true);
     if (bajo) pieza(cursor, L, 0, ALTURA_CORTE_M, true, bajo);
+    for (const m of fundirPorMaterial(detalles.alto)) alto.add(m);
+    if (bajo) for (const m of fundirPorMaterial(detalles.bajo)) bajo.add(m);
     grupo.add(alto);
     if (bajo) {
       bajo.visible = false;
@@ -527,38 +526,6 @@ function rayoCruzaTramo(o: Punto, d: Punto, a: Punto, b: Punto): boolean {
   return t > 0.05 && s >= 0 && s <= 1;
 }
 
-function construirHueco(grupo: THREE.Group, h: Abertura, a: Punto, b: Punto, muro: Muro, mats: Materiales) {
-  const sel: Seleccion = { tipo: "abertura", id: h.id };
-  const y0 = h.baseM;
-  const y1 = Math.min(h.baseM + h.alturaM, muro.alturaM);
-  const ancho = distancia(a, b);
-  if (ancho < 1e-3 || y1 <= y0) return;
-  const u = { x: (b.x - a.x) / ancho, y: (b.y - a.y) / ancho };
-  const en = (d: number): Punto => ({ x: a.x + u.x * d, y: a.y + u.y * d });
-  if (h.tipo === "ventana") {
-    const panel = elegible(cajaRecta(a, b, y0, y1, 0.02, h.transparente ? mats.vidrio : mats.opaco), sel);
-    panel.castShadow = !h.transparente;
-    grupo.add(panel);
-    const k = 0.05;
-    grupo.add(cajaRecta(a, b, y0, y0 + k, 0.07, mats.marco), cajaRecta(a, b, y1 - k, y1, 0.07, mats.marco));
-    const parteluces = Math.max(1, Math.round(ancho / 1.2) - 1);
-    for (let i = 0; i <= parteluces + 1; i++) {
-      const d = (i * ancho) / (parteluces + 1);
-      grupo.add(cajaRecta(en(Math.max(d - 0.018, 0)), en(Math.min(d + 0.018, ancho)), y0, y1, 0.06, mats.marco));
-    }
-  } else if (h.tipo === "puerta") {
-    for (const hoja of hojasPuerta(h, a, b)) {
-      grupo.add(elegible(cajaRecta(hoja.a, hoja.b, y0, y1, 0.045, mats.hoja), sel));
-    }
-    grupo.add(cajaRecta(a, en(0.05), y0, y1, muro.grosorM + 0.01, mats.marco), cajaRecta(en(ancho - 0.05), b, y0, y1, muro.grosorM + 0.01, mats.marco));
-    grupo.add(cajaRecta(a, b, y1 - 0.05, y1, muro.grosorM + 0.01, mats.marco));
-  } else {
-    // Cortina abierta: se ve el cajón arriba, las guías y el hueco libre.
-    grupo.add(elegible(cajaRecta(a, b, y1 - 0.32, y1, 0.34, mats.porton), sel));
-    grupo.add(cajaRecta(a, en(0.09), y0, y1, 0.12, mats.marco), cajaRecta(en(ancho - 0.09), b, y0, y1, 0.12, mats.marco));
-  }
-}
-
 /* ── Obstáculos ─────────────────────────────────────────────────────────────────── */
 
 export type ClaseObstaculo = "anaquel" | "columna" | "bloque";
@@ -569,6 +536,13 @@ export function claseObstaculo(o: Pick<Obstaculo, "nombre">): ClaseObstaculo {
   if (/anaquel|estant|tarima|rack/.test(n)) return "anaquel";
   if (/columna|pilar/.test(n)) return "columna";
   return "bloque";
+}
+
+/** Centro y radio de una figura redonda, en metros. */
+function circuloEnM(puntos: readonly Punto[], k: number): { centro: Punto; radio: number } {
+  const liso = contornoLiso(puntos, "circulo");
+  const centro = { x: (liso.reduce((s, p) => s + p.x, 0) / liso.length) * k, y: (liso.reduce((s, p) => s + p.y, 0) / liso.length) * k };
+  return { centro, radio: distancia({ x: centro.x / k, y: centro.y / k }, liso[0]) * k };
 }
 
 export function construirObstaculos(plano: Plano, mats: Materiales, opciones: { apagado?: boolean } = {}): THREE.Group {
@@ -604,10 +578,27 @@ export function construirObstaculos(plano: Plano, mats: Materiales, opciones: { 
         return;
       }
     }
+    const material = opciones.apagado ? mats.muroApagado : clase === "columna" ? mats.columna : mats.bloque;
+    if (o.forma === "circulo") {
+      const { centro, radio } = circuloEnM(o.puntos, plano.escala.metrosPorPx);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio, o.alturaM, 72), material);
+      m.position.set(centro.x, o.alturaM / 2, centro.y);
+      m.castShadow = !opciones.apagado;
+      m.receiveShadow = true;
+      grupo.add(elegible(m, sel));
+      if (!opciones.apagado) {
+        const tapa = new THREE.Mesh(new THREE.CircleGeometry(radio, 72).rotateX(-Math.PI / 2), mats.corte);
+        tapa.position.set(centro.x, o.alturaM + 0.006, centro.y);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(radio + 0.012, radio + 0.012, 0.1, 72), mats.zoclo);
+        base.position.set(centro.x, 0.05, centro.y);
+        grupo.add(tapa, base);
+      }
+      return;
+    }
     const s = new THREE.Shape();
     pts.forEach((p, j) => (j ? s.lineTo(p.x, -p.y) : s.moveTo(p.x, -p.y)));
     const geo = new THREE.ExtrudeGeometry(s, { depth: o.alturaM, bevelEnabled: false });
-    const m = new THREE.Mesh(geo, opciones.apagado ? mats.muroApagado : mats.bloque);
+    const m = new THREE.Mesh(geo, material);
     m.rotation.x = -Math.PI / 2;
     m.castShadow = !opciones.apagado;
     m.receiveShadow = true;
@@ -619,6 +610,62 @@ export function construirObstaculos(plano: Plano, mats: Materiales, opciones: { 
       grupo.add(tapa);
     }
   });
+  return grupo;
+}
+
+/* ── Escaleras y vacíos ─────────────────────────────────────────────────────────── */
+
+/** Hondo de un vacío dibujado en planta baja: lo justo para que se lea como hueco. */
+const HONDO_VACIO_M = 2.4;
+const entreTopes = (n: number, a: number, b: number) => Math.min(Math.max(n, a), b);
+
+/**
+ * La escalera, con sus peldaños de verdad: la que sube llega a la altura de los muros y la que baja se mete en
+ * el piso, que ahí está abierto. El vacío es un hueco con su barandal; el de la escalera que baja deja libre el
+ * lado por donde se entra. `bajaM` es lo que hay hasta el piso de abajo: con él no hace falta fondo, se ve ese piso.
+ */
+export function construirSenales(plano: Plano, mats: Materiales, opciones: { bajaM?: number | null; apagado?: boolean } = {}): THREE.Group {
+  const grupo = new THREE.Group();
+  const k = plano.escala.metrosPorPx;
+  const enM = (p: Punto): Punto => aMetros(p, plano.escala);
+  const altoMuros = Math.max(0, ...plano.muros.filter((m) => m.tipo === "muro").map((m) => m.alturaM));
+  for (const m of plano.marcas ?? []) {
+    if (m.puntos.length < 3) continue;
+    const sel: Seleccion = { tipo: "marca", id: m.id };
+    const pieza = new THREE.Group();
+    const escalones = escalonesDe(m, k);
+    const sube = m.tipo === "escalera" && m.sentido !== "baja";
+    if (opciones.apagado && !sube) continue;
+    if (escalones && sube) {
+      const n = escalones.franjas.length;
+      const [f] = escalones.franjas;
+      const peralte = altoMuros ? entreTopes(altoMuros / n, 0.15, 0.2) : PERALTE_M;
+      pieza.add(escalera(enM(escalones.inicio), enM(escalones.fin), distancia(enM(f[0]), enM(f[1])), n, peralte, 0, !opciones.apagado, mats));
+      if (opciones.apagado) pieza.traverse((x) => ((x as THREE.Mesh).isMesh ? ((x as THREE.Mesh).material = mats.muroApagado) : null));
+      for (const x of fundirPorMaterial(pieza, sel)) grupo.add(x);
+      continue;
+    }
+    const pts = contornoLiso(m.puntos, m.forma, 64).map(enM);
+    const baja = opciones.bajaM && opciones.bajaM > 0 ? opciones.bajaM : null;
+    let hondo = HONDO_VACIO_M;
+    if (escalones) {
+      const n = escalones.franjas.length;
+      const [f] = escalones.franjas;
+      const peralte = baja ? entreTopes(baja / n, 0.14, 0.22) : PERALTE_M;
+      hondo = n * peralte;
+      // Baja de `inicio` a `fin`: es la misma escalera, vista desde arriba. Su último peldaño queda al ras del piso.
+      pieza.add(escalera(enM(escalones.fin), enM(escalones.inicio), distancia(enM(f[0]), enM(f[1])) - 0.02, n, peralte, -hondo, false, mats));
+    }
+    const entrada = m.tipo === "escalera" ? ((m.haciaLado ?? 0) + 2) % 4 : -1;
+    pieza.add(barandal(pts, entrada, mats));
+    for (const x of fundirPorMaterial(pieza, sel)) grupo.add(x);
+    if (!baja) grupo.add(elegible(pozo(pts, hondo + 0.02, mats), sel));
+    // Tocar adentro del hueco también lo elige.
+    const toque = piso(pts, mats.corte, 0.02);
+    toque.visible = false;
+    toque.userData.esProxy = true;
+    grupo.add(elegible(toque, sel));
+  }
   return grupo;
 }
 
@@ -970,7 +1017,7 @@ export function construirRayos(plano: Plano, id: string): THREE.LineSegments | n
 /* ── Cobertura ──────────────────────────────────────────────────────────────────── */
 
 /** Con `soloSeleccionada`, la cobertura está apagada: se ve solo el cono de la cámara que se está revisando. */
-export function construirCoberturas(coberturas: ReadonlyMap<string, PoligonoCobertura[]>, seleccionada: string | null, soloSeleccionada = false): THREE.Group {
+export function construirCoberturas(coberturas: ReadonlyMap<string, PoligonoCobertura[]>, seleccionada: string | null, soloSeleccionada = false, huecos: readonly Punto[][] = []): THREE.Group {
   const grupo = new THREE.Group();
   const material = (nivel: NivelCobertura, propia: boolean) =>
     new THREE.MeshBasicMaterial({
@@ -991,11 +1038,8 @@ export function construirCoberturas(coberturas: ReadonlyMap<string, PoligonoCobe
       if (pol.puntos.length < 3) continue;
       const clave = `${pol.nivel}|${propia}`;
       if (!cache.has(clave)) cache.set(clave, material(pol.nivel, propia));
-      const s = new THREE.Shape();
-      pol.puntos.forEach((p, i) => (i ? s.lineTo(p.x, -p.y) : s.moveTo(p.x, -p.y)));
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), cache.get(clave)!);
-      m.rotation.x = -Math.PI / 2;
-      m.position.y = 0.05 + (propia ? 0.004 : 0);
+      const m = piso(pol.puntos, cache.get(clave)!, 0.05 + (propia ? 0.004 : 0), huecos);
+      m.receiveShadow = false;
       m.renderOrder = propia ? 3 : 2;
       grupo.add(m);
       orden += 1;
