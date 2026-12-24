@@ -274,6 +274,9 @@ class AlmacenViewModel(app: Application) : CargaViewModel<CoreExtrasRepository.A
     /** «Nuevo artículo» y «Corregir el artículo». */
     val corrigeArticulos: Boolean = PorRol.corrigeArticulos(AuthRepository(app.applicationContext).loadSession())
 
+    /** «Almacenes»: dar de alta y corregir. */
+    val administraAlmacenes: Boolean = PorRol.administraAlmacenes(AuthRepository(app.applicationContext).loadSession())
+
     fun articuloGuardado(aviso: String) {
         _aviso.value = aviso
         refrescar()

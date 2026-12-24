@@ -62,6 +62,10 @@ object PorRol {
     fun corrigeArticulos(user: SessionUser?): Boolean =
         user != null && (user.isSuperAdmin || tiene(user, "catalog.manage"))
 
+    /** Da de alta y corrige almacenes: lo mismo que pide `POST warehouse`. */
+    fun administraAlmacenes(user: SessionUser?): Boolean =
+        user != null && (user.isSuperAdmin || tiene(user, "warehouse.manage"))
+
     /** «Obra» en Proyectos: tiempos de obra. */
     fun veTiemposDeObra(user: SessionUser?): Boolean =
         user != null && ObraRules.laVe(esDireccion(user), rol(user))

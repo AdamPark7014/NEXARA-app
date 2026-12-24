@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
+import mx.nexara.mobile.nativeapp.data.console.AlmacenExtrasRepository
+import mx.nexara.mobile.nativeapp.data.api.MovimientoEnPresentacionRequest
+import mx.nexara.mobile.nativeapp.data.api.EmpaqueCodigoDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -153,6 +157,8 @@ internal fun MovimientoPorCodigo(
     onHecho: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val contexto = LocalContext.current
+    val extras = remember { AlmacenExtrasRepository(contexto.applicationContext) }
     var movimiento by remember(r.codigoBarras) { mutableStateOf(EscaneoRules.Movimiento.ENTRADA) }
     var almacenId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
     var destinoId by remember(r.codigoBarras) { mutableStateOf<Long?>(null) }
@@ -202,10 +208,14 @@ internal fun MovimientoPorCodigo(
         }
     }
 
+    // Contar por caja: solo si se leyó el producto (una etiqueta de caja ya trae su presentación).
+    var presentacion by remember(r.codigoBarras) { mutableStateOf<EmpaqueCodigoDto?>(null) }
+    val captura = presentacion?.let { r.copy(match = "empaque", packaging = it) } ?: r
+
     val opciones = EscaneoRules.almacenesPara(movimiento, r.existencias, almacenes)
     // Lo elegido deja de valer si cambia el tipo de movimiento; con una sola opción no hay que elegir.
     val elegido = almacenId?.takeIf { id -> opciones.any { it.id == id } } ?: opciones.singleOrNull()?.id
-    val unidad = EscaneoRules.unidad(r)
+    val unidad = EscaneoRules.unidad(captura)
     val esTraspaso = movimiento == EscaneoRules.Movimiento.TRASPASO
     val destinos = if (esTraspaso) EscaneoRules.destinosDeTraspaso(elegido, r.existencias, almacenes) else emptyList()
     val destino = destinoId?.takeIf { id -> destinos.any { it.id == id } } ?: destinos.singleOrNull()?.id
@@ -293,6 +303,18 @@ internal fun MovimientoPorCodigo(
             }
         }
     }
+    r.product?.id?.takeIf { r.match != "empaque" }?.let { productId ->
+        PresentacionesDelMovimiento(
+            productId = productId,
+            porPieza = EscaneoRules.unidad(r),
+            elegida = presentacion,
+            habilitado = !guardando,
+            onElegir = {
+                presentacion = it
+                error = null
+            },
+        )
+    }
     OutlinedTextField(
         value = cantidadTexto,
         onValueChange = { cantidadTexto = it.take(12) },
@@ -301,6 +323,11 @@ internal fun MovimientoPorCodigo(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
     )
+    presentacion?.let { p ->
+        LotesRules.enPiezas(CodigoBarrasRules.parseCantidad(cantidadTexto), p.piezasPorUnidad)?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+        }
+    }
     if (esSalida) {
         Text("¿Quién se lo lleva?", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
         errorReceptores?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
@@ -400,7 +427,7 @@ internal fun MovimientoPorCodigo(
                 cantidad = cantidad,
                 almacenId = elegido,
                 // En cajas no se compara: la existencia está en piezas.
-                disponibleEnOrigen = disponible.takeIf { r.match != "empaque" },
+                disponibleEnOrigen = disponible.takeIf { captura.match != "empaque" },
                 movimiento = movimiento,
                 destinoId = destino,
             )
@@ -409,7 +436,7 @@ internal fun MovimientoPorCodigo(
                 return@MoreBoton
             }
             val series = EvidenciaSalidaRules.series(seriesTexto)
-            val piezas = EvidenciaSalidaRules.piezas(cantidad, r.packaging?.piezasPorUnidad.takeIf { r.match == "empaque" })
+            val piezas = EvidenciaSalidaRules.piezas(cantidad, captura.packaging?.piezasPorUnidad.takeIf { captura.match == "empaque" })
             val faltaEvidencia = EvidenciaSalidaRules.errorSeries(series.size, piezas)
                 ?: if (esSalida) EvidenciaSalidaRules.errorSalida(recibe?.id, fotos.size, actividad?.id, notas) else null
             if (faltaEvidencia != null) {
@@ -422,23 +449,41 @@ internal fun MovimientoPorCodigo(
                 error = null
                 try {
                     val codigo = r.codigoBarras ?: r.product?.sku.orEmpty()
-                    val hecho = repo.movimientoPorCodigo(
-                        MovimientoPorCodigoRequest(
-                            codigo = codigo,
-                            type = movimiento.api,
-                            quantity = cantidad,
-                            fromWarehouseId = elegido.takeIf { movimiento.sale },
-                            toWarehouseId = if (esTraspaso) destino else elegido.takeIf { movimiento.entra },
-                            notes = notas.trim().takeIf { it.isNotEmpty() },
-                            activityId = actividad?.id.takeIf { esSalida },
-                            series = series.takeIf { it.isNotEmpty() },
-                            recibidoPorId = recibe?.id.takeIf { esSalida },
-                        ),
+                    val pedido = MovimientoPorCodigoRequest(
+                        codigo = codigo,
+                        type = movimiento.api,
+                        quantity = cantidad,
+                        fromWarehouseId = elegido.takeIf { movimiento.sale },
+                        toWarehouseId = if (esTraspaso) destino else elegido.takeIf { movimiento.entra },
+                        notes = notas.trim().takeIf { it.isNotEmpty() },
+                        activityId = actividad?.id.takeIf { esSalida },
+                        series = series.takeIf { it.isNotEmpty() },
+                        recibidoPorId = recibe?.id.takeIf { esSalida },
                     )
+                    val enCaja = presentacion?.id
+                    val productId = r.product?.id
+                    val movimientoId = if (enCaja != null && productId != null) {
+                        extras.mover(
+                            MovimientoEnPresentacionRequest(
+                                type = pedido.type,
+                                productId = productId,
+                                quantity = cantidad,
+                                packagingId = enCaja,
+                                cantidadCapturada = cantidad,
+                                fromWarehouseId = pedido.fromWarehouseId,
+                                toWarehouseId = pedido.toWarehouseId,
+                                notes = pedido.notes,
+                                activityId = pedido.activityId,
+                                series = pedido.series,
+                                recibidoPorId = pedido.recibidoPorId,
+                            ),
+                        ).id
+                    } else {
+                        repo.movimientoPorCodigo(pedido).movement?.id
+                    }
                     val aviso = EscaneoRules.avisoMovimiento(movimiento, cantidad, unidad, r.product?.name)
                     // Las fotos van sobre el movimiento ya hecho: si no suben, la salida queda
                     // registrada y se dice que faltan (en la web salen marcadas «Sin foto»).
-                    val movimientoId = hecho.movement?.id
                     val fotosSubidas = if (!esSalida || fotos.isEmpty()) {
                         true
                     } else if (movimientoId == null) {
@@ -483,6 +528,104 @@ internal fun MovimientoPorCodigo(
             },
             onDismiss = { camara = false },
         )
+    }
+}
+
+/** «¿Cómo lo cuentas?»: por pieza o por caja, y el alta de una caja nueva. Si no se pueden leer, se cuenta por pieza. */
+@Composable
+private fun PresentacionesDelMovimiento(
+    productId: Long,
+    porPieza: String,
+    elegida: EmpaqueCodigoDto?,
+    habilitado: Boolean,
+    onElegir: (EmpaqueCodigoDto?) -> Unit,
+) {
+    val contexto = LocalContext.current
+    val repo = remember { AlmacenExtrasRepository(contexto.applicationContext) }
+    val alcance = rememberCoroutineScope()
+    var lista by remember(productId) { mutableStateOf<List<EmpaqueCodigoDto>>(emptyList()) }
+    var nueva by remember(productId) { mutableStateOf(false) }
+    var nombre by remember(productId) { mutableStateOf("") }
+    var trae by remember(productId) { mutableStateOf("") }
+    var guardando by remember { mutableStateOf(false) }
+    var error by remember(productId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(productId) {
+        try {
+            lista = repo.presentaciones(productId).filter { it.id != null }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+    if (lista.isNotEmpty()) {
+        Text("¿Cómo lo cuentas?", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+        (listOf<EmpaqueCodigoDto?>(null) + lista).forEach { opcion ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = habilitado) { onElegir(opcion) },
+            ) {
+                RadioButton(selected = elegida?.id == opcion?.id, onClick = { onElegir(opcion) }, enabled = habilitado)
+                Text(
+                    opcion?.let { LotesRules.presentacion(it.nombre, it.piezasPorUnidad) } ?: porPieza.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Slate,
+                )
+            }
+        }
+    }
+    if (!nueva) {
+        TextButton(onClick = { nueva = true }, enabled = habilitado) {
+            Text(if (lista.isEmpty()) "Contar por caja o paquete" else "Agregar otra presentación")
+        }
+        return
+    }
+    OutlinedTextField(
+        value = nombre,
+        onValueChange = { nombre = it.take(60); error = null },
+        label = { Text("Presentación (caja, paquete, rollo…)") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = trae,
+        onValueChange = { trae = it.take(9); error = null },
+        label = { Text("¿Cuántas piezas trae?") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MoreBotonContorno(
+            onClick = {
+                val piezas = CodigoBarrasRules.parseCantidad(trae)
+                val falta = LotesRules.faltaPresentacion(nombre, piezas)
+                if (falta != null || piezas == null) {
+                    error = falta
+                    return@MoreBotonContorno
+                }
+                guardando = true
+                alcance.launch {
+                    try {
+                        val creada = repo.nuevaPresentacion(productId, nombre.trim(), piezas)
+                        lista = lista + creada
+                        onElegir(creada)
+                        nueva = false
+                        nombre = ""
+                        trae = ""
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        error = e.mensajeAlmacen("registrar presentaciones", "No se pudo guardar la presentación")
+                    } finally {
+                        guardando = false
+                    }
+                }
+            },
+            enabled = habilitado && !guardando,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(if (guardando) "Guardando…" else "Guardar presentación") }
+        TextButton(onClick = { nueva = false; error = null }, enabled = !guardando) { Text("Cancelar") }
     }
 }
 

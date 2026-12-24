@@ -40,6 +40,8 @@ struct AlmacenView: View {
     @State private var porMinimo: StockNivel?
     @State private var movimientoAbierto: MovimientoDeAlmacen?
     @State private var nuevoArticulo = false
+    @State private var verLotes = false
+    @State private var verAlmacenes = false
     @State private var avisoBorrado: String?
     @State private var borrando = false
 
@@ -199,6 +201,12 @@ struct AlmacenView: View {
                 onCerrar: { movimientoAbierto = nil }
             )
         }
+        .sheet(isPresented: $verLotes) {
+            HojaLotes(registra: AlmacenReglas.muestraEscaner(perfil), onCerrar: { verLotes = false })
+        }
+        .sheet(isPresented: $verAlmacenes) {
+            HojaAlmacenes(onCambio: { Task { await recargarTodo() } }, onCerrar: { verAlmacenes = false })
+        }
         .sheet(isPresented: $nuevoArticulo) {
             HojaArticulo(productId: nil) { aviso in
                 avisoBorrado = aviso
@@ -255,6 +263,7 @@ struct AlmacenView: View {
         if corrigeArticulos && vista == .todo {
             NxSecondaryButton("Nuevo artículo", fullWidth: true) { nuevoArticulo = true }
         }
+        if vista == .todo { lotesYAlmacenes }
         if vista == .todo || (faltantes?.count ?? datos.bajoMinimo.count) > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
@@ -283,6 +292,16 @@ struct AlmacenView: View {
                     onBorrar: conBorrar && (nivel.product?.id ?? 0) > 0 ? { porBorrar = nivel } : nil,
                     onMinimo: conMinimo && nivel.id > 0 ? { porMinimo = nivel } : nil
                 )
+            }
+        }
+    }
+
+    private var lotesYAlmacenes: some View {
+        NxFormGroup {
+            NxFila(titulo: "Lotes y caducidad", chevron: true, onClick: { verLotes = true })
+            if AlmacenReglas.administraAlmacenes(session.currentUser) {
+                NxInsetDivider()
+                NxFila(titulo: "Almacenes", chevron: true, onClick: { verAlmacenes = true })
             }
         }
     }

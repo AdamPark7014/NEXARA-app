@@ -440,7 +440,7 @@ private struct HojaCalcularCompra: View {
 }
 
 /// Busca un producto del catálogo por nombre o clave.
-private struct HojaElegirProducto: View {
+struct HojaElegirProducto: View {
     let onCerrar: () -> Void
     let onElegido: (Int, String) -> Void
 

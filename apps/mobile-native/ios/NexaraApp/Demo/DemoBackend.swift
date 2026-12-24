@@ -271,6 +271,7 @@ extension DemoStore {
             if parts.count >= 2, parts[1] == "cycle-counts" { return reply(routeConteo(method: method, parts: parts, json: json)) }
             if isGet, parts.count >= 3, parts[1] == "alerts" { return reply(fxLowStock()) }
             if isGet, parts.count == 2, parts[1] == "movements" { return reply(fxMovimientosAlmacen()) }
+            if let lotes = routeLotes(method: method, parts: parts) { return reply(lotes) }
             if let escaneo = routeStockEscaneo(method: method, parts: parts, query: query, json: json) {
                 return reply(escaneo.payload, status: escaneo.status)
             }

@@ -445,7 +445,7 @@ private fun HojaCalcularCompra(
 
 /** Busca un producto del catálogo por nombre o clave. */
 @Composable
-private fun HojaElegirProducto(onCerrar: () -> Unit, onElegido: (Long, String) -> Unit) {
+internal fun HojaElegirProducto(onCerrar: () -> Unit, onElegido: (Long, String) -> Unit) {
     val contexto = LocalContext.current
     val repo = remember { EscaneoRepository(contexto.applicationContext) }
     var consulta by remember { mutableStateOf("") }

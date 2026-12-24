@@ -180,6 +180,7 @@ struct MovimientoPorCodigoVista: View {
     @State private var fotos: [CapturedGeoPhoto] = []
     @State private var seriesTexto = ""
     @State private var camara = false
+    @State private var presentacion: EmpaqueCodigo?
 
     private var esSalida: Bool { movimiento == .salida }
 
@@ -207,7 +208,16 @@ struct MovimientoPorCodigoVista: View {
         return lista.count == 1 ? lista.first?.id : nil
     }
 
-    private var unidad: String { EscaneoReglas.unidad(r) }
+    /// Contar por caja: solo si se leyó el producto (una etiqueta de caja ya trae su presentación).
+    private var captura: ProductoPorCodigo {
+        guard let presentacion else { return r }
+        return ProductoPorCodigo(
+            match: "empaque", codigoBarras: r.codigoBarras, tipo: r.tipo, packaging: presentacion,
+            product: r.product, existencias: r.existencias
+        )
+    }
+
+    private var unidad: String { EscaneoReglas.unidad(captura) }
 
     var body: some View {
         let lista = opciones
@@ -256,12 +266,14 @@ struct MovimientoPorCodigoVista: View {
             }
             if movimiento == .traspaso && !lista.isEmpty { aDondeLlega }
 
+            comoLoCuenta
             CampoDelineadoDeEscaneo(
                 etiqueta: "Cantidad (\(unidad))",
                 texto: $cantidadTexto,
                 maxLargo: 12,
                 teclado: .decimalPad
             )
+            enPiezas
             camposDeEvidencia
             CampoDelineadoDeEscaneo(
                 etiqueta: EscaneoReglas.etiquetaNota(movimiento, conActividad: actividad != nil),
@@ -297,6 +309,25 @@ struct MovimientoPorCodigoVista: View {
                 },
                 onCancel: { camara = false }
             )
+        }
+    }
+
+    @ViewBuilder
+    private var comoLoCuenta: some View {
+        if !r.esCaja, let productId = r.product?.id {
+            PresentacionesDelMovimiento(
+                productId: productId, porPieza: EscaneoReglas.unidad(r), elegida: $presentacion, habilitado: !guardando
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var enPiezas: some View {
+        if let presentacion,
+           let texto = LotesReglas.enPiezas(CodigoBarras.parseCantidad(cantidadTexto), piezas: presentacion.piezasPorUnidad) {
+            Text(texto)
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.muted)
         }
     }
 
@@ -452,6 +483,25 @@ struct MovimientoPorCodigoVista: View {
     }
 
     @MainActor
+    private func mandar(_ pedido: MovimientoPorCodigoBody) async throws -> Int? {
+        guard let caja = presentacion?.id, let productId = r.product?.id else {
+            return try await EscaneoRepository.shared.movimientoPorCodigo(pedido)
+        }
+        return try await AlmacenExtrasRepository.shared.mover(MovimientoEnPresentacionBody(
+            type: pedido.type,
+            productId: productId,
+            quantity: pedido.quantity,
+            packagingId: caja,
+            cantidadCapturada: pedido.quantity,
+            fromWarehouseId: pedido.fromWarehouseId,
+            toWarehouseId: pedido.toWarehouseId,
+            notes: pedido.notes,
+            activityId: pedido.activityId,
+            series: pedido.series,
+            recibidoPorId: pedido.recibidoPorId
+        ))
+    }
+
     private func registrar() async {
         let cantidadLeida = CodigoBarras.parseCantidad(cantidadTexto)
         let almacenElegido = elegido
@@ -460,7 +510,7 @@ struct MovimientoPorCodigoVista: View {
             cantidad: cantidadLeida,
             almacenId: almacenElegido,
             // En cajas no se compara: la existencia está en piezas.
-            disponibleEnOrigen: r.esCaja ? nil : disponible,
+            disponibleEnOrigen: captura.esCaja ? nil : disponible,
             movimiento: movimiento,
             destinoId: destino
         ) {
@@ -470,7 +520,7 @@ struct MovimientoPorCodigoVista: View {
         guard let cantidad = cantidadLeida, let almacen = almacenElegido else { return }
         let series = EvidenciaSalidaReglas.series(seriesTexto)
         let piezas = EvidenciaSalidaReglas.piezas(
-            cantidad: cantidad, piezasPorCaja: r.esCaja ? r.packaging?.piezasPorUnidad : nil
+            cantidad: cantidad, piezasPorCaja: captura.esCaja ? captura.packaging?.piezasPorUnidad : nil
         )
         let faltaEvidencia = EvidenciaSalidaReglas.errorSeries(series: series.count, piezas: piezas)
             ?? (esSalida
@@ -491,7 +541,7 @@ struct MovimientoPorCodigoVista: View {
         }
         let nota = notas.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let movimientoId = try await EscaneoRepository.shared.movimientoPorCodigo(MovimientoPorCodigoBody(
+            let movimientoId = try await mandar(MovimientoPorCodigoBody(
                 codigo: r.codigoBarras ?? r.product?.sku ?? "",
                 type: movimiento.api,
                 quantity: cantidad,
@@ -523,6 +573,99 @@ struct MovimientoPorCodigoVista: View {
         } catch {
             self.error = EscaneoReglas.mensaje(
                 error, accion: "registrar movimientos de almacén", fallback: "No se pudo registrar el movimiento"
+            )
+        }
+    }
+}
+
+/// «¿Cómo lo cuentas?»: por pieza o por caja, y el alta de una caja nueva. Si no se pueden leer, se cuenta por pieza.
+private struct PresentacionesDelMovimiento: View {
+    let productId: Int
+    let porPieza: String
+    @Binding var elegida: EmpaqueCodigo?
+    let habilitado: Bool
+
+    @State private var lista: [EmpaqueCodigo] = []
+    @State private var nueva = false
+    @State private var nombre = ""
+    @State private var trae = ""
+    @State private var guardando = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !lista.isEmpty {
+                Text("¿Cómo lo cuentas?")
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(NxColors.muted)
+                renglon(String(porPieza.prefix(1)).uppercased() + String(porPieza.dropFirst()), marcada: elegida == nil) { elegida = nil }
+                ForEach(lista, id: \.self) { opcion in
+                    renglon(LotesReglas.presentacion(opcion.nombre, piezas: opcion.piezasPorUnidad), marcada: elegida == opcion) {
+                        elegida = opcion
+                    }
+                }
+            }
+            if nueva {
+                formulario
+            } else {
+                NxTextButton(lista.isEmpty ? "Contar por caja o paquete" : "Agregar otra presentación") { nueva = true }
+            }
+        }
+        .disabled(!habilitado || guardando)
+        .task(id: productId) {
+            lista = ((try? await AlmacenExtrasRepository.shared.presentaciones(productId: productId)) ?? []).filter { $0.id != nil }
+        }
+    }
+
+    private func renglon(_ titulo: String, marcada: Bool, alElegir: @escaping () -> Void) -> some View {
+        Button(action: alElegir) {
+            HStack(alignment: .center, spacing: 0) {
+                RadioMaterial(seleccionado: marcada)
+                Text(titulo)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(marcada ? AccessibilityTraits.isSelected : [])
+    }
+
+    @ViewBuilder
+    private var formulario: some View {
+        CampoDelineadoDeEscaneo(
+            etiqueta: "Presentación (caja, paquete, rollo…)", texto: $nombre, maxLargo: 60, mayusculas: .sentences
+        )
+        CampoDelineadoDeEscaneo(etiqueta: "¿Cuántas piezas trae?", texto: $trae, maxLargo: 9, teclado: .decimalPad)
+        if let error { TextoDeError(texto: error) }
+        NxSecondaryButton("Guardar presentación", loading: guardando, fullWidth: true) { Task { await guardar() } }
+        NxTextButton("Cancelar") {
+            nueva = false
+            error = nil
+        }
+    }
+
+    @MainActor
+    private func guardar() async {
+        let piezas = CodigoBarras.parseCantidad(trae)
+        error = LotesReglas.faltaPresentacion(nombre: nombre, piezas: piezas)
+        guard error == nil, let piezas, !guardando else { return }
+        guardando = true
+        defer { guardando = false }
+        do {
+            let creada = try await AlmacenExtrasRepository.shared.nuevaPresentacion(
+                productId: productId, nombre: nombre.trimmingCharacters(in: .whitespacesAndNewlines), piezas: piezas
+            )
+            lista.append(creada)
+            elegida = creada
+            nueva = false
+            nombre = ""
+            trae = ""
+        } catch {
+            self.error = EscaneoReglas.mensaje(
+                error, accion: "registrar presentaciones", fallback: "No se pudo guardar la presentación"
             )
         }
     }

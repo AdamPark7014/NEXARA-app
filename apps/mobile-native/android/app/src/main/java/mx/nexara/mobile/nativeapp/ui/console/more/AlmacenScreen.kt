@@ -34,6 +34,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
@@ -88,6 +89,10 @@ fun AlmacenScreen(
     var claveDeMovimiento by remember { mutableStateOf<String?>(null) }
     var porApartar by remember { mutableStateOf<StockLevelDto?>(null) }
     var movimientoAbierto by remember { mutableStateOf<MovimientoStockDto?>(null) }
+    var verLotes by remember { mutableStateOf(false) }
+    var verAlmacenes by remember { mutableStateOf(false) }
+    if (verLotes) HojaLotes(registra = AlmacenRules.muestraEscaner(vm.perfil), onCerrar = { verLotes = false })
+    if (verAlmacenes) HojaAlmacenes(onCambio = vm::refrescar, onCerrar = { verAlmacenes = false })
     porMinimo?.let { nivel ->
         HojaMinimo(
             nivel,
@@ -346,6 +351,16 @@ fun AlmacenScreen(
                 if (vm.corrigeArticulos && vista == AlmacenRules.Vista.TODO) {
                     item(key = "nuevo-articulo") {
                         NxSecondaryButton("Nuevo artículo", onClick = { articulo = ArticuloAbierto(null) }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+                if (vista == AlmacenRules.Vista.TODO) {
+                    item(key = "lotes-y-almacenes") {
+                        NxGrupo {
+                            NxFila(principal = "Lotes y caducidad", onClick = { verLotes = true }, separador = vm.administraAlmacenes)
+                            if (vm.administraAlmacenes) {
+                                NxFila(principal = "Almacenes", onClick = { verAlmacenes = true }, separador = false)
+                            }
+                        }
                     }
                 }
                 val faltantes = conteo.resumen?.bajoMinimo?.takeIf { vista == AlmacenRules.Vista.BAJO_MINIMO }
