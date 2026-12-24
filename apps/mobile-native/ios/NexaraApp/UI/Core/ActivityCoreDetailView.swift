@@ -312,13 +312,9 @@ struct ActivityCoreDetailView: View {
     /// entonces la ficha no pone mapa.
     private var destinoActividad: InicioMapaReglas.Destino? { InicioMapaReglas.destino(desde: raw) }
 
-    /// El estado y el semáforo del mapa de la ficha (los mismos de la cabecera).
-    private var estadoFicha: (label: String, color: Color) {
-        ActivityDetailRules.estado(estatus: estatus, sesion: sesion)
-    }
-
-    private var luzFicha: (etiqueta: String, color: Color)? {
-        ActivityDetailRules.luzRelevante(text("semaforo")) ? ActivityDetailRules.luz(text("semaforo")) : nil
+    /// Los pasos de evidencia de quien la ejecuta; vacío si solo consulta (sin trazo de evidencia en el anillo).
+    private var pasosFicha: [ActivityDockRules.Paso] {
+        captura ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas) : []
     }
 
     /// «Entregar a más tardar» de la actividad («17:00»), o nil si su límite es el fin del día.
@@ -476,8 +472,6 @@ struct ActivityCoreDetailView: View {
                 prioridad: text("prioridad"),
                 semaforo: text("semaforo"),
                 asignadoPor: nested("asignadoPor", "nombre"),
-                minutosPlan: ActivityParse.double(raw["minutosPlan"]),
-                minutosReales: ActivityParse.double(raw["minutosReales"]),
                 sesion: sesion,
                 isDespacho: isDespacho
             )
@@ -621,40 +615,16 @@ struct ActivityCoreDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    // Arriba de todo (Actividades «Obra», 21-12): el mapa del lugar si el detalle trae coordenadas y los
-                    // anillos de tiempo y evidencia. Solo presentación: los datos y las acciones son los de siempre.
-                    // Sin mapa, sin tiempo que contar y sin captura propia no hay nada que dibujar: no sale (nada de «0 min»).
-                    if destinoActividad != nil || ActividadTiempoRules.visible(medidorTiempo) || captura {
-                        ActividadFichaHero(
-                            destino: destinoActividad,
-                            lugar: lugarTitulo.isEmpty ? nil : lugarTitulo,
-                            estadoTexto: estadoFicha.label,
-                            estadoTono: ActivityDetailRules.estadoTono(estadoFicha.label),
-                            semaforoTexto: luzFicha?.etiqueta,
-                            semaforoColor: luzFicha?.color,
-                            medidor: medidorTiempo,
-                            pasos: captura
-                                ? ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas)
-                                : []
-                        )
-                    }
-                    // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
-                    // administrativa. Solo sale a quien la API deja ligar.
-                    LigarActividadCard(actividadId: activityId) { texto in afterSuperiorAction(texto) }
-                    // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
-                    DatosDeEquiposView(activityId: activityId, puedeLlenar: captura, recarga: recarga)
+                    // El mismo orden que Android: dónde es, tiempo, tira y trayecto, checklist, equipos y pasos.
                     if !lugarTitulo.isEmpty {
-                        // Con mapa arriba, «Cómo llegar» ya va dentro del mapa: aquí queda solo el nombre y la dirección.
                         NxAgrupada {
                             ActivityPlaceCard(
                                 titulo: lugarTitulo,
                                 detalle: lugarDetalle,
-                                mapsURL: destinoActividad == nil ? lugarMapa : nil
+                                destino: destinoActividad,
+                                mapsURL: lugarMapa,
+                                contacto: contactoCliente
                             )
-                        }
-                        // Llamar o escribirle al contacto del cliente en sitio, si la actividad trae su teléfono o correo.
-                        if ContactoRules.hayAcciones(contactoCliente) {
-                            ContactoBarra(datos: contactoCliente, titulo: "Contacto en sitio")
                         }
                     }
                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
@@ -668,7 +638,9 @@ struct ActivityCoreDetailView: View {
                                 activityId: activityId,
                                 dichoMin: ActivityParse.int(raw["tiempoDichoMin"]),
                                 preguntar: raw["preguntarTiempo"] as? Bool ?? false,
-                                soyQuienEjecuta: myId != nil && responsableId == myId
+                                soyQuienEjecuta: myId != nil && responsableId == myId,
+                                avanceEvidencia: ActividadFichaReglas.evidenciaAvance(pasosFicha),
+                                pasosTexto: ActividadFichaReglas.evidenciaTexto(pasosFicha)
                             )
                         }
                     }
@@ -699,11 +671,11 @@ struct ActivityCoreDetailView: View {
                     // «Iniciar actividad» vive en el dock y se explica solo (capataz 13-12: la nota era relleno).
                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
                     ActivityToolChecklistView(activityId: activityId, refreshToken: recarga)
+                    // Equipos (modelo único, f228482a4): serie, IP, ubicación… por unidad, en sitio.
+                    DatosDeEquiposView(activityId: activityId, puedeLlenar: captura, recarga: recarga)
                     if captura {
                         NxAgrupada {
-                            ActivityStepsCard(
-                                pasos: ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas)
-                            ) {
+                            ActivityStepsCard(pasos: pasosFicha) {
                                 tab = .evidencias
                             }
                         }
@@ -746,20 +718,12 @@ struct ActivityCoreDetailView: View {
                         NxAgrupada { queHayQueHacerCard }
                     }
                     NxAgrupada { datosCard }
+                    // «¿De qué es?» (Adam 17-12): proyecto, servicio, cliente comercial o interna, y campo o
+                    // administrativa. Solo sale a quien la API deja ligar.
+                    LigarActividadCard(actividadId: activityId) { texto in afterSuperiorAction(texto) }
                     // Costo directo (28-10): solo dirección y coordinación de Admin y Operaciones.
                     if puedeVerCosto, let costo, ActividadCostoRules.visible(costo) {
                         NxAgrupada { ActivityCostoCard(costo: costo) }
-                    }
-                    NxAgrupada {
-                        NxPanelShell(spacing: 8) {
-                            Text("Evidencias del equipo")
-                                .font(NxType.titleMedium)
-                                .foregroundStyle(NxColors.fg)
-                                .accessibilityAddTraits(.isHeader)
-                            TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
-                                tab = .evidencias
-                            }
-                        }
                     }
                     // Comercial: la cotización ligada, con su propuesta en PDF (29-10).
                     if let cotizacion = cotizacionLigada {
@@ -774,6 +738,17 @@ struct ActivityCoreDetailView: View {
                         refreshToken: recarga,
                         onAviso: { snack = $0 }
                     )
+                    NxAgrupada {
+                        NxPanelShell(spacing: 8) {
+                            Text("Evidencias del equipo")
+                                .font(NxType.titleMedium)
+                                .foregroundStyle(NxColors.fg)
+                                .accessibilityAddTraits(.isHeader)
+                            TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
+                                tab = .evidencias
+                            }
+                        }
+                    }
                 }
             }
             .padding(NxSpacing.screenH)
@@ -1035,8 +1010,7 @@ struct ActivityCoreDetailView: View {
     /// En Evidencias el dock lo manda el flujo de captura, salvo «Iniciar» y
     /// «Reanudar», sin los que el reloj no corre (entonces la captura queda como secundaria).
     ///
-    /// Ronda 2 (T11): el dock mide LO MISMO en las tres pestañas y nunca desaparece: sin acción posible
-    /// queda el mismo botón apagado y diciendo por qué (`dockSinAccion`).
+    /// Sin nada que hacer no hay dock (como Android): el estado ya lo dice la cabecera.
     @ViewBuilder
     private var dockView: some View {
         if !raw.isEmpty {
@@ -1070,18 +1044,8 @@ struct ActivityCoreDetailView: View {
                     hint: textoCorriendo,
                     onPrimary: { pedirPausa() }
                 )
-            } else {
-                ActivityDockBar(label: dockSinAccion, enabled: false, onPrimary: {})
             }
         }
-    }
-
-    /// Por qué no hay acción en el dock (se pinta en el mismo botón, apagado).
-    private var dockSinAccion: String {
-        if cancelAviso != nil { return "Actividad cancelada" }
-        if SesionActividad.cerrada(estatus) { return "Actividad cerrada" }
-        if despachador { return "Tú la repartes: sin evidencias" }
-        return "Aquí solo consultas"
     }
 
     private var pausarSecundaria: ActivityDockSecondary {

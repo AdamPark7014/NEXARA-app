@@ -545,68 +545,19 @@ final class ActividadesPremiumTests: XCTestCase {
 
     // MARK: Ficha de la actividad: anillos de tiempo y evidencia
 
-    private func medidor(plan: Double?, real: Double?, tope: Double? = nil) -> ActividadTiempoRules.Medidor {
-        ActividadTiempoRules.medidor(minutosPlan: plan, minutosReales: real, tiempoMaximoMin: tope)
-    }
-
     private func paso(_ id: String, _ estado: ActivityDockRules.PasoEstado) -> ActivityDockRules.Paso {
         ActivityDockRules.Paso(step: id, label: "Paso \(id)", estado: estado, detalle: "")
-    }
-
-    func testLaCifraDelAnilloPartePorUnidad() {
-        let m = medidor(plan: 120, real: 36)
-        XCTAssertEqual(ActividadFichaReglas.tiempoCentro(m).cifra, "36")
-        XCTAssertEqual(ActividadFichaReglas.tiempoCentro(m).unidad, "min")
-        let largo = medidor(plan: 240, real: 65)
-        XCTAssertEqual(ActividadFichaReglas.tiempoCentro(largo).cifra, "1:05")
-        XCTAssertEqual(ActividadFichaReglas.tiempoCentro(largo).unidad, "h")
-        let nada = medidor(plan: nil, real: nil)
-        XCTAssertEqual(ActividadFichaReglas.tiempoCentro(nada).cifra, "0")
-    }
-
-    func testElPlanSeDiceEnPalabras() {
-        XCTAssertEqual(ActividadFichaReglas.tiempoValor(medidor(plan: 120, real: 10)), "Plan 2 h")
-        XCTAssertEqual(ActividadFichaReglas.tiempoValor(medidor(plan: nil, real: 10)), "Sin plan")
-    }
-
-    func testElApoyoDelTiempoEmpiezaConMayuscula() {
-        XCTAssertEqual(ActividadFichaReglas.tiempoApoyo(medidor(plan: 120, real: 30)), "Va en tiempo")
-    }
-
-    func testPasadoDelPlanSoloSiYaSePaso() {
-        XCTAssertFalse(ActividadFichaReglas.pasadoDelPlan(medidor(plan: 120, real: 30)))
-        XCTAssertTrue(ActividadFichaReglas.pasadoDelPlan(medidor(plan: 120, real: 130)))
-        XCTAssertTrue(ActividadFichaReglas.pasadoDelPlan(medidor(plan: 120, real: 400)))
     }
 
     func testLaEvidenciaCuentaLosPasosHechos() {
         let pasos = [paso("a", .hecho), paso("b", .hecho), paso("c", .actual), paso("d", .pendiente)]
         XCTAssertEqual(ActividadFichaReglas.evidenciaAvance(pasos), 0.5)
-        XCTAssertEqual(ActividadFichaReglas.evidenciaValor(pasos), "2 de 4 pasos")
-        XCTAssertEqual(ActividadFichaReglas.evidenciaApoyo(pasos), "Sigue: Paso c")
+        XCTAssertEqual(ActividadFichaReglas.evidenciaTexto(pasos), "2/4")
     }
 
-    func testSinPasosNoHayDatosDeEvidencia() {
+    func testSinPasosNoHayEvidenciaEnElAnillo() {
         XCTAssertNil(ActividadFichaReglas.evidenciaAvance([]))
-        XCTAssertNil(ActividadFichaReglas.evidenciaValor([]))
-        XCTAssertNil(ActividadFichaReglas.evidenciaApoyo([]))
-    }
-
-    func testConTodoHechoYaNoHayQueSeguir() {
-        let pasos = [paso("a", .hecho), paso("b", .hecho)]
-        XCTAssertEqual(ActividadFichaReglas.evidenciaAvance(pasos), 1)
-        XCTAssertNil(ActividadFichaReglas.evidenciaApoyo(pasos))
-    }
-
-    func testVozDeLosAnillos() {
-        let pasos = [paso("a", .hecho), paso("b", .actual)]
-        let voz = ActividadFichaReglas.voz(medidor: medidor(plan: 120, real: 36), pasos: pasos)
-        XCTAssertTrue(voz.contains("Tiempo 36 min"))
-        XCTAssertTrue(voz.contains("Plan 2 h"))
-        XCTAssertTrue(voz.contains("Evidencia 1 de 2 pasos"))
-        XCTAssertTrue(voz.contains("Sigue: Paso b"))
-        let sinPasos = ActividadFichaReglas.voz(medidor: medidor(plan: nil, real: nil), pasos: [])
-        XCTAssertFalse(sinPasos.contains("Evidencia"))
+        XCTAssertNil(ActividadFichaReglas.evidenciaTexto([]))
     }
 
     func testDibujoDeLaFilaSegunVertiente() throws {

@@ -205,28 +205,33 @@ fun ActivityInfoTab(
             item {
                 NxCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!core && !a.anNumber.isNullOrBlank()) ADetailRow("Folio", a.anNumber!!)
-                        if (!core) ADetailRow("Responsable", a.responsable?.nombre ?: "—")
-                        ADetailRow("Creador", a.creador?.nombre ?: "—")
                         if (!core) {
-                            if (!a.client?.name.isNullOrBlank()) ADetailRow("Cliente", a.client!!.name!!)
-                            if (!a.branchName.isNullOrBlank()) ADetailRow("Sucursal", a.branchName!!)
-                            if (!a.branchCity.isNullOrBlank()) ADetailRow("Ciudad", a.branchCity!!)
-                            if (!a.branchState.isNullOrBlank()) ADetailRow("Estado", a.branchState!!)
+                            ADetailRow("Folio", a.anNumber.orEmpty())
+                            ADetailRow("Responsable", a.responsable?.nombre.orEmpty())
                         }
-                        if (!a.branchAddress.isNullOrBlank()) ADetailRow("Dirección", a.branchAddress!!)
+                        ADetailRow("Creador", a.creador?.nombre.orEmpty())
+                        if (!core) ADetailRow("Cliente", a.client?.name.orEmpty())
+                        ADetailRow("Proyecto", a.project?.title.orEmpty())
+                        // El diseño se arma y se abre en la computadora; aquí solo se dice.
+                        if ((a.cctvDisenoId ?: 0) > 0) {
+                            ADetailRow("Plano", "De esta actividad sale un plano del proyecto", nota = "El diseño se abre desde la computadora, en Proyecto › Planos.")
+                        }
+                        val equipo = a.assignees.orEmpty().filter { it.retiradoAt.isNullOrBlank() }.mapNotNull { it.user?.nombre?.takeIf(String::isNotBlank) }
+                        if (equipo.size > 1) ADetailRow("Equipo", equipo.joinToString(", "))
+                        if (!core) ADetailRow("Sucursal", listOfNotNull(a.branchName, a.branchCity, a.branchState).filter { it.isNotBlank() }.joinToString(" · "))
+                        ADetailRow("Dirección", a.branchAddress.orEmpty())
                         NxStatusLabels.priority(a.prioridad)?.let { ADetailRow("Prioridad", it) }
-                        TipoLegible.de(a.ticketTypeCustom, a.ticketType)?.let { ADetailRow("Tipo", it) }
-                        // «Sistema» (20-12-2026): un «Otro: texto» se lee solo con el texto.
-                        SistemaActividadRules.visible(a.sistema).takeIf { it.isNotEmpty() }?.let { ADetailRow("Sistema", it) }
-                        Complejidad.detalle(a.complejidad, a.complejidadSugerida)?.let { (nivel, ia) ->
-                            ADetailRow("Complejidad", if (ia != null) "$nivel · $ia" else nivel)
-                        }
+                        Complejidad.detalle(a.complejidad, a.complejidadSugerida)?.let { (nivel, ia) -> ADetailRow("Complejidad", nivel, nota = ia) }
                         if (!core) {
                             // Tiempo estándar (29-10): el total y, abajo, su desglose, el destino y si se cambió.
                             ActividadTiempoRules.resumenEstandar(a)?.let { estandar ->
                                 ADetailRow("Tiempo estándar", estandar.valor, nota = estandar.detalle)
                             }
+                        }
+                        TipoLegible.de(a.ticketTypeCustom, a.ticketType)?.let { ADetailRow("Tipo", it) }
+                        // «Sistema» (20-12-2026): un «Otro: texto» se lee solo con el texto.
+                        ADetailRow("Sistema", SistemaActividadRules.visible(a.sistema))
+                        if (!core) {
                             ADetailRow("Asignación", NxFormat.dateTime(a.fechaAsignacion))
                             ADetailRow("Inicio", NxFormat.dateTime(a.fechaInicio))
                         }

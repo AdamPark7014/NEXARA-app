@@ -7,63 +7,85 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 /**
- * La fila de acciones de contacto (Llamar · WhatsApp · Correo · Mapa) con el botón secundario compacto del sistema. Solo pinta las
- * que caben con los datos que hay ([ContactoRules.acciones]); sin ninguna no ocupa lugar. Es la misma pieza en Cotización,
- * Cliente y Actividad.
+ * La fila de acciones de contacto (Llamar · WhatsApp · Correo · Cómo llegar), como `ContactoBarra` de iOS: celdas del mismo ancho con
+ * el icono arriba y la palabra abajo. Solo pinta las que caben con los datos que hay ([ContactoRules.acciones]); sin ninguna no ocupa
+ * lugar. Es la misma pieza en Cotización, Cliente y Actividad.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NxContactoAcciones(
     telefono: String?,
     correo: String?,
     direccion: String?,
     modifier: Modifier = Modifier,
-    comoLlegar: Boolean = false,
-    soloLlegarYLlamar: Boolean = false,
 ) {
+    val c = NxTheme.colors
     val contexto = LocalContext.current
-    val acciones = remember(telefono, correo, direccion, soloLlegarYLlamar) {
-        if (soloLlegarYLlamar) ContactoRules.llegarYLlamar(telefono, direccion) else ContactoRules.acciones(telefono, correo, direccion)
-    }
+    val acciones = remember(telefono, correo, direccion) { ContactoRules.acciones(telefono, correo, direccion) }
     if (acciones.isEmpty()) return
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         acciones.forEach { a ->
-            NxSecondaryButton(
-                text = ContactoRules.etiqueta(a, comoLlegar),
-                icon = iconoDe(a.tipo, comoLlegar),
-                compacto = true,
-                onClick = { abrirContacto(contexto, a) },
-            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .clip(NxShapes.Boton)
+                    .background(c.brandSoft)
+                    .clickable(role = Role.Button) { abrirContacto(contexto, a) }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
+                Icon(iconoDe(a.tipo), contentDescription = null, tint = c.brandText, modifier = Modifier.size(20.dp))
+                Text(
+                    a.tipo.etiqueta,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.brandText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -152,11 +174,11 @@ fun NxLlamarIcono(personaId: Long?, yoId: Long?, telefono: String?, nombre: Stri
     }
 }
 
-private fun iconoDe(tipo: ContactoRules.Tipo, comoLlegar: Boolean): ImageVector = when (tipo) {
+private fun iconoDe(tipo: ContactoRules.Tipo): ImageVector = when (tipo) {
     ContactoRules.Tipo.LLAMAR -> Icons.Outlined.Call
     ContactoRules.Tipo.WHATSAPP -> Icons.AutoMirrored.Outlined.Chat
     ContactoRules.Tipo.CORREO -> Icons.Outlined.Email
-    ContactoRules.Tipo.MAPA -> if (comoLlegar) Icons.Outlined.Navigation else Icons.Outlined.Place
+    ContactoRules.Tipo.MAPA -> Icons.Outlined.Navigation
 }
 
 /** Abre la app que corresponde; sin app para eso (tableta sin teléfono, sin cliente de correo) avisa en vez de callar. */

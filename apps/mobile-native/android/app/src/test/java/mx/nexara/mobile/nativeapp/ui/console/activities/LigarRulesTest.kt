@@ -45,6 +45,15 @@ class LigarRulesTest {
         assertEquals("administrativa", i.clase)
     }
 
+    @Test fun elResumenDiceDondeViveYSiEsDeCampo() {
+        assertEquals("Proyecto Renovación CCTV · de campo", LigarRules.resumen(ops))
+        assertEquals("Interna (oficina) · administrativa", LigarRules.resumen(LigarOpcionesDto()))
+        assertEquals(
+            "Servicio de TEKSERVE · administrativa",
+            LigarRules.resumen(ops.copy(actual = LigarActualDto(destino = "SERVICIO", clientId = 3, clase = "administrativa"))),
+        )
+    }
+
     @Test fun faltaElegirSalvoInterna() {
         assertEquals("Elige el proyecto.", LigarRules.falta(Destino.PROYECTO, null))
         assertEquals("Elige el cliente comercial.", LigarRules.falta(Destino.COMERCIAL, null))

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -40,12 +50,14 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.LigarRules.Destino
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
 /**
  * «¿De qué es esta actividad?» (Adam, 17-12-2026), como `LigarActividad.tsx` de la web: proyecto, cliente de
@@ -82,6 +94,7 @@ fun LigarSheet(
         etiquetaAccion = "Guardar",
         accionHabilitada = o != null && falta == null && !guardando,
         accionCargando = guardando,
+        motivoDeshabilitada = falta?.takeIf { o != null },
         onAccion = {
             if (o == null || falta != null) return@NxSheet
             guardando = true
@@ -97,7 +110,7 @@ fun LigarSheet(
         when {
             o == null && errorCarga != null -> NxErrorBlock(errorCarga!!)
             o == null -> NxSkeletonList(itemCount = 3)
-            else -> LigarContenido(o, estado, onEstado = { estado = it }, falta = falta, error = error)
+            else -> LigarContenido(o, estado, onEstado = { estado = it }, error = error)
         }
     }
 }
@@ -127,7 +140,6 @@ fun ColumnScope.LigarContenido(
     o: LigarOpcionesDto,
     estado: LigarEstado,
     onEstado: (LigarEstado) -> Unit,
-    falta: String?,
     error: String?,
 ) {
     val solo = o.soloAdministrativa == true
@@ -203,7 +215,68 @@ fun ColumnScope.LigarContenido(
         LigarRules.notaDeCampo(estado.destino, solo)?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         }
-        falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
         error?.let { NxErrorBlock(it) }
     }
+}
+
+/**
+ * «¿De qué es?» en el detalle, como iOS `LigarActividadCard`: dónde vive y si es de campo o administrativa, con «Cambiar». Solo sale si
+ * la API deja ligar a quien la ve; a los demás les contesta 403 y no se pinta nada.
+ */
+@Composable
+fun LigarActividadCard(activityId: Long, titulo: String?, refreshKey: Any?, onCambio: (String) -> Unit) {
+    val contexto = LocalContext.current
+    val repo = remember(contexto) { CoreActivitiesRepository(contexto) }
+    var opciones by remember(activityId) { mutableStateOf<LigarOpcionesDto?>(null) }
+    var abierta by remember { mutableStateOf(false) }
+    LaunchedEffect(activityId, refreshKey) {
+        opciones = runCatching { repo.opcionesParaLigar(activityId) }.getOrNull()
+    }
+    val o = opciones ?: return
+    LigarActividadFila(o) { abierta = true }
+    if (abierta) {
+        LigarSheet(
+            repo = repo,
+            activityId = activityId,
+            titulo = titulo,
+            onCerrar = { abierta = false },
+            onListo = {
+                abierta = false
+                onCambio("Listo: ya dice de qué es")
+            },
+        )
+    }
+}
+
+/** La fila de «¿De qué es?», aparte para las capturas en la JVM. */
+@Composable
+fun LigarActividadFila(o: LigarOpcionesDto, onCambiar: () -> Unit) {
+    val c = NxTheme.colors
+    val resumen = LigarRules.resumen(o)
+    NxGrupo(titulo = "¿De qué es?") {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Cambiar de qué es", role = Role.Button, onClick = onCambiar)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(36.dp).background(c.sunken, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(iconoDe(Destino.de(o.actual?.destino)), contentDescription = null, tint = c.fg, modifier = Modifier.size(20.dp))
+            }
+            Text(resumen, style = MaterialTheme.typography.bodyLarge, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("Cambiar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = c.brandText)
+        }
+    }
+}
+
+private fun iconoDe(d: Destino): ImageVector = when (d) {
+    Destino.PROYECTO -> Icons.Outlined.Folder
+    Destino.SERVICIO -> Icons.Outlined.Build
+    Destino.COMERCIAL -> Icons.Outlined.WorkOutline
+    Destino.INTERNO -> Icons.Outlined.Business
 }
