@@ -190,6 +190,7 @@ const CROSS_PANEL_REMAPS: Array<[RegExp, string]> = [
   [/^\/ops\/work-projects(\/?.*)$/, '/ops/projects'],
   [/^\/ops\/assets\/depreciation(\/?.*)$/, '/ops/assets'],
   [/^\/erp\/financial-dashboard(\/?.*)$/, '/erp/executive'],
+  [/^\/erp\/(?:reportes|reports)\/?$/, '/erp/exports'],
   [/^\/erp\/dashboard\/dashboard(\/?.*)$/, '/erp/dashboard'],
   [/^\/erp\/newsletter(\/?.*)$/, '/erp/news'],
   [/^\/erp\/warehouse\/stock(\/?.*)$/, '/erp/warehouse'],

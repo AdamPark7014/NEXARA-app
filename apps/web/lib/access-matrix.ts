@@ -772,10 +772,10 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
     group: "Auditoría", visible: true,
   },
   exports: {
-    id: "exports", panel: PANELS.FINANCE, routePanel: PANELS.ERP, path: "/exports",
-    label: "Exportaciones", description: "Reportes Excel/PDF globales",
-    icon: "📥", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL, R.ACCOUNTANT],
-    group: "Finanzas", visible: true,
+    id: "exports", panel: PANELS.ERP, path: "/exports",
+    label: "Reportes", description: "Excel o PDF con el periodo que elijas",
+    icon: "📥", allowedRoles: ANY_INTERNAL,
+    group: "Auditoría", visible: true,
   },
   "notifications-center": {
     id: "notifications-center", panel: PANELS.ERP, path: "/notifications-center",

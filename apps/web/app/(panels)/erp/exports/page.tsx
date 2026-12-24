@@ -1,576 +1,409 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
-import PageHeader from "@/components/ui/PageHeader";
-import Section from "@/components/ui/Section";
-import Button from "@/components/ui/Button";
-import InlineAlert from "@/components/ui/InlineAlert";
-import MetricStrip, { type Metric } from "@/components/ui/MetricStrip";
-import EmptyState from "@/components/ui/EmptyState";
+/**
+ * Reportes (maqueta aprobada del 24-12-2026): cada quien ve solo los que su puesto puede descargar, elige el periodo una
+ * vez y baja el archivo con un toque. Contrato: `GET /api/exports/reportes`.
+ */
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { useUser } from "@/components/UserContext";
-import { getErpFinanceSectionConfig } from "@/lib/section-views";
-import { buildApiUrl } from "@/lib/api-base";
+import {
+  Alert,
+  Button,
+  DateInput,
+  EmptyState,
+  Field,
+  FieldGrid,
+  FilterChip,
+  FilterChips,
+  LinkButton,
+  ModulePage,
+  SearchInput,
+  SkeletonRows,
+} from "@/components/base";
+import type { ShellIconName } from "@/components/app-shell/ShellIcons";
+import { saveBlob } from "@/components/finance/download";
+import Modal from "@/components/ui/Modal";
+import ModuloTile from "@/components/ui/ModuloTile";
 import { formatApiError } from "@/lib/erp-api";
-import { saveBlob, todayStamp } from "@/components/finance/download";
+import { hoyMx } from "@/lib/incidencias-rh";
+import { useFiltrosEnUrl } from "@/lib/regreso";
+import {
+  NOMBRE_FORMATO,
+  PERIODOS_RAPIDOS,
+  cargarReportes,
+  cuandoFue,
+  diasDe,
+  errorDeFechas,
+  fechasDe,
+  fechasLegibles,
+  filtrarReportes,
+  iguales,
+  pedirReporte,
+  periodoDicho,
+  type ClaveReporte,
+  type DescargaReciente,
+  type Fechas,
+  type FichaReporte,
+  type FormatoReporte,
+  type PantallaReportes,
+  type PeriodoRapido,
+} from "@/lib/reportes";
+import type { TintaModulo } from "@/lib/tintas-modulo";
+import s from "./reportes.module.css";
 
-type ExportFormat = "xlsx" | "pdf";
-
-type Grupo = "Finanzas" | "Comercial" | "Operación" | "Personas";
-
-type ExportCard = {
-  key: string;
-  label: string;
-  grupo: Grupo;
-  desc: string;
-  xlsxPath: (from: string, to: string) => string;
-  pdfPath?: (from: string, to: string) => string;
-  /** Cómo usa el Excel el rango elegido; por omisión, el periodo completo. */
-  xlsxRango?: "sin-rango" | "dia-final";
-  /** Días máximos que acepta el servidor. */
-  maxDias?: number;
+const DE_REPORTE: Record<ClaveReporte, { tinta: TintaModulo; glifo: ShellIconName }> = {
+  actividades: { tinta: "actividades", glifo: "task" },
+  asistencia: { tinta: "asistencia", glifo: "clock" },
+  indicadores: { tinta: "desempeno", glifo: "target" },
+  evidencias: { tinta: "camaras", glifo: "camera" },
+  viaticos: { tinta: "viaticos", glifo: "wallet" },
+  vehiculos: { tinta: "vehiculos", glifo: "truck" },
+  cotizaciones: { tinta: "cotizaciones", glifo: "quote" },
+  proyectos: { tinta: "proyectos", glifo: "folder" },
+  facturas: { tinta: "contable", glifo: "receipt" },
+  clientes: { tinta: "clientes", glifo: "users" },
+  usuarios: { tinta: "usuarios", glifo: "idCard" },
 };
 
-const ENTITIES: ExportCard[] = [
-  {
-    key: "invoices",
-    label: "Facturas",
-    grupo: "Finanzas",
-    desc: "Facturación emitida en el periodo, por fecha de emisión.",
-    xlsxPath: (from, to) => `exports/invoices?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "viatics",
-    label: "Viáticos",
-    grupo: "Finanzas",
-    desc: "Gastos de viaje aprobados y por aprobar.",
-    xlsxPath: () => "viatics/export/xlsx",
-    pdfPath: (from, to) => `viatics/report.pdf?from=${from}&to=${to}`,
-    xlsxRango: "sin-rango",
-  },
-  {
-    key: "cotizaciones",
-    label: "Cotizaciones",
-    grupo: "Comercial",
-    desc: "Folios, cliente, segmento, importes y firma.",
-    xlsxPath: (from, to) => `exports/cotizaciones?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "clients",
-    label: "Clientes",
-    grupo: "Comercial",
-    desc: "Cuentas comerciales y datos de contacto.",
-    xlsxPath: (from, to) => `exports/clients?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "leads",
-    label: "Prospectos",
-    grupo: "Comercial",
-    desc: "Prospectos en seguimiento comercial.",
-    xlsxPath: (from, to) => `exports/leads?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "opportunities",
-    label: "Oportunidades",
-    grupo: "Comercial",
-    desc: "Oportunidades abiertas y cerradas.",
-    xlsxPath: (from, to) => `exports/opportunities?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "projects",
-    label: "Proyectos",
-    grupo: "Comercial",
-    desc: "Proyectos de venta e implementación.",
-    xlsxPath: (from, to) => `exports/projects?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "crm-activities",
-    label: "Actividades comerciales",
-    grupo: "Comercial",
-    desc: "Llamadas, visitas y seguimiento comercial.",
-    xlsxPath: (from, to) => `exports/crm-activities?from=${from}&to=${to}&format=xlsx`,
-  },
-  {
-    key: "activities",
-    label: "Actividades y órdenes de trabajo",
-    grupo: "Operación",
-    desc: "Órdenes de trabajo, técnicos, estados y tiempos.",
-    xlsxPath: () => "activities/export/xlsx",
-    pdfPath: (from, to) => `activities/report.pdf?from=${from}&to=${to}`,
-    xlsxRango: "sin-rango",
-  },
-  {
-    key: "vehicles",
-    label: "Vehículos",
-    grupo: "Operación",
-    desc: "Flota activa, asignaciones y mantenimientos.",
-    xlsxPath: () => "vehicles/export/xlsx",
-    xlsxRango: "sin-rango",
-  },
-  {
-    key: "evidences",
-    label: "Evidencias",
-    grupo: "Operación",
-    desc: "Archivos adjuntos y fotos de actividades.",
-    xlsxPath: () => "evidences/export/xlsx",
-    xlsxRango: "sin-rango",
-  },
-  {
-    key: "kpis-equipo",
-    label: "Indicadores del equipo",
-    grupo: "Personas",
-    desc: "Retardos, uniforme, horas laboradas contra productivas y tiempo extra.",
-    xlsxPath: (from, to) => `me/kpis/equipo/export.xlsx?desde=${from}&hasta=${to}`,
-    maxDias: 93,
-  },
-  {
-    key: "attendance",
-    label: "Asistencia híbrida",
-    grupo: "Personas",
-    desc: "Checador del ERP contra los accesos del control de acceso.",
-    xlsxPath: (_from, to) => `attendance/hybrid/export.xlsx?date=${to}`,
-    xlsxRango: "dia-final",
-  },
-  {
-    key: "users",
-    label: "Usuarios",
-    grupo: "Personas",
-    desc: "Personal, roles y datos de RRHH.",
-    xlsxPath: (from, to) => `exports/users?from=${from}&to=${to}&format=xlsx`,
-  },
-];
+/** Con pocos reportes el buscador estorba más de lo que ayuda. */
+const CON_BUSCADOR = 5;
 
-const GRUPOS: Grupo[] = ["Finanzas", "Comercial", "Operación", "Personas"];
+type Pedido = { clave: ClaveReporte; formato: FormatoReporte; fechas: Fechas | null };
+const llaveDe = (p: Pedido) => [p.clave, p.formato, p.fechas?.desde, p.fechas?.hasta].join("|");
+/** Lo que pasó con la última descarga de cada tarjeta: no había nada, o falló. */
+type Aviso = { vacio: boolean; texto: string };
 
-const PRESETS = [
-  {
-    label: "Esta semana",
-    range: () => {
-      const now = new Date();
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-      return { from: todayStamp(monday), to: todayStamp(now) };
-    },
-  },
-  {
-    label: "Este mes",
-    range: () => {
-      const now = new Date();
-      return { from: todayStamp(new Date(now.getFullYear(), now.getMonth(), 1)), to: todayStamp(now) };
-    },
-  },
-  {
-    label: "Mes anterior",
-    range: () => {
-      const now = new Date();
-      return {
-        from: todayStamp(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-        to: todayStamp(new Date(now.getFullYear(), now.getMonth(), 0)),
-      };
-    },
-  },
-  {
-    label: "Último trimestre",
-    range: () => {
-      const now = new Date();
-      return { from: todayStamp(new Date(now.getFullYear(), now.getMonth() - 3, 1)), to: todayStamp(now) };
-    },
-  },
-  {
-    label: "Este año",
-    range: () => {
-      const now = new Date();
-      return { from: todayStamp(new Date(now.getFullYear(), 0, 1)), to: todayStamp(now) };
-    },
-  },
-];
-
-function filenameFromDisposition(header: string | null, fallback: string) {
-  if (!header) return fallback;
-  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header);
-  return m?.[1] ? decodeURIComponent(m[1]) : fallback;
-}
-
-function formatFecha(iso: string) {
-  const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
-}
-
-function problemaRango(from: string, to: string): string | null {
-  if (!from || !to) return "Elige las dos fechas para poder exportar.";
-  if (from > to) return "La fecha final es anterior a la inicial. Ponla en el mismo día o después.";
-  return null;
-}
-
-type Job = { entity: ExportCard; format: ExportFormat };
-
-export default function ExportsPage() {
-  const { user } = useUser();
-  const cfg = useMemo(() => getErpFinanceSectionConfig(user, "exports"), [user]);
+export default function ReportesPage() {
+  const { user, isContextReady } = useUser();
   const token = user?.token ?? "";
-
-  const [from, setFrom] = useState(() => todayStamp(new Date(Date.now() - 30 * 86400000)));
-  const [to, setTo] = useState(() => todayStamp());
-  const [downloading, setDownloading] = useState<string | null>(null);
-  const [error, setError] = useState<{ text: string; job: Job } | null>(null);
+  const [data, setData] = useState<PantallaReportes | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [rapido, setRapido] = useState<PeriodoRapido | null>("mes");
+  const [propias, setPropias] = useState<Fechas | null>(null);
+  const [borrador, setBorrador] = useState<Fechas | null>(null);
+  const [malEscrito, setMalEscrito] = useState<ReturnType<typeof errorDeFechas>>(null);
   const [busqueda, setBusqueda] = useState("");
-  const [downloadLog, setDownloadLog] = useState<
-    { id: number; entity: string; format: string; from: string; to: string; ts: string }[]
-  >([]);
+  const [formatos, setFormatos] = useState<Partial<Record<ClaveReporte, FormatoReporte>>>({});
+  const [bajando, setBajando] = useState<ReadonlySet<string>>(new Set());
+  const [avisos, setAvisos] = useState<Partial<Record<ClaveReporte, Aviso>>>({});
+  const [listo, setListo] = useState("");
+  const enCurso = useRef(new Set<string>());
 
-  const rangoInvalido = problemaRango(from, to);
-  const dias = rangoInvalido
-    ? 0
-    : Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86400000) + 1;
+  useFiltrosEnUrl({ periodo: rapido === "mes" ? null : rapido, desde: rapido ? null : propias?.desde, hasta: rapido ? null : propias?.hasta }, (l) => {
+    const f = { desde: l.desde ?? "", hasta: l.hasta ?? "" };
+    if (PERIODOS_RAPIDOS.some((p) => p.id === l.periodo)) setRapido(l.periodo as PeriodoRapido);
+    else if (!errorDeFechas(f)) {
+      setPropias(f);
+      setRapido(null);
+    }
+  });
 
-  const download = async (entity: ExportCard, format: ExportFormat) => {
-    if (!token || rangoInvalido) return;
-    const path = format === "pdf" ? entity.pdfPath?.(from, to) : entity.xlsxPath(from, to);
-    if (!path) return;
-    const jobKey = `${entity.key}:${format}`;
-    setDownloading(jobKey);
-    setError(null);
+  const cargar = useCallback(async () => {
+    if (!token) return;
     try {
-      const res = await fetch(buildApiUrl(path), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await res.text().catch(() => `HTTP ${res.status}`));
-      const ext = format === "pdf" ? "pdf" : "xlsx";
-      saveBlob(
-        await res.blob(),
-        filenameFromDisposition(res.headers.get("Content-Disposition"), `${entity.key}-${from}-${to}.${ext}`),
-      );
-      setDownloadLog((prev) => [
-        {
-          id: Date.now(),
-          entity: entity.label,
-          format: format === "pdf" ? "PDF" : "Excel",
-          from,
-          to,
-          ts: new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }),
-        },
-        ...prev.slice(0, 4),
-      ]);
+      setData(await cargarReportes(token));
+      setError(null);
     } catch (e) {
-      setError({
-        text: `No se pudo generar ${entity.label} (${format === "pdf" ? "PDF" : "Excel"}). ${formatApiError(e, "Intenta de nuevo en un momento.")}`,
-        job: { entity, format },
-      });
+      setError(formatApiError(e, "No se pudieron cargar tus reportes."));
+    }
+  }, [token]);
+  useEffect(() => {
+    if (isContextReady) void cargar();
+  }, [isContextReady, cargar]);
+
+  const hoy = data?.hoy ?? hoyMx();
+  const fechas = useMemo(() => (rapido || !propias ? fechasDe(rapido ?? "mes", hoy) : propias), [rapido, propias, hoy]);
+
+  // El aviso de una tarjeta es de las fechas con las que se pidió: con otras, ya no dice nada.
+  const elegir = (p: PeriodoRapido | null, f: Fechas | null = null) => {
+    setRapido(p);
+    setPropias(f);
+    setAvisos({});
+  };
+  const aplicar = () => {
+    if (!borrador) return;
+    const mal = errorDeFechas(borrador);
+    setMalEscrito(mal);
+    if (mal) return;
+    const igual = PERIODOS_RAPIDOS.find((p) => iguales(fechasDe(p.id, hoy), borrador));
+    elegir(igual?.id ?? null, igual ? null : borrador);
+    setBorrador(null);
+  };
+
+  const descargar = async (p: Pedido, titulo: string) => {
+    const llave = llaveDe(p);
+    if (!token || enCurso.current.has(llave)) return;
+    enCurso.current.add(llave);
+    setBajando(new Set(enCurso.current));
+    setListo("");
+    setAvisos((a) => ({ ...a, [p.clave]: undefined }));
+    try {
+      const { archivo, nombre } = await pedirReporte(token, p.clave, p.formato, p.fechas);
+      saveBlob(archivo, nombre);
+      setListo(`${titulo} se descargó en ${NOMBRE_FORMATO[p.formato]}.`);
+      void cargar();
+    } catch (e) {
+      const texto = formatApiError(e, `No se pudo preparar ${titulo}. Vuelve a intentarlo.`);
+      setAvisos((a) => ({ ...a, [p.clave]: { vacio: /^(No hay nada|Todavía no hay nada)/.test(texto), texto } }));
     } finally {
-      setDownloading(null);
+      enCurso.current.delete(llave);
+      setBajando(new Set(enCurso.current));
     }
   };
 
-  const q = useDeferredValue(busqueda).trim().toLowerCase();
-  const porGrupo = useMemo(() => {
-    const visibles = q
-      ? ENTITIES.filter((e) => `${e.label} ${e.desc} ${e.grupo}`.toLowerCase().includes(q))
-      : ENTITIES;
-    return GRUPOS.map((g) => ({ grupo: g, items: visibles.filter((e) => e.grupo === g) })).filter(
-      (g) => g.items.length > 0,
-    );
-  }, [q]);
-
-  const metrics: Metric[] = [
-    {
-      label: "Reportes disponibles",
-      value: ENTITIES.length,
-      hint: `${ENTITIES.filter((e) => e.pdfPath).length} también en PDF`,
-    },
-    {
-      label: "Periodo",
-      value: rangoInvalido ? "—" : `${dias} ${dias === 1 ? "día" : "días"}`,
-      hint: rangoInvalido ? "Rango incompleto" : `${formatFecha(from)} – ${formatFecha(to)}`,
-      tone: rangoInvalido ? "warning" : "default",
-    },
-    {
-      label: "Descargados",
-      value: downloadLog.length,
-      hint: "en esta sesión",
-    },
-  ];
+  const reportes = data?.reportes ?? [];
+  const visibles = filtrarReportes(reportes, busqueda);
+  const conPeriodo = reportes.some((r) => r.conPeriodo);
+  const sinReportes = !!data && !reportes.length;
 
   return (
     <>
-      <PageHeader
-        eyebrow="ERP · Finanzas"
-        title={cfg.title}
-        subtitle={cfg.subtitle}
-        density="ops"
-      />
-
-      <div style={{ marginBottom: 18 }}>
-        <MetricStrip metrics={metrics} ariaLabel="Resumen de exportaciones" />
-      </div>
-
-      {cfg.viewMode !== "manage" && (
-        <InlineAlert
-          variant="info"
-          message="Las exportaciones solo incluyen los datos a los que tienes acceso según tu rol."
-        />
-      )}
-
-      <Section title="Periodo" subtitle="Aplica a los reportes que filtran por fecha. Los que no lo usan lo indican en su tarjeta.">
-        <div role="group" aria-label="Periodos rápidos" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          {PRESETS.map((p) => {
-            const r = p.range();
-            const active = r.from === from && r.to === to;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                aria-pressed={active}
-                className="nx-export-preset"
-                onClick={() => {
-                  setFrom(r.from);
-                  setTo(r.to);
-                }}
-                style={{
-                  minHeight: 32,
-                  padding: "5px 12px",
-                  borderRadius: 999,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  border: active ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
-                  background: active ? "color-mix(in srgb, var(--primary) 12%, var(--surface))" : "var(--surface)",
-                  color: active ? "var(--primary)" : "var(--text-secondary)",
-                  transition: "border-color 0.15s, background 0.15s",
-                }}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-end", flexWrap: "wrap" }}>
-          <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Desde</span>
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => setFrom(e.target.value)}
-              aria-invalid={rangoInvalido && !from ? true : undefined}
-              style={{ width: "auto" }}
-            />
-          </label>
-          <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Hasta</span>
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
-              aria-invalid={rangoInvalido ? true : undefined}
-              aria-describedby={rangoInvalido ? "export-rango-error" : undefined}
-              style={{ width: "auto" }}
-            />
-          </label>
-        </div>
-        {rangoInvalido && (
-          <p id="export-rango-error" role="alert" style={{ margin: "8px 0 0", fontSize: 13, color: "var(--state-danger-text)" }}>
-            {rangoInvalido}
-          </p>
-        )}
-      </Section>
-
-      {error && (
-        <InlineAlert
-          variant="danger"
-          message={error.text}
-          onDismiss={() => setError(null)}
-          action={
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={!!downloading || !!rangoInvalido}
-              onClick={() => void download(error.job.entity, error.job.format)}
-            >
-              Reintentar
-            </Button>
-          }
-        />
-      )}
-
-      <Section
+      <ModulePage
+        card={false}
+        area="Reportes"
         title="Reportes"
-        subtitle="Excel o PDF según el reporte."
-        actions={
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar reporte…"
-            aria-label="Buscar reporte"
-            style={{ width: 220, maxWidth: "100%" }}
-          />
+        description={sinReportes ? undefined : "Excel o PDF según el reporte, con el periodo que elijas."}
+        secondaryActions={
+          reportes.length >= CON_BUSCADOR ? (
+            <SearchInput className={s.buscador} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar reporte" aria-label="Buscar reporte" />
+          ) : null
+        }
+        before={
+          error ? (
+            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+              {error}
+            </Alert>
+          ) : null
         }
       >
-        {porGrupo.length === 0 ? (
+        <p className="ui-sr-only" role="status">
+          {listo}
+        </p>
+        {sinReportes ? (
           <EmptyState
-            variant="compact"
-            title="Ningún reporte coincide"
-            description={`No hay reportes que contengan «${busqueda.trim()}».`}
-            action={<Button size="sm" variant="secondary" onClick={() => setBusqueda("")}>Limpiar búsqueda</Button>}
+            tone="neutral"
+            icon={<FileDownloadOutlinedIcon />}
+            title="Por ahora no tienes reportes"
+            description="Aquí salen cuando llevas gente, proyectos, cotizaciones, vehículos o viáticos. Lo tuyo está en cada módulo."
           />
+        ) : !data ? (
+          error ? null : (
+            <SkeletonRows rows={6} label="Cargando tus reportes" />
+          )
         ) : (
-          <div style={{ display: "grid", gap: 20 }}>
-            {porGrupo.map(({ grupo, items }) => (
-              <section key={grupo} aria-labelledby={`export-grupo-${grupo}`}>
-                <h3
-                  id={`export-grupo-${grupo}`}
-                  style={{
-                    margin: "0 0 8px",
-                    fontSize: 11,
-                    fontWeight: 650,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    color: "var(--text-tertiary)",
+          <>
+            {conPeriodo ? (
+              <div className={s.periodo}>
+                <span className={s.rotulo} aria-hidden="true">
+                  Periodo
+                </span>
+                <FilterChips ariaLabel="Periodo de los reportes" className={s.chips}>
+                  {PERIODOS_RAPIDOS.map((p) => (
+                    <FilterChip key={p.id} active={rapido === p.id} onClick={() => elegir(p.id)}>
+                      {p.nombre}
+                    </FilterChip>
+                  ))}
+                </FilterChips>
+                <Button
+                  size="sm"
+                  iconStart={<CalendarTodayOutlinedIcon aria-hidden />}
+                  aria-label={`Elegir otras fechas. Ahora: ${fechasLegibles(fechas, hoy)}`}
+                  onClick={() => {
+                    setMalEscrito(null);
+                    setBorrador(fechas);
                   }}
                 >
-                  {grupo}
-                </h3>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: 10 }}>
-                  {items.map((e) => (
-                    <ReportCard
-                      key={e.key}
-                      entity={e}
-                      dias={dias}
-                      downloading={downloading}
-                      rangoInvalido={!!rangoInvalido}
-                      onDownload={(format) => void download(e, format)}
+                  {fechasLegibles(fechas, hoy)}
+                </Button>
+              </div>
+            ) : null}
+            <div className={s.columnas}>
+              {visibles.length ? (
+                <ul className={s.tarjetas} aria-label="Tus reportes">
+                  {visibles.map((r) => (
+                    <Tarjeta
+                      key={r.clave}
+                      reporte={r}
+                      formato={formatos[r.clave] ?? r.formatos[0]}
+                      onFormato={(f) => setFormatos((v) => ({ ...v, [r.clave]: f }))}
+                      fechas={r.conPeriodo ? fechas : null}
+                      bajando={bajando}
+                      aviso={avisos[r.clave]}
+                      onDescargar={(p) => void descargar(p, r.titulo)}
                     />
                   ))}
-                </div>
-              </section>
-            ))}
-          </div>
+                </ul>
+              ) : (
+                <EmptyState
+                  size="compact"
+                  tone="neutral"
+                  title="Ningún reporte coincide"
+                  description={`No hay reportes con «${busqueda.trim()}».`}
+                  action={
+                    <Button size="sm" onClick={() => setBusqueda("")}>
+                      Ver todos
+                    </Button>
+                  }
+                />
+              )}
+              <Recientes recientes={data.recientes} hoy={hoy} bajando={bajando} onDescargar={(d) => void descargar(d.pedido, d.titulo)} />
+            </div>
+          </>
         )}
-      </Section>
+      </ModulePage>
 
-      {downloadLog.length > 0 && (
-        <Section title="Descargas recientes" subtitle="En esta sesión">
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-            {downloadLog.map((l) => (
-              <li
-                key={l.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: "4px 12px",
-                  padding: "8px 12px",
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  fontSize: 13,
-                }}
-              >
-                <span aria-hidden="true" style={{ color: "var(--success)", fontWeight: 700 }}>✓</span>
-                <span style={{ fontWeight: 600 }}>{l.entity}</span>
-                <span style={{ color: "var(--text-tertiary)" }}>{l.format}</span>
-                <span style={{ color: "var(--text-tertiary)", flex: 1, fontVariantNumeric: "tabular-nums" }}>
-                  {formatFecha(l.from)} – {formatFecha(l.to)}
-                </span>
-                <span style={{ color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>{l.ts}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      <style>{`
-        .nx-export-preset:focus-visible {
-          outline: 2px solid var(--primary);
-          outline-offset: 2px;
+      <Modal
+        open={!!borrador}
+        onClose={() => setBorrador(null)}
+        title="Otras fechas"
+        maxWidth={460}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBorrador(null)}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={aplicar}>
+              Usar esas fechas
+            </Button>
+          </>
         }
-      `}</style>
+      >
+        {borrador ? (
+          <FieldGrid>
+            <Field label="Desde" error={malEscrito?.campo === "desde" ? malEscrito.mensaje : null}>
+              <DateInput value={borrador.desde} onChange={(e) => setBorrador({ ...borrador, desde: e.target.value })} />
+            </Field>
+            <Field label="Hasta" error={malEscrito?.campo === "hasta" ? malEscrito.mensaje : null}>
+              <DateInput value={borrador.hasta} onChange={(e) => setBorrador({ ...borrador, hasta: e.target.value })} />
+            </Field>
+          </FieldGrid>
+        ) : null}
+      </Modal>
     </>
   );
 }
 
-function ReportCard({
-  entity: e,
-  dias,
-  downloading,
-  rangoInvalido,
-  onDownload,
+function Tarjeta({
+  reporte: r,
+  formato,
+  onFormato,
+  fechas,
+  bajando,
+  aviso,
+  onDescargar,
 }: {
-  entity: ExportCard;
-  dias: number;
-  downloading: string | null;
-  rangoInvalido: boolean;
-  onDownload: (format: ExportFormat) => void;
+  reporte: FichaReporte;
+  formato: FormatoReporte;
+  onFormato: (f: FormatoReporte) => void;
+  fechas: Fechas | null;
+  bajando: ReadonlySet<string>;
+  aviso?: Aviso;
+  onDescargar: (p: Pedido) => void;
 }) {
-  const xlsxBusy = downloading === `${e.key}:xlsx`;
-  const pdfBusy = downloading === `${e.key}:pdf`;
-  const excedeMax = e.maxDias != null && dias > e.maxDias;
-  const bloqueado = !!downloading || rangoInvalido;
-
-  const notaRango =
-    e.xlsxRango === "sin-rango"
-      ? e.pdfPath
-        ? "El Excel trae todo el histórico; el PDF usa el periodo."
-        : "Trae todo el histórico; no usa el periodo."
-      : e.xlsxRango === "dia-final"
-        ? "Usa solo el día final del periodo."
-        : e.maxDias
-          ? `Máximo ${e.maxDias} días.`
-          : null;
-
+  const id = useId();
+  const pedido: Pedido = { clave: r.clave, formato, fechas };
+  const largo = !!(fechas && r.topeDias && diasDe(fechas) > r.topeDias);
+  const { tinta, glifo } = DE_REPORTE[r.clave] ?? { tinta: "contable", glifo: "download" };
   return (
-    <div
-      aria-busy={xlsxBusy || pdfBusy || undefined}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        padding: "12px 14px",
-        background: "var(--surface)",
-        border: `1px solid ${xlsxBusy || pdfBusy ? "var(--primary)" : "var(--border)"}`,
-        borderRadius: 12,
-        transition: "border-color 0.15s",
-      }}
-    >
-      <div style={{ fontWeight: 650, fontSize: 14, color: "var(--text-primary)" }}>{e.label}</div>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>{e.desc}</div>
-      {notaRango && (
-        <div
-          style={{
-            fontSize: 12,
-            lineHeight: 1.4,
-            color: excedeMax ? "var(--state-danger-text)" : "var(--text-tertiary)",
-          }}
-        >
-          {excedeMax ? `El periodo tiene ${dias} días y este reporte acepta máximo ${e.maxDias}. Acórtalo para exportar.` : notaRango}
+    <li className={s.tarjeta} aria-labelledby={`${id}-t`}>
+      <div className={s.cabeza}>
+        <ModuloTile tinta={tinta} glifo={glifo} />
+        <h2 id={`${id}-t`} className={s.titulo}>
+          {r.titulo}
+        </h2>
+      </div>
+      <p className={s.descripcion}>{r.descripcion}</p>
+      {largo ? (
+        <p id={`${id}-a`} className={s.aviso} data-tono="aviso">
+          Lleva fotos: elige hasta tres meses.
+        </p>
+      ) : aviso ? (
+        <p className={s.aviso} data-tono={aviso.vacio ? "aviso" : "mal"} role={aviso.vacio ? "status" : "alert"}>
+          {aviso.texto}
+        </p>
+      ) : !r.conPeriodo ? (
+        <p className={s.aviso}>Sale como está hoy.</p>
+      ) : null}
+      <div className={s.pie}>
+        <div className={s.formatos} role={r.formatos.length > 1 ? "group" : undefined} aria-label={r.formatos.length > 1 ? `Formato de ${r.titulo}` : undefined}>
+          {r.formatos.map((f) =>
+            r.formatos.length > 1 ? (
+              <button key={f} type="button" className={s.formato} aria-pressed={formato === f} onClick={() => onFormato(f)}>
+                {NOMBRE_FORMATO[f]}
+              </button>
+            ) : (
+              <span key={f} className={s.formato}>
+                {NOMBRE_FORMATO[f]}
+              </span>
+            ),
+          )}
         </div>
-      )}
-      <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
         <Button
           size="sm"
-          variant="secondary"
-          loading={xlsxBusy}
-          onClick={() => onDownload("xlsx")}
-          disabled={bloqueado || excedeMax}
-          aria-label={`Descargar ${e.label} en Excel`}
+          iconStart={<FileDownloadOutlinedIcon aria-hidden />}
+          loading={bajando.has(llaveDe(pedido))}
+          disabled={largo}
+          aria-describedby={largo ? `${id}-a` : undefined}
+          aria-label={`${aviso && !aviso.vacio ? "Reintentar" : "Descargar"} ${r.titulo} en ${NOMBRE_FORMATO[formato]}`}
+          onClick={() => onDescargar(pedido)}
         >
-          {xlsxBusy ? "Generando…" : "Excel"}
+          {aviso && !aviso.vacio ? "Reintentar" : "Descargar"}
         </Button>
-        {e.pdfPath ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={pdfBusy}
-            onClick={() => onDownload("pdf")}
-            disabled={bloqueado}
-            aria-label={`Descargar ${e.label} en PDF`}
-          >
-            {pdfBusy ? "Generando…" : "PDF"}
-          </Button>
-        ) : null}
       </div>
-    </div>
+    </li>
+  );
+}
+
+function Recientes({
+  recientes,
+  hoy,
+  bajando,
+  onDescargar,
+}: {
+  recientes: DescargaReciente[];
+  hoy: string;
+  bajando: ReadonlySet<string>;
+  onDescargar: (d: { pedido: Pedido; titulo: string }) => void;
+}) {
+  const id = useId();
+  return (
+    <aside className={s.recientes} aria-labelledby={id}>
+      <h2 id={id} className={s.tituloRecientes}>
+        Descargas recientes
+      </h2>
+      {recientes.length ? (
+        <ul>
+          {recientes.map((d) => {
+            const pedido: Pedido = { clave: d.clave, formato: d.formato, fechas: d.desde && d.hasta ? { desde: d.desde, hasta: d.hasta } : null };
+            const llave = llaveDe(pedido);
+            const dicho = [d.titulo, periodoDicho(d.desde, d.hasta, hoy)].filter(Boolean).join(" · ");
+            return (
+              <li key={llave}>
+                <button
+                  type="button"
+                  className={s.reciente}
+                  aria-label={`Volver a descargar ${dicho}, en ${NOMBRE_FORMATO[d.formato]}`}
+                  aria-busy={bajando.has(llave) || undefined}
+                  onClick={() => onDescargar({ pedido, titulo: d.titulo })}
+                >
+                  <FileDownloadOutlinedIcon aria-hidden="true" />
+                  <span className={s.dicho}>
+                    {dicho}
+                    <small>{NOMBRE_FORMATO[d.formato]}</small>
+                  </span>
+                  <time dateTime={d.at}>{bajando.has(llave) ? "Bajando…" : cuandoFue(d.at)}</time>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p>Lo que descargues queda aquí para volver a bajarlo con un toque.</p>
+      )}
+      <p>Cada quien descarga solo lo que su puesto puede ver.</p>
+    </aside>
   );
 }

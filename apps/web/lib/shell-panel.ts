@@ -1,7 +1,7 @@
 import type { PanelId } from '@/lib/access-matrix';
 
 /** Paths under /erp that belong to Contabilidad shell */
-const FINANCE_RE = /^\/erp\/(accounting|invoicing|banking|finance|exports)(\/|$)/;
+const FINANCE_RE = /^\/erp\/(accounting|invoicing|banking|finance)(\/|$)/;
 
 /** Paths under /erp/hr that belong to RRHH shell (not attendance/lunch) */
 const HR_RE = /^\/erp\/hr(\/(fines|orgchart|kpis)|\/?$|\/\d+)(\/|$)?/;

@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import ExcelJS from 'exceljs';
-import { crearReporte, EXCEL_COLORES, aDiaExcel, aFechaExcel, etiquetaGenerica } from './reporte-excel.js';
+import { crearReporte, EXCEL_COLORES, aDiaExcel, aFechaExcel, etiquetaGenerica, type ColumnaReporte } from './reporte-excel.js';
+import { ETIQUETA_ESTADO_COTIZACION, ETIQUETA_ESTATUS_FACTURA, ETIQUETA_SEGMENTO_COTIZACION, ETIQUETA_TIPO_FACTURA } from './etiquetas.js';
 import {
   COLUMNAS_ACTIVIDADES,
   COLUMNAS_ASISTENCIA_HIBRIDA,
@@ -10,7 +11,6 @@ import {
   COLUMNAS_KPIS_PERSONAS,
   COLUMNAS_VEHICULOS,
   COLUMNAS_VIATICOS,
-  REPORTES_POR_ENTIDAD,
 } from './reportes.js';
 
 /**
@@ -21,6 +21,52 @@ import {
  * Con `EXCEL_MUESTRAS_DIR` apuntando a una carpeta, además deja ahí una muestra de cada
  * reporte para abrirla a mano.
  */
+
+/** Dos hojas con dinero en varias monedas, estatus y fechas de solo día. */
+const CON_MONEDA = {
+  cotizaciones: {
+    titulo: 'Cotizaciones',
+    hoja: 'Cotizaciones',
+    columnas: [
+      { clave: 'folio', titulo: 'Folio', ancho: 24 },
+      { clave: 'projectName', titulo: 'Proyecto', ancho: 38 },
+      { clave: 'clientName', titulo: 'Cliente', ancho: 30 },
+      { clave: 'clientCompany', titulo: 'Empresa', ancho: 30 },
+      { clave: 'status', titulo: 'Estatus', etiquetas: ETIQUETA_ESTADO_COTIZACION, ancho: 13 },
+      { clave: 'segmento', titulo: 'Segmento', etiquetas: ETIQUETA_SEGMENTO_COTIZACION, ancho: 13 },
+      { clave: 'revision', titulo: 'Revisión', tipo: 'entero', ancho: 10 },
+      { clave: 'issueDate', titulo: 'Emisión', tipo: 'fecha' },
+      { clave: 'validUntil', titulo: 'Vigencia', tipo: 'fecha' },
+      { clave: 'subtotal', titulo: 'Subtotal', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'discountTotal', titulo: 'Descuento', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'taxTotal', titulo: 'IVA', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'total', titulo: 'Total', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'currency', titulo: 'Moneda', ancho: 10 },
+      { clave: 'preparedBy', titulo: 'Elaboró', ancho: 24 },
+      { clave: 'sentAt', titulo: 'Enviada el', tipo: 'fechaHora' },
+      { clave: 'signedByName', titulo: 'Firmada por', ancho: 26 },
+      { clave: 'signedAt', titulo: 'Firmada el', tipo: 'fechaHora' },
+    ],
+  },
+  invoices: {
+    titulo: 'Facturas emitidas',
+    hoja: 'Facturas',
+    columnas: [
+      { clave: 'invoiceNumber', titulo: 'Folio', ancho: 18 },
+      { clave: 'type', titulo: 'Tipo', etiquetas: ETIQUETA_TIPO_FACTURA, ancho: 14 },
+      { clave: 'status', titulo: 'Estatus', etiquetas: ETIQUETA_ESTATUS_FACTURA, ancho: 14 },
+      { clave: 'issueDate', titulo: 'Emisión', tipo: 'fecha' },
+      { clave: 'dueDate', titulo: 'Vencimiento', tipo: 'fecha' },
+      { clave: 'subtotal', titulo: 'Subtotal', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'taxAmount', titulo: 'Impuestos', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'totalAmount', titulo: 'Total', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'paidAmount', titulo: 'Pagado', tipo: 'dinero', monedaDe: 'currency', total: 'suma' },
+      { clave: 'currency', titulo: 'Moneda', ancho: 10 },
+      { clave: 'cfdiUuid', titulo: 'UUID del CFDI', ancho: 38 },
+      { clave: 'isCancelled', titulo: 'Cancelada', tipo: 'booleano', ancho: 11 },
+    ],
+  },
+} satisfies Record<string, { titulo: string; hoja: string; columnas: ColumnaReporte<any>[] }>;
 
 const MUESTRAS = process.env.EXCEL_MUESTRAS_DIR;
 
@@ -675,10 +721,10 @@ describe('muestras de cada reporte', () => {
     {
       archivo: '07-cotizaciones.xlsx',
       opciones: {
-        titulo: REPORTES_POR_ENTIDAD.cotizaciones.titulo,
+        titulo: CON_MONEDA.cotizaciones.titulo,
         subtitulo: 'Del 01/09/2026 al 30/09/2026',
-        hoja: REPORTES_POR_ENTIDAD.cotizaciones.hoja,
-        columnas: REPORTES_POR_ENTIDAD.cotizaciones.columnas,
+        hoja: CON_MONEDA.cotizaciones.hoja,
+        columnas: CON_MONEDA.cotizaciones.columnas,
         generadoPor: 'Adam Pozo',
         generadoEn: GENERADO_EN,
         filtros: [
@@ -732,10 +778,10 @@ describe('muestras de cada reporte', () => {
     {
       archivo: '08-facturas.xlsx',
       opciones: {
-        titulo: REPORTES_POR_ENTIDAD.invoices.titulo,
+        titulo: CON_MONEDA.invoices.titulo,
         subtitulo: 'Del 01/09/2026 al 30/09/2026',
-        hoja: REPORTES_POR_ENTIDAD.invoices.hoja,
-        columnas: REPORTES_POR_ENTIDAD.invoices.columnas,
+        hoja: CON_MONEDA.invoices.hoja,
+        columnas: CON_MONEDA.invoices.columnas,
         generadoPor: 'Adam Pozo',
         generadoEn: GENERADO_EN,
         filtros: [

@@ -114,6 +114,7 @@ export const GRUPOS_CONTABILIDAD: NavGroup[] = [
       { id: "horas", label: "Horas sin proyecto", href: "/erp/costos", permissions: VER_CONTABILIDAD },
       { id: "presupuestos", label: "Presupuestos", href: "/erp/contabilidad/presupuestos", permissions: VER_CONTABILIDAD },
       { id: "reportes", label: "Informes", href: "/erp/contabilidad/reportes", permissions: VER_CONTABILIDAD },
+      { id: "descargas", label: "Reportes en Excel", href: "/erp/exports", permissions: VER_FACTURACION },
       { id: "auditoria", label: "Quién cambió qué", href: "/erp/contabilidad/auditoria", permissions: VER_AUDITORIA },
     ],
   },

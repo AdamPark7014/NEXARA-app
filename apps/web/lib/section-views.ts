@@ -444,8 +444,9 @@ export function shouldShowModuleInSidebar(
         || isSupportRole(v2)
         || isFieldRole(v2)
       );
+    // Quien abre la pantalla; a quien no puede descargar ninguno, `me/navigation` se lo quita.
     case 'exports':
-      return FINANCE_ROLES.has(v2);
+      return v2 !== ROLES.CLIENTE;
     case 'news':
       return ERP_ADMIN.has(v2) || v2 === ROLES.ADMINISTRATIVO || v2 === ROLES.COORD_ADMIN;
     case 'companies':
@@ -682,7 +683,7 @@ export function adaptModulePresentation(
     return { ...module, label: cfg.title, description: cfg.subtitle };
   }
 
-  if (module.id === 'exports' || module.id === 'accounting' || module.id === 'banking' || module.id === 'invoicing' || module.id === 'employee-payments') {
+  if (module.id === 'accounting' || module.id === 'banking' || module.id === 'invoicing' || module.id === 'employee-payments') {
     const fin = getErpFinanceSectionConfig(user, module.id === 'employee-payments' ? 'employee-payments' : module.id as ErpFinanceModule);
     return { ...module, label: fin.title, description: fin.subtitle };
   }
@@ -1777,14 +1778,13 @@ export function getErpInventorySectionConfig(
 
 // ─── ERP · finanzas ────────────────────────────────────────────────────────
 
-type ErpFinanceModule = 'accounting' | 'banking' | 'invoicing' | 'employee-payments' | 'exports';
+type ErpFinanceModule = 'accounting' | 'banking' | 'invoicing' | 'employee-payments';
 
 const ERP_FINANCE_COPY: Record<ErpFinanceModule, { title: string; subtitle: string }> = {
   accounting: { title: 'Pólizas y cuentas', subtitle: 'Libro diario, catálogo de cuentas y cierre mensual.' },
   banking: { title: 'Bancos', subtitle: 'Cuentas bancarias, movimientos y conciliación.' },
   invoicing: { title: 'Facturación', subtitle: 'Emisión, timbrado CFDI y cancelación de facturas.' },
   'employee-payments': { title: 'Nómina', subtitle: 'Paga por semana, quincena, mes o las fechas que elijas, con la asistencia a la vista.' },
-  exports: { title: 'Exportaciones contables', subtitle: 'Descarga de layouts para SAT y sistemas externos.' },
 };
 
 export function getErpFinanceSectionConfig(
@@ -1797,9 +1797,9 @@ export function getErpFinanceSectionConfig(
     return {
       viewMode: 'manage',
       defaultScope: 'team',
-      canCreate: module !== 'exports',
+      canCreate: true,
       canEdit: true,
-      canDelete: module !== 'exports',
+      canDelete: true,
       canAssign: false,
       canApprove: true,
       title: copy.title,
@@ -1827,7 +1827,7 @@ export function getErpFinanceSectionConfig(
     return {
       viewMode: 'manage',
       defaultScope: 'team',
-      canCreate: module !== 'exports',
+      canCreate: true,
       canEdit: true,
       canDelete: false,
       canAssign: false,
@@ -1840,7 +1840,7 @@ export function getErpFinanceSectionConfig(
     return {
       viewMode: 'manage',
       defaultScope: 'team',
-      canCreate: module !== 'exports',
+      canCreate: true,
       canEdit: true,
       canDelete: true,
       canAssign: false,

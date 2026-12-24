@@ -488,14 +488,14 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
   'exports': {
     id: 'exports',
-    summary: `Exportaciones masivas Excel/PDF autorizadas.`,
-    audience: `Dirección y contabilidad.`,
-    how: `Salida global de reportes; respeta permisos de rol.`,
+    summary: `Descarga en Excel o PDF lo que tu puesto puede ver: actividades, asistencia, viáticos, proyectos, facturas y más.`,
+    audience: `Quien lleva gente, proyectos, cotizaciones, facturas, viáticos o vehículos.`,
+    how: `Cada persona ve solo los reportes que puede descargar. Lo último que bajó queda a la mano para repetirlo.`,
     steps: [
-      `Elige reporte`,
-      `Descarga archivo`,
+      `Elige el periodo`,
+      `Elige Excel o PDF y toca Descargar`,
     ],
-    connects: `varios dominios`,
+    connects: `Desempeño, Contabilidad, Cotizaciones y Vehículos`,
   },
   'notifications-center': {
     id: 'notifications-center',

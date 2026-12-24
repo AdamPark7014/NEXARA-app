@@ -1986,7 +1986,7 @@ const SLUG_DICTIONARY: Record<string, string> = {
   kb: "Base de conocimiento",
   rh: "RRHH",
   audit: "Auditoría",
-  exports: "Exportaciones",
+  exports: "Reportes",
   documents: "Documentos",
   settings: "Configuración",
   billing: "Facturación",

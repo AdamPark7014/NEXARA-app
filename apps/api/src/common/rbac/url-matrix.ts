@@ -49,6 +49,17 @@ export const SUPERVISION_URL_RULES: UrlRule[] = [
 ];
 
 /**
+ * Reportes (Excel y PDF). La puerta la abre todo el personal porque depende de la persona: quien lleva gente o un proyecto,
+ * quien cotiza, factura, atiende viáticos o vehículos… Qué descarga cada quien lo decide `exports/reportes`, y a quien
+ * no le toca ninguno `me/navigation` se lo quita del menú (`alcanceDeReportes`).
+ */
+export const REPORTES_URL_RULES: UrlRule[] = [
+  { path: '/erp/exports', methods: ['GET'], scope: 'read' },
+  { path: '/api/exports/reportes', methods: ['GET'], scope: 'read' },
+  { path: '/api/exports/reportes/**', methods: ['GET'], scope: 'read' },
+];
+
+/**
  * Mesa de la gestora de viáticos/vehículos (Liz) y lista «Por facturar» de la contadora.
  * Quién ve o muta cada ticket lo decide el servicio (`esGestora` / `esContadora`).
  */
@@ -695,6 +706,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/hr/expediente/*/sensibles', methods: ['PATCH'], scope: 'write' },
     { path: '/api/hr/personal-import/**', methods: ['POST'], scope: 'write' },
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...SALIDA_DE_OTRO_URL_RULES,
     ...COSTOS_URL_RULES,
@@ -757,6 +769,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ARQUITECTO]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...COSTOS_URL_RULES,
     ...USERS_ASSIGNABLE_URL_RULES,
@@ -820,6 +833,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     // 07-11: el tablero de asistencias de su gente (su modo en `section-views` es gestionar).
     { path: '/erp/asistencias', scope: 'write' },
     { path: '/erp/asistencias/**', scope: 'write' },
@@ -849,7 +863,6 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/procurement/**', scope: 'approve' },
     { path: '/erp/warehouse/**', scope: 'read' },
     { path: '/erp/analytics/**', scope: 'read' },
-    { path: '/erp/exports', scope: 'read' },
     { path: '/erp/kb/**', scope: 'read' },
     { path: '/erp/news', scope: 'read' },
     { path: '/erp/hr/orgchart', methods: ['GET'], scope: 'read' },
@@ -887,6 +900,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     ...SERVICIOS_CORE_URL_RULES,
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
     ...SALIDA_DE_OTRO_URL_RULES,
@@ -942,6 +956,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/api/vehicles/**', scope: 'approve' },
     ...ACTIVIDADES_GESTION_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     // 07-11: el tablero de asistencias de su gente (su modo en `section-views` es gestionar).
     { path: '/erp/asistencias', scope: 'write' },
@@ -974,7 +989,6 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/procurement/**', scope: 'approve' },
     { path: '/erp/warehouse/**', scope: 'write' },
     { path: '/erp/users', methods: ['GET'], scope: 'read' },
-    { path: '/erp/exports', scope: 'read' },
     // HR_MANAGERS en `section-views`: plantilla, incidencias, KPIs y organigrama.
     { path: '/erp/hr', methods: ['GET'], scope: 'read' },
     { path: '/erp/hr/fines', scope: 'write' },
@@ -1030,6 +1044,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   [ROLES.ADMINISTRATIVO]: [
     ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...COSTOS_URL_RULES,
@@ -1104,6 +1119,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   [ROLES.COORD_OPERACIONES]: [
     ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     // 07-11: despacha las solicitudes aprobadas de clientes al asignar una OT.
     { path: '/api/client-ticket-requests', methods: ['GET'], scope: 'read' },
     { path: '/api/client-ticket-requests/**', methods: ['GET'], scope: 'read' },
@@ -1171,6 +1187,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_CAMPO]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
@@ -1215,6 +1232,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.ING_SOPORTE]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...SERVICIOS_CORE_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES, ...KPIS_EQUIPO_URL_RULES,
@@ -1280,6 +1298,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   [ROLES.ENC_SOPORTE]: [
     ...SERVICIOS_CORE_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...COSTOS_URL_RULES,
     ...USERS_ASSIGNABLE_URL_RULES,
@@ -1345,6 +1364,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   [ROLES.COORD_VENTAS]: [
     ...VENTAS_URL_RULES,
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...COSTOS_PROYECTO_URL_RULES,
     ...USERS_ASSIGNABLE_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
@@ -1388,6 +1408,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.VENDEDOR]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...VENTAS_URL_RULES,
     ...COSTOS_PROYECTO_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
@@ -1432,6 +1453,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.LIDER_DISENO]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...FORMATOS_ACTIVIDAD_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
     ...CCTV_DISENOS_URL_RULES,
@@ -1470,6 +1492,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.DISENADOR]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
     ...CORE_RECURSOS_URL_RULES,
     ...MEETINGS_STAFF_URL_RULES,
@@ -1507,6 +1530,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.RH]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     // 07-11: el tablero de asistencias de su gente (su modo en `section-views` es gestionar).
     { path: '/erp/asistencias', scope: 'write' },
     { path: '/erp/asistencias/**', scope: 'write' },
@@ -1598,6 +1622,7 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
   // ─────────────────────────────────────────────────────────────────
   [ROLES.CONTABILIDAD]: [
     ...SUPERVISION_URL_RULES,
+    ...REPORTES_URL_RULES,
     ...GESTION_VIATICOS_URL_RULES,
     ...COSTOS_URL_RULES,
     ...ACTIVIDAD_PROPIA_URL_RULES,
@@ -1613,7 +1638,6 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/banking/**', scope: 'write' },
     { path: '/erp/invoicing/**', scope: 'write' },
     { path: '/erp/finance/**', scope: 'write' },
-    { path: '/erp/exports', scope: 'read' },
     { path: '/erp/calendar', scope: 'read' },
     { path: '/erp/chat', scope: 'write' },
     { path: '/erp/documents/**', scope: 'read' },
