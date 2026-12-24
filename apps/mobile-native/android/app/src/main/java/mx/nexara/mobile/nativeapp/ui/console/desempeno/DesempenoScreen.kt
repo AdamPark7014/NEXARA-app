@@ -1,9 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.desempeno
 
-import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,15 +14,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.AtencionPersonaDto
@@ -51,20 +64,21 @@ import mx.nexara.mobile.nativeapp.data.console.DesempenoRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoRules.Periodo
 import mx.nexara.mobile.nativeapp.ui.console.desempeno.DesempenoRules.Tono
+import mx.nexara.mobile.nativeapp.ui.console.util.NxPersonaAcciones
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
@@ -90,6 +104,7 @@ fun DesempenoScreen() {
     var datos by remember { mutableStateOf<DesempenoRankingDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var cargando by remember { mutableStateOf(true) }
+    var verComo by remember { mutableStateOf(false) }
     var atencion by remember { mutableStateOf<List<AtencionPersonaDto>>(emptyList()) }
 
     LaunchedEffect(periodo, desde, grupo, recarga) {
@@ -115,7 +130,7 @@ fun DesempenoScreen() {
         isRefreshing = cargando && datos != null,
         onRefresh = { recarga++ },
         cabeceraFija = {
-            Column(Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 NxSegmented(
                     options = Periodo.entries.map { it.etiqueta },
                     selectedIndex = Periodo.entries.indexOf(periodo),
@@ -129,14 +144,8 @@ fun DesempenoScreen() {
                     onAnterior = { desde = DesempenoRules.moverPeriodo(periodo, rango.desde, -1).desde.toString() },
                     onSiguiente = { desde = DesempenoRules.moverPeriodo(periodo, rango.desde, 1).desde.toString() },
                     siguienteHabilitado = !DesempenoRules.esActual(periodo, rango, hoy),
-                )
-            }
-            val grupos = datos?.grupos.orEmpty()
-            if (grupos.size > 1) {
-                NxTabs(
-                    options = grupos.map { it.titulo ?: it.id },
-                    selectedIndex = grupos.indexOfFirst { it.id == datos?.grupo }.coerceAtLeast(0),
-                    onSelect = { grupo = grupos[it].id },
+                    motivoSiguiente = if (periodo == Periodo.SEMANA) "Es la semana más reciente" else "Es el mes más reciente",
+                    detalle = DesempenoRules.fechasPeriodo(periodo, rango).takeIf { DesempenoRules.esActual(periodo, rango, hoy) },
                 )
             }
         },
@@ -151,20 +160,33 @@ fun DesempenoScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (d != null) {
-                val titulo = d.grupos?.firstOrNull { it.id == d.grupo }?.titulo
                 item(key = "sub") {
-                    Text(
-                        if (titulo != null) "$titulo: contra lo planeado" else "Contra lo planeado",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Muted,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SelectorDeGrupo(d, onGrupo = { grupo = it })
+                        Text(" · contra lo planeado", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.weight(1f))
+                        if (!d.comoSeCalcula.isNullOrEmpty()) {
+                            Text(
+                                "¿Cómo se calcula?",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = NxTheme.colors.brandText,
+                                modifier = Modifier.clickable(role = Role.Button) { verComo = true }.padding(vertical = 12.dp),
+                            )
+                        }
+                    }
                 }
             }
             error?.let { e -> item(key = "error") { NxErrorBlock(e, onRetry = { recarga++ }) } }
             if (d == null && error == null) item(key = "esq") { NxSkeletonList(itemCount = 6, itemHeight = 64.dp) }
             if (d != null && yo != null) item(key = "yo") { TuLugar(yo, conLugar.size, d.minimoMedidas) }
             if (d != null && conLugar.isNotEmpty()) {
-                items(conLugar, key = { "f${it.persona.id}" }) { f -> FilaRanking(f) { personaId = f.persona.id } }
+                item(key = "ranking") {
+                    NxGrupo {
+                        conLugar.forEachIndexed { i, f ->
+                            if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                            FilaRanking(f) { personaId = f.persona.id }
+                        }
+                    }
+                }
             }
             if (d != null && conLugar.isEmpty()) {
                 item(key = "vacio") {
@@ -181,39 +203,117 @@ fun DesempenoScreen() {
                 }
             }
             if (d != null && sinLugar.isNotEmpty()) {
-                item(key = "sin-titulo") { NxSectionTitle(title = "Sin lugar todavía (menos de ${d.minimoMedidas} actividades medidas)") }
-                items(sinLugar, key = { "s${it.persona.id}" }) { f ->
-                    NxCard(onClick = { personaId = f.persona.id }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 32.dp)
-                            Text(
-                                "${f.persona.nombre.orEmpty().split(" ").take(2).joinToString(" ")} · ${f.resumen.medidas}",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                item(key = "sin-lugar") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Sin lugar todavía (menos de ${d.minimoMedidas} actividades medidas)",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = NxTheme.colors.fg2,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            sinLugar.forEach { f -> ChipSinLugar(f) { personaId = f.persona.id } }
                         }
                     }
                 }
             }
-            if (d != null && !d.comoSeCalcula.isNullOrEmpty()) {
-                item(key = "como") { NxInfoNote("Cómo se calcula: " + d.comoSeCalcula.joinToString(" ")) }
-            }
             if (atencion.isNotEmpty()) {
-                item(key = "at-titulo") { NxSectionTitle(title = "Atención a solicitudes · últimos 30 días") }
                 items(atencion, key = { "a${it.userId}" }) { a -> TarjetaAtencion(a) }
+            }
+        }
+    }
+
+    if (verComo) {
+        NxSheet(onDismiss = { verComo = false }, titulo = "Cómo se calcula") {
+            Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                datos?.comoSeCalcula.orEmpty().forEach { linea ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("•", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+                        Text(linea, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
+                    }
+                }
             }
         }
     }
 }
 
+/** «Campo y soporte ⌄»: el grupo del ranking. Con uno solo es texto; con dos (dirección y RH) abre el menú. */
+@Composable
+private fun SelectorDeGrupo(d: DesempenoRankingDto, onGrupo: (String) -> Unit) {
+    val grupos = d.grupos.orEmpty()
+    val titulo = grupos.firstOrNull { it.id == d.grupo }?.let { it.titulo ?: it.id } ?: "Todos"
+    if (grupos.size <= 1) {
+        Text(titulo, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        return
+    }
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .clickable(role = Role.DropdownList) { abierto = true }
+                .padding(vertical = 12.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "Grupo: $titulo" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = NxTheme.colors.brandText,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+            Icon(Icons.Outlined.UnfoldMore, contentDescription = null, tint = NxTheme.colors.brandText, modifier = Modifier.size(16.dp))
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            grupos.forEach { g ->
+                DropdownMenuItem(
+                    text = { Text(g.titulo ?: g.id) },
+                    onClick = {
+                        abierto = false
+                        onGrupo(g.id)
+                    },
+                    trailingIcon = if (g.id == d.grupo) {
+                        { Icon(Icons.Outlined.Check, contentDescription = "Elegido", modifier = Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Quien aún no tiene lugar: su foto y cuántas actividades lleva medidas. */
+@Composable
+private fun ChipSinLugar(f: DesempenoFilaDto, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(NxColors.Card)
+            .border(1.dp, NxColors.Border, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 6.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 28.dp)
+        Text(
+            "${f.persona.nombre.orEmpty().split(" ").take(2).joinToString(" ")} · ${f.resumen.medidas}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = NxColors.Slate,
+        )
+    }
+}
+
 @Composable
 private fun TuLugar(f: DesempenoFilaDto, total: Int, minimo: Int) {
-    NxCard(color = NxColors.BrandSoft, borderColor = NxColors.Brand.copy(alpha = 0.25f)) {
+    NxCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
                 f.lugar?.let { "#$it" } ?: "—",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = NxColors.Brand,
+                color = NxColors.Slate,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -230,34 +330,36 @@ private fun TuLugar(f: DesempenoFilaDto, total: Int, minimo: Int) {
 @Composable
 private fun FilaRanking(f: DesempenoFilaDto, onClick: () -> Unit) {
     val r = f.resumen
-    NxCard(
-        onClick = onClick,
-        borderColor = if (f.soyYo) NxColors.Brand.copy(alpha = 0.5f) else NxColors.Border,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (f.soyYo) NxColors.Sunken else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val podio = (f.lugar ?: 99) <= 3
-            Box(
-                Modifier.size(28.dp).clip(CircleShape).background(if (podio) NxColors.BrandSoft else NxColors.Sunken),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("${f.lugar ?: ""}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (podio) NxColors.Brand else NxColors.Slate)
-            }
-            PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 40.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    f.persona.nombre.orEmpty() + if (f.soyYo) " (tú)" else "",
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(DesempenoRules.lecturaFila(r), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                Barra(DesempenoRules.anchoBarra(r.indice), DesempenoRules.nivel(r.nivel)?.second)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(DesempenoRules.indiceTexto(r.indice), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                DesempenoRules.nivel(r.nivel)?.let { (t, tono) -> NxStatusChip(t, tono.nx()) }
-            }
+        Text(
+            "${f.lugar ?: ""}",
+            style = MaterialTheme.typography.titleSmall,
+            color = if ((f.lugar ?: 99) <= 3) NxTheme.colors.brandText else NxTheme.colors.fg2,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(26.dp),
+        )
+        PersonAvatar(f.persona.nombre, f.persona.avatarUrl, size = 38.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                f.persona.nombre.orEmpty() + if (f.soyYo) " (tú)" else "",
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(DesempenoRules.lecturaFila(r), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            Barra(DesempenoRules.anchoBarra(r.indice), DesempenoRules.nivel(r.nivel)?.second)
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(DesempenoRules.indiceTexto(r.indice), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            DesempenoRules.nivel(r.nivel)?.let { (t, tono) -> NxStatusChip(t, tono.nx()) }
         }
     }
 }
@@ -282,6 +384,7 @@ private fun Barra(fraccion: Float, tono: Tono?) {
 private fun TarjetaAtencion(a: AtencionPersonaDto) {
     val tono = DesempenoRules.tonoAtencion(a)
     NxCard {
+        Text("Atención a solicitudes · últimos 30 días", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, modifier = Modifier.padding(bottom = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.border(3.dp, tono.color(), CircleShape).padding(3.dp)) {
                 PersonAvatar(a.nombre, a.avatarUrl, size = 44.dp)
@@ -296,7 +399,7 @@ private fun TarjetaAtencion(a: AtencionPersonaDto) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     par.forEach { c ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(NxColors.Sunken).padding(10.dp),
+                            Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(c.etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
@@ -361,43 +464,49 @@ private fun DetallePersona(
         if (d != null) {
             val r = d.resumen
             item(key = "cifras") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(
                         "Índice" to DesempenoRules.indiceTexto(r.indice),
-                        "Horas plan" to DesempenoRules.horas(r.horasPlan),
+                        "Horas planeadas" to DesempenoRules.horas(r.horasPlan),
                         "Horas reales" to DesempenoRules.horas(r.horasReales),
                         "No cumplidas" to "${r.noCumplidas}",
-                    ).forEach { (t, v) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(NxColors.Card).border(1.dp, NxColors.Border, RoundedCornerShape(12.dp)).padding(10.dp)) {
-                            Text(t, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 1)
-                            Text(v, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    ).chunked(2).forEach { par ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            par.forEach { (t, v) ->
+                                NxCard(modifier = Modifier.weight(1f)) {
+                                    Text(t, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1)
+                                    Text(v, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
             }
             val acts = d.actividades.orEmpty()
             if (acts.isEmpty()) {
-                item(key = "vacio") { NxEmptyState(title = "Sin actividades terminadas en este periodo", subtitle = "Cambia el periodo en Desempeño para ver otro.") }
+                item(key = "vacio") { NxEmptyState(title = "Sin actividades terminadas en este periodo", subtitle = "Cuando termine actividades con horas planeadas, salen aquí.") }
             } else {
-                items(acts, key = { "a${it.id}" }) { a ->
-                    val (txt, tono) = DesempenoRules.resultado(a.resultado)
-                    NxCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                listOfNotNull(a.folio, a.titulo).joinToString(" · "),
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            NxStatusChip(txt, tono.nx())
+                item(key = "acts") {
+                    NxGrupo {
+                        acts.forEachIndexed { i, a ->
+                            if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                            val (txt, tono) = DesempenoRules.resultado(a.resultado)
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        listOfNotNull(a.folio, a.titulo).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    NxStatusChip(txt, tono.nx())
+                                }
+                                Text(
+                                    DesempenoRules.tiemposActividad(a.dia, a.planMin, a.realMin, a.desviacionPct, a.resultado),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NxColors.Muted,
+                                )
+                            }
                         }
-                        Text(
-                            DesempenoRules.tiemposActividad(a.dia, a.planMin, a.realMin, a.desviacionPct, a.resultado),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NxColors.Muted,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
                     }
                 }
             }

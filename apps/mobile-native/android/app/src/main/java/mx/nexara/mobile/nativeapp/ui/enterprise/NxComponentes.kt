@@ -55,10 +55,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Componentes únicos de la ronda 3 del capataz (04-12-2026), además de los de [NxDesign]:
@@ -169,12 +173,19 @@ fun NxPeriodNavigator(
             verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Una línea como en iPhone: «Esta semana · 30 nov – 6 dic»; si no cabe, baja a la segunda.
+                val tenue = NxColors.Muted
                 Text(
-                    etiqueta,
+                    buildAnnotatedString {
+                        append(etiqueta)
+                        detalle?.takeIf { it.isNotBlank() }?.let {
+                            withStyle(SpanStyle(color = tenue, fontWeight = FontWeight.Normal, fontSize = 13.sp)) { append(" · $it") }
+                        }
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                 )
@@ -187,9 +198,6 @@ fun NxPeriodNavigator(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-            }
-            detalle?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center)
             }
         }
         FlechaDePeriodo(
@@ -224,7 +232,7 @@ private fun FlechaDePeriodo(
         Icon(
             icono,
             contentDescription = null,
-            tint = if (habilitada) NxColors.Slate else NxColors.Muted.copy(alpha = 0.75f),
+            tint = if (habilitada) NxTheme.colors.brandText else NxColors.Muted.copy(alpha = 0.75f),
             modifier = Modifier.size(28.dp),
         )
     }
